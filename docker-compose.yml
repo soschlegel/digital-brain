@@ -4,18 +4,21 @@
 # das Repo in sein eigenes Volume, relative Pfade wären auf dem Host nicht
 # auffindbar. Das App-Image baut GitHub Actions (.github/workflows/images.yml).
 #
-# Alle Daten als Bind-Mounts unter EINEM Pfad ${DATA_ROOT}:
-#   postgres/   Datenbank
-#   app/        DATA_DIR der App (files/, repos/, drops/)
-#   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz)
+# Alle Daten unter EINEM Pfad ${DATA_ROOT} — auf dem Host muss nur dieser
+# Ordner existieren, die Unterordner legen die Dienste selbst an:
+#   postgres/   Datenbank (PGDATA, legt das Postgres-Image an)
+#   app/        DATA_DIR der App (files/, repos/, drops/; legen app/worker an)
+#   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; legt backup an)
 #
-# Ablauf:  db ─> backup-db (Dump) ──────┐
-#          init (Ordner/Rechte) ────────┴─> app (Migrationen, Admin, Server) ─> worker
-#          backup-schedule: Dump alle BACKUP_EVERY_HOURS Stunden (Standard 24)
+# Nur dauerhaft laufende Dienste (keine Einmal-Container):
+#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker
+# app/worker starten als root, bereiten den Datenordner vor und laufen dann
+# als uid 1000 (docker/entrypoint.sh). Stehen Migrationen an, fordert die App
+# vorher einen Dump beim Dienst backup an und wartet darauf.
 #
-# Sichern und Wiederherstellen: docs/betrieb/sicherung.md.
-#
-# Variablen: stack.env.example. Lokal mit eigenem Build: docker-compose.build.yml.
+# Sichern und Wiederherstellen: docs/betrieb/sicherung.md; Einrichtung:
+# docs/betrieb/portainer.md. Variablen: stack.env.example. Lokal mit eigenem
+# Build: docker-compose.build.yml.
 
 x-logging: &logging
   driver: json-file
@@ -41,59 +44,16 @@ x-app-env: &app-env
   MAX_DROP_BYTES: ${MAX_DROP_BYTES:-}
   MAX_DROPS_PER_USER: ${MAX_DROPS_PER_USER:-200}
   MAX_DROP_TOTAL_BYTES: ${MAX_DROP_TOTAL_BYTES:-2147483648}
+  # Reverse-Proxy davor (Caddy, nginx, …): Anzahl vertrauenswürdiger Proxys,
+  # deren X-Forwarded-For für Begrenzungen zählt (meist 1; leer = keinem
+  # trauen). GIT_TRUST_PROXY=1 wirkt weiter wie TRUST_PROXY=1.
+  TRUST_PROXY: ${TRUST_PROXY:-}
+  GIT_TRUST_PROXY: ${GIT_TRUST_PROXY:-}
+  # Not-Schalter der Content-Security-Policy: enforce | report-only | off.
+  CSP_MODE: ${CSP_MODE:-enforce}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
   ENABLE_DEV_LOGIN: "false"
-  DATA_DIR: /data
-
-# Datenbank-Dump nach ${DATA_ROOT}/backups — ein Skript für beide
-# Sicherungsdienste: ohne BACKUP_EVERY_HOURS ein Dump, mit eine Schleife
-# (erst warten, dann sichern). Dumps sind `pg_dump --clean --if-exists`,
-# also direkt in eine Datenbank einspielbar; ältere als BACKUP_KEEP_DAYS
-# werden gelöscht (erst nach einem erfolgreichen neuen Dump).
-x-backup: &backup
-  image: pgvector/pgvector:pg17
-  logging: *logging
-  depends_on:
-    db:
-      condition: service_healthy
-  environment: &backup-env
-    PGHOST: db
-    PGUSER: ${POSTGRES_USER:-digitalbrain}
-    PGPASSWORD: ${POSTGRES_PASSWORD}
-    PGDATABASE: ${POSTGRES_DB:-digitalbrain}
-    BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
-  volumes:
-    - ${DATA_ROOT}/backups:/backups
-  entrypoint:
-    - /bin/bash
-    - -c
-    - |
-      set -u -o pipefail
-      dump() {
-        file="/backups/db_$$(date +%Y-%m-%d_%H%M%S).sql.gz"
-        echo "[backup] Datenbank -> $$file"
-        if ! pg_dump --clean --if-exists --no-owner | gzip > "$$file.tmp"; then
-          rm -f "$$file.tmp"
-          echo "[backup] FEHLER: Dump fehlgeschlagen." >&2
-          return 1
-        fi
-        mv "$$file.tmp" "$$file"
-        find /backups -maxdepth 1 -name 'db_*.sql.gz' -mtime "+$$BACKUP_KEEP_DAYS" -print -delete
-        echo "[backup] Datenbank gesichert ($$(du -h "$$file" | cut -f1))."
-      }
-      every="$${BACKUP_EVERY_HOURS:-0}"
-      if [ "$$every" -gt 0 ] 2>/dev/null; then
-        echo "[backup] Regelmäßige Sicherung alle $$every Stunden."
-        while true; do
-          sleep "$$(( every * 3600 ))"
-          dump || true
-        done
-      elif [ -n "$${BACKUP_EVERY_HOURS:-}" ]; then
-        echo "[backup] Regelmäßige Sicherung ausgeschaltet."
-        exec sleep infinity
-      else
-        dump
-      fi
+  DATA_DIR: /srv/data/app
 
 services:
   db:
@@ -106,8 +66,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (erzeugen mit openssl rand -hex 32)}
       POSTGRES_DB: ${POSTGRES_DB:-digitalbrain}
       POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
+      # ${DATA_ROOT} als Elternordner eingebunden: Das Image legt den
+      # Unterordner postgres/ selbst an (Host-Pfad wie bisher
+      # ${DATA_ROOT}/postgres — bestehende Daten bleiben).
+      PGDATA: /var/lib/postgresql/data/postgres
     volumes:
-      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad, z. B. /volume1/docker/digitalbrain)}/postgres:/var/lib/postgresql/data
+      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad, z. B. /volume1/docker/digitalbrain)}:/var/lib/postgresql/data
     # Kein Port nach außen; KI-Clients arbeiten über die App (MCP).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
@@ -116,47 +80,81 @@ services:
       retries: 10
       start_period: 30s
 
-  # Einmal-Job als root: legt ${DATA_ROOT}/app samt Unterordnern an und
-  # übereignet sie uid 1000 (Benutzer "node" im App-Image). Fehlt der Ordner,
-  # legte Docker ihn sonst als root an und die App könnte nicht schreiben.
-  # Nutzt das ohnehin geladene Datenbank-Image.
-  init:
+  # Datensicherung, läuft dauerhaft: ein Dump beim Start (vor dem Start der
+  # App), danach alle BACKUP_EVERY_HOURS Stunden (0 = nur beim Start und auf
+  # Anforderung) und auf Anforderung der App vor Migrationen
+  # (${DATA_ROOT}/app/.backup/request-*). Dumps: `pg_dump --clean
+  # --if-exists`, direkt einspielbar; ältere als BACKUP_KEEP_DAYS werden nach
+  # einem erfolgreichen Dump gelöscht. Gesund, sobald der erste Dump gelang.
+  # Sofort sichern: docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
+  backup:
     image: pgvector/pgvector:pg17
-    restart: "no"
+    restart: unless-stopped
     logging: *logging
-    user: "0:0"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-digitalbrain}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-digitalbrain}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
     volumes:
-      - ${DATA_ROOT}/app:/data
+      - ${DATA_ROOT}:/srv/data
     entrypoint:
-      - /bin/sh
+      - /bin/bash
       - -c
       - |
-        set -eu
-        mkdir -p /data/files /data/repos /data/drops
-        find /data ! -user 1000 -exec chown -h 1000:1000 {} +
-        if gosu 1000:1000 sh -c 'touch /data/.schreibtest && rm -f /data/.schreibtest'; then
-          echo "[init] Datenordner bereit (uid 1000 kann schreiben)."
-        else
-          echo "[init] FEHLER: uid 1000 kann nicht in DATA_ROOT/app schreiben (ACLs?)." >&2
-          exit 1
-        fi
-
-  # Dump bei jedem Stack-Start, BEVOR der App-Container (und damit die
-  # Migration) startet: zu jedem Update gibt es den Stand davor. Erneut
-  # auslösen: docker start -a <stackname>-backup-db-1
-  backup-db:
-    <<: *backup
-    restart: "no"
-
-  # Regelmäßiger Dump (Standard alle 24 h ab Stack-Start; BACKUP_EVERY_HOURS=0
-  # schaltet ihn aus). Der Datenordner ${DATA_ROOT}/app wird NICHT kopiert —
-  # er gehört in die Sicherung des Hosts, zusammen mit backups/.
-  backup-schedule:
-    <<: *backup
-    restart: unless-stopped
-    environment:
-      <<: *backup-env
-      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+        set -u -o pipefail
+        out=/srv/data/backups
+        req=/srv/data/app/.backup
+        mkdir -p "$$out" "$$req"
+        rm -f /tmp/backup-ready
+        trap 'echo "[backup] beendet."; exit 0' TERM INT
+        dump() {
+          file="$$out/db_$$(date -u +%Y-%m-%d_%H%M%S).sql.gz"
+          echo "[backup] Datenbank -> $$file"
+          if ! pg_dump --clean --if-exists --no-owner | gzip > "$$file.tmp"; then
+            rm -f "$$file.tmp"
+            echo "[backup] FEHLER: Dump fehlgeschlagen." >&2
+            return 1
+          fi
+          mv "$$file.tmp" "$$file"
+          find "$$out" -maxdepth 1 -name 'db_*.sql.gz' -mtime "+$$BACKUP_KEEP_DAYS" -print -delete
+          echo "[backup] Datenbank gesichert ($$(stat -c %s "$$file") Bytes)."
+        }
+        until dump; do
+          echo "[backup] Neuer Versuch in 60 s." >&2
+          sleep 60 & wait $$!
+        done
+        touch /tmp/backup-ready
+        every="$${BACKUP_EVERY_HOURS:-24}"
+        [ "$$every" -ge 0 ] 2>/dev/null || every=24
+        next=$$(( $$(date +%s) + every * 3600 ))
+        while true; do
+          mkdir -p "$$req" && touch "$$req/alive"
+          for r in "$$req"/request-*; do
+            case "$$r" in *.done|*.failed) continue ;; esac
+            [ -e "$$r" ] || continue
+            [ -e "$$r.done" ] || [ -e "$$r.failed" ] && continue
+            echo "[backup] Sicherung angefordert ($$(basename "$$r"))."
+            if dump; then touch "$$r.done"; else touch "$$r.failed"; fi
+            rm -f "$$r"
+          done
+          if [ "$$every" -gt 0 ] && [ "$$(date +%s)" -ge "$$next" ]; then
+            dump || true
+            next=$$(( $$(date +%s) + every * 3600 ))
+          fi
+          sleep 5 & wait $$!
+        done
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/backup-ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
 
   app:
     image: ${IMAGE_REPO:-ghcr.io/soschlegel/digital-brain}:${IMAGE_TAG:-latest}
@@ -167,23 +165,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      init:
-        condition: service_completed_successfully
-      # Sicherung vor dem Start des Containers, der die Migrationen anwendet.
-      # Bei einem Image-Update ersetzt Compose den alten App-Container erst
-      # nach dem Dump.
-      backup-db:
-        condition: service_completed_successfully
+      # Erster Dump vor dem ersten Start der App.
+      backup:
+        condition: service_healthy
     environment:
       <<: *app-env
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
       DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
+      BACKUP_BEFORE_MIGRATE: ${BACKUP_BEFORE_MIGRATE:-true}
     volumes:
-      - ${DATA_ROOT}/app:/data
+      - ${DATA_ROOT}:/srv/data
     # Für den Reverse-Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem
     # Container, APP_BIND auf die LAN-Adresse setzen. WebSocket-Upgrades
     # (/api/ws, Transfer/Echtzeit) und große Anfragen (/git/, Uploads) muss
-    # der Proxy durchlassen — Beispiele in docs/komponenten/betrieb.md.
+    # der Proxy durchlassen — docs/betrieb/portainer.md.
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}:3000"
     healthcheck:
@@ -208,4 +203,4 @@ services:
       <<: *app-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
     volumes:
-      - ${DATA_ROOT}/app:/data
+      - ${DATA_ROOT}:/srv/data

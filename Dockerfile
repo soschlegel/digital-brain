@@ -57,8 +57,9 @@ ENV NODE_ENV=production \
     TRANSFORMERS_OFFLINE=1 \
     HF_HUB_OFFLINE=1
 
-# Datenordner. Im Stack wird ${DATA_ROOT}/app darübergemountet (Rechte
-# richtet der Dienst init ein). Bewusst kein VOLUME (kein anonymes Volume).
+# Standard-Datenordner (ältere Stacks mounten ${DATA_ROOT}/app hierher; der
+# aktuelle Stack setzt DATA_DIR=/srv/data/app). Rechte richtet
+# docker/entrypoint.sh ein. Bewusst kein VOLUME (kein anonymes Volume).
 RUN mkdir -p /data && chown node:node /data
 
 COPY --from=model /opt/models /opt/models
@@ -72,8 +73,10 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 # sed: falls das Skript unter Windows mit CRLF ausgecheckt wurde.
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh
 
-# Nicht als root (Benutzer "node", uid/gid 1000 aus dem Basis-Image).
-USER node
+# Der Container startet als root, damit docker/entrypoint.sh den Datenordner
+# anlegen und uid 1000 übereignen kann; danach startet das Skript sich selbst
+# als Benutzer "node" (uid/gid 1000) neu (setpriv) — Server und Worker laufen
+# nie als root.
 EXPOSE 3000
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["server"]

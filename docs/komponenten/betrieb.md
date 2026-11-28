@@ -1,31 +1,42 @@
 # Betrieb
 
 ## Image (`Dockerfile`)
-Mehrstufig auf `node:22-bookworm-slim` (glibc für onnxruntime), mit `git`,
-läuft als `node` (uid 1000). Das Embedding-Modell
+Mehrstufig auf `node:22-bookworm-slim` (glibc für onnxruntime), mit `git`.
+Der Container startet als root; `docker/entrypoint.sh` legt `DATA_DIR`
+samt `files/ repos/ drops/ .backup/` an, übereignet alles uid 1000, macht
+einen Schreibtest (eigene Datei je Prozess — app und worker starten
+gleichzeitig) und startet sich dann per `setpriv` als `node` (uid 1000) neu:
+Server und Worker laufen nie als root. Startet der Container schon als
+`node` (ältere Stacks), entfällt dieser Teil. Das Embedding-Modell
 `Xenova/multilingual-e5-small` (q8) wird beim Bau von
 `docker/fetch-model.mjs` nach `/opt/models` geladen;
 zur Laufzeit `TRANSFORMERS_CACHE_DIR=/opt/models`, `TRANSFORMERS_OFFLINE=1`.
 Enthält `.next`, gebündelten Server/Worker (`dist/`), Produktions-
 `node_modules` (inkl. Prisma-CLI), Schema und Migrationen.
 
-`docker/entrypoint.sh server` (Standard): auf DB warten, `prisma migrate
-deploy`, Admin aus `INITIAL_ADMIN_EMAIL`, Server. `entrypoint.sh worker`
-(oder `APP_ROLE=worker`): auf DB warten, Worker. Fehler → Exit 1.
+`entrypoint.sh server` (Standard): Datenordner vorbereiten, auf DB warten,
+bei anstehenden Migrationen Dump beim Dienst `backup` anfordern und
+abwarten, `prisma migrate deploy`, Admin aus `INITIAL_ADMIN_EMAIL`,
+Server. `entrypoint.sh worker` (oder `APP_ROLE=worker`): Datenordner, auf
+DB warten, Worker. Fehler → Exit 1.
 
 ## Stack (`docker-compose.yml`, Portainer)
-`db` (pgvector/pgvector:pg17) → `backup-db` (Dump nach
-`${DATA_ROOT}/backups`, vor jedem App-Start) und `init` (legt
-`${DATA_ROOT}/app/{files,repos,drops}` an, übereignet uid 1000,
-Schreibtest) → `app` (Port
+Nur dauerhaft laufende Dienste (Portainer zeigt alle grün):
+`db` (pgvector/pgvector:pg17; bindet `${DATA_ROOT}` ein, `PGDATA` =
+Unterordner `postgres/`, den das Image selbst anlegt) → `backup` (Dump beim
+Start, auf Anforderung vor Migrationen und alle `BACKUP_EVERY_HOURS`;
+gesund nach dem ersten Dump) → `app` (Port
 `${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}`, Healthcheck `/api/health`) →
-`worker` (startet, wenn die App gesund ist); daneben `backup-schedule`
-(Dump alle `BACKUP_EVERY_HOURS`, Standard 24; Aufbewahrung
-`BACKUP_KEEP_DAYS`, Standard 30). Daten unter `${DATA_ROOT}`:
-`postgres/`, `app/`, `backups/`. Sichern und Wiederherstellen:
-[../betrieb/sicherung.md](../betrieb/sicherung.md). Variablen: `stack.env.example`. Image
-`ghcr.io/soschlegel/digital-brain` (`.github/workflows/images.yml`: Prüfen,
-dann Bau bei Push auf `main` und Tags `v*`).
+`worker` (startet, wenn die App gesund ist). app/worker/backup binden
+`${DATA_ROOT}` als `/srv/data` ein (`DATA_DIR=/srv/data/app`). Auf dem Host
+muss nur `${DATA_ROOT}` existieren; `postgres/`, `app/`, `backups/`
+entstehen von selbst, die Host-Pfade sind dieselben wie bei älteren Stacks
+(Umstieg ohne Handarbeit; geprüft mit dem Compose von `main` → aktuell).
+Sichern und Wiederherstellen: [../betrieb/sicherung.md](../betrieb/sicherung.md),
+Einrichtung: [../betrieb/portainer.md](../betrieb/portainer.md). Variablen:
+`stack.env.example`. Image `ghcr.io/soschlegel/digital-brain`
+(`.github/workflows/images.yml`: Prüfen, dann Bau bei Push auf `main` und
+Tags `v*`).
 
 Lokal mit eigenem Build:
 

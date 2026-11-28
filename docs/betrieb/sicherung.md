@@ -18,22 +18,26 @@ Dumps.
 
 ## Was der Stack selbst tut
 
-| Dienst | Wann | Was |
-|---|---|---|
-| `backup-db` | bei jedem Stack-Start bzw. „Update the stack“, **vor** dem App-Container (und damit vor den Migrationen) | ein Dump |
-| `backup-schedule` | dauerhaft; alle `BACKUP_EVERY_HOURS` Stunden (Standard 24, gezählt ab Stack-Start; `0` = aus) | ein Dump |
+Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
 
-Beide schreiben `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert,
-erst als `.tmp` und dann umbenannt (ein abgebrochener Dump hinterlässt
-keine halbe `.sql.gz`). Nach jedem erfolgreichen Dump werden Dumps gelöscht,
-die älter als `BACKUP_KEEP_DAYS` (Standard 30) Tage sind. Schlägt der Dump
-von `backup-db` fehl (z. B. Platte voll), startet die App nicht — Absicht:
-keine Migration ohne Sicherung. Log: `docker logs <stack>-backup-db-1`.
+| Wann | Hinweis |
+|---|---|
+| beim Start des Dienstes | erst danach gilt er als gesund und die App startet |
+| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
+| alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
 
-Einen Dump sofort auslösen:
+Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert,
+erst als `.tmp` geschrieben und dann umbenannt (ein abgebrochener Dump
+hinterlässt keine halbe `.sql.gz`). Nach jedem erfolgreichen Dump werden
+Dumps gelöscht, die älter als `BACKUP_KEEP_DAYS` (Standard 30) Tage sind.
+Scheitert der erste Dump, versucht der Dienst es jede Minute erneut und
+bleibt bis dahin ungesund (die App startet nicht). Log:
+`docker logs <stack>-backup-1`. SIGTERM beendet ihn sofort.
+
+Einen Dump sofort auslösen (innerhalb von 5 s):
 
 ```sh
-docker start -a <stack>-backup-db-1
+docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
 ```
 
 Den Datenordner kopiert der Stack **nicht** (er läge auf demselben
@@ -86,11 +90,10 @@ gunzip -c /volume1/restore/digitalbrain/db_2026-11-28_030000.sql.gz \
 # 3. Datenordner zurückkopieren (ersetzt den aktuellen)
 rsync -a --delete /volume1/restore/digitalbrain/app/ /volume1/docker/digitalbrain/app/
 
-# 4. Wieder starten — Portainer: Stacks → digitalbrain → "Update the stack".
-#    Das lässt init laufen (übereignet die Dateien uid 1000), sichert den
-#    eingespielten Stand, startet die App (holt ggf. neuere Migrationen nach)
-#    und danach den Worker. Ohne Portainer:
-#    docker start -a digitalbrain-init-1 && docker start digitalbrain-app-1 digitalbrain-worker-1
+# 4. Wieder starten. Die App übereignet beim Start die zurückkopierten
+#    Dateien uid 1000, fordert vor ggf. nötigen Migrationen einen Dump an
+#    und migriert; danach der Worker:
+docker start digitalbrain-app-1 digitalbrain-worker-1
 ```
 
 Danach `curl http://127.0.0.1:3080/api/health` → `{"status":"ok",…}`,
@@ -125,10 +128,12 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
 
 ## Geprüft
 
-Am 28.11.2026 lokal mit dem Produktions-Image durchgespielt: Stack
-gestartet, Notiz und Datei angelegt, Dump per `docker start -a
-…-backup-db-1`, Datenbank gelöscht und leer neu angelegt, Dateiinhalte
-gelöscht, Dump eingespielt (inkl. `vector`), Datenordner zurückkopiert,
-`docker compose up -d` → App gesund, Notiz und Datei (Inhalt identisch)
-wieder da, Aufräumlauf erkennt den Datenordner als zugehörig und löscht
-nichts.
+Am 28.11.2026 lokal mit dem Produktions-Image durchgespielt (damals mit
+dem Einmal-Dienst `backup-db`; Einspielen und Neustart sind gleich):
+Stack gestartet, Notiz und Datei angelegt, Dump erzeugt, Datenbank gelöscht
+und leer neu angelegt, Dateiinhalte gelöscht, Dump eingespielt (inkl.
+`vector`), Datenordner zurückkopiert, Stack gestartet → App gesund, Notiz
+und Datei (Inhalt identisch) wieder da, Aufräumlauf erkennt den
+Datenordner als zugehörig und löscht nichts. Mit dem dauerhaften Dienst
+`backup` geprüft: Dump beim Start, Dump auf Anforderung vor der Migration
+(Umstieg vom alten Stack), sofortiges Beenden bei SIGTERM.
