@@ -11,6 +11,9 @@ data
 !.env.example
 *.md
 !README.md
+# Die App liest CHANGELOG.md zur Laufzeit (Neuigkeiten). docs/anwender/ liegt
+# schon im Kontext: `*.md` gilt nur für die oberste Ebene.
+!CHANGELOG.md
 *.log
 *.tsbuildinfo
 
