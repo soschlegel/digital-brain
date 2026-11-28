@@ -16,3 +16,6 @@
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
   `createProject`, `createTopic`, `formAlert`, `uid`). Jede Spec legt ihre
   Daten mit eindeutigen Namen selbst an.
+- Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
+  Titel und laufen im Playwright-Projekt `instanzweit` erst nach allen
+  anderen Specs (`playwright.config.ts`).

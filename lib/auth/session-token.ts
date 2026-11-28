@@ -1,12 +1,16 @@
 /**
- * Datenbank-Sitzungen ohne Next.js: Cookie-Namen, Sitzung anlegen (Dev-Login)
- * und Akteur aus einem Sitzungs-Cookie (für den WebSocket-Upgrade in
- * server.ts, der außerhalb von Next läuft).
+ * Datenbank-Sitzungen ohne Next.js: Cookie-Namen, Sitzung anlegen (Dev-Login),
+ * Zustand einer Sitzung inklusive MFA (`sessionStateFromToken`) und Akteur
+ * aus einem Sitzungs-Cookie (für den WebSocket-Upgrade in server.ts, der
+ * außerhalb von Next läuft).
  */
 import { randomBytes } from "node:crypto";
 
 import type { Actor } from "@/lib/access/types";
 import { prisma } from "@/lib/prisma";
+
+import { sessionGate, type SessionGate } from "./mfa-policy";
+import { isMfaRequired } from "./mfa-settings";
 
 /** Wie Auth.js v5: mit https das Präfix __Secure-. */
 export function sessionCookieName(secure: boolean): string {
@@ -35,13 +39,47 @@ export function sessionTokenFromCookieHeader(header: string | undefined | null):
   return null;
 }
 
-/** Akteur aus einem Sitzungs-Token; null bei unbekannt, abgelaufen oder gesperrt. */
-export async function actorFromSessionToken(token: string | null | undefined): Promise<Actor | null> {
+/** Zustand einer gültigen Sitzung (auch einer halben, die den zweiten Faktor noch braucht). */
+export type SessionState = {
+  sessionId: string;
+  /** Nur verwenden, wenn `gate` "ok" ist (dafür sorgen requireActor & Co.). */
+  actor: Actor;
+  email: string;
+  gate: SessionGate;
+};
+
+/**
+ * EINZIGE Stelle, die eine Web-Sitzung auswertet — Next über
+ * lib/auth/session.ts, WebSocket über `actorFromSessionToken`. null bei
+ * unbekannt, abgelaufen oder gesperrt.
+ */
+export async function sessionStateFromToken(token: string | null | undefined): Promise<SessionState | null> {
   if (!token) return null;
   const session = await prisma.session.findUnique({
     where: { sessionToken: token },
-    select: { expires: true, user: { select: { id: true, role: true, status: true } } },
+    select: {
+      id: true,
+      expires: true,
+      mfaVerifiedAt: true,
+      user: { select: { id: true, email: true, role: true, status: true, totpEnabledAt: true } },
+    },
   });
   if (!session || session.expires.getTime() <= Date.now() || session.user.status === "BLOCKED") return null;
-  return { kind: "session", userId: session.user.id, userRole: session.user.role };
+  // Der Pflicht-Schalter zählt nur, solange keine MFA eingerichtet ist.
+  const mfaRequired = session.user.totpEnabledAt ? false : await isMfaRequired();
+  return {
+    sessionId: session.id,
+    actor: { kind: "session", userId: session.user.id, userRole: session.user.role },
+    email: session.user.email,
+    gate: sessionGate({ mfaVerifiedAt: session.mfaVerifiedAt, totpEnabledAt: session.user.totpEnabledAt, mfaRequired }),
+  };
+}
+
+/**
+ * Akteur aus einem Sitzungs-Token (WebSocket); null bei unbekannt,
+ * abgelaufen, gesperrt oder solange der zweite Faktor fehlt.
+ */
+export async function actorFromSessionToken(token: string | null | undefined): Promise<Actor | null> {
+  const state = await sessionStateFromToken(token);
+  return state?.gate === "ok" ? state.actor : null;
 }

@@ -54,7 +54,8 @@ Code englisch.
 app/            Seiten und Route-Handler (App Router)
 components/     UI-Bausteine
 lib/            Fachlogik (serverseitig), je Bereich ein Ordner
-  auth/         Sitzung, Einladung, API-Key-Prüfung
+  auth/         Sitzung, Einladung, API-Key-Prüfung, MFA (TOTP)
+  crypto/       secret-box: Geheimnisse verschlüsselt speichern (AES-256-GCM)
   access/       Rechteprüfung (einzige Stelle, die Rechte entscheidet)
   content/      Notizen, Dateien
   diagrams/     Mermaid, Excalidraw
@@ -85,8 +86,9 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 - **User** (`role`: `ADMIN` | `USER`), Account, Session, VerificationToken.
   Anmeldung gelingt nur, wenn ein User mit der E-Mail existiert (Einladung
   durch Admin) — sonst Ablehnung ohne Kontoanlage. `status`: `INVITED` |
-  `ACTIVE` | `BLOCKED`. MFA vorbereitet: `totpSecretEnc`, `totpEnabledAt`,
-  `Session.mfaVerifiedAt`, **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON).
+  `ACTIVE` | `BLOCKED`. MFA: `totpSecretEnc` (secret-box), `totpEnabledAt`,
+  `totpLastStep`, `mfaFailedAttempts`, `mfaLockedUntil`, `Session.mfaVerifiedAt`,
+  **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`).
 - **Project** (`slug`, `name`, `description`, `ownerId`),
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).

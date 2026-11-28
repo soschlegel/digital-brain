@@ -8,6 +8,8 @@ import Google from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
 
 import { decideSignIn, normalizeEmail } from "./invite";
+import { sessionGate } from "./mfa-policy";
+import { isMfaRequired } from "./mfa-settings";
 
 declare module "next-auth" {
   interface Session {
@@ -89,12 +91,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
 
-    session({ session, user }) {
-      const u = user as typeof user & { role: UserRole; status: UserStatus };
-      session.user.id = u.id;
-      session.user.role = u.role;
-      session.user.status = u.status;
-      return session;
+    /**
+     * Antwort von /api/auth/session und auth(). Auth.js reicht hier die
+     * ganze Datenbankzeile von Sitzung und Nutzer herein (Sitzungs-Token,
+     * verschlüsseltes TOTP-Secret …) — deshalb ein neues Objekt mit nur den
+     * nötigen Feldern. Halbe Sitzungen (MFA offen) bekommen keinen Nutzer.
+     * Verbindlich prüft trotzdem lib/auth/session.ts, nicht auth().
+     */
+    async session({ session, user }) {
+      const u = user as typeof user & { role: UserRole; status: UserStatus; totpEnabledAt: Date | null };
+      const mfaVerifiedAt = (session as unknown as { mfaVerifiedAt?: Date | null }).mfaVerifiedAt ?? null;
+      const gate = sessionGate({
+        mfaVerifiedAt,
+        totpEnabledAt: u.totpEnabledAt ?? null,
+        mfaRequired: u.totpEnabledAt ? false : await isMfaRequired(),
+      });
+      if (gate !== "ok" || u.status === "BLOCKED") return { expires: session.expires } as unknown as typeof session;
+      return {
+        expires: session.expires,
+        user: { id: u.id, email: u.email, name: u.name ?? null, image: u.image ?? null, role: u.role, status: u.status },
+      } as typeof session;
     },
   },
 });

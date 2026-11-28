@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { configuredProviders, signIn } from "@/lib/auth/auth";
 import { devLoginAllowed } from "@/lib/auth/dev-login";
-import { getSessionActor } from "@/lib/auth/session";
+import { getSessionState, pathForGate } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Anmelden" };
 
@@ -14,7 +14,9 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
-  if (await getSessionActor()) redirect("/projekte");
+  // Angemeldet (auch halb, mit offener MFA): dorthin, wo die Sitzung hingehört.
+  const state = await getSessionState();
+  if (state) redirect(pathForGate(state.gate));
   const { error, callbackUrl } = await searchParams;
   const providers = configuredProviders();
   const devLogin = devLoginAllowed();

@@ -30,24 +30,31 @@ enum UserStatus {
 }
 
 model User {
-  id            String     @id @default(cuid())
+  id                String     @id @default(cuid())
   /// Immer klein geschrieben gespeichert; Schlüssel der Einladung.
-  email         String     @unique
-  emailVerified DateTime?
-  name          String?
-  image         String?
-  role          UserRole   @default(USER)
-  status        UserStatus @default(INVITED)
-  invitedById   String?
-  invitedBy     User?      @relation("UserInvites", fields: [invitedById], references: [id], onDelete: SetNull)
-  invited       User[]     @relation("UserInvites")
-  lastLoginAt   DateTime?
+  email             String     @unique
+  emailVerified     DateTime?
+  name              String?
+  image             String?
+  role              UserRole   @default(USER)
+  status            UserStatus @default(INVITED)
+  invitedById       String?
+  invitedBy         User?      @relation("UserInvites", fields: [invitedById], references: [id], onDelete: SetNull)
+  invited           User[]     @relation("UserInvites")
+  lastLoginAt       DateTime?
   /// MFA (TOTP): Geheimnis AES-256-GCM-verschlüsselt (Schlüssel aus AUTH_SECRET).
-  totpSecretEnc String?
-  /// Gesetzt, sobald TOTP bestätigt und aktiv ist.
-  totpEnabledAt DateTime?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  totpSecretEnc     String?
+  /// Gesetzt, sobald TOTP bestätigt und aktiv ist (vorher: Einrichtung offen).
+  totpEnabledAt     DateTime?
+  /// Zuletzt angenommener TOTP-Zeitschritt (Unix-Zeit / 30 s): derselbe oder
+  /// ein älterer Code wird nicht noch einmal angenommen.
+  totpLastStep      Int?
+  /// Fehlversuche des zweiten Faktors in Folge (TOTP und Wiederherstellungscodes).
+  mfaFailedAttempts Int        @default(0)
+  /// Sperre nach zu vielen Fehlversuchen, mit wachsender Wartezeit (lib/auth/mfa-policy.ts).
+  mfaLockedUntil    DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   recoveryCodes   RecoveryCode[]
   accounts        Account[]
