@@ -127,6 +127,7 @@ const SOURCE_TABLES: Record<ChunkSourceType, string> = {
   FILE: "FileEntry",
   DIAGRAM: "Diagram",
   REPO: "Repo",
+  BOOKMARK: "Bookmark",
 };
 
 async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number }> {

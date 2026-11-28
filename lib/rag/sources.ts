@@ -1,7 +1,7 @@
 /**
  * Quellen-Registry der Indexierung.
  *
- * Jede Quellart (`sourceType`: NOTE, FILE, später DIAGRAM, REPO) meldet
+ * Jede Quellart (`sourceType`: NOTE, FILE, DIAGRAM, REPO, BOOKMARK) meldet
  * hier, wie ihr Text samt Titel, Projekt und Topic geladen wird und wie
  * Suchtreffer zu Titel und Link kommen. Indexierung (index.ts) und Suche
  * (search.ts) kennen nur diese Schnittstelle.
@@ -15,6 +15,7 @@
  */
 import type { ChunkSourceType, Prisma } from "@prisma/client";
 
+import { bookmarkSource } from "@/lib/bookmarks/source";
 import { fileSource, noteSource } from "@/lib/content/sources";
 import { diagramSource } from "@/lib/diagrams/source";
 import { repoSource } from "@/lib/git/index-source";
@@ -90,7 +91,7 @@ export function registerSource(provider: SourceProvider): void {
 }
 
 /** Quellarten, die in diesem Build eingebunden sind. */
-const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource, diagramSource, repoSource];
+const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource, diagramSource, repoSource, bookmarkSource];
 
 function ensureBuiltins() {
   for (const p of BUILTIN_SOURCES) if (!registry.has(p.type)) registry.set(p.type, p);

@@ -18,7 +18,7 @@ import { makeSnippet, queryTokens, toTsQuery } from "./query";
 import { reciprocalRankFusion } from "./rrf";
 import { getSource, hasSource, type SourceDescription, type SourceType } from "./sources";
 
-export const SOURCE_TYPES = ["NOTE", "FILE", "DIAGRAM", "REPO"] as const satisfies readonly SourceType[];
+export const SOURCE_TYPES = ["NOTE", "FILE", "DIAGRAM", "REPO", "BOOKMARK"] as const satisfies readonly SourceType[];
 
 export const searchInput = z.object({
   query: z.string().trim().min(1, "Suchbegriff fehlt.").max(500, "Suchanfrage ist zu lang."),
