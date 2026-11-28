@@ -12,11 +12,12 @@ import { stripFence } from "@/mcp/tools/diagrams";
 import { decodeUploadContent, documentText } from "@/mcp/tools/files";
 import { applyEdits } from "@/mcp/tools/notes";
 
+const asEnv = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
 const req = (headers: Record<string, string>) => new Request("http://x/api/mcp", { method: "POST", headers });
 
 describe("MCP — reine Bausteine", () => {
   it("Origin: ohne erlaubt, eigene und konfigurierte erlaubt, fremde nicht", () => {
-    const env = { AUTH_URL: "https://brain.example.de", MCP_ALLOWED_ORIGINS: "https://a.example, kaputt" } as NodeJS.ProcessEnv;
+    const env = asEnv({ AUTH_URL: "https://brain.example.de", MCP_ALLOWED_ORIGINS: "https://a.example, kaputt" });
     expect(originAllowed(req({}), env)).toBe(true);
     expect(originAllowed(req({ Origin: "https://brain.example.de" }), env)).toBe(true);
     expect(originAllowed(req({ Origin: "https://a.example" }), env)).toBe(true);
@@ -37,15 +38,15 @@ describe("MCP — reine Bausteine", () => {
   });
 
   it("Größengrenzen", () => {
-    expect(mcpUploadLimit({} as NodeJS.ProcessEnv)).toBe(10 * 1024 * 1024);
-    expect(mcpUploadLimit({ MCP_MAX_UPLOAD_BYTES: "1000" } as NodeJS.ProcessEnv)).toBe(1000);
-    expect(mcpWriteBodyLimit({ MCP_MAX_UPLOAD_BYTES: "3000" } as NodeJS.ProcessEnv)).toBe(4000 + MCP_MAX_BODY_BYTES);
+    expect(mcpUploadLimit(asEnv({}))).toBe(10 * 1024 * 1024);
+    expect(mcpUploadLimit(asEnv({ MCP_MAX_UPLOAD_BYTES: "1000" }))).toBe(1000);
+    expect(mcpWriteBodyLimit(asEnv({ MCP_MAX_UPLOAD_BYTES: "3000" }))).toBe(4000 + MCP_MAX_BODY_BYTES);
   });
 
   it("öffentliche Adresse ohne Schrägstrich am Ende", () => {
-    expect(publicBaseUrl({ AUTH_URL: "https://brain.example.de/" } as NodeJS.ProcessEnv)).toBe("https://brain.example.de");
-    expect(publicBaseUrl({ AUTH_URL: "javascript:alert(1)" } as NodeJS.ProcessEnv)).toBeNull();
-    expect(publicBaseUrl({} as NodeJS.ProcessEnv)).toBeNull();
+    expect(publicBaseUrl(asEnv({ AUTH_URL: "https://brain.example.de/" }))).toBe("https://brain.example.de");
+    expect(publicBaseUrl(asEnv({ AUTH_URL: "javascript:alert(1)" }))).toBeNull();
+    expect(publicBaseUrl(asEnv({}))).toBeNull();
   });
 
   it("Fehlertexte verraten nichts über Existenz, Unbekanntes nur mit Kennung", () => {

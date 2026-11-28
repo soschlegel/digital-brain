@@ -146,3 +146,18 @@ export function publicBaseUrl(env: NodeJS.ProcessEnv = process.env): string | nu
     return null;
   }
 }
+
+/**
+ * Adresse des Connector-Gateways für claude.ai (`MCP_CONNECTOR_URL`), nur
+ * http(s) — sonst null. Nur für die Anleitung auf der API-Key-Seite.
+ */
+export function connectorUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.MCP_CONNECTOR_URL?.trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
