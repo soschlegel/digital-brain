@@ -71,8 +71,10 @@ export function InstallHint() {
   return (
     <aside className="card flex flex-wrap items-center gap-3 text-sm" data-testid="install-hint" data-mode={mode}>
       {/* eslint-disable-next-line @next/next/no-img-element -- statisches Icon */}
-      <img src="/icons/icon.svg" alt="" width={32} height={32} className="h-8 w-8" />
-      <p className="min-w-0 flex-1">
+      <img src="/icons/icon.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
+      {/* Mindestbreite: Auf dem Handy rutschen die Knöpfe in die nächste
+          Zeile, statt den Text auf ein Wort je Zeile zusammenzudrücken. */}
+      <p className="min-w-[12rem] flex-1">
         {mode === "prompt" ? (
           <>Digital Brain als App installieren — eigenes Symbol, ohne Browserleiste, „Teilen an Digital Brain“ unter Android.</>
         ) : (
@@ -82,7 +84,7 @@ export function InstallHint() {
           </>
         )}
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:w-full">
         {mode === "prompt" && (
           <button type="button" className="btn-primary" onClick={() => void install()}>
             Installieren

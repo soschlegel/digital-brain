@@ -7,6 +7,15 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-28.14 — Hotfix: nach der Anmeldung auf falscher Adresse ([#32](https://github.com/soschlegel/digital-brain/pull/32))
+
+- Behoben: Hinter einem Reverse-Proxy landete man nach der Anmeldung über
+  GitHub oder Google auf `0.0.0.0:3000` („Seite nicht erreichbar“). Die
+  Anmeldung selbst war gelungen; die Weiterleitung danach zeigte auf die
+  interne Adresse des Servers statt auf die öffentliche.
+- Der Hinweis „Als App installieren“ auf der Übersicht ist am Handy wieder
+  lesbar; die Knöpfe stehen dort unter dem Text.
+
 ## 2026-11-28.13 — Mobil und als App installierbar ([#31](https://github.com/soschlegel/digital-brain/pull/31))
 
 - Auf dem Handy gibt es eine untere Leiste mit Übersicht, Projekte, Suche,
