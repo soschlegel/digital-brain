@@ -2,7 +2,7 @@
  * Content-Security-Policy und weitere Sicherheits-Kopfzeilen der Seiten.
  *
  * Rein (kein next/*, keine Datenbank) und damit direkt testbar
- * (tests/misc/csp.test.ts). Angewendet in `middleware.ts`: je Anfrage eine
+ * (tests/misc/csp.test.ts). Angewendet in `proxy.ts`: je Anfrage eine
  * Nonce; die Richtlinie geht auf der Anfrage mit (Next.js liest daraus die
  * Nonce für seine eigenen Skripte) und auf der Antwort an den Browser.
  * API-Routen bekommen keine Seiten-Richtlinie — sie liefern JSON bzw.
@@ -11,7 +11,7 @@
  *
  * Not-Schalter `CSP_MODE`: `enforce` (Standard), `report-only` (nur
  * Meldungen in der Browser-Konsole) oder `off`. Wirkt zur Laufzeit ohne
- * neues Image (Middleware in der Node-Laufzeit).
+ * neues Image (Proxy in der Node-Laufzeit).
  *
  * Begründungen der Lockerungen (docs/komponenten/sicherheit.md):
  * - `style-src 'unsafe-inline'`: React gibt `style`-Attribute aus,
@@ -164,7 +164,7 @@ export function hstsHeader(https: boolean): string | null {
 }
 
 /**
- * Feste Kopfzeilen für Seiten (middleware.ts). Permissions-Policy
+ * Feste Kopfzeilen für Seiten (proxy.ts). Permissions-Policy
  * sperrt Geräte-APIs, die die App nie braucht; Zwischenablage und Vollbild
  * bleiben erlaubt (Transfer kopiert Texte). COOP trennt das Fenster von
  * fremden Öffnern; die Anmeldung läuft über Weiterleitungen, nicht Popups.

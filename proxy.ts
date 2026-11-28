@@ -33,7 +33,9 @@ import {
  *    Skripte hängt, und auf der Antwort —, dazu HSTS (nur bei https),
  *    Permissions-Policy und Cross-Origin-Opener-Policy.
  *
- * Node-Laufzeit, damit der Not-Schalter CSP_MODE zur Laufzeit wirkt.
+ * Proxy (bis Next.js 15 „Middleware“) läuft immer in der Node-Laufzeit,
+ * deshalb wirkt der Not-Schalter CSP_MODE zur Laufzeit. Eine Angabe
+ * `runtime` in `config` ist hier nicht erlaubt (der Build bricht sonst ab).
  */
 const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
 /**
@@ -52,7 +54,7 @@ function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => 
   requestHeaders.delete("content-security-policy");
   requestHeaders.delete("content-security-policy-report-only");
   requestHeaders.delete("x-nonce");
-  // Nur die Middleware setzt die aufgerufene Adresse (nie der Client).
+  // Nur der Proxy setzt die aufgerufene Adresse (nie der Client).
   requestHeaders.delete(REQUEST_PATH_HEADER);
   const target = requestTarget(request.nextUrl.pathname, request.nextUrl.search);
   if (target) requestHeaders.set(REQUEST_PATH_HEADER, target);
@@ -79,12 +81,12 @@ function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => 
   return response;
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (!PUBLIC_PATHS.test(path) && !COOKIE_NAMES.some((n) => req.cookies.has(n))) {
     // Öffentliche Herkunft statt req.nextUrl.origin: Das ist hinter dem
     // Reverse-Proxy die Lauschadresse des Servers (0.0.0.0:3000). Relativ
-    // geht hier nicht — die Middleware verlangt eine absolute Adresse.
+    // geht hier nicht — der Proxy verlangt eine absolute Adresse.
     const url = new URL(loginHref(requestTarget(path, req.nextUrl.search)), publicOrigin(req));
     return withSecurityHeaders(req, () => NextResponse.redirect(url));
   }
@@ -92,7 +94,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  runtime: "nodejs",
   matcher: [
     {
       source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg).*)",

@@ -21,7 +21,7 @@ function originOf(value: string | undefined): string | null {
 }
 
 /**
- * Öffentliche Herkunft der App für die Middleware. Dort verlangt Next eine
+ * Öffentliche Herkunft der App für den Proxy (proxy.ts). Dort verlangt Next eine
  * absolute Adresse (ein relatives `Location` endet mit Fehler 500). Quelle
  * ist die eingestellte öffentliche Adresse (`AUTH_URL`, im Stack
  * `PUBLIC_URL`); ohne sie die vom Proxy weitergereichte bzw. aufgerufene

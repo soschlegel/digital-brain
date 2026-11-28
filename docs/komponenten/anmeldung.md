@@ -19,7 +19,7 @@
   DB-Sitzung an, gleiche Einladungsregeln. Nur mit `ENABLE_DEV_LOGIN=true`
   und außerhalb von Produktion; Ausnahme E2E (`E2E_PRODUCTION_DEV_LOGIN=e2e-only`
   und Datenbank `*_e2e`/`*_test`, `lib/auth/dev-login.ts`).
-- Schutz: `middleware.ts` schickt Seiten ohne Sitzungs-Cookie zur
+- Schutz: `proxy.ts` schickt Seiten ohne Sitzungs-Cookie zur
   Anmeldung (grob). Verbindlich prüfen `requirePageActor()` (Layout, Seiten)
   und `requireActor()`/`requireAdmin()` (Actions, Route-Handler) in
   `lib/auth/session.ts`. Sie lesen das Sitzungs-Cookie selbst und werten es
@@ -27,7 +27,7 @@
   — inklusive **MFA**: eine Sitzung ohne bestätigten zweiten Faktor bekommt
   keinen Akteur (siehe [mfa.md](mfa.md)). `auth()` von Auth.js nicht für
   Rechteentscheidungen verwenden.
-- **Rücksprung zur ursprünglichen Seite:** `middleware.ts` hängt die
+- **Rücksprung zur ursprünglichen Seite:** `proxy.ts` hängt die
   aufgerufene Adresse als `callbackUrl` an `/login`. Nach der Anmeldung
   (OAuth: `redirectTo`, Dev-Login: Weiterleitung) geht es über die Weiche
   `/login/weiter?ziel=…` (`app/login/weiter/route.ts`): erst dort steht
@@ -37,7 +37,7 @@
   nur Pfade mit genau einem führenden `/`, kein `//`, kein Backslash, kein
   Schema, keine Steuerzeichen/Leerraum, gleiche Herkunft nach dem Auflösen —
   alles andere fällt auf `/` zurück (kein Open Redirect).
-- **Auch mit ungültigem Cookie oder halber Sitzung:** Die Middleware gibt
+- **Auch mit ungültigem Cookie oder halber Sitzung:** Der Proxy (`proxy.ts`) gibt
   jeder Seitenanfrage die aufgerufene Adresse (Pfad + Query, ohne `_rsc`) als
   interne Anfrage-Kopfzeile `x-digitalbrain-path` mit (`REQUEST_PATH_HEADER`,
   `requestTarget` in `lib/auth/redirect.ts`); eine vom Client mitgeschickte
@@ -46,7 +46,7 @@
   (`loginHref`) und bei halber Sitzung zu `/mfa?ziel=…` bzw.
   `/mfa/einrichten?ziel=…` um — gelesen wird die Kopfzeile nur über
   `isSafeInternalPath`. Vorab-Ladeanfragen (`next-router-prefetch`) laufen
-  nicht durch die Middleware; dort fehlt die Kopfzeile bzw. ist nur ein
+  nicht durch den Proxy; dort fehlt die Kopfzeile bzw. ist nur ein
   geprüftes internes Ziel möglich.
 - Außerhalb von Next (WebSocket): `sessionTokenFromCookieHeader` +
   `actorFromSessionToken` (`lib/auth/session-token.ts`, gleiche Prüfung).
@@ -59,7 +59,7 @@
   `/api/auth/session` die DB-Sitzung.
 
 **Tests:** `tests/auth/redirect.test.ts` (Open-Redirect-Prüfung, Ziel aus
-der Anfrage, Middleware setzt/ersetzt die Kopfzeile),
+der Anfrage, Proxy setzt/ersetzt die Kopfzeile),
 `e2e/rueckkehr.spec.ts` (Rücksprung nach Anmeldung, mit ungültigem Cookie
 und durch MFA auch bei direktem Aufruf in halber Sitzung, fremde Ziele und
 mitgeschickte Kopfzeile ignoriert), `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,

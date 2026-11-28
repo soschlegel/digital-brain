@@ -7,12 +7,26 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.1 — Listen am Handy lesbarer ([#41](https://github.com/soschlegel/digital-brain/pull/41))
+## 2026-11-29.1 — Listen am Handy lesbarer, Abhängigkeiten aktualisiert ([#41](https://github.com/soschlegel/digital-brain/pull/41))
 
 - Notizliste am Handy: Der Titel steht in voller Länge da, Indexstatus und
   Stand rechtsbündig in einer zweiten Zeile darunter.
 - Liste der API-Keys am Handy: Die Angaben eines Keys nutzen die ganze Breite,
   „Bearbeiten“ und „Widerrufen“ stehen darunter.
+- Unter der Haube: Die App läuft auf aktualisierten
+  Bausteinen (u. a. Next.js 16), alle Funktionen bleiben wie gewohnt.
+- Sicherheit: Alle von `npm audit` gemeldeten Schwachstellen in
+  mitgelieferten Paketen sind behoben (vorher 18, jetzt 0). Keine davon war
+  über die laufende App mit fremden Eingaben ausnutzbar; die meisten
+  betrafen nur Bauwerkzeuge oder den Grafik-Editor im eigenen Browser.
+
+Für den Betrieb:
+
+- Keine neuen Variablen, keine Migration, Start und Update wie bisher.
+- Das Image ist rund 110 MB größer (neue Next.js-Version und deren
+  Build-Ausgabe).
+- Hintergründe und bewusst ausgelassene Updates (u. a. Prisma 7):
+  `docs/betrieb/abhaengigkeiten.md`.
 
 ## 2026-11-28.17 — Lizenz ([#36](https://github.com/soschlegel/digital-brain/pull/36))
 

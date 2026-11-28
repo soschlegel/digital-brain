@@ -81,7 +81,7 @@ datenführend, deshalb:
   (`components/pwa/pwa-register.tsx`); im Entwicklungsserver meldet die App
   einen alten Worker ab.
 
-**Ohne Anmeldung erreichbar** (`middleware.ts`, `PUBLIC_PATHS`):
+**Ohne Anmeldung erreichbar** (`proxy.ts`, `PUBLIC_PATHS`):
 `/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/icons/…` — der
 Browser lädt Manifest und Icons ohne Cookies, und Updates des Workers
 müssen auch nach dem Abmelden gehen. Keine dieser Dateien enthält

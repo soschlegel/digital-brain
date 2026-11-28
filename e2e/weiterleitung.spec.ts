@@ -13,7 +13,7 @@ function expectRelative(location: string | undefined) {
   expect(location!.startsWith("//")).toBe(false);
 }
 
-// Die Middleware darf nur absolut weiterleiten — dann aber auf die
+// Der Proxy (proxy.ts) darf nur absolut weiterleiten — dann aber auf die
 // öffentliche Adresse, nie auf die Lauschadresse (0.0.0.0).
 test("ohne Sitzung: Weiterleitung zur Anmeldung zeigt auf die öffentliche Adresse", async ({ request, baseURL }) => {
   const res = await request.get("/projekte", { maxRedirects: 0 });

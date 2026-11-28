@@ -17,7 +17,19 @@ Dazu kommen `docs/anwender/` (Anwender-Hilfe) und `CHANGELOG.md`
 (Neuigkeiten), die die App zur Laufzeit von der Platte liest
 ([hilfe.md](hilfe.md)); `.dockerignore` lässt `CHANGELOG.md` durch.
 
-**Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
+**Build:** Next.js 16 baut mit **Turbopack** (Standard seit 16; die App hat
+keine eigene webpack-Konfiguration, geprüft mit Build unter Windows und im
+Image, E2E-Gesamtlauf). Der eigene Server (`next({ dev, hostname, port })`)
+wählt denselben Bundler automatisch; im Dev-Modus läuft Hot-Reload über
+`/_next/hmr`. Die zwei Build-Warnungen „Dynamic filesystem access causes
+tracing of the whole project“ (`lib/data-dir.ts`) betreffen nur die
+Dateiverfolgung für `output: "standalone"`, die das Image nicht nutzt.
+`next build` prüft kein ESLint mehr — `npm run lint` läuft getrennt (lokal
+und in CI).
+
+**Größe** (lokal gemessen): vorher 2,25 GB, dann 1,58 GB; mit Next.js 16
+1,71 GB (Paket `next` +53 MB, Turbopack-Ausgabe `.next` 107 statt 40 MB,
+davon rund 60 MB Source-Maps des Servers für lesbare Fehlermeldungen). Entfernt
 werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen
 und die GPU-Provider (CUDA ~270 MB, TensorRT) sowie `@next/swc-*` (nur für
 `next build`). Mit dem schlanken Image geprüft: Stack-Start, Health,
@@ -192,6 +204,16 @@ Wiederherstellung passen beide zusammen, wenn Datenbank und Datenordner aus
 derselben Sicherung stammen. Gehören sie wirklich zusammen (z. B. Datenbank
 neu aufgesetzt), die Datei löschen. `scripts/e2e.mjs` löscht sie bei jedem
 Lauf, weil die E2E-Datenbank frisch angelegt wird.
+
+## Abhängigkeiten
+Sicherheitsmeldungen von `npm audit`, ihre Bewertung (betrifft die laufende
+App?) und die gewählte Korrektur stehen in
+[../betrieb/abhaengigkeiten.md](../betrieb/abhaengigkeiten.md). Transitive
+Funde sind über `overrides` in `package.json` behoben, jeweils nur mit einer
+Version, die zur Elternbibliothek passt. Nach Versionswechseln von Paketen
+mit Install-Skripten (prisma, esbuild, onnxruntime-node, protobufjs) muss
+`allowScripts` in `package.json` mitziehen — npm 12 blockiert sonst die
+Skripte.
 
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.

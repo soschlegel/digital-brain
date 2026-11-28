@@ -108,7 +108,7 @@ function newest(paths) {
   paths.forEach(walk);
   return max;
 }
-const sources = ["app", "components", "lib", "worker", "server.ts", "middleware.ts", "next.config.mjs", "tailwind.config.ts", "package-lock.json", "prisma/schema.prisma"];
+const sources = ["app", "components", "lib", "worker", "server.ts", "proxy.ts", "next.config.mjs", "tailwind.config.ts", "package-lock.json", "prisma/schema.prisma"];
 const buildId = join(DIST, "BUILD_ID");
 const builtAt = existsSync(buildId) ? statSync(buildId).mtimeMs : 0;
 const stale = builtAt === 0 || newest(sources) > builtAt;
