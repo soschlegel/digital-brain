@@ -37,7 +37,10 @@ rehype-sanitize. Rohes HTML wird nie übernommen; Links öffnen mit
 | `restoreNoteVersion(actor, noteId, version)` | EDITOR | legt eine NEUE Version mit dem alten Stand an |
 
 Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
-`note.restore`. Server Actions: `app/(app)/projekte/content-actions.ts`.
+`note.restore`. Echtzeit-Ereignisse (in der Transaktion): `note.created`,
+`note.updated`, `note.moved` (alter und neuer Ort), `note.deleted` — Listen,
+Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
+Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`.
 
 **Regeln:** Titel 1–200 Zeichen, Inhalt bis 1 Mio. Zeichen, Zeilenenden
 werden zu `\n`. Die aktuelle Fassung ist immer auch als `NoteVersion`

@@ -15,6 +15,7 @@ import { IndexBadge, IndexPanel } from "@/components/content/index-status";
 import { Markdown } from "@/components/content/markdown";
 import { samePlace } from "@/components/content/not-found";
 import { formatDateTime } from "@/components/labels";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import {
   repoCommitHref,
@@ -289,6 +290,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
         </details>
       )}
       <AutoRefresh active={pending} intervalMs={3000} />
+      <LiveRefresh types={["git.pushed", "git.synced"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
   );
 }
@@ -382,6 +384,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: Con
         </>
       )}
       <AutoRefresh active={syncing} intervalMs={3000} />
+      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
     </section>
   );
 }
@@ -457,6 +460,7 @@ export async function RepoFilePage({
           )}
         </>
       )}
+      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
     </section>
   );
 }
@@ -520,6 +524,7 @@ export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: Content
           )}
         </div>
       )}
+      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
     </section>
   );
 }

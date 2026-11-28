@@ -46,10 +46,10 @@ declare module "@/lib/jobs/types" {
 
 declare module "@/lib/realtime/events" {
   interface RealtimeEvents {
-    /** Spiegel abgeholt (ok) oder fehlgeschlagen. */
-    "git.synced": { repoId: string; ok: boolean };
-    /** Push in ein eigenes Repo angenommen. */
-    "git.pushed": { repoId: string };
+    /** Spiegel abgeholt (ok) oder fehlgeschlagen. Mit Ort → erreicht Browser mit Leserecht. */
+    "git.synced": { repoId: string; ok: boolean; projectId: string; topicId: string | null };
+    /** Push in ein eigenes Repo angenommen. Mit Ort → erreicht Browser mit Leserecht. */
+    "git.pushed": { repoId: string; projectId: string; topicId: string | null };
   }
 }
 
@@ -229,19 +229,19 @@ export async function runMirrorSync(repoId: string, opts: { signal?: AbortSignal
     if (branch && (await headBranch(gitDir)) !== branch) await setHeadBranch(gitDir, branch);
     const commit = branch ? await resolveCommit(gitDir, branch) : null;
 
-    await prisma.repo.update({
+    const updated = await prisma.repo.update({
       where: { id: repo.id },
       data: { lastSyncedAt: new Date(), lastSyncError: null, ...(branch ? { defaultBranch: branch } : {}) },
     });
     if (commit !== repo.indexedCommit) await requestIndex("REPO", repo.id);
-    await publish("git.synced", { repoId: repo.id, ok: true });
+    await publish("git.synced", { repoId: repo.id, ok: true, projectId: updated.projectId, topicId: updated.topicId });
     opts.log?.(`Spiegel ${repo.id} abgeholt (${branch ?? "leer"} @ ${commit?.slice(0, 10) ?? "—"})`);
     return { result: "synced", commit };
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
     const message = redactSecrets(raw, [token, header, header?.replace(/^Basic /, "")]).slice(0, 500);
-    await prisma.repo.update({ where: { id: repo.id }, data: { lastSyncError: message } }).catch(() => undefined);
-    await publish("git.synced", { repoId: repo.id, ok: false }).catch(() => undefined);
+    const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastSyncError: message } }).catch(() => null);
+    if (updated) await publish("git.synced", { repoId: repo.id, ok: false, projectId: updated.projectId, topicId: updated.topicId }).catch(() => undefined);
     opts.log?.(`Spiegel ${repo.id} fehlgeschlagen: ${message}`);
     return { result: "failed", error: message };
   }

@@ -189,7 +189,9 @@ die Verzeichnisse bleiben zunächst liegen; `cleanup.ts`
 (`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min)
 nach jedem Anlegen/Löschen eines Repos. Deshalb nie zwei Instanzen mit
 verschiedenen Datenbanken auf dasselbe `DATA_DIR` zeigen lassen. Ereignisse
-`git.pushed { repoId }`, `git.synced { repoId, ok }`.
+`git.pushed { repoId, projectId, topicId }`, `git.synced { repoId, ok,
+projectId, topicId }` — mit Ort, damit sie Browser mit Leserecht erreichen;
+Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 
 ## Tests
 `tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,

@@ -51,10 +51,17 @@ Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 (`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
 Rechte. Typen bisher: `job.enqueued` (intern), `rag.indexed` (`{ sourceType,
-sourceId, state }`), `git.pushed` (`{ repoId }`), `git.synced`
-(`{ repoId, ok }`) — beide bisher nur intern, da ohne Projekt/Topic —,
+sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
+`git.synced` (`{ repoId, ok, projectId, topicId }`),
 `drop.created` / `drop.updated` (`{ userId, dropId }`),
-`drop.deleted` (`{ userId, dropIds }`).
+`drop.deleted` (`{ userId, dropIds }`), Notizen und Dateien (`lib/content/events.ts`):
+`note.created` / `note.updated` (`{ noteId, projectId, topicId, version }`),
+`note.moved` / `note.deleted` (`{ noteId, projectId, topicId }`), entsprechend
+`file.created` / `file.updated` (neue Version, umbenannt) / `file.moved` /
+`file.deleted` mit `fileId`. Verschieben an einen anderen Ort meldet je ein
+Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
+erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
+der Transaktion der Änderung.
 
 ## Echtzeitkanal (`lib/realtime/hub.ts`, `/api/ws`)
 **Verbindungsaufbau** (`handleUpgrade`):
@@ -107,7 +114,22 @@ ohne Pong nach 10 s neu verbinden).
 - `useRealtimeConnect(({ initial }) => …)` — nach jedem (Wieder-)Verbinden
   und bei `resync`: Stand neu laden.
 
-**Tests:** `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
+**Live-Aktualisierung** (`components/realtime/live-refresh.tsx`):
+`<LiveRefresh types={[…]} ids? projectId? topicId? />` ruft bei passenden
+Ereignissen entprellt `router.refresh()` auf (Server-Komponenten neu, Zustand
+der Client-Komponenten bleibt) und ebenso nach einem Wiederverbinden.
+Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen); ohne beides
+reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
+Notiz-/Dateiliste und -detail, Notiz-Versionen, Repo-Liste, -Dateien, -Datei,
+-Verlauf und die Übersicht. Der Notiz-Editor überschreibt nie: Er zeigt bei
+`note.updated` mit höherer Version (bzw. verschoben/gelöscht) den Hinweis
+„wurde inzwischen geändert“ mit „Neu laden“; Speichern meldet über
+`baseVersion` den Konflikt. Grafiken melden (noch) keine Ereignisse.
+
+**Tests:** `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
+Dateien: Reihenfolge, Ort, keine Inhalte), `e2e/live.spec.ts` (zwei
+Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
+`tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder

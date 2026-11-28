@@ -7,6 +7,7 @@ import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { QuickNote } from "@/components/overview/quick-note";
 import { RecentList } from "@/components/overview/recent-list";
 import { ProjectFields } from "@/components/project-fields";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { getDropUsage } from "@/lib/drops/service";
@@ -121,6 +122,11 @@ export default async function OverviewPage() {
           </section>
         </>
       )}
+      {/* Neue Inhalte an lesbaren Orten (Ereignisse nur mit Leserecht) → Liste neu laden. */}
+      <LiveRefresh
+        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "git.pushed"]}
+        delayMs={800}
+      />
     </div>
   );
 }
