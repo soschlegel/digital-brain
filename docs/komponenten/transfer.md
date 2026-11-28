@@ -33,7 +33,10 @@ Benachrichtigung über den Echtzeitkanal (siehe
   Nach jedem (Wieder-)Verbinden lädt die Seite den ganzen Stand neu
   (`GET /api/drops`), damit nichts Verpasstes fehlt.
 - Mobil: große Knöpfe, Dateiauswahl statt Drag & Drop — Teilen vom Handy zum
-  PC ist der Hauptfall.
+  PC ist der Hauptfall. Auf Touch-Geräten zusätzlich „Foto aufnehmen“
+  (Kamera-App über `<input capture>`) und „Einfügen“ (Zwischenablage per
+  Knopf); kein Ziehgriff. Aus dem Android-Teilen-Menü kommen Einträge über
+  das Teilen-Ziel der installierten App ([mobil-pwa.md](mobil-pwa.md)).
 
 ## Dienste (`lib/drops/service.ts`)
 Alle mit Akteur; ein Eintrag gehört genau einem Nutzer. Fremde und

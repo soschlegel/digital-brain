@@ -304,6 +304,34 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
     return () => document.removeEventListener("paste", onPaste);
   }, [sendText, uploadFiles]);
 
+  /**
+   * „Einfügen“-Knopf (Touch-Geräte haben kein Strg+V außerhalb von Feldern):
+   * Bilder aus der Zwischenablage hochladen, sonst Text ablegen. Der Browser
+   * fragt dabei ggf. selbst nach Erlaubnis.
+   */
+  const pasteFromClipboard = useCallback(async () => {
+    setError(null);
+    try {
+      if (navigator.clipboard?.read) {
+        const items = await navigator.clipboard.read();
+        const files: File[] = [];
+        for (const item of items) {
+          const type = item.types.find((t) => t.startsWith("image/"));
+          if (type) {
+            const blob = await item.getType(type);
+            files.push(new File([blob], `image.${type.split("/")[1] ?? "png"}`, { type }));
+          }
+        }
+        if (files.length > 0) return void (await uploadFiles(files));
+      }
+      const t = await navigator.clipboard.readText();
+      if (t.trim()) await sendText(t);
+      else setError("Die Zwischenablage ist leer.");
+    } catch {
+      setError("Einfügen nicht erlaubt — lange ins Textfeld tippen und dort „Einfügen“ wählen.");
+    }
+  }, [sendText, uploadFiles]);
+
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setOver(false);
@@ -340,7 +368,8 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
         className={`flex flex-col gap-3 rounded-lg border-2 border-dashed p-4 transition-colors sm:p-6 ${over ? "border-accent-500 bg-accent-50" : "border-line bg-surface"}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-medium">Dateien oder Text hierher ziehen, einfügen (Strg+V) oder tippen</p>
+          <p className="hide-on-touch text-sm font-medium">Dateien oder Text hierher ziehen, einfügen (Strg+V) oder tippen</p>
+          <p className="show-on-touch text-sm font-medium">Text tippen oder einfügen, Datei oder Foto wählen</p>
           <StatusBadge status={status} />
         </div>
         <form
@@ -367,7 +396,7 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
               }
             }}
           />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
             <button type="submit" className="btn-primary min-h-10 px-4" disabled={busyText || !text.trim()}>
               Text ablegen
             </button>
@@ -382,7 +411,25 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
                 onChange={(e) => void uploadFiles(Array.from(e.target.files ?? []))}
               />
             </label>
-            <span className="text-xs text-muted">
+            {/* Handy: Kamera direkt (öffnet die Kamera-App, kein Kamerazugriff der Seite) und Einfügen per Knopf. */}
+            <label className="show-on-touch btn min-h-10 cursor-pointer px-4">
+              Foto aufnehmen
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                data-testid="transfer-camera-input"
+                onChange={(e) => {
+                  void uploadFiles(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button type="button" className="show-on-touch btn min-h-10 px-4" onClick={() => void pasteFromClipboard()}>
+              Einfügen
+            </button>
+            <span className="col-span-2 text-xs text-muted">
               Höchstens {formatSize(usage.maxFileBytes)} je Datei · belegt {formatSize(usage.bytes)} von {formatSize(usage.maxBytes)}, {usage.count} von{" "}
               {usage.maxCount} Einträgen
             </span>
@@ -555,7 +602,7 @@ function DropItem({
           title="Herausziehen: auf den Desktop oder in ein anderes Programm"
           aria-label="Herausziehen"
           data-testid="drop-drag-handle"
-          className="mt-0.5 cursor-grab select-none rounded border border-line px-1.5 text-muted active:cursor-grabbing"
+          className="hide-on-touch mt-0.5 cursor-grab select-none rounded border border-line px-1.5 text-muted active:cursor-grabbing"
         >
           ⠿
         </span>
@@ -600,7 +647,8 @@ function DropItem({
         <img src={contentUrl} alt={title} draggable={false} className="max-h-48 w-auto self-start rounded border border-line object-contain" loading="lazy" />
       )}
 
-      <div className="flex flex-wrap gap-2">
+      {/* Schmal: zwei gleich breite Spalten statt unregelmäßig umbrechender Knöpfe. */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {drop.kind === "TEXT" ? (
           <button type="button" className="btn min-h-9" onClick={() => void copy()}>
             Kopieren

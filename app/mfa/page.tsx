@@ -39,7 +39,7 @@ export default async function MfaVerifyPage({ searchParams }: { searchParams: Pr
               <label className="label" htmlFor="recovery-code">
                 Wiederherstellungscode
               </label>
-              <input id="recovery-code" name="recoveryCode" required autoComplete="off" className="input font-mono" placeholder="abcde-fghjk" />
+              <input id="recovery-code" name="recoveryCode" required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="input font-mono" placeholder="abcde-fghjk" />
             </div>
           </ActionForm>
         </div>

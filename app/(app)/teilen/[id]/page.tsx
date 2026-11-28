@@ -1,0 +1,131 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { ActionForm } from "@/components/action-form";
+import { requirePageActor, getSessionState } from "@/lib/auth/session";
+import { formatBytes } from "@/lib/content/storage";
+import { splitLinks } from "@/lib/drops/links";
+import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
+import { shareText } from "@/lib/share/service";
+import { loadShare } from "@/lib/share/staging";
+
+import { discardShareAction, shareToPlaceAction, shareToTransferAction } from "../actions";
+
+export const metadata: Metadata = { title: "Geteiltes übernehmen" };
+export const dynamic = "force-dynamic";
+
+const PREVIEW = /^image\/(png|jpeg|gif|webp|avif)$/;
+
+function Linkified({ text }: { text: string }) {
+  return (
+    <>
+      {splitLinks(text).map((p, i) =>
+        p.kind === "link" ? (
+          <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="link break-all">
+            {p.text}
+          </a>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Bestätigung nach dem Teilen (POST /api/teilen leitet hierher): zeigt das
+ * Geteilte und speichert erst auf Knopfdruck — Standard „An Transfer
+ * schicken“, sonst als Notiz/Dateien in ein Projekt/Topic (Ziel wie bei der
+ * Schnellnotiz, zuletzt benutztes vorausgewählt).
+ */
+export default async function ShareConfirmPage({ params }: { params: Promise<{ id: string }> }) {
+  const actor = await requirePageActor();
+  const state = await getSessionState();
+  const { id } = await params;
+  const meta = state ? await loadShare({ userId: actor.userId, sessionId: state.sessionId }, id) : null;
+  if (!meta) redirect("/teilen?status=weg");
+
+  const targets = await listNoteTargets(actor);
+  const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
+  const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
+  const text = shareText(meta);
+  const parts = (text ? 1 : 0) + meta.files.length;
+
+  return (
+    <div className="flex max-w-2xl flex-col gap-4" data-testid="share-confirm">
+      <h1 className="text-2xl font-semibold">Geteiltes übernehmen</h1>
+
+      <section className="card flex flex-col gap-3" aria-label="Geteilter Inhalt">
+        {text && (
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-bg p-2 font-mono text-sm" data-testid="share-text">
+            <Linkified text={text} />
+          </pre>
+        )}
+        {meta.files.length > 0 && (
+          <ul className="flex flex-col gap-2" data-testid="share-files">
+            {meta.files.map((f) => (
+              <li key={f.key} className="flex items-center gap-3 text-sm">
+                {PREVIEW.test(f.mimeType) ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- geschützte Route, kein Bild-Optimierer
+                  <img src={`/api/teilen/${meta.id}/${f.key.slice(1)}`} alt="" className="h-14 w-14 shrink-0 rounded border border-line object-cover" />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-line text-xs text-muted" aria-hidden>
+                    Datei
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 break-all">{f.name}</span>
+                <span className="shrink-0 text-xs text-muted">{formatBytes(f.size)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-muted">Noch nichts gespeichert — wähle, wohin es soll.</p>
+      </section>
+
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-semibold">An Transfer schicken</h2>
+        <p className="muted">Sofort auf deinen anderen Geräten sichtbar{parts > 1 ? ` (${parts} Einträge)` : ""}.</p>
+        <ActionForm action={shareToTransferAction.bind(null, meta.id)} submitLabel="An Transfer schicken" submitClassName="btn-primary w-full sm:w-auto">
+          {null}
+        </ActionForm>
+      </section>
+
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-semibold">In ein Projekt oder Topic</h2>
+        {targets.length === 0 ? (
+          <p className="muted">Du hast nirgends Schreibrecht.</p>
+        ) : (
+          <ActionForm action={shareToPlaceAction.bind(null, meta.id)} submitLabel={text ? (meta.files.length ? "Als Notiz und Dateien ablegen" : "Als Notiz ablegen") : "Als Datei ablegen"} submitClassName="btn w-full sm:w-auto" resetOnSuccess={false}>
+            <div>
+              <label htmlFor="share-target" className="label">
+                Ablegen in
+              </label>
+              <select id="share-target" name="target" className="input" defaultValue={defaultTarget} required>
+                {targets.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {text && (
+              <div>
+                <label htmlFor="share-title" className="label">
+                  Titel der Notiz <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input id="share-title" name="title" className="input" maxLength={200} defaultValue={meta.title.slice(0, 200)} placeholder="sonst erste Zeile" enterKeyHint="done" />
+              </div>
+            )}
+          </ActionForm>
+        )}
+      </section>
+
+      <form action={discardShareAction.bind(null, meta.id)}>
+        <button type="submit" className="btn-danger">
+          Verwerfen
+        </button>
+      </form>
+    </div>
+  );
+}

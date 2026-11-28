@@ -56,14 +56,22 @@ const GROUPS: Item[][] = [
  */
 export function EditorToolbar({ onCommand, extra, disabled }: { onCommand: (cmd: FormatCommand) => void; extra?: ReactNode; disabled?: boolean }) {
   return (
-    <div role="toolbar" aria-label="Formatierung" className="flex flex-wrap items-center gap-1" data-testid="editor-toolbar">
+    // Schmal: eine Zeile, waagerecht wischbar (statt drei umbrochener Zeilen über dem Text).
+    // `relative`: Das versteckte Datei-Feld (sr-only, absolut) bleibt so im Scrollbereich
+    // und verbreitert nicht die Seite.
+    <div
+      role="toolbar"
+      aria-label="Formatierung"
+      className="relative flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:w-auto sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+      data-testid="editor-toolbar"
+    >
       {GROUPS.map((group, i) => (
-        <div key={i} className="flex items-center gap-0.5 border-r border-line pr-1 last:border-r-0">
+        <div key={i} className="flex shrink-0 items-center gap-0.5 border-r border-line pr-1 last:border-r-0">
           {group.map((item) => (
             <button
               key={item.cmd}
               type="button"
-              className="inline-flex h-8 min-w-8 items-center justify-center rounded px-1.5 text-sm text-ink hover:bg-bg disabled:opacity-50"
+              className="inline-flex h-10 min-w-10 items-center justify-center rounded px-1.5 text-sm text-ink hover:bg-bg disabled:opacity-50 sm:h-8 sm:min-w-8"
               aria-label={item.label}
               title={item.keys ? `${item.label} (${item.keys})` : item.label}
               disabled={disabled}

@@ -35,3 +35,8 @@
 - Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
   Titel und laufen im Playwright-Projekt `instanzweit` erst nach allen
   anderen Specs (`playwright.config.ts`).
+- Mobil: `e2e/mobil.spec.ts` setzt per `test.use` ein Handy-Profil
+  (360 × 740, Touch, Pixel-User-Agent). Der Service Worker ist in allen
+  Specs aktiv wie in Produktion; jeder Test hat einen eigenen
+  Browser-Kontext, der Worker startet also frisch und cacht keine Seiten
+  ([mobil-pwa.md](mobil-pwa.md)).

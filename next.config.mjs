@@ -1,5 +1,10 @@
+import { randomUUID } from "node:crypto";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Kennung dieses Builds, beim Bauen fest eingesetzt: Der Service Worker
+  // (/sw.js) wird damit je Release ein neuer, mit eigenem Cache.
+  env: { APP_BUILD_ID: process.env.APP_BUILD_ID || randomUUID() },
   // Eigener Build-Ordner für den E2E-Server (scripts/e2e.mjs), damit er
   // neben dem Dev-Server laufen kann.
   distDir: process.env.NEXT_DIST_DIR || ".next",

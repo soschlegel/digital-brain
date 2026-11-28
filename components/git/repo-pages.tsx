@@ -674,7 +674,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
               <label htmlFor="set-slug" className="label">
                 Kurzname (ändert die Git-Adresse)
               </label>
-              <input id="set-slug" name="slug" className="input" defaultValue={repo.slug} required maxLength={80} />
+              <input id="set-slug" name="slug" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={repo.slug} required maxLength={80} />
             </div>
           </div>
           <div>
@@ -689,9 +689,9 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
                 Standard-Branch
               </label>
               {refs.empty ? (
-                <input id="set-branch" name="defaultBranch" className="input" defaultValue={repo.defaultBranch} maxLength={200} />
+                <input id="set-branch" name="defaultBranch" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={repo.defaultBranch} maxLength={200} />
               ) : (
-                <select id="set-branch" name="defaultBranch" className="input" defaultValue={repo.defaultBranch}>
+                <select id="set-branch" name="defaultBranch" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={repo.defaultBranch}>
                   {refs.branches.map((b) => (
                     <option key={b.name} value={b.name}>
                       {b.name}
@@ -706,7 +706,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
                 <label htmlFor="set-remote" className="label">
                   Quell-URL (nur https://)
                 </label>
-                <input id="set-remote" name="remoteUrl" className="input" defaultValue={repo.remoteUrl ?? ""} required maxLength={2000} />
+                <input id="set-remote" name="remoteUrl" className="input" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={repo.remoteUrl ?? ""} required maxLength={2000} />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

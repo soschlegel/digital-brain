@@ -6,9 +6,10 @@ import path from "node:path";
  *   files/  Uploads, nach Inhalts-Hash
  *   repos/  Bare-Repos <id>.git
  *   drops/  Transfer-Ablage
+ *   teilen/ kurzlebige Zwischenablage „Teilen an Digital Brain“ (lib/share)
  * Pfade darunter werden nie aus Nutzereingaben gebildet, nur aus Ids/Hashes.
  */
-export type DataArea = "files" | "repos" | "drops";
+export type DataArea = "files" | "repos" | "drops" | "teilen";
 
 export function dataDir(): string {
   return path.resolve(process.env.DATA_DIR || "./data/app");
@@ -20,7 +21,7 @@ export function dataPath(area: DataArea): string {
 
 /** Legt DATA_DIR und die Unterordner an (idempotent). */
 export async function ensureDataDirs(): Promise<void> {
-  for (const area of ["files", "repos", "drops"] as const) {
+  for (const area of ["files", "repos", "drops", "teilen"] as const) {
     await mkdir(dataPath(area), { recursive: true });
   }
 }
