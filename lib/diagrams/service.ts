@@ -101,7 +101,7 @@ export const updateDiagramContentInput = z.object({
    */
   baseVersion: z.number().int().min(1).optional(),
   /** Vorschaubild (PNG) zum neuen Stand; null/fehlend = Vorschau verwerfen. */
-  previewPng: z.instanceof(Uint8Array).nullish(),
+  previewPng: z.custom<Uint8Array>((v) => v instanceof Uint8Array, "Vorschaubild ungültig.").nullish(),
 });
 export type UpdateDiagramContentInput = z.input<typeof updateDiagramContentInput>;
 
@@ -141,13 +141,20 @@ async function hasPreview(id: string): Promise<boolean> {
   return (await prisma.diagram.count({ where: { id, previewPng: { not: null } } })) > 0;
 }
 
-/** Lädt eine Grafik und prüft das Recht an ihrem Ort. */
+/** Lädt eine Grafik (ohne Inhalt) und prüft das Recht an ihrem Ort. */
 async function loadWithRole(actor: Actor, diagramId: string, min: MemberRole) {
   const id = idSchema.parse(diagramId);
-  const diagram = await prisma.diagram.findUnique({ where: { id }, select: { ...summarySelect, content: true, createdBy: authorSelect } });
+  const diagram = await prisma.diagram.findUnique({ where: { id }, select: { ...summarySelect, createdBy: authorSelect } });
   if (!diagram) throw new NotFoundError("Grafik nicht gefunden.");
   const role = await requireContentRole(actor, { projectId: diagram.projectId, topicId: diagram.topicId }, min);
   return { diagram, role };
+}
+
+/** Wie loadWithRole, zusätzlich mit Inhalt. */
+async function loadWithContent(actor: Actor, diagramId: string, min: MemberRole) {
+  const { diagram, role } = await loadWithRole(actor, diagramId, min);
+  const row = await prisma.diagram.findUniqueOrThrow({ where: { id: diagram.id }, select: { content: true } });
+  return { diagram: { ...diagram, content: row.content }, role };
 }
 
 function isUniqueViolation(err: unknown): boolean {
@@ -238,7 +245,7 @@ export async function listDiagrams(
 
 /** Eine Grafik mit Inhalt. Mindestens VIEWER. */
 export async function getDiagram(actor: Actor, diagramId: string): Promise<DiagramDetail> {
-  const { diagram, role } = await loadWithRole(actor, diagramId, "VIEWER");
+  const { diagram, role } = await loadWithContent(actor, diagramId, "VIEWER");
   return {
     ...diagram,
     hasPreview: await hasPreview(diagram.id),
@@ -321,7 +328,7 @@ export async function updateDiagramContent(
   raw: UpdateDiagramContentInput,
 ): Promise<{ version: number; changed: boolean }> {
   const input = updateDiagramContentInput.parse(raw);
-  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const { diagram } = await loadWithContent(actor, diagramId, "EDITOR");
   const content = normalizeDiagramContent(diagram.kind, input.content);
   const preview = input.previewPng ? checkPreviewPng(input.previewPng) : null;
   if (content === diagram.content) {
@@ -340,7 +347,7 @@ export async function updateDiagramContent(
  * aktuellen, passiert nichts (`changed: false`). Die Vorschau wird verworfen.
  */
 export async function restoreDiagramVersion(actor: Actor, diagramId: string, version: number): Promise<{ version: number; changed: boolean }> {
-  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const { diagram } = await loadWithContent(actor, diagramId, "EDITOR");
   const old = await prisma.diagramVersion.findUnique({
     where: { diagramId_version: { diagramId: diagram.id, version: z.number().int().min(1).parse(version) } },
     select: { content: true },

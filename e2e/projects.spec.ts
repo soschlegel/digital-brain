@@ -27,10 +27,12 @@ test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
   await expect(page.getByTestId("topic-title")).toHaveText("Umbenanntes Topic");
 
   // Platzhalter der Fachbereiche laufen nicht in Fehler
-  for (const tab of ["Notizen", "Dateien", "Grafiken", "Repos"]) {
+  for (const tab of ["Notizen", "Dateien", "Repos"]) {
     await page.getByRole("link", { name: tab, exact: true }).click();
     await expect(page.getByTestId("coming-soon")).toContainText("Kommt bald");
   }
+  await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expect(page.getByTestId("diagram-empty")).toBeVisible();
 
   // Topic löschen
   await page.getByRole("link", { name: "Übersicht" }).click();

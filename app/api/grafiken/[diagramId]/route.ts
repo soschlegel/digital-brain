@@ -1,0 +1,38 @@
+/**
+ * Speichern einer Grafik aus dem Editor (Mermaid und Excalidraw).
+ * Route-Handler statt Server Action, weil Excalidraw-Szenen mit Bildern das
+ * Rumpf-Limit von Server Actions (1 MB) übersteigen.
+ *
+ * PUT { content, baseVersion?, preview? (data:image/png;base64,…) }
+ *   → 200 { version, changed } | 400/401/403/404/409/413
+ * Rechte und Prüfung: lib/diagrams/service.ts (updateDiagramContent).
+ */
+import { z } from "zod";
+
+import { requireActor } from "@/lib/auth/session";
+import { SAVE_REQUEST_MAX_BYTES, previewFromDataUrl } from "@/lib/diagrams/content";
+import { checkWriteRequest, errorResponse, readJsonLimited } from "@/lib/diagrams/http";
+import { updateDiagramContent } from "@/lib/diagrams/service";
+
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  content: z.string(),
+  baseVersion: z.number().int().min(1).optional(),
+  preview: z.string().nullish(),
+});
+
+export async function PUT(req: Request, { params }: { params: Promise<{ diagramId: string }> }) {
+  const bad = checkWriteRequest(req);
+  if (bad) return bad;
+  try {
+    const actor = await requireActor();
+    const { diagramId } = await params;
+    const body = bodySchema.parse(await readJsonLimited(req, SAVE_REQUEST_MAX_BYTES));
+    const previewPng = body.preview ? previewFromDataUrl(body.preview) : null;
+    const res = await updateDiagramContent(actor, diagramId, { content: body.content, baseVersion: body.baseVersion, previewPng });
+    return Response.json(res, { headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
