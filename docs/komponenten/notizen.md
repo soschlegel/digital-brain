@@ -18,8 +18,11 @@ durchsuchbar.
 
 **Darstellung:** `components/content/markdown.tsx` — react-markdown mit
 remark-gfm (Tabellen, Aufgabenlisten, Durchgestrichenes) und
-rehype-sanitize. Rohes HTML wird nie übernommen; Links öffnen mit
-`rel="noopener noreferrer nofollow"`.
+rehype-sanitize. Rohes HTML wird nie übernommen; externe Links öffnen in
+neuem Tab mit `rel="noopener noreferrer nofollow"`, interne (`/…`) im selben.
+Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
+Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
+zum Alternativtext.
 
 **Dienste** (`lib/content/notes.ts`, alle mit `Actor`, Rechte über
 `lib/access`, AuditLog in derselben Transaktion, danach Indexierung):
@@ -37,7 +40,10 @@ rehype-sanitize. Rohes HTML wird nie übernommen; Links öffnen mit
 | `restoreNoteVersion(actor, noteId, version)` | EDITOR | legt eine NEUE Version mit dem alten Stand an |
 
 Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
-`note.restore`. Server Actions: `app/(app)/projekte/content-actions.ts`.
+`note.restore`. Echtzeit-Ereignisse (in der Transaktion): `note.created`,
+`note.updated`, `note.moved` (alter und neuer Ort), `note.deleted` — Listen,
+Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
+Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`.
 
 **Regeln:** Titel 1–200 Zeichen, Inhalt bis 1 Mio. Zeichen, Zeilenenden
 werden zu `\n`. Die aktuelle Fassung ist immer auch als `NoteVersion`

@@ -27,8 +27,10 @@
   `e2e/git.spec.ts` braucht `git` im PATH.
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
-  `createProject`, `createTopic`, `formAlert`, `uid`). Jede Spec legt ihre
-  Daten mit eindeutigen Namen selbst an.
+  `createProject`, `createTopic`, `formAlert`, `uid`, `HOME_URL` = Übersicht,
+  das Ziel nach der Anmeldung), `e2e/support/git.ts` (git-Client mit leerer
+  Konfiguration in einem Temp-Ordner). Jede Spec legt ihre Daten mit
+  eindeutigen Namen selbst an.
 - Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
   Titel und laufen im Playwright-Projekt `instanzweit` erst nach allen
   anderen Specs (`playwright.config.ts`).

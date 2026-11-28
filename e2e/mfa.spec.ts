@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
 import { completeMfaSetup, freshCode, loginWithMfa, logout } from "./support/mfa";
 
 /** Neuer Nutzer (vom Standard-Admin eingeladen) in eigenem Browser-Kontext, noch ohne MFA. */
@@ -27,7 +27,7 @@ test("MFA einrichten, mit Code anmelden, falscher Code, Wiederherstellungscode n
   test.setTimeout(150_000);
   const { email, ctx, page } = await invitedUser(browser, "mfa");
   await devLogin(page, email);
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
 
   await page.goto("/einstellungen/sicherheit");
   await expect(page.getByTestId("mfa-status")).toContainText("Nicht eingerichtet");
@@ -46,7 +46,7 @@ test("MFA einrichten, mit Code anmelden, falscher Code, Wiederherstellungscode n
   await expect(page).toHaveURL(/\/mfa$/);
   await page.locator("#mfa-code").fill(await freshCode(secret));
   await page.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
   await expect(page.getByTestId("current-user")).toHaveText(email);
 
   // Wiederherstellungscode: gilt einmal.
@@ -56,7 +56,7 @@ test("MFA einrichten, mit Code anmelden, falscher Code, Wiederherstellungscode n
   await page.getByText("Kein Zugriff auf die App?").click();
   await page.locator("#recovery-code").fill(codes[0]);
   await page.getByRole("button", { name: "Mit Wiederherstellungscode anmelden" }).click();
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
 
   await logout(page);
   await devLogin(page, email);
@@ -66,7 +66,7 @@ test("MFA einrichten, mit Code anmelden, falscher Code, Wiederherstellungscode n
   await expect(formAlert(page)).toContainText("ungültig");
   await page.locator("#recovery-code").fill(codes[1]);
   await page.getByRole("button", { name: "Mit Wiederherstellungscode anmelden" }).click();
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
 
   // Neue Codes und Abschalten nur mit gültigem Code.
   await page.goto("/einstellungen/sicherheit");
@@ -84,7 +84,7 @@ test("MFA einrichten, mit Code anmelden, falscher Code, Wiederherstellungscode n
 
   await logout(page);
   await devLogin(page, email);
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
   await ctx.close();
 });
 
@@ -142,7 +142,7 @@ test("halbe Sitzung erreicht keine geschützte Seite, keine Server Action und ke
   await half.goto("/mfa");
   await half.locator("#mfa-code").fill(await freshCode(secret));
   await half.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(half).toHaveURL(/\/projekte$/);
+  await expect(half).toHaveURL(HOME_URL);
   expect(await (await half.request.get("/api/auth/session")).text()).toContain(email);
 
   await halfCtx.close();
@@ -183,8 +183,8 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
     await user.goto("/mfa");
     await expect(user).toHaveURL(/\/mfa\/einrichten$/);
     await completeMfaSetup(user);
-    await user.getByRole("link", { name: "Weiter zu den Projekten" }).click();
-    await expect(user).toHaveURL(/\/projekte$/);
+    await user.getByRole("link", { name: "Weiter zur Übersicht" }).click();
+    await expect(user).toHaveURL(HOME_URL);
     await user.goto("/einstellungen/sicherheit");
     await expect(user.getByText("MFA ist für alle Pflicht und kann nicht abgeschaltet werden.")).toBeVisible();
 

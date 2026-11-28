@@ -37,7 +37,7 @@ test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
   await expect(page.getByTestId("diagram-empty")).toBeVisible();
 
   // Topic löschen
-  await page.getByRole("link", { name: "Übersicht" }).click();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Übersicht" }).click();
   await page.getByRole("button", { name: "Topic löschen" }).click();
   await expect(page).toHaveURL(new RegExp(`/projekte/${slug}$`));
   await expect(page.getByText("Keine Topics.")).toBeVisible();
@@ -62,11 +62,13 @@ test("doppelter Kurzname wird gemeldet", async ({ page }) => {
 
 test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   await loginAsAdmin(page);
-  await page.getByRole("link", { name: "Suche" }).click();
+  // Nur die Hauptnavigation — die Übersicht zeigt auch Projektnamen anderer Specs.
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await nav.getByRole("link", { name: "Suche" }).click();
   await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeVisible();
-  await page.getByRole("link", { name: "Transfer" }).click();
+  await nav.getByRole("link", { name: "Transfer" }).click();
   await expect(page.getByTestId("transfer-dropzone")).toBeVisible();
-  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await nav.getByRole("link", { name: "Einstellungen" }).click();
   await expect(page).toHaveURL(/\/einstellungen\/api-keys$/);
   const health = await page.request.get("/api/health");
   expect(health.status()).toBe(200);

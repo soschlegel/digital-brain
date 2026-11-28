@@ -17,6 +17,7 @@ import type { Actor } from "@/lib/access/types";
 import { AccessDeniedError, UnauthenticatedError } from "@/lib/errors";
 
 import type { SessionGate } from "./mfa-policy";
+import { safeInternalPath, zielQuery } from "./redirect";
 import { sessionCookieName, sessionStateFromToken, type SessionState } from "./session-token";
 
 /** Zustand der aktuellen Sitzung (je Anfrage nur einmal aus der DB). */
@@ -26,9 +27,15 @@ export const getSessionState = cache(async (): Promise<SessionState | null> => {
   return sessionStateFromToken(token);
 });
 
-/** Wohin eine Sitzung in diesem Zustand gehört. */
-export function pathForGate(gate: SessionGate): string {
-  return gate === "verify" ? "/mfa" : gate === "setup" ? "/mfa/einrichten" : "/projekte";
+/**
+ * Wohin eine Sitzung in diesem Zustand gehört; `target` (nur interne Pfade,
+ * lib/auth/redirect.ts) reist durch die MFA-Seiten mit und ist bei
+ * vollwertiger Sitzung das Ziel selbst.
+ */
+export function pathForGate(gate: SessionGate, target?: string | null): string {
+  if (gate === "verify") return `/mfa${zielQuery(target)}`;
+  if (gate === "setup") return `/mfa/einrichten${zielQuery(target)}`;
+  return safeInternalPath(target);
 }
 
 /** Akteur einer vollwertigen Web-Sitzung oder null (gesperrt, abgemeldet, MFA offen). */
@@ -48,7 +55,7 @@ export async function requirePageActor(): Promise<Actor> {
 /** Für Seiten der Verwaltung. */
 export async function requireAdminPage(): Promise<Actor> {
   const actor = await requirePageActor();
-  if (!canAdministrate(actor)) redirect("/projekte");
+  if (!canAdministrate(actor)) redirect("/");
   return actor;
 }
 

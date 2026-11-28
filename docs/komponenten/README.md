@@ -5,6 +5,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 
 | Bereich | Datei | Stand |
 |---|---|---|
+| Übersicht (Startseite) | [uebersicht.md](uebersicht.md) | fertig |
 | Anmeldung | [anmeldung.md](anmeldung.md) | fertig |
 | MFA (TOTP) | [mfa.md](mfa.md) | fertig |
 | Rechte | [rechte.md](rechte.md) | fertig |

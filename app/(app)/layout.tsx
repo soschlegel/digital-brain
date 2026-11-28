@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HeaderSearch } from "@/components/header-search";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { canAdministrate } from "@/lib/access/rules";
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const actor = await requirePageActor();
   const session = await getSessionState();
   const items: NavItem[] = [
+    { href: "/", label: "Übersicht" },
     { href: "/projekte", label: "Projekte" },
     { href: "/suche", label: "Suche" },
     { href: "/transfer", label: "Transfer" },
@@ -25,10 +27,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-          <Link href="/projekte" className="font-semibold">
+          <Link href="/" className="font-semibold">
             Digital Brain
           </Link>
           <NavLinks items={items} />
+          <HeaderSearch />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-muted sm:inline" data-testid="current-user">
               {session?.email}

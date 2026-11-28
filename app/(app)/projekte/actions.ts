@@ -8,6 +8,8 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import {
+  addProjectMemberByEmail,
+  addTopicMemberByEmail,
   createProject,
   createTopic,
   deleteProject,
@@ -90,13 +92,16 @@ export async function deleteTopicAction(topicId: string, _s: ActionState): Promi
 }
 
 function memberFields(form: FormData) {
-  return { userId: field(form, "userId"), role: field(form, "role") as MemberRole };
+  return { userId: field(form, "userId"), email: field(form, "email").trim(), role: field(form, "role") as MemberRole };
 }
 
+/** Rolle ändern (Mitgliederliste, per Id) oder hinzufügen (per E-Mail bzw. für Admins per Auswahl). */
 export async function setProjectMemberAction(projectId: string, _s: ActionState, form: FormData): Promise<ActionState> {
-  const { userId, role } = memberFields(form);
+  const { userId, email, role } = memberFields(form);
   const res = await runAction(async () => {
-    await setProjectMember(await requireActor(), projectId, userId, role);
+    const actor = await requireActor();
+    if (email) await addProjectMemberByEmail(actor, projectId, email, role);
+    else await setProjectMember(actor, projectId, userId, role);
     return { message: "Gespeichert." };
   });
   revalidatePath("/projekte", "layout");
@@ -112,9 +117,11 @@ export async function removeProjectMemberAction(projectId: string, userId: strin
 }
 
 export async function setTopicMemberAction(topicId: string, _s: ActionState, form: FormData): Promise<ActionState> {
-  const { userId, role } = memberFields(form);
+  const { userId, email, role } = memberFields(form);
   const res = await runAction(async () => {
-    await setTopicMember(await requireActor(), topicId, userId, role);
+    const actor = await requireActor();
+    if (email) await addTopicMemberByEmail(actor, topicId, email, role);
+    else await setTopicMember(actor, topicId, userId, role);
     return { message: "Gespeichert." };
   });
   revalidatePath("/projekte", "layout");

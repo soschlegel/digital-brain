@@ -128,4 +128,6 @@ id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
 Anfrage liefert nichts, ohne Schwelle schon; Titel im Volltext),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
-Fragen ohne Treffer, zweiter Nutzer ohne Recht).
+Fragen ohne Treffer, zweiter Nutzer ohne Recht), `e2e/grafiken-suche.spec.ts`
+(Mermaid-Grafik mit eindeutigem Begriff: nach der Indexierung gefunden,
+Treffer führt zur Grafik).

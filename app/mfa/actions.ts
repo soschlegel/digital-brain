@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { confirmTotpSetup, startTotpSetup, verifySessionRecoveryCode, verifySessionTotp } from "@/lib/auth/mfa";
+import { safeInternalPath } from "@/lib/auth/redirect";
 import { requirePendingSession } from "@/lib/auth/session";
 
 import type { CodesActionState } from "./types";
@@ -19,7 +20,8 @@ export async function verifyTotpAction(_s: ActionState, form: FormData): Promise
     const s = await requirePendingSession(["verify"]);
     await verifySessionTotp({ actor: s.actor, sessionId: s.sessionId }, field(form, "code"));
   });
-  if (res.ok) redirect("/projekte");
+  // Zurück zur ursprünglich aufgerufenen Seite (nur interne Pfade).
+  if (res.ok) redirect(safeInternalPath(field(form, "ziel")));
   return res;
 }
 
@@ -28,7 +30,7 @@ export async function verifyRecoveryCodeAction(_s: ActionState, form: FormData):
     const s = await requirePendingSession(["verify"]);
     await verifySessionRecoveryCode({ actor: s.actor, sessionId: s.sessionId }, field(form, "recoveryCode"));
   });
-  if (res.ok) redirect("/projekte");
+  if (res.ok) redirect(safeInternalPath(field(form, "ziel")));
   return res;
 }
 
