@@ -1,0 +1,240 @@
+/**
+ * Startseite „Übersicht“: zuletzt Geändertes über alle lesbaren Orte,
+ * Schreibziele für die Schnellnotiz, Schnellnotiz anlegen.
+ *
+ * Rechte ausschließlich über lib/access: Die Listen filtern mit
+ * `readableWhere` direkt in der Datenbankabfrage (nie nachträglich), die
+ * Schnellnotiz legt über den Notizen-Dienst an (EDITOR am Ziel prüft dort
+ * `requireContentRole`).
+ */
+import type { MemberRole } from "@prisma/client";
+import { z } from "zod";
+
+import { atLeast, listVisibleProjects, readableWhere, type Actor } from "@/lib/access";
+import { contentBase, fileHref, noteHref, type ContentPlace } from "@/lib/content/links";
+import { createNote } from "@/lib/content/notes";
+import { titleFromText } from "@/lib/drops/service";
+import { ValidationError } from "@/lib/errors";
+import { repoHref } from "@/lib/git/links";
+import { prisma } from "@/lib/prisma";
+
+export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO";
+
+export type RecentItem = {
+  kind: RecentKind;
+  id: string;
+  title: string;
+  href: string;
+  /** Zeitpunkt der letzten Änderung (bei Repos: des letzten Pushs). */
+  at: Date;
+  /** „angelegt“, „geändert“, „Push“ … */
+  action: string;
+  /** Wer zuletzt geändert hat (Name oder E-Mail), falls bekannt. */
+  who: string | null;
+  projectId: string;
+  topicId: string | null;
+  projectName: string;
+  topicName: string | null;
+  place: ContentPlace;
+};
+
+type UserRef = { name: string | null; email: string } | null | undefined;
+
+function whoOf(u: UserRef): string | null {
+  return u ? (u.name ?? u.email) : null;
+}
+
+const placeSelect = { project: { select: { slug: true, name: true } }, topic: { select: { slug: true, name: true } } } as const;
+
+type PlaceRow = { projectId: string; topicId: string | null; project: { slug: string; name: string }; topic: { slug: string; name: string } | null };
+
+function placeFields(r: PlaceRow) {
+  const place: ContentPlace = { projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null };
+  return { projectId: r.projectId, topicId: r.topicId, projectName: r.project.name, topicName: r.topic?.name ?? null, place };
+}
+
+export const RECENT_MAX = 50;
+
+/**
+ * Die jüngsten Änderungen an Notizen, Dateien, Grafiken und die letzten
+ * Pushes in eigene Repos — nur aus Orten, die der Akteur lesen darf. Jede
+ * Quellart liefert höchstens `limit` Zeilen (bereits gefiltert), danach wird
+ * zusammengeführt und gekürzt.
+ */
+export async function listRecentChanges(actor: Actor, opts: { limit?: number } = {}): Promise<RecentItem[]> {
+  const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 15)), RECENT_MAX);
+  const where = await readableWhere(actor);
+
+  const [notes, files, diagrams, repos] = await Promise.all([
+    prisma.note.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        version: true,
+        updatedAt: true,
+        projectId: true,
+        topicId: true,
+        ...placeSelect,
+        updatedBy: { select: { name: true, email: true } },
+      },
+    }),
+    prisma.fileEntry.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        name: true,
+        folder: true,
+        version: true,
+        updatedAt: true,
+        projectId: true,
+        topicId: true,
+        ...placeSelect,
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+      },
+    }),
+    prisma.diagram.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        version: true,
+        updatedAt: true,
+        projectId: true,
+        topicId: true,
+        ...placeSelect,
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+      },
+    }),
+    prisma.repo.findMany({
+      where: { AND: [where, { lastPushedAt: { not: null } }] },
+      orderBy: { lastPushedAt: "desc" },
+      take: limit,
+      select: { id: true, name: true, slug: true, lastPushedAt: true, projectId: true, topicId: true, ...placeSelect },
+    }),
+  ]);
+
+  // Wer hat zuletzt gepusht? Steht nur im AuditLog (Kanal API-Key).
+  const pushers = new Map<string, string | null>();
+  if (repos.length > 0) {
+    const logs = await prisma.auditLog.findMany({
+      where: { action: "repo.push", entityType: "Repo", entityId: { in: repos.map((r) => r.id) } },
+      orderBy: { createdAt: "desc" },
+      take: repos.length * 5,
+      select: { entityId: true, user: { select: { name: true, email: true } } },
+    });
+    for (const l of logs) if (!pushers.has(l.entityId)) pushers.set(l.entityId, whoOf(l.user));
+  }
+
+  const items: RecentItem[] = [
+    ...notes.map((n): RecentItem => {
+      const p = placeFields(n);
+      return {
+        kind: "NOTE",
+        id: n.id,
+        title: n.title,
+        href: noteHref(p.place, n.id),
+        at: n.updatedAt,
+        action: n.version === 1 ? "angelegt" : "geändert",
+        who: whoOf(n.updatedBy),
+        ...p,
+      };
+    }),
+    ...files.map((f): RecentItem => {
+      const p = placeFields(f);
+      return {
+        kind: "FILE",
+        id: f.id,
+        title: f.folder ? `${f.folder}/${f.name}` : f.name,
+        href: fileHref(p.place, f.id),
+        at: f.updatedAt,
+        action: f.version === 1 ? "hochgeladen" : "geändert",
+        who: whoOf(f.versions[0]?.author),
+        ...p,
+      };
+    }),
+    ...diagrams.map((d): RecentItem => {
+      const p = placeFields(d);
+      return {
+        kind: "DIAGRAM",
+        id: d.id,
+        title: d.title,
+        href: `${contentBase(p.place)}/grafiken/${d.id}`,
+        at: d.updatedAt,
+        action: d.version === 1 ? "angelegt" : "geändert",
+        who: whoOf(d.versions[0]?.author),
+        ...p,
+      };
+    }),
+    ...repos.map((r): RecentItem => {
+      const p = placeFields(r);
+      return {
+        kind: "REPO",
+        id: r.id,
+        title: r.name,
+        href: repoHref(p.place, r.slug),
+        at: r.lastPushedAt!,
+        action: "Push",
+        who: pushers.get(r.id) ?? null,
+        ...p,
+      };
+    }),
+  ];
+  items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id));
+  return items.slice(0, limit);
+}
+
+/** Cookie mit dem zuletzt gewählten Ziel der Schnellnotiz (nur Vorauswahl — Rechte prüft der Dienst). */
+export const QUICK_NOTE_TARGET_COOKIE = "db_schnellnotiz_ziel";
+
+export type NoteTarget ={ value: string; projectId: string; topicId: string | null; label: string };
+
+/** Wert eines Ziels im Formular: `projektId` bzw. `projektId:topicId`. */
+export function targetValue(projectId: string, topicId: string | null): string {
+  return topicId ? `${projectId}:${topicId}` : projectId;
+}
+
+export function parseTargetValue(value: string): { projectId: string; topicId: string | null } | null {
+  const m = /^([a-z0-9]{1,100})(?::([a-z0-9]{1,100}))?$/i.exec(value.trim());
+  return m ? { projectId: m[1], topicId: m[2] ?? null } : null;
+}
+
+/** Orte, an denen der Akteur Notizen anlegen darf (EDITOR), nach Projekt und Topic sortiert. */
+export async function listNoteTargets(actor: Actor): Promise<NoteTarget[]> {
+  const views = await listVisibleProjects(actor);
+  const out: NoteTarget[] = [];
+  for (const v of views) {
+    if (atLeast(v.role, "EDITOR")) out.push({ value: targetValue(v.project.id, null), projectId: v.project.id, topicId: null, label: v.project.name });
+    for (const t of v.topics) {
+      const role: MemberRole = v.topicRoles.get(t.id) ?? "NONE";
+      if (atLeast(role, "EDITOR")) out.push({ value: targetValue(v.project.id, t.id), projectId: v.project.id, topicId: t.id, label: `${v.project.name} › ${t.name}` });
+    }
+  }
+  return out;
+}
+
+export const quickNoteInput = z.object({
+  target: z.string().trim().min(1, "Bitte ein Ziel wählen.").max(210),
+  title: z.string().trim().max(200, "Titel ist zu lang (höchstens 200 Zeichen).").default(""),
+  content: z.string().max(1_000_000, "Notiz ist zu lang.").refine((s) => s.trim().length > 0, "Text fehlt."),
+});
+export type QuickNoteInput = z.input<typeof quickNoteInput>;
+
+/**
+ * Schnellnotiz: Titel optional (sonst erste Textzeile bzw. „Schnellnotiz
+ * <Datum>“). Das Recht am Ziel prüft createNote (EDITOR).
+ */
+export async function createQuickNote(actor: Actor, raw: QuickNoteInput, now = new Date()) {
+  const input = quickNoteInput.parse(raw);
+  const target = parseTargetValue(input.target);
+  if (!target) throw new ValidationError("Ungültiges Ziel.");
+  const fallback = `Schnellnotiz ${now.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" })}`;
+  const title = input.title || titleFromText(input.content, fallback);
+  return createNote(actor, { projectId: target.projectId, topicId: target.topicId, title, content: input.content });
+}

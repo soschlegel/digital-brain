@@ -328,9 +328,10 @@ async function afterPush(repo: Repo, actor: Actor): Promise<void> {
     defaultBranch = branches.find((b) => b === "main") ?? branches.find((b) => b === "master") ?? branches[0];
   }
   if (branches.includes(defaultBranch) && (await headBranch(gitDir)) !== defaultBranch) await setHeadBranch(gitDir, defaultBranch);
-  await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date(), defaultBranch } });
+  // Ort aus der aktualisierten Zeile: das Repo kann inzwischen verschoben worden sein.
+  const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date(), defaultBranch } });
   await requestIndex("REPO", repo.id);
-  await publish("git.pushed", { repoId: repo.id });
+  await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
   await audit({
     actor,
     action: "repo.push",

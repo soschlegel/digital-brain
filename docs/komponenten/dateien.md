@@ -65,7 +65,9 @@ Je Ort und Ordner ist ein Name eindeutig.
 | `readFileContent(actor, fileId, { version?, maxBytes? })` | VIEWER | `{ meta, content: Buffer, truncated }` |
 
 Audit-Aktionen: `file.create`, `file.replace`, `file.rename`, `file.move`,
-`file.delete`.
+`file.delete`. Echtzeit-Ereignisse (in der Transaktion): `file.created`,
+`file.updated` (neue Version, umbenannt), `file.moved` (bei Ortswechsel alter
+und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 
 **Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB).
 Reverse-Proxy-Limit entsprechend setzen.

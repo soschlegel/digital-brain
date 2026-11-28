@@ -19,6 +19,9 @@ import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { publish } from "@/lib/realtime/events";
+
+import { publishNoteMoved } from "./events";
 
 export const NOTE_TITLE_MAX = 200;
 export const NOTE_CONTENT_MAX = 1_000_000;
@@ -113,6 +116,7 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
     });
     await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
     await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
+    await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
     return n;
   });
   await requestIndex("NOTE", note.id);
@@ -140,6 +144,7 @@ export async function updateNote(actor: Actor, noteId: string, raw: UpdateNoteIn
     });
     await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId } });
     await audit({ actor, action: "note.update", ...auditBase(note), details: { version, title: nextTitle } }, tx);
+    await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
     return { note, changed: true };
   });
   if (result.changed) await requestIndex("NOTE", noteId);
@@ -152,6 +157,7 @@ export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
     await tx.note.delete({ where: { id: note.id } });
     await removeIndex("NOTE", note.id, tx);
     await audit({ actor, action: "note.delete", ...auditBase(note), details: { title: note.title } }, tx);
+    await publish("note.deleted", { noteId: note.id, projectId: note.projectId, topicId: note.topicId }, tx);
   });
 }
 
@@ -172,6 +178,7 @@ export async function moveNote(actor: Actor, noteId: string, target: { topicId: 
     const n = await tx.note.update({ where: { id: note.id }, data: { topicId, updatedById: actor.userId } });
     await moveIndex("NOTE", note.id, { projectId: n.projectId, topicId }, tx);
     await audit({ actor, action: "note.move", ...auditBase(n), details: { fromTopicId: note.topicId, toTopicId: topicId } }, tx);
+    await publishNoteMoved(note.id, note, n, tx);
     return n;
   });
   await requestIndex("NOTE", note.id);

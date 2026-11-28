@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, inviteUser, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, inviteUser, loginAsAdmin, uid } from "./support/helpers";
 
 test("ohne Anmeldung geht es zur Anmeldeseite", async ({ page }) => {
   await page.goto("/projekte");
@@ -35,11 +35,11 @@ test("Admin lädt ein, Eingeladener kommt hinein, Gesperrter nicht mehr", async 
   const ctx = await browser.newContext();
   const userPage = await ctx.newPage();
   await devLogin(userPage, email);
-  await expect(userPage).toHaveURL(/\/projekte$/);
+  await expect(userPage).toHaveURL(HOME_URL);
   // Normale Nutzer sehen keine Verwaltung.
   await expect(userPage.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
   await userPage.goto("/verwaltung");
-  await expect(userPage).toHaveURL(/\/projekte$/);
+  await expect(userPage).toHaveURL(HOME_URL);
 
   // Sperren beendet die Sitzung sofort.
   await page.reload();

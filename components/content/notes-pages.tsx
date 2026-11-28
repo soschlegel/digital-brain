@@ -15,6 +15,7 @@ import {
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { noteHref } from "@/lib/content/links";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
@@ -77,6 +78,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
         </ul>
       )}
       <AutoRefresh active={pending} />
+      <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
   );
 }
@@ -159,6 +161,7 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
           </section>
         </div>
       )}
+      <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
     </article>
   );
 }
@@ -171,6 +174,7 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
       <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
       <NoteEditor
         action={updateNoteAction.bind(null, note.id)}
+        noteId={note.id}
         initialTitle={note.title}
         initialContent={note.content}
         baseVersion={note.version}
@@ -239,6 +243,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
           )}
         </div>
       </div>
+      <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
     </section>
   );
 }

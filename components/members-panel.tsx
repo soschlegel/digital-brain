@@ -16,14 +16,15 @@ export function MembersPanel(props: {
   title: string;
   hint: string;
   members: Member[];
-  candidates: Candidate[];
+  /** Auswahlliste (nur Admins); null = Eingabe der E-Mail-Adresse. */
+  candidates: Candidate[] | null;
   roles: readonly MemberRole[];
   setAction: Act;
   removeAction: (userId: string) => Act;
   ownerEmail: string;
 }) {
   const memberIds = new Set(props.members.map((m) => m.user.id));
-  const free = props.candidates.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail);
+  const free = props.candidates?.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail) ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,22 +72,32 @@ export function MembersPanel(props: {
 
       <section className="card max-w-xl">
         <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
-        {free.length === 0 ? (
+        {free && free.length === 0 ? (
           <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung“ ein.</p>
         ) : (
           <ActionForm action={props.setAction} submitLabel="Hinzufügen">
-            <div>
-              <label className="label" htmlFor="add-member-user">
-                Nutzer
-              </label>
-              <select id="add-member-user" name="userId" required className="input">
-                {free.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name ? `${c.name} (${c.email})` : c.email}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {free ? (
+              <div>
+                <label className="label" htmlFor="add-member-user">
+                  Nutzer
+                </label>
+                <select id="add-member-user" name="userId" required className="input">
+                  {free.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name ? `${c.name} (${c.email})` : c.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label className="label" htmlFor="add-member-email">
+                  E-Mail-Adresse
+                </label>
+                <input id="add-member-email" name="email" type="email" required className="input" autoComplete="off" maxLength={320} placeholder="name@example.org" />
+                <p className="mt-1 text-xs text-muted">Genau die Adresse, mit der die Person eingeladen wurde. Neue Nutzer lädt ein Admin ein.</p>
+              </div>
+            )}
             <div>
               <label className="label" htmlFor="add-member-role">
                 Rolle

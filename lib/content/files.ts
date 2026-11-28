@@ -19,6 +19,9 @@ import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { publish } from "@/lib/realtime/events";
+
+import { publishFileMoved } from "./events";
 
 import { guessMimeType } from "./mime";
 import { normalizeFileName, normalizeFolder } from "./names";
@@ -155,6 +158,7 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
         data: { fileId: f.id, version: 1, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
       });
       await audit({ actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size } }, tx);
+      await publish("file.created", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version: f.version }, tx);
       return f;
     });
   } catch (err) {
@@ -216,6 +220,7 @@ export async function replaceFile(
         data: { fileId: file.id, version, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
       });
       await audit({ actor, action: "file.replace", ...auditBase(f), details: { version, name, size: staged.size } }, tx);
+      await publish("file.updated", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version }, tx);
       return f;
     });
   } catch (err) {
@@ -236,6 +241,7 @@ export async function renameFile(actor: Actor, fileId: string, newName: string):
     await assertNameFree(tx, file, name, file.id);
     const f = await tx.fileEntry.update({ where: { id: file.id }, data: { name, mimeType: guessMimeType(name, file.mimeType) } });
     await audit({ actor, action: "file.rename", ...auditBase(f), details: { from: file.name, to: name } }, tx);
+    await publish("file.updated", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version: f.version }, tx);
     return f;
   });
   // Name fließt in Titel und Textauszug (Dateityp) ein.
@@ -268,6 +274,7 @@ export async function moveFile(actor: Actor, fileId: string, target: { folder?: 
       { actor, action: "file.move", ...auditBase(f), details: { fromFolder: file.folder, toFolder: folder, fromTopicId: file.topicId, toTopicId: topicId } },
       tx,
     );
+    await publishFileMoved(file.id, file, f, tx);
     return f;
   });
   await requestIndex("FILE", file.id);
@@ -282,6 +289,7 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<void> {
     await tx.fileEntry.delete({ where: { id: file.id } });
     await removeIndex("FILE", file.id, tx);
     await audit({ actor, action: "file.delete", ...auditBase(file), details: { name: file.name, folder: file.folder } }, tx);
+    await publish("file.deleted", { fileId: file.id, projectId: file.projectId, topicId: file.topicId }, tx);
     return [file.sha256, ...versions.map((v) => v.sha256)];
   });
   await removeUnreferencedBlobs(hashes);

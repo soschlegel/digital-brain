@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
+
+import { ActionForm } from "@/components/action-form";
+import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { QuickNote } from "@/components/overview/quick-note";
+import { RecentList } from "@/components/overview/recent-list";
+import { ProjectFields } from "@/components/project-fields";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { listVisibleProjects } from "@/lib/access";
+import { requirePageActor } from "@/lib/auth/session";
+import { getDropUsage } from "@/lib/drops/service";
+import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
+
+import { quickNoteAction } from "./overview-actions";
+import { createProjectAction } from "./projekte/actions";
+
+export const metadata: Metadata = { title: "Übersicht" };
+
+/** Wie viele Projektkacheln die Übersicht zeigt (alle unter „Projekte“). */
+const MAX_TILES = 8;
+
+/**
+ * Startseite nach der Anmeldung: Suche, Schnellnotiz, zuletzt Geändertes
+ * (nur Lesbares, gefiltert in lib/overview über lib/access), eigene
+ * Projekte, offene Transfer-Einträge. Neue Nutzer ohne Projekt sehen
+ * stattdessen den Einstieg „Erstes Projekt anlegen“.
+ */
+export default async function OverviewPage() {
+  const actor = await requirePageActor();
+  const [projects, recent, targets, drops] = await Promise.all([
+    listVisibleProjects(actor),
+    listRecentChanges(actor, { limit: 15 }),
+    listNoteTargets(actor),
+    getDropUsage(actor),
+  ]);
+  const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
+  const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Übersicht</h1>
+
+      <form action="/suche" method="get" role="search" className="flex gap-2" data-testid="overview-search">
+        <label htmlFor="overview-search-q" className="sr-only">
+          Suchanfrage
+        </label>
+        <input
+          id="overview-search-q"
+          name="q"
+          type="search"
+          className="input py-2.5 text-base"
+          placeholder="Alles durchsuchen — Frage oder Stichworte"
+          maxLength={500}
+          enterKeyHint="search"
+        />
+        <button type="submit" className="btn-primary px-4">
+          Suchen
+        </button>
+      </form>
+
+      {drops.count > 0 && (
+        <p className="card flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="overview-drops">
+          <span>
+            {drops.count === 1 ? "1 offener Transfer-Eintrag" : `${drops.count} offene Transfer-Einträge`} auf deinen Geräten.
+          </span>
+          <Link href="/transfer" className="link">
+            Zum Transfer
+          </Link>
+        </p>
+      )}
+
+      {projects.length === 0 ? (
+        <section className="card flex max-w-xl flex-col gap-3" data-testid="overview-empty">
+          <h2 className="text-lg font-semibold">Willkommen!</h2>
+          <p className="muted">
+            Du hast noch kein Projekt. Projekte sammeln Notizen, Dateien, Grafiken und Repos — leg dein erstes an. Bist du zu einem Projekt
+            eingeladen worden, erscheint es hier, sobald dich jemand als Mitglied einträgt.
+          </p>
+          <ActionForm action={createProjectAction} submitLabel="Erstes Projekt anlegen">
+            <ProjectFields idPrefix="first-project" kind="Projekt" />
+          </ActionForm>
+        </section>
+      ) : (
+        <>
+          <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+            <section className="flex min-w-0 flex-col gap-3">
+              <h2 className="text-lg font-semibold">Zuletzt geändert</h2>
+              <RecentList items={recent} />
+            </section>
+            <section className="card flex flex-col gap-3 self-start">
+              <h2 className="text-lg font-semibold">Schnellnotiz</h2>
+              {targets.length === 0 ? (
+                <p className="muted">Du hast nirgends Schreibrecht — Notizen lassen sich nur in Projekten mit Recht „Bearbeiten“ anlegen.</p>
+              ) : (
+                <QuickNote action={quickNoteAction} targets={targets.map((t) => ({ value: t.value, label: t.label }))} defaultTarget={defaultTarget} />
+              )}
+            </section>
+          </div>
+
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Projekte</h2>
+              <Link href="/projekte" className="link text-sm">
+                Alle Projekte{projects.length > MAX_TILES ? ` (${projects.length})` : ""}
+              </Link>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="overview-projects">
+              {projects.slice(0, MAX_TILES).map((v) => (
+                <li key={v.project.id}>
+                  <Link href={`/projekte/${v.project.slug}`} className="card block h-full hover:border-accent-500">
+                    <span className="font-medium">{v.project.name}</span>
+                    <span className="mt-1 block text-xs text-muted">
+                      {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
+                      {v.role !== "NONE" ? ` · ${MEMBER_ROLE_LABEL[v.role]}` : " · einzelne Topics"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+      {/* Neue Inhalte an lesbaren Orten (Ereignisse nur mit Leserecht) → Liste neu laden. */}
+      <LiveRefresh
+        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "git.pushed"]}
+        delayMs={800}
+      />
+    </div>
+  );
+}

@@ -25,7 +25,9 @@ Gilt **nicht** für API-Keys (MCP, Git).
   SVG-Data-URL, Paket `qrcode`) plus Secret zum Abtippen; mit gültigem Code
   bestätigen; danach 10 Wiederherstellungscodes einmalig anzeigen.
 - **Abfrage:** `/mfa` mit TOTP-Code oder Wiederherstellungscode (je Code
-  einmal, gehasht gespeichert).
+  einmal, gehasht gespeichert). `?ziel=` (geprüft mit `safeInternalPath`)
+  ist die ursprünglich aufgerufene Seite; nach dem Code geht es dorthin, sonst
+  zur Übersicht. Ebenso `/mfa/einrichten?ziel=` (Pflicht-Einrichtung).
 - **Verwalten:** neue Wiederherstellungscodes (alte ungültig) und Abschalten
   jeweils nur mit gültigem Code; Abschalten nicht, solange Pflicht gilt.
 - **Verwaltung (Admin):** Schalter „MFA für alle Pflicht“

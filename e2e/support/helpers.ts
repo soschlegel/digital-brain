@@ -2,6 +2,9 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
 
+/** Adresse der Startseite „Übersicht“ (Ziel nach der Anmeldung). */
+export const HOME_URL = /^https?:\/\/[^/]+\/$/;
+
 /** Fehlermeldung eines Formulars (ohne den Routen-Ansager von Next, der ebenfalls role=alert hat). */
 export function formAlert(page: Page) {
   return page.locator("[role=alert]:not(#__next-route-announcer__)");
@@ -21,7 +24,7 @@ export async function devLogin(page: Page, email: string) {
 
 export async function loginAsAdmin(page: Page) {
   await devLogin(page, ADMIN_EMAIL);
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
 }
 
 /** Neuer Browser-Kontext mit angemeldetem Nutzer. */
@@ -29,7 +32,7 @@ export async function loggedInPage(browser: Browser, email: string): Promise<Pag
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await devLogin(page, email);
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
   return page;
 }
 

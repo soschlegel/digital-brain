@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { configuredProviders, signIn } from "@/lib/auth/auth";
 import { devLoginAllowed } from "@/lib/auth/dev-login";
+import { afterLoginHref, safeInternalPath } from "@/lib/auth/redirect";
 import { getSessionState, pathForGate } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Anmelden" };
@@ -14,13 +15,14 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
+  const { error, callbackUrl } = await searchParams;
+  // Ursprünglich aufgerufene Seite (von middleware.ts) — nur interne Pfade.
+  const target = safeInternalPath(callbackUrl);
   // Angemeldet (auch halb, mit offener MFA): dorthin, wo die Sitzung hingehört.
   const state = await getSessionState();
-  if (state) redirect(pathForGate(state.gate));
-  const { error, callbackUrl } = await searchParams;
+  if (state) redirect(pathForGate(state.gate, target));
   const providers = configuredProviders();
   const devLogin = devLoginAllowed();
-  const target = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/projekte";
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4">
@@ -41,7 +43,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             key={p.id}
             action={async () => {
               "use server";
-              await signIn(p.id, { redirectTo: target });
+              // Über die Weiche: erst nach der Anmeldung steht fest, ob MFA folgt.
+              await signIn(p.id, { redirectTo: afterLoginHref(target) });
             }}
           >
             <button className="btn w-full" type="submit">

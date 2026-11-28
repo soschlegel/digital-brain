@@ -19,6 +19,8 @@ import { ValidationError } from "@/lib/errors";
 import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+
 import { AutoRefresh } from "./auto-refresh";
 import { FileDropzone } from "./file-upload";
 import { IndexBadge, IndexPanel } from "./index-status";
@@ -145,6 +147,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         </div>
       )}
       <AutoRefresh active={pending} />
+      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
   );
 }
@@ -299,6 +302,7 @@ export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: strin
           </section>
         </div>
       )}
+      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted"]} ids={[file.id]} />
     </article>
   );
 }

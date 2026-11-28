@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { base32Decode, hotp, totpStep } from "../../lib/auth/totp";
 
-import { devLogin } from "./helpers";
+import { devLogin, HOME_URL } from "./helpers";
 
 /**
  * TOTP im Test: berechnet Codes aus dem angezeigten Secret. Der Server nimmt
@@ -54,7 +54,7 @@ export async function loginWithMfa(page: Page, email: string, secret: string) {
   await expect(page).toHaveURL(/\/mfa$/);
   await page.locator("#mfa-code").fill(await freshCode(secret));
   await page.getByRole("button", { name: "Bestätigen" }).click();
-  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page).toHaveURL(HOME_URL);
 }
 
 export async function logout(page: Page) {

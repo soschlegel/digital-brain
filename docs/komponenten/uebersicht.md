@@ -1,0 +1,55 @@
+# Übersicht (Startseite)
+
+**Zweck:** Einstieg nach der Anmeldung (`/`): sehen, was sich zuletzt
+getan hat, schnell etwas notieren, suchen, in ein Projekt springen.
+
+**Seite** `app/(app)/page.tsx` (erster Navigationspunkt „Übersicht“; das
+Logo führt ebenfalls hierher)
+- **Suchfeld** (GET auf `/suche`).
+- **Transfer-Hinweis:** Anzahl der eigenen, nicht abgelaufenen
+  Transfer-Einträge (`getDropUsage`) mit Link — nur wenn es welche gibt.
+- **Zuletzt geändert** (`components/overview/recent-list.tsx`): die
+  jüngsten 15 Notizen, Dateien, Grafiken und Pushes in eigene Repos über
+  alle lesbaren Orte — Art, Titel (Link), Projekt › Topic, Aktion
+  („angelegt“, „hochgeladen“, „geändert“, „Push“), Zeitpunkt, wer (Notiz:
+  `updatedBy`; Datei/Grafik: Autor der neuesten Version; Push: AuditLog
+  `repo.push`). Spiegel-Abrufe erscheinen nicht.
+- **Schnellnotiz** (`components/overview/quick-note.tsx`): Text (Pflicht,
+  Markdown, Strg+Enter speichert), Titel optional (sonst erste Textzeile
+  ohne `#`, höchstens 80 Zeichen, sonst „Schnellnotiz <Datum>“), Ziel aus
+  den Orten mit Schreibrecht. Das zuletzt benutzte Ziel steht im Cookie
+  `db_schnellnotiz_ziel` (nur Vorauswahl; ist es nicht mehr beschreibbar,
+  gilt das erste Ziel). Nach dem Anlegen bleibt das Ziel, Text und Titel
+  werden geleert; die Meldung verlinkt die Notiz.
+- **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
+  Projekte“).
+- **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz
+  ein Formular „Erstes Projekt anlegen“.
+- Die Liste aktualisiert sich bei Änderungen selbst (siehe
+  [server-worker-ereignisse.md](server-worker-ereignisse.md), „Live-Aktualisierung“).
+
+**Suchfeld in der Kopfzeile** (`components/header-search.tsx`, im
+App-Layout): kleines GET-Formular auf `/suche`, auf schmalen Bildschirmen
+als eigene volle Zeile. `/` (nicht in Eingabefeldern) und Strg+K bzw. ⌘+K
+setzen den Fokus. Auf `/suche` selbst ausgeblendet.
+
+**Dienste** (`lib/overview/service.ts`)
+
+| Funktion | Recht | Hinweis |
+|---|---|---|
+| `listRecentChanges(actor, { limit? = 15 (≤ 50) })` | Lesefilter | je Quellart höchstens `limit` Zeilen mit `readableWhere(actor)` **in der Abfrage**, dann zusammengeführt, neueste zuerst |
+| `listNoteTargets(actor)` | — | Orte mit wirksam `EDITOR` (aus `listVisibleProjects`) |
+| `createQuickNote(actor, { target, title?, content })` | EDITOR am Ziel | über `createNote` (Rechte, Audit `note.create`, Index); `target` = `projektId` bzw. `projektId:topicId` |
+
+Server Action: `app/(app)/overview-actions.ts` (`quickNoteAction`, setzt
+das Ziel-Cookie).
+
+**Rechte:** ausschließlich `lib/access` — kein nachträgliches Filtern.
+Topic-Rolle `NONE` blendet Inhalte des Topics aus, reine Topic-Mitglieder
+sehen nur ihre Topics.
+
+**Tests:** `tests/db/overview.db.test.ts` (Rechtefilter: Eigentümer,
+Projekt-VIEWER mit gesperrtem Topic, nur Topic-Recht, Fremder; Schnellnotiz:
+Ziele, Titel, fremdes Ziel abgelehnt), `e2e/uebersicht.spec.ts`
+(Schnellnotiz, Ziel gemerkt, zweiter Nutzer ohne Recht sieht nichts,
+leerer Zustand, Kopfzeilen-Suche mit `/` und Strg+K, mobil).
