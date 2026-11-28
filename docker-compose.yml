@@ -1,0 +1,127 @@
+# Produktivstack für Portainer (Git-Stack).
+#
+# Nur fertige Images, keine Datei-Mounts aus dem Repository: Portainer klont
+# das Repo in sein eigenes Volume, relative Pfade wären auf dem Host nicht
+# auffindbar. Das App-Image baut GitHub Actions (.github/workflows/images.yml).
+#
+# Alle Daten als Bind-Mounts unter EINEM Pfad ${DATA_ROOT}:
+#   postgres/   Datenbank
+#   app/        DATA_DIR der App (files/, repos/, drops/)
+#
+# Ablauf:  db ─┐
+#          init (Ordner/Rechte) ─┴─> app (Migrationen, Admin, Server) ─> worker
+#
+# Variablen: stack.env.example. Lokal mit eigenem Build: docker-compose.build.yml.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-digitalbrain}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-digitalbrain}
+  AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET fehlt (erzeugen mit openssl rand -base64 32)}
+  # Genau die Adresse im Browser — daraus entstehen OAuth-Callbacks und Cookie-Einstellungen.
+  AUTH_URL: ${PUBLIC_URL:?PUBLIC_URL fehlt (z. B. https://brain.example.de)}
+  AUTH_TRUST_HOST: "true"
+  AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+  AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+  AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+  AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+  INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+  # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
+  ENABLE_DEV_LOGIN: "false"
+  DATA_DIR: /data
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 1m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-digitalbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (erzeugen mit openssl rand -hex 32)}
+      POSTGRES_DB: ${POSTGRES_DB:-digitalbrain}
+      POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
+    volumes:
+      - ${DATA_ROOT:?DATA_ROOT fehlt (absoluter Pfad, z. B. /volume1/docker/digitalbrain)}/postgres:/var/lib/postgresql/data
+    # Kein Port nach außen; KI-Clients arbeiten über die App (MCP).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Einmal-Job als root: legt ${DATA_ROOT}/app samt Unterordnern an und
+  # übereignet sie uid 1000 (Benutzer "node" im App-Image). Fehlt der Ordner,
+  # legte Docker ihn sonst als root an und die App könnte nicht schreiben.
+  # Nutzt das ohnehin geladene Datenbank-Image.
+  init:
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    logging: *logging
+    user: "0:0"
+    volumes:
+      - ${DATA_ROOT}/app:/data
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mkdir -p /data/files /data/repos /data/drops
+        find /data ! -user 1000 -exec chown -h 1000:1000 {} +
+        if gosu 1000:1000 sh -c 'touch /data/.schreibtest && rm -f /data/.schreibtest'; then
+          echo "[init] Datenordner bereit (uid 1000 kann schreiben)."
+        else
+          echo "[init] FEHLER: uid 1000 kann nicht in DATA_ROOT/app schreiben (ACLs?)." >&2
+          exit 1
+        fi
+
+  app:
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/digital-brain}:${IMAGE_TAG:-latest}
+    command: ["server"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
+    volumes:
+      - ${DATA_ROOT}/app:/data
+    # Für den Reverse-Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem
+    # Container, APP_BIND auf die LAN-Adresse setzen. WebSocket (/api/ws) und
+    # große Git-Pushes (/git/) muss der Proxy durchlassen.
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 5m
+
+  worker:
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/digital-brain}:${IMAGE_TAG:-latest}
+    command: ["worker"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    # Laufende Jobs dürfen nach SIGTERM zu Ende laufen.
+    stop_grace_period: 1m
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes:
+      - ${DATA_ROOT}/app:/data

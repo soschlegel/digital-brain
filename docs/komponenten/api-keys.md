@@ -1,0 +1,23 @@
+# API-Keys
+
+**Zweck:** Persönliche Schlüssel für MCP und Git-HTTP, beschränkt auf
+Projekte/Topics.
+
+**Verhalten**
+- Format `dbk_<12 Hex>_<43 Zeichen>`; gespeichert werden nur `prefix` und
+  SHA-256 (`hash`), Klartext wird genau einmal angezeigt
+  (`lib/auth/api-key-format.ts`).
+- Anlegen unter „Einstellungen → API-Keys“: Name, Laufzeit (30/90/365 Tage,
+  unbegrenzt), Scopes je Projekt oder Topic mit `READ`/`WRITE`. Nur Ziele,
+  die der Nutzer selbst mindestens lesen darf. Mindestens ein Scope.
+- Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
+- `actorFromApiKey(token)` (`lib/auth/api-keys.ts`) prüft Format, Hash
+  (konstante Zeit), Ablauf, Widerruf, Sperre des Nutzers, schreibt
+  `lastUsedAt` (höchstens minütlich) und liefert einen `Actor` mit Scopes.
+  `bearerToken(header)` liest `Authorization: Bearer …`.
+- Datenbank: CHECK „genau Projekt oder Topic“, je Key und Ziel höchstens
+  ein Scope (Teilindizes).
+- Verwaltung nur über Web-Sitzung; Anlegen/Widerrufen im AuditLog.
+
+**Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
+`e2e/api-keys.spec.ts`.

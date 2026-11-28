@@ -63,13 +63,17 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
   jobs/         Warteschlange
+  projects/     Projekte, Topics, Mitglieder (Dienste)
+  users/        Nutzerverwaltung (Admin)
 mcp/            MCP-Server und Werkzeuge
-worker/         Worker-Prozess
+worker/         Worker-Prozess (handlers/<bereich>.ts je Bereich)
 server.ts       Eigener HTTP-Server
 prisma/         Schema, Migrationen, Seed
 docker/         Entrypoint, Hilfsskripte
+scripts/        Server-Bündelung (dist/), E2E-Lauf
 docs/           Architektur, Betrieb, Komponenten
 tests/          Vitest
+e2e/            Playwright
 ```
 
 Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
@@ -80,7 +84,9 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 
 - **User** (`role`: `ADMIN` | `USER`), Account, Session, VerificationToken.
   Anmeldung gelingt nur, wenn ein User mit der E-Mail existiert (Einladung
-  durch Admin) — sonst Ablehnung ohne Kontoanlage.
+  durch Admin) — sonst Ablehnung ohne Kontoanlage. `status`: `INVITED` |
+  `ACTIVE` | `BLOCKED`. MFA vorbereitet: `totpSecretEnc`, `totpEnabledAt`,
+  `Session.mfaVerifiedAt`, **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON).
 - **Project** (`slug`, `name`, `description`, `ownerId`),
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
@@ -94,7 +100,11 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   - **Repo** (`kind`: `HOSTED` | `MIRROR`, `remoteUrl`, verschlüsseltes
     Zugriffstoken, `defaultBranch`, `lastSyncedAt`, `syncIntervalMinutes`)
 - **Chunk** (`sourceType`, `sourceId`, `projectId`, `topicId`, Position,
-  `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index.
+  `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index,
+  beide als Teilindex (`WHERE … IS NOT NULL`), damit Prisma sie beim Abgleich
+  nicht entfernen will; `tsv` füllt ein Trigger mit
+  `to_tsvector('simple', content)`. Vektorabfragen brauchen deshalb
+  `WHERE embedding IS NOT NULL`.
 - **Job** (`type`, `payload`, `status`, Versuche, Fehler, Zeitpunkte).
 - **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Inhalt bzw. Dateipfad,
   `expiresAt`) — persönliche Transfer-Ablage.
@@ -116,6 +126,10 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    `EDITOR`). Ein Projekt-Scope gilt für alle Topics des Projekts. Ein Key
    ohne Scope hat keinen Zugriff. Verwaltung (Mitglieder, Keys, Löschen
    von Projekten) ist über API-Keys nie möglich.
+6. Festlegungen der Umsetzung: Projekte anlegen darf jeder Nutzer (nur
+   über Web, er wird Eigentümer). Topics anlegen/löschen ist
+   Projektverwaltung; Topic bearbeiten und Topic-Mitglieder verwalten
+   braucht die wirksame Topic-Rolle `MANAGER`. Unsichtbares antwortet 404.
 
 Jede Rechteentscheidung läuft über `lib/access` — Seiten, Route-Handler,
 MCP, Git-HTTP und WebSocket fragen dort an, nie direkt die Tabellen. Auch
