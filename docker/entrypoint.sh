@@ -44,6 +44,21 @@ if [ "$(id -u)" = "0" ]; then
   exec setpriv --reuid="$APP_UID" --regid="$APP_GID" --clear-groups env HOME=/home/node "$0" "$@"
 fi
 
+# AUTH_URL (im Stack: PUBLIC_URL) muss eine vollständige Adresse mit Schema
+# sein. Fehlt es ("brain.example.de"), scheiterte die Anmeldung erst beim
+# Klick mit einer nichtssagenden Fehlerseite (TypeError: Invalid URL). Dann
+# hier https:// ergänzen und deutlich darauf hinweisen. Ein Schrägstrich am
+# Ende wird entfernt.
+case "${AUTH_URL:-}" in
+  "" | http://* | https://*) ;;
+  *)
+    err "HINWEIS: PUBLIC_URL \"$AUTH_URL\" hat kein Schema — verwende \"https://$AUTH_URL\". Bitte in den Variablen des Stacks berichtigen."
+    AUTH_URL="https://$AUTH_URL"
+    ;;
+esac
+AUTH_URL="${AUTH_URL%/}"
+export AUTH_URL
+
 prisma() { node /app/node_modules/prisma/build/index.js "$@" --schema /app/prisma/schema.prisma; }
 
 wait_for_db() {
