@@ -40,7 +40,7 @@ export async function listUsers(actor: Actor) {
   requireAdminActor(actor);
   return prisma.user.findMany({
     orderBy: { email: "asc" },
-    select: { id: true, email: true, name: true, role: true, status: true, lastLoginAt: true, createdAt: true },
+    select: { id: true, email: true, name: true, role: true, status: true, lastLoginAt: true, createdAt: true, totpEnabledAt: true },
   });
 }
 

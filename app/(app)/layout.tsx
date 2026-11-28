@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { canAdministrate } from "@/lib/access/rules";
-import { auth, signOut } from "@/lib/auth/auth";
-import { requirePageActor } from "@/lib/auth/session";
+import { signOut } from "@/lib/auth/auth";
+import { getSessionState, requirePageActor } from "@/lib/auth/session";
 
 /**
  * App-Rahmen aller angemeldeten Seiten. Die Navigation ist hier fest
@@ -11,7 +11,7 @@ import { requirePageActor } from "@/lib/auth/session";
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requirePageActor();
-  const session = await auth();
+  const session = await getSessionState();
   const items: NavItem[] = [
     { href: "/projekte", label: "Projekte" },
     { href: "/suche", label: "Suche" },
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavLinks items={items} />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-muted sm:inline" data-testid="current-user">
-              {session?.user?.email}
+              {session?.email}
             </span>
             <form
               action={async () => {

@@ -4,8 +4,27 @@ import type { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { field, runAction, type ActionState } from "@/lib/action";
+import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
 import { requireAdmin } from "@/lib/auth/session";
 import { inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
+
+export async function setMfaRequiredAction(required: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setMfaRequired(await requireAdmin(), required);
+    return { message: required ? "MFA ist jetzt für alle Pflicht." : "MFA ist wieder freiwillig." };
+  });
+  revalidatePath("/verwaltung");
+  return res;
+}
+
+export async function resetUserMfaAction(userId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await resetUserMfa(await requireAdmin(), userId);
+    return { message: "MFA zurückgesetzt." };
+  });
+  revalidatePath("/verwaltung");
+  return res;
+}
 
 export async function inviteUserAction(_s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {

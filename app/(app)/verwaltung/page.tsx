@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
+import { isMfaRequired } from "@/lib/auth/mfa-settings";
 import { requireAdminPage } from "@/lib/auth/session";
 import { listUsers } from "@/lib/users/service";
 
-import { inviteUserAction, setUserBlockedAction, setUserRoleAction } from "./actions";
+import { inviteUserAction, resetUserMfaAction, setMfaRequiredAction, setUserBlockedAction, setUserRoleAction } from "./actions";
 
 export const metadata: Metadata = { title: "Verwaltung" };
 
 export default async function AdminPage() {
   const actor = await requireAdminPage();
-  const users = await listUsers(actor);
+  const [users, mfaRequired] = await Promise.all([listUsers(actor), isMfaRequired()]);
+  const selfHasMfa = Boolean(users.find((u) => u.id === actor.userId)?.totpEnabledAt);
 
   return (
     <div className="flex flex-col gap-6">
@@ -19,6 +21,29 @@ export default async function AdminPage() {
         <h1 className="text-2xl font-semibold">Verwaltung</h1>
         <p className="muted">Nur eingeladene Nutzer können sich anmelden (GitHub oder Google mit derselben E-Mail).</p>
       </div>
+
+      <section className="card flex max-w-xl flex-col gap-3">
+        <h2 className="font-semibold">Zwei-Faktor-Anmeldung (MFA)</h2>
+        <p className="text-sm" data-testid="mfa-required-status">
+          {mfaRequired
+            ? "MFA ist für alle Pflicht. Wer sie noch nicht hat, richtet sie bei der nächsten Anmeldung ein."
+            : "MFA ist freiwillig."}
+        </p>
+        {mfaRequired ? (
+          <ActionForm action={setMfaRequiredAction.bind(null, false)} submitLabel="Pflicht aufheben" submitClassName="btn" confirm="MFA-Pflicht für alle aufheben?">
+            {null}
+          </ActionForm>
+        ) : (
+          <ActionForm
+            action={setMfaRequiredAction.bind(null, true)}
+            submitLabel="MFA für alle Pflicht machen"
+            submitClassName="btn"
+            confirm="MFA für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie nach der nächsten Anmeldung einrichten."
+          >
+            {!selfHasMfa && <p className="muted">Dafür musst du zuerst deine eigene MFA einrichten (Einstellungen → Sicherheit).</p>}
+          </ActionForm>
+        )}
+      </section>
 
       <section className="card max-w-xl">
         <h2 className="mb-3 font-semibold">Nutzer einladen</h2>
@@ -58,9 +83,21 @@ export default async function AdminPage() {
                 </p>
                 <p className="text-xs text-muted">
                   {u.name ? `${u.name} · ` : ""}
-                  {USER_STATUS_LABEL[u.status]} · zuletzt angemeldet {formatDateTime(u.lastLoginAt)}
+                  {USER_STATUS_LABEL[u.status]} · zuletzt angemeldet {formatDateTime(u.lastLoginAt)} ·{" "}
+                  <span data-testid="user-mfa">{u.totpEnabledAt ? "MFA aktiv" : "ohne MFA"}</span>
                 </p>
               </div>
+              {u.id !== actor.userId && u.totpEnabledAt && (
+                <ActionForm
+                  action={resetUserMfaAction.bind(null, u.id)}
+                  submitLabel="MFA zurücksetzen"
+                  submitClassName="btn"
+                  className="flex items-center gap-2"
+                  confirm={`MFA von ${u.email} zurücksetzen? Alle Sitzungen enden sofort.`}
+                >
+                  {null}
+                </ActionForm>
+              )}
               <ActionForm action={setUserRoleAction.bind(null, u.id)} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
                 <select name="role" defaultValue={u.role} className="input w-auto" aria-label={`Rolle von ${u.email}`}>
                   {(["USER", "ADMIN"] as const).map((r) => (
