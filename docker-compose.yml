@@ -49,6 +49,8 @@ x-app-env: &app-env
   # trauen). GIT_TRUST_PROXY=1 wirkt weiter wie TRUST_PROXY=1.
   TRUST_PROXY: ${TRUST_PROXY:-}
   GIT_TRUST_PROXY: ${GIT_TRUST_PROXY:-}
+  # Suche: Mindest-Ähnlichkeit für Bedeutungstreffer (leer = 0.80).
+  SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-}
   # Not-Schalter der Content-Security-Policy: enforce | report-only | off.
   CSP_MODE: ${CSP_MODE:-enforce}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).

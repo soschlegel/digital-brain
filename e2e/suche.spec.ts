@@ -58,6 +58,13 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   expect(api.status()).toBe(200);
   const body = (await api.json()) as { hits: Array<{ title: string; sourceType: string; href: string }> };
   expect(body.hits.some((h) => h.title === "Fütterung der Katze" && h.sourceType === "NOTE")).toBe(true);
+  // Völlig unpassende Fragen liefern nichts statt beliebiger nächster
+  // Nachbarn (Ähnlichkeitsschwelle, lib/rag/search.ts).
+  for (const q of ["Wer ist der Präsident von Brasilien?", "Börsenkurs der Telekom-Aktie"]) {
+    await searchFor(page, q, project);
+    await expect(page.getByTestId("search-empty")).toBeVisible();
+  }
+
   const anonymous = await browser.newContext();
   expect((await anonymous.request.get("/api/search?q=Katze")).status()).toBe(401);
   await anonymous.close();

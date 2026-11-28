@@ -13,7 +13,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   (Drag & Drop/Auswahl → neue Version, Name bleibt), Umbenennen,
   Verschieben (Ordner und/oder Ort im Projekt), Löschen, Indexstatus.
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
-  der Indexierung), Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
+  der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
+  `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen),
+  Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
 
 **Route-Handler** (Sitzung; ändernde Anfragen mit Origin-Prüfung)
 - `PUT /api/files?projectId=&topicId=&folder=&name=` — Rumpf = Inhalt
