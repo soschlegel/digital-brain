@@ -67,7 +67,7 @@ test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   await page.getByRole("link", { name: "Suche" }).click();
   await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeVisible();
   await page.getByRole("link", { name: "Transfer" }).click();
-  await expect(page.getByTestId("coming-soon")).toBeVisible();
+  await expect(page.getByTestId("transfer-dropzone")).toBeVisible();
   await page.getByRole("link", { name: "Einstellungen" }).click();
   await expect(page).toHaveURL(/\/einstellungen\/api-keys$/);
   const health = await page.request.get("/api/health");

@@ -16,6 +16,7 @@ import { splitLinks } from "@/lib/drops/links";
 import type { DropUsage } from "@/lib/drops/service";
 
 export type ImportTarget = { projectId: string; topicId: string | null; label: string };
+type ImportNotice = { kind: "note" | "file"; href: string | null; target: string; deleted: boolean };
 
 /** Markiert Ziehvorgänge aus der eigenen Liste (die Ablagefläche ignoriert sie). */
 const INTERNAL_DRAG = "application/x-digitalbrain-drop";
@@ -135,6 +136,7 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [notice, setNotice] = useState<ImportNotice | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   /** Eigene, gerade angelegte Einträge nicht als „neu von woanders“ hervorheben. */
   const own = useRef(new Set<string>());
@@ -414,6 +416,22 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
         )}
       </section>
 
+      {notice && (
+        <p className="card flex flex-wrap items-center gap-2 text-sm" role="status" data-testid="drop-import-done">
+          <span>
+            Übernommen als {notice.kind === "note" ? "Notiz" : "Datei"} nach „{notice.target}“{notice.deleted ? " und aus Transfer entfernt" : ""}.
+          </span>
+          {notice.href && (
+            <a className="link" href={notice.href}>
+              Öffnen
+            </a>
+          )}
+          <button type="button" className="link ml-auto text-xs" onClick={() => setNotice(null)}>
+            Ausblenden
+          </button>
+        </p>
+      )}
+
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Einträge ({drops.length})</h2>
@@ -430,7 +448,16 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
         ) : (
           <ul className="flex flex-col gap-2" data-testid="drop-list">
             {drops.map((d) => (
-              <DropItem key={d.id} drop={d} fresh={fresh.has(d.id)} now={now} targets={targets} onRemoved={() => removeIds([d.id])} onUpdated={(x) => upsert(x, false)} />
+              <DropItem
+                key={d.id}
+                drop={d}
+                fresh={fresh.has(d.id)}
+                now={now}
+                targets={targets}
+                onRemoved={() => removeIds([d.id])}
+                onUpdated={(x) => upsert(x, false)}
+                onImported={setNotice}
+              />
             ))}
           </ul>
         )}
@@ -446,6 +473,7 @@ function DropItem({
   targets,
   onRemoved,
   onUpdated,
+  onImported,
 }: {
   drop: DropDto;
   fresh: boolean;
@@ -453,6 +481,7 @@ function DropItem({
   targets: ImportTarget[];
   onRemoved: () => void;
   onUpdated: (d: DropDto) => void;
+  onImported: (r: ImportNotice) => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -600,19 +629,39 @@ function DropItem({
           {error}
         </p>
       )}
-      {importing && <ImportForm drop={drop} targets={targets} onDone={(deleted) => (deleted ? onRemoved() : setImporting(false))} />}
+      {importing && (
+        <ImportForm
+          drop={drop}
+          targets={targets}
+          onCancel={() => setImporting(false)}
+          onImported={(r) => {
+            setImporting(false);
+            onImported(r);
+            if (r.deleted) onRemoved();
+          }}
+        />
+      )}
     </li>
   );
 }
 
-function ImportForm({ drop, targets, onDone }: { drop: DropDto; targets: ImportTarget[]; onDone: (deleted: boolean) => void }) {
+function ImportForm({
+  drop,
+  targets,
+  onCancel,
+  onImported,
+}: {
+  drop: DropDto;
+  targets: ImportTarget[];
+  onCancel: () => void;
+  onImported: (r: ImportNotice) => void;
+}) {
   const [target, setTarget] = useState(0);
   const [as, setAs] = useState<"note" | "file">(drop.kind === "TEXT" ? "note" : "file");
   const [name, setName] = useState("");
   const [deleteAfter, setDeleteAfter] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ href: string | null; kind: string } | null>(null);
 
   if (targets.length === 0) {
     return <p className="muted">Kein Projekt oder Topic mit Schreibrecht vorhanden.</p>;
@@ -637,9 +686,8 @@ function ImportForm({ drop, targets, onDone }: { drop: DropDto; targets: ImportT
             deleteAfter,
           }),
         }),
-      )) as { result: { kind: string; deleted: boolean }; href: string | null };
-      setDone({ href: body.href, kind: body.result.kind });
-      if (body.result.deleted) setTimeout(() => onDone(true), 1500);
+      )) as { result: { kind: "note" | "file"; deleted: boolean }; href: string | null };
+      onImported({ kind: body.result.kind, href: body.href, target: t.label, deleted: body.result.deleted });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -686,23 +734,13 @@ function ImportForm({ drop, targets, onDone }: { drop: DropDto; targets: ImportT
         <button type="submit" className="btn-primary min-h-9" disabled={busy}>
           Übernehmen
         </button>
-        <button type="button" className="btn min-h-9" onClick={() => onDone(false)}>
+        <button type="button" className="btn min-h-9" onClick={onCancel}>
           Abbrechen
         </button>
       </div>
       {error && (
         <p className="text-sm text-danger" role="alert">
           {error}
-        </p>
-      )}
-      {done && (
-        <p className="text-sm" role="status" data-testid="drop-import-done">
-          Übernommen als {done.kind === "note" ? "Notiz" : "Datei"}.{" "}
-          {done.href && (
-            <a className="link" href={done.href}>
-              Öffnen
-            </a>
-          )}
         </p>
       )}
     </form>
