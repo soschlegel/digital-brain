@@ -23,5 +23,6 @@ Projekte/Topics.
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt).
 
 **MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“
-(MCP-Adresse, Beispiele) und nach dem Anlegen den fertigen Befehl für Claude
+(MCP-Adresse, Beispiele, Adresse des claude.ai-Connectors aus der Verwaltung
+bzw. `MCP_CONNECTOR_URL`) und nach dem Anlegen den fertigen Befehl für Claude
 Code — siehe [mcp.md](mcp.md).

@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 
 import { atLeast, listVisibleProjects, type Actor, type MemberRole, type ProjectView } from "@/lib/access";
 import { NotFoundError } from "@/lib/errors";
+import { envConnectorUrl } from "@/lib/settings/connector";
 import type { SearchDeps } from "@/lib/rag/search";
 
 export type ToolContext = {
@@ -148,16 +149,10 @@ export function publicBaseUrl(env: NodeJS.ProcessEnv = process.env): string | nu
 }
 
 /**
- * Adresse des Connector-Gateways für claude.ai (`MCP_CONNECTOR_URL`), nur
- * http(s) — sonst null. Nur für die Anleitung auf der API-Key-Seite.
+ * Adresse des Connector-Gateways für claude.ai aus MCP_CONNECTOR_URL (nur
+ * gültige https-Adressen, sonst null). Die wirksame Adresse samt Einstellung
+ * der Verwaltung liefert `effectiveConnectorUrl` (lib/settings/connector.ts).
  */
 export function connectorUrl(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw = env.MCP_CONNECTOR_URL?.trim();
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
-  } catch {
-    return null;
-  }
+  return envConnectorUrl(env);
 }

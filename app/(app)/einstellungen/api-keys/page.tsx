@@ -8,7 +8,8 @@ import { atLeast, listVisibleProjects } from "@/lib/access";
 import { keyUsable } from "@/lib/auth/api-key-format";
 import { listApiKeys } from "@/lib/auth/api-keys";
 import { requirePageActor } from "@/lib/auth/session";
-import { connectorUrl, publicBaseUrl } from "@/mcp/context";
+import { effectiveConnectorUrl } from "@/lib/settings/connector";
+import { publicBaseUrl } from "@/mcp/context";
 
 import { createApiKeyAction, revokeApiKeyAction } from "./actions";
 import { NewKeyForm, type ScopeTarget } from "./new-key-form";
@@ -27,7 +28,7 @@ async function mcpEndpoint(): Promise<string> {
 
 export default async function ApiKeysPage() {
   const actor = await requirePageActor();
-  const [keys, projects, mcpUrl] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint()]);
+  const [keys, projects, mcpUrl, connector] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint(), effectiveConnectorUrl()]);
   const targets: ScopeTarget[] = projects.map((v) => ({
     projectId: v.project.id,
     projectName: v.project.name,
@@ -96,7 +97,7 @@ export default async function ApiKeysPage() {
         <NewKeyForm action={createApiKeyAction} targets={targets} mcpUrl={mcpUrl} />
       </section>
 
-      <McpConnectGuide mcpUrl={mcpUrl} connectorUrl={connectorUrl()} />
+      <McpConnectGuide mcpUrl={mcpUrl} connectorUrl={connector} />
     </div>
   );
 }

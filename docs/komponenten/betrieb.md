@@ -129,7 +129,7 @@ Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
 | `upload` | `PUT /api/files`, `PUT /api/files/<id>`, `POST`/`PUT /api/drops` | Nutzer | 120 / min |
 | `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
 
-Eigene Grenzen haben weiterhin Git-HTTP (Fehlversuche je Adresse), MFA
+Eigene Grenzen haben weiterhin Git-HTTP und MCP (Fehlversuche je Adresse), MFA
 (Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,
 Nachrichten). Die OAuth-Anmeldeknöpfe sind Server Actions (rufen `signIn`
 direkt auf); begrenzt ist der Rückruf des Anbieters.
@@ -143,7 +143,10 @@ Eintrag von rechts aus `X-Forwarded-For` — den hängt der eigene Proxy an;
 weiter links steht, was der Client selbst schickt. Leer/0 (Standard):
 `X-Forwarded-For` wird ignoriert. `GIT_TRUST_PROXY=1` gilt weiter als
 `TRUST_PROXY=1`. (Änderung: Git-HTTP nahm früher den ersten, vom Client
-fälschbaren Eintrag.)
+fälschbaren Eintrag; MCP nahm bis zum Paket „Bekannte Lücken“ immer den
+letzten Eintrag, auch ohne `TRUST_PROXY` — jetzt dieselbe Regel. Hinter dem
+Gateway des claude.ai-Connectors und einem Proxy: `TRUST_PROXY=2`, siehe
+[../betrieb/claude-connector.md](../betrieb/claude-connector.md).)
 
 ## Aufräumen verwaister Daten (`lib/maintenance/cleanup.ts`)
 Löschen von Projekten/Topics entfernt per Kaskade nur Datenbankzeilen. Der
