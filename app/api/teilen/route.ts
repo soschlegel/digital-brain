@@ -29,28 +29,41 @@ import { shareLimits, stageShare } from "@/lib/share/staging";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function seeOther(location: string): Response {
-  return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+/**
+ * Ungelesenen Rest des Rumpfs verwirft Node nach der Antwort selbst, damit
+ * der Absender die Weiterleitung sieht (sonst nur „Verbindung
+ * zurückgesetzt“). Bei sehr großem oder unbekanntem Rest lieber die
+ * Verbindung schließen — dann zählt der Schutz mehr als die Meldung.
+ */
+const MAX_DISCARD_BYTES = 32 * 1024 * 1024;
+
+function seeOther(location: string, unread: Request | null = null): Response {
+  const headers: Record<string, string> = { Location: location, "Cache-Control": "no-store" };
+  if (unread) {
+    const declared = Number(unread.headers.get("content-length"));
+    if (!Number.isFinite(declared) || declared > shareLimits().maxTotalBytes + MAX_DISCARD_BYTES) headers.Connection = "close";
+  }
+  return new Response(null, { status: 303, headers });
 }
 
-const status = (s: string) => seeOther(`/teilen?status=${s}`);
+const status = (s: string, unread: Request | null = null) => seeOther(`/teilen?status=${s}`, unread);
 
 export async function POST(req: Request) {
   const state = await getSessionState();
-  if (!state) return seeOther(`/login?callbackUrl=${encodeURIComponent("/teilen?status=abgemeldet")}`);
-  if (state.gate !== "ok") return seeOther(pathForGate(state.gate, "/teilen?status=abgemeldet"));
-  if (!checkRate("upload", state.actor.userId).ok) return status("zu-oft");
+  if (!state) return seeOther(`/login?callbackUrl=${encodeURIComponent("/teilen?status=abgemeldet")}`, req);
+  if (state.gate !== "ok") return seeOther(pathForGate(state.gate, "/teilen?status=abgemeldet"), req);
+  if (!checkRate("upload", state.actor.userId).ok) return status("zu-oft", req);
 
   const boundary = multipartBoundary(req.headers.get("content-type"));
-  if (!boundary || !req.body) return status("ungueltig");
+  if (!boundary || !req.body) return status("ungueltig", req);
   const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > shareLimits().maxTotalBytes) return status("zu-gross");
+  if (Number.isFinite(declared) && declared > shareLimits().maxTotalBytes) return status("zu-gross", req);
 
   try {
     const id = await stageShare({ userId: state.actor.userId, sessionId: state.sessionId }, req.body, boundary);
     return id ? seeOther(`/teilen/${id}`) : status("leer");
   } catch (err) {
-    if (err instanceof MultipartLimitError) return status("zu-gross");
+    if (err instanceof MultipartLimitError) return status("zu-gross", req);
     if (isAppError(err)) return status("ungueltig");
     console.error("[teilen]", err);
     return status("fehler");

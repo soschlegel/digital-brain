@@ -57,10 +57,12 @@ const GROUPS: Item[][] = [
 export function EditorToolbar({ onCommand, extra, disabled }: { onCommand: (cmd: FormatCommand) => void; extra?: ReactNode; disabled?: boolean }) {
   return (
     // Schmal: eine Zeile, waagerecht wischbar (statt drei umbrochener Zeilen über dem Text).
+    // `relative`: Das versteckte Datei-Feld (sr-only, absolut) bleibt so im Scrollbereich
+    // und verbreitert nicht die Seite.
     <div
       role="toolbar"
       aria-label="Formatierung"
-      className="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:w-auto sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+      className="relative flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:w-auto sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
       data-testid="editor-toolbar"
     >
       {GROUPS.map((group, i) => (

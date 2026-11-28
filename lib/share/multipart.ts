@@ -103,6 +103,8 @@ const CRLF = Buffer.from("\r\n");
 const HEADER_END = Buffer.from("\r\n\r\n");
 const MAX_HEADER_BYTES = 8 * 1024;
 const MAX_PARTS = 64;
+/** Nach einem Fehler höchstens so viel Rest verwerfen, bevor abgebrochen wird. */
+const MAX_DRAIN_BYTES = 8 * 1024 * 1024;
 
 type State = "preamble" | "afterDelimiter" | "headers" | "body" | "end";
 
@@ -256,7 +258,24 @@ export async function parseMultipart(
       if (done) throw new ValidationError("Formular ist unvollständig.");
     }
   } catch (err) {
-    await reader.cancel().catch(() => undefined);
+    // Rest des Rumpfs (begrenzt) lesen und verwerfen: Bricht der Server
+    // mitten im Upload ab, sieht der Absender nur „Verbindung
+    // zurückgesetzt“ statt der Hinweisseite. Ist noch mehr unterwegs, doch
+    // abbrechen — dann zählt der Schutz mehr als die Meldung.
+    let drained = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        drained += value.byteLength;
+        if (drained > MAX_DRAIN_BYTES) {
+          await reader.cancel();
+          break;
+        }
+      }
+    } catch {
+      // Verbindung schon weg
+    }
     throw err;
   } finally {
     reader.releaseLock();

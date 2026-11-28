@@ -146,9 +146,11 @@ server.stderr.on("data", (d) => {
     // CDN-Ausweichadressen der Excalidraw-Schriften blockiert die CSP gewollt
     // (lib/csp.ts) — gezählt, aber nicht als Fehler.
     if (m[1].includes("csp-probe")) continue;
-    // Ebenso gewollt: eval-Proben (zod, Emscripten) im Grafik-Editor.
+    // Ebenso gewollt: eval-Proben (zod, Emscripten) im Grafik-Editor — auch
+    // mit der Grafik-Liste als Adresse, wenn der Bericht nach dem Zurück-
+    // navigieren eintrifft (die CSP des Dokuments bleibt dieselbe).
     if (/^font-src blockiert https:\/\/esm\.sh\/@excalidraw\//.test(m[1])) expectedCsp++;
-    else if (/^script-src blockiert eval auf \S+\/grafiken\/[^/\s]+ /.test(m[1])) expectedCsp++;
+    else if (/^script-src blockiert eval auf \S+\/grafiken(\/[^/\s]+)? /.test(m[1])) expectedCsp++;
     else cspViolations.set(m[1], (cspViolations.get(m[1]) ?? 0) + 1);
   }
 });

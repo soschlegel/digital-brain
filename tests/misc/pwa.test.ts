@@ -80,7 +80,8 @@ describe("Service Worker", () => {
     }
     new Function("self", "caches", "fetch", "Response", "Request", "URL", serviceWorkerSource("t"))(self, caches, fakeFetch, Response, WorkerRequest, URL);
     await new Promise<void>((resolve) => listeners.install({ waitUntil: (p: Promise<void>) => void p.then(() => resolve()) }));
-    let responded: Promise<Response> | null = null;
+    // Wird im Rückruf gesetzt — `as`, sonst engt TypeScript auf null ein.
+    let responded = null as Promise<Response> | null;
     const req = new Request(new URL(request.url, "https://brain.example.test").href, { method: request.method ?? "GET", headers: request.headers });
     Object.defineProperty(req, "mode", { value: request.mode ?? "cors" });
     listeners.fetch({ request: req, respondWith: (p: Promise<Response>) => (responded = p), waitUntil: () => undefined });

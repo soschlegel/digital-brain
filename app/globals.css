@@ -45,6 +45,14 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Schmal liegt unten die feste Leiste: Ins-Bild-Scrollen (Fokus, Anker)
+   hält den Bereich darunter frei, sonst verschwänden Knöpfe dahinter. */
+@media (max-width: 639px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Touch-Geräte und schmale Fenster (docs/komponenten/mobil-pwa.md):
    - Eingaben mit 16 px — kleiner zoomt iOS Safari beim Fokus hinein.
    - Knöpfe und Eingaben mindestens 44 px hoch (Treffflächen). */
