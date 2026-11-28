@@ -10,7 +10,7 @@ import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
 import type { ToolGroup } from "./types";
 
-const TYPE_NAMES = { note: "NOTE", file: "FILE", diagram: "DIAGRAM", repo: "REPO" } as const;
+const TYPE_NAMES = { note: "NOTE", file: "FILE", diagram: "DIAGRAM", repo: "REPO", link: "BOOKMARK" } as const;
 type TypeName = keyof typeof TYPE_NAMES;
 
 /** Welches Werkzeug lädt die ganze Quelle? */
@@ -19,9 +19,13 @@ const FOLLOW_UP: Record<SearchHit["sourceType"], string> = {
   FILE: "get_file(file_id)",
   DIAGRAM: "get_diagram(diagram_id)",
   REPO: "get_repo_file(repo_id, path)",
+  BOOKMARK: "get_link(link_id)",
 };
 
-const LABEL: Record<SearchHit["sourceType"], string> = { NOTE: "Note", FILE: "File", DIAGRAM: "Diagram", REPO: "Repo file" };
+const LABEL: Record<SearchHit["sourceType"], string> = { NOTE: "Note", FILE: "File", DIAGRAM: "Diagram", REPO: "Repo file", BOOKMARK: "Link" };
+
+/** Name des Id-Parameters im Folgewerkzeug (Links heißen in MCP „link“, im Modell Bookmark). */
+const ID_PARAM: Record<SearchHit["sourceType"], string> = { NOTE: "note_id", FILE: "file_id", DIAGRAM: "diagram_id", REPO: "repo_id", BOOKMARK: "link_id" };
 
 /** Ein Chunk ist höchstens ~1600 Zeichen; zur Sicherheit begrenzt. */
 const MAX_CHUNK_CHARS = 2000;
@@ -46,17 +50,18 @@ export const searchTools: ToolGroup = {
         title: "Wissensablage durchsuchen",
         description:
           "START HERE for any question about the user's knowledge base. Hybrid semantic + full-text search over notes, " +
-          "files (incl. text of PDF/DOCX), diagrams and repository code that this key may read. Ask in natural language " +
+          "files (incl. text of PDF/DOCX), diagrams, saved links (title, address, description — not the target page) and " +
+          "repository code that this key may read. Ask in natural language " +
           "(German content works best with German queries) or with keywords. Returns the best matching passages with " +
           "source type, title, place (project › topic), position (heading, page or lines), a link for the user and ids " +
-          "to load the full source with get_note / get_file / get_diagram / get_repo_file. Cite sources with their link. " +
+          "to load the full source with get_note / get_file / get_diagram / get_link / get_repo_file. Cite sources with their link. " +
           "Newly saved content becomes searchable after background indexing (usually seconds).",
         inputSchema: {
           query: z.string().trim().min(1).max(500).describe("Question or keywords."),
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
           topic: z.string().min(1).max(200).optional().describe("Only this topic (id or slug; needs project)."),
           types: z
-            .array(z.enum(["note", "file", "diagram", "repo"]))
+            .array(z.enum(["note", "file", "diagram", "repo", "link"]))
             .optional()
             .describe("Only these source types. Default: all."),
           limit: z.number().int().min(1).max(30).optional().describe("Number of passages. Default 8, at most 30."),
@@ -95,7 +100,7 @@ export const searchTools: ToolGroup = {
           const pos = formatPosition(h.position);
           const url = absoluteUrl(ctx, h.href);
           const path = h.sourceType === "REPO" ? repoPath(h) : null;
-          const ids = h.sourceType === "REPO" ? `repo_id ${h.sourceId}${path ? `, path ${path}` : ""}` : `${h.sourceType.toLowerCase()}_id ${h.sourceId}`;
+          const ids = h.sourceType === "REPO" ? `repo_id ${h.sourceId}${path ? `, path ${path}` : ""}` : `${ID_PARAM[h.sourceType]} ${h.sourceId}`;
           const body = h.content.length > MAX_CHUNK_CHARS ? `${h.content.slice(0, MAX_CHUNK_CHARS)} …` : h.content;
           lines.push(
             "",
