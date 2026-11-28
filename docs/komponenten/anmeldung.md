@@ -21,12 +21,21 @@
   und Datenbank `*_e2e`/`*_test`, `lib/auth/dev-login.ts`).
 - Schutz: `middleware.ts` schickt Seiten ohne Sitzungs-Cookie zur
   Anmeldung (grob). Verbindlich prüfen `requirePageActor()` (Layout, Seiten)
-  und `requireActor()` (Actions) in `lib/auth/session.ts` gegen die DB.
+  und `requireActor()`/`requireAdmin()` (Actions, Route-Handler) in
+  `lib/auth/session.ts`. Sie lesen das Sitzungs-Cookie selbst und werten es
+  über `sessionStateFromToken` (`lib/auth/session-token.ts`) gegen die DB aus
+  — inklusive **MFA**: eine Sitzung ohne bestätigten zweiten Faktor bekommt
+  keinen Akteur (siehe [mfa.md](mfa.md)). `auth()` von Auth.js nicht für
+  Rechteentscheidungen verwenden.
 - Außerhalb von Next (WebSocket): `sessionTokenFromCookieHeader` +
-  `actorFromSessionToken` (`lib/auth/session-token.ts`).
+  `actorFromSessionToken` (`lib/auth/session-token.ts`, gleiche Prüfung).
+- Der `session`-Callback gibt nur `id`, `email`, `name`, `image`, `role`,
+  `status` heraus (Auth.js reicht sonst die ganze DB-Zeile samt
+  Sitzungs-Token bis `/api/auth/session` durch), halben Sitzungen gar
+  keinen Nutzer.
+- Ablauf: die Sitzung gilt 30 Tage ab Anmeldung (Cookie und DB). Da die
+  Seiten `auth()` nicht mehr aufrufen, verlängert nur noch
+  `/api/auth/session` die DB-Sitzung.
 
-**Noch offen:** MFA (TOTP). Schema ist vorbereitet (`User.totpSecretEnc`,
-`User.totpEnabledAt`, `Session.mfaVerifiedAt`, `RecoveryCode`,
-`InstanceSetting`); die Prüfung gehört später in `lib/auth/session.ts`.
-
-**Tests:** `tests/auth/auth-pure.test.ts`, `e2e/auth.spec.ts`.
+**Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,
+`e2e/auth.spec.ts`, `e2e/mfa.spec.ts`.

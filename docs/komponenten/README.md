@@ -5,14 +5,15 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 
 | Bereich | Datei | Stand |
 |---|---|---|
-| Anmeldung | [anmeldung.md](anmeldung.md) | fertig (ohne MFA) |
+| Anmeldung | [anmeldung.md](anmeldung.md) | fertig |
+| MFA (TOTP) | [mfa.md](mfa.md) | fertig |
 | Rechte | [rechte.md](rechte.md) | fertig |
 | API-Keys | [api-keys.md](api-keys.md) | fertig |
 | Projekte und Topics | [projekte-topics.md](projekte-topics.md) | fertig |
 | Server, Worker, Ereignisse | [server-worker-ereignisse.md](server-worker-ereignisse.md) | Gerüst mit Andockstellen |
 | Betrieb | [betrieb.md](betrieb.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
-| Inhalte, RAG, Grafiken, Git, Transfer, MCP, MFA | — | Platzhalter, folgen |
+| Inhalte, RAG, Grafiken, Git, Transfer, MCP | — | Platzhalter, folgen |
 
 ## Andockstellen für die Fachbereiche
 
