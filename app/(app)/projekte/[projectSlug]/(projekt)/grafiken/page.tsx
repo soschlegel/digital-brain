@@ -1,14 +1,19 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { DiagramOverview } from "@/components/diagrams/diagram-overview";
+import { atLeast } from "@/lib/access";
 
 import { loadProjectContent } from "../../load";
 
-/** PLATZHALTER — wird vom Bereich Grafiken ersetzt. Rechte: loadProjectContent (mind. VIEWER). */
+/** Grafiken direkt am Projekt. Rechte: loadProjectContent (mind. VIEWER), Schreiben ab EDITOR. */
 export default async function ProjectDiagramsPage({ params }: { params: Promise<{ projectSlug: string }> }) {
   const { projectSlug } = await params;
-  await loadProjectContent(projectSlug);
+  const { actor, project, role, view } = await loadProjectContent(projectSlug);
   return (
-    <ComingSoon title="Grafiken">
-      <p className="muted">Mermaid- und Excalidraw-Grafiken mit Versionen.</p>
-    </ComingSoon>
+    <DiagramOverview
+      actor={actor}
+      view={view}
+      topicId={null}
+      basePath={`/projekte/${project.slug}/grafiken`}
+      canEdit={atLeast(role, "EDITOR")}
+    />
   );
 }

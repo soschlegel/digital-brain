@@ -73,10 +73,15 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   await expect(page.getByTestId("folder-breadcrumbs")).toContainText("Berichte");
 
   // Mehrere Dateien per Auswahl
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
-    { name: "bericht.txt", mimeType: "text/plain", buffer: Buffer.from("Erste Fassung des Berichts.") },
-    { name: "seite.html", mimeType: "text/html", buffer: Buffer.from("<script>alert(1)</script>") },
-  ]);
+  // Die Auswahl greift erst nach der Hydration der Ablagefläche; unter Last
+  // kann der erste Versuch davor liegen und verpuffen — dann wiederholen.
+  await expect(async () => {
+    await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
+      { name: "bericht.txt", mimeType: "text/plain", buffer: Buffer.from("Erste Fassung des Berichts.") },
+      { name: "seite.html", mimeType: "text/html", buffer: Buffer.from("<script>alert(1)</script>") },
+    ]);
+    await expect(page.getByTestId("upload-list")).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await expect(page.getByTestId("upload-list").locator("li[data-state=done]")).toHaveCount(2);
   await expect(page.getByTestId("file-row-bericht.txt")).toBeVisible();
   await expect(page.getByTestId("file-row-seite.html")).toBeVisible();

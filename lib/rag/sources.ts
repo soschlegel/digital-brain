@@ -16,6 +16,7 @@
 import type { ChunkSourceType, Prisma } from "@prisma/client";
 
 import { fileSource, noteSource } from "@/lib/content/sources";
+import { diagramSource } from "@/lib/diagrams/source";
 
 import type { ExtractedDocument } from "./extract";
 
@@ -64,7 +65,7 @@ export function registerSource(provider: SourceProvider): void {
 }
 
 /** Quellarten, die in diesem Build eingebunden sind. */
-const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource];
+const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource, diagramSource];
 
 function ensureBuiltins() {
   for (const p of BUILTIN_SOURCES) if (!registry.has(p.type)) registry.set(p.type, p);
