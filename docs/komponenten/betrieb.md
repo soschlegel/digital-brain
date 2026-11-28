@@ -28,7 +28,8 @@ Lokal mit eigenem Build:
 docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stack.env -p digitalbrain-local up -d --build
 ```
 
-Der Reverse-Proxy muss WebSocket (`/api/ws`) und große Anfragen (`/git/`)
+Der Reverse-Proxy muss WebSocket (`/api/ws`) und große Anfragen (`/git/`,
+Uploads unter `/api/files` bis `MAX_UPLOAD_BYTES`, Standard 100 MB)
 durchlassen.
 
 ## Gesundheit

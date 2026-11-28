@@ -32,13 +32,17 @@ in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
 wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
+Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
+dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)).
+
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 `publish(type, data, db?)` (in Transaktionen erst bei COMMIT),
 `subscribeEvents()` mit eigener pg-Verbindung und Wiederverbinden
 (`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
-Rechte.
+Rechte. Typen bisher: `job.enqueued`, `rag.indexed` (`{ sourceType,
+sourceId, state }`).
 
 **Tests:** `tests/misc/pure.test.ts`, `tests/db/jobs-events.db.test.ts`
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker).

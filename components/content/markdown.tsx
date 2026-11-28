@@ -1,0 +1,53 @@
+import ReactMarkdown, { type Components } from "react-markdown";
+import rehypeSanitize from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
+
+/**
+ * Markdown-Darstellung (GFM) — serverseitig und im Browser nutzbar.
+ * Rohes HTML wird nicht übernommen (react-markdown ignoriert es ohne
+ * rehype-raw) und rehype-sanitize entfernt zusätzlich gefährliche
+ * Attribute/URLs (javascript: usw.). Gestaltung über Tailwind-Klassen je
+ * Element, damit keine globale CSS-Datei nötig ist.
+ */
+const components: Components = {
+  h1: ({ node: _n, ...p }) => <h1 className="mb-3 mt-6 text-2xl font-semibold first:mt-0" {...p} />,
+  h2: ({ node: _n, ...p }) => <h2 className="mb-2 mt-5 text-xl font-semibold first:mt-0" {...p} />,
+  h3: ({ node: _n, ...p }) => <h3 className="mb-2 mt-4 text-lg font-semibold first:mt-0" {...p} />,
+  h4: ({ node: _n, ...p }) => <h4 className="mb-2 mt-4 font-semibold first:mt-0" {...p} />,
+  h5: ({ node: _n, ...p }) => <h5 className="mb-2 mt-3 font-semibold first:mt-0" {...p} />,
+  h6: ({ node: _n, ...p }) => <h6 className="mb-2 mt-3 text-sm font-semibold first:mt-0" {...p} />,
+  p: ({ node: _n, ...p }) => <p className="my-3 leading-relaxed first:mt-0 last:mb-0" {...p} />,
+  a: ({ node: _n, ...p }) => <a className="link" rel="noopener noreferrer nofollow" target="_blank" {...p} />,
+  ul: ({ node: _n, ...p }) => <ul className="my-3 list-disc pl-6" {...p} />,
+  ol: ({ node: _n, ...p }) => <ol className="my-3 list-decimal pl-6" {...p} />,
+  li: ({ node: _n, ...p }) => <li className="my-1" {...p} />,
+  blockquote: ({ node: _n, ...p }) => <blockquote className="my-3 border-l-4 border-line pl-3 text-muted" {...p} />,
+  hr: () => <hr className="my-4 border-line" />,
+  pre: ({ node: _n, ...p }) => <pre className="my-3 overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm" {...p} />,
+  code: ({ node: _n, className, ...p }) => (
+    <code className={className ? `${className} font-mono` : "rounded bg-bg px-1 py-0.5 font-mono text-[0.9em]"} {...p} />
+  ),
+  table: ({ node: _n, ...p }) => (
+    <div className="my-3 overflow-x-auto">
+      <table className="min-w-full border-collapse text-sm" {...p} />
+    </div>
+  ),
+  th: ({ node: _n, ...p }) => <th className="border border-line bg-bg px-2 py-1 text-left font-semibold" {...p} />,
+  td: ({ node: _n, ...p }) => <td className="border border-line px-2 py-1 align-top" {...p} />,
+  img: ({ node: _n, alt, ...p }) => (
+    // Bilder aus Notizen: keine Größenoptimierung möglich (beliebige Quellen).
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} className="my-2 max-w-full" loading="lazy" referrerPolicy="no-referrer" {...p} />
+  ),
+  input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
+};
+
+export function Markdown({ children, className }: { children: string; className?: string }) {
+  return (
+    <div className={className ?? "break-words"} data-testid="markdown">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components}>
+        {children}
+      </ReactMarkdown>
+    </div>
+  );
+}

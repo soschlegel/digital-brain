@@ -1,19 +1,165 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ComingSoon } from "@/components/coming-soon";
+import { listVisibleProjects } from "@/lib/access";
+import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
+import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
+import { listSources } from "@/lib/rag/sources";
 
 export const metadata: Metadata = { title: "Suche" };
 
-/** PLATZHALTER — wird vom Bereich RAG ersetzt (Filter über lib/access readableScope/readableWhere). */
-export default async function SearchPage() {
-  await requirePageActor();
+type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[] };
+
+const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos" };
+
+/**
+ * Suche über alles, was der Nutzer lesen darf (lib/rag/search.ts): nach
+ * Bedeutung (Embeddings) und Wortlaut (Volltext). Formular per GET, damit
+ * Treffer verlinkbar sind.
+ */
+export default async function SearchPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const actor = await requirePageActor();
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const projects = await listVisibleProjects(actor);
+  const available = listSources().map((s) => s.type);
+  const typeOptions = SOURCE_TYPES.filter((t) => available.includes(t));
+  const selectedTypes = (Array.isArray(sp.typ) ? sp.typ : sp.typ ? [sp.typ] : []).filter((t): t is (typeof SOURCE_TYPES)[number] =>
+    (typeOptions as readonly string[]).includes(t),
+  );
+
+  // Topic-Auswahl als "projektId:topicId", damit ein Topic sein Projekt mitbringt.
+  const [topicProject, topicId] = (sp.topic ?? "").split(":");
+  const projectId = topicId ? topicProject : sp.projekt || undefined;
+
+  let hits: SearchHit[] = [];
+  let error: string | null = null;
+  if (q) {
+    try {
+      hits = await search(actor, {
+        query: q,
+        projectId,
+        topicId: topicId || undefined,
+        sourceTypes: selectedTypes.length ? selectedTypes : undefined,
+        limit: 20,
+      });
+    } catch (err) {
+      const msg = errorMessage(err);
+      if (msg === null) throw err;
+      error = msg;
+    }
+  }
+
+  const names = new Map<string, string>();
+  for (const v of projects) {
+    names.set(v.project.id, v.project.name);
+    for (const t of v.topics) names.set(t.id, t.name);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Suche</h1>
-      <ComingSoon title="Semantische Suche">
-        <p className="muted">Suche über Notizen, Dateien, Grafiken und Repos — nach Bedeutung und Wortlaut.</p>
-      </ComingSoon>
+      <form method="get" className="card flex flex-col gap-3" role="search">
+        <div className="flex gap-2">
+          <label htmlFor="search-q" className="sr-only">
+            Suchanfrage
+          </label>
+          <input
+            id="search-q"
+            name="q"
+            type="search"
+            className="input"
+            defaultValue={q}
+            placeholder="Frage oder Stichworte, z. B. „Wie war das mit der Datensicherung?“"
+            maxLength={500}
+          />
+          <button type="submit" className="btn-primary">
+            Suchen
+          </button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3 text-sm">
+          <div>
+            <label htmlFor="search-project" className="label">
+              Projekt
+            </label>
+            <select id="search-project" name="projekt" className="input" defaultValue={sp.projekt ?? ""}>
+              <option value="">Alle Projekte</option>
+              {projects.map((v) => (
+                <option key={v.project.id} value={v.project.id}>
+                  {v.project.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="search-topic" className="label">
+              Topic
+            </label>
+            <select id="search-topic" name="topic" className="input" defaultValue={sp.topic ?? ""}>
+              <option value="">Alle Topics</option>
+              {projects
+                .filter((v) => v.topics.length > 0)
+                .map((v) => (
+                  <optgroup key={v.project.id} label={v.project.name}>
+                    {v.topics.map((t) => (
+                      <option key={t.id} value={`${v.project.id}:${t.id}`}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+            </select>
+          </div>
+          <fieldset className="flex items-center gap-3">
+            <legend className="label">Quellart</legend>
+            {typeOptions.map((t) => (
+              <label key={t} className="flex items-center gap-1">
+                <input type="checkbox" name="typ" value={t} defaultChecked={selectedTypes.includes(t)} />
+                {TYPE_LABEL[t] ?? t}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+      </form>
+
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {q && !error && hits.length === 0 && (
+        <p className="muted" data-testid="search-empty">
+          Keine Treffer.
+        </p>
+      )}
+      {hits.length > 0 && (
+        <ol className="flex flex-col gap-3" data-testid="search-results">
+          {hits.map((h) => {
+            const pos = formatPosition(h.position);
+            return (
+              <li key={h.chunkId} className="card flex flex-col gap-1" data-testid="search-hit">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <Link href={h.href} className="link font-medium">
+                    {h.title}
+                  </Link>
+                  <span className="text-xs text-muted">
+                    {TYPE_LABEL[h.sourceType] ?? h.sourceType} · {names.get(h.projectId) ?? "Projekt"}
+                    {h.topicId ? ` › ${names.get(h.topicId) ?? "Topic"}` : ""}
+                  </span>
+                </div>
+                {pos && <p className="text-xs text-muted">{pos}</p>}
+                <p className="text-sm">{h.snippet}</p>
+                <p className="text-xs text-muted">
+                  Relevanz {(h.score * 1000).toFixed(1)}
+                  {h.vectorRank !== null ? ` · Bedeutung #${h.vectorRank}` : ""}
+                  {h.textRank !== null ? ` · Wortlaut #${h.textRank}` : ""}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }

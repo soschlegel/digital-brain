@@ -107,6 +107,9 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   nicht entfernen will; `tsv` füllt ein Trigger mit
   `to_tsvector('simple', content)`. Vektorabfragen brauchen deshalb
   `WHERE embedding IS NOT NULL`.
+- **IndexStatus** (`sourceType`, `sourceId`, `state`: `PENDING` | `INDEXED`
+  | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
+  Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
 - **Job** (`type`, `payload`, `status`, Versuche, Fehler, Zeitpunkte).
 - **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Inhalt bzw. Dateipfad,
   `expiresAt`) — persönliche Transfer-Ablage.
@@ -143,7 +146,13 @@ die Suche filtert dort: Chunks ohne Leserecht erscheinen nie.
 Notizen (Markdown mit Vorschau), Dateien hochladen (auch Drag & Drop, auch
 mehrere), Ordner, umbenennen, verschieben, ersetzen (neue Version),
 löschen, herunterladen. Dateien liegen inhaltsadressiert auf der Platte;
-Pfade werden nie aus Nutzereingaben gebildet.
+Pfade werden nie aus Nutzereingaben gebildet. Ändern und Löschen von
+Inhalten braucht `EDITOR` (Löschen ist hier keine Verwaltung). Uploads
+laufen als Datenstrom (`PUT /api/files`, Limit `MAX_UPLOAD_BYTES`);
+ausgeliefert wird inline nur Harmloses (Rasterbilder, PDF, Text als
+`text/plain`), sonst als Download. Details:
+[komponenten/notizen.md](komponenten/notizen.md),
+[komponenten/dateien.md](komponenten/dateien.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende
@@ -151,7 +160,10 @@ Abschnitte (bei Markdown an Überschriften, bei Code an Zeilen). Suche
 hybrid: Vektor (Kosinus) und Volltext, zusammengeführt per Reciprocal Rank
 Fusion; Filter nach Projekt/Topic/Quellart. e5-Präfixe (`query:` /
 `passage:`) beachten. Jede Änderung an einer Quelle stellt einen Job ein,
-der deren Chunks ersetzt.
+der deren Chunks ersetzt; Löschen und Verschieben ändern die Chunks sofort
+in derselben Transaktion (Rechtefilter stimmt immer). Quellarten melden
+sich über die Registry `lib/rag/sources.ts` an. Rechtefilter direkt im
+SQL beider Abfragen. Details: [komponenten/rag-suche.md](komponenten/rag-suche.md).
 
 ### Grafiken
 Mermaid: Editor mit Live-Vorschau, Export SVG/PNG. Excalidraw: Editor im

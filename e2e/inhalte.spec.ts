@@ -1,0 +1,165 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { makePdf } from "../tests/support/fixtures";
+
+import { acceptDialogs, createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+
+/** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
+async function expectIndexState(page: Page, state: string) {
+  await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", state, { timeout: 90_000 });
+}
+
+test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", async ({ page }) => {
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  const project = `E2E Notizen ${uid()}`;
+  await createProject(page, project);
+  await createTopic(page, "Ablage");
+
+  await page.getByRole("link", { name: "Notizen", exact: true }).click();
+  await expect(page.getByTestId("notes-empty")).toBeVisible();
+  await page.getByRole("link", { name: "Neue Notiz" }).click();
+  await page.getByLabel("Titel").fill("Meine erste Notiz");
+  await page.getByLabel("Inhalt (Markdown)").fill("# Überschrift\n\nErster Stand mit **fett**.\n\n| A | B |\n|---|---|\n| 1 | 2 |");
+  // Live-Vorschau
+  await expect(page.getByTestId("note-preview").getByRole("heading", { name: "Überschrift" })).toBeVisible();
+  await expect(page.getByTestId("note-preview").locator("strong")).toHaveText("fett");
+  await page.getByRole("button", { name: "Anlegen" }).click();
+
+  await expect(page.getByTestId("note-title")).toHaveText("Meine erste Notiz");
+  await expect(page.getByTestId("note-meta")).toContainText("Version 1");
+  await expect(page.getByTestId("markdown").locator("table")).toBeVisible();
+  const noteUrl = page.url();
+  await expectIndexState(page, "INDEXED");
+
+  // Ändern → Version 2
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await page.getByLabel("Inhalt (Markdown)").fill("Zweiter Stand.");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page).toHaveURL(noteUrl);
+  await expect(page.getByTestId("note-meta")).toContainText("Version 2");
+  await expect(page.getByTestId("markdown")).toHaveText("Zweiter Stand.");
+
+  // Version 1 ansehen und wiederherstellen → Version 3 mit altem Inhalt
+  await page.getByRole("link", { name: "Versionen" }).click();
+  await page.getByTestId("version-list").getByRole("link", { name: /Version 1/ }).click();
+  await expect(page.getByTestId("version-title")).toHaveText("Version 1: Meine erste Notiz");
+  await page.getByRole("button", { name: "Diese Version wiederherstellen" }).click();
+  await expect(page).toHaveURL(noteUrl);
+  await expect(page.getByTestId("note-meta")).toContainText("Version 3");
+  await expect(page.getByTestId("markdown")).toContainText("Erster Stand mit fett.");
+
+  // In das Topic verschieben → neue Adresse unter dem Topic
+  await page.getByLabel("Ziel").selectOption({ label: "Topic: Ablage" });
+  await page.getByRole("button", { name: "Verschieben" }).click();
+  await expect(page).toHaveURL(/\/topics\/ablage\/notizen\//);
+  await expect(page.getByTestId("note-title")).toHaveText("Meine erste Notiz");
+
+  // Löschen
+  await page.getByRole("button", { name: "Notiz löschen" }).click();
+  await expect(page).toHaveURL(/\/topics\/ablage\/notizen$/);
+  await expect(page.getByTestId("notes-empty")).toBeVisible();
+});
+
+test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbenennen, löschen", async ({ page }) => {
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Dateien ${uid()}`);
+  await page.getByRole("link", { name: "Dateien", exact: true }).click();
+
+  // Ordner „Berichte“ öffnen (entsteht mit der ersten Datei)
+  await page.getByLabel("Neuer Unterordner").fill("Berichte");
+  await page.getByRole("button", { name: "Ordner öffnen" }).click();
+  await expect(page.getByTestId("folder-breadcrumbs")).toContainText("Berichte");
+
+  // Mehrere Dateien per Auswahl
+  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
+    { name: "bericht.txt", mimeType: "text/plain", buffer: Buffer.from("Erste Fassung des Berichts.") },
+    { name: "seite.html", mimeType: "text/html", buffer: Buffer.from("<script>alert(1)</script>") },
+  ]);
+  await expect(page.getByTestId("upload-list").locator("li[data-state=done]")).toHaveCount(2);
+  await expect(page.getByTestId("file-row-bericht.txt")).toBeVisible();
+  await expect(page.getByTestId("file-row-seite.html")).toBeVisible();
+
+  // Drag & Drop
+  const dataTransfer = await page.evaluateHandle(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["per Drag & Drop"], "gezogen.md", { type: "text/markdown" }));
+    return dt;
+  });
+  await page.getByTestId("file-dropzone").dispatchEvent("drop", { dataTransfer });
+  await expect(page.getByTestId("file-row-gezogen.md")).toBeVisible();
+
+  // HTML wird nie als HTML ausgeliefert
+  const htmlHref = await page.getByTestId("file-row-seite.html").getByRole("link").getAttribute("href");
+  const htmlId = htmlHref!.split("/").pop()!;
+  const res = await page.request.get(`/api/files/${htmlId}/content`);
+  expect(res.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+
+  // Detailseite mit Vorschau
+  await page.getByTestId("file-row-bericht.txt").getByRole("link").click();
+  await expect(page.getByTestId("file-title")).toHaveText("bericht.txt");
+  await expect(page.getByTestId("file-preview-text")).toContainText("Erste Fassung des Berichts.");
+  await expectIndexState(page, "INDEXED");
+  const fileUrl = page.url();
+  const fileId = fileUrl.split("/").pop()!;
+
+  // Herunterladen
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Herunterladen" }).first().click()]);
+  expect(download.suggestedFilename()).toBe("bericht.txt");
+
+  // Ersetzen → Version 2, alte Fassung bleibt abrufbar
+  await page.getByTestId("file-replace").locator("input[type=file]").setInputFiles({
+    name: "bericht-neu.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Zweite Fassung des Berichts."),
+  });
+  await expect(page.getByTestId("file-meta")).toContainText("Version 2");
+  await expect(page.getByTestId("file-title")).toHaveText("bericht.txt");
+  await expect(page.getByTestId("file-preview-text")).toContainText("Zweite Fassung");
+  await expect(page.getByTestId("file-versions").locator("tr")).toHaveCount(2);
+  const v1 = await page.request.get(`/api/files/${fileId}/content?version=1&download=1`);
+  expect(await v1.text()).toBe("Erste Fassung des Berichts.");
+  expect(v1.headers()["content-disposition"]).toContain("attachment");
+
+  // Umbenennen
+  await page.getByLabel("Name", { exact: true }).fill("abschluss.txt");
+  await page.getByRole("button", { name: "Umbenennen" }).click();
+  await expect(page.getByTestId("file-title")).toHaveText("abschluss.txt");
+
+  // Löschen → zurück in den Ordner, Inhalt weg
+  await page.getByRole("button", { name: "Datei löschen" }).click();
+  await expect(page).toHaveURL(/\/dateien\?ordner=Berichte$/);
+  await expect(page.getByTestId("file-row-seite.html")).toBeVisible();
+  await expect(page.getByTestId("file-row-abschluss.txt")).toHaveCount(0);
+  expect((await page.request.get(`/api/files/${fileId}/content`)).status()).toBe(404);
+});
+
+test("PDF-Vorschau eingebettet, Binärdateien nur als Download", async ({ page }) => {
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Vorschau ${uid()}`);
+  await page.getByRole("link", { name: "Dateien", exact: true }).click();
+  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
+    { name: "handbuch.pdf", mimeType: "application/pdf", buffer: makePdf([["Ein kurzes Handbuch."]]) },
+    { name: "archiv.zip", mimeType: "application/zip", buffer: Buffer.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0]) },
+  ]);
+  await expect(page.getByTestId("file-row-archiv.zip")).toBeVisible();
+
+  const zipId = (await page.getByTestId("file-row-archiv.zip").getByRole("link").getAttribute("href"))!.split("/").pop()!;
+  const zip = await page.request.get(`/api/files/${zipId}/content`);
+  expect(zip.headers()["content-type"]).toBe("application/octet-stream");
+  expect(zip.headers()["content-disposition"]).toMatch(/^attachment;/);
+
+  await page.getByTestId("file-row-handbuch.pdf").getByRole("link").click();
+  await expect(page.getByTestId("file-preview-pdf")).toBeVisible();
+  // Headless-Chromium zeigt PDFs nicht an; geprüft werden die Kopfzeilen: inline als PDF,
+  // Einbetten nur von der eigenen Seite (frame-ancestors hat Vorrang vor dem globalen
+  // X-Frame-Options: DENY).
+  const pdfId = page.url().split("/").pop()!;
+  const pdf = await page.request.get(`/api/files/${pdfId}/content`);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect(pdf.headers()["content-disposition"]).toMatch(/^inline;/);
+  expect(pdf.headers()["content-security-policy"]).toBe("frame-ancestors 'self'");
+  await expect(page.getByTestId("index-status")).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
+});
