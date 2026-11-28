@@ -11,13 +11,14 @@ import { decideSignIn, devLoginAllowed, normalizeEmail } from "@/lib/auth";
 import { afterLoginHref, safeInternalPath } from "@/lib/auth/redirect";
 import { createDbSession, sessionCookieName } from "@/lib/auth/session-token";
 import { clientIpFromRequest } from "@/lib/client-ip";
+import { relativeRedirect } from "@/lib/http/relative-redirect";
 import { prisma } from "@/lib/prisma";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-function back(req: NextRequest, path: string) {
-  return NextResponse.redirect(new URL(path, req.nextUrl.origin), 303);
+function back(_req: NextRequest, path: string) {
+  return relativeRedirect(path, 303);
 }
 
 export async function POST(req: NextRequest) {

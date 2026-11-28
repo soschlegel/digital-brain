@@ -4,9 +4,10 @@
  * (`?ziel=`, nur interne Pfade — lib/auth/redirect.ts) reist durch die
  * MFA-Seiten mit; ohne Sitzung zurück zur Anmeldung.
  */
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { safeInternalPath } from "@/lib/auth/redirect";
+import { relativeRedirect } from "@/lib/http/relative-redirect";
 import { getSessionState, pathForGate } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -20,5 +21,5 @@ export async function GET(req: NextRequest) {
   } else {
     path = pathForGate(state.gate, target);
   }
-  return NextResponse.redirect(new URL(path, req.nextUrl.origin), 303);
+  return relativeRedirect(path, 303);
 }

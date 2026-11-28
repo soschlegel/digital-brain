@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { REQUEST_PATH_HEADER, loginHref, requestTarget } from "@/lib/auth/redirect";
+import { publicOrigin } from "@/lib/http/relative-redirect";
 
 import {
   CROSS_ORIGIN_OPENER_POLICY,
@@ -81,7 +82,10 @@ function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (!PUBLIC_PATHS.test(path) && !COOKIE_NAMES.some((n) => req.cookies.has(n))) {
-    const url = new URL(loginHref(requestTarget(path, req.nextUrl.search)), req.nextUrl.origin);
+    // Öffentliche Herkunft statt req.nextUrl.origin: Das ist hinter dem
+    // Reverse-Proxy die Lauschadresse des Servers (0.0.0.0:3000). Relativ
+    // geht hier nicht — die Middleware verlangt eine absolute Adresse.
+    const url = new URL(loginHref(requestTarget(path, req.nextUrl.search)), publicOrigin(req));
     return withSecurityHeaders(req, () => NextResponse.redirect(url));
   }
   return withSecurityHeaders(req, (headers) => NextResponse.next({ request: { headers } }));
