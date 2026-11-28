@@ -10,7 +10,8 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Rechte | [rechte.md](rechte.md) | fertig |
 | API-Keys | [api-keys.md](api-keys.md) | fertig |
 | Projekte und Topics | [projekte-topics.md](projekte-topics.md) | fertig |
-| Server, Worker, Ereignisse | [server-worker-ereignisse.md](server-worker-ereignisse.md) | Gerüst mit Andockstellen |
+| Server, Worker, Ereignisse, Echtzeit | [server-worker-ereignisse.md](server-worker-ereignisse.md) | fertig (WebSocket `/api/ws`) |
+| Transfer | [transfer.md](transfer.md) | fertig |
 | Betrieb | [betrieb.md](betrieb.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
@@ -18,7 +19,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
-| Transfer, MCP | — | Platzhalter, folgen |
+| MCP | — | Platzhalter, folgt |
 
 ## Andockstellen für die Fachbereiche
 
@@ -31,7 +32,7 @@ Dateien (Navigation, Schema, server.ts) sind schon vorbereitet.
 | Grafiken | fertig ([grafiken.md](grafiken.md)) | Dienste in `lib/diagrams/service.ts` (für MCP); Suche über `diagramIndexText` und `afterDiagramChange` |
 | Repos/Git | fertig ([git.md](git.md)) | Dienste `lib/git/service.ts` (Sammelexport `@/lib/git`) — Signaturen für MCP in git.md |
 | RAG/Suche | fertig ([rag-suche.md](rag-suche.md)) | Neue Quellart: `SourceProvider` in `lib/rag/sources.ts` (`BUILTIN_SOURCES`), dazu `requestIndex`/`removeIndex`/`moveIndex` aus `lib/rag/indexing.ts`; Suche: `search(actor, …)` |
-| Transfer | `app/(app)/transfer/page.tsx` | `lib/realtime/upgrade.ts` (`/api/ws`), `lib/realtime/events.ts`, `worker/handlers/drops.ts` |
+| Transfer/Echtzeit | fertig ([transfer.md](transfer.md), [server-worker-ereignisse.md](server-worker-ereignisse.md)) | Dienste `lib/drops/service.ts` (für MCP: `createTextDrop`, `createFileDrop`, `listDrops`, `readDropContent`); Ereignisse an den Browser: `publish(…)` mit `projectId`/`topicId` bzw. `userId` in den Daten, im Browser `useRealtime(type, handler)` |
 | MCP | — | `app/api/mcp/route.ts`, `bearerToken` + `actorFromApiKey` |
 
 Laden mit Rechteprüfung für Fachseiten: `loadProjectContent(slug)` bzw.
