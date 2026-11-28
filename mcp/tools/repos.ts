@@ -23,7 +23,6 @@ import {
 import type { ToolContext } from "../context";
 import {
   absoluteUrl,
-  accessWord,
   continuation,
   DATA_NOTE,
   dataBlock,
@@ -103,7 +102,7 @@ export const repoTools: ToolGroup = {
       tool(ctx, async (a: { repo_id: string; ref?: string; path?: string }) => {
         const repo = await getRepo(ctx.actor, a.repo_id);
         const tree = await getRepoTree(ctx.actor, repo.id, { ref: a.ref, path: a.path ?? "" });
-        const head = `Repo "${repo.name}" (id ${repo.id}) · access: ${accessWord(repo.role)}`;
+        const head = `Repo "${repo.name}" (id ${repo.id}) · read-only via MCP`;
         if (!tree) return { text: `${head}\nThe repository is empty (no commits yet).`, data: { id: repo.id, empty: true } };
         const lines = [
           head,
