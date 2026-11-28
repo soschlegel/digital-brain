@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 248 248 247;
+  --surface: 255 255 255;
+  --line: 226 226 222;
+  --ink: 28 28 30;
+  --muted: 107 107 112;
+  --accent-50: 238 242 255;
+  --accent-100: 224 231 255;
+  --accent-500: 99 102 241;
+  --accent-600: 79 70 229;
+  --accent-700: 67 56 202;
+  --danger: 200 40 40;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 18 18 20;
+    --surface: 28 28 31;
+    --line: 52 52 58;
+    --ink: 236 236 238;
+    --muted: 160 160 168;
+    --accent-50: 30 30 60;
+    --accent-100: 40 40 80;
+    --accent-500: 129 140 248;
+    --accent-600: 129 140 248;
+    --accent-700: 165 180 252;
+    --danger: 248 113 113;
+    color-scheme: dark;
+  }
+}
+
+body {
+  @apply bg-bg text-ink antialiased;
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-surface p-4;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-bg disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1 rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 dark:text-black;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1 rounded-md border border-danger/40 px-3 py-1.5 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .muted {
+    @apply text-sm text-muted;
+  }
+  .link {
+    @apply text-accent-600 hover:underline;
+  }
+}

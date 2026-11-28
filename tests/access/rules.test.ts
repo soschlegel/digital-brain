@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  atLeast,
+  canAdministrate,
+  canCreateProject,
+  canManageProject,
+  canManageTopic,
+  canSeeProject,
+  effectiveContentRole,
+  effectiveProjectRole,
+  effectiveTopicRole,
+  keyTopicCap,
+  maxRole,
+  minRole,
+  scopeCap,
+  visibleTopicIds,
+} from "@/lib/access/rules";
+import type { Actor, KeyScope, MemberRole, ProjectAccessContext } from "@/lib/access/types";
+
+const P = "p1";
+const T1 = "t1";
+const T2 = "t2";
+const OWNER = "owner";
+
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole> } = {}): ProjectAccessContext {
+  return {
+    projectId: P,
+    ownerId: OWNER,
+    projectRole: opts.projectRole ?? null,
+    topicRoles: new Map(Object.entries(opts.topics ?? {})),
+    topicIds: [T1, T2],
+  };
+}
+
+const user = (id = "u"): Actor => ({ kind: "session", userId: id, userRole: "USER" });
+const admin: Actor = { kind: "session", userId: "a", userRole: "ADMIN" };
+const owner: Actor = { kind: "session", userId: OWNER, userRole: "USER" };
+const key = (scopes: KeyScope[], base: Actor = user()): Actor => ({
+  kind: "apiKey",
+  userId: base.userId,
+  userRole: base.userRole,
+  apiKeyId: "k",
+  scopes,
+});
+
+describe("Rollen-Helfer", () => {
+  it("ordnet NONE < VIEWER < EDITOR < MANAGER", () => {
+    expect(atLeast("MANAGER", "EDITOR")).toBe(true);
+    expect(atLeast("VIEWER", "EDITOR")).toBe(false);
+    expect(atLeast("NONE", "NONE")).toBe(true);
+    expect(minRole("EDITOR", "VIEWER")).toBe("VIEWER");
+    expect(maxRole("NONE", "MANAGER")).toBe("MANAGER");
+  });
+
+  it("Scope-Obergrenzen: READ → VIEWER, WRITE → EDITOR", () => {
+    expect(scopeCap("READ")).toBe("VIEWER");
+    expect(scopeCap("WRITE")).toBe("EDITOR");
+  });
+});
+
+describe("Regel 1: Admin und Eigentümer", () => {
+  it("Admin hat überall MANAGER, auch ohne Mitgliedschaft und trotz Topic-NONE", () => {
+    const c = ctx({ topics: { [T1]: "NONE" } });
+    expect(effectiveProjectRole(admin, c)).toBe("MANAGER");
+    expect(effectiveTopicRole(admin, c, T1)).toBe("MANAGER");
+    expect(canManageProject(admin, c)).toBe(true);
+  });
+
+  it("Eigentümer hat überall MANAGER", () => {
+    const c = ctx({ projectRole: "VIEWER", topics: { [T2]: "NONE" } });
+    expect(effectiveProjectRole(owner, c)).toBe("MANAGER");
+    expect(effectiveTopicRole(owner, c, T2)).toBe("MANAGER");
+    expect(canManageTopic(owner, c, T2)).toBe(true);
+  });
+});
+
+describe("Regel 2/3: Topic-Rolle vor Projekt-Rolle", () => {
+  it("ohne Topic-Rolle gilt die Projekt-Rolle", () => {
+    const c = ctx({ projectRole: "EDITOR" });
+    expect(effectiveTopicRole(user(), c, T1)).toBe("EDITOR");
+    expect(effectiveContentRole(user(), c, null)).toBe("EDITOR");
+  });
+
+  it("Topic-Rolle darf höher sein", () => {
+    const c = ctx({ projectRole: "VIEWER", topics: { [T1]: "MANAGER" } });
+    expect(effectiveTopicRole(user(), c, T1)).toBe("MANAGER");
+    expect(effectiveTopicRole(user(), c, T2)).toBe("VIEWER");
+    expect(canManageTopic(user(), c, T1)).toBe(true);
+    expect(canManageTopic(user(), c, T2)).toBe(false);
+    expect(canManageProject(user(), c)).toBe(false);
+  });
+
+  it("Topic-Rolle NONE sperrt ein Topic trotz Projekt-Rolle", () => {
+    const c = ctx({ projectRole: "MANAGER", topics: { [T1]: "NONE" } });
+    expect(effectiveTopicRole(user(), c, T1)).toBe("NONE");
+    expect(visibleTopicIds(user(), c)).toEqual([T2]);
+    expect(canSeeProject(user(), c)).toBe(true);
+    expect(canManageTopic(user(), c, T1)).toBe(false);
+  });
+
+  it("unbekanntes Topic: NONE, auch für Admins", () => {
+    expect(effectiveTopicRole(admin, ctx(), "fremd")).toBe("NONE");
+  });
+});
+
+describe("Regel 4: nur Topic-Mitglied", () => {
+  const c = ctx({ topics: { [T2]: "VIEWER" } });
+
+  it("sieht das Projekt, aber keine Inhalte direkt am Projekt", () => {
+    expect(canSeeProject(user(), c)).toBe(true);
+    expect(effectiveProjectRole(user(), c)).toBe("NONE");
+    expect(effectiveContentRole(user(), c, undefined)).toBe("NONE");
+  });
+
+  it("sieht genau seine Topics", () => {
+    expect(visibleTopicIds(user(), c)).toEqual([T2]);
+    expect(effectiveTopicRole(user(), c, T1)).toBe("NONE");
+  });
+
+  it("Nicht-Mitglied sieht nichts", () => {
+    expect(canSeeProject(user(), ctx())).toBe(false);
+    expect(visibleTopicIds(user(), ctx())).toEqual([]);
+  });
+
+  it("nur Topic-NONE-Eintrag macht nichts sichtbar", () => {
+    expect(canSeeProject(user(), ctx({ topics: { [T1]: "NONE" } }))).toBe(false);
+  });
+});
+
+describe("Regel 5: API-Keys", () => {
+  it("Key ohne Scope hat keinen Zugriff — auch für Admins", () => {
+    const c = ctx({ projectRole: "MANAGER" });
+    expect(effectiveProjectRole(key([]), c)).toBe("NONE");
+    expect(effectiveTopicRole(key([]), c, T1)).toBe("NONE");
+    expect(canSeeProject(key([]), c)).toBe(false);
+    expect(effectiveProjectRole(key([], admin), c)).toBe("NONE");
+  });
+
+  it("Minimum aus Nutzerrecht und Scope", () => {
+    const k = key([{ projectId: P, access: "WRITE" }]);
+    expect(effectiveProjectRole(k, ctx({ projectRole: "MANAGER" }))).toBe("EDITOR");
+    expect(effectiveProjectRole(k, ctx({ projectRole: "VIEWER" }))).toBe("VIEWER");
+    expect(effectiveProjectRole(key([{ projectId: P, access: "READ" }]), ctx({ projectRole: "EDITOR" }))).toBe("VIEWER");
+  });
+
+  it("Key eines Nutzers ohne Recht bleibt ohne Recht", () => {
+    expect(effectiveProjectRole(key([{ projectId: P, access: "WRITE" }]), ctx())).toBe("NONE");
+  });
+
+  it("Projekt-Scope gilt für alle Topics", () => {
+    const k = key([{ projectId: P, access: "READ" }]);
+    const c = ctx({ projectRole: "EDITOR" });
+    expect(effectiveTopicRole(k, c, T1)).toBe("VIEWER");
+    expect(effectiveTopicRole(k, c, T2)).toBe("VIEWER");
+    expect(keyTopicCap(k, P, T1)).toBe("VIEWER");
+  });
+
+  it("Projekt-Scope hebt eine Topic-Rolle NONE nicht auf", () => {
+    const k = key([{ projectId: P, access: "WRITE" }]);
+    const c = ctx({ projectRole: "EDITOR", topics: { [T1]: "NONE" } });
+    expect(effectiveTopicRole(k, c, T1)).toBe("NONE");
+  });
+
+  it("Topic-Scope gilt nur für dieses Topic, nicht fürs Projekt", () => {
+    const k = key([{ topicId: T1, access: "WRITE" }]);
+    const c = ctx({ projectRole: "MANAGER" });
+    expect(effectiveTopicRole(k, c, T1)).toBe("EDITOR");
+    expect(effectiveTopicRole(k, c, T2)).toBe("NONE");
+    expect(effectiveProjectRole(k, c)).toBe("NONE");
+    expect(visibleTopicIds(k, c)).toEqual([T1]);
+    expect(canSeeProject(k, c)).toBe(true);
+  });
+
+  it("bei Projekt- und Topic-Scope zählt das Höhere", () => {
+    const k = key([
+      { projectId: P, access: "READ" },
+      { topicId: T1, access: "WRITE" },
+    ]);
+    const c = ctx({ projectRole: "MANAGER" });
+    expect(effectiveTopicRole(k, c, T1)).toBe("EDITOR");
+    expect(effectiveTopicRole(k, c, T2)).toBe("VIEWER");
+  });
+
+  it("Scope eines anderen Projekts zählt nicht", () => {
+    expect(effectiveProjectRole(key([{ projectId: "anderes", access: "WRITE" }]), ctx({ projectRole: "EDITOR" }))).toBe("NONE");
+  });
+
+  it("Verwaltung ist über Keys nie möglich — auch für Eigentümer und Admins", () => {
+    const c = ctx();
+    const ownerKey = key([{ projectId: P, access: "WRITE" }], owner);
+    const adminKey = key([{ projectId: P, access: "WRITE" }], admin);
+    expect(effectiveProjectRole(ownerKey, c)).toBe("EDITOR");
+    expect(canManageProject(ownerKey, c)).toBe(false);
+    expect(canManageTopic(adminKey, c, T1)).toBe(false);
+    expect(canAdministrate(adminKey)).toBe(false);
+    expect(canCreateProject(ownerKey)).toBe(false);
+  });
+});
+
+describe("Instanzverwaltung", () => {
+  it("nur Admin über Web", () => {
+    expect(canAdministrate(admin)).toBe(true);
+    expect(canAdministrate(user())).toBe(false);
+    expect(canCreateProject(user())).toBe(true);
+  });
+});

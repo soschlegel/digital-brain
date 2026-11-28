@@ -1,0 +1,137 @@
+/**
+ * Rechte-Regeln (docs/architektur.md, „Rechte“) als reine Funktionen — ohne
+ * Datenbank, vollständig in tests/access/rules.test.ts geprüft.
+ *
+ * Rollen aufsteigend: NONE < VIEWER < EDITOR < MANAGER.
+ *  1. ADMIN und Projekteigentümer: überall MANAGER.
+ *  2. Topic: Topic-Rolle, falls gesetzt (auch niedriger, auch NONE), sonst
+ *     Projekt-Rolle.
+ *  3. Inhalte direkt am Projekt: Projekt-Rolle.
+ *  4. Nur Topic-Rechte: Projekt sichtbar (Name), dazu genau diese Topics.
+ *  5. API-Key: Minimum aus Nutzerrecht und Scope (READ → VIEWER,
+ *     WRITE → EDITOR). Projekt-Scope gilt für alle Topics. Ohne Scope kein
+ *     Zugriff. Verwaltung nie über Keys.
+ */
+import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess } from "./types";
+
+export const ROLE_ORDER = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
+
+export function roleRank(role: MemberRole): number {
+  return ROLE_ORDER.indexOf(role);
+}
+
+export function atLeast(role: MemberRole, min: MemberRole): boolean {
+  return roleRank(role) >= roleRank(min);
+}
+
+export function minRole(a: MemberRole, b: MemberRole): MemberRole {
+  return roleRank(a) <= roleRank(b) ? a : b;
+}
+
+export function maxRole(a: MemberRole, b: MemberRole): MemberRole {
+  return roleRank(a) >= roleRank(b) ? a : b;
+}
+
+/** Höchste Rolle, die ein Scope erlaubt. */
+export function scopeCap(access: ScopeAccess): MemberRole {
+  return access === "WRITE" ? "EDITOR" : "VIEWER";
+}
+
+/** Regel 1: Admin oder Eigentümer? */
+export function isSuperior(actor: Pick<Actor, "userId" | "userRole">, ctx: Pick<ProjectAccessContext, "ownerId">): boolean {
+  return actor.userRole === "ADMIN" || actor.userId === ctx.ownerId;
+}
+
+/** Recht des NUTZERS (ohne Key-Beschränkung) am Projekt bzw. an Inhalten direkt am Projekt. */
+export function userProjectRole(actor: Pick<Actor, "userId" | "userRole">, ctx: ProjectAccessContext): MemberRole {
+  if (isSuperior(actor, ctx)) return "MANAGER";
+  return ctx.projectRole ?? "NONE";
+}
+
+/** Recht des NUTZERS an einem Topic (Regel 2). */
+export function userTopicRole(
+  actor: Pick<Actor, "userId" | "userRole">,
+  ctx: ProjectAccessContext,
+  topicId: string,
+): MemberRole {
+  if (!ctx.topicIds.includes(topicId)) return "NONE";
+  if (isSuperior(actor, ctx)) return "MANAGER";
+  const topicRole = ctx.topicRoles.get(topicId);
+  if (topicRole !== undefined) return topicRole;
+  return ctx.projectRole ?? "NONE";
+}
+
+/** Obergrenze eines Keys für das Projekt selbst (nur Projekt-Scopes zählen). */
+export function keyProjectCap(actor: Actor, projectId: string): MemberRole {
+  if (actor.kind !== "apiKey") return "MANAGER";
+  let cap: MemberRole = "NONE";
+  for (const s of actor.scopes) {
+    if (s.projectId === projectId) cap = maxRole(cap, scopeCap(s.access));
+  }
+  return cap;
+}
+
+/** Obergrenze eines Keys für ein Topic: Projekt-Scope oder Topic-Scope, das Höhere. */
+export function keyTopicCap(actor: Actor, projectId: string, topicId: string): MemberRole {
+  if (actor.kind !== "apiKey") return "MANAGER";
+  let cap = keyProjectCap(actor, projectId);
+  for (const s of actor.scopes) {
+    if (s.topicId === topicId) cap = maxRole(cap, scopeCap(s.access));
+  }
+  return cap;
+}
+
+/** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5). */
+export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): MemberRole {
+  return minRole(userProjectRole(actor, ctx), keyProjectCap(actor, ctx.projectId));
+}
+
+/** Wirksame Rolle an einem Topic (Regeln 1, 2, 5). */
+export function effectiveTopicRole(actor: Actor, ctx: ProjectAccessContext, topicId: string): MemberRole {
+  return minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId));
+}
+
+/** Wirksame Rolle für einen Inhalt mit optionalem Topic. */
+export function effectiveContentRole(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): MemberRole {
+  return topicId ? effectiveTopicRole(actor, ctx, topicId) : effectiveProjectRole(actor, ctx);
+}
+
+/** Topics, die der Akteur lesen darf (Regel 4). */
+export function visibleTopicIds(actor: Actor, ctx: ProjectAccessContext): string[] {
+  return ctx.topicIds.filter((id) => atLeast(effectiveTopicRole(actor, ctx, id), "VIEWER"));
+}
+
+/**
+ * Darf der Akteur das Projekt überhaupt sehen? Ja, wenn er Inhalte am
+ * Projekt lesen darf ODER mindestens ein Topic (dann nur Name und diese
+ * Topics, Regel 4).
+ */
+export function canSeeProject(actor: Actor, ctx: ProjectAccessContext): boolean {
+  return atLeast(effectiveProjectRole(actor, ctx), "VIEWER") || visibleTopicIds(actor, ctx).length > 0;
+}
+
+/**
+ * Verwaltung (Mitglieder, Einstellungen, Löschen) eines Projekts: MANAGER
+ * und ausschließlich über eine Web-Sitzung (Regel 5).
+ */
+export function canManageProject(actor: Actor, ctx: ProjectAccessContext): boolean {
+  return actor.kind === "session" && userProjectRole(actor, ctx) === "MANAGER";
+}
+
+/** Verwaltung eines Topics (Mitglieder, Umbenennen, Löschen). */
+export function canManageTopic(actor: Actor, ctx: ProjectAccessContext, topicId: string): boolean {
+  return actor.kind === "session" && userTopicRole(actor, ctx, topicId) === "MANAGER";
+}
+
+/**
+ * Topics anlegen ist Projektverwaltung: Projekt-MANAGER (über Web).
+ * Projekte anlegen darf jeder angemeldete Nutzer — nur über Web.
+ */
+export function canCreateProject(actor: Actor): boolean {
+  return actor.kind === "session";
+}
+
+/** Instanzverwaltung (Nutzer einladen/sperren/Rolle): nur ADMIN über Web. */
+export function canAdministrate(actor: Actor): boolean {
+  return actor.kind === "session" && actor.userRole === "ADMIN";
+}

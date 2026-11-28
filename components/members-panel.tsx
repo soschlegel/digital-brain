@@ -1,0 +1,107 @@
+import type { MemberRole } from "@prisma/client";
+
+import { ActionForm } from "@/components/action-form";
+import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import type { ActionState } from "@/lib/action";
+
+type Member = { role: MemberRole; user: { id: string; email: string; name: string | null } };
+type Candidate = { id: string; email: string; name: string | null };
+type Act = (state: ActionState, form: FormData) => Promise<ActionState>;
+
+/**
+ * Mitglieder verwalten (Projekt oder Topic): Liste mit Rollenwechsel und
+ * Entfernen, darunter Hinzufügen. Die Actions kommen fertig gebunden.
+ */
+export function MembersPanel(props: {
+  title: string;
+  hint: string;
+  members: Member[];
+  candidates: Candidate[];
+  roles: readonly MemberRole[];
+  setAction: Act;
+  removeAction: (userId: string) => Act;
+  ownerEmail: string;
+}) {
+  const memberIds = new Set(props.members.map((m) => m.user.id));
+  const free = props.candidates.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="muted">{props.hint}</p>
+      <p className="text-sm">
+        Eigentümer: <span className="font-medium">{props.ownerEmail}</span> (immer alle Rechte)
+      </p>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">{props.title}</h2>
+        {props.members.length === 0 ? (
+          <p className="muted">Keine Mitglieder.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line" data-testid="member-list">
+            {props.members.map((m) => (
+              <li key={m.user.id} className="flex flex-wrap items-center gap-3 py-2" data-testid={`member-${m.user.email}`}>
+                <span className="min-w-48 flex-1 text-sm">
+                  {m.user.name ? `${m.user.name} · ` : ""}
+                  {m.user.email}
+                </span>
+                <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
+                  <input type="hidden" name="userId" value={m.user.id} />
+                  <select name="role" defaultValue={m.role} className="input w-auto" aria-label={`Rolle von ${m.user.email}`}>
+                    {props.roles.map((r) => (
+                      <option key={r} value={r}>
+                        {MEMBER_ROLE_LABEL[r]}
+                      </option>
+                    ))}
+                  </select>
+                </ActionForm>
+                <ActionForm
+                  action={props.removeAction(m.user.id)}
+                  submitLabel="Entfernen"
+                  submitClassName="btn-danger"
+                  className="flex items-center gap-2"
+                  confirm={`${m.user.email} entfernen?`}
+                >
+                  {null}
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card max-w-xl">
+        <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
+        {free.length === 0 ? (
+          <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung“ ein.</p>
+        ) : (
+          <ActionForm action={props.setAction} submitLabel="Hinzufügen">
+            <div>
+              <label className="label" htmlFor="add-member-user">
+                Nutzer
+              </label>
+              <select id="add-member-user" name="userId" required className="input">
+                {free.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name ? `${c.name} (${c.email})` : c.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="add-member-role">
+                Rolle
+              </label>
+              <select id="add-member-role" name="role" defaultValue="VIEWER" className="input">
+                {props.roles.map((r) => (
+                  <option key={r} value={r}>
+                    {MEMBER_ROLE_LABEL[r]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </ActionForm>
+        )}
+      </section>
+    </div>
+  );
+}

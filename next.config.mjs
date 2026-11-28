@@ -1,0 +1,24 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Eigener Build-Ordner für den E2E-Server (scripts/e2e.mjs), damit er
+  // neben dem Dev-Server laufen kann.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  poweredByHeader: false,
+  // Pakete mit nativen Teilen bzw. großen Node-Abhängigkeiten nicht
+  // mitbündeln; sie werden zur Laufzeit aus node_modules geladen.
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node", "pg", "unpdf", "mammoth", "shiki"],
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

@@ -1,0 +1,24 @@
+/**
+ * Registry aller Job-Handler. Jeder Bereich pflegt nur seine Datei
+ * daneben; diese Datei muss dafür nicht angefasst werden.
+ */
+import type { JobHandlerMap } from "../types";
+
+import { contentHandlers } from "./content";
+import { dropHandlers } from "./drops";
+import { gitHandlers } from "./git";
+import { ragHandlers } from "./rag";
+import { systemHandlers } from "./system";
+
+export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
+  const out: Record<string, unknown> = {};
+  for (const m of maps) {
+    for (const [type, fn] of Object.entries(m)) {
+      if (out[type]) throw new Error(`Job-Typ doppelt registriert: ${type}`);
+      out[type] = fn;
+    }
+  }
+  return out as JobHandlerMap;
+}
+
+export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers);

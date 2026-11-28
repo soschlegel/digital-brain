@@ -15,6 +15,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 |---|---|
 | Struktur | Projekt → Topics (eine Ebene). Inhalte hängen am Projekt oder an einem Topic. |
 | Anmeldung | GitHub und Google (Auth.js). Nur eingeladene Nutzer; erster Admin aus `INITIAL_ADMIN_EMAIL`. |
+| MFA | TOTP in der App nach der OAuth-Anmeldung (Authenticator-App, QR-Code, Wiederherstellungscodes). Freiwillig pro Nutzer; Admin kann es für alle zur Pflicht machen und einzelne zurücksetzen. Gilt nicht für API-Keys. |
 | RAG | Nur Retrieval (semantisch + Volltext). Kein LLM in der App; Antworten formuliert der KI-Client. |
 | Embeddings | Lokal im Container (`multilingual-e5-small`, 384 Dimensionen), Vektoren in Postgres/pgvector. |
 | Source-Code | Echte Git-Repos in der App (clone/push per HTTPS + API-Key) **und** Spiegel externer Repos (read-only). |

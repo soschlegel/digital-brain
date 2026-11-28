@@ -42,6 +42,25 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
   Kernaussagen nach, bevor zusammengeführt wird.
 - Integrationsbranch ist `aufbau`; nach `main` nur per Pull Request.
 
+## Releases: früh und oft
+
+- **Früh und oft ausrollen:** Jedes fertige, geprüfte Paket geht als
+  eigener Pull Request nach `main` — nicht erst, wenn alles steht.
+  Unfertige Bereiche bleiben als Platzhalter sichtbar oder ausgeblendet,
+  dürfen aber nichts Bestehendes brechen.
+- **Vor jedem Release der vollständige E2E-Lauf** (`npm run test:e2e`,
+  Playwright) auf dem zusammengeführten Stand von `aufbau`, dazu
+  Typecheck, Lint, Vitest und Build. Ohne grünen Gesamtlauf kein Release.
+- Jedes Paket bringt E2E-Specs für seine eigenen Abläufe mit
+  (`e2e/<bereich>.spec.ts`). Sub-Agenten lassen nur ihre eigenen Specs
+  laufen; den Gesamtlauf startet die Hauptsitzung vor dem Release.
+- **Mergen:** Die Hauptsitzung darf den Pull Request nach grünem
+  Gesamtlauf selbst nach `main` mergen (Erlaubnis des Eigentümers vom
+  28.11.2026). Sub-Agenten mergen nie. `gh` liegt unter
+  `C:\Program Files\GitHub CLI\gh.exe`.
+- `main` ist Produktion: Ein Merge baut das Image, Portainer zieht es.
+  Migrationen müssen deshalb auf vorhandenen Daten durchlaufen.
+
 ## Lokale Umgebung (Windows)
 
 - Datenbank: `docker compose -f docker-compose.dev.yml up -d` (Port 5433 —

@@ -1,0 +1,30 @@
+# Nur die Datenbank für die lokale Entwicklung (PostgreSQL 17 + pgvector).
+# Die App läuft daneben mit `npm run dev`.
+#
+#   docker compose -f docker-compose.dev.yml up -d
+#   npm run dev
+#
+# Port 5433, weil 5432 auf dem Entwicklungsrechner belegt ist. Eigener
+# Projektname, damit nichts mit anderen Compose-Projekten kollidiert.
+# Weitere Datenbanken (E2E, Worktrees: digitalbrain_<paket>) legen die
+# Skripte im selben Server an.
+
+name: digitalbrain-dev
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: digitalbrain
+      POSTGRES_PASSWORD: digitalbrain
+      POSTGRES_DB: digitalbrain
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./data/dev-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digitalbrain"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

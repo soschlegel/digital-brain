@@ -1,0 +1,38 @@
+import type { MemberRole, ScopeAccess, UserRole } from "@prisma/client";
+
+export type { MemberRole, ScopeAccess, UserRole };
+
+/** Ein Scope eines API-Keys: genau ein Projekt ODER ein Topic. */
+export type KeyScope =
+  | { projectId: string; topicId?: undefined; access: ScopeAccess }
+  | { projectId?: undefined; topicId: string; access: ScopeAccess };
+
+/**
+ * Wer handelt? Entweder eine Web-Sitzung oder ein API-Key (MCP, Git-HTTP).
+ * Jede Rechteentscheidung bekommt einen Akteur — nie eine nackte userId.
+ */
+export type Actor =
+  | { kind: "session"; userId: string; userRole: UserRole }
+  | {
+      kind: "apiKey";
+      userId: string;
+      userRole: UserRole;
+      apiKeyId: string;
+      scopes: readonly KeyScope[];
+    };
+
+/**
+ * Alles, was für Rechteentscheidungen innerhalb EINES Projekts nötig ist —
+ * aus der Datenbank geladen von lib/access/db.ts, ausgewertet von den reinen
+ * Funktionen in lib/access/rules.ts.
+ */
+export type ProjectAccessContext = {
+  projectId: string;
+  ownerId: string;
+  /** Projekt-Rolle des Nutzers (ProjectMember), null = kein Mitglied. */
+  projectRole: MemberRole | null;
+  /** Topic-Rollen des Nutzers (TopicMember) in diesem Projekt. */
+  topicRoles: ReadonlyMap<string, MemberRole>;
+  /** Alle Topic-Ids des Projekts. */
+  topicIds: readonly string[];
+};
