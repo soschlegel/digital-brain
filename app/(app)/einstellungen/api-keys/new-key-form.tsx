@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { SubmitButton } from "@/components/action-form";
+import { claudeCodeCommand, CopyBlock } from "@/components/mcp-connect";
 import type { ActionState } from "@/lib/action";
 
 export type ScopeTarget = {
@@ -24,7 +25,16 @@ function AccessSelect({ name, label }: { name: string; label: string }) {
 }
 
 /** Neuen API-Key anlegen; zeigt den Klartext genau einmal. */
-export function NewKeyForm({ action, targets }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; targets: ScopeTarget[] }) {
+export function NewKeyForm({
+  action,
+  targets,
+  mcpUrl,
+}: {
+  action: (s: ActionState, f: FormData) => Promise<ActionState>;
+  targets: ScopeTarget[];
+  /** Adresse des MCP-Endpunkts — dann erscheint nach dem Anlegen der fertige Befehl für Claude Code. */
+  mcpUrl?: string;
+}) {
   const [state, formAction] = useActionState(action, { ok: false });
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
@@ -56,6 +66,12 @@ export function NewKeyForm({ action, targets }: { action: (s: ActionState, f: Fo
               {copied ? "Kopiert" : "Kopieren"}
             </button>
           </div>
+          {mcpUrl && (
+            <div className="mt-3 text-sm">
+              <p className="mb-1">Claude Code mit diesem Key verbinden:</p>
+              <CopyBlock value={claudeCodeCommand(mcpUrl, state.secret)} label="Befehl" testId="new-api-key-command" />
+            </div>
+          )}
         </div>
       )}
 

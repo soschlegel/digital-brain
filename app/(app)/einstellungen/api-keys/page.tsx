@@ -1,20 +1,33 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
+import { McpConnectGuide } from "@/components/mcp-connect";
 import { atLeast, listVisibleProjects } from "@/lib/access";
 import { keyUsable } from "@/lib/auth/api-key-format";
 import { listApiKeys } from "@/lib/auth/api-keys";
 import { requirePageActor } from "@/lib/auth/session";
+import { connectorUrl, publicBaseUrl } from "@/mcp/context";
 
 import { createApiKeyAction, revokeApiKeyAction } from "./actions";
 import { NewKeyForm, type ScopeTarget } from "./new-key-form";
 
 export const metadata: Metadata = { title: "API-Keys" };
 
+/** Öffentliche Adresse des MCP-Endpunkts (AUTH_URL, sonst aus der Anfrage). */
+async function mcpEndpoint(): Promise<string> {
+  const base = publicBaseUrl();
+  if (base) return `${base}/api/mcp`;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}/api/mcp`;
+}
+
 export default async function ApiKeysPage() {
   const actor = await requirePageActor();
-  const [keys, projects] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor)]);
+  const [keys, projects, mcpUrl] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint()]);
   const targets: ScopeTarget[] = projects.map((v) => ({
     projectId: v.project.id,
     projectName: v.project.name,
@@ -80,8 +93,10 @@ export default async function ApiKeysPage() {
 
       <section className="card max-w-2xl">
         <h2 className="mb-3 font-semibold">Neuer Key</h2>
-        <NewKeyForm action={createApiKeyAction} targets={targets} />
+        <NewKeyForm action={createApiKeyAction} targets={targets} mcpUrl={mcpUrl} />
       </section>
+
+      <McpConnectGuide mcpUrl={mcpUrl} connectorUrl={connectorUrl()} />
     </div>
   );
 }

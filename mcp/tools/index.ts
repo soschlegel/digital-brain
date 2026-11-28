@@ -1,0 +1,25 @@
+/**
+ * Alle Werkzeuggruppen in der Reihenfolge, in der sie Clients angezeigt
+ * werden. Neue Gruppe (z. B. Transfer): Datei `mcp/tools/<gruppe>.ts` mit
+ * einem `ToolGroup` anlegen und hier EINE Zeile ergänzen.
+ */
+import { diagramTools } from "./diagrams";
+import { fileTools } from "./files";
+import { noteTools } from "./notes";
+import { projectTools } from "./projects";
+import { repoTools } from "./repos";
+import { searchTools } from "./search";
+import { transferTools } from "./transfer";
+import type { ToolGroup } from "./types";
+
+export const TOOL_GROUPS: readonly ToolGroup[] = [
+  projectTools,
+  searchTools,
+  noteTools,
+  fileTools,
+  diagramTools,
+  repoTools,
+  transferTools,
+];
+
+export type { ToolGroup } from "./types";

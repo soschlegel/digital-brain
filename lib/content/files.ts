@@ -37,6 +37,8 @@ import {
 
 const id = z.string().min(1).max(100);
 
+const FILE_CONFLICT = "Die Datei wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.";
+
 export type FileSummary = Pick<FileEntry, "id" | "projectId" | "topicId" | "name" | "folder" | "mimeType" | "size" | "version" | "createdAt" | "updatedAt">;
 
 export type FileVersionSummary = Pick<FileVersion, "version" | "name" | "mimeType" | "size" | "sha256" | "createdAt"> & {
@@ -184,9 +186,17 @@ async function withBlob<T>(staged: StagedBlob, fn: (tx: Parameters<Parameters<ty
 export async function replaceFile(
   actor: Actor,
   fileId: string,
-  input: { content: BlobSource; name?: string; mimeType?: string | null; maxBytes?: number },
+  input: {
+    content: BlobSource;
+    name?: string;
+    mimeType?: string | null;
+    maxBytes?: number;
+    /** Version, auf der die Änderung beruht (z. B. MCP); ist die Datei weiter → ConflictError. */
+    baseVersion?: number;
+  },
 ): Promise<FileEntry> {
   const { file } = await requireFile(actor, fileId, "EDITOR");
+  if (input.baseVersion !== undefined && input.baseVersion !== file.version) throw new ConflictError(FILE_CONFLICT);
   const name = input.name ? normalizeFileName(input.name) : file.name;
   if (name !== file.name) await assertNameFree(prisma, file, name, file.id);
   const mimeType = guessMimeType(name, input.mimeType ?? file.mimeType);
@@ -196,6 +206,7 @@ export async function replaceFile(
     updated = await withBlob(staged, async (tx) => {
       await tx.$executeRaw`SELECT 1 FROM "FileEntry" WHERE "id" = ${file.id} FOR UPDATE`;
       const current = await loadFileOr404(file.id, tx);
+      if (input.baseVersion !== undefined && input.baseVersion !== current.version) throw new ConflictError(FILE_CONFLICT);
       const version = current.version + 1;
       const f = await tx.fileEntry.update({
         where: { id: file.id },

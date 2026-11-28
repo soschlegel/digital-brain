@@ -37,6 +37,10 @@ x-app-env: &app-env
   MAX_DROP_BYTES: ${MAX_DROP_BYTES:-}
   MAX_DROPS_PER_USER: ${MAX_DROPS_PER_USER:-200}
   MAX_DROP_TOTAL_BYTES: ${MAX_DROP_TOTAL_BYTES:-2147483648}
+  # MCP (KI-Assistenten): Connector-Gateway für claude.ai, weitere erlaubte Origins, Upload-Grenze.
+  MCP_CONNECTOR_URL: ${MCP_CONNECTOR_URL:-}
+  MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
+  MCP_MAX_UPLOAD_BYTES: ${MCP_MAX_UPLOAD_BYTES:-10485760}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
   ENABLE_DEV_LOGIN: "false"
   DATA_DIR: /data

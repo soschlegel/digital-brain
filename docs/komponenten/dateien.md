@@ -51,7 +51,7 @@ Je Ort und Ordner ist ein Name eindeutig.
 | `listFiles(actor, { projectId, topicId?, folder? })` | VIEWER | `{ files, folders }`; ohne `folder` alle Dateien des Orts |
 | `getFile(actor, fileId)` | VIEWER | inkl. `versions`, `role`, `canEdit` |
 | `createFile(actor, { projectId, topicId?, folder?, name, mimeType?, content, maxBytes? })` | EDITOR | `content`: Buffer, Node- oder Web-Stream; Rechte vor dem Lesen |
-| `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes? })` | EDITOR | neue Version |
+| `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes?, baseVersion? })` | EDITOR | neue Version; `baseVersion` veraltet → `ConflictError` (MCP) |
 | `renameFile(actor, fileId, name)` | EDITOR | |
 | `moveFile(actor, fileId, { folder?, topicId? })` | EDITOR alt + neu | `topicId: null` = ans Projekt |
 | `deleteFile(actor, fileId)` | EDITOR | samt Versionen, Chunks, unbenutzten Inhalten |
