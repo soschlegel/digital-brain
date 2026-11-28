@@ -59,6 +59,12 @@ durchsuchbar.
   Rasterbilder eingebettet (`![name](…)`), alles andere (auch SVG) als Link.
   Scheitert der Upload, verschwindet der Platzhalter und die Meldung bleibt
   stehen. Auch beim Anlegen einer neuen Notiz möglich (der Ort steht fest).
+  **Abgebrochene Uploads:** Wird die Seite während des Hochladens verlassen,
+  kann der Platzhalter (automatisch gespeichert) im Text stehen bleiben.
+  Beim Öffnen des Editors entfernt `stripOrphanPlaceholders` alle
+  Platzhalter (samt dadurch leerer Zeile) — beim Öffnen läuft nie ein
+  Upload — und ein Hinweis nennt die betroffenen Dateinamen; das
+  automatische Speichern schreibt den bereinigten Stand als neue Version.
 - Anzeige: Vorschau und gerenderte Notiz laden das Bild über die
   Auslieferungsroute — Rechte wie bei jeder Datei (wer die Datei nicht
   lesen darf, sieht kein Bild; im Normalfall gleicher Ort, also gleiche
@@ -182,7 +188,7 @@ EDITOR (wie Ändern).
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
 Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
-(Verweise, Namen, Entschärfen), `tests/content/highlight-code.test.ts`
+(Verweise, Namen, Entschärfen, verwaiste Platzhalter), `tests/content/highlight-code.test.ts`
 (Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
@@ -192,7 +198,8 @@ fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
 Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
 offline nachholen; Warnung und Speichern beim Verlassen; Bild per
 Einfügen und Ziehen → Vorschau und gerenderte Notiz, PDF als Link, Dateien
-im Anhang-Ordner; Notiz-Link über die Titelsuche; Mermaid-Diagramm und
+im Anhang-Ordner; verwaister Upload-Platzhalter entfernt und gemeldet;
+Notiz-Link über die Titelsuche; Mermaid-Diagramm und
 Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
 eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
 angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über

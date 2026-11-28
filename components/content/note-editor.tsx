@@ -6,7 +6,15 @@ import { useFormStatus } from "react-dom";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
 
-import { ATTACHMENT_FOLDER, attachmentMarkdown, attachmentName, escapeLinkText, uploadAttachment, uploadPlaceholder } from "./editor/attachments";
+import {
+  ATTACHMENT_FOLDER,
+  attachmentMarkdown,
+  attachmentName,
+  escapeLinkText,
+  stripOrphanPlaceholders,
+  uploadAttachment,
+  uploadPlaceholder,
+} from "./editor/attachments";
 import { clientCodeRenderer } from "./code-block-client";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
 import { NoteLinkPicker } from "./editor/note-link-picker";
@@ -150,12 +158,16 @@ function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
   );
 }
 
-function EditNoteEditor({ place, noteId, initialTitle, initialContent, version, viewHref, listHref }: EditProps) {
+function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedContent, version, viewHref, listHref }: EditProps) {
+  // Platzhalter abgebrochener Uploads (Seite während des Hochladens verlassen)
+  // entfernen; das automatische Speichern schreibt den bereinigten Stand.
+  const [orphans] = useState(() => stripOrphanPlaceholders(storedContent));
+  const initialContent = orphans.text;
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
   const draft = useRef({ title: initialTitle, content: initialContent });
   draft.current = { title, content };
-  const saver = useNoteSaver({ noteId, initial: { title: initialTitle, content: initialContent, version }, getDraft: () => draft.current });
+  const saver = useNoteSaver({ noteId, initial: { title: initialTitle, content: storedContent, version }, getDraft: () => draft.current });
   const remote = useRemoteChange(noteId, saver.savedVersion, saver.saving);
   const realtime = useRealtimeStatus();
   const [copy, setCopy] = useState<{ state: "idle" | "busy" | "done" | "error"; href?: string; message?: string }>({ state: "idle" });
@@ -203,6 +215,13 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent, version, 
   return (
     <div className="flex flex-col gap-3">
       <span hidden data-testid="realtime-status" data-status={realtime} />
+      {orphans.removed.length > 0 && (
+        <p role="status" className="rounded-md border border-line bg-surface p-2 text-sm" data-testid="note-orphan-uploads">
+          {orphans.removed.length === 1 ? "Ein abgebrochener Upload" : `${orphans.removed.length} abgebrochene Uploads`} (
+          {orphans.removed.join(", ")}) wurde{orphans.removed.length === 1 ? "" : "n"} aus dem Text entfernt — die Seite wurde
+          während des Hochladens verlassen. Bitte die Datei bei Bedarf erneut einfügen.
+        </p>
+      )}
       {(conflict || remote) && (
         <div role="status" className="flex flex-col gap-2 rounded-md border border-accent-500 bg-accent-50 p-3 text-sm" data-testid="note-changed-remote">
           <p>
