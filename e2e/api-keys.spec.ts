@@ -38,6 +38,87 @@ test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen", async ({ page }) 
   await expect(page.getByTestId(`api-key-${keyName}`).getByRole("button", { name: "Widerrufen" })).toHaveCount(0);
 });
 
+test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key bleibt gleich", async ({ page }) => {
+  const id = uid();
+  const project = `E2E Key bearbeiten ${id}`;
+  const topicA = `Alpha ${id}`;
+  const topicB = `Beta ${id}`;
+  const keyName = `Bearbeitbar ${id}`;
+  const renamed = `Umbenannt ${id}`;
+  await loginAsAdmin(page);
+  await createProject(page, project);
+  await createTopic(page, topicA);
+  await createTopic(page, topicB);
+
+  await page.goto("/einstellungen/api-keys");
+  await page.getByLabel("Name", { exact: true }).fill(keyName);
+  await page.getByLabel(`Zugriff auf Topic ${topicA}`).selectOption("READ");
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  const plain = (await page.getByTestId("new-api-key").textContent()) ?? "";
+  expect(plain).toMatch(/^dbk_/);
+  const prefix = plain.slice(0, 16);
+
+  // Bearbeiten: aktuelle Zugriffe vorausgewählt, Hinweis „Key bleibt gleich“
+  await page.getByTestId(`api-key-${keyName}`).getByRole("link", { name: `Key „${keyName}“ bearbeiten` }).click();
+  await expect(page).toHaveURL(/\/einstellungen\/api-keys\/[^/?]+$/);
+  await expect(page.getByRole("heading", { name: "Key bearbeiten" })).toBeVisible();
+  await expect(page.getByText("Der Key selbst bleibt gleich")).toBeVisible();
+  await expect(page.getByText(prefix)).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(keyName);
+  await expect(page.getByLabel(`Zugriff auf Topic ${topicA}`)).toHaveValue("READ");
+  await expect(page.getByLabel(`Zugriff auf Topic ${topicB}`)).toHaveValue("");
+  await expect(page.getByLabel("Transfer (persönliche Ablage)")).toHaveValue("NONE");
+
+  // Ohne Zugriff und ohne Transfer geht es nicht; die Auswahl bleibt stehen
+  await page.getByLabel(`Zugriff auf Topic ${topicA}`).selectOption("");
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(formAlert(page)).toContainText("Mindestens ein Projekt oder Topic");
+  await expect(page.getByLabel(`Zugriff auf Topic ${topicA}`)).toHaveValue("");
+
+  // Lesen → Schreiben, Topic hinzufügen, Transfer-Recht, Name
+  await page.getByLabel(`Zugriff auf Topic ${topicA}`).selectOption("WRITE");
+  await page.getByLabel(`Zugriff auf Topic ${topicB}`).selectOption("READ");
+  await page.getByLabel("Transfer (persönliche Ablage)").selectOption("SEND");
+  await page.getByLabel("Name", { exact: true }).fill(renamed);
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+
+  await expect(page).toHaveURL(/\/einstellungen\/api-keys\?gespeichert=/);
+  await expect(page.getByTestId("api-key-saved")).toContainText(`Key „${renamed}“ gespeichert`);
+  await expect(page.getByTestId(`api-key-${keyName}`)).toHaveCount(0);
+  const row = page.getByTestId(`api-key-${renamed}`);
+  await expect(row).toContainText(prefix);
+  await expect(row).toContainText(`Topic ${project} / ${topicA}: Schreiben`);
+  await expect(row).toContainText(`Topic ${project} / ${topicB}: Lesen`);
+  await expect(row.getByTestId("api-key-transfer")).toHaveText("Transfer: ablegen");
+  await expect(row).toContainText("Zuletzt genutzt");
+  // Der Klartext erscheint nicht erneut
+  await expect(page.getByTestId("new-api-key")).toHaveCount(0);
+  expect(await page.content()).not.toContain(plain);
+
+  // Topic wieder entfernen
+  await row.getByRole("link", { name: `Key „${renamed}“ bearbeiten` }).click();
+  await expect(page.getByLabel(`Zugriff auf Topic ${topicA}`)).toHaveValue("WRITE");
+  await expect(page.getByLabel("Transfer (persönliche Ablage)")).toHaveValue("SEND");
+  await page.getByLabel(`Zugriff auf Topic ${topicA}`).selectOption("");
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByTestId("api-key-saved")).toBeVisible();
+  const after = page.getByTestId(`api-key-${renamed}`);
+  await expect(after).toContainText(`Topic ${project} / ${topicB}: Lesen`);
+  await expect(after).not.toContainText(topicA);
+  expect(await page.content()).not.toContain(plain);
+
+  // Derselbe Key funktioniert weiter — jetzt nur lesend, mit „ablegen“
+  const res = await page.request.post("/api/mcp", {
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${plain}` },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+  });
+  expect(res.status()).toBe(200);
+  const tools = ((await res.json()) as { result?: { tools?: Array<{ name: string }> } }).result?.tools?.map((t) => t.name) ?? [];
+  expect(tools).toContain("search");
+  expect(tools).toContain("send_to_devices");
+  expect(tools).not.toContain("create_note");
+});
+
 test("@pflicht Adresse des KI-Connectors in der Verwaltung, Anzeige auf der API-Key-Seite", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto("/verwaltung");

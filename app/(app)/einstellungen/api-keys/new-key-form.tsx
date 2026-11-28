@@ -6,23 +6,7 @@ import { SubmitButton } from "@/components/action-form";
 import { claudeCodeCommand, CopyBlock } from "@/components/mcp-connect";
 import type { ActionState } from "@/lib/action";
 
-export type ScopeTarget = {
-  projectId: string;
-  projectName: string;
-  /** Darf der Nutzer Inhalte am Projekt selbst lesen? */
-  projectReadable: boolean;
-  topics: Array<{ id: string; name: string }>;
-};
-
-function AccessSelect({ name, label }: { name: string; label: string }) {
-  return (
-    <select name={name} defaultValue="" className="input w-auto py-1" aria-label={label}>
-      <option value="">—</option>
-      <option value="READ">Lesen</option>
-      <option value="WRITE">Schreiben</option>
-    </select>
-  );
-}
+import { ScopePicker, TransferSelect, type ScopeTarget } from "./scope-picker";
 
 /** Neuen API-Key anlegen; zeigt den Klartext genau einmal. */
 export function NewKeyForm({
@@ -93,46 +77,8 @@ export function NewKeyForm({
             <option value="never">Unbegrenzt</option>
           </select>
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="label">Zugriff</legend>
-          <p className="muted">Ein Projekt-Recht gilt für alle Topics des Projekts. Ohne Auswahl hat der Key keinen Zugriff.</p>
-          {targets.length === 0 && <p className="muted">Du hast noch keine Projekte.</p>}
-          {targets.map((t) => (
-            <div key={t.projectId} className="rounded-md border border-line p-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium">{t.projectName}</span>
-                {t.projectReadable ? (
-                  <AccessSelect name={`scope:p:${t.projectId}`} label={`Zugriff auf Projekt ${t.projectName}`} />
-                ) : (
-                  <span className="text-xs text-muted">nur einzelne Topics</span>
-                )}
-              </div>
-              {t.topics.length > 0 && (
-                <ul className="mt-2 flex flex-col gap-1 border-l border-line pl-3">
-                  {t.topics.map((topic) => (
-                    <li key={topic.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm">{topic.name}</span>
-                      <AccessSelect name={`scope:t:${topic.id}`} label={`Zugriff auf Topic ${topic.name}`} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </fieldset>
-        <div>
-          <label className="label" htmlFor="key-transfer">
-            Transfer (persönliche Ablage)
-          </label>
-          <select id="key-transfer" name="transfer" defaultValue="NONE" className="input">
-            <option value="NONE">Aus</option>
-            <option value="SEND">Ablegen (Texte an deine Geräte schicken)</option>
-            <option value="READ_SEND">Lesen und ablegen</option>
-          </select>
-          <p className="muted mt-1 text-xs">
-            Unabhängig von den Projekten oben. „Lesen“ gibt dem KI-Assistenten Einblick in alles, was du gerade in den Transfer gelegt hast.
-          </p>
-        </div>
+        <ScopePicker targets={targets} />
+        <TransferSelect id="key-transfer" />
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label="Key anlegen" />
           {state.error && (
