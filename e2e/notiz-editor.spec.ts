@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoteText, fillNote, noteSource, typeInNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loggedInPage, loginAsAdmin, uid, ADMIN_EMAIL } from "./support/helpers";
 
 /** Sammelt Anfragen an fremde Hosts und Skriptfehler der Seite. */
 function trackForeign(page: Page): string[] {
@@ -21,6 +21,8 @@ function trackForeign(page: Page): string[] {
 }
 
 async function newNotePage(page: Page): Promise<string> {
+  // Warnung beim Verlassen (ungespeicherte Eingaben) bestätigen.
+  acceptDialogs(page);
   await loginAsAdmin(page);
   await createProject(page, `E2E Editor ${uid()}`);
   const projectUrl = page.url();
@@ -187,4 +189,120 @@ test("Text und Vorschau scrollen synchron", async ({ page }) => {
   // Vorschau ans Ende → Editor folgt
   await preview.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))).toBeGreaterThan(0.95);
+});
+
+/** Legt über die Oberfläche eine Notiz an und öffnet ihren Editor; liefert die Adresse der Notiz. */
+async function createAndEdit(page: Page, title: string, content: string): Promise<string> {
+  await newNotePage(page);
+  await page.getByLabel("Titel").fill(title);
+  await fillNote(page, content);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText(title);
+  const noteUrl = page.url();
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 1");
+  return noteUrl;
+}
+
+/** Cursor ans Ende und weitertippen. */
+async function appendText(page: Page, text: string) {
+  const src = await noteSource(page);
+  await src.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+}
+
+test("Automatisch speichern: Status, neu laden, nur eine zusammengefasste Version; Strg+S macht sie fest", async ({ page }) => {
+  const noteUrl = await createAndEdit(page, `Auto ${uid()}`, "Start");
+  const status = page.getByTestId("note-save-status");
+
+  await appendText(page, " eins");
+  await expect(status).toHaveAttribute("data-state", "dirty");
+  await expect(status).toHaveText("Gespeichert · Version 2", { timeout: 10_000 });
+  await appendText(page, " zwei");
+  await expect(status).toHaveText("Gespeichert · Version 3", { timeout: 10_000 });
+  // Titel wird ebenso automatisch gespeichert
+  await page.getByLabel("Titel").fill("Automatisch gespeichert");
+  await expect(status).toHaveText("Gespeichert · Version 4", { timeout: 10_000 });
+
+  await page.reload();
+  await expectNoteText(page, "Start eins zwei");
+  await expect(page.getByLabel("Titel")).toHaveValue("Automatisch gespeichert");
+
+  // Versionen: 1 (angelegt) und EINE automatische (4); 2 und 3 wurden ersetzt
+  await page.goto(`${noteUrl}/versionen`);
+  const list = page.getByTestId("version-list");
+  await expect(list.getByRole("link")).toHaveCount(2);
+  await expect(list.getByRole("link", { name: /Version 4/ }).getByTestId("version-autosave")).toBeVisible();
+
+  // Strg+S ohne Änderung macht die automatische Version fest
+  await page.goto(`${noteUrl}/bearbeiten`);
+  await (await noteSource(page)).click();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(status).toHaveText("Gespeichert · Version 4");
+  await page.goto(`${noteUrl}/versionen`);
+  await expect(list.getByTestId("version-autosave")).toHaveCount(0);
+
+  // Danach beginnt eine neue automatische Version
+  await page.goto(`${noteUrl}/bearbeiten`);
+  await appendText(page, " drei");
+  await expect(status).toHaveText("Gespeichert · Version 5", { timeout: 10_000 });
+  await page.getByRole("button", { name: "Schließen" }).click();
+  await expect(page).toHaveURL(noteUrl);
+  await expect(page.getByTestId("markdown")).toHaveText("Start eins zwei drei");
+});
+
+test("Konflikt mit zweitem Kontext: nichts wird überschrieben, eigener Stand als Kopie", async ({ page, browser }) => {
+  const title = `Konflikt ${uid()}`;
+  const noteUrl = await createAndEdit(page, title, "Basis");
+  const b = await loggedInPage(browser, ADMIN_EMAIL);
+  await b.goto(`${noteUrl}/bearbeiten`);
+  await expect(b.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 1");
+
+  // A speichert (automatisch) → Version 2
+  await appendText(page, " von A");
+  await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 2", { timeout: 10_000 });
+
+  // B kennt noch Version 1 → Konflikt, B's Text bleibt im Editor
+  await appendText(b, " von B");
+  await expect(b.getByTestId("note-save-status")).toHaveAttribute("data-state", "conflict", { timeout: 10_000 });
+  await expectNoteText(b, "Basis von B");
+  await b.getByRole("button", { name: "Meinen Stand als Kopie sichern" }).click();
+  await b.getByTestId("note-copy-link").click();
+  await expect(b.getByTestId("note-title")).toHaveText(`${title} (Kopie)`);
+  await expect(b.getByTestId("markdown")).toHaveText("Basis von B");
+
+  // Das Original hat A's Stand
+  await b.goto(noteUrl);
+  await expect(b.getByTestId("markdown")).toHaveText("Basis von A");
+  await expect(b.getByTestId("note-meta")).toContainText("Version 2");
+  await b.context().close();
+});
+
+test("Offline: Status zeigt es, Speichern wird nachgeholt; Verlassen warnt und speichert", async ({ page, context }) => {
+  const noteUrl = await createAndEdit(page, `Offline ${uid()}`, "Anfang");
+  const status = page.getByTestId("note-save-status");
+
+  await context.setOffline(true);
+  await appendText(page, " ohne Netz");
+  await expect(status).toHaveAttribute("data-state", "offline", { timeout: 10_000 });
+  await context.setOffline(false);
+  await expect(status).toHaveText("Gespeichert · Version 2", { timeout: 10_000 });
+
+  // Verlassen direkt nach dem Tippen: Warnung (beforeunload) — und der Stand
+  // wird beim Verlassen noch gespeichert (keepalive)
+  page.removeAllListeners("dialog");
+  const dialogs: string[] = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.type());
+    void d.accept();
+  });
+  await appendText(page, " zuletzt");
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => dialogs).toContain("beforeunload");
+  const check = await context.newPage();
+  await expect(async () => {
+    await check.goto(noteUrl);
+    await expect(check.getByTestId("markdown")).toHaveText("Anfang ohne Netz zuletzt", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });

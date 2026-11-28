@@ -36,7 +36,9 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   // Ändern → Version 2
   await page.getByRole("link", { name: "Bearbeiten" }).click();
   await fillNote(page, "Zweiter Stand.");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 2");
+  await page.getByRole("button", { name: "Schließen" }).click();
   await expect(page).toHaveURL(noteUrl);
   await expect(page.getByTestId("note-meta")).toContainText("Version 2");
   await expect(page.getByTestId("markdown")).toHaveText("Zweiter Stand.");

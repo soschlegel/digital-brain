@@ -46,6 +46,45 @@ durchsuchbar.
   interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
   und Zeichenzahl.
 
+**Speichern** (`editor/autosave.ts`, Route `PUT /api/notizen/<id>`):
+- **Neue Notiz:** Sie entsteht erst mit „Anlegen“ (Server Action, Titel
+  nötig) — vorher wird nichts automatisch gespeichert. Danach geht es auf
+  die Ansicht; „Bearbeiten“ öffnet den Editor mit automatischem Speichern.
+  Ungespeicherte Eingaben warnen beim Verlassen.
+- **Bearbeiten:** automatisch 2 s nach der letzten Eingabe (Titel und
+  Inhalt) mit `autosave: true`, zusätzlich sofort beim Verbergen/Verlassen
+  der Seite (`visibilitychange`/`pagehide`, `fetch` mit `keepalive` bis
+  ~60 KB Rumpf; darüber normaler Aufruf, der beim Schließen verloren gehen
+  kann — dann warnt `beforeunload`). „Speichern“ bzw. Strg+S speichert
+  explizit (feste Version), „Schließen“ speichert Ausstehendes und geht zur
+  Ansicht. Status sichtbar: „Gespeichert · Version n“, „Nicht gespeichert“,
+  „Speichert …“, „Offline — …“ (wird beim Wiederverbinden nachgeholt),
+  „Konflikt“, Fehler. Warnung beim Verlassen, solange etwas ungespeichert ist.
+- **Konflikt** (409, `baseVersion` veraltet — zweiter Tab, anderer Nutzer,
+  MCP): Das automatische Speichern hält an, nichts wird überschrieben. Der
+  Hinweis bietet „Neu laden (verwirft deinen Stand)“ und „Meinen Stand als
+  Kopie sichern“ (`POST /api/notizen`, neue Notiz „<Titel> (Kopie)“ am
+  selben Ort, Link „Kopie öffnen“). Den Live-Hinweis (Ereignis
+  `note.updated` mit höherer Version) zeigt der Editor schon vorher;
+  eigene Speicherungen lösen ihn nicht aus.
+- **Versionen zusammenfassen** (wie bei Grafiken): Ist die letzte Version
+  selbst automatisch gespeichert (`NoteVersion.autosave`), vom selben Autor
+  und vor weniger als 10 Minuten **angelegt** (`NOTE_AUTOSAVE_COALESCE_MS`),
+  ersetzt ein automatischer Stand sie (Inhalt, Titel, `updatedAt`). Die
+  Versionsnummer steigt trotzdem (die ersetzte Zeile bekommt die neue
+  Nummer), damit `baseVersion` jede Änderung erkennt; in der Versionsliste
+  entstehen Lücken. Explizites Speichern, Wiederherstellen und alles über
+  API-Keys (MCP) legen immer eine feste Version an (API-Keys auch mit
+  `autosave: true`); explizites Speichern ohne Änderung macht eine eigene
+  automatische letzte Version fest. Die Versionsliste zeigt den Zeitpunkt
+  der letzten Änderung und markiert automatische Stände.
+- **Indexierung:** Automatische Stände stellen den Index-Job **verzögert**
+  ein (`requestIndex(…, { delayMs: 20 s })`, `NOTE_AUTOSAVE_INDEX_DELAY_MS`).
+  Über den dedupeKey `index:NOTE:<id>` (höchstens ein offener Job) gehen
+  weitere Stände in diesem wartenden Job auf; er lädt die Notiz erst beim
+  Lauf. Die Suche hinkt so höchstens ~20 s (plus Laufzeit) nach. Explizites
+  Speichern zieht einen wartenden Job auf „jetzt“ vor.
+
 **Darstellung:** `components/content/markdown.tsx` — react-markdown mit
 remark-gfm (Tabellen, Aufgabenlisten, Durchgestrichenes) und
 rehype-sanitize. Rohes HTML wird nie übernommen; externe Links öffnen in
@@ -62,7 +101,8 @@ zum Alternativtext.
 | `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
 | `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
-| `updateNote(actor, noteId, { title?, content?, baseVersion? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
+| `updateNote(actor, noteId, { title?, content?, baseVersion?, autosave? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
+| `saveNote(actor, noteId, …)` | EDITOR | wie `updateNote`, liefert `{ note, changed, coalesced }` (Editor) |
 | `deleteNote(actor, noteId)` | EDITOR | samt Versionen und Chunks |
 | `moveNote(actor, noteId, { topicId: string \| null })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit |
 | `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst |
@@ -73,7 +113,12 @@ Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
 `note.restore`. Echtzeit-Ereignisse (in der Transaktion): `note.created`,
 `note.updated`, `note.moved` (alter und neuer Ort), `note.deleted` — Listen,
 Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
-Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`.
+Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`
+(anlegen, verschieben, löschen, wiederherstellen). Route-Handler (Sitzung,
+`Origin` muss passen, Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
+Ratenbegrenzung „save“): `PUT /api/notizen/<id>` `{ title?, content?,
+baseVersion, autosave? }` → `{ version, changed, coalesced }` bzw. 409;
+`POST /api/notizen` `{ projectId, topicId?, title, content }` → 201 `{ id }`.
 
 **Regeln:** Titel 1–200 Zeichen, Inhalt bis 1 Mio. Zeichen, Zeilenenden
 werden zu `\n`. Die aktuelle Fassung ist immer auch als `NoteVersion`
@@ -81,9 +126,18 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
-**Tests:** `tests/db/content-rag.db.test.ts`, `tests/content/editor-format.test.ts`
+**Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
+`20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
+
+**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
+(Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
+API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
+Index-Job), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
+`e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
 `e2e/notiz-editor.spec.ts` (Werkzeugleiste und Kürzel, Listen, Esc+Tab,
 Ansichten samt Merken und Schmal, Vollbild, synchrones Scrollen, keine
-fremden Hosts). Eingaben in den Editor in E2E-Specs über
+fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
+Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
+offline nachholen; Warnung und Speichern beim Verlassen). Eingaben in den Editor in E2E-Specs über
 `e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

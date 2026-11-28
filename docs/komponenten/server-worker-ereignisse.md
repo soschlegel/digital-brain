@@ -136,8 +136,10 @@ reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
 Notiz-/Dateiliste und -detail, Notiz-Versionen, Repo-Liste, -Dateien, -Datei,
 -Verlauf und die Übersicht. Der Notiz-Editor überschreibt nie: Er zeigt bei
 `note.updated` mit höherer Version (bzw. verschoben/gelöscht) den Hinweis
-„wurde inzwischen geändert“ mit „Neu laden“; Speichern meldet über
-`baseVersion` den Konflikt. Grafiken melden (noch) keine Ereignisse.
+„wurde inzwischen geändert“ mit „Neu laden“ und „als Kopie sichern“; das
+(automatische) Speichern meldet über `baseVersion` den Konflikt und hält
+an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
+erzeugt ein `note.updated`. Grafiken melden (noch) keine Ereignisse.
 
 **Tests:** `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
 Dateien: Reihenfolge, Ort, keine Inhalte), `e2e/live.spec.ts` (zwei

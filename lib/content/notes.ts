@@ -9,7 +9,8 @@
  * Versionen: Jede Speicherung mit geändertem Titel/Inhalt erzeugt eine
  * NoteVersion; die aktuelle Fassung ist immer auch als Version vorhanden
  * (Note.version = Nummer der neuesten). Wiederherstellen legt eine NEUE
- * Version mit dem alten Stand an — nichts geht verloren.
+ * Version mit dem alten Stand an — nichts geht verloren. Automatisch
+ * gespeicherte Stände des Editors werden zusammengefasst (siehe saveNote).
  */
 import type { Note } from "@prisma/client";
 import { z } from "zod";
@@ -47,8 +48,22 @@ export const updateNoteInput = z.object({
    * wird mit ConflictError abgebrochen (kein stilles Überschreiben).
    */
   baseVersion: z.number().int().positive().optional(),
+  /**
+   * Automatisch gespeichert (Editor, Schreibpause). Darf die letzte
+   * automatische Version desselben Autors ersetzen; wirkt nur bei
+   * Web-Sitzungen. Fehlt/false = explizit (immer eine feste Version).
+   */
+  autosave: z.boolean().optional(),
 });
 export type UpdateNoteInput = z.input<typeof updateNoteInput>;
+
+/** Höchstgröße einer Speicheranfrage des Editors (1 Mio. Zeichen UTF-8 + JSON-Rahmen). */
+export const NOTE_SAVE_REQUEST_MAX_BYTES = 4 * NOTE_CONTENT_MAX + 64 * 1024;
+
+/** Zeitfenster, in dem automatische Stände die letzte Version ersetzen (ab deren Anlage). */
+export const NOTE_AUTOSAVE_COALESCE_MS = 10 * 60_000;
+/** Automatische Stände stellen die Indexierung so verzögert ein (gesammelt, Suche hinkt höchstens so lange nach). */
+export const NOTE_AUTOSAVE_INDEX_DELAY_MS = 20_000;
 
 export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "createdAt" | "updatedAt">;
 
@@ -125,8 +140,36 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
 
 /** Ändert Titel und/oder Inhalt. Ohne inhaltliche Änderung entsteht keine neue Version. */
 export async function updateNote(actor: Actor, noteId: string, raw: UpdateNoteInput): Promise<Note> {
+  return (await saveNote(actor, noteId, raw)).note;
+}
+
+export type SaveNoteResult = {
+  note: Note;
+  /** Titel oder Inhalt hat sich geändert (Versionsnummer gestiegen). */
+  changed: boolean;
+  /** Die letzte (automatische) Version wurde ersetzt statt eine neue anzulegen. */
+  coalesced: boolean;
+};
+
+/**
+ * Wie updateNote, mit Auskunft über das Ergebnis — für den Editor.
+ *
+ * Automatisch gespeichert (`autosave: true`, nur Web-Sitzung): Ist die
+ * letzte Version selbst automatisch gespeichert, vom selben Autor und vor
+ * weniger als NOTE_AUTOSAVE_COALESCE_MS ANGELEGT, wird sie ersetzt. Die
+ * Versionsnummer steigt trotzdem (die ersetzte Zeile bekommt die neue
+ * Nummer), damit `baseVersion` jede Änderung erkennt (zweiter Tab,
+ * Live-Hinweis, MCP); in der Versionsliste entstehen dadurch Lücken.
+ * Explizites Speichern ohne Änderung macht eine eigene automatische letzte
+ * Version zur festen. Die Indexierung wird bei automatischen Ständen
+ * verzögert eingestellt (ein Job sammelt die Stände der nächsten Sekunden).
+ */
+export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInput): Promise<SaveNoteResult> {
   const input = updateNoteInput.parse(raw);
   await requireNote(actor, noteId, "EDITOR");
+  // Zusammenfassen nur für Menschen im Editor — API-Keys (MCP) legen immer fest an.
+  const autosave = Boolean(input.autosave) && actor.kind === "session";
+  const now = new Date();
   const result = await prisma.$transaction(async (tx) => {
     // Zeile sperren: gleichzeitige Speicherungen bekommen fortlaufende Versionen.
     await tx.$executeRaw`SELECT 1 FROM "Note" WHERE "id" = ${noteId} FOR UPDATE`;
@@ -136,19 +179,51 @@ export async function updateNote(actor: Actor, noteId: string, raw: UpdateNoteIn
     }
     const nextTitle = input.title ?? current.title;
     const nextContent = input.content ?? current.content;
-    if (nextTitle === current.title && nextContent === current.content) return { note: current, changed: false };
+    if (nextTitle === current.title && nextContent === current.content) {
+      if (!input.autosave) {
+        await tx.noteVersion.updateMany({
+          where: { noteId, version: current.version, autosave: true, authorId: actor.userId },
+          data: { autosave: false },
+        });
+      }
+      return { note: current, changed: false, coalesced: false };
+    }
     const version = current.version + 1;
     const note = await tx.note.update({
       where: { id: noteId },
       data: { title: nextTitle, content: nextContent, version, updatedById: actor.userId },
     });
-    await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId } });
-    await audit({ actor, action: "note.update", ...auditBase(note), details: { version, title: nextTitle } }, tx);
+    let coalesced = false;
+    if (autosave) {
+      const replaced = await tx.noteVersion.updateMany({
+        where: {
+          noteId,
+          version: current.version,
+          autosave: true,
+          authorId: actor.userId,
+          createdAt: { gte: new Date(now.getTime() - NOTE_AUTOSAVE_COALESCE_MS) },
+        },
+        data: { version, title: nextTitle, content: nextContent, updatedAt: now },
+      });
+      coalesced = replaced.count === 1;
+    }
+    if (!coalesced) {
+      await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId, autosave } });
+    }
+    await audit(
+      {
+        actor,
+        action: "note.update",
+        ...auditBase(note),
+        details: { version, title: nextTitle, ...(autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
+      },
+      tx,
+    );
     await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
-    return { note, changed: true };
+    return { note, changed: true, coalesced };
   });
-  if (result.changed) await requestIndex("NOTE", noteId);
-  return result.note;
+  if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
+  return result;
 }
 
 export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
@@ -185,7 +260,16 @@ export async function moveNote(actor: Actor, noteId: string, target: { topicId: 
   return moved;
 }
 
-export type NoteVersionSummary = { version: number; title: string; createdAt: Date; author: { email: string; name: string | null } | null };
+export type NoteVersionSummary = {
+  version: number;
+  title: string;
+  createdAt: Date;
+  /** Letzte Änderung (zusammengefasste automatische Stände: später als createdAt). */
+  updatedAt: Date;
+  /** Automatisch gespeichert (kann noch durch weitere automatische Stände ersetzt werden). */
+  autosave: boolean;
+  author: { email: string; name: string | null } | null;
+};
 
 /** Alle Versionen, neueste zuerst. */
 export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
@@ -193,7 +277,7 @@ export async function listNoteVersions(actor: Actor, noteId: string): Promise<No
   return prisma.noteVersion.findMany({
     where: { noteId: note.id },
     orderBy: { version: "desc" },
-    select: { version: true, title: true, createdAt: true, author: { select: { email: true, name: true } } },
+    select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: { select: { email: true, name: true } } },
   });
 }
 
