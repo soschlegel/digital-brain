@@ -1,0 +1,252 @@
+/**
+ * Seiteninhalte des Bereichs Links (Modell Bookmark) — gemeinsam für
+ * Projekt- und Topic-Ebene (die Routen unter app/ sind nur dünne Hüllen).
+ *
+ * Externe Adressen öffnen in neuem Tab mit `rel="noopener noreferrer"`, der
+ * Host steht sichtbar daneben. Titel und Beschreibung sind schlichter Text
+ * (React setzt sie als Textknoten, nie als HTML). Es wird nichts von der
+ * Zielseite geladen — kein Favicon, keine Vorschau.
+ */
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
+import { createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
+import { ActionForm } from "@/components/action-form";
+import { HelpLink } from "@/components/HelpLink";
+import { formatDateTime } from "@/components/labels";
+import { AutoRefresh } from "@/components/content/auto-refresh";
+import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { orNotFound, samePlace } from "@/components/content/not-found";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks } from "@/lib/bookmarks/service";
+import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
+import { bookmarkHref } from "@/lib/content/links";
+import { getIndexStatuses } from "@/lib/rag/indexing";
+
+import { BookmarkQuickAdd } from "./quick-add";
+
+function placeOf(ctx: ContentCtx) {
+  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
+}
+
+function who(u: { email: string; name: string | null } | null | undefined): string {
+  return u ? (u.name ?? u.email) : "—";
+}
+
+/** Gekürzte Beschreibung für die Liste (der Rest auf der Detailseite). */
+function shortText(s: string, max = 240): string {
+  const one = s.replace(/\s+/g, " ").trim();
+  return one.length > max ? `${one.slice(0, max - 1)}…` : one;
+}
+
+/** Externer Link: neuer Tab, ohne Referrer und ohne Zugriff aufs Fenster. */
+function ExternalLink({ url, className, children }: { url: string; className?: string; children: React.ReactNode }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  );
+}
+
+export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query?: string }) {
+  const q = (query ?? "").trim().slice(0, 200);
+  const items = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
+  const statuses = await getIndexStatuses(
+    "BOOKMARK",
+    items.map((b) => b.id),
+  );
+  const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const listHref = bookmarkHref(ctx.place);
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Links</h2>
+        <HelpLink to="links" />
+      </div>
+
+      {ctx.canEdit && <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />}
+
+      <form method="get" action={listHref} role="search" className="flex gap-2" data-testid="bookmark-filter">
+        <label htmlFor="bookmark-filter-q" className="sr-only">
+          Links filtern
+        </label>
+        <input id="bookmark-filter-q" name="q" type="search" className="input" defaultValue={q} placeholder="Filtern nach Titel, Beschreibung, Adresse" maxLength={200} enterKeyHint="search" />
+        <button type="submit" className="btn">
+          Filtern
+        </button>
+        {q && (
+          <Link href={listHref} className="btn">
+            Alle
+          </Link>
+        )}
+      </form>
+
+      {items.length === 0 ? (
+        <p className="muted" data-testid="bookmarks-empty">
+          {q
+            ? `Keine Links zu „${q}“.`
+            : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
+        </p>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
+          {items.map((b) => {
+            const host = bookmarkHost(b.url);
+            return (
+              <li key={b.id} className="flex min-w-0 flex-col gap-1 px-4 py-3" data-testid="bookmark-item">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <ExternalLink url={b.url} className="link inline-flex min-h-11 min-w-0 max-w-full items-center break-words font-medium sm:min-h-0">
+                    {b.title}
+                  </ExternalLink>
+                  <span className="min-w-0 break-all text-xs text-muted" data-testid="bookmark-host">
+                    {host}
+                  </span>
+                </div>
+                {b.description && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span>
+                    {b.version === 1 ? "gespeichert" : "geändert"} {formatDateTime(b.updatedAt)} von {who(b.version === 1 ? b.createdBy : b.updatedBy)}
+                  </span>
+                  <IndexBadge status={statuses.get(b.id)!} />
+                  <Link href={bookmarkHref(ctx.place, b.id)} className="link inline-flex min-h-11 items-center sm:min-h-0" aria-label={`Details zu ${b.title}`}>
+                    Details
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <AutoRefresh active={pending} />
+      <LiveRefresh types={[...BOOKMARK_EVENTS]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
+    </section>
+  );
+}
+
+/** Feste Hinweise per `?hinweis=` (nie freier Text aus der Adresse). */
+export function bookmarkNotice(value: string | string[] | undefined): string | undefined {
+  if (value === "schon") return "Diese Adresse war hier schon gespeichert — das ist der vorhandene Link.";
+  return undefined;
+}
+
+export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCtx; bookmarkId: string; notice?: string }) {
+  const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
+  if (!samePlace(b, placeOf(ctx))) notFound();
+  const status = (await getIndexStatuses("BOOKMARK", [b.id])).get(b.id)!;
+  const listHref = bookmarkHref(ctx.place);
+  const otherTargets = ctx.moveTargets.filter((t) => t.topicId !== b.topicId);
+  return (
+    <article className="flex min-w-0 flex-col gap-4">
+      <div className="min-w-0">
+        <p className="text-sm">
+          <Link href={listHref} className="link">
+            ← Links
+          </Link>
+        </p>
+        <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
+          {b.title}
+        </h2>
+        <p className="text-xs text-muted" data-testid="bookmark-meta">
+          gespeichert {formatDateTime(b.createdAt)} von {who(b.createdBy)}
+          {b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}
+        </p>
+      </div>
+      {notice && (
+        <p role="status" className="card text-sm" data-testid="bookmark-notice">
+          {notice}
+        </p>
+      )}
+      <div className="card flex min-w-0 flex-col gap-2">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <ExternalLink url={b.url} className="btn-primary max-w-full">
+            Öffnen ↗
+          </ExternalLink>
+          <span className="text-sm text-muted" data-testid="bookmark-detail-host">
+            {bookmarkHost(b.url)}
+          </span>
+        </p>
+        <p className="break-all font-mono text-xs text-muted" data-testid="bookmark-url">
+          {b.url}
+        </p>
+        {b.description ? (
+          <p className="whitespace-pre-line break-words text-sm" data-testid="bookmark-description">
+            {b.description}
+          </p>
+        ) : (
+          <p className="muted">Keine Beschreibung.</p>
+        )}
+      </div>
+      <IndexPanel status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit} />
+
+      {b.canEdit && (
+        <section className="card">
+          <h3 className="mb-2 font-semibold">Bearbeiten</h3>
+          <ActionForm action={updateBookmarkAction.bind(null, b.id)} submitLabel="Speichern" resetOnSuccess={false}>
+            <input type="hidden" name="baseVersion" value={b.version} />
+            <div>
+              <label htmlFor="edit-bookmark-url" className="label">
+                Adresse
+              </label>
+              <input
+                id="edit-bookmark-url"
+                name="url"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={BOOKMARK_URL_MAX}
+                className="input"
+                defaultValue={b.url}
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-bookmark-title" className="label">
+                Titel <span className="font-normal text-muted">(leer = aus der Adresse)</span>
+              </label>
+              <input id="edit-bookmark-title" name="title" className="input" maxLength={BOOKMARK_TITLE_MAX} defaultValue={b.title} />
+            </div>
+            <div>
+              <label htmlFor="edit-bookmark-description" className="label">
+                Beschreibung
+              </label>
+              <textarea id="edit-bookmark-description" name="description" rows={3} maxLength={BOOKMARK_DESCRIPTION_MAX} className="input" defaultValue={b.description} />
+            </div>
+          </ActionForm>
+        </section>
+      )}
+
+      {b.canEdit && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {otherTargets.length > 0 && (
+            <section className="card">
+              <h3 className="mb-2 font-semibold">Verschieben</h3>
+              <ActionForm action={moveBookmarkAction.bind(null, b.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
+                <label htmlFor="move-bookmark-target" className="label">
+                  Ziel
+                </label>
+                <select id="move-bookmark-target" name="topicId" className="input">
+                  {otherTargets.map((t) => (
+                    <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </ActionForm>
+            </section>
+          )}
+          <section className="card">
+            <h3 className="mb-2 font-semibold">Löschen</h3>
+            <p className="muted mb-2">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>
+            <ActionForm action={deleteBookmarkAction.bind(null, b.id, listHref)} submitLabel="Link löschen" submitClassName="btn-danger" confirm={`Link „${b.title}“ wirklich löschen?`}>
+              {null}
+            </ActionForm>
+          </section>
+        </div>
+      )}
+      <LiveRefresh types={[...BOOKMARK_EVENTS]} ids={[b.id]} />
+    </article>
+  );
+}

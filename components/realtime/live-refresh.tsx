@@ -8,7 +8,7 @@ import type { RealtimeEventType } from "@/lib/realtime/events";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus } from "./realtime-provider";
 
 /** Felder, unter denen Ereignisse ihre Inhalts-Id tragen. */
-const ID_FIELDS = ["noteId", "fileId", "repoId", "diagramId"] as const;
+const ID_FIELDS = ["noteId", "fileId", "repoId", "diagramId", "bookmarkId"] as const;
 
 /**
  * Lädt die Server-Komponenten der Seite neu (entprelltes `router.refresh()`),

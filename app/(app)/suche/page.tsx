@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Suche" };
 
 type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[] };
 
-const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos" };
+const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos", BOOKMARK: "Links" };
 
 /**
  * Suche über alles, was der Nutzer lesen darf (lib/rag/search.ts): nach
@@ -116,7 +116,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 ))}
             </select>
           </div>
-          <fieldset className="flex items-center gap-3">
+          <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <legend className="label">Quellart</legend>
             {typeOptions.map((t) => (
               <label key={t} className="flex items-center gap-1">
