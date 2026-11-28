@@ -13,6 +13,9 @@ Server und Worker laufen nie als root. Startet der Container schon als
 zur Laufzeit `TRANSFORMERS_CACHE_DIR=/opt/models`, `TRANSFORMERS_OFFLINE=1`.
 Enthält `.next`, gebündelten Server/Worker (`dist/`), Produktions-
 `node_modules` (inkl. Prisma-CLI), Schema und Migrationen.
+Dazu kommen `docs/anwender/` (Anwender-Hilfe) und `CHANGELOG.md`
+(Neuigkeiten), die die App zur Laufzeit von der Platte liest
+([hilfe.md](hilfe.md)); `.dockerignore` lässt `CHANGELOG.md` durch.
 
 **Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
 werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen

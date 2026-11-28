@@ -1,0 +1,47 @@
+# Transfer zwischen Geräten
+
+Mit **Transfer** schickst du dir selbst etwas von einem Gerät auf ein anderes: einen Link vom Handy an den Laptop, ein Foto an den PC oder einen Text, den du woanders brauchst. Es ist wie ein digitaler Zettel, den du auf einem Gerät hinlegst und auf dem anderen aufhebst.
+
+## So funktioniert es
+
+Du legst etwas auf einem Gerät ab. Auf all deinen anderen Geräten, auf denen du angemeldet bist und die Seite **Transfer** offen hast, erscheint der Eintrag sofort, ohne Neuladen. Neue Einträge von anderen Geräten sind kurz markiert.
+
+Die Einträge sind nur für dich sichtbar. Niemand sonst sieht sie.
+
+> **Gut zu wissen:** Einträge sind nicht für immer gedacht. Sie verschwinden nach einer gewissen Zeit von selbst, in der Regel nach 24 Stunden. Auf der Seite steht die genaue Dauer, und an jedem Eintrag, wie lange er noch da ist („noch 23 Std.“).
+
+## Etwas ablegen
+
+Auf der Seite **Transfer** hast du mehrere Wege:
+
+- **Text:** Tipp oder füg den Text in das Feld ein und drück auf **Text ablegen**. Mit Strg+Enter geht es auch.
+- **Dateien:** Zieh sie auf die Seite oder drück auf **Dateien wählen**.
+- **Einfügen:** Drück irgendwo auf der Seite Strg+V. Text wird zu einem Eintrag, Bilder und Dateien aus der Zwischenablage werden hochgeladen.
+- **Am Handy:** Zusätzlich gibt es **Foto aufnehmen**, das die Kamera-App öffnet, und **Einfügen**, das die Zwischenablage ausliest.
+
+Über dem Eintrag steht, von welchem Gerät er kam, zum Beispiel „Windows · Chrome“. Wie viel du ablegen darfst, ist begrenzt (Größe je Datei, Zahl der Einträge und Gesamtgröße). Wird es zu viel, meldet die App das.
+
+## Auf dem anderen Gerät benutzen
+
+An jedem Eintrag findest du:
+
+- **Kopieren:** Bei Text. Der Text landet in der Zwischenablage. Lange Texte lassen sich mit **Ganzen Text anzeigen** aufklappen.
+- **Herunterladen:** Holt die Datei auf das Gerät.
+- **Herausziehen:** Bei Dateien und Texten am Computer kannst du den Eintrag mit der Maus aus dem Browser auf den Desktop oder in ein anderes Programm ziehen. Das klappt nur in Chrome, Edge und anderen Chromium-Browsern. Sonst nimm **Herunterladen**.
+- **Verlängern:** Setzt die Frist neu, ab jetzt.
+- **In Projekt übernehmen:** Macht den Eintrag zu einem festen Teil eines Projekts.
+- **Löschen:** Entfernt nur diesen Eintrag. **Alle löschen** räumt alles weg.
+
+## In ein Projekt übernehmen
+
+Mit **In Projekt übernehmen** machst du aus dem Zettel einen dauerhaften Inhalt:
+
+1. Wähle bei **Ziel** das Projekt oder Topic. Du siehst nur Orte, an denen du bearbeiten darfst.
+2. Bei Text wählst du, ob er eine **Notiz** oder eine **Textdatei** werden soll. Eine Datei bleibt, was sie ist.
+3. Gib bei Bedarf einen **Titel** oder **Dateinamen** an. Sonst nimmt die App die erste Zeile bzw. den Namen der Datei.
+4. Setz den Haken bei **danach aus Transfer entfernen**, wenn der Zettel danach weg soll.
+5. Drück auf **Übernehmen**.
+
+## Und mein KI-Assistent?
+
+Ein KI-Assistent kann dir etwas in den Transfer legen, wenn sein API-Key das Recht **Ablegen** hat. Er kann nur dann mitlesen, was gerade im Transfer liegt, wenn der Key **Lesen und ablegen** darf. Standardmäßig ist das aus. Siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md).

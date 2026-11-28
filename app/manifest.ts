@@ -43,7 +43,15 @@ export default function manifest(): MetadataRoute.Manifest {
         title: "title",
         text: "text",
         url: "url",
-        files: [{ name: "dateien", accept: ["*/*"] }],
+        // Ausdrückliche Typen statt "*/*": Ob Android einen reinen Platzhalter
+        // annimmt, ist nicht verlässlich — mit konkreten Familien taucht die
+        // App sicher im Teilen-Menü für Bilder, Videos, Texte und Dokumente auf.
+        files: [
+          {
+            name: "dateien",
+            accept: ["image/*", "video/*", "audio/*", "text/*", "application/pdf", "application/zip", "application/json", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/octet-stream"],
+          },
+        ],
       },
     },
   };

@@ -87,7 +87,9 @@ COPY --from=builder /app/.next ./.next
 # Statische Dateien (Icons, Offline-Seite der App).
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/dist ./dist
-COPY package.json next.config.mjs ./
+COPY package.json next.config.mjs CHANGELOG.md ./
+# Anwender-Hilfe (/hilfe) und Neuigkeiten (/neuigkeiten) liest die App zur Laufzeit von der Platte.
+COPY docs/anwender ./docs/anwender
 COPY prisma ./prisma
 COPY docker/seed-admin.mjs ./docker/seed-admin.mjs
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

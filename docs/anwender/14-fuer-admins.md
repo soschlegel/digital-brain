@@ -1,0 +1,48 @@
+# Für Admins
+
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, sperren Konten und entscheiden über die Zwei-Faktor-Anmeldung. Im Menü steht dafür der Punkt **Verwaltung**.
+
+Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
+
+## Nutzer einladen
+
+Nur wer eingeladen ist, kann sich anmelden. Das geht so:
+
+1. Öffne **Verwaltung**.
+2. Gib im Feld **Nutzer einladen** die **E-Mail**-Adresse der Person ein. Es muss die Adresse sein, die ihr Konto bei GitHub oder Google verwendet.
+3. Der **Name** ist freiwillig.
+4. Wähl die **Rolle**: **Nutzer** oder **Admin**.
+5. Drück auf **Einladen**.
+
+Die Person meldet sich danach an der Adresse deiner Installation an, zum Beispiel `https://brain.example.de`. Bis dahin steht sie in der Liste als **Eingeladen**, danach als **Aktiv**.
+
+Damit sie in Projekten mitarbeiten kann, muss ein Verwalter des Projekts sie noch als Mitglied eintragen (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)). Du als Admin siehst dort eine Auswahlliste aller Nutzer.
+
+## Nutzer verwalten
+
+Im Abschnitt **Nutzer** siehst du für jede Person: Status, wann sie zuletzt angemeldet war und ob sie die Zwei-Faktor-Anmeldung eingerichtet hat („MFA aktiv“ oder „ohne MFA“). Dort kannst du:
+
+- die **Rolle ändern** (Nutzer oder Admin) mit **Ändern**,
+- ein Konto **Sperren** und später wieder **Entsperren**. Beim Sperren endet jede laufende Sitzung der Person sofort. Gesperrte können sich nicht mehr anmelden,
+- eine **MFA zurücksetzen**, wenn jemand Handy und Wiederherstellungscodes verloren hat. Auch dabei enden alle Sitzungen. Die Person richtet die Zwei-Faktor-Anmeldung danach neu ein.
+
+Dich selbst kannst du nicht sperren, und der letzte aktive Admin lässt sich weder sperren noch zum Nutzer machen. So sperrst du dich nie versehentlich aus.
+
+## Zwei-Faktor-Anmeldung für alle zur Pflicht machen
+
+Im Abschnitt **Zwei-Faktor-Anmeldung (MFA)** siehst du, ob die MFA freiwillig oder Pflicht ist.
+
+- **MFA für alle Pflicht machen:** Wer noch keine hat, richtet sie bei der nächsten Anmeldung ein.
+- **Pflicht aufheben:** Macht sie wieder freiwillig.
+
+Du kannst die Pflicht nur einschalten, wenn du selbst die MFA eingerichtet hast (unter **Einstellungen**, **Sicherheit**). Bei Pflicht kann niemand sie mehr abschalten. Wie sie funktioniert, steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
+
+## Adresse des KI-Connectors
+
+Wer claude.ai, Claude Desktop oder die Handy-App mit Digital Brain verbinden will, braucht dafür eine öffentliche Adresse, den Connector. Du trägst sie im Abschnitt **Adresse des KI-Connectors** ein und drückst auf **Speichern**. Sie muss mit `https://` beginnen. Die Nutzer sehen sie danach auf der Seite **API-Keys** und können sie kopieren (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+
+Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der Installation hinterlegt hat. Unter dem Feld steht, ob es sie gibt.
+
+## Mehr für den Betrieb
+
+Alles, was das Aufsetzen und den Betrieb betrifft, steht nicht hier, sondern in den Anleitungen im Ordner `docs/betrieb` des Projekts: Installation mit Portainer, Datensicherung und der Connector für claude.ai. Auf der Seite [Neuigkeiten](/neuigkeiten) siehst du als Admin bei jedem Release auch die Hinweise „Für den Betrieb“, zum Beispiel was beim Update zu beachten ist.

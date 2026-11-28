@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { HelpLink } from "@/components/HelpLink";
 import { TransferBoard, type ImportTarget } from "@/components/transfer/transfer-board";
 import { atLeast, listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
@@ -32,7 +33,10 @@ export default async function TransferPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">Transfer</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">Transfer</h1>
+          <HelpLink to="transfer" />
+        </div>
         <p className="muted">
           Dateien und Texte zwischen deinen Geräten: hier ablegen, auf dem anderen Gerät sofort herunterladen, kopieren oder herausziehen. Einträge
           verschwinden nach {dropTtlHours().toLocaleString("de-DE")} Stunden.

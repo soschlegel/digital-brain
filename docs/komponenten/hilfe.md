@@ -1,0 +1,105 @@
+# Anwender-Hilfe und „Was ist neu?“
+
+**Zweck:** Eingeladene Nutzer ohne Technikwissen finden in der App
+verständliche Erklärungen (`/hilfe`), kommen von den wichtigsten Seiten aus
+mit einem „?“ direkt zur passenden Stelle und erfahren nach einem Update,
+was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
+
+## Anwender-Hilfe
+
+- **Quelle:** `docs/anwender/NN-thema.md`, je Thema eine Datei; die Nummer
+  ordnet, der Rest ist die Adresse (`/hilfe/thema`). Schreibregeln und das
+  erlaubte Markdown stehen in `docs/anwender/README.md` (diese Datei gehört
+  nicht zur Hilfe). Ein neues Thema ist eine neue Datei, kein Code.
+- **Lesen:** `lib/help/content.ts` liest den Ordner zur Laufzeit vom
+  Arbeitsverzeichnis (Produktion: einmal, Entwicklung: bei jedem Aufruf).
+  Das Image bekommt ihn per `COPY docs/anwender` im Dockerfile (siehe
+  [betrieb.md](betrieb.md)).
+- **Aufbereiten:** `lib/help/markdown.ts` (rein) zerlegt einen Text an den
+  Überschriften (Titel = erste `#`-Zeile, Kurzbeschreibung = erster Absatz,
+  Anker = `slugify` der Überschrift, doppelte bekommen `-2`) und schreibt
+  Querverweise `NN-thema.md#anker` in `/hilfe/thema#anker` um. Codezäune
+  bleiben unberührt, unzulässige Anker werden zu `#`.
+- **Darstellen:** `components/help/help-body.tsx` setzt Überschriften mit
+  `id` und rendert alles dazwischen mit der vorhandenen, abgesicherten
+  Markdown-Komponente (`components/content/markdown.tsx`: kein rohes HTML,
+  rehype-sanitize). Es gibt keine eigene Markdown-Auslegung und keine
+  Änderung an der CSP.
+- **Seiten** (`app/(app)/hilfe/`): `/hilfe` zeigt das Inhaltsverzeichnis
+  (Themenkarten mit Kurzbeschreibung), `/hilfe/<thema>` das Thema mit
+  „Auf dieser Seite“ (Abschnittsliste, bei mehr als einem Abschnitt),
+  Überschriften mit Ankerlink und Weiter/Zurück. Unbekannte Themen: 404.
+  Eine Suche innerhalb der Hilfe gibt es bewusst nicht; die App-Suche
+  ([rag-suche.md](rag-suche.md)) deckt Inhalte ab, die Hilfe ist kurz genug
+  zum Blättern.
+- **Admin-Thema:** `ADMIN_ONLY_TOPICS` in `lib/help/content.ts`
+  (`fuer-admins`). Für andere fehlt es in der Liste, und `/hilfe/fuer-admins`
+  antwortet 404. Rechte über `canAdministrate(actor)` wie die Verwaltung.
+- **Navigation:** Punkt „Hilfe“ im App-Layout nach „Einstellungen“; am Handy
+  steht er unter „Mehr“ (die untere Leiste zeigt nur die ersten vier Punkte).
+
+## Kontexthilfe
+
+`components/HelpLink.tsx` (`<HelpLink to="notizen" />`): dezenter Link
+„Wie funktioniert das?“ (oder mit `compact` ein „?“ im Kreis). Die Ziele
+stehen in `lib/help/links.ts` (`HELP_LINKS`). Der zugängliche Name enthält
+bewusst keine Wörter wie „Notizen“ oder „Suche“, damit er sich nicht mit
+Navigationspunkten überschneidet (E2E-Abfragen per Rolle und Name).
+
+Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
+Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
+Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
+Handy“), API-Keys, Sicherheit (MFA), Verwaltung. Immer in der Kopfzeile
+des Bereichs, ohne den Rest zu verschieben.
+
+## Neuigkeiten
+
+- **Quelle:** `CHANGELOG.md` im Wurzelverzeichnis. Je Release `##
+  JJJJ-MM-TT.N — Kurztitel` (optional mit verlinktem Pull Request am Ende),
+  darunter Stichpunkte in Anwendersprache, neueste zuerst. Abschnitte
+  „Für den Betrieb …:“ und Stichpunkte, die mit „Für den Betrieb:“
+  beginnen, sind für den Betreiber.
+- **Lesen:** `lib/release-notes.ts` (rein: `parseReleaseNotes`,
+  `releasesSince`, `compareReleaseIds`) und `lib/release-notes-data.ts`
+  (liest die Datei vom Arbeitsverzeichnis, Produktion: einmal). Das
+  Dockerfile kopiert `CHANGELOG.md` ins Image; `.dockerignore` lässt sie als
+  einzige Markdown-Datei der obersten Ebene neben der README durch.
+- **Seite** `/neuigkeiten`: alle Releases. Die Betreiberhinweise („Für den
+  Betrieb (nur für Admins sichtbar)“) erscheinen nur für Admins; für alle
+  anderen werden sie serverseitig gar nicht ausgeliefert.
+- **Hinweis „Was ist neu?“** (`components/release-notes/whats-new-notice.tsx`,
+  im App-Layout): Wer noch nichts gesehen hat, bekommt das neueste Release,
+  sonst alle neueren (höchstens drei, der Rest als Zahl). Er zeigt je
+  Release die ersten drei Stichpunkte, **nie** Betreiberhinweise. „Gelesen“,
+  der Link „Alle Neuigkeiten“ und ein Besuch von `/neuigkeiten` merken das
+  neueste Release als gesehen.
+- **Zuletzt gesehen** steht **im Browser** (Cookie
+  `db_neu_<userId>` mit der Release-Kennung, ein Jahr, `SameSite=Lax`, nicht
+  `HttpOnly`, weil die Seite es setzt) — also je Nutzer und Browser, ohne
+  Datenbankfeld und Migration. Der Server liest es beim Rendern des Layouts
+  und entscheidet, ob der Hinweis erscheint (kein Aufblitzen). Nachteil:
+  Ein neues Gerät oder gelöschte Cookies zeigen den Hinweis erneut.
+- **Dev-Login** (`app/api/dev-login/route.ts`, nur lokal und in E2E) setzt
+  dieses Cookie auf das neueste Release, damit der Hinweis weder die
+  Entwicklung noch fremde E2E-Specs stört. Echte Anmeldungen bekommen den
+  Hinweis.
+
+## Rechte
+
+Alle angemeldeten Nutzer (Sitzung über `requirePageActor`) sehen Hilfe und
+Neuigkeiten. Admin-Inhalte (Thema „Für Admins“, Betreiberhinweise) nur mit
+`canAdministrate`.
+
+## Tests
+
+- `tests/help.test.ts`: Aufbereitung (Titel, Kurzbeschreibung, Anker,
+  Codezäune, Querverweise, entschärfte Ziele), Darstellung (Anker,
+  rohes HTML und `javascript:` wirkungslos), Inhalte (feste
+  Themenliste, Admin-Thema versteckt, jeder Querverweis und jede
+  Kontexthilfe zeigt auf Thema und Anker, keine echten Adressen oder HTML).
+- `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
+  Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
+  (Überschriften im Format, eindeutig, absteigend).
+- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop und Mobil über „Mehr“),
+  Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
+  Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { HelpLink } from "@/components/HelpLink";
 import { listVisibleProjects } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
@@ -59,7 +60,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Suche</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Suche</h1>
+        <HelpLink to="suche" />
+      </div>
       <form method="get" className="card flex flex-col gap-3" role="search">
         <div className="flex gap-2">
           <label htmlFor="search-q" className="sr-only">

@@ -1,0 +1,55 @@
+# Repos und Git
+
+Ein Repo (Repository) ist ein Ordner mit Quellcode oder Dokumenten, dessen Änderungen mit dem Programm Git festgehalten werden. Digital Brain kann Repos ablegen, anzeigen und durchsuchen. Das Thema ist vor allem für Leute gedacht, die mit Git schon arbeiten.
+
+## Zwei Arten von Repos
+
+| Art | Was es ist |
+|---|---|
+| **Eigenes Repo** | Ein Repo, das hier liegt. Du holst es mit Git auf deinen Rechner (klonen) und schickst Änderungen zurück (pushen). |
+| **Spiegel** | Eine Kopie eines Repos von woanders, zum Beispiel von GitHub. Du kannst sie nur ansehen und durchsuchen, nicht ändern. |
+
+## Ein Repo anlegen
+
+1. Öffne ein Projekt oder Topic und dann den Reiter **Repos**.
+2. Klapp **Neues Repo** auf. Den Punkt siehst du nur, wenn du dort bearbeiten darfst.
+3. Wähl die **Art**: **Eigenes Repo (clone/push)** oder **Spiegel eines externen Repos (nur lesen)**.
+4. Gib den **Namen** ein. Der **Kurzname** wird Teil der Git-Adresse. Lässt du ihn leer, bildet die App ihn aus dem Namen.
+5. Bei einem Spiegel brauchst du zusätzlich die **Quell-URL** (nur `https://`). Ist die Quelle privat, trägst du ein **Zugriffstoken** ein. Es wird verschlüsselt gespeichert. Mit **Abholen** wählst du, wie oft die App nachschaut: nur von Hand, alle 15 Minuten, stündlich, alle 6 Stunden oder täglich.
+6. Drück auf **Repo anlegen**.
+
+Bei einem Spiegel kannst du jederzeit auf **Jetzt abholen** drücken, um sofort den neuesten Stand zu holen.
+
+## Klonen: Die Clone-Adresse
+
+In der Repo-Ansicht und in der Liste steht die **Clone-URL**. Das ist die Adresse für Git, zum Beispiel:
+
+```
+git clone https://brain.example.de/git/garten/pflanzplan.git
+```
+
+Beim Klonen fragt Git nach Zugangsdaten:
+
+- **Benutzername:** Beliebig. Er wird nicht geprüft.
+- **Passwort:** Dein **API-Key**. Das ist ein Schlüssel, den du dir selbst anlegst (siehe [Einstellungen und API-Keys](13-einstellungen-und-api-keys.md)).
+
+Der Key braucht zum Klonen das Recht **Lesen**. Zum Pushen braucht er **Schreiben**, und du selbst brauchst im Projekt die Rolle **Bearbeiten**. Bei Spiegeln geht Pushen nie.
+
+> **Tipp:** Dein normales Passwort bei GitHub oder Google funktioniert hier nicht. Nur der API-Key.
+
+Ein leeres Repo zeigt dir die Befehle, mit denen du ein vorhandenes Projekt hochlädst oder neu beginnst.
+
+## Das Repo im Browser ansehen
+
+Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**.
+
+- **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
+- **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
+- **Stand:** Über das Auswahlfeld wechselst du zwischen Branches und Tags, also Zweigen und markierten Ständen.
+- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch in ein anderes Topic verschieben. Die Clone-Adresse bleibt dabei gleich. Außerdem gibt es **Index neu aufbauen** und **Repo löschen**.
+
+> **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
+
+## Suche im Code
+
+Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Quellart **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).
