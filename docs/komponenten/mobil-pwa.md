@@ -123,7 +123,13 @@ Manifest: `share_target` → `POST /api/teilen`,
    Projekt oder Topic** (Ziel wie bei der Schnellnotiz, zuletzt benutztes
    vorausgewählt, Cookie `db_schnellnotiz_ziel`; Text als Notiz über
    `createQuickNote`, Dateien über `createFile` in die Wurzel des Orts,
-   bei gleichem Namen `name (2).ext`), **Verwerfen**. Erst diese Server
+   bei gleichem Namen `name (2).ext`), **Als Link speichern** (nur wenn
+   `shareUrl(meta)` eine Adresse findet — Feld `url` oder ein Text, der nur
+   eine Adresse ist — und keine Dateien geteilt wurden; Ziel und Titel aus
+   dem geteilten Titel, `shareToBookmark` über `createQuickBookmark`; ist die
+   Adresse am Ziel schon gespeichert, nichts doppelt, Weiterleitung auf den
+   vorhandenen Link mit `?hinweis=schon`, siehe [links.md](links.md)),
+   **Verwerfen**. Erst diese Server
    Actions speichern; danach ist die Zwischenablage leer. Teilweise
    Fehler (z. B. Kontingent) werden vermerkt — ein zweiter Versuch legt
    nichts doppelt an.

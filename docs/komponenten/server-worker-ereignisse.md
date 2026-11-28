@@ -83,7 +83,9 @@ sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
 `file.created` / `file.updated` (neue Version, umbenannt) / `file.moved` /
 `file.deleted` mit `fileId`, Grafiken (`lib/diagrams/events.ts`):
 `diagram.created` / `diagram.updated` (`{ diagramId, projectId, topicId,
-version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`. Verschieben an einen anderen Ort meldet je ein
+version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
+(`lib/bookmarks/events.ts`): `bookmark.created` / `bookmark.updated` /
+`bookmark.moved` / `bookmark.deleted` (`{ bookmarkId, projectId, topicId }`). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
@@ -145,7 +147,7 @@ Ereignissen entprellt `router.refresh()` auf (Server-Komponenten neu, Zustand
 der Client-Komponenten bleibt) und ebenso nach einem Wiederverbinden.
 Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen); ohne beides
 reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
-Notiz-/Dateiliste und -detail, Notiz-Versionen, Grafik-Übersicht und
+Notiz-/Dateiliste und -detail, Notiz-Versionen, Linkliste und -detail, Grafik-Übersicht und
 Nur-Lese-Ansicht einer Grafik, Repo-Liste, -Dateien, -Datei, -Verlauf und
 die Übersicht. Der Notiz-Editor überschreibt nie: Er zeigt bei
 `note.updated` mit höherer Version (bzw. verschoben/gelöscht) den Hinweis

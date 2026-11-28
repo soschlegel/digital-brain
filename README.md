@@ -10,7 +10,7 @@ Docker-Stack, zum Beispiel über Portainer.
 ## Was es kann
 
 **Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
-Notizen, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
+Notizen, Links, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
 Schnellnotiz mit Zielauswahl, Projektkacheln und ein Hinweis auf offene
 Transfer-Einträge gehören dazu. Das Suchfeld in der Kopfzeile erreicht man
 mit `/` oder Strg+K.
@@ -29,6 +29,14 @@ speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge), andere Notizen verlinken.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
+
+**Links sammeln.** Adressen von Webseiten je Projekt oder Topic, neben den
+Notizen: einfügen genügt, Titel und Beschreibung sind optional, Filter,
+Bearbeiten, Verschieben, Löschen; doppelte Adressen am selben Ort werden
+erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine reine
+Adresse auf Wunsch als Link. Die App ruft die Zielseiten nicht ab (kein
+Vorschaubild, keine Anfragen an fremde Server); durchsuchbar sind Titel,
+Beschreibung und Adresse.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau.
@@ -55,7 +63,7 @@ kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
 nach 24 Stunden (einstellbar).
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
-Anlegen und Ändern von Notizen, Dateien und Grafiken, Lesen von Repos. Der
+Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Lesen von Repos. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich.
 
