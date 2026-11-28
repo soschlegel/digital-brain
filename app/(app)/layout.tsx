@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { NavLinks, type NavItem } from "@/components/nav-links";
+import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { canAdministrate } from "@/lib/access/rules";
 import { signOut } from "@/lib/auth/auth";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
@@ -45,7 +46,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+        {/* Eine Echtzeitverbindung je Tab für alle Seiten (Transfer, Indexstatus). */}
+        <RealtimeProvider>{children}</RealtimeProvider>
+      </main>
     </div>
   );
 }

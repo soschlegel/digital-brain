@@ -113,7 +113,8 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
   Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
 - **Job** (`type`, `payload`, `status`, Versuche, Fehler, Zeitpunkte).
-- **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Inhalt bzw. Dateipfad,
+- **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Text bzw. Dateiname/MIME/
+  Größe/Speicherschlüssel, `deviceLabel` (grob, z. B. „Windows · Chrome“),
   `expiresAt`) — persönliche Transfer-Ablage.
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
@@ -205,9 +206,17 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint
 sofort auf allen eigenen angemeldeten Geräten (WebSocket), dort
-herunterladen/kopieren oder in ein Projekt/Topic übernehmen. Einträge
-verfallen nach einstellbarer Frist. WebSocket-Anmeldung über das
-Sitzungs-Cookie; jeder Kanal wird gegen `lib/access` geprüft.
+herunterladen/kopieren, aus dem Browser herausziehen (Chromium) oder in ein
+Projekt/Topic übernehmen. Einträge gehören genau einem Nutzer und verfallen
+nach einstellbarer Frist (`DROP_TTL_HOURS`, Worker räumt auf). Echtzeit:
+ein WebSocket `/api/ws` je Tab, Anmeldung über das Sitzungs-Cookie (volle
+Sitzung inkl. MFA) und passenden `Origin`; eingehend nur ein Lebenszeichen.
+Es gibt keine abonnierbaren Kanäle — der Server verteilt jedes Ereignis
+selbst: nutzerbezogene (`drop.*`) nur an diesen Nutzer, inhaltsbezogene nur
+an Verbindungen mit Leserecht (geprüft über `lib/access`). Ungültig
+gewordene Sitzungen werden periodisch geschlossen. Details:
+[komponenten/transfer.md](komponenten/transfer.md),
+[komponenten/server-worker-ereignisse.md](komponenten/server-worker-ereignisse.md).
 
 ### MCP
 Werkzeuge (Auswahl): Projekte/Topics auflisten, `search`, Notizen

@@ -32,6 +32,11 @@ x-app-env: &app-env
   INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
   # Größte Datei je Upload in Bytes (Standard 100 MB).
   MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-104857600}
+  # Transfer: Frist, größte Datei (leer = MAX_UPLOAD_BYTES), Kontingent je Nutzer.
+  DROP_TTL_HOURS: ${DROP_TTL_HOURS:-24}
+  MAX_DROP_BYTES: ${MAX_DROP_BYTES:-}
+  MAX_DROPS_PER_USER: ${MAX_DROPS_PER_USER:-200}
+  MAX_DROP_TOTAL_BYTES: ${MAX_DROP_TOTAL_BYTES:-2147483648}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
   ENABLE_DEV_LOGIN: "false"
   DATA_DIR: /data
@@ -100,8 +105,9 @@ services:
     volumes:
       - ${DATA_ROOT}/app:/data
     # Für den Reverse-Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem
-    # Container, APP_BIND auf die LAN-Adresse setzen. WebSocket (/api/ws) und
-    # große Git-Pushes (/git/) muss der Proxy durchlassen.
+    # Container, APP_BIND auf die LAN-Adresse setzen. WebSocket-Upgrades
+    # (/api/ws, Transfer/Echtzeit) und große Anfragen (/git/, Uploads) muss
+    # der Proxy durchlassen — Beispiele in docs/komponenten/betrieb.md.
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}:3000"
     healthcheck:
