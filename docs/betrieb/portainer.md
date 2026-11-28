@@ -20,6 +20,9 @@ sind auf ghcr.io privat. Entweder
 
 ## 2. OAuth-Apps anlegen
 
+Ausführlich, mit allen übrigen Tokens und Zugangsdaten an einer Stelle:
+[zugangsdaten.md](zugangsdaten.md).
+
 Angemeldet wird nur über GitHub und/oder Google (mindestens einer). Als
 `PUBLIC_URL` gilt genau die Adresse im Browser, z. B.
 `https://brain.example.de`.
