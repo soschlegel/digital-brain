@@ -18,6 +18,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - Neue Seite „Neuigkeiten“ mit allen bisherigen Änderungen. Nach einem Update
   zeigt die App einmal den Hinweis „Was ist neu?“; mit „Gelesen“ ist er weg.
   Der Browser merkt sich, was du schon gesehen hast.
+- „Teilen an Digital Brain“ meldet dem Handy jetzt ausdrücklich, welche
+  Dateiarten es annimmt (Bilder, Videos, Texte, PDF, Office-Dokumente). Das
+  Teilen-Ziel gibt es nur, wenn die App über Chrome installiert wurde; nach
+  einer Änderung muss sie einmal neu installiert werden.
 
 Für den Betrieb:
 
