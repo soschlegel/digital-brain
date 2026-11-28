@@ -12,6 +12,16 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   der Server `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient
   Next. Der WebSocket läuft nur über `server.ts` — `next start`/`next dev`
   allein haben keinen.
+- **Verbindungsabbruch** (`lib/http-abort.ts`, `guardClientAbort` je
+  Anfrage): Next.js entfernt beim Lesen des Rumpfs einer Server Action alle
+  'error'-Listener des Requests, die Antwort (Redirect-Rendern) läuft aber
+  noch. Trennt der Browser in dieser Lücke, erzeugte Node früher
+  `uncaughtException: [Error: aborted] { code: 'ECONNRESET' }` (im E2E-Lauf
+  reproduzierbar mit „Projekt löschen“ am Ende von `e2e/projects.spec.ts`).
+  Der Schutz setzt einen Listener und beim Schließen einer unfertigen
+  Antwort erneut; Client-Abbrüche werden nicht protokolliert. Uploads
+  (`stageBlob`) räumen ihre temporäre Datei bei abgebrochenem Datenstrom
+  selbst weg.
 
 ## Warteschlange (`lib/jobs`)
 - `enqueue(type, payload, { runAt?, maxAttempts?, dedupeKey?, db? })` —
@@ -141,7 +151,9 @@ Notiz-/Dateiliste und -detail, Notiz-Versionen, Repo-Liste, -Dateien, -Datei,
 an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
 erzeugt ein `note.updated`. Grafiken melden (noch) keine Ereignisse.
 
-**Tests:** `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
+**Tests:** `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
+Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
+`tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
 Dateien: Reihenfolge, Ort, keine Inhalte), `e2e/live.spec.ts` (zwei
 Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
