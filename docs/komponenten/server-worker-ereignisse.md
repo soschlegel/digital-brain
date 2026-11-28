@@ -81,7 +81,9 @@ sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
 `note.created` / `note.updated` (`{ noteId, projectId, topicId, version }`),
 `note.moved` / `note.deleted` (`{ noteId, projectId, topicId }`), entsprechend
 `file.created` / `file.updated` (neue Version, umbenannt) / `file.moved` /
-`file.deleted` mit `fileId`. Verschieben an einen anderen Ort meldet je ein
+`file.deleted` mit `fileId`, Grafiken (`lib/diagrams/events.ts`):
+`diagram.created` / `diagram.updated` (`{ diagramId, projectId, topicId,
+version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`. Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
@@ -143,18 +145,21 @@ Ereignissen entprellt `router.refresh()` auf (Server-Komponenten neu, Zustand
 der Client-Komponenten bleibt) und ebenso nach einem Wiederverbinden.
 Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen); ohne beides
 reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
-Notiz-/Dateiliste und -detail, Notiz-Versionen, Repo-Liste, -Dateien, -Datei,
--Verlauf und die Übersicht. Der Notiz-Editor überschreibt nie: Er zeigt bei
+Notiz-/Dateiliste und -detail, Notiz-Versionen, Grafik-Übersicht und
+Nur-Lese-Ansicht einer Grafik, Repo-Liste, -Dateien, -Datei, -Verlauf und
+die Übersicht. Der Notiz-Editor überschreibt nie: Er zeigt bei
 `note.updated` mit höherer Version (bzw. verschoben/gelöscht) den Hinweis
 „wurde inzwischen geändert“ mit „Neu laden“ und „als Kopie sichern“; das
 (automatische) Speichern meldet über `baseVersion` den Konflikt und hält
 an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
-erzeugt ein `note.updated`. Grafiken melden (noch) keine Ereignisse.
+erzeugt ein `note.updated`. Die Grafik-Editoren verhalten sich ebenso
+(Hinweis, kein Überschreiben, siehe [grafiken.md](grafiken.md)).
 
 **Tests:** `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
-Dateien: Reihenfolge, Ort, keine Inhalte), `e2e/live.spec.ts` (zwei
+Dateien: Reihenfolge, Ort, keine Inhalte), `tests/db/diagram-events.db.test.ts`
+(Grafiken), `e2e/grafiken-live.spec.ts`, `e2e/live.spec.ts` (zwei
 Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`

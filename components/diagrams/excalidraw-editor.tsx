@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PREVIEW_MAX_BYTES } from "@/lib/diagrams/content";
 
 import { downloadBlob, fileBaseName, useColorScheme } from "./mermaid-client";
+import { DiagramRemoteNotice, useDiagramRemoteChange } from "./remote-change";
 import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
 
 // Schriften aus der eigenen App statt vom CDN (offline auf der NAS), siehe
@@ -94,6 +95,7 @@ export function ExcalidrawEditor({
   const [status, setStatus] = useState<SaveStatus>(readOnly ? { state: "readonly" } : { state: "saved", version });
   const [elementCount, setElementCount] = useState<number | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const remote = useDiagramRemoteChange(diagramId, !readOnly, () => savedVersion.current, () => saving.current);
 
   const setApi = useCallback((api: ExcalidrawImperativeAPI) => {
     apiRef.current = api;
@@ -227,6 +229,7 @@ export function ExcalidrawEditor({
 
   return (
     <div className="flex flex-col gap-3">
+      <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
         {!readOnly && (
           <button type="button" className="btn-primary" onClick={() => void save()} disabled={status.state === "saving"}>

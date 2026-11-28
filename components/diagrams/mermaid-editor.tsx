@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MERMAID_TEMPLATES } from "@/lib/diagrams/templates";
 
+import { DiagramRemoteNotice, useDiagramRemoteChange } from "./remote-change";
 import { downloadBlob, fileBaseName, renderMermaid, svgDataUrl, svgToPng, useColorScheme } from "./mermaid-client";
 import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
 
@@ -65,12 +66,16 @@ export function MermaidEditor({
   }, [dirty, readOnly, saved.version]);
 
   const savingRef = useRef(false);
+  const savedVersionRef = useRef(saved.version);
+  const remote = useDiagramRemoteChange(diagramId, !readOnly, () => savedVersionRef.current, () => savingRef.current);
   const save = useCallback(async () => {
     if (readOnly || savingRef.current) return;
     savingRef.current = true;
     const content = source;
     setStatus({ state: "saving" });
     const res = await saveDiagram(diagramId, { content, baseVersion: saved.version });
+    // Vor dem Freigeben setzen: Das eigene Ereignis darf keinen Hinweis auslösen.
+    if (res.ok) savedVersionRef.current = res.version;
     savingRef.current = false;
     if (res.ok) {
       setSaved({ content, version: res.version });
@@ -119,6 +124,7 @@ export function MermaidEditor({
 
   return (
     <div className="flex flex-col gap-3">
+      <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
         {!readOnly && (
           <>

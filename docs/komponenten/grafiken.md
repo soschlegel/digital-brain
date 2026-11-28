@@ -65,6 +65,18 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   eigene automatische letzte Version zur festen. Die Versionsliste zeigt
   den Zeitpunkt der letzten Änderung und markiert automatische Stände.
 
+- **Live:** Jede Änderung meldet ein Echtzeit-Ereignis (`lib/diagrams/events.ts`,
+  in der Transaktion, nur Art, Ids, Version und Ort): `diagram.created`,
+  `diagram.updated` (neue Version, Wiederherstellen, Umbenennen — dann mit
+  unveränderter Version), `diagram.moved` (je einmal alter und neuer Ort),
+  `diagram.deleted`. Grafik-Übersicht, Startseite und die Nur-Lese-Ansicht
+  (VIEWER bzw. ältere Version) laden sich daraufhin neu (`LiveRefresh`). Die
+  Editoren (Mermaid, Excalidraw) überschreiben nie: Sie zeigen bei höherer
+  Version bzw. Umzug/Löschen den Hinweis „wurde inzwischen geändert“ mit
+  „Neu laden“ (`remote-change.tsx`); Speichern meldet über `baseVersion` den
+  Konflikt. Eigene Speicherungen lösen keinen Hinweis aus (Version höchstens
+  die gespeicherte bzw. Ereignis während des Speicherns).
+
 ## Grenzen und Prüfung (`lib/diagrams/content.ts`)
 
 Titel 1–200 Zeichen. Mermaid ≤ 200 000 Zeichen (Zeilenenden vereinheitlicht).
@@ -93,7 +105,7 @@ Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein.
 
 Jede Funktion nimmt einen `Actor`, prüft Rechte, validiert mit zod und
 schreibt Änderungen samt AuditLog (`diagram.create|update|restore|rename|
-move|delete`) in einer Transaktion.
+move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 
 | Funktion | Recht | Ergebnis |
 |---|---|---|
@@ -135,8 +147,9 @@ fest). Löschen kaskadiert auf die Versionen.
 ## Dateien
 
 `lib/diagrams/` (Dienste, Prüfung, Vorlagen, Indextext, HTTP-Hilfen),
-`components/diagrams/` (Übersicht, Editoren, Versionsliste, Server
-Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
+`lib/diagrams/events.ts` (Echtzeit-Ereignisse),
+`components/diagrams/` (Übersicht, Editoren, Versionsliste, Hinweis bei
+Änderungen von anderswo, Server Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
 `vorschau`), `app/api/excalidraw-assets/fonts/` (Schriften), Seiten unter
 `…/grafiken/` und `…/grafiken/[diagramId]/`.
 
@@ -146,6 +159,10 @@ Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
 Vorschauprüfung, `diagramIndexText`), `tests/db/diagrams.db.test.ts`
 (Versionierung, identischer Inhalt, Konflikt, Wiederherstellen, VIEWER,
 Topic-Rolle NONE, API-Key READ/WRITE, Verschieben, Löschen, Audit),
+`tests/db/diagram-events.db.test.ts` (Ereignisse: Reihenfolge, Ort, keine
+Inhalte, keine bei unverändertem Inhalt), `e2e/grafiken-live.spec.ts`
+(drei Kontexte: Liste und Startseite live, Nur-Lese-Ansicht folgt, Editor
+zeigt nur Hinweis und meldet beim Speichern den Konflikt, Löschen),
 `tests/db/diagrams-autosave.db.test.ts` (Zusammenfassen: gleicher Autor,
 Zeitfenster, explizit/fest, anderer Autor, API-Key, Wiederherstellen,
 Konflikt nach dem Ersetzen, Audit),

@@ -35,8 +35,10 @@ import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { publish } from "@/lib/realtime/events";
 
 import { EMPTY_EXCALIDRAW_SCENE, checkPreviewPng, kindSchema, normalizeDiagramContent, titleSchema } from "./content";
+import { publishDiagramMoved } from "./events";
 import { DEFAULT_MERMAID_TEMPLATE, mermaidTemplate } from "./templates";
 
 // ---------------------------------------------------------------------------
@@ -236,6 +238,7 @@ async function saveNewVersion(
           data: { diagramId: current.id, version: next, title: current.title, content, authorId: actor.userId, autosave: Boolean(opts.autosave) },
         });
       }
+      await publish("diagram.updated", { diagramId: current.id, projectId: current.projectId, topicId: current.topicId, version: next }, tx);
       await audit(
         {
           actor,
@@ -356,6 +359,7 @@ export async function createDiagram(actor: Actor, raw: CreateDiagramInput): Prom
       select: summarySelect,
     });
     await tx.diagramVersion.create({ data: { diagramId: d.id, version: 1, title: d.title, content, authorId: actor.userId } });
+    await publish("diagram.created", { diagramId: d.id, projectId: d.projectId, topicId, version: 1 }, tx);
     await audit(
       { actor, action: "diagram.create", entityType: "Diagram", entityId: d.id, projectId: d.projectId, topicId, details: { title: d.title, kind: d.kind } },
       tx,
@@ -432,6 +436,7 @@ export async function renameDiagram(actor: Actor, diagramId: string, title: stri
   if (newTitle === diagram.title) return;
   await prisma.$transaction(async (tx) => {
     await tx.diagram.update({ where: { id: diagram.id }, data: { title: newTitle } });
+    await publish("diagram.updated", { diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId, version: diagram.version }, tx);
     await audit(
       {
         actor,
@@ -461,6 +466,7 @@ export async function moveDiagram(actor: Actor, diagramId: string, topicId: stri
   await requireContentRole(actor, { projectId: diagram.projectId, topicId: target }, "EDITOR");
   await prisma.$transaction(async (tx) => {
     await tx.diagram.update({ where: { id: diagram.id }, data: { topicId: target } });
+    await publishDiagramMoved(diagram.id, diagram, { projectId: diagram.projectId, topicId: target }, tx);
     await audit(
       {
         actor,
@@ -482,6 +488,7 @@ export async function deleteDiagram(actor: Actor, diagramId: string): Promise<vo
   const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
   await prisma.$transaction(async (tx) => {
     await tx.diagram.delete({ where: { id: diagram.id } });
+    await publish("diagram.deleted", { diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }, tx);
     await audit(
       {
         actor,

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+
 import { atLeast, type Actor, type ProjectView } from "@/lib/access";
 import { listDiagrams } from "@/lib/diagrams/service";
 
@@ -89,6 +91,8 @@ export async function DiagramOverview({
           ))}
         </ul>
       )}
+      {/* Andere Tabs, Nutzer oder MCP ändern hier etwas → Liste neu laden. */}
+      <LiveRefresh types={["diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted"]} projectId={view.project.id} topicId={topicId} />
     </div>
   );
 }

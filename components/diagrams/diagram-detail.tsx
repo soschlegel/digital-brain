@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { LiveRefresh } from "@/components/realtime/live-refresh";
 import type { Actor } from "@/lib/access";
 import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/diagrams/service";
 import { NotFoundError } from "@/lib/errors";
@@ -65,6 +66,10 @@ export async function DiagramDetail({
     }
   }
   const restoredVersion = positiveInt(searchParams.wiederhergestellt);
+  // Nur-Lese-Ansicht des aktuellen Stands: Änderungen von anderswo direkt
+  // zeigen (Editor neu aufbauen). Im Editor wird nie überschrieben — dort
+  // zeigt der Editor selbst einen Hinweis (remote-change.tsx).
+  const liveView = !diagram.canEdit && !viewing;
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,7 +89,7 @@ export async function DiagramDetail({
       </div>
       <DiagramWorkspace
         // Neu aufbauen, wenn eine andere Version gezeigt oder wiederhergestellt wurde.
-        key={`${diagram.id}:${viewing?.version ?? "aktuell"}:${restoredVersion ?? ""}`}
+        key={`${diagram.id}:${viewing?.version ?? "aktuell"}:${restoredVersion ?? ""}:${liveView ? diagram.version : ""}`}
         diagramId={diagram.id}
         title={diagram.title}
         kind={diagram.kind}
@@ -99,6 +104,10 @@ export async function DiagramDetail({
         detailPath={detailPath}
         restoredVersion={restoredVersion}
       />
+      {(liveView || viewing) && (
+        // Ältere Version ansehen: Kopf und Versionsliste aktuell halten, Umzug/Löschen folgen.
+        <LiveRefresh types={["diagram.updated", "diagram.moved", "diagram.deleted"]} ids={[diagram.id]} />
+      )}
     </div>
   );
 }
