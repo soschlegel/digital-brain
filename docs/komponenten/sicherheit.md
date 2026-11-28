@@ -3,8 +3,8 @@
 **Zweck:** Eingeschleustes HTML/Skript (XSS) soll nichts ausführen können,
 die App lässt sich nicht fremd einbetten, Geräte-APIs bleiben gesperrt.
 
-## Seiten (`middleware.ts`, `lib/csp.ts`)
-Für alle Seiten (nicht `/api`, nicht `/_next/static`) setzt die Middleware
+## Seiten (`proxy.ts`, `lib/csp.ts`)
+Für alle Seiten (nicht `/api`, nicht `/_next/static`) setzt der Proxy (bis Next.js 15 „Middleware“)
 (Node-Laufzeit) je Anfrage eine neue Nonce und schickt die Richtlinie auf
 der Anfrage mit (Next.js hängt die Nonce an seine Skripte) und auf der
 Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,

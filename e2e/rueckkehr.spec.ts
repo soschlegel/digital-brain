@@ -28,7 +28,7 @@ test("ungültiges Sitzungs-Cookie: aufgerufene Seite überlebt die Anmeldung", a
   await createProject(page, `E2E Rückkehr Cookie ${uid()}`);
   const notesUrl = `${new URL(page.url()).pathname}/notizen?x=1`;
 
-  // Cookie vorhanden (Middleware lässt durch), aber ungültig (z. B. abgemeldet auf anderem Gerät)
+  // Cookie vorhanden (Proxy lässt durch), aber ungültig (z. B. abgemeldet auf anderem Gerät)
   const ctx = await browser.newContext();
   await ctx.addCookies([{ name: "authjs.session-token", value: "nicht-mehr-gueltig", url: baseURL! }]);
   const stale = await ctx.newPage();
@@ -39,7 +39,7 @@ test("ungültiges Sitzungs-Cookie: aufgerufene Seite überlebt die Anmeldung", a
   await expect(stale).toHaveURL(new RegExp(`${notesUrl.replace(/[?]/g, "\\?")}$`));
   await expect(stale.getByRole("heading", { name: "Notizen" })).toBeVisible();
 
-  // Eine mitgeschickte Kopfzeile mit fremdem Ziel wirkt nicht (die Middleware ersetzt sie)
+  // Eine mitgeschickte Kopfzeile mit fremdem Ziel wirkt nicht (der Proxy ersetzt sie)
   const ctx2 = await browser.newContext();
   await ctx2.addCookies([{ name: "authjs.session-token", value: "nicht-mehr-gueltig", url: baseURL! }]);
   const res = await ctx2.request.get("/projekte", { headers: { "x-digitalbrain-path": "//evil.example/x" }, maxRedirects: 0 });

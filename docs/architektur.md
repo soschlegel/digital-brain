@@ -26,7 +26,9 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 
 ## Technik
 
-- **Next.js 15** (App Router, React 19, TypeScript strict), **Tailwind**.
+- **Next.js 16** (App Router, Bundler Turbopack, React 19, TypeScript strict),
+  **Tailwind** 3. Seitenschutz und Sicherheits-Kopfzeilen in `proxy.ts`
+  (bis Next.js 15 `middleware.ts`).
 - **Auth.js v5** (`next-auth`) mit Prisma-Adapter, Datenbank-Sitzungen.
 - **Prisma 6 + PostgreSQL 17 mit pgvector** (Image `pgvector/pgvector:pg17`).
 - **Eigener Node-Server** (`server.ts`): startet Next und bedient zusätzlich

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { loginAsAdmin } from "./support/helpers";
 
 /**
- * Sicherheits-Kopfzeilen der Seiten (lib/csp.ts, middleware.ts). Dass die
+ * Sicherheits-Kopfzeilen der Seiten (lib/csp.ts, proxy.ts). Dass die
  * Richtlinie keine Funktion stört, zeigen die übrigen Specs: scripts/e2e.mjs
  * lässt den Lauf scheitern, sobald ein CSP-Verstoß gemeldet wird. Der
  * absichtliche Verstoß hier trägt `csp-probe` in der Adresse und wird dort

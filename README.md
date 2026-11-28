@@ -84,7 +84,7 @@ regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
 
 ## Technik in Kürze
 
-- Next.js 15 (App Router, React 19, TypeScript), Tailwind, Auth.js v5.
+- Next.js 16 (App Router, Turbopack, React 19, TypeScript), Tailwind, Auth.js v5.
 - PostgreSQL 17 mit pgvector, Zugriff über Prisma.
 - Eigener Node-Server für Web, WebSocket (`/api/ws`) und Git über HTTPS
   (`/git/...`); MCP unter `/api/mcp`.

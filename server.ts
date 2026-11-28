@@ -69,7 +69,7 @@ async function main() {
       });
       return;
     }
-    // Alles andere (z. B. /_next/webpack-hmr im Dev-Modus) bedient Next
+    // Alles andere (z. B. /_next/hmr im Dev-Modus) bedient Next
     // selbst; in Produktion gibt es dort nichts.
     if (!dev) socket.destroy();
   });

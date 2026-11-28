@@ -17,6 +17,16 @@ Dazu kommen `docs/anwender/` (Anwender-Hilfe) und `CHANGELOG.md`
 (Neuigkeiten), die die App zur Laufzeit von der Platte liest
 ([hilfe.md](hilfe.md)); `.dockerignore` lässt `CHANGELOG.md` durch.
 
+**Build:** Next.js 16 baut mit **Turbopack** (Standard seit 16; die App hat
+keine eigene webpack-Konfiguration, geprüft mit Build unter Windows und im
+Image, E2E-Gesamtlauf). Der eigene Server (`next({ dev, hostname, port })`)
+wählt denselben Bundler automatisch; im Dev-Modus läuft Hot-Reload über
+`/_next/hmr`. Die zwei Build-Warnungen „Dynamic filesystem access causes
+tracing of the whole project“ (`lib/data-dir.ts`) betreffen nur die
+Dateiverfolgung für `output: "standalone"`, die das Image nicht nutzt.
+`next build` prüft kein ESLint mehr — `npm run lint` läuft getrennt (lokal
+und in CI).
+
 **Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
 werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen
 und die GPU-Provider (CUDA ~270 MB, TensorRT) sowie `@next/swc-*` (nur für

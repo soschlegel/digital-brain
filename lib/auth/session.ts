@@ -45,7 +45,7 @@ export async function getSessionActor(): Promise<Actor | null> {
 }
 
 /**
- * Aufgerufene Seite (von middleware.ts als interne Kopfzeile gesetzt) —
+ * Aufgerufene Seite (von proxy.ts als interne Kopfzeile gesetzt) —
  * nur, wenn sie ein sicheres internes Ziel ist, sonst null.
  */
 async function requestedPage(): Promise<string | null> {

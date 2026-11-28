@@ -16,7 +16,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
   const { error, callbackUrl } = await searchParams;
-  // Ursprünglich aufgerufene Seite (von middleware.ts) — nur interne Pfade.
+  // Ursprünglich aufgerufene Seite (von proxy.ts) — nur interne Pfade.
   const target = safeInternalPath(callbackUrl);
   // Angemeldet (auch halb, mit offener MFA): dorthin, wo die Sitzung hingehört.
   const state = await getSessionState();

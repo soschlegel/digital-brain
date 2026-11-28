@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { REQUEST_PATH_HEADER, isSafeInternalPath, loginHref, requestTarget, safeInternalPath, zielQuery } from "@/lib/auth/redirect";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 
 describe("Rücksprungziel nach der Anmeldung (kein Open Redirect)", () => {
   it("lässt interne, relative Ziele durch", () => {
@@ -72,17 +72,17 @@ describe("Rücksprung bei ungültigem Cookie bzw. halber Sitzung (Ziel aus der A
     expect(loginHref("https://evil.example/")).toBe("/login");
   });
 
-  it("Middleware reicht die aufgerufene Seite weiter und verwirft eine mitgeschickte Kopfzeile", () => {
+  it("Proxy reicht die aufgerufene Seite weiter und verwirft eine mitgeschickte Kopfzeile", () => {
     // Die Weiterleitung geht auf die öffentliche Adresse (AUTH_URL). Fest
     // setzen, damit der Test nicht von der AUTH_URL der jeweiligen .env abhängt.
     vi.stubEnv("AUTH_URL", "http://localhost:3000");
     const req = new NextRequest("http://localhost:3000/projekte/a/notizen?x=1", {
       headers: { cookie: "authjs.session-token=irgendwas", [REQUEST_PATH_HEADER]: "//evil.example" },
     });
-    const res = middleware(req);
+    const res = proxy(req);
     expect(res.headers.get(`x-middleware-request-${REQUEST_PATH_HEADER}`)).toBe("/projekte/a/notizen?x=1");
     // Ohne Cookie: direkt zur Anmeldung mit Ziel
-    const anon = middleware(new NextRequest("http://localhost:3000/projekte/a?_rsc=1", { headers: { [REQUEST_PATH_HEADER]: "/x" } }));
+    const anon = proxy(new NextRequest("http://localhost:3000/projekte/a?_rsc=1", { headers: { [REQUEST_PATH_HEADER]: "/x" } }));
     expect(anon.status).toBe(307);
     expect(anon.headers.get("location")).toBe("http://localhost:3000/login?callbackUrl=%2Fprojekte%2Fa");
     // CSP bleibt erhalten
