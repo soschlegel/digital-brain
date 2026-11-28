@@ -14,6 +14,21 @@ zur Laufzeit `TRANSFORMERS_CACHE_DIR=/opt/models`, `TRANSFORMERS_OFFLINE=1`.
 Enthält `.next`, gebündelten Server/Worker (`dist/`), Produktions-
 `node_modules` (inkl. Prisma-CLI), Schema und Migrationen.
 
+**Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
+werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen
+und die GPU-Provider (CUDA ~270 MB, TensorRT) sowie `@next/swc-*` (nur für
+`next build`). Mit dem schlanken Image geprüft: Stack-Start, Health,
+Upload + Indexierung + Suche mit Embedding im Container, Excalidraw-Schrift
+über die eigene Route, WebSocket-`hello`, Git push/clone über Smart-HTTP
+(falscher Key abgelehnt). Nicht umgestellt: Next `output: "standalone"` —
+der eigene Server (`server.ts` mit `next()`), der Worker und die
+Schriftenroute lesen aus `node_modules`; standalone kopiert nur
+nachverfolgte Dateien und hätte einen eigenen Kopierschritt samt neuer
+Prüfung aller Wege gebraucht. Größte verbleibende Posten: onnxruntime-web
+(~140 MB, von `@huggingface/transformers` referenziert), `next`,
+`@excalidraw` und `mermaid` (Browser-Pakete; Excalidraw-Schriften liest
+der Server zur Laufzeit), Prisma-CLI (Migrationen), Modell (130 MB).
+
 `entrypoint.sh server` (Standard): Datenordner vorbereiten, auf DB warten,
 bei anstehenden Migrationen Dump beim Dienst `backup` anfordern und
 abwarten, `prisma migrate deploy`, Admin aus `INITIAL_ADMIN_EMAIL`,
