@@ -1,6 +1,6 @@
-import type { MemberRole, ScopeAccess, UserRole } from "@prisma/client";
+import type { MemberRole, ScopeAccess, TransferAccess, UserRole } from "@prisma/client";
 
-export type { MemberRole, ScopeAccess, UserRole };
+export type { MemberRole, ScopeAccess, TransferAccess, UserRole };
 
 /** Ein Scope eines API-Keys: genau ein Projekt ODER ein Topic. */
 export type KeyScope =
@@ -19,6 +19,8 @@ export type Actor =
       userRole: UserRole;
       apiKeyId: string;
       scopes: readonly KeyScope[];
+      /** Recht an der eigenen Transfer-Ablage (fehlt = NONE). */
+      transfer?: TransferAccess;
     };
 
 /**

@@ -25,9 +25,21 @@ describe("MCP — reine Bausteine", () => {
     expect(originAllowed(req({ Origin: "null" }), env)).toBe(false);
   });
 
-  it("Absender: letzter Eintrag in X-Forwarded-For", () => {
-    expect(clientAddress(req({ "X-Forwarded-For": "1.1.1.1, 10.0.0.2" }))).toBe("10.0.0.2");
-    expect(clientAddress(req({}))).toBe("unbekannt");
+  it("Origin des claude.ai-Connectors (Gateway) ist erlaubt", () => {
+    const env = asEnv({ AUTH_URL: "https://brain.example.de" });
+    expect(originAllowed(req({ Origin: "https://gw.example.org" }), env)).toBe(false);
+    expect(originAllowed(req({ Origin: "https://gw.example.org" }), env, ["https://gw.example.org/mcp/brain"])).toBe(true);
+    expect(originAllowed(req({ Origin: "https://evil.example" }), env, ["https://gw.example.org/mcp/brain", null])).toBe(false);
+  });
+
+  it("Absender: einheitliche Regel (lib/client-ip) — Verbindung bzw. TRUST_PROXY", () => {
+    const xff = { "X-Forwarded-For": "6.6.6.6, 1.1.1.1, 10.0.0.2", "x-digitalbrain-remote-addr": "127.0.0.1" };
+    // Ohne TRUST_PROXY zählt die Verbindung; X-Forwarded-For ist fälschbar und wird ignoriert.
+    expect(clientAddress(req(xff), asEnv({}))).toBe("127.0.0.1");
+    // Ein Proxy: dessen angehängter Eintrag; Gateway + Proxy: der vorletzte.
+    expect(clientAddress(req(xff), asEnv({ TRUST_PROXY: "1" }))).toBe("10.0.0.2");
+    expect(clientAddress(req(xff), asEnv({ TRUST_PROXY: "2" }))).toBe("1.1.1.1");
+    expect(clientAddress(req({}), asEnv({}))).toBe("unbekannt");
   });
 
   it("405 mit Allow: POST", async () => {

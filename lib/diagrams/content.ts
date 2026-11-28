@@ -21,9 +21,9 @@ export const MERMAID_MAX_CHARS = 200_000;
 /** Excalidraw-Szene: Bytes des JSON-Texts (eingebettete Bilder zählen mit). */
 export const EXCALIDRAW_MAX_BYTES = 15 * 1024 * 1024;
 export const EXCALIDRAW_MAX_ELEMENTS = 20_000;
-/** Vorschaubild: PNG, Bytes und Kantenlänge. */
-export const PREVIEW_MAX_BYTES = 300 * 1024;
-export const PREVIEW_MAX_EDGE = 1024;
+import { PREVIEW_MAX_BYTES, PREVIEW_MAX_EDGE } from "./limits";
+
+export { PREVIEW_MAX_BYTES, PREVIEW_MAX_EDGE };
 /** Obergrenze für einen Speichern-Aufruf über HTTP (Inhalt + Vorschau + JSON-Hülle). */
 export const SAVE_REQUEST_MAX_BYTES = EXCALIDRAW_MAX_BYTES + 2 * PREVIEW_MAX_BYTES + 64 * 1024;
 

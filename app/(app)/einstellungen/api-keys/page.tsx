@@ -8,12 +8,15 @@ import { atLeast, listVisibleProjects } from "@/lib/access";
 import { keyUsable } from "@/lib/auth/api-key-format";
 import { listApiKeys } from "@/lib/auth/api-keys";
 import { requirePageActor } from "@/lib/auth/session";
-import { connectorUrl, publicBaseUrl } from "@/mcp/context";
+import { effectiveConnectorUrl } from "@/lib/settings/connector";
+import { publicBaseUrl } from "@/mcp/context";
 
 import { createApiKeyAction, revokeApiKeyAction } from "./actions";
 import { NewKeyForm, type ScopeTarget } from "./new-key-form";
 
 export const metadata: Metadata = { title: "API-Keys" };
+
+const TRANSFER_LABEL = { NONE: "aus", SEND: "ablegen", READ_SEND: "lesen und ablegen" } as const;
 
 /** Öffentliche Adresse des MCP-Endpunkts (AUTH_URL, sonst aus der Anfrage). */
 async function mcpEndpoint(): Promise<string> {
@@ -27,7 +30,7 @@ async function mcpEndpoint(): Promise<string> {
 
 export default async function ApiKeysPage() {
   const actor = await requirePageActor();
-  const [keys, projects, mcpUrl] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint()]);
+  const [keys, projects, mcpUrl, connector] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint(), effectiveConnectorUrl()]);
   const targets: ScopeTarget[] = projects.map((v) => ({
     projectId: v.project.id,
     projectName: v.project.name,
@@ -70,7 +73,10 @@ export default async function ApiKeysPage() {
                           const what = s.project ? `Projekt ${s.project.name}` : s.topic ? `Topic ${s.topic.project.name} / ${s.topic.name}` : "?";
                           return `${what}: ${s.access === "WRITE" ? "Schreiben" : "Lesen"}`;
                         })
-                        .join(" · ") || "Kein Zugriff"}
+                        .join(" · ") || "Kein Projekt"}
+                    </p>
+                    <p className="text-xs" data-testid="api-key-transfer">
+                      Transfer: {TRANSFER_LABEL[k.transferAccess]}
                     </p>
                   </div>
                   {usable && (
@@ -96,7 +102,7 @@ export default async function ApiKeysPage() {
         <NewKeyForm action={createApiKeyAction} targets={targets} mcpUrl={mcpUrl} />
       </section>
 
-      <McpConnectGuide mcpUrl={mcpUrl} connectorUrl={connectorUrl()} />
+      <McpConnectGuide mcpUrl={mcpUrl} connectorUrl={connector} />
     </div>
   );
 }

@@ -16,8 +16,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Verschieben (Ordner und/oder Ort im Projekt), Löschen, Indexstatus.
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
   der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
-  `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen),
-  Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
+  `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen;
+  Markdown gerendert wie Notizen, mit Mermaid-Diagrammen und hervorgehobenen
+  Codeblöcken, sanitisiert), Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
 
 **Route-Handler** (Sitzung; ändernde Anfragen mit Origin-Prüfung)
 - `PUT /api/files?projectId=&topicId=&folder=&name=` — Rumpf = Inhalt
@@ -76,4 +77,4 @@ Reverse-Proxy-Limit entsprechend setzen.
 
 **Tests:** `tests/db/content-rag.db.test.ts` (Ablage, Versionen,
 Verweiszählung), `tests/rag/search-pure.test.ts` (Namen, Ordner,
-Inline-Liste, Content-Disposition), `e2e/inhalte.spec.ts`.
+Inline-Liste, Content-Disposition), `e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung).

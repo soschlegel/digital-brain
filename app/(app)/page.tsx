@@ -124,7 +124,7 @@ export default async function OverviewPage() {
       )}
       {/* Neue Inhalte an lesbaren Orten (Ereignisse nur mit Leserecht) → Liste neu laden. */}
       <LiveRefresh
-        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "git.pushed"]}
+        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted", "git.pushed"]}
         delayMs={800}
       />
     </div>

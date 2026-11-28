@@ -42,7 +42,9 @@ geprüft (sonst entfällt er). Im Dev-Server zusätzlich `'unsafe-eval'` und
 **Bewusst blockiert, ohne dass etwas bricht** (E2E geprüft): die
 esm.sh-Ausweichadressen der Excalidraw-Schriften (Chromium meldet sie beim
 Anlegen der Schriften; sie verlassen den Browser nie) und `eval`-Proben von
-zod und der Emscripten-Schriftzerlegung im Grafik-Editor (sie weichen aus;
+zod und der Emscripten-Schriftzerlegung im Grafik-Editor bzw. in der
+Grafik-Übersicht, wenn der Browser dort eine fehlende Excalidraw-Vorschau
+zeichnet (sie weichen aus;
 eine Freigabe nur für den Editor ginge nicht, weil die CSP eines Dokuments
 nach clientseitiger Navigation bestehen bleibt).
 

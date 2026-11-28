@@ -461,3 +461,23 @@ test("Hervorhebungs-Route: nur angemeldet und gleiche Herkunft", async ({ page, 
   expect(foreignOrigin.status()).toBe(403);
   await anon.dispose();
 });
+
+test("verwaister Upload-Platzhalter wird beim Öffnen entfernt und gemeldet", async ({ page }) => {
+  // Stand wie nach einem abgebrochenen Upload (Seite währenddessen verlassen)
+  const placeholder = "![Wird hochgeladen: urlaub.png](upload:k3y9)";
+  await newNotePage(page);
+  await page.getByLabel("Titel").fill("Mit Platzhalter");
+  await fillNote(page, `Vorher
+${placeholder}
+Nachher`);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Mit Platzhalter");
+  const noteUrl = page.url();
+  await page.goto(`${noteUrl}/bearbeiten`);
+  await expect(page.getByTestId("note-orphan-uploads")).toContainText("urlaub.png");
+  await expectNoteText(page, "Vorher\nNachher");
+  // Das automatische Speichern schreibt den bereinigten Stand
+  await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 2", { timeout: 15_000 });
+  await page.goto(noteUrl);
+  await expect(page.locator(".card").filter({ hasText: "Vorher" })).not.toContainText("Wird hochgeladen");
+});

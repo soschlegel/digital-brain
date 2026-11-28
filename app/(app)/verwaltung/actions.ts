@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
 import { requireAdmin } from "@/lib/auth/session";
+import { setConnectorUrl } from "@/lib/settings/connector";
 import { inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
 
 export async function setMfaRequiredAction(required: boolean, _s: ActionState): Promise<ActionState> {
@@ -52,5 +53,15 @@ export async function setUserBlockedAction(userId: string, blocked: boolean, _s:
     await setUserBlocked(await requireAdmin(), userId, blocked);
   });
   revalidatePath("/verwaltung");
+  return res;
+}
+
+export async function setConnectorUrlAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const value = await setConnectorUrl(await requireAdmin(), field(form, "connectorUrl"));
+    return { message: value ? "Adresse gespeichert." : "Adresse entfernt — es gilt wieder MCP_CONNECTOR_URL." };
+  });
+  revalidatePath("/verwaltung");
+  revalidatePath("/einstellungen/api-keys");
   return res;
 }

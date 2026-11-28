@@ -178,7 +178,9 @@ Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
 Liste je Projekt/Topic (Art, Indexstatus, letzter Push/Abruf, Clone-URL zum
 Kopieren mit Hinweis „Passwort = API-Key“, Formular „Neues Repo“). Repo-Seite:
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
-Notizen, sanitisiert), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
+Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
+Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
+[notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
 Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
 200 KB/5000 Zeilen), Zeilennummern als Sprungmarken, Bereich aus
 `?zeilen=` hervorgehoben, Markdown wahlweise gerendert, Binärdateien nur
@@ -231,7 +233,8 @@ Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
 `tests/git/markdown-links.test.ts` (Pfadauflösung, Ausbrüche, Bildsignaturen),
 `e2e/readme.spec.ts` (Bild geladen, Kopfzeilen, SVG und Ausbruch blockiert,
-Links in Datei- und Ordneransicht), `tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
+Links in Datei- und Ordneransicht, Mermaid als Bild, Code hervorgehoben,
+eingeschleustes HTML wirkungslos), `tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
 Projekt, Chunks, Audit, Ereignisse, Git-Adresse), `e2e/repo-umzug.spec.ts`,
 `tests/db/git.db.test.ts` (echtes git: Dienste, Rechte, Baum/Datei/
 Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
