@@ -31,3 +31,47 @@ npm run test:e2e                            # Playwright, eigene DB und Port 320
 
 Betrieb (Portainer, Image von ghcr.io): siehe
 [docs/komponenten/betrieb.md](docs/komponenten/betrieb.md).
+
+## MCP einrichten (KI-Assistenten)
+
+KI-Assistenten wie Claude greifen über das Model Context Protocol auf Suche,
+Notizen, Dateien, Grafiken und Repos zu — mit genau den Rechten eines
+API-Keys. Adresse: `<PUBLIC_URL>/api/mcp` (Streamable HTTP), Anmeldung im
+Header `Authorization: Bearer dbk_…`.
+
+1. **Key anlegen:** *Einstellungen → API-Keys*, Name (z. B. „Laptop – Claude
+   Code“), Laufzeit und Projekte/Topics mit *Lesen* oder *Schreiben*. Der Key
+   erscheint genau einmal; die Seite zeigt darunter den fertigen Befehl.
+2. **Claude Code** (einmal je Rechner):
+
+   ```powershell
+   claude mcp add --transport http --scope user digital-brain https://brain.example.de/api/mcp --header "Authorization: Bearer dbk_…"
+   claude mcp list    # digital-brain: … Connected
+   ```
+
+   Für ein einzelnes Projekt stattdessen eine `.mcp.json` mit dem Key aus
+   einer Umgebungsvariable:
+
+   ```json
+   { "mcpServers": { "digital-brain": { "type": "http", "url": "https://brain.example.de/api/mcp",
+       "headers": { "Authorization": "Bearer ${DIGITAL_BRAIN_KEY}" } } } }
+   ```
+
+3. **Claude Desktop** über [`mcp-remote`](https://www.npmjs.com/package/mcp-remote)
+   (Beispiel auf der API-Key-Seite; Key in `env`, nicht in `args`).
+4. **claude.ai, Claude Desktop und Handy-App** über einen *Custom Connector*
+   (claude.ai → Customize → Connectors → „Add custom connector“). claude.ai
+   ruft ihn aus der Cloud auf und meldet sich per OAuth an — dafür braucht es
+   ein öffentlich erreichbares Gateway vor der App, das den Key auf seiner
+   Anmeldeseite entgegennimmt und als Bearer-Header weiterreicht. Seine
+   Adresse steht in `MCP_CONNECTOR_URL` und erscheint dann auf der
+   API-Key-Seite.
+
+Gut zu wissen: Ein Key mit nur *Lesen* bietet keine Schreibwerkzeuge an.
+Löschen und Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der
+Oberfläche. Jede Änderung steht im Audit-Log (Kanal API-Key); Notizen,
+Dateien und Grafiken behalten ältere Versionen. Widerrufen auf der
+API-Key-Seite wirkt beim nächsten Aufruf. Reverse-Proxy: den
+`Authorization`-Header durchreichen, `X-Forwarded-For` anhängen und Anfragen
+an `/api/mcp` bis etwa 15 MB zulassen (Uploads). Werkzeuge und
+Sicherheitsregeln: [docs/komponenten/mcp.md](docs/komponenten/mcp.md).

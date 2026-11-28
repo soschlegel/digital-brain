@@ -20,4 +20,8 @@ Projekte/Topics.
 - Verwaltung nur über Web-Sitzung; Anlegen/Widerrufen im AuditLog.
 
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
-`e2e/api-keys.spec.ts`.
+`e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt).
+
+**MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“
+(MCP-Adresse, Beispiele) und nach dem Anlegen den fertigen Befehl für Claude
+Code — siehe [mcp.md](mcp.md).

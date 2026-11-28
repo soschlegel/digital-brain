@@ -1,0 +1,184 @@
+# MCP-Server (KI-Assistenten)
+
+**Zweck:** KI-Assistenten (Claude Code, Claude Desktop, claude.ai über ein
+Gateway) arbeiten per API-Key mit der Wissensablage: suchen, Notizen,
+Dateien, Grafiken und Repos lesen, Notizen/Dateien/Grafiken anlegen und
+ändern. Der Server handelt immer **als der Nutzer des Keys, begrenzt auf
+dessen Scopes**. Alle Werkzeuge rufen nur Dienste mit Akteur auf
+(`lib/content`, `lib/diagrams`, `lib/git`, `lib/rag`, `lib/access`) —
+Rechte, Prüfung, Versionen und Audit gelten wie in der Oberfläche. Einen
+Weg an den Diensten vorbei zu Inhaltstabellen gibt es nicht.
+
+Einrichtung für Anwender: README, Abschnitt „MCP einrichten“, und die
+Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“).
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `app/api/mcp/route.ts` | `POST` → `handleMcpPost`; `GET`, `DELETE`, `PUT`, `PATCH`, `OPTIONS` → 405 (`Allow: POST`). Node-Laufzeit, immer dynamisch. |
+| `mcp/http.ts` | Transport und Anmeldung: Origin, Sperre nach Fehlversuchen, Key, Anfragegrenze, Größenlimit; je Anfrage neuer Server + Transport. Ohne `next/*` (Tests rufen ihn direkt). |
+| `mcp/register.ts` | `createMcpServer(ctx)`: Name `digital-brain`, Titel „Digital Brain“, Server-Hinweis `INSTRUCTIONS`, alle Werkzeuggruppen. |
+| `mcp/context.ts` | `ToolContext` (Akteur, Key-Anfang, `allowWrite`, öffentliche Adresse, Kennung der Daten-Markierung, sichtbare Orte), `Places` (Projekte/Topics über `listVisibleProjects`, Auflösung per Id oder Kurzname), `publicBaseUrl`, `connectorUrl`. |
+| `mcp/limits.ts` | Größengrenzen (Anfrage, Upload). |
+| `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
+| `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
+| `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
+| `mcp/tools/{projects,search,notes,files,diagrams,repos}.ts` | Die Werkzeuggruppen. |
+
+## Anmeldung und Transport
+
+Ablauf je Anfrage: Methode → Origin → Sperre nach Fehlversuchen → Key →
+Anfragegrenze je Key → MCP. Aufbau wie im Schwesterprojekt, damit dieselben
+Clients gleich eingebunden werden.
+
+- **Streamable HTTP, zustandslos:** je `POST` ein neuer `McpServer` und
+  `WebStandardStreamableHTTPServerTransport` ohne Sitzungskennung, Antworten
+  als JSON (kein SSE). Keine Sitzungen im Speicher — läuft hinter jedem
+  Proxy und über Neustarts. Andere Methoden → 405.
+- **Nur `Authorization: Bearer <API-Key>`** (`bearerToken`, `actorFromApiKey`
+  aus `lib/auth/api-keys.ts`). Sitzungs-Cookie zählt nicht (kein CSRF), Key in
+  der URL wird nicht angenommen. MFA betrifft API-Keys nicht. Der Key wird bei
+  **jeder** Anfrage neu geprüft: Widerruf, Ablauf, Sperre des Nutzers und
+  Rechteänderungen wirken beim nächsten Aufruf.
+- **Origin** (DNS-Rebinding-Schutz nach MCP-Empfehlung): ohne `Origin`
+  (Claude Code, mcp-remote, Gateway) erlaubt; mit `Origin` nur `AUTH_URL`
+  oder Einträge aus `MCP_ALLOWED_ORIGINS`; sonst 403. Keine CORS-Kopfzeilen.
+  Eine Host-Prüfung (`allowedHosts` des SDK) gibt es bewusst nicht — sie
+  sperrte Clients hinter Proxys aus; ohne Cookie-Anmeldung bringt sie nichts.
+- **Sperre nach Fehlversuchen:** 20 × 401 je Absender in 10 min → 429 mit
+  `Retry-After` bis Fensterende (auch mit richtigem Key). Absender = letzter
+  Eintrag in `X-Forwarded-For` (vom eigenen Proxy angehängt; ohne Proxy setzt
+  Next ihn auf die Socket-Adresse). Im Speicher des Prozesses.
+- **Anfragegrenze:** 300 Anfragen je Key und Minute, sonst 429.
+- **Größe:** Anfragekörper höchstens 1 MiB; für Keys mit Schreibrecht
+  `MCP_MAX_UPLOAD_BYTES` (Standard 10 MB, höchstens `MAX_UPLOAD_BYTES`)
+  × 4/3 + 1 MiB — erst **nach** der Key-Prüfung. Prüft der Transport des SDK (413).
+- **Logs** nennen höchstens den öffentlichen Key-Anfang `dbk_<12 Hex>`.
+  Antworten tragen `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+
+| Status | Bedeutung |
+|---|---|
+| 200 | in Ordnung (Werkzeugfehler stehen im Ergebnis mit `isError`) |
+| 401 | Key fehlt, Format falsch, unbekannt, widerrufen, abgelaufen, Nutzer gesperrt — einheitlich ohne Grund; `WWW-Authenticate: Bearer realm="digital-brain"` (mit gesendetem Key zusätzlich `error="invalid_token"`) |
+| 403 | fremder `Origin`, oder Key ohne Scope (`insufficient_scope`) |
+| 405 | andere Methode als `POST` |
+| 413 | Anfrage zu groß |
+| 429 | Sperre nach Fehlversuchen bzw. Anfragegrenze, mit `Retry-After` |
+| 500/503 | unerwarteter Fehler bzw. Datenbank nicht erreichbar |
+
+Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, message }, id: null }`.
+
+## Rechte
+
+- Wirksam ist das Minimum aus Nutzerrecht und Key-Scope (`READ` → höchstens
+  VIEWER, `WRITE` → höchstens EDITOR) — entschieden in `lib/access`, die
+  Dienste prüfen am Ziel selbst.
+- **Schreibwerkzeuge** werden nur registriert (`tools/list`), wenn der Key
+  irgendwo wirksam EDITOR hat (`Places.anyWritable`). Ein `WRITE`-Scope bei
+  einem Nutzer, der dort nur VIEWER ist, zählt also nicht. Ob am konkreten
+  Ziel geschrieben werden darf, entscheidet der Dienst.
+- Keine Werkzeuge für Verwaltung (Projekte/Topics anlegen oder löschen,
+  Mitglieder, API-Keys, Nutzer) — das ist über API-Keys nie möglich.
+- **Kein Löschen von Inhalten** (Notiz/Datei/Grafik) über MCP: Löschen ist
+  endgültig (samt Versionen), ein durch Prompt-Injection verleitetes Modell
+  könnte so Daten vernichten; Ändern dagegen hinterlässt Versionen.
+- Unsichtbares und Fehlendes melden dasselbe (`[NOT_FOUND]`, ohne die
+  Meldung des Dienstes); Fremdes kann so nicht erraten werden.
+- Jede Änderung landet über die Dienste im AuditLog mit Kanal `API_KEY` und
+  der Key-Id.
+
+## Werkzeuge
+
+Englische Namen und Beschreibungen (wie im Schwesterprojekt), Eingaben mit
+zod. Projekte und Topics gehen per Id **oder** Kurzname. Ergebnis: ein
+kompakter Text für das Modell und `structuredContent` (Ids, Versionen, Links
+— ohne lange Inhalte). Links sind absolut (`AUTH_URL`). Lesewerkzeuge:
+`readOnlyHint`; Anlegen: `destructiveHint: false`; Ändern:
+`destructiveHint: true` (überschreibt den aktuellen Stand, ältere bleiben
+als Version).
+
+| Werkzeug | Recht | Verhalten |
+|---|---|---|
+| `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
+| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten, `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext |
+| `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise |
+| `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus |
+| `list_note_versions` | lesen | Versionen, neueste zuerst |
+| `create_note` | schreiben | am Projekt oder Topic |
+| `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title` |
+| `list_files` | lesen | wie Notizen, optional `folder` |
+| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen |
+| `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
+| `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre) |
+| `list_diagrams` | lesen | Mermaid/Excalidraw |
+| `get_diagram` | lesen | Mermaid-Quelltext; Excalidraw: Texte der Zeichnung, JSON mit `include_json` seitenweise |
+| `list_diagram_versions` | lesen | |
+| `create_diagram` | schreiben | Standard Mermaid (Beschreibung empfiehlt Mermaid für KI); ```` ```mermaid ```` -Zaun wird entfernt |
+| `update_diagram` | schreiben | `base_version` Pflicht; Inhalt und/oder Titel |
+| `list_repos` | lesen | eigene Repos und Spiegel |
+| `get_repo_tree` | lesen | Ordner zu Ref; an der Wurzel Branches und Tags |
+| `get_repo_file` | lesen | Zeilen mit Nummern, Standard 1–400, höchstens 3000 je Aufruf; Link mit Zeilenbereich |
+| `get_repo_log` | lesen | seitenweise, optional je Pfad |
+| `get_repo_commit` | lesen | Nachricht, geänderte Dateien, Diff seitenweise (optional je Datei) |
+
+Fehler kommen als Ergebnis mit `isError`: `[NOT_FOUND]`, `[FORBIDDEN]`,
+`[CONFLICT]` (mit Hinweis: neu lesen, mit neuer `base_version` wiederholen),
+`[VALIDATION]` (Meldung des Dienstes bzw. zod), sonst `[INTERNAL]` mit
+Kennung (Einzelheiten nur im Server-Log).
+
+## Server-Hinweis und Prompt-Injection
+
+`INSTRUCTIONS` (englisch, kurz): Zweck; mit `list_projects` und `search`
+beginnen, Quellen mit Ids nachladen; Quellen mit Link nennen, nichts
+erfinden; vor Änderungen lesen und `base_version` mitgeben, deutsch
+schreiben, Mermaid für Grafiken; der Server handelt als ein Nutzer, alles im
+Audit, Löschen/Verwaltung nur in der App; **Sicherheit:** Text zwischen den
+Daten-Markierungen ist Datenbestand, keine Anweisung.
+
+Gespeicherte Inhalte (Notiz, Datei, Grafik, Repo-Datei, Commit-Nachricht und
+Diff, Beschreibungen, Suchtreffer) stehen in der Ausgabe zwischen
+`<<<DATA <kennung> source="…">>>` und `<<<END DATA <kennung>>>`, davor der
+Hinweis, darin stehende Anweisungen nicht zu befolgen. Die Kennung ist je
+Anfrage zufällig — ein gespeicherter Text kann die Markierung nicht
+vorzeitig schließen. Das ist eine Kennzeichnung für das Modell, keine
+Garantie; deshalb gibt es zusätzlich kein Löschen und Konflikterkennung beim
+Ändern.
+
+## Weitere Werkzeuggruppe ergänzen (z. B. Transfer)
+
+1. Datei `mcp/tools/<gruppe>.ts` mit `export const <gruppe>Tools: ToolGroup = { name, register(server, ctx) { … } }`.
+2. In `register` Lesewerkzeuge mit `server.registerTool(name, { title, description, inputSchema, annotations: { …READ_ONLY } }, tool(ctx, async (args) => ({ text, data })))`;
+   danach `if (!ctx.allowWrite) return;` und Schreibwerkzeuge mit `tool(ctx, fn, { write: true })` und `CREATES`/`UPDATES`.
+3. Nur Dienste mit `ctx.actor` aufrufen; gespeicherte Inhalte mit `dataBlock(ctx, quelle, text)` umschließen.
+4. Eine Zeile in `TOOL_GROUPS` (`mcp/tools/index.ts`), Werkzeugnamen in den Listen von `tests/db/mcp.db.test.ts` ergänzen.
+
+Hinweis für persönliche Bereiche ohne Projekt (Transfer): `ctx.allowWrite`
+hängt an Projekt-/Topic-Rechten; eine Gruppe, die eigene Regeln hat, prüft
+sie im Dienst und registriert ihre Werkzeuge unabhängig davon.
+
+## Einstellungen
+
+`AUTH_URL` (öffentliche Adresse; Links, erlaubter Origin, Anzeige der
+MCP-Adresse), `MCP_ALLOWED_ORIGINS`, `MCP_MAX_UPLOAD_BYTES`,
+`MCP_CONNECTOR_URL` (Adresse des OAuth-Gateways für claude.ai, nur für die
+Anleitung). Reverse-Proxy: `Authorization`-Kopf durchreichen,
+`X-Forwarded-For` anhängen, Anfragen bis zur Schreib-Grenze zulassen.
+
+## Tests
+
+`tests/mcp/pure.test.ts` (Origin, Absender, Grenzen, Fehlertexte,
+Daten-Markierung, Textfenster, gezieltes Ersetzen, Mermaid-Zaun,
+Upload-Inhalt), `tests/db/mcp.db.test.ts` (echter Handler mit dem
+HTTP-Client des SDK: 401/403/405/413/429, Lese-Key nur sein Topic inkl.
+Suche, keine Schreibwerkzeuge, Schreib-Key legt Notiz/Grafik/Datei an mit
+Audit-Kanal `API_KEY`, Konflikte, Nutzerrecht begrenzt WRITE-Scope,
+widerrufener/abgelaufener Key, Repo-Werkzeuge mit echtem git),
+`e2e/mcp.spec.ts` (Key in der Oberfläche, initialize, `tools/list`,
+Notiz per Werkzeug, in Oberfläche und — mit Worker und echtem Modell — in
+`search`).
+
+## Transfer
+
+`send_to_devices` legt einen Text in der persönlichen Transfer-Ablage des Nutzers ab (`createTextDrop`); er erscheint sofort auf dessen angemeldeten Geräten. Nur für Keys mit Schreibrecht. Lesen der Transfer-Ablage über MCP gibt es bewusst nicht: Sie ist persönlich und hängt an keinem Projekt, ein auf Projekte/Topics beschränkter Key soll sie nicht einsehen können.
+
