@@ -16,7 +16,7 @@ import { prisma } from "@/lib/prisma";
 import { embedQuery, toVectorLiteral } from "./embedder";
 import { makeSnippet, queryTokens, toTsQuery } from "./query";
 import { reciprocalRankFusion } from "./rrf";
-import { getSource, hasSource, type SourceType } from "./sources";
+import { getSource, hasSource, type SourceDescription, type SourceType } from "./sources";
 
 export const SOURCE_TYPES = ["NOTE", "FILE", "DIAGRAM", "REPO"] as const satisfies readonly SourceType[];
 
@@ -71,6 +71,7 @@ type ChunkRow = {
   id: string;
   sourceType: SourceType;
   sourceId: string;
+  sourcePath: string | null;
   projectId: string;
   topicId: string | null;
   position: number;
@@ -133,17 +134,18 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   if (fused.length === 0) return [];
 
   const rows = await prisma.$queryRaw<ChunkRow[]>`
-    SELECT "id", "sourceType", "sourceId", "projectId", "topicId", "position", "content", "metadata"
+    SELECT "id", "sourceType", "sourceId", "sourcePath", "projectId", "topicId", "position", "content", "metadata"
     FROM "Chunk" WHERE "id" = ANY(${fused.map((f) => f.id)}::text[])`;
   const byId = new Map(rows.map((r) => [r.id, r]));
 
-  // Je Quelle höchstens MAX_PER_SOURCE Treffer, dann auf limit kürzen.
+  // Je Quelle (bei Quellen mit Pfaden, z. B. Repos: je Datei) höchstens
+  // MAX_PER_SOURCE Treffer, dann auf limit kürzen.
   const perSource = new Map<string, number>();
   const picked: Array<{ row: ChunkRow; score: number; ranks: Array<number | null> }> = [];
   for (const f of fused) {
     const row = byId.get(f.id);
     if (!row) continue;
-    const key = `${row.sourceType}:${row.sourceId}`;
+    const key = `${row.sourceType}:${row.sourceId}:${row.sourcePath ?? ""}`;
     const n = perSource.get(key) ?? 0;
     if (n >= MAX_PER_SOURCE) continue;
     perSource.set(key, n + 1);
@@ -152,7 +154,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   }
 
   // Titel und Links über die Registry (aktuelle Namen und Adressen).
-  const descriptions = new Map<string, Map<string, { title: string; href: string }>>();
+  const descriptions = new Map<string, Map<string, SourceDescription>>();
   for (const type of new Set(picked.map((p) => p.row.sourceType))) {
     const ids = picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId);
     descriptions.set(type, await getSource(type).describe(ids));
@@ -163,12 +165,14 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
     const desc = descriptions.get(row.sourceType)?.get(row.sourceId);
     if (!desc) continue; // Quelle gerade gelöscht
     const meta = (row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {}) as Record<string, unknown>;
+    const provider = getSource(row.sourceType);
+    const shown = provider.describeChunk ? provider.describeChunk(desc, { sourcePath: row.sourcePath, metadata: meta }) : desc;
     hits.push({
       chunkId: row.id,
       sourceType: row.sourceType,
       sourceId: row.sourceId,
-      title: desc.title,
-      href: desc.href,
+      title: shown.title,
+      href: shown.href,
       projectId: row.projectId,
       topicId: row.topicId,
       snippet: makeSnippet(row.content, tokens),

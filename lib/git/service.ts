@@ -1,0 +1,552 @@
+/**
+ * Repos — Dienste mit Akteur (Web-Oberfläche, später MCP).
+ *
+ * Rechte ausschließlich über lib/access am Ort des Repos (Projekt bzw.
+ * Topic): lesen VIEWER, anlegen/ändern/löschen/abholen EDITOR (wie bei
+ * Notizen und Dateien; Löschen ist Inhaltsänderung, keine Verwaltung).
+ * Unsichtbares → NotFoundError. Jede Änderung schreibt einen AuditLog-
+ * Eintrag. Lesende Git-Funktionen begrenzen Größe und Umfang.
+ *
+ * Signaturen (für MCP) sind in docs/komponenten/git.md beschrieben.
+ */
+import type { Repo, RepoKind } from "@prisma/client";
+import { z } from "zod";
+
+import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { sealSecret } from "@/lib/crypto/secret-box";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { removeIndex, requestIndex } from "@/lib/rag/indexing";
+
+import { gitUrlPath } from "./links";
+import { cancelMirrorSync, ensureMirrorSchedules, mirrorSyncStates, scheduleMirrorSync, TOKEN_PURPOSE, type MirrorSyncState } from "./mirror";
+import { mirrorAllowsLocal, parseMirrorUrl } from "./mirror-url";
+import { repoGitDir } from "./paths";
+import {
+  commitDiff,
+  headBranch,
+  initBareRepo,
+  isEmptyRepo,
+  listRefs,
+  listTree,
+  log,
+  readBlob,
+  readCommit,
+  removeRepoDir,
+  repoExists,
+  resolveCommit,
+  setHeadBranch,
+  statPath,
+  type CommitDiff,
+  type CommitInfo,
+  type GitRef,
+  type TreeEntry,
+} from "./repo-git";
+import { assertRefName, assertRevision, isCommitId, isValidRepoSlug, normalizeRepoPath, repoSlugFrom } from "./validate";
+
+// ---------------------------------------------------------------------------
+// Eingaben
+// ---------------------------------------------------------------------------
+
+const id = z.string().min(1).max(100);
+const name = z.string().trim().min(1, "Name fehlt.").max(100, "Name ist zu lang (höchstens 100 Zeichen).");
+const slug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine(isValidRepoSlug, "Kurzname: Kleinbuchstaben, Ziffern, - _ . (beginnt mit Buchstabe/Ziffer, nicht auf .git).");
+const description = z.string().trim().max(1000, "Beschreibung ist zu lang.");
+const branch = z.string().trim().min(1).max(200);
+/** Minuten zwischen zwei Abrufen; 0/null = nur von Hand. Höchstens eine Woche. */
+const interval = z.number().int().min(0).max(7 * 24 * 60).nullable();
+const token = z.string().trim().max(4000, "Token ist zu lang.");
+
+export const createRepoInput = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("HOSTED"),
+    projectId: id,
+    topicId: id.nullish(),
+    name,
+    slug: slug.optional(),
+    description: description.default(""),
+    defaultBranch: branch.default("main"),
+  }),
+  z.object({
+    kind: z.literal("MIRROR"),
+    projectId: id,
+    topicId: id.nullish(),
+    name,
+    slug: slug.optional(),
+    description: description.default(""),
+    remoteUrl: z.string().trim().min(1, "Quell-URL fehlt."),
+    /** Für private Quellen; leer/fehlend = ohne Anmeldung. Gespeichert verschlüsselt. */
+    accessToken: token.nullish(),
+    syncIntervalMinutes: interval.default(60),
+  }),
+]);
+export type CreateRepoInput = z.input<typeof createRepoInput>;
+
+export const updateRepoInput = z.object({
+  name: name.optional(),
+  /** Ändert die Git-Adresse. */
+  slug: slug.optional(),
+  description: description.optional(),
+  /** Nur HOSTED: muss als Branch existieren (außer im leeren Repo). */
+  defaultBranch: branch.optional(),
+  /** Nur MIRROR. */
+  remoteUrl: z.string().trim().min(1).optional(),
+  /** Nur MIRROR: Text = neu setzen, null = entfernen, fehlend = unverändert. */
+  accessToken: token.nullable().optional(),
+  syncIntervalMinutes: interval.optional(),
+});
+export type UpdateRepoInput = z.input<typeof updateRepoInput>;
+
+// ---------------------------------------------------------------------------
+// Ausgaben
+// ---------------------------------------------------------------------------
+
+export type RepoSummary = {
+  id: string;
+  projectId: string;
+  topicId: string | null;
+  slug: string;
+  name: string;
+  description: string;
+  kind: RepoKind;
+  /** Nur MIRROR. Nie mit Zugangsdaten. */
+  remoteUrl: string | null;
+  /** Nur MIRROR: ist ein Token hinterlegt? (Der Wert selbst wird nie ausgegeben.) */
+  hasToken: boolean;
+  defaultBranch: string;
+  lastPushedAt: Date | null;
+  lastSyncedAt: Date | null;
+  lastSyncError: string | null;
+  syncIntervalMinutes: number | null;
+  sync: MirrorSyncState | null;
+  /** Pfad der Git-Adresse (ohne Host), z. B. `/git/projekt/repo.git`. */
+  gitPath: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type RepoDetail = RepoSummary & {
+  role: MemberRole;
+  canEdit: boolean;
+  projectSlug: string;
+  topicSlug: string | null;
+};
+
+type RepoRow = Repo & { project: { slug: string }; topic: { slug: string } | null };
+
+const withPlace = { project: { select: { slug: true } }, topic: { select: { slug: true } } } as const;
+
+function toSummary(r: RepoRow, sync: MirrorSyncState | null): RepoSummary {
+  return {
+    id: r.id,
+    projectId: r.projectId,
+    topicId: r.topicId,
+    slug: r.slug,
+    name: r.name,
+    description: r.description,
+    kind: r.kind,
+    remoteUrl: r.kind === "MIRROR" ? r.remoteUrl : null,
+    hasToken: Boolean(r.accessTokenEnc),
+    defaultBranch: r.defaultBranch,
+    lastPushedAt: r.lastPushedAt,
+    lastSyncedAt: r.lastSyncedAt,
+    lastSyncError: r.lastSyncError,
+    syncIntervalMinutes: r.syncIntervalMinutes,
+    sync,
+    gitPath: gitUrlPath(r.project.slug, r.slug),
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function auditBase(r: Pick<Repo, "id" | "projectId" | "topicId">) {
+  return { entityType: "Repo", entityId: r.id, projectId: r.projectId, topicId: r.topicId };
+}
+
+async function requireRepo(actor: Actor, repoId: string, min: MemberRole): Promise<{ repo: RepoRow; role: MemberRole }> {
+  const repo = await prisma.repo.findUnique({ where: { id: id.parse(repoId) }, include: withPlace });
+  if (!repo) throw new NotFoundError("Repo nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: repo.projectId, topicId: repo.topicId }, min);
+  return { repo, role };
+}
+
+function normalizedRemote(raw: string): string {
+  return parseMirrorUrl(raw, { allowLocal: mirrorAllowsLocal() }).toString();
+}
+
+// ---------------------------------------------------------------------------
+// Verwaltung der Repos
+// ---------------------------------------------------------------------------
+
+/** Repos an einem Ort (`topicId` gesetzt = des Topics, sonst direkt am Projekt), nach Name. */
+export async function listRepos(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<RepoSummary[]> {
+  await requireContentRole(actor, place, "VIEWER");
+  const rows = await prisma.repo.findMany({
+    where: { projectId: place.projectId, topicId: place.topicId ?? null },
+    orderBy: { name: "asc" },
+    include: withPlace,
+  });
+  const mirrors = rows.filter((r) => r.kind === "MIRROR").map((r) => r.id);
+  if (mirrors.length) await ensureMirrorSchedules(mirrors).catch(() => undefined);
+  const states = await mirrorSyncStates(mirrors);
+  return rows.map((r) => toSummary(r, states.get(r.id) ?? null));
+}
+
+export async function getRepo(actor: Actor, repoId: string): Promise<RepoDetail> {
+  const { repo, role } = await requireRepo(actor, repoId, "VIEWER");
+  const states = repo.kind === "MIRROR" ? await mirrorSyncStates([repo.id]) : null;
+  return {
+    ...toSummary(repo, states?.get(repo.id) ?? null),
+    role,
+    canEdit: atLeast(role, "EDITOR"),
+    projectSlug: repo.project.slug,
+    topicSlug: repo.topic?.slug ?? null,
+  };
+}
+
+/** Repo über Projekt und Kurzname (Seiten, Git-Adresse). Unsichtbar → NotFoundError. */
+export async function getRepoBySlug(actor: Actor, projectId: string, repoSlug: string): Promise<RepoDetail> {
+  const r = await prisma.repo.findUnique({ where: { projectId_slug: { projectId: id.parse(projectId), slug: repoSlug.toLowerCase() } }, select: { id: true } });
+  if (!r) throw new NotFoundError("Repo nicht gefunden.");
+  return getRepo(actor, r.id);
+}
+
+async function uniqueSlug(projectId: string, wanted: string | undefined, fromName: string): Promise<string> {
+  if (wanted) {
+    const taken = await prisma.repo.findUnique({ where: { projectId_slug: { projectId, slug: wanted } }, select: { id: true } });
+    if (taken) throw new ConflictError(`Kurzname „${wanted}“ ist in diesem Projekt schon vergeben.`);
+    return wanted;
+  }
+  const base = repoSlugFrom(fromName);
+  for (let i = 1; i < 100; i++) {
+    const candidate = i === 1 ? base : `${base.slice(0, 75)}-${i}`;
+    const taken = await prisma.repo.findUnique({ where: { projectId_slug: { projectId, slug: candidate } }, select: { id: true } });
+    if (!taken) return candidate;
+  }
+  throw new ConflictError("Kein freier Kurzname gefunden — bitte selbst einen angeben.");
+}
+
+/**
+ * Legt ein Repo an. HOSTED: leeres Bare-Repo mit Standard-Branch (main).
+ * MIRROR: Quelle (nur https) + optional Token (verschlüsselt) + Intervall;
+ * der erste Abruf wird sofort eingestellt.
+ */
+export async function createRepo(actor: Actor, raw: CreateRepoInput): Promise<RepoDetail> {
+  const input = createRepoInput.parse(raw);
+  await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "EDITOR");
+  if (input.topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== input.projectId) throw new ValidationError("Topic gehört nicht zu diesem Projekt.");
+  }
+  const defaultBranch = input.kind === "HOSTED" ? assertRefName(input.defaultBranch, "Standard-Branch") : "main";
+  const remoteUrl = input.kind === "MIRROR" ? normalizedRemote(input.remoteUrl) : null;
+  const tokenEnc = input.kind === "MIRROR" && input.accessToken ? sealSecret(input.accessToken, TOKEN_PURPOSE) : null;
+  const repoSlug = await uniqueSlug(input.projectId, input.slug, input.name);
+
+  let repo: Repo;
+  try {
+    repo = await prisma.$transaction(async (tx) => {
+      const r = await tx.repo.create({
+        data: {
+          projectId: input.projectId,
+          topicId: input.topicId ?? null,
+          slug: repoSlug,
+          name: input.name,
+          description: input.description,
+          kind: input.kind,
+          defaultBranch,
+          remoteUrl,
+          accessTokenEnc: tokenEnc,
+          syncIntervalMinutes: input.kind === "MIRROR" ? input.syncIntervalMinutes || null : null,
+          createdById: actor.userId,
+        },
+      });
+      await audit({ actor, action: "repo.create", ...auditBase(r), details: { name: r.name, slug: r.slug, kind: r.kind, remoteUrl } }, tx);
+      return r;
+    });
+  } catch (err) {
+    if (err instanceof Error && "code" in err && (err as { code?: string }).code === "P2002") throw new ConflictError(`Kurzname „${repoSlug}“ ist schon vergeben.`);
+    throw err;
+  }
+
+  try {
+    await initBareRepo(repoGitDir(repo.id), defaultBranch);
+  } catch (err) {
+    // Ohne Verzeichnis kein Repo: Datensatz wieder entfernen.
+    await prisma.repo.delete({ where: { id: repo.id } }).catch(() => undefined);
+    await removeRepoDir(repoGitDir(repo.id)).catch(() => undefined);
+    throw err;
+  }
+  if (repo.kind === "MIRROR") await scheduleMirrorSync(repo.id);
+  return getRepo(actor, repo.id);
+}
+
+/** Umbenennen und Einstellungen ändern (EDITOR). */
+export async function updateRepo(actor: Actor, repoId: string, raw: UpdateRepoInput): Promise<RepoDetail> {
+  const input = updateRepoInput.parse(raw);
+  const { repo } = await requireRepo(actor, repoId, "EDITOR");
+  const data: Partial<Repo> = {};
+  const changes: Record<string, unknown> = {};
+
+  if (input.name !== undefined && input.name !== repo.name) data.name = changes.name = input.name;
+  if (input.description !== undefined && input.description !== repo.description) data.description = changes.description = input.description;
+  if (input.slug !== undefined && input.slug !== repo.slug) {
+    data.slug = changes.slug = await uniqueSlug(repo.projectId, input.slug, repo.name);
+  }
+  if (repo.kind === "HOSTED") {
+    if (input.remoteUrl !== undefined || input.accessToken !== undefined || input.syncIntervalMinutes !== undefined) {
+      throw new ValidationError("Quelle, Token und Intervall gibt es nur bei Spiegeln.");
+    }
+    if (input.defaultBranch !== undefined && input.defaultBranch !== repo.defaultBranch) {
+      const b = assertRefName(input.defaultBranch, "Standard-Branch");
+      const gitDir = repoGitDir(repo.id);
+      if (!(await isEmptyRepo(gitDir)) && !(await resolveCommit(gitDir, b)) ) throw new ValidationError(`Branch „${b}“ gibt es nicht.`);
+      data.defaultBranch = changes.defaultBranch = b;
+    }
+  } else {
+    if (input.defaultBranch !== undefined && input.defaultBranch !== repo.defaultBranch) {
+      throw new ValidationError("Der Standard-Branch eines Spiegels folgt der Quelle.");
+    }
+    if (input.remoteUrl !== undefined) {
+      const url = normalizedRemote(input.remoteUrl);
+      if (url !== repo.remoteUrl) data.remoteUrl = changes.remoteUrl = url;
+    }
+    if (input.accessToken !== undefined) {
+      data.accessTokenEnc = input.accessToken ? sealSecret(input.accessToken, TOKEN_PURPOSE) : null;
+      changes.accessToken = input.accessToken ? "gesetzt" : "entfernt";
+    }
+    if (input.syncIntervalMinutes !== undefined && (input.syncIntervalMinutes || null) !== repo.syncIntervalMinutes) {
+      data.syncIntervalMinutes = changes.syncIntervalMinutes = input.syncIntervalMinutes || null;
+    }
+  }
+  if (Object.keys(data).length === 0) return getRepo(actor, repo.id);
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.repo.update({ where: { id: repo.id }, data });
+      await audit({ actor, action: "repo.update", ...auditBase(repo), details: changes as Record<string, string | number | null> }, tx);
+    });
+  } catch (err) {
+    if (err instanceof Error && "code" in err && (err as { code?: string }).code === "P2002") throw new ConflictError("Kurzname ist schon vergeben.");
+    throw err;
+  }
+  if (data.defaultBranch) {
+    const gitDir = repoGitDir(repo.id);
+    if (await repoExists(gitDir)) await setHeadBranch(gitDir, data.defaultBranch);
+    await requestIndex("REPO", repo.id);
+  }
+  if (repo.kind === "MIRROR" && ("remoteUrl" in data || "accessTokenEnc" in data || "syncIntervalMinutes" in data)) {
+    await cancelMirrorSync(repo.id);
+    if ("remoteUrl" in data || "accessTokenEnc" in data) await scheduleMirrorSync(repo.id);
+    else await ensureMirrorSchedules([repo.id]);
+  }
+  // Name/Kurzname: Titel und Links der Suchtreffer kommen zur Suchzeit aus
+  // der Registry — der Index muss dafür nicht neu gebaut werden.
+  return getRepo(actor, repo.id);
+}
+
+/** Löscht Repo, Bare-Repo-Verzeichnis und Suchindex (EDITOR). */
+export async function deleteRepo(actor: Actor, repoId: string): Promise<void> {
+  const { repo } = await requireRepo(actor, repoId, "EDITOR");
+  await prisma.$transaction(async (tx) => {
+    await tx.repo.delete({ where: { id: repo.id } });
+    await removeIndex("REPO", repo.id, tx);
+    await audit({ actor, action: "repo.delete", ...auditBase(repo), details: { name: repo.name, slug: repo.slug, kind: repo.kind } }, tx);
+  });
+  await cancelMirrorSync(repo.id).catch(() => undefined);
+  await removeRepoDir(repoGitDir(repo.id));
+}
+
+/** Spiegel jetzt abholen (EDITOR). */
+export async function syncMirrorNow(actor: Actor, repoId: string): Promise<void> {
+  const { repo } = await requireRepo(actor, repoId, "EDITOR");
+  if (repo.kind !== "MIRROR") throw new ValidationError("Nur Spiegel lassen sich abholen.");
+  await scheduleMirrorSync(repo.id);
+  await audit({ actor, action: "repo.sync", ...auditBase(repo) });
+}
+
+/** Suchindex des Repos vollständig neu aufbauen (EDITOR). */
+export async function rebuildRepoIndex(actor: Actor, repoId: string): Promise<void> {
+  const { repo } = await requireRepo(actor, repoId, "EDITOR");
+  await prisma.repo.update({ where: { id: repo.id }, data: { indexedCommit: null } });
+  await requestIndex("REPO", repo.id);
+  await audit({ actor, action: "index.request", ...auditBase(repo), details: { full: true } });
+}
+
+// ---------------------------------------------------------------------------
+// Lesen (UI und MCP)
+// ---------------------------------------------------------------------------
+
+/** Größte Datei, die als Text ausgeliefert wird (Standard für getRepoFile). */
+export const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_LOG_LIMIT = 100;
+export const DIFF_LIMITS = { maxFiles: 300, maxPatchBytes: 2 * 1024 * 1024 };
+
+export type RefsResult = {
+  defaultBranch: string;
+  /** Repo hat noch keinen Commit. */
+  empty: boolean;
+  branches: GitRef[];
+  tags: GitRef[];
+};
+
+export async function listRepoRefs(actor: Actor, repoId: string): Promise<RefsResult> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const gitDir = repoGitDir(repo.id);
+  const refs = (await repoExists(gitDir)) ? await listRefs(gitDir) : [];
+  const branches = refs.filter((r) => r.kind === "branch");
+  return { defaultBranch: repo.defaultBranch, empty: branches.length === 0, branches, tags: refs.filter((r) => r.kind === "tag") };
+}
+
+export type ResolvedRef = {
+  /** Wie angefragt (bzw. der Standard-Branch), z. B. `main`, `v1.0` oder eine Commit-Id. */
+  ref: string;
+  commit: string;
+};
+
+/**
+ * Revision auflösen: ohne Angabe der Standard-Branch (sonst HEAD bzw. der
+ * erste Branch). null = leeres Repo. Unbekannte Revision → NotFoundError.
+ */
+async function resolveIn(repo: Repo, rawRef: string | null | undefined): Promise<ResolvedRef | null> {
+  const gitDir = repoGitDir(repo.id);
+  if (!(await repoExists(gitDir))) return null;
+  if (rawRef) {
+    const ref = assertRevision(rawRef.trim());
+    const commit = await resolveCommit(gitDir, ref);
+    if (!commit) throw new NotFoundError("Branch, Tag oder Commit nicht gefunden.");
+    return { ref, commit };
+  }
+  const candidates = [repo.defaultBranch, await headBranch(gitDir)];
+  for (const c of candidates) {
+    if (!c) continue;
+    const commit = await resolveCommit(gitDir, c);
+    if (commit) return { ref: c, commit };
+  }
+  const first = (await listRefs(gitDir)).find((r) => r.kind === "branch");
+  return first ? { ref: first.name, commit: first.commit } : null;
+}
+
+export async function resolveRepoRef(actor: Actor, repoId: string, ref?: string | null): Promise<ResolvedRef | null> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  return resolveIn(repo, ref);
+}
+
+export type TreeResult = ResolvedRef & { path: string; entries: TreeEntry[] };
+
+/** Ordnerinhalt zu Ref und Pfad ("" = Wurzel). Leeres Repo → null. Kein Ordner → NotFoundError. */
+export async function getRepoTree(actor: Actor, repoId: string, opts: { ref?: string | null; path?: string } = {}): Promise<TreeResult | null> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) return null;
+  const p = normalizeRepoPath(opts.path ?? "");
+  const gitDir = repoGitDir(repo.id);
+  const entry = await statPath(gitDir, resolved.commit, p);
+  if (!entry || entry.type !== "tree") throw new NotFoundError("Ordner nicht gefunden.");
+  return { ...resolved, path: p, entries: await listTree(gitDir, resolved.commit, p) };
+}
+
+export type FileResult = ResolvedRef & {
+  path: string;
+  oid: string;
+  mode: string;
+  size: number;
+  binary: boolean;
+  /** Text gekürzt bzw. wegen Größe nicht geladen. */
+  truncated: boolean;
+  /** Inhalt als UTF-8-Text; null bei Binärdateien. */
+  text: string | null;
+};
+
+/**
+ * Dateiinhalt zu Ref und Pfad, höchstens `maxBytes` (Standard 1 MB,
+ * höchstens 10 MB). Binärdateien liefern `text: null`. Kein Blob →
+ * NotFoundError (Ordner, Submodul oder fehlend).
+ */
+export async function getRepoFile(actor: Actor, repoId: string, opts: { ref?: string | null; path: string; maxBytes?: number }): Promise<FileResult> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) throw new NotFoundError("Repo ist leer.");
+  const p = normalizeRepoPath(opts.path);
+  if (!p) throw new NotFoundError("Datei nicht gefunden.");
+  const gitDir = repoGitDir(repo.id);
+  const entry = await statPath(gitDir, resolved.commit, p);
+  if (!entry || entry.type !== "blob") throw new NotFoundError("Datei nicht gefunden.");
+  const max = Math.min(Math.max(1, opts.maxBytes ?? MAX_FILE_BYTES), 10 * MAX_FILE_BYTES);
+  const blob = await readBlob(gitDir, entry.oid, max);
+  return {
+    ...resolved,
+    path: p,
+    oid: entry.oid,
+    mode: entry.mode,
+    size: blob.size,
+    binary: blob.binary,
+    truncated: blob.truncated,
+    text: blob.binary ? null : blob.data.toString("utf8"),
+  };
+}
+
+/** Rohinhalt einer Datei (Download), höchstens `maxBytes`. */
+export async function readRepoFileRaw(actor: Actor, repoId: string, opts: { ref?: string | null; path: string; maxBytes: number }) {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) throw new NotFoundError("Repo ist leer.");
+  const p = normalizeRepoPath(opts.path);
+  const gitDir = repoGitDir(repo.id);
+  const entry = p ? await statPath(gitDir, resolved.commit, p) : null;
+  if (!entry || entry.type !== "blob") throw new NotFoundError("Datei nicht gefunden.");
+  const blob = await readBlob(gitDir, entry.oid, opts.maxBytes);
+  return { path: p, data: blob.data, size: blob.size, truncated: blob.truncated, binary: blob.binary };
+}
+
+export type LogResult = ResolvedRef & { path: string; commits: CommitInfo[]; page: number; hasMore: boolean };
+
+/** Verlauf, seitenweise (`page` ab 1, `limit` höchstens 100), optional nur für einen Pfad. Leeres Repo → null. */
+export async function getRepoLog(
+  actor: Actor,
+  repoId: string,
+  opts: { ref?: string | null; path?: string | null; page?: number; limit?: number } = {},
+): Promise<LogResult | null> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) return null;
+  const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 30)), MAX_LOG_LIMIT);
+  const page = Math.max(1, Math.floor(opts.page ?? 1));
+  const p = opts.path ? normalizeRepoPath(opts.path) : "";
+  const commits = await log(repoGitDir(repo.id), resolved.commit, { path: p || undefined, skip: (page - 1) * limit, limit: limit + 1 });
+  return { ...resolved, path: p, commits: commits.slice(0, limit), page, hasMore: commits.length > limit };
+}
+
+export type CommitResult = { commit: CommitInfo; diff: CommitDiff };
+
+/** Commit mit Diff gegen den ersten Elternteil (begrenzt: Dateien, Bytes). */
+export async function getRepoCommit(
+  actor: Actor,
+  repoId: string,
+  rev: string,
+  limits: { maxFiles?: number; maxPatchBytes?: number } = {},
+): Promise<CommitResult> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  if (!isCommitId(rev)) assertRevision(rev);
+  const gitDir = repoGitDir(repo.id);
+  const oid = (await repoExists(gitDir)) ? await resolveCommit(gitDir, rev) : null;
+  if (!oid) throw new NotFoundError("Commit nicht gefunden.");
+  const commit = await readCommit(gitDir, oid);
+  if (!commit) throw new NotFoundError("Commit nicht gefunden.");
+  const diff = await commitDiff(gitDir, oid, commit.parents[0], {
+    maxFiles: Math.min(limits.maxFiles ?? DIFF_LIMITS.maxFiles, 1000),
+    maxPatchBytes: Math.min(limits.maxPatchBytes ?? DIFF_LIMITS.maxPatchBytes, 10 * 1024 * 1024),
+  });
+  return { commit, diff };
+}
+
+/** README im Ordner (README.md bevorzugt), sonst null. */
+export function findReadme(entries: readonly TreeEntry[]): TreeEntry | null {
+  const files = entries.filter((e) => e.type === "blob" && /^readme(\.[a-z0-9]+)?$/i.test(e.name));
+  return files.find((e) => /\.(md|markdown)$/i.test(e.name)) ?? files.find((e) => !e.name.includes(".")) ?? files[0] ?? null;
+}

@@ -412,6 +412,8 @@ model Repo {
   defaultBranch       String    @default("main")
   lastSyncedAt        DateTime?
   lastSyncError       String?
+  /// Nur HOSTED: Zeitpunkt des letzten erfolgreichen Push über Smart-HTTP.
+  lastPushedAt        DateTime?
   syncIntervalMinutes Int?
   /// Zuletzt indexierter Commit des Standard-Branches.
   indexedCommit       String?
