@@ -13,6 +13,7 @@ import {
   restoreNoteVersionAction,
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
+import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { noteHref } from "@/lib/content/links";
@@ -52,11 +53,14 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Notizen</h2>
-        {ctx.canEdit && (
-          <Link href={noteHref(ctx.place, "neu")} className="btn-primary">
-            Neue Notiz
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <HelpLink to="notizen" />
+          {ctx.canEdit && (
+            <Link href={noteHref(ctx.place, "neu")} className="btn-primary">
+              Neue Notiz
+            </Link>
+          )}
+        </div>
       </div>
       {notes.length === 0 ? (
         <p className="muted" data-testid="notes-empty">
@@ -87,7 +91,10 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
   if (!ctx.canEdit) notFound();
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Neue Notiz</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Neue Notiz</h2>
+        <HelpLink to="notizEditor" />
+      </div>
       <NoteEditor mode="create" place={placeOf(ctx)} action={createNoteAction.bind(null, placeOf(ctx))} cancelHref={noteHref(ctx.place)} />
     </section>
   );
@@ -171,7 +178,10 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
   if (!note.canEdit) notFound();
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
+        <HelpLink to="notizEditor" />
+      </div>
       <NoteEditor
         mode="edit"
         place={placeOf(ctx)}
@@ -193,13 +203,16 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
   const href = noteHref(ctx.place, note.id);
   return (
     <section className="flex flex-col gap-4">
-      <div>
-        <p className="text-sm">
-          <Link href={href} className="link">
-            ← {note.title}
-          </Link>
-        </p>
-        <h2 className="text-lg font-semibold">Versionen</h2>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-sm">
+            <Link href={href} className="link">
+              ← {note.title}
+            </Link>
+          </p>
+          <h2 className="text-lg font-semibold">Versionen</h2>
+        </div>
+        <HelpLink to="notizVersionen" />
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">

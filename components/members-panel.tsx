@@ -1,5 +1,6 @@
 import type { MemberRole } from "@prisma/client";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import type { ActionState } from "@/lib/action";
@@ -28,7 +29,10 @@ export function MembersPanel(props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="muted">{props.hint}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="muted max-w-2xl">{props.hint}</p>
+        <HelpLink to="mitglieder" />
+      </div>
       <p className="text-sm">
         Eigentümer: <span className="font-medium">{props.ownerEmail}</span> (immer alle Rechte)
       </p>
