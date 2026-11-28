@@ -7,7 +7,10 @@ die App lässt sich nicht fremd einbetten, Geräte-APIs bleiben gesperrt.
 Für alle Seiten (nicht `/api`, nicht `/_next/static`) setzt die Middleware
 (Node-Laufzeit) je Anfrage eine neue Nonce und schickt die Richtlinie auf
 der Anfrage mit (Next.js hängt die Nonce an seine Skripte) und auf der
-Antwort an den Browser. Dazu:
+Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,
+`robots.txt` und die PWA-Dateien (`/manifest.webmanifest`, `/sw.js`,
+`/offline.html`, `/icons/…`; ohne Nutzerdaten, siehe
+[mobil-pwa.md](mobil-pwa.md)). Dazu:
 
 - `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
   (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
@@ -28,7 +31,8 @@ Richtlinie (Produktion):
 | `img-src` | `'self' data: blob: https:` | Mermaid-SVG als Data-URL, QR-Code, Excalidraw-/Transfer-Bilder; externe Bilder in Markdown-Notizen (gab es schon immer) |
 | `font-src` | `'self' data:` | Excalidraw-Schriften über die eigene Route |
 | `connect-src` | `'self' ws(s)://<host> data: blob:` | Route-Handler, WebSocket `/api/ws` (ausdrücklich für ältere Safari), Excalidraw lädt Bilder aus Data-/Blob-URLs |
-| `worker-src` | `'self' blob:` | Excalidraw-Worker |
+| `worker-src` | `'self' blob:` | Excalidraw-Worker; Service Worker `/sw.js` (PWA) |
+| `manifest-src` | `'self'` | Web-App-Manifest |
 | `frame-src` | `'self'` | PDF-Vorschau (eigene Route mit `frame-ancestors 'self'`) |
 | `object-src`, `base-uri` | `'none'` | |
 | `form-action` | `'self'` + github.com, accounts.google.com | Server Actions, OAuth-Weiterleitung ohne JS |

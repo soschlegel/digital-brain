@@ -44,7 +44,10 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 - **Image**: `node:22-bookworm-slim` (glibc für onnxruntime) mit `git`;
   Server und Worker laufen nicht als root (Entrypoint bereitet als root
   den Datenordner vor und gibt die Rechte ab). Bau über GitHub Actions nach ghcr.io.
-- Tests: Vitest (Logik), Playwright (später, gezielt).
+- Tests: Vitest (Logik), Playwright (E2E je Bereich, auch im Mobilprofil).
+- **PWA**: Web-App-Manifest (`app/manifest.ts`), kleiner Service Worker
+  von Hand (nur unveränderliche Build-Dateien, Icons, Offline-Seite; nie
+  Seiten oder API-Antworten), Teilen-Ziel `POST /api/teilen`.
 
 Sprache: Oberfläche, Kommentare, Commits und Doku deutsch; Bezeichner im
 Code englisch.
@@ -64,6 +67,8 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   rag/          Extraktion, Chunking, Embedding, Suche
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
+  share/        Teilen-Ziel: multipart-Leser, kurzlebige Zwischenablage
+  pwa/          Service Worker (Quelltext, ausgeliefert unter /sw.js)
   jobs/         Warteschlange
   projects/     Projekte, Topics, Mitglieder (Dienste)
   users/        Nutzerverwaltung (Admin)
@@ -80,7 +85,9 @@ e2e/            Playwright
 
 Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 `files/` (Uploads, nach Inhalts-Hash), `repos/` (Bare-Repos `<id>.git`),
-`drops/` (Transfer), in Produktion daneben `postgres/`.
+`drops/` (Transfer), `teilen/` (Geteiltes bis zur Bestätigung, höchstens
+30 Minuten), in Produktion daneben `postgres/`. Statische Dateien
+(Icons, Offline-Seite) liegen unter `public/` im Image.
 
 ## Datenmodell (Überblick)
 
@@ -219,6 +226,17 @@ an Verbindungen mit Leserecht (geprüft über `lib/access`). Ungültig
 gewordene Sitzungen werden periodisch geschlossen. Details:
 [komponenten/transfer.md](komponenten/transfer.md),
 [komponenten/server-worker-ereignisse.md](komponenten/server-worker-ereignisse.md).
+
+### Mobil und PWA
+Schmal eine untere Leiste (Übersicht, Projekte, Suche, Transfer, Mehr),
+Touch-Regeln (Eingaben 16 px, Treffflächen 44 px), sichere Bereiche.
+Installierbar (Manifest, Icons, Service Worker nur für statische
+Build-Dateien und eine Offline-Seite; Seiten immer vom Netz). Teilen aus
+dem Android-Teilen-Menü: `POST /api/teilen` legt nur kurzlebig und an
+Nutzer + Sitzung gebunden ab, gespeichert (Transfer oder Notiz/Datei)
+wird erst nach Bestätigung auf `/teilen/<id>`. iOS kennt kein
+Teilen-Ziel — Ersatz ist die Transfer-Seite. Details:
+[komponenten/mobil-pwa.md](komponenten/mobil-pwa.md).
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen

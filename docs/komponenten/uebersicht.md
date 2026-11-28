@@ -20,7 +20,12 @@ Logo führt ebenfalls hierher)
   den Orten mit Schreibrecht. Das zuletzt benutzte Ziel steht im Cookie
   `db_schnellnotiz_ziel` (nur Vorauswahl; ist es nicht mehr beschreibbar,
   gilt das erste Ziel). Nach dem Anlegen bleibt das Ziel, Text und Titel
-  werden geleert; die Meldung verlinkt die Notiz.
+  werden geleert; die Meldung verlinkt die Notiz. Schmal steht die
+  Schnellnotiz ganz oben; `/?schnellnotiz=1` (Verknüpfung der
+  installierten App) setzt den Fokus ins Textfeld. Dasselbe Ziel-Cookie
+  nutzt das Teilen-Ziel ([mobil-pwa.md](mobil-pwa.md)).
+- **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
+  abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
   Projekte“).
 - **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz

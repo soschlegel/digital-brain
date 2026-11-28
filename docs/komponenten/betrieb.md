@@ -102,6 +102,17 @@ löscht abgelaufene Einträge (`drops.cleanup`). Variablen (alle optional):
 `MAX_DROPS_PER_USER` (200), `MAX_DROP_TOTAL_BYTES` (2 GB). Siehe
 [transfer.md](transfer.md).
 
+## App installieren (PWA) und Teilen-Ziel
+Service Worker, „Installieren“ und das Teilen-Menü unter Android
+funktionieren nur über **https** (oder `localhost`) — mit dem üblichen
+Caddy davor ist nichts weiter einzustellen; über eine reine
+http-Adresse im LAN bleibt die App normal bedienbar, nur nicht
+installierbar. Das Image enthält `public/` (Icons, Offline-Seite).
+Geteiltes wartet höchstens 30 Minuten unter `DATA_ROOT/app/teilen`
+auf die Bestätigung (Grenze wie `MAX_DROP_BYTES`); Abgelaufenes räumt der
+Wartungslauf weg. Proxy-Grenzen für `/api/teilen` wie für `/api/drops`.
+Siehe [mobil-pwa.md](mobil-pwa.md).
+
 **Git über den Proxy:** Pushes können groß sein und lange dauern. Für
 `/git/` im Proxy die Größenbegrenzung des Anfrage-Bodys aufheben bzw. hoch
 setzen (nginx: `client_max_body_size 0;`), Zeitlimits großzügig wählen
