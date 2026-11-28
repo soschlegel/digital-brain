@@ -42,8 +42,20 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   (max. 480 px Kante). Der Server prüft es (PNG-Signatur, IHDR, ≤ 300 KB,
   ≤ 1024 px) und liefert es nur über `/api/grafiken/<id>/vorschau` als
   `image/png` mit `nosniff` aus. Wiederherstellen oder Änderungen ohne
-  Vorschau (z. B. MCP) verwerfen sie („Keine Vorschau“ bis zum nächsten
-  Speichern im Editor).
+  Vorschau (z. B. MCP) verwerfen sie. **Fehlt sie**, zeichnet der Browser
+  des nächsten Betrachters sie selbst (`excalidraw-preview.ts`,
+  `excalidraw-thumb.tsx`: aktuellen Stand über `GET /api/grafiken/<id>`
+  laden, `exportToBlob`, eine Grafik nach der anderen, je Grafik/Version
+  höchstens einmal je Seitenaufruf). Mit Schreibrecht am Ort (Übersicht)
+  bzw. beim Öffnen im Editor wird das Bild über
+  `PUT /api/grafiken/<id>/vorschau` `{ version, preview }` gespeichert
+  (Herkunft, JSON, Größe, PNG geprüft; Grenze „save“). Der Dienst
+  (`setDiagramPreview` mit `forVersion` und `onlyIfMissing`) nimmt es nur für
+  genau die gezeichnete Version und nur, solange keine Vorschau da ist —
+  keine neue Version, kein Ereignis, `updatedAt` bleibt; so entsteht keine
+  Schleife über die Live-Aktualisierung und niemand überschreibt ein
+  vorhandenes Bild. Betrachter ohne Schreibrecht sehen das gezeichnete Bild
+  nur (kein Speichern). Leere Zeichnungen zeigen „Leere Zeichnung“.
 - **Versionen:** jede inhaltliche Speicherung erhöht `Diagram.version` und
   legt eine `DiagramVersion` (Inhalt, Titel, Autor, Zeitpunkt) an.
   Identischer Inhalt (nach Normalisierung) erzeugt keine. Umbenennen und
@@ -119,7 +131,7 @@ move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 | `listDiagramVersions(actor, id)` | VIEWER | `DiagramVersionSummary[]` (neueste zuerst) |
 | `getDiagramVersion(actor, id, version)` | VIEWER | `DiagramVersionDetail` |
 | `restoreDiagramVersion(actor, id, version)` | EDITOR | `{ version, changed }` |
-| `getDiagramPreview(actor, id)` / `setDiagramPreview(actor, id, png \| null)` | VIEWER / EDITOR | PNG-Bytes bzw. — |
+| `getDiagramPreview(actor, id)` / `setDiagramPreview(actor, id, png \| null, { forVersion?, onlyIfMissing? })` | VIEWER / EDITOR | PNG-Bytes bzw. gespeichert ja/nein (nur Excalidraw) |
 
 Für MCP: Mermaid-Grafiken mit `createDiagram({ kind: "MERMAID", content })`
 anlegen und mit `updateDiagramContent` ändern (`baseVersion` mitgeben, um
@@ -149,8 +161,8 @@ fest). Löschen kaskadiert auf die Versionen.
 `lib/diagrams/` (Dienste, Prüfung, Vorlagen, Indextext, HTTP-Hilfen),
 `lib/diagrams/events.ts` (Echtzeit-Ereignisse),
 `components/diagrams/` (Übersicht, Editoren, Versionsliste, Hinweis bei
-Änderungen von anderswo, Server Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
-`vorschau`), `app/api/excalidraw-assets/fonts/` (Schriften), Seiten unter
+Änderungen von anderswo, Server Actions), `app/api/grafiken/[diagramId]/` (Speichern und aktueller Stand,
+`versionen`, `vorschau` lesen und nachholen), `app/api/excalidraw-assets/fonts/` (Schriften), Seiten unter
 `…/grafiken/` und `…/grafiken/[diagramId]/`.
 
 ## Tests
@@ -159,6 +171,12 @@ fest). Löschen kaskadiert auf die Versionen.
 Vorschauprüfung, `diagramIndexText`), `tests/db/diagrams.db.test.ts`
 (Versionierung, identischer Inhalt, Konflikt, Wiederherstellen, VIEWER,
 Topic-Rolle NONE, API-Key READ/WRITE, Verschieben, Löschen, Audit),
+`tests/db/diagram-preview.db.test.ts` (Vorschau nachholen: nur passende
+Version, nur wenn fehlend, keine Version, `updatedAt` bleibt, Rechte),
+`e2e/grafiken-vorschau.spec.ts` (Änderung ohne Vorschau: Leser sieht sie
+gezeichnet ohne Speichern, Bearbeiter speichert sie in Übersicht und
+Editor ohne neue Version; Route lehnt Leser, fremde Herkunft und veraltete
+Version ab),
 `tests/db/diagram-events.db.test.ts` (Ereignisse: Reihenfolge, Ort, keine
 Inhalte, keine bei unverändertem Inhalt), `e2e/grafiken-live.spec.ts`
 (drei Kontexte: Liste und Startseite live, Nur-Lese-Ansicht folgt, Editor

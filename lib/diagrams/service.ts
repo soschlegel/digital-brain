@@ -422,11 +422,37 @@ export async function restoreDiagramVersion(actor: Actor, diagramId: string, ver
   return { version: next.version, changed: true };
 }
 
-/** Setzt nur das Vorschaubild des aktuellen Stands (z. B. nachträglich erzeugt). Mindestens EDITOR. */
-export async function setDiagramPreview(actor: Actor, diagramId: string, png: Uint8Array | null): Promise<void> {
+/**
+ * Setzt nur das Vorschaubild des aktuellen Stands (z. B. nachträglich im
+ * Browser erzeugt). Mindestens EDITOR. Keine neue Version, kein Ereignis,
+ * `updatedAt` bleibt (die Grafik wurde inhaltlich nicht geändert).
+ *
+ * Mit `forVersion` nur, wenn die Grafik noch genau diese Version hat — ein
+ * Bild zu einem älteren Stand landet nie am neueren. Mit `onlyIfMissing`
+ * nur, wenn noch keine Vorschau da ist (Nachholen durch mehrere Betrachter
+ * gleichzeitig: der erste gewinnt, niemand überschreibt). Liefert, ob
+ * gespeichert wurde.
+ */
+export async function setDiagramPreview(
+  actor: Actor,
+  diagramId: string,
+  png: Uint8Array | null,
+  opts: { forVersion?: number; onlyIfMissing?: boolean } = {},
+): Promise<boolean> {
   const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
   const preview = png ? checkPreviewPng(png) : null;
-  await prisma.diagram.update({ where: { id: diagram.id }, data: { previewPng: preview ? Buffer.from(preview) : null } });
+  if (preview && diagram.kind !== "EXCALIDRAW") throw new ValidationError("Vorschaubilder gibt es nur für Excalidraw.");
+  const forVersion = opts.forVersion === undefined ? undefined : z.number().int().min(1).parse(opts.forVersion);
+  const res = await prisma.diagram.updateMany({
+    where: {
+      id: diagram.id,
+      ...(forVersion !== undefined ? { version: forVersion } : {}),
+      ...(opts.onlyIfMissing ? { previewPng: null } : {}),
+    },
+    // updatedAt ausdrücklich behalten (Prisma setzte sonst „jetzt“; Listen sortieren danach).
+    data: { previewPng: preview ? Buffer.from(preview) : null, updatedAt: diagram.updatedAt },
+  });
+  return res.count === 1;
 }
 
 /** Umbenennen (keine neue Version). Mindestens EDITOR. */

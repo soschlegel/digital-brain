@@ -32,6 +32,7 @@ export function DiagramWorkspace({
   content,
   currentVersion,
   canEdit,
+  hasPreview,
   viewing,
   detailPath,
   restoredVersion,
@@ -43,6 +44,8 @@ export function DiagramWorkspace({
   content: string;
   currentVersion: number;
   canEdit: boolean;
+  /** Der aktuelle Stand hat ein gespeichertes Vorschaubild (Excalidraw). */
+  hasPreview: boolean;
   /** Gesetzt = ältere Version wird angesehen. */
   viewing: { version: number; createdAt: string; author: string | null } | null;
   detailPath: string;
@@ -92,7 +95,6 @@ export function DiagramWorkspace({
   };
 
   const readOnly = !canEdit || viewing !== null;
-  const Editor = kind === "MERMAID" ? MermaidEditor : ExcalidrawEditor;
 
   return (
     <div className="flex flex-col gap-4">
@@ -123,7 +125,19 @@ export function DiagramWorkspace({
         </p>
       )}
 
-      <Editor diagramId={diagramId} title={title} initialContent={content} version={currentVersion} readOnly={readOnly} onSaved={onSaved} />
+      {kind === "MERMAID" ? (
+        <MermaidEditor diagramId={diagramId} title={title} initialContent={content} version={currentVersion} readOnly={readOnly} onSaved={onSaved} />
+      ) : (
+        <ExcalidrawEditor
+          diagramId={diagramId}
+          title={title}
+          initialContent={content}
+          version={currentVersion}
+          readOnly={readOnly}
+          hasPreview={hasPreview}
+          onSaved={onSaved}
+        />
+      )}
 
       <section className="card" aria-labelledby="versions-heading">
         <h2 id="versions-heading" className="mb-2 text-lg font-semibold">

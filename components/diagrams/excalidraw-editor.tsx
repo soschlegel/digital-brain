@@ -6,17 +6,16 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { PREVIEW_MAX_BYTES } from "@/lib/diagrams/content";
+import { PREVIEW_MAX_BYTES } from "@/lib/diagrams/limits";
 
+import { PREVIEW_EDGE, blobToDataUrl, parseScene, renderScenePng, storeMissingPreview } from "./excalidraw-preview";
 import { downloadBlob, fileBaseName, useColorScheme } from "./mermaid-client";
 import { DiagramRemoteNotice, useDiagramRemoteChange } from "./remote-change";
 import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
 
 // Schriften aus der eigenen App statt vom CDN (offline auf der NAS), siehe
-// app/api/excalidraw-assets/fonts. Muss gesetzt sein, bevor Excalidraw lädt.
-if (typeof window !== "undefined") {
-  (window as unknown as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH = "/api/excalidraw-assets/";
-}
+// app/api/excalidraw-assets/fonts — setzt excalidraw-preview.ts beim Import,
+// also bevor Excalidraw lädt.
 
 /** Excalidraw nur im Browser laden (greift beim Import auf window zu). */
 const Excalidraw = dynamic(async () => (await import("@excalidraw/excalidraw")).Excalidraw, {
@@ -26,7 +25,6 @@ const Excalidraw = dynamic(async () => (await import("@excalidraw/excalidraw")).
 
 const AUTOSAVE_MS = 2000;
 const UI_OPTIONS = { canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false } } as const;
-const PREVIEW_EDGE = 480;
 
 type SceneElement = { id: string; version: number; isDeleted?: boolean; type: string; fileId?: string | null };
 type Files = Record<string, unknown>;
@@ -36,24 +34,6 @@ function signature(elements: readonly SceneElement[], bg: string, files: Files):
   let sum = 0;
   for (const e of elements) sum += e.version;
   return `${elements.length}:${sum}:${bg}:${Object.keys(files).length}`;
-}
-
-function parseScene(content: string): { elements: unknown[]; appState: Record<string, unknown>; files: Files } {
-  try {
-    const data = JSON.parse(content) as { elements?: unknown[]; appState?: Record<string, unknown>; files?: Files };
-    return { elements: data.elements ?? [], appState: data.appState ?? {}, files: data.files ?? {} };
-  } catch {
-    return { elements: [], appState: {}, files: {} };
-  }
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(blob);
-  });
 }
 
 /**
@@ -67,6 +47,7 @@ export function ExcalidrawEditor({
   initialContent,
   version,
   readOnly,
+  hasPreview = true,
   onSaved,
 }: {
   diagramId: string;
@@ -74,6 +55,8 @@ export function ExcalidrawEditor({
   initialContent: string;
   version: number;
   readOnly: boolean;
+  /** Der aktuelle Stand hat ein gespeichertes Vorschaubild (sonst wird es beim Öffnen nachgeholt). */
+  hasPreview?: boolean;
   onSaved?: (version: number) => void;
 }) {
   const theme = useColorScheme();
@@ -96,6 +79,21 @@ export function ExcalidrawEditor({
   const [elementCount, setElementCount] = useState<number | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const remote = useDiagramRemoteChange(diagramId, !readOnly, () => savedVersion.current, () => saving.current);
+
+  // Fehlende Vorschau (Änderung über MCP, Wiederherstellen) einmal nachholen —
+  // aus dem geladenen Stand, nicht aus späteren Eingaben. Der Server nimmt sie
+  // nur für genau diese Version und nur, solange keine da ist.
+  const backfilled = useRef(false);
+  useEffect(() => {
+    if (readOnly || hasPreview || backfilled.current) return;
+    const t = setTimeout(() => {
+      backfilled.current = true;
+      void renderScenePng(parseScene(initialContent))
+        .then((png) => (png ? storeMissingPreview(diagramId, version, png) : false))
+        .catch(() => false);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [diagramId, hasPreview, initialContent, readOnly, version]);
 
   const setApi = useCallback((api: ExcalidrawImperativeAPI) => {
     apiRef.current = api;

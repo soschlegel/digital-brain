@@ -96,6 +96,7 @@ export async function DiagramDetail({
         content={viewing ? viewing.content : diagram.content}
         currentVersion={diagram.version}
         canEdit={diagram.canEdit}
+        hasPreview={diagram.hasPreview}
         viewing={
           viewing
             ? { version: viewing.version, createdAt: viewing.createdAt.toISOString(), author: viewing.author ? viewing.author.name || viewing.author.email : null }

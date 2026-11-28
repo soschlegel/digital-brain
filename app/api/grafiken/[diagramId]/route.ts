@@ -5,14 +5,16 @@
  *
  * PUT { content, baseVersion?, preview? (data:image/png;base64,…), autosave? }
  *   → 200 { version, changed, coalesced } | 400/401/403/404/409/413
- * Rechte und Prüfung: lib/diagrams/service.ts (updateDiagramContent).
+ * GET → 200 { kind, version, hasPreview, content } — aktueller Stand, z. B.
+ *   damit der Browser eine fehlende Excalidraw-Vorschau selbst zeichnen kann.
+ * Rechte und Prüfung: lib/diagrams/service.ts (updateDiagramContent, getDiagram).
  */
 import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
 import { SAVE_REQUEST_MAX_BYTES, previewFromDataUrl } from "@/lib/diagrams/content";
 import { checkWriteRequest, errorResponse, readJsonLimited } from "@/lib/diagrams/http";
-import { updateDiagramContent } from "@/lib/diagrams/service";
+import { getDiagram, updateDiagramContent } from "@/lib/diagrams/service";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ diagramI
     const previewPng = body.preview ? previewFromDataUrl(body.preview) : null;
     const res = await updateDiagramContent(actor, diagramId, { content: body.content, baseVersion: body.baseVersion, previewPng, autosave: body.autosave });
     return Response.json(res, { headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ diagramId: string }> }) {
+  try {
+    const actor = await requireActor();
+    const { diagramId } = await params;
+    const d = await getDiagram(actor, diagramId);
+    return Response.json(
+      { kind: d.kind, version: d.version, hasPreview: d.hasPreview, content: d.content },
+      { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
+    );
   } catch (err) {
     return errorResponse(err);
   }

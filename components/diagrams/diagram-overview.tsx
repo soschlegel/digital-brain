@@ -8,6 +8,7 @@ import { listDiagrams } from "@/lib/diagrams/service";
 import { createDiagramAction } from "./actions";
 import { CreateDiagramForm } from "./create-diagram-form";
 import { DiagramCardActions, type MoveTarget } from "./diagram-card-actions";
+import { ExcalidrawThumb } from "./excalidraw-thumb";
 import { MermaidThumb } from "./mermaid-thumb";
 
 const KIND_LABEL = { MERMAID: "Mermaid", EXCALIDRAW: "Excalidraw" } as const;
@@ -64,17 +65,8 @@ export async function DiagramOverview({
               <Link href={`${basePath}/${d.id}`} className="block h-40 overflow-hidden rounded-md border border-line bg-bg p-2" aria-label={`${d.title} öffnen`}>
                 {d.kind === "MERMAID" ? (
                   <MermaidThumb source={d.mermaidSource ?? ""} title={d.title} />
-                ) : d.hasPreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- geprüftes PNG über eigene Route
-                  <img
-                    src={`/api/grafiken/${d.id}/vorschau?v=${d.version}`}
-                    alt={`Vorschau: ${d.title}`}
-                    className="h-full w-full object-contain"
-                    loading="lazy"
-                    data-testid="diagram-thumb"
-                  />
                 ) : (
-                  <span className="flex h-full items-center justify-center text-xs text-muted">Keine Vorschau</span>
+                  <ExcalidrawThumb diagramId={d.id} version={d.version} title={d.title} hasPreview={d.hasPreview} canEdit={canEdit} />
                 )}
               </Link>
               <div className="flex items-start justify-between gap-2">
