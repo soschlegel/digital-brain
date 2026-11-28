@@ -120,8 +120,10 @@ Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
 Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
 zum Alternativtext.
 
-Nur für Notizen (Ansicht, Versionen, Editor-Vorschau) zusätzlich — README
-im Repo und Datei-Vorschau bleiben unverändert:
+Für Notizen (Ansicht, Versionen, Editor-Vorschau), das README und
+Markdown-Dateien der Repo-Ansicht sowie die Vorschau von Markdown-Dateien
+unter „Dateien“ zusätzlich (dort serverseitige Hervorhebung, relative Pfade
+im Repo weiter über `resolveUrl`):
 - `diagrams`: ` ```mermaid `-Blöcke als Diagramm (`mermaid-block.tsx`) — wie
   im Grafik-Editor nur im Browser geladen (`securityLevel: "strict"`, ohne
   HTML-Beschriftungen), SVG als Data-URL im `<img>`, nie als HTML.

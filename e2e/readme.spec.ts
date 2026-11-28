@@ -34,11 +34,22 @@ test("README: relative Bilder und Links im selben Ref, SVG und Ausbruch blockier
       "![Ausbruch](../../geheim.png)",
       "",
       "[Anleitung](docs/anleitung.md) · [Ordner](docs/) · [Draußen](../../etc/passwd) · [Extern](https://example.org/)",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      '  A["<img src=x onerror=alert(1)>Quelle"] --> B[Ziel]',
+      "```",
+      "",
+      "```ts",
+      "const antwort: number = 42;",
+      "```",
+      "",
+      "<script>alert(1)</script>",
     ].join("\n"),
   );
   ws.write(src, "bilder/logo.png", PNG);
   ws.write(src, "bilder/logo.svg", '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
-  ws.write(src, "docs/anleitung.md", "# Anleitung\n\n![Wieder das Logo](../bilder/logo.png)\n\n[Zurück](../README.md)\n");
+  ws.write(src, "docs/anleitung.md", "# Anleitung\n\n![Wieder das Logo](../bilder/logo.png)\n\n```js\nconsole.log(1);\n```\n\n[Zurück](../README.md)\n");
   await ws.gitOk(["add", "-A"], src);
   await ws.gitOk(["commit", "-q", "-m", "Bilder"], src);
 
@@ -64,6 +75,19 @@ test("README: relative Bilder und Links im selben Ref, SVG und Ausbruch blockier
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["content-security-policy"]).toContain("sandbox");
 
+  // Mermaid als Bild (SVG als Data-URL, nie inline), Code hervorgehoben,
+  // eingeschleustes HTML wirkungslos (Sanitizing bleibt)
+  const diagram = readme.getByTestId("markdown-mermaid");
+  await expect(diagram).toHaveAttribute("data-state", "ok", { timeout: 20_000 });
+  await expect(diagram.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await expect(diagram.locator("svg")).toHaveCount(0);
+  const code = readme.getByTestId("markdown-code");
+  await expect(code).toHaveAttribute("data-lang", "ts");
+  await expect(code).toHaveAttribute("data-highlighted", "1");
+  await expect(code).toContainText("const antwort: number = 42;");
+  await expect(readme.locator("script")).toHaveCount(0);
+  await expect(readme.locator("img[src='x']")).toHaveCount(0);
+
   // SVG und Ausbruch: kein <img>, nur Alternativtext; SVG auch mit anzeige=1 nur als Anhang
   await expect(readme.getByRole("img", { name: "Vektor" })).toHaveCount(0);
   await expect(readme.getByText("[Vektor]")).toBeVisible();
@@ -83,6 +107,7 @@ test("README: relative Bilder und Links im selben Ref, SVG und Ausbruch blockier
   const again = md.getByRole("img", { name: "Wieder das Logo" });
   await expect(again).toHaveAttribute("src", /path=bilder%2Flogo\.png&anzeige=1$/);
   await expect.poll(() => again.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
+  await expect(md.getByTestId("markdown-code")).toHaveAttribute("data-highlighted", "1");
   await md.getByRole("link", { name: "Zurück" }).click();
   await expect(page).toHaveURL(/\/repos\/bilderbuch\/datei\/README\.md$/);
 

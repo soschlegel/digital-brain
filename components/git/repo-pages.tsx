@@ -12,6 +12,7 @@ import { createRepoAction, deleteRepoAction, moveRepoAction, rebuildRepoIndexAct
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { serverCodeRenderer } from "@/components/content/code-block-server";
 import { Markdown, type UrlResolver } from "@/components/content/markdown";
 import { samePlace } from "@/components/content/not-found";
 import { formatDateTime } from "@/components/labels";
@@ -397,7 +398,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: Con
             <article className="card" data-testid="readme">
               <h3 className="mb-3 font-mono text-sm text-muted">{readme.name}</h3>
               {/\.(md|markdown)$/i.test(readme.name) || !readme.name.includes(".") ? (
-                <Markdown resolveUrl={repoUrlResolver(ctx, repo, refParam, tree.commit, readme.path)}>{readmeFile.text}</Markdown>
+                <Markdown diagrams renderCode={serverCodeRenderer} resolveUrl={repoUrlResolver(ctx, repo, refParam, tree.commit, readme.path)}>{readmeFile.text}</Markdown>
               ) : (
                 <pre className="whitespace-pre-wrap text-sm">{readmeFile.text}</pre>
               )}
@@ -485,7 +486,7 @@ export async function RepoFilePage({
             <CodeView text={file.text ?? ""} fileName={name} highlight={range} />
           ) : (
             <article className="card" data-testid="file-markdown">
-              <Markdown resolveUrl={repoUrlResolver(ctx, repo, refParam, file.commit, file.path)}>{file.text ?? ""}</Markdown>
+              <Markdown diagrams renderCode={serverCodeRenderer} resolveUrl={repoUrlResolver(ctx, repo, refParam, file.commit, file.path)}>{file.text ?? ""}</Markdown>
             </article>
           )}
         </>
