@@ -27,7 +27,9 @@ Dateiverfolgung für `output: "standalone"`, die das Image nicht nutzt.
 `next build` prüft kein ESLint mehr — `npm run lint` läuft getrennt (lokal
 und in CI).
 
-**Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
+**Größe** (lokal gemessen): vorher 2,25 GB, dann 1,58 GB; mit Next.js 16
+1,71 GB (Paket `next` +53 MB, Turbopack-Ausgabe `.next` 107 statt 40 MB,
+davon rund 60 MB Source-Maps des Servers für lesbare Fehlermeldungen). Entfernt
 werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen
 und die GPU-Provider (CUDA ~270 MB, TensorRT) sowie `@next/swc-*` (nur für
 `next build`). Mit dem schlanken Image geprüft: Stack-Start, Health,

@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.1 — Abhängigkeiten aktualisiert
+
+- Für dich ändert sich nichts Sichtbares: Die App läuft auf aktualisierten
+  Bausteinen (u. a. Next.js 16), alle Funktionen bleiben wie gewohnt.
+- Sicherheit: Alle von `npm audit` gemeldeten Schwachstellen in
+  mitgelieferten Paketen sind behoben (vorher 18, jetzt 0). Keine davon war
+  über die laufende App mit fremden Eingaben ausnutzbar; die meisten
+  betrafen nur Bauwerkzeuge oder den Grafik-Editor im eigenen Browser.
+
+Für den Betrieb:
+
+- Keine neuen Variablen, keine Migration, Start und Update wie bisher.
+- Das Image ist rund 110 MB größer (neue Next.js-Version und deren
+  Build-Ausgabe).
+- Hintergründe und bewusst ausgelassene Updates (u. a. Prisma 7):
+  `docs/betrieb/abhaengigkeiten.md`.
+
 ## 2026-11-28.16 — API-Keys nachträglich bearbeiten ([#35](https://github.com/soschlegel/digital-brain/pull/35))
 
 - Unter „Einstellungen → API-Keys“ hat jeder Key jetzt „Bearbeiten“. Dort
