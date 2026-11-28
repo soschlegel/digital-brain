@@ -1,0 +1,195 @@
+# Git (Repos, Smart-HTTP, Spiegel, Anzeige, Index)
+
+**Zweck:** Echte Git-Repos in der App — eigene Repos (clone/push über HTTPS
+mit API-Key) und schreibgeschützte Spiegel externer Repos — mit Anzeige im
+Browser und Indexierung für die Suche.
+
+## Bausteine (`lib/git/`)
+| Datei | Aufgabe |
+|---|---|
+| `exec.ts` | **Einzige** Stelle, die git startet (`spawn`, Argumentliste, feste Umgebung, Zeit-/Ausgabelimit) |
+| `validate.ts` | Prüfung von Refs, Revisionen, Pfaden, Kurznamen, Ids (rein) |
+| `paths.ts` | `DATA_DIR/repos/<id>.git` — nur aus der Datenbank-Id |
+| `repo-git.ts` | Git-Operationen auf einem Bare-Repo, **ohne** Rechteprüfung (nur intern) |
+| `service.ts` | Dienste mit Akteur (Web, MCP) — Rechte über `lib/access`, AuditLog |
+| `http.ts` | Smart-HTTP-Andockstelle (`handleGitHttp`), `cgi.ts` (CGI-Antwort, pkt-line), `auth-limit.ts` (Fehlversuche) |
+| `mirror.ts`, `mirror-url.ts` | Spiegel-Job, Planung, SSRF-Schutz, Token-Behandlung |
+| `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
+| `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
+
+Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
+Formulare), Routen unter `…/(projekt)/repos/…` und
+`…/topics/[topicSlug]/repos/…` (dünne Hüllen), Server Actions
+`app/(app)/projekte/repo-actions.ts`, Download
+`GET /api/repos/<id>/raw?ref=&path=` (Sitzung, immer Anhang, `nosniff`,
+CSP-Sandbox, höchstens 50 MB).
+
+## Rechte
+Ort eines Repos = Projekt bzw. Topic. Lesen (Liste, Baum, Datei, Verlauf,
+Commit, clone/fetch) braucht `VIEWER`, alles Ändernde (anlegen, umbenennen,
+Einstellungen, löschen, „Jetzt abholen“, Index neu, **push**) `EDITOR` — wie
+bei Notizen (Löschen ist Inhaltsänderung). API-Keys wirken über ihre Scopes
+(`READ` → clone, `WRITE` → push). Unsichtbares antwortet 404 — auch über
+Git-HTTP („repository not found“).
+
+## Dienste (Signaturen, für UI und MCP)
+Alle in `lib/git/service.ts` (Sammelexport `@/lib/git`). `actor` ist immer
+der erste Parameter; Fehler: `NotFoundError` (fehlt/unsichtbar, auch
+unbekannter Ref/Pfad), `AccessDeniedError`, `ValidationError` (ungültiger
+Ref/Pfad/Eingabe), `ConflictError` (Kurzname vergeben).
+
+Schreibend (EDITOR, AuditLog `repo.*`):
+```ts
+createRepo(actor, { kind: "HOSTED", projectId, topicId?, name, slug?, description?, defaultBranch? = "main" }
+                | { kind: "MIRROR", projectId, topicId?, name, slug?, description?, remoteUrl, accessToken?, syncIntervalMinutes? = 60 })
+  → RepoDetail
+updateRepo(actor, repoId, { name?, slug?, description?, defaultBranch? /*HOSTED*/,
+                            remoteUrl?, accessToken? /*string=setzen, null=entfernen*/, syncIntervalMinutes? /*MIRROR*/ })
+  → RepoDetail
+deleteRepo(actor, repoId) → void            // Datensatz, Chunks, Verzeichnis
+syncMirrorNow(actor, repoId) → void         // Abruf einstellen
+rebuildRepoIndex(actor, repoId) → void      // Index vollständig neu
+```
+Lesend (VIEWER):
+```ts
+listRepos(actor, { projectId, topicId? }) → RepoSummary[]
+getRepo(actor, repoId) → RepoDetail                  // + role, canEdit, projectSlug, topicSlug
+getRepoBySlug(actor, projectId, slug) → RepoDetail
+listRepoRefs(actor, repoId) → { defaultBranch, empty, branches: GitRef[], tags: GitRef[] }
+resolveRepoRef(actor, repoId, ref?) → { ref, commit } | null          // null = leeres Repo
+getRepoTree(actor, repoId, { ref?, path? = "" }) → { ref, commit, path, entries: TreeEntry[] } | null
+getRepoFile(actor, repoId, { ref?, path, maxBytes? = 1 MB (≤ 10 MB) })
+  → { ref, commit, path, oid, mode, size, binary, truncated, text: string | null }
+getRepoLog(actor, repoId, { ref?, path?, page? = 1, limit? = 30 (≤ 100) })
+  → { ref, commit, path, commits: CommitInfo[], page, hasMore } | null
+getRepoCommit(actor, repoId, rev, { maxFiles? = 300, maxPatchBytes? = 2 MB })
+  → { commit: CommitInfo, diff: { files: ChangedFile[], patches: FilePatch[], truncated } }
+readRepoFileRaw(actor, repoId, { ref?, path, maxBytes }) → { path, data: Buffer, size, truncated, binary }
+```
+`ref` ist ein Branch-/Tag-Name oder eine Commit-Id (keine Ausdrücke wie
+`main~1`); ohne Angabe der Standard-Branch. `RepoSummary` enthält nie das
+Token, nur `hasToken`; `gitPath` ist der Pfad der Clone-URL.
+`TreeEntry = { name, path, type: "tree"|"blob"|"commit", mode, oid, size }`,
+`CommitInfo = { oid, parents, authorName, authorEmail, authorDate,
+committerName, committerDate, subject, body }`,
+`ChangedFile = { status: A|M|D|R|C|T, path, oldPath?, additions, deletions, binary }`.
+
+## Git ausführen — Sicherheitsregeln
+- Nur `exec.ts` startet git: `spawn` mit Argumentliste, `shell: false`.
+- Umgebung fest: nur `PATH` (+ Windows-Systemvariablen); `HOME` und
+  `GIT_CONFIG_GLOBAL` in einem eigenen `mkdtemp`-Verzeichnis je Prozess,
+  `GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0`,
+  `GIT_ALLOW_PROTOCOL=none` (Spiegel: `https`), `GIT_LITERAL_PATHSPECS=1`,
+  `GIT_NO_REPLACE_OBJECTS=1`. Globale Konfiguration: `safe.directory=*`,
+  `protocol.allow=never`, `http.followRedirects=false`,
+  `receive.fsckObjects=true` (Altlasten wie `zeroPaddedFilemode` nur Warnung).
+- **Hooks laufen nie:** `core.hooksPath` zeigt per Kommandozeilen-Ebene
+  (`GIT_CONFIG_COUNT`) auf ein leeres Verzeichnis; Repos entstehen mit
+  `--template=` (keine Beispiel-Hooks). Nutzer können per Push weder Hooks
+  noch Konfiguration ändern.
+- Zeitlimit (Standard 60 s) und Ausgabelimit (32 MB) je Aufruf; Dateien,
+  Diffs und Verlauf zusätzlich fachlich begrenzt.
+- Refs: Regeln von `git check-ref-format`, zusätzlich kein führendes `-`,
+  kein `HEAD`/`refs/…`, keine Leerzeichen, ≤ 200 Zeichen. Revisionen nur
+  Ref-Name oder Commit-Id. Pfade: keine `.`/`..`-Segmente, kein Backslash,
+  keine Steuerzeichen, nicht mit `:` beginnend. Revisionen stehen immer
+  hinter `--end-of-options`, Pfade hinter `--` bzw. als `<volle-id>:<pfad>`.
+- Repo-Pfad nur aus der Datenbank-Id (`isRepoId`), nie aus Slugs.
+- Konfigurationswerte mit Geheimnissen (Authorization-Header) gehen per
+  `GIT_CONFIG_COUNT`-Umgebung an genau einen Aufruf — nicht in die
+  Prozessliste, nicht in `config`.
+
+## Smart-HTTP (`/git/<projekt>/<repo>.git/…`)
+- Erlaubt: `GET info/refs?service=git-upload-pack|git-receive-pack`,
+  `POST git-upload-pack`, `POST git-receive-pack`. Alles andere 404 (kein
+  „dummes“ Protokoll; zusätzlich `http.getanyfile=false`).
+- Anmeldung HTTP Basic, Benutzername beliebig, **Passwort = API-Key**. Ohne
+  oder falsch → `401` mit `WWW-Authenticate: Basic`. Je Client-Adresse
+  höchstens 10 Fehlversuche in 10 min, dann 10 min `429` — im Speicher des
+  Server-Prozesses (Grenzen: je Prozess, Neustart setzt zurück; hinter einem
+  Proxy nur mit `GIT_TRUST_PROXY=1` die Adresse aus `X-Forwarded-For`).
+  Sitzungs-Cookies gelten hier nicht (kein CSRF), MFA betrifft API-Keys nicht.
+- Push nur bei HOSTED und `EDITOR`; sonst lehnt die Ref-Anzeige mit einem
+  `ERR`-Paket ab — git zeigt „remote error: Kein Schreibrecht …“ bzw.
+  „… ist ein Spiegel und schreibgeschützt“. Direkter POST → 403.
+- `git http-backend` als CGI: `GIT_PROJECT_ROOT=DATA_DIR/repos`,
+  `PATH_INFO=/<id>.git/…`, `REMOTE_USER`=Nutzer-Id, `GIT_HTTP_EXPORT_ALL`,
+  `http.receivepack` nur bei erlaubtem Push, `receive.maxInputSize`
+  (`GIT_MAX_PUSH_BYTES`, Standard 2 GiB). Anfrage-Body wird gestreamt
+  (`Content-Encoding: gzip` entpackt http-backend selbst), Antwort nach den
+  CGI-Kopfzeilen ebenfalls. Zeitlimit `GIT_HTTP_TIMEOUT_MS` (Standard 1 h);
+  Abbruch des Clients beendet den Prozess.
+- Nach erfolgreichem Push (vor dem Ende der Antwort): `lastPushedAt`,
+  Standard-Branch nachziehen, falls der gesetzte nicht existiert (main →
+  master → erster), HEAD setzen, Index-Job, Ereignis `git.pushed`, AuditLog
+  `repo.push` (Kanal API_KEY).
+
+## Spiegel
+- Nur `https://`-Quellen ohne Zugangsdaten in der URL. Vor jedem Abruf:
+  Host auflösen, **alle** Adressen müssen öffentlich sein (kein Loopback,
+  privat, Link-Local/Metadaten, CGNAT, Multicast, Dokumentation, reserviert,
+  auch nicht als IPv4-in-IPv6/NAT64/6to4); git nutzt genau diese Adressen
+  (`http.curloptResolve`, gegen DNS-Rebinding), folgt keinen Weiterleitungen
+  und darf nur `https`. Proxys aus der Umgebung werden nicht übernommen.
+- Abruf: `ls-remote --symref` (Standard-Branch der Quelle), dann
+  `fetch --prune <url> +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*`
+  ins Bare-Repo. Wirkt wie `clone --mirror`/`remote update --prune`, legt
+  aber **keine Remote-Konfiguration** an (Abweichung vom Bauplan, bewusst).
+- Token: verschlüsselt (`sealSecret(…, "git.token")`), nur als
+  `http.extraHeader: Authorization: Basic …` über die Umgebung an den Aufruf
+  (Benutzer `x-access-token` bzw. `benutzer:token`). Nie in URL, `config`,
+  Meldungen (`redactSecrets`) oder Ausgaben der Dienste.
+- Grenzen: `GIT_MIRROR_MAX_BYTES` (Standard 2 GiB, Größe von `objects/` wird
+  während des Abrufs überwacht), `GIT_MIRROR_TIMEOUT_MS` (15 min), Abbruch
+  bei < 1 KB/s über 60 s.
+- Planung: Job `git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`,
+  ein Versuch). Jeder Lauf plant den nächsten (`runAt` = jetzt + Intervall);
+  „Jetzt abholen“ zieht ihn vor. Fehler stehen am Repo (`lastSyncError`,
+  ohne Token), der nächste Lauf folgt im Intervall. Fehlt einem Spiegel mit
+  Intervall der Job (Absturz beim Einplanen), plant die Repo-Liste ihn neu.
+- **Nur für E2E:** `GIT_MIRROR_ALLOW_LOCAL=e2e-only` erlaubt `file://`-Quellen
+  und interne Adressen — wirkt nur, wenn zugleich der Datenbankname auf
+  `_e2e`/`_test` endet (wie der Dev-Login). Im Produktivstack ohne Wirkung.
+
+## Indexierung (Quellart `REPO`)
+Stand des Standard-Branches. Chunks: `sourceId` = Repo-Id, `sourcePath` =
+Dateipfad, `metadata.source = { path, blob, commit }`, bei Code
+`lineStart/lineEnd`. Auswahl: normale Dateien ≤ 512 KB, nicht in
+`node_modules`, `dist`, `build`, `vendor`, `target`, `.git`, `.next`, … ;
+keine Lockfiles, `*.min.js/css`, `*.map`, Bilder/Schriften/Archive/
+Binärformate (Endung oder NUL-Bytes), keine minifizierten Inhalte; höchstens
+5000 Dateien / 50 MB (Rest gezählt, Hinweis im Status).
+**Inkrementell nach Blob-Id:** unveränderte Dateien behalten ihre Chunks;
+entfernte/geänderte verlieren sie; neu eingebettet werden nur geänderte
+Dateien (Kandidaten ohne Chunks — z. B. binär — nur, wenn sie sich seit
+`Repo.indexedCommit` geändert haben). „Index neu aufbauen“ setzt
+`indexedCommit` zurück. Die Registry kennt dafür `SourceProvider.index`
+(eigener Lauf) und `describeChunk` (Titel „Repo: pfad“, Link auf die Datei
+mit `?zeilen=a-b#La`); die Suche begrenzt Treffer je Datei statt je Repo.
+Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
+
+## Oberfläche
+Liste je Projekt/Topic (Art, Indexstatus, letzter Push/Abruf, Clone-URL zum
+Kopieren mit Hinweis „Passwort = API-Key“, Formular „Neues Repo“). Repo-Seite:
+Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
+Notizen, sanitisiert), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
+Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
+200 KB/5000 Zeilen), Zeilennummern als Sprungmarken, Bereich aus
+`?zeilen=` hervorgehoben, Markdown wahlweise gerendert, Binärdateien nur
+Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
+Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
+Token, Intervall; Index neu; Löschen). Leeres Repo zeigt `git remote add …`
+/ `git push`.
+
+## Daten
+`Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`). Ereignisse
+`git.pushed { repoId }`, `git.synced { repoId, ok }`.
+
+## Tests
+`tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,
+CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
+`tests/db/git.db.test.ts` (echtes git: Dienste, Rechte, Baum/Datei/
+Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
+git-Client, Lese-/fremder/falscher Key, Spiegel inkl. Prune, Fehler ohne
+Token, SSRF im Worker), `e2e/git.spec.ts` (UI + echter git-Client gegen den
+Produktionsserver, Spiegel über die E2E-Freigabe, Suche).

@@ -17,6 +17,9 @@
   Worker (`dist/worker.js`, Indexierung für die Such-Specs; Modell aus
   `TRANSFORMERS_CACHE_DIR`), führt die Specs aus und beendet beide. Optionen `--rebuild`, `--no-build`,
   sonst Playwright-Argumente (z. B. eine Datei).
+- `scripts/e2e.mjs` setzt für Server und Worker `GIT_MIRROR_ALLOW_LOCAL=e2e-only`
+  (Git-Spiegel lokaler Test-Repos; wirkt nur mit `_e2e`/`_test`-Datenbank).
+  `e2e/git.spec.ts` braucht `git` im PATH.
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
   `createProject`, `createTopic`, `formAlert`, `uid`). Jede Spec legt ihre

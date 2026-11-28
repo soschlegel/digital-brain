@@ -1,14 +1,8 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { ReposListPage } from "@/components/git/repo-pages";
 
-import { loadProjectContent } from "../../load";
+import { projectContentCtx } from "../../content";
 
-/** PLATZHALTER — wird vom Bereich Repos ersetzt. Rechte: loadProjectContent (mind. VIEWER). */
-export default async function ProjectReposPage({ params }: { params: Promise<{ projectSlug: string }> }) {
-  const { projectSlug } = await params;
-  await loadProjectContent(projectSlug);
-  return (
-    <ComingSoon title="Repos">
-      <p className="muted">Eigene Git-Repos und Spiegel externer Repos.</p>
-    </ComingSoon>
-  );
+export default async function ProjectReposListPage({ params }: { params: Promise<{ projectSlug: string }> }) {
+  const p = await params;
+  return <ReposListPage ctx={await projectContentCtx(p.projectSlug)} />;
 }
