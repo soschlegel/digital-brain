@@ -145,6 +145,26 @@ migriert sie. Schlägt die Migration fehl, startet die App nicht (Log von
 `app`) — die alten Daten bleiben unverändert, der Dump liegt unter
 `backups/`.
 
+### Am Handy aktualisieren (kürzester Weg)
+
+Portainer ist auf kleinen Bildschirmen mühsam; diese Folge kommt mit wenigen
+Tipps aus. Die Beschriftungen können je nach Portainer-Version leicht
+abweichen.
+
+1. Einmalig: die Seite des Stacks als Lesezeichen bzw. auf den Startbildschirm
+   legen (Stacks → `digital-brain`). Das erspart die Navigation.
+2. Lesezeichen öffnen, ganz nach unten zum Abschnitt
+   **„Redeploy from git repository“** blättern (Querformat hilft).
+3. **„Pull and redeploy“** antippen.
+4. Im Dialog **„Re-pull image“** einschalten (sonst bleibt das alte Image) und
+   mit **„Update“** bestätigen.
+5. Zurück zur Stack-Seite: Nach ein bis zwei Minuten sollten `db`, `backup`,
+   `app` und `worker` laufen.
+
+Variablen muss man dabei nicht anfassen. Erst aktualisieren, wenn der
+Image-Bau auf GitHub fertig ist (Reiter „Actions“ im Repository, grüner
+Haken) — vorher lädt Portainer noch das alte Image.
+
 **Umstieg von älteren Stacks** (mit den Einmal-Diensten `init`,
 `backup-db`, `backup-schedule`): einfach aktualisieren. Datenbank
 (`${DATA_ROOT}/postgres`) und Datenordner (`${DATA_ROOT}/app`) bleiben an
