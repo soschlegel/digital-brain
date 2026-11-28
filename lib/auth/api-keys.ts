@@ -1,10 +1,11 @@
 /**
- * API-Keys: anlegen, auflisten, widerrufen und — für MCP und Git-HTTP —
- * aus einem vorgelegten Schlüssel einen Akteur machen.
+ * API-Keys: anlegen, auflisten, bearbeiten, widerrufen und — für MCP und
+ * Git-HTTP — aus einem vorgelegten Schlüssel einen Akteur machen.
  */
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
-import { atLeast, canAdministrate, effectiveProjectRole, effectiveTopicRole, loadProjectContext } from "@/lib/access";
+import { atLeast, canAdministrate, effectiveProjectRole, effectiveTopicRole, listVisibleProjects, loadProjectContext } from "@/lib/access";
 import type { Actor, KeyScope } from "@/lib/access/types";
 import { audit } from "@/lib/audit";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -19,6 +20,9 @@ export const apiKeyScopeInput = z.union([
 
 export const transferAccessInput = z.enum(["NONE", "SEND", "READ_SEND"]);
 
+/** Ein Key ohne Scope und ohne Transfer-Recht taugt zu nichts — weder beim Anlegen noch nach dem Bearbeiten. */
+const EMPTY_KEY_MESSAGE = "Mindestens ein Projekt oder Topic wählen oder das Transfer-Recht vergeben.";
+
 export const createApiKeyInput = z
   .object({
     name: z.string().trim().min(1, "Name fehlt.").max(100),
@@ -29,7 +33,7 @@ export const createApiKeyInput = z
     transferAccess: transferAccessInput.default("NONE"),
   })
   .refine((v) => v.scopes.length > 0 || v.transferAccess !== "NONE", {
-    message: "Mindestens ein Projekt oder Topic wählen oder das Transfer-Recht vergeben.",
+    message: EMPTY_KEY_MESSAGE,
     path: ["scopes"],
   });
 
@@ -41,17 +45,16 @@ function requireSessionActor(actor: Actor): asserts actor is Extract<Actor, { ki
 }
 
 /**
- * Legt einen Key an. Scopes sind nur für Projekte/Topics erlaubt, die der
- * Nutzer selbst mindestens lesen darf. Liefert den Klartext genau einmal.
+ * Prüft gewünschte Scopes gegen die eigenen Rechte des Nutzers und
+ * entfernt doppelte Ziele (DB: je Key und Ziel höchstens ein Scope; das
+ * erste gewinnt). Erlaubt sind nur Projekte/Topics, die der Nutzer selbst
+ * mindestens lesen darf — sonst NotFoundError (keine Auskunft über
+ * Existenz). Gilt gleichermaßen für Anlegen und Bearbeiten.
  */
-export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promise<{ id: string; secret: string; prefix: string }> {
-  requireSessionActor(actor);
-  const input = createApiKeyInput.parse(raw);
-  if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) throw new ValidationError("Ablaufdatum liegt in der Vergangenheit.");
-
+async function resolveScopes(actor: Actor, wanted: ReadonlyArray<z.infer<typeof apiKeyScopeInput>>): Promise<KeyScope[]> {
   const scopes: KeyScope[] = [];
   const seen = new Set<string>();
-  for (const s of input.scopes) {
+  for (const s of wanted) {
     const target = "projectId" in s ? `p:${s.projectId}` : `t:${s.topicId}`;
     if (seen.has(target)) continue;
     seen.add(target);
@@ -66,6 +69,23 @@ export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promis
       scopes.push({ topicId: s.topicId, access: s.access });
     }
   }
+  return scopes;
+}
+
+function scopeRows(scopes: readonly KeyScope[]) {
+  return scopes.map((s) => ({ projectId: s.projectId ?? null, topicId: s.topicId ?? null, access: s.access }));
+}
+
+/**
+ * Legt einen Key an. Scopes sind nur für Projekte/Topics erlaubt, die der
+ * Nutzer selbst mindestens lesen darf. Liefert den Klartext genau einmal.
+ */
+export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promise<{ id: string; secret: string; prefix: string }> {
+  requireSessionActor(actor);
+  const input = createApiKeyInput.parse(raw);
+  if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) throw new ValidationError("Ablaufdatum liegt in der Vergangenheit.");
+
+  const scopes = await resolveScopes(actor, input.scopes);
 
   const key = generateKey();
   const created = await prisma.$transaction(async (tx) => {
@@ -77,7 +97,7 @@ export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promis
         hash: key.hash,
         expiresAt: input.expiresAt,
         transferAccess: input.transferAccess,
-        scopes: { create: scopes.map((s) => ({ projectId: s.projectId ?? null, topicId: s.topicId ?? null, access: s.access })) },
+        scopes: { create: scopeRows(scopes) },
       },
     });
     await audit(
@@ -89,30 +109,149 @@ export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promis
   return { id: created.id, secret: key.secret, prefix: key.prefix };
 }
 
-/** Keys des Nutzers samt Scopes (ohne Hash). */
-export async function listApiKeys(actor: Actor) {
-  requireSessionActor(actor);
-  return prisma.apiKey.findMany({
-    where: { userId: actor.userId },
-    orderBy: { createdAt: "desc" },
+const KEY_SELECT = {
+  id: true,
+  name: true,
+  prefix: true,
+  expiresAt: true,
+  lastUsedAt: true,
+  revokedAt: true,
+  createdAt: true,
+  transferAccess: true,
+  scopes: {
+    orderBy: { id: "asc" },
     select: {
-      id: true,
-      name: true,
-      prefix: true,
-      expiresAt: true,
-      lastUsedAt: true,
-      revokedAt: true,
-      createdAt: true,
-      transferAccess: true,
-      scopes: {
-        select: {
-          access: true,
-          project: { select: { id: true, name: true } },
-          topic: { select: { id: true, name: true, project: { select: { name: true } } } },
-        },
-      },
+      access: true,
+      project: { select: { id: true, name: true } },
+      topic: { select: { id: true, name: true, project: { select: { name: true } } } },
     },
+  },
+} satisfies Prisma.ApiKeySelect;
+
+type KeyRow = Prisma.ApiKeyGetPayload<{ select: typeof KEY_SELECT }>;
+
+/** Ein Key zur Anzeige; `available` = der Nutzer darf das Ziel des Scopes (noch) lesen. */
+export type ApiKeyView = Omit<KeyRow, "scopes"> & {
+  scopes: Array<KeyRow["scopes"][number] & { available: boolean }>;
+};
+
+/**
+ * Markiert Scopes, deren Ziel der Nutzer inzwischen nicht mehr lesen darf
+ * (Recht entzogen). Sie sind wirkungslos — wirksam ist das Minimum aus
+ * Nutzerrecht und Scope —, sollen aber sichtbar sein und beim Bearbeiten
+ * entfallen. Dieselbe Regel wie resolveScopes, nur als Ja/Nein.
+ */
+async function withAvailability(actor: Actor, rows: KeyRow[]): Promise<ApiKeyView[]> {
+  if (rows.length === 0) return [];
+  const views = await listVisibleProjects(actor);
+  const readableProjects = new Set(views.filter((v) => atLeast(v.role, "VIEWER")).map((v) => v.project.id));
+  const readableTopics = new Set(views.flatMap((v) => v.topics.map((t) => t.id)));
+  return rows.map((k) => ({
+    ...k,
+    scopes: k.scopes.map((s) => ({
+      ...s,
+      available: s.project ? readableProjects.has(s.project.id) : s.topic ? readableTopics.has(s.topic.id) : false,
+    })),
+  }));
+}
+
+/** Keys des Nutzers samt Scopes (ohne Hash). */
+export async function listApiKeys(actor: Actor): Promise<ApiKeyView[]> {
+  requireSessionActor(actor);
+  const rows = await prisma.apiKey.findMany({ where: { userId: actor.userId }, orderBy: { createdAt: "desc" }, select: KEY_SELECT });
+  return withAvailability(actor, rows);
+}
+
+/** Ein eigener Key (für die Bearbeiten-Seite). Fremde und unbekannte Keys: NotFoundError. */
+export async function getApiKey(actor: Actor, keyId: string): Promise<ApiKeyView> {
+  requireSessionActor(actor);
+  const row = await prisma.apiKey.findFirst({ where: { id: keyId, userId: actor.userId }, select: KEY_SELECT });
+  if (!row) throw new NotFoundError("Key nicht gefunden.");
+  return (await withAvailability(actor, [row]))[0];
+}
+
+export const updateApiKeyInput = z.object({
+  name: z.string().trim().min(1, "Name fehlt.").max(100).optional(),
+  /** undefined = unverändert, null = läuft nicht ab. */
+  expiresAt: z.date().nullable().optional(),
+  /** Ersetzt die Scopes als Ganzes; undefined = unverändert. */
+  scopes: z.array(apiKeyScopeInput).max(200).optional(),
+  transferAccess: transferAccessInput.optional(),
+});
+
+export type UpdateApiKeyInput = z.input<typeof updateApiKeyInput>;
+
+type KeySnapshot = { name: string; expiresAt: string | null; transferAccess: string; scopes: Array<{ projectId?: string; topicId?: string; access: string }> };
+
+function scopeKey(s: { projectId?: string | null; topicId?: string | null; access: string }): string {
+  return s.projectId ? `p:${s.projectId}:${s.access}` : `t:${s.topicId}:${s.access}`;
+}
+
+function sameSnapshot(a: KeySnapshot, b: KeySnapshot): boolean {
+  const scopes = (x: KeySnapshot) => x.scopes.map(scopeKey).sort().join("|");
+  return a.name === b.name && a.expiresAt === b.expiresAt && a.transferAccess === b.transferAccess && scopes(a) === scopes(b);
+}
+
+/**
+ * Ändert Name, Ablauf, Scopes und Transfer-Recht eines eigenen Keys. Das
+ * Geheimnis (Präfix, Hash) bleibt gleich; Programme mit dem Key merken die
+ * Änderung beim nächsten Aufruf (actorFromApiKey liest bei jedem Aufruf neu).
+ *
+ * - Nur der Besitzer, nur über eine Web-Sitzung, nur nicht widerrufene Keys.
+ * - Scopes werden als Ganzes ersetzt — mit derselben Prüfung wie beim Anlegen.
+ *   Scopes auf Ziele ohne Leserecht des Nutzers lassen sich deshalb nicht neu
+ *   setzen; wer die Scopes ersetzt, verliert sie (gewollt).
+ * - Wie beim Anlegen: mindestens ein Scope oder ein Transfer-Recht.
+ * - Ein neues Ablaufdatum darf einen abgelaufenen Key wieder aktivieren
+ *   (im Audit als `reactivated` vermerkt); vergangene Daten werden abgelehnt.
+ */
+export async function updateApiKey(actor: Actor, keyId: string, raw: UpdateApiKeyInput): Promise<{ changed: boolean }> {
+  requireSessionActor(actor);
+  const input = updateApiKeyInput.parse(raw);
+  const now = new Date();
+  const key = await prisma.apiKey.findUnique({ where: { id: keyId }, include: { scopes: { orderBy: { id: "asc" } } } });
+  if (!key || key.userId !== actor.userId) throw new NotFoundError("Key nicht gefunden.");
+  if (key.revokedAt) throw new ValidationError("Ein widerrufener Key lässt sich nicht mehr bearbeiten.");
+  if (input.expiresAt && input.expiresAt.getTime() <= now.getTime()) throw new ValidationError("Ablaufdatum liegt in der Vergangenheit.");
+
+  const scopes = input.scopes ? await resolveScopes(actor, input.scopes) : null;
+
+  const before: KeySnapshot = {
+    name: key.name,
+    expiresAt: key.expiresAt?.toISOString() ?? null,
+    transferAccess: key.transferAccess,
+    scopes: key.scopes.map((s) => (s.projectId ? { projectId: s.projectId, access: s.access } : { topicId: s.topicId ?? undefined, access: s.access })),
+  };
+  const expiresAt = input.expiresAt === undefined ? key.expiresAt : input.expiresAt;
+  const after: KeySnapshot = {
+    name: input.name ?? key.name,
+    expiresAt: expiresAt?.toISOString() ?? null,
+    transferAccess: input.transferAccess ?? key.transferAccess,
+    scopes: scopes ? scopes.map((s) => (s.projectId ? { projectId: s.projectId, access: s.access } : { topicId: s.topicId, access: s.access })) : before.scopes,
+  };
+  if (after.scopes.length === 0 && after.transferAccess === "NONE") throw new ValidationError(EMPTY_KEY_MESSAGE);
+  if (sameSnapshot(before, after)) return { changed: false };
+
+  const wasExpired = Boolean(key.expiresAt && key.expiresAt.getTime() <= now.getTime());
+  const reactivated = wasExpired && (expiresAt === null || expiresAt.getTime() > now.getTime());
+
+  await prisma.$transaction(async (tx) => {
+    // Bedingt auf „nicht widerrufen“: ein gleichzeitiger Widerruf gewinnt.
+    const updated = await tx.apiKey.updateMany({
+      where: { id: keyId, userId: actor.userId, revokedAt: null },
+      data: { name: after.name, expiresAt, transferAccess: input.transferAccess ?? key.transferAccess },
+    });
+    if (updated.count !== 1) throw new ValidationError("Ein widerrufener Key lässt sich nicht mehr bearbeiten.");
+    if (scopes) {
+      await tx.apiKeyScope.deleteMany({ where: { apiKeyId: keyId } });
+      if (scopes.length > 0) await tx.apiKeyScope.createMany({ data: scopeRows(scopes).map((r) => ({ ...r, apiKeyId: keyId })) });
+    }
+    await audit(
+      { actor, action: "apikey.update", entityType: "ApiKey", entityId: keyId, details: { prefix: key.prefix, before, after, reactivated } },
+      tx,
+    );
   });
+  return { changed: true };
 }
 
 /** Widerruft einen eigenen Key (Admins auch fremde). */

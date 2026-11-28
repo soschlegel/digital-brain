@@ -67,7 +67,9 @@ kehrt man zur ursprünglich aufgerufenen Seite zurück.
 
 **API-Keys mit Scopes.** Jede Person legt eigene Keys an, begrenzt auf
 einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
-jederzeit widerrufbar. Ein eigenes Recht regelt, ob ein Key den Transfer
+jederzeit widerrufbar. Zugriffe, Laufzeit, Name und Transfer-Recht lassen
+sich nachträglich ändern, ohne dass sich der Key selbst ändert; das wirkt
+beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
 nutzen darf (aus, ablegen, lesen und ablegen). Keys dienen für MCP und als
 Passwort für Git.
 
@@ -172,8 +174,8 @@ Die Transfer-Werkzeuge (`send_to_devices`, `list_transfer`,
 Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
 Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
 behalten ältere Versionen, und Änderungen verlangen eine `base_version`,
-damit nichts überschrieben wird. Widerrufen auf der API-Key-Seite wirkt beim
-nächsten Aufruf. Reverse-Proxy: den `Authorization`-Header durchreichen,
+damit nichts überschrieben wird. Widerrufen oder Einschränken auf der
+API-Key-Seite wirkt beim nächsten Aufruf. Reverse-Proxy: den `Authorization`-Header durchreichen,
 `X-Forwarded-For` anhängen (`TRUST_PROXY` setzen, mit Gateway davor `2`) und
 Anfragen an `/api/mcp` bis etwa 15 MB zulassen (Uploads). Werkzeuge und
 Sicherheitsregeln: [docs/komponenten/mcp.md](docs/komponenten/mcp.md).

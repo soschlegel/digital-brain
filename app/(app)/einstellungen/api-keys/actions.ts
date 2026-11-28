@@ -1,39 +1,76 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { field, runAction, type ActionState } from "@/lib/action";
-import { createApiKey, revokeApiKey, transferAccessInput } from "@/lib/auth/api-keys";
+import { apiKeyScopeInput, createApiKey, revokeApiKey, transferAccessInput, updateApiKey } from "@/lib/auth/api-keys";
 import { requireActor } from "@/lib/auth/session";
 import { ValidationError } from "@/lib/errors";
 
 const EXPIRY_DAYS: Record<string, number | null> = { "30": 30, "90": 90, "365": 365, never: null };
 
+/** Ablauf aus der Auswahl; `keep` (nur beim Bearbeiten) = unverändert → undefined. */
+function expiryFromForm(form: FormData, fallback: string, allowKeep: boolean): Date | null | undefined {
+  const expiry = field(form, "expires") || fallback;
+  if (allowKeep && expiry === "keep") return undefined;
+  if (!(expiry in EXPIRY_DAYS)) throw new ValidationError("Ungültige Laufzeit.");
+  const days = EXPIRY_DAYS[expiry];
+  return days === null ? null : new Date(Date.now() + days * 86_400_000);
+}
+
+/** Felder `scope:p:<id>` / `scope:t:<id>` der gemeinsamen Auswahl (scope-picker.tsx); leer = kein Zugriff. */
+function scopesFromForm(form: FormData): Array<z.infer<typeof apiKeyScopeInput>> {
+  const scopes: Array<z.infer<typeof apiKeyScopeInput>> = [];
+  for (const [name, value] of form.entries()) {
+    if (typeof value !== "string" || (value !== "READ" && value !== "WRITE")) continue;
+    const m = /^scope:(p|t):(.+)$/.exec(name);
+    if (!m) continue;
+    scopes.push(m[1] === "p" ? { projectId: m[2], access: value } : { topicId: m[2], access: value });
+  }
+  return z.array(apiKeyScopeInput).max(200).parse(scopes);
+}
+
+function transferFromForm(form: FormData) {
+  const transfer = transferAccessInput.safeParse(field(form, "transfer") || "NONE");
+  if (!transfer.success) throw new ValidationError("Ungültiges Transfer-Recht.");
+  return transfer.data;
+}
+
 export async function createApiKeyAction(_s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const actor = await requireActor();
-    const expiry = field(form, "expires") || "90";
-    if (!(expiry in EXPIRY_DAYS)) throw new ValidationError("Ungültige Laufzeit.");
-    const days = EXPIRY_DAYS[expiry];
-    const scopes: Array<{ projectId: string; access: "READ" | "WRITE" } | { topicId: string; access: "READ" | "WRITE" }> = [];
-    for (const [name, value] of form.entries()) {
-      if (typeof value !== "string" || (value !== "READ" && value !== "WRITE")) continue;
-      const m = /^scope:(p|t):(.+)$/.exec(name);
-      if (!m) continue;
-      scopes.push(m[1] === "p" ? { projectId: m[2], access: value } : { topicId: m[2], access: value });
-    }
-    const transfer = transferAccessInput.safeParse(field(form, "transfer") || "NONE");
-    if (!transfer.success) throw new ValidationError("Ungültiges Transfer-Recht.");
     const key = await createApiKey(actor, {
       name: field(form, "name"),
-      expiresAt: days === null ? null : new Date(Date.now() + days * 86_400_000),
-      scopes,
-      transferAccess: transfer.data,
+      expiresAt: expiryFromForm(form, "90", false) ?? null,
+      scopes: scopesFromForm(form),
+      transferAccess: transferFromForm(form),
     });
     return { secret: key.secret, message: "Key angelegt." };
   });
   revalidatePath("/einstellungen/api-keys");
   return res;
+}
+
+/**
+ * Speichert Name, Laufzeit, Zugriffe und Transfer-Recht. Das Formular
+ * schickt die Zugriffe immer vollständig — sie ersetzen die bisherigen.
+ * Rechte prüft der Dienst; nach Erfolg zurück zur Liste.
+ */
+export async function updateApiKeyAction(keyId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const actor = await requireActor();
+    await updateApiKey(actor, z.string().min(1).parse(keyId), {
+      name: field(form, "name"),
+      expiresAt: expiryFromForm(form, "keep", true),
+      scopes: scopesFromForm(form),
+      transferAccess: transferFromForm(form),
+    });
+  });
+  revalidatePath("/einstellungen/api-keys");
+  if (!res.ok) return res;
+  redirect(`/einstellungen/api-keys?gespeichert=${encodeURIComponent(keyId)}`);
 }
 
 export async function revokeApiKeyAction(keyId: string, _s: ActionState): Promise<ActionState> {

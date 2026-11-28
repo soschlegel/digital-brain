@@ -19,6 +19,7 @@ export const HELP_LINKS = {
   transfer: "/hilfe/transfer",
   handy: "/hilfe/am-handy",
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
+  apiKeyBearbeiten: "/hilfe/einstellungen-und-api-keys#key-bearbeiten",
   verwaltung: "/hilfe/fuer-admins",
 } as const;
 

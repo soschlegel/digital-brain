@@ -14,15 +14,47 @@ Projekte/Topics.
   `transferAccess`), unabhängig von den Scopes. Mindestens ein Scope oder
   ein Transfer-Recht. Die Liste zeigt Scopes und Transfer-Recht.
 - Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
+- **Bearbeiten** (`updateApiKey`, Seite `/einstellungen/api-keys/<id>`):
+  Name, Ablauf, Scopes und Transfer-Recht eines eigenen, nicht widerrufenen
+  Keys. Nur der Besitzer (auch Admins nicht für fremde Keys; die dürfen nur
+  widerrufen), nur per Web-Sitzung. Fremde/unbekannte Keys → wie nicht
+  vorhanden. Präfix, Hash und Geheimnis ändern sich nie; der Klartext
+  erscheint nicht erneut.
+  - Scopes werden in einer Transaktion **als Ganzes ersetzt** (löschen +
+    neu anlegen), geprüft von derselben Funktion wie beim Anlegen
+    (`resolveScopes`: nur lesbare Ziele, doppelte Ziele → das erste).
+    Danach muss wie beim Anlegen ein Scope oder ein Transfer-Recht bleiben.
+  - **Scopes ohne Zugriff:** Hat der Nutzer das Recht am Ziel verloren, ist
+    der Scope ohnehin wirkungslos (Minimum aus Nutzerrecht und Scope).
+    `listApiKeys`/`getApiKey` liefern je Scope `available`; Liste und
+    Formular zeigen „kein Zugriff mehr“. Neu setzen lässt er sich nicht
+    (`resolveScopes` lehnt ab). Das Formular schickt die Scopes immer
+    vollständig, Speichern entfernt ihn also; eine Änderung nur am Namen
+    über den Dienst lässt ihn stehen.
+  - **Ablauf:** unverändert, 30/90/365 Tage ab heute oder unbegrenzt;
+    vergangene Daten abgelehnt. Ein abgelaufener Key wird durch ein neues
+    Datum wieder gültig (gewollt; Audit `reactivated: true`).
+  - Ohne Änderung kein Schreiben und kein Audit-Eintrag; sonst
+    `apikey.update` mit Präfix und Vorher/Nachher (Name, Ablauf,
+    Transfer-Recht, Scopes als Ids + Zugriff) — ohne Hash/Geheimnis.
+  - **Wirkung sofort:** Nirgends wird ein Key-Akteur über eine Anfrage
+    hinaus gehalten — `actorFromApiKey` liest Key und Scopes bei jedem
+    MCP- und Git-HTTP-Aufruf neu (MCP: auch Werkzeugliste und `Places` je
+    Anfrage). Die Echtzeit-Verbindung (`/api/ws`) nimmt keine API-Keys an.
+    MCP-Clients können ihre Werkzeugliste zwischenspeichern; ein dann
+    nicht mehr erlaubtes Werkzeug lehnt der Server ab.
+- Auswahl der Zugriffe (`scope-picker.tsx`) ist für Anlegen und Bearbeiten
+  dieselbe; die Server Actions lesen sie mit `scopesFromForm` (zod).
 - `actorFromApiKey(token)` (`lib/auth/api-keys.ts`) prüft Format, Hash
   (konstante Zeit), Ablauf, Widerruf, Sperre des Nutzers, schreibt
   `lastUsedAt` (höchstens minütlich) und liefert einen `Actor` mit Scopes.
   `bearerToken(header)` liest `Authorization: Bearer …`.
 - Datenbank: CHECK „genau Projekt oder Topic“, je Key und Ziel höchstens
   ein Scope (Teilindizes).
-- Verwaltung nur über Web-Sitzung; Anlegen/Widerrufen im AuditLog.
+- Verwaltung nur über Web-Sitzung; Anlegen/Bearbeiten/Widerrufen im AuditLog.
 
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
+`tests/db/api-keys.db.test.ts` (Bearbeiten),
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt).
 
 **MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“
