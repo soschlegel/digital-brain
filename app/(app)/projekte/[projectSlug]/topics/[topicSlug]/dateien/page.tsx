@@ -1,14 +1,14 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { FilesListPage } from "@/components/content/files-pages";
 
-import { loadTopicContent } from "../../../load";
+import { topicContentCtx } from "../../../content";
 
-/** PLATZHALTER — wird vom Bereich Dateien ersetzt. Rechte: loadTopicContent (mind. VIEWER). */
-export default async function TopicFilesPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
+export default async function TopicFilesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ projectSlug: string; topicSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { projectSlug, topicSlug } = await params;
-  await loadTopicContent(projectSlug, topicSlug);
-  return (
-    <ComingSoon title="Dateien">
-      <p className="muted">Dateien hochladen, ordnen und herunterladen.</p>
-    </ComingSoon>
-  );
+  return <FilesListPage ctx={await topicContentCtx(projectSlug, topicSlug)} searchParams={await searchParams} />;
 }

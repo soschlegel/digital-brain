@@ -1,0 +1,197 @@
+/**
+ * Hybride Suche über alle Chunks: Vektor (Kosinus, HNSW) und Volltext
+ * (tsvector 'simple'), zusammengeführt per Reciprocal Rank Fusion.
+ *
+ * Rechte: Der Lesefilter aus lib/access (`readableScope`) steht direkt in
+ * beiden SQL-Abfragen — Chunks ohne Leserecht werden nie geladen, es wird
+ * nicht nachträglich gefiltert. Alle Eingaben gehen als Parameter an
+ * Postgres (Prisma.sql), nie als zusammengesetzter SQL-Text.
+ */
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+
+import { readableScope, type Actor } from "@/lib/access";
+import { prisma } from "@/lib/prisma";
+
+import { embedQuery, toVectorLiteral } from "./embedder";
+import { makeSnippet, queryTokens, toTsQuery } from "./query";
+import { reciprocalRankFusion } from "./rrf";
+import { getSource, hasSource, type SourceType } from "./sources";
+
+export const SOURCE_TYPES = ["NOTE", "FILE", "DIAGRAM", "REPO"] as const satisfies readonly SourceType[];
+
+export const searchInput = z.object({
+  query: z.string().trim().min(1, "Suchbegriff fehlt.").max(500, "Suchanfrage ist zu lang."),
+  projectId: z.string().min(1).optional(),
+  topicId: z.string().min(1).optional(),
+  sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
+  limit: z.number().int().min(1).max(50).default(10),
+});
+export type SearchInput = z.input<typeof searchInput>;
+
+export type SearchHit = {
+  chunkId: string;
+  sourceType: SourceType;
+  sourceId: string;
+  /** Titel der Quelle (Notiztitel, Dateiname mit Ordner). */
+  title: string;
+  /** Link in die Web-Oberfläche. */
+  href: string;
+  projectId: string;
+  topicId: string | null;
+  /** Ausschnitt aus dem Chunk (um den ersten Treffer eines Suchworts). */
+  snippet: string;
+  /** Vollständiger Chunk-Text (für KI-Clients). */
+  content: string;
+  position: {
+    /** Reihenfolge innerhalb der Quelle (0, 1, …). */
+    index: number;
+    heading?: string[];
+    lineStart?: number;
+    lineEnd?: number;
+    page?: number;
+  };
+  /** RRF-Score (höher = besser) und Ränge in den Einzellisten. */
+  score: number;
+  vectorRank: number | null;
+  textRank: number | null;
+};
+
+export type SearchDeps = {
+  /** Nur für Tests: Anfrage-Embedding ersetzen. */
+  embedQuery?: (query: string) => Promise<number[]>;
+};
+
+/** Kandidaten je Einzelliste vor der Fusion. */
+const CANDIDATES = 50;
+/** Höchstens so viele Treffer je Quelle in der Ergebnisliste. */
+const MAX_PER_SOURCE = 3;
+
+type ChunkRow = {
+  id: string;
+  sourceType: SourceType;
+  sourceId: string;
+  projectId: string;
+  topicId: string | null;
+  position: number;
+  content: string;
+  metadata: Prisma.JsonValue;
+};
+
+/**
+ * Sucht in allem, was der Akteur lesen darf. Optional eingeschränkt auf ein
+ * Projekt, ein Topic und Quellarten. Liefert höchstens `limit` Treffer,
+ * beste zuerst.
+ */
+export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = {}): Promise<SearchHit[]> {
+  const input = searchInput.parse(raw);
+  const scope = await readableScope(actor, { projectId: input.projectId });
+  if (scope.projectIds.length === 0 && scope.topicIds.length === 0) return [];
+  const types = input.sourceTypes?.length ? input.sourceTypes.filter(hasSource) : SOURCE_TYPES.filter(hasSource);
+  if (types.length === 0) return [];
+
+  const conditions: Prisma.Sql[] = [
+    // Lesefilter (Bedeutung wie readableWhere): Projekt lesbar und Topic nicht
+    // verborgen — oder Topic einzeln lesbar.
+    Prisma.sql`(("projectId" = ANY(${scope.projectIds}::text[]) AND ("topicId" IS NULL OR NOT ("topicId" = ANY(${scope.hiddenTopicIds}::text[])))) OR "topicId" = ANY(${scope.topicIds}::text[]))`,
+    Prisma.sql`"sourceType"::text = ANY(${types}::text[])`,
+  ];
+  if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
+  if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
+  const where = Prisma.join(conditions, " AND ");
+
+  const tokens = queryTokens(input.query);
+  const tsq = toTsQuery(tokens);
+  const vector = await (deps.embedQuery ?? embedQuery)(input.query);
+  const vec = toVectorLiteral(vector);
+
+  const [vectorIds, textIds] = await Promise.all([
+    prisma.$transaction(async (tx) => {
+      // Gefilterte HNSW-Suche: iterativ weitersuchen, bis genug Treffer den
+      // Filter passieren (pgvector ≥ 0.8), statt nach ef_search abzubrechen.
+      await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
+      await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Chunk"
+        WHERE "embedding" IS NOT NULL AND ${where}
+        ORDER BY "embedding" <=> ${vec}::vector
+        LIMIT ${CANDIDATES}`;
+      return rows.map((r) => r.id);
+    }),
+    tsq
+      ? prisma
+          .$queryRaw<Array<{ id: string }>>`
+            SELECT "id" FROM "Chunk", to_tsquery('simple', ${tsq}) AS q
+            WHERE "tsv" @@ q AND ${where}
+            ORDER BY ts_rank_cd("tsv", q) DESC, "id"
+            LIMIT ${CANDIDATES}`
+          .then((rows) => rows.map((r) => r.id))
+      : Promise.resolve<string[]>([]),
+  ]);
+
+  const fused = reciprocalRankFusion([vectorIds, textIds]);
+  if (fused.length === 0) return [];
+
+  const rows = await prisma.$queryRaw<ChunkRow[]>`
+    SELECT "id", "sourceType", "sourceId", "projectId", "topicId", "position", "content", "metadata"
+    FROM "Chunk" WHERE "id" = ANY(${fused.map((f) => f.id)}::text[])`;
+  const byId = new Map(rows.map((r) => [r.id, r]));
+
+  // Je Quelle höchstens MAX_PER_SOURCE Treffer, dann auf limit kürzen.
+  const perSource = new Map<string, number>();
+  const picked: Array<{ row: ChunkRow; score: number; ranks: Array<number | null> }> = [];
+  for (const f of fused) {
+    const row = byId.get(f.id);
+    if (!row) continue;
+    const key = `${row.sourceType}:${row.sourceId}`;
+    const n = perSource.get(key) ?? 0;
+    if (n >= MAX_PER_SOURCE) continue;
+    perSource.set(key, n + 1);
+    picked.push({ row, score: f.score, ranks: f.ranks });
+    if (picked.length >= input.limit) break;
+  }
+
+  // Titel und Links über die Registry (aktuelle Namen und Adressen).
+  const descriptions = new Map<string, Map<string, { title: string; href: string }>>();
+  for (const type of new Set(picked.map((p) => p.row.sourceType))) {
+    const ids = picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId);
+    descriptions.set(type, await getSource(type).describe(ids));
+  }
+
+  const hits: SearchHit[] = [];
+  for (const { row, score, ranks } of picked) {
+    const desc = descriptions.get(row.sourceType)?.get(row.sourceId);
+    if (!desc) continue; // Quelle gerade gelöscht
+    const meta = (row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata : {}) as Record<string, unknown>;
+    hits.push({
+      chunkId: row.id,
+      sourceType: row.sourceType,
+      sourceId: row.sourceId,
+      title: desc.title,
+      href: desc.href,
+      projectId: row.projectId,
+      topicId: row.topicId,
+      snippet: makeSnippet(row.content, tokens),
+      content: row.content,
+      position: {
+        index: row.position,
+        ...(Array.isArray(meta.heading) ? { heading: meta.heading.map(String) } : {}),
+        ...(typeof meta.lineStart === "number" ? { lineStart: meta.lineStart, lineEnd: typeof meta.lineEnd === "number" ? meta.lineEnd : meta.lineStart } : {}),
+        ...(typeof meta.page === "number" ? { page: meta.page } : {}),
+      },
+      score,
+      vectorRank: ranks[0],
+      textRank: ranks[1],
+    });
+  }
+  return hits;
+}
+
+/** Lesbare Positionsangabe, z. B. „Kapitel › Abschnitt“, „Zeilen 10–42“, „Seite 3“. */
+export function formatPosition(p: SearchHit["position"]): string | null {
+  const parts: string[] = [];
+  if (p.heading?.length) parts.push(p.heading.join(" › "));
+  if (p.page !== undefined) parts.push(`Seite ${p.page}`);
+  if (p.lineStart !== undefined) parts.push(p.lineEnd && p.lineEnd !== p.lineStart ? `Zeilen ${p.lineStart}–${p.lineEnd}` : `Zeile ${p.lineStart}`);
+  return parts.length ? parts.join(" · ") : null;
+}

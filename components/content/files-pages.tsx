@@ -1,0 +1,297 @@
+/**
+ * Seiteninhalte des Bereichs Dateien — gemeinsam für Projekt- und
+ * Topic-Ebene (die Routen unter app/ sind nur dünne Hüllen).
+ */
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
+import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
+import { ActionForm } from "@/components/action-form";
+import { formatDateTime } from "@/components/labels";
+import { getFile, listFiles, readFileContent } from "@/lib/content/files";
+import { fileHref, folderHref } from "@/lib/content/links";
+import { fileKind } from "@/lib/content/mime";
+import { childFolders, normalizeFolder } from "@/lib/content/names";
+import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
+import { ValidationError } from "@/lib/errors";
+import { decodeText } from "@/lib/rag/extract";
+import { getIndexStatuses } from "@/lib/rag/indexing";
+
+import { AutoRefresh } from "./auto-refresh";
+import { FileDropzone } from "./file-upload";
+import { IndexBadge, IndexPanel } from "./index-status";
+import { Markdown } from "./markdown";
+import { orNotFound, samePlace } from "./not-found";
+
+/** Vorschau liest höchstens so viel Text. */
+const PREVIEW_BYTES = 512 * 1024;
+
+function placeOf(ctx: ContentCtx) {
+  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
+}
+
+function Breadcrumbs({ ctx, folder }: { ctx: ContentCtx; folder: string }) {
+  const parts = folder ? folder.split("/") : [];
+  return (
+    <nav aria-label="Ordner" className="flex flex-wrap items-center gap-1 text-sm" data-testid="folder-breadcrumbs">
+      <Link href={folderHref(ctx.place, "")} className="link">
+        Dateien
+      </Link>
+      {parts.map((p, i) => (
+        <span key={i} className="flex items-center gap-1">
+          <span className="text-muted">/</span>
+          <Link href={folderHref(ctx.place, parts.slice(0, i + 1).join("/"))} className="link">
+            {p}
+          </Link>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+type FolderParams = { ordner?: string | string[]; basis?: string | string[]; neu?: string | string[] };
+
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v) ?? "";
+}
+
+/** Ordner aus der Adresse: ?ordner=a/b bzw. aus dem Formular „Ordner öffnen“ (?basis=a&neu=b). */
+export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; searchParams: FolderParams }) {
+  const neu = one(searchParams.neu).trim();
+  const rawFolder = neu ? `${one(searchParams.basis)}/${neu}` : one(searchParams.ordner);
+  let folder = "";
+  try {
+    folder = normalizeFolder(rawFolder);
+  } catch (err) {
+    if (err instanceof ValidationError) notFound();
+    throw err;
+  }
+  const { files, folders } = await listFiles(ctx.actor, { ...placeOf(ctx), folder });
+  const subfolders = childFolders(folders, folder);
+  const statuses = await getIndexStatuses(
+    "FILE",
+    files.map((f) => f.id),
+  );
+  const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const uploadParams = new URLSearchParams({ projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), folder });
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumbs ctx={ctx} folder={folder} />
+        {ctx.canEdit && (
+          <form action={fileHrefBase(ctx)} method="get" className="flex items-center gap-2">
+            <label htmlFor="new-folder" className="sr-only">
+              Neuer Unterordner
+            </label>
+            <input type="hidden" name="basis" value={folder} />
+            <input id="new-folder" name="neu" className="input w-44" placeholder="Neuer Unterordner" maxLength={200} />
+            <button type="submit" className="btn">
+              Ordner öffnen
+            </button>
+          </form>
+        )}
+      </div>
+
+      {ctx.canEdit && (
+        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} />
+      )}
+
+      {subfolders.length === 0 && files.length === 0 ? (
+        <p className="muted" data-testid="files-empty">
+          {folder ? "Dieser Ordner ist leer — hochgeladene Dateien landen hier." : "Noch keine Dateien."}
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <table className="min-w-full text-sm" data-testid="file-list">
+            <thead className="text-left text-xs text-muted">
+              <tr className="border-b border-line">
+                <th className="px-3 py-2 font-medium">Name</th>
+                <th className="px-3 py-2 font-medium">Größe</th>
+                <th className="px-3 py-2 font-medium">Version</th>
+                <th className="px-3 py-2 font-medium">Geändert</th>
+                <th className="px-3 py-2 font-medium">Index</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {subfolders.map((sf) => (
+                <tr key={`d-${sf}`}>
+                  <td className="px-3 py-2" colSpan={5}>
+                    <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link">
+                      📁 {sf}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {files.map((f) => (
+                <tr key={f.id} data-testid={`file-row-${f.name}`}>
+                  <td className="max-w-xs truncate px-3 py-2">
+                    <Link href={fileHref(ctx.place, f.id)} className="link">
+                      {f.name}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatBytes(f.size)}</td>
+                  <td className="px-3 py-2 text-muted">v{f.version}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatDateTime(f.updatedAt)}</td>
+                  <td className="px-3 py-2">
+                    <IndexBadge status={statuses.get(f.id)!} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <AutoRefresh active={pending} />
+    </section>
+  );
+}
+
+function fileHrefBase(ctx: ContentCtx): string {
+  return fileHref(ctx.place);
+}
+
+async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; name: string; mimeType: string; size: number; version: number } }) {
+  const kind = fileKind(file.name, file.mimeType);
+  const src = `/api/files/${file.id}/content?version=${file.version}`;
+  if (kind === "image") {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={file.name} className="max-h-[70vh] max-w-full rounded border border-line" data-testid="file-preview-image" />;
+  }
+  if (kind === "pdf") {
+    return <iframe src={src} title={file.name} className="h-[75vh] w-full rounded border border-line" data-testid="file-preview-pdf" />;
+  }
+  if (kind === "markdown" || kind === "code" || kind === "text" || (kind === "other" && file.mimeType.startsWith("text/"))) {
+    const { content, truncated } = await readFileContent(ctx.actor, file.id, { maxBytes: PREVIEW_BYTES });
+    const text = decodeText(content);
+    if (text === null) return <p className="muted">Keine Vorschau (Binärdaten).</p>;
+    return (
+      <div className="flex flex-col gap-2" data-testid="file-preview-text">
+        {kind === "markdown" ? (
+          <div className="card">
+            <Markdown>{text}</Markdown>
+          </div>
+        ) : (
+          <pre className="max-h-[70vh] overflow-auto rounded-md border border-line bg-bg p-3 text-sm">
+            <code>{text}</code>
+          </pre>
+        )}
+        {truncated && <p className="text-xs text-muted">Vorschau gekürzt (erste {formatBytes(PREVIEW_BYTES)}).</p>}
+      </div>
+    );
+  }
+  return <p className="muted">Für diesen Dateityp gibt es keine Vorschau.</p>;
+}
+
+export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: string }) {
+  const file = await orNotFound(getFile(ctx.actor, fileId));
+  if (!samePlace(file, placeOf(ctx))) notFound();
+  const status = (await getIndexStatuses("FILE", [file.id])).get(file.id)!;
+  const contentUrl = `/api/files/${file.id}/content`;
+  const listPath = folderHref(ctx.place, file.folder);
+
+  return (
+    <article className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Breadcrumbs ctx={ctx} folder={file.folder} />
+          <h2 className="break-all text-xl font-semibold" data-testid="file-title">
+            {file.name}
+          </h2>
+          <p className="text-xs text-muted" data-testid="file-meta">
+            {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
+          </p>
+        </div>
+        <a href={`${contentUrl}?download=1`} className="btn-primary" download>
+          Herunterladen
+        </a>
+      </div>
+      <IndexPanel status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit} />
+
+      <Preview ctx={ctx} file={file} />
+
+      <section className="flex flex-col gap-2">
+        <h3 className="font-semibold">Versionen</h3>
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <table className="min-w-full text-sm" data-testid="file-versions">
+            <tbody className="divide-y divide-line">
+              {file.versions.map((v) => (
+                <tr key={v.version}>
+                  <td className="px-3 py-2 font-medium">
+                    Version {v.version}
+                    {v.version === file.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+                  </td>
+                  <td className="max-w-xs truncate px-3 py-2">{v.name}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatBytes(v.size)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted">
+                    {formatDateTime(v.createdAt)} · {v.author ? (v.author.name ?? v.author.email) : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <a href={`${contentUrl}?version=${v.version}&download=1`} className="link" download>
+                      Herunterladen
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {file.canEdit && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="card flex flex-col gap-2">
+            <h3 className="font-semibold">Ersetzen (neue Version)</h3>
+            <FileDropzone endpoint={`/api/files/${file.id}`} multiple={false} label="Neue Fassung wählen" maxBytes={maxUploadBytes()} testId="file-replace" />
+          </section>
+          <section className="card">
+            <h3 className="mb-2 font-semibold">Umbenennen</h3>
+            <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false}>
+              <label htmlFor="rename-file" className="label">
+                Name
+              </label>
+              <input id="rename-file" name="name" className="input" defaultValue={file.name} required maxLength={200} />
+            </ActionForm>
+          </section>
+          <section className="card">
+            <h3 className="mb-2 font-semibold">Verschieben</h3>
+            <ActionForm action={moveFileAction.bind(null, file.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
+              <label htmlFor="move-file-folder" className="label">
+                Ordner
+              </label>
+              <input id="move-file-folder" name="folder" className="input" defaultValue={file.folder} placeholder="(Wurzel)" maxLength={500} />
+              {ctx.moveTargets.length > 1 && (
+                <>
+                  <label htmlFor="move-file-topic" className="label">
+                    Ort
+                  </label>
+                  <select id="move-file-topic" name="topicId" className="input" defaultValue={file.topicId ?? ""}>
+                    {ctx.moveTargets.map((t) => (
+                      <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              {ctx.moveTargets.length <= 1 && <input type="hidden" name="topicId" value={file.topicId ?? ""} />}
+            </ActionForm>
+          </section>
+          <section className="card">
+            <h3 className="mb-2 font-semibold">Löschen</h3>
+            <p className="muted mb-2">Löscht die Datei mit allen Versionen.</p>
+            <ActionForm
+              action={deleteFileAction.bind(null, file.id, listPath)}
+              submitLabel="Datei löschen"
+              submitClassName="btn-danger"
+              confirm={`Datei „${file.name}“ wirklich löschen?`}
+            >
+              {null}
+            </ActionForm>
+          </section>
+        </div>
+      )}
+    </article>
+  );
+}
