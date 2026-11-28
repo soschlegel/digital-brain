@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { REQUEST_PATH_HEADER, isSafeInternalPath, loginHref, requestTarget, safeInternalPath, zielQuery } from "@/lib/auth/redirect";
 import { middleware } from "@/middleware";
@@ -51,6 +51,10 @@ describe("Rücksprungziel nach der Anmeldung (kein Open Redirect)", () => {
 });
 
 describe("Rücksprung bei ungültigem Cookie bzw. halber Sitzung (Ziel aus der Anfrage)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("requestTarget: Pfad + Query, ohne den internen _rsc-Parameter, nur sichere Ziele", () => {
     expect(requestTarget("/projekte/a/notizen", "?x=1")).toBe("/projekte/a/notizen?x=1");
     expect(requestTarget("/projekte/a", "")).toBe("/projekte/a");
@@ -69,6 +73,9 @@ describe("Rücksprung bei ungültigem Cookie bzw. halber Sitzung (Ziel aus der A
   });
 
   it("Middleware reicht die aufgerufene Seite weiter und verwirft eine mitgeschickte Kopfzeile", () => {
+    // Die Weiterleitung geht auf die öffentliche Adresse (AUTH_URL). Fest
+    // setzen, damit der Test nicht von der AUTH_URL der jeweiligen .env abhängt.
+    vi.stubEnv("AUTH_URL", "http://localhost:3000");
     const req = new NextRequest("http://localhost:3000/projekte/a/notizen?x=1", {
       headers: { cookie: "authjs.session-token=irgendwas", [REQUEST_PATH_HEADER]: "//evil.example" },
     });

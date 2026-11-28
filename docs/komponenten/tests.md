@@ -34,7 +34,12 @@
   eindeutigen Namen selbst an.
 - Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
   Titel und laufen im Playwright-Projekt `instanzweit` erst nach allen
-  anderen Specs (`playwright.config.ts`).
+  anderen Specs (`playwright.config.ts`) und untereinander nacheinander
+  (`workers: 1`) — parallel schaltete die MFA-Spec die Pflicht ein, während
+  die Connector-Spec als Admin ohne MFA speicherte.
+- Unit-Tests, die von Umgebungsvariablen abhängen (z. B. `AUTH_URL` für
+  die Weiterleitung der Middleware), setzen sie selbst (`vi.stubEnv`) und
+  hängen nicht an der `.env` des Rechners.
 - Mobil: `e2e/mobil.spec.ts` setzt per `test.use` ein Handy-Profil
   (360 × 740, Touch, Pixel-User-Agent). Der Service Worker ist in allen
   Specs aktiv wie in Produktion; jeder Test hat einen eigenen
