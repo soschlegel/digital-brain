@@ -23,6 +23,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
+| Anwender-Hilfe, Kontextlinks und „Was ist neu?“ | [hilfe.md](hilfe.md) | fertig |
 
 ## Andockstellen für die Fachbereiche
 

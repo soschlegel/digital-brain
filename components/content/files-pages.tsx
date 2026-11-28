@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
+import { HelpLink } from "@/components/HelpLink";
 import { CodeView } from "@/components/git/code-view";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
@@ -83,7 +84,10 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Breadcrumbs ctx={ctx} folder={folder} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Breadcrumbs ctx={ctx} folder={folder} />
+          <HelpLink to="dateien" />
+        </div>
         {ctx.canEdit && (
           <form action={fileHrefBase(ctx)} method="get" className="flex w-full items-center gap-2 sm:w-auto">
             <label htmlFor="new-folder" className="sr-only">

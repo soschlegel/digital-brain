@@ -1,10 +1,14 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { HeaderSearch } from "@/components/header-search";
 import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
+import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
+import { releasesSince, seenCookieName } from "@/lib/release-notes";
+import { releaseNotes } from "@/lib/release-notes-data";
 
 import { signOutAction } from "./sign-out-action";
 
@@ -23,10 +27,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/suche", label: "Suche" },
     { href: "/transfer", label: "Transfer" },
     { href: "/einstellungen", label: "Einstellungen" },
+    { href: "/hilfe", label: "Hilfe" },
   ];
   if (canAdministrate(actor)) items.push({ href: "/verwaltung", label: "Verwaltung" });
   const barItems = items.slice(0, 4);
   const moreItems = items.slice(4);
+
+  // „Was ist neu?“: zuletzt gesehenes Release steht im Cookie des Browsers (je Nutzer).
+  const releases = releaseNotes();
+  const cookieName = seenCookieName(actor.userId);
+  const whatsNew = releasesSince(releases, (await cookies()).get(cookieName)?.value);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -52,6 +62,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="pb-bottom-nav mx-auto w-full max-w-5xl flex-1 pt-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+        {whatsNew.show.length > 0 && (
+          <WhatsNewNotice
+            // Betreiberhinweise gehören nicht in den Hinweis für alle.
+            releases={whatsNew.show.map((r) => ({ ...r, ops: [] }))}
+            more={whatsNew.more}
+            latestId={releases[0].id}
+            cookieName={cookieName}
+          />
+        )}
         {/* Eine Echtzeitverbindung je Tab für alle Seiten (Transfer, Indexstatus). */}
         <RealtimeProvider>{children}</RealtimeProvider>
       </main>

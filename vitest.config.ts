@@ -19,6 +19,8 @@ if (existsSync(".env")) {
 const testDb = process.env.TEST_DATABASE_URL;
 
 export default defineConfig({
+  // Komponenten mit JSX (z. B. die Hilfe-Darstellung) lassen sich in Tests rendern.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname) },
   },

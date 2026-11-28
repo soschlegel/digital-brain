@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { QuickNote } from "@/components/overview/quick-note";
@@ -43,7 +44,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Übersicht</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Übersicht</h1>
+        <HelpLink to="uebersicht" />
+      </div>
 
       <InstallHint />
 

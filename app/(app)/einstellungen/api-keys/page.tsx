@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { McpConnectGuide } from "@/components/mcp-connect";
@@ -41,7 +42,10 @@ export default async function ApiKeysPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">API-Keys</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">API-Keys</h1>
+          <HelpLink to="apiKeys" />
+        </div>
         <p className="muted">
           Für KI-Assistenten (MCP) und Git. Ein Key darf nie mehr als du selbst — und nur, was du ihm hier freigibst.
         </p>

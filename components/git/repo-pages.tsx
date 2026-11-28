@@ -10,6 +10,7 @@ import { notFound, redirect } from "next/navigation";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { createRepoAction, deleteRepoAction, moveRepoAction, rebuildRepoIndexAction, syncMirrorAction, updateRepoAction } from "@/app/(app)/projekte/repo-actions";
 import { ActionForm } from "@/components/action-form";
+import { HelpLink } from "@/components/HelpLink";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
 import { serverCodeRenderer } from "@/components/content/code-block-server";
@@ -276,7 +277,10 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
   const pending = repos.some((r) => r.sync?.state === "running" || r.sync?.state === "queued");
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Repos</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Repos</h2>
+        <HelpLink to="repos" />
+      </div>
       {repos.length === 0 ? (
         <p className="muted" data-testid="repos-empty">
           Noch keine Repos{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.

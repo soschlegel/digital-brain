@@ -1,0 +1,44 @@
+# Mitglieder und Rechte
+
+Du bestimmst, wer in deinen Projekten mitarbeiten darf und was die Person dort darf. Das lässt sich für ein ganzes Projekt oder nur für ein einzelnes Topic festlegen.
+
+## Die Rollen
+
+Es gibt drei Rollen. Sie bauen aufeinander auf: Wer bearbeiten darf, darf auch lesen.
+
+| Rolle | Das darf die Person |
+|---|---|
+| **Lesen** | Alles ansehen, durchsuchen und herunterladen. Nichts verändern. |
+| **Bearbeiten** | Zusätzlich Notizen, Dateien, Grafiken und Repos anlegen, ändern, verschieben und löschen. Auch in Repos pushen. |
+| **Verwalten** | Zusätzlich Mitglieder eintragen und Rollen ändern, Topics anlegen, Projekt oder Topic umbenennen oder löschen. |
+
+Dazu kommen zwei besondere Fälle:
+
+- **Eigentümer:** Wer ein Projekt anlegt, hat darin immer alle Rechte.
+- **Admins:** Admins der Installation haben überall alle Rechte.
+
+## Mitglied hinzufügen
+
+Das geht im Reiter **Mitglieder** eines Projekts oder Topics. Den Reiter siehst du nur, wenn du dort verwalten darfst.
+
+1. Gib bei **E-Mail-Adresse** genau die Adresse ein, mit der die Person eingeladen wurde.
+2. Wähle die **Rolle**.
+3. Drück auf **Hinzufügen**.
+
+Die Person muss schon in Digital Brain eingeladen sein. Neue Leute lädt ein Admin ein, siehe [Für Admins](14-fuer-admins.md). Findet die App die Adresse nicht, liegt es an einem Tippfehler oder die Person ist gesperrt. Die Meldung ist in beiden Fällen dieselbe.
+
+In der Liste kannst du eine Rolle ändern (**Ändern**) oder jemanden mit **Entfernen** herausnehmen.
+
+## Rechte nur für ein Topic
+
+Du kannst jemanden auch nur für ein Topic eintragen. Dann sieht die Person vom Projekt nur den Namen und dieses Topic, sonst nichts.
+
+Im Reiter **Mitglieder** eines Topics lässt sich außerdem die Rolle eines Projektmitglieds für dieses Topic ändern. Die Topic-Rolle ersetzt dort die Projekt-Rolle, nach oben und nach unten. Mit der Rolle **Kein Zugriff** verschwindet das Topic für diese Person ganz.
+
+## Beispiel
+
+Im Projekt „Garten“ arbeiten Anna und Ben. Beide haben im Projekt die Rolle **Bearbeiten**. Ben soll das Topic „Steuer“ nicht sehen. Dafür trägst du ihn im Topic „Steuer“ mit der Rolle **Kein Zugriff** ein. Alle anderen Topics sieht er weiter.
+
+## Was die Suche und KI-Assistenten sehen
+
+Die Suche zeigt dir nur, was du lesen darfst. Ein KI-Assistent bekommt höchstens die Rechte, die du selbst hast, und darf nur das, was du seinem API-Key freigibst (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).

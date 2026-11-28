@@ -1,0 +1,25 @@
+/**
+ * Ziele der Kontexthilfe („?“ in der App) an einer Stelle, damit
+ * tests/help.test.ts prüfen kann, dass es Thema und Anker in docs/anwender/
+ * wirklich gibt. Wird eine Überschrift umbenannt, schlägt der Test fehl,
+ * statt dass ein Link still ins Leere zeigt.
+ */
+export const HELP_LINKS = {
+  uebersicht: "/hilfe/erste-schritte#die-uebersicht",
+  mfa: "/hilfe/zwei-faktor-anmeldung",
+  projekte: "/hilfe/projekte-und-topics",
+  mitglieder: "/hilfe/mitglieder-und-rechte",
+  notizen: "/hilfe/notizen",
+  notizEditor: "/hilfe/notizen#der-editor",
+  notizVersionen: "/hilfe/notizen#versionen",
+  dateien: "/hilfe/dateien",
+  suche: "/hilfe/suchen#filter",
+  grafiken: "/hilfe/grafiken",
+  repos: "/hilfe/repos-und-git",
+  transfer: "/hilfe/transfer",
+  handy: "/hilfe/am-handy",
+  apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
+  verwaltung: "/hilfe/fuer-admins",
+} as const;
+
+export type HelpLinkKey = keyof typeof HELP_LINKS;

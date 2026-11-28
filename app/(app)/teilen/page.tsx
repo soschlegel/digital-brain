@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { HelpLink } from "@/components/HelpLink";
 import { requirePageActor } from "@/lib/auth/session";
 import { formatBytes } from "@/lib/content/storage";
 import { MAX_SHARE_FILES, shareLimits } from "@/lib/share/staging";
@@ -32,7 +33,10 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Teilen an Digital Brain</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Teilen an Digital Brain</h1>
+        <HelpLink to="handy" />
+      </div>
       {msg && (
         <p
           role={msg.tone === "danger" ? "alert" : "status"}

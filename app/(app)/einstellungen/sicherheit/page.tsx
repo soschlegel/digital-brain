@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { RegenerateCodesForm, TotpCodeInput, TotpSetupPanel } from "@/components/mfa-setup";
@@ -17,7 +18,10 @@ export default async function SecurityPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Sicherheit</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">Sicherheit</h1>
+          <HelpLink to="mfa" />
+        </div>
         <p className="muted">
           Zweiter Faktor (MFA) mit einer Authenticator-App. Er wird nach jeder Anmeldung abgefragt; für API-Keys (MCP, Git) gilt er nicht.
         </p>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 
 import { atLeast, type Actor, type ProjectView } from "@/lib/access";
@@ -48,6 +49,9 @@ export async function DiagramOverview({
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <HelpLink to="grafiken" />
+      </div>
       {canEdit && (
         <section className="card">
           <h2 className="mb-3 text-lg font-semibold">Neue Grafik</h2>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
@@ -20,7 +21,10 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Verwaltung</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">Verwaltung</h1>
+          <HelpLink to="verwaltung" />
+        </div>
         <p className="muted">Nur eingeladene Nutzer können sich anmelden (GitHub oder Google mit derselben E-Mail).</p>
       </div>
 

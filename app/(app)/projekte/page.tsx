@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { ProjectFields } from "@/components/project-fields";
@@ -17,7 +18,10 @@ export default async function ProjectsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Projekte</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Projekte</h1>
+        <HelpLink to="projekte" />
+      </div>
 
       {projects.length === 0 ? (
         <p className="muted">Noch keine Projekte. Lege unten das erste an.</p>
