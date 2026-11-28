@@ -72,6 +72,30 @@ test("Mermaid: anlegen, ändern, Vorschau, Syntaxfehler, Version wiederherstelle
   await expect(page.getByTestId("version-3")).toBeVisible();
   expect(await previewSvg(page)).toContain("Start");
 
+  // Export als SVG und PNG
+  for (const [button, file] of [
+    ["Export SVG", "Ablaufplan.svg"],
+    ["Export PNG", "Ablaufplan.png"],
+  ]) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await download).suggestedFilename()).toBe(file);
+  }
+
+  // Alle Vorlagen rendern ohne Fehler
+  for (const [label, token] of [
+    ["Sequenz", "Datenbank"],
+    ["ER-Diagramm", "PROJEKT"],
+    ["Mindmap", "Thema"],
+    ["Gantt", "Projektplan"],
+    ["Zustände", "Freigegeben"],
+  ]) {
+    await page.getByLabel("Vorlage einfügen").selectOption({ label });
+    await expect.poll(() => previewSvg(page), { message: `Vorlage ${label}` }).toContain(token);
+    await expect(page.getByTestId("mermaid-error")).toHaveCount(0);
+    await expect(page.getByTestId("save-status")).toHaveText("Ungespeicherte Änderungen");
+  }
+
   // Übersicht: Karte mit gerenderter Vorschau
   await page.getByRole("link", { name: "Grafiken", exact: true }).first().click();
   const card = page.getByTestId("diagram-card").filter({ hasText: "Ablaufplan" });
@@ -119,6 +143,15 @@ test("Excalidraw: anlegen, zeichnen, speichern, neu laden", async ({ page }) => 
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByTestId("save-status")).toContainText(/Gespeichert \(Version [23]\)/);
   const saved = Number(/Version (\d+)/.exec((await page.getByTestId("save-status").textContent()) ?? "")![1]);
+
+  for (const [button, file] of [
+    ["Export SVG", "Skizze.svg"],
+    ["Export PNG", "Skizze.png"],
+  ]) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await download).suggestedFilename()).toBe(file);
+  }
 
   // Neu laden: Element ist noch da
   await page.goto(url);

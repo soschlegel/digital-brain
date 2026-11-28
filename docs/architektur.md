@@ -98,7 +98,8 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion**
   - **FileEntry** (Name, Ordnerpfad, MIME, Größe, SHA-256) + **FileVersion**
-  - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON) + **DiagramVersion**
+  - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON,
+    optionales Vorschaubild `previewPng`) + **DiagramVersion**
   - **Repo** (`kind`: `HOSTED` | `MIRROR`, `remoteUrl`, verschlüsseltes
     Zugriffstoken, `defaultBranch`, `lastSyncedAt`, `syncIntervalMinutes`)
 - **Chunk** (`sourceType`, `sourceId`, `projectId`, `topicId`, Position,
@@ -155,9 +156,17 @@ der deren Chunks ersetzt.
 
 ### Grafiken
 Mermaid: Editor mit Live-Vorschau, Export SVG/PNG. Excalidraw: Editor im
-Browser (nur clientseitig geladen). Jede Speicherung erzeugt eine Version;
-ältere lassen sich ansehen und wiederherstellen. Mermaid-Quelltext und
-Titel werden indexiert.
+Browser (nur clientseitig geladen), speichert explizit und automatisch
+(entprellt), Export PNG/SVG; Schriften liefert die App selbst aus (kein
+CDN). Jede inhaltliche Speicherung erzeugt eine Version (identischer Inhalt
+nicht); ältere lassen sich ansehen und wiederherstellen (= neue Version).
+Mermaid-SVG wird nur als `<img>` gezeigt, nie inline. Vorschaubilder für
+Excalidraw erzeugt der Browser beim Speichern; der Server prüft sie (nur
+PNG, begrenzt) und liefert sie über eine eigene Route aus. Gespeichert wird
+über einen Route-Handler (Szenen > 1 MB), nicht über Server Actions.
+Löschen von Grafiken ist Inhaltsbearbeitung (`EDITOR`). Indexiert werden
+Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
+(`diagramIndexText`). Details: `docs/komponenten/grafiken.md`.
 
 ### Git
 - **Eigene Repos**: Bare-Repo unter `DATA_DIR/repos`. Smart-HTTP unter
