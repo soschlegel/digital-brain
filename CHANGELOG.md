@@ -1,0 +1,190 @@
+# Änderungsprotokoll
+
+Hier steht, was sich mit jedem Release für Anwender und Betreiber ändert.
+Je Release gibt es einen Eintrag, das neueste steht ganz oben. Die Überschrift
+lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
+`N` die laufende Nummer an diesem Tag. Die Nummer des Pull Requests ist
+verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
+Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
+
+## 2026-11-28.12 — Lücken geschlossen ([#29](https://github.com/soschlegel/digital-brain/pull/29))
+
+- Grafiken aktualisieren sich live: Übersicht und Grafik-Listen laden sich bei
+  Änderungen von anderen Geräten neu, die Editoren überschreiben nichts und
+  zeigen einen Hinweis.
+- Fehlt die Vorschau einer Excalidraw-Zeichnung (z. B. nach einer Änderung
+  über MCP), wird sie nachgeholt.
+- Der Rücksprung zur ursprünglichen Seite funktioniert jetzt auch bei
+  abgelaufener Sitzung und offener MFA-Abfrage.
+- Mermaid-Diagramme und Syntaxhervorhebung erscheinen auch im Repo-README, in
+  Markdown-Dateien der Repo-Ansicht und in der Datei-Vorschau.
+- Die Adresse des claude.ai-Connectors lässt sich in der Verwaltung pflegen
+  (Rückfall: `MCP_CONNECTOR_URL`). Anleitung: `docs/betrieb/claude-connector.md`.
+- API-Keys haben ein eigenes Transfer-Recht (aus, ablegen, lesen und ablegen).
+  Über MCP gibt es dafür die neuen Werkzeuge `list_transfer` und
+  `get_transfer_item`.
+- Übrig gebliebene Upload-Platzhalter werden beim Öffnen einer Notiz entfernt.
+
+Für den Betrieb:
+
+- Die Sperre nach Fehlversuchen am MCP-Endpunkt zählt jetzt nach der
+  einheitlichen Regel von `TRUST_PROXY`. Hinter einem Reverse-Proxy
+  `TRUST_PROXY=1` setzen, mit einem Gateway davor `2`; sonst zählen alle
+  Clients gemeinsam und sperren sich gegenseitig aus.
+- Neu angelegte Keys bekommen das Ablegen in Transfer nicht mehr automatisch.
+  Vorhandene Keys mit Schreibrecht behalten es. Eine neue, rein ergänzende
+  Migration läuft beim Start.
+
+## 2026-11-28.11 — Hotfix: Anmeldung bei PUBLIC_URL ohne https:// ([#28](https://github.com/soschlegel/digital-brain/pull/28))
+
+- Behoben: Die Anmeldung scheiterte mit einem Serverfehler, wenn `PUBLIC_URL`
+  ohne `https://` eingetragen war. Die App ergänzt das Schema jetzt, entfernt
+  einen Schrägstrich am Ende und weist im Log darauf hin.
+- Für den Betrieb: `PUBLIC_URL` trotzdem mit `https://` eintragen; die Vorlage
+  `stack.env.example` nennt das ausdrücklich.
+
+## 2026-11-28.10 — Notizen-Editor ausgebaut ([#24](https://github.com/soschlegel/digital-brain/pull/24))
+
+- Neuer Editor mit Markdown-Hervorhebung, Werkzeugleiste und Tastenkürzeln
+  (Strg+B/I/E/K/S); Ansichten Text, Geteilt und Vorschau, Vollbild, Wort- und
+  Zeichenzahl.
+- Automatisches Speichern zwei Sekunden nach der letzten Eingabe, mit
+  sichtbarem Status. Automatische Stände werden zu einer Version
+  zusammengefasst. Bei Konflikten wird nichts überschrieben.
+- Bilder und Dateien lassen sich einfügen (Zwischenablage, Hineinziehen,
+  Knopf), außerdem Links auf andere Notizen.
+- Mermaid-Blöcke erscheinen als Diagramm, Codeblöcke mit
+  Syntaxhervorhebung.
+- Geändert: „Speichern“ bleibt im Editor; zur Ansicht geht es über
+  „Schließen“.
+- Behoben: Serverfehler „aborted (ECONNRESET)“, wenn der Browser während
+  einer Aktion die Verbindung schloss.
+- Eine neue, rein ergänzende Migration läuft beim Start.
+
+## 2026-11-28.9 — Übersicht, Live-Aktualisierung, Rücksprung ([#23](https://github.com/soschlegel/digital-brain/pull/23))
+
+- Neue Startseite „Übersicht“ mit zuletzt Geändertem, Schnellnotiz,
+  Projektkacheln und Hinweis auf offene Transfer-Einträge.
+- Suchfeld in der Kopfzeile (`/` oder Strg+K).
+- Notizen, Dateien, Repos und die Übersicht laden sich bei Änderungen von
+  anderen Geräten selbst neu; der Notiz-Editor überschreibt nichts.
+- Repos lassen sich zwischen Topics verschieben, die Clone-Adresse bleibt
+  gleich.
+- Im Repo-README funktionieren relative Links und Bilder.
+- Nach Anmeldung und MFA-Abfrage geht es zur ursprünglich aufgerufenen Seite
+  zurück (nur interne Ziele).
+- Mitglieder werden per E-Mail-Adresse hinzugefügt; Admins behalten die
+  Nutzerliste.
+
+## 2026-11-28.8 — Betrieb, Sicherung, Aufräumen, Härtung ([#22](https://github.com/soschlegel/digital-brain/pull/22))
+
+- Datensicherung: Dumps beim Start, regelmäßig (`BACKUP_EVERY_HOURS`) und vor
+  jeder Migration, Aufbewahrung `BACKUP_KEEP_DAYS`.
+- Verwaiste Dateiinhalte, Indexeinträge, Repo-Verzeichnisse und
+  Transfer-Dateien werden aufgeräumt.
+- Sicherheit: Content-Security-Policy, HSTS bei https, weitere
+  Sicherheits-Kopfzeilen, Begrenzung von Anmelde-, Such- und Upload-Anfragen.
+- Suche: Ähnlichkeitsschwelle (`SEARCH_MIN_SIMILARITY`, Standard 0,80),
+  Titel im Volltext, Syntaxhervorhebung in der Code-Vorschau.
+- Excalidraw: automatisch gespeicherte Stände werden innerhalb von 10 Minuten
+  zu einer Version zusammengefasst.
+- Das Image ist kleiner (1,58 statt 2,25 GB).
+- Neue Anleitungen `docs/betrieb/portainer.md` und `docs/betrieb/sicherung.md`.
+
+Für den Betrieb (Update eines laufenden Stacks):
+
+- Der Stack besteht jetzt aus `db`, `backup`, `app` und `worker`; der
+  Einmal-Container `init` entfällt. Auf dem Host muss nur `DATA_ROOT`
+  existieren, die Ordner `postgres/` und `app/` bleiben unverändert.
+- Hinter einem Reverse-Proxy `TRUST_PROXY=1` setzen.
+- Der beendete Container `init` des alten Stacks kann stehen bleiben: in
+  Portainer beim Aktualisieren „Prune services“ einschalten oder ihn einmal
+  von Hand löschen.
+- Zwei neue, rein ergänzende Migrationen laufen beim Start.
+
+## 2026-11-28.7 — MCP-Server für KI-Assistenten ([#7](https://github.com/soschlegel/digital-brain/pull/7))
+
+- MCP unter `/api/mcp`, Anmeldung mit einem API-Key als Bearer-Token.
+- Lesen: Suche, Notizen, Dateien (Text, PDF/DOCX als Text, kleine Bilder),
+  Grafiken, Repos (Baum, Datei, Verlauf, Commit).
+- Schreiben mit Schreib-Keys: Notizen, Dateien und Grafiken anlegen und
+  ändern, Text an die eigenen Geräte senden. Ändern verlangt immer eine
+  `base_version`, damit nichts überschrieben wird.
+- Anleitung „Mit KI-Assistenten verbinden“ auf der API-Key-Seite.
+- Sicherheit: Wirksam ist das Minimum aus Nutzerrecht und Key-Scope; kein
+  Löschen und keine Verwaltung über MCP; gespeicherte Inhalte sind als Daten
+  markiert (Schutz gegen Prompt-Injection); Fehlversuche und Anfragegröße
+  sind begrenzt.
+- Neue Variablen `MCP_CONNECTOR_URL`, `MCP_ALLOWED_ORIGINS`,
+  `MCP_MAX_UPLOAD_BYTES`.
+
+## 2026-11-28.6 — Transfer zwischen Geräten ([#6](https://github.com/soschlegel/digital-brain/pull/6))
+
+- Dateien und Texte per Drag & Drop, Dateiauswahl oder Einfügen ablegen; sie
+  erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kopieren,
+  herunterladen, aus dem Browser herausziehen (Chromium), in ein
+  Projekt/Topic übernehmen oder löschen.
+- Einträge verfallen nach 24 Stunden (`DROP_TTL_HOURS`), verlängerbar;
+  Kontingent je Nutzer.
+- Der Indexstatus aktualisiert sich über Ereignisse statt per Polling.
+- Für den Betrieb: Der Reverse-Proxy muss WebSocket-Upgrades für `/api/ws`
+  durchreichen. Neue Variablen `MAX_DROP_BYTES`, `MAX_DROPS_PER_USER`,
+  `MAX_DROP_TOTAL_BYTES`, `DROP_TTL_HOURS`.
+
+## 2026-11-28.5 — Git: eigene Repos, Spiegel, Code-Suche ([#5](https://github.com/soschlegel/digital-brain/pull/5))
+
+- Eigene Repositories je Projekt/Topic, per HTTPS klonen und pushen
+  (Passwort = API-Key).
+- Spiegel externer Repositories (nur `https://`, nur lesend), Abholen im
+  Intervall und auf Knopfdruck; Zugriffstoken werden verschlüsselt gespeichert.
+- Anzeige mit Dateibaum, Syntaxhervorhebung, README, Verlauf, Diff, Branches
+  und Tags; der Code des Standard-Branches ist durchsuchbar.
+- Sicherheit: Git läuft ohne Shell und ohne Hooks, Spiegel erreichen keine
+  internen Adressen, und nach 10 falschen Keys in 10 Minuten wird die
+  Adresse zehn Minuten gesperrt.
+
+## 2026-11-28.4 — Grafiken: Mermaid und Excalidraw ([#4](https://github.com/soschlegel/digital-brain/pull/4))
+
+- Mermaid-Editor mit Live-Vorschau, Vorlagen und Export als SVG und PNG.
+- Excalidraw zum freien Zeichnen mit automatischem Speichern und Export als
+  PNG und SVG; Schriften kommen aus der App.
+- Übersicht mit Vorschaukarten, Versionen ansehen und wiederherstellen.
+- Grafiken sind über die Suche auffindbar.
+
+## 2026-11-28.3 — Notizen, Dateien und semantische Suche ([#3](https://github.com/soschlegel/digital-brain/pull/3))
+
+- Notizen in Markdown mit Vorschau, Versionen und Verschieben.
+- Dateien hochladen (Auswahl, Drag & Drop), Ordner, umbenennen, verschieben,
+  ersetzen mit Versionen, herunterladen, Vorschau.
+- Semantische Suche: Inhalte aus Notizen, Text-/Code-Dateien, PDF und DOCX
+  werden lokal eingebettet; Bedeutungs- und Volltextsuche werden
+  zusammengeführt, Treffer ohne Leserecht erscheinen nie.
+- Neue Variable `MAX_UPLOAD_BYTES` (Standard 100 MB).
+
+## 2026-11-28.2 — Zwei-Faktor-Anmeldung und Sicherheitskorrektur ([#2](https://github.com/soschlegel/digital-brain/pull/2))
+
+- Sicherheit: `/api/auth/session` gab bisher zu viel zurück, nämlich die
+  ganze Datenbankzeile von Sitzung und Nutzer einschließlich des
+  Sitzungs-Tokens. Jetzt liefert sie nur Id, E-Mail, Name, Bild, Rolle und
+  Status. Dieses Update sollte zeitnah eingespielt werden.
+- MFA (TOTP) nach der Anmeldung über GitHub/Google: Einrichtung per QR-Code
+  in den Einstellungen, 10 Wiederherstellungscodes, Sperre nach Fehlversuchen.
+- In der Verwaltung lässt sich MFA für alle zur Pflicht machen; Admins können
+  die MFA einzelner Nutzer zurücksetzen.
+- Eine Sitzung ohne bestätigten zweiten Faktor erreicht keine Seiten und keine
+  Sitzungsdaten. API-Keys (MCP, Git) sind von MFA nicht betroffen.
+- Eine neue, rein ergänzende Migration läuft beim Start.
+
+## 2026-11-28.1 — Fundament ([#1](https://github.com/soschlegel/digital-brain/pull/1))
+
+Erstes Release.
+
+- Anmeldung über GitHub und Google, nur für eingeladene Nutzer; der erste
+  Admin kommt aus `INITIAL_ADMIN_EMAIL`.
+- Projekte und Topics mit Mitgliedern und Rollen pro Projekt und Topic.
+- API-Keys pro Person, eingeschränkt auf Projekte oder Topics (lesen oder
+  schreiben).
+- Betrieb als Docker-Stack für Portainer; das Image wird über GitHub Actions
+  gebaut.
+- Notizen, Dateien, Suche, Grafiken, Repos, Transfer und MCP waren noch als
+  „Kommt bald“ markiert.
