@@ -72,7 +72,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         <label htmlFor="bookmark-filter-q" className="sr-only">
           Links filtern
         </label>
-        <input id="bookmark-filter-q" name="q" type="search" className="input" defaultValue={q} placeholder="Filtern nach Titel, Beschreibung, Adresse" maxLength={200} enterKeyHint="search" />
+        <input id="bookmark-filter-q" name="q" type="search" className="input" defaultValue={q} placeholder="Titel, Beschreibung, Adresse" maxLength={200} enterKeyHint="search" />
         <button type="submit" className="btn">
           Filtern
         </button>
