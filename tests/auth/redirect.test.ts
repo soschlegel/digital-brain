@@ -1,6 +1,8 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { isSafeInternalPath, safeInternalPath, zielQuery } from "@/lib/auth/redirect";
+import { REQUEST_PATH_HEADER, isSafeInternalPath, loginHref, requestTarget, safeInternalPath, zielQuery } from "@/lib/auth/redirect";
+import { middleware } from "@/middleware";
 
 describe("Rücksprungziel nach der Anmeldung (kein Open Redirect)", () => {
   it("lässt interne, relative Ziele durch", () => {
@@ -45,5 +47,38 @@ describe("Rücksprungziel nach der Anmeldung (kein Open Redirect)", () => {
     expect(zielQuery(undefined)).toBe("");
     expect(zielQuery("//evil.example")).toBe("");
     expect(zielQuery("/projekte/a?x=1")).toBe("?ziel=%2Fprojekte%2Fa%3Fx%3D1");
+  });
+});
+
+describe("Rücksprung bei ungültigem Cookie bzw. halber Sitzung (Ziel aus der Anfrage)", () => {
+  it("requestTarget: Pfad + Query, ohne den internen _rsc-Parameter, nur sichere Ziele", () => {
+    expect(requestTarget("/projekte/a/notizen", "?x=1")).toBe("/projekte/a/notizen?x=1");
+    expect(requestTarget("/projekte/a", "")).toBe("/projekte/a");
+    expect(requestTarget("/projekte/a", "?_rsc=abc")).toBe("/projekte/a");
+    expect(requestTarget("/projekte/a", "?x=1&_rsc=abc")).toBe("/projekte/a?x=1");
+    expect(requestTarget("//evil.example", "")).toBeNull();
+    expect(requestTarget("/\\evil.example", "")).toBeNull();
+  });
+
+  it("loginHref: Ziel als callbackUrl, Übersicht und Fremdes ohne", () => {
+    expect(loginHref("/projekte/a?x=1")).toBe("/login?callbackUrl=%2Fprojekte%2Fa%3Fx%3D1");
+    expect(loginHref("/")).toBe("/login");
+    expect(loginHref(null)).toBe("/login");
+    expect(loginHref("//evil.example")).toBe("/login");
+    expect(loginHref("https://evil.example/")).toBe("/login");
+  });
+
+  it("Middleware reicht die aufgerufene Seite weiter und verwirft eine mitgeschickte Kopfzeile", () => {
+    const req = new NextRequest("http://localhost:3000/projekte/a/notizen?x=1", {
+      headers: { cookie: "authjs.session-token=irgendwas", [REQUEST_PATH_HEADER]: "//evil.example" },
+    });
+    const res = middleware(req);
+    expect(res.headers.get(`x-middleware-request-${REQUEST_PATH_HEADER}`)).toBe("/projekte/a/notizen?x=1");
+    // Ohne Cookie: direkt zur Anmeldung mit Ziel
+    const anon = middleware(new NextRequest("http://localhost:3000/projekte/a?_rsc=1", { headers: { [REQUEST_PATH_HEADER]: "/x" } }));
+    expect(anon.status).toBe(307);
+    expect(anon.headers.get("location")).toBe("http://localhost:3000/login?callbackUrl=%2Fprojekte%2Fa");
+    // CSP bleibt erhalten
+    expect(res.headers.get("content-security-policy") ?? res.headers.get("content-security-policy-report-only")).toMatch(/nonce-/);
   });
 });

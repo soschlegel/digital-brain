@@ -101,7 +101,9 @@ test("halbe Sitzung erreicht keine geschützte Seite, keine Server Action und ke
   await expect(half).toHaveURL(/\/mfa$/);
   for (const path of ["/projekte", "/einstellungen/api-keys", "/einstellungen/sicherheit", "/verwaltung", "/transfer", "/login", "/mfa/einrichten"]) {
     await half.goto(path);
-    await expect(half, path).toHaveURL(/\/mfa$/);
+    // App-Seiten nehmen sich als Rücksprungziel mit (?ziel=…), Anmelde-/MFA-Seiten nicht.
+    const ziel = path.startsWith("/login") || path.startsWith("/mfa") ? "" : `\\?ziel=${encodeURIComponent(path)}`;
+    await expect(half, path).toHaveURL(new RegExp(`/mfa${ziel}$`));
   }
   // Auth.js-Endpunkt liefert für die halbe Sitzung keinen Nutzer.
   const sess = await half.request.get("/api/auth/session");
@@ -179,7 +181,7 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
     await devLogin(user, userEmail);
     await expect(user).toHaveURL(/\/mfa\/einrichten$/);
     await user.goto("/projekte");
-    await expect(user).toHaveURL(/\/mfa\/einrichten$/);
+    await expect(user).toHaveURL(/\/mfa\/einrichten\?ziel=%2Fprojekte$/);
     await user.goto("/mfa");
     await expect(user).toHaveURL(/\/mfa\/einrichten$/);
     await completeMfaSetup(user);
@@ -201,7 +203,7 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
 
     // Der Standard-Admin (ohne MFA) muss jetzt ebenfalls einrichten.
     await page.goto("/verwaltung");
-    await expect(page).toHaveURL(/\/mfa\/einrichten$/);
+    await expect(page).toHaveURL(/\/mfa\/einrichten\?ziel=%2Fverwaltung$/);
   } finally {
     // Aufräumen: Pflicht wieder aus (die Admin-Sitzung ist bestätigt).
     await admin.goto("/verwaltung");

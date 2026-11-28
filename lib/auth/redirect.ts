@@ -58,3 +58,34 @@ export function zielQuery(target: string | null | undefined): string {
 export function afterLoginHref(target: string | null | undefined): string {
   return `/login/weiter${zielQuery(target)}`;
 }
+
+/**
+ * Interne Anfrage-Kopfzeile mit der aufgerufenen Seite (Pfad + Query).
+ * `middleware.ts` setzt sie für jede Seitenanfrage neu (eine vom Client
+ * mitgeschickte wird immer entfernt), `requirePageActor` nimmt sie beim
+ * Umleiten zur Anmeldung bzw. MFA als Ziel — Seiten kennen ihre Adresse
+ * serverseitig sonst nicht. Gelesen wird sie nur über `safeInternalPath`.
+ */
+export const REQUEST_PATH_HEADER = "x-digitalbrain-path";
+
+/**
+ * Ziel aus einer Seitenadresse: Pfad + Query ohne den internen Parameter
+ * `_rsc` (Client-Navigation von Next.js). null, wenn es kein sicheres
+ * internes Ziel ist.
+ */
+export function requestTarget(pathname: string, search: string): string | null {
+  let query = search.startsWith("?") ? search.slice(1) : search;
+  if (/(?:^|&)_rsc=/.test(query)) {
+    const params = new URLSearchParams(query);
+    params.delete("_rsc");
+    query = params.toString();
+  }
+  const target = query ? `${pathname}?${query}` : pathname;
+  return isSafeInternalPath(target) ? target : null;
+}
+
+/** Anmeldeseite mit Rücksprungziel (`/login?callbackUrl=…`), ohne Ziel bei der Übersicht. */
+export function loginHref(target: string | null | undefined): string {
+  const t = safeInternalPath(target);
+  return t === DEFAULT_AFTER_LOGIN ? "/login" : `/login?callbackUrl=${encodeURIComponent(t)}`;
+}

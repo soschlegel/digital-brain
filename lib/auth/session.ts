@@ -8,7 +8,7 @@
  * Seiten leiten zur MFA-Seite um, Actions/Route-Handler werfen 401.
  * Nur die MFA-Seiten selbst nutzen `requirePendingSession`.
  */
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -17,7 +17,7 @@ import type { Actor } from "@/lib/access/types";
 import { AccessDeniedError, UnauthenticatedError } from "@/lib/errors";
 
 import type { SessionGate } from "./mfa-policy";
-import { safeInternalPath, zielQuery } from "./redirect";
+import { REQUEST_PATH_HEADER, isSafeInternalPath, loginHref, safeInternalPath, zielQuery } from "./redirect";
 import { sessionCookieName, sessionStateFromToken, type SessionState } from "./session-token";
 
 /** Zustand der aktuellen Sitzung (je Anfrage nur einmal aus der DB). */
@@ -44,11 +44,24 @@ export async function getSessionActor(): Promise<Actor | null> {
   return state?.gate === "ok" ? state.actor : null;
 }
 
-/** Für Seiten: Akteur oder Weiterleitung zur Anmeldung bzw. zur MFA-Seite. */
+/**
+ * Aufgerufene Seite (von middleware.ts als interne Kopfzeile gesetzt) —
+ * nur, wenn sie ein sicheres internes Ziel ist, sonst null.
+ */
+async function requestedPage(): Promise<string | null> {
+  const value = (await headers()).get(REQUEST_PATH_HEADER);
+  return isSafeInternalPath(value) ? value : null;
+}
+
+/**
+ * Für Seiten: Akteur oder Weiterleitung zur Anmeldung bzw. zur MFA-Seite —
+ * mit der aufgerufenen Seite als Rücksprungziel (auch bei vorhandenem, aber
+ * ungültigem Sitzungs-Cookie und bei halber MFA-Sitzung).
+ */
 export async function requirePageActor(): Promise<Actor> {
   const state = await getSessionState();
-  if (!state) redirect("/login");
-  if (state.gate !== "ok") redirect(pathForGate(state.gate));
+  if (!state) redirect(loginHref(await requestedPage()));
+  if (state.gate !== "ok") redirect(pathForGate(state.gate, await requestedPage()));
   return state.actor;
 }
 
