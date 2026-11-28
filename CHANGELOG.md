@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.1 — Listen am Handy lesbarer ([#41](https://github.com/soschlegel/digital-brain/pull/41))
+
+- Notizliste am Handy: Der Titel steht in voller Länge da, Indexstatus und
+  Stand rechtsbündig in einer zweiten Zeile darunter.
+- Liste der API-Keys am Handy: Die Angaben eines Keys nutzen die ganze Breite,
+  „Bearbeiten“ und „Widerrufen“ stehen darunter.
+
 ## 2026-11-28.17 — Lizenz ([#36](https://github.com/soschlegel/digital-brain/pull/36))
 
 - Digital Brain steht jetzt unter der PolyForm Noncommercial License 1.0.0:

@@ -101,8 +101,9 @@ test("Neuigkeiten zeigen den neuesten Eintrag; Betreiberhinweise nur für Admins
   await expect(page.getByRole("heading", { name: "Neuigkeiten", level: 1 })).toBeVisible();
   const first = page.getByTestId("release").first();
   await expect(first.getByRole("heading", { level: 2 })).toHaveText(title);
-  // Der neueste Eintrag trägt einen Abschnitt „Für den Betrieb“ — Admins sehen ihn.
-  await expect(first.getByTestId("release-ops")).toContainText("Für den Betrieb");
+  // Admins sehen die Abschnitte „Für den Betrieb“ (nicht jeder Eintrag hat
+  // einen — deshalb nicht am neuesten festmachen).
+  await expect(page.getByTestId("release-ops").first()).toContainText("Für den Betrieb");
   const adminOps = await page.getByTestId("release-ops").count();
   expect(adminOps).toBeGreaterThan(1);
 

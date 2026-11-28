@@ -69,14 +69,18 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
           {notes.map((n) => (
-            <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-              <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 flex-1 truncate font-medium">
+            // Schmal: Titel in voller Länge (umbrechend), Status und Stand
+            // rechtsbündig in einer zweiten Zeile. Breit: alles in einer Zeile.
+            <li key={n.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+              <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 font-medium [overflow-wrap:anywhere] sm:flex-1">
                 {n.title}
               </Link>
-              <IndexBadge status={statuses.get(n.id)!} />
-              <span className="text-xs text-muted">
-                v{n.version} · {formatDateTime(n.updatedAt)}
-              </span>
+              <div className="flex items-center justify-end gap-3 sm:shrink-0">
+                <IndexBadge status={statuses.get(n.id)!} />
+                <span className="text-xs text-muted">
+                  v{n.version} · {formatDateTime(n.updatedAt)}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
