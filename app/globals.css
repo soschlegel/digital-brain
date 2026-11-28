@@ -38,6 +38,14 @@ body {
   @apply bg-bg text-ink antialiased;
 }
 
+/* Codeblöcke in Notizen (components/content/code-block.tsx): shiki setzt die
+   hellen Farben inline, die dunklen als Variable --shiki-dark. */
+@media (prefers-color-scheme: dark) {
+  .md-code span[style] {
+    color: var(--shiki-dark) !important;
+  }
+}
+
 @layer components {
   .card {
     @apply rounded-lg border border-line bg-surface p-4;

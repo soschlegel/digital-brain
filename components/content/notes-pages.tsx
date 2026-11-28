@@ -11,7 +11,6 @@ import {
   deleteNoteAction,
   moveNoteAction,
   restoreNoteVersionAction,
-  updateNoteAction,
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
@@ -21,6 +20,7 @@ import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/cont
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { AutoRefresh } from "./auto-refresh";
+import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
 import { NoteEditor } from "./note-editor";
@@ -88,7 +88,7 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Neue Notiz</h2>
-      <NoteEditor action={createNoteAction.bind(null, placeOf(ctx))} submitLabel="Anlegen" cancelHref={noteHref(ctx.place)} />
+      <NoteEditor mode="create" place={placeOf(ctx)} action={createNoteAction.bind(null, placeOf(ctx))} cancelHref={noteHref(ctx.place)} />
     </section>
   );
 }
@@ -126,7 +126,7 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         </div>
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
-      <div className="card">{note.content.trim() ? <Markdown>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+      <div className="card">{note.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
 
       {note.canEdit && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -173,13 +173,14 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
       <NoteEditor
-        action={updateNoteAction.bind(null, note.id)}
+        mode="edit"
+        place={placeOf(ctx)}
         noteId={note.id}
         initialTitle={note.title}
         initialContent={note.content}
-        baseVersion={note.version}
-        submitLabel="Speichern"
-        cancelHref={noteHref(ctx.place, note.id)}
+        version={note.version}
+        viewHref={noteHref(ctx.place, note.id)}
+        listHref={noteHref(ctx.place)}
       />
     </section>
   );
@@ -212,7 +213,12 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                 <span className="font-medium">Version {v.version}</span>
                 {v.version === note.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
                 <span className="block text-xs text-muted">
-                  {formatDateTime(v.createdAt)} · {who(v.author)}
+                  {formatDateTime(v.updatedAt)} · {who(v.author)}
+                  {v.autosave && (
+                    <span className="ml-1 rounded bg-bg px-1" data-testid="version-autosave" title="Automatisch gespeichert — wird bis zu 10 Minuten lang durch weitere automatische Stände ersetzt">
+                      automatisch
+                    </span>
+                  )}
                 </span>
               </Link>
             </li>
@@ -236,7 +242,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                   </ActionForm>
                 )}
               </div>
-              <div className="card">{selected.content.trim() ? <Markdown>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
+              <div className="card">{selected.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
             </>
           ) : (
             <p className="muted">Version links auswählen, um sie anzusehen.</p>

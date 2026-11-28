@@ -59,13 +59,26 @@ async function lockSource(tx: Db, sourceType: SourceType, sourceId: string): Pro
  * deduplizierter Job. Nach dem COMMIT der Änderung aufrufen (nicht in einer
  * Transaktion: ein dedupeKey-Konflikt würde sie abbrechen).
  */
-export async function requestIndex(sourceType: SourceType, sourceId: string): Promise<void> {
+export async function requestIndex(sourceType: SourceType, sourceId: string, opts: { delayMs?: number } = {}): Promise<void> {
   await prisma.indexStatus.upsert({
     where: { sourceType_sourceId: { sourceType, sourceId } },
     create: { sourceType, sourceId, state: "PENDING" },
     update: { state: "PENDING", message: null },
   });
-  await enqueue("rag.index", { sourceType, sourceId }, { dedupeKey: indexDedupeKey(sourceType, sourceId), maxAttempts: 3 });
+  // Verzögert (z. B. automatisches Speichern im Editor): Der Job wartet ein
+  // wenig; weitere Anfragen in der Zeit gehen über den dedupeKey in ihm auf
+  // (er lädt die Quelle erst beim Lauf, also den neuesten Stand).
+  const delay = opts.delayMs && opts.delayMs > 0 ? opts.delayMs : 0;
+  const job = await enqueue(
+    "rag.index",
+    { sourceType, sourceId },
+    { dedupeKey: indexDedupeKey(sourceType, sourceId), maxAttempts: 3, runAt: delay ? new Date(Date.now() + delay) : undefined },
+  );
+  if (job.deduplicated && !delay) {
+    // Ein noch wartender verzögerter Job soll jetzt laufen (explizites Speichern).
+    const pulled = await prisma.job.updateMany({ where: { id: job.id, status: "PENDING", runAt: { gt: new Date() } }, data: { runAt: new Date() } });
+    if (pulled.count > 0) await publish("job.enqueued", { jobType: "rag.index" });
+  }
 }
 
 /** Entfernt Chunks und Status einer Quelle — in der Transaktion, die sie löscht. */

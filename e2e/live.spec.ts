@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
+import { expectNoteText, fillNote } from "./support/editor";
 import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 async function addMember(page: Page, projectUrl: string, email: string, role: "VIEWER" | "EDITOR") {
@@ -18,7 +19,7 @@ async function addMember(page: Page, projectUrl: string, email: string, role: "V
 async function createNoteIn(page: Page, projectUrl: string, title: string, content: string): Promise<string> {
   await page.goto(`${projectUrl}/notizen/neu`);
   await page.getByLabel("Titel").fill(title);
-  await page.getByLabel("Inhalt (Markdown)").fill(content);
+  await fillNote(page, content);
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByTestId("note-title")).toHaveText(title);
   return page.url();
@@ -60,30 +61,28 @@ test("Notiz in A anlegen → erscheint in der Liste von B ohne Neuladen; Editor 
   await createNoteIn(page, projectUrl, title2, "x");
   await expect(b.getByTestId("recent-list")).toContainText(title2, { timeout: 10_000 });
 
-  // B bearbeitet, A ändert gleichzeitig → Hinweis, Eingaben von B bleiben
+  // B hat den Editor offen, A speichert → Hinweis bei B; B tippt weiter →
+  // das automatische Speichern meldet den Konflikt, statt A zu überschreiben
   await b.goto(`${noteUrl}/bearbeiten`);
   await waitForLive(b);
-  await b.getByLabel("Inhalt (Markdown)").fill("Meine ungespeicherte Fassung");
   await page.goto(`${noteUrl}/bearbeiten`);
-  await page.getByLabel("Inhalt (Markdown)").fill("Fassung von A");
-  await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByTestId("note-meta")).toContainText("Version 2");
+  await fillNote(page, "Fassung von A");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 2");
   const notice = b.getByTestId("note-changed-remote");
-  await expect(notice).toContainText("inzwischen geändert (Version 2)", { timeout: 10_000 });
-  await expect(b.getByLabel("Inhalt (Markdown)")).toHaveValue("Meine ungespeicherte Fassung");
-  // Speichern meldet den Konflikt (baseVersion), statt A zu überschreiben
-  await b.getByRole("button", { name: "Speichern" }).click();
-  await expect(b.locator("[role=alert]:not(#__next-route-announcer__)")).toContainText("inzwischen geändert");
+  await expect(notice).toContainText("inzwischen anderswo geändert (Version 2)", { timeout: 10_000 });
+  await fillNote(b, "Meine ungespeicherte Fassung");
+  await expect(b.getByTestId("note-save-status")).toHaveAttribute("data-state", "conflict", { timeout: 10_000 });
+  await expectNoteText(b, "Meine ungespeicherte Fassung");
   // Neu laden holt den aktuellen Stand
   await b.getByRole("button", { name: /Neu laden/ }).click();
-  await expect(b.getByLabel("Inhalt (Markdown)")).toHaveValue("Fassung von A");
+  await expectNoteText(b, "Fassung von A");
 
-  // Detailseite von B aktualisiert sich bei Änderung durch A
+  // Detailseite von B aktualisiert sich bei Änderung durch A (A ist noch im Editor)
   await b.goto(noteUrl);
   await waitForLive(b);
-  await page.goto(`${noteUrl}/bearbeiten`);
-  await page.getByLabel("Inhalt (Markdown)").fill("Dritte Fassung");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await fillNote(page, "Dritte Fassung");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(b.getByTestId("note-meta")).toContainText("Version 3", { timeout: 10_000 });
   await expect(b.locator(".card").filter({ hasText: "Dritte Fassung" })).toBeVisible();
 

@@ -18,6 +18,10 @@ ersetzen, Status setzen, Ereignis `rag.indexed`.
   dem Laden geändert hat (`updatedAt`), und verwirft sonst sein Ergebnis.
 - Der Job löst beim Start seinen dedupeKey: eine Änderung während des
   Laufs stellt einen neuen Job ein, statt im laufenden aufzugehen.
+- `requestIndex(type, id, { delayMs })` stellt den Job verzögert ein
+  (automatisches Speichern im Notiz-Editor, 20 s): Weitere Anfragen gehen
+  im wartenden Job auf. Eine Anfrage ohne Verzögerung zieht einen wartenden
+  verzögerten Job auf „jetzt“ vor.
 - Fehler: Status „Fehler“ mit Meldung, Job wiederholt (höchstens 3 Versuche).
 
 **Indexstatus** (Tabelle `IndexStatus`, `INDEX_STATE_LABEL`): `PENDING`

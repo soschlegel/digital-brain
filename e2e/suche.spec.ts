@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { fillNote } from "./support/editor";
 import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 async function searchFor(page: Page, query: string, projectName?: string) {
@@ -19,7 +20,7 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   // Notiz
   await page.goto(`${projectUrl}/notizen/neu`);
   await page.getByLabel("Titel").fill("Fütterung der Katze");
-  await page.getByLabel("Inhalt (Markdown)").fill("Unsere Katze Minka bekommt jeden Morgen um sieben Uhr Trockenfutter und frisches Wasser.");
+  await fillNote(page, "Unsere Katze Minka bekommt jeden Morgen um sieben Uhr Trockenfutter und frisches Wasser.");
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByTestId("note-title")).toHaveText("Fütterung der Katze");
 
