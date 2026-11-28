@@ -29,5 +29,10 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: /@pflicht/ },
+    // Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) laufen allein,
+    // nach allen anderen — sonst träfe der Schalter parallel laufende Specs.
+    { name: "instanzweit", use: { ...devices["Desktop Chrome"] }, grep: /@pflicht/, dependencies: ["chromium"] },
+  ],
 });
