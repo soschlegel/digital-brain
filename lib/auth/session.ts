@@ -28,7 +28,7 @@ export const getSessionState = cache(async (): Promise<SessionState | null> => {
 
 /** Wohin eine Sitzung in diesem Zustand gehört. */
 export function pathForGate(gate: SessionGate): string {
-  return gate === "verify" ? "/mfa" : gate === "setup" ? "/mfa/einrichten" : "/projekte";
+  return gate === "verify" ? "/mfa" : gate === "setup" ? "/mfa/einrichten" : "/";
 }
 
 /** Akteur einer vollwertigen Web-Sitzung oder null (gesperrt, abgemeldet, MFA offen). */
@@ -48,7 +48,7 @@ export async function requirePageActor(): Promise<Actor> {
 /** Für Seiten der Verwaltung. */
 export async function requireAdminPage(): Promise<Actor> {
   const actor = await requirePageActor();
-  if (!canAdministrate(actor)) redirect("/projekte");
+  if (!canAdministrate(actor)) redirect("/");
   return actor;
 }
 

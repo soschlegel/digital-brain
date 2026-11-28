@@ -1,0 +1,118 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+
+import type { QuickNoteState } from "@/app/(app)/overview-actions";
+
+function Submit() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="btn-primary" disabled={pending}>
+      {pending ? "Speichert…" : "Notiz anlegen"}
+    </button>
+  );
+}
+
+/**
+ * Schnellnotiz auf der Übersicht: Text (Pflicht), Titel (optional), Ziel
+ * (nur Orte mit Schreibrecht; Vorauswahl = zuletzt benutztes Ziel).
+ * Strg+Enter speichert.
+ */
+export function QuickNote({
+  action,
+  targets,
+  defaultTarget,
+}: {
+  action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
+  targets: Array<{ value: string; label: string }>;
+  defaultTarget: string;
+}) {
+  const [state, formAction] = useActionState(action, { ok: false });
+  const formRef = useRef<HTMLFormElement>(null);
+  // Alle Felder gesteuert: React setzt Formulare nach jeder Action zurück —
+  // bei einem Fehler soll der Text aber bleiben, und das Ziel immer.
+  const [target, setTarget] = useState(defaultTarget);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const selectRef = useRef<HTMLSelectElement>(null);
+  // Der Formular-Reset stellt bei <select> die ursprünglich gerenderte
+  // Option wieder her, ohne dass React es merkt — Auswahl danach angleichen.
+  useEffect(() => {
+    if (selectRef.current && selectRef.current.value !== target) selectRef.current.value = target;
+  }, [state.seq, target]);
+  const [lastSeq, setLastSeq] = useState(state.seq);
+  if (state.seq !== lastSeq) {
+    // Nach Erfolg leeren (Zustand beim Rendern angleichen statt Effekt).
+    setLastSeq(state.seq);
+    if (state.ok) {
+      setTitle("");
+      setContent("");
+    }
+  }
+
+  return (
+    <form ref={formRef} action={formAction} className="flex flex-col gap-3" data-testid="quick-note">
+      <div>
+        <label htmlFor="quick-note-content" className="label">
+          Text
+        </label>
+        <textarea
+          id="quick-note-content"
+          name="content"
+          required
+          rows={4}
+          className="input"
+          placeholder="Gedanke, Link, Aufgabe … (Markdown)"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              formRef.current?.requestSubmit();
+            }
+          }}
+        />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="quick-note-title" className="label">
+            Titel <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder="sonst erste Zeile" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="quick-note-target" className="label">
+            Ablegen in
+          </label>
+          <select ref={selectRef} id="quick-note-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
+            {targets.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Submit />
+        {state.error && (
+          <span role="alert" className="text-sm text-danger">
+            {state.error}
+          </span>
+        )}
+        {state.ok && state.message && (
+          <span role="status" className="text-sm text-muted" data-testid="quick-note-done">
+            {state.message}{" "}
+            {state.href && (
+              <Link href={state.href} className="link">
+                Öffnen
+              </Link>
+            )}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}

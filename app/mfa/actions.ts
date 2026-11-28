@@ -19,7 +19,7 @@ export async function verifyTotpAction(_s: ActionState, form: FormData): Promise
     const s = await requirePendingSession(["verify"]);
     await verifySessionTotp({ actor: s.actor, sessionId: s.sessionId }, field(form, "code"));
   });
-  if (res.ok) redirect("/projekte");
+  if (res.ok) redirect("/");
   return res;
 }
 
@@ -28,7 +28,7 @@ export async function verifyRecoveryCodeAction(_s: ActionState, form: FormData):
     const s = await requirePendingSession(["verify"]);
     await verifySessionRecoveryCode({ actor: s.actor, sessionId: s.sessionId }, field(form, "recoveryCode"));
   });
-  if (res.ok) redirect("/projekte");
+  if (res.ok) redirect("/");
   return res;
 }
 

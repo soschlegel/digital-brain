@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   await audit({ actor: { kind: "session", userId: known.id, userRole: known.role }, action: "auth.devlogin", entityType: "User", entityId: known.id });
 
   const callback = String(form.get("callbackUrl") ?? "");
-  const target = callback.startsWith("/") && !callback.startsWith("//") ? callback : "/projekte";
+  const target = callback.startsWith("/") && !callback.startsWith("//") ? callback : "/";
   const res = back(req, target);
   const secure = (process.env.AUTH_URL ?? "").startsWith("https://");
   res.cookies.set(sessionCookieName(secure), token, { httpOnly: true, sameSite: "lax", path: "/", secure, expires });

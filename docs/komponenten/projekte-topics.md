@@ -4,6 +4,8 @@
 und Nutzern.
 
 **Seiten** (`app/(app)/…`)
+- `/` — Übersicht (Startseite nach der Anmeldung, siehe
+  [uebersicht.md](uebersicht.md)).
 - `/projekte` — Liste der sichtbaren Projekte, neues Projekt.
 - `/projekte/<slug>` — Übersicht (Topics, Topic anlegen, Projekt
   bearbeiten/löschen), Reiter Notizen, Dateien, Grafiken, Repos

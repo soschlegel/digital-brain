@@ -25,8 +25,8 @@ export default async function MfaRequiredSetupPage() {
           pending={overview.pending}
           startAction={startRequiredSetupAction}
           confirmAction={confirmRequiredSetupAction}
-          doneHref="/projekte"
-          doneLabel="Weiter zu den Projekten"
+          doneHref="/"
+          doneLabel="Weiter zur Übersicht"
         />
       </section>
     </MfaShell>
