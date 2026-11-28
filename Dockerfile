@@ -37,6 +37,25 @@ RUN npx prisma generate \
  && rm -rf .next/cache \
  && npm prune --omit=dev --no-audit --no-fund
 
+# Laufzeit-Pakete verschlanken (spart rund 0,6 GB; geprüft: Start, Health,
+# Suche mit Embedding im Container, Git, Excalidraw-Schriften, WebSocket —
+# docs/komponenten/betrieb.md):
+# - onnxruntime-node bringt Bibliotheken für alle Plattformen und die
+#   GPU-Provider (CUDA ~270 MB, TensorRT) mit; gebraucht wird nur die CPU-
+#   Variante der eigenen Architektur.
+# - @next/swc-* ist der Compiler von Next.js — nur für `next build`, nicht
+#   für den Produktionsserver.
+RUN set -e; \
+    case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) arch="" ;; esac; \
+    ort=node_modules/onnxruntime-node/bin; \
+    if [ -n "$arch" ] && [ -d "$ort" ]; then \
+      for d in "$ort"/napi-v*/*/*; do \
+        case "$d" in */linux/"$arch") ;; *) rm -rf "$d" ;; esac; \
+      done; \
+      rm -f "$ort"/napi-v*/linux/"$arch"/libonnxruntime_providers_cuda.so "$ort"/napi-v*/linux/"$arch"/libonnxruntime_providers_tensorrt.so; \
+    fi; \
+    rm -rf node_modules/@next/swc-*
+
 # ---------------------------------------------------------------------------
 # Laufzeit
 # ---------------------------------------------------------------------------
