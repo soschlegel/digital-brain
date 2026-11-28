@@ -109,4 +109,6 @@ id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 (RRF, Anfrage, Ausschnitt), `tests/db/content-rag.db.test.ts`
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
 Ersatz-Embeddings), `e2e/suche.spec.ts` (echtes Modell, sinngemäße
-deutsche Fragen, zweiter Nutzer ohne Recht).
+deutsche Fragen, zweiter Nutzer ohne Recht), `e2e/grafiken-suche.spec.ts`
+(Mermaid-Grafik mit eindeutigem Begriff: nach der Indexierung gefunden,
+Treffer führt zur Grafik).
