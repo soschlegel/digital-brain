@@ -29,8 +29,47 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file stac
 ```
 
 Der Reverse-Proxy muss WebSocket (`/api/ws`) und große Anfragen (`/git/`,
-Uploads unter `/api/files` bis `MAX_UPLOAD_BYTES`, Standard 100 MB)
-durchlassen.
+Uploads unter `/api/files` bis `MAX_UPLOAD_BYTES` und `/api/drops` bis
+`MAX_DROP_BYTES`, Standard je 100 MB) durchlassen.
+
+## Reverse-Proxy und WebSocket
+Transfer und Indexstatus brauchen den Echtzeitkanal `wss://<host>/api/ws`
+(siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Der
+Proxy muss den Upgrade durchreichen und den `Host` (oder
+`X-Forwarded-Host`) erhalten — die App lehnt Verbindungen ab, deren
+`Origin` weder zu `PUBLIC_URL` (`AUTH_URL`) noch zum angefragten Host
+passt. Die App pingt alle 30 s; Leerlauf-Zeitlimits des Proxys sollten
+darüber liegen (60 s und mehr). Ohne Durchreichen funktioniert die App
+weiter, Transfer zeigt dann „Getrennt“ und neue Einträge erst nach
+Neuladen, der Indexstatus fragt im Takt nach.
+
+**nginx:**
+```nginx
+location /api/ws {
+    proxy_pass http://127.0.0.1:3080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1h;
+}
+# Uploads: client_max_body_size mindestens MAX_UPLOAD_BYTES/MAX_DROP_BYTES
+```
+
+**Traefik:** WebSocket geht ohne Zusatz durch (Router auf den
+`app`-Dienst genügt); Host bleibt erhalten.
+
+**Synology (DSM, Anmeldeportal → Erweitert → Reverse-Proxy):** Eintrag
+bearbeiten → „Benutzerdefinierter Header“ → „Erstellen“ → **WebSocket**
+(legt `Upgrade: $http_upgrade` und `Connection: $connection_upgrade` an).
+Zeitlimits ggf. unter „Erweiterte Einstellungen“ erhöhen.
+
+## Transfer
+`DATA_ROOT/app/drops` hält die Dateien der Transfer-Ablage; der Worker
+löscht abgelaufene Einträge (`drops.cleanup`). Variablen (alle optional):
+`DROP_TTL_HOURS` (24), `MAX_DROP_BYTES` (= `MAX_UPLOAD_BYTES`),
+`MAX_DROPS_PER_USER` (200), `MAX_DROP_TOTAL_BYTES` (2 GB). Siehe
+[transfer.md](transfer.md).
 
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.

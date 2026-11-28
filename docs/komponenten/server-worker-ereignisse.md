@@ -1,4 +1,4 @@
-# Server, Worker, Warteschlange, Ereignisse
+# Server, Worker, Warteschlange, Ereignisse, Echtzeit
 
 ## Server (`server.ts`)
 Startet Next.js (dev: `npm run dev` = `tsx server.ts`; prod: `npm start` =
@@ -8,8 +8,10 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 - **`/git/…`** → `handleGitHttp(req, res)` aus `lib/git/http.ts`, vor Next,
   roher Datenstrom. Standard: 404.
 - **WebSocket-Upgrade `/api/ws`** → `handleRealtimeUpgrade(req, socket, head)`
-  aus `lib/realtime/upgrade.ts`. Standard: 503. Beim Beenden ruft der Server
-  `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient Next.
+  aus `lib/realtime/upgrade.ts` (Echtzeitkanal, unten). Beim Beenden ruft
+  der Server `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient
+  Next. Der WebSocket läuft nur über `server.ts` — `next start`/`next dev`
+  allein haben keinen.
 
 ## Warteschlange (`lib/jobs`)
 - `enqueue(type, payload, { runAt?, maxAttempts?, dedupeKey?, db? })` —
@@ -22,6 +24,9 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 - `recoverStaleJobs(ms)`, `purgeFinishedJobs(ms)`.
 - Job-Typen per Declaration Merging in `lib/jobs/types.ts`
   (`interface JobPayloads`), Konvention `<bereich>.<aufgabe>`.
+- **Wiederkehrende Jobs** gibt es nicht als eigenen Mechanismus: ein Job
+  plant sich selbst neu (`runAt`, fester dedupeKey, den er beim Start löst —
+  wie `drops.cleanup`).
 
 ## Worker (`worker/`)
 `npm run worker` bzw. Container `worker`. Handler-Registry:
@@ -33,7 +38,9 @@ wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
 Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
-dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)).
+dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
+`drops.cleanup` (abgelaufene Transfer-Einträge, siehe
+[transfer.md](transfer.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -41,8 +48,65 @@ Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 `subscribeEvents()` mit eigener pg-Verbindung und Wiederverbinden
 (`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
-Rechte. Typen bisher: `job.enqueued`, `rag.indexed` (`{ sourceType,
-sourceId, state }`).
+Rechte. Typen bisher: `job.enqueued` (intern), `rag.indexed` (`{ sourceType,
+sourceId, state }`), `drop.created` / `drop.updated` (`{ userId, dropId }`),
+`drop.deleted` (`{ userId, dropIds }`).
 
-**Tests:** `tests/misc/pure.test.ts`, `tests/db/jobs-events.db.test.ts`
-(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker).
+## Echtzeitkanal (`lib/realtime/hub.ts`, `/api/ws`)
+**Verbindungsaufbau** (`handleUpgrade`):
+1. `Origin` muss die eigene Herkunft sein — Origin aus `AUTH_URL` oder der
+   angefragte Host (`X-Forwarded-Host` vor `Host`), sonst **403** (Schutz
+   gegen Cross-Site-WebSocket-Hijacking; ohne Origin ebenfalls 403,
+   `lib/realtime/origin.ts`).
+2. Sitzungs-Cookie → `actorFromSessionToken` (gleiche Prüfung wie Seiten
+   inkl. MFA): fehlend, unbekannt, abgelaufen, gesperrt oder halbe
+   MFA-Sitzung → **401**.
+3. Höchstens 10 Verbindungen je Nutzer (**429**), während des Beendens 503.
+
+**Betrieb einer Verbindung:**
+- Server-Ping alle 30 s; wer bis zum nächsten nicht mit Pong antwortet,
+  wird getrennt.
+- Sitzungsprüfung alle 30 s je Sitzung: ungültig (Abmelden, Sperren,
+  MFA zurückgesetzt/neu eingerichtet, Ablauf) → Schließen mit **4401**.
+  Geänderte Rolle → Akteur aktualisiert, Rechte-Cache geleert.
+- Eingehend nur `{"type":"ping"}` (höchstens 1 KB, 30 Nachrichten je 10 s);
+  anderes → 1008, Binär → 1003, zu groß → 1009. Der Kanal ist bewusst
+  einseitig: Änderungen laufen über Route-Handler mit Rechteprüfung.
+- `closeRealtime()`: alle mit 1001 schließen, LISTEN beenden.
+
+**Verteilung** (`lib/realtime/audience.ts`): Der Server abonniert die
+Postgres-Ereignisse EINMAL (erst beim ersten Verbinden) und stellt jedes
+Ereignis nur Berechtigten zu:
+- trägt `data.projectId` (+ optional `topicId`) → nur Verbindungen, deren
+  Akteur dort lesen darf (`requireContentRole(…, "VIEWER")`, Antwort 30 s
+  je Verbindung zwischengespeichert);
+- sonst `data.userId` → nur Verbindungen dieses Nutzers (`drop.*`);
+- Sonderfälle mit eigener Auflösung: `rag.indexed` → Ort der Quelle über die
+  RAG-Registry (`getSource(type).scope(id)`), dann wie oben;
+- alles andere (z. B. `job.enqueued`) geht nicht hinaus.
+Neue Bereiche brauchen für ihre Ereignisse also nichts zu registrieren,
+wenn sie `projectId`/`topicId` bzw. `userId` mitschicken. Mehrere
+App-Instanzen funktionieren prinzipiell, da jede selbst LISTEN hört. Bricht
+LISTEN ab, bekommen nach dem Wiederverbinden alle Verbindungen `resync`.
+
+**Protokoll** (`lib/realtime/protocol.ts`): Server → Browser `hello`
+(`userId`, `heartbeatMs`), `event` (`{ type, data, at }`), `pong`,
+`resync`; Browser → Server nur `ping`.
+
+**Browser** (`components/realtime/realtime-provider.tsx`, im App-Layout):
+eine Verbindung je Tab, Wiederverbinden mit Backoff (1 s … 30 s, Zufall),
+sofort bei `online`/Sichtbarwerden, eigenes Lebenszeichen (Ping alle 25 s,
+ohne Pong nach 10 s neu verbinden).
+- `useRealtime(type, (data, event) => …)` — Ereignis abonnieren.
+- `useRealtimeStatus()` — `"connecting" | "open" | "closed" |
+  "unavailable"` (ohne Provider).
+- `useRealtimeConnect(({ initial }) => …)` — nach jedem (Wieder-)Verbinden
+  und bei `resync`: Stand neu laden.
+
+**Tests:** `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
+(Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
+(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker),
+`tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
+oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
+Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
+Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen).

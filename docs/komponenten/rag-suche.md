@@ -24,7 +24,10 @@ ersetzen, Status setzen, Ereignis `rag.indexed`.
 (wartet), `INDEXED` (indexiert), `UNSUPPORTED` (nicht indexierbar, z. B.
 Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
 „nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR)
-und laden sich neu, solange er „wartet“.
+und laden sich neu, solange er „wartet“ (`AutoRefresh`): auf das
+Echtzeit-Ereignis `rag.indexed` und nach jedem Verbinden; ohne
+WebSocket-Verbindung als Rückfall alle 2,5 s, mit Verbindung nur noch alle
+15 s als Sicherheitsnetz.
 
 ## Extraktion (`lib/rag/extract.ts`)
 Text/Markdown/Code direkt: BOM (UTF-8/16), striktes UTF-8, sonst
