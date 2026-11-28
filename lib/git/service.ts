@@ -19,6 +19,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { removeIndex, requestIndex } from "@/lib/rag/indexing";
 
+import { removeOrphanRepoDirs } from "./cleanup";
 import { gitUrlPath } from "./links";
 import { cancelMirrorSync, ensureMirrorSchedules, mirrorSyncStates, scheduleMirrorSync, TOKEN_PURPOSE, type MirrorSyncState } from "./mirror";
 import { mirrorAllowsLocal, parseMirrorUrl } from "./mirror-url";
@@ -283,6 +284,7 @@ export async function createRepo(actor: Actor, raw: CreateRepoInput): Promise<Re
     throw err;
   }
   if (repo.kind === "MIRROR") await scheduleMirrorSync(repo.id);
+  void removeOrphanRepoDirs().catch(() => undefined);
   return getRepo(actor, repo.id);
 }
 
@@ -360,6 +362,8 @@ export async function deleteRepo(actor: Actor, repoId: string): Promise<void> {
   });
   await cancelMirrorSync(repo.id).catch(() => undefined);
   await removeRepoDir(repoGitDir(repo.id));
+  // Nebenbei Verzeichnisse von Repos gelöschter Projekte/Topics entfernen.
+  void removeOrphanRepoDirs().catch(() => undefined);
 }
 
 /** Spiegel jetzt abholen (EDITOR). */

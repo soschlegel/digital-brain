@@ -215,6 +215,21 @@ describe.skipIf(!hasTestDb)("Git mit Datenbank", () => {
     expect(await prisma.auditLog.count({ where: { entityType: "Repo", entityId: repo.id } })).toBeGreaterThanOrEqual(3);
   });
 
+  it("Aufräumen: Verzeichnisse ohne Repo-Zeile (z. B. nach Löschen des Projekts) verschwinden", async () => {
+    const { user: owner, actor } = await makeUser();
+    const project = await makeProject(owner.id);
+    const repo = await createRepo(actor, { kind: "HOSTED", projectId: project.id, name: "verwaist" });
+    const keep = await createRepo(actor, { kind: "HOSTED", projectId: (await makeProject(owner.id)).id, name: "bleibt" });
+    await prisma.project.delete({ where: { id: project.id } }); // Kaskade: Repo-Zeile weg, Verzeichnis bleibt
+    expect(existsSync(repoGitDir(repo.id))).toBe(true);
+    const { removeOrphanRepoDirs } = await import("@/lib/git/cleanup");
+    expect(await removeOrphanRepoDirs({ minAgeMs: 60_000 })).not.toContain(repo.id); // zu jung
+    const removed = await removeOrphanRepoDirs({ minAgeMs: 0 });
+    expect(removed).toContain(repo.id);
+    expect(existsSync(repoGitDir(repo.id))).toBe(false);
+    expect(existsSync(repoGitDir(keep.id))).toBe(true);
+  });
+
   it("Index: dateiweise, inkrementell nach Blob, Treffer mit Zeilen, Rechte, Löschen", async () => {
     const { user: owner, actor } = await makeUser();
     const { actor: stranger } = await makeUser();

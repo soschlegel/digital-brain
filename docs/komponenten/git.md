@@ -16,6 +16,7 @@ Browser und Indexierung für die Suche.
 | `mirror.ts`, `mirror-url.ts` | Spiegel-Job, Planung, SSRF-Schutz, Token-Behandlung |
 | `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
 | `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
+| `cleanup.ts` | verwaiste Bare-Repos (nach Löschen von Projekt/Topic) entfernen |
 
 Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
 Formulare), Routen unter `…/(projekt)/repos/…` und
@@ -182,7 +183,12 @@ Token, Intervall; Index neu; Löschen). Leeres Repo zeigt `git remote add …`
 / `git push`.
 
 ## Daten
-`Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`). Ereignisse
+`Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`).
+Löscht jemand ein Projekt oder Topic, entfernt die Kaskade die Repo-Zeilen,
+die Verzeichnisse bleiben zunächst liegen; `cleanup.ts`
+(`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min)
+nach jedem Anlegen/Löschen eines Repos. Deshalb nie zwei Instanzen mit
+verschiedenen Datenbanken auf dasselbe `DATA_DIR` zeigen lassen. Ereignisse
 `git.pushed { repoId }`, `git.synced { repoId, ok }`.
 
 ## Tests
