@@ -306,3 +306,89 @@ test("Offline: Status zeigt es, Speichern wird nachgeholt; Verlassen warnt und s
     await expect(check.getByTestId("markdown")).toHaveText("Anfang ohne Netz zuletzt", { timeout: 1000 });
   }).toPass({ timeout: 10_000 });
 });
+
+const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/** Bild ist wirklich geladen (über die Auslieferungsroute der Datei). */
+async function expectImageLoaded(img: ReturnType<Page["locator"]>) {
+  await expect(img).toHaveAttribute("src", /^\/api\/files\/[^/]+\/content$/);
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+}
+
+test("Bild einfügen (Zwischenablage und Ziehen) erscheint in Vorschau und gerenderter Notiz; Dateien als Link", async ({ page }) => {
+  const foreign = trackForeign(page);
+  const projectUrl = await newNotePage(page);
+  await page.getByLabel("Titel").fill("Mit Bildern");
+  await fillNote(page, "Vorher\n");
+  const src = await noteSource(page);
+  await src.click();
+  await page.keyboard.press("ControlOrMeta+End");
+
+  // Einfügen aus der Zwischenablage (Browser nennt das Bild „image.png“)
+  await src.evaluate((el, b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], "image.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, PNG_1X1);
+  const uploads = page.getByTestId("note-uploads");
+  await expect(uploads.locator("li[data-state=done]")).toHaveCount(1);
+  await expect.poll(() => src.textContent()).toMatch(/!\[Bild-\d{4}-\d\d-\d\d-\d{6}\.png\]\(\/api\/files\/[^/]+\/content\)/);
+  const preview = page.getByTestId("note-preview");
+  await expectImageLoaded(preview.locator("img").first());
+
+  // Ziehen: ein Bild und ein PDF auf den Text
+  await src.evaluate((el, b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], "gezogen.png", { type: "image/png" }));
+    dt.items.add(new File(["%PDF-1.4\n%%EOF\n"], "bericht.pdf", { type: "application/pdf" }));
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.bottom - 5 }));
+  }, PNG_1X1);
+  await expect(uploads.locator("li[data-state=done]")).toHaveCount(3);
+  await expect(preview.getByRole("img", { name: "gezogen.png" })).toBeVisible();
+  await expect(preview.getByRole("link", { name: "bericht.pdf" })).toHaveAttribute("href", /^\/api\/files\/[^/]+\/content$/);
+  await expect.poll(() => src.textContent()).not.toContain("Wird hochgeladen");
+
+  // Gerenderte Notiz zeigt die Bilder aus der eigenen Ablage
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Mit Bildern");
+  const rendered = page.getByTestId("markdown");
+  await expect(rendered.locator("img")).toHaveCount(2);
+  await expectImageLoaded(rendered.getByRole("img", { name: "gezogen.png" }));
+  await expect(rendered.getByRole("link", { name: "bericht.pdf" })).toBeVisible();
+
+  // Die Anhänge sind normale Dateien im Ordner „Notizen-Anhänge“ desselben Orts
+  await page.goto(`${projectUrl}/dateien?ordner=${encodeURIComponent("Notizen-Anhänge")}`);
+  await expect(page.getByTestId("file-row-gezogen.png")).toBeVisible();
+  await expect(page.getByTestId("file-row-bericht.pdf")).toBeVisible();
+  expect(foreign).toEqual([]);
+});
+
+test("Notiz-Link über die Titelsuche einfügen", async ({ page }) => {
+  const projectUrl = await newNotePage(page);
+  const target = `Zielnotiz ${uid()}`;
+  await page.getByLabel("Titel").fill(target);
+  await fillNote(page, "Ich bin das Ziel.");
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText(target);
+  const targetUrl = new URL(page.url()).pathname;
+
+  await page.goto(`${projectUrl}/notizen/neu`);
+  await page.getByLabel("Titel").fill("Mit Link");
+  await fillNote(page, "Siehe ");
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.getByRole("button", { name: "Notiz verlinken" }).click();
+  const picker = page.getByTestId("note-link-picker");
+  await picker.getByLabel("Notiz suchen (Titel)").fill(target.slice(0, 14));
+  await picker.getByRole("button", { name: new RegExp(target) }).click();
+  await expect(picker).toHaveCount(0);
+  await expectNoteText(page, `Siehe [${target}](${targetUrl})`);
+  await expect(page.getByTestId("note-preview").getByRole("link", { name: target })).toHaveAttribute("href", targetUrl);
+
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Mit Link");
+  await page.getByTestId("markdown").getByRole("link", { name: target }).click();
+  await expect(page.getByTestId("note-title")).toHaveText(target);
+});

@@ -15,7 +15,7 @@
 import type { Note } from "@prisma/client";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -103,6 +103,57 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
     orderBy: { updatedAt: "desc" },
     select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
   });
+}
+
+export type NoteLinkCandidate = {
+  id: string;
+  title: string;
+  projectId: string;
+  projectSlug: string;
+  projectName: string;
+  topicSlug: string | null;
+  topicName: string | null;
+};
+
+/**
+ * Notizen nach Titel für „Notiz verlinken“ im Editor: nur, was der Akteur
+ * lesen darf (Filter aus lib/access), Treffer im angegebenen Projekt zuerst,
+ * sonst zuletzt geänderte zuerst. Leere Suche = zuletzt geänderte.
+ */
+export async function searchNoteTitles(actor: Actor, raw: { query?: string; projectId?: string | null; limit?: number }): Promise<NoteLinkCandidate[]> {
+  const input = z
+    .object({ query: z.string().trim().max(200).default(""), projectId: id.nullish(), limit: z.number().int().min(1).max(50).default(20) })
+    .parse(raw);
+  const readable = await readableWhere(actor);
+  const titleFilter = input.query ? { title: { contains: input.query, mode: "insensitive" as const } } : {};
+  const select = {
+    id: true,
+    title: true,
+    projectId: true,
+    project: { select: { slug: true, name: true } },
+    topic: { select: { slug: true, name: true } },
+  } as const;
+  const here = input.projectId
+    ? await prisma.note.findMany({ where: { AND: [readable, titleFilter, { projectId: input.projectId }] }, orderBy: { updatedAt: "desc" }, take: input.limit, select })
+    : [];
+  const rest =
+    here.length < input.limit
+      ? await prisma.note.findMany({
+          where: { AND: [readable, titleFilter, ...(input.projectId ? [{ projectId: { not: input.projectId } }] : [])] },
+          orderBy: { updatedAt: "desc" },
+          take: input.limit - here.length,
+          select,
+        })
+      : [];
+  return [...here, ...rest].map((n) => ({
+    id: n.id,
+    title: n.title,
+    projectId: n.projectId,
+    projectSlug: n.project.slug,
+    projectName: n.project.name,
+    topicSlug: n.topic?.slug ?? null,
+    topicName: n.topic?.name ?? null,
+  }));
 }
 
 export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail> {

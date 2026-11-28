@@ -46,6 +46,33 @@ durchsuchbar.
   interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
   und Zeichenzahl.
 
+**Bilder, Dateien und Notiz-Links** (`editor/attachments.ts`,
+`editor/note-link-picker.tsx`):
+- Bild aus der Zwischenablage einfügen, Dateien in den Text ziehen oder
+  „Bild/Datei“ wählen → Upload über den vorhandenen Datei-Dienst
+  (`PUT /api/files`, gleiche Rechte- und Größenprüfung) in **denselben Ort**
+  (Projekt bzw. Topic der Notiz), Ordner **„Notizen-Anhänge“**. Gibt es den
+  Namen dort schon, wird durchnummeriert („bild (2).png“); Bilder aus der
+  Zwischenablage heißen „Bild-<Datum>-<Zeit>.png“. Während des Hochladens
+  steht ein Platzhalter im Text, darunter der Fortschritt; danach der
+  Verweis auf die stabile interne Adresse `/api/files/<id>/content`:
+  Rasterbilder eingebettet (`![name](…)`), alles andere (auch SVG) als Link.
+  Scheitert der Upload, verschwindet der Platzhalter und die Meldung bleibt
+  stehen. Auch beim Anlegen einer neuen Notiz möglich (der Ort steht fest).
+- Anzeige: Vorschau und gerenderte Notiz laden das Bild über die
+  Auslieferungsroute — Rechte wie bei jeder Datei (wer die Datei nicht
+  lesen darf, sieht kein Bild; im Normalfall gleicher Ort, also gleiche
+  Rechte), inline nur Rasterbilder (SVG nie), `nosniff` + Sandbox-CSP.
+- **Löschen/Verschieben der Notiz:** Anhänge bleiben eigenständige Dateien
+  am ursprünglichen Ort (kein automatisches Mitverschieben oder Löschen).
+  Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
+  Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
+  das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
+- **Notiz verlinken:** kleine Titelsuche (`GET /api/notizen/suche?q=&projectId=`,
+  `searchNoteTitles`, nur lesbare Notizen über `readableWhere`, eigenes
+  Projekt zuerst, höchstens 20). Auswahl fügt einen normalen internen
+  Markdown-Link `[Titel](/projekte/<p>/…/notizen/<id>)` ein.
+
 **Speichern** (`editor/autosave.ts`, Route `PUT /api/notizen/<id>`):
 - **Neue Notiz:** Sie entsteht erst mit „Anlegen“ (Server Action, Titel
   nötig) — vorher wird nichts automatisch gespeichert. Danach geht es auf
@@ -63,7 +90,7 @@ durchsuchbar.
 - **Konflikt** (409, `baseVersion` veraltet — zweiter Tab, anderer Nutzer,
   MCP): Das automatische Speichern hält an, nichts wird überschrieben. Der
   Hinweis bietet „Neu laden (verwirft deinen Stand)“ und „Meinen Stand als
-  Kopie sichern“ (`POST /api/notizen`, neue Notiz „<Titel> (Kopie)“ am
+  Kopie sichern“ (`POST /api/notizen`, neue Notiz `<Titel> (Kopie)` am
   selben Ort, Link „Kopie öffnen“). Den Live-Hinweis (Ereignis
   `note.updated` mit höherer Version) zeigt der Editor schon vorher;
   eigene Speicherungen lösen ihn nicht aus.
@@ -100,6 +127,7 @@ zum Alternativtext.
 |---|---|---|
 | `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
 | `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
+| `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
 | `updateNote(actor, noteId, { title?, content?, baseVersion?, autosave? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
 | `saveNote(actor, noteId, …)` | EDITOR | wie `updateNote`, liefert `{ note, changed, coalesced }` (Editor) |
@@ -132,12 +160,16 @@ EDITOR (wie Ändern).
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
 (Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
-Index-Job), `tests/content/editor-format.test.ts`
+Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
+Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
+(Verweise, Namen, Entschärfen), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
 `e2e/notiz-editor.spec.ts` (Werkzeugleiste und Kürzel, Listen, Esc+Tab,
 Ansichten samt Merken und Schmal, Vollbild, synchrones Scrollen, keine
 fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
 Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
-offline nachholen; Warnung und Speichern beim Verlassen). Eingaben in den Editor in E2E-Specs über
+offline nachholen; Warnung und Speichern beim Verlassen; Bild per
+Einfügen und Ziehen → Vorschau und gerenderte Notiz, PDF als Link, Dateien
+im Anhang-Ordner; Notiz-Link über die Titelsuche). Eingaben in den Editor in E2E-Specs über
 `e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

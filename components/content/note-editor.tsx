@@ -6,7 +6,10 @@ import { useFormStatus } from "react-dom";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
 
+import { ATTACHMENT_FOLDER, attachmentMarkdown, attachmentName, escapeLinkText, uploadAttachment, uploadPlaceholder } from "./editor/attachments";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
+import { NoteLinkPicker } from "./editor/note-link-picker";
+import { formatSize } from "./upload-client";
 import { countText, type FormatCommand } from "./editor/format";
 import { SourceEditor, type SourceEditorHandle } from "./editor/source-editor";
 import { EditorToolbar } from "./editor/toolbar";
@@ -99,7 +102,7 @@ function Submit({ label }: { label: string }) {
   );
 }
 
-function CreateNoteEditor({ action, cancelHref }: CreateProps) {
+function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
   const [state, formAction] = useActionState(action, { ok: false });
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -121,6 +124,7 @@ function CreateNoteEditor({ action, cancelHref }: CreateProps) {
   return (
     <form ref={form} action={formAction} onSubmit={() => (submitting.current = true)} className="flex flex-col gap-3">
       <EditorShell
+        place={place}
         title={title}
         onTitle={setTitle}
         initialContent=""
@@ -226,6 +230,8 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent, version, 
         </div>
       )}
       <EditorShell
+        place={place}
+        noteId={noteId}
         title={title}
         onTitle={setTitle}
         initialContent={initialContent}
@@ -256,8 +262,42 @@ function SaveStatusBadge({ status }: { status: SaveStatus }) {
   );
 }
 
+type UploadItem = { key: string; name: string; size: number; loaded: number; state: "uploading" | "done" | "error"; error?: string };
+
+/**
+ * Bilder/Dateien aus Einfügen, Ziehen oder Auswahl hochladen: sofort ein
+ * Platzhalter im Text, nach dem Hochladen der Verweis (siehe attachments.ts).
+ */
+function useAttachmentUploads(place: NotePlace, editor: React.RefObject<SourceEditorHandle | null>) {
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const update = (key: string, patch: Partial<UploadItem>) => setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...patch } : u)));
+  const addFiles = (files: File[], pos: number | null): boolean => {
+    const ed = editor.current;
+    if (!ed || files.length === 0) return false;
+    const items = files.map((file) => ({ file, key: Math.random().toString(36).slice(2, 10), name: attachmentName(file) }));
+    ed.insert(items.map((i) => uploadPlaceholder(i.key, i.name)).join("\n"), pos === null ? {} : { at: pos });
+    setUploads((list) => [...list, ...items.map((i) => ({ key: i.key, name: i.name, size: i.file.size, loaded: 0, state: "uploading" as const }))].slice(-10));
+    void (async () => {
+      for (const i of items) {
+        try {
+          const res = await uploadAttachment(i.file, i.name, place, (loaded) => update(i.key, { loaded }));
+          editor.current?.replaceText(uploadPlaceholder(i.key, i.name), attachmentMarkdown(res.name, res.id));
+          update(i.key, { state: "done", loaded: i.file.size, name: res.name });
+        } catch (err) {
+          editor.current?.replaceText(uploadPlaceholder(i.key, i.name), "");
+          update(i.key, { state: "error", error: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    })();
+    return true;
+  };
+  return { uploads, addFiles };
+}
+
 /** Titel, Werkzeugleiste, Ansichten, Editor und Vorschau — gemeinsam für Anlegen und Bearbeiten. */
 function EditorShell({
+  place,
+  noteId,
   title,
   onTitle,
   initialContent,
@@ -266,6 +306,8 @@ function EditorShell({
   onSave,
   status,
 }: {
+  place: NotePlace;
+  noteId?: string;
   title: string;
   onTitle: (t: string) => void;
   initialContent: string;
@@ -345,6 +387,44 @@ function EditorShell({
   }, [mode]);
 
   const onCommand = (cmd: FormatCommand) => editor.current?.exec(cmd);
+  const { uploads, addFiles } = useAttachmentUploads(place, editor);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [linkPicker, setLinkPicker] = useState(false);
+  const insertTools = (
+    <div className="flex items-center gap-0.5">
+      <button
+        type="button"
+        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        title="Bild oder Datei einfügen (auch per Einfügen aus der Zwischenablage oder Ziehen in den Text)"
+        disabled={mode === "preview"}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => fileInput.current?.click()}
+      >
+        Bild/Datei
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Bild oder Datei einfügen"
+        onChange={(e) => {
+          addFiles(Array.from(e.target.files ?? []), null);
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        aria-expanded={linkPicker}
+        disabled={mode === "preview"}
+        onClick={() => setLinkPicker((v) => !v)}
+      >
+        Notiz verlinken
+      </button>
+    </div>
+  );
 
   const views: EditorViewMode[] = wide ? ["text", "split", "preview"] : ["text", "preview"];
   const paneHeight = fullscreen ? "min-h-0 flex-1" : "h-[65vh] min-h-[20rem]";
@@ -380,7 +460,7 @@ function EditorShell({
         data-fullscreen={fullscreen ? "1" : "0"}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <EditorToolbar onCommand={onCommand} disabled={mode === "preview"} />
+          <EditorToolbar onCommand={onCommand} disabled={mode === "preview"} extra={insertTools} />
           <div className="ml-auto flex items-center gap-2">
             <div role="group" aria-label="Ansicht" className="inline-flex rounded-md border border-line bg-surface p-0.5">
               {views.map((v) => (
@@ -401,6 +481,21 @@ function EditorShell({
           </div>
         </div>
 
+        {linkPicker && (
+          <NoteLinkPicker
+            projectId={place.projectId}
+            excludeId={noteId}
+            onClose={() => {
+              setLinkPicker(false);
+              editor.current?.focus();
+            }}
+            onPick={(hit) => {
+              setLinkPicker(false);
+              editor.current?.insert(`[${escapeLinkText(hit.title)}](${hit.href})`);
+            }}
+          />
+        )}
+
         <div className={`grid gap-3 ${mode === "split" ? "grid-cols-2" : "grid-cols-1"} ${fullscreen ? "min-h-0 flex-1" : ""}`}>
           <SourceEditor
             ref={editor}
@@ -408,7 +503,7 @@ function EditorShell({
             label="Inhalt (Markdown)"
             placeholder="Markdown schreiben …"
             className={`${paneHeight} ${mode === "preview" ? "hidden" : ""}`}
-            callbacks={{ onChange: onContent, onSave, onScroll: onEditorScroll }}
+            callbacks={{ onChange: onContent, onSave, onScroll: onEditorScroll, onFiles: addFiles }}
           />
           <div
             ref={previewRef}
@@ -429,6 +524,28 @@ function EditorShell({
           </p>
           <span className="ml-auto">{status}</span>
         </div>
+        {uploads.length > 0 && (
+          <ul className="flex flex-col gap-1 text-xs" data-testid="note-uploads" aria-label="Hochgeladene Anhänge">
+            {uploads.map((u) => (
+              <li key={u.key} className="flex items-center gap-2" data-state={u.state}>
+                <span className="min-w-0 flex-1 truncate">{u.name}</span>
+                {u.state === "error" ? (
+                  <span className="text-danger" role="alert">
+                    {u.error}
+                  </span>
+                ) : (
+                  <>
+                    <progress className="h-1.5 w-28" max={Math.max(u.size, 1)} value={u.state === "done" ? Math.max(u.size, 1) : u.loaded} />
+                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatSize(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-muted">
+          Bilder und Dateien landen im Ordner „{ATTACHMENT_FOLDER}“ dieses Orts und bleiben dort eigenständige Dateien.
+        </p>
       </div>
     </>
   );
