@@ -8,7 +8,7 @@ und Nutzern.
   [uebersicht.md](uebersicht.md)).
 - `/projekte` — Liste der sichtbaren Projekte, neues Projekt.
 - `/projekte/<slug>` — Übersicht (Topics, Topic anlegen, Projekt
-  bearbeiten/löschen), Reiter Notizen, Dateien, Grafiken, Repos
+  bearbeiten/löschen), Reiter Notizen, Links ([links.md](links.md)), Dateien, Grafiken, Repos
   (Platzhalter; Grafiken siehe grafiken.md), Mitglieder (nur Manager). Wer nur Topic-Rechte hat, sieht
   nur die Übersicht mit seinen Topics.
 - `/projekte/<slug>/topics/<topic>` — dieselben Inhaltsreiter plus Mitglieder.

@@ -7,11 +7,13 @@
  * Versuch nichts doppelt an.
  */
 import type { Actor } from "@/lib/access/types";
+import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
+import { singleUrlIn, tryNormalizeBookmarkUrl } from "@/lib/bookmarks/url";
 import { createFile } from "@/lib/content/files";
 import { maxUploadBytes } from "@/lib/content/storage";
 import { createFileDrop, createTextDrop } from "@/lib/drops/service";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
-import { createQuickNote, parseTargetValue } from "@/lib/overview/service";
+import { createQuickBookmark, createQuickNote, parseTargetValue } from "@/lib/overview/service";
 
 import { deleteShare, loadShare, openSharedFile, saveShareMeta, type ShareMeta, type ShareOwner } from "./staging";
 
@@ -33,6 +35,16 @@ export function shareText(meta: Pick<ShareMeta, "title" | "text" | "url">): stri
 /** Titel für eine Notiz aus dem Geteilten (sonst bildet createQuickNote ihn aus dem Text). */
 export function shareTitle(meta: Pick<ShareMeta, "title">): string {
   return meta.title.trim().slice(0, 200);
+}
+
+/**
+ * Adresse im Geteilten, falls es als Link taugt: das Feld `url` oder ein
+ * Text, der nur aus einer Adresse besteht. Nur ohne Dateien (sonst wäre
+ * unklar, was mit ihnen geschieht).
+ */
+export function shareUrl(meta: Pick<ShareMeta, "text" | "url" | "files">): string | null {
+  if (meta.files.length > 0) return null;
+  return tryNormalizeBookmarkUrl(meta.url) ?? singleUrlIn(meta.text);
 }
 
 async function requireShare(actor: Actor, owner: ShareOwner, id: string): Promise<ShareMeta> {
@@ -63,6 +75,33 @@ export async function shareToTransfer(actor: Actor, owner: ShareOwner, id: strin
   }
   await deleteShare(id);
   return { count };
+}
+
+export type ShareBookmarkResult = { bookmarkId: string; projectId: string; topicId: string | null; title: string; duplicate: boolean };
+
+/**
+ * „Als Link speichern“: die geteilte Adresse als Link ins Ziel (wie bei der
+ * Schnellnotiz), Titel aus dem Formular bzw. dem geteilten Titel, sonst aus
+ * der Adresse. Ist sie dort schon gespeichert, wird nichts doppelt angelegt —
+ * das Ergebnis zeigt dann auf den vorhandenen Link (`duplicate`).
+ */
+export async function shareToBookmark(actor: Actor, owner: ShareOwner, id: string, input: { target: string; title?: string }): Promise<ShareBookmarkResult> {
+  const place = parseTargetValue(input.target);
+  if (!place) throw new ValidationError("Bitte ein Ziel wählen.");
+  const meta = await requireShare(actor, owner, id);
+  const url = shareUrl(meta);
+  if (!url) throw new ValidationError("Das Geteilte enthält keine einzelne Web-Adresse.");
+  const title = ((input.title ?? "").trim() || shareTitle(meta)).slice(0, 200);
+  let result: ShareBookmarkResult;
+  try {
+    const b = await createQuickBookmark(actor, { target: input.target, url, title });
+    result = { bookmarkId: b.id, projectId: b.projectId, topicId: b.topicId, title: b.title, duplicate: false };
+  } catch (err) {
+    if (!(err instanceof DuplicateBookmarkError)) throw err;
+    result = { bookmarkId: err.existing.id, ...place, title: err.existing.title, duplicate: true };
+  }
+  await deleteShare(id);
+  return result;
 }
 
 /** „name.ext“ → „name (2).ext“ */

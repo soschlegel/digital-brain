@@ -2,10 +2,10 @@
 
 **Zweck:** KI-Assistenten (Claude Code, Claude Desktop, claude.ai über ein
 Gateway) arbeiten per API-Key mit der Wissensablage: suchen, Notizen,
-Dateien, Grafiken und Repos lesen, Notizen/Dateien/Grafiken anlegen und
-ändern. Der Server handelt immer **als der Nutzer des Keys, begrenzt auf
+Links, Dateien, Grafiken und Repos lesen, Notizen/Links/Dateien/Grafiken
+anlegen und ändern. Der Server handelt immer **als der Nutzer des Keys, begrenzt auf
 dessen Scopes**. Alle Werkzeuge rufen nur Dienste mit Akteur auf
-(`lib/content`, `lib/diagrams`, `lib/git`, `lib/rag`, `lib/access`) —
+(`lib/content`, `lib/bookmarks`, `lib/diagrams`, `lib/git`, `lib/rag`, `lib/access`) —
 Rechte, Prüfung, Versionen und Audit gelten wie in der Oberfläche. Einen
 Weg an den Diensten vorbei zu Inhaltstabellen gibt es nicht.
 
@@ -24,7 +24,7 @@ Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“
 | `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
 | `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
 | `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
-| `mcp/tools/{projects,search,notes,files,diagrams,repos}.ts` | Die Werkzeuggruppen. |
+| `mcp/tools/{projects,search,notes,links,files,diagrams,repos,transfer}.ts` | Die Werkzeuggruppen. |
 
 ## Anmeldung und Transport
 
@@ -108,12 +108,16 @@ als Version).
 | Werkzeug | Recht | Verhalten |
 |---|---|---|
 | `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
-| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten, `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext |
+| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext |
 | `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise |
 | `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus |
 | `list_note_versions` | lesen | Versionen, neueste zuerst |
 | `create_note` | schreiben | am Projekt oder Topic |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title` |
+| `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse); Titel, Adresse, Beschreibung in Daten-Markierungen; Link auf den Eintrag in der App |
+| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus |
+| `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional; gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate` |
+| `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = aus der Adresse), `description`; keine Versionen, Änderungen im AuditLog |
 | `list_files` | lesen | wie Notizen, optional `folder` |
 | `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen |
 | `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |

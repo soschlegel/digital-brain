@@ -34,7 +34,7 @@ Auf der Seite **Suche** kannst du die Treffer eingrenzen:
 
 - **Projekt:** Nur ein Projekt oder **Alle Projekte**.
 - **Topic:** Nur ein Topic oder **Alle Topics**.
-- **Quellart:** Haken bei **Notizen**, **Dateien**, **Grafiken** oder **Repos**. Ohne Haken wird alles durchsucht.
+- **Quellart:** Haken bei **Notizen**, **Dateien**, **Grafiken**, **Repos** oder **Links**. Ohne Haken wird alles durchsucht.
 
 Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 
@@ -42,5 +42,5 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 
 - Du bekommst nur Treffer aus Orten, die du lesen darfst. Alles andere gibt es für dich nicht.
 - Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Auf der Notiz oder Datei steht bei **Suchindex**, wie weit sie ist.
-- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
+- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse, nicht der Inhalt der Webseite) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.

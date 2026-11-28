@@ -25,7 +25,7 @@ Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 1. Öffne das Projekt, dann den Reiter **Übersicht**.
 2. Fülle **Neues Topic** aus und drück auf **Topic anlegen**.
 
-Notizen, Dateien, Grafiken und Repos kannst du entweder direkt am Projekt oder in einem Topic ablegen.
+Notizen, Links, Dateien, Grafiken und Repos kannst du entweder direkt am Projekt oder in einem Topic ablegen.
 
 ## Die Reiter
 
@@ -35,6 +35,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 |---|---|
 | **Übersicht** | Beschreibung, bei einem Projekt die Topics, Bearbeiten und Löschen |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
+| **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
 | **Dateien** | Hochgeladene Dateien, siehe [Dateien](06-dateien.md) |
 | **Grafiken** | Diagramme und Zeichnungen, siehe [Grafiken](08-grafiken.md) |
 | **Repos** | Quellcode, siehe [Repos und Git](09-repos-und-git.md) |

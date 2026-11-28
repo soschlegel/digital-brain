@@ -11,14 +11,15 @@ import type { MemberRole } from "@prisma/client";
 import { z } from "zod";
 
 import { atLeast, listVisibleProjects, readableWhere, type Actor } from "@/lib/access";
-import { contentBase, fileHref, noteHref, type ContentPlace } from "@/lib/content/links";
+import { createBookmark } from "@/lib/bookmarks/service";
+import { bookmarkHref, contentBase, fileHref, noteHref, type ContentPlace } from "@/lib/content/links";
 import { createNote } from "@/lib/content/notes";
 import { titleFromText } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
 import { repoHref } from "@/lib/git/links";
 import { prisma } from "@/lib/prisma";
 
-export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO";
+export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO" | "BOOKMARK";
 
 export type RecentItem = {
   kind: RecentKind;
@@ -56,7 +57,7 @@ function placeFields(r: PlaceRow) {
 export const RECENT_MAX = 50;
 
 /**
- * Die jüngsten Änderungen an Notizen, Dateien, Grafiken und die letzten
+ * Die jüngsten Änderungen an Notizen, Dateien, Grafiken, Links und die letzten
  * Pushes in eigene Repos — nur aus Orten, die der Akteur lesen darf. Jede
  * Quellart liefert höchstens `limit` Zeilen (bereits gefiltert), danach wird
  * zusammengeführt und gekürzt.
@@ -65,7 +66,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 15)), RECENT_MAX);
   const where = await readableWhere(actor);
 
-  const [notes, files, diagrams, repos] = await Promise.all([
+  const [notes, files, diagrams, repos, bookmarks] = await Promise.all([
     prisma.note.findMany({
       where,
       orderBy: { updatedAt: "desc" },
@@ -117,6 +118,21 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
       orderBy: { lastPushedAt: "desc" },
       take: limit,
       select: { id: true, name: true, slug: true, lastPushedAt: true, projectId: true, topicId: true, ...placeSelect },
+    }),
+    prisma.bookmark.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        version: true,
+        updatedAt: true,
+        projectId: true,
+        topicId: true,
+        ...placeSelect,
+        updatedBy: { select: { name: true, email: true } },
+      },
     }),
   ]);
 
@@ -185,6 +201,20 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         ...p,
       };
     }),
+    ...bookmarks.map((b): RecentItem => {
+      const p = placeFields(b);
+      return {
+        kind: "BOOKMARK",
+        id: b.id,
+        title: b.title,
+        // Eintrag in der App, nicht die Zieladresse.
+        href: bookmarkHref(p.place, b.id),
+        at: b.updatedAt,
+        action: b.version === 1 ? "gespeichert" : "geändert",
+        who: whoOf(b.updatedBy),
+        ...p,
+      };
+    }),
   ];
   items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id));
   return items.slice(0, limit);
@@ -237,4 +267,15 @@ export async function createQuickNote(actor: Actor, raw: QuickNoteInput, now = n
   const fallback = `Schnellnotiz ${now.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" })}`;
   const title = input.title || titleFromText(input.content, fallback);
   return createNote(actor, { projectId: target.projectId, topicId: target.topicId, title, content: input.content });
+}
+
+/**
+ * Schnellnotiz bzw. Teilen-Ziel „Als Link speichern“: dasselbe Ziel-Format,
+ * angelegt über den Links-Dienst (EDITOR am Ziel, Adressprüfung, doppelte
+ * Adresse → DuplicateBookmarkError). Titel optional (sonst aus der Adresse).
+ */
+export async function createQuickBookmark(actor: Actor, raw: { target: string; url: string; title?: string; description?: string }) {
+  const target = parseTargetValue(z.string().max(210).parse(raw.target));
+  if (!target) throw new ValidationError("Bitte ein Ziel wählen.");
+  return createBookmark(actor, { projectId: target.projectId, topicId: target.topicId, url: raw.url, title: raw.title ?? "", description: raw.description ?? "" });
 }

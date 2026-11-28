@@ -14,6 +14,11 @@ export function fileHref(place: ContentPlace, fileId?: string): string {
   return `${contentBase(place)}/dateien${fileId ? `/${fileId}` : ""}`;
 }
 
+/** Gesammelte Links („Links“, Modell Bookmark) — Einträge in der App, nie die Zieladresse. */
+export function bookmarkHref(place: ContentPlace, bookmarkId?: string): string {
+  return `${contentBase(place)}/links${bookmarkId ? `/${bookmarkId}` : ""}`;
+}
+
 /** Ordneransicht der Dateien. */
 export function folderHref(place: ContentPlace, folder: string): string {
   return `${fileHref(place)}${folder ? `?ordner=${encodeURIComponent(folder)}` : ""}`;

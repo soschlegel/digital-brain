@@ -1,0 +1,304 @@
+/**
+ * Gesammelte Links („Links“ in der Oberfläche, Modell Bookmark) — Dienste
+ * mit Akteur, aufgebaut wie die Notizen (lib/content/notes.ts).
+ *
+ * Jede Funktion prüft über lib/access (lesen: VIEWER, ändern/verschieben/
+ * löschen: EDITOR am Ort des Links), validiert mit zod, schreibt AuditLog und
+ * Echtzeit-Ereignis in derselben Transaktion und stößt nach dem COMMIT die
+ * Indexierung an. Genutzt von Server Actions, Übersicht, Teilen-Ziel und MCP.
+ *
+ * Es wird NICHTS abgerufen: kein Zugriff des Servers auf die Zieladresse,
+ * auch nicht für Titel oder Favicon (Datenschutz, SSRF). Fehlt der Titel,
+ * wird er aus der Adresse gebildet (Host + Pfad).
+ *
+ * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
+ * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
+ */
+import type { Bookmark } from "@prisma/client";
+import { z } from "zod";
+
+import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma, type Db } from "@/lib/prisma";
+import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { publish } from "@/lib/realtime/events";
+
+import { publishBookmarkMoved } from "./events";
+import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
+
+export const BOOKMARK_TITLE_MAX = 200;
+export const BOOKMARK_DESCRIPTION_MAX = 2000;
+/** Höchstens so viele Links liefert eine Liste (Filter statt Blättern). */
+export const BOOKMARK_LIST_MAX = 500;
+
+const id = z.string().min(1).max(100);
+
+const url = z
+  .string()
+  .max(BOOKMARK_URL_MAX * 2, "Adresse ist zu lang.")
+  .transform((s, ctx) => {
+    try {
+      return normalizeBookmarkUrl(s);
+    } catch (err) {
+      ctx.addIssue({ code: "custom", message: err instanceof BookmarkUrlError ? err.message : "Adresse ist ungültig." });
+      return z.NEVER;
+    }
+  });
+/** Leer = aus der Adresse bilden. */
+const title = z.string().trim().max(BOOKMARK_TITLE_MAX, `Titel ist zu lang (höchstens ${BOOKMARK_TITLE_MAX} Zeichen).`);
+const description = z
+  .string()
+  .max(BOOKMARK_DESCRIPTION_MAX, `Beschreibung ist zu lang (höchstens ${BOOKMARK_DESCRIPTION_MAX} Zeichen).`)
+  .transform((s) => s.replace(/\r\n?/g, "\n").trim());
+
+export const createBookmarkInput = z.object({
+  projectId: id,
+  /** null/fehlend = direkt am Projekt. */
+  topicId: id.nullish(),
+  url,
+  title: title.optional(),
+  description: description.default(""),
+  /**
+   * Doppelte Adresse am selben Ort ist nicht verboten, wird aber erkannt:
+   * ohne `allowDuplicate` → DuplicateBookmarkError mit dem vorhandenen Link.
+   */
+  allowDuplicate: z.boolean().optional(),
+});
+export type CreateBookmarkInput = z.input<typeof createBookmarkInput>;
+
+export const updateBookmarkInput = z.object({
+  url: url.optional(),
+  /** "" = aus der (neuen) Adresse bilden. */
+  title: title.optional(),
+  description: description.optional(),
+  /** Stand, auf dem die Änderung beruht; veraltet → ConflictError. */
+  baseVersion: z.number().int().positive().optional(),
+});
+export type UpdateBookmarkInput = z.input<typeof updateBookmarkInput>;
+
+export const listBookmarksInput = z.object({
+  /** Einfacher Textfilter über Titel, Beschreibung und Adresse. */
+  query: z.string().trim().max(200).default(""),
+  limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
+});
+
+/** Vorhandener Link mit derselben Adresse am selben Ort. */
+export class DuplicateBookmarkError extends ConflictError {
+  constructor(readonly existing: { id: string; title: string }) {
+    super(`Diese Adresse ist hier schon gespeichert („${existing.title}“).`);
+  }
+}
+
+type UserRef = { email: string; name: string | null } | null;
+
+export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "createdAt" | "updatedAt"> & {
+  createdBy: UserRef;
+  updatedBy: UserRef;
+};
+
+export type BookmarkDetail = Bookmark & {
+  /** Wirksame Rolle des Akteurs am Ort des Links. */
+  role: MemberRole;
+  canEdit: boolean;
+  createdBy: UserRef;
+  updatedBy: UserRef;
+};
+
+const userSelect = { select: { email: true, name: true } } as const;
+const summarySelect = {
+  id: true,
+  projectId: true,
+  topicId: true,
+  url: true,
+  title: true,
+  description: true,
+  version: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: userSelect,
+  updatedBy: userSelect,
+} as const;
+
+async function loadOr404(bookmarkId: string, db: Db = prisma) {
+  const b = await db.bookmark.findUnique({ where: { id: bookmarkId } });
+  if (!b) throw new NotFoundError("Link nicht gefunden.");
+  return b;
+}
+
+/** Link laden und Recht prüfen; Unsichtbares → NotFoundError. */
+async function requireBookmark(actor: Actor, bookmarkId: string, min: MemberRole) {
+  const bookmark = await loadOr404(id.parse(bookmarkId));
+  const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, min);
+  return { bookmark, role };
+}
+
+function auditBase(b: Pick<Bookmark, "id" | "projectId" | "topicId">) {
+  return { entityType: "Bookmark", entityId: b.id, projectId: b.projectId, topicId: b.topicId };
+}
+
+function eventData(b: Pick<Bookmark, "id" | "projectId" | "topicId">) {
+  return { bookmarkId: b.id, projectId: b.projectId, topicId: b.topicId };
+}
+
+/**
+ * Links an einem Ort: `topicId` gesetzt = Links des Topics, sonst die direkt
+ * am Projekt. Neueste Änderung zuerst; optional nach Text gefiltert.
+ */
+export async function listBookmarks(
+  actor: Actor,
+  place: { projectId: string; topicId?: string | null },
+  opts: z.input<typeof listBookmarksInput> = {},
+): Promise<BookmarkSummary[]> {
+  const input = listBookmarksInput.parse(opts);
+  await requireContentRole(actor, place, "VIEWER");
+  const q = input.query;
+  const filter = q
+    ? {
+        OR: [
+          { title: { contains: q, mode: "insensitive" as const } },
+          { description: { contains: q, mode: "insensitive" as const } },
+          { url: { contains: q, mode: "insensitive" as const } },
+        ],
+      }
+    : {};
+  return prisma.bookmark.findMany({
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...filter },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: input.limit,
+    select: summarySelect,
+  });
+}
+
+export async function getBookmark(actor: Actor, bookmarkId: string): Promise<BookmarkDetail> {
+  const { bookmark, role } = await requireBookmark(actor, bookmarkId, "VIEWER");
+  const users = await prisma.bookmark.findUnique({ where: { id: bookmark.id }, select: { createdBy: userSelect, updatedBy: userSelect } });
+  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+}
+
+/** Vorhandene Links mit genau dieser (normalisierten) Adresse am Ort — ohne Rechteprüfung, nur intern. */
+async function findSameUrl(place: { projectId: string; topicId: string | null }, normalized: string) {
+  return prisma.bookmark.findFirst({
+    where: { projectId: place.projectId, topicId: place.topicId, url: normalized },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, title: true },
+  });
+}
+
+export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Promise<Bookmark> {
+  const input = createBookmarkInput.parse(raw);
+  const place = { projectId: input.projectId, topicId: input.topicId ?? null };
+  await requireContentRole(actor, place, "EDITOR");
+  if (!input.allowDuplicate) {
+    const existing = await findSameUrl(place, input.url);
+    if (existing) throw new DuplicateBookmarkError(existing);
+  }
+  const bookmark = await prisma.$transaction(async (tx) => {
+    const b = await tx.bookmark.create({
+      data: {
+        projectId: place.projectId,
+        topicId: place.topicId,
+        url: input.url,
+        title: input.title || titleFromUrl(input.url, BOOKMARK_TITLE_MAX),
+        description: input.description,
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      },
+    });
+    await audit({ actor, action: "bookmark.create", ...auditBase(b), details: { title: b.title, url: b.url } }, tx);
+    await publish("bookmark.created", eventData(b), tx);
+    return b;
+  });
+  await requestIndex("BOOKMARK", bookmark.id);
+  return bookmark;
+}
+
+export type UpdateBookmarkResult = { bookmark: Bookmark; changed: boolean };
+
+/** Ändert Adresse, Titel und/oder Beschreibung. Ohne Änderung bleibt die Version gleich. */
+export async function updateBookmark(actor: Actor, bookmarkId: string, raw: UpdateBookmarkInput): Promise<UpdateBookmarkResult> {
+  const input = updateBookmarkInput.parse(raw);
+  await requireBookmark(actor, bookmarkId, "EDITOR");
+  const result = await prisma.$transaction(async (tx) => {
+    // Zeile sperren: gleichzeitige Änderungen bekommen fortlaufende Versionen.
+    await tx.$executeRaw`SELECT 1 FROM "Bookmark" WHERE "id" = ${bookmarkId} FOR UPDATE`;
+    const current = await loadOr404(bookmarkId, tx);
+    if (input.baseVersion !== undefined && input.baseVersion !== current.version) {
+      throw new ConflictError("Der Link wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
+    }
+    const nextUrl = input.url ?? current.url;
+    const nextTitle = input.title === undefined ? current.title : input.title || titleFromUrl(nextUrl, BOOKMARK_TITLE_MAX);
+    const nextDescription = input.description ?? current.description;
+    if (nextUrl === current.url && nextTitle === current.title && nextDescription === current.description) {
+      return { bookmark: current, changed: false };
+    }
+    const urlChanged = nextUrl !== current.url;
+    const b = await tx.bookmark.update({
+      where: { id: bookmarkId },
+      data: {
+        url: nextUrl,
+        title: nextTitle,
+        description: nextDescription,
+        version: current.version + 1,
+        updatedById: actor.userId,
+        // Neue Adresse: ein späterer Abruf (Ziele auswerten) gehörte zur alten — verwerfen.
+        ...(urlChanged
+          ? { fetchState: "NEVER" as const, fetchedAt: null, fetchError: null, finalUrl: null, contentType: null, contentTitle: null, contentText: null }
+          : {}),
+      },
+    });
+    await audit(
+      {
+        actor,
+        action: "bookmark.update",
+        ...auditBase(b),
+        details: {
+          version: b.version,
+          title: b.title,
+          ...(urlChanged ? { fromUrl: current.url, toUrl: b.url } : {}),
+          ...(nextDescription !== current.description ? { description: true } : {}),
+        },
+      },
+      tx,
+    );
+    await publish("bookmark.updated", eventData(b), tx);
+    return { bookmark: b, changed: true };
+  });
+  if (result.changed) await requestIndex("BOOKMARK", bookmarkId);
+  return result;
+}
+
+export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<void> {
+  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
+  await prisma.$transaction(async (tx) => {
+    await tx.bookmark.delete({ where: { id: bookmark.id } });
+    await removeIndex("BOOKMARK", bookmark.id, tx);
+    await audit({ actor, action: "bookmark.delete", ...auditBase(bookmark), details: { title: bookmark.title, url: bookmark.url } }, tx);
+    await publish("bookmark.deleted", eventData(bookmark), tx);
+  });
+}
+
+/**
+ * Verschiebt den Link in ein anderes Topic desselben Projekts (`topicId`
+ * null = direkt ans Projekt). Braucht EDITOR am alten UND am neuen Ort; die
+ * Chunks wechseln in derselben Transaktion mit (Rechtefilter der Suche).
+ */
+export async function moveBookmark(actor: Actor, bookmarkId: string, target: { topicId: string | null }): Promise<Bookmark> {
+  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === bookmark.topicId) return bookmark;
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
+  const moved = await prisma.$transaction(async (tx) => {
+    const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { topicId, updatedById: actor.userId } });
+    await moveIndex("BOOKMARK", bookmark.id, { projectId: b.projectId, topicId }, tx);
+    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: { fromTopicId: bookmark.topicId, toTopicId: topicId } }, tx);
+    await publishBookmarkMoved(bookmark.id, bookmark, b, tx);
+    return b;
+  });
+  await requestIndex("BOOKMARK", bookmark.id);
+  return moved;
+}

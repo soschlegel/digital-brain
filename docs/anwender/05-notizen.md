@@ -1,6 +1,6 @@
 # Notizen schreiben
 
-Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, formatierst und später wiederfindest. Du schreibst sie in Markdown. Das ist eine einfache Art, Text auszuzeichnen, und der Editor hilft dir dabei.
+Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, formatierst und später wiederfindest. Du schreibst sie in Markdown. Das ist eine einfache Art, Text auszuzeichnen, und der Editor hilft dir dabei. Gleich daneben sammelst du Links zu Webseiten (siehe [Links sammeln](#links-sammeln)).
 
 ## Eine Notiz anlegen
 
@@ -104,3 +104,35 @@ Unten auf der Notiz kannst du sie in ein anderes Topic desselben Projekts **Vers
 ## Findet die Suche meine Notiz?
 
 Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Auf der Notiz steht bei **Suchindex** der Stand. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
+
+## Links sammeln
+
+Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät: Solche Adressen sammelst du im Reiter **Links**, direkt neben **Notizen**. Es gibt ihn in jedem Projekt und jedem Topic.
+
+### Einen Link speichern
+
+1. Öffne ein Projekt oder Topic und dann den Reiter **Links**.
+2. Füg oben bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
+3. Drück auf **Link speichern**.
+
+Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Das Formular siehst du nur, wenn du dort bearbeiten darfst.
+
+Erlaubt sind nur Adressen, die mit `http://` oder `https://` beginnen. Fehlt der Anfang, ergänzt die App `https://`. Adressen mit Name und Passwort darin nimmt die App nicht an. Solche Zugangsdaten gehören nicht in einen Link.
+
+Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den vorhandenen Link öffnen oder mit **Trotzdem anlegen** einen zweiten speichern.
+
+### Die Liste
+
+Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
+
+Die App lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol. Gespeichert ist nur, was du selbst eingetragen hast.
+
+### Bearbeiten, Verschieben und Löschen
+
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Darunter kannst du den Link in ein anderes Topic desselben Projekts **Verschieben** oder mit **Link löschen** entfernen. Die Webseite selbst bleibt davon natürlich unberührt.
+
+### Links finden
+
+Die Suche findet Links nach Titel, Beschreibung und Adresse. Den Inhalt der Webseite kennt sie nicht. Ein Treffer führt dich zum Link in der App. Auch unter **Zuletzt geändert** auf der Übersicht tauchen neue Links auf.
+
+> **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, bietet sie dir **Als Link speichern** an. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).

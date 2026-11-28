@@ -64,6 +64,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   crypto/       secret-box: Geheimnisse verschlüsselt speichern (AES-256-GCM)
   access/       Rechteprüfung (einzige Stelle, die Rechte entscheidet)
   content/      Notizen, Dateien
+  bookmarks/    Links (gesammelte Adressen; Modell Bookmark)
   diagrams/     Mermaid, Excalidraw
   git/          Repos, Smart-HTTP, Spiegel, Anzeige
   rag/          Extraktion, Chunking, Embedding, Suche
@@ -115,7 +116,15 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   - **Repo** (`kind`: `HOSTED` | `MIRROR`, `slug`, `remoteUrl`, verschlüsseltes
     Zugriffstoken, `defaultBranch`, `lastPushedAt`, `lastSyncedAt`,
     `lastSyncError`, `syncIntervalMinutes`, `indexedCommit`)
-- **Chunk** (`sourceType`, `sourceId`, `projectId`, `topicId`, Position,
+  - **Bookmark** — in der Oberfläche „Links“ (`url` normalisiert, nur
+    http/https; `title`, `description` als schlichter Text, `version` nur
+    für `baseVersion`, Autor, Zeitstempel; **keine** Versionstabelle —
+    Änderungen stehen im AuditLog). Vorbereitet und noch ungenutzt für
+    „Ziele auswerten“: `fetchEnabled`, `fetchState` (`NEVER` | `PENDING` |
+    `FETCHED` | `FAILED` | `BLOCKED`), `fetchedAt`, `fetchError`,
+    `finalUrl`, `contentType`, `contentTitle`, `contentText`. Die App ruft
+    Zieladressen nie ab ([komponenten/links.md](komponenten/links.md)).
+- **Chunk** (`sourceType`: `NOTE` | `FILE` | `DIAGRAM` | `REPO` | `BOOKMARK`, `sourceId`, `projectId`, `topicId`, Position,
   `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index,
   beide als Teilindex (`WHERE … IS NOT NULL`), damit Prisma sie beim Abgleich
   nicht entfernen will; `tsv` füllt ein Trigger mit
@@ -168,6 +177,17 @@ ausgeliefert wird inline nur Harmloses (Rasterbilder, PDF, Text als
 `text/plain`), sonst als Download. Details:
 [komponenten/notizen.md](komponenten/notizen.md),
 [komponenten/dateien.md](komponenten/dateien.md).
+
+### Links
+Gesammelte Web-Adressen je Projekt/Topic (Reiter „Links“ neben „Notizen“):
+schnell anlegen (Adresse genügt, Titel sonst aus Host + Pfad), Textfilter,
+bearbeiten, verschieben, löschen; doppelte Adresse am Ort wird erkannt und
+angeboten. Adressprüfung zentral und streng (`lib/bookmarks/url.ts`: nur
+http/https, keine Zugangsdaten). **Kein Netzwerkzugriff** auf die Ziele —
+kein Titel-, Favicon- oder Vorschau-Abruf. Indexiert werden Titel, Host,
+Adresse und Beschreibung. Das spätere Auswerten der Zielseiten (Worker-Job
+mit SSRF-Schutz wie beim Git-Spiegel, Opt-in) ist vorbereitet, aber nicht
+gebaut. Details: [komponenten/links.md](komponenten/links.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende
@@ -243,7 +263,7 @@ Teilen-Ziel — Ersatz ist die Transfer-Seite. Details:
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
-lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
+lesen/anlegen/ändern, Links auflisten/lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
 Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key

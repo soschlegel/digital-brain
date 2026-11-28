@@ -7,10 +7,10 @@ import { requirePageActor, getSessionState } from "@/lib/auth/session";
 import { formatBytes } from "@/lib/content/storage";
 import { splitLinks } from "@/lib/drops/links";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
-import { shareText } from "@/lib/share/service";
+import { shareText, shareUrl } from "@/lib/share/service";
 import { loadShare } from "@/lib/share/staging";
 
-import { discardShareAction, shareToPlaceAction, shareToTransferAction } from "../actions";
+import { discardShareAction, shareToBookmarkAction, shareToPlaceAction, shareToTransferAction } from "../actions";
 
 export const metadata: Metadata = { title: "Geteiltes übernehmen" };
 export const dynamic = "force-dynamic";
@@ -50,6 +50,7 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
   const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
   const text = shareText(meta);
+  const url = shareUrl(meta);
   const parts = (text ? 1 : 0) + meta.files.length;
 
   return (
@@ -120,6 +121,33 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
           </ActionForm>
         )}
       </section>
+
+      {url && targets.length > 0 && (
+        <section className="card flex flex-col gap-2" data-testid="share-as-link">
+          <h2 className="font-semibold">Als Link speichern</h2>
+          <p className="muted break-all">{url}</p>
+          <ActionForm action={shareToBookmarkAction.bind(null, meta.id)} submitLabel="Als Link speichern" submitClassName="btn w-full sm:w-auto" resetOnSuccess={false}>
+            <div>
+              <label htmlFor="share-link-target" className="label">
+                Speichern in
+              </label>
+              <select id="share-link-target" name="target" className="input" defaultValue={defaultTarget} required>
+                {targets.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="share-link-title" className="label">
+                Titel des Links <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input id="share-link-title" name="title" className="input" maxLength={200} defaultValue={meta.title.slice(0, 200)} placeholder="sonst aus der Adresse" enterKeyHint="done" />
+            </div>
+          </ActionForm>
+        </section>
+      )}
 
       <form action={discardShareAction.bind(null, meta.id)}>
         <button type="submit" className="btn-danger">

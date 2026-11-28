@@ -7,6 +7,32 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.2 — Links sammeln ([#42](https://github.com/soschlegel/digital-brain/pull/42))
+
+- Neuer Reiter „Links“ in jedem Projekt und Topic, direkt neben „Notizen“:
+  Adresse einfügen, „Link speichern“ — fertig. Titel und Beschreibung sind
+  freiwillig; ohne Titel nimmt die App Website und Pfad der Adresse.
+- Die Liste zeigt Titel, Website, Beschreibung und wer den Link wann
+  gespeichert hat, mit Filter. Ein Tipp auf den Titel öffnet die Seite in
+  einem neuen Tab. Über „Details“ lässt sich ein Link bearbeiten, in ein
+  anderes Topic verschieben oder löschen.
+- Ist eine Adresse am selben Ort schon gespeichert, sagt die App das und
+  bietet den vorhandenen Link an (oder „Trotzdem anlegen“).
+- Die Suche findet Links nach Titel, Beschreibung und Adresse (neuer Filter
+  „Links“). Neue Links erscheinen unter „Zuletzt geändert“.
+- Schnellnotiz: Steht im Feld nur eine Adresse, gibt es „Als Link speichern“.
+  Beim Teilen einer Webseite vom Android-Handy ebenso.
+- KI-Assistenten können Links auflisten, lesen, speichern und ändern (nicht
+  löschen) — mit denselben Rechten wie in der App.
+- Datenschutz und Sicherheit: Die App ruft die gespeicherten Seiten nicht ab —
+  kein Vorschaubild, kein Symbol, kein Titel von der fremden Seite. Erlaubt
+  sind nur `http://`- und `https://`-Adressen ohne Zugangsdaten darin.
+
+Für den Betrieb:
+
+- Eine neue Migration (rein ergänzend: Tabelle für Links, neue Quellart für
+  den Suchindex). Sie läuft beim Start automatisch. Keine neuen Variablen.
+
 ## 2026-11-29.1 — Listen am Handy lesbarer, Abhängigkeiten aktualisiert ([#41](https://github.com/soschlegel/digital-brain/pull/41))
 
 - Notizliste am Handy: Der Titel steht in voller Länge da, Indexstatus und
