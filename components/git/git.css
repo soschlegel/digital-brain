@@ -1,0 +1,54 @@
+/* Code- und Diff-Ansicht der Repos (components/git). Farben der Tokens setzt
+   shiki inline (hell); im dunklen Farbschema gilt die Variable --shiki-dark. */
+.git-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.35rem;
+  border-collapse: collapse;
+  width: 100%;
+}
+.git-code td {
+  padding: 0;
+  vertical-align: top;
+}
+.git-code .ln {
+  width: 1%;
+  min-width: 3rem;
+  padding: 0 0.75rem 0 0.5rem;
+  text-align: right;
+  user-select: none;
+  color: rgb(var(--muted));
+  white-space: nowrap;
+}
+.git-code .ln a {
+  color: inherit;
+  text-decoration: none;
+}
+.git-code .ln a:hover {
+  text-decoration: underline;
+}
+.git-code .src {
+  white-space: pre;
+  padding-right: 1rem;
+}
+.git-code tr.hl {
+  background: rgb(var(--accent-100) / 0.6);
+}
+.git-code tr:target {
+  background: rgb(var(--accent-100));
+}
+.git-diff .add {
+  background: rgb(34 197 94 / 0.14);
+}
+.git-diff .del {
+  background: rgb(239 68 68 / 0.14);
+}
+.git-diff .hunk {
+  color: rgb(var(--muted));
+  background: rgb(var(--accent-50));
+}
+@media (prefers-color-scheme: dark) {
+  .git-code span[style] {
+    color: var(--shiki-dark) !important;
+  }
+}

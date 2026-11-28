@@ -100,8 +100,9 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   - **FileEntry** (Name, Ordnerpfad, MIME, Größe, SHA-256) + **FileVersion**
   - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON,
     optionales Vorschaubild `previewPng`) + **DiagramVersion**
-  - **Repo** (`kind`: `HOSTED` | `MIRROR`, `remoteUrl`, verschlüsseltes
-    Zugriffstoken, `defaultBranch`, `lastSyncedAt`, `syncIntervalMinutes`)
+  - **Repo** (`kind`: `HOSTED` | `MIRROR`, `slug`, `remoteUrl`, verschlüsseltes
+    Zugriffstoken, `defaultBranch`, `lastPushedAt`, `lastSyncedAt`,
+    `lastSyncError`, `syncIntervalMinutes`, `indexedCommit`)
 - **Chunk** (`sourceType`, `sourceId`, `projectId`, `topicId`, Position,
   `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index,
   beide als Teilindex (`WHERE … IS NOT NULL`), damit Prisma sie beim Abgleich
@@ -181,19 +182,25 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
 (`diagramIndexText`). Details: `docs/komponenten/grafiken.md`.
 
 ### Git
-- **Eigene Repos**: Bare-Repo unter `DATA_DIR/repos`. Smart-HTTP unter
-  `/git/<projekt>/<repo>.git` über `git http-backend`; Basic-Auth, Passwort
-  = API-Key; Lesen braucht `READ`, Push `WRITE`. Nach einem Push: Index-Job.
-- **Spiegel**: `git clone --mirror` / `fetch --prune` durch den Worker im
-  Intervall; Push wird abgelehnt. Token für private Quellen wird mit einem
-  aus `AUTH_SECRET` abgeleiteten Schlüssel verschlüsselt (AES-256-GCM).
+- **Eigene Repos**: Bare-Repo unter `DATA_DIR/repos/<id>.git`. Smart-HTTP
+  unter `/git/<projekt>/<repo>.git` über `git http-backend`; Basic-Auth,
+  Passwort = API-Key; Lesen braucht `READ` (VIEWER), Push `WRITE` und die
+  Rolle `EDITOR`. Nach einem Push: Index-Job.
+- **Spiegel**: der Worker holt im Intervall und auf Knopfdruck per
+  `fetch --prune <url>` mit Mirror-Refspecs in ein Bare-Repo (Wirkung wie
+  `clone --mirror`, aber ohne gespeicherte Remote-Konfiguration); Push wird
+  abgelehnt. Token für private Quellen wird mit einem aus `AUTH_SECRET`
+  abgeleiteten Schlüssel verschlüsselt (AES-256-GCM) und nur per Umgebung
+  an den einzelnen git-Aufruf gegeben.
 - **Anzeige**: Dateibaum, Datei mit Syntaxhervorhebung, Verlauf,
   Commit-Diff, Branches/Tags.
 - Git wird ausschließlich mit `execFile`/`spawn` und Argumentlisten
   aufgerufen, nie über eine Shell; Refs und Pfade werden geprüft.
   Spiegel-URLs nur `https://`; keine internen Adressen.
 - Indexiert wird der Stand des Standard-Branches (Textdateien bis zu einer
-  Größengrenze, ohne Binärdateien und `node_modules` u. ä.).
+  Größengrenze, ohne Binärdateien und `node_modules` u. ä.), dateiweise und
+  inkrementell nach Blob-Id. Details und Sicherheitsregeln:
+  [komponenten/git.md](komponenten/git.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint

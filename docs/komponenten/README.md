@@ -15,9 +15,10 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
 | Dateien | [dateien.md](dateien.md) | fertig |
-| RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken) |
+| RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
-| Git, Transfer, MCP | — | Platzhalter, folgen |
+| Git (Repos, Spiegel) | [git.md](git.md) | fertig |
+| Transfer, MCP | — | Platzhalter, folgen |
 
 ## Andockstellen für die Fachbereiche
 
@@ -28,7 +29,7 @@ Dateien (Navigation, Schema, server.ts) sind schon vorbereitet.
 |---|---|---|
 | Notizen/Dateien | fertig ([notizen.md](notizen.md), [dateien.md](dateien.md)) | Dienste `lib/content/notes.ts`, `lib/content/files.ts` (`createFile` nimmt Buffer/Stream — für MCP und Transfer-Übernahme) |
 | Grafiken | fertig ([grafiken.md](grafiken.md)) | Dienste in `lib/diagrams/service.ts` (für MCP); Suche über `diagramIndexText` und `afterDiagramChange` |
-| Repos/Git | `…/(projekt)/repos/page.tsx`, `…/topics/[topicSlug]/repos/page.tsx` | `lib/git/http.ts` (Smart-HTTP unter `/git/`), `worker/handlers/git.ts` |
+| Repos/Git | fertig ([git.md](git.md)) | Dienste `lib/git/service.ts` (Sammelexport `@/lib/git`) — Signaturen für MCP in git.md |
 | RAG/Suche | fertig ([rag-suche.md](rag-suche.md)) | Neue Quellart: `SourceProvider` in `lib/rag/sources.ts` (`BUILTIN_SOURCES`), dazu `requestIndex`/`removeIndex`/`moveIndex` aus `lib/rag/indexing.ts`; Suche: `search(actor, …)` |
 | Transfer | `app/(app)/transfer/page.tsx` | `lib/realtime/upgrade.ts` (`/api/ws`), `lib/realtime/events.ts`, `worker/handlers/drops.ts` |
 | MCP | — | `app/api/mcp/route.ts`, `bearerToken` + `actorFromApiKey` |

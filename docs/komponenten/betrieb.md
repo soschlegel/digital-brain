@@ -32,6 +32,20 @@ Der Reverse-Proxy muss WebSocket (`/api/ws`) und große Anfragen (`/git/`,
 Uploads unter `/api/files` bis `MAX_UPLOAD_BYTES`, Standard 100 MB)
 durchlassen.
 
+**Git über den Proxy:** Pushes können groß sein und lange dauern. Für
+`/git/` im Proxy die Größenbegrenzung des Anfrage-Bodys aufheben bzw. hoch
+setzen (nginx: `client_max_body_size 0;`), Zeitlimits großzügig wählen
+(z. B. 1 h) und das Puffern der Anfrage ausschalten (nginx:
+`proxy_request_buffering off;`) — sonst brechen große Pushes mit 413 bzw.
+„RPC failed“ ab. Die App selbst begrenzt über `GIT_MAX_PUSH_BYTES`
+(Standard 2 GiB) und `GIT_HTTP_TIMEOUT_MS` (Standard 1 h). Weitere
+Variablen: `GIT_MIRROR_MAX_BYTES`, `GIT_MIRROR_TIMEOUT_MS`,
+`GIT_TRUST_PROXY=1` (Fehlversuchsgrenze nach `X-Forwarded-For`), siehe
+[git.md](git.md). `git` samt `git http-backend` ist im Image; app **und**
+worker mounten dasselbe `${DATA_ROOT}/app` (Bare-Repos unter `repos/`, vom
+Dienst `init` angelegt und uid 1000 übereignet). Spiegel brauchen
+ausgehendes HTTPS (ohne Proxy).
+
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
 

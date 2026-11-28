@@ -112,6 +112,8 @@ export async function runIndexJob(sourceType: SourceType, sourceId: string, opts
   if (opts.jobId) await prisma.job.update({ where: { id: opts.jobId }, data: { dedupeKey: null } }).catch(() => undefined);
   const provider = getSource(sourceType);
   try {
+    // Quellart mit eigenem Index-Lauf (z. B. Repos, dateiweise inkrementell).
+    if (provider.index) return await provider.index(sourceId, { signal: opts.signal, log: opts.log, embed: opts.embed });
     const loaded = await provider.load(sourceId);
     if (!loaded) {
       await prisma.$transaction((tx) => removeIndex(sourceType, sourceId, tx));
@@ -254,7 +256,7 @@ export async function reindexSource(actor: Actor, sourceType: SourceType, source
   await audit({
     actor,
     action: "index.request",
-    entityType: sourceType === "NOTE" ? "Note" : sourceType === "FILE" ? "FileEntry" : sourceType,
+    entityType: sourceType === "NOTE" ? "Note" : sourceType === "FILE" ? "FileEntry" : sourceType === "REPO" ? "Repo" : sourceType,
     entityId: sourceId,
     projectId: scope.projectId,
     topicId: scope.topicId,

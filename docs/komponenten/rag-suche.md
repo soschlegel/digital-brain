@@ -1,6 +1,6 @@
 # RAG und Suche
 
-**Zweck:** Inhalte (Notizen, Dateien; später Grafiken, Repos) in Abschnitte
+**Zweck:** Inhalte (Notizen, Dateien, Repos; später Grafiken) in Abschnitte
 zerlegen, einbetten und hybrid durchsuchen — nur Retrieval, kein LLM.
 
 ## Ablauf
@@ -59,11 +59,17 @@ interface SourceProvider {
   load(id): Promise<LoadedSource | null>;     // Text + Ort; null = weg
   scope(id, tx?): Promise<{ projectId; topicId; updatedAt } | null>;
   describe(ids): Promise<Map<id, { title; href; projectId; topicId }>>;
+  index?(id, { signal?, log?, embed? }): Promise<IndexOutcome>;   // eigener Lauf
+  describeChunk?(desc, { sourcePath, metadata }): { title; href }; // je Chunk
 }
 LoadedSource = { projectId, topicId, updatedAt, title, metadata? }
   & ({ document: ExtractedDocument; truncated? } | { unsupported: string })
 ```
-Notizen und Dateien: `lib/content/sources.ts`. **Neue Quellart** (z. B.
+Notizen und Dateien: `lib/content/sources.ts`; Repos: `lib/git/index-source.ts`
+mit eigenem Lauf (`index`: dateiweise, inkrementell nach Blob-Id,
+`sourcePath` = Dateipfad) und Treffer-Link je Datei samt Zeilen
+(`describeChunk`) — siehe [git.md](git.md). `runIndexJob` ruft bei einer
+Quellart mit `index` nur diesen auf. **Neue Quellart** (z. B.
 Grafiken): Provider schreiben, in `BUILTIN_SOURCES` eintragen, bei jeder
 Änderung `requestIndex`, beim Löschen `removeIndex(type, id, tx)`, beim
 Verschieben `moveIndex(type, id, { projectId, topicId }, tx)` aufrufen.
@@ -79,7 +85,7 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
   ODER, ab 4 Zeichen Präfix, Füllwörter entfernt, Rang `ts_rank_cd`).
 - Zusammenführung per Reciprocal Rank Fusion (k = 60, `lib/rag/rrf.ts`),
-  höchstens 3 Treffer je Quelle.
+  höchstens 3 Treffer je Quelle (bei Repos: je Datei, `sourcePath`).
 - **Rechte:** `readableScope(actor)` steht als Bedingung direkt in beiden
   SQL-Abfragen (Projekt lesbar und Topic nicht verborgen, oder Topic
   einzeln lesbar) — nie nachträglich gefiltert. API-Keys wirken über ihre
