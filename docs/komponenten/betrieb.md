@@ -14,11 +14,16 @@ deploy`, Admin aus `INITIAL_ADMIN_EMAIL`, Server. `entrypoint.sh worker`
 (oder `APP_ROLE=worker`): auf DB warten, Worker. Fehler → Exit 1.
 
 ## Stack (`docker-compose.yml`, Portainer)
-`db` (pgvector/pgvector:pg17) → `init` (legt `${DATA_ROOT}/app/{files,repos,drops}`
-an, übereignet uid 1000, Schreibtest) → `app` (Port
+`db` (pgvector/pgvector:pg17) → `backup-db` (Dump nach
+`${DATA_ROOT}/backups`, vor jedem App-Start) und `init` (legt
+`${DATA_ROOT}/app/{files,repos,drops}` an, übereignet uid 1000,
+Schreibtest) → `app` (Port
 `${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}`, Healthcheck `/api/health`) →
-`worker` (startet, wenn die App gesund ist). Daten unter `${DATA_ROOT}`:
-`postgres/`, `app/`. Variablen: `stack.env.example`. Image
+`worker` (startet, wenn die App gesund ist); daneben `backup-schedule`
+(Dump alle `BACKUP_EVERY_HOURS`, Standard 24; Aufbewahrung
+`BACKUP_KEEP_DAYS`, Standard 30). Daten unter `${DATA_ROOT}`:
+`postgres/`, `app/`, `backups/`. Sichern und Wiederherstellen:
+[../betrieb/sicherung.md](../betrieb/sicherung.md). Variablen: `stack.env.example`. Image
 `ghcr.io/soschlegel/digital-brain` (`.github/workflows/images.yml`: Prüfen,
 dann Bau bei Push auf `main` und Tags `v*`).
 
@@ -119,5 +124,3 @@ Lauf, weil die E2E-Datenbank frisch angelegt wird.
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
 
-## Noch nicht enthalten
-Datenbanksicherung als eigener Dienst (wie im Schwesterprojekt), CSP.

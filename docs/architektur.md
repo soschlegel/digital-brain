@@ -228,8 +228,10 @@ jede Schreibaktion landet im AuditLog.
 ## Betrieb
 
 `docker-compose.yml` (Portainer-Git-Stack, nur fertige Images, keine
-Datei-Mounts aus dem Repo): `db` (pgvector), `init` (Ordner/Rechte),
+Datei-Mounts aus dem Repo): `db` (pgvector), `backup-db` (Dump vor jedem
+App-Start), `backup-schedule` (regelmäßiger Dump), `init` (Ordner/Rechte),
 `app` (Migrationen, dann Server), `worker`. Alle Daten als Bind-Mounts
-unter `${DATA_ROOT}`. Variablen in `stack.env.example`. Lokal:
+unter `${DATA_ROOT}` (`postgres/`, `app/`, `backups/`); Sichern und
+Wiederherstellen: [betrieb/sicherung.md](betrieb/sicherung.md). Variablen in `stack.env.example`. Lokal:
 `docker-compose.dev.yml` (nur Datenbank, Port **5433**) bzw.
 `docker-compose.build.yml` (Image selbst bauen).
