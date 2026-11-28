@@ -5,13 +5,22 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import type { QuickNoteState } from "@/app/(app)/overview-actions";
+import { singleUrlIn } from "@/lib/bookmarks/url";
 
-function Submit() {
+function Submit({ offerLink }: { offerLink: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-primary" disabled={pending}>
-      {pending ? "Speichert…" : "Notiz anlegen"}
-    </button>
+    <>
+      <button type="submit" className="btn-primary" disabled={pending}>
+        {pending ? "Speichert…" : "Notiz anlegen"}
+      </button>
+      {/* Text ist genau eine Adresse → als Link in die Sammlung statt als Notiz. */}
+      {offerLink && (
+        <button type="submit" name="as" value="link" className="btn" disabled={pending} data-testid="quick-note-as-link">
+          Als Link speichern
+        </button>
+      )}
+    </>
   );
 }
 
@@ -99,10 +108,15 @@ export function QuickNote({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Submit />
+        <Submit offerLink={singleUrlIn(content) !== null} />
         {state.error && (
           <span role="alert" className="text-sm text-danger">
-            {state.error}
+            {state.error}{" "}
+            {state.href && (
+              <Link href={state.href} className="link">
+                Vorhandenen öffnen
+              </Link>
+            )}
           </span>
         )}
         {state.ok && state.message && (
