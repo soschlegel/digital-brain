@@ -189,6 +189,7 @@ dazu `${DATA_ROOT}/app` und `AUTH_SECRET` in die Sicherung des Hosts.
 | Anmeldung „Zugriff verweigert“ | E-Mail nicht eingeladen oder beim Anbieter nicht bestätigt; Callback-URL beim Anbieter prüfen (genau `PUBLIC_URL`) |
 | Transfer zeigt „Getrennt“ | Proxy reicht WebSocket `/api/ws` nicht durch oder ändert den `Host` |
 | Git-Push bricht ab (413, „RPC failed“) | Body-Limit/Puffern des Proxys für `/git/` |
+| „502 Bad Gateway“ beim Hochladen oder beim Teilen vom Handy (Text geht, Fotos nicht) | Body-Limit des Proxys zu klein: Caddy meldet eine überschrittene Größe je nach Version als 502 statt 413. Limit für diese Adresse anheben (mindestens `MAX_UPLOAD_BYTES`, für Git-Pushes mehr) |
 | Seiten laden, aber Funktionen fehlen | Browser-Konsole auf CSP-Meldungen prüfen; als Not-Schalter `CSP_MODE=report-only` |
 | Viele 429 „Zu viele Anfragen“ | hinter Proxy ohne `TRUST_PROXY` teilen sich alle Nutzer einen Zähler → `TRUST_PROXY=1` |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank passen nicht zusammen ([sicherung.md](sicherung.md)) |
