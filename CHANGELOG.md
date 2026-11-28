@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-28.16 — API-Keys nachträglich bearbeiten
+## 2026-11-28.16 — API-Keys nachträglich bearbeiten ([#35](https://github.com/soschlegel/digital-brain/pull/35))
 
 - Unter „Einstellungen → API-Keys“ hat jeder Key jetzt „Bearbeiten“. Dort
   änderst du Name, Laufzeit, die Zugriffe auf Projekte und Topics (Lesen oder
