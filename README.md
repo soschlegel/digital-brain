@@ -252,3 +252,14 @@ Der Betreiber sollte
 - regelmäßig sichern: die Dumps unter `DATA_ROOT/backups`, den Ordner
   `DATA_ROOT/app` und `AUTH_SECRET`
   ([docs/betrieb/sicherung.md](docs/betrieb/sicherung.md)).
+
+## Lizenz
+
+Digital Brain steht unter der
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). Nutzen, Ändern und
+Weitergeben sind für nicht kommerzielle Zwecke erlaubt — privat, zum Lernen
+und Ausprobieren, in gemeinnützigen Organisationen, Bildungs- und öffentlichen
+Einrichtungen. Eine kommerzielle Nutzung ist ohne gesonderte Erlaubnis des
+Urhebers nicht gestattet. Bei der Weitergabe müssen der Lizenztext (oder seine
+Adresse) und der Urheberhinweis aus `LICENSE.md` mitgegeben werden. Maßgeblich
+ist der englische Lizenztext.
