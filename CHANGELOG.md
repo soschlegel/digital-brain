@@ -7,6 +7,24 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-28.14 — Hilfe in der App und Neuigkeiten
+
+- Neue Seite „Hilfe“ (in der Navigation, am Handy unter „Mehr“): verständliche
+  Erklärungen zu Anmeldung, Zwei-Faktor-Anmeldung, Projekten, Notizen,
+  Dateien, Suche, Grafiken, Repos, Transfer, Handy, KI-Assistenten und
+  Einstellungen. Admins finden dort außerdem ein Thema zur Verwaltung.
+- An den wichtigsten Stellen führt ein kleines „Wie funktioniert das?“ direkt
+  zur passenden Erklärung.
+- Neue Seite „Neuigkeiten“ mit allen bisherigen Änderungen. Nach einem Update
+  zeigt die App einmal den Hinweis „Was ist neu?“; mit „Gelesen“ ist er weg.
+  Der Browser merkt sich, was du schon gesehen hast.
+
+Für den Betrieb:
+
+- Das Image enthält jetzt `docs/anwender/` und `CHANGELOG.md`; beides liest die
+  App zur Laufzeit. Admins sehen die Hinweise „Für den Betrieb“ auch auf der
+  Seite „Neuigkeiten“. Neue Variablen und Migrationen gibt es nicht.
+
 ## 2026-11-28.13 — Mobil und als App installierbar ([#31](https://github.com/soschlegel/digital-brain/pull/31))
 
 - Auf dem Handy gibt es eine untere Leiste mit Übersicht, Projekte, Suche,

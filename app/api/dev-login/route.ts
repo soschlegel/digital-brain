@@ -13,6 +13,8 @@ import { createDbSession, sessionCookieName } from "@/lib/auth/session-token";
 import { clientIpFromRequest } from "@/lib/client-ip";
 import { prisma } from "@/lib/prisma";
 import { rateLimitResponse } from "@/lib/rate-limit";
+import { seenCookieName } from "@/lib/release-notes";
+import { latestReleaseId } from "@/lib/release-notes-data";
 
 export const dynamic = "force-dynamic";
 
@@ -40,5 +42,10 @@ export async function POST(req: NextRequest) {
   const res = back(req, afterLoginHref(safeInternalPath(form.get("callbackUrl"))));
   const secure = (process.env.AUTH_URL ?? "").startsWith("https://");
   res.cookies.set(sessionCookieName(secure), token, { httpOnly: true, sameSite: "lax", path: "/", secure, expires });
+  // Der Hinweis „Was ist neu?“ soll weder die Entwicklung noch die E2E-Tests
+  // stören: Der Dev-Login gilt das neueste Release als gesehen (nur hier —
+  // echte Anmeldungen bekommen den Hinweis).
+  const latest = latestReleaseId();
+  if (latest) res.cookies.set(seenCookieName(known.id), latest, { sameSite: "lax", path: "/", secure, maxAge: 31536000 });
   return res;
 }
