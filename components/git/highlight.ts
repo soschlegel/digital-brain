@@ -40,15 +40,28 @@ function plainLines(text: string): CodeLine[] {
 }
 
 export async function highlightLines(text: string, fileName: string): Promise<{ lines: CodeLine[]; highlighted: boolean }> {
+  return highlightAs(text, languageFor(fileName));
+}
+
+/**
+ * Codeblock aus Markdown (```lang) hervorheben. `lang` ist die Angabe hinter
+ * den Backticks (shiki kennt auch Kurzformen wie ts, py, sh); Unbekanntes
+ * bleibt ohne Hervorhebung.
+ */
+export async function highlightCode(code: string, lang: string | null | undefined): Promise<{ lines: CodeLine[]; highlighted: boolean }> {
+  const l = (lang ?? "").trim().toLowerCase();
+  return highlightAs(code, /^[a-z0-9#+._-]{1,40}$/.test(l) ? l : null);
+}
+
+async function highlightAs(text: string, lang: string | null): Promise<{ lines: CodeLine[]; highlighted: boolean }> {
   const normalized = text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-  const lang = languageFor(fileName);
   const lineCount = normalized.split("\n").length;
   if (!lang || text.length > HIGHLIGHT_MAX_BYTES || lineCount > HIGHLIGHT_MAX_LINES) return { lines: plainLines(normalized), highlighted: false };
   try {
     const hl = await highlighter();
     const shiki = await import("shiki");
     if (!hl.getLoadedLanguages().includes(lang)) {
-      if (!(lang in shiki.bundledLanguages)) return { lines: plainLines(normalized), highlighted: false };
+      if (!Object.hasOwn(shiki.bundledLanguages, lang)) return { lines: plainLines(normalized), highlighted: false };
       await hl.loadLanguage(lang as keyof typeof shiki.bundledLanguages);
     }
     const res = hl.codeToTokens(normalized, { lang: lang as keyof typeof shiki.bundledLanguages, themes: { light: "github-light", dark: "github-dark" } });

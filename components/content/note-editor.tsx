@@ -1,38 +1,38 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
 
+import { ATTACHMENT_FOLDER, attachmentMarkdown, attachmentName, escapeLinkText, uploadAttachment, uploadPlaceholder } from "./editor/attachments";
+import { clientCodeRenderer } from "./code-block-client";
+import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
+import { NoteLinkPicker } from "./editor/note-link-picker";
+import { formatSize } from "./upload-client";
+import { countText, type FormatCommand } from "./editor/format";
+import { SourceEditor, type SourceEditorHandle } from "./editor/source-editor";
+import { EditorToolbar } from "./editor/toolbar";
+import { useEditorViewMode, type EditorViewMode } from "./editor/view-mode";
 import { Markdown } from "./markdown";
-
-function Submit({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" className="btn-primary" disabled={pending}>
-      {pending ? "Speichert…" : label}
-    </button>
-  );
-}
 
 type Remote = { kind: "updated"; version: number } | { kind: "moved" } | { kind: "deleted" };
 
 /**
  * Hinweis, wenn die Notiz woanders geändert, verschoben oder gelöscht wurde,
  * während sie hier bearbeitet wird. Der Editor-Inhalt wird NIE
- * überschrieben; „Neu laden“ holt den aktuellen Stand (eigene Eingaben gehen
- * dabei verloren). Speichern bleibt möglich — die `baseVersion`-Prüfung
- * meldet dann den Konflikt.
+ * überschrieben. Eigene Speicherungen (auch automatische) erzeugen ebenfalls
+ * Ereignisse — sie haben höchstens die zuletzt gespeicherte Version bzw.
+ * kommen an, während die Speicherung noch läuft.
  */
-function useRemoteChange(noteId: string | undefined, baseVersion: number | undefined, saving: React.RefObject<boolean>) {
+function useRemoteChange(noteId: string | undefined, savedVersion: () => number, saving: React.RefObject<boolean>) {
   const [remote, setRemote] = useState<Remote | null>(null);
   useRealtime("note.updated", (d) => {
     if (!noteId || d.noteId !== noteId) return;
-    if (baseVersion !== undefined && d.version <= baseVersion) return;
-    // Die eigene Speicherung (läuft gerade) erzeugt ebenfalls ein Ereignis.
-    if (saving.current && baseVersion !== undefined && d.version === baseVersion + 1) return;
+    const base = savedVersion();
+    if (d.version <= base) return;
+    if (saving.current && d.version === base + 1) return;
     setRemote((r) => (r?.kind === "deleted" ? r : { kind: "updated", version: Math.max(d.version, r?.kind === "updated" ? r.version : 0) }));
   });
   useRealtime("note.moved", (d) => {
@@ -44,101 +44,99 @@ function useRemoteChange(noteId: string | undefined, baseVersion: number | undef
   return remote;
 }
 
-/**
- * Markdown-Editor mit Vorschau: auf breiten Bildschirmen nebeneinander, auf
- * schmalen per Umschalter. Speichert über eine Server Action. Beim
- * Bearbeiten (`noteId`) erscheint ein Hinweis, wenn die Notiz inzwischen
- * anderswo geändert wurde.
- */
-export function NoteEditor({
-  action,
-  noteId,
-  initialTitle = "",
-  initialContent = "",
-  baseVersion,
-  submitLabel,
-  cancelHref,
-}: {
+/** Oberste Blöcke der Vorschau mit ihrer Quellzeile und Lage (für synchrones Scrollen). */
+function previewBlocks(preview: HTMLElement): Array<{ line: number; top: number }> {
+  const base = preview.getBoundingClientRect().top - preview.scrollTop;
+  const out: Array<{ line: number; top: number }> = [];
+  for (const el of preview.querySelectorAll<HTMLElement>("[data-line]")) {
+    const line = Number(el.dataset.line);
+    if (Number.isFinite(line)) out.push({ line, top: el.getBoundingClientRect().top - base });
+  }
+  return out;
+}
+
+const VIEW_LABEL: Record<EditorViewMode, string> = { text: "Text", split: "Geteilt", preview: "Vorschau" };
+
+export type NotePlace = { projectId: string; topicId: string | null };
+
+type CreateProps = {
+  mode: "create";
+  place: NotePlace;
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
-  noteId?: string;
-  initialTitle?: string;
-  initialContent?: string;
-  baseVersion?: number;
-  submitLabel: string;
   cancelHref: string;
-}) {
-  const [state, formAction] = useActionState(action, { ok: false });
-  const [content, setContent] = useState(initialContent);
-  const [tab, setTab] = useState<"write" | "preview">("write");
-  const saving = useRef(false);
-  const remote = useRemoteChange(noteId, baseVersion, saving);
-  const status = useRealtimeStatus();
+};
 
-  // Antwort der Action (Fehler, z. B. Konflikt) → Speichern ist vorbei.
-  useEffect(() => {
-    saving.current = false;
-  }, [state.seq]);
+type EditProps = {
+  mode: "edit";
+  place: NotePlace;
+  noteId: string;
+  initialTitle: string;
+  initialContent: string;
+  version: number;
+  /** Ansicht der Notiz (Schließen). */
+  viewHref: string;
+  /** Liste der Notizen dieses Orts (für die Adresse einer Kopie). */
+  listHref: string;
+};
 
+/**
+ * Markdown-Editor für Notizen: Quelltext mit Hervorhebung (CodeMirror, nur
+ * im Browser geladen), Werkzeugleiste und Kürzel, Ansichten Text / geteilt /
+ * Vorschau (gemerkt; schmal nur umschaltbar), synchrones Scrollen, Vollbild,
+ * Wort- und Zeichenzahl.
+ *
+ * Anlegen (`mode: "create"`): Die Notiz entsteht erst mit „Anlegen“ (Server
+ * Action) — vorher gibt es nichts, wohin automatisch gespeichert werden
+ * könnte. Bearbeiten (`mode: "edit"`): automatisches Speichern
+ * (useNoteSaver), Status sichtbar, Konflikte ohne Überschreiben.
+ */
+export function NoteEditor(props: CreateProps | EditProps) {
+  return props.mode === "create" ? <CreateNoteEditor {...props} /> : <EditNoteEditor {...props} />;
+}
+
+function Submit({ label }: { label: string }) {
+  const { pending } = useFormStatus();
   return (
-    <form action={formAction} onSubmit={() => (saving.current = true)} className="flex flex-col gap-3">
-      {noteId && <span hidden data-testid="realtime-status" data-status={status} />}
-      {remote && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-accent-500 bg-accent-50 p-3 text-sm" data-testid="note-changed-remote">
-          <span className="flex-1">
-            {remote.kind === "deleted"
-              ? "Diese Notiz wurde inzwischen gelöscht."
-              : remote.kind === "moved"
-                ? "Diese Notiz wurde inzwischen verschoben."
-                : `Diese Notiz wurde inzwischen geändert (Version ${remote.version}). Deine Eingaben bleiben hier erhalten — beim Speichern wird der Konflikt gemeldet.`}
-          </span>
-          {remote.kind !== "deleted" && (
-            <button type="button" className="btn" onClick={() => window.location.reload()}>
-              Neu laden (verwirft deine Änderungen)
-            </button>
-          )}
-        </div>
-      )}
-      <div>
-        <label htmlFor="note-title" className="label">
-          Titel
-        </label>
-        <input id="note-title" name="title" className="input" defaultValue={initialTitle} required maxLength={200} autoFocus={!initialTitle} />
-      </div>
-      {baseVersion !== undefined && <input type="hidden" name="baseVersion" value={baseVersion} />}
+    <button type="submit" className="btn-primary" disabled={pending}>
+      {pending ? "Legt an …" : label}
+    </button>
+  );
+}
 
-      <div className="flex gap-1 lg:hidden" role="tablist" aria-label="Ansicht">
-        <button type="button" role="tab" aria-selected={tab === "write"} className={tab === "write" ? "btn-primary" : "btn"} onClick={() => setTab("write")}>
-          Schreiben
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "preview"} className={tab === "preview" ? "btn-primary" : "btn"} onClick={() => setTab("preview")}>
-          Vorschau
-        </button>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className={tab === "write" ? "" : "hidden lg:block"}>
-          <label htmlFor="note-content" className="label">
-            Inhalt (Markdown)
-          </label>
-          <textarea
-            id="note-content"
-            name="content"
-            className="input min-h-[24rem] font-mono text-sm leading-relaxed"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            spellCheck
-          />
-        </div>
-        <div className={tab === "preview" ? "" : "hidden lg:block"}>
-          <p className="label">Vorschau</p>
-          <div className="card min-h-[24rem] overflow-auto" data-testid="note-preview">
-            {content.trim() ? <Markdown>{content}</Markdown> : <p className="muted">Noch nichts geschrieben.</p>}
-          </div>
-        </div>
-      </div>
-
+function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
+  const [state, formAction] = useActionState(action, { ok: false });
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const submitting = useRef(false);
+  useEffect(() => {
+    submitting.current = false;
+  }, [state.seq]);
+  // Warnung beim Verlassen, solange etwas geschrieben, aber nicht angelegt ist.
+  const hasInput = Boolean(title.trim() || content.trim());
+  useEffect(() => {
+    if (!hasInput) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!submitting.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasInput]);
+  return (
+    <form ref={form} action={formAction} onSubmit={() => (submitting.current = true)} className="flex flex-col gap-3">
+      <EditorShell
+        place={place}
+        title={title}
+        onTitle={setTitle}
+        initialContent=""
+        content={content}
+        onContent={setContent}
+        onSave={() => form.current?.requestSubmit()}
+        status={<span className="text-xs text-muted">Noch nicht angelegt — „Anlegen“ speichert die Notiz.</span>}
+      />
+      <input type="hidden" name="content" value={content} />
       <div className="flex flex-wrap items-center gap-3">
-        <Submit label={submitLabel} />
+        <Submit label="Anlegen" />
         <a href={cancelHref} className="btn">
           Abbrechen
         </a>
@@ -149,5 +147,407 @@ export function NoteEditor({
         )}
       </div>
     </form>
+  );
+}
+
+function EditNoteEditor({ place, noteId, initialTitle, initialContent, version, viewHref, listHref }: EditProps) {
+  const [title, setTitle] = useState(initialTitle);
+  const [content, setContent] = useState(initialContent);
+  const draft = useRef({ title: initialTitle, content: initialContent });
+  draft.current = { title, content };
+  const saver = useNoteSaver({ noteId, initial: { title: initialTitle, content: initialContent, version }, getDraft: () => draft.current });
+  const remote = useRemoteChange(noteId, saver.savedVersion, saver.saving);
+  const realtime = useRealtimeStatus();
+  const [copy, setCopy] = useState<{ state: "idle" | "busy" | "done" | "error"; href?: string; message?: string }>({ state: "idle" });
+
+  // Nach jeder Änderung (auch des Titels) den Speicherer benachrichtigen.
+  const { changed } = saver;
+  useEffect(() => {
+    changed();
+  }, [title, content, changed]);
+
+  const saveAsCopy = async () => {
+    setCopy({ state: "busy" });
+    try {
+      const res = await fetch("/api/notizen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ projectId: place.projectId, topicId: place.topicId, title: `${title.trim() || initialTitle} (Kopie)`.slice(0, 200), content }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+      if (!res.ok || !data.id) throw new Error(data.error ?? `Fehler ${res.status}`);
+      saver.allowLeave();
+      setCopy({ state: "done", href: `${listHref}/${data.id}` });
+    } catch (err) {
+      setCopy({ state: "error", message: err instanceof Error ? err.message : "Kopie fehlgeschlagen." });
+    }
+  };
+
+  const reload = () => {
+    saver.allowLeave();
+    window.location.reload();
+  };
+
+  const close = async () => {
+    if (saver.isDirty() && saver.status.state !== "conflict") {
+      const ok = await saver.saveNow();
+      if (!ok) return;
+    }
+    if (saver.status.state === "conflict") saver.allowLeave();
+    window.location.assign(viewHref);
+  };
+
+  const conflict = saver.status.state === "conflict";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span hidden data-testid="realtime-status" data-status={realtime} />
+      {(conflict || remote) && (
+        <div role="status" className="flex flex-col gap-2 rounded-md border border-accent-500 bg-accent-50 p-3 text-sm" data-testid="note-changed-remote">
+          <p>
+            {remote?.kind === "deleted"
+              ? "Diese Notiz wurde inzwischen gelöscht. Dein Stand ist nur noch hier vorhanden."
+              : remote?.kind === "moved"
+                ? "Diese Notiz wurde inzwischen verschoben."
+                : `Diese Notiz wurde inzwischen anderswo geändert${remote?.kind === "updated" ? ` (Version ${remote.version})` : ""}. Deine Eingaben bleiben hier erhalten${conflict ? " — sie wurden nicht gespeichert, um nichts zu überschreiben" : " — beim Speichern wird der Konflikt gemeldet"}.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {remote?.kind !== "deleted" && (
+              <button type="button" className="btn" onClick={reload}>
+                Neu laden (verwirft deinen Stand)
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => void saveAsCopy()} disabled={copy.state === "busy" || copy.state === "done"}>
+              Meinen Stand als Kopie sichern
+            </button>
+            {copy.state === "done" && copy.href && (
+              <a className="link" href={copy.href} data-testid="note-copy-link">
+                Kopie öffnen
+              </a>
+            )}
+            {copy.state === "error" && <span className="text-danger">{copy.message}</span>}
+          </div>
+        </div>
+      )}
+      <EditorShell
+        place={place}
+        noteId={noteId}
+        title={title}
+        onTitle={setTitle}
+        initialContent={initialContent}
+        content={content}
+        onContent={setContent}
+        onSave={() => void saver.saveNow()}
+        status={<SaveStatusBadge status={saver.status} />}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-primary" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
+          Speichern
+        </button>
+        <button type="button" className="btn" onClick={() => void close()}>
+          Schließen
+        </button>
+        <span className="text-xs text-muted">Speichert automatisch; „Speichern“ (Strg+S) legt eine feste Version an.</span>
+      </div>
+    </div>
+  );
+}
+
+function SaveStatusBadge({ status }: { status: SaveStatus }) {
+  const tone = status.state === "conflict" || status.state === "error" ? "text-danger" : status.state === "offline" ? "text-accent-600" : "text-muted";
+  return (
+    <span role="status" className={`text-xs ${tone}`} data-testid="note-save-status" data-state={status.state}>
+      {saveStatusText(status)}
+    </span>
+  );
+}
+
+type UploadItem = { key: string; name: string; size: number; loaded: number; state: "uploading" | "done" | "error"; error?: string };
+
+/**
+ * Bilder/Dateien aus Einfügen, Ziehen oder Auswahl hochladen: sofort ein
+ * Platzhalter im Text, nach dem Hochladen der Verweis (siehe attachments.ts).
+ */
+function useAttachmentUploads(place: NotePlace, editor: React.RefObject<SourceEditorHandle | null>) {
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const update = (key: string, patch: Partial<UploadItem>) => setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...patch } : u)));
+  const addFiles = (files: File[], pos: number | null): boolean => {
+    const ed = editor.current;
+    if (!ed || files.length === 0) return false;
+    const items = files.map((file) => ({ file, key: Math.random().toString(36).slice(2, 10), name: attachmentName(file) }));
+    ed.insert(items.map((i) => uploadPlaceholder(i.key, i.name)).join("\n"), pos === null ? {} : { at: pos });
+    setUploads((list) => [...list, ...items.map((i) => ({ key: i.key, name: i.name, size: i.file.size, loaded: 0, state: "uploading" as const }))].slice(-10));
+    void (async () => {
+      for (const i of items) {
+        try {
+          const res = await uploadAttachment(i.file, i.name, place, (loaded) => update(i.key, { loaded }));
+          editor.current?.replaceText(uploadPlaceholder(i.key, i.name), attachmentMarkdown(res.name, res.id));
+          update(i.key, { state: "done", loaded: i.file.size, name: res.name });
+        } catch (err) {
+          editor.current?.replaceText(uploadPlaceholder(i.key, i.name), "");
+          update(i.key, { state: "error", error: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    })();
+    return true;
+  };
+  return { uploads, addFiles };
+}
+
+/** Titel, Werkzeugleiste, Ansichten, Editor und Vorschau — gemeinsam für Anlegen und Bearbeiten. */
+function EditorShell({
+  place,
+  noteId,
+  title,
+  onTitle,
+  initialContent,
+  content,
+  onContent,
+  onSave,
+  status,
+}: {
+  place: NotePlace;
+  noteId?: string;
+  title: string;
+  onTitle: (t: string) => void;
+  initialContent: string;
+  content: string;
+  onContent: (c: string) => void;
+  onSave: () => void;
+  status: ReactNode;
+}) {
+  const preview = useDeferredValue(content);
+  const counts = useMemo(() => countText(preview), [preview]);
+  const { mode, wide, setMode } = useEditorViewMode();
+  const [fullscreen, setFullscreen] = useState(false);
+  const editor = useRef<SourceEditorHandle>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const lineCount = useRef(1);
+  lineCount.current = useMemo(() => preview.split("\n").length, [preview]);
+
+  // Vollbild: Seite dahinter nicht scrollen lassen.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [fullscreen]);
+
+  // --- Synchrones Scrollen (nur in der geteilten Ansicht) -------------------
+  // Selbst gesetzte Scrollstände: das Echo-Ereignis der Gegenseite wird ignoriert.
+  const echo = useRef<{ editor: number | null; preview: number | null }>({ editor: null, preview: null });
+  const onEditorScroll = useCallback(() => {
+    const ed = editor.current;
+    const pv = previewRef.current;
+    if (mode !== "split" || !ed || !pv) return;
+    const expected = echo.current.editor;
+    echo.current.editor = null;
+    if (expected !== null && Math.abs(ed.scrollFraction() - expected) < 0.002) return;
+    const blocks = previewBlocks(pv);
+    const frac = ed.scrollFraction();
+    let target: number;
+    if (frac >= 0.999 || blocks.length === 0) {
+      target = frac * (pv.scrollHeight - pv.clientHeight);
+    } else {
+      const line = ed.topLine();
+      let i = -1;
+      while (i + 1 < blocks.length && blocks[i + 1].line <= line) i++;
+      const a = i >= 0 ? blocks[i] : { line: 1, top: 0 };
+      const b = blocks[i + 1] ?? { line: Math.max(a.line + 1, lineCount.current + 1), top: pv.scrollHeight };
+      target = a.top + ((line - a.line) / Math.max(1, b.line - a.line)) * (b.top - a.top);
+    }
+    const before = pv.scrollTop;
+    pv.scrollTop = target;
+    if (pv.scrollTop !== before) echo.current.preview = pv.scrollTop;
+  }, [mode]);
+  const onPreviewScroll = useCallback(() => {
+    const ed = editor.current;
+    const pv = previewRef.current;
+    if (mode !== "split" || !ed || !pv) return;
+    const expected = echo.current.preview;
+    echo.current.preview = null;
+    if (expected !== null && Math.abs(pv.scrollTop - expected) < 2) return;
+    const max = pv.scrollHeight - pv.clientHeight;
+    const blocks = previewBlocks(pv);
+    const before = ed.scrollFraction();
+    if (max > 0 && pv.scrollTop >= max - 1) ed.setScrollFraction(1);
+    else if (blocks.length === 0) ed.setScrollFraction(max > 0 ? pv.scrollTop / max : 0);
+    else {
+      const top = pv.scrollTop;
+      let i = -1;
+      while (i + 1 < blocks.length && blocks[i + 1].top <= top) i++;
+      const a = i >= 0 ? blocks[i] : { line: 1, top: 0 };
+      const b = blocks[i + 1];
+      ed.scrollToLine(b ? a.line + ((top - a.top) / Math.max(1, b.top - a.top)) * (b.line - a.line) : a.line);
+    }
+    const after = ed.scrollFraction();
+    if (Math.abs(after - before) > 0.0005) echo.current.editor = after;
+  }, [mode]);
+
+  const onCommand = (cmd: FormatCommand) => editor.current?.exec(cmd);
+  const { uploads, addFiles } = useAttachmentUploads(place, editor);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [linkPicker, setLinkPicker] = useState(false);
+  const insertTools = (
+    <div className="flex items-center gap-0.5">
+      <button
+        type="button"
+        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        title="Bild oder Datei einfügen (auch per Einfügen aus der Zwischenablage oder Ziehen in den Text)"
+        disabled={mode === "preview"}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => fileInput.current?.click()}
+      >
+        Bild/Datei
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Bild oder Datei einfügen"
+        onChange={(e) => {
+          addFiles(Array.from(e.target.files ?? []), null);
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        aria-expanded={linkPicker}
+        disabled={mode === "preview"}
+        onClick={() => setLinkPicker((v) => !v)}
+      >
+        Notiz verlinken
+      </button>
+    </div>
+  );
+
+  const views: EditorViewMode[] = wide ? ["text", "split", "preview"] : ["text", "preview"];
+  const paneHeight = fullscreen ? "min-h-0 flex-1" : "h-[65vh] min-h-[20rem]";
+
+  return (
+    <>
+      <div>
+        <label htmlFor="note-title" className="label">
+          Titel
+        </label>
+        <input
+          id="note-title"
+          name="title"
+          className="input"
+          value={title}
+          onChange={(e) => onTitle(e.target.value)}
+          required
+          maxLength={200}
+          autoFocus={!title}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+              e.preventDefault();
+              onSave();
+            }
+          }}
+        />
+      </div>
+
+      <div
+        className={fullscreen ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-3" : "flex flex-col gap-2"}
+        data-testid="note-editor"
+        data-view={mode}
+        data-fullscreen={fullscreen ? "1" : "0"}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <EditorToolbar onCommand={onCommand} disabled={mode === "preview"} extra={insertTools} />
+          <div className="ml-auto flex items-center gap-2">
+            <div role="group" aria-label="Ansicht" className="inline-flex rounded-md border border-line bg-surface p-0.5">
+              {views.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={mode === v}
+                  className={`rounded px-2.5 py-1 text-sm ${mode === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+                  onClick={() => setMode(v)}
+                >
+                  {VIEW_LABEL[v]}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn" aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
+              {fullscreen ? "Vollbild beenden" : "Vollbild"}
+            </button>
+          </div>
+        </div>
+
+        {linkPicker && (
+          <NoteLinkPicker
+            projectId={place.projectId}
+            excludeId={noteId}
+            onClose={() => {
+              setLinkPicker(false);
+              editor.current?.focus();
+            }}
+            onPick={(hit) => {
+              setLinkPicker(false);
+              editor.current?.insert(`[${escapeLinkText(hit.title)}](${hit.href})`);
+            }}
+          />
+        )}
+
+        <div className={`grid gap-3 ${mode === "split" ? "grid-cols-2" : "grid-cols-1"} ${fullscreen ? "min-h-0 flex-1" : ""}`}>
+          <SourceEditor
+            ref={editor}
+            initialDoc={initialContent}
+            label="Inhalt (Markdown)"
+            placeholder="Markdown schreiben …"
+            className={`${paneHeight} ${mode === "preview" ? "hidden" : ""}`}
+            callbacks={{ onChange: onContent, onSave, onScroll: onEditorScroll, onFiles: addFiles }}
+          />
+          <div
+            ref={previewRef}
+            onScroll={onPreviewScroll}
+            className={`card overflow-auto ${paneHeight} ${mode === "text" ? "hidden" : ""}`}
+            data-testid="note-preview"
+            aria-label="Vorschau"
+            role="region"
+          >
+            {preview.trim() ? <Markdown sourceLines diagrams renderCode={clientCodeRenderer}>{preview}</Markdown> : <p className="muted">Noch nichts geschrieben.</p>}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-xs text-muted" data-testid="note-counts">
+            {counts.words.toLocaleString("de-DE")} {counts.words === 1 ? "Wort" : "Wörter"} · {counts.chars.toLocaleString("de-DE")} Zeichen
+            <span className="ml-2 hidden sm:inline">· Esc, dann Tab verlässt den Editor</span>
+          </p>
+          <span className="ml-auto">{status}</span>
+        </div>
+        {uploads.length > 0 && (
+          <ul className="flex flex-col gap-1 text-xs" data-testid="note-uploads" aria-label="Hochgeladene Anhänge">
+            {uploads.map((u) => (
+              <li key={u.key} className="flex items-center gap-2" data-state={u.state}>
+                <span className="min-w-0 flex-1 truncate">{u.name}</span>
+                {u.state === "error" ? (
+                  <span className="text-danger" role="alert">
+                    {u.error}
+                  </span>
+                ) : (
+                  <>
+                    <progress className="h-1.5 w-28" max={Math.max(u.size, 1)} value={u.state === "done" ? Math.max(u.size, 1) : u.loaded} />
+                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatSize(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-muted">
+          Bilder und Dateien landen im Ordner „{ATTACHMENT_FOLDER}“ dieses Orts und bleiben dort eigenständige Dateien.
+        </p>
+      </div>
+    </>
   );
 }

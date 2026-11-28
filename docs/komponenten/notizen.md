@@ -7,14 +7,110 @@ durchsuchbar.
 `components/content/notes-pages.tsx`)
 - `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“.
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
-  (`note-editor.tsx`): Titel, Markdown, Live-Vorschau (breit nebeneinander,
-  schmal per Umschalter).
+  (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
+  ein einfaches Textfeld.
 - `…/notizen/<id>` — Ansicht, Indexstatus mit „Neu indexieren“,
   Verschieben (Ziel: andere Orte desselben Projekts mit EDITOR-Recht),
   Löschen.
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
   „Diese Version wiederherstellen“.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.
+
+**Editor** (`components/content/note-editor.tsx`, Bausteine in
+`components/content/editor/`):
+- Quelltext mit Markdown-Hervorhebung über **CodeMirror 6** (nur
+  `@codemirror/state|view|commands|language|lang-markdown`, `@lezer/highlight`;
+  eigener kleiner React-Rahmen statt `@uiw/react-codemirror`). Geladen wird
+  er erst im Browser per dynamischem Import (`editor/codemirror.ts`, eigener
+  Chunk, ca. 520 KB roh / 180 KB gzip — darin auch die HTML/JS/CSS-Grammatiken,
+  die `@codemirror/lang-markdown` mitbringt, obwohl der Editor sie nicht
+  nutzt). Bis dahin und falls das Laden scheitert, arbeitet ein einfaches
+  Textfeld mit denselben Befehlen (`editor/source-editor.tsx`). Kein `eval`,
+  keine Nachladeadressen — läuft unter der CSP und offline; Farben über die
+  CSS-Variablen der App (hell/dunkel).
+- Werkzeugleiste (`editor/toolbar.tsx`): fett, kursiv, durchgestrichen,
+  Inline-Code, Überschrift 1–3, Aufzählung, nummerierte Liste,
+  Aufgabenliste, Zitat, Link, Codeblock, Tabelle, Trennlinie. Die Befehle
+  sind reine Funktionen auf Text + Auswahl (`editor/format.ts`; zweites
+  Anwenden hebt Hervorhebungen und Zeilenpräfixe wieder auf).
+- Kürzel: Strg+B/I/E/K (fett, kursiv, Code, Link), Strg+S speichert, Enter
+  setzt Listen/Zitate fort, Tab/Umschalt+Tab rückt Listeneinträge um die
+  Markerbreite ein/aus. **Tastatur-Ausweg:** Esc, danach Tab verlässt den
+  Editor (Tab-Fokus-Modus von CodeMirror; Strg+M schaltet ihn dauerhaft).
+  Das Eingabefeld heißt „Inhalt (Markdown)“ (aria-label).
+- Ansichten **Text / Geteilt / Vorschau** (`editor/view-mode.ts`, im
+  Browser gemerkt). Schmale Bildschirme (< 1024 px) kennen kein „Geteilt“ —
+  dort Text mit Umschalter zur Vorschau. In „Geteilt“ scrollen Text und
+  Vorschau synchron: Die Vorschau trägt an den obersten Blöcken die
+  Quellzeile (`data-line`, gesetzt nach rehype-sanitize), dazwischen wird
+  interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
+  und Zeichenzahl.
+
+**Bilder, Dateien und Notiz-Links** (`editor/attachments.ts`,
+`editor/note-link-picker.tsx`):
+- Bild aus der Zwischenablage einfügen, Dateien in den Text ziehen oder
+  „Bild/Datei“ wählen → Upload über den vorhandenen Datei-Dienst
+  (`PUT /api/files`, gleiche Rechte- und Größenprüfung) in **denselben Ort**
+  (Projekt bzw. Topic der Notiz), Ordner **„Notizen-Anhänge“**. Gibt es den
+  Namen dort schon, wird durchnummeriert („bild (2).png“); Bilder aus der
+  Zwischenablage heißen „Bild-<Datum>-<Zeit>.png“. Während des Hochladens
+  steht ein Platzhalter im Text, darunter der Fortschritt; danach der
+  Verweis auf die stabile interne Adresse `/api/files/<id>/content`:
+  Rasterbilder eingebettet (`![name](…)`), alles andere (auch SVG) als Link.
+  Scheitert der Upload, verschwindet der Platzhalter und die Meldung bleibt
+  stehen. Auch beim Anlegen einer neuen Notiz möglich (der Ort steht fest).
+- Anzeige: Vorschau und gerenderte Notiz laden das Bild über die
+  Auslieferungsroute — Rechte wie bei jeder Datei (wer die Datei nicht
+  lesen darf, sieht kein Bild; im Normalfall gleicher Ort, also gleiche
+  Rechte), inline nur Rasterbilder (SVG nie), `nosniff` + Sandbox-CSP.
+- **Löschen/Verschieben der Notiz:** Anhänge bleiben eigenständige Dateien
+  am ursprünglichen Ort (kein automatisches Mitverschieben oder Löschen).
+  Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
+  Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
+  das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
+- **Notiz verlinken:** kleine Titelsuche (`GET /api/notizen/suche?q=&projectId=`,
+  `searchNoteTitles`, nur lesbare Notizen über `readableWhere`, eigenes
+  Projekt zuerst, höchstens 20). Auswahl fügt einen normalen internen
+  Markdown-Link `[Titel](/projekte/<p>/…/notizen/<id>)` ein.
+
+**Speichern** (`editor/autosave.ts`, Route `PUT /api/notizen/<id>`):
+- **Neue Notiz:** Sie entsteht erst mit „Anlegen“ (Server Action, Titel
+  nötig) — vorher wird nichts automatisch gespeichert. Danach geht es auf
+  die Ansicht; „Bearbeiten“ öffnet den Editor mit automatischem Speichern.
+  Ungespeicherte Eingaben warnen beim Verlassen.
+- **Bearbeiten:** automatisch 2 s nach der letzten Eingabe (Titel und
+  Inhalt) mit `autosave: true`, zusätzlich sofort beim Verbergen/Verlassen
+  der Seite (`visibilitychange`/`pagehide`, `fetch` mit `keepalive` bis
+  ~60 KB Rumpf; darüber normaler Aufruf, der beim Schließen verloren gehen
+  kann — dann warnt `beforeunload`). „Speichern“ bzw. Strg+S speichert
+  explizit (feste Version), „Schließen“ speichert Ausstehendes und geht zur
+  Ansicht. Status sichtbar: „Gespeichert · Version n“, „Nicht gespeichert“,
+  „Speichert …“, „Offline — …“ (wird beim Wiederverbinden nachgeholt),
+  „Konflikt“, Fehler. Warnung beim Verlassen, solange etwas ungespeichert ist.
+- **Konflikt** (409, `baseVersion` veraltet — zweiter Tab, anderer Nutzer,
+  MCP): Das automatische Speichern hält an, nichts wird überschrieben. Der
+  Hinweis bietet „Neu laden (verwirft deinen Stand)“ und „Meinen Stand als
+  Kopie sichern“ (`POST /api/notizen`, neue Notiz `<Titel> (Kopie)` am
+  selben Ort, Link „Kopie öffnen“). Den Live-Hinweis (Ereignis
+  `note.updated` mit höherer Version) zeigt der Editor schon vorher;
+  eigene Speicherungen lösen ihn nicht aus.
+- **Versionen zusammenfassen** (wie bei Grafiken): Ist die letzte Version
+  selbst automatisch gespeichert (`NoteVersion.autosave`), vom selben Autor
+  und vor weniger als 10 Minuten **angelegt** (`NOTE_AUTOSAVE_COALESCE_MS`),
+  ersetzt ein automatischer Stand sie (Inhalt, Titel, `updatedAt`). Die
+  Versionsnummer steigt trotzdem (die ersetzte Zeile bekommt die neue
+  Nummer), damit `baseVersion` jede Änderung erkennt; in der Versionsliste
+  entstehen Lücken. Explizites Speichern, Wiederherstellen und alles über
+  API-Keys (MCP) legen immer eine feste Version an (API-Keys auch mit
+  `autosave: true`); explizites Speichern ohne Änderung macht eine eigene
+  automatische letzte Version fest. Die Versionsliste zeigt den Zeitpunkt
+  der letzten Änderung und markiert automatische Stände.
+- **Indexierung:** Automatische Stände stellen den Index-Job **verzögert**
+  ein (`requestIndex(…, { delayMs: 20 s })`, `NOTE_AUTOSAVE_INDEX_DELAY_MS`).
+  Über den dedupeKey `index:NOTE:<id>` (höchstens ein offener Job) gehen
+  weitere Stände in diesem wartenden Job auf; er lädt die Notiz erst beim
+  Lauf. Die Suche hinkt so höchstens ~20 s (plus Laufzeit) nach. Explizites
+  Speichern zieht einen wartenden Job auf „jetzt“ vor.
 
 **Darstellung:** `components/content/markdown.tsx` — react-markdown mit
 remark-gfm (Tabellen, Aufgabenlisten, Durchgestrichenes) und
@@ -24,6 +120,24 @@ Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
 Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
 zum Alternativtext.
 
+Nur für Notizen (Ansicht, Versionen, Editor-Vorschau) zusätzlich — README
+im Repo und Datei-Vorschau bleiben unverändert:
+- `diagrams`: ` ```mermaid `-Blöcke als Diagramm (`mermaid-block.tsx`) — wie
+  im Grafik-Editor nur im Browser geladen (`securityLevel: "strict"`, ohne
+  HTML-Beschriftungen), SVG als Data-URL im `<img>`, nie als HTML.
+  Entprellt (300 ms). Fehler im Block zeigen eine Meldung (und die letzte
+  gültige Fassung bzw. den Quelltext); die Seite bricht nicht. Vor dem
+  Laden steht der Quelltext da.
+- `renderCode`: Codeblöcke mit Syntaxhervorhebung (shiki, Themen
+  github-light/-dark wie `CodeView`, Grenzen 200 KB/5000 Zeilen,
+  unbekannte Sprache → reiner Text). Gerenderte Notiz: serverseitig
+  (`code-block-server.tsx`). Live-Vorschau: zuerst reiner Text, die Farben
+  kommen entprellt (400 ms) über `POST /api/notizen/hervorheben`
+  (gesammelt bis 30 Blöcke, zwischengespeichert; Sitzung, Herkunft,
+  Größe geprüft) — der Browser lädt kein shiki, das Tippen blockiert nie.
+- Beides ersetzt nur Codeblöcke **nach** rehype-sanitize (Text und Sprache
+  aus dem bereinigten Baum); das Sanitizing bleibt unverändert wirksam.
+
 **Dienste** (`lib/content/notes.ts`, alle mit `Actor`, Rechte über
 `lib/access`, AuditLog in derselben Transaktion, danach Indexierung):
 
@@ -31,8 +145,10 @@ zum Alternativtext.
 |---|---|---|
 | `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
 | `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
+| `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
-| `updateNote(actor, noteId, { title?, content?, baseVersion? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
+| `updateNote(actor, noteId, { title?, content?, baseVersion?, autosave? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
+| `saveNote(actor, noteId, …)` | EDITOR | wie `updateNote`, liefert `{ note, changed, coalesced }` (Editor) |
 | `deleteNote(actor, noteId)` | EDITOR | samt Versionen und Chunks |
 | `moveNote(actor, noteId, { topicId: string \| null })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit |
 | `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst |
@@ -43,7 +159,12 @@ Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
 `note.restore`. Echtzeit-Ereignisse (in der Transaktion): `note.created`,
 `note.updated`, `note.moved` (alter und neuer Ort), `note.deleted` — Listen,
 Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
-Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`.
+Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`
+(anlegen, verschieben, löschen, wiederherstellen). Route-Handler (Sitzung,
+`Origin` muss passen, Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
+Ratenbegrenzung „save“): `PUT /api/notizen/<id>` `{ title?, content?,
+baseVersion, autosave? }` → `{ version, changed, coalesced }` bzw. 409;
+`POST /api/notizen` `{ projectId, topicId?, title, content }` → 201 `{ id }`.
 
 **Regeln:** Titel 1–200 Zeichen, Inhalt bis 1 Mio. Zeichen, Zeilenenden
 werden zu `\n`. Die aktuelle Fassung ist immer auch als `NoteVersion`
@@ -51,4 +172,26 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
-**Tests:** `tests/db/content-rag.db.test.ts`, `e2e/inhalte.spec.ts`.
+**Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
+`20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
+
+**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
+(Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
+API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
+Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
+Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
+(Verweise, Namen, Entschärfen), `tests/content/highlight-code.test.ts`
+(Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
+(Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
+`e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
+`e2e/notiz-editor.spec.ts` (Werkzeugleiste und Kürzel, Listen, Esc+Tab,
+Ansichten samt Merken und Schmal, Vollbild, synchrones Scrollen, keine
+fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
+Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
+offline nachholen; Warnung und Speichern beim Verlassen; Bild per
+Einfügen und Ziehen → Vorschau und gerenderte Notiz, PDF als Link, Dateien
+im Anhang-Ordner; Notiz-Link über die Titelsuche; Mermaid-Diagramm und
+Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
+eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
+angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über
+`e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

@@ -97,7 +97,8 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   `lastUsedAt`, `revokedAt`) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
-  - **Note** (Markdown) + **NoteVersion**
+  - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
+    des Editors werden zusammengefasst)
   - **FileEntry** (Name, Ordnerpfad, MIME, Größe, SHA-256) + **FileVersion**
   - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON,
     optionales Vorschaubild `previewPng`) + **DiagramVersion**

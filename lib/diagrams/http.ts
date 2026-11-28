@@ -41,9 +41,9 @@ export function checkWriteRequest(req: Request): Response | null {
 }
 
 /** JSON-Rumpf lesen, höchstens `max` Bytes (auch ohne Content-Length). */
-export async function readJsonLimited(req: Request, max: number): Promise<unknown> {
+export async function readJsonLimited(req: Request, max: number, tooLarge = "Die Grafik ist zu groß."): Promise<unknown> {
   const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > max) throw new PayloadTooLargeError();
+  if (declared > max) throw new PayloadTooLargeError(tooLarge);
   if (!req.body) throw new ValidationError("Leere Anfrage.");
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -54,7 +54,7 @@ export async function readJsonLimited(req: Request, max: number): Promise<unknow
     size += value.length;
     if (size > max) {
       await reader.cancel();
-      throw new PayloadTooLargeError();
+      throw new PayloadTooLargeError(tooLarge);
     }
     chunks.push(value);
   }
@@ -67,7 +67,7 @@ export async function readJsonLimited(req: Request, max: number): Promise<unknow
 }
 
 class PayloadTooLargeError extends AppError {
-  constructor() {
-    super("Die Grafik ist zu groß.", 413);
+  constructor(message: string) {
+    super(message, 413);
   }
 }

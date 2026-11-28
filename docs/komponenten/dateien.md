@@ -8,7 +8,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   mit Größe/Version/Indexstatus; „Ordner öffnen“ legt einen (zunächst
   leeren, nur in der Adresse bestehenden) Unterordner an — er entsteht mit
   der ersten Datei. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
-  Drop, mehrere Dateien nacheinander mit Fortschritt (XHR).
+  Drop, mehrere Dateien nacheinander mit Fortschritt (XHR,
+  `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
+  im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
 - `…/dateien/<id>` — Vorschau, Versionen (jede herunterladbar), Ersetzen
   (Drag & Drop/Auswahl → neue Version, Name bleibt), Umbenennen,
   Verschieben (Ordner und/oder Ort im Projekt), Löschen, Indexstatus.

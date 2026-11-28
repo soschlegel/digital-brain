@@ -8,7 +8,8 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { deleteFile, moveFile, renameFile } from "@/lib/content/files";
 import { fileHref, noteHref } from "@/lib/content/links";
-import { createNote, deleteNote, moveNote, restoreNoteVersion, updateNote } from "@/lib/content/notes";
+// Bearbeiten speichert der Editor über PUT /api/notizen/<id> (automatisch und explizit).
+import { createNote, deleteNote, moveNote, restoreNoteVersion } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { reindexSource } from "@/lib/rag/indexing";
 
@@ -55,20 +56,6 @@ export async function createNoteAction(place: { projectId: string; topicId: stri
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
   redirect(target);
-}
-
-export async function updateNoteAction(noteId: string, _s: ActionState, form: FormData): Promise<ActionState> {
-  const base = Number(field(form, "baseVersion"));
-  const res = await runAction(async () => {
-    await updateNote(await requireActor(), noteId, {
-      title: field(form, "title"),
-      content: field(form, "content"),
-      baseVersion: Number.isInteger(base) && base > 0 ? base : undefined,
-    });
-  });
-  if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
-  redirect(await notePath(noteId));
 }
 
 export async function deleteNoteAction(noteId: string, listPath: string, _s: ActionState): Promise<ActionState> {

@@ -3,35 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { formatSize, putFile } from "./upload-client";
+
 type Item = { key: string; name: string; size: number; loaded: number; state: "waiting" | "uploading" | "done" | "error"; error?: string };
 
-/** Lädt eine Datei per PUT als Datenstrom hoch und meldet den Fortschritt. */
-function putFile(url: string, file: File, onProgress: (loaded: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    xhr.upload.onprogress = (e) => onProgress(e.loaded);
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return resolve();
-      let msg = `Fehler ${xhr.status}`;
-      try {
-        msg = (JSON.parse(xhr.responseText) as { error?: string }).error ?? msg;
-      } catch {
-        // keine JSON-Antwort
-      }
-      reject(new Error(msg));
-    };
-    xhr.onerror = () => reject(new Error("Netzwerkfehler"));
-    xhr.send(file);
-  });
-}
-
-function formatSize(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
 
 /**
  * Hochladen per Auswahl oder Drag & Drop, mehrere Dateien nacheinander mit
