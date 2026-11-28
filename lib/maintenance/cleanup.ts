@@ -9,6 +9,7 @@
  *   - IndexStatus-Zeilen und Chunks ohne Quelle
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
+ *   - abgelaufene Teilen-Zwischenablagen unter teilen/ (lib/share)
  *
  * Wettläufe mit laufenden Uploads:
  *   - Inhalte: Hochladen bringt die Datei unter der Advisory-Sperre ihres
@@ -38,6 +39,7 @@ import { dataPath } from "@/lib/data-dir";
 import { removeOrphanRepoDirs } from "@/lib/git/cleanup";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
+import { purgeShares } from "@/lib/share/staging";
 
 import { checkDataDirOwnership } from "./instance";
 
@@ -82,6 +84,8 @@ export type CleanupResult =
       chunks: number;
       repoDirs: number;
       dropFiles: number;
+      /** Abgelaufene „Teilen“-Zwischenablagen (lib/share/staging.ts). */
+      shares: number;
     };
 
 /**
@@ -112,7 +116,8 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const tmpFiles = await removeStaleTmpFiles(now, opts.tmpMaxAgeMs ?? TMP_MAX_AGE_MS);
   const repoDirs = (await removeOrphanRepoDirs({ minAgeMs: opts.repoMinAgeMs ?? REPO_MIN_AGE_MS, now })).length;
   const dropFiles = await removeOrphanDropFiles(now, orphanMinAge);
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles };
+  const shares = await purgeShares({ now: new Date(now) });
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────

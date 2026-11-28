@@ -84,6 +84,8 @@ RUN mkdir -p /data && chown node:node /data
 COPY --from=model /opt/models /opt/models
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
+# Statische Dateien (Icons, Offline-Seite der App).
+COPY --from=builder /app/public ./public
 COPY --from=builder /app/dist ./dist
 COPY package.json next.config.mjs ./
 COPY prisma ./prisma

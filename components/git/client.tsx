@@ -134,7 +134,7 @@ export function NewRepoForm({ action }: { action: (state: ActionState, form: For
           <label htmlFor="repo-slug" className="label">
             Kurzname (Teil der Git-Adresse, optional)
           </label>
-          <input id="repo-slug" name="slug" className="input" maxLength={80} pattern="[a-z0-9][a-z0-9._\-]*" placeholder="aus dem Namen" />
+          <input id="repo-slug" name="slug" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={80} pattern="[a-z0-9][a-z0-9._\-]*" placeholder="aus dem Namen" />
         </div>
       </div>
       <div>
@@ -148,7 +148,7 @@ export function NewRepoForm({ action }: { action: (state: ActionState, form: For
           <label htmlFor="repo-branch" className="label">
             Standard-Branch
           </label>
-          <input id="repo-branch" name="defaultBranch" className="input" defaultValue="main" maxLength={200} />
+          <input id="repo-branch" name="defaultBranch" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue="main" maxLength={200} />
         </div>
       ) : (
         <>
@@ -156,7 +156,7 @@ export function NewRepoForm({ action }: { action: (state: ActionState, form: For
             <label htmlFor="repo-remote" className="label">
               Quell-URL (nur https://)
             </label>
-            <input id="repo-remote" name="remoteUrl" className="input" required placeholder="https://github.com/…/….git" maxLength={2000} />
+            <input id="repo-remote" name="remoteUrl" className="input" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="https://github.com/…/….git" maxLength={2000} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

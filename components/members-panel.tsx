@@ -94,7 +94,7 @@ export function MembersPanel(props: {
                 <label className="label" htmlFor="add-member-email">
                   E-Mail-Adresse
                 </label>
-                <input id="add-member-email" name="email" type="email" required className="input" autoComplete="off" maxLength={320} placeholder="name@example.org" />
+                <input id="add-member-email" name="email" type="email" required className="input" autoComplete="off" autoCapitalize="none" maxLength={320} placeholder="name@example.org" />
                 <p className="mt-1 text-xs text-muted">Genau die Adresse, mit der die Person eingeladen wurde. Neue Nutzer lädt ein Admin ein.</p>
               </div>
             )}

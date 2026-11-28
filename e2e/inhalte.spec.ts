@@ -126,7 +126,7 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   await expect(page.getByTestId("file-meta")).toContainText("Version 2");
   await expect(page.getByTestId("file-title")).toHaveText("bericht.txt");
   await expect(page.getByTestId("file-preview-text")).toContainText("Zweite Fassung");
-  await expect(page.getByTestId("file-versions").locator("tr")).toHaveCount(2);
+  await expect(page.getByTestId("file-versions").locator("li")).toHaveCount(2);
   const v1 = await page.request.get(`/api/files/${fileId}/content?version=1&download=1`);
   expect(await v1.text()).toBe("Erste Fassung des Berichts.");
   expect(v1.headers()["content-disposition"]).toContain("attachment");

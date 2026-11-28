@@ -106,6 +106,11 @@ Caddy begrenzt die Größe von Anfragen standardmäßig nicht; wer
 `request_body { max_size … }` setzt, muss Uploads und Git-Pushes
 berücksichtigen (z. B. `max_size 2GB`).
 
+Mit https über Caddy ist die App auch **installierbar** (Handy:
+Home-Bildschirm, unter Android im Teilen-Menü) — Service Worker und
+Manifest brauchen keine weitere Einstellung
+([komponenten/mobil-pwa.md](../komponenten/mobil-pwa.md)).
+
 **nginx** und **Synology**: Beispiele in
 [../komponenten/betrieb.md](../komponenten/betrieb.md) (Abschnitt
 Reverse-Proxy); für `/git/` zusätzlich `client_max_body_size 0;` und

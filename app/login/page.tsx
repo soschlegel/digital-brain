@@ -59,7 +59,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <label className="label" htmlFor="dev-email">
               Dev-Login (nur lokal)
             </label>
-            <input id="dev-email" name="email" type="email" required className="input" placeholder="E-Mail" autoComplete="email" />
+            <input id="dev-email" name="email" type="email" required className="input" placeholder="E-Mail" autoComplete="email" autoCapitalize="none" enterKeyHint="go" />
             <input type="hidden" name="callbackUrl" value={target} />
             <button className="btn-primary" type="submit">
               Anmelden

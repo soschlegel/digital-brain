@@ -1,0 +1,184 @@
+# Mobil und installierbare App (PWA)
+
+**Zweck:** Am Handy schnell etwas (Link, Text, Foto, Datei) an die eigene
+Ablage schicken und am PC weiterverwenden — und unterwegs suchen und
+nachlesen. Die App lässt sich auf den Home-Bildschirm installieren und
+erscheint unter Android im Teilen-Menü.
+
+## Bedienung auf schmalen Bildschirmen
+- **Navigation:** unter 640 px Breite eine feste **untere Leiste**
+  (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
+  Transfer, „Mehr“ (Einstellungen, Verwaltung, Abmelden; `details/summary`,
+  geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur Logo und
+  Suchfeld. Ab 640 px bleibt die bisherige Kopfzeilen-Navigation. Ist eine
+  Eingabe fokussiert (Bildschirmtastatur offen), wird die Leiste
+  ausgeblendet.
+- **Sichere Bereiche:** `viewport-fit=cover`; Kopfzeile, Inhalt, untere
+  Leiste und Vollbild-Editoren halten `env(safe-area-inset-*)` frei.
+  Android verkleinert das Layout bei offener Tastatur
+  (`interactive-widget=resizes-content`).
+- **Touch-Regeln** (`app/globals.css`, gelten bei `pointer: coarse` oder
+  unter 640 px): Eingaben mit 16 px (iOS zoomt sonst beim Fokus), Knöpfe
+  und Eingaben mindestens 44 px hoch. `.hide-on-touch`/`.show-on-touch`
+  blenden Bedienelemente je Zeigerart (z. B. Ziehgriff bzw. Kamera-Knopf).
+- **Reiter** der Projekt-/Topic-Seiten waagerecht wischbar; der aktive
+  Reiter wird ins Bild geholt.
+- **Listen:** Dateiliste schmal einspaltig (Größe, Version, Datum, Index
+  als Zeile unter dem Namen); Versionen einer Datei als Liste.
+  Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
+  Code-/Diff-Ansichten scrollen innerhalb ihres Kastens.
+- **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
+  Mermaid-Editor untereinander; Excalidraw mit Knopf „Vollbild“.
+- **Formulare:** passende `inputmode`, `autocomplete`, `autocapitalize`,
+  `enterkeyhint` (Suche, Login, MFA-Code `numeric`/`one-time-code`,
+  Kurznamen, Branches, URLs).
+- **Übersicht:** Schnellnotiz schmal ganz oben; `/?schnellnotiz=1`
+  (Verknüpfung der App) setzt den Fokus ins Textfeld.
+- **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
+  Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
+  Permissions-Policy `camera=()` bleibt) und „Einfügen“ (Zwischenablage per
+  Knopf, Bilder werden hochgeladen); Knöpfe zweispaltig.
+
+## Installierbar
+- **Manifest** `app/manifest.ts` → `/manifest.webmanifest`: Name,
+  Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben, Icons
+  192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
+  Schnellnotiz, Teilen-Ziel (unten).
+- **Icons:** Quellen `public/icons/icon.svg` (abgerundet) und
+  `maskable.svg` (randlos, Motiv in der sicheren Zone); PNGs erzeugt
+  `node scripts/icons.mjs` (nutzt `sharp`, das Next.js ohnehin mitbringt —
+  keine eigene Abhängigkeit). Apple-Touch-Icon 180 px,
+  `apple-mobile-web-app-*`, `theme-color` hell/dunkel (Root-Layout).
+- **Hinweis** `components/pwa/install-hint.tsx` auf der Übersicht: wo der
+  Browser `beforeinstallprompt` liefert (Chromium) ein Knopf
+  „Installieren“, auf iOS die Anleitung „Teilen → Zum Home-Bildschirm“.
+  „Nicht mehr zeigen“ merkt sich der Browser (`localStorage`); in der
+  installierten App erscheint er nie.
+
+## Service Worker (`/sw.js`, `lib/pwa/service-worker.ts`)
+Klein und von Hand (kein Workbox). Die App ist angemeldet und
+datenführend, deshalb:
+
+| Anfrage | Verhalten |
+|---|---|
+| `/_next/static/…` (Inhalts-Hash im Namen) | Cache zuerst, sonst Netz und speichern (nur 200, eigene Herkunft) |
+| Icons, `/offline.html` | bei der Installation vorab geladen |
+| Seitenaufruf (Navigation) | immer Netz, **nie gespeichert**; ohne Netz die Offline-Seite |
+| `/api/…`, `/git/…`, `Range`, alles außer GET, fremde Herkunft, `/sw.js` | **nicht angefasst** (WebSocket, Uploads als Datenstrom, Server Actions, MCP, Downloads, Git-HTTP, Teilen-Ziel laufen wie ohne Worker) |
+| alles andere (z. B. Daten der clientseitigen Navigation) | nicht angefasst |
+
+- **Update:** Der Cache heißt `digitalbrain-statisch-<Build-Kennung>`
+  (`APP_BUILD_ID`, beim Bauen in `next.config.mjs` gesetzt). Jeder Release
+  ist damit ein neuer Worker: `skipWaiting` + `clients.claim`, alte Caches
+  werden beim Aktivieren gelöscht. `/sw.js` kommt mit `no-cache`, die
+  Anmeldung nutzt `updateViaCache: "none"`. Da Seiten nie aus dem Cache
+  kommen, hängt niemand an einem alten Stand.
+- **Abmelden:** Im Cache liegt nie etwas Privates (nur Build-Dateien,
+  Icons, Offline-Seite) — es gibt nichts zu löschen. Geprüft im E2E.
+- **Navigation Preload** bewusst aus: Er würde auch Downloads unter
+  `/api/` doppelt anfragen.
+- Angemeldet wird der Worker nur im Produktions-Build
+  (`components/pwa/pwa-register.tsx`); im Entwicklungsserver meldet die App
+  einen alten Worker ab.
+
+**Ohne Anmeldung erreichbar** (`middleware.ts`, `PUBLIC_PATHS`):
+`/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/icons/…` — der
+Browser lädt Manifest und Icons ohne Cookies, und Updates des Workers
+müssen auch nach dem Abmelden gehen. Keine dieser Dateien enthält
+Nutzerdaten; sie bekommen weiter die Sicherheits-Kopfzeilen.
+
+**CSP:** keine Änderung nötig — `worker-src 'self' blob:` und
+`manifest-src 'self'` standen schon in der Richtlinie
+([sicherheit.md](sicherheit.md)). Die Offline-Seite hat kein Skript, nur
+Inline-Stile (`style-src 'unsafe-inline'` gibt es ohnehin).
+
+## Teilen an Digital Brain (Web Share Target)
+Manifest: `share_target` → `POST /api/teilen`,
+`multipart/form-data`, Felder `title`, `text`, `url`, Dateien `dateien`.
+
+**Ablauf**
+1. `POST /api/teilen` (`app/api/teilen/route.ts`): verlangt eine
+   **vollwertige Sitzung** (inkl. MFA). Ohne Sitzung wird der Rumpf nicht
+   gelesen; Weiterleitung zur Anmeldung mit Rücksprung auf
+   `/teilen?status=abgemeldet` — dort steht nach der Anmeldung, dass das
+   Geteilte verloren ist und noch einmal geteilt werden muss. Halbe
+   Sitzung → MFA-Seite mit demselben Ziel.
+2. Der Rumpf wird **gestreamt** gelesen (`lib/share/multipart.ts`, kleiner
+   eigener Leser; `Request.formData()` hielte alles im Speicher). Grenzen
+   mit sofortigem Abbruch: je Datei und zusammen `MAX_DROP_BYTES`
+   (+ 1 MB Rahmen), höchstens 10 Dateien, Text wie im Transfer; schon die
+   angegebene `Content-Length` wird geprüft. Zu groß →
+   `/teilen?status=zu-gross`, nichts bleibt liegen.
+3. Abgelegt wird nur in eine **kurzlebige Zwischenablage**
+   (`lib/share/staging.ts`): `DATA_DIR/teilen/<32 Hex>/` mit `meta.json`
+   und `f0`, `f1`, … (Namen nie aus Eingaben), gebunden an **Nutzer und
+   Sitzung**, 30 Minuten gültig, höchstens 5 offene je Nutzer (ältere
+   fallen weg). Aufgeräumt wird beim nächsten Teilen und im Wartungslauf
+   (`maintenance.cleanup`).
+4. Weiterleitung (303) auf **`/teilen/<id>`**: zeigt Text/Link
+   (Links nur http/https, nie HTML) und Dateien (Vorschaubild über
+   `/api/teilen/<id>/<n>`, nur Rasterbilder, Sandbox-CSP, `no-store`).
+   Knöpfe: **An Transfer schicken** (Standard; Text als ein Eintrag, jede
+   Datei als eigener — `createTextDrop`/`createFileDrop`), **In ein
+   Projekt oder Topic** (Ziel wie bei der Schnellnotiz, zuletzt benutztes
+   vorausgewählt, Cookie `db_schnellnotiz_ziel`; Text als Notiz über
+   `createQuickNote`, Dateien über `createFile` in die Wurzel des Orts,
+   bei gleichem Namen `name (2).ext`), **Verwerfen**. Erst diese Server
+   Actions speichern; danach ist die Zwischenablage leer. Teilweise
+   Fehler (z. B. Kontingent) werden vermerkt — ein zweiter Versuch legt
+   nichts doppelt an.
+
+**Sicherheitsüberlegung (CSRF).** Der POST kommt vom Betriebssystem, nicht
+aus einem eigenen Formular; Origin-Prüfung und Server-Action-Schutz greifen
+dort nicht. Ein fremdes Formular könnte denselben POST senden. Darum:
+- Der POST speichert **nichts Dauerhaftes** und löst keine Aktion aus.
+  Gespeichert wird erst über eine Server Action auf der eigenen Seite
+  (Herkunftsprüfung von Next.js, Sitzung).
+- Die Zwischenablage ist an **Nutzer und Sitzung** gebunden; fremde,
+  abgelaufene oder schon übernommene Kennungen sehen gleich aus
+  („nicht mehr vorhanden“).
+- Das Sitzungs-Cookie ist `SameSite=Lax`: Bei einem fremden
+  Cross-Site-POST schickt der Browser es gar nicht mit — die Anfrage
+  landet bei der Anmeldung. Das Teilen aus dem System ist dagegen eine vom
+  Browser selbst ausgelöste Navigation und trägt das Cookie.
+- Schlimmstenfalls kann eine fremde Seite also eine Bestätigungsseite mit
+  untergeschobenem Inhalt erzeugen (nur wenn Lax umgangen wäre); ohne
+  Tippen des Nutzers passiert nichts, und es sind höchstens 5 Vorgänge à
+  30 Minuten mit Größenlimit. Ratenbegrenzung wie Uploads (`upload`).
+
+**iOS/iPadOS:** Safari unterstützt kein Web Share Target — Digital Brain
+erscheint dort nicht im Teilen-Menü. Ersatz: Transfer-Seite mit
+„Einfügen“, „Foto aufnehmen“ und „Dateien wählen“ (installiert als App vom
+Home-Bildschirm aus ein Tipp). Die Seite `/teilen` erklärt beides.
+Auch unter Android geht das Teilen nur aus der **installierten** App
+(Chromium-Browser).
+
+## Rechte
+Ausschließlich über die vorhandenen Dienste und damit `lib/access`
+(`createNote`/`createFile`: EDITOR am Ziel; Transfer gehört immer dem
+Nutzer). Die Zwischenablage selbst ist nur für ihren Besitzer in seiner
+Sitzung lesbar.
+
+## Betrieb
+- Service Worker und Installation brauchen **https** (Ausnahme
+  `localhost`). Hinter Caddy ist nichts Besonderes einzustellen.
+- Das Image enthält `public/` (Icons, Offline-Seite).
+- Neue Unterordner `DATA_DIR/teilen/` (legt die App an).
+
+## Tests
+`tests/misc/share.test.ts` (multipart-Leser über Stückgrenzen, Grenzen,
+kaputte Formulare, Dateinamen; Zwischenablage: Bindung an Nutzer und
+Sitzung, Ablauf, Höchstzahl, Aufräumen; Text ohne Doppelungen),
+`tests/misc/pwa.test.ts` (Manifest; Worker in einer nachgebildeten
+Worker-Umgebung: Navigation nie gespeichert, offline Offline-Seite,
+`/api`, `/git`, Range, POST unberührt), `e2e/mobil.spec.ts` (Pixel-Profil
+360 px: untere Leiste, Treffflächen, kein waagerechtes Scrollen auf den
+Hauptseiten, Schnellnotiz, Transfer mit Text und Foto, Notiz im mobilen
+Editor; Manifest/Icons/sw.js ohne Anmeldung, Worker steuert die Seite,
+Offline-Seite, nach dem Abmelden nur statische Dateien im Cache;
+Teilen-Ziel ohne Sitzung speichert nichts, mit Sitzung erst nach
+Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
+Notiz, zu groß und zu viele Dateien abgelehnt).
+
+**Nicht automatisch prüfbar:** echte Geräte, iOS Safari, eine wirklich
+installierte App und das Teilen aus dem Android-Teilen-Menü.

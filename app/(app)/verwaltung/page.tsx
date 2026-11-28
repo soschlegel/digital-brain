@@ -88,7 +88,7 @@ export default async function AdminPage() {
             <label className="label" htmlFor="invite-email">
               E-Mail
             </label>
-            <input id="invite-email" name="email" type="email" required className="input" />
+            <input id="invite-email" name="email" type="email" required className="input" autoComplete="off" autoCapitalize="none" />
           </div>
           <div>
             <label className="label" htmlFor="invite-name">

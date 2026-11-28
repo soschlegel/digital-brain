@@ -85,12 +85,12 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Breadcrumbs ctx={ctx} folder={folder} />
         {ctx.canEdit && (
-          <form action={fileHrefBase(ctx)} method="get" className="flex items-center gap-2">
+          <form action={fileHrefBase(ctx)} method="get" className="flex w-full items-center gap-2 sm:w-auto">
             <label htmlFor="new-folder" className="sr-only">
               Neuer Unterordner
             </label>
             <input type="hidden" name="basis" value={folder} />
-            <input id="new-folder" name="neu" className="input w-44" placeholder="Neuer Unterordner" maxLength={200} />
+            <input id="new-folder" name="neu" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" placeholder="Neuer Unterordner" autoCapitalize="none" maxLength={200} />
             <button type="submit" className="btn">
               Ordner öffnen
             </button>
@@ -108,21 +108,22 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. */}
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-line">
                 <th className="px-3 py-2 font-medium">Name</th>
-                <th className="px-3 py-2 font-medium">Größe</th>
-                <th className="px-3 py-2 font-medium">Version</th>
-                <th className="px-3 py-2 font-medium">Geändert</th>
-                <th className="px-3 py-2 font-medium">Index</th>
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">Größe</th>
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">Version</th>
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">Geändert</th>
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">Index</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {subfolders.map((sf) => (
                 <tr key={`d-${sf}`}>
                   <td className="px-3 py-2" colSpan={5}>
-                    <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link">
+                    <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link flex min-h-8 items-center">
                       📁 {sf}
                     </Link>
                   </td>
@@ -130,15 +131,19 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
               ))}
               {files.map((f) => (
                 <tr key={f.id} data-testid={`file-row-${f.name}`}>
-                  <td className="max-w-xs truncate px-3 py-2">
-                    <Link href={fileHref(ctx.place, f.id)} className="link">
+                  <td className="max-w-0 px-3 py-2 sm:max-w-xs">
+                    <Link href={fileHref(ctx.place, f.id)} className="link block truncate py-1 sm:py-0">
                       {f.name}
                     </Link>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:hidden">
+                      {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
+                      <IndexBadge status={statuses.get(f.id)!} />
+                    </span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatBytes(f.size)}</td>
-                  <td className="px-3 py-2 text-muted">v{f.version}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatDateTime(f.updatedAt)}</td>
-                  <td className="px-3 py-2">
+                  <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
+                  <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
+                  <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatDateTime(f.updatedAt)}</td>
+                  <td className="hidden px-3 py-2 sm:table-cell">
                     <IndexBadge status={statuses.get(f.id)!} />
                   </td>
                 </tr>
@@ -224,30 +229,25 @@ export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: strin
 
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Versionen</h3>
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-          <table className="min-w-full text-sm" data-testid="file-versions">
-            <tbody className="divide-y divide-line">
-              {file.versions.map((v) => (
-                <tr key={v.version}>
-                  <td className="px-3 py-2 font-medium">
-                    Version {v.version}
-                    {v.version === file.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
-                  </td>
-                  <td className="max-w-xs truncate px-3 py-2">{v.name}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatBytes(v.size)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-muted">
-                    {formatDateTime(v.createdAt)} · {v.author ? (v.author.name ?? v.author.email) : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-right">
-                    <a href={`${contentUrl}?version=${v.version}&download=1`} className="link" download>
-                      Herunterladen
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* Liste statt Tabelle: schmal brechen die Angaben um, der Download bleibt erreichbar. */}
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="file-versions">
+          {file.versions.map((v) => (
+            <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+              <span className="font-medium">
+                Version {v.version}
+                {v.version === file.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+              </span>
+              <span className="min-w-0 max-w-full truncate sm:max-w-xs">{v.name}</span>
+              <span className="whitespace-nowrap text-muted">{formatBytes(v.size)}</span>
+              <span className="text-muted">
+                {formatDateTime(v.createdAt)} · {v.author ? (v.author.name ?? v.author.email) : "—"}
+              </span>
+              <a href={`${contentUrl}?version=${v.version}&download=1`} className="link ml-auto inline-flex min-h-11 items-center sm:min-h-0" download>
+                Herunterladen
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {file.canEdit && (

@@ -95,6 +95,17 @@ export function ExcalidrawEditor({
     return () => clearTimeout(t);
   }, [diagramId, hasPreview, initialContent, readOnly, version]);
 
+  // Vollbild (vor allem fürs Handy): Zeichenfläche über die ganze Seite.
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [fullscreen]);
+
   const setApi = useCallback((api: ExcalidrawImperativeAPI) => {
     apiRef.current = api;
   }, []);
@@ -226,9 +237,20 @@ export function ExcalidrawEditor({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={
+        fullscreen
+          ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]"
+          : "flex flex-col gap-3"
+      }
+      data-testid="excalidraw-editor"
+      data-fullscreen={fullscreen ? "1" : "0"}
+    >
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn" aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
+          {fullscreen ? "Vollbild beenden" : "Vollbild"}
+        </button>
         {!readOnly && (
           <button type="button" className="btn-primary" onClick={() => void save()} disabled={status.state === "saving"}>
             Speichern
@@ -247,7 +269,7 @@ export function ExcalidrawEditor({
         {exportError && <span className="text-sm text-danger">{exportError}</span>}
       </div>
       <div
-        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-md border border-line"
+        className={`w-full overflow-hidden rounded-md border border-line ${fullscreen ? "min-h-0 flex-1" : "h-[70vh] min-h-[420px]"}`}
         data-testid="excalidraw-container"
         data-element-count={elementCount ?? ""}
         onPointerDownCapture={() => (interacted.current = true)}

@@ -73,6 +73,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             defaultValue={q}
             placeholder="Frage oder Stichworte, z. B. „Wie war das mit der Datensicherung?“"
             maxLength={500}
+            enterKeyHint="search"
           />
           <button type="submit" className="btn-primary">
             Suchen

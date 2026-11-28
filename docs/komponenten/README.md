@@ -22,6 +22,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
+| Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
 
 ## Andockstellen für die Fachbereiche
 

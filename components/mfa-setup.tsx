@@ -24,6 +24,7 @@ export function TotpCodeInput({ id, label = "Code aus der App" }: { id: string; 
         autoComplete="one-time-code"
         pattern="[0-9 ]{6,7}"
         maxLength={7}
+        enterKeyHint="go"
         className="input w-40 font-mono tracking-widest"
         placeholder="123456"
       />

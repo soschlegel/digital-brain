@@ -26,6 +26,9 @@ export function ProjectFields({
           maxLength={60}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           title="Nur a–z, 0–9 und Bindestriche"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className="input"
           defaultValue={defaults?.slug}
         />

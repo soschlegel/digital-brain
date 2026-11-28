@@ -411,10 +411,10 @@ function EditorShell({
   const fileInput = useRef<HTMLInputElement>(null);
   const [linkPicker, setLinkPicker] = useState(false);
   const insertTools = (
-    <div className="flex items-center gap-0.5">
+    <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
-        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        className="inline-flex h-10 items-center whitespace-nowrap rounded px-2 text-sm hover:bg-bg disabled:opacity-50 sm:h-8"
         title="Bild oder Datei einfügen (auch per Einfügen aus der Zwischenablage oder Ziehen in den Text)"
         disabled={mode === "preview"}
         onMouseDown={(e) => e.preventDefault()}
@@ -436,7 +436,7 @@ function EditorShell({
       />
       <button
         type="button"
-        className="inline-flex h-8 items-center rounded px-2 text-sm hover:bg-bg disabled:opacity-50"
+        className="inline-flex h-10 items-center whitespace-nowrap rounded px-2 text-sm hover:bg-bg disabled:opacity-50 sm:h-8"
         aria-expanded={linkPicker}
         disabled={mode === "preview"}
         onClick={() => setLinkPicker((v) => !v)}
@@ -474,7 +474,9 @@ function EditorShell({
       </div>
 
       <div
-        className={fullscreen ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-3" : "flex flex-col gap-2"}
+        className={fullscreen
+            ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+            : "flex flex-col gap-2"}
         data-testid="note-editor"
         data-view={mode}
         data-fullscreen={fullscreen ? "1" : "0"}
@@ -488,7 +490,7 @@ function EditorShell({
                   key={v}
                   type="button"
                   aria-pressed={mode === v}
-                  className={`rounded px-2.5 py-1 text-sm ${mode === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+                  className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${mode === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
                   onClick={() => setMode(v)}
                 >
                   {VIEW_LABEL[v]}
