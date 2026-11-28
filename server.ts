@@ -15,6 +15,7 @@ import { createServer } from "node:http";
 
 import next from "next";
 
+import { stampRemoteAddress } from "./lib/client-ip";
 import { GIT_PATH_PREFIX, handleGitHttp } from "./lib/git/http";
 import { closeRealtime, handleRealtimeUpgrade, REALTIME_PATH } from "./lib/realtime/upgrade";
 
@@ -37,6 +38,8 @@ async function main() {
 
   const server = createServer((req, res) => {
     const path = pathOf(req.url);
+    // Verbindungsadresse für Begrenzungen in Route-Handlern (lib/client-ip.ts).
+    stampRemoteAddress(req);
     // ── Andockstelle Git ──────────────────────────────────────────────────
     if (path.startsWith(GIT_PATH_PREFIX)) {
       Promise.resolve(handleGitHttp(req, res)).catch((err) => {

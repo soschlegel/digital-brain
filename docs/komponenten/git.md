@@ -108,7 +108,9 @@ committerName, committerDate, subject, body }`,
   oder falsch → `401` mit `WWW-Authenticate: Basic`. Je Client-Adresse
   höchstens 10 Fehlversuche in 10 min, dann 10 min `429` — im Speicher des
   Server-Prozesses (Grenzen: je Prozess, Neustart setzt zurück; hinter einem
-  Proxy nur mit `GIT_TRUST_PROXY=1` die Adresse aus `X-Forwarded-For`).
+  Proxy nur mit `TRUST_PROXY=1` — früher `GIT_TRUST_PROXY=1`, wirkt weiter —
+  die vom Proxy angehängte Adresse aus `X-Forwarded-For`, siehe
+  [betrieb.md](betrieb.md#begrenzungen-und-client-adresse)).
   Sitzungs-Cookies gelten hier nicht (kein CSRF), MFA betrifft API-Keys nicht.
 - Push nur bei HOSTED und `EDITOR`; sonst lehnt die Ref-Anzeige mit einem
   `ERR`-Paket ab — git zeigt „remote error: Kein Schreibrecht …“ bzw.

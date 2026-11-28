@@ -13,6 +13,7 @@ import { requireActor } from "@/lib/auth/session";
 import { SAVE_REQUEST_MAX_BYTES, previewFromDataUrl } from "@/lib/diagrams/content";
 import { checkWriteRequest, errorResponse, readJsonLimited } from "@/lib/diagrams/http";
 import { updateDiagramContent } from "@/lib/diagrams/service";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ diagramI
   if (bad) return bad;
   try {
     const actor = await requireActor();
+    const limited = rateLimitResponse("save", actor.userId);
+    if (limited) return limited;
     const { diagramId } = await params;
     const body = bodySchema.parse(await readJsonLimited(req, SAVE_REQUEST_MAX_BYTES));
     const previewPng = body.preview ? previewFromDataUrl(body.preview) : null;

@@ -84,11 +84,40 @@ setzen (nginx: `client_max_body_size 0;`), Zeitlimits großzügig wählen
 „RPC failed“ ab. Die App selbst begrenzt über `GIT_MAX_PUSH_BYTES`
 (Standard 2 GiB) und `GIT_HTTP_TIMEOUT_MS` (Standard 1 h). Weitere
 Variablen: `GIT_MIRROR_MAX_BYTES`, `GIT_MIRROR_TIMEOUT_MS`,
-`GIT_TRUST_PROXY=1` (Fehlversuchsgrenze nach `X-Forwarded-For`), siehe
+`TRUST_PROXY` (unten), siehe
 [git.md](git.md). `git` samt `git http-backend` ist im Image; app **und**
 worker mounten dasselbe `${DATA_ROOT}/app` (Bare-Repos unter `repos/`, vom
 Dienst `init` angelegt und uid 1000 übereignet). Spiegel brauchen
 ausgehendes HTTPS (ohne Proxy).
+
+## Begrenzungen und Client-Adresse
+`lib/rate-limit.ts`: festes Zeitfenster im Speicher des Server-Prozesses
+(gilt je Prozess, Neustart setzt zurück; große Fluten gehören in den
+Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
+
+| Regel | Wo | Schlüssel | Grenze |
+|---|---|---|---|
+| `auth` | `/api/auth/signin/…`, `/api/auth/callback/…` | Client-Adresse | 60 / 5 min |
+| `devLogin` | `/api/dev-login` (nur lokal/E2E aktiv) | Client-Adresse | 300 / min |
+| `search` | `GET /api/search` | Nutzer | 60 / min |
+| `upload` | `PUT /api/files`, `PUT /api/files/<id>`, `POST`/`PUT /api/drops` | Nutzer | 120 / min |
+| `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
+
+Eigene Grenzen haben weiterhin Git-HTTP (Fehlversuche je Adresse), MFA
+(Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,
+Nachrichten). Die OAuth-Anmeldeknöpfe sind Server Actions (rufen `signIn`
+direkt auf); begrenzt ist der Rückruf des Anbieters.
+
+**Client-Adresse** (`lib/client-ip.ts`, eine Regel für alle): ohne Proxy
+die TCP-Verbindung — `server.ts` trägt sie in die interne Kopfzeile
+`x-digitalbrain-remote-addr` ein (eine mitgeschickte wird überschrieben),
+weil Next.js Route-Handlern die Verbindung nicht zeigt. `TRUST_PROXY=1`
+(bzw. `true`; `N` bei N hintereinander geschalteten Proxys): der N-te
+Eintrag von rechts aus `X-Forwarded-For` — den hängt der eigene Proxy an;
+weiter links steht, was der Client selbst schickt. Leer/0 (Standard):
+`X-Forwarded-For` wird ignoriert. `GIT_TRUST_PROXY=1` gilt weiter als
+`TRUST_PROXY=1`. (Änderung: Git-HTTP nahm früher den ersten, vom Client
+fälschbaren Eintrag.)
 
 ## Aufräumen verwaister Daten (`lib/maintenance/cleanup.ts`)
 Löschen von Projekten/Topics entfernt per Kaskade nur Datenbankzeilen. Der

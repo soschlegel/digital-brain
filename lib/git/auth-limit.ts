@@ -7,14 +7,15 @@
  * - gilt je Prozess und vergisst alles beim Neustart (ein Server-Prozess je
  *   Stack — genügt hier);
  * - hinter einem Reverse-Proxy ist die Adresse die des Proxys, solange
- *   `GIT_TRUST_PROXY` nicht gesetzt ist; dann teilen sich alle Clients einen
- *   Zähler (wer falsche Keys schickt, sperrt kurz auch andere aus). Mit
- *   `GIT_TRUST_PROXY=1` zählt die erste Adresse aus `X-Forwarded-For` — nur
- *   setzen, wenn der Proxy diesen Kopf zuverlässig selbst setzt.
+ *   `TRUST_PROXY` (früher `GIT_TRUST_PROXY`) nicht gesetzt ist; dann teilen
+ *   sich alle Clients einen Zähler (wer falsche Keys schickt, sperrt kurz
+ *   auch andere aus). Ermittlung der Adresse: lib/client-ip.ts.
  * API-Keys sind 256 Bit zufällig; die Sperre schützt vor allem die
  * Datenbank vor Ratefluten, nicht die Keys selbst.
  */
 import type { IncomingMessage } from "node:http";
+
+import { clientIpFromIncoming } from "@/lib/client-ip";
 
 export type LimiterOptions = { maxFailures: number; windowMs: number; blockMs: number; maxEntries: number };
 
@@ -63,11 +64,7 @@ export class FailureLimiter {
   }
 }
 
-export function clientAddress(req: IncomingMessage, env: NodeJS.ProcessEnv = process.env): string {
-  if (env.GIT_TRUST_PROXY === "1") {
-    const fwd = req.headers["x-forwarded-for"];
-    const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return req.socket.remoteAddress ?? "unbekannt";
+/** Client-Adresse nach der gemeinsamen Regel (TRUST_PROXY, lib/client-ip.ts). */
+export function clientAddress(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
+  return clientIpFromIncoming(req, env);
 }
