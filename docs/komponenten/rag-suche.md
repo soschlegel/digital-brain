@@ -1,0 +1,103 @@
+# RAG und Suche
+
+**Zweck:** Inhalte (Notizen, Dateien; später Grafiken, Repos) in Abschnitte
+zerlegen, einbetten und hybrid durchsuchen — nur Retrieval, kein LLM.
+
+## Ablauf
+Änderung an einer Quelle → `requestIndex(type, id)` (nach dem COMMIT):
+Status „wartet“ + Job `rag.index` (dedupeKey `index:<TYPE>:<id>`) → Worker
+(`worker/handlers/rag.ts` → `runIndexJob`): Quelle über die Registry laden →
+Text ziehen → zerlegen → einbetten → Chunks der Quelle in EINER Transaktion
+ersetzen, Status setzen, Ereignis `rag.indexed`.
+
+- **Löschen/Verschieben** ändern die Chunks sofort in der Transaktion der
+  Änderung (`removeIndex`, `moveIndex`) — Projekt/Topic der Chunks stimmen
+  immer, auch bevor ein Job läuft.
+- Alle Schreibzugriffe auf die Chunks einer Quelle laufen unter einer
+  Advisory-Sperre je Quelle. Der Job prüft darunter, ob die Quelle sich seit
+  dem Laden geändert hat (`updatedAt`), und verwirft sonst sein Ergebnis.
+- Der Job löst beim Start seinen dedupeKey: eine Änderung während des
+  Laufs stellt einen neuen Job ein, statt im laufenden aufzugehen.
+- Fehler: Status „Fehler“ mit Meldung, Job wiederholt (höchstens 3 Versuche).
+
+**Indexstatus** (Tabelle `IndexStatus`, `INDEX_STATE_LABEL`): `PENDING`
+(wartet), `INDEXED` (indexiert), `UNSUPPORTED` (nicht indexierbar, z. B.
+Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
+„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR)
+und laden sich neu, solange er „wartet“.
+
+## Extraktion (`lib/rag/extract.ts`)
+Text/Markdown/Code direkt: BOM (UTF-8/16), striktes UTF-8, sonst
+Windows-1252; NUL-Bytes bzw. >10 % Steuerzeichen = binär. PDF über `unpdf`
+(je Seite), DOCX über `mammoth` (HTML → Markdown-Text, Überschriften
+bleiben). Unbekannte Endung: als Text, wenn es wie Text aussieht.
+Höchstens 2 Mio. Zeichen je Quelle (Rest abgeschnitten, Hinweis im
+Status); Dateien über 50 MB werden nicht indexiert.
+
+## Zerlegung (`lib/rag/chunk.ts`)
+e5-small verarbeitet ≤ 512 Tokens. Text: Ziel ~1200, höchstens 1600
+Zeichen, Überlappung bis 200 Zeichen (ganze Absätze/Sätze vom Ende des
+vorigen Chunks). Markdown: an Überschriften (außerhalb von Code-Blöcken),
+Überschriftenpfad in `metadata.heading`. Code: ~1000 Zeichen bzw.
+höchstens 80 Zeilen, bevorzugt an Leerzeilen, 4 Zeilen Überlappung,
+`metadata.lineStart/lineEnd`. PDF: je Seite, `metadata.page`. Eingebettet
+wird `passage: <Titel > Überschriften>\n<Inhalt>`; gespeichert wird nur
+der Inhalt (Volltext und Ausschnitt).
+
+## Embedding (`lib/rag/embedder.ts`)
+`Xenova/multilingual-e5-small`, q8, 384 Dimensionen, normalisiert. Ein
+Modell je Prozess, erst beim ersten Bedarf geladen (Worker: Passagen in
+Stapeln zu 16; Web-Prozess: Anfragen mit `query: `). Lokal lädt
+`@huggingface/transformers` das Modell einmalig nach
+`TRANSFORMERS_CACHE_DIR`; im Image ist es eingebacken.
+
+## Quellen-Registry (`lib/rag/sources.ts`)
+```ts
+interface SourceProvider {
+  type: ChunkSourceType;              // "NOTE" | "FILE" | "DIAGRAM" | "REPO"
+  label: string;                      // „Notiz“
+  load(id): Promise<LoadedSource | null>;     // Text + Ort; null = weg
+  scope(id, tx?): Promise<{ projectId; topicId; updatedAt } | null>;
+  describe(ids): Promise<Map<id, { title; href; projectId; topicId }>>;
+}
+LoadedSource = { projectId, topicId, updatedAt, title, metadata? }
+  & ({ document: ExtractedDocument; truncated? } | { unsupported: string })
+```
+Notizen und Dateien: `lib/content/sources.ts`. **Neue Quellart** (z. B.
+Grafiken): Provider schreiben, in `BUILTIN_SOURCES` eintragen, bei jeder
+Änderung `requestIndex`, beim Löschen `removeIndex(type, id, tx)`, beim
+Verschieben `moveIndex(type, id, { projectId, topicId }, tx)` aufrufen.
+
+## Suche (`lib/rag/search.ts`)
+`search(actor, { query, projectId?, topicId?, sourceTypes?, limit = 10 })`
+→ `SearchHit[]` (`chunkId`, `sourceType`, `sourceId`, `title`, `href`,
+`projectId`, `topicId`, `snippet`, `content`, `position { index, heading?,
+lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
+
+- Zwei Abfragen mit je 50 Kandidaten: Vektor (`embedding <=> $q`,
+  HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
+  relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
+  ODER, ab 4 Zeichen Präfix, Füllwörter entfernt, Rang `ts_rank_cd`).
+- Zusammenführung per Reciprocal Rank Fusion (k = 60, `lib/rag/rrf.ts`),
+  höchstens 3 Treffer je Quelle.
+- **Rechte:** `readableScope(actor)` steht als Bedingung direkt in beiden
+  SQL-Abfragen (Projekt lesbar und Topic nicht verborgen, oder Topic
+  einzeln lesbar) — nie nachträglich gefiltert. API-Keys wirken über ihre
+  Scopes. Alle Eingaben als Parameter (`Prisma.sql`).
+- Titel und Links kommen zur Suchzeit aus der Registry (aktuelle Namen).
+
+**Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart;
+Treffer mit Ausschnitt, Position, Sprung zur Quelle).
+`GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
+`{ hits }`, 401 ohne Anmeldung).
+
+**Weitere Dienste** (`lib/rag/indexing.ts`): `requestIndex`, `removeIndex`,
+`moveIndex`, `runIndexJob`, `getIndexStatuses(type, ids)`,
+`getIndexStatus(actor, type, id)` (VIEWER), `reindexSource(actor, type,
+id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
+
+**Tests:** `tests/rag/chunk-extract.test.ts`, `tests/rag/search-pure.test.ts`
+(RRF, Anfrage, Ausschnitt), `tests/db/content-rag.db.test.ts`
+(Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
+Ersatz-Embeddings), `e2e/suche.spec.ts` (echtes Modell, sinngemäße
+deutsche Fragen, zweiter Nutzer ohne Recht).

@@ -4,13 +4,18 @@
   DB-Tests (`*.db.test.ts`) nur mit `TEST_DATABASE_URL` (Name `*_test`).
   `tests/setup/db-global.ts` legt die Datenbank bei Bedarf an und wendet
   fehlende Migrationen an (setzt sie nie zurück — Tests legen eindeutige
-  Datensätze an). Ohne Variable (CI) überspringen sich DB-Tests.
+  Datensätze an). Ohne Variable (CI) überspringen sich DB-Tests. Parallele
+  Worktrees setzen in ihrer `.env` einen eigenen Namen (z. B.
+  `digitalbrain_rag_test`).
+- Testdateien ohne Zusatzpakete: `tests/support/fixtures.ts` (`makePdf`,
+  `makeDocx`, `makeZip`), auch von E2E-Specs genutzt.
 - **Playwright** (`npm run test:e2e`, nur Chromium): `scripts/e2e.mjs` legt
   die E2E-Datenbank (`E2E_DATABASE_NAME`, Standard `digitalbrain_e2e`, muss
   auf `_e2e`/`_test` enden) frisch an, migriert, legt den Admin
   (`E2E_ADMIN_EMAIL`) an, baut bei Bedarf nach `.next-e2e`, startet einen
-  Produktionsserver auf `E2E_PORT` (Standard 3200) mit Dev-Login, führt die
-  Specs aus und beendet den Server. Optionen `--rebuild`, `--no-build`,
+  Produktionsserver auf `E2E_PORT` (Standard 3200) mit Dev-Login und einen
+  Worker (`dist/worker.js`, Indexierung für die Such-Specs; Modell aus
+  `TRANSFORMERS_CACHE_DIR`), führt die Specs aus und beendet beide. Optionen `--rebuild`, `--no-build`,
   sonst Playwright-Argumente (z. B. eine Datei).
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
