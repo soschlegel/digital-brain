@@ -22,8 +22,9 @@ Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
 Formulare), Routen unter `…/(projekt)/repos/…` und
 `…/topics/[topicSlug]/repos/…` (dünne Hüllen), Server Actions
 `app/(app)/projekte/repo-actions.ts`, Download
-`GET /api/repos/<id>/raw?ref=&path=` (Sitzung, immer Anhang, `nosniff`,
-CSP-Sandbox, höchstens 50 MB).
+`GET /api/repos/<id>/raw?ref=&path=` (Sitzung, Anhang, `nosniff`,
+CSP-Sandbox, höchstens 50 MB; mit `&anzeige=1` inline nur für Bilder im
+README, siehe unten).
 
 ## Rechte
 Ort eines Repos = Projekt bzw. Topic. Lesen (Liste, Baum, Datei, Verlauf,
@@ -182,6 +183,20 @@ Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
 Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
 Token, Intervall; Verschieben; Index neu; Löschen).
 
+**README und Markdown-Dateien: relative Pfade** (`lib/git/markdown-links.ts`,
+rein): Links und Bilder relativ zum Ordner der Markdown-Datei (`/pfad` =
+Wurzel des Repos) werden aufgelöst — Links auf die Datei- bzw.
+Ordneransicht im selben Ref (ein Datei-Link auf einen Ordner leitet zur
+Ordneransicht um), Bilder auf den Rohinhalt des angezeigten Commits mit
+`anzeige=1`. Anker, Adressen mit Schema und `//host` bleiben (wie bei
+Notizen entschärft). Abgelehnt werden Backslash, Steuerzeichen, kaputte
+%-Kodierung, kodierte Trenner und `..` über die Wurzel — ein abgelehnter Link
+wird zu Text, ein abgelehntes Bild zum Alternativtext. **Bildanzeige:** Der
+Rohinhalt bleibt grundsätzlich Anhang; nur bei `anzeige=1` und nur wenn
+Endung **und** Dateisignatur dasselbe Rasterformat ergeben (PNG, JPEG, GIF,
+WebP — nie SVG), Datei ≤ 10 MB, geht er inline mit dem Bildtyp, weiterhin
+`nosniff` und CSP-Sandbox; Rechte wie beim Download (VIEWER).
+
 **Verschieben** (`moveRepo`, Einstellungen → „Verschieben“): an ein anderes
 Topic desselben Projekts oder ans Projekt; Ziele sind die Orte mit
 EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
@@ -210,7 +225,9 @@ Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 ## Tests
 `tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
-`tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
+`tests/git/markdown-links.test.ts` (Pfadauflösung, Ausbrüche, Bildsignaturen),
+`e2e/readme.spec.ts` (Bild geladen, Kopfzeilen, SVG und Ausbruch blockiert,
+Links in Datei- und Ordneransicht), `tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
 Projekt, Chunks, Audit, Ereignisse, Git-Adresse), `e2e/repo-umzug.spec.ts`,
 `tests/db/git.db.test.ts` (echtes git: Dienste, Rechte, Baum/Datei/
 Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit

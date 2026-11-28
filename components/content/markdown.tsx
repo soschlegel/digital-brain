@@ -1,4 +1,4 @@
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
@@ -17,7 +17,15 @@ const components: Components = {
   h5: ({ node: _n, ...p }) => <h5 className="mb-2 mt-3 font-semibold first:mt-0" {...p} />,
   h6: ({ node: _n, ...p }) => <h6 className="mb-2 mt-3 text-sm font-semibold first:mt-0" {...p} />,
   p: ({ node: _n, ...p }) => <p className="my-3 leading-relaxed first:mt-0 last:mb-0" {...p} />,
-  a: ({ node: _n, ...p }) => <a className="link" rel="noopener noreferrer nofollow" target="_blank" {...p} />,
+  a: ({ node: _n, href, ...p }) =>
+    !href ? (
+      // Link ohne (zulässiges) Ziel, z. B. ein abgelehnter relativer Pfad: nur Text.
+      <span {...p} />
+    ) : isInternal(href) ? (
+      <a className="link" href={href} {...p} />
+    ) : (
+      <a className="link" rel="noopener noreferrer nofollow" target="_blank" href={href} {...p} />
+    ),
   ul: ({ node: _n, ...p }) => <ul className="my-3 list-disc pl-6" {...p} />,
   ol: ({ node: _n, ...p }) => <ol className="my-3 list-decimal pl-6" {...p} />,
   li: ({ node: _n, ...p }) => <li className="my-1" {...p} />,
@@ -34,18 +42,44 @@ const components: Components = {
   ),
   th: ({ node: _n, ...p }) => <th className="border border-line bg-bg px-2 py-1 text-left font-semibold" {...p} />,
   td: ({ node: _n, ...p }) => <td className="border border-line px-2 py-1 align-top" {...p} />,
-  img: ({ node: _n, alt, ...p }) => (
-    // Bilder aus Notizen: keine Größenoptimierung möglich (beliebige Quellen).
-    // eslint-disable-next-line @next/next/no-img-element
-    <img alt={alt ?? ""} className="my-2 max-w-full" loading="lazy" referrerPolicy="no-referrer" {...p} />
-  ),
+  img: ({ node: _n, alt, src, ...p }) =>
+    !src ? (
+      // Bild ohne (zulässige) Quelle — z. B. SVG im Repo: nur der Alternativtext.
+      <span className="text-muted" data-testid="markdown-image-blocked">
+        [{alt || "Bild"}]
+      </span>
+    ) : (
+      // Bilder aus Notizen: keine Größenoptimierung möglich (beliebige Quellen).
+      // eslint-disable-next-line @next/next/no-img-element
+      <img alt={alt ?? ""} src={src} className="my-2 max-w-full" loading="lazy" referrerPolicy="no-referrer" {...p} />
+    ),
   input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
 };
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+/** Adresse innerhalb der App (genau ein führender `/`)? */
+function isInternal(href: string): boolean {
+  return href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\");
+}
+
+/**
+ * Löst Adressen auf (z. B. relative Pfade im README eines Repos):
+ * Ergebnis `string` = neue Adresse (interne Pfade unverändert, sonst wie
+ * üblich entschärft), `null` = entfernen. Ohne Auflöser gilt die
+ * Standardbehandlung von react-markdown (gefährliche Schemata raus).
+ */
+export type UrlResolver = (url: string, kind: "link" | "image") => string | null;
+
+export function Markdown({ children, className, resolveUrl }: { children: string; className?: string; resolveUrl?: UrlResolver }) {
+  const urlTransform = resolveUrl
+    ? (url: string, key: string) => {
+        const resolved = resolveUrl(url, key === "src" ? "image" : "link");
+        if (resolved === null) return null;
+        return isInternal(resolved) ? resolved : defaultUrlTransform(resolved);
+      }
+    : undefined;
   return (
     <div className={className ?? "break-words"} data-testid="markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components} urlTransform={urlTransform}>
         {children}
       </ReactMarkdown>
     </div>

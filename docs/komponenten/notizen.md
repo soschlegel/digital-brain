@@ -18,8 +18,11 @@ durchsuchbar.
 
 **Darstellung:** `components/content/markdown.tsx` — react-markdown mit
 remark-gfm (Tabellen, Aufgabenlisten, Durchgestrichenes) und
-rehype-sanitize. Rohes HTML wird nie übernommen; Links öffnen mit
-`rel="noopener noreferrer nofollow"`.
+rehype-sanitize. Rohes HTML wird nie übernommen; externe Links öffnen in
+neuem Tab mit `rel="noopener noreferrer nofollow"`, interne (`/…`) im selben.
+Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
+Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
+zum Alternativtext.
 
 **Dienste** (`lib/content/notes.ts`, alle mit `Actor`, Rechte über
 `lib/access`, AuditLog in derselben Transaktion, danach Indexierung):
