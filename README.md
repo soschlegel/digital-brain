@@ -29,5 +29,7 @@ npm run build; npm start                    # Produktionsstart über server.ts
 npm run test:e2e                            # Playwright, eigene DB und Port 3200
 ```
 
-Betrieb (Portainer, Image von ghcr.io): siehe
-[docs/komponenten/betrieb.md](docs/komponenten/betrieb.md).
+Betrieb (Portainer, Image von ghcr.io): Schritt für Schritt in
+[docs/betrieb/portainer.md](docs/betrieb/portainer.md), Sichern und
+Wiederherstellen in [docs/betrieb/sicherung.md](docs/betrieb/sicherung.md),
+technische Details in [docs/komponenten/betrieb.md](docs/komponenten/betrieb.md).
