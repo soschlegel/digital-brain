@@ -75,6 +75,8 @@ Passwort für Git.
 bei Änderungen von anderen Geräten selbst neu. Die Editoren für Notizen und
 Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 
+**Hilfe und Neuigkeiten.** Unter *Hilfe* erklärt die App in einfachen Worten, wie alles funktioniert (die Texte liegen in [docs/anwender/](docs/anwender/README.md)), und ein kleines „?“ führt von den wichtigsten Seiten dorthin. *Neuigkeiten* zeigt das [CHANGELOG](CHANGELOG.md); nach einem Update erscheint einmal der Hinweis „Was ist neu?“.
+
 **Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
 regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
 
@@ -221,6 +223,7 @@ gedacht und greift in Produktion nicht. Hinweise zu den Tests:
 
 - [docs/architektur.md](docs/architektur.md): Bauplan, Entscheidungen, Datenmodell, Rechte
 - [docs/komponenten/](docs/komponenten/README.md): je Bereich eine kurze Beschreibung
+- [docs/anwender/](docs/anwender/README.md): die Anwender-Hilfe, die die App unter `/hilfe` zeigt
 - Betrieb: [Portainer](docs/betrieb/portainer.md),
   [Sicherung](docs/betrieb/sicherung.md),
   [claude.ai-Connector](docs/betrieb/claude-connector.md)
