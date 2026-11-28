@@ -14,6 +14,7 @@ import {
 } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
@@ -96,6 +97,8 @@ export async function deleteProject(actor: Actor, projectId: string) {
       tx,
     );
   });
+  // Die Kaskade entfernt nur Zeilen; Dateien, Repos und Indexreste räumt der Worker weg.
+  await requestCleanup(`project.delete:${projectId}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -156,6 +159,7 @@ export async function deleteTopic(actor: Actor, topicId: string) {
       tx,
     );
   });
+  await requestCleanup(`topic.delete:${topicId}`);
 }
 
 // ---------------------------------------------------------------------------

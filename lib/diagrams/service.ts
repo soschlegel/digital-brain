@@ -16,6 +16,15 @@
  * (nach Normalisierung) erzeugt keine. Umbenennen/Verschieben sind keine
  * inhaltlichen Änderungen. Wiederherstellen legt eine NEUE Version mit dem
  * alten Inhalt an.
+ *
+ * Automatisches Speichern (nur Web-Sitzung, `autosave: true`): Ist die
+ * letzte Version selbst automatisch gespeichert, vom selben Autor und
+ * jünger als AUTOSAVE_COALESCE_MS, wird sie ERSETZT statt eine neue
+ * anzulegen. Die Versionsnummer steigt trotzdem (die ersetzte Version
+ * bekommt die neue Nummer) — so erkennen `baseVersion`-Prüfungen anderer
+ * Tabs und des MCP-Servers jede Änderung; in der Versionsliste entstehen
+ * dadurch Lücken. Explizites Speichern, Wiederherstellen und Änderungen über
+ * API-Keys legen immer eine neue Version an.
  */
 import type { DiagramKind, MemberRole } from "@prisma/client";
 import { Prisma } from "@prisma/client";
@@ -70,6 +79,10 @@ export type DiagramVersionSummary = {
   version: number;
   title: string;
   createdAt: Date;
+  /** Letzte Änderung (zusammengefasste automatische Stände: später als createdAt). */
+  updatedAt: Date;
+  /** Automatisch gespeichert (kann noch durch weitere automatische Stände ersetzt werden). */
+  autosave: boolean;
   author: DiagramAuthor | null;
 };
 
@@ -103,7 +116,16 @@ export const updateDiagramContentInput = z.object({
   baseVersion: z.number().int().min(1).optional(),
   /** Vorschaubild (PNG) zum neuen Stand; null/fehlend = Vorschau verwerfen. */
   previewPng: z.custom<Uint8Array>((v) => v instanceof Uint8Array, "Vorschaubild ungültig.").nullish(),
+  /**
+   * Automatisch gespeichert (Editor, Zeichenpause). Darf die letzte
+   * automatische Version desselben Autors ersetzen; wirkt nur bei
+   * Web-Sitzungen. Fehlt/false = explizit (immer neue Version).
+   */
+  autosave: z.boolean().optional(),
 });
+
+/** Zeitfenster, in dem automatische Stände die letzte Version ersetzen (ab deren Anlage). */
+export const AUTOSAVE_COALESCE_MS = 10 * 60_000;
 export type UpdateDiagramContentInput = z.input<typeof updateDiagramContentInput>;
 
 // ---------------------------------------------------------------------------
@@ -181,8 +203,11 @@ async function saveNewVersion(
   preview: Uint8Array | null,
   auditAction: string,
   details: Prisma.InputJsonObject,
-): Promise<number> {
+  opts: { autosave?: boolean; now?: Date } = {},
+): Promise<{ version: number; coalesced: boolean }> {
   const next = current.version + 1;
+  const now = opts.now ?? new Date();
+  let coalesced = false;
   try {
     await prisma.$transaction(async (tx) => {
       // Optimistische Sperre: nur wenn niemand dazwischen gespeichert hat.
@@ -191,9 +216,26 @@ async function saveNewVersion(
         data: { content, version: next, previewPng: preview ? Buffer.from(preview) : null },
       });
       if (res.count !== 1) throw new ConflictError(CONFLICT);
-      await tx.diagramVersion.create({
-        data: { diagramId: current.id, version: next, title: current.title, content, authorId: actor.userId },
-      });
+      if (opts.autosave) {
+        // Letzte Version ersetzen (sie bekommt die neue Nummer), wenn sie
+        // selbst automatisch, vom selben Autor und jung genug ist.
+        const replaced = await tx.diagramVersion.updateMany({
+          where: {
+            diagramId: current.id,
+            version: current.version,
+            autosave: true,
+            authorId: actor.userId,
+            createdAt: { gte: new Date(now.getTime() - AUTOSAVE_COALESCE_MS) },
+          },
+          data: { version: next, title: current.title, content, updatedAt: now },
+        });
+        coalesced = replaced.count === 1;
+      }
+      if (!coalesced) {
+        await tx.diagramVersion.create({
+          data: { diagramId: current.id, version: next, title: current.title, content, authorId: actor.userId, autosave: Boolean(opts.autosave) },
+        });
+      }
       await audit(
         {
           actor,
@@ -202,7 +244,7 @@ async function saveNewVersion(
           entityId: current.id,
           projectId: current.projectId,
           topicId: current.topicId,
-          details: { ...details, version: next },
+          details: { ...details, version: next, ...(opts.autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
         },
         tx,
       );
@@ -211,7 +253,7 @@ async function saveNewVersion(
     if (isUniqueViolation(err)) throw new ConflictError(CONFLICT);
     throw err;
   }
-  return next;
+  return { version: next, coalesced };
 }
 
 // ---------------------------------------------------------------------------
@@ -274,7 +316,7 @@ export async function listDiagramVersions(actor: Actor, diagramId: string): Prom
   return prisma.diagramVersion.findMany({
     where: { diagramId: diagram.id },
     orderBy: { version: "desc" },
-    select: { version: true, title: true, createdAt: true, author: authorSelect },
+    select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: authorSelect },
   });
 }
 
@@ -283,7 +325,7 @@ export async function getDiagramVersion(actor: Actor, diagramId: string, version
   const { diagram } = await loadWithRole(actor, diagramId, "VIEWER");
   const v = await prisma.diagramVersion.findUnique({
     where: { diagramId_version: { diagramId: diagram.id, version: z.number().int().min(1).parse(version) } },
-    select: { version: true, title: true, createdAt: true, content: true, author: authorSelect },
+    select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, content: true, author: authorSelect },
   });
   if (!v) throw new NotFoundError("Version nicht gefunden.");
   return { ...v, diagramId: diagram.id, kind: diagram.kind };
@@ -327,25 +369,35 @@ export async function createDiagram(actor: Actor, raw: CreateDiagramInput): Prom
 /**
  * Speichert einen neuen Inhalt. Mindestens EDITOR. Identischer Inhalt →
  * keine neue Version (`changed: false`; ein mitgeschicktes Vorschaubild wird
- * trotzdem übernommen). Liefert die aktuelle Versionsnummer.
+ * trotzdem übernommen; explizites Speichern macht dabei eine eigene
+ * automatische letzte Version zu einer festen). Liefert die aktuelle
+ * Versionsnummer und ob die letzte (automatische) Version ersetzt wurde.
  */
 export async function updateDiagramContent(
   actor: Actor,
   diagramId: string,
   raw: UpdateDiagramContentInput,
-): Promise<{ version: number; changed: boolean }> {
+): Promise<{ version: number; changed: boolean; coalesced: boolean }> {
   const input = updateDiagramContentInput.parse(raw);
   const { diagram } = await loadWithContent(actor, diagramId, "EDITOR");
   const content = normalizeDiagramContent(diagram.kind, input.content);
   const preview = input.previewPng ? checkPreviewPng(input.previewPng) : null;
+  // Zusammenfassen nur für Menschen im Editor — API-Keys (MCP) legen immer an.
+  const autosave = Boolean(input.autosave) && actor.kind === "session";
   if (content === diagram.content) {
     if (preview) await prisma.diagram.update({ where: { id: diagram.id }, data: { previewPng: Buffer.from(preview) } });
-    return { version: diagram.version, changed: false };
+    if (!input.autosave) {
+      await prisma.diagramVersion.updateMany({
+        where: { diagramId: diagram.id, version: diagram.version, autosave: true, authorId: actor.userId },
+        data: { autosave: false },
+      });
+    }
+    return { version: diagram.version, changed: false, coalesced: false };
   }
   if (input.baseVersion !== undefined && input.baseVersion !== diagram.version) throw new ConflictError(CONFLICT);
-  const version = await saveNewVersion(actor, diagram, content, preview, "diagram.update", { size: content.length });
+  const saved = await saveNewVersion(actor, diagram, content, preview, "diagram.update", { size: content.length }, { autosave });
   await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: Inhalt neu
-  return { version, changed: true };
+  return { version: saved.version, changed: true, coalesced: saved.coalesced };
 }
 
 /**
@@ -363,7 +415,7 @@ export async function restoreDiagramVersion(actor: Actor, diagramId: string, ver
   if (old.content === diagram.content) return { version: diagram.version, changed: false };
   const next = await saveNewVersion(actor, diagram, old.content, null, "diagram.restore", { fromVersion: version });
   await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: Inhalt neu
-  return { version: next, changed: true };
+  return { version: next.version, changed: true };
 }
 
 /** Setzt nur das Vorschaubild des aktuellen Stands (z. B. nachträglich erzeugt). Mindestens EDITOR. */

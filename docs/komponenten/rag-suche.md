@@ -87,6 +87,23 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
   relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
   ODER, ab 4 Zeichen Präfix, Füllwörter entfernt, Rang `ts_rank_cd`).
+- **Ähnlichkeitsschwelle:** Vektortreffer nur ab Kosinus-Ähnlichkeit
+  `SEARCH_MIN_SIMILARITY` (Standard **0,80**; 0 = aus). Ohne Schwelle
+  liefert die Vektorsuche für jede Anfrage die nächsten Nachbarn — auch für
+  völlig unpassende. Messung mit dem echten Modell (q8) an deutschen
+  Beispielen (zehn Abschnitte zu Strom, Git, Rezept, Urlaub, Versicherung …
+  plus die Daten der Such-E2E): passende Anfrage → richtiger Abschnitt
+  0,82–0,90 (kleinster Wert 0,823), unpassende Anfragen → bester Abschnitt
+  0,69–0,81 (z. B. „Präsident von Brasilien“ 0,70, „Origami“ 0,81,
+  „Atomkraftwerk“ 0,81). Die Bereiche überlappen nicht, liegen aber eng:
+  0,80 verwirft die meisten unpassenden und lässt den passenden Luft; ganz
+  knapp darüber liegende Unsinnsanfragen können weiter einen Treffer
+  liefern. Der Volltext findet exakte Wörter unabhängig von der Schwelle.
+- **Titel im Volltext:** Der erste Abschnitt jeder Quelle (bei Repos: jeder
+  Datei) trägt zusätzlich `metadata.title` im `tsv`, Gewicht A (Trigger,
+  Migration `20261129110000_chunk_tsv_title`; bestehende Abschnitte wurden
+  nachberechnet). Nur der erste, damit ein Titelwort nicht alle Abschnitte
+  einer Quelle in die Kandidaten spült.
 - Zusammenführung per Reciprocal Rank Fusion (k = 60, `lib/rag/rrf.ts`),
   höchstens 3 Treffer je Quelle (bei Repos: je Datei, `sourcePath`).
 - **Rechte:** `readableScope(actor)` steht als Bedingung direkt in beiden
@@ -108,5 +125,7 @@ id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 **Tests:** `tests/rag/chunk-extract.test.ts`, `tests/rag/search-pure.test.ts`
 (RRF, Anfrage, Ausschnitt), `tests/db/content-rag.db.test.ts`
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
-Ersatz-Embeddings), `e2e/suche.spec.ts` (echtes Modell, sinngemäße
-deutsche Fragen, zweiter Nutzer ohne Recht).
+Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
+Anfrage liefert nichts, ohne Schwelle schon; Titel im Volltext),
+`e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
+Fragen ohne Treffer, zweiter Nutzer ohne Recht).

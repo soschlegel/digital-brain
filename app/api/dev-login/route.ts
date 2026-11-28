@@ -9,7 +9,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { audit } from "@/lib/audit";
 import { decideSignIn, devLoginAllowed, normalizeEmail } from "@/lib/auth";
 import { createDbSession, sessionCookieName } from "@/lib/auth/session-token";
+import { clientIpFromRequest } from "@/lib/client-ip";
 import { prisma } from "@/lib/prisma";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,8 @@ function back(req: NextRequest, path: string) {
 export async function POST(req: NextRequest) {
   if (!devLoginAllowed()) return new NextResponse("Nicht verfügbar.", { status: 404 });
   if ((req.headers.get("sec-fetch-site") ?? "") === "cross-site") return new NextResponse("Verboten.", { status: 403 });
+  const limited = rateLimitResponse("devLogin", clientIpFromRequest(req));
+  if (limited) return limited;
 
   const form = await req.formData();
   const email = normalizeEmail(String(form.get("email") ?? ""));

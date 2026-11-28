@@ -42,7 +42,8 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 - **MCP**: `@modelcontextprotocol/sdk`, Streamable HTTP, zustandslos, unter
   `/api/mcp`, Anmeldung per `Authorization: Bearer <API-Key>`.
 - **Image**: `node:22-bookworm-slim` (glibc für onnxruntime) mit `git`;
-  läuft nicht als root. Bau über GitHub Actions nach ghcr.io.
+  Server und Worker laufen nicht als root (Entrypoint bereitet als root
+  den Datenordner vor und gibt die Rechte ab). Bau über GitHub Actions nach ghcr.io.
 - Tests: Vitest (Logik), Playwright (später, gezielt).
 
 Sprache: Oberfläche, Kommentare, Commits und Doku deutsch; Bezeichner im
@@ -236,8 +237,11 @@ Statuscodes wie im Schwesterprojekt; Details:
 ## Betrieb
 
 `docker-compose.yml` (Portainer-Git-Stack, nur fertige Images, keine
-Datei-Mounts aus dem Repo): `db` (pgvector), `init` (Ordner/Rechte),
-`app` (Migrationen, dann Server), `worker`. Alle Daten als Bind-Mounts
-unter `${DATA_ROOT}`. Variablen in `stack.env.example`. Lokal:
+Datei-Mounts aus dem Repo), nur dauerhaft laufende Dienste: `db`
+(pgvector), `backup` (Dump beim Start, vor Migrationen und regelmäßig),
+`app` (Ordner/Rechte, Migrationen, dann Server — als uid 1000), `worker`.
+Alle Daten unter `${DATA_ROOT}` (`postgres/`, `app/`, `backups/` legen die
+Dienste selbst an); Einrichtung: [betrieb/portainer.md](betrieb/portainer.md),
+Sichern und Wiederherstellen: [betrieb/sicherung.md](betrieb/sicherung.md). Variablen in `stack.env.example`. Lokal:
 `docker-compose.dev.yml` (nur Datenbank, Port **5433**) bzw.
 `docker-compose.build.yml` (Image selbst bauen).

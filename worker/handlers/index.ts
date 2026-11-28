@@ -7,6 +7,7 @@ import type { JobHandlerMap } from "../types";
 import { contentHandlers } from "./content";
 import { dropHandlers } from "./drops";
 import { gitHandlers } from "./git";
+import { maintenanceHandlers } from "./maintenance";
 import { ragHandlers } from "./rag";
 import { systemHandlers } from "./system";
 
@@ -21,4 +22,4 @@ export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
   return out as JobHandlerMap;
 }
 
-export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers);
+export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers);

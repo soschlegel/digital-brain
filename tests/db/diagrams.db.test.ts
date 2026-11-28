@@ -40,10 +40,10 @@ describe.skipIf(!hasTestDb)("lib/diagrams mit Datenbank", () => {
     expect(first.canEdit).toBe(true);
 
     const r1 = await updateDiagramContent(actor, d.id, { content: "flowchart TD\r\n  A --> B", baseVersion: 1 });
-    expect(r1).toEqual({ version: 2, changed: true });
+    expect(r1).toEqual({ version: 2, changed: true, coalesced: false });
     // Zeilenenden normalisiert → gleicher Inhalt, keine neue Version
     const same = await updateDiagramContent(actor, d.id, { content: "flowchart TD\n  A --> B", baseVersion: 2 });
-    expect(same).toEqual({ version: 2, changed: false });
+    expect(same).toEqual({ version: 2, changed: false, coalesced: false });
 
     // Veraltete Basis → Konflikt
     await expect(updateDiagramContent(actor, d.id, { content: "flowchart LR\n  X --> Y", baseVersion: 1 })).rejects.toBeInstanceOf(ConflictError);

@@ -1,0 +1,108 @@
+/**
+ * Einfache Begrenzung von Anfragen im Speicher des Server-Prozesses (festes
+ * Zeitfenster je Schlüssel). Bewusst ohne Datenbank: Die App läuft als EIN
+ * Server-Prozess. Grenzen: gilt nur für diesen Prozess, ist nach einem
+ * Neustart leer. Sie schützt vor Schleifen, Ratefluten auf die Anmeldung
+ * und teurem Dauerfeuer (Suche bettet jede Anfrage ein, Uploads) — die
+ * Abwehr großer Anfragefluten gehört in den Reverse-Proxy.
+ *
+ * Eigene Begrenzungen haben weiterhin: Git-HTTP (Fehlversuche je Adresse,
+ * lib/git/auth-limit.ts), MFA (Fehlversuche je Nutzer in der Datenbank,
+ * lib/auth/mfa-policy.ts), WebSocket (Verbindungen und Nachrichten je
+ * Nutzer, lib/realtime/hub.ts).
+ *
+ * Rein bis auf `rateLimitResponse` (Web-Response), damit direkt testbar.
+ */
+
+export type RateRule = { limit: number; windowMs: number };
+export type RateResult = { ok: true } | { ok: false; retryAfter: number };
+
+type Entry = { count: number; resetAt: number };
+
+const MAX_TRACKED = 20_000;
+
+export class RateLimiter {
+  private readonly entries = new Map<string, Entry>();
+
+  /** Zählt einen Zugriff; liefert, ob er noch erlaubt ist. */
+  hit(key: string, rule: RateRule, now = Date.now()): RateResult {
+    const entry = this.entries.get(key);
+    if (!entry || entry.resetAt <= now) {
+      if (this.entries.size >= MAX_TRACKED) this.prune(now);
+      this.entries.set(key, { count: 1, resetAt: now + rule.windowMs });
+      return { ok: true };
+    }
+    entry.count += 1;
+    if (entry.count > rule.limit) return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+    return { ok: true };
+  }
+
+  private prune(now: number): void {
+    for (const [k, v] of this.entries) if (v.resetAt <= now) this.entries.delete(k);
+    while (this.entries.size >= MAX_TRACKED) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.entries.delete(oldest);
+    }
+  }
+
+  reset(): void {
+    this.entries.clear();
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+}
+
+/** Abschalten (z. B. für Lasttests) mit RATE_LIMIT=off; Standard: an. */
+export function rateLimitEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return (env.RATE_LIMIT ?? "").trim().toLowerCase() !== "off";
+}
+
+const MINUTE = 60_000;
+
+/**
+ * Regeln. Großzügig: normale Bedienung erreicht sie nicht.
+ * - `auth`: Anmelde-Start und OAuth-Rückruf je Client-Adresse (eine
+ *   Anmeldung = 2 Anfragen). Hinter einem Proxy ohne TRUST_PROXY teilen sich
+ *   alle Nutzer diesen Zähler — dann ist er entsprechend hoch genug.
+ * - `devLogin`: Dev-Login je Adresse (nur lokal/E2E aktiv; E2E meldet sich
+ *   oft an).
+ * - `search`: Suche je Nutzer (jede Anfrage wird eingebettet — CPU).
+ * - `upload`: Datei-Uploads, Transfer-Einträge je Nutzer.
+ * - `save`: Speichern von Grafiken je Nutzer (automatisches Speichern alle
+ *   2 s Zeichenpause).
+ */
+export const RATE_RULES = {
+  auth: { limit: 60, windowMs: 5 * MINUTE },
+  devLogin: { limit: 300, windowMs: MINUTE },
+  search: { limit: 60, windowMs: MINUTE },
+  upload: { limit: 120, windowMs: MINUTE },
+  save: { limit: 240, windowMs: MINUTE },
+} as const satisfies Record<string, RateRule>;
+
+export type RateBucket = keyof typeof RATE_RULES;
+
+const limiter = new RateLimiter();
+
+/** Zählt eine Anfrage; `key` ist Nutzer-Id oder Client-Adresse. */
+export function checkRate(bucket: RateBucket, key: string, now = Date.now()): RateResult {
+  if (!rateLimitEnabled()) return { ok: true };
+  return limiter.hit(`${bucket}:${key}`, RATE_RULES[bucket], now);
+}
+
+/** 429 mit Retry-After, oder null wenn erlaubt. */
+export function rateLimitResponse(bucket: RateBucket, key: string): Response | null {
+  const r = checkRate(bucket, key);
+  if (r.ok) return null;
+  return Response.json(
+    { error: `Zu viele Anfragen. Bitte in ${r.retryAfter} s erneut versuchen.` },
+    { status: 429, headers: { "Retry-After": String(r.retryAfter), "Cache-Control": "no-store" } },
+  );
+}
+
+/** Nur für Tests. */
+export function resetRateLimits(): void {
+  limiter.reset();
+}

@@ -24,9 +24,20 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 - `recoverStaleJobs(ms)`, `purgeFinishedJobs(ms)`.
 - Job-Typen per Declaration Merging in `lib/jobs/types.ts`
   (`interface JobPayloads`), Konvention `<bereich>.<aufgabe>`.
-- **Wiederkehrende Jobs** gibt es nicht als eigenen Mechanismus: ein Job
-  plant sich selbst neu (`runAt`, fester dedupeKey, den er beim Start löst —
-  wie `drops.cleanup`).
+- **Wiederkehrende Jobs** (`lib/maintenance/periodic.ts`): Der Worker
+  prüft beim Start und danach jede Minute (`startPeriodicScheduler`), ob
+  jede Aufgabe aus `PERIODIC_TASKS` einen offenen Job (PENDING/RUNNING)
+  ihres Typs hat; sonst stellt er einen ein — fällig ein Intervall nach dem
+  Ende des letzten Laufs (erledigt **oder** endgültig gescheitert), ohne
+  früheren Lauf sofort; dedupeKey `periodic:<typ>`. Ein endgültig
+  gescheiterter Job verhindert also keine weiteren Läufe. Aufgaben:
+  `maintenance.cleanup` (6 h), `drops.cleanup` (1 h, Schlüssel
+  `drops:cleanup` wie die Selbst-Neuplanung), `git.mirror.ensure` (15 min,
+  `ensureMirrorSchedules`), `maintenance.purge-jobs` (24 h: erledigte Jobs
+  nach 7 Tagen, gescheiterte nach 30 Tagen löschen). Jobs, die sich selbst
+  neu planen (Spiegel, Transfer), dürfen das weiter tun — ein offener Job
+  gleich welcher Herkunft genügt. Neue Aufgabe: Eintrag in
+  `PERIODIC_TASKS`, Handler im Worker.
 
 ## Worker (`worker/`)
 `npm run worker` bzw. Container `worker`. Handler-Registry:
@@ -40,9 +51,11 @@ wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
 dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
 `git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`, plant sich im
-Intervall selbst neu, siehe [git.md](git.md)),
+Intervall selbst neu, siehe [git.md](git.md)), `git.mirror.ensure`
+(regelmäßig, verlorene Spiegel-Planung nachholen), `maintenance.purge-jobs`,
 `drops.cleanup` (abgelaufene Transfer-Einträge, siehe
-[transfer.md](transfer.md)).
+[transfer.md](transfer.md)), `maintenance.cleanup` (`{ reason? }`,
+verwaiste Dateien/Repos/Indexzeilen, siehe [betrieb.md](betrieb.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -110,6 +123,9 @@ ohne Pong nach 10 s neu verbinden).
 **Tests:** `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker),
+`tests/db/periodic.db.test.ts` (wiederkehrende Jobs: genau ein offener Job,
+Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
+`tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;

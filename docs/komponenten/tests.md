@@ -17,6 +17,11 @@
   Worker (`dist/worker.js`, Indexierung für die Such-Specs; Modell aus
   `TRANSFORMERS_CACHE_DIR`), führt die Specs aus und beendet beide. Optionen `--rebuild`, `--no-build`,
   sonst Playwright-Argumente (z. B. eine Datei).
+- `scripts/e2e.mjs` setzt `CSP_REPORT=log` und lässt den Lauf scheitern,
+  wenn der Server unerwartete CSP-Verstöße meldet
+  ([sicherheit.md](sicherheit.md)); er bricht ab, wenn `E2E_PORT` schon
+  belegt ist, und startet Playwright asynchron (sonst blockiert unter
+  Windows ein voller Ausgabepuffer den Server).
 - `scripts/e2e.mjs` setzt für Server und Worker `GIT_MIRROR_ALLOW_LOCAL=e2e-only`
   (Git-Spiegel lokaler Test-Repos; wirkt nur mit `_e2e`/`_test`-Datenbank).
   `e2e/git.spec.ts` braucht `git` im PATH.

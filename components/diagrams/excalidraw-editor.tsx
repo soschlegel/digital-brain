@@ -86,6 +86,9 @@ export function ExcalidrawEditor({
   const savedSig = useRef<string | null>(null);
   const savedVersion = useRef(version);
   const saving = useRef(false);
+  // Letzter erfolgreicher Stand kam vom automatischen Speichern: Ein explizites
+  // Speichern ohne Änderung macht ihn dann zur festen Version.
+  const lastAuto = useRef(false);
   const interacted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<SaveStatus>(readOnly ? { state: "readonly" } : { state: "saved", version });
@@ -102,12 +105,13 @@ export function ExcalidrawEditor({
     return signature(api.getSceneElementsIncludingDeleted() as readonly SceneElement[], api.getAppState().viewBackgroundColor, api.getFiles());
   }, []);
 
-  const save = useCallback(async () => {
+  /** `auto`: aus der Zeichenpause (darf die letzte automatische Version ersetzen). */
+  const save = useCallback(async (auto = false) => {
     const api = apiRef.current;
     if (readOnly || !api || saving.current) return;
     if (timer.current) clearTimeout(timer.current);
     const sig = currentSig();
-    if (sig === savedSig.current) return;
+    if (sig === savedSig.current && (auto || !lastAuto.current)) return;
     saving.current = true;
     setStatus({ state: "saving" });
     try {
@@ -133,14 +137,15 @@ export function ExcalidrawEditor({
           preview = null; // Vorschau ist nur Beiwerk
         }
       }
-      const res = await saveDiagram(diagramId, { content, baseVersion: savedVersion.current, preview });
+      const res = await saveDiagram(diagramId, { content, baseVersion: savedVersion.current, preview, autosave: auto });
       if (res.ok) {
         savedSig.current = sig;
         savedVersion.current = res.version;
+        lastAuto.current = auto;
         if (res.changed) onSaved?.(res.version);
         if (currentSig() !== sig) {
           setStatus({ state: "dirty" });
-          timer.current = setTimeout(() => void saveRef.current(), AUTOSAVE_MS);
+          timer.current = setTimeout(() => void saveRef.current(true), AUTOSAVE_MS);
         } else {
           setStatus({ state: "saved", version: res.version });
         }
@@ -175,7 +180,7 @@ export function ExcalidrawEditor({
       // auf das Excalidraw wieder mit onChange antwortet (Endlosschleife).
       setStatus((s) => (s.state === "saving" || s.state === "dirty" ? s : { state: "dirty" }));
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void saveRef.current(), AUTOSAVE_MS);
+      timer.current = setTimeout(() => void saveRef.current(true), AUTOSAVE_MS);
     },
     [readOnly],
   );

@@ -24,7 +24,11 @@ async function previewSvg(page: Page): Promise<string> {
 function trackForeignRequests(page: Page): string[] {
   const foreign: string[] = [];
   page.on("pageerror", (err) => foreign.push(`Seitenfehler: ${err.message}`));
-  page.on("request", (req) => {
+  // Nur Anfragen, die wirklich beim fremden Host ankamen (eine Antwort haben).
+  // Excalidraw nennt für jede Schrift eine CDN-Ausweichadresse; die blockiert
+  // die CSP im Browser, sie verlässt ihn also nie (lib/csp.ts).
+  page.on("response", (res) => {
+    const req = res.request();
     const url = new URL(req.url());
     if (!["http:", "https:"].includes(url.protocol)) return;
     if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") foreign.push(req.url());
@@ -139,9 +143,10 @@ test("Excalidraw: anlegen, zeichnen, speichern, neu laden", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(container).toHaveAttribute("data-element-count", "2");
 
-  // Automatisches Speichern kann schon zwischendurch eine Version angelegt haben.
+  // Automatisches Speichern kann schon zwischendurch Versionen angelegt bzw.
+  // zusammengefasst haben (die Nummer steigt dabei weiter).
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByTestId("save-status")).toContainText(/Gespeichert \(Version [23]\)/);
+  await expect(page.getByTestId("save-status")).toContainText(/Gespeichert \(Version [2-9]\)/);
   const saved = Number(/Version (\d+)/.exec((await page.getByTestId("save-status").textContent()) ?? "")![1]);
 
   for (const [button, file] of [
@@ -176,6 +181,52 @@ test("Excalidraw: anlegen, zeichnen, speichern, neu laden", async ({ page }) => 
   expect(foreign).toEqual([]);
   expect(fontRequests.length).toBeGreaterThan(0);
   expect(fontRequests.filter((r) => !r.startsWith("200 "))).toEqual([]);
+});
+
+/** Zeichnet ein Rechteck mit Versatz `dx` (Excalidraw-Editor muss geladen sein). */
+async function drawRectangle(page: Page, dx: number) {
+  const container = page.getByTestId("excalidraw-container");
+  await container.getByTestId("toolbar-rectangle").click({ force: true });
+  const box = (await container.locator("canvas.interactive").boundingBox())!;
+  const x = box.x + box.width / 2 - 200 + dx;
+  const y = box.y + box.height / 2 - 40;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+}
+
+test("Excalidraw: automatische Stände werden zusammengefasst, Speichern setzt einen festen Stand", async ({ page }) => {
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Autosave ${uid()}`);
+  const url = await createDiagram(page, "Zusammenfassen", "EXCALIDRAW");
+  const container = page.getByTestId("excalidraw-container");
+  const status = page.getByTestId("save-status");
+  await expect(container.locator("canvas.interactive")).toBeVisible({ timeout: 30_000 });
+
+  // Zwei Zeichenpausen → zwei automatische Speicherungen; die zweite ersetzt die erste.
+  await drawRectangle(page, 0);
+  await expect(status).toContainText("Gespeichert (Version 2)", { timeout: 15_000 });
+  await drawRectangle(page, 120);
+  await expect(status).toContainText("Gespeichert (Version 3)", { timeout: 15_000 });
+  await expect(page.getByTestId("version-3")).toContainText("automatisch");
+  await expect(page.getByTestId("version-2")).toHaveCount(0);
+  await expect(page.getByTestId("version-1")).toBeVisible();
+
+  // Speichern ohne Änderung macht Version 3 fest; der nächste automatische Stand wird neu.
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(status).toContainText("Gespeichert (Version 3)");
+  await page.goto(url);
+  await expect(container.locator("canvas.interactive")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("version-3")).toBeVisible();
+  await expect(page.getByTestId("version-3")).not.toContainText("automatisch");
+  await drawRectangle(page, 240);
+  await expect(status).toContainText("Gespeichert (Version 4)", { timeout: 15_000 });
+  await expect(page.getByTestId("version-4")).toContainText("automatisch");
+  await expect(page.getByTestId("version-3")).toBeVisible();
+  await expect(container).toHaveAttribute("data-element-count", "3");
 });
 
 test("VIEWER sieht Grafiken, kann aber nicht speichern", async ({ page, browser, baseURL }) => {

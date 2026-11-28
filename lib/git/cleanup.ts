@@ -4,8 +4,9 @@
  * unter DATA_DIR/repos bleiben zunächst liegen (die Projektdienste kennen
  * das Dateisystem nicht). Diese Funktion löscht `<id>.git`-Verzeichnisse
  * ohne Repo-Zeile, die älter als `minAgeMs` sind (Schutz vor Rennen mit
- * gerade angelegten Repos). Aufgerufen nach dem Anlegen und Löschen eines
- * Repos (im Hintergrund).
+ * gerade angelegten Repos). Aufgerufen vom Aufräumlauf
+ * (lib/maintenance/cleanup.ts), der vorher prüft, dass DATA_DIR zu dieser
+ * Datenbank gehört.
  */
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";

@@ -13,7 +13,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   (Drag & Drop/Auswahl → neue Version, Name bleibt), Umbenennen,
   Verschieben (Ordner und/oder Ort im Projekt), Löschen, Indexstatus.
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
-  der Indexierung), Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
+  der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
+  `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen),
+  Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
 
 **Route-Handler** (Sitzung; ändernde Anfragen mit Origin-Prüfung)
 - `PUT /api/files?projectId=&topicId=&folder=&name=` — Rumpf = Inhalt
@@ -40,6 +42,10 @@ Umbenennen. Pfade entstehen nur aus geprüften Hashes. Hochladen
 (Datei an ihren Platz + Zeile anlegen) und Löschen (Verweise zählen +
 entfernen) laufen unter einer Advisory-Sperre je Hash. Ein Inhalt
 verschwindet erst, wenn weder eine Datei noch eine Version auf ihn zeigt.
+Inhalte gelöschter Projekte/Topics (die Kaskade entfernt nur Zeilen) und
+liegengebliebene Dateien unter `files/tmp` (älter als 24 h) entfernt der
+Aufräumlauf im Worker (`maintenance.cleanup`, siehe [betrieb.md](betrieb.md))
+— unter derselben Sperre, nur ab einer Stunde Alter.
 Namen/Ordner (`lib/content/names.ts`) sind reine Datenbankwerte: ohne
 Schrägstriche/Steuerzeichen, ohne `.`/`..`, Ordner normalisiert (`a/b`).
 Je Ort und Ordner ist ein Name eindeutig.

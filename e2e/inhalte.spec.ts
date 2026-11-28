@@ -168,3 +168,19 @@ test("PDF-Vorschau eingebettet, Binärdateien nur als Download", async ({ page }
   expect(pdf.headers()["content-security-policy"]).toBe("frame-ancestors 'self'");
   await expect(page.getByTestId("index-status")).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
 });
+
+test("Code-Vorschau mit Syntaxhervorhebung", async ({ page }) => {
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Code ${uid()}`);
+  await page.getByRole("link", { name: "Dateien", exact: true }).click();
+  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({
+    name: "rechner.ts",
+    mimeType: "text/plain",
+    buffer: Buffer.from("export function summe(a: number, b: number): number {\n  return a + b;\n}\n"),
+  });
+  await page.getByTestId("file-row-rechner.ts").getByRole("link").click();
+  const code = page.getByTestId("file-preview-text").getByTestId("code-view");
+  await expect(code).toHaveAttribute("data-highlighted", "1");
+  await expect(code).toContainText("return a + b;");
+  await expect(code.locator("tr")).toHaveCount(3);
+});

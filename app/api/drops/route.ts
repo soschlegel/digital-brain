@@ -17,6 +17,7 @@ import { deviceLabel } from "@/lib/drops/device";
 import { readJsonLimited, toDropDto } from "@/lib/drops/http";
 import { createFileDrop, createTextDrop, deleteAllDrops, getDropUsage, listDrops } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const actor = await requireActor();
+    const limited = rateLimitResponse("upload", actor.userId);
+    if (limited) return limited;
     const body = (await readJsonLimited(req, 1_000_000)) as { text?: unknown };
     const drop = await createTextDrop(actor, {
       text: typeof body?.text === "string" ? body.text : "",
@@ -50,6 +53,8 @@ export async function PUT(req: Request) {
   try {
     assertSameOrigin(req);
     const actor = await requireActor();
+    const limited = rateLimitResponse("upload", actor.userId);
+    if (limited) return limited;
     const limit = maxDropBytes();
     const declared = Number(req.headers.get("content-length"));
     if (Number.isFinite(declared) && declared > limit) throw new UploadTooLargeError(limit);

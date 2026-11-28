@@ -13,6 +13,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Server, Worker, Ereignisse, Echtzeit | [server-worker-ereignisse.md](server-worker-ereignisse.md) | fertig (WebSocket `/api/ws`) |
 | Transfer | [transfer.md](transfer.md) | fertig |
 | Betrieb | [betrieb.md](betrieb.md) | fertig |
+| Sicherheits-Kopfzeilen (CSP) | [sicherheit.md](sicherheit.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
 | Dateien | [dateien.md](dateien.md) | fertig |

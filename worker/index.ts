@@ -5,6 +5,7 @@
  */
 import "../lib/load-env";
 
+import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
 
 import { handlers } from "./handlers";
@@ -16,6 +17,9 @@ const worker = startWorker({
   pollMs: Number(process.env.WORKER_POLL_MS) || 2000,
 });
 
+// Feste Wiederholungen (Aufräumen, Transfer-Ablauf, Spiegel, alte Jobs).
+const periodic = startPeriodicScheduler({ handledTypes: Object.keys(handlers) });
+
 let stopping = false;
 async function shutdown(signal: string) {
   if (stopping) return;
@@ -26,6 +30,7 @@ async function shutdown(signal: string) {
     process.exit(1);
   }, 60_000);
   force.unref();
+  periodic.stop();
   await worker.stop();
   await prisma.$disconnect();
   process.exit(0);
