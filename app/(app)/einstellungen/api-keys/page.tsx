@@ -69,16 +69,22 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
             {keys.map((k) => {
               const usable = keyUsable(k);
               return (
-                <li key={k.id} className="flex flex-wrap items-start gap-3 py-3" data-testid={`api-key-${k.name}`}>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
+                // Schmal: Angaben über die volle Breite, die Knöpfe rechtsbündig
+                // darunter — nebeneinander drückten sie den Text in eine
+                // schmale Spalte. Breit: Angaben links, Knöpfe rechts.
+                <li key={k.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid={`api-key-${k.name}`}>
+                  <div className="min-w-0 sm:flex-1">
+                    <p className="font-medium [overflow-wrap:anywhere]">
                       {k.name}{" "}
                       <code className="text-xs text-muted">{k.prefix}…</code>{" "}
                       {!usable && <span className="text-xs text-danger">{k.revokedAt ? "widerrufen" : "abgelaufen"}</span>}
                     </p>
-                    <p className="text-xs text-muted">
-                      Angelegt {formatDateTime(k.createdAt)} · Läuft ab {k.expiresAt ? formatDateTime(k.expiresAt) : "nie"} · Zuletzt
-                      genutzt {formatDateTime(k.lastUsedAt)}
+                    <p className="flex flex-col text-xs text-muted sm:block">
+                      <span>Angelegt {formatDateTime(k.createdAt)}</span>
+                      <span className="max-sm:hidden"> · </span>
+                      <span>Läuft ab {k.expiresAt ? formatDateTime(k.expiresAt) : "nie"}</span>
+                      <span className="max-sm:hidden"> · </span>
+                      <span>Zuletzt genutzt {formatDateTime(k.lastUsedAt)}</span>
                     </p>
                     {k.scopes.length === 0 ? (
                       <p className="mt-1 text-xs">Kein Projekt</p>
@@ -96,7 +102,7 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
                       Transfer: {TRANSFER_LABEL[k.transferAccess]}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
                     {!k.revokedAt && (
                       <Link href={`/einstellungen/api-keys/${k.id}`} className="btn" aria-label={`Key „${k.name}“ bearbeiten`}>
                         Bearbeiten

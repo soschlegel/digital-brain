@@ -61,7 +61,7 @@ export function afterLoginHref(target: string | null | undefined): string {
 
 /**
  * Interne Anfrage-Kopfzeile mit der aufgerufenen Seite (Pfad + Query).
- * `middleware.ts` setzt sie für jede Seitenanfrage neu (eine vom Client
+ * `proxy.ts` setzt sie für jede Seitenanfrage neu (eine vom Client
  * mitgeschickte wird immer entfernt), `requirePageActor` nimmt sie beim
  * Umleiten zur Anmeldung bzw. MFA als Ziel — Seiten kennen ihre Adresse
  * serverseitig sonst nicht. Gelesen wird sie nur über `safeInternalPath`.

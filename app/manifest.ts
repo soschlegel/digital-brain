@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
  * Web-App-Manifest (/manifest.webmanifest): App installierbar machen
  * (Home-Bildschirm), Verknüpfungen und „Teilen an Digital Brain“ (Web Share
  * Target, nur installierte App unter Android/Chromium). Ohne Anmeldung
- * erreichbar (middleware.ts) — der Browser lädt es ohne Cookies.
+ * erreichbar (proxy.ts) — der Browser lädt es ohne Cookies.
  * Details: docs/komponenten/mobil-pwa.md.
  */
 export default function manifest(): MetadataRoute.Manifest {

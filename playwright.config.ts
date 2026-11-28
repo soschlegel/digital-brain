@@ -33,6 +33,15 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: /@pflicht/ },
     // Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) laufen allein,
     // nach allen anderen — sonst träfe der Schalter parallel laufende Specs.
-    { name: "instanzweit", use: { ...devices["Desktop Chrome"] }, grep: /@pflicht/, dependencies: ["chromium"] },
+    // Untereinander streng nacheinander (workers: 1): Sonst schaltet die
+    // MFA-Spec die Pflicht ein, während die Connector-Spec als Admin ohne MFA
+    // speichert — deren Aktion scheitert dann („Adresse gespeichert.“ fehlt).
+    {
+      name: "instanzweit",
+      use: { ...devices["Desktop Chrome"] },
+      grep: /@pflicht/,
+      dependencies: ["chromium"],
+      workers: 1,
+    },
   ],
 });

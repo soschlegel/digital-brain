@@ -53,7 +53,7 @@ describe.skipIf(!hasTestDb)("lib/auth/session.ts mit halber Sitzung", () => {
     await expect(requirePageActor()).rejects.toThrow("REDIRECT:/login");
   });
 
-  it("ungültiges Cookie bzw. halbe Sitzung: aufgerufene Seite (Kopfzeile der Middleware) wird Ziel — nur interne", async () => {
+  it("ungültiges Cookie bzw. halbe Sitzung: aufgerufene Seite (Kopfzeile des Proxys) wird Ziel — nur interne", async () => {
     useToken("gibt-es-nicht");
     requestHeaders.set("x-digitalbrain-path", "/projekte/a/notizen?x=1");
     await expect(requirePageActor()).rejects.toThrow("REDIRECT:/login?callbackUrl=%2Fprojekte%2Fa%2Fnotizen%3Fx%3D1");

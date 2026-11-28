@@ -152,9 +152,9 @@ test("halbe Sitzung erreicht keine geschützte Seite, keine Server Action und ke
 });
 
 /**
- * Läuft im eigenen Playwright-Projekt "mfa-pflicht" NACH allen anderen
- * Specs (playwright.config.ts): der Schalter gilt instanzweit und würde
- * parallel laufende Specs sonst zur Einrichtung zwingen.
+ * Läuft im eigenen Playwright-Projekt "instanzweit" NACH allen anderen
+ * Specs und dort ohne Parallelität (playwright.config.ts): der Schalter gilt
+ * instanzweit und würde parallel laufende Specs sonst zur Einrichtung zwingen.
  */
 test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", async ({ browser, page }) => {
   test.setTimeout(150_000);
