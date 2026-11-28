@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+
+import { acceptDialogs, createProject, createTopic, formAlert, loginAsAdmin, uid } from "./support/helpers";
+
+test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  const name = `E2E Projekt ${uid()}`;
+  await createProject(page, name);
+
+  // Projekt bearbeiten (inkl. Kurzname → neue Adresse)
+  const slug = `e2e-${uid()}`;
+  await page.locator("#edit-project-name").fill(`${name} neu`);
+  await page.locator("#edit-project-slug").fill(slug);
+  await page.locator("#edit-project-description").fill("Beschreibung aus dem Test");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page).toHaveURL(new RegExp(`/projekte/${slug}$`));
+  await expect(page.getByTestId("project-title")).toHaveText(`${name} neu`);
+  await expect(page.locator("p", { hasText: "Beschreibung aus dem Test" })).toBeVisible();
+
+  // Topic anlegen und bearbeiten
+  await createTopic(page, "Erstes Topic");
+  await page.getByTestId("topic-list").getByRole("link", { name: "Erstes Topic" }).click();
+  await expect(page.getByTestId("topic-title")).toHaveText("Erstes Topic");
+  await page.locator("#edit-topic-name").fill("Umbenanntes Topic");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByTestId("topic-title")).toHaveText("Umbenanntes Topic");
+
+  // Platzhalter der Fachbereiche laufen nicht in Fehler
+  for (const tab of ["Notizen", "Dateien", "Grafiken", "Repos"]) {
+    await page.getByRole("link", { name: tab, exact: true }).click();
+    await expect(page.getByTestId("coming-soon")).toContainText("Kommt bald");
+  }
+
+  // Topic löschen
+  await page.getByRole("link", { name: "Übersicht" }).click();
+  await page.getByRole("button", { name: "Topic löschen" }).click();
+  await expect(page).toHaveURL(new RegExp(`/projekte/${slug}$`));
+  await expect(page.getByText("Keine Topics.")).toBeVisible();
+
+  // Projekt löschen
+  await page.getByRole("button", { name: "Projekt löschen" }).click();
+  await expect(page).toHaveURL(/\/projekte$/);
+  await expect(page.getByRole("link", { name: `${name} neu` })).toHaveCount(0);
+});
+
+test("doppelter Kurzname wird gemeldet", async ({ page }) => {
+  await loginAsAdmin(page);
+  const slug = `dup-${uid()}`;
+  for (let i = 0; i < 2; i++) {
+    await page.goto("/projekte");
+    await page.locator("#new-project-name").fill(`Dup ${i}`);
+    await page.locator("#new-project-slug").fill(slug);
+    await page.getByRole("button", { name: "Projekt anlegen" }).click();
+  }
+  await expect(formAlert(page)).toContainText("schon vergeben");
+});
+
+test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.getByRole("link", { name: "Suche" }).click();
+  await expect(page.getByTestId("coming-soon")).toBeVisible();
+  await page.getByRole("link", { name: "Transfer" }).click();
+  await expect(page.getByTestId("coming-soon")).toBeVisible();
+  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await expect(page).toHaveURL(/\/einstellungen\/api-keys$/);
+  const health = await page.request.get("/api/health");
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toMatchObject({ status: "ok", db: "ok" });
+});

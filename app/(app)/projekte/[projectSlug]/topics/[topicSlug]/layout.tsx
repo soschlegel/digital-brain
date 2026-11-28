@@ -39,7 +39,7 @@ export default async function TopicLayout({
         <h1 className="text-2xl font-semibold" data-testid="topic-title">
           {topic.name}
         </h1>
-        <p className="text-xs text-muted">{MEMBER_ROLE_LABEL[role]}</p>
+        <p className="text-xs text-muted" data-testid="topic-role">{MEMBER_ROLE_LABEL[role]}</p>
       </div>
       <Tabs items={tabs} />
       {children}

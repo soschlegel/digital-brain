@@ -31,7 +31,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         <h1 className="text-2xl font-semibold" data-testid="project-title">
           {view.project.name}
         </h1>
-        <p className="text-xs text-muted">{view.role !== "NONE" ? MEMBER_ROLE_LABEL[view.role] : "Zugriff nur auf einzelne Topics"}</p>
+        <p className="text-xs text-muted" data-testid="project-role">{view.role !== "NONE" ? MEMBER_ROLE_LABEL[view.role] : "Zugriff nur auf einzelne Topics"}</p>
       </div>
       <Tabs items={tabs} />
       {children}
