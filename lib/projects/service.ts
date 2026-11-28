@@ -7,12 +7,14 @@ import { Prisma, type MemberRole } from "@prisma/client";
 import { z } from "zod";
 
 import {
+  canAdministrate,
   canCreateProject,
   requireProjectManager,
   requireTopicManager,
   type Actor,
 } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { normalizeEmail } from "@/lib/auth/invite";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
@@ -240,8 +242,48 @@ export async function listTopicMembers(actor: Actor, topicId: string) {
   });
 }
 
-/** Auswahl für „Mitglied hinzufügen“: alle nicht gesperrten Nutzer der Instanz. */
-export async function listMemberCandidates() {
+/**
+ * Meldung, wenn zu einer Adresse kein hinzufügbarer Nutzer gehört — gleich
+ * für „gibt es nicht“ und „gesperrt“. Ob eine Adresse überhaupt eingeladen
+ * ist, lässt sich nicht ganz verbergen: Ein Treffer erscheint sofort in der
+ * Mitgliederliste. Dafür gibt es keine Liste mehr, nur exakte Treffer.
+ */
+export const MEMBER_EMAIL_NOT_FOUND = "Kein eingeladener Nutzer mit dieser E-Mail-Adresse. Neue Nutzer lädt ein Admin unter „Verwaltung“ ein.";
+
+/** Nutzer-Id zu einer E-Mail (exakt, ohne Groß-/Kleinschreibung), nur eingeladen/aktiv. */
+async function memberIdByEmail(rawEmail: string): Promise<string> {
+  const email = normalizeEmail(rawEmail);
+  if (!email) throw new ValidationError("Bitte eine gültige E-Mail-Adresse eingeben.");
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
+  if (!user || user.status === "BLOCKED") throw new NotFoundError(MEMBER_EMAIL_NOT_FOUND);
+  return user.id;
+}
+
+/**
+ * Projektmitglied über die E-Mail-Adresse hinzufügen bzw. Rolle setzen
+ * (Projekt-Manager). Erst das Recht, dann die Suche — wer nicht verwalten
+ * darf, erfährt nichts über Adressen.
+ */
+export async function addProjectMemberByEmail(actor: Actor, projectId: string, email: string, role: MemberRole) {
+  await requireProjectManager(actor, projectId);
+  projectRole.parse(role);
+  await setProjectMember(actor, projectId, await memberIdByEmail(email), role);
+}
+
+/** Topic-Mitglied über die E-Mail-Adresse (Topic-Manager). */
+export async function addTopicMemberByEmail(actor: Actor, topicId: string, email: string, role: MemberRole) {
+  await requireTopicManager(actor, topicId);
+  topicRole.parse(role);
+  await setTopicMember(actor, topicId, await memberIdByEmail(email), role);
+}
+
+/**
+ * Auswahl für „Mitglied hinzufügen“: alle nicht gesperrten Nutzer der
+ * Instanz — nur für Admins (sie verwalten die Nutzer ohnehin). Projekt- und
+ * Topic-Manager geben die E-Mail-Adresse ein.
+ */
+export async function listMemberCandidates(actor: Actor) {
+  if (!canAdministrate(actor)) throw new AccessDeniedError();
   return prisma.user.findMany({
     where: { status: { not: "BLOCKED" } },
     orderBy: { email: "asc" },

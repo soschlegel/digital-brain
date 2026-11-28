@@ -29,5 +29,20 @@ ausgeschrieben, bei Kollision `-2`, `-3`, …). Löschen kaskadiert auf alle
 Inhalte. Projekt-Rollen VIEWER/EDITOR/MANAGER; Topic-Rollen zusätzlich NONE.
 Der Eigentümer kann nicht als Mitglied eingetragen werden.
 
-**Tests:** `tests/db/access.db.test.ts`, `e2e/projects.spec.ts`,
+**Mitglied hinzufügen:** Projekt- und Topic-Manager geben die E-Mail-Adresse
+ein (`addProjectMemberByEmail` / `addTopicMemberByEmail`): exakte
+Übereinstimmung (ohne Groß-/Kleinschreibung) mit einem eingeladenen oder
+aktiven, nicht gesperrten Nutzer. Zuerst wird das Verwaltungsrecht geprüft,
+dann gesucht. „Gibt es nicht“ und „gesperrt“ ergeben dieselbe Meldung. Dass
+eine Adresse eingeladen ist, lässt sich nicht verbergen, ohne die Bedienung
+zu verschlechtern: Ein Treffer erscheint sofort in der Mitgliederliste, und
+eine Meldung „falls vorhanden, hinzugefügt“ ließe Tippfehler unbemerkt. Der
+Schutz liegt darin, dass es keine Liste und keine Teilsuche mehr gibt — nur
+wer die genaue Adresse kennt, erfährt etwas. Admins (verwalten die Nutzer
+ohnehin) bekommen weiterhin eine Auswahlliste (`listMemberCandidates`, nur
+Admin).
+
+**Tests:** `tests/db/members.db.test.ts` (Hinzufügen per E-Mail, Meldung,
+Rechte, Liste nur für Admins), `e2e/mitglieder.spec.ts`,
+`tests/db/access.db.test.ts`, `e2e/projects.spec.ts`,
 `e2e/access.spec.ts`, `e2e/auth.spec.ts` (Einladen/Sperren).

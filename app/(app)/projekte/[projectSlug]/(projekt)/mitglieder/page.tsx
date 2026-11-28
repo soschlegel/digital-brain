@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { MembersPanel } from "@/components/members-panel";
+import { canAdministrate } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { listMemberCandidates, listProjectMembers, PROJECT_MEMBER_ROLES } from "@/lib/projects/service";
 
@@ -13,7 +14,8 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   if (!view.canManage) notFound();
   const [members, candidates, owner] = await Promise.all([
     listProjectMembers(actor, view.project.id),
-    listMemberCandidates(),
+    // Auswahlliste aller Nutzer nur für Admins; Manager geben die E-Mail ein.
+    canAdministrate(actor) ? listMemberCandidates(actor) : Promise.resolve(null),
     prisma.user.findUnique({ where: { id: view.project.ownerId }, select: { email: true } }),
   ]);
   const projectId = view.project.id;
