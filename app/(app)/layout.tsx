@@ -1,15 +1,18 @@
 import Link from "next/link";
 
 import { HeaderSearch } from "@/components/header-search";
-import { NavLinks, type NavItem } from "@/components/nav-links";
+import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { canAdministrate } from "@/lib/access/rules";
-import { signOut } from "@/lib/auth/auth";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
+
+import { signOutAction } from "./sign-out-action";
 
 /**
  * App-Rahmen aller angemeldeten Seiten. Die Navigation ist hier fest
- * angelegt — neue Bereiche ersetzen nur ihre Platzhalterseiten.
+ * angelegt — neue Bereiche ersetzen nur ihre Platzhalterseiten. Schmal
+ * (Handy): Kopfzeile nur mit Logo und Suche, die Ziele in der unteren
+ * Leiste (docs/komponenten/mobil-pwa.md).
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requirePageActor();
@@ -22,26 +25,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/einstellungen", label: "Einstellungen" },
   ];
   if (canAdministrate(actor)) items.push({ href: "/verwaltung", label: "Verwaltung" });
+  const barItems = items.slice(0, 4);
+  const moreItems = items.slice(4);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-          <Link href="/" className="font-semibold">
+      <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+          <Link href="/" className="flex min-h-11 items-center gap-2 font-semibold sm:min-h-0">
+            {/* eslint-disable-next-line @next/next/no-img-element -- kleines statisches Icon */}
+            <img src="/icons/icon.svg" alt="" width={24} height={24} className="h-6 w-6" />
             Digital Brain
           </Link>
           <NavLinks items={items} />
           <HeaderSearch />
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm text-muted sm:inline" data-testid="current-user">
+          <div className="ml-auto hidden items-center gap-2 sm:flex">
+            <span className="hidden text-sm text-muted md:inline" data-testid="current-user">
               {session?.email}
             </span>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
+            <form action={signOutAction}>
               <button type="submit" className="btn">
                 Abmelden
               </button>
@@ -49,10 +51,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main className="pb-bottom-nav mx-auto w-full max-w-5xl flex-1 pt-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         {/* Eine Echtzeitverbindung je Tab für alle Seiten (Transfer, Indexstatus). */}
         <RealtimeProvider>{children}</RealtimeProvider>
       </main>
+      <BottomNav items={barItems} more={moreItems} signOut={signOutAction} />
     </div>
   );
 }

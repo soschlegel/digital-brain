@@ -167,8 +167,10 @@ export function MermaidEditor({
           </label>
           <textarea
             id="mermaid-source"
-            className="input min-h-[24rem] flex-1 font-mono text-sm lg:min-h-[60vh]"
+            className="input min-h-[16rem] flex-1 font-mono text-sm sm:min-h-[24rem] lg:min-h-[60vh]"
             spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
             value={source}
             readOnly={readOnly}
             onChange={(e) => setSource(e.target.value)}

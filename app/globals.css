@@ -34,8 +34,52 @@
   }
 }
 
+html {
+  /* Querformat auf iOS: Schrift nicht eigenmächtig vergrößern. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   @apply bg-bg text-ink antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch-Geräte und schmale Fenster (docs/komponenten/mobil-pwa.md):
+   - Eingaben mit 16 px — kleiner zoomt iOS Safari beim Fokus hinein.
+   - Knöpfe und Eingaben mindestens 44 px hoch (Treffflächen). */
+@media (pointer: coarse), (max-width: 639px) {
+  .input {
+    font-size: 16px;
+    line-height: 1.5rem;
+    min-height: 44px;
+  }
+  textarea.input {
+    min-height: 5.5rem;
+  }
+  .btn,
+  .btn-primary,
+  .btn-danger {
+    min-height: 44px;
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+  /* Bildschirmtastatur offen: die untere Leiste nimmt dann nur Platz weg. */
+  body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea, select, [contenteditable="true"]):focus) .bottom-nav {
+    display: none;
+  }
+}
+
+/* Nur Touch: Ziehgriffe ergeben dort keinen Sinn (kein Herausziehen). */
+@media (pointer: coarse) {
+  .hide-on-touch {
+    display: none !important;
+  }
+}
+@media (pointer: fine) {
+  .show-on-touch {
+    display: none !important;
+  }
 }
 
 /* Codeblöcke in Notizen (components/content/code-block.tsx): shiki setzt die
@@ -70,5 +114,14 @@ body {
   }
   .link {
     @apply text-accent-600 hover:underline;
+  }
+  /* Abstand für die feste untere Leiste (nur schmal) samt sicherem Bereich. */
+  .pb-bottom-nav {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 640px) {
+    .pb-bottom-nav {
+      padding-bottom: 1.5rem;
+    }
   }
 }
