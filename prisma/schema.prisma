@@ -364,6 +364,10 @@ model Diagram {
   kind        DiagramKind
   /// Mermaid-Quelltext bzw. Excalidraw-Szene als JSON-Text.
   content     String      @default("") @db.Text
+  /// Kleines Vorschaubild (PNG, im Browser erzeugt, serverseitig geprüft und
+  /// begrenzt) für die Übersicht; null = keine Vorschau (z. B. nach
+  /// Wiederherstellen oder Änderung über MCP). Gilt für den aktuellen Stand.
+  previewPng  Bytes?
   version     Int         @default(1)
   createdById String?
   createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)

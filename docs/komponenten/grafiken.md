@@ -1,0 +1,136 @@
+# Grafiken (Mermaid, Excalidraw)
+
+**Zweck:** Diagramme an Projekten und Topics — Mermaid als Text (auch für
+KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
+
+## Seiten
+
+- `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
+  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau;
+  anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
+  (an ein anderes Topic des Projekts oder ans Projekt), löschen.
+- `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste.
+  `?version=N` zeigt eine ältere Version (nur lesen, „Wiederherstellen“).
+  Liegt die Grafik inzwischen an einem anderen Ort, wird umgeleitet.
+
+## Verhalten
+
+- **Mermaid:** Quelltext links, Live-Vorschau rechts (mobil untereinander),
+  entprellt. Bei Syntaxfehlern erscheint die Meldung über der letzten
+  gültigen Vorschau. Vorlagen: Ablauf, Sequenz, ER, Mindmap, Gantt,
+  Zustände (`lib/diagrams/templates.ts`). Speichern per Knopf oder Strg+S;
+  Warnung beim Verlassen mit ungespeicherten Änderungen. Export SVG/PNG.
+  Mermaid wird nur im Browser geladen (dynamischer Import) mit
+  `securityLevel: "strict"`, ohne HTML-Beschriftungen, Thema hell/dunkel
+  nach Systemeinstellung. Das erzeugte SVG wird **nie inline** eingesetzt,
+  sondern als Data-URL in ein `<img>` (keine Skripte, kein DOM-Zugriff).
+  Die Syntax prüft nur der Browser; der Server behandelt den Quelltext als
+  Text.
+- **Excalidraw:** nur clientseitig (`next/dynamic`, `ssr: false`, samt
+  CSS). Speichern per Knopf/Strg+S und automatisch 2 s nach der letzten
+  Änderung; Status sichtbar („Gespeichert (Version n)“, „Ungespeicherte
+  Änderungen“, „Speichert…“, Fehler). Änderungen, die Excalidraw beim Laden
+  selbst meldet, zählen erst nach der ersten Eingabe — Öffnen erzeugt keine
+  Version. Gespeichert wird die Szene als JSON (`serializeAsJSON`, nur
+  nicht gelöschte Elemente und nur benutzte eingebettete Bilder). Export
+  PNG/SVG. **Schriften** kommen aus der App (`/api/excalidraw-assets/fonts/…`,
+  aus `node_modules/@excalidraw/excalidraw/dist/prod/fonts`, gesetzt über
+  `window.EXCALIDRAW_ASSET_PATH`) — kein CDN, offline lauffähig. Die
+  UI-Schrift (Assistant) bündelt Next aus dem Paket-CSS.
+- **Vorschau in der Übersicht:** Mermaid wird im Browser gerendert (als
+  `<img>`); Excalidraw zeigt ein PNG, das der Browser beim Speichern erzeugt
+  (max. 480 px Kante). Der Server prüft es (PNG-Signatur, IHDR, ≤ 300 KB,
+  ≤ 1024 px) und liefert es nur über `/api/grafiken/<id>/vorschau` als
+  `image/png` mit `nosniff` aus. Wiederherstellen oder Änderungen ohne
+  Vorschau (z. B. MCP) verwerfen sie („Keine Vorschau“ bis zum nächsten
+  Speichern im Editor).
+- **Versionen:** jede inhaltliche Speicherung erhöht `Diagram.version` und
+  legt eine `DiagramVersion` (Inhalt, Titel, Autor, Zeitpunkt) an.
+  Identischer Inhalt (nach Normalisierung) erzeugt keine. Umbenennen und
+  Verschieben erzeugen keine Version. Wiederherstellen legt eine **neue**
+  Version mit dem alten Inhalt an. Speichern mit veralteter Basis
+  (`baseVersion`) → 409 statt stillem Überschreiben.
+
+## Grenzen und Prüfung (`lib/diagrams/content.ts`)
+
+Titel 1–200 Zeichen. Mermaid ≤ 200 000 Zeichen (Zeilenenden vereinheitlicht).
+Excalidraw ≤ 15 MB JSON, ≤ 20 000 Elemente; zod prüft grob das Format
+(`type: "excalidraw"`, Elemente mit `id`/`type`, eingebettete Dateien nur
+als `data:image/…;base64`) und reduziert den AppState auf
+`viewBackgroundColor`, `gridSize`, `gridStep`, `gridModeEnabled`,
+`lockedMultiSelections`. HTTP-Rumpf beim Speichern begrenzt
+(`SAVE_REQUEST_MAX_BYTES`, sonst 413).
+
+## Rechte
+
+Alles über `lib/access` (`requireContentRole`) am Ort der Grafik:
+lesen (Liste, Inhalt, Versionen, Vorschau) ab `VIEWER`; anlegen, ändern,
+umbenennen, verschieben (Quelle **und** Ziel), löschen, wiederherstellen ab
+`EDITOR`. Löschen von Grafiken ist Inhaltsbearbeitung (EDITOR), nicht
+Verwaltung. API-Key mit `READ` liest nur. Unsichtbar → 404, zu wenig Recht
+→ 403. VIEWER bekommen die Nur-Lese-Ansicht; der Server lehnt Speichern
+unabhängig von der Oberfläche ab.
+
+Speichern läuft über einen Route-Handler (`PUT /api/grafiken/<id>`), weil
+Excalidraw-Szenen das 1-MB-Limit von Server Actions sprengen. Schutz gegen
+Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein.
+
+## Dienste (`lib/diagrams/service.ts`) — auch für MCP
+
+Jede Funktion nimmt einen `Actor`, prüft Rechte, validiert mit zod und
+schreibt Änderungen samt AuditLog (`diagram.create|update|restore|rename|
+move|delete`) in einer Transaktion.
+
+| Funktion | Recht | Ergebnis |
+|---|---|---|
+| `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
+| `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
+| `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |
+| `updateDiagramContent(actor, id, { content, baseVersion?, previewPng? })` | EDITOR | `{ version, changed }` |
+| `renameDiagram(actor, id, title)` | EDITOR | — |
+| `moveDiagram(actor, id, topicId \| null)` | EDITOR (Quelle + Ziel) | — |
+| `deleteDiagram(actor, id)` | EDITOR | — |
+| `listDiagramVersions(actor, id)` | VIEWER | `DiagramVersionSummary[]` (neueste zuerst) |
+| `getDiagramVersion(actor, id, version)` | VIEWER | `DiagramVersionDetail` |
+| `restoreDiagramVersion(actor, id, version)` | EDITOR | `{ version, changed }` |
+| `getDiagramPreview(actor, id)` / `setDiagramPreview(actor, id, png \| null)` | VIEWER / EDITOR | PNG-Bytes bzw. — |
+
+Für MCP: Mermaid-Grafiken mit `createDiagram({ kind: "MERMAID", content })`
+anlegen und mit `updateDiagramContent` ändern (`baseVersion` mitgeben, um
+gleichzeitige Änderungen im Browser nicht zu überschreiben).
+
+## Suche (Andockstelle RAG)
+
+`diagramIndexText({ title, kind, content })` (`lib/diagrams/index-text.ts`,
+rein) liefert `{ title, text }` — Mermaid: Titel + Quelltext; Excalidraw:
+Titel + Texte der nicht gelöschten Textelemente (und Rahmennamen) — oder
+`null`, wenn nichts zu indexieren ist. `afterDiagramChange({ type:
+"upsert" | "delete", diagramId, projectId, topicId })` in `service.ts` wird
+nach jeder Änderung aufgerufen und tut vorerst nichts; hier hängt das
+RAG-Paket den Index-Job an.
+
+## Datenmodell
+
+`Diagram` (`kind`, `title`, `content` als Text, `version`, `previewPng`
+(Bytes, optional — Migration `20261128170000_diagram_preview`),
+`createdById`) und `DiagramVersion` (`version`, `title`, `content`,
+`authorId`). Löschen kaskadiert auf die Versionen.
+
+## Dateien
+
+`lib/diagrams/` (Dienste, Prüfung, Vorlagen, Indextext, HTTP-Hilfen),
+`components/diagrams/` (Übersicht, Editoren, Versionsliste, Server
+Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
+`vorschau`), `app/api/excalidraw-assets/fonts/` (Schriften), Seiten unter
+`…/grafiken/` und `…/grafiken/[diagramId]/`.
+
+## Tests
+
+`tests/diagrams/diagrams-pure.test.ts` (Normalisierung, Grenzen,
+Vorschauprüfung, `diagramIndexText`), `tests/db/diagrams.db.test.ts`
+(Versionierung, identischer Inhalt, Konflikt, Wiederherstellen, VIEWER,
+Topic-Rolle NONE, API-Key READ/WRITE, Verschieben, Löschen, Audit),
+`e2e/grafiken.spec.ts` (Mermaid inkl. Fehler, Vorlagen, Export und
+Wiederherstellen; Excalidraw zeichnen, speichern, neu laden, Export,
+Vorschau-Route, keine Anfragen an fremde Hosts, Schriften lokal; VIEWER
+nur lesen, Server lehnt Speichern und fremde Herkunft ab).

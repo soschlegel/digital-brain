@@ -26,15 +26,17 @@ test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByTestId("topic-title")).toHaveText("Umbenanntes Topic");
 
-  // Inhaltsreiter laufen nicht in Fehler (Grafiken/Repos noch Platzhalter)
+  // Inhaltsreiter laufen nicht in Fehler (Repos noch Platzhalter)
   await page.getByRole("link", { name: "Notizen", exact: true }).click();
   await expect(page.getByTestId("notes-empty")).toBeVisible();
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
   await expect(page.getByTestId("files-empty")).toBeVisible();
-  for (const tab of ["Grafiken", "Repos"]) {
+  for (const tab of ["Repos"]) {
     await page.getByRole("link", { name: tab, exact: true }).click();
     await expect(page.getByTestId("coming-soon")).toContainText("Kommt bald");
   }
+  await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expect(page.getByTestId("diagram-empty")).toBeVisible();
 
   // Topic löschen
   await page.getByRole("link", { name: "Übersicht" }).click();

@@ -7,7 +7,7 @@ und Nutzern.
 - `/projekte` — Liste der sichtbaren Projekte, neues Projekt.
 - `/projekte/<slug>` — Übersicht (Topics, Topic anlegen, Projekt
   bearbeiten/löschen), Reiter Notizen, Dateien, Grafiken, Repos
-  (Platzhalter), Mitglieder (nur Manager). Wer nur Topic-Rechte hat, sieht
+  (Platzhalter; Grafiken siehe grafiken.md), Mitglieder (nur Manager). Wer nur Topic-Rechte hat, sieht
   nur die Übersicht mit seinen Topics.
 - `/projekte/<slug>/topics/<topic>` — dieselben Inhaltsreiter plus Mitglieder.
 - `/einstellungen/api-keys`, `/verwaltung` (nur Admin: einladen, Rolle,

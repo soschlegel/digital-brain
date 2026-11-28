@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { MERMAID_TEMPLATES } from "@/lib/diagrams/templates";
+
+import { downloadBlob, fileBaseName, renderMermaid, svgDataUrl, svgToPng, useColorScheme } from "./mermaid-client";
+import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
+
+/**
+ * Mermaid-Editor: Quelltext links, Live-Vorschau rechts (mobil
+ * untereinander). Bei Syntaxfehlern bleibt die letzte gültige Vorschau
+ * stehen, darüber die Fehlermeldung. Speichern explizit (Knopf, Strg+S).
+ */
+export function MermaidEditor({
+  diagramId,
+  title,
+  initialContent,
+  version,
+  readOnly,
+  onSaved,
+}: {
+  diagramId: string;
+  title: string;
+  initialContent: string;
+  version: number;
+  readOnly: boolean;
+  onSaved?: (version: number) => void;
+}) {
+  const [source, setSource] = useState(initialContent);
+  const [saved, setSaved] = useState({ content: initialContent, version });
+  const [svg, setSvg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [rendering, setRendering] = useState(true);
+  const [status, setStatus] = useState<SaveStatus>(readOnly ? { state: "readonly" } : { state: "saved", version });
+  const [exportError, setExportError] = useState<string | null>(null);
+  const dirty = !readOnly && source !== saved.content;
+  const theme = useColorScheme();
+
+  // Vorschau entprellt neu rendern; die letzte gültige bleibt bei Fehlern stehen.
+  useEffect(() => {
+    let cancelled = false;
+    setRendering(true);
+    const t = setTimeout(() => {
+      void renderMermaid(source).then((r) => {
+        if (cancelled) return;
+        setRendering(false);
+        if (r.ok) {
+          setSvg(r.svg);
+          setError(null);
+        } else {
+          setError(r.error);
+        }
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [source, theme]);
+
+  useEffect(() => {
+    if (readOnly) return;
+    setStatus((s) => (s.state === "saving" ? s : dirty ? { state: "dirty" } : s.state === "error" ? s : { state: "saved", version: saved.version }));
+  }, [dirty, readOnly, saved.version]);
+
+  const savingRef = useRef(false);
+  const save = useCallback(async () => {
+    if (readOnly || savingRef.current) return;
+    savingRef.current = true;
+    const content = source;
+    setStatus({ state: "saving" });
+    const res = await saveDiagram(diagramId, { content, baseVersion: saved.version });
+    savingRef.current = false;
+    if (res.ok) {
+      setSaved({ content, version: res.version });
+      setStatus({ state: "saved", version: res.version });
+      if (res.changed) onSaved?.(res.version);
+    } else {
+      setStatus({ state: "error", message: res.error });
+    }
+  }, [diagramId, onSaved, readOnly, saved.version, source]);
+
+  // Strg+S / Cmd+S
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [save]);
+
+  // Warnung beim Verlassen mit ungespeicherten Änderungen
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty]);
+
+  const exportSvg = () => {
+    if (!svg) return;
+    downloadBlob(new Blob([svg], { type: "image/svg+xml" }), `${fileBaseName(title)}.svg`);
+  };
+  const exportPng = async () => {
+    if (!svg) return;
+    setExportError(null);
+    try {
+      downloadBlob(await svgToPng(svg), `${fileBaseName(title)}.png`);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "PNG-Export fehlgeschlagen.");
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {!readOnly && (
+          <>
+            <button type="button" className="btn-primary" onClick={() => void save()} disabled={!dirty || status.state === "saving"}>
+              Speichern
+            </button>
+            <label htmlFor="mermaid-template" className="sr-only">
+              Vorlage einfügen
+            </label>
+            <select
+              id="mermaid-template"
+              className="input w-auto"
+              value=""
+              onChange={(e) => {
+                const tpl = MERMAID_TEMPLATES.find((t) => t.id === e.target.value);
+                if (!tpl) return;
+                if (source.trim() && source !== tpl.source && !window.confirm(`Quelltext durch die Vorlage „${tpl.label}“ ersetzen?`)) return;
+                setSource(tpl.source);
+              }}
+            >
+              <option value="">Vorlage einfügen…</option>
+              {MERMAID_TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <button type="button" className="btn" onClick={exportSvg} disabled={!svg}>
+          Export SVG
+        </button>
+        <button type="button" className="btn" onClick={() => void exportPng()} disabled={!svg}>
+          Export PNG
+        </button>
+        <span role="status" className={`text-sm ${status.state === "error" ? "text-danger" : "text-muted"}`} data-testid="save-status">
+          {saveStatusText(status)}
+        </span>
+        {exportError && <span className="text-sm text-danger">{exportError}</span>}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="flex flex-col">
+          <label htmlFor="mermaid-source" className="label">
+            Quelltext
+          </label>
+          <textarea
+            id="mermaid-source"
+            className="input min-h-[24rem] flex-1 font-mono text-sm lg:min-h-[60vh]"
+            spellCheck={false}
+            value={source}
+            readOnly={readOnly}
+            onChange={(e) => setSource(e.target.value)}
+            data-testid="mermaid-source"
+          />
+        </div>
+        <div className="flex flex-col">
+          <span className="label">Vorschau</span>
+          <div className="flex min-h-[24rem] flex-1 flex-col gap-2 rounded-md border border-line bg-surface p-3 lg:min-h-[60vh]">
+            {error && (
+              <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger" data-testid="mermaid-error">
+                <p className="font-medium">Syntaxfehler{svg ? " — gezeigt wird die letzte gültige Vorschau" : ""}:</p>
+                <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs">{error}</pre>
+              </div>
+            )}
+            <div className="flex flex-1 items-start justify-center overflow-auto">
+              {svg ? (
+                // eslint-disable-next-line @next/next/no-img-element -- SVG als Data-URL im <img>: keine Skripte, kein Inline-SVG
+                <img src={svgDataUrl(svg)} alt={`Vorschau: ${title}`} className="max-w-full" data-testid="mermaid-preview" />
+              ) : (
+                !error && <span className="muted">{rendering ? "Vorschau wird erstellt…" : ""}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

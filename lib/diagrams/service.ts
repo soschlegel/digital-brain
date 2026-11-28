@@ -1,0 +1,440 @@
+/**
+ * Grafiken (Mermaid, Excalidraw) mit Versionen — Dienste mit Akteur.
+ *
+ * Jede Funktion nimmt einen `Actor` (Web-Sitzung oder API-Key), prüft über
+ * `lib/access` (`requireContentRole`), prüft Eingaben mit zod und schreibt
+ * Änderungen samt AuditLog in EINER Transaktion. Gedacht für Server Actions,
+ * Route-Handler und den MCP-Server.
+ *
+ * Rechte: lesen (Liste, Inhalt, Versionen, Vorschau) ab VIEWER; anlegen,
+ * ändern, umbenennen, verschieben, löschen, wiederherstellen ab EDITOR
+ * (API-Key mit READ-Scope also nie). Unsichtbares → NotFoundError (404),
+ * sichtbar aber zu wenig Recht → AccessDeniedError (403).
+ *
+ * Versionen: Jede inhaltliche Speicherung erhöht `Diagram.version` und legt
+ * eine `DiagramVersion` mit Inhalt, Titel und Autor an. Identischer Inhalt
+ * (nach Normalisierung) erzeugt keine. Umbenennen/Verschieben sind keine
+ * inhaltlichen Änderungen. Wiederherstellen legt eine NEUE Version mit dem
+ * alten Inhalt an.
+ */
+import type { DiagramKind, MemberRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+
+import { requireContentRole, type Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+
+import { EMPTY_EXCALIDRAW_SCENE, checkPreviewPng, kindSchema, normalizeDiagramContent, titleSchema } from "./content";
+import { DEFAULT_MERMAID_TEMPLATE, mermaidTemplate } from "./templates";
+
+// ---------------------------------------------------------------------------
+// Typen
+// ---------------------------------------------------------------------------
+
+/** Ort einer Grafik: am Projekt (`topicId` null/fehlt) oder an einem Topic. */
+export type DiagramTarget = { projectId: string; topicId?: string | null };
+
+export type DiagramAuthor = { id: string; name: string | null; email: string };
+
+/** Grafik ohne Inhalt (für Listen). */
+export type DiagramSummary = {
+  id: string;
+  projectId: string;
+  topicId: string | null;
+  title: string;
+  kind: DiagramKind;
+  /** Aktuelle Versionsnummer (1 = angelegt). */
+  version: number;
+  /** Es gibt ein gespeichertes Vorschaubild zum aktuellen Stand. */
+  hasPreview: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  /** Nur mit `withMermaidSource`: Quelltext von Mermaid-Grafiken (für Vorschauen). */
+  mermaidSource?: string;
+};
+
+/** Grafik mit Inhalt und der wirksamen Rolle des Akteurs. */
+export type DiagramDetail = DiagramSummary & {
+  /** Mermaid-Quelltext bzw. Excalidraw-Szene (JSON-Text). */
+  content: string;
+  createdBy: DiagramAuthor | null;
+  role: MemberRole;
+  /** Akteur darf speichern (mindestens EDITOR). */
+  canEdit: boolean;
+};
+
+export type DiagramVersionSummary = {
+  version: number;
+  title: string;
+  createdAt: Date;
+  author: DiagramAuthor | null;
+};
+
+export type DiagramVersionDetail = DiagramVersionSummary & { diagramId: string; kind: DiagramKind; content: string };
+
+// ---------------------------------------------------------------------------
+// Eingaben
+// ---------------------------------------------------------------------------
+
+const idSchema = z.string().min(1).max(100);
+
+export const createDiagramInput = z.object({
+  projectId: idSchema,
+  topicId: idSchema.nullish(),
+  title: titleSchema,
+  kind: kindSchema,
+  /** Anfangsinhalt; fehlt er: Vorlage (Mermaid) bzw. leere Szene (Excalidraw). */
+  content: z.string().optional(),
+  /** Nur Mermaid, ohne `content`: Id aus MERMAID_TEMPLATES. */
+  template: z.string().max(50).optional(),
+});
+export type CreateDiagramInput = z.input<typeof createDiagramInput>;
+
+export const updateDiagramContentInput = z.object({
+  content: z.string(),
+  /**
+   * Version, auf der die Änderung beruht. Weicht sie vom aktuellen Stand ab,
+   * gibt es einen ConflictError statt stillen Überschreibens. Weglassen =
+   * letzter gewinnt.
+   */
+  baseVersion: z.number().int().min(1).optional(),
+  /** Vorschaubild (PNG) zum neuen Stand; null/fehlend = Vorschau verwerfen. */
+  previewPng: z.custom<Uint8Array>((v) => v instanceof Uint8Array, "Vorschaubild ungültig.").nullish(),
+});
+export type UpdateDiagramContentInput = z.input<typeof updateDiagramContentInput>;
+
+// ---------------------------------------------------------------------------
+// Interne Helfer
+// ---------------------------------------------------------------------------
+
+const authorSelect = { select: { id: true, name: true, email: true } } as const;
+
+const summarySelect = {
+  id: true,
+  projectId: true,
+  topicId: true,
+  title: true,
+  kind: true,
+  version: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+/**
+ * Nach jeder Änderung an einer Grafik (anlegen, Inhalt, Titel, Ort, löschen).
+ * ANDOCKSTELLE RAG: hier später den Index-Job der Quellen-Registry einstellen
+ * (bei "delete" Chunks entfernen, sonst mit `diagramIndexText` neu
+ * indexieren). Tut vorerst nichts.
+ */
+export async function afterDiagramChange(_change: {
+  type: "upsert" | "delete";
+  diagramId: string;
+  projectId: string;
+  topicId: string | null;
+}): Promise<void> {
+  // bewusst leer (siehe oben)
+}
+
+async function hasPreview(id: string): Promise<boolean> {
+  return (await prisma.diagram.count({ where: { id, previewPng: { not: null } } })) > 0;
+}
+
+/** Lädt eine Grafik (ohne Inhalt) und prüft das Recht an ihrem Ort. */
+async function loadWithRole(actor: Actor, diagramId: string, min: MemberRole) {
+  const id = idSchema.parse(diagramId);
+  const diagram = await prisma.diagram.findUnique({ where: { id }, select: { ...summarySelect, createdBy: authorSelect } });
+  if (!diagram) throw new NotFoundError("Grafik nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: diagram.projectId, topicId: diagram.topicId }, min);
+  return { diagram, role };
+}
+
+/** Wie loadWithRole, zusätzlich mit Inhalt. */
+async function loadWithContent(actor: Actor, diagramId: string, min: MemberRole) {
+  const { diagram, role } = await loadWithRole(actor, diagramId, min);
+  const row = await prisma.diagram.findUniqueOrThrow({ where: { id: diagram.id }, select: { content: true } });
+  return { diagram: { ...diagram, content: row.content }, role };
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+}
+
+const CONFLICT = "Die Grafik wurde inzwischen geändert. Bitte neu laden.";
+
+/**
+ * Speichert einen neuen Inhalt als neue Version (gemeinsam für Ändern und
+ * Wiederherstellen). `content` muss bereits normalisiert sein.
+ */
+async function saveNewVersion(
+  actor: Actor,
+  current: { id: string; projectId: string; topicId: string | null; title: string; version: number },
+  content: string,
+  preview: Uint8Array | null,
+  auditAction: string,
+  details: Prisma.InputJsonObject,
+): Promise<number> {
+  const next = current.version + 1;
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Optimistische Sperre: nur wenn niemand dazwischen gespeichert hat.
+      const res = await tx.diagram.updateMany({
+        where: { id: current.id, version: current.version },
+        data: { content, version: next, previewPng: preview ? Buffer.from(preview) : null },
+      });
+      if (res.count !== 1) throw new ConflictError(CONFLICT);
+      await tx.diagramVersion.create({
+        data: { diagramId: current.id, version: next, title: current.title, content, authorId: actor.userId },
+      });
+      await audit(
+        {
+          actor,
+          action: auditAction,
+          entityType: "Diagram",
+          entityId: current.id,
+          projectId: current.projectId,
+          topicId: current.topicId,
+          details: { ...details, version: next },
+        },
+        tx,
+      );
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ConflictError(CONFLICT);
+    throw err;
+  }
+  return next;
+}
+
+// ---------------------------------------------------------------------------
+// Lesen
+// ---------------------------------------------------------------------------
+
+/**
+ * Grafiken GENAU an einem Ort (am Projekt ohne Topic bzw. an einem Topic),
+ * zuletzt geänderte zuerst. Mindestens VIEWER am Ort.
+ */
+export async function listDiagrams(
+  actor: Actor,
+  target: DiagramTarget,
+  opts: { withMermaidSource?: boolean } = {},
+): Promise<DiagramSummary[]> {
+  const projectId = idSchema.parse(target.projectId);
+  const topicId = target.topicId ? idSchema.parse(target.topicId) : null;
+  await requireContentRole(actor, { projectId, topicId }, "VIEWER");
+  const where = { projectId, topicId };
+  const [rows, withPreview] = await Promise.all([
+    prisma.diagram.findMany({
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      select: { ...summarySelect, ...(opts.withMermaidSource ? { content: true } : {}) },
+    }),
+    prisma.diagram.findMany({ where: { ...where, previewPng: { not: null } }, select: { id: true } }),
+  ]);
+  const previews = new Set(withPreview.map((r) => r.id));
+  return rows.map((r) => {
+    const { content, ...rest } = r as typeof r & { content?: string };
+    return {
+      ...rest,
+      hasPreview: previews.has(r.id),
+      ...(opts.withMermaidSource && r.kind === "MERMAID" ? { mermaidSource: content ?? "" } : {}),
+    };
+  });
+}
+
+/** Eine Grafik mit Inhalt. Mindestens VIEWER. */
+export async function getDiagram(actor: Actor, diagramId: string): Promise<DiagramDetail> {
+  const { diagram, role } = await loadWithContent(actor, diagramId, "VIEWER");
+  return {
+    ...diagram,
+    hasPreview: await hasPreview(diagram.id),
+    role,
+    canEdit: role === "EDITOR" || role === "MANAGER",
+  };
+}
+
+/** Vorschaubild (PNG) des aktuellen Stands oder null. Mindestens VIEWER. */
+export async function getDiagramPreview(actor: Actor, diagramId: string): Promise<Uint8Array | null> {
+  const { diagram } = await loadWithRole(actor, diagramId, "VIEWER");
+  const row = await prisma.diagram.findUnique({ where: { id: diagram.id }, select: { previewPng: true } });
+  return row?.previewPng ? new Uint8Array(row.previewPng) : null;
+}
+
+/** Versionen, neueste zuerst. Mindestens VIEWER. */
+export async function listDiagramVersions(actor: Actor, diagramId: string): Promise<DiagramVersionSummary[]> {
+  const { diagram } = await loadWithRole(actor, diagramId, "VIEWER");
+  return prisma.diagramVersion.findMany({
+    where: { diagramId: diagram.id },
+    orderBy: { version: "desc" },
+    select: { version: true, title: true, createdAt: true, author: authorSelect },
+  });
+}
+
+/** Eine Version mit Inhalt. Mindestens VIEWER. */
+export async function getDiagramVersion(actor: Actor, diagramId: string, version: number): Promise<DiagramVersionDetail> {
+  const { diagram } = await loadWithRole(actor, diagramId, "VIEWER");
+  const v = await prisma.diagramVersion.findUnique({
+    where: { diagramId_version: { diagramId: diagram.id, version: z.number().int().min(1).parse(version) } },
+    select: { version: true, title: true, createdAt: true, content: true, author: authorSelect },
+  });
+  if (!v) throw new NotFoundError("Version nicht gefunden.");
+  return { ...v, diagramId: diagram.id, kind: diagram.kind };
+}
+
+// ---------------------------------------------------------------------------
+// Schreiben
+// ---------------------------------------------------------------------------
+
+/** Legt eine Grafik samt Version 1 an. Mindestens EDITOR am Ort. */
+export async function createDiagram(actor: Actor, raw: CreateDiagramInput): Promise<DiagramSummary> {
+  const input = createDiagramInput.parse(raw);
+  const topicId = input.topicId ?? null;
+  await requireContentRole(actor, { projectId: input.projectId, topicId }, "EDITOR");
+  let content: string;
+  if (input.content !== undefined) {
+    content = normalizeDiagramContent(input.kind, input.content);
+  } else if (input.kind === "MERMAID") {
+    const tpl = input.template ? mermaidTemplate(input.template) : DEFAULT_MERMAID_TEMPLATE;
+    if (!tpl) throw new ValidationError("Unbekannte Vorlage.");
+    content = tpl.source;
+  } else {
+    content = EMPTY_EXCALIDRAW_SCENE;
+  }
+  const created = await prisma.$transaction(async (tx) => {
+    const d = await tx.diagram.create({
+      data: { projectId: input.projectId, topicId, title: input.title, kind: input.kind, content, version: 1, createdById: actor.userId },
+      select: summarySelect,
+    });
+    await tx.diagramVersion.create({ data: { diagramId: d.id, version: 1, title: d.title, content, authorId: actor.userId } });
+    await audit(
+      { actor, action: "diagram.create", entityType: "Diagram", entityId: d.id, projectId: d.projectId, topicId, details: { title: d.title, kind: d.kind } },
+      tx,
+    );
+    return d;
+  });
+  await afterDiagramChange({ type: "upsert", diagramId: created.id, projectId: created.projectId, topicId }); // Index: neu
+  return { ...created, hasPreview: false };
+}
+
+/**
+ * Speichert einen neuen Inhalt. Mindestens EDITOR. Identischer Inhalt →
+ * keine neue Version (`changed: false`; ein mitgeschicktes Vorschaubild wird
+ * trotzdem übernommen). Liefert die aktuelle Versionsnummer.
+ */
+export async function updateDiagramContent(
+  actor: Actor,
+  diagramId: string,
+  raw: UpdateDiagramContentInput,
+): Promise<{ version: number; changed: boolean }> {
+  const input = updateDiagramContentInput.parse(raw);
+  const { diagram } = await loadWithContent(actor, diagramId, "EDITOR");
+  const content = normalizeDiagramContent(diagram.kind, input.content);
+  const preview = input.previewPng ? checkPreviewPng(input.previewPng) : null;
+  if (content === diagram.content) {
+    if (preview) await prisma.diagram.update({ where: { id: diagram.id }, data: { previewPng: Buffer.from(preview) } });
+    return { version: diagram.version, changed: false };
+  }
+  if (input.baseVersion !== undefined && input.baseVersion !== diagram.version) throw new ConflictError(CONFLICT);
+  const version = await saveNewVersion(actor, diagram, content, preview, "diagram.update", { size: content.length });
+  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: Inhalt neu
+  return { version, changed: true };
+}
+
+/**
+ * Stellt eine ältere Version wieder her: legt eine NEUE Version mit deren
+ * Inhalt an (der Titel bleibt). Mindestens EDITOR. Gleicht der Inhalt dem
+ * aktuellen, passiert nichts (`changed: false`). Die Vorschau wird verworfen.
+ */
+export async function restoreDiagramVersion(actor: Actor, diagramId: string, version: number): Promise<{ version: number; changed: boolean }> {
+  const { diagram } = await loadWithContent(actor, diagramId, "EDITOR");
+  const old = await prisma.diagramVersion.findUnique({
+    where: { diagramId_version: { diagramId: diagram.id, version: z.number().int().min(1).parse(version) } },
+    select: { content: true },
+  });
+  if (!old) throw new NotFoundError("Version nicht gefunden.");
+  if (old.content === diagram.content) return { version: diagram.version, changed: false };
+  const next = await saveNewVersion(actor, diagram, old.content, null, "diagram.restore", { fromVersion: version });
+  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: Inhalt neu
+  return { version: next, changed: true };
+}
+
+/** Setzt nur das Vorschaubild des aktuellen Stands (z. B. nachträglich erzeugt). Mindestens EDITOR. */
+export async function setDiagramPreview(actor: Actor, diagramId: string, png: Uint8Array | null): Promise<void> {
+  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const preview = png ? checkPreviewPng(png) : null;
+  await prisma.diagram.update({ where: { id: diagram.id }, data: { previewPng: preview ? Buffer.from(preview) : null } });
+}
+
+/** Umbenennen (keine neue Version). Mindestens EDITOR. */
+export async function renameDiagram(actor: Actor, diagramId: string, title: string): Promise<void> {
+  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const newTitle = titleSchema.parse(title);
+  if (newTitle === diagram.title) return;
+  await prisma.$transaction(async (tx) => {
+    await tx.diagram.update({ where: { id: diagram.id }, data: { title: newTitle } });
+    await audit(
+      {
+        actor,
+        action: "diagram.rename",
+        entityType: "Diagram",
+        entityId: diagram.id,
+        projectId: diagram.projectId,
+        topicId: diagram.topicId,
+        details: { from: diagram.title, to: newTitle },
+      },
+      tx,
+    );
+  });
+  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: Titel neu
+}
+
+/**
+ * Verschiebt eine Grafik innerhalb ihres Projekts an ein anderes Topic
+ * (`topicId`) oder direkt ans Projekt (`null`). Mindestens EDITOR an Quelle
+ * UND Ziel; ein Topic eines anderen Projekts gilt als nicht gefunden.
+ */
+export async function moveDiagram(actor: Actor, diagramId: string, topicId: string | null): Promise<void> {
+  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const target = topicId ? idSchema.parse(topicId) : null;
+  if (target === diagram.topicId) return;
+  // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404).
+  await requireContentRole(actor, { projectId: diagram.projectId, topicId: target }, "EDITOR");
+  await prisma.$transaction(async (tx) => {
+    await tx.diagram.update({ where: { id: diagram.id }, data: { topicId: target } });
+    await audit(
+      {
+        actor,
+        action: "diagram.move",
+        entityType: "Diagram",
+        entityId: diagram.id,
+        projectId: diagram.projectId,
+        topicId: target,
+        details: { fromTopicId: diagram.topicId, toTopicId: target },
+      },
+      tx,
+    );
+  });
+  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: target }); // Index: Ort neu (Rechtefilter)
+}
+
+/** Löscht eine Grafik samt Versionen. Mindestens EDITOR. */
+export async function deleteDiagram(actor: Actor, diagramId: string): Promise<void> {
+  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  await prisma.$transaction(async (tx) => {
+    await tx.diagram.delete({ where: { id: diagram.id } });
+    await audit(
+      {
+        actor,
+        action: "diagram.delete",
+        entityType: "Diagram",
+        entityId: diagram.id,
+        projectId: diagram.projectId,
+        topicId: diagram.topicId,
+        details: { title: diagram.title, kind: diagram.kind, version: diagram.version },
+      },
+      tx,
+    );
+  });
+  await afterDiagramChange({ type: "delete", diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }); // Index: entfernen
+}

@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+
+import type { Actor } from "@/lib/access";
+import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/diagrams/service";
+import { NotFoundError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+
+import { DiagramWorkspace } from "./diagram-workspace";
+
+const KIND_LABEL = { MERMAID: "Mermaid", EXCALIDRAW: "Excalidraw" } as const;
+
+function positiveInt(v: string | string[] | undefined): number | null {
+  if (typeof v !== "string" || !/^\d{1,9}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= 1 ? n : null;
+}
+
+/**
+ * Seite einer Grafik (Editor bzw. Ansicht). Rechte über lib/diagrams
+ * (mind. VIEWER, sonst 404). Liegt die Grafik an einem anderen Ort des
+ * Projekts (verschoben), wird dorthin umgeleitet.
+ */
+export async function DiagramDetail({
+  actor,
+  projectId,
+  projectSlug,
+  topic,
+  diagramId,
+  searchParams,
+}: {
+  actor: Actor;
+  projectId: string;
+  projectSlug: string;
+  /** Topic der aufgerufenen Adresse; null = Grafiken am Projekt. */
+  topic: { id: string; slug: string } | null;
+  diagramId: string;
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  let diagram;
+  try {
+    diagram = await getDiagram(actor, decodeURIComponent(diagramId));
+  } catch (err) {
+    if (err instanceof NotFoundError) notFound();
+    throw err;
+  }
+  if (diagram.projectId !== projectId) notFound();
+  const topicId = topic?.id ?? null;
+  if (diagram.topicId !== topicId) {
+    const actual = diagram.topicId ? await prisma.topic.findUnique({ where: { id: diagram.topicId }, select: { slug: true } }) : null;
+    redirect(actual ? `/projekte/${projectSlug}/topics/${actual.slug}/grafiken/${diagram.id}` : `/projekte/${projectSlug}/grafiken/${diagram.id}`);
+  }
+
+  const detailBase = topic ? `/projekte/${projectSlug}/topics/${topic.slug}/grafiken` : `/projekte/${projectSlug}/grafiken`;
+  const detailPath = `${detailBase}/${diagram.id}`;
+
+  const wantedVersion = positiveInt(searchParams.version);
+  let viewing: DiagramVersionDetail | null = null;
+  if (wantedVersion !== null && wantedVersion !== diagram.version) {
+    try {
+      viewing = await getDiagramVersion(actor, diagram.id, wantedVersion);
+    } catch (err) {
+      if (err instanceof NotFoundError) notFound();
+      throw err;
+    }
+  }
+  const restoredVersion = positiveInt(searchParams.wiederhergestellt);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="text-sm text-muted">
+          <Link href={detailBase} className="hover:underline">
+            Grafiken
+          </Link>
+        </p>
+        <h2 className="text-xl font-semibold" data-testid="diagram-heading">
+          {diagram.title}
+        </h2>
+        <p className="text-xs text-muted">
+          {KIND_LABEL[diagram.kind]} · Version {diagram.version}
+          {diagram.canEdit ? "" : " · nur lesen"}
+        </p>
+      </div>
+      <DiagramWorkspace
+        // Neu aufbauen, wenn eine andere Version gezeigt oder wiederhergestellt wurde.
+        key={`${diagram.id}:${viewing?.version ?? "aktuell"}:${restoredVersion ?? ""}`}
+        diagramId={diagram.id}
+        title={diagram.title}
+        kind={diagram.kind}
+        content={viewing ? viewing.content : diagram.content}
+        currentVersion={diagram.version}
+        canEdit={diagram.canEdit}
+        viewing={
+          viewing
+            ? { version: viewing.version, createdAt: viewing.createdAt.toISOString(), author: viewing.author ? viewing.author.name || viewing.author.email : null }
+            : null
+        }
+        detailPath={detailPath}
+        restoredVersion={restoredVersion}
+      />
+    </div>
+  );
+}
+
