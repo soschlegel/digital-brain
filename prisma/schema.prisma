@@ -73,6 +73,8 @@ model User {
   diagramsCreated Diagram[]
   diagramVersions DiagramVersion[]
   reposCreated    Repo[]
+  bookmarksCreated Bookmark[]      @relation("BookmarkCreatedBy")
+  bookmarksUpdated Bookmark[]      @relation("BookmarkUpdatedBy")
 }
 
 model Account {
@@ -182,6 +184,7 @@ model Project {
   files     FileEntry[]
   diagrams  Diagram[]
   repos     Repo[]
+  bookmarks Bookmark[]
   chunks    Chunk[]
 
   @@index([ownerId])
@@ -203,6 +206,7 @@ model Topic {
   files     FileEntry[]
   diagrams  Diagram[]
   repos     Repo[]
+  bookmarks Bookmark[]
   chunks    Chunk[]
 
   @@unique([projectId, slug])
@@ -450,6 +454,66 @@ model Repo {
   @@index([topicId])
 }
 
+/// Abrufzustand der Zielseite eines Links — für den späteren Schritt „Ziele
+/// auswerten“ (docs/komponenten/links.md). Heute ruft nichts ab: immer NEVER.
+enum BookmarkFetchState {
+  /// Noch nie abgerufen.
+  NEVER
+  /// Abruf eingestellt bzw. läuft.
+  PENDING
+  /// Abgerufen; Text in contentText.
+  FETCHED
+  /// Letzter Versuch fehlgeschlagen (Grund in fetchError).
+  FAILED
+  /// Nicht erlaubt (z. B. interne Adresse, robots.txt, Inhaltstyp, kein Opt-in).
+  BLOCKED
+}
+
+/// Gesammelter Link (in der Oberfläche „Links“) am Projekt oder an einem
+/// Topic. Bewusst ohne Versionstabelle: Änderungen stehen im AuditLog.
+/// Modellname „Bookmark“, weil `Link` mit next/link und den Adress-Helfern
+/// in lib/content/links.ts kollidieren würde.
+model Bookmark {
+  id           String             @id @default(cuid())
+  projectId    String
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Normalisierte Adresse (nur http/https, ohne Zugangsdaten; lib/bookmarks/url.ts).
+  url          String
+  title        String
+  /// Schlichter Text (kein Markdown), wird nie als HTML eingesetzt.
+  description  String             @default("") @db.Text
+  /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
+  version      Int                @default(1)
+  createdById  String?
+  createdBy    User?              @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById  String?
+  updatedBy    User?              @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  // --- Vorbereitet für „Ziele auswerten“ (noch ungenutzt, siehe docs/komponenten/links.md) ---
+  /// Opt-in je Link: nur dann darf ein späterer Worker die Zielseite abrufen.
+  fetchEnabled Boolean            @default(false)
+  fetchState   BookmarkFetchState @default(NEVER)
+  /// Zeitpunkt des letzten Abrufversuchs (erfolgreich oder nicht).
+  fetchedAt    DateTime?
+  /// Kurzer Grund bei FAILED/BLOCKED (ohne Geheimnisse, gekürzt).
+  fetchError   String?
+  /// Adresse nach erlaubten Weiterleitungen.
+  finalUrl     String?
+  /// MIME-Typ der Antwort (nur text/html, text/plain, application/pdf vorgesehen).
+  contentType  String?
+  /// Titel der Zielseite (z. B. <title>), getrennt vom selbst vergebenen Titel.
+  contentTitle String?
+  /// Ausgezogener Text der Zielseite (begrenzt) — geht später in den Index.
+  contentText  String?            @db.Text
+
+  @@index([projectId, topicId])
+  @@index([updatedAt])
+  @@index([projectId, url])
+}
+
 // ---------------------------------------------------------------------------
 // RAG
 // ---------------------------------------------------------------------------
@@ -459,6 +523,8 @@ enum ChunkSourceType {
   FILE
   DIAGRAM
   REPO
+  /// Gesammelter Link (Modell Bookmark).
+  BOOKMARK
 }
 
 /// Abschnitt einer Quelle mit Embedding (pgvector) und Volltextvektor.
@@ -471,7 +537,7 @@ enum ChunkSourceType {
 model Chunk {
   id         String                      @id @default(cuid())
   sourceType ChunkSourceType
-  /// Id der Quelle (Note.id, FileEntry.id, Diagram.id, Repo.id).
+  /// Id der Quelle (Note.id, FileEntry.id, Diagram.id, Repo.id, Bookmark.id).
   sourceId   String
   /// Nur REPO: Pfad der Datei im Repo; sonst optional (z. B. Überschrift).
   sourcePath String?
