@@ -24,10 +24,12 @@ export function QuickNote({
   action,
   targets,
   defaultTarget,
+  autoFocus = false,
 }: {
   action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
   targets: Array<{ value: string; label: string }>;
   defaultTarget: string;
+  autoFocus?: boolean;
 }) {
   const [state, formAction] = useActionState(action, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,6 +65,7 @@ export function QuickNote({
           name="content"
           required
           rows={4}
+          autoFocus={autoFocus}
           className="input"
           placeholder="Gedanke, Link, Aufgabe … (Markdown)"
           value={content}
@@ -80,7 +83,7 @@ export function QuickNote({
           <label htmlFor="quick-note-title" className="label">
             Titel <span className="font-normal text-muted">(optional)</span>
           </label>
-          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder="sonst erste Zeile" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder="sonst erste Zeile" enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div>
           <label htmlFor="quick-note-target" className="label">

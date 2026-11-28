@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { QuickNote } from "@/components/overview/quick-note";
+import { InstallHint } from "@/components/pwa/install-hint";
 import { RecentList } from "@/components/overview/recent-list";
 import { ProjectFields } from "@/components/project-fields";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
@@ -27,7 +28,7 @@ const MAX_TILES = 8;
  * Projekte, offene Transfer-Einträge. Neue Nutzer ohne Projekt sehen
  * stattdessen den Einstieg „Erstes Projekt anlegen“.
  */
-export default async function OverviewPage() {
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string }> }) {
   const actor = await requirePageActor();
   const [projects, recent, targets, drops] = await Promise.all([
     listVisibleProjects(actor),
@@ -37,10 +38,14 @@ export default async function OverviewPage() {
   ]);
   const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
+  // Verknüpfung „Schnellnotiz“ der installierten App (app/manifest.ts): Textfeld gleich im Fokus.
+  const focusQuickNote = Boolean((await searchParams).schnellnotiz);
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Übersicht</h1>
+
+      <InstallHint />
 
       <form action="/suche" method="get" role="search" className="flex gap-2" data-testid="overview-search">
         <label htmlFor="overview-search-q" className="sr-only">
@@ -89,12 +94,13 @@ export default async function OverviewPage() {
               <h2 className="text-lg font-semibold">Zuletzt geändert</h2>
               <RecentList items={recent} />
             </section>
-            <section className="card flex flex-col gap-3 self-start">
+            {/* Schmal zuerst: Schnell etwas festhalten ist am Handy der Hauptfall. */}
+            <section className="card order-first flex flex-col gap-3 self-start lg:order-none" id="schnellnotiz">
               <h2 className="text-lg font-semibold">Schnellnotiz</h2>
               {targets.length === 0 ? (
                 <p className="muted">Du hast nirgends Schreibrecht — Notizen lassen sich nur in Projekten mit Recht „Bearbeiten“ anlegen.</p>
               ) : (
-                <QuickNote action={quickNoteAction} targets={targets.map((t) => ({ value: t.value, label: t.label }))} defaultTarget={defaultTarget} />
+                <QuickNote action={quickNoteAction} targets={targets.map((t) => ({ value: t.value, label: t.label }))} defaultTarget={defaultTarget} autoFocus={focusQuickNote} />
               )}
             </section>
           </div>
