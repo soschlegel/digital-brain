@@ -15,7 +15,7 @@
 // Worktrees nicht kollidieren. Der Name MUSS auf _e2e oder _test enden —
 // sonst bricht das Skript ab (Schutz vor dem Löschen echter Daten).
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -119,6 +119,10 @@ run(node, ["scripts/build-server.mjs"]);
 
 // 3. Server
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
+// Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
+// letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
+// gehört ab jetzt dieser Datenbank (lib/maintenance/instance.ts).
+rmSync(join(serverEnv.DATA_DIR, ".digitalbrain-instance"), { force: true });
 log(`Server auf Port ${PORT} starten…`);
 const server = spawn(node, ["dist/server.js"], { env: serverEnv, cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 server.stdout.on("data", (d) => process.env.E2E_VERBOSE && process.stdout.write(`[server] ${d}`));

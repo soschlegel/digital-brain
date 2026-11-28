@@ -42,7 +42,8 @@ dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
 `git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`, plant sich im
 Intervall selbst neu, siehe [git.md](git.md)),
 `drops.cleanup` (abgelaufene Transfer-Einträge, siehe
-[transfer.md](transfer.md)).
+[transfer.md](transfer.md)), `maintenance.cleanup` (`{ reason? }`,
+verwaiste Dateien/Repos/Indexzeilen, siehe [betrieb.md](betrieb.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.

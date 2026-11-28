@@ -186,9 +186,10 @@ Token, Intervall; Index neu; Löschen). Leeres Repo zeigt `git remote add …`
 `Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`).
 Löscht jemand ein Projekt oder Topic, entfernt die Kaskade die Repo-Zeilen,
 die Verzeichnisse bleiben zunächst liegen; `cleanup.ts`
-(`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min)
-nach jedem Anlegen/Löschen eines Repos. Deshalb nie zwei Instanzen mit
-verschiedenen Datenbanken auf dasselbe `DATA_DIR` zeigen lassen. Ereignisse
+(`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min).
+Aufgerufen wird es vom Aufräumlauf im Worker (`maintenance.cleanup`, nach
+dem Löschen eines Projekts/Topics und regelmäßig), der vorher prüft, dass
+`DATA_DIR` zu dieser Datenbank gehört (siehe [betrieb.md](betrieb.md)). Ereignisse
 `git.pushed { repoId }`, `git.synced { repoId, ok }`.
 
 ## Tests

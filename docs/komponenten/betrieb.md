@@ -85,6 +85,35 @@ worker mounten dasselbe `${DATA_ROOT}/app` (Bare-Repos unter `repos/`, vom
 Dienst `init` angelegt und uid 1000 übereignet). Spiegel brauchen
 ausgehendes HTTPS (ohne Proxy).
 
+## Aufräumen verwaister Daten (`lib/maintenance/cleanup.ts`)
+Löschen von Projekten/Topics entfernt per Kaskade nur Datenbankzeilen. Der
+Worker-Job `maintenance.cleanup` (eingestellt direkt nach dem Löschen,
+dedupeKey `maintenance:cleanup:after-delete`, und regelmäßig) entfernt:
+
+| Was | Bedingung |
+|---|---|
+| Inhalte `files/<aa>/<sha256>` | keine Datei/Version zeigt darauf, älter als 1 h; gelöscht unter der Advisory-Sperre des Hashes nach erneutem Zählen (wie beim Einzellöschen) |
+| `files/tmp/*` | Änderungszeit älter als 24 h (laufende Uploads frischen sie bei jedem Schreiben auf) |
+| `IndexStatus`, `Chunk` | Quelle (Notiz, Datei, Grafik, Repo) existiert nicht, älter als 1 h |
+| `repos/<id>.git` | keine Repo-Zeile, älter als 10 min |
+| `drops/<schlüssel>` | keine Drop-Zeile, älter als 1 h (die Datei liegt kurz vor ihrer Zeile an ihrem Platz) |
+
+Unbekannte Namen werden nie angefasst. Wettläufe mit Uploads decken
+`tests/db/maintenance.db.test.ts` ab (Inhalt platziert, Zeile noch nicht
+festgeschrieben; gleicher Inhalt parallel neu hochgeladen; laufender Upload
+in `files/tmp`).
+
+**Datenordner gehört zur Datenbank:** Zwei Instanzen mit verschiedenen
+Datenbanken auf demselben `DATA_DIR` hielten gegenseitig ihre Dateien für
+verwaist. Deshalb trägt die Datenbank eine Kennung (`InstanceSetting`
+`instance.id`) und der Datenordner die Datei `.digitalbrain-instance`. Fehlt
+die Datei, beansprucht der erste Aufräumlauf den Ordner; passt sie nicht,
+räumt der Worker **nichts** auf und schreibt den Grund ins Log. Nach einer
+Wiederherstellung passen beide zusammen, wenn Datenbank und Datenordner aus
+derselben Sicherung stammen. Gehören sie wirklich zusammen (z. B. Datenbank
+neu aufgesetzt), die Datei löschen. `scripts/e2e.mjs` löscht sie bei jedem
+Lauf, weil die E2E-Datenbank frisch angelegt wird.
+
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
 
