@@ -20,6 +20,9 @@ sind auf ghcr.io privat. Entweder
 
 ## 2. OAuth-Apps anlegen
 
+Ausführlich, mit allen übrigen Tokens und Zugangsdaten an einer Stelle:
+[zugangsdaten.md](zugangsdaten.md).
+
 Angemeldet wird nur über GitHub und/oder Google (mindestens einer). Als
 `PUBLIC_URL` gilt genau die Adresse im Browser, z. B.
 `https://brain.example.de`.
@@ -145,6 +148,26 @@ migriert sie. Schlägt die Migration fehl, startet die App nicht (Log von
 `app`) — die alten Daten bleiben unverändert, der Dump liegt unter
 `backups/`.
 
+### Am Handy aktualisieren (kürzester Weg)
+
+Portainer ist auf kleinen Bildschirmen mühsam; diese Folge kommt mit wenigen
+Tipps aus. Die Beschriftungen können je nach Portainer-Version leicht
+abweichen.
+
+1. Einmalig: die Seite des Stacks als Lesezeichen bzw. auf den Startbildschirm
+   legen (Stacks → `digital-brain`). Das erspart die Navigation.
+2. Lesezeichen öffnen, ganz nach unten zum Abschnitt
+   **„Redeploy from git repository“** blättern (Querformat hilft).
+3. **„Pull and redeploy“** antippen.
+4. Im Dialog **„Re-pull image“** einschalten (sonst bleibt das alte Image) und
+   mit **„Update“** bestätigen.
+5. Zurück zur Stack-Seite: Nach ein bis zwei Minuten sollten `db`, `backup`,
+   `app` und `worker` laufen.
+
+Variablen muss man dabei nicht anfassen. Erst aktualisieren, wenn der
+Image-Bau auf GitHub fertig ist (Reiter „Actions“ im Repository, grüner
+Haken) — vorher lädt Portainer noch das alte Image.
+
 **Umstieg von älteren Stacks** (mit den Einmal-Diensten `init`,
 `backup-db`, `backup-schedule`): einfach aktualisieren. Datenbank
 (`${DATA_ROOT}/postgres`) und Datenordner (`${DATA_ROOT}/app`) bleiben an
@@ -169,6 +192,7 @@ dazu `${DATA_ROOT}/app` und `AUTH_SECRET` in die Sicherung des Hosts.
 | Anmeldung „Zugriff verweigert“ | E-Mail nicht eingeladen oder beim Anbieter nicht bestätigt; Callback-URL beim Anbieter prüfen (genau `PUBLIC_URL`) |
 | Transfer zeigt „Getrennt“ | Proxy reicht WebSocket `/api/ws` nicht durch oder ändert den `Host` |
 | Git-Push bricht ab (413, „RPC failed“) | Body-Limit/Puffern des Proxys für `/git/` |
+| „502 Bad Gateway“ beim Hochladen oder beim Teilen vom Handy (Text geht, Fotos nicht) | Body-Limit des Proxys zu klein: Caddy meldet eine überschrittene Größe je nach Version als 502 statt 413. Limit für diese Adresse anheben (mindestens `MAX_UPLOAD_BYTES`, für Git-Pushes mehr) |
 | Seiten laden, aber Funktionen fehlen | Browser-Konsole auf CSP-Meldungen prüfen; als Not-Schalter `CSP_MODE=report-only` |
 | Viele 429 „Zu viele Anfragen“ | hinter Proxy ohne `TRUST_PROXY` teilen sich alle Nutzer einen Zähler → `TRUST_PROXY=1` |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank passen nicht zusammen ([sicherung.md](sicherung.md)) |

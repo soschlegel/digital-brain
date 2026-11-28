@@ -227,6 +227,8 @@ gedacht und greift in Produktion nicht. Hinweise zu den Tests:
 - [docs/komponenten/](docs/komponenten/README.md): je Bereich eine kurze Beschreibung
 - [docs/anwender/](docs/anwender/README.md): die Anwender-Hilfe, die die App unter `/hilfe` zeigt
 - Betrieb: [Portainer](docs/betrieb/portainer.md),
+  [Zugangsdaten und Tokens](docs/betrieb/zugangsdaten.md) (GitHub, Google,
+  API-Keys, Spiegel-Tokens),
   [Sicherung](docs/betrieb/sicherung.md),
   [claude.ai-Connector](docs/betrieb/claude-connector.md)
 - [CHANGELOG.md](CHANGELOG.md): was sich mit jedem Release geändert hat
