@@ -69,7 +69,28 @@ function isInternal(href: string): boolean {
  */
 export type UrlResolver = (url: string, kind: "link" | "image") => string | null;
 
-export function Markdown({ children, className, resolveUrl }: { children: string; className?: string; resolveUrl?: UrlResolver }) {
+/**
+ * Schreibt an die obersten Blöcke die Quellzeile (`data-line`) — für das
+ * synchrone Scrollen im Notiz-Editor. Läuft NACH rehype-sanitize (das
+ * data-Attribute sonst entfernte) und setzt nur Zahlen aus dem Syntaxbaum.
+ */
+function rehypeSourceLines() {
+  return (tree: { children?: Array<{ type: string; position?: { start: { line: number } }; properties?: Record<string, unknown> }> }) => {
+    for (const node of tree.children ?? []) {
+      if (node.type === "element" && node.position) node.properties = { ...node.properties, dataLine: node.position.start.line };
+    }
+  };
+}
+
+export type MarkdownProps = {
+  children: string;
+  className?: string;
+  resolveUrl?: UrlResolver;
+  /** Oberste Blöcke mit `data-line` versehen (Editor-Vorschau). */
+  sourceLines?: boolean;
+};
+
+export function Markdown({ children, className, resolveUrl, sourceLines }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -79,7 +100,12 @@ export function Markdown({ children, className, resolveUrl }: { children: string
     : undefined;
   return (
     <div className={className ?? "break-words"} data-testid="markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components} urlTransform={urlTransform}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={sourceLines ? [rehypeSanitize, rehypeSourceLines] : [rehypeSanitize]}
+        components={components}
+        urlTransform={urlTransform}
+      >
         {children}
       </ReactMarkdown>
     </div>

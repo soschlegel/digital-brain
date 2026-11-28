@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { makePdf } from "../tests/support/fixtures";
 
+import { fillNote } from "./support/editor";
 import { acceptDialogs, createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
@@ -20,7 +21,7 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   await expect(page.getByTestId("notes-empty")).toBeVisible();
   await page.getByRole("link", { name: "Neue Notiz" }).click();
   await page.getByLabel("Titel").fill("Meine erste Notiz");
-  await page.getByLabel("Inhalt (Markdown)").fill("# Überschrift\n\nErster Stand mit **fett**.\n\n| A | B |\n|---|---|\n| 1 | 2 |");
+  await fillNote(page, "# Überschrift\n\nErster Stand mit **fett**.\n\n| A | B |\n|---|---|\n| 1 | 2 |");
   // Live-Vorschau
   await expect(page.getByTestId("note-preview").getByRole("heading", { name: "Überschrift" })).toBeVisible();
   await expect(page.getByTestId("note-preview").locator("strong")).toHaveText("fett");
@@ -34,7 +35,7 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
 
   // Ändern → Version 2
   await page.getByRole("link", { name: "Bearbeiten" }).click();
-  await page.getByLabel("Inhalt (Markdown)").fill("Zweiter Stand.");
+  await fillNote(page, "Zweiter Stand.");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page).toHaveURL(noteUrl);
   await expect(page.getByTestId("note-meta")).toContainText("Version 2");

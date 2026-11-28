@@ -28,7 +28,8 @@
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
   `createProject`, `createTopic`, `formAlert`, `uid`, `HOME_URL` = Übersicht,
-  das Ziel nach der Anmeldung), `e2e/support/git.ts` (git-Client mit leerer
+  das Ziel nach der Anmeldung), `e2e/support/editor.ts` (Eingaben in den
+  Notiz-Editor: `fillNote`, `typeInNote`, `expectNoteText`), `e2e/support/git.ts` (git-Client mit leerer
   Konfiguration in einem Temp-Ordner). Jede Spec legt ihre Daten mit
   eindeutigen Namen selbst an.
 - Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
