@@ -21,6 +21,17 @@ Entscheidungen des Eigentümers: [docs/architektur.md](docs/architektur.md).
 
 ## Dokumentation
 
+**Zu jedem Release gehört die fortgeschriebene Doku — ohne sie kein Release:**
+
+- [README.md](README.md): Funktionsüberblick für Leser des öffentlichen
+  Repos (was die App kann), Einstieg, Verweise. Neue oder geänderte
+  Funktionen dort nachziehen.
+- `CHANGELOG.md`: je Release ein Eintrag ganz oben in Anwendersprache.
+- `docs/betrieb/`: Anleitungen für den Eigentümer (Portainer, Sicherung,
+  Reverse-Proxy, Variablen) — bei jeder neuen Variable oder geändertem
+  Start-/Update-Verhalten.
+- `stack.env.example` und `.env.example`: jede neue Variable mit Erklärung.
+
 Unter `docs/komponenten/` steht je Bereich eine kurze Beschreibung (Zweck,
 Verhalten, Regeln, Rechte, Abhängigkeiten, Tests). Nach jeder Änderung im
 selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
