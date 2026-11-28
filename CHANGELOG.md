@@ -7,6 +7,27 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-28.16 — API-Keys nachträglich bearbeiten ([#35](https://github.com/soschlegel/digital-brain/pull/35))
+
+- Unter „Einstellungen → API-Keys“ hat jeder Key jetzt „Bearbeiten“. Dort
+  änderst du Name, Laufzeit, die Zugriffe auf Projekte und Topics (Lesen oder
+  Schreiben) und das Transfer-Recht — ohne einen neuen Key anzulegen.
+- Der Key selbst bleibt dabei gleich; Programme, die ihn benutzen, musst du
+  nicht anpassen. Die Änderungen gelten sofort beim nächsten Aufruf, eine
+  Einschränkung also auch.
+- Ein abgelaufener Key lässt sich mit einer neuen Laufzeit wieder aktivieren.
+  Widerrufene Keys bleiben gesperrt.
+- Die Liste zeigt die Zugriffe übersichtlicher. Zugriffe auf Projekte oder
+  Topics, auf die du selbst keinen Zugriff mehr hast, sind als „kein Zugriff
+  mehr“ markiert; beim nächsten Speichern fallen sie weg.
+- Sicherheit: Jede Änderung steht mit altem und neuem Stand im Audit-Log
+  (`apikey.update`). Keys lassen sich weiterhin nur in der Web-Oberfläche
+  verwalten, nicht über einen Key.
+
+Für den Betrieb:
+
+- Keine neuen Variablen und keine Migration.
+
 ## 2026-11-28.15 — Hilfe in der App und Neuigkeiten ([#33](https://github.com/soschlegel/digital-brain/pull/33))
 
 - Neue Seite „Hilfe“ (in der Navigation, am Handy unter „Mehr“): verständliche

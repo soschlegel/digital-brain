@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { McpConnectGuide } from "@/components/mcp-connect";
-import { atLeast, listVisibleProjects } from "@/lib/access";
 import { keyUsable } from "@/lib/auth/api-key-format";
 import { listApiKeys } from "@/lib/auth/api-keys";
 import { requirePageActor } from "@/lib/auth/session";
@@ -13,7 +13,9 @@ import { effectiveConnectorUrl } from "@/lib/settings/connector";
 import { publicBaseUrl } from "@/mcp/context";
 
 import { createApiKeyAction, revokeApiKeyAction } from "./actions";
-import { NewKeyForm, type ScopeTarget } from "./new-key-form";
+import { NewKeyForm } from "./new-key-form";
+import { ACCESS_LABEL } from "./scope-picker";
+import { scopeLabel, scopeTargets } from "./targets";
 
 export const metadata: Metadata = { title: "API-Keys" };
 
@@ -29,15 +31,17 @@ async function mcpEndpoint(): Promise<string> {
   return `${proto}://${host}/api/mcp`;
 }
 
-export default async function ApiKeysPage() {
+export default async function ApiKeysPage({ searchParams }: { searchParams: Promise<{ gespeichert?: string }> }) {
   const actor = await requirePageActor();
-  const [keys, projects, mcpUrl, connector] = await Promise.all([listApiKeys(actor), listVisibleProjects(actor), mcpEndpoint(), effectiveConnectorUrl()]);
-  const targets: ScopeTarget[] = projects.map((v) => ({
-    projectId: v.project.id,
-    projectName: v.project.name,
-    projectReadable: atLeast(v.role, "VIEWER"),
-    topics: v.topics.map((t) => ({ id: t.id, name: t.name })),
-  }));
+  const [keys, targets, mcpUrl, connector, query] = await Promise.all([
+    listApiKeys(actor),
+    scopeTargets(actor),
+    mcpEndpoint(),
+    effectiveConnectorUrl(),
+    searchParams,
+  ]);
+  // Rückmeldung nach „Key bearbeiten“ (Weiterleitung aus updateApiKeyAction).
+  const saved = query.gespeichert ? keys.find((k) => k.id === query.gespeichert) : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,6 +57,11 @@ export default async function ApiKeysPage() {
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">Deine Keys</h2>
+        {saved && (
+          <p role="status" className="rounded-md border border-accent-500 bg-accent-50 p-2 text-sm" data-testid="api-key-saved">
+            Key „{saved.name}“ gespeichert. Die Änderungen gelten ab sofort; der Key selbst bleibt gleich.
+          </p>
+        )}
         {keys.length === 0 ? (
           <p className="muted">Noch keine Keys.</p>
         ) : (
@@ -71,29 +80,40 @@ export default async function ApiKeysPage() {
                       Angelegt {formatDateTime(k.createdAt)} · Läuft ab {k.expiresAt ? formatDateTime(k.expiresAt) : "nie"} · Zuletzt
                       genutzt {formatDateTime(k.lastUsedAt)}
                     </p>
-                    <p className="mt-1 text-xs">
-                      {k.scopes
-                        .map((s) => {
-                          const what = s.project ? `Projekt ${s.project.name}` : s.topic ? `Topic ${s.topic.project.name} / ${s.topic.name}` : "?";
-                          return `${what}: ${s.access === "WRITE" ? "Schreiben" : "Lesen"}`;
-                        })
-                        .join(" · ") || "Kein Projekt"}
-                    </p>
+                    {k.scopes.length === 0 ? (
+                      <p className="mt-1 text-xs">Kein Projekt</p>
+                    ) : (
+                      <ul className="mt-1 flex flex-col text-xs" data-testid="api-key-scopes">
+                        {k.scopes.map((s) => (
+                          <li key={scopeLabel(s)} className={s.available ? undefined : "text-muted"}>
+                            {scopeLabel(s)}: {ACCESS_LABEL[s.access]}
+                            {!s.available && <span className="text-danger"> — kein Zugriff mehr</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="text-xs" data-testid="api-key-transfer">
                       Transfer: {TRANSFER_LABEL[k.transferAccess]}
                     </p>
                   </div>
-                  {usable && (
-                    <ActionForm
-                      action={revokeApiKeyAction.bind(null, k.id)}
-                      submitLabel="Widerrufen"
-                      submitClassName="btn-danger"
-                      className="flex items-center gap-2"
-                      confirm={`Key „${k.name}“ widerrufen? Programme mit diesem Key verlieren sofort den Zugriff.`}
-                    >
-                      {null}
-                    </ActionForm>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!k.revokedAt && (
+                      <Link href={`/einstellungen/api-keys/${k.id}`} className="btn" aria-label={`Key „${k.name}“ bearbeiten`}>
+                        Bearbeiten
+                      </Link>
+                    )}
+                    {usable && (
+                      <ActionForm
+                        action={revokeApiKeyAction.bind(null, k.id)}
+                        submitLabel="Widerrufen"
+                        submitClassName="btn-danger"
+                        className="flex items-center gap-2"
+                        confirm={`Key „${k.name}“ widerrufen? Programme mit diesem Key verlieren sofort den Zugriff.`}
+                      >
+                        {null}
+                      </ActionForm>
+                    )}
+                  </div>
                 </li>
               );
             })}

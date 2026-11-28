@@ -39,8 +39,10 @@ Clients gleich eingebunden werden.
 - **Nur `Authorization: Bearer <API-Key>`** (`bearerToken`, `actorFromApiKey`
   aus `lib/auth/api-keys.ts`). Sitzungs-Cookie zählt nicht (kein CSRF), Key in
   der URL wird nicht angenommen. MFA betrifft API-Keys nicht. Der Key wird bei
-  **jeder** Anfrage neu geprüft: Widerruf, Ablauf, Sperre des Nutzers und
-  Rechteänderungen wirken beim nächsten Aufruf.
+  **jeder** Anfrage neu geprüft: Widerruf, Ablauf, Sperre des Nutzers,
+  Rechteänderungen und bearbeitete Scopes bzw. Transfer-Recht des Keys
+  ([api-keys.md](api-keys.md)) wirken beim nächsten Aufruf — samt
+  Werkzeugliste (nach WRITE → READ keine Schreibwerkzeuge mehr).
 - **Origin** (DNS-Rebinding-Schutz nach MCP-Empfehlung): ohne `Origin`
   (Claude Code, mcp-remote, Gateway) erlaubt; mit `Origin` nur `AUTH_URL`,
   der Origin der Connector-Adresse (Verwaltung bzw. `MCP_CONNECTOR_URL`,

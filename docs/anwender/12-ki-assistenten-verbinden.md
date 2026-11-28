@@ -55,6 +55,10 @@ Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken
 
 > **Gut zu wissen:** Die Zwei-Faktor-Anmeldung gilt für Keys nicht. Der Key allein genügt. Geh deshalb sparsam mit **Schreiben** um und wähl möglichst kurze Laufzeiten.
 
+## Rechte später ändern
+
+Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Bearbeiten**. Dort änderst du Zugriffe, Transfer-Recht, Laufzeit und Namen. Der Key bleibt derselbe, am Assistenten musst du nichts ändern. Die Änderung gilt ab dem nächsten Aufruf. Mehr dazu unter [Key bearbeiten](13-einstellungen-und-api-keys.md#key-bearbeiten).
+
 ## Key sperren
 
 Verlierst du einen Key oder brauchst ihn nicht mehr, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Widerrufen**. Programme mit diesem Key haben sofort keinen Zugriff mehr.
