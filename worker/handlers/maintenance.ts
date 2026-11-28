@@ -1,11 +1,12 @@
 import { CLEANUP_JOB, runOrphanCleanup } from "@/lib/maintenance/cleanup";
+import { PURGE_JOBS_JOB, runPurgeJobs } from "@/lib/maintenance/periodic";
 
 import type { JobHandlerMap } from "../types";
 
 /**
- * Betrieb: verwaiste Dateien, Repos und Indexzeilen entfernen. Eingestellt
- * nach dem Löschen eines Projekts/Topics (lib/projects/service.ts) und
- * regelmäßig.
+ * Betrieb: verwaiste Dateien, Repos und Indexzeilen entfernen (nach dem
+ * Löschen eines Projekts/Topics und regelmäßig) und alte Jobs löschen.
+ * Eingeplant von lib/maintenance/periodic.ts.
  */
 export const maintenanceHandlers: JobHandlerMap = {
   [CLEANUP_JOB]: async (payload, _job, ctx) => {
@@ -18,5 +19,9 @@ export const maintenanceHandlers: JobHandlerMap = {
       `Anlass ${payload.reason ?? "regelmäßig"}: ${r.blobs} Inhalte, ${r.tmpFiles} temporäre Dateien, ${r.indexStatus} Indexstatus, ` +
         `${r.chunks} Chunks, ${r.repoDirs} Repo-Verzeichnisse, ${r.dropFiles} Transfer-Dateien entfernt`,
     );
+  },
+  [PURGE_JOBS_JOB]: async (_payload, _job, ctx) => {
+    const r = await runPurgeJobs();
+    ctx.log(`${r.done} erledigte und ${r.failed} alte gescheiterte Jobs gelöscht`);
   },
 };

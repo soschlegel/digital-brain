@@ -88,7 +88,9 @@ ausgehendes HTTPS (ohne Proxy).
 ## Aufräumen verwaister Daten (`lib/maintenance/cleanup.ts`)
 Löschen von Projekten/Topics entfernt per Kaskade nur Datenbankzeilen. Der
 Worker-Job `maintenance.cleanup` (eingestellt direkt nach dem Löschen,
-dedupeKey `maintenance:cleanup:after-delete`, und regelmäßig) entfernt:
+dedupeKey `maintenance:cleanup:after-delete`, und alle 6 h über die
+Wiederholungsplanung, siehe
+[server-worker-ereignisse.md](server-worker-ereignisse.md)) entfernt:
 
 | Was | Bedingung |
 |---|---|

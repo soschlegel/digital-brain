@@ -14,7 +14,7 @@
  * im Worker-Log den Hinweis und kann die Datei bewusst löschen.
  */
 import { randomUUID } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { Prisma } from "@prisma/client";
@@ -73,6 +73,7 @@ export async function checkDataDirOwnership(): Promise<DataDirOwnership> {
   let claimed = false;
   if (marker === null) {
     try {
+      await mkdir(dataDir(), { recursive: true });
       await writeFile(instanceMarkerPath(), `${JSON.stringify({ instanceId: dbId, createdAt: new Date().toISOString() })}\n`, { flag: "wx" });
       claimed = true;
     } catch (err) {
