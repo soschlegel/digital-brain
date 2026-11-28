@@ -7,6 +7,7 @@ import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-p
 import type { ActionState } from "@/lib/action";
 
 import { ATTACHMENT_FOLDER, attachmentMarkdown, attachmentName, escapeLinkText, uploadAttachment, uploadPlaceholder } from "./editor/attachments";
+import { clientCodeRenderer } from "./code-block-client";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
 import { NoteLinkPicker } from "./editor/note-link-picker";
 import { formatSize } from "./upload-client";
@@ -513,7 +514,7 @@ function EditorShell({
             aria-label="Vorschau"
             role="region"
           >
-            {preview.trim() ? <Markdown sourceLines>{preview}</Markdown> : <p className="muted">Noch nichts geschrieben.</p>}
+            {preview.trim() ? <Markdown sourceLines diagrams renderCode={clientCodeRenderer}>{preview}</Markdown> : <p className="muted">Noch nichts geschrieben.</p>}
           </div>
         </div>
 

@@ -120,6 +120,24 @@ Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
 Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
 zum Alternativtext.
 
+Nur für Notizen (Ansicht, Versionen, Editor-Vorschau) zusätzlich — README
+im Repo und Datei-Vorschau bleiben unverändert:
+- `diagrams`: ` ```mermaid `-Blöcke als Diagramm (`mermaid-block.tsx`) — wie
+  im Grafik-Editor nur im Browser geladen (`securityLevel: "strict"`, ohne
+  HTML-Beschriftungen), SVG als Data-URL im `<img>`, nie als HTML.
+  Entprellt (300 ms). Fehler im Block zeigen eine Meldung (und die letzte
+  gültige Fassung bzw. den Quelltext); die Seite bricht nicht. Vor dem
+  Laden steht der Quelltext da.
+- `renderCode`: Codeblöcke mit Syntaxhervorhebung (shiki, Themen
+  github-light/-dark wie `CodeView`, Grenzen 200 KB/5000 Zeilen,
+  unbekannte Sprache → reiner Text). Gerenderte Notiz: serverseitig
+  (`code-block-server.tsx`). Live-Vorschau: zuerst reiner Text, die Farben
+  kommen entprellt (400 ms) über `POST /api/notizen/hervorheben`
+  (gesammelt bis 30 Blöcke, zwischengespeichert; Sitzung, Herkunft,
+  Größe geprüft) — der Browser lädt kein shiki, das Tippen blockiert nie.
+- Beides ersetzt nur Codeblöcke **nach** rehype-sanitize (Text und Sprache
+  aus dem bereinigten Baum); das Sanitizing bleibt unverändert wirksam.
+
 **Dienste** (`lib/content/notes.ts`, alle mit `Actor`, Rechte über
 `lib/access`, AuditLog in derselben Transaktion, danach Indexierung):
 
@@ -162,7 +180,8 @@ EDITOR (wie Ändern).
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
 Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
-(Verweise, Namen, Entschärfen), `tests/content/editor-format.test.ts`
+(Verweise, Namen, Entschärfen), `tests/content/highlight-code.test.ts`
+(Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
 `e2e/notiz-editor.spec.ts` (Werkzeugleiste und Kürzel, Listen, Esc+Tab,
@@ -171,5 +190,8 @@ fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
 Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
 offline nachholen; Warnung und Speichern beim Verlassen; Bild per
 Einfügen und Ziehen → Vorschau und gerenderte Notiz, PDF als Link, Dateien
-im Anhang-Ordner; Notiz-Link über die Titelsuche). Eingaben in den Editor in E2E-Specs über
+im Anhang-Ordner; Notiz-Link über die Titelsuche; Mermaid-Diagramm und
+Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
+eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
+angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über
 `e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

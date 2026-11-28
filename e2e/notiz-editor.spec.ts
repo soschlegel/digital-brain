@@ -392,3 +392,72 @@ test("Notiz-Link über die Titelsuche einfügen", async ({ page }) => {
   await page.getByTestId("markdown").getByRole("link", { name: target }).click();
   await expect(page.getByTestId("note-title")).toHaveText(target);
 });
+
+test("Mermaid-Blöcke als Diagramm (Fehler mit Meldung) und Codeblöcke hervorgehoben — Vorschau und gerenderte Notiz", async ({ page }) => {
+  const foreign = trackForeign(page);
+  const dialogs: string[] = [];
+  await newNotePage(page);
+  page.on("dialog", (d) => dialogs.push(d.message()));
+  await page.getByLabel("Titel").fill("Diagramme und Code");
+  await fillNote(
+    page,
+    [
+      "# Ablauf",
+      "",
+      "```mermaid",
+      "flowchart TD",
+      '  A["<img src=x onerror=alert(1)>Start"] --> B[Ende]',
+      "```",
+      "",
+      "```ts",
+      "export const antwort: number = 42;",
+      "```",
+      "",
+      "```mermaid",
+      "flowchart TD",
+      "  A[Start -->",
+      "```",
+    ].join("\n"),
+  );
+
+  const check = async (root: ReturnType<Page["getByTestId"]>) => {
+    const diagrams = root.getByTestId("markdown-mermaid");
+    await expect(diagrams).toHaveCount(2);
+    await expect(diagrams.nth(0)).toHaveAttribute("data-state", "ok", { timeout: 15_000 });
+    await expect(diagrams.nth(0).locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml/);
+    await expect(diagrams.nth(1)).toHaveAttribute("data-state", "error", { timeout: 15_000 });
+    await expect(diagrams.nth(1).getByTestId("markdown-mermaid-error")).toBeVisible();
+    const code = root.getByTestId("markdown-code");
+    await expect(code).toHaveAttribute("data-lang", "ts");
+    await expect(code).toHaveAttribute("data-highlighted", "1", { timeout: 10_000 });
+    await expect(code).toContainText("export const antwort: number = 42;");
+    expect(await code.locator("span[style]").count()).toBeGreaterThan(2);
+  };
+
+  // Live-Vorschau (Hervorhebung über die kleine Route, Diagramm im Browser)
+  await check(page.getByTestId("note-preview"));
+  // Gerenderte Notiz (Hervorhebung serverseitig)
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Diagramme und Code");
+  await check(page.getByTestId("markdown"));
+  // Eingeschleustes HTML im Diagramm wird nie ausgeführt
+  await expect(page.getByTestId("markdown").locator("img[src=x]")).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+  expect(foreign).toEqual([]);
+});
+
+test("Hervorhebungs-Route: nur angemeldet und gleiche Herkunft", async ({ page, playwright }) => {
+  const anon = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const res = await anon.post("/api/notizen/hervorheben", {
+    data: { blocks: [{ code: "x", lang: "ts" }] },
+    headers: { Origin: test.info().project.use.baseURL! },
+  });
+  expect(res.status()).toBe(401);
+  await loginAsAdmin(page);
+  const foreignOrigin = await page.request.post("/api/notizen/hervorheben", {
+    data: { blocks: [{ code: "x", lang: "ts" }] },
+    headers: { Origin: "https://evil.example" },
+  });
+  expect(foreignOrigin.status()).toBe(403);
+  await anon.dispose();
+});

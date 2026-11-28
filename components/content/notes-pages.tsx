@@ -20,6 +20,7 @@ import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/cont
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { AutoRefresh } from "./auto-refresh";
+import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
 import { NoteEditor } from "./note-editor";
@@ -125,7 +126,7 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         </div>
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
-      <div className="card">{note.content.trim() ? <Markdown>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+      <div className="card">{note.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
 
       {note.canEdit && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -241,7 +242,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                   </ActionForm>
                 )}
               </div>
-              <div className="card">{selected.content.trim() ? <Markdown>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
+              <div className="card">{selected.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
             </>
           ) : (
             <p className="muted">Version links auswählen, um sie anzusehen.</p>

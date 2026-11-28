@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
+
+import { MermaidBlock } from "./mermaid-block";
 
 /**
  * Markdown-Darstellung (GFM) — serverseitig und im Browser nutzbar.
@@ -88,9 +91,54 @@ export type MarkdownProps = {
   resolveUrl?: UrlResolver;
   /** Oberste Blöcke mit `data-line` versehen (Editor-Vorschau). */
   sourceLines?: boolean;
+  /** ```mermaid-Blöcke als Diagramm zeigen (im Browser gerendert, als <img>). */
+  diagrams?: boolean;
+  /**
+   * Eigene Darstellung für Codeblöcke (```lang) — z. B. mit
+   * Syntaxhervorhebung. Bekommt den Text (nach rehype-sanitize) und die
+   * Sprache. Ohne: schlichtes <pre>.
+   */
+  renderCode?: (code: string, lang: string | null) => ReactNode;
 };
 
-export function Markdown({ children, className, resolveUrl, sourceLines }: MarkdownProps) {
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
+
+function hastText(node: HastNode): string {
+  if (node.type === "text") return node.value ?? "";
+  return (node.children ?? []).map(hastText).join("");
+}
+
+/** Codeblock (<pre><code class="language-x">) → Text und Sprache; sonst null. */
+function codeBlockOf(pre: HastNode | undefined): { code: string; lang: string | null } | null {
+  const code = pre?.children?.find((c) => c.type === "element");
+  if (!code || code.tagName !== "code") return null;
+  const cls = code.properties?.className;
+  const list = Array.isArray(cls) ? cls.map(String) : typeof cls === "string" ? cls.split(/\s+/) : [];
+  const lang = list.find((c) => c.startsWith("language-"))?.slice("language-".length) || null;
+  return { code: hastText(code).replace(/\n$/, ""), lang };
+}
+
+function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): Components {
+  if (!opts.diagrams && !opts.renderCode) return components;
+  return {
+    ...components,
+    pre: ({ node, ...p }) => {
+      const block = codeBlockOf(node as HastNode | undefined);
+      const line = (p as Record<string, unknown>)["data-line"] as number | undefined;
+      if (block && opts.diagrams && block.lang === "mermaid") {
+        return (
+          <div data-line={line}>
+            <MermaidBlock source={block.code} />
+          </div>
+        );
+      }
+      if (block && opts.renderCode) return <div data-line={line}>{opts.renderCode(block.code, block.lang)}</div>;
+      return <pre className="my-3 overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm" {...p} />;
+    },
+  };
+}
+
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -103,7 +151,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines }: Markd
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={sourceLines ? [rehypeSanitize, rehypeSourceLines] : [rehypeSanitize]}
-        components={components}
+        components={blockComponents({ diagrams, renderCode })}
         urlTransform={urlTransform}
       >
         {children}
