@@ -1,0 +1,714 @@
+/**
+ * Seiteninhalte des Bereichs Repos — gemeinsam für Projekt- und Topic-Ebene
+ * (die Routen unter app/ sind nur dünne Hüllen). Rechte prüfen die Dienste
+ * (lib/git/service.ts); was nicht an diesen Ort gehört, ist 404.
+ */
+import { headers } from "next/headers";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
+import { createRepoAction, deleteRepoAction, rebuildRepoIndexAction, syncMirrorAction, updateRepoAction } from "@/app/(app)/projekte/repo-actions";
+import { ActionForm } from "@/components/action-form";
+import { AutoRefresh } from "@/components/content/auto-refresh";
+import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { Markdown } from "@/components/content/markdown";
+import { samePlace } from "@/components/content/not-found";
+import { formatDateTime } from "@/components/labels";
+import { NotFoundError, ValidationError } from "@/lib/errors";
+import {
+  repoCommitHref,
+  repoFileHref,
+  repoHref,
+  repoLogHref,
+  repoRawHref,
+  reposHref,
+  repoSettingsHref,
+  repoTreeHref,
+} from "@/lib/git/links";
+import {
+  findReadme,
+  getRepoBySlug,
+  getRepoCommit,
+  getRepoFile,
+  getRepoLog,
+  getRepoTree,
+  listRepoRefs,
+  listRepos,
+  type RefsResult,
+  type RepoDetail,
+  type RepoSummary,
+} from "@/lib/git/service";
+import { getIndexStatuses } from "@/lib/rag/indexing";
+
+import { CopyField, IntervalSelect, NewRepoForm, RefSelect } from "./client";
+import { CodeView, DiffView, parseLineRange } from "./code-view";
+
+// ---------------------------------------------------------------------------
+// Hilfen
+// ---------------------------------------------------------------------------
+
+/** Dienstaufruf für Seiten: nicht gefunden oder ungültige Adresse (Ref, Pfad) → 404. */
+async function orNotFound<T>(p: Promise<T>): Promise<T> {
+  try {
+    return await p;
+  } catch (err) {
+    if (err instanceof NotFoundError || err instanceof ValidationError) notFound();
+    throw err;
+  }
+}
+
+function placeOf(ctx: ContentCtx) {
+  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
+}
+
+/** Öffentliche Basisadresse für die Clone-URL (AUTH_URL, sonst aus der Anfrage). */
+async function publicBase(): Promise<string> {
+  const env = process.env.AUTH_URL;
+  if (env) return env.replace(/\/+$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
+
+async function loadRepoHere(ctx: ContentCtx, slug: string): Promise<RepoDetail> {
+  const repo = await orNotFound(getRepoBySlug(ctx.actor, ctx.project.id, decodeURIComponent(slug)));
+  if (!samePlace(repo, placeOf(ctx))) notFound();
+  return repo;
+}
+
+function decodePath(parts: string[] | undefined): string {
+  return (parts ?? []).map((p) => decodeURIComponent(p)).join("/");
+}
+
+function KindBadge({ kind }: { kind: RepoSummary["kind"] }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="repo-kind">
+      {kind === "HOSTED" ? "Eigenes Repo" : "Spiegel"}
+    </span>
+  );
+}
+
+function shortOid(oid: string) {
+  return oid.slice(0, 8);
+}
+
+function formatSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function Crumbs({ ctx, repo, refName, path, fileLast }: { ctx: ContentCtx; repo: RepoDetail; refName: string | null; path: string; fileLast?: boolean }) {
+  const parts = path ? path.split("/") : [];
+  return (
+    <nav className="flex flex-wrap items-center gap-1 font-mono text-sm" aria-label="Pfad" data-testid="repo-crumbs">
+      <Link href={repoTreeHref(ctx.place, repo.slug, refName, "")} className="link">
+        {repo.slug}
+      </Link>
+      {parts.map((p, i) => {
+        const sub = parts.slice(0, i + 1).join("/");
+        const last = i === parts.length - 1;
+        return (
+          <span key={sub} className="flex items-center gap-1">
+            <span className="text-muted">/</span>
+            {last && fileLast ? <span>{p}</span> : <Link href={repoTreeHref(ctx.place, repo.slug, refName, sub)} className="link">{p}</Link>}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
+type View = "dateien" | "verlauf" | "einstellungen" | "commit";
+
+async function RepoHeader({ ctx, repo, active, refs, refName, refHref }: {
+  ctx: ContentCtx;
+  repo: RepoDetail;
+  active: View;
+  refs?: RefsResult;
+  refName?: string | null;
+  /** Adresse derselben Ansicht für einen anderen Ref. */
+  refHref?: (ref: string) => string;
+}) {
+  const base = repoHref(ctx.place, repo.slug);
+  const tabs: Array<{ key: View; label: string; href: string }> = [
+    { key: "dateien", label: "Dateien", href: base },
+    { key: "verlauf", label: "Verlauf", href: repoLogHref(ctx.place, repo.slug, refName && refName !== repo.defaultBranch ? refName : null) },
+  ];
+  if (repo.canEdit) tabs.push({ key: "einstellungen", label: "Einstellungen", href: repoSettingsHref(ctx.place, repo.slug) });
+  const hrefs: Record<string, string> = {};
+  if (refs && refHref) for (const r of [...refs.branches, ...refs.tags]) hrefs[r.name] = refHref(r.name);
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <p className="text-sm">
+          <Link href={reposHref(ctx.place)} className="link">
+            ← Repos
+          </Link>
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-xl font-semibold" data-testid="repo-title">
+            {repo.name}
+          </h2>
+          <KindBadge kind={repo.kind} />
+        </div>
+        {repo.description && <p className="text-sm text-muted">{repo.description}</p>}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line">
+        <nav className="flex gap-1 text-sm" aria-label="Repo-Ansichten">
+          {tabs.map((t) => (
+            <Link
+              key={t.key}
+              href={t.href}
+              aria-current={t.key === active ? "page" : undefined}
+              className="-mb-px border-b-2 border-transparent px-3 py-2 hover:text-ink aria-[current=page]:border-accent-600 aria-[current=page]:font-medium"
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+        {refs && refName && refHref && !refs.empty && (
+          <RefSelect current={refName} branches={refs.branches.map((b) => b.name)} tags={refs.tags.map((t) => t.name)} hrefs={hrefs} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function CloneBox({ repo }: { repo: RepoSummary }) {
+  const url = `${await publicBase()}${repo.gitPath}`;
+  return (
+    <div className="flex flex-col gap-1">
+      <CopyField value={url} label="Clone-URL" testId="clone-url" />
+      <p className="text-xs text-muted">
+        Anmeldung: Benutzername beliebig, <strong>Passwort = API-Key</strong> (
+        <Link href="/einstellungen/api-keys" className="link">
+          Einstellungen → API-Keys
+        </Link>
+        ; Lesen genügt für clone/fetch, Push braucht Schreiben){repo.kind === "MIRROR" ? ". Spiegel sind schreibgeschützt." : "."}
+      </p>
+    </div>
+  );
+}
+
+function MirrorStatus({ repo }: { repo: RepoDetail | RepoSummary }) {
+  if (repo.kind !== "MIRROR") return null;
+  const busy = repo.sync?.state === "running" || repo.sync?.state === "queued";
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="mirror-status" data-state={repo.sync?.state ?? "idle"}>
+      <span className="text-muted">Quelle:</span>
+      <span className="break-all font-mono text-xs">{repo.remoteUrl}</span>
+      <span className="text-muted">·</span>
+      <span>
+        {busy ? (repo.sync?.state === "running" ? "wird abgeholt …" : "Abruf eingestellt …") : `zuletzt abgeholt ${formatDateTime(repo.lastSyncedAt)}`}
+      </span>
+      {repo.lastSyncError && (
+        <span className="text-danger" role="status" data-testid="mirror-error">
+          Fehler: {repo.lastSyncError}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function EmptyRepoHelp({ url, repo }: { url: string; repo: RepoDetail }) {
+  if (repo.kind === "MIRROR") {
+    return (
+      <div className="card" data-testid="repo-empty">
+        <p>Der Spiegel enthält noch nichts — der erste Abruf läuft oder ist fehlgeschlagen.</p>
+      </div>
+    );
+  }
+  const branch = repo.defaultBranch;
+  return (
+    <div className="card flex flex-col gap-2" data-testid="repo-empty">
+      <h3 className="font-semibold">Leeres Repo</h3>
+      <p className="text-sm">Ein vorhandenes Projekt hochladen:</p>
+      <pre className="overflow-x-auto rounded-md border border-line bg-bg p-3 text-xs">
+        {`git remote add origin ${url}\ngit push -u origin ${branch}`}
+      </pre>
+      <p className="text-sm">Oder neu beginnen:</p>
+      <pre className="overflow-x-auto rounded-md border border-line bg-bg p-3 text-xs">
+        {`git clone ${url}\ncd ${repo.slug}\n# Dateien anlegen\ngit add .\ngit commit -m "Erster Commit"\ngit push -u origin ${branch}`}
+      </pre>
+      <p className="text-xs text-muted">Bei der Passwortabfrage einen API-Key mit Schreibrecht für dieses Projekt bzw. Topic eingeben.</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Liste
+// ---------------------------------------------------------------------------
+
+export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
+  const repos = await listRepos(ctx.actor, placeOf(ctx));
+  const statuses = await getIndexStatuses(
+    "REPO",
+    repos.map((r) => r.id),
+  );
+  const base = await publicBase();
+  const pending = repos.some((r) => r.sync?.state === "running" || r.sync?.state === "queued");
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Repos</h2>
+      {repos.length === 0 ? (
+        <p className="muted" data-testid="repos-empty">
+          Noch keine Repos{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3" data-testid="repo-list">
+          {repos.map((r) => (
+            <li key={r.id} className="card flex flex-col gap-2" data-testid={`repo-row-${r.slug}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={repoHref(ctx.place, r.slug)} className="link font-medium">
+                  {r.name}
+                </Link>
+                <KindBadge kind={r.kind} />
+                <IndexBadge status={statuses.get(r.id)!} />
+                <span className="text-xs text-muted">
+                  {r.kind === "HOSTED"
+                    ? `letzter Push ${formatDateTime(r.lastPushedAt)}`
+                    : `zuletzt abgeholt ${formatDateTime(r.lastSyncedAt)}${r.lastSyncError ? " · Fehler beim Abholen" : ""}`}
+                </span>
+              </div>
+              {r.description && <p className="text-sm text-muted">{r.description}</p>}
+              <CopyField value={`${base}${r.gitPath}`} label={`Clone-URL ${r.name}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted">Clone-URLs: Benutzername beliebig, Passwort = API-Key (Einstellungen → API-Keys).</p>
+      {ctx.canEdit && (
+        <details className="card" open={repos.length === 0}>
+          <summary className="cursor-pointer font-semibold">Neues Repo</summary>
+          <div className="mt-3">
+            <NewRepoForm action={createRepoAction.bind(null, placeOf(ctx))} />
+          </div>
+        </details>
+      )}
+      <AutoRefresh active={pending} intervalMs={3000} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dateien (Übersicht = Wurzel) und Ordner
+// ---------------------------------------------------------------------------
+
+export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: ContentCtx; slug: string; path?: string[]; ref?: string }) {
+  const repo = await loadRepoHere(ctx, slug);
+  const path = decodePath(rawPath);
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  const tree = await orNotFound(getRepoTree(ctx.actor, repo.id, { ref: ref || null, path }));
+  const url = `${await publicBase()}${repo.gitPath}`;
+  const status = (await getIndexStatuses("REPO", [repo.id])).get(repo.id)!;
+  const refParam = ref || null;
+  const readme = tree ? findReadme(tree.entries) : null;
+  const readmeFile = readme && tree ? await getRepoFile(ctx.actor, repo.id, { ref: tree.commit, path: readme.path, maxBytes: 512 * 1024 }).catch(() => null) : null;
+  const lastCommit = tree ? (await getRepoLog(ctx.actor, repo.id, { ref: tree.commit, path: path || null, limit: 1 }))?.commits[0] : undefined;
+  const syncing = repo.sync?.state === "running" || repo.sync?.state === "queued";
+
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader
+        ctx={ctx}
+        repo={repo}
+        active="dateien"
+        refs={refs}
+        refName={tree?.ref ?? null}
+        refHref={(r) => repoTreeHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+      />
+      <CloneBox repo={repo} />
+      <MirrorStatus repo={repo} />
+      {repo.kind === "MIRROR" && repo.canEdit && (
+        <ActionForm action={syncMirrorAction.bind(null, repo.id)} submitLabel="Jetzt abholen" submitClassName="btn" className="inline-flex">
+          {null}
+        </ActionForm>
+      )}
+      <IndexPanel status={status} sourceType="REPO" sourceId={repo.id} canEdit={repo.canEdit} />
+      {!tree ? (
+        <EmptyRepoHelp url={url} repo={repo} />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Crumbs ctx={ctx} repo={repo} refName={refParam} path={path} />
+            {lastCommit && (
+              <p className="text-xs text-muted" data-testid="last-commit">
+                <Link href={repoCommitHref(ctx.place, repo.slug, lastCommit.oid)} className="link font-mono">
+                  {shortOid(lastCommit.oid)}
+                </Link>{" "}
+                {lastCommit.subject} · {lastCommit.authorName} · {formatDateTime(lastCommit.authorDate)}
+              </p>
+            )}
+          </div>
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="tree">
+            {path && (
+              <li className="px-4 py-2">
+                <Link href={repoTreeHref(ctx.place, repo.slug, refParam, path.split("/").slice(0, -1).join("/"))} className="link">
+                  ..
+                </Link>
+              </li>
+            )}
+            {tree.entries.map((e) => (
+              <li key={e.path} className="flex items-center gap-3 px-4 py-2" data-testid="tree-entry" data-type={e.type}>
+                <span className="w-12 shrink-0 text-xs text-muted">{e.type === "tree" ? "Ordner" : e.type === "commit" ? "Modul" : "Datei"}</span>
+                {e.type === "tree" ? (
+                  <Link href={repoTreeHref(ctx.place, repo.slug, refParam, e.path)} className="link min-w-0 flex-1 truncate font-medium">
+                    {e.name}/
+                  </Link>
+                ) : e.type === "blob" ? (
+                  <Link href={repoFileHref(ctx.place, repo.slug, refParam, e.path)} className="link min-w-0 flex-1 truncate">
+                    {e.name}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-muted">{e.name}</span>
+                )}
+                {e.size !== null && <span className="text-xs text-muted">{formatSize(e.size)}</span>}
+              </li>
+            ))}
+          </ul>
+          {readme && readmeFile?.text != null && (
+            <article className="card" data-testid="readme">
+              <h3 className="mb-3 font-mono text-sm text-muted">{readme.name}</h3>
+              {/\.(md|markdown)$/i.test(readme.name) || !readme.name.includes(".") ? (
+                <Markdown>{readmeFile.text}</Markdown>
+              ) : (
+                <pre className="whitespace-pre-wrap text-sm">{readmeFile.text}</pre>
+              )}
+            </article>
+          )}
+        </>
+      )}
+      <AutoRefresh active={syncing} intervalMs={3000} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Datei
+// ---------------------------------------------------------------------------
+
+export async function RepoFilePage({
+  ctx,
+  slug,
+  path: rawPath,
+  ref,
+  lines,
+  view,
+}: {
+  ctx: ContentCtx;
+  slug: string;
+  path: string[];
+  ref?: string;
+  lines?: string;
+  view?: string;
+}) {
+  const repo = await loadRepoHere(ctx, slug);
+  const path = decodePath(rawPath);
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  const file = await orNotFound(getRepoFile(ctx.actor, repo.id, { ref: ref || null, path }));
+  const refParam = ref || null;
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const isMarkdown = /\.(md|markdown|mdx)$/i.test(name);
+  const showSource = !isMarkdown || view === "quelltext" || Boolean(lines);
+  const range = parseLineRange(lines);
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader
+        ctx={ctx}
+        repo={repo}
+        active="dateien"
+        refs={refs}
+        refName={file.ref}
+        refHref={(r) => repoFileHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Crumbs ctx={ctx} repo={repo} refName={refParam} path={path} fileLast />
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+          <span data-testid="file-size">{formatSize(file.size)}</span>
+          {isMarkdown && (
+            <Link href={`${repoFileHref(ctx.place, repo.slug, refParam, path)}${showSource ? "" : `${refParam ? "&" : "?"}ansicht=quelltext`}`} className="link">
+              {showSource ? "Darstellung" : "Quelltext"}
+            </Link>
+          )}
+          <Link href={repoLogHref(ctx.place, repo.slug, refParam, path)} className="link">
+            Verlauf der Datei
+          </Link>
+          <a href={repoRawHref(repo.id, file.commit, path)} className="link">
+            Herunterladen
+          </a>
+        </div>
+      </div>
+      {file.binary ? (
+        <p className="card muted" data-testid="file-binary">
+          Binärdatei — keine Vorschau. Bitte herunterladen.
+        </p>
+      ) : (
+        <>
+          {file.truncated && <p className="text-sm text-muted">Datei ist groß — gezeigt wird nur der Anfang ({formatSize(file.text?.length ?? 0)}).</p>}
+          {showSource ? (
+            <CodeView text={file.text ?? ""} fileName={name} highlight={range} />
+          ) : (
+            <article className="card" data-testid="file-markdown">
+              <Markdown>{file.text ?? ""}</Markdown>
+            </article>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Verlauf
+// ---------------------------------------------------------------------------
+
+export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: ContentCtx; slug: string; ref?: string; path?: string; page?: string }) {
+  const repo = await loadRepoHere(ctx, slug);
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  const pageNo = Math.max(1, Number(page) || 1);
+  const result = await orNotFound(getRepoLog(ctx.actor, repo.id, { ref: ref || null, path: path || null, page: pageNo, limit: 30 }));
+  const refParam = ref || null;
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader
+        ctx={ctx}
+        repo={repo}
+        active="verlauf"
+        refs={refs}
+        refName={result?.ref ?? null}
+        refHref={(r) => repoLogHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+      />
+      {path && (
+        <p className="text-sm">
+          Nur Änderungen an <span className="font-mono">{path}</span> ·{" "}
+          <Link href={repoLogHref(ctx.place, repo.slug, refParam)} className="link">
+            ganzer Verlauf
+          </Link>
+        </p>
+      )}
+      {!result || result.commits.length === 0 ? (
+        <p className="muted">Keine Commits.</p>
+      ) : (
+        <ol className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="commit-list">
+          {result.commits.map((c) => (
+            <li key={c.oid} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2" data-testid="commit-row">
+              <Link href={repoCommitHref(ctx.place, repo.slug, c.oid)} className="link min-w-0 flex-1 truncate font-medium">
+                {c.subject || "(ohne Nachricht)"}
+              </Link>
+              <span className="text-xs text-muted">
+                {c.authorName} · {formatDateTime(c.authorDate)}
+              </span>
+              <span className="font-mono text-xs text-muted">{shortOid(c.oid)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {result && (result.page > 1 || result.hasMore) && (
+        <div className="flex gap-2">
+          {result.page > 1 && (
+            <Link href={repoLogHref(ctx.place, repo.slug, refParam, path, result.page - 1)} className="btn">
+              ← Neuere
+            </Link>
+          )}
+          {result.hasMore && (
+            <Link href={repoLogHref(ctx.place, repo.slug, refParam, path, result.page + 1)} className="btn">
+              Ältere →
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Commit
+// ---------------------------------------------------------------------------
+
+const STATUS_LABEL: Record<string, string> = { A: "neu", M: "geändert", D: "gelöscht", R: "umbenannt", C: "kopiert", T: "Typ geändert" };
+
+export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug: string; sha: string }) {
+  const repo = await loadRepoHere(ctx, slug);
+  const { commit, diff } = await orNotFound(getRepoCommit(ctx.actor, repo.id, sha));
+  const patchByPath = new Map(diff.patches.map((p) => [p.path, p]));
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader ctx={ctx} repo={repo} active="commit" />
+      <div className="card flex flex-col gap-2">
+        <h3 className="text-lg font-semibold" data-testid="commit-subject">
+          {commit.subject || "(ohne Nachricht)"}
+        </h3>
+        {commit.body && <pre className="whitespace-pre-wrap text-sm">{commit.body}</pre>}
+        <p className="text-xs text-muted">
+          {commit.authorName} &lt;{commit.authorEmail}&gt; · {formatDateTime(commit.authorDate)}
+          {commit.committerName !== commit.authorName ? ` · eingetragen von ${commit.committerName}` : ""}
+        </p>
+        <p className="font-mono text-xs text-muted">
+          {commit.oid}
+          {commit.parents.map((p) => (
+            <span key={p}>
+              {" "}
+              · Eltern{" "}
+              <Link href={repoCommitHref(ctx.place, repo.slug, p)} className="link">
+                {shortOid(p)}
+              </Link>
+            </span>
+          ))}
+          {" · "}
+          <Link href={repoTreeHref(ctx.place, repo.slug, commit.oid, "")} className="link">
+            Dateien zu diesem Stand
+          </Link>
+        </p>
+      </div>
+      <p className="text-sm text-muted">
+        {diff.files.length} Datei{diff.files.length === 1 ? "" : "en"} geändert
+        {diff.truncated ? " — Diff gekürzt (zu groß)." : "."}
+      </p>
+      <div className="flex flex-col gap-3" data-testid="commit-files">
+        {diff.files.map((f) => {
+          const patch = patchByPath.get(f.path);
+          return (
+            <details key={`${f.oldPath ?? ""}:${f.path}`} className="rounded-lg border border-line bg-surface" open={diff.files.length <= 20}>
+              <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm">
+                <span className="text-xs text-muted">{STATUS_LABEL[f.status] ?? f.status}</span>
+                <span className="font-mono">{f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}</span>
+                {f.binary ? (
+                  <span className="text-xs text-muted">binär</span>
+                ) : (
+                  <span className="text-xs">
+                    <span className="text-green-700 dark:text-green-400">+{f.additions ?? 0}</span>{" "}
+                    <span className="text-danger">−{f.deletions ?? 0}</span>
+                  </span>
+                )}
+              </summary>
+              <div className="border-t border-line">
+                {f.binary ? (
+                  <p className="px-3 py-2 text-sm text-muted">Binärdatei.</p>
+                ) : patch ? (
+                  <DiffView patch={patch.patch} />
+                ) : (
+                  <p className="px-3 py-2 text-sm text-muted">Diff nicht angezeigt (gekürzt).</p>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Einstellungen
+// ---------------------------------------------------------------------------
+
+export async function RepoSettingsPage({ ctx, slug, saved }: { ctx: ContentCtx; slug: string; saved?: boolean }) {
+  const repo = await loadRepoHere(ctx, slug);
+  if (!repo.canEdit) notFound();
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader ctx={ctx} repo={repo} active="einstellungen" />
+      {saved && (
+        <p role="status" className="text-sm text-muted">
+          Gespeichert.
+        </p>
+      )}
+      <section className="card flex flex-col gap-3">
+        <h3 className="font-semibold">Allgemein</h3>
+        <ActionForm action={updateRepoAction.bind(null, repo.id, repo.kind)} submitLabel="Speichern" resetOnSuccess={false}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="set-name" className="label">
+                Name
+              </label>
+              <input id="set-name" name="name" className="input" defaultValue={repo.name} required maxLength={100} />
+            </div>
+            <div>
+              <label htmlFor="set-slug" className="label">
+                Kurzname (ändert die Git-Adresse)
+              </label>
+              <input id="set-slug" name="slug" className="input" defaultValue={repo.slug} required maxLength={80} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="set-description" className="label">
+              Beschreibung
+            </label>
+            <input id="set-description" name="description" className="input" defaultValue={repo.description} maxLength={1000} />
+          </div>
+          {repo.kind === "HOSTED" ? (
+            <div className="sm:w-1/2">
+              <label htmlFor="set-branch" className="label">
+                Standard-Branch
+              </label>
+              {refs.empty ? (
+                <input id="set-branch" name="defaultBranch" className="input" defaultValue={repo.defaultBranch} maxLength={200} />
+              ) : (
+                <select id="set-branch" name="defaultBranch" className="input" defaultValue={repo.defaultBranch}>
+                  {refs.branches.map((b) => (
+                    <option key={b.name} value={b.name}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="set-remote" className="label">
+                  Quell-URL (nur https://)
+                </label>
+                <input id="set-remote" name="remoteUrl" className="input" defaultValue={repo.remoteUrl ?? ""} required maxLength={2000} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="set-token" className="label">
+                    Zugriffstoken {repo.hasToken ? "(hinterlegt — leer lassen = unverändert)" : "(keins hinterlegt)"}
+                  </label>
+                  <input id="set-token" name="accessToken" type="password" className="input" autoComplete="off" maxLength={4000} />
+                  {repo.hasToken && (
+                    <label className="mt-1 flex items-center gap-1 text-xs">
+                      <input type="checkbox" name="removeToken" /> Token entfernen
+                    </label>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="set-interval" className="label">
+                    Abholen
+                  </label>
+                  <IntervalSelect id="set-interval" defaultValue={repo.syncIntervalMinutes} />
+                </div>
+              </div>
+            </>
+          )}
+        </ActionForm>
+      </section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-semibold">Suchindex</h3>
+          <p className="muted text-sm">Baut den Index des Standard-Branches vollständig neu auf (sonst nur geänderte Dateien).</p>
+          <ActionForm action={rebuildRepoIndexAction.bind(null, repo.id)} submitLabel="Index neu aufbauen" submitClassName="btn">
+            {null}
+          </ActionForm>
+        </section>
+        <section className="card flex flex-col gap-2">
+          <h3 className="font-semibold">Löschen</h3>
+          <p className="muted text-sm">Löscht das Repo mit allen Commits unwiderruflich.</p>
+          <ActionForm
+            action={deleteRepoAction.bind(null, repo.id, reposHref(ctx.place))}
+            submitLabel="Repo löschen"
+            submitClassName="btn-danger"
+            confirm={`Repo „${repo.name}“ mit allen Commits wirklich löschen?`}
+          >
+            {null}
+          </ActionForm>
+        </section>
+      </div>
+    </section>
+  );
+}

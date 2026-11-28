@@ -6,7 +6,7 @@ Startet Next.js (dev: `npm run dev` = `tsx server.ts`; prod: `npm start` =
 Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 ändern müssen:
 - **`/git/…`** → `handleGitHttp(req, res)` aus `lib/git/http.ts`, vor Next,
-  roher Datenstrom. Standard: 404.
+  roher Datenstrom: Git Smart-HTTP ([git.md](git.md)).
 - **WebSocket-Upgrade `/api/ws`** → `handleRealtimeUpgrade(req, socket, head)`
   aus `lib/realtime/upgrade.ts`. Standard: 503. Beim Beenden ruft der Server
   `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient Next.
@@ -33,7 +33,9 @@ wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
 Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
-dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)).
+dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
+`git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`, plant sich im
+Intervall selbst neu, siehe [git.md](git.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -42,7 +44,8 @@ Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 (`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
 Rechte. Typen bisher: `job.enqueued`, `rag.indexed` (`{ sourceType,
-sourceId, state }`).
+sourceId, state }`), `git.pushed` (`{ repoId }`), `git.synced`
+(`{ repoId, ok }`).
 
 **Tests:** `tests/misc/pure.test.ts`, `tests/db/jobs-events.db.test.ts`
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker).

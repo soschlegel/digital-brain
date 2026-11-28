@@ -17,6 +17,7 @@ import type { ChunkSourceType, Prisma } from "@prisma/client";
 
 import { fileSource, noteSource } from "@/lib/content/sources";
 import { diagramSource } from "@/lib/diagrams/source";
+import { repoSource } from "@/lib/git/index-source";
 
 import type { ExtractedDocument } from "./extract";
 
@@ -43,6 +44,19 @@ export type SourceDescription = {
   topicId: string | null;
 };
 
+export type SourceIndexOptions = {
+  signal?: AbortSignal;
+  log?: (msg: string) => void;
+  /** Nur für Tests: Embeddings ersetzen. */
+  embed?: (passages: string[]) => Promise<number[][]>;
+};
+
+export type SourceIndexOutcome =
+  | { result: "indexed"; chunks: number }
+  | { result: "unsupported"; reason: string }
+  | { result: "gone" }
+  | { result: "stale" };
+
 export interface SourceProvider {
   type: SourceType;
   /** Anzeigename der Quellart (Singular), z. B. „Notiz“. */
@@ -53,6 +67,17 @@ export interface SourceProvider {
   scope(sourceId: string, db?: Prisma.TransactionClient): Promise<SourceScope | null>;
   /** Titel und Link für Suchtreffer. Fehlende Ids fehlen in der Map. */
   describe(sourceIds: readonly string[]): Promise<Map<string, SourceDescription>>;
+  /**
+   * Optional: eigener Index-Lauf statt „load → zerlegen → einbetten → alle
+   * Chunks ersetzen“ (z. B. Repos: dateiweise und inkrementell). Schreibt
+   * Chunks, Status und Ereignis selbst; `runIndexJob` ruft dann nur dies.
+   */
+  index?(sourceId: string, opts: SourceIndexOptions): Promise<SourceIndexOutcome>;
+  /**
+   * Optional: Titel und Link je Chunk (z. B. Datei und Zeilen im Repo) statt
+   * je Quelle. Die Suche begrenzt Treffer dann je Quelle UND Pfad.
+   */
+  describeChunk?(source: SourceDescription, chunk: { sourcePath: string | null; metadata: Record<string, unknown> }): { title: string; href: string };
 }
 
 const registry = new Map<SourceType, SourceProvider>();
@@ -65,7 +90,7 @@ export function registerSource(provider: SourceProvider): void {
 }
 
 /** Quellarten, die in diesem Build eingebunden sind. */
-const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource, diagramSource];
+const BUILTIN_SOURCES: SourceProvider[] = [noteSource, fileSource, diagramSource, repoSource];
 
 function ensureBuiltins() {
   for (const p of BUILTIN_SOURCES) if (!registry.has(p.type)) registry.set(p.type, p);

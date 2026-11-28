@@ -61,6 +61,9 @@ const serverEnv = {
   AUTH_GOOGLE_ID: "",
   DATA_DIR: join(root, "data", `${DB_NAME}-files`),
   INITIAL_ADMIN_EMAIL: ADMIN,
+  // Git-Spiegel dürfen in der E2E-Umgebung lokale Quellen (file://) nutzen —
+  // wirkt nur zusammen mit einer *_e2e/*_test-Datenbank (lib/git/mirror-url.ts).
+  GIT_MIRROR_ALLOW_LOCAL: "e2e-only",
 };
 
 function log(msg) {
