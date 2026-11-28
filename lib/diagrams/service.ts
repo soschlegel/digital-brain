@@ -25,6 +25,7 @@ import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 
 import { EMPTY_EXCALIDRAW_SCENE, checkPreviewPng, kindSchema, normalizeDiagramContent, titleSchema } from "./content";
 import { DEFAULT_MERMAID_TEMPLATE, mermaidTemplate } from "./templates";
@@ -124,17 +125,23 @@ const summarySelect = {
 
 /**
  * Nach jeder Änderung an einer Grafik (anlegen, Inhalt, Titel, Ort, löschen).
- * ANDOCKSTELLE RAG: hier später den Index-Job der Quellen-Registry einstellen
- * (bei "delete" Chunks entfernen, sonst mit `diagramIndexText` neu
- * indexieren). Tut vorerst nichts.
+ * Hält den Suchindex nach: Beim Löschen verschwinden die Chunks sofort.
+ * Sonst wird zuerst der Ort der vorhandenen Chunks nachgezogen (danach
+ * filtert die Rechteprüfung — das darf nicht auf den Job warten), dann der
+ * Index-Job eingestellt.
  */
-export async function afterDiagramChange(_change: {
+export async function afterDiagramChange(change: {
   type: "upsert" | "delete";
   diagramId: string;
   projectId: string;
   topicId: string | null;
 }): Promise<void> {
-  // bewusst leer (siehe oben)
+  if (change.type === "delete") {
+    await removeIndex("DIAGRAM", change.diagramId);
+    return;
+  }
+  await moveIndex("DIAGRAM", change.diagramId, { projectId: change.projectId, topicId: change.topicId });
+  await requestIndex("DIAGRAM", change.diagramId);
 }
 
 async function hasPreview(id: string): Promise<boolean> {
