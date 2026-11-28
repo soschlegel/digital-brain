@@ -1,49 +1,142 @@
 # Digital Brain
 
-Persönliche Wissensablage mit semantischer Suche (RAG) — für Menschen über
-eine Web-Oberfläche und für KI-Assistenten über MCP. Projekte mit Topics,
-Notizen, Dateien, Grafiken (Mermaid, Excalidraw), Git-Repos und eine
-Transfer-Ablage zwischen Geräten. Selbst gehostet als Docker-Stack.
+Digital Brain ist eine selbst gehostete Wissensablage mit semantischer Suche.
+Menschen arbeiten damit über eine Weboberfläche, KI-Assistenten wie Claude
+über das Model Context Protocol (MCP). Gedacht ist sie für Einzelpersonen und
+kleine Gruppen, die Notizen, Dateien, Grafiken und Quellcode an einem Ort
+behalten und von beiden Seiten durchsuchen wollen. Der Betrieb erfolgt als
+Docker-Stack, zum Beispiel über Portainer.
 
-Bauplan: [docs/architektur.md](docs/architektur.md) ·
-Komponenten: [docs/komponenten/](docs/komponenten/README.md) ·
-Arbeitsweise: [AGENTS.md](AGENTS.md)
+## Was es kann
 
-## Lokal starten (Windows/PowerShell, Node 22+)
+**Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
+Notizen, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
+Schnellnotiz mit Zielauswahl, Projektkacheln und ein Hinweis auf offene
+Transfer-Einträge gehören dazu. Das Suchfeld in der Kopfzeile erreicht man
+mit `/` oder Strg+K.
 
-```powershell
-copy .env.example .env          # AUTH_SECRET setzen (npx auth secret)
-npm install
-docker compose -f docker-compose.dev.yml up -d   # Postgres + pgvector auf Port 5433
-npm run db:migrate              # Migrationen anwenden
-npm run db:seed                 # Admin aus INITIAL_ADMIN_EMAIL anlegen
-npm run dev                     # http://localhost:3000, Dev-Login mit der Admin-E-Mail
-npm run worker                  # optional: Worker in einem zweiten Fenster
-```
+**Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
+untergliedert werden können (eine Ebene).
 
-Prüfen:
+**Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
+vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
+hinzugefügt. Wer nur Rechte an einem Topic hat, sieht vom Projekt nur dieses
+Topic.
 
-```powershell
-npm run typecheck; npm run lint; npm test   # DB-Tests nutzen TEST_DATABASE_URL
-npm run build; npm start                    # Produktionsstart über server.ts
-npm run test:e2e                            # Playwright, eigene DB und Port 3200
-```
+**Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
+Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau. Der Editor
+speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
+ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
+Bilder und Dateien lassen sich einfügen (Anhänge), andere Notizen verlinken.
+Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 
-Betrieb (Portainer, Image von ghcr.io): Schritt für Schritt in
-[docs/betrieb/portainer.md](docs/betrieb/portainer.md), Sichern und
-Wiederherstellen in [docs/betrieb/sicherung.md](docs/betrieb/sicherung.md),
-technische Details in [docs/komponenten/betrieb.md](docs/komponenten/betrieb.md).
+**Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
+Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau.
+
+**Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
+Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
+kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
+Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
+keine Daten nach außen, und die App enthält kein Sprachmodell: Antworten
+formuliert der KI-Client.
+
+**Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder
+PNG sowie Excalidraw zum freien Zeichnen mit automatischem Speichern und
+Export als PNG oder SVG. Beide sind versioniert.
+
+**Git.** Eigene Repositories je Projekt oder Topic, die man per HTTPS klonen
+und pushen kann, und Spiegel externer Repositories (nur lesend, regelmäßig
+und auf Knopfdruck abgeholt). Dazu gibt es Dateibaum, Syntaxhervorhebung,
+README-Anzeige, Verlauf, Diffs, Branches und Tags sowie die Suche im Code.
+
+**Transfer zwischen Geräten.** Dateien und Texte werden abgelegt und
+erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
+kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
+nach 24 Stunden (einstellbar).
+
+**MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
+Anlegen und Ändern von Notizen, Dateien und Grafiken, Lesen von Repos. Der
+Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
+Verwaltung sind über MCP nicht möglich.
+
+**Anmeldung.** Über GitHub oder Google, nur für eingeladene Nutzer. Der erste
+Administrator kommt aus `INITIAL_ADMIN_EMAIL`. Optional (oder auf Wunsch des
+Admins für alle verpflichtend) gibt es eine Zwei-Faktor-Anmeldung per
+Authenticator-App (TOTP) mit Wiederherstellungscodes. Nach der Anmeldung
+kehrt man zur ursprünglich aufgerufenen Seite zurück.
+
+**API-Keys mit Scopes.** Jede Person legt eigene Keys an, begrenzt auf
+einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
+jederzeit widerrufbar. Ein eigenes Recht regelt, ob ein Key den Transfer
+nutzen darf (aus, ablegen, lesen und ablegen). Keys dienen für MCP und als
+Passwort für Git.
+
+**Live-Aktualisierung.** Listen, Detailseiten und die Übersicht laden sich
+bei Änderungen von anderen Geräten selbst neu. Die Editoren für Notizen und
+Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
+
+**Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
+regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
+
+## Technik in Kürze
+
+- Next.js 15 (App Router, React 19, TypeScript), Tailwind, Auth.js v5.
+- PostgreSQL 17 mit pgvector, Zugriff über Prisma.
+- Eigener Node-Server für Web, WebSocket (`/api/ws`) und Git über HTTPS
+  (`/git/...`); MCP unter `/api/mcp`.
+- Ein Worker (gleiches Image) indexiert Inhalte, holt Spiegel ab und räumt
+  Verfallenes auf. Die Warteschlange liegt in Postgres.
+- Embeddings lokal mit `multilingual-e5-small` (384 Dimensionen); das Modell
+  steckt im Image.
+- Dienste des Docker-Stacks: `db`, `backup`, `app`, `worker`.
+- Alle Daten liegen unter einem Host-Ordner `DATA_ROOT`: `postgres/`
+  (Datenbank), `app/` (Dateien, Repos, Transfer) und `backups/` (Dumps).
+
+Details stehen in [docs/architektur.md](docs/architektur.md).
+
+## Installation mit Docker / Portainer
+
+Der Stack (`docker-compose.yml`) nutzt das fertige Image von ghcr.io und
+braucht auf dem Host nur den Ordner `DATA_ROOT`. Kurzablauf:
+
+1. OAuth-App bei GitHub und/oder Google anlegen, Callback-URL
+   `<PUBLIC_URL>/api/auth/callback/github` bzw. `/google`.
+2. In Portainer einen Stack aus diesem Repository anlegen (Compose-Datei
+   `docker-compose.yml`) und die Variablen setzen. Vorlage mit Erklärungen:
+   [stack.env.example](stack.env.example).
+3. Stack starten. Danach `PUBLIC_URL` öffnen und mit der Adresse aus
+   `INITIAL_ADMIN_EMAIL` anmelden; weitere Nutzer lädt der Admin unter
+   *Verwaltung* ein.
+
+Pflichtvariablen:
+
+| Variable | Bedeutung |
+|---|---|
+| `DATA_ROOT` | absoluter Host-Pfad für alle Daten |
+| `POSTGRES_PASSWORD` | Datenbank-Passwort (`openssl rand -hex 32`) |
+| `AUTH_SECRET` | `openssl rand -base64 32`; nie ändern, sicher aufbewahren |
+| `PUBLIC_URL` | Adresse im Browser, **mit `https://`**, z. B. `https://brain.example.de` |
+| `INITIAL_ADMIN_EMAIL` | wird beim ersten Start Admin |
+| `AUTH_GITHUB_ID`/`_SECRET` oder `AUTH_GOOGLE_ID`/`_SECRET` | mindestens ein Anmeldeanbieter |
+
+Vor die App gehört ein Reverse-Proxy, der TLS übernimmt, WebSocket auf
+`/api/ws` und große Anfragen (Uploads, Git-Push) durchlässt und
+`X-Forwarded-For` setzt; dann `TRUST_PROXY=1` eintragen. Die vollständige
+Anleitung mit Proxy-Beispielen, Aktualisieren und Fehlersuche steht in
+[docs/betrieb/portainer.md](docs/betrieb/portainer.md).
 
 ## MCP einrichten (KI-Assistenten)
 
 KI-Assistenten wie Claude greifen über das Model Context Protocol auf Suche,
-Notizen, Dateien, Grafiken und Repos zu — mit genau den Rechten eines
+Notizen, Dateien, Grafiken und Repos zu, mit genau den Rechten eines
 API-Keys. Adresse: `<PUBLIC_URL>/api/mcp` (Streamable HTTP), Anmeldung im
 Header `Authorization: Bearer dbk_…`.
 
 1. **Key anlegen:** *Einstellungen → API-Keys*, Name (z. B. „Laptop – Claude
-   Code“), Laufzeit und Projekte/Topics mit *Lesen* oder *Schreiben*. Der Key
-   erscheint genau einmal; die Seite zeigt darunter den fertigen Befehl.
+   Code“), Laufzeit, Projekte/Topics mit *Lesen* oder *Schreiben* und das
+   Transfer-Recht des Keys (*Aus*, *Ablegen*, *Lesen und ablegen*; Standard
+   *Aus*). Der Key erscheint genau einmal; die Seite zeigt darunter den
+   fertigen Befehl.
 2. **Claude Code** (einmal je Rechner):
 
    ```powershell
@@ -63,17 +156,94 @@ Header `Authorization: Bearer dbk_…`.
    (Beispiel auf der API-Key-Seite; Key in `env`, nicht in `args`).
 4. **claude.ai, Claude Desktop und Handy-App** über einen *Custom Connector*
    (claude.ai → Customize → Connectors → „Add custom connector“). claude.ai
-   ruft ihn aus der Cloud auf und meldet sich per OAuth an — dafür braucht es
+   ruft ihn aus der Cloud auf und meldet sich per OAuth an. Dafür braucht es
    ein öffentlich erreichbares Gateway vor der App, das den Key auf seiner
    Anmeldeseite entgegennimmt und als Bearer-Header weiterreicht. Seine
-   Adresse steht in `MCP_CONNECTOR_URL` und erscheint dann auf der
-   API-Key-Seite.
+   Adresse trägt der Admin unter *Verwaltung → Adresse des KI-Connectors*
+   ein (Rückfall: Variable `MCP_CONNECTOR_URL`); sie erscheint dann auf der
+   API-Key-Seite. Anleitung:
+   [docs/betrieb/claude-connector.md](docs/betrieb/claude-connector.md).
 
 Gut zu wissen: Ein Key mit nur *Lesen* bietet keine Schreibwerkzeuge an.
-Löschen und Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der
-Oberfläche. Jede Änderung steht im Audit-Log (Kanal API-Key); Notizen,
-Dateien und Grafiken behalten ältere Versionen. Widerrufen auf der
-API-Key-Seite wirkt beim nächsten Aufruf. Reverse-Proxy: den
-`Authorization`-Header durchreichen, `X-Forwarded-For` anhängen und Anfragen
-an `/api/mcp` bis etwa 15 MB zulassen (Uploads). Werkzeuge und
+Die Transfer-Werkzeuge (`send_to_devices`, `list_transfer`,
+`get_transfer_item`) hängen allein am Transfer-Recht des Keys. Löschen und
+Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
+Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
+behalten ältere Versionen, und Änderungen verlangen eine `base_version`,
+damit nichts überschrieben wird. Widerrufen auf der API-Key-Seite wirkt beim
+nächsten Aufruf. Reverse-Proxy: den `Authorization`-Header durchreichen,
+`X-Forwarded-For` anhängen (`TRUST_PROXY` setzen, mit Gateway davor `2`) und
+Anfragen an `/api/mcp` bis etwa 15 MB zulassen (Uploads). Werkzeuge und
 Sicherheitsregeln: [docs/komponenten/mcp.md](docs/komponenten/mcp.md).
+
+## Git benutzen
+
+In einem Projekt oder Topic ein Repository anlegen und die angezeigte
+Adresse klonen:
+
+```sh
+git clone https://brain.example.de/git/<projekt>/<repo>.git
+```
+
+Benutzername ist beliebig, das Passwort ist ein API-Key (`dbk_…`). Klonen
+braucht einen Key mit Lesen, Pushen einen Key mit Schreiben und die Rolle
+Bearbeiter. Spiegel externer Repositories sind nur lesbar. Details:
+[docs/komponenten/git.md](docs/komponenten/git.md).
+
+## Lokal entwickeln
+
+Voraussetzungen: Node 22 oder neuer und Docker (für die Datenbank). Unter
+Windows/PowerShell:
+
+```powershell
+copy .env.example .env          # AUTH_SECRET setzen (npx auth secret)
+npm install
+docker compose -f docker-compose.dev.yml up -d   # Postgres + pgvector auf Port 5433
+npm run db:migrate              # Migrationen anwenden
+npm run db:seed                 # Admin aus INITIAL_ADMIN_EMAIL anlegen
+npm run dev                     # http://localhost:3000, Dev-Login mit der Admin-E-Mail
+npm run worker                  # optional: Worker in einem zweiten Fenster
+```
+
+Prüfen:
+
+```powershell
+npm run typecheck; npm run lint; npm test   # DB-Tests nutzen TEST_DATABASE_URL
+npm run build; npm start                    # Produktionsstart über server.ts
+npm run test:e2e                            # Playwright, eigene DB und Port 3200
+```
+
+Der Dev-Login (`ENABLE_DEV_LOGIN`) ist nur für die lokale Entwicklung
+gedacht und greift in Produktion nicht. Hinweise zu den Tests:
+[docs/komponenten/tests.md](docs/komponenten/tests.md).
+
+## Dokumentation
+
+- [docs/architektur.md](docs/architektur.md): Bauplan, Entscheidungen, Datenmodell, Rechte
+- [docs/komponenten/](docs/komponenten/README.md): je Bereich eine kurze Beschreibung
+- Betrieb: [Portainer](docs/betrieb/portainer.md),
+  [Sicherung](docs/betrieb/sicherung.md),
+  [claude.ai-Connector](docs/betrieb/claude-connector.md)
+- [CHANGELOG.md](CHANGELOG.md): was sich mit jedem Release geändert hat
+- [AGENTS.md](AGENTS.md): Arbeitsanweisungen für KI-Agenten und Entwickler
+
+## Sicherheit
+
+Die App prüft Rechte an einer zentralen Stelle für Weboberfläche, API, MCP,
+Git und WebSocket; Unsichtbares antwortet wie nicht vorhanden. API-Keys
+werden nur als Hash gespeichert, MFA-Secrets und Git-Token verschlüsselt.
+Es gelten eine Content-Security-Policy, Begrenzungen für Anmeldung, Suche,
+Uploads und Fehlversuche sowie ein Schutz vor Zugriffen auf interne
+Adressen bei Spiegeln. Gespeicherte Inhalte werden in MCP-Antworten als
+Daten markiert (Schutz gegen Prompt-Injection). Details:
+[docs/komponenten/sicherheit.md](docs/komponenten/sicherheit.md).
+
+Der Betreiber sollte
+
+- `AUTH_SECRET` sicher aufbewahren und nie ändern, sonst werden MFA-Secrets
+  und Git-Token unlesbar,
+- MFA einschalten und für alle zur Pflicht machen,
+- `TRUST_PROXY` passend zur Zahl der vorgeschalteten Proxys setzen,
+- regelmäßig sichern: die Dumps unter `DATA_ROOT/backups`, den Ordner
+  `DATA_ROOT/app` und `AUTH_SECRET`
+  ([docs/betrieb/sicherung.md](docs/betrieb/sicherung.md)).
