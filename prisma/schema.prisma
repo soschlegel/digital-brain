@@ -538,19 +538,21 @@ enum DropKind {
 
 /// Persönliche Transfer-Ablage.
 model Drop {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind       DropKind
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        DropKind
   /// Nur TEXT.
-  text       String?  @db.Text
+  text        String?  @db.Text
   /// Nur FILE: Anzeigename, MIME, Größe und Speicherschlüssel unter DATA_DIR/drops.
-  fileName   String?
-  mimeType   String?
-  size       Int?
-  storageKey String?
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
+  fileName    String?
+  mimeType    String?
+  size        Int?
+  storageKey  String?
+  /// Herkunftsgerät, grob aus dem User-Agent („Windows · Chrome“), nie der volle User-Agent.
+  deviceLabel String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([expiresAt])
