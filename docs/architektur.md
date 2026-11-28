@@ -210,11 +210,19 @@ verfallen nach einstellbarer Frist. WebSocket-Anmeldung über das
 Sitzungs-Cookie; jeder Kanal wird gegen `lib/access` geprüft.
 
 ### MCP
-Werkzeuge (Auswahl): Projekte/Topics auflisten, `search`, Notizen
-lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen, Grafiken
-lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf lesen,
-Transfer-Einträge anlegen/lesen. Schreibwerkzeuge nur mit `WRITE`-Scope;
-jede Schreibaktion landet im AuditLog.
+Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
+lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
+lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
+Transfer-Einträge folgen als eigene Werkzeuggruppe (`mcp/tools/`, eine
+Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key
+irgendwo wirksam `EDITOR` hat (`WRITE`-Scope **und** Nutzerrecht); das Recht
+am Ziel prüfen die Dienste. Kein Löschen von Inhalten und keine Verwaltung
+über MCP. Ändern nur mit `base_version` (Konflikt statt Überschreiben).
+Gespeicherte Inhalte stehen in der Ausgabe in Daten-Markierungen mit
+zufälliger Kennung (Prompt-Injection). Jede Schreibaktion landet über die
+Dienste im AuditLog (Kanal `API_KEY`). Anmeldung, Grenzen und
+Statuscodes wie im Schwesterprojekt; Details:
+[komponenten/mcp.md](komponenten/mcp.md).
 
 ## Betrieb
 

@@ -18,7 +18,8 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
-| Transfer, MCP | — | Platzhalter, folgen |
+| MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
+| Transfer | — | Platzhalter, folgt |
 
 ## Andockstellen für die Fachbereiche
 
@@ -32,7 +33,7 @@ Dateien (Navigation, Schema, server.ts) sind schon vorbereitet.
 | Repos/Git | fertig ([git.md](git.md)) | Dienste `lib/git/service.ts` (Sammelexport `@/lib/git`) — Signaturen für MCP in git.md |
 | RAG/Suche | fertig ([rag-suche.md](rag-suche.md)) | Neue Quellart: `SourceProvider` in `lib/rag/sources.ts` (`BUILTIN_SOURCES`), dazu `requestIndex`/`removeIndex`/`moveIndex` aus `lib/rag/indexing.ts`; Suche: `search(actor, …)` |
 | Transfer | `app/(app)/transfer/page.tsx` | `lib/realtime/upgrade.ts` (`/api/ws`), `lib/realtime/events.ts`, `worker/handlers/drops.ts` |
-| MCP | — | `app/api/mcp/route.ts`, `bearerToken` + `actorFromApiKey` |
+| MCP | fertig ([mcp.md](mcp.md)) | Neue Werkzeuggruppe: Datei `mcp/tools/<gruppe>.ts` (`ToolGroup`) + eine Zeile in `TOOL_GROUPS` |
 
 Laden mit Rechteprüfung für Fachseiten: `loadProjectContent(slug)` bzw.
 `loadTopicContent(slug, topicSlug)` aus `app/(app)/projekte/[projectSlug]/load.ts`.
