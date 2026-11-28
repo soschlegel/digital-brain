@@ -1,0 +1,66 @@
+# Sicherheits-Kopfzeilen (CSP & Co.)
+
+**Zweck:** Eingeschleustes HTML/Skript (XSS) soll nichts ausführen können,
+die App lässt sich nicht fremd einbetten, Geräte-APIs bleiben gesperrt.
+
+## Seiten (`middleware.ts`, `lib/csp.ts`)
+Für alle Seiten (nicht `/api`, nicht `/_next/static`) setzt die Middleware
+(Node-Laufzeit) je Anfrage eine neue Nonce und schickt die Richtlinie auf
+der Anfrage mit (Next.js hängt die Nonce an seine Skripte) und auf der
+Antwort an den Browser. Dazu:
+
+- `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
+  (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
+  http-Installation im LAN aus), ohne `includeSubDomains`.
+- `Permissions-Policy`: Kamera, Mikrofon, Ort, Zahlung, USB, Seriell,
+  Bluetooth, HID, MIDI, Bewegungssensoren aus (Zwischenablage bleibt).
+- `Cross-Origin-Opener-Policy: same-origin` (Anmeldung über
+  Weiterleitungen, keine Popups).
+- Weiterhin global (`next.config.mjs`): `X-Frame-Options: DENY`,
+  `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`.
+
+Richtlinie (Produktion):
+
+| Direktive | Wert | Grund |
+|---|---|---|
+| `script-src` | `'self' 'nonce-…' 'strict-dynamic' 'wasm-unsafe-eval'` | nur Skripte mit Nonce und was sie nachladen; WebAssembly für Excalidraw-Schriften (kein JS-`eval`) |
+| `style-src` | `'self' 'unsafe-inline'` | React-`style`-Attribute, Excalidraw/Mermaid setzen Stile |
+| `img-src` | `'self' data: blob: https:` | Mermaid-SVG als Data-URL, QR-Code, Excalidraw-/Transfer-Bilder; externe Bilder in Markdown-Notizen (gab es schon immer) |
+| `font-src` | `'self' data:` | Excalidraw-Schriften über die eigene Route |
+| `connect-src` | `'self' ws(s)://<host> data: blob:` | Route-Handler, WebSocket `/api/ws` (ausdrücklich für ältere Safari), Excalidraw lädt Bilder aus Data-/Blob-URLs |
+| `worker-src` | `'self' blob:` | Excalidraw-Worker |
+| `frame-src` | `'self'` | PDF-Vorschau (eigene Route mit `frame-ancestors 'self'`) |
+| `object-src`, `base-uri` | `'none'` | |
+| `form-action` | `'self'` + github.com, accounts.google.com | Server Actions, OAuth-Weiterleitung ohne JS |
+| `frame-ancestors` | `'none'` | nicht einbettbar |
+| | `upgrade-insecure-requests` | nur bei https |
+
+Der Host für `ws(s)://` kommt aus `X-Forwarded-Host`/`Host` und wird streng
+geprüft (sonst entfällt er). Im Dev-Server zusätzlich `'unsafe-eval'` und
+`ws:`/`wss:` (HMR).
+
+**Bewusst blockiert, ohne dass etwas bricht** (E2E geprüft): die
+esm.sh-Ausweichadressen der Excalidraw-Schriften (Chromium meldet sie beim
+Anlegen der Schriften; sie verlassen den Browser nie) und `eval`-Proben von
+zod und der Emscripten-Schriftzerlegung im Grafik-Editor (sie weichen aus;
+eine Freigabe nur für den Editor ginge nicht, weil die CSP eines Dokuments
+nach clientseitiger Navigation bestehen bleibt).
+
+**API:** keine Seiten-Richtlinie. Auslieferungen von Dateien/Transfer/Repos
+setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
+[dateien.md](dateien.md).
+
+## Schalter
+- `CSP_MODE` = `enforce` (Standard) | `report-only` | `off` — Not-Schalter
+  ohne neues Image.
+- `CSP_REPORT=log` — Verstöße per `report-uri /api/csp-report` melden, der
+  Server schreibt je verschiedenem Verstoß eine Zeile `[csp] …` ins Log
+  (höchstens 500 je Stunde). Ohne Schalter antwortet die Route 404.
+  `scripts/e2e.mjs` setzt ihn, zählt die Zeilen und lässt den Lauf bei
+  unerwarteten Verstößen scheitern.
+
+## Tests
+`tests/misc/csp.test.ts` (Richtlinie, Host-Prüfung, Modus, HSTS, Berichte),
+`e2e/sicherheit.spec.ts` (Kopfzeilen, neue Nonce je Antwort, keine
+Richtlinie an der API, eingeschleustes Inline-Ereignis wird blockiert) und
+der E2E-Gesamtlauf mit Auswertung aller gemeldeten Verstöße.

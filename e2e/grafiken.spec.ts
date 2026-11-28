@@ -24,7 +24,11 @@ async function previewSvg(page: Page): Promise<string> {
 function trackForeignRequests(page: Page): string[] {
   const foreign: string[] = [];
   page.on("pageerror", (err) => foreign.push(`Seitenfehler: ${err.message}`));
-  page.on("request", (req) => {
+  // Nur Anfragen, die wirklich beim fremden Host ankamen (eine Antwort haben).
+  // Excalidraw nennt für jede Schrift eine CDN-Ausweichadresse; die blockiert
+  // die CSP im Browser, sie verlässt ihn also nie (lib/csp.ts).
+  page.on("response", (res) => {
+    const req = res.request();
     const url = new URL(req.url());
     if (!["http:", "https:"].includes(url.protocol)) return;
     if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") foreign.push(req.url());
