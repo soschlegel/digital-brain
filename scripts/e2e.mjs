@@ -7,8 +7,9 @@
 //     digitalbrain_e2e, auf dem Server aus DATABASE_URL) und migrieren,
 //     Admin anlegen (E2E_ADMIN_EMAIL, Standard e2e-admin@example.test)
 //  2. Produktions-Build nach .next-e2e — nur wenn Quellen neuer sind
-//  3. eigenen Server auf E2E_PORT (Standard 3200) mit Dev-Login starten
-//  4. Playwright ausführen, Server beenden
+//  3. eigenen Server auf E2E_PORT (Standard 3200) mit Dev-Login starten,
+//     dazu einen Worker (Indexierung für Suche-Specs) auf derselben Datenbank
+//  4. Playwright ausführen, Server und Worker beenden
 //
 // Name und Port per Umgebungsvariable überschreibbar, damit parallele
 // Worktrees nicht kollidieren. Der Name MUSS auf _e2e oder _test enden —
@@ -120,10 +121,24 @@ const server = spawn(node, ["dist/server.js"], { env: serverEnv, cwd: root, stdi
 server.stdout.on("data", (d) => process.env.E2E_VERBOSE && process.stdout.write(`[server] ${d}`));
 server.stderr.on("data", (d) => process.stderr.write(`[server] ${d}`));
 
+// Worker (Indexierung): gleiche Umgebung, kurzer Abfragetakt. Ausgabe nur mit E2E_VERBOSE.
+log("Worker starten…");
+const worker = spawn(node, ["dist/worker.js"], {
+  env: { ...serverEnv, WORKER_POLL_MS: "500" },
+  cwd: root,
+  stdio: ["ignore", "pipe", "pipe"],
+});
+worker.stdout.on("data", (d) => process.env.E2E_VERBOSE && process.stdout.write(`[worker] ${d}`));
+worker.stderr.on("data", (d) => process.stderr.write(`[worker] ${d}`));
+
+function stopChild(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  else child.kill("SIGTERM");
+}
 function stopServer() {
-  if (server.exitCode !== null) return;
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });
-  else server.kill("SIGTERM");
+  stopChild(server);
+  stopChild(worker);
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -159,5 +174,5 @@ const pw = spawnSync(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], 
   env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN },
 });
 stopServer();
-log(`Playwright fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s, Exit ${pw.status}. Server beendet.`);
+log(`Playwright fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s, Exit ${pw.status}. Server und Worker beendet.`);
 process.exit(pw.status ?? 1);

@@ -1,0 +1,32 @@
+/**
+ * GET /api/search?q=…[&projectId=…][&topicId=…][&type=NOTE&type=FILE][&limit=10]
+ * Anmeldung über die Web-Sitzung; Rechte filtert `search` (lib/rag/search.ts)
+ * direkt im SQL.
+ */
+import { requireActor } from "@/lib/auth/session";
+import { apiError, intParam } from "@/lib/content/http";
+import { search, SOURCE_TYPES } from "@/lib/rag/search";
+
+export const runtime = "nodejs";
+
+export async function GET(req: Request) {
+  try {
+    const actor = await requireActor();
+    const p = new URL(req.url).searchParams;
+    const types = p
+      .getAll("type")
+      .flatMap((t) => t.split(","))
+      .map((t) => t.trim().toUpperCase())
+      .filter((t): t is (typeof SOURCE_TYPES)[number] => (SOURCE_TYPES as readonly string[]).includes(t));
+    const hits = await search(actor, {
+      query: p.get("q") ?? "",
+      projectId: p.get("projectId") || undefined,
+      topicId: p.get("topicId") || undefined,
+      sourceTypes: types.length ? types : undefined,
+      limit: Math.min(intParam(p.get("limit")) ?? 10, 50),
+    });
+    return Response.json({ hits });
+  } catch (err) {
+    return apiError(err);
+  }
+}

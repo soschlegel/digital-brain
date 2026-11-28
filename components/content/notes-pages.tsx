@@ -1,0 +1,244 @@
+/**
+ * Seiteninhalte des Bereichs Notizen — gemeinsam für Projekt- und
+ * Topic-Ebene (die Routen unter app/ sind nur dünne Hüllen).
+ */
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
+import {
+  createNoteAction,
+  deleteNoteAction,
+  moveNoteAction,
+  restoreNoteVersionAction,
+  updateNoteAction,
+} from "@/app/(app)/projekte/content-actions";
+import { ActionForm } from "@/components/action-form";
+import { formatDateTime } from "@/components/labels";
+import { noteHref } from "@/lib/content/links";
+import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
+import { getIndexStatuses } from "@/lib/rag/indexing";
+
+import { AutoRefresh } from "./auto-refresh";
+import { IndexBadge, IndexPanel } from "./index-status";
+import { Markdown } from "./markdown";
+import { NoteEditor } from "./note-editor";
+import { orNotFound, samePlace } from "./not-found";
+
+function placeOf(ctx: ContentCtx) {
+  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
+}
+
+function who(u: { email: string; name: string | null } | null | undefined): string {
+  return u ? (u.name ?? u.email) : "—";
+}
+
+/** Notiz laden; gehört sie nicht an diesen Ort → 404. */
+async function loadNoteHere(ctx: ContentCtx, noteId: string) {
+  const note = await orNotFound(getNote(ctx.actor, noteId));
+  if (!samePlace(note, placeOf(ctx))) notFound();
+  return note;
+}
+
+export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
+  const notes = await listNotes(ctx.actor, placeOf(ctx));
+  const statuses = await getIndexStatuses(
+    "NOTE",
+    notes.map((n) => n.id),
+  );
+  const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Notizen</h2>
+        {ctx.canEdit && (
+          <Link href={noteHref(ctx.place, "neu")} className="btn-primary">
+            Neue Notiz
+          </Link>
+        )}
+      </div>
+      {notes.length === 0 ? (
+        <p className="muted" data-testid="notes-empty">
+          Noch keine Notizen{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
+          {notes.map((n) => (
+            <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+              <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 flex-1 truncate font-medium">
+                {n.title}
+              </Link>
+              <IndexBadge status={statuses.get(n.id)!} />
+              <span className="text-xs text-muted">
+                v{n.version} · {formatDateTime(n.updatedAt)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <AutoRefresh active={pending} />
+    </section>
+  );
+}
+
+export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
+  if (!ctx.canEdit) notFound();
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">Neue Notiz</h2>
+      <NoteEditor action={createNoteAction.bind(null, placeOf(ctx))} submitLabel="Anlegen" cancelHref={noteHref(ctx.place)} />
+    </section>
+  );
+}
+
+export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: string }) {
+  const note = await loadNoteHere(ctx, noteId);
+  const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
+  const href = noteHref(ctx.place, note.id);
+  const otherTargets = ctx.moveTargets.filter((t) => t.topicId !== note.topicId);
+  return (
+    <article className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm">
+            <Link href={noteHref(ctx.place)} className="link">
+              ← Notizen
+            </Link>
+          </p>
+          <h2 className="text-xl font-semibold" data-testid="note-title">
+            {note.title}
+          </h2>
+          <p className="text-xs text-muted" data-testid="note-meta">
+            Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {note.canEdit && (
+            <Link href={`${href}/bearbeiten`} className="btn-primary">
+              Bearbeiten
+            </Link>
+          )}
+          <Link href={`${href}/versionen`} className="btn">
+            Versionen
+          </Link>
+        </div>
+      </div>
+      <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
+      <div className="card">{note.content.trim() ? <Markdown>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+
+      {note.canEdit && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {otherTargets.length > 0 && (
+            <section className="card">
+              <h3 className="mb-2 font-semibold">Verschieben</h3>
+              <ActionForm action={moveNoteAction.bind(null, note.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
+                <label htmlFor="move-note-target" className="label">
+                  Ziel
+                </label>
+                <select id="move-note-target" name="topicId" className="input">
+                  {otherTargets.map((t) => (
+                    <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </ActionForm>
+            </section>
+          )}
+          <section className="card">
+            <h3 className="mb-2 font-semibold">Löschen</h3>
+            <p className="muted mb-2">Löscht die Notiz mit allen Versionen.</p>
+            <ActionForm
+              action={deleteNoteAction.bind(null, note.id, noteHref(ctx.place))}
+              submitLabel="Notiz löschen"
+              submitClassName="btn-danger"
+              confirm={`Notiz „${note.title}“ wirklich löschen?`}
+            >
+              {null}
+            </ActionForm>
+          </section>
+        </div>
+      )}
+    </article>
+  );
+}
+
+export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: string }) {
+  const note = await loadNoteHere(ctx, noteId);
+  if (!note.canEdit) notFound();
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
+      <NoteEditor
+        action={updateNoteAction.bind(null, note.id)}
+        initialTitle={note.title}
+        initialContent={note.content}
+        baseVersion={note.version}
+        submitLabel="Speichern"
+        cancelHref={noteHref(ctx.place, note.id)}
+      />
+    </section>
+  );
+}
+
+export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentCtx; noteId: string; version?: number }) {
+  const note = await loadNoteHere(ctx, noteId);
+  const versions = await listNoteVersions(ctx.actor, note.id);
+  const selected = version ? await orNotFound(getNoteVersion(ctx.actor, note.id, version)) : null;
+  const href = noteHref(ctx.place, note.id);
+  return (
+    <section className="flex flex-col gap-4">
+      <div>
+        <p className="text-sm">
+          <Link href={href} className="link">
+            ← {note.title}
+          </Link>
+        </p>
+        <h2 className="text-lg font-semibold">Versionen</h2>
+      </div>
+      <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+        <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">
+          {versions.map((v) => (
+            <li key={v.version}>
+              <Link
+                href={`${href}/versionen?v=${v.version}`}
+                aria-current={selected?.version === v.version ? "true" : undefined}
+                className="block px-3 py-2 hover:bg-bg aria-[current=true]:bg-accent-50"
+              >
+                <span className="font-medium">Version {v.version}</span>
+                {v.version === note.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+                <span className="block text-xs text-muted">
+                  {formatDateTime(v.createdAt)} · {who(v.author)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-col gap-3">
+          {selected ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold" data-testid="version-title">
+                  Version {selected.version}: {selected.title}
+                </h3>
+                {note.canEdit && selected.version !== note.version && (
+                  <ActionForm
+                    action={restoreNoteVersionAction.bind(null, note.id, selected.version)}
+                    submitLabel="Diese Version wiederherstellen"
+                    submitClassName="btn"
+                    confirm="Diesen Stand als neue Version wiederherstellen?"
+                  >
+                    {null}
+                  </ActionForm>
+                )}
+              </div>
+              <div className="card">{selected.content.trim() ? <Markdown>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
+            </>
+          ) : (
+            <p className="muted">Version links auswählen, um sie anzusehen.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
