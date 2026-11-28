@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-28.17 — Lizenz ([#36](https://github.com/soschlegel/digital-brain/pull/36))
+
+- Digital Brain steht jetzt unter der PolyForm Noncommercial License 1.0.0:
+  Nutzung, Änderung und Weitergabe sind für nicht kommerzielle Zwecke erlaubt,
+  kommerzielle Nutzung nur mit gesonderter Erlaubnis. An der App selbst ändert
+  sich nichts.
+
 ## 2026-11-28.16 — API-Keys nachträglich bearbeiten ([#35](https://github.com/soschlegel/digital-brain/pull/35))
 
 - Unter „Einstellungen → API-Keys“ hat jeder Key jetzt „Bearbeiten“. Dort
