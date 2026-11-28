@@ -3,7 +3,7 @@ export type SaveResult = { ok: true; version: number; changed: boolean } | { ok:
 
 export async function saveDiagram(
   diagramId: string,
-  body: { content: string; baseVersion?: number; preview?: string | null },
+  body: { content: string; baseVersion?: number; preview?: string | null; autosave?: boolean },
 ): Promise<SaveResult> {
   try {
     const res = await fetch(`/api/grafiken/${encodeURIComponent(diagramId)}`, {

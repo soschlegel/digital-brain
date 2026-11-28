@@ -1,26 +1,57 @@
 # Betrieb
 
 ## Image (`Dockerfile`)
-Mehrstufig auf `node:22-bookworm-slim` (glibc für onnxruntime), mit `git`,
-läuft als `node` (uid 1000). Das Embedding-Modell
+Mehrstufig auf `node:22-bookworm-slim` (glibc für onnxruntime), mit `git`.
+Der Container startet als root; `docker/entrypoint.sh` legt `DATA_DIR`
+samt `files/ repos/ drops/ .backup/` an, übereignet alles uid 1000, macht
+einen Schreibtest (eigene Datei je Prozess — app und worker starten
+gleichzeitig) und startet sich dann per `setpriv` als `node` (uid 1000) neu:
+Server und Worker laufen nie als root. Startet der Container schon als
+`node` (ältere Stacks), entfällt dieser Teil. Das Embedding-Modell
 `Xenova/multilingual-e5-small` (q8) wird beim Bau von
 `docker/fetch-model.mjs` nach `/opt/models` geladen;
 zur Laufzeit `TRANSFORMERS_CACHE_DIR=/opt/models`, `TRANSFORMERS_OFFLINE=1`.
 Enthält `.next`, gebündelten Server/Worker (`dist/`), Produktions-
 `node_modules` (inkl. Prisma-CLI), Schema und Migrationen.
 
-`docker/entrypoint.sh server` (Standard): auf DB warten, `prisma migrate
-deploy`, Admin aus `INITIAL_ADMIN_EMAIL`, Server. `entrypoint.sh worker`
-(oder `APP_ROLE=worker`): auf DB warten, Worker. Fehler → Exit 1.
+**Größe** (lokal gemessen): vorher 2,25 GB, jetzt 1,58 GB. Entfernt
+werden nach `npm prune` die onnxruntime-Bibliotheken fremder Plattformen
+und die GPU-Provider (CUDA ~270 MB, TensorRT) sowie `@next/swc-*` (nur für
+`next build`). Mit dem schlanken Image geprüft: Stack-Start, Health,
+Upload + Indexierung + Suche mit Embedding im Container, Excalidraw-Schrift
+über die eigene Route, WebSocket-`hello`, Git push/clone über Smart-HTTP
+(falscher Key abgelehnt). Nicht umgestellt: Next `output: "standalone"` —
+der eigene Server (`server.ts` mit `next()`), der Worker und die
+Schriftenroute lesen aus `node_modules`; standalone kopiert nur
+nachverfolgte Dateien und hätte einen eigenen Kopierschritt samt neuer
+Prüfung aller Wege gebraucht. Größte verbleibende Posten: onnxruntime-web
+(~140 MB, von `@huggingface/transformers` referenziert), `next`,
+`@excalidraw` und `mermaid` (Browser-Pakete; Excalidraw-Schriften liest
+der Server zur Laufzeit), Prisma-CLI (Migrationen), Modell (130 MB).
+
+`entrypoint.sh server` (Standard): Datenordner vorbereiten, auf DB warten,
+bei anstehenden Migrationen Dump beim Dienst `backup` anfordern und
+abwarten, `prisma migrate deploy`, Admin aus `INITIAL_ADMIN_EMAIL`,
+Server. `entrypoint.sh worker` (oder `APP_ROLE=worker`): Datenordner, auf
+DB warten, Worker. Fehler → Exit 1.
 
 ## Stack (`docker-compose.yml`, Portainer)
-`db` (pgvector/pgvector:pg17) → `init` (legt `${DATA_ROOT}/app/{files,repos,drops}`
-an, übereignet uid 1000, Schreibtest) → `app` (Port
+Nur dauerhaft laufende Dienste (Portainer zeigt alle grün):
+`db` (pgvector/pgvector:pg17; bindet `${DATA_ROOT}` ein, `PGDATA` =
+Unterordner `postgres/`, den das Image selbst anlegt) → `backup` (Dump beim
+Start, auf Anforderung vor Migrationen und alle `BACKUP_EVERY_HOURS`;
+gesund nach dem ersten Dump) → `app` (Port
 `${APP_BIND:-127.0.0.1}:${APP_PORT:-3080}`, Healthcheck `/api/health`) →
-`worker` (startet, wenn die App gesund ist). Daten unter `${DATA_ROOT}`:
-`postgres/`, `app/`. Variablen: `stack.env.example`. Image
-`ghcr.io/soschlegel/digital-brain` (`.github/workflows/images.yml`: Prüfen,
-dann Bau bei Push auf `main` und Tags `v*`).
+`worker` (startet, wenn die App gesund ist). app/worker/backup binden
+`${DATA_ROOT}` als `/srv/data` ein (`DATA_DIR=/srv/data/app`). Auf dem Host
+muss nur `${DATA_ROOT}` existieren; `postgres/`, `app/`, `backups/`
+entstehen von selbst, die Host-Pfade sind dieselben wie bei älteren Stacks
+(Umstieg ohne Handarbeit; geprüft mit dem Compose von `main` → aktuell).
+Sichern und Wiederherstellen: [../betrieb/sicherung.md](../betrieb/sicherung.md),
+Einrichtung: [../betrieb/portainer.md](../betrieb/portainer.md). Variablen:
+`stack.env.example`. Image `ghcr.io/soschlegel/digital-brain`
+(`.github/workflows/images.yml`: Prüfen, dann Bau bei Push auf `main` und
+Tags `v*`).
 
 Lokal mit eigenem Build:
 
@@ -79,14 +110,72 @@ setzen (nginx: `client_max_body_size 0;`), Zeitlimits großzügig wählen
 „RPC failed“ ab. Die App selbst begrenzt über `GIT_MAX_PUSH_BYTES`
 (Standard 2 GiB) und `GIT_HTTP_TIMEOUT_MS` (Standard 1 h). Weitere
 Variablen: `GIT_MIRROR_MAX_BYTES`, `GIT_MIRROR_TIMEOUT_MS`,
-`GIT_TRUST_PROXY=1` (Fehlversuchsgrenze nach `X-Forwarded-For`), siehe
+`TRUST_PROXY` (unten), siehe
 [git.md](git.md). `git` samt `git http-backend` ist im Image; app **und**
 worker mounten dasselbe `${DATA_ROOT}/app` (Bare-Repos unter `repos/`, vom
 Dienst `init` angelegt und uid 1000 übereignet). Spiegel brauchen
 ausgehendes HTTPS (ohne Proxy).
 
+## Begrenzungen und Client-Adresse
+`lib/rate-limit.ts`: festes Zeitfenster im Speicher des Server-Prozesses
+(gilt je Prozess, Neustart setzt zurück; große Fluten gehören in den
+Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
+
+| Regel | Wo | Schlüssel | Grenze |
+|---|---|---|---|
+| `auth` | `/api/auth/signin/…`, `/api/auth/callback/…` | Client-Adresse | 60 / 5 min |
+| `devLogin` | `/api/dev-login` (nur lokal/E2E aktiv) | Client-Adresse | 300 / min |
+| `search` | `GET /api/search` | Nutzer | 60 / min |
+| `upload` | `PUT /api/files`, `PUT /api/files/<id>`, `POST`/`PUT /api/drops` | Nutzer | 120 / min |
+| `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
+
+Eigene Grenzen haben weiterhin Git-HTTP (Fehlversuche je Adresse), MFA
+(Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,
+Nachrichten). Die OAuth-Anmeldeknöpfe sind Server Actions (rufen `signIn`
+direkt auf); begrenzt ist der Rückruf des Anbieters.
+
+**Client-Adresse** (`lib/client-ip.ts`, eine Regel für alle): ohne Proxy
+die TCP-Verbindung — `server.ts` trägt sie in die interne Kopfzeile
+`x-digitalbrain-remote-addr` ein (eine mitgeschickte wird überschrieben),
+weil Next.js Route-Handlern die Verbindung nicht zeigt. `TRUST_PROXY=1`
+(bzw. `true`; `N` bei N hintereinander geschalteten Proxys): der N-te
+Eintrag von rechts aus `X-Forwarded-For` — den hängt der eigene Proxy an;
+weiter links steht, was der Client selbst schickt. Leer/0 (Standard):
+`X-Forwarded-For` wird ignoriert. `GIT_TRUST_PROXY=1` gilt weiter als
+`TRUST_PROXY=1`. (Änderung: Git-HTTP nahm früher den ersten, vom Client
+fälschbaren Eintrag.)
+
+## Aufräumen verwaister Daten (`lib/maintenance/cleanup.ts`)
+Löschen von Projekten/Topics entfernt per Kaskade nur Datenbankzeilen. Der
+Worker-Job `maintenance.cleanup` (eingestellt direkt nach dem Löschen,
+dedupeKey `maintenance:cleanup:after-delete`, und alle 6 h über die
+Wiederholungsplanung, siehe
+[server-worker-ereignisse.md](server-worker-ereignisse.md)) entfernt:
+
+| Was | Bedingung |
+|---|---|
+| Inhalte `files/<aa>/<sha256>` | keine Datei/Version zeigt darauf, älter als 1 h; gelöscht unter der Advisory-Sperre des Hashes nach erneutem Zählen (wie beim Einzellöschen) |
+| `files/tmp/*` | Änderungszeit älter als 24 h (laufende Uploads frischen sie bei jedem Schreiben auf) |
+| `IndexStatus`, `Chunk` | Quelle (Notiz, Datei, Grafik, Repo) existiert nicht, älter als 1 h |
+| `repos/<id>.git` | keine Repo-Zeile, älter als 10 min |
+| `drops/<schlüssel>` | keine Drop-Zeile, älter als 1 h (die Datei liegt kurz vor ihrer Zeile an ihrem Platz) |
+
+Unbekannte Namen werden nie angefasst. Wettläufe mit Uploads decken
+`tests/db/maintenance.db.test.ts` ab (Inhalt platziert, Zeile noch nicht
+festgeschrieben; gleicher Inhalt parallel neu hochgeladen; laufender Upload
+in `files/tmp`).
+
+**Datenordner gehört zur Datenbank:** Zwei Instanzen mit verschiedenen
+Datenbanken auf demselben `DATA_DIR` hielten gegenseitig ihre Dateien für
+verwaist. Deshalb trägt die Datenbank eine Kennung (`InstanceSetting`
+`instance.id`) und der Datenordner die Datei `.digitalbrain-instance`. Fehlt
+die Datei, beansprucht der erste Aufräumlauf den Ordner; passt sie nicht,
+räumt der Worker **nichts** auf und schreibt den Grund ins Log. Nach einer
+Wiederherstellung passen beide zusammen, wenn Datenbank und Datenordner aus
+derselben Sicherung stammen. Gehören sie wirklich zusammen (z. B. Datenbank
+neu aufgesetzt), die Datei löschen. `scripts/e2e.mjs` löscht sie bei jedem
+Lauf, weil die E2E-Datenbank frisch angelegt wird.
+
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
 
-## Noch nicht enthalten
-Datenbanksicherung als eigener Dienst (wie im Schwesterprojekt), CSP.

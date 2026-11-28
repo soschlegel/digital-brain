@@ -15,7 +15,7 @@ const ExcalidrawEditor = dynamic(async () => (await import("./excalidraw-editor"
   loading: () => <p className="muted">Editor wird geladen…</p>,
 });
 
-type VersionRow = { version: number; title: string; createdAt: string; author: string | null };
+type VersionRow = { version: number; title: string; createdAt: string; updatedAt: string; autosave: boolean; author: string | null };
 
 const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/Berlin" });
 
@@ -137,8 +137,13 @@ export function DiagramWorkspace({
               return (
                 <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm" data-testid={`version-${v.version}`}>
                   <span className="font-medium">Version {v.version}</span>
-                  <span className="text-muted">{dateFmt.format(new Date(v.createdAt))}</span>
+                  <span className="text-muted">{dateFmt.format(new Date(v.updatedAt))}</span>
                   <span className="text-muted">{v.author ?? "unbekannt"}</span>
+                  {v.autosave && (
+                    <span className="text-xs text-muted" title="Automatisch gespeichert; weitere automatische Stände innerhalb von 10 Minuten ersetzen diese Version.">
+                      automatisch
+                    </span>
+                  )}
                   {isLatest && <span className="rounded bg-accent-50 px-1.5 text-xs text-accent-700">aktuell</span>}
                   <span className="ml-auto flex gap-2">
                     {!isViewed && (

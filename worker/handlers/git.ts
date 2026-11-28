@@ -1,4 +1,4 @@
-import { runMirrorSync, scheduleNextMirrorSync } from "@/lib/git/mirror";
+import { ensureMirrorSchedules, runMirrorSync, scheduleNextMirrorSync } from "@/lib/git/mirror";
 import { prisma } from "@/lib/prisma";
 
 import type { JobHandlerMap } from "../types";
@@ -21,5 +21,10 @@ export const gitHandlers: JobHandlerMap = {
     } finally {
       await scheduleNextMirrorSync(payload.repoId).catch((err) => ctx.log(`Nächsten Abruf nicht eingeplant: ${String(err)}`));
     }
+  },
+  // Regelmäßig (lib/maintenance/periodic.ts): Spiegel, deren Abruf-Job
+  // verloren ging, bekommen wieder einen.
+  "git.mirror.ensure": async () => {
+    await ensureMirrorSchedules();
   },
 };

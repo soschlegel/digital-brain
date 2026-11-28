@@ -41,6 +41,8 @@ declare module "@/lib/jobs/types" {
   interface JobPayloads {
     /** Spiegel abholen (lib/git/mirror.ts). */
     "git.mirror.sync": { repoId: string };
+    /** Regelmäßig: Spiegel mit Intervall, aber ohne offenen Abruf, neu einplanen. */
+    "git.mirror.ensure": Record<string, never>;
   }
 }
 

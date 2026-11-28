@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
+import { CodeView } from "@/components/git/code-view";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
 import { fileHref, folderHref } from "@/lib/content/links";
@@ -171,6 +172,12 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
         {kind === "markdown" ? (
           <div className="card">
             <Markdown>{text}</Markdown>
+          </div>
+        ) : kind === "code" ? (
+          // Quelltext wie in der Repo-Ansicht: shiki serverseitig, hell/dunkel,
+          // Zeilennummern; große Dateien ohne Hervorhebung (components/git/highlight.ts).
+          <div className="max-h-[70vh] overflow-auto">
+            <CodeView text={text} fileName={file.name} />
           </div>
         ) : (
           <pre className="max-h-[70vh] overflow-auto rounded-md border border-line bg-bg p-3 text-sm">

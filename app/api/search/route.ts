@@ -6,12 +6,15 @@
 import { requireActor } from "@/lib/auth/session";
 import { apiError, intParam } from "@/lib/content/http";
 import { search, SOURCE_TYPES } from "@/lib/rag/search";
+import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   try {
     const actor = await requireActor();
+    const limited = rateLimitResponse("search", actor.userId);
+    if (limited) return limited;
     const p = new URL(req.url).searchParams;
     const types = p
       .getAll("type")

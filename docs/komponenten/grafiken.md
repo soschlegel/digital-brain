@@ -50,6 +50,20 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   Verschieben erzeugen keine Version. Wiederherstellen legt eine **neue**
   Version mit dem alten Inhalt an. Speichern mit veralteter Basis
   (`baseVersion`) → 409 statt stillem Überschreiben.
+- **Automatische Stände zusammenfassen** (Excalidraw): Der Editor schickt
+  beim Speichern nach einer Zeichenpause `autosave: true`. Ist die letzte
+  Version selbst automatisch gespeichert (`DiagramVersion.autosave`), vom
+  selben Autor und vor weniger als 10 Minuten **angelegt**
+  (`AUTOSAVE_COALESCE_MS`), wird sie **ersetzt** (Inhalt, `updatedAt`)
+  statt eine neue anzulegen — ein langes Zeichnen ergibt so höchstens eine
+  Version je 10 Minuten. Die Versionsnummer steigt trotzdem (die ersetzte
+  Zeile bekommt die neue Nummer), damit `baseVersion` jede Änderung erkennt
+  (zweiter Tab, MCP); in der Versionsliste entstehen dadurch Lücken.
+  Explizites Speichern (Knopf, Strg+S), Wiederherstellen, Mermaid und
+  Änderungen über API-Keys legen immer eine neue Version an (API-Keys auch
+  mit `autosave: true`). Explizites Speichern ohne Änderung macht eine
+  eigene automatische letzte Version zur festen. Die Versionsliste zeigt
+  den Zeitpunkt der letzten Änderung und markiert automatische Stände.
 
 ## Grenzen und Prüfung (`lib/diagrams/content.ts`)
 
@@ -86,7 +100,7 @@ move|delete`) in einer Transaktion.
 | `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
 | `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
 | `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |
-| `updateDiagramContent(actor, id, { content, baseVersion?, previewPng? })` | EDITOR | `{ version, changed }` |
+| `updateDiagramContent(actor, id, { content, baseVersion?, previewPng?, autosave? })` | EDITOR | `{ version, changed, coalesced }` |
 | `renameDiagram(actor, id, title)` | EDITOR | — |
 | `moveDiagram(actor, id, topicId \| null)` | EDITOR (Quelle + Ziel) | — |
 | `deleteDiagram(actor, id)` | EDITOR | — |
@@ -114,7 +128,9 @@ RAG-Paket den Index-Job an.
 `Diagram` (`kind`, `title`, `content` als Text, `version`, `previewPng`
 (Bytes, optional — Migration `20261128170000_diagram_preview`),
 `createdById`) und `DiagramVersion` (`version`, `title`, `content`,
-`authorId`). Löschen kaskadiert auf die Versionen.
+`authorId`, `autosave`, `updatedAt` — Migration
+`20261129100000_diagram_version_autosave`; bestehende Versionen gelten als
+fest). Löschen kaskadiert auf die Versionen.
 
 ## Dateien
 
@@ -130,7 +146,11 @@ Actions), `app/api/grafiken/[diagramId]/` (Speichern, `versionen`,
 Vorschauprüfung, `diagramIndexText`), `tests/db/diagrams.db.test.ts`
 (Versionierung, identischer Inhalt, Konflikt, Wiederherstellen, VIEWER,
 Topic-Rolle NONE, API-Key READ/WRITE, Verschieben, Löschen, Audit),
+`tests/db/diagrams-autosave.db.test.ts` (Zusammenfassen: gleicher Autor,
+Zeitfenster, explizit/fest, anderer Autor, API-Key, Wiederherstellen,
+Konflikt nach dem Ersetzen, Audit),
 `e2e/grafiken.spec.ts` (Mermaid inkl. Fehler, Vorlagen, Export und
 Wiederherstellen; Excalidraw zeichnen, speichern, neu laden, Export,
+automatische Stände zusammengefasst und durch Speichern festgesetzt,
 Vorschau-Route, keine Anfragen an fremde Hosts, Schriften lokal; VIEWER
 nur lesen, Server lehnt Speichern und fremde Herkunft ab).

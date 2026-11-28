@@ -15,7 +15,7 @@
 // Worktrees nicht kollidieren. Der Name MUSS auf _e2e oder _test enden —
 // sonst bricht das Skript ab (Schutz vor dem Löschen echter Daten).
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -64,6 +64,9 @@ const serverEnv = {
   // Git-Spiegel dürfen in der E2E-Umgebung lokale Quellen (file://) nutzen —
   // wirkt nur zusammen mit einer *_e2e/*_test-Datenbank (lib/git/mirror-url.ts).
   GIT_MIRROR_ALLOW_LOCAL: "e2e-only",
+  // CSP-Verstöße der Seiten an /api/csp-report melden; der Server schreibt
+  // sie als "[csp] …" ins Log, das Skript zählt sie und lässt den Lauf scheitern.
+  CSP_REPORT: "log",
 };
 
 function log(msg) {
@@ -119,10 +122,36 @@ run(node, ["scripts/build-server.mjs"]);
 
 // 3. Server
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
+// Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
+// letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
+// gehört ab jetzt dieser Datenbank (lib/maintenance/instance.ts).
+rmSync(join(serverEnv.DATA_DIR, ".digitalbrain-instance"), { force: true });
+// Läuft auf dem Port schon etwas (z. B. ein hängengebliebener Server eines
+// abgebrochenen Laufs), würden die Tests gegen den falschen Server laufen.
+if (await fetch(`http://localhost:${PORT}/api/health`, { signal: AbortSignal.timeout(2000) }).then(() => true, () => false)) {
+  console.error(`[e2e] Port ${PORT} ist schon belegt — anderen Server beenden oder E2E_PORT ändern.`);
+  process.exit(1);
+}
 log(`Server auf Port ${PORT} starten…`);
 const server = spawn(node, ["dist/server.js"], { env: serverEnv, cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 server.stdout.on("data", (d) => process.env.E2E_VERBOSE && process.stdout.write(`[server] ${d}`));
-server.stderr.on("data", (d) => process.stderr.write(`[server] ${d}`));
+const cspViolations = new Map();
+let expectedCsp = 0;
+server.stderr.on("data", (d) => {
+  process.stderr.write(`[server] ${d}`);
+  for (const line of String(d).split("\n")) {
+    const m = /\[csp\] (.*)$/.exec(line.trim());
+    if (!m) continue;
+    // Absichtlicher Verstoß aus e2e/sicherheit.spec.ts zählt nicht; die
+    // CDN-Ausweichadressen der Excalidraw-Schriften blockiert die CSP gewollt
+    // (lib/csp.ts) — gezählt, aber nicht als Fehler.
+    if (m[1].includes("csp-probe")) continue;
+    // Ebenso gewollt: eval-Proben (zod, Emscripten) im Grafik-Editor.
+    if (/^font-src blockiert https:\/\/esm\.sh\/@excalidraw\//.test(m[1])) expectedCsp++;
+    else if (/^script-src blockiert eval auf \S+\/grafiken\/[^/\s]+ /.test(m[1])) expectedCsp++;
+    else cspViolations.set(m[1], (cspViolations.get(m[1]) ?? 0) + 1);
+  }
+});
 
 // Worker (Indexierung): gleiche Umgebung, kurzer Abfragetakt. Ausgabe nur mit E2E_VERBOSE.
 log("Worker starten…");
@@ -171,11 +200,25 @@ if (!ready) {
 
 // 4. Playwright
 const t0 = Date.now();
-const pw = spawnSync(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
-  stdio: "inherit",
-  cwd: root,
-  env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN },
+// Asynchron: Während Playwright läuft, muss dieser Prozess die Ausgaben von
+// Server und Worker weiter abholen. Unter Windows schreibt Node synchron in
+// Pipes — ein voller, nicht geleerter Puffer ließe den Server hängen.
+const pw = await new Promise((resolve) => {
+  const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
+    stdio: "inherit",
+    cwd: root,
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN },
+  });
+  child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });
+// Späte Berichte (Browser schickt sie gebündelt) noch abwarten.
+await new Promise((r) => setTimeout(r, 1500));
 stopServer();
 log(`Playwright fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s, Exit ${pw.status}. Server und Worker beendet.`);
+if (cspViolations.size > 0) {
+  console.error(`[e2e] ${[...cspViolations.values()].reduce((a, b) => a + b, 0)} CSP-Verstöße (${cspViolations.size} verschiedene):`);
+  for (const [v, n] of cspViolations) console.error(`[e2e]   ${n}× ${v}`);
+  process.exit(pw.status || 1);
+}
+log(`Keine unerwarteten CSP-Verstöße gemeldet (${expectedCsp} gewollt blockiert: Excalidraw-CDN-Schriften, eval-Proben im Grafik-Editor).`);
 process.exit(pw.status ?? 1);

@@ -37,6 +37,25 @@ RUN npx prisma generate \
  && rm -rf .next/cache \
  && npm prune --omit=dev --no-audit --no-fund
 
+# Laufzeit-Pakete verschlanken (spart rund 0,6 GB; geprüft: Start, Health,
+# Suche mit Embedding im Container, Git, Excalidraw-Schriften, WebSocket —
+# docs/komponenten/betrieb.md):
+# - onnxruntime-node bringt Bibliotheken für alle Plattformen und die
+#   GPU-Provider (CUDA ~270 MB, TensorRT) mit; gebraucht wird nur die CPU-
+#   Variante der eigenen Architektur.
+# - @next/swc-* ist der Compiler von Next.js — nur für `next build`, nicht
+#   für den Produktionsserver.
+RUN set -e; \
+    case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) arch="" ;; esac; \
+    ort=node_modules/onnxruntime-node/bin; \
+    if [ -n "$arch" ] && [ -d "$ort" ]; then \
+      for d in "$ort"/napi-v*/*/*; do \
+        case "$d" in */linux/"$arch") ;; *) rm -rf "$d" ;; esac; \
+      done; \
+      rm -f "$ort"/napi-v*/linux/"$arch"/libonnxruntime_providers_cuda.so "$ort"/napi-v*/linux/"$arch"/libonnxruntime_providers_tensorrt.so; \
+    fi; \
+    rm -rf node_modules/@next/swc-*
+
 # ---------------------------------------------------------------------------
 # Laufzeit
 # ---------------------------------------------------------------------------
@@ -57,8 +76,9 @@ ENV NODE_ENV=production \
     TRANSFORMERS_OFFLINE=1 \
     HF_HUB_OFFLINE=1
 
-# Datenordner. Im Stack wird ${DATA_ROOT}/app darübergemountet (Rechte
-# richtet der Dienst init ein). Bewusst kein VOLUME (kein anonymes Volume).
+# Standard-Datenordner (ältere Stacks mounten ${DATA_ROOT}/app hierher; der
+# aktuelle Stack setzt DATA_DIR=/srv/data/app). Rechte richtet
+# docker/entrypoint.sh ein. Bewusst kein VOLUME (kein anonymes Volume).
 RUN mkdir -p /data && chown node:node /data
 
 COPY --from=model /opt/models /opt/models
@@ -72,8 +92,10 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 # sed: falls das Skript unter Windows mit CRLF ausgecheckt wurde.
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh
 
-# Nicht als root (Benutzer "node", uid/gid 1000 aus dem Basis-Image).
-USER node
+# Der Container startet als root, damit docker/entrypoint.sh den Datenordner
+# anlegen und uid 1000 übereignen kann; danach startet das Skript sich selbst
+# als Benutzer "node" (uid/gid 1000) neu (setpriv) — Server und Worker laufen
+# nie als root.
 EXPOSE 3000
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["server"]

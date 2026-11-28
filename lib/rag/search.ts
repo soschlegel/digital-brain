@@ -60,7 +60,25 @@ export type SearchHit = {
 export type SearchDeps = {
   /** Nur für Tests: Anfrage-Embedding ersetzen. */
   embedQuery?: (query: string) => Promise<number[]>;
+  /** Nur für Tests: Mindest-Ähnlichkeit statt SEARCH_MIN_SIMILARITY. */
+  minSimilarity?: number;
 };
+
+/**
+ * Mindest-Kosinus-Ähnlichkeit für Vektortreffer (Umgebung
+ * SEARCH_MIN_SIMILARITY, Standard 0,80; 0 = aus). Ohne Schwelle liefert die
+ * Vektorsuche für JEDE Anfrage die nächsten Nachbarn, auch für völlig
+ * unpassende. e5-Kosinuswerte liegen eng beieinander: Gemessen mit dem
+ * echten Modell an deutschen Beispielen (docs/komponenten/rag-suche.md)
+ * lagen passende Anfrage/Abschnitt-Paare bei 0,82–0,90, unpassende Anfragen
+ * beim besten Abschnitt bei 0,72–0,81. 0,80 verwirft den Großteil der
+ * unpassenden und lässt den passenden Abstand — vorsichtig gewählt; der
+ * Volltext findet exakte Wörter unabhängig davon.
+ */
+export function minSimilarity(env: Record<string, string | undefined> = process.env): number {
+  const v = Number(env.SEARCH_MIN_SIMILARITY);
+  return Number.isFinite(v) && v >= 0 && v < 1 && env.SEARCH_MIN_SIMILARITY?.trim() ? v : 0.8;
+}
 
 /** Kandidaten je Einzelliste vor der Fusion. */
 const CANDIDATES = 50;
@@ -105,6 +123,8 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   const tsq = toTsQuery(tokens);
   const vector = await (deps.embedQuery ?? embedQuery)(input.query);
   const vec = toVectorLiteral(vector);
+  // Kosinus-Abstand = 1 − Ähnlichkeit (Vektoren sind normalisiert).
+  const maxDistance = 1 - (deps.minSimilarity ?? minSimilarity());
 
   const [vectorIds, textIds] = await Promise.all([
     prisma.$transaction(async (tx) => {
@@ -114,7 +134,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
       const rows = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Chunk"
-        WHERE "embedding" IS NOT NULL AND ${where}
+        WHERE "embedding" IS NOT NULL AND ${where} AND ("embedding" <=> ${vec}::vector) <= ${maxDistance}
         ORDER BY "embedding" <=> ${vec}::vector
         LIMIT ${CANDIDATES}`;
       return rows.map((r) => r.id);

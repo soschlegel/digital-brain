@@ -1,6 +1,6 @@
 /**
  * Versionsliste einer Grafik für den Editor (neueste zuerst).
- * GET → 200 { current, versions: [{ version, title, createdAt, author }] }
+ * GET → 200 { current, versions: [{ version, title, createdAt, updatedAt, autosave, author }] }
  * Rechte: mindestens VIEWER (lib/diagrams/service.ts).
  */
 import { requireActor } from "@/lib/auth/session";
@@ -21,6 +21,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ diagram
           version: v.version,
           title: v.title,
           createdAt: v.createdAt.toISOString(),
+          updatedAt: v.updatedAt.toISOString(),
+          autosave: v.autosave,
           author: v.author ? v.author.name || v.author.email : null,
         })),
       },

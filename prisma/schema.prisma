@@ -389,6 +389,11 @@ model DiagramVersion {
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+  /// Automatisch gespeichert (Excalidraw-Editor). Solche Stände desselben
+  /// Autors ersetzen sich innerhalb eines Zeitfensters (lib/diagrams/service.ts).
+  autosave  Boolean  @default(false)
+  /// Letzte Änderung (beim Zusammenfassen später als createdAt).
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([diagramId, version])
 }

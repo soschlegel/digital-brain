@@ -79,7 +79,11 @@ Name). Dateien behalten Namen und Typ; ihr Größenlimit ist
   unsichtbar; der Worker-Job `drops.cleanup` löscht sie samt Datei und
   meldet `drop.deleted`. Der Job wird beim Anlegen eingeplant (`runAt` =
   Ablauf, dedupeKey `drops:cleanup`, ein früherer Termin gewinnt) und plant
-  sich nach jedem Lauf zum nächsten Ablauf neu.
+  sich nach jedem Lauf zum nächsten Ablauf neu. Fehlt ein offener Job (z. B.
+  nach endgültigem Scheitern), stellt die Wiederholungsplanung des Workers
+  spätestens eine Stunde nach dem letzten Lauf einen ein
+  ([server-worker-ereignisse.md](server-worker-ereignisse.md)). Dateien
+  unter `drops/` ohne Zeile entfernt der Aufräumlauf (`maintenance.cleanup`).
 
 ## Grenzen (Umgebung)
 | Variable | Standard |

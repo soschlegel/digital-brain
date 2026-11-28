@@ -108,7 +108,9 @@ committerName, committerDate, subject, body }`,
   oder falsch → `401` mit `WWW-Authenticate: Basic`. Je Client-Adresse
   höchstens 10 Fehlversuche in 10 min, dann 10 min `429` — im Speicher des
   Server-Prozesses (Grenzen: je Prozess, Neustart setzt zurück; hinter einem
-  Proxy nur mit `GIT_TRUST_PROXY=1` die Adresse aus `X-Forwarded-For`).
+  Proxy nur mit `TRUST_PROXY=1` — früher `GIT_TRUST_PROXY=1`, wirkt weiter —
+  die vom Proxy angehängte Adresse aus `X-Forwarded-For`, siehe
+  [betrieb.md](betrieb.md#begrenzungen-und-client-adresse)).
   Sitzungs-Cookies gelten hier nicht (kein CSRF), MFA betrifft API-Keys nicht.
 - Push nur bei HOSTED und `EDITOR`; sonst lehnt die Ref-Anzeige mit einem
   `ERR`-Paket ab — git zeigt „remote error: Kein Schreibrecht …“ bzw.
@@ -147,7 +149,8 @@ committerName, committerDate, subject, body }`,
   ein Versuch). Jeder Lauf plant den nächsten (`runAt` = jetzt + Intervall);
   „Jetzt abholen“ zieht ihn vor. Fehler stehen am Repo (`lastSyncError`,
   ohne Token), der nächste Lauf folgt im Intervall. Fehlt einem Spiegel mit
-  Intervall der Job (Absturz beim Einplanen), plant die Repo-Liste ihn neu.
+  Intervall der Job (Absturz beim Einplanen), plant die Repo-Liste ihn neu
+  und spätestens nach 15 min der regelmäßige Job `git.mirror.ensure`.
 - **Nur für E2E:** `GIT_MIRROR_ALLOW_LOCAL=e2e-only` erlaubt `file://`-Quellen
   und interne Adressen — wirkt nur, wenn zugleich der Datenbankname auf
   `_e2e`/`_test` endet (wie der Dev-Login). Im Produktivstack ohne Wirkung.
@@ -186,9 +189,10 @@ Token, Intervall; Index neu; Löschen). Leeres Repo zeigt `git remote add …`
 `Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`).
 Löscht jemand ein Projekt oder Topic, entfernt die Kaskade die Repo-Zeilen,
 die Verzeichnisse bleiben zunächst liegen; `cleanup.ts`
-(`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min)
-nach jedem Anlegen/Löschen eines Repos. Deshalb nie zwei Instanzen mit
-verschiedenen Datenbanken auf dasselbe `DATA_DIR` zeigen lassen. Ereignisse
+(`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min).
+Aufgerufen wird es vom Aufräumlauf im Worker (`maintenance.cleanup`, nach
+dem Löschen eines Projekts/Topics und regelmäßig), der vorher prüft, dass
+`DATA_DIR` zu dieser Datenbank gehört (siehe [betrieb.md](betrieb.md)). Ereignisse
 `git.pushed { repoId }`, `git.synced { repoId, ok }`.
 
 ## Tests

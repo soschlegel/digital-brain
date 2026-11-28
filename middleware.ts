@@ -1,21 +1,89 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  CROSS_ORIGIN_OPENER_POLICY,
+  PERMISSIONS_POLICY,
+  createNonce,
+  cspHeaderName,
+  cspReportEnabled,
+  cspMode,
+  hstsHeader,
+  isHttpsUrl,
+  pagePolicy,
+} from "@/lib/csp";
+
 /**
- * Grobe Vorprüfung: Seiten ohne Sitzungs-Cookie gehen direkt zur Anmeldung.
- * Die verbindliche Prüfung (Sitzung in der Datenbank, Sperre, Rechte)
- * machen Layout, Seiten und Actions über lib/auth/session.ts und lib/access.
- * API-Routen antworten selbst mit 401; /git/ erreicht Next gar nicht.
+ * Für alle Seiten (nicht /api, nicht Build-Dateien):
+ *
+ * 1. Grobe Vorprüfung der Anmeldung: Seiten ohne Sitzungs-Cookie gehen
+ *    direkt zur Anmeldung. Die verbindliche Prüfung (Sitzung in der
+ *    Datenbank, Sperre, MFA, Rechte) machen Layout, Seiten und Actions über
+ *    lib/auth/session.ts und lib/access. API-Routen antworten selbst mit 401;
+ *    /git/ erreicht Next gar nicht.
+ * 2. Sicherheits-Kopfzeilen (lib/csp.ts): Content-Security-Policy mit Nonce
+ *    je Anfrage — auf der Anfrage, damit Next.js die Nonce an seine eigenen
+ *    Skripte hängt, und auf der Antwort —, dazu HSTS (nur bei https),
+ *    Permissions-Policy und Cross-Origin-Opener-Policy.
+ *
+ * Node-Laufzeit, damit der Not-Schalter CSP_MODE zur Laufzeit wirkt.
  */
 const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
+/** Seiten, die ohne Sitzung erreichbar sein müssen. */
+const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|robots\.txt$)/;
+
+function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => NextResponse): NextResponse {
+  const mode = cspMode();
+  const header = cspHeaderName(mode);
+  const https = isHttpsUrl();
+  const requestHeaders = new Headers(request.headers);
+  // Nie eine vom Client mitgeschickte Richtlinie übernehmen.
+  requestHeaders.delete("content-security-policy");
+  requestHeaders.delete("content-security-policy-report-only");
+  requestHeaders.delete("x-nonce");
+  let policy: string | null = null;
+  if (header) {
+    const nonce = createNonce();
+    policy = pagePolicy({
+      nonce,
+      dev: process.env.NODE_ENV === "development",
+      https,
+      reportOnly: mode === "report-only",
+      host: request.headers.get("x-forwarded-host")?.split(",")[0] ?? request.headers.get("host"),
+      report: cspReportEnabled(),
+    });
+    requestHeaders.set(header, policy);
+    requestHeaders.set("x-nonce", nonce);
+  }
+  const response = build(requestHeaders);
+  if (header && policy) response.headers.set(header, policy);
+  const hsts = hstsHeader(https);
+  if (hsts) response.headers.set("Strict-Transport-Security", hsts);
+  response.headers.set("Permissions-Policy", PERMISSIONS_POLICY);
+  response.headers.set("Cross-Origin-Opener-Policy", CROSS_ORIGIN_OPENER_POLICY);
+  return response;
+}
 
 export function middleware(req: NextRequest) {
-  if (COOKIE_NAMES.some((n) => req.cookies.has(n))) return NextResponse.next();
-  const url = new URL("/login", req.nextUrl.origin);
-  const path = req.nextUrl.pathname + req.nextUrl.search;
-  if (path !== "/") url.searchParams.set("callbackUrl", path);
-  return NextResponse.redirect(url);
+  const path = req.nextUrl.pathname;
+  if (!PUBLIC_PATHS.test(path) && !COOKIE_NAMES.some((n) => req.cookies.has(n))) {
+    const url = new URL("/login", req.nextUrl.origin);
+    const target = path + req.nextUrl.search;
+    if (target !== "/") url.searchParams.set("callbackUrl", target);
+    return withSecurityHeaders(req, () => NextResponse.redirect(url));
+  }
+  return withSecurityHeaders(req, (headers) => NextResponse.next({ request: { headers } }));
 }
 
 export const config = {
-  matcher: ["/((?!api/|login|_next/|favicon\\.ico|icon\\.svg|robots\\.txt).*)"],
+  runtime: "nodejs",
+  matcher: [
+    {
+      source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg).*)",
+      // Vorabladen über next/link liefert kein HTML — keine Nonce nötig.
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };
