@@ -7,6 +7,27 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-28.13 — Mobil und als App installierbar ([#31](https://github.com/soschlegel/digital-brain/pull/31))
+
+- Auf dem Handy gibt es eine untere Leiste mit Übersicht, Projekte, Suche,
+  Transfer und „Mehr“. Tabellen, Formulare, Reiter und der Notiz-Editor sind
+  für schmale Bildschirme überarbeitet; nichts läuft mehr seitlich aus dem
+  Bild. Excalidraw hat einen Vollbild-Knopf.
+- Digital Brain lässt sich als App installieren (Home-Bildschirm). Ohne Netz
+  erscheint eine Offline-Seite; Inhalte werden dabei nie auf dem Gerät
+  zwischengespeichert.
+- „Teilen an Digital Brain“: In der installierten App auf Android taucht
+  Digital Brain im Teilen-Menü auf. Geteiltes (Text, Links, Fotos, Dateien)
+  wird erst nach Bestätigung gespeichert — an Transfer oder als Notiz/Datei
+  in einem Projekt. Auf iOS gibt es kein Teilen-Ziel.
+- Transfer hat „Foto aufnehmen“ und „Einfügen“. Die Schnellnotiz steht auf
+  dem Handy ganz oben.
+
+Für den Betrieb:
+
+- Installieren und Offline-Seite brauchen https. Am Reverse-Proxy ist nichts
+  zu ändern; neue Variablen gibt es nicht.
+
 ## 2026-11-28.12 — Lücken geschlossen ([#29](https://github.com/soschlegel/digital-brain/pull/29))
 
 - Grafiken aktualisieren sich live: Übersicht und Grafik-Listen laden sich bei
