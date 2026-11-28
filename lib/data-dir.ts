@@ -1,0 +1,26 @@
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+
+/**
+ * Alle persistenten Dateien liegen unter EINEM Ordner (DATA_DIR):
+ *   files/  Uploads, nach Inhalts-Hash
+ *   repos/  Bare-Repos <id>.git
+ *   drops/  Transfer-Ablage
+ * Pfade darunter werden nie aus Nutzereingaben gebildet, nur aus Ids/Hashes.
+ */
+export type DataArea = "files" | "repos" | "drops";
+
+export function dataDir(): string {
+  return path.resolve(process.env.DATA_DIR || "./data/app");
+}
+
+export function dataPath(area: DataArea): string {
+  return path.join(dataDir(), area);
+}
+
+/** Legt DATA_DIR und die Unterordner an (idempotent). */
+export async function ensureDataDirs(): Promise<void> {
+  for (const area of ["files", "repos", "drops"] as const) {
+    await mkdir(dataPath(area), { recursive: true });
+  }
+}

@@ -1,0 +1,32 @@
+import { notFound } from "next/navigation";
+
+import { MembersPanel } from "@/components/members-panel";
+import { prisma } from "@/lib/prisma";
+import { listMemberCandidates, listTopicMembers, TOPIC_MEMBER_ROLES } from "@/lib/projects/service";
+
+import { removeTopicMemberAction, setTopicMemberAction } from "../../../../actions";
+import { loadTopic } from "../../../load";
+
+export default async function TopicMembersPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
+  const { projectSlug, topicSlug } = await params;
+  const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
+  if (!canManage) notFound();
+  const [members, candidates, owner] = await Promise.all([
+    listTopicMembers(actor, topic.id),
+    listMemberCandidates(),
+    prisma.user.findUnique({ where: { id: view.project.ownerId }, select: { email: true } }),
+  ]);
+
+  return (
+    <MembersPanel
+      title="Topic-Mitglieder"
+      hint="Eine Topic-Rolle ersetzt hier die Projekt-Rolle — auch nach unten. „Kein Zugriff“ blendet das Topic für Projektmitglieder aus. Wer nur hier Mitglied ist, sieht vom Projekt nur den Namen und dieses Topic."
+      members={members}
+      candidates={candidates}
+      roles={TOPIC_MEMBER_ROLES}
+      setAction={setTopicMemberAction.bind(null, topic.id)}
+      removeAction={(userId) => removeTopicMemberAction.bind(null, topic.id, userId)}
+      ownerEmail={owner?.email ?? ""}
+    />
+  );
+}

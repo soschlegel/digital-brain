@@ -1,0 +1,19 @@
+# Ergänzung zu docker-compose.yml: baut das Image lokal statt es von ghcr.io
+# zu laden. Zum Ausprobieren des Produktivstacks auf dem eigenen Rechner:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml \
+#     --env-file stack.env -p digitalbrain-local up -d --build
+#
+# Nicht für Portainer gedacht — dort wird nichts gebaut.
+
+services:
+  app:
+    image: digitalbrain-local/app:dev
+    build:
+      context: .
+      target: runner
+  worker:
+    image: digitalbrain-local/app:dev
+    build:
+      context: .
+      target: runner

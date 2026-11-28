@@ -1,0 +1,40 @@
+/**
+ * Dev-Login: Anmeldung nur mit E-Mail, ohne Passwort — ausschließlich
+ * lokal und in den E2E-Tests (lib/auth/dev-login.ts). Legt eine echte
+ * Datenbank-Sitzung an wie Auth.js nach einer OAuth-Anmeldung; es gelten
+ * dieselben Einladungsregeln (decideSignIn).
+ */
+import { NextResponse, type NextRequest } from "next/server";
+
+import { audit } from "@/lib/audit";
+import { decideSignIn, devLoginAllowed, normalizeEmail } from "@/lib/auth";
+import { createDbSession, sessionCookieName } from "@/lib/auth/session-token";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+function back(req: NextRequest, path: string) {
+  return NextResponse.redirect(new URL(path, req.nextUrl.origin), 303);
+}
+
+export async function POST(req: NextRequest) {
+  if (!devLoginAllowed()) return new NextResponse("Nicht verfügbar.", { status: 404 });
+  if ((req.headers.get("sec-fetch-site") ?? "") === "cross-site") return new NextResponse("Verboten.", { status: 403 });
+
+  const form = await req.formData();
+  const email = normalizeEmail(String(form.get("email") ?? ""));
+  const known = email ? await prisma.user.findUnique({ where: { email } }) : null;
+  const decision = decideSignIn({ email, emailVerified: true, known });
+  if (!decision.ok || !known) return back(req, "/login?error=AccessDenied");
+
+  await prisma.user.update({ where: { id: known.id }, data: { status: "ACTIVE", lastLoginAt: new Date() } });
+  const { token, expires } = await createDbSession(known.id);
+  await audit({ actor: { kind: "session", userId: known.id, userRole: known.role }, action: "auth.devlogin", entityType: "User", entityId: known.id });
+
+  const callback = String(form.get("callbackUrl") ?? "");
+  const target = callback.startsWith("/") && !callback.startsWith("//") ? callback : "/projekte";
+  const res = back(req, target);
+  const secure = (process.env.AUTH_URL ?? "").startsWith("https://");
+  res.cookies.set(sessionCookieName(secure), token, { httpOnly: true, sameSite: "lax", path: "/", secure, expires });
+  return res;
+}

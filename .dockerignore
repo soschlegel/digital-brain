@@ -1,0 +1,27 @@
+# Build-Kontext klein halten.
+node_modules
+.next
+.next-*
+dist
+data
+.git
+.github
+.env
+.env.*
+!.env.example
+*.md
+!README.md
+*.log
+*.tsbuildinfo
+
+tests
+vitest.config.ts
+e2e
+playwright.config.ts
+playwright-report
+test-results
+blob-report
+coverage
+
+docker-compose*.yml
+stack.env*

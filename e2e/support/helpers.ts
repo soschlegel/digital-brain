@@ -1,0 +1,60 @@
+import { expect, type Browser, type Page } from "@playwright/test";
+
+export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
+
+/** Fehlermeldung eines Formulars (ohne den Routen-Ansager von Next, der ebenfalls role=alert hat). */
+export function formAlert(page: Page) {
+  return page.locator("[role=alert]:not(#__next-route-announcer__)");
+}
+
+/** Eindeutiger Zusatz für Namen, damit Specs sich nicht in die Quere kommen. */
+export function uid(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Anmeldung über den Dev-Login (nur in der E2E-Umgebung freigeschaltet). */
+export async function devLogin(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Dev-Login (nur lokal)").fill(email);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+}
+
+export async function loginAsAdmin(page: Page) {
+  await devLogin(page, ADMIN_EMAIL);
+  await expect(page).toHaveURL(/\/projekte$/);
+}
+
+/** Neuer Browser-Kontext mit angemeldetem Nutzer. */
+export async function loggedInPage(browser: Browser, email: string): Promise<Page> {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await devLogin(page, email);
+  await expect(page).toHaveURL(/\/projekte$/);
+  return page;
+}
+
+/** Bestätigungsdialoge (Löschen, Widerrufen) automatisch annehmen. */
+export function acceptDialogs(page: Page) {
+  page.on("dialog", (d) => void d.accept());
+}
+
+export async function inviteUser(page: Page, email: string) {
+  await page.goto("/verwaltung");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByRole("button", { name: "Einladen" }).click();
+  await expect(page.getByText(`${email} eingeladen.`)).toBeVisible();
+}
+
+/** Legt ein Projekt an und landet auf seiner Übersicht. */
+export async function createProject(page: Page, name: string) {
+  await page.goto("/projekte");
+  await page.locator("#new-project-name").fill(name);
+  await page.getByRole("button", { name: "Projekt anlegen" }).click();
+  await expect(page.getByTestId("project-title")).toHaveText(name);
+}
+
+export async function createTopic(page: Page, name: string) {
+  await page.locator("#new-topic-name").fill(name);
+  await page.getByRole("button", { name: "Topic anlegen" }).click();
+  await expect(page.getByTestId("topic-list").getByRole("link", { name, exact: true })).toBeVisible();
+}

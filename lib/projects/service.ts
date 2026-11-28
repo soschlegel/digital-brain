@@ -1,0 +1,250 @@
+/**
+ * Projekte, Topics und Mitglieder. Jede Funktion prüft die Rechte über
+ * lib/access und schreibt einen AuditLog-Eintrag. Wiederverwendbar für
+ * Server Actions und (später) MCP.
+ */
+import { Prisma, type MemberRole } from "@prisma/client";
+import { z } from "zod";
+
+import {
+  canCreateProject,
+  requireProjectManager,
+  requireTopicManager,
+  type Actor,
+} from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
+
+const slugField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(SLUG_MAX)
+  .regex(SLUG_PATTERN, "Kurzname: nur a–z, 0–9 und Bindestriche.");
+
+export const projectInput = z.object({
+  name: z.string().trim().min(1, "Name fehlt.").max(120),
+  description: z.string().trim().max(2000).default(""),
+  /** Leer = aus dem Namen ableiten. */
+  slug: slugField.optional(),
+});
+export type ProjectInput = z.input<typeof projectInput>;
+
+export const topicInput = projectInput;
+export type TopicInput = ProjectInput;
+
+export const PROJECT_MEMBER_ROLES = ["VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
+export const TOPIC_MEMBER_ROLES = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
+
+function isUniqueViolation(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+}
+
+// ---------------------------------------------------------------------------
+// Projekte
+// ---------------------------------------------------------------------------
+
+export async function createProject(actor: Actor, raw: ProjectInput) {
+  if (!canCreateProject(actor)) throw new AccessDeniedError();
+  const input = projectInput.parse(raw);
+  const slug =
+    input.slug ?? (await uniqueSlug(input.name, async (s) => (await prisma.project.count({ where: { slug: s } })) > 0));
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const project = await tx.project.create({
+        data: { name: input.name, description: input.description, slug, ownerId: actor.userId },
+      });
+      await audit(
+        { actor, action: "project.create", entityType: "Project", entityId: project.id, projectId: project.id, details: { name: project.name, slug } },
+        tx,
+      );
+      return project;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ConflictError("Dieser Kurzname ist schon vergeben.");
+    throw err;
+  }
+}
+
+export async function updateProject(actor: Actor, projectId: string, raw: ProjectInput) {
+  await requireProjectManager(actor, projectId);
+  const input = projectInput.parse(raw);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const project = await tx.project.update({
+        where: { id: projectId },
+        data: { name: input.name, description: input.description, ...(input.slug ? { slug: input.slug } : {}) },
+      });
+      await audit({ actor, action: "project.update", entityType: "Project", entityId: projectId, projectId, details: input }, tx);
+      return project;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ConflictError("Dieser Kurzname ist schon vergeben.");
+    throw err;
+  }
+}
+
+/** Löscht das Projekt samt allen Inhalten (Kaskade). Nur Projekt-Manager über Web. */
+export async function deleteProject(actor: Actor, projectId: string) {
+  const view = await requireProjectManager(actor, projectId);
+  await prisma.$transaction(async (tx) => {
+    await tx.project.delete({ where: { id: projectId } });
+    await audit(
+      { actor, action: "project.delete", entityType: "Project", entityId: projectId, projectId, details: { name: view.project.name, slug: view.project.slug } },
+      tx,
+    );
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Topics
+// ---------------------------------------------------------------------------
+
+export async function createTopic(actor: Actor, projectId: string, raw: TopicInput) {
+  await requireProjectManager(actor, projectId);
+  const input = topicInput.parse(raw);
+  const slug =
+    input.slug ??
+    (await uniqueSlug(input.name, async (s) => (await prisma.topic.count({ where: { projectId, slug: s } })) > 0));
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const topic = await tx.topic.create({ data: { projectId, name: input.name, description: input.description, slug } });
+      await audit(
+        { actor, action: "topic.create", entityType: "Topic", entityId: topic.id, projectId, topicId: topic.id, details: { name: topic.name, slug } },
+        tx,
+      );
+      return topic;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ConflictError("Dieser Kurzname ist im Projekt schon vergeben.");
+    throw err;
+  }
+}
+
+export async function updateTopic(actor: Actor, topicId: string, raw: TopicInput) {
+  const { topic } = await requireTopicManager(actor, topicId);
+  const input = topicInput.parse(raw);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const updated = await tx.topic.update({
+        where: { id: topicId },
+        data: { name: input.name, description: input.description, ...(input.slug ? { slug: input.slug } : {}) },
+      });
+      await audit(
+        { actor, action: "topic.update", entityType: "Topic", entityId: topicId, projectId: topic.projectId, topicId, details: input },
+        tx,
+      );
+      return updated;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ConflictError("Dieser Kurzname ist im Projekt schon vergeben.");
+    throw err;
+  }
+}
+
+/** Topic löschen ist Projektverwaltung (Projekt-Manager). Inhalte des Topics fallen mit. */
+export async function deleteTopic(actor: Actor, topicId: string) {
+  const topic = await prisma.topic.findUnique({ where: { id: topicId } });
+  if (!topic) throw new NotFoundError("Topic nicht gefunden.");
+  await requireProjectManager(actor, topic.projectId);
+  await prisma.$transaction(async (tx) => {
+    await tx.topic.delete({ where: { id: topicId } });
+    await audit(
+      { actor, action: "topic.delete", entityType: "Topic", entityId: topicId, projectId: topic.projectId, topicId, details: { name: topic.name } },
+      tx,
+    );
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Mitglieder
+// ---------------------------------------------------------------------------
+
+async function requireMemberCandidate(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, status: true } });
+  if (!user) throw new NotFoundError("Nutzer nicht gefunden.");
+  if (user.status === "BLOCKED") throw new ValidationError("Gesperrte Nutzer können nicht hinzugefügt werden.");
+}
+
+const projectRole = z.enum(PROJECT_MEMBER_ROLES);
+const topicRole = z.enum(TOPIC_MEMBER_ROLES);
+
+/** Fügt hinzu oder ändert die Rolle (upsert). */
+export async function setProjectMember(actor: Actor, projectId: string, userId: string, role: MemberRole) {
+  const view = await requireProjectManager(actor, projectId);
+  const r = projectRole.parse(role);
+  await requireMemberCandidate(userId);
+  if (userId === view.project.ownerId) throw new ValidationError("Der Eigentümer hat immer alle Rechte.");
+  await prisma.$transaction(async (tx) => {
+    await tx.projectMember.upsert({
+      where: { projectId_userId: { projectId, userId } },
+      create: { projectId, userId, role: r },
+      update: { role: r },
+    });
+    await audit({ actor, action: "member.set", entityType: "ProjectMember", entityId: userId, projectId, details: { role: r } }, tx);
+  });
+}
+
+export async function removeProjectMember(actor: Actor, projectId: string, userId: string) {
+  await requireProjectManager(actor, projectId);
+  await prisma.$transaction(async (tx) => {
+    await tx.projectMember.deleteMany({ where: { projectId, userId } });
+    await audit({ actor, action: "member.remove", entityType: "ProjectMember", entityId: userId, projectId }, tx);
+  });
+}
+
+export async function setTopicMember(actor: Actor, topicId: string, userId: string, role: MemberRole) {
+  const { view, topic } = await requireTopicManager(actor, topicId);
+  const r = topicRole.parse(role);
+  await requireMemberCandidate(userId);
+  if (userId === view.project.ownerId) throw new ValidationError("Der Eigentümer hat immer alle Rechte.");
+  await prisma.$transaction(async (tx) => {
+    await tx.topicMember.upsert({
+      where: { topicId_userId: { topicId, userId } },
+      create: { topicId, userId, role: r },
+      update: { role: r },
+    });
+    await audit(
+      { actor, action: "member.set", entityType: "TopicMember", entityId: userId, projectId: topic.projectId, topicId, details: { role: r } },
+      tx,
+    );
+  });
+}
+
+export async function removeTopicMember(actor: Actor, topicId: string, userId: string) {
+  const { topic } = await requireTopicManager(actor, topicId);
+  await prisma.$transaction(async (tx) => {
+    await tx.topicMember.deleteMany({ where: { topicId, userId } });
+    await audit({ actor, action: "member.remove", entityType: "TopicMember", entityId: userId, projectId: topic.projectId, topicId }, tx);
+  });
+}
+
+/** Mitglieder eines Projekts (für die Verwaltungsseite; nur Manager). */
+export async function listProjectMembers(actor: Actor, projectId: string) {
+  await requireProjectManager(actor, projectId);
+  return prisma.projectMember.findMany({
+    where: { projectId },
+    orderBy: { user: { email: "asc" } },
+    select: { role: true, user: { select: { id: true, email: true, name: true, status: true } } },
+  });
+}
+
+export async function listTopicMembers(actor: Actor, topicId: string) {
+  await requireTopicManager(actor, topicId);
+  return prisma.topicMember.findMany({
+    where: { topicId },
+    orderBy: { user: { email: "asc" } },
+    select: { role: true, user: { select: { id: true, email: true, name: true, status: true } } },
+  });
+}
+
+/** Auswahl für „Mitglied hinzufügen“: alle nicht gesperrten Nutzer der Instanz. */
+export async function listMemberCandidates() {
+  return prisma.user.findMany({
+    where: { status: { not: "BLOCKED" } },
+    orderBy: { email: "asc" },
+    select: { id: true, email: true, name: true },
+  });
+}

@@ -1,0 +1,548 @@
+// Datenmodell von Digital Brain — Überblick in docs/architektur.md.
+// Veröffentlichte Migrationen nie ändern; neue sind rein ergänzend.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+// ---------------------------------------------------------------------------
+// Nutzer und Anmeldung (Auth.js)
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+/// INVITED: vom Admin angelegt, noch nie angemeldet. BLOCKED: gesperrt.
+enum UserStatus {
+  INVITED
+  ACTIVE
+  BLOCKED
+}
+
+model User {
+  id            String     @id @default(cuid())
+  /// Immer klein geschrieben gespeichert; Schlüssel der Einladung.
+  email         String     @unique
+  emailVerified DateTime?
+  name          String?
+  image         String?
+  role          UserRole   @default(USER)
+  status        UserStatus @default(INVITED)
+  invitedById   String?
+  invitedBy     User?      @relation("UserInvites", fields: [invitedById], references: [id], onDelete: SetNull)
+  invited       User[]     @relation("UserInvites")
+  lastLoginAt   DateTime?
+  /// MFA (TOTP): Geheimnis AES-256-GCM-verschlüsselt (Schlüssel aus AUTH_SECRET).
+  totpSecretEnc String?
+  /// Gesetzt, sobald TOTP bestätigt und aktiv ist.
+  totpEnabledAt DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  recoveryCodes   RecoveryCode[]
+  accounts        Account[]
+  sessions        Session[]
+  ownedProjects   Project[]
+  projectMembers  ProjectMember[]
+  topicMembers    TopicMember[]
+  apiKeys         ApiKey[]
+  drops           Drop[]
+  auditLogs       AuditLog[]
+  notesCreated    Note[]           @relation("NoteCreatedBy")
+  notesUpdated    Note[]           @relation("NoteUpdatedBy")
+  noteVersions    NoteVersion[]
+  filesCreated    FileEntry[]
+  fileVersions    FileVersion[]
+  diagramsCreated Diagram[]
+  diagramVersions DiagramVersion[]
+  reposCreated    Repo[]
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  sessionToken  String    @unique
+  userId        String
+  expires       DateTime
+  /// MFA: Zeitpunkt der TOTP-Bestätigung in dieser Sitzung (null = noch offen).
+  mfaVerifiedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+/// MFA-Wiederherstellungscodes, nur als SHA-256 gespeichert, je einmal nutzbar.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hash      String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Instanzweite Einstellungen (z. B. "mfa.required": true), Wert als JSON.
+model InstanceSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Struktur und Rechte
+// ---------------------------------------------------------------------------
+
+/// Aufsteigend: NONE < VIEWER < EDITOR < MANAGER (lib/access/rules.ts).
+enum MemberRole {
+  NONE
+  VIEWER
+  EDITOR
+  MANAGER
+}
+
+enum ScopeAccess {
+  READ
+  WRITE
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  /// Kurzname für Adressen (/projekte/<slug>, /git/<slug>/…), instanzweit eindeutig.
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  topics    Topic[]
+  members   ProjectMember[]
+  apiScopes ApiKeyScope[]
+  notes     Note[]
+  files     FileEntry[]
+  diagrams  Diagram[]
+  repos     Repo[]
+  chunks    Chunk[]
+
+  @@index([ownerId])
+}
+
+model Topic {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  slug        String
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members   TopicMember[]
+  apiScopes ApiKeyScope[]
+  notes     Note[]
+  files     FileEntry[]
+  diagrams  Diagram[]
+  repos     Repo[]
+  chunks    Chunk[]
+
+  @@unique([projectId, slug])
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+/// Topic-Rolle; überschreibt die Projekt-Rolle (auch nach unten, bis NONE).
+model TopicMember {
+  topicId   String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([topicId, userId])
+  @@index([userId])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// Öffentlicher Anfang des Schlüssels (z. B. "dbk_3fa9c1d2e4b5").
+  prefix     String    @unique
+  /// SHA-256 (hex) des vollständigen Schlüssels; der Klartext wird nie gespeichert.
+  hash       String    @unique
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  scopes    ApiKeyScope[]
+  auditLogs AuditLog[]
+
+  @@index([userId])
+}
+
+/// Genau eines von projectId/topicId ist gesetzt (CHECK in der Migration).
+model ApiKeyScope {
+  id        String      @id @default(cuid())
+  apiKeyId  String
+  apiKey    ApiKey      @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project?    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId   String?
+  topic     Topic?      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  access    ScopeAccess
+
+  @@index([apiKeyId])
+  @@index([projectId])
+  @@index([topicId])
+}
+
+// ---------------------------------------------------------------------------
+// Inhalte (jeweils am Projekt, optional an einem Topic)
+// ---------------------------------------------------------------------------
+
+model Note {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title       String
+  /// Markdown.
+  content     String   @default("") @db.Text
+  /// Nummer der aktuellen Version (NoteVersion.version).
+  version     Int      @default(1)
+  createdById String?
+  createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?    @relation("NoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions NoteVersion[]
+
+  @@index([projectId, topicId])
+  @@index([updatedAt])
+}
+
+model NoteVersion {
+  id        String   @id @default(cuid())
+  noteId    String
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  version   Int
+  title     String
+  content   String   @db.Text
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@unique([noteId, version])
+}
+
+model FileEntry {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  name        String
+  /// Ordnerpfad innerhalb des Projekts/Topics, "" = Wurzel, sonst "a/b" ohne führenden Schrägstrich.
+  folder      String   @default("")
+  mimeType    String
+  size        Int
+  /// SHA-256 (hex) des aktuellen Inhalts; zugleich Speicherschlüssel unter DATA_DIR/files.
+  sha256      String
+  version     Int      @default(1)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions FileVersion[]
+
+  @@index([projectId, topicId, folder])
+  @@index([sha256])
+}
+
+model FileVersion {
+  id        String    @id @default(cuid())
+  fileId    String
+  file      FileEntry @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  version   Int
+  name      String
+  mimeType  String
+  size      Int
+  sha256    String
+  authorId  String?
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+
+  @@unique([fileId, version])
+  @@index([sha256])
+}
+
+enum DiagramKind {
+  MERMAID
+  EXCALIDRAW
+}
+
+model Diagram {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title       String
+  kind        DiagramKind
+  /// Mermaid-Quelltext bzw. Excalidraw-Szene als JSON-Text.
+  content     String      @default("") @db.Text
+  version     Int         @default(1)
+  createdById String?
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  versions DiagramVersion[]
+
+  @@index([projectId, topicId])
+}
+
+model DiagramVersion {
+  id        String   @id @default(cuid())
+  diagramId String
+  diagram   Diagram  @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+  version   Int
+  title     String
+  content   String   @db.Text
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@unique([diagramId, version])
+}
+
+enum RepoKind {
+  HOSTED
+  MIRROR
+}
+
+model Repo {
+  id                  String    @id @default(cuid())
+  projectId           String
+  project             Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId             String?
+  topic               Topic?    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Teil der Git-Adresse /git/<projekt>/<slug>.git, je Projekt eindeutig.
+  slug                String
+  name                String
+  description         String    @default("")
+  kind                RepoKind
+  /// Nur MIRROR: Quelle (nur https://).
+  remoteUrl           String?
+  /// Nur MIRROR: Zugriffstoken, AES-256-GCM mit aus AUTH_SECRET abgeleitetem Schlüssel.
+  accessTokenEnc      String?
+  defaultBranch       String    @default("main")
+  lastSyncedAt        DateTime?
+  lastSyncError       String?
+  syncIntervalMinutes Int?
+  /// Zuletzt indexierter Commit des Standard-Branches.
+  indexedCommit       String?
+  createdById         String?
+  createdBy           User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([projectId, slug])
+  @@index([topicId])
+}
+
+// ---------------------------------------------------------------------------
+// RAG
+// ---------------------------------------------------------------------------
+
+enum ChunkSourceType {
+  NOTE
+  FILE
+  DIAGRAM
+  REPO
+}
+
+/// Abschnitt einer Quelle mit Embedding (pgvector) und Volltextvektor.
+/// HNSW-Index (Kosinus) auf `embedding` und GIN-Index auf `tsv` legt die
+/// Migration per SQL an (beide als Teilindex, siehe Migration `init`).
+/// `tsv` füllt ein Trigger aus `content` (to_tsvector('simple', …)) — nie
+/// selbst schreiben. Vektorabfragen brauchen `WHERE embedding IS NOT NULL`,
+/// damit der HNSW-Index greift. Schreiben/Lesen von `embedding` nur per
+/// $executeRaw/$queryRaw (z. B. `$1::vector`).
+model Chunk {
+  id         String                      @id @default(cuid())
+  sourceType ChunkSourceType
+  /// Id der Quelle (Note.id, FileEntry.id, Diagram.id, Repo.id).
+  sourceId   String
+  /// Nur REPO: Pfad der Datei im Repo; sonst optional (z. B. Überschrift).
+  sourcePath String?
+  projectId  String
+  project    Project                     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?                      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Reihenfolge innerhalb der Quelle (0, 1, …).
+  position   Int
+  content    String                      @db.Text
+  metadata   Json?
+  embedding  Unsupported("vector(384)")?
+  tsv        Unsupported("tsvector")?
+  createdAt  DateTime                    @default(now())
+
+  @@index([sourceType, sourceId])
+  @@index([projectId, topicId])
+}
+
+// ---------------------------------------------------------------------------
+// Betrieb
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Warteschlange (lib/jobs). Abholen mit FOR UPDATE SKIP LOCKED.
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json      @default("{}")
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  /// Frühester Zeitpunkt der (nächsten) Ausführung; Backoff schiebt ihn nach hinten.
+  runAt       DateTime  @default(now())
+  lockedAt    DateTime?
+  lockedBy    String?
+  lastError   String?
+  /// Optionaler Schlüssel gegen doppelte offene Jobs (z. B. "index:NOTE:<id>").
+  dedupeKey   String?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@index([dedupeKey])
+  @@index([type])
+}
+
+enum DropKind {
+  TEXT
+  FILE
+}
+
+/// Persönliche Transfer-Ablage.
+model Drop {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       DropKind
+  /// Nur TEXT.
+  text       String?  @db.Text
+  /// Nur FILE: Anzeigename, MIME, Größe und Speicherschlüssel unter DATA_DIR/drops.
+  fileName   String?
+  mimeType   String?
+  size       Int?
+  storageKey String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+enum AuditChannel {
+  WEB
+  API_KEY
+  SYSTEM
+}
+
+model AuditLog {
+  id         String       @id @default(cuid())
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  apiKeyId   String?
+  apiKey     ApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  channel    AuditChannel
+  /// z. B. "project.create", "member.update", "apikey.revoke".
+  action     String
+  entityType String
+  entityId   String
+  /// Bewusst ohne Fremdschlüssel: der Eintrag bleibt nach dem Löschen erhalten.
+  projectId  String?
+  topicId    String?
+  details    Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([entityType, entityId])
+}
