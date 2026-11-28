@@ -58,6 +58,10 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
   Gesamtlauf selbst nach `main` mergen (Erlaubnis des Eigentümers vom
   28.11.2026). Sub-Agenten mergen nie. `gh` liegt unter
   `C:\Program Files\GitHub CLI\gh.exe`.
+- **GitHub Project „Digital Brain“** (github.com/users/soschlegel/projects/3)
+  pflegt die Hauptsitzung: jeder Release-PR kommt als „Done“ hinein,
+  bekannte Lücken und nächste Schritte als Issues („Todo“ / „In Progress“);
+  erledigte Issues schließen.
 - `main` ist Produktion: Ein Merge baut das Image, Portainer zieht es.
   Migrationen müssen deshalb auf vorhandenen Daten durchlaufen.
 
