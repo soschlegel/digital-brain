@@ -1,0 +1,310 @@
+/**
+ * Dateien mit Ordnern und Versionen — Dienste mit Akteur.
+ *
+ * Rechte über lib/access (lesen: VIEWER, ändern/löschen: EDITOR am Ort der
+ * Datei), AuditLog in derselben Transaktion, Indexierung nach dem COMMIT.
+ * Der Inhalt liegt inhaltsadressiert in der Ablage (storage.ts); jede
+ * Version merkt sich ihren Hash. Inhalte werden erst entfernt, wenn keine
+ * Datei und keine Version mehr auf den Hash zeigt.
+ *
+ * Genutzt von Route-Handlern (Upload/Download), Server Actions und später
+ * MCP bzw. Transfer (`createFile` nimmt Buffer oder Stream).
+ */
+import type { FileEntry, FileVersion } from "@prisma/client";
+import type { Readable } from "node:stream";
+import { z } from "zod";
+
+import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma, type Db } from "@/lib/prisma";
+import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+
+import { guessMimeType } from "./mime";
+import { normalizeFileName, normalizeFolder } from "./names";
+import {
+  commitBlob,
+  discardBlob,
+  lockBlob,
+  maxUploadBytes,
+  openBlob,
+  readBlob,
+  removeUnreferencedBlobs,
+  stageBlob,
+  type BlobSource,
+  type StagedBlob,
+} from "./storage";
+
+const id = z.string().min(1).max(100);
+
+export type FileSummary = Pick<FileEntry, "id" | "projectId" | "topicId" | "name" | "folder" | "mimeType" | "size" | "version" | "createdAt" | "updatedAt">;
+
+export type FileVersionSummary = Pick<FileVersion, "version" | "name" | "mimeType" | "size" | "sha256" | "createdAt"> & {
+  author: { email: string; name: string | null } | null;
+};
+
+export type FileDetail = FileEntry & {
+  role: MemberRole;
+  canEdit: boolean;
+  versions: FileVersionSummary[];
+};
+
+export type CreateFileInput = {
+  projectId: string;
+  /** null/fehlend = direkt am Projekt. */
+  topicId?: string | null;
+  /** Ordnerpfad "a/b"; "" = Wurzel. */
+  folder?: string;
+  name: string;
+  /** Vom Client gemeldeter Typ — nur Rückfall, maßgeblich ist die Endung. */
+  mimeType?: string | null;
+  /** Inhalt als Buffer, Node- oder Web-Stream. */
+  content: BlobSource;
+  /** Abweichendes Größenlimit (Standard MAX_UPLOAD_BYTES). */
+  maxBytes?: number;
+};
+
+async function loadFileOr404(fileId: string, db: Db = prisma) {
+  const file = await db.fileEntry.findUnique({ where: { id: id.parse(fileId) } });
+  if (!file) throw new NotFoundError("Datei nicht gefunden.");
+  return file;
+}
+
+async function requireFile(actor: Actor, fileId: string, min: MemberRole) {
+  const file = await loadFileOr404(fileId);
+  const role = await requireContentRole(actor, { projectId: file.projectId, topicId: file.topicId }, min);
+  return { file, role };
+}
+
+function auditBase(f: Pick<FileEntry, "id" | "projectId" | "topicId">) {
+  return { entityType: "FileEntry", entityId: f.id, projectId: f.projectId, topicId: f.topicId };
+}
+
+async function assertNameFree(db: Db, place: { projectId: string; topicId: string | null; folder: string }, name: string, exceptId?: string) {
+  const clash = await db.fileEntry.findFirst({
+    where: { projectId: place.projectId, topicId: place.topicId, folder: place.folder, name, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    select: { id: true },
+  });
+  if (clash) throw new ConflictError(`„${name}“ gibt es in diesem Ordner schon.`);
+}
+
+/**
+ * Dateien an einem Ort (`topicId` gesetzt = Topic, sonst direkt am
+ * Projekt). Mit `folder` nur die Dateien genau dieses Ordners; `folders`
+ * enthält alle Ordnerpfade des Orts (für Baum/Unterordner).
+ */
+export async function listFiles(
+  actor: Actor,
+  place: { projectId: string; topicId?: string | null; folder?: string },
+): Promise<{ files: FileSummary[]; folders: string[] }> {
+  await requireContentRole(actor, place, "VIEWER");
+  const base = { projectId: place.projectId, topicId: place.topicId ?? null };
+  const folder = place.folder === undefined ? undefined : normalizeFolder(place.folder);
+  const [files, folders] = await Promise.all([
+    prisma.fileEntry.findMany({
+      where: { ...base, ...(folder !== undefined ? { folder } : {}) },
+      orderBy: [{ folder: "asc" }, { name: "asc" }],
+      select: { id: true, projectId: true, topicId: true, name: true, folder: true, mimeType: true, size: true, version: true, createdAt: true, updatedAt: true },
+    }),
+    prisma.fileEntry.findMany({ where: base, distinct: ["folder"], select: { folder: true } }),
+  ]);
+  // Elternordner ergänzen ("a/b" → auch "a").
+  const all = new Set<string>();
+  for (const { folder: f } of folders) {
+    const parts = f.split("/").filter(Boolean);
+    for (let i = 1; i <= parts.length; i++) all.add(parts.slice(0, i).join("/"));
+  }
+  return { files, folders: [...all].sort() };
+}
+
+export async function getFile(actor: Actor, fileId: string): Promise<FileDetail> {
+  const { file, role } = await requireFile(actor, fileId, "VIEWER");
+  const versions = await prisma.fileVersion.findMany({
+    where: { fileId: file.id },
+    orderBy: { version: "desc" },
+    select: { version: true, name: true, mimeType: true, size: true, sha256: true, createdAt: true, author: { select: { email: true, name: true } } },
+  });
+  return { ...file, role, canEdit: atLeast(role, "EDITOR"), versions };
+}
+
+/**
+ * Legt eine Datei an (Version 1). Rechte werden VOR dem Lesen des Inhalts
+ * geprüft; der Inhalt wird gestreamt (Größenlimit), gehasht und atomar
+ * abgelegt.
+ */
+export async function createFile(actor: Actor, input: CreateFileInput): Promise<FileEntry> {
+  const projectId = id.parse(input.projectId);
+  const topicId = input.topicId ? id.parse(input.topicId) : null;
+  const folder = normalizeFolder(input.folder);
+  const name = normalizeFileName(input.name);
+  await requireContentRole(actor, { projectId, topicId }, "EDITOR");
+  await assertNameFree(prisma, { projectId, topicId, folder }, name);
+  const mimeType = guessMimeType(name, input.mimeType);
+
+  const staged = await stageBlob(input.content, input.maxBytes ?? maxUploadBytes());
+  let file: FileEntry;
+  try {
+    file = await withBlob(staged, async (tx) => {
+      await assertNameFree(tx, { projectId, topicId, folder }, name);
+      const f = await tx.fileEntry.create({
+        data: { projectId, topicId, folder, name, mimeType, size: staged.size, sha256: staged.sha256, version: 1, createdById: actor.userId },
+      });
+      await tx.fileVersion.create({
+        data: { fileId: f.id, version: 1, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
+      });
+      await audit({ actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size } }, tx);
+      return f;
+    });
+  } catch (err) {
+    await discardBlob(staged);
+    // Lag der Inhalt schon an seinem Platz, aber die Zeile kam nicht zustande.
+    await removeUnreferencedBlobs([staged.sha256]).catch(() => undefined);
+    throw err;
+  }
+  await requestIndex("FILE", file.id);
+  return file;
+}
+
+/** Transaktion mit Sperre auf den Hash; die Datei kommt an ihren Platz, bevor die Zeile entsteht. */
+async function withBlob<T>(staged: StagedBlob, fn: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => Promise<T>): Promise<T> {
+  return prisma.$transaction(
+    async (tx) => {
+      await lockBlob(tx, staged.sha256);
+      await commitBlob(staged);
+      return fn(tx);
+    },
+    { timeout: 30_000 },
+  );
+}
+
+/**
+ * Ersetzt den Inhalt (neue Version). Optional mit neuem Namen (z. B. wenn
+ * die hochgeladene Datei anders heißt) — standardmäßig bleibt der Name.
+ */
+export async function replaceFile(
+  actor: Actor,
+  fileId: string,
+  input: { content: BlobSource; name?: string; mimeType?: string | null; maxBytes?: number },
+): Promise<FileEntry> {
+  const { file } = await requireFile(actor, fileId, "EDITOR");
+  const name = input.name ? normalizeFileName(input.name) : file.name;
+  if (name !== file.name) await assertNameFree(prisma, file, name, file.id);
+  const mimeType = guessMimeType(name, input.mimeType ?? file.mimeType);
+  const staged = await stageBlob(input.content, input.maxBytes ?? maxUploadBytes());
+  let updated: FileEntry;
+  try {
+    updated = await withBlob(staged, async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "FileEntry" WHERE "id" = ${file.id} FOR UPDATE`;
+      const current = await loadFileOr404(file.id, tx);
+      const version = current.version + 1;
+      const f = await tx.fileEntry.update({
+        where: { id: file.id },
+        data: { name, mimeType, size: staged.size, sha256: staged.sha256, version },
+      });
+      await tx.fileVersion.create({
+        data: { fileId: file.id, version, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
+      });
+      await audit({ actor, action: "file.replace", ...auditBase(f), details: { version, name, size: staged.size } }, tx);
+      return f;
+    });
+  } catch (err) {
+    await discardBlob(staged);
+    // Lag der Inhalt schon an seinem Platz, aber die Zeile kam nicht zustande.
+    await removeUnreferencedBlobs([staged.sha256]).catch(() => undefined);
+    throw err;
+  }
+  await requestIndex("FILE", file.id);
+  return updated;
+}
+
+export async function renameFile(actor: Actor, fileId: string, newName: string): Promise<FileEntry> {
+  const { file } = await requireFile(actor, fileId, "EDITOR");
+  const name = normalizeFileName(newName);
+  if (name === file.name) return file;
+  const f = await prisma.$transaction(async (tx) => {
+    await assertNameFree(tx, file, name, file.id);
+    const f = await tx.fileEntry.update({ where: { id: file.id }, data: { name, mimeType: guessMimeType(name, file.mimeType) } });
+    await audit({ actor, action: "file.rename", ...auditBase(f), details: { from: file.name, to: name } }, tx);
+    return f;
+  });
+  // Name fließt in Titel und Textauszug (Dateityp) ein.
+  await requestIndex("FILE", file.id);
+  return f;
+}
+
+/**
+ * Verschiebt in einen anderen Ordner und/oder ein anderes Topic desselben
+ * Projekts (`topicId: null` = direkt ans Projekt, fehlend = unverändert).
+ * Braucht EDITOR am alten und am neuen Ort.
+ */
+export async function moveFile(actor: Actor, fileId: string, target: { folder?: string; topicId?: string | null }): Promise<FileEntry> {
+  const { file } = await requireFile(actor, fileId, "EDITOR");
+  const folder = target.folder === undefined ? file.folder : normalizeFolder(target.folder);
+  const topicId = target.topicId === undefined ? file.topicId : target.topicId ? id.parse(target.topicId) : null;
+  if (folder === file.folder && topicId === file.topicId) return file;
+  if (topicId !== file.topicId) {
+    if (topicId) {
+      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+      if (!t || t.projectId !== file.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+    }
+    await requireContentRole(actor, { projectId: file.projectId, topicId }, "EDITOR");
+  }
+  const moved = await prisma.$transaction(async (tx) => {
+    await assertNameFree(tx, { projectId: file.projectId, topicId, folder }, file.name, file.id);
+    const f = await tx.fileEntry.update({ where: { id: file.id }, data: { folder, topicId } });
+    if (topicId !== file.topicId) await moveIndex("FILE", file.id, { projectId: f.projectId, topicId }, tx);
+    await audit(
+      { actor, action: "file.move", ...auditBase(f), details: { fromFolder: file.folder, toFolder: folder, fromTopicId: file.topicId, toTopicId: topicId } },
+      tx,
+    );
+    return f;
+  });
+  await requestIndex("FILE", file.id);
+  return moved;
+}
+
+/** Löscht die Datei samt Versionen; Inhalte ohne weitere Verweise verschwinden aus der Ablage. */
+export async function deleteFile(actor: Actor, fileId: string): Promise<void> {
+  const { file } = await requireFile(actor, fileId, "EDITOR");
+  const hashes = await prisma.$transaction(async (tx) => {
+    const versions = await tx.fileVersion.findMany({ where: { fileId: file.id }, select: { sha256: true } });
+    await tx.fileEntry.delete({ where: { id: file.id } });
+    await removeIndex("FILE", file.id, tx);
+    await audit({ actor, action: "file.delete", ...auditBase(file), details: { name: file.name, folder: file.folder } }, tx);
+    return [file.sha256, ...versions.map((v) => v.sha256)];
+  });
+  await removeUnreferencedBlobs(hashes);
+}
+
+export type FileContentMeta = { id: string; name: string; mimeType: string; size: number; sha256: string; version: number; projectId: string; topicId: string | null };
+
+async function resolveVersion(actor: Actor, fileId: string, version?: number): Promise<FileContentMeta> {
+  const { file } = await requireFile(actor, fileId, "VIEWER");
+  if (version === undefined || version === file.version) {
+    return { id: file.id, name: file.name, mimeType: file.mimeType, size: file.size, sha256: file.sha256, version: file.version, projectId: file.projectId, topicId: file.topicId };
+  }
+  const v = await prisma.fileVersion.findUnique({ where: { fileId_version: { fileId: file.id, version: z.number().int().positive().parse(version) } } });
+  if (!v) throw new NotFoundError("Version nicht gefunden.");
+  return { id: file.id, name: v.name, mimeType: v.mimeType, size: v.size, sha256: v.sha256, version: v.version, projectId: file.projectId, topicId: file.topicId };
+}
+
+/** Inhalt als Stream (Download/Vorschau). `version` fehlt = aktuelle. */
+export async function openFileContent(
+  actor: Actor,
+  fileId: string,
+  opts: { version?: number; range?: { start: number; end: number } } = {},
+): Promise<{ meta: FileContentMeta; stream: Readable }> {
+  const meta = await resolveVersion(actor, fileId, opts.version);
+  return { meta, stream: openBlob(meta.sha256, opts.range) };
+}
+
+/** Inhalt als Buffer (z. B. für MCP); `maxBytes` liest nur den Anfang. */
+export async function readFileContent(
+  actor: Actor,
+  fileId: string,
+  opts: { version?: number; maxBytes?: number } = {},
+): Promise<{ meta: FileContentMeta; content: Buffer; truncated: boolean }> {
+  const meta = await resolveVersion(actor, fileId, opts.version);
+  const content = await readBlob(meta.sha256, opts.maxBytes);
+  return { meta, content, truncated: opts.maxBytes !== undefined && meta.size > opts.maxBytes };
+}

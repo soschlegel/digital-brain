@@ -458,6 +458,33 @@ model Chunk {
   @@index([projectId, topicId])
 }
 
+/// Indexstatus je Quelle (lib/rag/index.ts). Bewusst ohne Fremdschlüssel:
+/// Quellen verschiedener Tabellen; beim Löschen räumt removeIndex auf.
+enum IndexState {
+  /// Job eingestellt bzw. läuft.
+  PENDING
+  INDEXED
+  /// Format ohne Textauszug (z. B. Bild, ZIP) — kein Fehler.
+  UNSUPPORTED
+  /// Letzter Versuch fehlgeschlagen (Job wiederholt ggf. noch).
+  FAILED
+}
+
+model IndexStatus {
+  sourceType      ChunkSourceType
+  sourceId        String
+  state           IndexState
+  /// Grund bei UNSUPPORTED/FAILED.
+  message         String?
+  chunkCount      Int             @default(0)
+  /// updatedAt der Quelle beim letzten Schreiben — ältere Läufe überschreiben nie neuere.
+  sourceUpdatedAt DateTime?
+  indexedAt       DateTime?
+  updatedAt       DateTime        @updatedAt
+
+  @@id([sourceType, sourceId])
+}
+
 // ---------------------------------------------------------------------------
 // Betrieb
 // ---------------------------------------------------------------------------

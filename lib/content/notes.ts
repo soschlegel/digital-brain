@@ -1,0 +1,210 @@
+/**
+ * Notizen (Markdown) mit Versionen — Dienste mit Akteur.
+ *
+ * Jede Funktion prüft über lib/access (lesen: VIEWER, ändern/löschen:
+ * EDITOR am Ort der Notiz), validiert mit zod, schreibt einen AuditLog-
+ * Eintrag in derselben Transaktion und stößt nach dem COMMIT die
+ * Indexierung an. Genutzt von Server Actions und (später) MCP.
+ *
+ * Versionen: Jede Speicherung mit geändertem Titel/Inhalt erzeugt eine
+ * NoteVersion; die aktuelle Fassung ist immer auch als Version vorhanden
+ * (Note.version = Nummer der neuesten). Wiederherstellen legt eine NEUE
+ * Version mit dem alten Stand an — nichts geht verloren.
+ */
+import type { Note } from "@prisma/client";
+import { z } from "zod";
+
+import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma, type Db } from "@/lib/prisma";
+import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+
+export const NOTE_TITLE_MAX = 200;
+export const NOTE_CONTENT_MAX = 1_000_000;
+
+const title = z.string().trim().min(1, "Titel fehlt.").max(NOTE_TITLE_MAX, `Titel ist zu lang (höchstens ${NOTE_TITLE_MAX} Zeichen).`);
+const content = z.string().max(NOTE_CONTENT_MAX, "Notiz ist zu lang.").transform((s) => s.replace(/\r\n?/g, "\n"));
+const id = z.string().min(1).max(100);
+
+export const createNoteInput = z.object({
+  projectId: id,
+  /** null/fehlend = direkt am Projekt. */
+  topicId: id.nullish(),
+  title,
+  content: content.default(""),
+});
+export type CreateNoteInput = z.input<typeof createNoteInput>;
+
+export const updateNoteInput = z.object({
+  title: title.optional(),
+  content: content.optional(),
+  /**
+   * Version, auf der die Änderung beruht. Ist die Notiz inzwischen weiter,
+   * wird mit ConflictError abgebrochen (kein stilles Überschreiben).
+   */
+  baseVersion: z.number().int().positive().optional(),
+});
+export type UpdateNoteInput = z.input<typeof updateNoteInput>;
+
+export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "createdAt" | "updatedAt">;
+
+export type NoteDetail = Note & {
+  /** Wirksame Rolle des Akteurs am Ort der Notiz. */
+  role: MemberRole;
+  canEdit: boolean;
+  createdBy: { email: string; name: string | null } | null;
+  updatedBy: { email: string; name: string | null } | null;
+};
+
+async function loadNoteOr404(noteId: string, db: Db = prisma) {
+  const note = await db.note.findUnique({ where: { id: noteId } });
+  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  return note;
+}
+
+/** Notiz laden und Recht prüfen; Unsichtbares → NotFoundError. */
+async function requireNote(actor: Actor, noteId: string, min: MemberRole) {
+  const note = await loadNoteOr404(id.parse(noteId));
+  const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, min);
+  return { note, role };
+}
+
+function auditBase(note: Pick<Note, "id" | "projectId" | "topicId">) {
+  return { entityType: "Note", entityId: note.id, projectId: note.projectId, topicId: note.topicId };
+}
+
+/**
+ * Notizen an einem Ort: `topicId` gesetzt = Notizen des Topics, sonst die
+ * direkt am Projekt (ohne Topic). Neueste zuerst.
+ */
+export async function listNotes(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<NoteSummary[]> {
+  await requireContentRole(actor, place, "VIEWER");
+  return prisma.note.findMany({
+    where: { projectId: place.projectId, topicId: place.topicId ?? null },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
+  });
+}
+
+export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail> {
+  const { note, role } = await requireNote(actor, noteId, "VIEWER");
+  const users = await prisma.note.findUnique({
+    where: { id: note.id },
+    select: { createdBy: { select: { email: true, name: true } }, updatedBy: { select: { email: true, name: true } } },
+  });
+  return { ...note, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+}
+
+export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<Note> {
+  const input = createNoteInput.parse(raw);
+  await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "EDITOR");
+  const note = await prisma.$transaction(async (tx) => {
+    const n = await tx.note.create({
+      data: {
+        projectId: input.projectId,
+        topicId: input.topicId ?? null,
+        title: input.title,
+        content: input.content,
+        version: 1,
+        createdById: actor.userId,
+        updatedById: actor.userId,
+      },
+    });
+    await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
+    await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
+    return n;
+  });
+  await requestIndex("NOTE", note.id);
+  return note;
+}
+
+/** Ändert Titel und/oder Inhalt. Ohne inhaltliche Änderung entsteht keine neue Version. */
+export async function updateNote(actor: Actor, noteId: string, raw: UpdateNoteInput): Promise<Note> {
+  const input = updateNoteInput.parse(raw);
+  await requireNote(actor, noteId, "EDITOR");
+  const result = await prisma.$transaction(async (tx) => {
+    // Zeile sperren: gleichzeitige Speicherungen bekommen fortlaufende Versionen.
+    await tx.$executeRaw`SELECT 1 FROM "Note" WHERE "id" = ${noteId} FOR UPDATE`;
+    const current = await loadNoteOr404(noteId, tx);
+    if (input.baseVersion !== undefined && input.baseVersion !== current.version) {
+      throw new ConflictError("Die Notiz wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
+    }
+    const nextTitle = input.title ?? current.title;
+    const nextContent = input.content ?? current.content;
+    if (nextTitle === current.title && nextContent === current.content) return { note: current, changed: false };
+    const version = current.version + 1;
+    const note = await tx.note.update({
+      where: { id: noteId },
+      data: { title: nextTitle, content: nextContent, version, updatedById: actor.userId },
+    });
+    await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId } });
+    await audit({ actor, action: "note.update", ...auditBase(note), details: { version, title: nextTitle } }, tx);
+    return { note, changed: true };
+  });
+  if (result.changed) await requestIndex("NOTE", noteId);
+  return result.note;
+}
+
+export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
+  const { note } = await requireNote(actor, noteId, "EDITOR");
+  await prisma.$transaction(async (tx) => {
+    await tx.note.delete({ where: { id: note.id } });
+    await removeIndex("NOTE", note.id, tx);
+    await audit({ actor, action: "note.delete", ...auditBase(note), details: { title: note.title } }, tx);
+  });
+}
+
+/**
+ * Verschiebt die Notiz in ein anderes Topic desselben Projekts (`topicId`
+ * null = direkt ans Projekt). Braucht EDITOR am alten UND am neuen Ort.
+ */
+export async function moveNote(actor: Actor, noteId: string, target: { topicId: string | null }): Promise<Note> {
+  const { note } = await requireNote(actor, noteId, "EDITOR");
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === note.topicId) return note;
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
+  const moved = await prisma.$transaction(async (tx) => {
+    const n = await tx.note.update({ where: { id: note.id }, data: { topicId, updatedById: actor.userId } });
+    await moveIndex("NOTE", note.id, { projectId: n.projectId, topicId }, tx);
+    await audit({ actor, action: "note.move", ...auditBase(n), details: { fromTopicId: note.topicId, toTopicId: topicId } }, tx);
+    return n;
+  });
+  await requestIndex("NOTE", note.id);
+  return moved;
+}
+
+export type NoteVersionSummary = { version: number; title: string; createdAt: Date; author: { email: string; name: string | null } | null };
+
+/** Alle Versionen, neueste zuerst. */
+export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
+  const { note } = await requireNote(actor, noteId, "VIEWER");
+  return prisma.noteVersion.findMany({
+    where: { noteId: note.id },
+    orderBy: { version: "desc" },
+    select: { version: true, title: true, createdAt: true, author: { select: { email: true, name: true } } },
+  });
+}
+
+export async function getNoteVersion(actor: Actor, noteId: string, version: number) {
+  const { note } = await requireNote(actor, noteId, "VIEWER");
+  const v = await prisma.noteVersion.findUnique({
+    where: { noteId_version: { noteId: note.id, version: z.number().int().positive().parse(version) } },
+    include: { author: { select: { email: true, name: true } } },
+  });
+  if (!v) throw new NotFoundError("Version nicht gefunden.");
+  return v;
+}
+
+/** Stellt eine ältere Version wieder her (als neue Version). */
+export async function restoreNoteVersion(actor: Actor, noteId: string, version: number): Promise<Note> {
+  const old = await getNoteVersion(actor, noteId, version);
+  const current = await loadNoteOr404(noteId);
+  const note = await updateNote(actor, noteId, { title: old.title, content: old.content, baseVersion: current.version });
+  await audit({ actor, action: "note.restore", ...auditBase(note), details: { restoredVersion: version, newVersion: note.version } });
+  return note;
+}
