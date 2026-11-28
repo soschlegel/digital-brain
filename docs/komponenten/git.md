@@ -47,6 +47,7 @@ createRepo(actor, { kind: "HOSTED", projectId, topicId?, name, slug?, descriptio
 updateRepo(actor, repoId, { name?, slug?, description?, defaultBranch? /*HOSTED*/,
                             remoteUrl?, accessToken? /*string=setzen, null=entfernen*/, syncIntervalMinutes? /*MIRROR*/ })
   → RepoDetail
+moveRepo(actor, repoId, { topicId: string | null }) → RepoDetail   // EDITOR alt + neu, nur im Projekt
 deleteRepo(actor, repoId) → void            // Datensatz, Chunks, Verzeichnis
 syncMirrorNow(actor, repoId) → void         // Abruf einstellen
 rebuildRepoIndex(actor, repoId) → void      // Index vollständig neu
@@ -179,7 +180,20 @@ Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
 `?zeilen=` hervorgehoben, Markdown wahlweise gerendert, Binärdateien nur
 Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
 Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
-Token, Intervall; Index neu; Löschen). Leeres Repo zeigt `git remote add …`
+Token, Intervall; Verschieben; Index neu; Löschen).
+
+**Verschieben** (`moveRepo`, Einstellungen → „Verschieben“): an ein anderes
+Topic desselben Projekts oder ans Projekt; Ziele sind die Orte mit
+EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
+`/git/<projekt>/<kurzname>.git` hängt nicht vom Topic ab und bleibt gleich
+(die Seite zeigt das an); der Kurzname ist je Projekt eindeutig und kann
+deshalb nicht kollidieren (geprüft wird trotzdem). In derselben Transaktion
+ziehen die Chunks mit (`moveIndex`, Rechtefilter der Suche stimmt sofort),
+AuditLog `repo.move` (`fromTopicId`, `toTopicId`), Ereignis `repo.moved`
+je für alten und neuen Ort; danach ein Index-Job (ein gerade laufender Lauf
+verwirft sein Ergebnis wegen des geänderten Orts). Zu beachten: API-Keys mit
+Topic-Scope greifen nach dem Topic — ein Key nur für das alte Topic klont
+danach nicht mehr. Leeres Repo zeigt `git remote add …`
 / `git push`.
 
 ## Daten
@@ -196,6 +210,8 @@ Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 ## Tests
 `tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
+`tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
+Projekt, Chunks, Audit, Ereignisse, Git-Adresse), `e2e/repo-umzug.spec.ts`,
 `tests/db/git.db.test.ts` (echtes git: Dienste, Rechte, Baum/Datei/
 Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
 git-Client, Lese-/fremder/falscher Key, Spiegel inkl. Prune, Fehler ohne

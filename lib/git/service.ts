@@ -17,7 +17,8 @@ import { audit } from "@/lib/audit";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { publish } from "@/lib/realtime/events";
 
 import { removeOrphanRepoDirs } from "./cleanup";
 import { gitUrlPath } from "./links";
@@ -45,6 +46,13 @@ import {
   type TreeEntry,
 } from "./repo-git";
 import { assertRefName, assertRevision, isCommitId, isValidRepoSlug, normalizeRepoPath, repoSlugFrom } from "./validate";
+
+declare module "@/lib/realtime/events" {
+  interface RealtimeEvents {
+    /** Repo an einen anderen Ort verschoben — je einmal mit altem und neuem Ort. */
+    "repo.moved": { repoId: string; projectId: string; topicId: string | null };
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Eingaben
@@ -364,6 +372,41 @@ export async function deleteRepo(actor: Actor, repoId: string): Promise<void> {
   await removeRepoDir(repoGitDir(repo.id));
   // Nebenbei Verzeichnisse von Repos gelöschter Projekte/Topics entfernen.
   void removeOrphanRepoDirs().catch(() => undefined);
+}
+
+/**
+ * Verschiebt das Repo in ein anderes Topic desselben Projekts (`topicId`
+ * null = direkt ans Projekt). Braucht EDITOR am alten UND am neuen Ort.
+ *
+ * Die Git-Adresse `/git/<projekt>/<kurzname>.git` hängt nicht vom Topic ab
+ * und bleibt gleich; der Kurzname ist je Projekt eindeutig, kann beim
+ * Verschieben innerhalb des Projekts also nicht kollidieren (trotzdem
+ * geprüft, falls sich das Schema je ändert). Die Chunks wechseln in derselben
+ * Transaktion den Ort (Rechtefilter der Suche stimmt sofort). Was sich
+ * ändert: API-Keys mit Topic-Scope greifen nach ihrem Topic — ein Key nur
+ * für das alte Topic kann danach nicht mehr klonen.
+ */
+export async function moveRepo(actor: Actor, repoId: string, target: { topicId: string | null }): Promise<RepoDetail> {
+  const { repo } = await requireRepo(actor, repoId, "EDITOR");
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === repo.topicId) return getRepo(actor, repo.id);
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== repo.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: repo.projectId, topicId }, "EDITOR");
+
+  await prisma.$transaction(async (tx) => {
+    const clash = await tx.repo.findFirst({ where: { projectId: repo.projectId, slug: repo.slug, id: { not: repo.id } }, select: { id: true } });
+    if (clash) throw new ConflictError(`Kurzname „${repo.slug}“ ist am Ziel schon vergeben.`);
+    const moved = await tx.repo.update({ where: { id: repo.id }, data: { topicId } });
+    await moveIndex("REPO", repo.id, { projectId: moved.projectId, topicId }, tx);
+    await audit({ actor, action: "repo.move", ...auditBase(moved), details: { fromTopicId: repo.topicId, toTopicId: topicId } }, tx);
+    for (const t of [repo.topicId, topicId]) await publish("repo.moved", { repoId: repo.id, projectId: repo.projectId, topicId: t }, tx);
+  });
+  // Ein gerade laufender Index-Lauf verwirft sein Ergebnis (Ort geändert) — neu einstellen.
+  await requestIndex("REPO", repo.id);
+  return getRepo(actor, repo.id);
 }
 
 /** Spiegel jetzt abholen (EDITOR). */

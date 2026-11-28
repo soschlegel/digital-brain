@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
-import { createRepo, deleteRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
+import { createRepo, deleteRepo, moveRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
 import { repoHref, repoSettingsHref } from "@/lib/git/links";
 import { prisma } from "@/lib/prisma";
 
@@ -74,6 +74,18 @@ export async function updateRepoAction(repoId: string, kind: "HOSTED" | "MIRROR"
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
   redirect(`${target}?gespeichert=1`);
+}
+
+export async function moveRepoAction(repoId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  let target = "";
+  const res = await runAction(async () => {
+    const topicId = field(form, "topicId");
+    const repo = await moveRepo(await requireActor(), repoId, { topicId: topicId || null });
+    target = repoSettingsHref({ projectSlug: repo.projectSlug, topicSlug: repo.topicSlug }, repo.slug);
+  });
+  if (!res.ok) return res;
+  revalidatePath("/projekte", "layout");
+  redirect(`${target}?verschoben=1`);
 }
 
 export async function deleteRepoAction(repoId: string, listPath: string, _s: ActionState): Promise<ActionState> {

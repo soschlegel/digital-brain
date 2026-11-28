@@ -8,7 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
-import { createRepoAction, deleteRepoAction, rebuildRepoIndexAction, syncMirrorAction, updateRepoAction } from "@/app/(app)/projekte/repo-actions";
+import { createRepoAction, deleteRepoAction, moveRepoAction, rebuildRepoIndexAction, syncMirrorAction, updateRepoAction } from "@/app/(app)/projekte/repo-actions";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
@@ -290,7 +290,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
         </details>
       )}
       <AutoRefresh active={pending} intervalMs={3000} />
-      <LiveRefresh types={["git.pushed", "git.synced"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
+      <LiveRefresh types={["git.pushed", "git.synced", "repo.moved"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
   );
 }
@@ -610,16 +610,23 @@ export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug
 // Einstellungen
 // ---------------------------------------------------------------------------
 
-export async function RepoSettingsPage({ ctx, slug, saved }: { ctx: ContentCtx; slug: string; saved?: boolean }) {
+export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: ContentCtx; slug: string; saved?: boolean; moved?: boolean }) {
   const repo = await loadRepoHere(ctx, slug);
   if (!repo.canEdit) notFound();
   const refs = await listRepoRefs(ctx.actor, repo.id);
+  const moveTargets = ctx.moveTargets.filter((t) => t.topicId !== repo.topicId);
+  const cloneUrl = `${await publicBase()}${repo.gitPath}`;
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader ctx={ctx} repo={repo} active="einstellungen" />
       {saved && (
         <p role="status" className="text-sm text-muted">
           Gespeichert.
+        </p>
+      )}
+      {moved && (
+        <p role="status" className="text-sm text-muted" data-testid="repo-moved">
+          Verschoben{ctx.topic ? ` nach „${ctx.topic.name}“` : " ans Projekt"}. Die Clone-URL bleibt gleich.
         </p>
       )}
       <section className="card flex flex-col gap-3">
@@ -694,6 +701,27 @@ export async function RepoSettingsPage({ ctx, slug, saved }: { ctx: ContentCtx; 
         </ActionForm>
       </section>
       <div className="grid gap-4 sm:grid-cols-2">
+        {moveTargets.length > 0 && (
+          <section className="card flex flex-col gap-2" data-testid="repo-move">
+            <h3 className="font-semibold">Verschieben</h3>
+            <p className="muted text-sm">
+              An ein anderes Topic dieses Projekts (oder ans Projekt). Die Clone-URL bleibt gleich (<span className="break-all font-mono text-xs">{cloneUrl}</span>);
+              API-Keys, die nur für ein Topic gelten, greifen danach am Ziel-Topic.
+            </p>
+            <ActionForm action={moveRepoAction.bind(null, repo.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
+              <label htmlFor="move-repo-target" className="label">
+                Ziel
+              </label>
+              <select id="move-repo-target" name="topicId" className="input">
+                {moveTargets.map((t) => (
+                  <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </ActionForm>
+          </section>
+        )}
         <section className="card flex flex-col gap-2">
           <h3 className="font-semibold">Suchindex</h3>
           <p className="muted text-sm">Baut den Index des Standard-Branches vollständig neu auf (sonst nur geänderte Dateien).</p>
