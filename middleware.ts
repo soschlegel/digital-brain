@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { REQUEST_PATH_HEADER, loginHref, requestTarget } from "@/lib/auth/redirect";
+
 import {
   CROSS_ORIGIN_OPENER_POLICY,
   PERMISSIONS_POLICY,
@@ -20,6 +22,11 @@ import {
  *    Datenbank, Sperre, MFA, Rechte) machen Layout, Seiten und Actions über
  *    lib/auth/session.ts und lib/access. API-Routen antworten selbst mit 401;
  *    /git/ erreicht Next gar nicht.
+ *    Die aufgerufene Adresse reist als interne Anfrage-Kopfzeile
+ *    (REQUEST_PATH_HEADER) zu den Seiten: Ist das Cookie zwar da, aber
+ *    ungültig (abgemeldet, gesperrt, abgelaufen) oder fehlt noch der zweite
+ *    Faktor, leitet requirePageActor damit zur Anmeldung bzw. MFA samt Ziel
+ *    um. Eine vom Client mitgeschickte Kopfzeile wird immer verworfen.
  * 2. Sicherheits-Kopfzeilen (lib/csp.ts): Content-Security-Policy mit Nonce
  *    je Anfrage — auf der Anfrage, damit Next.js die Nonce an seine eigenen
  *    Skripte hängt, und auf der Antwort —, dazu HSTS (nur bei https),
@@ -40,6 +47,10 @@ function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => 
   requestHeaders.delete("content-security-policy");
   requestHeaders.delete("content-security-policy-report-only");
   requestHeaders.delete("x-nonce");
+  // Nur die Middleware setzt die aufgerufene Adresse (nie der Client).
+  requestHeaders.delete(REQUEST_PATH_HEADER);
+  const target = requestTarget(request.nextUrl.pathname, request.nextUrl.search);
+  if (target) requestHeaders.set(REQUEST_PATH_HEADER, target);
   let policy: string | null = null;
   if (header) {
     const nonce = createNonce();
@@ -66,9 +77,7 @@ function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (!PUBLIC_PATHS.test(path) && !COOKIE_NAMES.some((n) => req.cookies.has(n))) {
-    const url = new URL("/login", req.nextUrl.origin);
-    const target = path + req.nextUrl.search;
-    if (target !== "/") url.searchParams.set("callbackUrl", target);
+    const url = new URL(loginHref(requestTarget(path, req.nextUrl.search)), req.nextUrl.origin);
     return withSecurityHeaders(req, () => NextResponse.redirect(url));
   }
   return withSecurityHeaders(req, (headers) => NextResponse.next({ request: { headers } }));

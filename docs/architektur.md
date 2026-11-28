@@ -89,12 +89,13 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   durch Admin) — sonst Ablehnung ohne Kontoanlage. `status`: `INVITED` |
   `ACTIVE` | `BLOCKED`. MFA: `totpSecretEnc` (secret-box), `totpEnabledAt`,
   `totpLastStep`, `mfaFailedAttempts`, `mfaLockedUntil`, `Session.mfaVerifiedAt`,
-  **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`).
+  **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`,
+  `mcp.connectorUrl`).
 - **Project** (`slug`, `name`, `description`, `ownerId`),
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
-  `lastUsedAt`, `revokedAt`) mit **ApiKeyScope**
+  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
@@ -224,7 +225,7 @@ gewordene Sitzungen werden periodisch geschlossen. Details:
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
 lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
-Transfer-Einträge folgen als eigene Werkzeuggruppe (`mcp/tools/`, eine
+Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key
 irgendwo wirksam `EDITOR` hat (`WRITE`-Scope **und** Nutzerrecht); das Recht
 am Ziel prüfen die Dienste. Kein Löschen von Inhalten und keine Verwaltung
@@ -243,6 +244,6 @@ Datei-Mounts aus dem Repo), nur dauerhaft laufende Dienste: `db`
 `app` (Ordner/Rechte, Migrationen, dann Server — als uid 1000), `worker`.
 Alle Daten unter `${DATA_ROOT}` (`postgres/`, `app/`, `backups/` legen die
 Dienste selbst an); Einrichtung: [betrieb/portainer.md](betrieb/portainer.md),
-Sichern und Wiederherstellen: [betrieb/sicherung.md](betrieb/sicherung.md). Variablen in `stack.env.example`. Lokal:
+Sichern und Wiederherstellen: [betrieb/sicherung.md](betrieb/sicherung.md), claude.ai-Connector über das Gateway: [betrieb/claude-connector.md](betrieb/claude-connector.md). Variablen in `stack.env.example`. Lokal:
 `docker-compose.dev.yml` (nur Datenbank, Port **5433**) bzw.
 `docker-compose.build.yml` (Image selbst bauen).

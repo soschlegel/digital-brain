@@ -37,3 +37,33 @@ test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen", async ({ page }) 
   await expect(page.getByTestId(`api-key-${keyName}`)).toContainText("widerrufen");
   await expect(page.getByTestId(`api-key-${keyName}`).getByRole("button", { name: "Widerrufen" })).toHaveCount(0);
 });
+
+test("@pflicht Adresse des KI-Connectors in der Verwaltung, Anzeige auf der API-Key-Seite", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.goto("/verwaltung");
+  const box = page.getByTestId("connector-settings");
+  const input = box.getByLabel("Adresse");
+  try {
+    // Nur https — javascript: und http werden abgelehnt (Prüfung im Server)
+    for (const bad of ["javascript:alert(1)", "http://gw.example.org/brain"]) {
+      await input.fill(bad);
+      await box.getByRole("button", { name: "Speichern" }).click();
+      await expect(box.locator("[role=alert]")).toContainText("https://");
+    }
+    await input.fill("https://gw.example.org/brain");
+    await box.getByRole("button", { name: "Speichern" }).click();
+    await expect(box.getByText("Adresse gespeichert.")).toBeVisible();
+
+    await page.goto("/einstellungen/api-keys");
+    await page.getByText("claude.ai, Claude Desktop und Handy (Connector)").click();
+    await expect(page.getByTestId("mcp-connector-url")).toContainText("https://gw.example.org/brain");
+  } finally {
+    await page.goto("/verwaltung");
+    await page.getByTestId("connector-settings").getByLabel("Adresse").fill("");
+    await page.getByTestId("connector-settings").getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByTestId("connector-settings").getByText("Adresse entfernt")).toBeVisible();
+  }
+  await page.goto("/einstellungen/api-keys");
+  await page.getByText("claude.ai, Claude Desktop und Handy (Connector)").click();
+  await expect(page.getByTestId("mcp-connector-missing")).toBeVisible();
+});

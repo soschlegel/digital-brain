@@ -42,14 +42,19 @@ Clients gleich eingebunden werden.
   **jeder** Anfrage neu geprüft: Widerruf, Ablauf, Sperre des Nutzers und
   Rechteänderungen wirken beim nächsten Aufruf.
 - **Origin** (DNS-Rebinding-Schutz nach MCP-Empfehlung): ohne `Origin`
-  (Claude Code, mcp-remote, Gateway) erlaubt; mit `Origin` nur `AUTH_URL`
-  oder Einträge aus `MCP_ALLOWED_ORIGINS`; sonst 403. Keine CORS-Kopfzeilen.
+  (Claude Code, mcp-remote, Gateway) erlaubt; mit `Origin` nur `AUTH_URL`,
+  der Origin der Connector-Adresse (Verwaltung bzw. `MCP_CONNECTOR_URL`,
+  erst bei fremdem Origin aus der Datenbank geladen) oder Einträge aus
+  `MCP_ALLOWED_ORIGINS`; sonst 403. Keine CORS-Kopfzeilen.
   Eine Host-Prüfung (`allowedHosts` des SDK) gibt es bewusst nicht — sie
   sperrte Clients hinter Proxys aus; ohne Cookie-Anmeldung bringt sie nichts.
 - **Sperre nach Fehlversuchen:** 20 × 401 je Absender in 10 min → 429 mit
-  `Retry-After` bis Fensterende (auch mit richtigem Key). Absender = letzter
-  Eintrag in `X-Forwarded-For` (vom eigenen Proxy angehängt; ohne Proxy setzt
-  Next ihn auf die Socket-Adresse). Im Speicher des Prozesses.
+  `Retry-After` bis Fensterende (auch mit richtigem Key). Absender nach der
+  einheitlichen Regel `lib/client-ip.ts` (wie Git-HTTP und Anmeldung): ohne
+  `TRUST_PROXY` die TCP-Verbindung, mit `TRUST_PROXY=N` der N-te Eintrag von
+  rechts in `X-Forwarded-For` (hinter Gateway **und** Proxy also 2 — sonst
+  teilen sich alle Clients einen Zähler). Früher galt hier eine eigene Regel
+  („letzter Eintrag“, ohne `TRUST_PROXY`). Im Speicher des Prozesses.
 - **Anfragegrenze:** 300 Anfragen je Key und Minute, sonst 429.
 - **Größe:** Anfragekörper höchstens 1 MiB; für Keys mit Schreibrecht
   `MCP_MAX_UPLOAD_BYTES` (Standard 10 MB, höchstens `MAX_UPLOAD_BYTES`)
@@ -154,23 +159,32 @@ Garantie; deshalb gibt es zusätzlich kein Löschen und Konflikterkennung beim
 4. Eine Zeile in `TOOL_GROUPS` (`mcp/tools/index.ts`), Werkzeugnamen in den Listen von `tests/db/mcp.db.test.ts` ergänzen.
 
 Hinweis für persönliche Bereiche ohne Projekt (Transfer): `ctx.allowWrite`
-hängt an Projekt-/Topic-Rechten; eine Gruppe, die eigene Regeln hat, prüft
-sie im Dienst und registriert ihre Werkzeuge unabhängig davon.
+hängt an Projekt-/Topic-Rechten; eine Gruppe mit eigenen Regeln fragt
+`lib/access` (wie Transfer mit `canUseTransfer`), prüft im Dienst erneut und
+registriert ihre Werkzeuge unabhängig davon.
 
 ## Einstellungen
 
 `AUTH_URL` (öffentliche Adresse; Links, erlaubter Origin, Anzeige der
 MCP-Adresse), `MCP_ALLOWED_ORIGINS`, `MCP_MAX_UPLOAD_BYTES`,
-`MCP_CONNECTOR_URL` (Adresse des OAuth-Gateways für claude.ai, nur für die
-Anleitung). Reverse-Proxy: `Authorization`-Kopf durchreichen,
-`X-Forwarded-For` anhängen, Anfragen bis zur Schreib-Grenze zulassen.
+`TRUST_PROXY`. **Adresse des claude.ai-Connectors** (OAuth-Gateway): pflegt
+ein Admin unter *Verwaltung → Adresse des KI-Connectors* (`InstanceSetting`
+`mcp.connectorUrl`, `lib/settings/connector.ts`: nur `https://` ohne
+Zugangsdaten, zod, Audit `settings.connector_url`); ohne Wert dort gilt
+`MCP_CONNECTOR_URL` (gleiche Prüfung). Die API-Key-Seite zeigt sie, ihr
+Origin ist erlaubt. Einrichtung und was das Gateway erwartet:
+[../betrieb/claude-connector.md](../betrieb/claude-connector.md).
+Reverse-Proxy: `Authorization`-Kopf durchreichen, `X-Forwarded-For`
+anhängen, Anfragen bis zur Schreib-Grenze zulassen.
 
 ## Tests
 
-`tests/mcp/pure.test.ts` (Origin, Absender, Grenzen, Fehlertexte,
+`tests/mcp/pure.test.ts` (Origin inkl. Connector, Absender nach
+`TRUST_PROXY`, Grenzen, Fehlertexte,
 Daten-Markierung, Textfenster, gezieltes Ersetzen, Mermaid-Zaun,
 Upload-Inhalt), `tests/db/mcp.db.test.ts` (echter Handler mit dem
-HTTP-Client des SDK: 401/403/405/413/429, Lese-Key nur sein Topic inkl.
+HTTP-Client des SDK: 401/403/405/413/429, Sperre je Absender hinter
+Gateway und Proxy, Origin des Connectors aus der Verwaltung, Lese-Key nur sein Topic inkl.
 Suche, keine Schreibwerkzeuge, Schreib-Key legt Notiz/Grafik/Datei an mit
 Audit-Kanal `API_KEY`, Konflikte, Nutzerrecht begrenzt WRITE-Scope,
 widerrufener/abgelaufener Key, Repo-Werkzeuge mit echtem git),
@@ -180,5 +194,23 @@ Notiz per Werkzeug, in Oberfläche und — mit Worker und echtem Modell — in
 
 ## Transfer
 
-`send_to_devices` legt einen Text in der persönlichen Transfer-Ablage des Nutzers ab (`createTextDrop`); er erscheint sofort auf dessen angemeldeten Geräten. Nur für Keys mit Schreibrecht. Lesen der Transfer-Ablage über MCP gibt es bewusst nicht: Sie ist persönlich und hängt an keinem Projekt, ein auf Projekte/Topics beschränkter Key soll sie nicht einsehen können.
+Die Transfer-Ablage ist persönlich und hängt an keinem Projekt. Ein Key
+nutzt sie deshalb nur mit seinem **eigenen Transfer-Recht** (`ApiKey.transferAccess`:
+`NONE` aus — Standard —, `SEND` ablegen, `READ_SEND` lesen und ablegen),
+unabhängig von den Scopes. Entschieden wird in `lib/access`
+(`canUseTransfer`, `transferAccessOf`); die Dienste in `lib/drops` prüfen bei
+jedem Aufruf `requireTransferAccess`, die Gruppe `mcp/tools/transfer.ts`
+registriert nur passende Werkzeuge:
 
+| Werkzeug | Recht | Verhalten |
+|---|---|---|
+| `send_to_devices` | `SEND`/`READ_SEND` | Text ablegen (`createTextDrop`), erscheint sofort auf den Geräten |
+| `list_transfer` | `READ_SEND` | eigene, nicht abgelaufene Einträge, neueste zuerst, seitenweise; Textanfang in Daten-Markierung |
+| `get_transfer_item` | `READ_SEND` | Text seitenweise; Datei ≤ 1 MB: Text (auch PDF/DOCX extrahiert) bzw. PNG/JPEG/GIF/WebP als Bild; größer → nur Metadaten. Alles in Daten-Markierungen |
+
+Verlängern, Löschen und Übernehmen gehen über Keys nie (`manage` nur Web).
+Ein Key ohne Scope, aber mit Transfer-Recht ist gültig (kein 403).
+**Übergang:** Früher durfte jeder Key mit Schreibrecht ablegen; die
+Migration `20261201100000_api_key_transfer_access` setzt deshalb alle
+vorhandenen Keys mit einem `WRITE`-Scope auf `SEND` (Lesen bekommt kein
+vorhandener Key).

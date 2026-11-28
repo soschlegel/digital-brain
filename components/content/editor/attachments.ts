@@ -36,6 +36,26 @@ export function uploadPlaceholder(key: string, name: string): string {
   return `![Wird hochgeladen: ${escapeLinkText(name)}](upload:${key})`;
 }
 
+/** Platzhalter wie oben: entschärfter Name, Kennung aus Kleinbuchstaben/Ziffern. */
+const PLACEHOLDER_RE = /!\[Wird hochgeladen: ((?:\\.|[^\]\\\r\n])*)\]\(upload:[a-z0-9]{1,16}\)/g;
+
+/**
+ * Verwaiste Upload-Platzhalter entfernen. Ein Upload gehört zu genau einem
+ * Seitenaufruf des Editors — wurde die Seite währenddessen verlassen, blieb
+ * der Platzhalter (automatisch gespeichert) im Text stehen. Beim Öffnen kann
+ * kein Upload mehr laufen, also sind alle vorhandenen Platzhalter verwaist.
+ * Eine dadurch leere Zeile fällt mit weg. Liefert den bereinigten Text und
+ * die Namen der abgebrochenen Uploads.
+ */
+export function stripOrphanPlaceholders(text: string): { text: string; removed: string[] } {
+  const removed: string[] = [];
+  const cleaned = text.replace(new RegExp(`^[ \\t]*${PLACEHOLDER_RE.source}[ \\t]*(?:\\r?\\n|$)|${PLACEHOLDER_RE.source}`, "gm"), (_m, a?: string, b?: string) => {
+    removed.push((a ?? b ?? "").replace(/\\(.)/g, "$1"));
+    return "";
+  });
+  return { text: cleaned, removed };
+}
+
 const TYPE_EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/avif": "avif", "image/bmp": "bmp" };
 
 /**

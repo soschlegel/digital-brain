@@ -120,6 +120,19 @@ export function NewKeyForm({
             </div>
           ))}
         </fieldset>
+        <div>
+          <label className="label" htmlFor="key-transfer">
+            Transfer (persönliche Ablage)
+          </label>
+          <select id="key-transfer" name="transfer" defaultValue="NONE" className="input">
+            <option value="NONE">Aus</option>
+            <option value="SEND">Ablegen (Texte an deine Geräte schicken)</option>
+            <option value="READ_SEND">Lesen und ablegen</option>
+          </select>
+          <p className="muted mt-1 text-xs">
+            Unabhängig von den Projekten oben. „Lesen“ gibt dem KI-Assistenten Einblick in alles, was du gerade in den Transfer gelegt hast.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label="Key anlegen" />
           {state.error && (

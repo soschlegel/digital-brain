@@ -187,3 +187,32 @@ test("Code-Vorschau mit Syntaxhervorhebung", async ({ page }) => {
   await expect(code).toContainText("return a + b;");
   await expect(code.locator("tr")).toHaveCount(3);
 });
+
+test("Markdown-Datei: Mermaid und Syntaxhervorhebung in der Vorschau, HTML bleibt wirkungslos", async ({ page }) => {
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Markdown-Datei ${uid()}`);
+  await page.getByRole("link", { name: "Dateien", exact: true }).click();
+  const text = [
+    "# Plan",
+    "",
+    "```mermaid",
+    "sequenceDiagram",
+    "  Alice->>Bob: Hallo",
+    "```",
+    "",
+    "```python",
+    "def f(x):",
+    "    return x * 2",
+    "```",
+    "",
+    "<img src=x onerror=alert(1)>",
+  ].join("\n");
+  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.getByTestId("file-row-plan.md").getByRole("link").click();
+  const md = page.getByTestId("markdown");
+  await expect(md.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok", { timeout: 20_000 });
+  await expect(md.getByTestId("markdown-mermaid").locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await expect(md.getByTestId("markdown-code")).toHaveAttribute("data-highlighted", "1");
+  await expect(md.getByTestId("markdown-code")).toHaveAttribute("data-lang", "python");
+  await expect(md.locator("img[src='x']")).toHaveCount(0);
+});

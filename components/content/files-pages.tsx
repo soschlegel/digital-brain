@@ -22,6 +22,7 @@ import { getIndexStatuses } from "@/lib/rag/indexing";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 
 import { AutoRefresh } from "./auto-refresh";
+import { serverCodeRenderer } from "./code-block-server";
 import { FileDropzone } from "./file-upload";
 import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
@@ -174,7 +175,7 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
       <div className="flex flex-col gap-2" data-testid="file-preview-text">
         {kind === "markdown" ? (
           <div className="card">
-            <Markdown>{text}</Markdown>
+            <Markdown diagrams renderCode={serverCodeRenderer}>{text}</Markdown>
           </div>
         ) : kind === "code" ? (
           // Quelltext wie in der Repo-Ansicht: shiki serverseitig, hell/dunkel,

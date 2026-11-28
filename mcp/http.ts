@@ -24,8 +24,11 @@
  */
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
+import { transferAccessOf } from "@/lib/access/rules";
 import { keyPrefixOf } from "@/lib/auth/api-key-format";
 import { actorFromApiKey, bearerToken } from "@/lib/auth/api-keys";
+import { clientIpFromRequest } from "@/lib/client-ip";
+import { effectiveConnectorUrl } from "@/lib/settings/connector";
 import type { SearchDeps } from "@/lib/rag/search";
 
 import { createToolContext, loadPlaces, publicBaseUrl } from "./context";
@@ -84,35 +87,29 @@ function withBaseHeaders(res: Response): Response {
 // ---------------------------------------------------------------------------
 
 /**
- * Absender für die Sperre nach Fehlversuchen: der LETZTE Eintrag in
- * X-Forwarded-For. Hinter dem Reverse-Proxy hängt der Proxy die Adresse an,
- * von der er die Verbindung bekam — der letzte Eintrag ist also nicht
- * fälschbar. Ohne Proxy setzt Next den Kopf selbst auf die Socket-Adresse,
- * sofern er fehlt; ein Client, der die App DIREKT erreicht, könnte ihn
- * selbst setzen — deshalb lauscht die App im Stack nur auf 127.0.0.1 bzw.
- * der Adresse für den Proxy (APP_BIND).
+ * Absender für die Sperre nach Fehlversuchen — dieselbe Regel wie überall
+ * (lib/client-ip.ts): ohne TRUST_PROXY die TCP-Verbindung (von server.ts
+ * eingetragen), mit TRUST_PROXY=N der N-te Eintrag von rechts in
+ * X-Forwarded-For. Hinter Reverse-Proxy und Gateway (claude.ai-Connector)
+ * muss TRUST_PROXY passen, sonst teilen sich alle Clients einen Zähler und
+ * ein fehlerhafter sperrte alle aus (docs/betrieb/claude-connector.md).
  */
-export function clientAddress(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  const last = xff
-    ?.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .pop();
-  return last || "unbekannt";
+export function clientAddress(req: Request, env: NodeJS.ProcessEnv = process.env): string {
+  return clientIpFromRequest(req, env);
 }
 
 /**
  * Erlaubte Origins (Schutz gegen DNS-Rebinding aus dem Browser, wie die
  * MCP-Spezifikation verlangt). MCP-Clients wie Claude Code oder mcp-remote
  * sind keine Browser und schicken KEINEN Origin — Anfragen ohne Origin sind
- * erlaubt. Mit Origin nur die eigene Adresse (AUTH_URL) oder Einträge aus
- * MCP_ALLOWED_ORIGINS (kommagetrennt); sonst 403. Keine CORS-Kopfzeilen —
- * fremde Webseiten können Antworten ohnehin nicht lesen.
+ * erlaubt. Mit Origin nur die eigene Adresse (AUTH_URL), die Adresse des
+ * claude.ai-Connectors (Gateway; Verwaltung bzw. MCP_CONNECTOR_URL) oder
+ * Einträge aus MCP_ALLOWED_ORIGINS (kommagetrennt); sonst 403. Keine
+ * CORS-Kopfzeilen — fremde Webseiten können Antworten ohnehin nicht lesen.
  */
-function allowedOrigins(env: NodeJS.ProcessEnv): Set<string> {
+function allowedOrigins(env: NodeJS.ProcessEnv, extra: readonly (string | null | undefined)[] = []): Set<string> {
   const list = new Set<string>();
-  for (const raw of [env.AUTH_URL, ...(env.MCP_ALLOWED_ORIGINS ?? "").split(",")]) {
+  for (const raw of [env.AUTH_URL, ...(env.MCP_ALLOWED_ORIGINS ?? "").split(","), ...extra]) {
     const value = raw?.trim();
     if (!value) continue;
     try {
@@ -124,10 +121,20 @@ function allowedOrigins(env: NodeJS.ProcessEnv): Set<string> {
   return list;
 }
 
-export function originAllowed(req: Request, env: NodeJS.ProcessEnv = process.env): boolean {
+export function originAllowed(req: Request, env: NodeJS.ProcessEnv = process.env, extra: readonly (string | null | undefined)[] = []): boolean {
   const origin = req.headers.get("origin");
   if (origin === null) return true;
-  return allowedOrigins(env).has(origin);
+  return allowedOrigins(env, extra).has(origin);
+}
+
+/** Wie originAllowed, lädt die Connector-Adresse aber nur, wenn ein fremder Origin kommt. */
+async function originAllowedWithConnector(req: Request, env: NodeJS.ProcessEnv): Promise<boolean> {
+  if (originAllowed(req, env)) return true;
+  try {
+    return originAllowed(req, env, [await effectiveConnectorUrl(env)]);
+  } catch {
+    return false;
+  }
 }
 
 type WindowEntry = { count: number; resetAt: number };
@@ -206,12 +213,12 @@ export type McpHandlerOptions = {
 
 export async function handleMcpPost(req: Request, opts: McpHandlerOptions = {}): Promise<Response> {
   const env = opts.env ?? process.env;
-  if (!originAllowed(req, env)) {
+  if (!(await originAllowedWithConnector(req, env))) {
     console.warn(`[mcp] 403 fremder Origin ${JSON.stringify(req.headers.get("origin"))}`);
     return jsonError(403, "Forbidden: origin not allowed.");
   }
 
-  const client = clientAddress(req);
+  const client = clientAddress(req, env);
   const now = Date.now();
   const retryAfter = failures.blockedFor(client, now);
   if (retryAfter > 0) {
@@ -238,7 +245,8 @@ export async function handleMcpPost(req: Request, opts: McpHandlerOptions = {}):
     console.warn(`[mcp] 401 (${label}, Absender ${client})`);
     return unauthorized(true);
   }
-  if (actor.scopes.length === 0) {
+  // Ein Key ohne Scope taugt nur mit eigenem Transfer-Recht (lib/access).
+  if (actor.scopes.length === 0 && transferAccessOf(actor) === "NONE") {
     console.warn(`[mcp] 403 Key ohne Scope (${label})`);
     return jsonError(403, "Forbidden: this API key has no project or topic scope.", {
       "WWW-Authenticate": `Bearer realm="${REALM}", error="insufficient_scope"`,

@@ -140,8 +140,8 @@ export function McpConnectGuide({ mcpUrl, connectorUrl }: { mcpUrl: string; conn
             </>
           ) : (
             <p className="muted" data-testid="mcp-connector-missing">
-              Für diese Installation ist keine Connector-Adresse hinterlegt (<code>MCP_CONNECTOR_URL</code>) — frag den
-              Administrator.
+              Für diese Installation ist keine Connector-Adresse hinterlegt — ein Administrator trägt sie unter „Verwaltung →
+              Adresse des KI-Connectors“ ein.
             </p>
           )}
           <p className="text-xs muted">Im Chat den Connector „Digital Brain“ über „+“ bzw. das Werkzeug-Symbol einschalten.</p>

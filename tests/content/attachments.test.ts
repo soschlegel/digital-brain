@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { attachmentMarkdown, attachmentName, escapeLinkText, numberedName, uploadPlaceholder } from "@/components/content/editor/attachments";
+import { attachmentMarkdown, attachmentName, escapeLinkText, numberedName, stripOrphanPlaceholders, uploadPlaceholder } from "@/components/content/editor/attachments";
 
 describe("Anhänge im Notiz-Editor", () => {
   it("Rasterbilder werden eingebettet, alles andere (auch SVG) verlinkt — immer über die interne Adresse", () => {
@@ -27,5 +27,19 @@ describe("Anhänge im Notiz-Editor", () => {
     expect(numberedName("bild.png", 2)).toBe("bild (2).png");
     expect(numberedName("README", 3)).toBe("README (3)");
     expect(uploadPlaceholder("k1", "a.png")).not.toBe(uploadPlaceholder("k2", "a.png"));
+  });
+});
+
+describe("Verwaiste Upload-Platzhalter", () => {
+  it("werden entfernt (samt leerer Zeile), Namen gemeldet, anderer Text bleibt", () => {
+    const text = ["# Titel", uploadPlaceholder("ab12cd", "bild [1].png"), "Text " + uploadPlaceholder("x9", "doc.pdf") + " danach", "![echt](/api/files/f1/content)", ""].join("\n");
+    const res = stripOrphanPlaceholders(text);
+    expect(res.removed).toEqual(["bild [1].png", "doc.pdf"]);
+    expect(res.text).toBe(["# Titel", "Text  danach", "![echt](/api/files/f1/content)", ""].join("\n"));
+  });
+
+  it("lässt ähnlich aussehende, aber fremde Bilder stehen", () => {
+    const text = "![Wird hochgeladen: x](https://example.org/a.png) ![Wird hochgeladen: y](upload:../evil)";
+    expect(stripOrphanPlaceholders(text)).toEqual({ text, removed: [] });
   });
 });

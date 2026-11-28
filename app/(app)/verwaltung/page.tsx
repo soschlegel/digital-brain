@@ -3,16 +3,18 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
+import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/settings/connector";
 import { requireAdminPage } from "@/lib/auth/session";
 import { listUsers } from "@/lib/users/service";
 
-import { inviteUserAction, resetUserMfaAction, setMfaRequiredAction, setUserBlockedAction, setUserRoleAction } from "./actions";
+import { inviteUserAction, resetUserMfaAction, setConnectorUrlAction, setMfaRequiredAction, setUserBlockedAction, setUserRoleAction } from "./actions";
 
 export const metadata: Metadata = { title: "Verwaltung" };
 
 export default async function AdminPage() {
   const actor = await requireAdminPage();
-  const [users, mfaRequired] = await Promise.all([listUsers(actor), isMfaRequired()]);
+  const [users, mfaRequired, storedConnector] = await Promise.all([listUsers(actor), isMfaRequired(), storedConnectorUrl()]);
+  const envConnector = envConnectorUrl();
   const selfHasMfa = Boolean(users.find((u) => u.id === actor.userId)?.totpEnabledAt);
 
   return (
@@ -43,6 +45,40 @@ export default async function AdminPage() {
             {!selfHasMfa && <p className="muted">Dafür musst du zuerst deine eigene MFA einrichten (Einstellungen → Sicherheit).</p>}
           </ActionForm>
         )}
+      </section>
+
+      <section className="card flex max-w-xl flex-col gap-3" data-testid="connector-settings">
+        <h2 className="font-semibold">Adresse des KI-Connectors</h2>
+        <p className="text-sm muted">
+          Öffentliche Adresse des OAuth-Gateways vor <code>/api/mcp</code> für claude.ai, Claude Desktop und die Handy-App. Nutzer sehen
+          sie unter „Einstellungen → API-Keys“. Nur <code>https://</code>. Leer = Rückfall auf <code>MCP_CONNECTOR_URL</code>
+          {envConnector ? (
+            <>
+              {" "}
+              (zurzeit <code data-testid="connector-env">{envConnector}</code>)
+            </>
+          ) : (
+            " (nicht gesetzt)"
+          )}
+          .
+        </p>
+        <ActionForm action={setConnectorUrlAction} submitLabel="Speichern" submitClassName="btn" resetOnSuccess={false}>
+          <div>
+            <label className="label" htmlFor="connector-url">
+              Adresse
+            </label>
+            <input
+              id="connector-url"
+              name="connectorUrl"
+              type="url"
+              inputMode="url"
+              defaultValue={storedConnector ?? ""}
+              maxLength={CONNECTOR_URL_MAX}
+              placeholder="https://connector.example.org/mcp"
+              className="input"
+            />
+          </div>
+        </ActionForm>
       </section>
 
       <section className="card max-w-xl">

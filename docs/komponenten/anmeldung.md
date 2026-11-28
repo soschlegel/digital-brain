@@ -36,10 +36,18 @@
   Übersicht `/`. Ziele prüft `safeInternalPath` (`lib/auth/redirect.ts`):
   nur Pfade mit genau einem führenden `/`, kein `//`, kein Backslash, kein
   Schema, keine Steuerzeichen/Leerraum, gleiche Herkunft nach dem Auflösen —
-  alles andere fällt auf `/` zurück (kein Open Redirect). Grenze: Wer mit
-  noch vorhandenem, aber ungültigem Sitzungs-Cookie (z. B. gesperrt,
-  abgemeldet auf anderem Gerät) eine Seite aufruft, landet ohne Ziel auf der
-  Anmeldung — Seiten kennen ihre eigene Adresse serverseitig nicht.
+  alles andere fällt auf `/` zurück (kein Open Redirect).
+- **Auch mit ungültigem Cookie oder halber Sitzung:** Die Middleware gibt
+  jeder Seitenanfrage die aufgerufene Adresse (Pfad + Query, ohne `_rsc`) als
+  interne Anfrage-Kopfzeile `x-digitalbrain-path` mit (`REQUEST_PATH_HEADER`,
+  `requestTarget` in `lib/auth/redirect.ts`); eine vom Client mitgeschickte
+  wird immer entfernt. `requirePageActor` leitet damit bei ungültigem
+  Cookie (abgemeldet, gesperrt, abgelaufen) zu `/login?callbackUrl=…`
+  (`loginHref`) und bei halber Sitzung zu `/mfa?ziel=…` bzw.
+  `/mfa/einrichten?ziel=…` um — gelesen wird die Kopfzeile nur über
+  `isSafeInternalPath`. Vorab-Ladeanfragen (`next-router-prefetch`) laufen
+  nicht durch die Middleware; dort fehlt die Kopfzeile bzw. ist nur ein
+  geprüftes internes Ziel möglich.
 - Außerhalb von Next (WebSocket): `sessionTokenFromCookieHeader` +
   `actorFromSessionToken` (`lib/auth/session-token.ts`, gleiche Prüfung).
 - Der `session`-Callback gibt nur `id`, `email`, `name`, `image`, `role`,
@@ -50,7 +58,9 @@
   Seiten `auth()` nicht mehr aufrufen, verlängert nur noch
   `/api/auth/session` die DB-Sitzung.
 
-**Tests:** `tests/auth/redirect.test.ts` (Open-Redirect-Prüfung),
-`e2e/rueckkehr.spec.ts` (Rücksprung nach Anmeldung und durch MFA, fremde
-Ziele ignoriert), `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,
+**Tests:** `tests/auth/redirect.test.ts` (Open-Redirect-Prüfung, Ziel aus
+der Anfrage, Middleware setzt/ersetzt die Kopfzeile),
+`e2e/rueckkehr.spec.ts` (Rücksprung nach Anmeldung, mit ungültigem Cookie
+und durch MFA auch bei direktem Aufruf in halber Sitzung, fremde Ziele und
+mitgeschickte Kopfzeile ignoriert), `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,
 `e2e/auth.spec.ts`, `e2e/mfa.spec.ts`.
