@@ -120,3 +120,40 @@ test("MCP: Key anlegen, verbinden, Notiz per Werkzeug anlegen, in UI und Suche f
     await api.dispose();
   }
 });
+
+test("Transfer-Recht am Key: ohne Projekt anlegen, Liste zeigt es, über MCP lesen und ablegen", async ({ page, baseURL }) => {
+  const keyName = `Transfer ${uid()}`;
+  await loginAsAdmin(page);
+  await page.goto("/einstellungen/api-keys");
+  await page.getByLabel("Name").fill(keyName);
+  await page.getByLabel("Transfer (persönliche Ablage)").selectOption("READ_SEND");
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  const key = ((await page.getByTestId("new-api-key").textContent()) ?? "").trim();
+  expect(key).toMatch(/^dbk_/);
+  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-transfer")).toHaveText("Transfer: lesen und ablegen");
+
+  // Etwas in den Transfer legen (Web-Sitzung)
+  const secret = `Merkzettel ${uid()}`;
+  const dropped = await page.request.post("/api/drops", { headers: { Origin: baseURL! }, data: { text: secret } });
+  expect(dropped.ok()).toBe(true);
+
+  const api = await request.newContext({ baseURL });
+  try {
+    const tools = (await rpc(api, key, "tools/list")).body.result?.tools?.map((t) => t.name) ?? [];
+    expect(tools).toEqual(expect.arrayContaining(["list_transfer", "get_transfer_item", "send_to_devices"]));
+    expect(tools).not.toContain("create_note");
+    const list = await callTool(api, key, "list_transfer", { limit: 100 });
+    expect(list.text).toContain(secret);
+    const id = ((await dropped.json()) as { drop: { id: string } }).drop.id;
+    expect((list.data as { items: Array<{ id: string }> }).items.map((i) => i.id)).toContain(id);
+    const item = await callTool(api, key, "get_transfer_item", { id });
+    expect(item.text).toContain(secret);
+    expect(item.text).toContain("<<<DATA");
+    const sent = await callTool(api, key, "send_to_devices", { text: `Antwort ${secret}` });
+    expect(sent.isError).toBe(false);
+  } finally {
+    await api.dispose();
+  }
+  await page.goto("/transfer");
+  await expect(page.getByTestId("drop-item").filter({ hasText: `Antwort ${secret}` })).toBeVisible();
+});

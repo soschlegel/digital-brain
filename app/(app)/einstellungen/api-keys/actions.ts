@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { field, runAction, type ActionState } from "@/lib/action";
-import { createApiKey, revokeApiKey } from "@/lib/auth/api-keys";
+import { createApiKey, revokeApiKey, transferAccessInput } from "@/lib/auth/api-keys";
 import { requireActor } from "@/lib/auth/session";
 import { ValidationError } from "@/lib/errors";
 
@@ -22,10 +22,13 @@ export async function createApiKeyAction(_s: ActionState, form: FormData): Promi
       if (!m) continue;
       scopes.push(m[1] === "p" ? { projectId: m[2], access: value } : { topicId: m[2], access: value });
     }
+    const transfer = transferAccessInput.safeParse(field(form, "transfer") || "NONE");
+    if (!transfer.success) throw new ValidationError("Ungültiges Transfer-Recht.");
     const key = await createApiKey(actor, {
       name: field(form, "name"),
       expiresAt: days === null ? null : new Date(Date.now() + days * 86_400_000),
       scopes,
+      transferAccess: transfer.data,
     });
     return { secret: key.secret, message: "Key angelegt." };
   });

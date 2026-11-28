@@ -159,8 +159,9 @@ Garantie; deshalb gibt es zusätzlich kein Löschen und Konflikterkennung beim
 4. Eine Zeile in `TOOL_GROUPS` (`mcp/tools/index.ts`), Werkzeugnamen in den Listen von `tests/db/mcp.db.test.ts` ergänzen.
 
 Hinweis für persönliche Bereiche ohne Projekt (Transfer): `ctx.allowWrite`
-hängt an Projekt-/Topic-Rechten; eine Gruppe, die eigene Regeln hat, prüft
-sie im Dienst und registriert ihre Werkzeuge unabhängig davon.
+hängt an Projekt-/Topic-Rechten; eine Gruppe mit eigenen Regeln fragt
+`lib/access` (wie Transfer mit `canUseTransfer`), prüft im Dienst erneut und
+registriert ihre Werkzeuge unabhängig davon.
 
 ## Einstellungen
 
@@ -193,5 +194,23 @@ Notiz per Werkzeug, in Oberfläche und — mit Worker und echtem Modell — in
 
 ## Transfer
 
-`send_to_devices` legt einen Text in der persönlichen Transfer-Ablage des Nutzers ab (`createTextDrop`); er erscheint sofort auf dessen angemeldeten Geräten. Nur für Keys mit Schreibrecht. Lesen der Transfer-Ablage über MCP gibt es bewusst nicht: Sie ist persönlich und hängt an keinem Projekt, ein auf Projekte/Topics beschränkter Key soll sie nicht einsehen können.
+Die Transfer-Ablage ist persönlich und hängt an keinem Projekt. Ein Key
+nutzt sie deshalb nur mit seinem **eigenen Transfer-Recht** (`ApiKey.transferAccess`:
+`NONE` aus — Standard —, `SEND` ablegen, `READ_SEND` lesen und ablegen),
+unabhängig von den Scopes. Entschieden wird in `lib/access`
+(`canUseTransfer`, `transferAccessOf`); die Dienste in `lib/drops` prüfen bei
+jedem Aufruf `requireTransferAccess`, die Gruppe `mcp/tools/transfer.ts`
+registriert nur passende Werkzeuge:
 
+| Werkzeug | Recht | Verhalten |
+|---|---|---|
+| `send_to_devices` | `SEND`/`READ_SEND` | Text ablegen (`createTextDrop`), erscheint sofort auf den Geräten |
+| `list_transfer` | `READ_SEND` | eigene, nicht abgelaufene Einträge, neueste zuerst, seitenweise; Textanfang in Daten-Markierung |
+| `get_transfer_item` | `READ_SEND` | Text seitenweise; Datei ≤ 1 MB: Text (auch PDF/DOCX extrahiert) bzw. PNG/JPEG/GIF/WebP als Bild; größer → nur Metadaten. Alles in Daten-Markierungen |
+
+Verlängern, Löschen und Übernehmen gehen über Keys nie (`manage` nur Web).
+Ein Key ohne Scope, aber mit Transfer-Recht ist gültig (kein 403).
+**Übergang:** Früher durfte jeder Key mit Schreibrecht ablegen; die
+Migration `20261201100000_api_key_transfer_access` setzt deshalb alle
+vorhandenen Keys mit einem `WRITE`-Scope auf `SEND` (Lesen bekommt kein
+vorhandener Key).

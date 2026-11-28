@@ -11,8 +11,11 @@
  *  5. API-Key: Minimum aus Nutzerrecht und Scope (READ → VIEWER,
  *     WRITE → EDITOR). Projekt-Scope gilt für alle Topics. Ohne Scope kein
  *     Zugriff. Verwaltung nie über Keys.
+ *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
+ *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
+ *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
  */
-import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess } from "./types";
+import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
 export const ROLE_ORDER = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
 
@@ -134,4 +137,27 @@ export function canCreateProject(actor: Actor): boolean {
 /** Instanzverwaltung (Nutzer einladen/sperren/Rolle): nur ADMIN über Web. */
 export function canAdministrate(actor: Actor): boolean {
   return actor.kind === "session" && actor.userRole === "ADMIN";
+}
+
+/** Was mit der eigenen Transfer-Ablage geschehen soll. */
+export type TransferAction = "send" | "read" | "manage";
+
+/** Transfer-Recht des Akteurs: Web-Sitzung voll, API-Key nach seinem Recht (fehlt = NONE). */
+export function transferAccessOf(actor: Actor): TransferAccess {
+  return actor.kind === "session" ? "READ_SEND" : (actor.transfer ?? "NONE");
+}
+
+/**
+ * Darf der Akteur seine EIGENE Transfer-Ablage so nutzen? (Wem ein Eintrag
+ * gehört, prüft der Dienst.) Ablegen (`send`) ab SEND, Lesen (`read`, auch
+ * Inhalt) nur READ_SEND. Verlängern, Löschen und Übernehmen (`manage`) nur
+ * über die Web-Sitzung — ein Key, den ein Modell bedient, soll nichts
+ * entfernen oder verschieben können.
+ */
+export function canUseTransfer(actor: Actor, action: TransferAction): boolean {
+  if (actor.kind === "session") return true;
+  const access = transferAccessOf(actor);
+  if (action === "send") return access === "SEND" || access === "READ_SEND";
+  if (action === "read") return access === "READ_SEND";
+  return false;
 }

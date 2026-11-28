@@ -16,6 +16,8 @@ import { NewKeyForm, type ScopeTarget } from "./new-key-form";
 
 export const metadata: Metadata = { title: "API-Keys" };
 
+const TRANSFER_LABEL = { NONE: "aus", SEND: "ablegen", READ_SEND: "lesen und ablegen" } as const;
+
 /** Öffentliche Adresse des MCP-Endpunkts (AUTH_URL, sonst aus der Anfrage). */
 async function mcpEndpoint(): Promise<string> {
   const base = publicBaseUrl();
@@ -71,7 +73,10 @@ export default async function ApiKeysPage() {
                           const what = s.project ? `Projekt ${s.project.name}` : s.topic ? `Topic ${s.topic.project.name} / ${s.topic.name}` : "?";
                           return `${what}: ${s.access === "WRITE" ? "Schreiben" : "Lesen"}`;
                         })
-                        .join(" · ") || "Kein Zugriff"}
+                        .join(" · ") || "Kein Projekt"}
+                    </p>
+                    <p className="text-xs" data-testid="api-key-transfer">
+                      Transfer: {TRANSFER_LABEL[k.transferAccess]}
                     </p>
                   </div>
                   {usable && (

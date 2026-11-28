@@ -24,6 +24,7 @@
  */
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
+import { transferAccessOf } from "@/lib/access/rules";
 import { keyPrefixOf } from "@/lib/auth/api-key-format";
 import { actorFromApiKey, bearerToken } from "@/lib/auth/api-keys";
 import { clientIpFromRequest } from "@/lib/client-ip";
@@ -244,7 +245,8 @@ export async function handleMcpPost(req: Request, opts: McpHandlerOptions = {}):
     console.warn(`[mcp] 401 (${label}, Absender ${client})`);
     return unauthorized(true);
   }
-  if (actor.scopes.length === 0) {
+  // Ein Key ohne Scope taugt nur mit eigenem Transfer-Recht (lib/access).
+  if (actor.scopes.length === 0 && transferAccessOf(actor) === "NONE") {
     console.warn(`[mcp] 403 Key ohne Scope (${label})`);
     return jsonError(403, "Forbidden: this API key has no project or topic scope.", {
       "WWW-Authenticate": `Bearer realm="${REALM}", error="insufficient_scope"`,

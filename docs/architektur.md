@@ -95,7 +95,7 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
-  `lastUsedAt`, `revokedAt`) mit **ApiKeyScope**
+  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
@@ -225,7 +225,7 @@ gewordene Sitzungen werden periodisch geschlossen. Details:
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
 lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
-Transfer-Einträge folgen als eigene Werkzeuggruppe (`mcp/tools/`, eine
+Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key
 irgendwo wirksam `EDITOR` hat (`WRITE`-Scope **und** Nutzerrecht); das Recht
 am Ziel prüfen die Dienste. Kein Löschen von Inhalten und keine Verwaltung

@@ -7,6 +7,7 @@ import {
   canManageProject,
   canManageTopic,
   canSeeProject,
+  canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
@@ -14,9 +15,10 @@ import {
   maxRole,
   minRole,
   scopeCap,
+  transferAccessOf,
   visibleTopicIds,
 } from "@/lib/access/rules";
-import type { Actor, KeyScope, MemberRole, ProjectAccessContext } from "@/lib/access/types";
+import type { Actor, KeyScope, MemberRole, ProjectAccessContext, TransferAccess } from "@/lib/access/types";
 
 const P = "p1";
 const T1 = "t1";
@@ -203,5 +205,25 @@ describe("Instanzverwaltung", () => {
     expect(canAdministrate(admin)).toBe(true);
     expect(canAdministrate(user())).toBe(false);
     expect(canCreateProject(user())).toBe(true);
+  });
+});
+
+describe("Transfer-Ablage (eigenes Key-Recht, unabhängig von Scopes)", () => {
+  it("Web-Sitzung darf alles, API-Key nur nach seinem Transfer-Recht; Verwalten nie über Keys", () => {
+    for (const action of ["send", "read", "manage"] as const) expect(canUseTransfer(user(), action)).toBe(true);
+    const withTransfer = (transfer: TransferAccess, scopes: KeyScope[] = []): Actor => ({
+      ...(key(scopes) as Extract<Actor, { kind: "apiKey" }>),
+      transfer,
+    });
+    // fehlendes Recht = aus, auch mit WRITE-Scope
+    expect(canUseTransfer(key([{ projectId: P, access: "WRITE" }]), "send")).toBe(false);
+    expect(transferAccessOf(key([]))).toBe("NONE");
+    expect(canUseTransfer(withTransfer("NONE", [{ projectId: P, access: "WRITE" }]), "send")).toBe(false);
+    expect(canUseTransfer(withTransfer("SEND"), "send")).toBe(true);
+    expect(canUseTransfer(withTransfer("SEND"), "read")).toBe(false);
+    expect(canUseTransfer(withTransfer("READ_SEND"), "read")).toBe(true);
+    expect(canUseTransfer(withTransfer("READ_SEND"), "send")).toBe(true);
+    expect(canUseTransfer(withTransfer("READ_SEND"), "manage")).toBe(false);
+    expect(transferAccessOf(admin)).toBe("READ_SEND");
   });
 });

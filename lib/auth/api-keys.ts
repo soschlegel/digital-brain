@@ -17,14 +17,23 @@ export const apiKeyScopeInput = z.union([
   z.object({ topicId: z.string().min(1), access: z.enum(["READ", "WRITE"]) }),
 ]);
 
-export const createApiKeyInput = z.object({
-  name: z.string().trim().min(1, "Name fehlt.").max(100),
-  /** null = läuft nicht ab. */
-  expiresAt: z.date().nullable(),
-  scopes: z.array(apiKeyScopeInput).min(1, "Mindestens ein Projekt oder Topic wählen.").max(200),
-});
+export const transferAccessInput = z.enum(["NONE", "SEND", "READ_SEND"]);
 
-export type CreateApiKeyInput = z.infer<typeof createApiKeyInput>;
+export const createApiKeyInput = z
+  .object({
+    name: z.string().trim().min(1, "Name fehlt.").max(100),
+    /** null = läuft nicht ab. */
+    expiresAt: z.date().nullable(),
+    scopes: z.array(apiKeyScopeInput).max(200),
+    /** Recht an der Transfer-Ablage, unabhängig von den Scopes (Standard: aus). */
+    transferAccess: transferAccessInput.default("NONE"),
+  })
+  .refine((v) => v.scopes.length > 0 || v.transferAccess !== "NONE", {
+    message: "Mindestens ein Projekt oder Topic wählen oder das Transfer-Recht vergeben.",
+    path: ["scopes"],
+  });
+
+export type CreateApiKeyInput = z.input<typeof createApiKeyInput>;
 
 /** Nur über eine Web-Sitzung (Keys verwalten ist Verwaltung, Regel 5). */
 function requireSessionActor(actor: Actor): asserts actor is Extract<Actor, { kind: "session" }> {
@@ -67,11 +76,12 @@ export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promis
         prefix: key.prefix,
         hash: key.hash,
         expiresAt: input.expiresAt,
+        transferAccess: input.transferAccess,
         scopes: { create: scopes.map((s) => ({ projectId: s.projectId ?? null, topicId: s.topicId ?? null, access: s.access })) },
       },
     });
     await audit(
-      { actor, action: "apikey.create", entityType: "ApiKey", entityId: row.id, details: { name: input.name, prefix: key.prefix, scopes } },
+      { actor, action: "apikey.create", entityType: "ApiKey", entityId: row.id, details: { name: input.name, prefix: key.prefix, scopes, transferAccess: input.transferAccess } },
       tx,
     );
     return row;
@@ -93,6 +103,7 @@ export async function listApiKeys(actor: Actor) {
       lastUsedAt: true,
       revokedAt: true,
       createdAt: true,
+      transferAccess: true,
       scopes: {
         select: {
           access: true,
@@ -145,7 +156,7 @@ export async function actorFromApiKey(token: string | null | undefined, now = ne
     if (s.topicId) return [{ topicId: s.topicId, access: s.access }];
     return [];
   });
-  return { kind: "apiKey", userId: key.user.id, userRole: key.user.role, apiKeyId: key.id, scopes };
+  return { kind: "apiKey", userId: key.user.id, userRole: key.user.role, apiKeyId: key.id, scopes, transfer: key.transferAccess };
 }
 
 /** Liest den Key aus `Authorization: Bearer <key>`. */

@@ -57,9 +57,11 @@ Für den MCP-Server (Einträge anlegen/lesen) sind das die Schnittstellen:
 `DropSummary` = `{ id, kind: "TEXT" | "FILE", text, fileName, mimeType,
 size, deviceLabel, createdAt, expiresAt }` (ohne Speicherschlüssel).
 `DropQuotaError` (409 zu viele Einträge, 413 zu viele Bytes),
-`UploadTooLargeError` (413). API-Keys dürfen die Dienste nutzen; ob ein Key
-ohne `WRITE`-Scope schreiben darf, entscheidet das MCP-Werkzeug
-(Architektur: Schreibwerkzeuge nur mit `WRITE`).
+`UploadTooLargeError` (413). API-Keys dürfen die Dienste nur nach ihrem
+eigenen Transfer-Recht nutzen (lib/access, `requireTransferAccess` in jedem
+Dienst): ablegen ab „ablegen“, lesen nur „lesen und ablegen“, verlängern,
+löschen und übernehmen nur über die Web-Sitzung (AccessDeniedError). Siehe
+[mcp.md](mcp.md#transfer).
 
 **Übernahme:** Rechte prüfen `createFile` bzw. `createNote` über
 `lib/access` (EDITOR am Ziel) — ohne Recht bleibt der Eintrag unverändert.

@@ -156,6 +156,14 @@ enum ScopeAccess {
   WRITE
 }
 
+/// Recht eines API-Keys an der persönlichen Transfer-Ablage seines Nutzers —
+/// unabhängig von den Projekt-Scopes (lib/access/rules.ts, canUseTransfer).
+enum TransferAccess {
+  NONE
+  SEND
+  READ_SEND
+}
+
 model Project {
   id          String   @id @default(cuid())
   /// Kurzname für Adressen (/projekte/<slug>, /git/<slug>/…), instanzweit eindeutig.
@@ -242,6 +250,8 @@ model ApiKey {
   lastUsedAt DateTime?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
+  /// Transfer-Ablage: aus, nur ablegen oder lesen und ablegen (Standard aus).
+  transferAccess TransferAccess @default(NONE)
 
   scopes    ApiKeyScope[]
   auditLogs AuditLog[]

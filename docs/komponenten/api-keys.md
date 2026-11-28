@@ -9,7 +9,10 @@ Projekte/Topics.
   (`lib/auth/api-key-format.ts`).
 - Anlegen unter „Einstellungen → API-Keys“: Name, Laufzeit (30/90/365 Tage,
   unbegrenzt), Scopes je Projekt oder Topic mit `READ`/`WRITE`. Nur Ziele,
-  die der Nutzer selbst mindestens lesen darf. Mindestens ein Scope.
+  die der Nutzer selbst mindestens lesen darf. Dazu das **Transfer-Recht**
+  (aus / ablegen / lesen und ablegen, Standard aus, Spalte
+  `transferAccess`), unabhängig von den Scopes. Mindestens ein Scope oder
+  ein Transfer-Recht. Die Liste zeigt Scopes und Transfer-Recht.
 - Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
 - `actorFromApiKey(token)` (`lib/auth/api-keys.ts`) prüft Format, Hash
   (konstante Zeit), Ablauf, Widerruf, Sperre des Nutzers, schreibt

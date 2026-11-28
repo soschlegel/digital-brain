@@ -13,10 +13,12 @@ import {
   canManageProject,
   canManageTopic,
   canSeeProject,
+  canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
   visibleTopicIds,
+  type TransferAction,
 } from "./rules";
 import type { Actor, ProjectAccessContext } from "./types";
 
@@ -255,4 +257,21 @@ export async function readableWhere(
       { topicId: { in: s.topicIds } },
     ],
   };
+}
+
+/**
+ * Transfer-Ablage: wirft AccessDeniedError, wenn der Akteur sie so nicht
+ * nutzen darf (Regel in rules.ts, canUseTransfer). Kein Datenbankzugriff —
+ * steht hier neben den anderen `require…`-Prüfungen der Dienste.
+ */
+export function requireTransferAccess(actor: Actor, action: TransferAction): void {
+  if (!canUseTransfer(actor, action)) {
+    throw new AccessDeniedError(
+      action === "read"
+        ? "Dieser API-Key darf die Transfer-Ablage nicht lesen."
+        : action === "send"
+          ? "Dieser API-Key darf nichts in die Transfer-Ablage legen."
+          : "Transfer-Einträge lassen sich nur in der Web-Oberfläche verlängern, löschen oder übernehmen.",
+    );
+  }
 }

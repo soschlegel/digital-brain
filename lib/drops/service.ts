@@ -12,9 +12,10 @@
  * sodass es erst mit dem COMMIT verschickt wird. Der Echtzeitkanal stellt
  * es nur den Verbindungen dieses Nutzers zu (lib/realtime/audience.ts).
  *
- * API-Keys (später MCP) dürfen dieselben Dienste nutzen; ob ein Key ohne
- * WRITE-Scope schreiben darf, entscheidet das MCP-Werkzeug (Regel der
- * Architektur: Schreibwerkzeuge nur mit WRITE-Scope).
+ * API-Keys (MCP) dürfen die Dienste nach ihrem eigenen Transfer-Recht nutzen
+ * — unabhängig von den Projekt-Scopes, entschieden in lib/access
+ * (`requireTransferAccess`): ablegen ab SEND, lesen nur mit READ_SEND,
+ * verlängern/löschen/übernehmen nur über die Web-Sitzung.
  */
 import { rm } from "node:fs/promises";
 import { Readable } from "node:stream";
@@ -22,7 +23,7 @@ import { Readable } from "node:stream";
 import type { Drop, DropKind } from "@prisma/client";
 import { z } from "zod";
 
-import type { Actor } from "@/lib/access";
+import { requireTransferAccess, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { createFile } from "@/lib/content/files";
 import { guessMimeType } from "@/lib/content/mime";
@@ -154,6 +155,7 @@ export async function scheduleDropCleanup(runAt: Date): Promise<void> {
 
 /** Alle eigenen, nicht abgelaufenen Einträge, neueste zuerst. */
 export async function listDrops(actor: Actor): Promise<DropSummary[]> {
+  requireTransferAccess(actor, "read");
   const rows = await prisma.drop.findMany({
     where: { userId: actor.userId, expiresAt: { gt: new Date() } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -163,10 +165,12 @@ export async function listDrops(actor: Actor): Promise<DropSummary[]> {
 }
 
 export async function getDrop(actor: Actor, id: string): Promise<DropSummary> {
+  requireTransferAccess(actor, "read");
   return toSummary(await requireOwnDrop(actor, id));
 }
 
 export async function getDropUsage(actor: Actor): Promise<DropUsage> {
+  requireTransferAccess(actor, "read");
   const u = await usageOf(prisma, actor.userId);
   return { ...u, maxCount: maxDropsPerUser(), maxBytes: maxDropTotalBytes(), maxFileBytes: maxDropBytes() };
 }
@@ -187,6 +191,7 @@ function contentMeta(d: Drop): DropContentMeta {
 
 /** Inhalt als Stream (Download); Text kommt als UTF-8-Datei. */
 export async function openDropContent(actor: Actor, id: string): Promise<{ meta: DropContentMeta; stream: Readable }> {
+  requireTransferAccess(actor, "read");
   const d = await requireOwnDrop(actor, id);
   const meta = contentMeta(d);
   if (d.kind === "TEXT") return { meta, stream: Readable.from([Buffer.from(d.text ?? "", "utf8")]) };
@@ -232,6 +237,7 @@ export const createTextDropInput = z.object({
 export type CreateTextDropInput = z.input<typeof createTextDropInput>;
 
 export async function createTextDrop(actor: Actor, raw: CreateTextDropInput): Promise<DropSummary> {
+  requireTransferAccess(actor, "send");
   const input = createTextDropInput.parse(raw);
   const expiresAt = new Date(Date.now() + dropTtlMs());
   const drop = await prisma.$transaction(async (tx) => {
@@ -264,6 +270,7 @@ export type CreateFileDropInput = {
  * beim Überschreiten von MAX_DROP_BYTES bzw. des restlichen Kontingents.
  */
 export async function createFileDrop(actor: Actor, input: CreateFileDropInput): Promise<DropSummary> {
+  requireTransferAccess(actor, "send");
   const name = normalizeFileName(input.name);
   const mimeType = guessMimeType(name, input.mimeType);
   // Vorab prüfen, damit ein volles Kontingent nicht erst nach dem Upload auffällt.
@@ -324,6 +331,7 @@ export async function createFileDrop(actor: Actor, input: CreateFileDropInput): 
 
 /** Ablauf neu ab jetzt (volle Frist DROP_TTL_HOURS) — „behalten“. */
 export async function extendDrop(actor: Actor, id: string): Promise<DropSummary> {
+  requireTransferAccess(actor, "manage");
   const drop = await prisma.$transaction(async (tx) => {
     const d = await requireOwnDrop(actor, id, tx);
     const updated = await tx.drop.update({ where: { id: d.id }, data: { expiresAt: new Date(Date.now() + dropTtlMs()) }, select: summarySelect });
@@ -341,6 +349,7 @@ async function publishDeleted(userId: string, ids: string[], db: Db = prisma) {
 }
 
 export async function deleteDrop(actor: Actor, id: string): Promise<void> {
+  requireTransferAccess(actor, "manage");
   const drop = await prisma.$transaction(async (tx) => {
     const d = await requireOwnDrop(actor, id, tx);
     await tx.drop.delete({ where: { id: d.id } });
@@ -353,6 +362,7 @@ export async function deleteDrop(actor: Actor, id: string): Promise<void> {
 
 /** Löscht alle eigenen Einträge; liefert die Anzahl. */
 export async function deleteAllDrops(actor: Actor): Promise<number> {
+  requireTransferAccess(actor, "manage");
   const drops = await prisma.$transaction(async (tx) => {
     const all = await tx.drop.findMany({ where: { userId: actor.userId }, select: { id: true, storageKey: true } });
     if (all.length === 0) return all;
@@ -399,6 +409,7 @@ export function titleFromText(text: string, fallback: string): string {
  * Eintrag unverändert.
  */
 export async function importDrop(actor: Actor, id: string, raw: ImportDropInput): Promise<ImportDropResult> {
+  requireTransferAccess(actor, "manage");
   const input = importDropInput.parse(raw);
   const drop = await requireOwnDrop(actor, id);
   const topicId = input.topicId ?? null;
