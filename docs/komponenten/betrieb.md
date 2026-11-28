@@ -193,6 +193,16 @@ derselben Sicherung stammen. Gehören sie wirklich zusammen (z. B. Datenbank
 neu aufgesetzt), die Datei löschen. `scripts/e2e.mjs` löscht sie bei jedem
 Lauf, weil die E2E-Datenbank frisch angelegt wird.
 
+## Abhängigkeiten
+Sicherheitsmeldungen von `npm audit`, ihre Bewertung (betrifft die laufende
+App?) und die gewählte Korrektur stehen in
+[../betrieb/abhaengigkeiten.md](../betrieb/abhaengigkeiten.md). Transitive
+Funde sind über `overrides` in `package.json` behoben, jeweils nur mit einer
+Version, die zur Elternbibliothek passt. Nach Versionswechseln von Paketen
+mit Install-Skripten (prisma, esbuild, onnxruntime-node, protobufjs) muss
+`allowScripts` in `package.json` mitziehen — npm 12 blockiert sonst die
+Skripte.
+
 ## Gesundheit
 `GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
 

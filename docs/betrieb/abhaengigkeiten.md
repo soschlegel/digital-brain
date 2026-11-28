@@ -1,0 +1,28 @@
+# Abhängigkeiten und Sicherheitsmeldungen
+
+Lagebild für den Betreiber: welche Meldungen von `npm audit` die laufende
+App betreffen und wie sie behoben sind. Grundsatz: **Stabilität vor
+Aktualität** — erst Patch/Minor, dann gezielte `overrides` für transitive
+Pakete (nur, wenn die neue Version zur Elternbibliothek passt), erst dann ein
+Major-Sprung.
+
+## Stand 2026-11-28 (Paket „Abhängigkeiten und Teststabilität“, #18)
+
+Ausgangslage: 18 Funde (2 low, 2 moderate, 14 high), alle transitiv.
+
+| Fund | Kette | Betrifft die laufende App? | Maßnahme |
+|---|---|---|---|
+| `postcss` ≤ 8.5.22 (XSS beim Stringify, Lesen von `.map`-Dateien über `sourceMappingURL`) | `next` 15 → `postcss` 8.4.31 | Nein: PostCSS verarbeitet nur beim `next build` die eigenen Stylesheets; zur Laufzeit keine Nutzereingaben. | `overrides`: `next` → `postcss` ^8.5.34 (Minor, gleiche API) |
+| `effect` ≤ 3.22.0 (ReDoS in `Schema.TemplateLiteral`) | `prisma` (CLI) → `@prisma/config` | Nein: nur die Prisma-CLI (Konfiguration laden beim `migrate deploy`), keine Nutzereingaben. Auch Prisma 7 bringt noch `effect` 3.20 mit. | `overrides`: `effect` ^3.22.5 (Minor) |
+| `deepmerge-ts` < 8 (Stapelüberlauf bei rekursiven Objekten) | `prisma` (CLI) → `@prisma/config` | Nein: wie oben, nur die eigene Konfiguration. | `overrides`: `deepmerge-ts` ^8.0.2 (Major; `@prisma/config` 7 nutzt dieselbe Version und dieselbe Funktion `deepmerge`) |
+| `lodash-es` ≤ 4.17.23 (Code-Injektion über `_.template`, Prototype Pollution in `_.unset`/`_.omit`) — dazu `chevrotain`, `@chevrotain/*`, `chevrotain-allstar`, `langium`, `@mermaid-js/parser` ≤ 0.6.3, die nur deswegen gemeldet werden | `@excalidraw/excalidraw` → `@excalidraw/mermaid-to-excalidraw` → Mermaid-Parser; `mermaid` → `dagre-d3-es` | Nur im Browser (Grafik-Editor, „Mermaid zu Excalidraw“, Mermaid-Darstellung); der Server führt den Code nicht aus. `_.template` wird dort nicht mit Fremddaten aufgerufen. | `overrides`: `lodash-es` ^4.18.1 (Minor) |
+| `nanoid` 3.3.3 und 4.0.2 (vorhersagbar/Endlosschleife bei ungültiger Länge) | `@excalidraw/excalidraw` (3.3.3), `@excalidraw/mermaid-to-excalidraw` (4.0.2) | Nur im Browser; beide rufen `nanoid()` ohne Längenangabe auf — die Fehler treten nur mit ungültiger Länge auf. | `overrides`: Excalidraw → `nanoid` ^3.3.20 (Patch), mermaid-to-excalidraw → `nanoid` ^5.1.16 (Major; dieselbe Funktion `nanoid()`, ESM wie 4.x) |
+| `katex` < 0.18.2 (Umgehen der `trust`-Einschränkung bei bestehender Prototype Pollution) und `mermaid` 11, das nur deswegen gemeldet wird | `@excalidraw/mermaid-to-excalidraw` → `mermaid` 11 → `katex` 0.16 | Nur im Browser, und nur zusammen mit einer anderen Prototype Pollution. | `overrides`: `katex` ^0.18.10 (dieselbe Version wie im eigenen `mermaid` 12; Brüche von 0.17/0.18 betreffen nur interne APIs und CSS-Klassen) |
+| `@excalidraw/excalidraw`, `@excalidraw/mermaid-to-excalidraw`, `next`, `prisma`, `@prisma/config` | Elternpakete der Funde oben | — | durch die Maßnahmen oben erledigt; `npm audit fix --force` hätte Excalidraw auf 0.17 **zurückgestuft** — bewusst nicht |
+
+Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
+`tailwindcss` 4 (neue Konfiguration, CSS-Umbau), `typescript` 7, `eslint`
+10, `@types/node` 26 (das Image läuft auf Node 22). Excalidraw bleibt 0.18.
+
+Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
+ausgelassenen Major-Versionen bleiben).
