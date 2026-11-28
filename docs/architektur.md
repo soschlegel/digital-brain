@@ -1,0 +1,181 @@
+# Architektur — Digital Brain
+
+Verbindlicher Bauplan. Code bleibt die Wahrheit: weicht er ab, wird dieses
+Dokument im selben Commit berichtigt.
+
+## Zweck
+
+Persönliche Wissensablage mit semantischer Suche (RAG) für KI-Assistenten
+über MCP und für Menschen über eine Web-Oberfläche. Selbst gehostet als
+Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
+
+## Entscheidungen des Eigentümers
+
+| Thema | Entscheidung |
+|---|---|
+| Struktur | Projekt → Topics (eine Ebene). Inhalte hängen am Projekt oder an einem Topic. |
+| Anmeldung | GitHub und Google (Auth.js). Nur eingeladene Nutzer; erster Admin aus `INITIAL_ADMIN_EMAIL`. |
+| RAG | Nur Retrieval (semantisch + Volltext). Kein LLM in der App; Antworten formuliert der KI-Client. |
+| Embeddings | Lokal im Container (`multilingual-e5-small`, 384 Dimensionen), Vektoren in Postgres/pgvector. |
+| Source-Code | Echte Git-Repos in der App (clone/push per HTTPS + API-Key) **und** Spiegel externer Repos (read-only). |
+| Grafiken | Mermaid (Text, KI-tauglich) und Excalidraw (freies Zeichnen), beide versioniert. |
+| Transfer | Drag & Drop von Dateien/Texten, sofort auf den anderen Geräten sichtbar (WebSocket, kein P2P). |
+| Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
+| Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
+
+## Technik
+
+- **Next.js 15** (App Router, React 19, TypeScript strict), **Tailwind**.
+- **Auth.js v5** (`next-auth`) mit Prisma-Adapter, Datenbank-Sitzungen.
+- **Prisma 6 + PostgreSQL 17 mit pgvector** (Image `pgvector/pgvector:pg17`).
+- **Eigener Node-Server** (`server.ts`): startet Next und bedient zusätzlich
+  WebSocket (`/api/ws`, Paket `ws`) und Git Smart-HTTP (`/git/...`).
+- **Worker** (`worker/`, gleiches Image, eigener Dienst): Texte extrahieren,
+  zerlegen, einbetten; Repos indexieren und Spiegel abholen; Abgelaufenes
+  aufräumen. Warteschlange in Postgres (`FOR UPDATE SKIP LOCKED`).
+- **Ereignisse** zwischen Worker, Server und Browsern: Postgres
+  `LISTEN/NOTIFY` → WebSocket.
+- **Embeddings**: `@huggingface/transformers` (ONNX, CPU). Modell wird beim
+  Image-Bau eingebacken (kein Download zur Laufzeit). Der Web-Prozess lädt
+  dasselbe Modell bei Bedarf für Suchanfragen.
+- **MCP**: `@modelcontextprotocol/sdk`, Streamable HTTP, zustandslos, unter
+  `/api/mcp`, Anmeldung per `Authorization: Bearer <API-Key>`.
+- **Image**: `node:22-bookworm-slim` (glibc für onnxruntime) mit `git`;
+  läuft nicht als root. Bau über GitHub Actions nach ghcr.io.
+- Tests: Vitest (Logik), Playwright (später, gezielt).
+
+Sprache: Oberfläche, Kommentare, Commits und Doku deutsch; Bezeichner im
+Code englisch.
+
+## Verzeichnisse
+
+```
+app/            Seiten und Route-Handler (App Router)
+components/     UI-Bausteine
+lib/            Fachlogik (serverseitig), je Bereich ein Ordner
+  auth/         Sitzung, Einladung, API-Key-Prüfung
+  access/       Rechteprüfung (einzige Stelle, die Rechte entscheidet)
+  content/      Notizen, Dateien
+  diagrams/     Mermaid, Excalidraw
+  git/          Repos, Smart-HTTP, Spiegel, Anzeige
+  rag/          Extraktion, Chunking, Embedding, Suche
+  realtime/     Ereignisbus (NOTIFY), WebSocket
+  drops/        Transfer-Ablage
+  jobs/         Warteschlange
+mcp/            MCP-Server und Werkzeuge
+worker/         Worker-Prozess
+server.ts       Eigener HTTP-Server
+prisma/         Schema, Migrationen, Seed
+docker/         Entrypoint, Hilfsskripte
+docs/           Architektur, Betrieb, Komponenten
+tests/          Vitest
+```
+
+Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
+`files/` (Uploads, nach Inhalts-Hash), `repos/` (Bare-Repos `<id>.git`),
+`drops/` (Transfer), in Produktion daneben `postgres/`.
+
+## Datenmodell (Überblick)
+
+- **User** (`role`: `ADMIN` | `USER`), Account, Session, VerificationToken.
+  Anmeldung gelingt nur, wenn ein User mit der E-Mail existiert (Einladung
+  durch Admin) — sonst Ablehnung ohne Kontoanlage.
+- **Project** (`slug`, `name`, `description`, `ownerId`),
+  **Topic** (`projectId`, `slug`, `name`, `description`).
+- **ProjectMember** / **TopicMember** (`userId`, `role`).
+- **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
+  `lastUsedAt`, `revokedAt`) mit **ApiKeyScope**
+  (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
+- Inhalte, jeweils mit `projectId` und optionalem `topicId`:
+  - **Note** (Markdown) + **NoteVersion**
+  - **FileEntry** (Name, Ordnerpfad, MIME, Größe, SHA-256) + **FileVersion**
+  - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON) + **DiagramVersion**
+  - **Repo** (`kind`: `HOSTED` | `MIRROR`, `remoteUrl`, verschlüsseltes
+    Zugriffstoken, `defaultBranch`, `lastSyncedAt`, `syncIntervalMinutes`)
+- **Chunk** (`sourceType`, `sourceId`, `projectId`, `topicId`, Position,
+  `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index.
+- **Job** (`type`, `payload`, `status`, Versuche, Fehler, Zeitpunkte).
+- **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Inhalt bzw. Dateipfad,
+  `expiresAt`) — persönliche Transfer-Ablage.
+- **AuditLog** (wer, was, worauf, über Web oder API-Key).
+
+## Rechte
+
+Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
+ändern) < `MANAGER` (zusätzlich Mitglieder, Einstellungen, Löschen).
+
+1. `ADMIN` (Instanz) und der Eigentümer eines Projekts haben überall
+   `MANAGER`.
+2. Für ein Topic gilt die **Topic-Rolle**, falls gesetzt (darf höher oder
+   niedriger sein, auch `NONE`), sonst die **Projekt-Rolle**.
+3. Für Inhalte direkt am Projekt (ohne Topic) gilt die Projekt-Rolle.
+4. Wer nur Topic-Rechte hat, sieht vom Projekt Name und genau diese Topics.
+5. **API-Key**: wirksam ist das Minimum aus dem Recht des Nutzers und dem
+   Scope des Keys (`READ` → höchstens `VIEWER`, `WRITE` → höchstens
+   `EDITOR`). Ein Projekt-Scope gilt für alle Topics des Projekts. Ein Key
+   ohne Scope hat keinen Zugriff. Verwaltung (Mitglieder, Keys, Löschen
+   von Projekten) ist über API-Keys nie möglich.
+
+Jede Rechteentscheidung läuft über `lib/access` — Seiten, Route-Handler,
+MCP, Git-HTTP und WebSocket fragen dort an, nie direkt die Tabellen. Auch
+die Suche filtert dort: Chunks ohne Leserecht erscheinen nie.
+
+## Bereiche
+
+### Inhalte und Dateien
+Notizen (Markdown mit Vorschau), Dateien hochladen (auch Drag & Drop, auch
+mehrere), Ordner, umbenennen, verschieben, ersetzen (neue Version),
+löschen, herunterladen. Dateien liegen inhaltsadressiert auf der Platte;
+Pfade werden nie aus Nutzereingaben gebildet.
+
+### RAG
+Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende
+Abschnitte (bei Markdown an Überschriften, bei Code an Zeilen). Suche
+hybrid: Vektor (Kosinus) und Volltext, zusammengeführt per Reciprocal Rank
+Fusion; Filter nach Projekt/Topic/Quellart. e5-Präfixe (`query:` /
+`passage:`) beachten. Jede Änderung an einer Quelle stellt einen Job ein,
+der deren Chunks ersetzt.
+
+### Grafiken
+Mermaid: Editor mit Live-Vorschau, Export SVG/PNG. Excalidraw: Editor im
+Browser (nur clientseitig geladen). Jede Speicherung erzeugt eine Version;
+ältere lassen sich ansehen und wiederherstellen. Mermaid-Quelltext und
+Titel werden indexiert.
+
+### Git
+- **Eigene Repos**: Bare-Repo unter `DATA_DIR/repos`. Smart-HTTP unter
+  `/git/<projekt>/<repo>.git` über `git http-backend`; Basic-Auth, Passwort
+  = API-Key; Lesen braucht `READ`, Push `WRITE`. Nach einem Push: Index-Job.
+- **Spiegel**: `git clone --mirror` / `fetch --prune` durch den Worker im
+  Intervall; Push wird abgelehnt. Token für private Quellen wird mit einem
+  aus `AUTH_SECRET` abgeleiteten Schlüssel verschlüsselt (AES-256-GCM).
+- **Anzeige**: Dateibaum, Datei mit Syntaxhervorhebung, Verlauf,
+  Commit-Diff, Branches/Tags.
+- Git wird ausschließlich mit `execFile`/`spawn` und Argumentlisten
+  aufgerufen, nie über eine Shell; Refs und Pfade werden geprüft.
+  Spiegel-URLs nur `https://`; keine internen Adressen.
+- Indexiert wird der Stand des Standard-Branches (Textdateien bis zu einer
+  Größengrenze, ohne Binärdateien und `node_modules` u. ä.).
+
+### Transfer (Drag & Drop zwischen Geräten)
+Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint
+sofort auf allen eigenen angemeldeten Geräten (WebSocket), dort
+herunterladen/kopieren oder in ein Projekt/Topic übernehmen. Einträge
+verfallen nach einstellbarer Frist. WebSocket-Anmeldung über das
+Sitzungs-Cookie; jeder Kanal wird gegen `lib/access` geprüft.
+
+### MCP
+Werkzeuge (Auswahl): Projekte/Topics auflisten, `search`, Notizen
+lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen, Grafiken
+lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf lesen,
+Transfer-Einträge anlegen/lesen. Schreibwerkzeuge nur mit `WRITE`-Scope;
+jede Schreibaktion landet im AuditLog.
+
+## Betrieb
+
+`docker-compose.yml` (Portainer-Git-Stack, nur fertige Images, keine
+Datei-Mounts aus dem Repo): `db` (pgvector), `init` (Ordner/Rechte),
+`app` (Migrationen, dann Server), `worker`. Alle Daten als Bind-Mounts
+unter `${DATA_ROOT}`. Variablen in `stack.env.example`. Lokal:
+`docker-compose.dev.yml` (nur Datenbank, Port **5433**) bzw.
+`docker-compose.build.yml` (Image selbst bauen).
