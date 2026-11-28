@@ -27,6 +27,19 @@
   — inklusive **MFA**: eine Sitzung ohne bestätigten zweiten Faktor bekommt
   keinen Akteur (siehe [mfa.md](mfa.md)). `auth()` von Auth.js nicht für
   Rechteentscheidungen verwenden.
+- **Rücksprung zur ursprünglichen Seite:** `middleware.ts` hängt die
+  aufgerufene Adresse als `callbackUrl` an `/login`. Nach der Anmeldung
+  (OAuth: `redirectTo`, Dev-Login: Weiterleitung) geht es über die Weiche
+  `/login/weiter?ziel=…` (`app/login/weiter/route.ts`): erst dort steht
+  fest, ob die Sitzung noch MFA braucht — dann `/mfa?ziel=…` bzw.
+  `/mfa/einrichten?ziel=…`, sonst direkt zum Ziel. Standardziel ist die
+  Übersicht `/`. Ziele prüft `safeInternalPath` (`lib/auth/redirect.ts`):
+  nur Pfade mit genau einem führenden `/`, kein `//`, kein Backslash, kein
+  Schema, keine Steuerzeichen/Leerraum, gleiche Herkunft nach dem Auflösen —
+  alles andere fällt auf `/` zurück (kein Open Redirect). Grenze: Wer mit
+  noch vorhandenem, aber ungültigem Sitzungs-Cookie (z. B. gesperrt,
+  abgemeldet auf anderem Gerät) eine Seite aufruft, landet ohne Ziel auf der
+  Anmeldung — Seiten kennen ihre eigene Adresse serverseitig nicht.
 - Außerhalb von Next (WebSocket): `sessionTokenFromCookieHeader` +
   `actorFromSessionToken` (`lib/auth/session-token.ts`, gleiche Prüfung).
 - Der `session`-Callback gibt nur `id`, `email`, `name`, `image`, `role`,
@@ -37,5 +50,7 @@
   Seiten `auth()` nicht mehr aufrufen, verlängert nur noch
   `/api/auth/session` die DB-Sitzung.
 
-**Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,
+**Tests:** `tests/auth/redirect.test.ts` (Open-Redirect-Prüfung),
+`e2e/rueckkehr.spec.ts` (Rücksprung nach Anmeldung und durch MFA, fremde
+Ziele ignoriert), `tests/auth/auth-pure.test.ts`, `tests/db/session-gate.db.test.ts`,
 `e2e/auth.spec.ts`, `e2e/mfa.spec.ts`.

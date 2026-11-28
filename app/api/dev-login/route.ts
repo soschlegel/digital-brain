@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { decideSignIn, devLoginAllowed, normalizeEmail } from "@/lib/auth";
+import { afterLoginHref, safeInternalPath } from "@/lib/auth/redirect";
 import { createDbSession, sessionCookieName } from "@/lib/auth/session-token";
 import { prisma } from "@/lib/prisma";
 
@@ -31,9 +32,8 @@ export async function POST(req: NextRequest) {
   const { token, expires } = await createDbSession(known.id);
   await audit({ actor: { kind: "session", userId: known.id, userRole: known.role }, action: "auth.devlogin", entityType: "User", entityId: known.id });
 
-  const callback = String(form.get("callbackUrl") ?? "");
-  const target = callback.startsWith("/") && !callback.startsWith("//") ? callback : "/";
-  const res = back(req, target);
+  // Wie nach OAuth über die Weiche (MFA-Abfrage mit Rücksprungziel).
+  const res = back(req, afterLoginHref(safeInternalPath(form.get("callbackUrl"))));
   const secure = (process.env.AUTH_URL ?? "").startsWith("https://");
   res.cookies.set(sessionCookieName(secure), token, { httpOnly: true, sameSite: "lax", path: "/", secure, expires });
   return res;
