@@ -24,6 +24,7 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | Claude Code oder Claude Desktop anbinden | [claude-connector.md](claude-connector.md#ohne-gateway-claude-code-und-claude-desktop) |
 | claude.ai im Browser und die Claude-App am Handy anbinden | [claude-connector.md](claude-connector.md) |
 | einen API-Key für KI-Assistenten oder Git anlegen | [zugangsdaten.md](zugangsdaten.md#6-api-keys-für-mcp-und-git) |
+| Termine direkt in Google Kalender eintragen lassen | [zugangsdaten.md](zugangsdaten.md#9-google-kalender) |
 | ein privates GitHub-Repository spiegeln | [zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories) |
 | ein Geheimnis austauschen, weil es kompromittiert ist | [zugangsdaten.md](zugangsdaten.md#wenn-etwas-kompromittiert-ist) |
 | wissen, welche Sicherheitsmeldungen von `npm audit` die App betreffen | [abhaengigkeiten.md](abhaengigkeiten.md) |

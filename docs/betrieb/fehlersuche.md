@@ -105,6 +105,14 @@ ist fest: `db` → `backup` (erster Dump) → `app` (Migrationen, dann Server)
 | Spiegel zeigt einen Fehler beim Abholen | Token abgelaufen, Quelle nicht erreichbar oder zu groß. | Fehlermeldung am Repo lesen, Token in den Einstellungen des Spiegels erneuern ([zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories)). |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank stammen nicht aus derselben Installation; der Aufräumlauf ist aus Vorsicht gesperrt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
 
+## Google Kalender
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| Kalender-Verbindungen stehen nach rund einer Woche auf „getrennt“ | Die Google-App ist im Status „Test“; Refresh-Tokens laufen dann nach 7 Tagen ab. | App veröffentlichen ([zugangsdaten.md](zugangsdaten.md#9-google-kalender), Abschnitt 9.1 Schritt 3). |
+| Unter **Einstellungen** fehlt der Reiter **Kalender** | Direktes Eintragen ist nicht eingeschaltet. | Als Admin **Verwaltung → Google Kalender (direkt eintragen) → Einschalten**; vorher Abschnitt 9.1. |
+| Google meldet „redirect_uri_mismatch“, „Zugriff blockiert“ o. Ä. | Einrichtung bei Google unvollständig. | Tabelle „Fehlerbilder“ in [zugangsdaten.md](zugangsdaten.md#94-fehlerbilder). |
+
 ## Start und Aktualisieren
 
 | Fehlerbild | Ursache | Abhilfe |

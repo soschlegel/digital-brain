@@ -1,48 +1,116 @@
 # Projekte, Topics, Mitglieder, Verwaltung
 
-**Zweck:** Struktur Projekt → Topics und die Verwaltung von Mitgliedern
-und Nutzern.
+**Zweck:** Struktur Projekt → Topics (eine Ebene), Mitglieder mit Rollen je
+Projekt und Topic, und die Verwaltung der Nutzer durch Admins. Alle Inhalte
+(Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) hängen an genau einem
+Projekt und optional an einem Topic.
 
-**Seiten** (`app/(app)/…`)
-- `/` — Übersicht (Startseite nach der Anmeldung, siehe
-  [uebersicht.md](uebersicht.md)).
-- `/projekte` — Liste der sichtbaren Projekte, neues Projekt.
-- `/projekte/<slug>` — Übersicht (Topics, Topic anlegen, Projekt
-  bearbeiten/löschen), Reiter Notizen, Links ([links.md](links.md)), Dateien, Grafiken, Repos
-  (Platzhalter; Grafiken siehe grafiken.md), Mitglieder (nur Manager). Wer nur Topic-Rechte hat, sieht
-  nur die Übersicht mit seinen Topics.
-- `/projekte/<slug>/topics/<topic>` — dieselben Inhaltsreiter plus Mitglieder.
-- `/einstellungen/api-keys`, `/verwaltung` (nur Admin: einladen, Rolle,
-  sperren/entsperren — Sperren beendet alle Sitzungen; der letzte aktive
-  Admin kann nicht herabgestuft oder gesperrt werden).
+## Seiten
 
-**Dienste:** `lib/projects/service.ts` (Projekte, Topics, Mitglieder) und
-`lib/users/service.ts` (Nutzer). Jede Funktion prüft über `lib/access`,
-validiert mit zod und schreibt über `lib/audit.ts` ins AuditLog (innerhalb
-der Transaktion). Server Actions (`actions.ts` je Bereich) lesen nur das
-Formular und rufen die Dienste; Fehler kommen als Meldung zurück
-(`lib/action.ts`).
+`app/(app)/…`:
 
-**Regeln:** Kurznamen (`lib/slug.ts`) a–z/0–9/Bindestrich, Projekt
-instanzweit, Topic je Projekt eindeutig; leer = aus dem Namen (Umlaute
-ausgeschrieben, bei Kollision `-2`, `-3`, …). Löschen kaskadiert auf alle
-Inhalte. Projekt-Rollen VIEWER/EDITOR/MANAGER; Topic-Rollen zusätzlich NONE.
-Der Eigentümer kann nicht als Mitglied eingetragen werden.
+| Adresse | Inhalt | Wer |
+|---|---|---|
+| `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
+| `/projekte` | Liste der sichtbaren Projekte, Formular „Neues Projekt“ | alle |
+| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“, Projekt bearbeiten/löschen | Lesen; Formulare nur Manager |
+| `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
+| `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
+| `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
+| `/verwaltung` | Nutzer einladen, Rolle, sperren; MFA-Pflicht; Adresse des KI-Connectors; Google Kalender | nur Admin |
 
-**Mitglied hinzufügen:** Projekt- und Topic-Manager geben die E-Mail-Adresse
-ein (`addProjectMemberByEmail` / `addTopicMemberByEmail`): exakte
+Die Reiter stehen in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
+und `…/topics/[topicSlug]/layout.tsx`. Wer nur Topic-Rechte hat, sieht am
+Projekt nur die Übersicht mit seinen Topics. Seiten laden über
+`loadProjectContent(slug)` bzw. `loadTopicContent(slug, topicSlug)`
+(`app/(app)/projekte/[projectSlug]/load.ts`), die die Sichtbarkeit über
+`lib/access` prüfen.
+
+## Verhalten
+
+- **Anlegen:** Jeder angemeldete Nutzer darf Projekte anlegen (nur per
+  Web-Sitzung) und wird Eigentümer (`ownerId`). Topics legt der
+  Projekt-Manager auf der Übersicht des Projekts an.
+- **Bearbeiten:** Name, Kurzname, Beschreibung (`ProjectFields`, für
+  Projekt und Topic dieselben Felder). Ein geänderter Kurzname ändert alle
+  Adressen darunter, auch die Clone-URL von Repos
+  (`/git/<projekt>/<repo>.git`). Verweise aus Notizen nutzen stabile
+  Adressen `/verweis/<art>/<id>` und bleiben gültig
+  ([verweise.md](verweise.md)).
+- **Löschen:** kaskadiert in der Datenbank auf alle Inhalte, Mitglieder
+  und Scopes von API-Keys. Dateien, Bare-Repos und Chunks auf der Platte
+  räumt der Worker-Job `maintenance.cleanup` danach auf
+  ([betrieb.md](betrieb.md)).
+- **Inhalte verschieben:** nur innerhalb eines Projekts (zwischen Topics
+  und „Projekt (ohne Topic)“), jeweils mit `EDITOR` an Quelle und Ziel.
+
+## Regeln
+
+- Kurznamen (`lib/slug.ts`): a–z, 0–9, Bindestrich; Projekt instanzweit,
+  Topic je Projekt eindeutig; leer = aus dem Namen (Umlaute
+  ausgeschrieben, bei Kollision `-2`, `-3`, …). Vergeben → „Dieser
+  Kurzname ist schon vergeben.“
+- Projekt-Rollen `VIEWER`/`EDITOR`/`MANAGER`; Topic-Rollen zusätzlich
+  `NONE` (Topic für diese Person ausblenden). Oberfläche: „Lesen“,
+  „Bearbeiten“, „Verwalten“, „Kein Zugriff“.
+- Der Eigentümer kann nicht als Mitglied eingetragen werden; er hat immer
+  `MANAGER`.
+- Nutzerverwaltung: Sperren beendet alle Sitzungen; der letzte aktive
+  Admin kann weder herabgestuft noch gesperrt werden; sich selbst sperrt
+  man nicht.
+
+## Mitglied hinzufügen
+
+Projekt- und Topic-Manager geben die E-Mail-Adresse ein
+(`addProjectMemberByEmail` / `addTopicMemberByEmail`): exakte
 Übereinstimmung (ohne Groß-/Kleinschreibung) mit einem eingeladenen oder
 aktiven, nicht gesperrten Nutzer. Zuerst wird das Verwaltungsrecht geprüft,
 dann gesucht. „Gibt es nicht“ und „gesperrt“ ergeben dieselbe Meldung. Dass
 eine Adresse eingeladen ist, lässt sich nicht verbergen, ohne die Bedienung
 zu verschlechtern: Ein Treffer erscheint sofort in der Mitgliederliste, und
 eine Meldung „falls vorhanden, hinzugefügt“ ließe Tippfehler unbemerkt. Der
-Schutz liegt darin, dass es keine Liste und keine Teilsuche mehr gibt — nur
-wer die genaue Adresse kennt, erfährt etwas. Admins (verwalten die Nutzer
-ohnehin) bekommen weiterhin eine Auswahlliste (`listMemberCandidates`, nur
+Schutz liegt darin, dass es keine Liste und keine Teilsuche gibt — nur wer
+die genaue Adresse kennt, erfährt etwas. Admins (verwalten die Nutzer
+ohnehin) bekommen eine Auswahlliste **Nutzer** (`listMemberCandidates`, nur
 Admin).
 
-**Tests:** `tests/db/members.db.test.ts` (Hinzufügen per E-Mail, Meldung,
-Rechte, Liste nur für Admins), `e2e/mitglieder.spec.ts`,
-`tests/db/access.db.test.ts`, `e2e/projects.spec.ts`,
-`e2e/access.spec.ts`, `e2e/auth.spec.ts` (Einladen/Sperren).
+## Dienste
+
+`lib/projects/service.ts` (Projekte, Topics, Mitglieder) und
+`lib/users/service.ts` (Nutzer). Jede Funktion prüft über `lib/access`,
+validiert mit `zod` und schreibt über `lib/audit.ts` ins AuditLog
+(innerhalb der Transaktion). Server Actions (`actions.ts` je Bereich) lesen
+nur das Formular und rufen die Dienste; Fehler kommen als Meldung zurück
+(`lib/action.ts`).
+
+| Funktion | Recht |
+|---|---|
+| `createProject` | angemeldet (Web) |
+| `updateProject`, `deleteProject`, `createTopic`, `deleteTopic` | Projekt-Manager |
+| `updateTopic` | wirksame Topic-Rolle `MANAGER` |
+| `setProjectMember`, `removeProjectMember`, `listProjectMembers`, `addProjectMemberByEmail` | Projekt-Manager |
+| `setTopicMember`, `removeTopicMember`, `listTopicMembers`, `addTopicMemberByEmail` | wirksame Topic-Rolle `MANAGER` |
+| `listMemberCandidates`, `inviteUser`, `listUsers`, `setUserRole`, `setUserBlocked` | Admin |
+
+MFA-Pflicht und Zurücksetzen: [mfa.md](mfa.md); Adresse des Connectors:
+[mcp.md](mcp.md); Google Kalender: [kalender.md](kalender.md).
+
+## Rechte
+
+Ausschließlich `lib/access` ([rechte.md](rechte.md)). Über API-Keys ist
+keine dieser Verwaltungsfunktionen erreichbar. Unsichtbare Projekte und
+Topics antworten 404.
+
+## Abhängigkeiten
+
+`lib/access` (Rollen), `lib/audit.ts`, `lib/slug.ts`, Auth.js-Sitzungen
+(Sperren löscht Sitzungen), Worker (`maintenance.cleanup` nach dem
+Löschen), Echtzeit (Listen aktualisieren sich bei Änderungen).
+
+## Tests
+
+`tests/db/members.db.test.ts` (Hinzufügen per E-Mail, Meldung, Rechte,
+Liste nur für Admins), `tests/db/access.db.test.ts`,
+`tests/access/rules.test.ts`, `e2e/projects.spec.ts`,
+`e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
+(Einladen/Sperren).

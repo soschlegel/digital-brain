@@ -51,6 +51,12 @@ Server. `entrypoint.sh worker` (oder `APP_ROLE=worker`): Datenordner, auf
 DB warten, Worker. Fehler → Exit 1.
 
 ## Stack (`docker-compose.yml`, Portainer)
+Anleitungen für den Betreiber: [../betrieb/README.md](../betrieb/README.md)
+(Wegweiser), alle Variablen in
+[../betrieb/variablen.md](../betrieb/variablen.md), Proxy in
+[../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md), Fehlerbilder in
+[../betrieb/fehlersuche.md](../betrieb/fehlersuche.md).
+
 Nur dauerhaft laufende Dienste (Portainer zeigt alle grün):
 `db` (pgvector/pgvector:pg17; bindet `${DATA_ROOT}` ein, `PGDATA` =
 Unterordner `postgres/`, den das Image selbst anlegt) → `backup` (Dump beim
@@ -139,7 +145,7 @@ Variablen: `GIT_MIRROR_MAX_BYTES`, `GIT_MIRROR_TIMEOUT_MS`,
 `TRUST_PROXY` (unten), siehe
 [git.md](git.md). `git` samt `git http-backend` ist im Image; app **und**
 worker mounten dasselbe `${DATA_ROOT}/app` (Bare-Repos unter `repos/`, vom
-Dienst `init` angelegt und uid 1000 übereignet). Spiegel brauchen
+Entrypoint angelegt und uid 1000 übereignet). Spiegel brauchen
 ausgehendes HTTPS (ohne Proxy).
 
 ## Begrenzungen und Client-Adresse
@@ -154,6 +160,7 @@ Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
 | `search` | `GET /api/search` | Nutzer | 60 / min |
 | `upload` | `PUT /api/files`, `PUT /api/files/<id>`, `POST`/`PUT /api/drops` | Nutzer | 120 / min |
 | `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
+| `lookup` | Auswahl „Verweis einfügen“ (Titelsuche beim Tippen) | Nutzer | 300 / min |
 
 Eigene Grenzen haben weiterhin Git-HTTP und MCP (Fehlversuche je Adresse), MFA
 (Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,

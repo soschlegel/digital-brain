@@ -56,6 +56,148 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 Sprache: Oberfläche, Kommentare, Commits und Doku deutsch; Bezeichner im
 Code englisch.
 
+## Überblick in Bildern
+
+Die Diagramme zeigen die Abläufe vereinfacht. Maßgeblich sind der Code
+und die Beschreibungen unter [komponenten/](komponenten/README.md).
+
+### Komponenten und Prozesse
+
+Zwei Node-Prozesse aus demselben Image (`app` mit `server.ts`, `worker`)
+und eine Datenbank. Der Server nimmt alle Anfragen an; WebSocket und
+Git-HTTP beantwortet er selbst, alles andere gibt er an Next.js weiter.
+
+```mermaid
+flowchart TB
+  subgraph Clients
+    BR[Browser / PWA]
+    AI[KI-Assistent<br/>MCP-Client]
+    GC[git-Client]
+  end
+  subgraph app["Dienst app (server.ts)"]
+    UP{Pfad?}
+    NX["Next.js<br/>proxy.ts, Seiten, Route-Handler,<br/>Server Actions, /api/mcp"]
+    WS["WebSocket-Hub<br/>/api/ws"]
+    GH["Git Smart-HTTP<br/>/git/… → git http-backend"]
+  end
+  subgraph worker["Dienst worker"]
+    RUN["Job-Runner<br/>rag.index, git.mirror.sync, Aufräumen, …"]
+    SCH[Wiederholungsplanung]
+  end
+  DB[("Postgres + pgvector<br/>Daten, Jobs, Chunks")]
+  FS[("DATA_DIR<br/>files/ repos/ drops/ teilen/")]
+  BR --> UP
+  AI --> UP
+  GC --> UP
+  UP -- "/api/ws (Upgrade)" --> WS
+  UP -- "/git/" --> GH
+  UP -- sonst --> NX
+  NX --> DB
+  NX --> FS
+  GH --> FS
+  RUN --> DB
+  RUN --> FS
+  SCH --> DB
+  DB -. "NOTIFY digitalbrain_events" .-> WS
+```
+
+### Anfrage mit Rechteprüfung
+
+Jede Anfrage endet bei `lib/access`. Der Proxy prüft nur grob, ob ein
+Sitzungs-Cookie da ist; verbindlich prüfen Layout, Seiten, Actions und
+Route-Handler.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant P as proxy.ts
+  participant S as Seite / Action / Route
+  participant A as lib/auth (Sitzung, MFA)
+  participant R as lib/access
+  participant D as Datenbank
+  B->>P: GET /projekte/haus-garten/notizen/…
+  P->>P: Cookie vorhanden? sonst Weiterleitung zu /login
+  P->>S: Anfrage mit CSP-Nonce
+  S->>A: requirePageActor()
+  A->>D: Sitzung, Sperre, MFA bestätigt?
+  A-->>S: Actor (Nutzer, Rolle)
+  S->>R: requireContentRole(actor, Ort, VIEWER)
+  R->>D: Projekt-/Topic-Rolle laden
+  R-->>S: erlaubt oder 404 (unsichtbar) / 403 (zu wenig Recht)
+  S->>D: Inhalt laden (Dienst in lib/…)
+  S-->>B: HTML mit Nonce
+```
+
+### Indexierung und Suche
+
+Jede Änderung an einer Quelle stellt einen Job ein; der Worker baut die
+Chunks neu. Löschen und Verschieben ändern die Chunks sofort in derselben
+Transaktion, damit der Rechtefilter der Suche immer stimmt.
+
+```mermaid
+sequenceDiagram
+  participant U as Nutzer / MCP
+  participant SV as Dienst (z. B. lib/content/notes.ts)
+  participant J as Job-Tabelle
+  participant W as Worker
+  participant SRC as lib/rag/sources.ts
+  participant C as Chunk + IndexStatus
+  U->>SV: Notiz speichern
+  SV->>J: requestIndex(NOTE, id) → Job rag.index (PENDING)
+  W->>J: nächsten Job holen (FOR UPDATE SKIP LOCKED)
+  W->>SRC: load(id) → Text, Titel, Ort
+  W->>W: zerlegen, einbetten (passage: …, e5-small, 384 Dim.)
+  W->>C: Chunks ersetzen, Status INDEXED
+  W-->>U: Ereignis rag.indexed (NOTIFY → WebSocket)
+  Note over U,C: Suche: query: … einbetten, Vektor- und Volltextsuche<br/>mit Rechtefilter im SQL, Reciprocal Rank Fusion
+```
+
+### MCP-Anfrage
+
+Zustandslos: Jede Anfrage prüft Key, Rechte und Grenzen neu und baut einen
+eigenen MCP-Server mit genau den erlaubten Werkzeugen.
+
+```mermaid
+sequenceDiagram
+  participant K as KI-Client
+  participant H as /api/mcp (mcp/http.ts)
+  participant AK as lib/auth/api-keys
+  participant T as Werkzeug (mcp/tools/…)
+  participant SV as Dienst + lib/access
+  K->>H: POST, Authorization: Bearer dbk_…
+  H->>H: Origin erlaubt? Sperre nach Fehlversuchen?
+  H->>AK: actorFromApiKey(token)
+  AK-->>H: Actor mit Scopes (oder 401)
+  H->>H: Anfragegrenze je Key, erreichbare Orte laden
+  H->>T: Server mit Werkzeugen (Schreiben nur mit wirksamem EDITOR)
+  T->>SV: z. B. createNote(actor, …)
+  SV-->>T: Ergebnis (Rechte geprüft, AuditLog Kanal API_KEY)
+  T-->>K: Antwort, gespeicherte Inhalte in Daten-Markierungen
+```
+
+### Echtzeit
+
+```mermaid
+sequenceDiagram
+  participant W as Worker oder Server
+  participant PG as Postgres
+  participant HUB as WebSocket-Hub (app)
+  participant AC as lib/access
+  participant B as Browser-Tabs
+  W->>PG: pg_notify('digitalbrain_events', {type, Kennungen})
+  PG-->>HUB: LISTEN (eigene Verbindung)
+  alt nutzerbezogen (drop.*)
+    HUB->>B: nur an Verbindungen dieses Nutzers
+  else inhaltsbezogen (projectId/topicId)
+    HUB->>AC: Leserecht je Verbindung?
+    HUB->>B: nur an Verbindungen mit Leserecht
+  end
+  B->>B: Liste neu laden bzw. Hinweis im Editor
+```
+
+Die Nutzlast enthält nur Kennungen; was der Browser anzeigt, lädt er
+danach selbst über die geprüften Seiten und Routen.
+
 ## Verzeichnisse
 
 ```
@@ -86,9 +228,11 @@ server.ts       Eigener HTTP-Server
 prisma/         Schema, Migrationen, Seed
 docker/         Entrypoint, Hilfsskripte
 scripts/        Server-Bündelung (dist/), E2E-Lauf
-docs/           Architektur, Betrieb, Komponenten
+docs/           Architektur, Betrieb, Komponenten, Anwender-Hilfe (anwender/)
+public/         Icons, Offline-Seite, Bilder der Hilfe (hilfe-bilder/)
 tests/          Vitest
 e2e/            Playwright
+e2e-doku/       Screenshots für Doku und Hilfe (eigene Konfiguration)
 ```
 
 Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:

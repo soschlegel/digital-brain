@@ -7,6 +7,28 @@ kleine Gruppen, die Notizen, Dateien, Grafiken und Quellcode an einem Ort
 behalten und von beiden Seiten durchsuchen wollen. Der Betrieb erfolgt als
 Docker-Stack, zum Beispiel über Portainer.
 
+![Die Übersicht: Suche, zuletzt Geändertes, Schnellnotiz](public/hilfe-bilder/uebersicht.png)
+
+| Notiz-Editor mit Vorschau, Diagramm und Verweisen | Aufgaben aus Notizen, nach Fälligkeit |
+|---|---|
+| ![Notiz-Editor](public/hilfe-bilder/notiz-editor.png) | ![Reiter Aufgaben](public/hilfe-bilder/aufgaben.png) |
+| **Suche nach Bedeutung und Wortlaut** | **PDF-Betrachter, auch am Handy** |
+| ![Suche](public/hilfe-bilder/suche.png) | ![PDF am Handy](public/hilfe-bilder/mobil-pdf.png) |
+
+Alle Bilder zeigen erfundene Beispieldaten. Weitere stehen in der
+[Anwender-Hilfe](docs/anwender/01-erste-schritte.md).
+
+## Inhalt
+
+- [Was es kann](#was-es-kann)
+- [Architektur in Kürze](#architektur-in-kürze)
+- [Schnellstart mit Portainer](#schnellstart-mit-portainer)
+- [MCP einrichten](#mcp-einrichten-ki-assistenten)
+- [Git benutzen](#git-benutzen)
+- [Lokal entwickeln](#lokal-entwickeln)
+- [Dokumentation](#dokumentation)
+- [Sicherheit](#sicherheit) · [Lizenz](#lizenz)
+
 ## Was es kann
 
 **Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
@@ -110,8 +132,47 @@ Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 
 **Hilfe und Neuigkeiten.** Unter *Hilfe* erklärt die App in einfachen Worten, wie alles funktioniert (die Texte liegen in [docs/anwender/](docs/anwender/README.md)), und ein kleines „?“ führt von den wichtigsten Seiten dorthin. *Neuigkeiten* zeigt das [CHANGELOG](CHANGELOG.md); nach einem Update erscheint einmal der Hinweis „Was ist neu?“.
 
+**Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
+Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und
+Vorschau. Über https lässt sich die App auf den Startbildschirm legen
+(PWA); unter Android erscheint sie dann im Teilen-Menü anderer Apps
+(Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in
+einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
+
 **Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
 regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
+
+## Architektur in Kürze
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    B[Browser / installierte App]
+    K[KI-Assistent<br/>Claude Code, claude.ai]
+    G[git]
+  end
+  P[Reverse-Proxy<br/>TLS]
+  subgraph Stack[Docker-Stack]
+    A["app: server.ts<br/>Next.js, /api/mcp, /api/ws, /git/"]
+    W["worker<br/>Extrahieren, Einbetten, Spiegel, Aufräumen"]
+    D[("db<br/>Postgres 17 + pgvector")]
+    S[backup]
+  end
+  B -- https --> P
+  K -- "MCP + API-Key" --> P
+  G -- "HTTPS + API-Key" --> P
+  P --> A
+  A <--> D
+  W <--> D
+  S --> D
+  D -. "LISTEN/NOTIFY" .-> A
+```
+
+Jede Rechteentscheidung — Seiten, API, MCP, Git und WebSocket — läuft über
+eine einzige Stelle (`lib/access`). Änderungen an Inhalten stellen einen Job
+in die Warteschlange in Postgres; der Worker zerlegt und bettet ein, die
+Suche kombiniert danach Vektor- und Volltextsuche. Ereignisse kommen per
+`LISTEN/NOTIFY` zum Server und von dort per WebSocket in die Browser.
 
 ## Technik in Kürze
 
@@ -129,19 +190,26 @@ regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
 
 Details stehen in [docs/architektur.md](docs/architektur.md).
 
-## Installation mit Docker / Portainer
+## Schnellstart mit Portainer
 
 Der Stack (`docker-compose.yml`) nutzt das fertige Image von ghcr.io und
 braucht auf dem Host nur den Ordner `DATA_ROOT`. Kurzablauf:
 
 1. OAuth-App bei GitHub und/oder Google anlegen, Callback-URL
-   `<PUBLIC_URL>/api/auth/callback/github` bzw. `/google`.
-2. In Portainer einen Stack aus diesem Repository anlegen (Compose-Datei
-   `docker-compose.yml`) und die Variablen setzen. Vorlage mit Erklärungen:
-   [stack.env.example](stack.env.example).
-3. Stack starten. Danach `PUBLIC_URL` öffnen und mit der Adresse aus
+   `<PUBLIC_URL>/api/auth/callback/github` bzw. `/google`
+   ([Zugangsdaten](docs/betrieb/zugangsdaten.md)).
+2. In Portainer **Stacks → Add stack → Repository**: dieses Repository,
+   Reference `refs/heads/deploy` (wird erst nach fertigem Image-Bau
+   nachgezogen), Compose path `docker-compose.yml`, die Variablen setzen.
+   Vorlage mit Erklärungen: [stack.env.example](stack.env.example), alle
+   Variablen: [docs/betrieb/variablen.md](docs/betrieb/variablen.md).
+3. **Deploy the stack.** Danach `PUBLIC_URL` öffnen und mit der Adresse aus
    `INITIAL_ADMIN_EMAIL` anmelden; weitere Nutzer lädt der Admin unter
    *Verwaltung* ein.
+
+Die vollständige Anleitung Schritt für Schritt steht in
+[docs/betrieb/portainer.md](docs/betrieb/portainer.md), der Wegweiser für
+alle Betriebsfragen in [docs/betrieb/README.md](docs/betrieb/README.md).
 
 Pflichtvariablen:
 
@@ -156,9 +224,10 @@ Pflichtvariablen:
 
 Vor die App gehört ein Reverse-Proxy, der TLS übernimmt, WebSocket auf
 `/api/ws` und große Anfragen (Uploads, Git-Push) durchlässt und
-`X-Forwarded-For` setzt; dann `TRUST_PROXY=1` eintragen. Die vollständige
-Anleitung mit Proxy-Beispielen, Aktualisieren und Fehlersuche steht in
-[docs/betrieb/portainer.md](docs/betrieb/portainer.md).
+`X-Forwarded-For` setzt; dann `TRUST_PROXY=1` eintragen. Beispiele für
+Caddy, nginx, Synology und Traefik:
+[docs/betrieb/reverse-proxy.md](docs/betrieb/reverse-proxy.md). Klappt
+etwas nicht: [docs/betrieb/fehlersuche.md](docs/betrieb/fehlersuche.md).
 
 ## MCP einrichten (KI-Assistenten)
 
@@ -256,11 +325,18 @@ gedacht und greift in Produktion nicht. Hinweise zu den Tests:
 
 - [docs/architektur.md](docs/architektur.md): Bauplan, Entscheidungen, Datenmodell, Rechte
 - [docs/komponenten/](docs/komponenten/README.md): je Bereich eine kurze Beschreibung
+- [docs/komponenten/entwickeln.md](docs/komponenten/entwickeln.md): Einstieg
+  für Entwickler (neue Inhaltsart, neues MCP-Werkzeug, neue Quellart der Suche)
 - [docs/anwender/](docs/anwender/README.md): die Anwender-Hilfe, die die App unter `/hilfe` zeigt
-- Betrieb: [Portainer](docs/betrieb/portainer.md),
+  (Einstieg: [Erste Schritte](docs/anwender/01-erste-schritte.md))
+- Betrieb, Wegweiser: [docs/betrieb/README.md](docs/betrieb/README.md) —
+  [Portainer](docs/betrieb/portainer.md),
+  [Variablen](docs/betrieb/variablen.md),
+  [Reverse-Proxy](docs/betrieb/reverse-proxy.md),
   [Zugangsdaten und Tokens](docs/betrieb/zugangsdaten.md) (GitHub, Google,
-  API-Keys, Spiegel-Tokens),
+  Google Kalender, API-Keys, Spiegel-Tokens),
   [Sicherung](docs/betrieb/sicherung.md),
+  [Fehlersuche](docs/betrieb/fehlersuche.md),
   [claude.ai-Connector](docs/betrieb/claude-connector.md)
 - [CHANGELOG.md](CHANGELOG.md): was sich mit jedem Release geändert hat
 - [AGENTS.md](AGENTS.md): Arbeitsanweisungen für KI-Agenten und Entwickler
