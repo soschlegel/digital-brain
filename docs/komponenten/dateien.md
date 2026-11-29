@@ -29,8 +29,8 @@ Betrachter von Desktop-Browsern; Chrome auf Android (auch als installierte
 PWA) hat für eingebettete PDFs keinen (`navigator.pdfViewerEnabled` =
 false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
 **pdf.js** (`pdfjs-dist`) die Seiten selbst:
-- Nur im Browser, per dynamischem Import (eigener Chunk, ca. 470 KB roh /
-  140 KB gzip, nicht im First Load). Worker, CMaps, Standardschriften,
+- Nur im Browser, per dynamischem Import (eigener Chunk, ca. 440 KB roh /
+  130 KB gzip, nicht im First Load). Worker, CMaps, Standardschriften,
   WebAssembly-Dekoder (JPEG 2000, JBIG2, Farbprofile) und das ICC-Profil
   kommen über `GET /api/pdfjs/<version>/<pfad>` aus `node_modules/pdfjs-dist`
   (feste Liste beim ersten Aufruf eingelesen, ohne Anmeldung, unveränderlich

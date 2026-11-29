@@ -56,8 +56,8 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
   nur die „serverless“-Fassung ohne getrennten Worker (liefe im Browser im
   Hauptfaden und fröre bei großen PDFs die Seite ein) und ohne Textebene —
   deshalb `pdfjs-dist` für den Browser.
-- Im Browser nur per dynamischem Import (eigener Chunk, ~470 KB roh /
-  ~140 KB gzip); Worker (1,3 MB), CMaps, Schriften, WebAssembly kommen zur
+- Im Browser nur per dynamischem Import (eigener Chunk, ~440 KB roh /
+  ~130 KB gzip); Worker (1,3 MB), CMaps, Schriften, WebAssembly kommen zur
   Laufzeit über `/api/pdfjs/<version>/…` aus `node_modules` — das Image
   enthält `node_modules` schon vollständig, das `Dockerfile` braucht
   keine neue Kopierzeile.
