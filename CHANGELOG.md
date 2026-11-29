@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.9 — Viele kleine Verbesserungen
+## 2026-11-29.9 — Viele kleine Verbesserungen ([#58](https://github.com/soschlegel/digital-brain/pull/58))
 
 - **Formulare behalten deine Eingaben**, wenn die App sie ablehnt. Bisher
   war nach einer Fehlermeldung (zum Beispiel „Kurzname schon vergeben“)
