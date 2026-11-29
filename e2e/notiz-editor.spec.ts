@@ -379,13 +379,16 @@ test("Notiz-Link über die Titelsuche einfügen", async ({ page }) => {
   await page.getByLabel("Titel").fill("Mit Link");
   await fillNote(page, "Siehe ");
   await page.keyboard.press("ControlOrMeta+End");
-  await page.getByRole("button", { name: "Notiz verlinken" }).click();
-  const picker = page.getByTestId("note-link-picker");
-  await picker.getByLabel("Notiz suchen (Titel)").fill(target.slice(0, 14));
-  await picker.getByRole("button", { name: new RegExp(target) }).click();
+  await page.getByRole("button", { name: "Verweis einfügen" }).click();
+  const picker = page.getByTestId("reference-picker");
+  await picker.getByLabel("Notiz, Datei, Link oder Grafik suchen").fill(target.slice(0, 14));
+  await picker.getByRole("button", { name: "Notizen", exact: true }).click();
+  await picker.getByTestId("reference-hit").filter({ hasText: target }).click();
   await expect(picker).toHaveCount(0);
-  await expectNoteText(page, `Siehe [${target}](${targetUrl})`);
-  await expect(page.getByTestId("note-preview").getByRole("link", { name: target })).toHaveAttribute("href", targetUrl);
+  // Stabile Adresse (/verweis/notiz/<id>) — überlebt Umbenennen und Verschieben.
+  const stable = `/verweis/notiz/${targetUrl.split("/").pop()}`;
+  await expectNoteText(page, `Siehe [${target}](${stable})`);
+  await expect(page.getByTestId("note-preview").getByRole("link", { name: target })).toHaveAttribute("href", stable);
 
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByTestId("note-title")).toHaveText("Mit Link");

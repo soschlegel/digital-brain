@@ -73,6 +73,8 @@ const MINUTE = 60_000;
  * - `upload`: Datei-Uploads, Transfer-Einträge je Nutzer.
  * - `save`: Speichern von Grafiken je Nutzer (automatisches Speichern alle
  *   2 s Zeichenpause).
+ * - `lookup`: Auswahl „Verweis einfügen“ je Nutzer (sucht beim Tippen,
+ *   günstige Titelsuche in der Datenbank — großzügig).
  */
 export const RATE_RULES = {
   auth: { limit: 60, windowMs: 5 * MINUTE },
@@ -80,6 +82,7 @@ export const RATE_RULES = {
   search: { limit: 60, windowMs: MINUTE },
   upload: { limit: 120, windowMs: MINUTE },
   save: { limit: 240, windowMs: MINUTE },
+  lookup: { limit: 300, windowMs: MINUTE },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;

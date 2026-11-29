@@ -78,9 +78,25 @@ Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **N
 
 Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen.
 
-## Andere Notizen verlinken
+## Verweise einfügen
 
-Drück auf **Notiz verlinken**, tipp ein paar Buchstaben des Titels und wähl die Notiz aus. Der Editor setzt einen fertigen Link in den Text. Du findest nur Notizen, die du lesen darfst.
+Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere Notizen, Dateien (zum Beispiel ein PDF), gespeicherte Links und Grafiken.
+
+1. Setz den Cursor an die Stelle im Text und drück auf **Verweis einfügen**.
+2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
+3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
+
+Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst.
+
+Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: 📝 Notiz, 📄 Datei, 🔗 Link, 📐 Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
+
+### Verwendet in
+
+Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
+
+Mit **In Notiz verlinken** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein.
+
+> **Gut zu wissen:** Nach dem Update ergänzt die App die Liste **Verwendet in** für ältere Notizen im Hintergrund. Das dauert je nach Menge einen Moment.
 
 ## Diagramme im Text
 

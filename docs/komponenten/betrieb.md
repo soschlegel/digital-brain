@@ -186,6 +186,7 @@ Wiederholungsplanung, siehe
 | Inhalte `files/<aa>/<sha256>` | keine Datei/Version zeigt darauf, älter als 1 h; gelöscht unter der Advisory-Sperre des Hashes nach erneutem Zählen (wie beim Einzellöschen) |
 | `files/tmp/*` | Änderungszeit älter als 24 h (laufende Uploads frischen sie bei jedem Schreiben auf) |
 | `IndexStatus`, `Chunk` | Quelle (Notiz, Datei, Grafik, Repo) existiert nicht, älter als 1 h |
+| `NoteReference` | Ziel (Notiz, Datei, Link, Grafik) existiert nicht, Zeile älter als 1 h ([verweise.md](verweise.md)) |
 | `repos/<id>.git` | keine Repo-Zeile, älter als 10 min |
 | `drops/<schlüssel>` | keine Drop-Zeile, älter als 1 h (die Datei liegt kurz vor ihrer Zeile an ihrem Platz) |
 

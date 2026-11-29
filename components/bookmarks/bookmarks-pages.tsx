@@ -17,6 +17,8 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { UsedIn } from "@/components/content/used-in";
+import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
@@ -178,6 +180,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         )}
       </div>
       <IndexPanel status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit} />
+      <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
 
       {b.canEdit && (
         <section className="card">

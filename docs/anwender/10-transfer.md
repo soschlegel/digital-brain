@@ -26,6 +26,7 @@ Auf der Seite **Transfer** hast du mehrere Wege:
 An jedem Eintrag findest du:
 
 - **Kopieren:** Bei Text. Der Text landet in der Zwischenablage. Lange Texte lassen sich mit **Ganzen Text anzeigen** aufklappen.
+- **Ansehen:** Bei PDFs. Zeigt das PDF im Betrachter der App, auch am Handy (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)). **Ansicht schließen** klappt ihn wieder zu.
 - **Herunterladen:** Holt die Datei auf das Gerät.
 - **Herausziehen:** Bei Dateien und Texten am Computer kannst du den Eintrag mit der Maus aus dem Browser auf den Desktop oder in ein anderes Programm ziehen. Das klappt nur in Chrome, Edge und anderen Chromium-Browsern. Sonst nimm **Herunterladen**.
 - **Verlängern:** Setzt die Frist neu, ab jetzt.

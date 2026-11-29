@@ -27,7 +27,10 @@ Topic.
 Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau. Der Editor
 speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
-Bilder und Dateien lassen sich einfügen (Anhänge), andere Notizen verlinken.
+Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
+lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
+Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
+„Verwendet in“, welche Notizen darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 
 **Links sammeln.** Adressen von Webseiten je Projekt oder Topic, neben den
@@ -39,7 +42,9 @@ Vorschaubild, keine Anfragen an fremde Server); durchsuchbar sind Titel,
 Beschreibung und Adresse.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
-Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau.
+Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein
+eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
+App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche

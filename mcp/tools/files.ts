@@ -40,6 +40,7 @@ import {
   when,
   who,
 } from "./common";
+import { usedIn } from "./references";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
@@ -182,6 +183,8 @@ export const fileTools: ToolGroup = {
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}${status.message ? ` (${status.message})` : ""}` : null,
           `link: ${url}`,
         ].filter(Boolean) as string[];
+        const used = await usedIn(ctx, { type: "FILE", id: file.id });
+        head.push(used.line);
         const data: Record<string, unknown> = {
           id: file.id,
           name,
@@ -195,6 +198,7 @@ export const fileTools: ToolGroup = {
           place: places.label(file.projectId, file.topicId),
           access: accessWord(file.role),
           url,
+          usedIn: used.data,
         };
 
         const kind = fileKind(name, mimeType);

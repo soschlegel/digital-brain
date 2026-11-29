@@ -109,7 +109,11 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
-    des Editors werden zusammengefasst)
+    des Editors werden zusammengefasst) + **NoteReference** (interne
+    Verweise des aktuellen Stands: `noteId` mit Kaskade, `targetType`
+    `NOTE|FILE|BOOKMARK|DIAGRAM`, `targetId` ohne Fremdschlüssel — für
+    „Verwendet in“; Bestand per Worker-Job, verwaiste Zeilen per Aufräumlauf;
+    [komponenten/verweise.md](komponenten/verweise.md))
   - **FileEntry** (Name, Ordnerpfad, MIME, Größe, SHA-256) + **FileVersion**
   - **Diagram** (`kind`: `MERMAID` | `EXCALIDRAW`, Inhalt als Text/JSON,
     optionales Vorschaubild `previewPng`) + **DiagramVersion**
@@ -167,8 +171,10 @@ die Suche filtert dort: Chunks ohne Leserecht erscheinen nie.
 ## Bereiche
 
 ### Inhalte und Dateien
-Notizen (Markdown mit Vorschau), Dateien hochladen (auch Drag & Drop, auch
-mehrere), Ordner, umbenennen, verschieben, ersetzen (neue Version),
+Notizen (Markdown mit Vorschau, Verweise auf Notizen/Dateien/Links/Grafiken
+über stabile Adressen `/verweis/<art>/<id>` mit „Verwendet in“ am Ziel),
+Dateien hochladen (auch Drag & Drop, auch mehrere), PDFs im eigenen
+Betrachter (pdf.js, aus dem Image ausgeliefert), Ordner, umbenennen, verschieben, ersetzen (neue Version),
 löschen, herunterladen. Dateien liegen inhaltsadressiert auf der Platte;
 Pfade werden nie aus Nutzereingaben gebildet. Ändern und Löschen von
 Inhalten braucht `EDITOR` (Löschen ist hier keine Verwaltung). Uploads

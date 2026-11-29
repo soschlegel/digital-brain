@@ -110,20 +110,20 @@ als Version).
 | `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
 | `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext |
 | `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise |
-| `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus |
+| `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus; erkannte Verweise (`references`, Titel nur bei Leserecht) und `usedIn` ([verweise.md](verweise.md)) |
 | `list_note_versions` | lesen | Versionen, neueste zuerst |
 | `create_note` | schreiben | am Projekt oder Topic |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title` |
 | `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse); Titel, Adresse, Beschreibung in Daten-Markierungen; Link auf den Eintrag in der App |
-| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus |
+| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis) |
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional; gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate` |
 | `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = aus der Adresse), `description`; keine Versionen, Änderungen im AuditLog |
 | `list_files` | lesen | wie Notizen, optional `folder` |
-| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen |
+| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen; `usedIn` (lesbare Notizen mit Verweis) |
 | `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
 | `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre) |
 | `list_diagrams` | lesen | Mermaid/Excalidraw |
-| `get_diagram` | lesen | Mermaid-Quelltext; Excalidraw: Texte der Zeichnung, JSON mit `include_json` seitenweise |
+| `get_diagram` | lesen | Mermaid-Quelltext; Excalidraw: Texte der Zeichnung, JSON mit `include_json` seitenweise; `usedIn` (lesbare Notizen mit Verweis) |
 | `list_diagram_versions` | lesen | |
 | `create_diagram` | schreiben | Standard Mermaid (Beschreibung empfiehlt Mermaid für KI); ```` ```mermaid ```` -Zaun wird entfernt |
 | `update_diagram` | schreiben | `base_version` Pflicht; Inhalt und/oder Titel |
