@@ -1,0 +1,166 @@
+/**
+ * Aufgaben aus Notizen (docs/komponenten/aufgaben.md): Notiz mit Checkboxen
+ * → Reiter Aufgaben (Topic und Projekt) und Übersicht; abhaken in der Liste
+ * und in der gelesenen Notiz ändert den Notiztext; Fälligkeit und
+ * überfällig; @Name und „Meine“; Schnelleingabe in die Sammel-Notiz; Sprung
+ * an die Zeile; zweiter Nutzer ohne Recht sieht nichts; Mobilprofil.
+ */
+import { devices, expect, test, type Page } from "@playwright/test";
+
+import { berlinDay, shortDay, withDb } from "./support/db";
+import { fillNote, noteText } from "./support/editor";
+import { createProject, createTopic, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+
+async function inviteNamed(page: Page, email: string, name: string) {
+  await page.goto("/verwaltung");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.locator("#invite-name").fill(name);
+  await page.getByRole("button", { name: "Einladen" }).click();
+  await expect(page.getByText(`${email} eingeladen.`)).toBeVisible();
+}
+
+async function newNote(page: Page, base: string, title: string, content: string): Promise<string> {
+  await page.goto(`${base}/notizen/neu`);
+  await page.getByLabel("Titel").fill(title);
+  await fillNote(page, content);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText(title);
+  return page.url();
+}
+
+function task(page: Page, text: string) {
+  return page.getByTestId("task-item").filter({ has: page.getByTestId("task-text").getByText(text, { exact: true }) });
+}
+
+test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelleingabe, fremder Nutzer", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  await loginAsAdmin(page);
+  const id = uid();
+  const beaEmail = `bea-${id}@example.test`;
+  await inviteNamed(page, beaEmail, `Bea${id} Beispiel`);
+  await createProject(page, `E2E Aufgaben ${id}`);
+  const projectUrl = page.url();
+  await page.goto(`${projectUrl}/mitglieder`);
+  await page.locator("#add-member-user").selectOption({ label: `Bea${id} Beispiel (${beaEmail})` });
+  await page.locator("#add-member-role").selectOption("EDITOR");
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(page.getByTestId(`member-${beaEmail}`)).toBeVisible();
+  await page.goto(projectUrl);
+  await createTopic(page, "Familie");
+  const topicUrl = `${projectUrl}/topics/familie`;
+
+  // Reiter-Reihenfolge im Topic
+  await page.goto(topicUrl);
+  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link")).toHaveText(["Übersicht", "Notizen", "Aufgaben", "Links", "Dateien", "Grafiken", "Repos", "Mitglieder"]);
+
+  const noteUrl = await newNote(
+    page,
+    topicUrl,
+    "Einkauf",
+    `# Einkauf\n\n- [ ] Milch kaufen bis morgen\n- [ ] Geschenk besorgen @Bea${id}\n- [x] Brot\n- [ ] Rechnung zahlen am 3.1.2099\n\n\`\`\`\n- [ ] kein Task im Code\n\`\`\``,
+  );
+
+  // Reiter Aufgaben: drei offene, im Code keine; Fälligkeit; Zuständige
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Aufgaben", exact: true }).click();
+  await expect(page).toHaveURL(`${topicUrl}/aufgaben`);
+  await expect(page.getByTestId("task-item")).toHaveCount(3);
+  await expect(page.getByText("kein Task im Code")).toHaveCount(0);
+  await expect(task(page, "Milch kaufen bis morgen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(1)));
+  await expect(task(page, "Rechnung zahlen am 3.1.2099").getByTestId("task-due")).toHaveText(shortDay("2099-01-03"));
+  await expect(page.getByTestId("task-group-later")).toContainText("Rechnung zahlen");
+  await expect(task(page, `Geschenk besorgen @Bea${id}`).getByTestId("task-assignees")).toContainText(`Bea${id} Beispiel`);
+  await expect(page.getByTestId("task-group-none")).toContainText("Geschenk besorgen");
+
+  // Überfällig: Fälligkeit in der Datenbank zurückdatieren (Zeit vergeht im Test nicht)
+  await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = '2020-01-01' WHERE "text" = 'Rechnung zahlen am 3.1.2099' AND "noteId" = $1`, [noteUrl.split("/").pop()]));
+  await page.reload();
+  await expect(page.getByTestId("task-group-overdue")).toContainText("Rechnung zahlen");
+  await expect(task(page, "Rechnung zahlen am 3.1.2099").getByTestId("task-due")).toContainText("überfällig");
+
+  // Abhaken in der Liste → Zeile in der Notiz geändert
+  await task(page, "Milch kaufen bis morgen").getByTestId("task-checkbox").check();
+  await expect(task(page, "Milch kaufen bis morgen")).toHaveCount(0);
+  await page.getByRole("link", { name: "Erledigte zeigen" }).click();
+  await expect(page.getByTestId("task-group-done")).toContainText("Milch kaufen bis morgen");
+  await expect(page.getByTestId("task-group-done")).toContainText("Brot");
+  await page.goto(`${noteUrl}/bearbeiten`);
+  expect(await noteText(page)).toContain("- [x] Milch kaufen bis morgen\n- [ ] Geschenk besorgen");
+
+  // Abhaken in der gelesenen Notiz
+  await page.goto(noteUrl);
+  const boxes = page.getByTestId("markdown").getByTestId("task-checkbox");
+  await expect(boxes).toHaveCount(4);
+  await expect(boxes.nth(0)).toBeChecked();
+  await boxes.nth(1).check();
+  await expect(boxes.nth(1)).toBeChecked();
+  await page.reload();
+  await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).toBeChecked();
+  await page.getByTestId("markdown").getByTestId("task-checkbox").nth(1).uncheck();
+  await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).not.toBeChecked();
+
+  // Sprung an die Zeile
+  await page.goto(`${topicUrl}/aufgaben`);
+  await task(page, `Geschenk besorgen @Bea${id}`).getByTestId("task-note-link").click();
+  await expect(page).toHaveURL(/#aufgabe-z4$/);
+  await expect(page.locator("#aufgabe-z4")).toBeInViewport();
+
+  // Schnelleingabe → Sammel-Notiz „Aufgaben“
+  await page.goto(`${topicUrl}/aufgaben`);
+  await page.getByLabel("Neue Aufgabe").fill("Kuchen backen bis übermorgen");
+  await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
+  await expect(page.getByTestId("task-saved")).toContainText("neuen Notiz „Aufgaben“");
+  await expect(task(page, "Kuchen backen bis übermorgen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(2)));
+  await page.getByLabel("Neue Aufgabe").fill("Tisch decken");
+  await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
+  await expect(page.getByTestId("task-saved")).toHaveText("Aufgabe angelegt.");
+  await expect(task(page, "Tisch decken")).toBeVisible();
+  await page.goto(`${topicUrl}/notizen`);
+  await expect(page.getByTestId("note-list").getByRole("link", { name: "Aufgaben", exact: true })).toHaveCount(1);
+
+  // Projekt-Ebene: Aufgaben der Topics mit Topic-Namen
+  await page.goto(`${projectUrl}/aufgaben`);
+  await expect(task(page, "Tisch decken").getByTestId("task-note-link")).toHaveText("Familie · Aufgaben");
+
+  // Bea: „Meine“ zeigt nur ihre, die Übersicht ihre zuerst
+  const bea = await loggedInPage(browser, beaEmail);
+  await bea.goto(`${topicUrl}/aufgaben?wer=meine`);
+  await expect(bea.getByTestId("task-item")).toHaveCount(1);
+  await expect(bea.getByTestId("task-item")).toContainText("Geschenk besorgen");
+  await bea.goto("/");
+  await expect(bea.getByTestId("overview-tasks").getByTestId("task-item").first()).toContainText("Geschenk besorgen");
+  await bea.context().close();
+
+  // Fremder Nutzer ohne Recht sieht nichts
+  const strangerEmail = `fremd-${id}@example.test`;
+  await inviteNamed(page, strangerEmail, `Fremd${id}`);
+  const stranger = await loggedInPage(browser, strangerEmail);
+  await stranger.goto(`${topicUrl}/aufgaben`);
+  await expect(stranger.getByRole("heading", { name: "Nicht gefunden" })).toBeVisible();
+  await stranger.goto("/");
+  await expect(stranger.getByText("Tisch decken")).toHaveCount(0);
+  await stranger.context().close();
+});
+
+test.describe("Mobil", () => {
+  const pixel = devices["Pixel 7"];
+  test.use({ viewport: { width: 360, height: 740 }, userAgent: pixel.userAgent, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true });
+
+  test("Reiter Aufgaben erreichbar, Häkchen tippbar, kein waagerechtes Scrollen", async ({ page }) => {
+    await loginAsAdmin(page);
+    await createProject(page, `E2E Aufgaben mobil ${uid()}`);
+    const projectUrl = page.url();
+    await newNote(page, projectUrl, "Liste mit einem sehr langen Titel, der am Handy umbrechen muss", "- [ ] Ein sehr langer Aufgabentext ohne Ende damit er umbrechen muss bis Freitag\n- [ ] Kurz");
+    const tab = page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Aufgaben", exact: true });
+    await tab.scrollIntoViewIfNeeded();
+    await tab.tap();
+    await expect(page).toHaveURL(`${projectUrl}/aufgaben`);
+    await expect(page.getByTestId("task-item")).toHaveCount(2);
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    expect(m.sw).toBeLessThanOrEqual(m.cw);
+    const link = page.getByTestId("task-note-link").first();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: test.info().outputPath("aufgaben-mobil.png"), fullPage: true });
+    await page.getByTestId("task-item").filter({ hasText: "Kurz" }).getByTestId("task-checkbox").tap();
+    await expect(page.getByTestId("task-item")).toHaveCount(1);
+  });
+});

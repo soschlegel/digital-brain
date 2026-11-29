@@ -24,7 +24,7 @@ Index, der beim Speichern abgeglichen wird.
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Diese Woche (bis Sonntag)/
   Später/Ohne Datum/Erledigt in Europe/Berlin.
 
-**Datenmodell** (Migration `20261203100000_aufgaben`, rein ergänzend):
+**Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,
 `dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, `mentions`,
 `assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und

@@ -86,7 +86,7 @@ erledigte Aufgaben fallen weg; gleiche Termine (Tag, Zeit, Titel) einmal.
   (SHA-256 über normalisierte Zeile + Textstelle, 16 Hex). Ändert sich die
   Zeile, ist es ein neuer Vorschlag.
 
-**Merker** (`CalendarEntry`, Migration `20261203110000_kalender_merker`,
+**Merker** (`CalendarEntry`, Migration `20261204110000_kalender_merker`,
 rein ergänzend; `lib/calendar/entries.ts`): je Notiz und Schlüssel ein
 Eintrag mit Weg (`LINK`, `ICS`, `GOOGLE`, `DISMISSED`), wer, wann, Termin wie
 bestätigt, bei Google Link/Termin-/Kalender-Id. Gilt für alle, die die Notiz
