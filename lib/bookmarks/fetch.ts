@@ -13,6 +13,8 @@
  * - Zustandsänderungen setzen `updatedAt` NICHT: Der Abruf ist keine
  *   Bearbeitung durch eine Person (Liste und „geändert am“ bleiben stabil).
  */
+import { z } from "zod";
+
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -37,6 +39,8 @@ export const FETCH_JOB_ATTEMPTS = 3;
 export const BACKFILL_SPACING_MS = 3000;
 /** Links je Bestandslauf; danach stellt sich der Lauf selbst erneut ein. */
 export const BACKFILL_BATCH = 500;
+
+const bookmarkIdInput = z.string().min(1).max(100);
 
 export function fetchDedupeKey(bookmarkId: string): string {
   return `bookmark.fetch:${bookmarkId}`;
@@ -66,7 +70,7 @@ export async function requestBookmarkFetchIfEnabled(bookmarkId: string): Promise
 
 /** „Neu abrufen“ — braucht EDITOR am Ort des Links und den eingeschalteten Abruf. */
 export async function refetchBookmark(actor: Actor, bookmarkId: string): Promise<void> {
-  const b = await prisma.bookmark.findUnique({ where: { id: String(bookmarkId).slice(0, 100) }, select: { id: true, projectId: true, topicId: true, url: true } });
+  const b = await prisma.bookmark.findUnique({ where: { id: bookmarkIdInput.parse(bookmarkId) }, select: { id: true, projectId: true, topicId: true, url: true } });
   if (!b) throw new NotFoundError("Link nicht gefunden.");
   await requireContentRole(actor, { projectId: b.projectId, topicId: b.topicId }, "EDITOR");
   if (!(await isBookmarkFetchEnabled())) throw new ValidationError("Das Abrufen von Zielseiten ist in dieser Installation ausgeschaltet.");
