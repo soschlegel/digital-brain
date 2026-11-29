@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.5 — Doku ausgebaut
+## 2026-11-29.5 — Doku ausgebaut ([#47](https://github.com/soschlegel/digital-brain/pull/47))
 
 - Die Hilfe in der App ist ausführlicher: Jedes Thema hat jetzt Bilder aus
   der App, Tipps und typische Stolpersteine. „Erste Schritte“ erklärt, wie
