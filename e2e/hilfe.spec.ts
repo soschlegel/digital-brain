@@ -69,6 +69,9 @@ test("Kontextlinks führen zum passenden Abschnitt", async ({ page }) => {
   await createProject(page, `E2E Hilfe ${uid()}`);
   await page.getByRole("link", { name: "Notizen", exact: true }).click();
   await page.getByRole("link", { name: "Neue Notiz" }).click();
+  // Erst die Editor-Seite abwarten — sonst trifft der Klick noch das „?“ der Notizliste.
+  await expect(page).toHaveURL(/\/notizen\/neu$/);
+  await expect(page.getByLabel("Titel")).toBeVisible();
   await page.getByTestId("help-link").click();
   await expect(page).toHaveURL(/\/hilfe\/notizen#der-editor$/);
   await expect(page.locator("#der-editor")).toBeInViewport();
