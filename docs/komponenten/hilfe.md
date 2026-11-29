@@ -60,7 +60,8 @@ Navigationspunkten überschneidet (E2E-Abfragen per Rolle und Name).
 Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
-Handy“), API-Keys, Sicherheit (MFA), Verwaltung. Immer in der Kopfzeile
+Handy“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
+Rechte je Nutzer). Immer in der Kopfzeile
 des Bereichs, ohne den Rest zu verschieben.
 
 ## Neuigkeiten
@@ -120,6 +121,10 @@ E2E-Lauf. Aufruf (PowerShell):
 $env:E2E_ADMIN_EMAIL = "anna@example.org"   # erscheint oben rechts im Bild
 npm run test:e2e -- --config=playwright.doku.config.ts
 ```
+
+Nur einzelne Bilder neu schreiben: `$env:DOKU_BILDER = "verwaltung,benutzer-rechte"`
+(Namen ohne `.png`, durch Komma getrennt). Der Ablauf läuft trotzdem ganz,
+weil die Bilder aufeinander aufbauen; die übrigen Dateien bleiben unberührt.
 
 `scripts/e2e.mjs` stellt wie gewohnt frische Datenbank, Server und Worker
 bereit (eigene `E2E_DATABASE_NAME`/`E2E_PORT` beachten). Danach jedes Bild

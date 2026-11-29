@@ -42,8 +42,16 @@ untergliedert werden können (eine Ebene).
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
-hinzugefügt. Wer nur Rechte an einem Topic hat, sieht vom Projekt nur dieses
-Topic.
+hinzugefügt. Eine Projekt-Rolle gilt für alle Topics, auch für später
+angelegte; abweichende Topic-Rollen gehen nach oben und nach unten. Wer nur
+Rechte an einem Topic hat, sieht vom Projekt nur dieses Topic.
+
+**Verwaltung für Admins.** Zwei Bereiche: *Administration* (Zwei-Faktor-Pflicht,
+Betreiberangaben, Adresse des KI-Connectors, Google Kalender) und
+*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen). Je Person zeigt
+eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
+(„geerbt“ oder eigene) und vergibt dort Rechte; Topic-Abweichungen lassen
+sich mit einem Klick entfernen.
 
 **Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
 Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau. Der Editor
@@ -205,7 +213,7 @@ braucht auf dem Host nur den Ordner `DATA_ROOT`. Kurzablauf:
    Variablen: [docs/betrieb/variablen.md](docs/betrieb/variablen.md).
 3. **Deploy the stack.** Danach `PUBLIC_URL` öffnen und mit der Adresse aus
    `INITIAL_ADMIN_EMAIL` anmelden; weitere Nutzer lädt der Admin unter
-   *Verwaltung* ein.
+   *Verwaltung → Benutzerverwaltung* ein.
 
 Die vollständige Anleitung Schritt für Schritt steht in
 [docs/betrieb/portainer.md](docs/betrieb/portainer.md), der Wegweiser für
@@ -263,7 +271,7 @@ Header `Authorization: Bearer dbk_…`.
    ruft ihn aus der Cloud auf und meldet sich per OAuth an. Dafür braucht es
    ein öffentlich erreichbares Gateway vor der App, das den Key auf seiner
    Anmeldeseite entgegennimmt und als Bearer-Header weiterreicht. Seine
-   Adresse trägt der Admin unter *Verwaltung → Adresse des KI-Connectors*
+   Adresse trägt der Admin unter *Verwaltung → Administration → Adresse des KI-Connectors*
    ein (Rückfall: Variable `MCP_CONNECTOR_URL`); sie erscheint dann auf der
    API-Key-Seite. Anleitung:
    [docs/betrieb/claude-connector.md](docs/betrieb/claude-connector.md).

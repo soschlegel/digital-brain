@@ -1,49 +1,47 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
-import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
 import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/settings/connector";
 import { getOperator, OPERATOR_ADDRESS_MAX, OPERATOR_NAME_MAX } from "@/lib/settings/operator";
 import { requireAdminPage } from "@/lib/auth/session";
-import { listUsers } from "@/lib/users/service";
+import { getUser } from "@/lib/users/service";
 
 import { googleCalendarAvailability } from "@/lib/calendar/google/config";
 
-import {
-  inviteUserAction,
-  resetUserMfaAction,
-  setCalendarEnabledAction,
-  setConnectorUrlAction,
-  setMfaRequiredAction,
-  setOperatorAction,
-  setUserBlockedAction,
-  setUserRoleAction,
-} from "./actions";
+import { setCalendarEnabledAction, setConnectorUrlAction, setMfaRequiredAction, setOperatorAction } from "./actions";
 
-export const metadata: Metadata = { title: "Verwaltung" };
+export const metadata: Metadata = { title: "Administration" };
 
+/** Administration: Einstellungen der ganzen Instanz. Nutzer stehen unter /verwaltung/benutzer. */
 export default async function AdminPage() {
   const actor = await requireAdminPage();
-  const [users, mfaRequired, storedConnector, calendar, operator] = await Promise.all([
-    listUsers(actor),
+  const [self, mfaRequired, storedConnector, calendar, operator] = await Promise.all([
+    getUser(actor, actor.userId),
     isMfaRequired(),
     storedConnectorUrl(),
     googleCalendarAvailability(),
     getOperator(),
   ]);
   const envConnector = envConnectorUrl();
-  const selfHasMfa = Boolean(users.find((u) => u.id === actor.userId)?.totpEnabledAt);
+  const selfHasMfa = Boolean(self.totpEnabledAt);
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold">Verwaltung</h1>
+          <h1 className="text-2xl font-semibold">Administration</h1>
           <HelpLink to="verwaltung" />
         </div>
-        <p className="muted">Nur eingeladene Nutzer können sich anmelden (GitHub oder Google mit derselben E-Mail).</p>
+        <p className="muted">
+          Einstellungen für die ganze Installation. Nutzer einladen, sperren und ihre Rechte in Projekten vergeben: Reiter{" "}
+          <Link href="/verwaltung/benutzer" className="link">
+            Benutzerverwaltung
+          </Link>
+          .
+        </p>
       </div>
 
       <section className="card flex max-w-xl flex-col gap-3">
@@ -168,88 +166,6 @@ export default async function AdminPage() {
           ))}
       </section>
 
-      <section className="card max-w-xl">
-        <h2 className="mb-3 font-semibold">Nutzer einladen</h2>
-        <ActionForm action={inviteUserAction} submitLabel="Einladen">
-          <div>
-            <label className="label" htmlFor="invite-email">
-              E-Mail
-            </label>
-            <input id="invite-email" name="email" type="email" required className="input" autoComplete="off" autoCapitalize="none" />
-          </div>
-          <div>
-            <label className="label" htmlFor="invite-name">
-              Name <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input id="invite-name" name="name" maxLength={120} className="input" />
-          </div>
-          <div>
-            <label className="label" htmlFor="invite-role">
-              Rolle
-            </label>
-            <select id="invite-role" name="role" defaultValue="USER" className="input">
-              <option value="USER">Nutzer</option>
-              <option value="ADMIN">Admin</option>
-            </select>
-          </div>
-        </ActionForm>
-      </section>
-
-      <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">Nutzer</h2>
-        <ul className="flex flex-col divide-y divide-line" data-testid="user-list">
-          {users.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 py-2" data-testid={`user-${u.email}`}>
-              <div className="min-w-48 flex-1">
-                <p className="text-sm font-medium">
-                  {u.email} {u.id === actor.userId && <span className="text-xs text-muted">(du)</span>}
-                </p>
-                <p className="text-xs text-muted">
-                  {u.name ? `${u.name} · ` : ""}
-                  {USER_STATUS_LABEL[u.status]} · zuletzt angemeldet {formatDateTime(u.lastLoginAt)} ·{" "}
-                  <span data-testid="user-mfa">{u.totpEnabledAt ? "MFA aktiv" : "ohne MFA"}</span>
-                </p>
-              </div>
-              {u.id !== actor.userId && u.totpEnabledAt && (
-                <ActionForm
-                  action={resetUserMfaAction.bind(null, u.id)}
-                  submitLabel="MFA zurücksetzen"
-                  submitClassName="btn"
-                  className="flex items-center gap-2"
-                  confirm={`MFA von ${u.email} zurücksetzen? Alle Sitzungen enden sofort.`}
-                >
-                  {null}
-                </ActionForm>
-              )}
-              <ActionForm action={setUserRoleAction.bind(null, u.id)} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
-                <select name="role" defaultValue={u.role} className="input w-auto" aria-label={`Rolle von ${u.email}`}>
-                  {(["USER", "ADMIN"] as const).map((r) => (
-                    <option key={r} value={r}>
-                      {USER_ROLE_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
-              </ActionForm>
-              {u.id !== actor.userId &&
-                (u.status === "BLOCKED" ? (
-                  <ActionForm action={setUserBlockedAction.bind(null, u.id, false)} submitLabel="Entsperren" submitClassName="btn" className="flex items-center gap-2">
-                    {null}
-                  </ActionForm>
-                ) : (
-                  <ActionForm
-                    action={setUserBlockedAction.bind(null, u.id, true)}
-                    submitLabel="Sperren"
-                    submitClassName="btn-danger"
-                    className="flex items-center gap-2"
-                    confirm={`${u.email} sperren? Alle Sitzungen enden sofort.`}
-                  >
-                    {null}
-                  </ActionForm>
-                ))}
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

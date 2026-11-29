@@ -44,6 +44,30 @@ export async function listUsers(actor: Actor) {
   });
 }
 
+/** Ein Nutzer für die Detailseite der Benutzerverwaltung. */
+export async function getUser(actor: Actor, userId: string) {
+  requireAdminActor(actor);
+  // Id aus der Adresse: Unsinn ist schlicht „nicht gefunden“.
+  const parsedId = z.string().min(1).max(64).safeParse(userId);
+  if (!parsedId.success) throw new NotFoundError("Nutzer nicht gefunden.");
+  const user = await prisma.user.findUnique({
+    where: { id: parsedId.data },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      status: true,
+      lastLoginAt: true,
+      createdAt: true,
+      totpEnabledAt: true,
+      invitedBy: { select: { email: true } },
+    },
+  });
+  if (!user) throw new NotFoundError("Nutzer nicht gefunden.");
+  return user;
+}
+
 /** Verhindert, dass die Instanz ohne aktiven Admin bleibt. */
 async function assertAnotherAdmin(userId: string) {
   const others = await prisma.user.count({ where: { role: "ADMIN", status: { not: "BLOCKED" }, id: { not: userId } } });

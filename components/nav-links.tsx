@@ -60,7 +60,7 @@ const BAR_ITEM =
 
 /**
  * Untere Leiste auf schmalen Bildschirmen: die häufigsten Ziele mit dem
- * Daumen erreichbar, der Rest (Einstellungen, Verwaltung, Abmelden) unter
+ * Daumen erreichbar, der Rest (Einstellungen, Hilfe, Verwaltung, Abmelden) unter
  * „Mehr“. Funktioniert ohne JavaScript (details/summary); mit JavaScript
  * schließt sich „Mehr“ nach dem Navigieren und beim Tippen daneben.
  */

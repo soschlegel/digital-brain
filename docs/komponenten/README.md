@@ -15,6 +15,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Rechte | [rechte.md](rechte.md) | fertig |
 | API-Keys | [api-keys.md](api-keys.md) | fertig |
 | Projekte und Topics | [projekte-topics.md](projekte-topics.md) | fertig |
+| Verwaltung: Administration und Benutzerverwaltung (Rechte je Nutzer) | [benutzerverwaltung.md](benutzerverwaltung.md) | fertig |
 | Server, Worker, Ereignisse, Echtzeit | [server-worker-ereignisse.md](server-worker-ereignisse.md) | fertig (WebSocket `/api/ws`) |
 | Transfer | [transfer.md](transfer.md) | fertig |
 | Betrieb | [betrieb.md](betrieb.md) | fertig |

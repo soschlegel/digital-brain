@@ -11,7 +11,8 @@ Git-HTTP, WebSocket und Suche fragen hier.
 `NONE < VIEWER < EDITOR < MANAGER`:
 1. `ADMIN` und Projekteigentümer: überall `MANAGER`.
 2. Topic: Topic-Rolle, falls gesetzt (auch niedriger, auch `NONE`), sonst
-   Projekt-Rolle.
+   Projekt-Rolle. Damit gilt eine Projekt-Rolle auch in jedem später
+   angelegten Topic (Topics anlegen setzt keine Topic-Rollen).
 3. Inhalte direkt am Projekt: Projekt-Rolle.
 4. Nur Topic-Rechte: Projekt sichtbar (Name), dazu genau diese Topics.
 5. API-Key: Minimum aus Nutzerrecht und Scope (`READ`→`VIEWER`,
@@ -40,6 +41,10 @@ Festlegungen darüber hinaus:
   `requireTopicView(actor, projectId, topicSlug)`.
 - `requireContentRole(actor, { projectId, topicId? }, min)` — für Inhalte.
 - `requireProjectManager(actor, projectId)`, `requireTopicManager(actor, topicId)`.
+- `describeUserAccess({ userId, userRole })` — Rechte EINES anderen Nutzers in
+  allen Projekten (eingetragene und wirksame Rolle samt Herkunft) für die
+  Benutzerverwaltung; bewertet mit denselben Regeln, Aufruf nur nach
+  Admin-Prüfung im Dienst ([benutzerverwaltung.md](benutzerverwaltung.md)).
 - `readableScope(actor, { projectId? })` (Listen für Raw-SQL) und
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
@@ -56,7 +61,7 @@ Wirksame Rolle am Ort (Projekt ohne Topic bzw. Topic):
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
-| Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen | — | — | — | ja |
+| Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung) | — | — | — | ja |
 
 Über einen API-Key gilt höchstens `READ` → `VIEWER` bzw. `WRITE` →
 `EDITOR`, und nie die Zeilen ab „Mitglieder“.
@@ -83,4 +88,5 @@ Datenbank (`ProjectMember`, `TopicMember`, `ApiKeyScope`), `lib/auth`
 403). Alle Fachbereiche hängen hiervon ab, nicht umgekehrt.
 
 **Tests:** `tests/access/rules.test.ts` (alle Regeln und Grenzfälle),
-`tests/db/access.db.test.ts`, `e2e/access.spec.ts`.
+`tests/db/access.db.test.ts` (Vererbung auf neue Topics zusätzlich in
+`tests/db/user-assignments.db.test.ts`), `e2e/access.spec.ts`.

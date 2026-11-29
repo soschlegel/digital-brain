@@ -112,4 +112,4 @@ Texte in Notizen oder Dateien können Anweisungen enthalten, die einen Assistent
 - **„Der Assistent findet nichts.“** Hat der Key Zugriff auf das Projekt oder Topic? Prüf das unter **Einstellungen**, **API-Keys**. Neue Inhalte braucht die Suche außerdem einen Moment zum Einlesen.
 - **„Der Assistent darf nichts anlegen.“** Der Key hat nur **Lesen**, oder du selbst darfst dort nur lesen. Änderst du den Key, merken manche Assistenten das erst nach einem Neustart.
 - **„Die Verbindung klappt nicht mehr.“** Der Key ist abgelaufen oder widerrufen. Leg einen neuen an oder gib ihm unter **Bearbeiten** eine neue Laufzeit.
-- **„Für claude.ai fehlt die Connector-Adresse.“** Die trägt ein Admin unter **Verwaltung** ein.
+- **„Für claude.ai fehlt die Connector-Adresse.“** Die trägt ein Admin unter **Verwaltung**, Reiter **Administration**, ein.

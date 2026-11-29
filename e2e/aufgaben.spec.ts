@@ -12,7 +12,7 @@ import { fillNote, noteText } from "./support/editor";
 import { createProject, createTopic, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 async function inviteNamed(page: Page, email: string, name: string) {
-  await page.goto("/verwaltung");
+  await page.goto("/verwaltung/benutzer");
   await page.getByLabel("E-Mail").fill(email);
   await page.locator("#invite-name").fill(name);
   await page.getByRole("button", { name: "Einladen" }).click();
