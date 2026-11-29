@@ -36,9 +36,30 @@ Sind auch die Codes weg, kann ein Admin deine Zwei-Faktor-Anmeldung in der **Ver
 
 ## Wieder abschalten
 
-Unter **Sicherheit** findest du **MFA abschalten**. Du brauchst dafür einen gültigen Code. Hat ein Admin die Zwei-Faktor-Anmeldung zur Pflicht gemacht, geht das Abschalten nicht.
+Unter **Sicherheit** findest du **MFA abschalten**. Du brauchst dafür einen gültigen Code. Hat ein Admin die Zwei-Faktor-Anmeldung zur Pflicht gemacht, geht das Abschalten nicht. Dann steht dort „MFA ist für alle Pflicht und kann nicht abgeschaltet werden.“
+
+## Neues Handy
+
+Ziehst du auf ein neues Handy um, nimm die Zwei-Faktor-Anmeldung mit, solange das alte noch funktioniert:
+
+1. Viele Authenticator-Apps können ihre Einträge auf ein neues Gerät übertragen. Geht das bei deiner App, bist du fertig.
+2. Sonst: Öffne **Einstellungen**, **Sicherheit**, gib bei **MFA abschalten** einen Code vom alten Handy ein und bestätige.
+3. Richte die Zwei-Faktor-Anmeldung mit dem neuen Handy neu ein (siehe [Einrichten](#einrichten)). Du bekommst dabei neue Wiederherstellungscodes.
+
+Ist die Zwei-Faktor-Anmeldung Pflicht, geht Schritt 2 nicht. Dann bittest du einen Admin, sie in der **Verwaltung** zurückzusetzen, und richtest sie danach neu ein.
+
+## Wenn es nicht klappt
+
+| Was passiert | Was hilft |
+|---|---|
+| Der Code wird nicht angenommen | Prüf die Uhrzeit deines Handys. Sie muss auf die Minute stimmen, am besten automatisch. Warte dann auf den nächsten Code. |
+| Ein Code geht beim zweiten Mal nicht | Jeder Code gilt nur einmal. Warte, bis die App einen neuen zeigt. |
+| Die App lässt dich warten | Nach mehreren falschen Codes sperrt die App kurz. Je öfter es schiefgeht, desto länger dauert die Pause. |
+| Du hast das Handy nicht dabei | Nimm einen Wiederherstellungscode (siehe oben). |
+| Handy und Codes sind weg | Ein Admin setzt deine Zwei-Faktor-Anmeldung zurück. |
 
 ## Gut zu wissen
 
 - Richtest du die Zwei-Faktor-Anmeldung neu ein, musst du dich auf deinen anderen Geräten beim nächsten Aufruf mit einem Code bestätigen.
-- Die Uhrzeit auf deinem Handy muss stimmen. Geht ein Code nicht durch, prüf sie.
+- Die Zwei-Faktor-Anmeldung schützt die Anmeldung im Browser. Für API-Keys gilt sie nicht. Geh deshalb mit Keys sorgsam um (siehe [Einstellungen und API-Keys](13-einstellungen-und-api-keys.md#api-keys)).
+- Bewahre die Wiederherstellungscodes nicht auf demselben Handy auf wie die Authenticator-App.

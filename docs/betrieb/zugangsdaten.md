@@ -124,9 +124,35 @@ mit Lesen oder Schreiben und das Transfer-Recht wählen. Der Key
 
 - **KI-Assistenten (MCP):** Adresse `https://brain.example.de/api/mcp`,
   Kopfzeile `Authorization: Bearer dbk_…`. Fertige Befehle für Claude Code,
-  `.mcp.json` und Claude Desktop stehen auf der API-Key-Seite.
+  `.mcp.json` und Claude Desktop stehen auf der API-Key-Seite im Abschnitt
+  **Mit KI-Assistenten verbinden**; direkt nach dem Anlegen steht der
+  Befehl für Claude Code schon mit dem neuen Key da. Für Claude Code
+  (einmal je Rechner, im Terminal):
+
+  ```sh
+  claude mcp add --transport http --scope user digital-brain https://brain.example.de/api/mcp --header "Authorization: Bearer dbk_…"
+  claude mcp list     # zeigt „digital-brain: … Connected“
+  ```
+
+  Entfernen: `claude mcp remove digital-brain --scope user` und den Key in
+  der App widerrufen. Ohne `--scope user` gilt der Eintrag nur für das
+  Verzeichnis, in dem der Befehl lief.
 - **Git:** Clone-URL von der Repo-Seite, Benutzername beliebig, **Passwort =
-  API-Key**. Klonen braucht Lesen, Pushen Schreiben.
+  API-Key**. Klonen braucht Lesen, Pushen Schreiben (und die Rolle
+  **Bearbeiten** im Projekt).
+
+**Welche Rechte für welchen Zweck?**
+
+| Zweck | Zugriff | Transfer |
+|---|---|---|
+| KI-Assistent soll nur nachschlagen | **Lesen** auf die gewünschten Projekte/Topics | **Aus** |
+| KI-Assistent soll Notizen, Links, Dateien, Grafiken anlegen und ändern | **Schreiben** | nach Bedarf |
+| KI-Assistent soll Texte an die eigenen Geräte schicken | beliebig | **Ablegen** |
+| Git klonen | **Lesen** auf das Projekt/Topic des Repos | **Aus** |
+| Git pushen | **Schreiben** | **Aus** |
+
+Ein Key mit Laufzeit (30 Tage, 90 Tage, 1 Jahr) ist sicherer als
+**Unbegrenzt**. Je Gerät oder Programm einen eigenen Key anlegen.
 
 Zugriffe eines Keys lassen sich nachträglich ändern (Bearbeiten), ohne den
 Key auszutauschen. Geht ein Key verloren oder wurde er sichtbar: widerrufen
@@ -143,8 +169,10 @@ settings → **Personal access tokens → Fine-grained tokens** → Generate new
 token. „Only select repositories“ wählen und unter **Repository
 permissions** nur **Contents: Read-only** vergeben. Ablaufdatum setzen.
 
-In der App: Repos → **Spiegel anlegen** (oder Einstellungen eines Spiegels) →
-Adresse `https://github.com/<owner>/<repo>.git` und das Token eintragen.
+In der App: Projekt oder Topic → Reiter **Repos** → **Neues Repo** →
+**Art:** **Spiegel eines externen Repos (nur lesen)** → **Quell-URL**
+`https://github.com/<owner>/<repo>.git` und **Zugriffstoken** eintragen →
+**Repo anlegen**. Bei einem vorhandenen Spiegel: Repo → **Einstellungen**.
 
 - Das Token liegt verschlüsselt in der Datenbank (Schlüssel aus
   `AUTH_SECRET`) und wird nie angezeigt, nie in die Repository-Konfiguration

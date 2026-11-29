@@ -20,12 +20,26 @@ In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick ö
 
 ## Mermaid
 
-Links steht der Text, rechts das fertige Bild. Das Bild aktualisiert sich kurz nach jeder Eingabe. Ein einfaches Beispiel:
+Links steht der Text (**Quelltext**), rechts das fertige Bild (**Vorschau**). Das Bild aktualisiert sich kurz nach jeder Eingabe. Ein einfaches Beispiel:
 
 ```
 flowchart LR
   Idee --> Plan --> Umsetzung
 ```
+
+![Der Mermaid-Editor: links der Quelltext eines Ablaufs, rechts die Vorschau](../../public/hilfe-bilder/grafik-mermaid.png)
+
+Ein paar Bausteine für Abläufe (`flowchart`):
+
+| Du schreibst | Das wird daraus |
+|---|---|
+| `A[Text]` | Kasten mit Text |
+| `B{Frage?}` | Raute für eine Entscheidung |
+| `A --> B` | Pfeil von A nach B |
+| `A -- ja --> B` | Pfeil mit Beschriftung |
+| `flowchart LR` bzw. `flowchart TD` | Ablauf von links nach rechts bzw. von oben nach unten |
+
+Für andere Arten (Sequenz, Gantt, Mindmap …) nimm am besten eine **Vorlage** und ändere sie ab.
 
 Steckt ein Fehler im Text, steht darüber **Syntaxfehler** mit einer Erklärung. Darunter siehst du weiter die letzte gültige Vorschau. Am Handy stehen Text und Bild untereinander.
 
@@ -54,3 +68,16 @@ Jede Grafik behält ihre früheren Stände. Unter **Versionen** auf der Grafik s
 ## Die Suche findet Grafiken
 
 Bei Mermaid wird der Text durchsucht, bei Excalidraw die Beschriftungen in der Zeichnung. Auch der Titel zählt. Neue Grafiken sind nach einem kurzen Moment auffindbar. Siehe [Suchen](07-suchen.md).
+
+## Grafiken in Notizen
+
+Eine gespeicherte Grafik verlinkst du in einer Notiz mit **Verweis einfügen** (siehe [Verweise einfügen](05-notizen.md#verweise-einfuegen)). Auf der Seite der Grafik steht dann unter **Verwendet in**, welche Notizen darauf zeigen.
+
+Ein kleines Mermaid-Diagramm kannst du auch direkt in die Notiz schreiben (siehe [Diagramme im Text](05-notizen.md#diagramme-im-text)). Das lohnt sich, wenn das Diagramm nur zu dieser einen Notiz gehört. Eine eigene Grafik lohnt sich, wenn du sie an mehreren Stellen brauchst, Versionen willst oder sie als Bild exportieren möchtest.
+
+## Typische Stolpersteine
+
+- **„Meine Mermaid-Änderung ist weg.“** Mermaid speichert nicht von selbst. Drück auf **Speichern**, bevor du die Seite verlässt.
+- **„Syntaxfehler, aber ich sehe den Fehler nicht.“** Häufig fehlt ein Leerzeichen um `-->`, oder ein Text enthält Klammern. Setz solche Texte in Anführungszeichen: `A["Wartung (jährlich)"]`.
+- **„Die Zeichnung ist am Handy zu klein.“** Nimm **Vollbild**.
+- **„Ich habe etwas Falsches gespeichert.“** Unter **Versionen** holst du jeden früheren Stand zurück.

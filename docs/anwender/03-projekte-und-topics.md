@@ -4,17 +4,17 @@ Alles, was du in Digital Brain ablegst, liegt in einem Projekt. Ein Projekt kann
 
 ## Projekte
 
-Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel „Garten“ oder „Hausumbau“. In einem Projekt liegen Notizen, Dateien, Grafiken und Repos.
+Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel „Garten“ oder „Hausumbau“. In einem Projekt liegen Notizen, Links, Dateien, Grafiken und Repos.
 
 Jeder, der angemeldet ist, darf Projekte anlegen:
 
 1. Öffne **Projekte**.
-2. Gib im Feld **Neues Projekt** einen **Namen** ein. Die **Beschreibung** ist freiwillig.
+2. Gib im Feld **Neues Projekt** einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
 3. Drück auf **Projekt anlegen**.
 
 Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später als Mitglieder ein (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
 
-Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche.
+Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
 
 ## Topics
 
@@ -23,7 +23,9 @@ Ein Topic ist ein Unterbereich eines Projekts, zum Beispiel „Beete“ und „G
 Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 1. Öffne das Projekt, dann den Reiter **Übersicht**.
-2. Fülle **Neues Topic** aus und drück auf **Topic anlegen**.
+2. Fülle unten **Neues Topic** aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**.
+
+![Übersicht eines Projekts mit drei Topics und dem Formular „Neues Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
 
 Notizen, Links, Dateien, Grafiken und Repos kannst du entweder direkt am Projekt oder in einem Topic ablegen.
 
@@ -43,8 +45,33 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
+Unter dem Namen des Projekts oder Topics steht deine Rolle dort, zum Beispiel **Verwalten**.
+
+## Wie ordne ich sinnvoll?
+
+Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
+
+- **Ein Projekt je Lebensbereich oder Vorhaben,** zum Beispiel „Haus & Garten“, „Rezepte“, „Urlaub 2027“. Wer mitarbeitet, ist meist pro Projekt gleich.
+- **Ein Topic je Unterthema,** das man getrennt findet oder getrennt freigibt, zum Beispiel „Heizung“ und „Garten“.
+- **Rechte bestimmen die Grenzen.** Soll jemand etwas nicht sehen, gehört es in ein eigenes Topic (oder Projekt). Rechte gibt es nur für ganze Projekte und Topics, nicht für einzelne Notizen.
+- **Ein Topic „Eingang“** ist praktisch für Schnellnotizen und Geteiltes vom Handy, die du später einsortierst.
+- Lieber wenige Topics mit guten Namen als viele kleine. Die Suche findet Inhalte ohnehin über alle Topics hinweg.
+
 ## Bearbeiten und Löschen
 
-Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen und Beschreibung ändern (**Speichern**). Unten steht **Projekt löschen** beziehungsweise **Topic löschen**.
+Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen, Kurzname und Beschreibung ändern (**Speichern**). Unten steht **Projekt löschen** beziehungsweise **Topic löschen**.
 
 > **Vorsicht:** Löschen entfernt alle Inhalte darin und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
+
+Änderst du einen Kurznamen, ändern sich die Adressen im Browser. Gespeicherte Lesezeichen und die Clone-Adressen von Repos zeigen dann nicht mehr auf das Ziel. Verweise, die du mit **Verweis einfügen** in Notizen gesetzt hast, bleiben dagegen gültig (siehe [Verweise einfügen](05-notizen.md#verweise-einfuegen)).
+
+## Inhalte umziehen
+
+Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** in ein anderes Topic **desselben** Projekts bringen, oder vom Topic zurück direkt ans Projekt. In ein anderes Projekt verschieben geht nicht. Dafür lädst du eine Datei herunter und im anderen Projekt wieder hoch, oder du kopierst den Text einer Notiz.
+
+## Typische Stolpersteine
+
+- **„Ich sehe ein Projekt, aber keine Inhalte.“** Du bist nur für einzelne Topics eingetragen. Dann siehst du vom Projekt nur deren Namen.
+- **„Der Knopf Neues Topic fehlt.“** Topics anlegen darf nur, wer das Projekt verwalten darf.
+- **„Der Reiter Mitglieder fehlt.“** Den Reiter siehst du nur dort, wo du verwalten darfst.
+- **„Ich finde einen Inhalt nicht mehr.“** Probier die [Suche](07-suchen.md). Sie durchsucht alle Projekte und Topics, die du lesen darfst.

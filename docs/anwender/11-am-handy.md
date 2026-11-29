@@ -9,10 +9,15 @@ Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, 
 Weitere Anpassungen für den kleinen Bildschirm:
 
 - Die Reiter eines Projekts (Notizen, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
-- Die Schnellnotiz steht auf der Übersicht ganz oben, damit du schnell etwas festhalten kannst.
+- Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - Zeichnungen in Excalidraw füllen mit **Vollbild** die ganze Seite.
+- PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
+
+![Die Übersicht am Handy mit Suchfeld, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
+
+![Ein PDF im Betrachter am Handy](../../public/hilfe-bilder/mobil-pdf.png)
 
 ## Als App installieren
 
@@ -63,3 +68,10 @@ Als Ersatz nimmst du den **Transfer**:
 3. Der Eintrag erscheint sofort auf deinen anderen Geräten.
 
 Wenn du die App auf den Home-Bildschirm gelegt hast, ist das nur ein Tipp.
+
+## Typische Stolpersteine
+
+- **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm das Browsermenü.
+- **„Digital Brain fehlt im Teilen-Menü.“** Das klappt nur unter Android und nur, wenn du Digital Brain über einen Chromium-Browser (Chrome, Edge, Samsung Internet) als App installiert hast. Ein Lesezeichen genügt nicht.
+- **„Das Geteilte ist verloren gegangen.“** Du warst beim Teilen nicht angemeldet. Melde dich in der App an und teile noch einmal.
+- **„Ohne Netz geht nichts.“** Die App speichert keine Inhalte auf dem Handy. Ohne Verbindung siehst du nur eine Hinweisseite. Was du im Notiz-Editor schreibst, bleibt im Fenster stehen und wird gespeichert, sobald die Verbindung zurück ist (siehe [Automatisch speichern](05-notizen.md#automatisch-speichern)).
