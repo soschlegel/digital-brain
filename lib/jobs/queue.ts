@@ -108,6 +108,37 @@ export async function failJob(job: Pick<JobRecord, "id" | "attempts" | "maxAttem
   return next.status;
 }
 
+/**
+ * Ein Handler wirft das, wenn er JETZT nicht arbeiten kann, der Job aber
+ * später laufen soll (z. B. LLM-Endpunkt nicht erreichbar, lib/llm). Anders
+ * als ein Fehler zählt das nicht als Versuch — ein ausgeschalteter Rechner
+ * darf keine Jobs „verbrennen“.
+ */
+export class JobDeferredError extends Error {
+  constructor(
+    readonly runAt: Date,
+    reason: string,
+  ) {
+    super(reason);
+    this.name = "JobDeferredError";
+  }
+}
+
+/** Stellt einen laufenden Job zurück: wieder PENDING ab `runAt`, der Versuch zählt nicht. */
+export async function deferJob(job: Pick<JobRecord, "id">, runAt: Date, reason: string): Promise<void> {
+  await prisma.job.update({
+    where: { id: job.id },
+    data: {
+      status: "PENDING",
+      runAt,
+      attempts: { decrement: 1 },
+      lockedAt: null,
+      lockedBy: null,
+      lastError: `Zurückgestellt: ${reason}`.slice(0, 4000),
+    },
+  });
+}
+
 /** RUNNING-Jobs, deren Sperre älter als `staleMs` ist, wieder einreihen (Worker abgestürzt). */
 export async function recoverStaleJobs(staleMs: number): Promise<number> {
   const cutoff = new Date(Date.now() - staleMs);

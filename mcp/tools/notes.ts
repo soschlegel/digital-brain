@@ -35,6 +35,7 @@ import {
   who,
 } from "./common";
 import { noteReferences, usedIn } from "./references";
+import { summaryBlock } from "./summary";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
@@ -129,6 +130,7 @@ export const noteTools: ToolGroup = {
         const refs = await noteReferences(ctx, note.id, content);
         const used = await usedIn(ctx, { type: "NOTE", id: note.id });
         const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
+        const summary = await summaryBlock(ctx, "NOTE", note.id);
         const head = [
           `Note "${title}" (id ${note.id})`,
           `place: ${places.label(note.projectId, note.topicId)} · access: ${accessWord(note.role)}`,
@@ -140,6 +142,7 @@ export const noteTools: ToolGroup = {
           refs.line,
           used.line,
           DATA_NOTE,
+          summary.text,
         ].filter(Boolean);
         // Erkannte Termine nur zur aktuellen Fassung (Vorschläge, nichts wird eingetragen).
         const dates = shownVersion === note.version ? await noteDatesBlock(ctx, note.id) : { text: "", data: [] };
@@ -159,6 +162,7 @@ export const noteTools: ToolGroup = {
             updatedAt: note.updatedAt.toISOString(),
             references: refs.data,
             usedIn: used.data,
+            summary: summary.data,
             contentChars: w.total,
             offset: w.start,
             hasMore: w.more,

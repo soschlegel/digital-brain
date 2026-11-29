@@ -28,6 +28,10 @@ export const HELP_LINKS = {
   verwaltung: "/hilfe/fuer-admins",
   benutzerverwaltung: "/hilfe/fuer-admins#benutzerverwaltung",
   zuordnungen: "/hilfe/fuer-admins#rechte-in-projekten-und-topics",
+  kiEndpunkte: "/hilfe/fuer-admins#ki-endpunkte",
+  kiOrt: "/hilfe/ki-auswertung#ki-fuer-einen-ort-einschalten",
+  kiAntwort: "/hilfe/ki-auswertung#antworten-in-der-suche",
+  kiKurzfassung: "/hilfe/ki-auswertung#kurzfassung-und-stichworte",
 } as const;
 
 export type HelpLinkKey = keyof typeof HELP_LINKS;

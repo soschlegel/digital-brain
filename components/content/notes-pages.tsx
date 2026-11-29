@@ -17,6 +17,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
+import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { noteTaskBox } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -141,6 +142,7 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         </div>
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
+      <SourceSummaryPanel actor={ctx.actor} sourceType="NOTE" sourceId={note.id} />
       <NoteDateSuggestions actor={ctx.actor} note={note} />
       <div className="card">
         {note.content.trim() ? (

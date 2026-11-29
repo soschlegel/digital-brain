@@ -1,3 +1,4 @@
+import { requestSummaryAfterIndex } from "@/lib/llm/summary";
 import { runIndexJob } from "@/lib/rag/indexing";
 
 import type { JobHandlerMap } from "../types";
@@ -6,9 +7,16 @@ import type { JobHandlerMap } from "../types";
  * RAG: Quelle laden, Text ziehen, zerlegen, einbetten, Chunks ersetzen
  * (lib/rag/indexing.ts). Fehler wirft der Lauf weiter — die Warteschlange
  * wiederholt mit Backoff, der Indexstatus zeigt „Fehler“.
+ *
+ * Nach erfolgreicher Indexierung: Kurzfassung anstoßen, falls am Ort der
+ * Quelle eine KI-Auswertung eingeschaltet ist (lib/llm/summary.ts). Ein
+ * Fehler dabei lässt die Indexierung nicht scheitern.
  */
 export const ragHandlers: JobHandlerMap = {
   "rag.index": async (payload, job, ctx) => {
-    await runIndexJob(payload.sourceType, payload.sourceId, { jobId: job.id, signal: ctx.signal, log: ctx.log });
+    const outcome = await runIndexJob(payload.sourceType, payload.sourceId, { jobId: job.id, signal: ctx.signal, log: ctx.log });
+    if (outcome.result === "indexed") {
+      await requestSummaryAfterIndex(payload.sourceType, payload.sourceId).catch((err) => ctx.log(`Kurzfassung nicht angestoßen: ${String(err)}`));
+    }
   },
 };

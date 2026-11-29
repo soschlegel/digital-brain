@@ -23,6 +23,7 @@ import pg from "pg";
 
 import { startGoogleFake } from "./google-calendar-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
+import { startLlmFake } from "./llm-fake.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
@@ -70,6 +71,8 @@ const serverEnv = {
   // CSP-Verstöße der Seiten an /api/csp-report melden; der Server schreibt
   // sie als "[csp] …" ins Log, das Skript zählt sie und lässt den Lauf scheitern.
   CSP_REPORT: "log",
+  // KI-Zusammenfassungen ohne lange Ruhezeit (lib/llm/summary.ts), damit e2e/llm.spec.ts nicht warten muss.
+  LLM_SUMMARY_DELAY_SECONDS: "1",
 };
 
 function log(msg) {
@@ -134,6 +137,10 @@ log(`Google-Schein-Server auf ${googleFake.url}`);
 const linkFake = await startLinkTargetFake();
 serverEnv.BOOKMARK_FETCH_TEST_ORIGIN = linkFake.url;
 log(`Link-Zielseiten auf ${linkFake.url}`);
+// Schein-Server für KI-Endpunkte (beide Schnittstellen); lokale Adressen sind
+// für KI-Endpunkte ohnehin erlaubt, eine Test-Ausnahme braucht es nicht.
+const llmFake = await startLlmFake();
+log(`KI-Schein-Server auf ${llmFake.url}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -187,6 +194,7 @@ function stopServer() {
   stopChild(worker);
   void googleFake.close();
   void linkFake.close();
+  void llmFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -223,7 +231,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, LLM_FAKE_URL: llmFake.url },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });

@@ -40,6 +40,27 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(text).toContain("kein Cookie, keine Anmeldung");
   });
 
+  it("KI-Auswertung: nur mit eingerichteten Endpunkten, lokal und fremd unterschieden, ohne Namen der Endpunkte", () => {
+    const empf = (ctx: LegalContext) => flat([privacySections(ctx).find((s) => s.title === "Empfänger")!]);
+    expect(empf(base)).not.toContain("KI-Auswertung");
+    expect(empf({ ...base, llm: { local: false, external: false } })).not.toContain("KI-Auswertung");
+
+    const lokal = empf({ ...base, llm: { local: true, external: false } });
+    expect(lokal).toContain("KI-Auswertung im eigenen Netz");
+    expect(lokal).toContain("verlassen dabei aber das Netz des Betreibers nicht");
+    expect(lokal).not.toContain("fremden Dienst");
+
+    const fremd = empf({ ...base, llm: { local: false, external: true } });
+    expect(fremd).toContain("KI-Auswertung durch einen fremden Dienst");
+    expect(fremd).toContain("ausdrücklich zugewiesen");
+    expect(fremd).toContain("Bedingungen und Datenschutzbestimmungen des Anbieters");
+    expect(fremd).not.toContain("im eigenen Netz");
+
+    const beide = empf({ ...base, llm: { local: true, external: true } });
+    expect(beide).toContain("fremden Dienst");
+    expect(beide).toContain("im eigenen Netz");
+  });
+
   it("nennt die eingerichteten Anmeldewege", () => {
     expect(flat(privacySections(base))).toContain("(GitHub, Google)");
     expect(flat(privacySections({ ...base, providers: [] }))).not.toContain("()");

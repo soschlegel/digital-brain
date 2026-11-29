@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 
 import { deleteTopicAction, updateTopicAction } from "../../../actions";
@@ -6,7 +7,7 @@ import { loadTopic } from "../../load";
 
 export default async function TopicOverviewPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
   const { projectSlug, topicSlug } = await params;
-  const { view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
+  const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,6 +24,8 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
           />
         </section>
       )}
+
+      {canManage && <PlaceLlmSettings actor={actor} projectId={view.project.id} topicId={topic.id} />}
 
       {view.canManage && (
         <section className="card max-w-xl border-danger/30">

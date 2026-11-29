@@ -1,0 +1,172 @@
+/**
+ * Zuweisung der LLM-Endpunkte je Ort (Projekt bzw. Topic).
+ *
+ * `effectiveLlm` / `effectiveLlmMany` sind die EINZIGE Stelle, die
+ * entscheidet, welcher Endpunkt an einem Ort wirkt — Antworten in der Suche
+ * und Zusammenfassungen im Worker fragen nur hier (Regeln in ./rules.ts).
+ * Wer die Zuweisung ändern darf, entscheidet lib/access (Verwalter des
+ * Ortes über die Web-Sitzung).
+ */
+import { z } from "zod";
+
+import { canAdministrate, requireProjectManager, requireTopicManager, type Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma, type Db } from "@/lib/prisma";
+
+import { placeKey, resolveEffective, type AssignmentRow, type EffectiveLlm, type EndpointInfo } from "./rules";
+
+export type Place = { projectId: string; topicId?: string | null };
+
+const endpointSelect = { id: true, name: true, provider: true, location: true, model: true, enabled: true, supportsVision: true } as const;
+
+async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, EndpointInfo>> {
+  const list = [...new Set(ids)];
+  if (list.length === 0) return new Map();
+  const rows = await db.llmEndpoint.findMany({ where: { id: { in: list } }, select: endpointSelect });
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+const rowOf = (r: { endpointId: string | null; answers: boolean; summaries: boolean } | undefined | null): AssignmentRow | null =>
+  r ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries } : null;
+
+/**
+ * Wirksame KI-Einstellung für viele Orte auf einmal (z. B. die Treffer einer
+ * Suche). Schlüssel: `placeKey(place)`. Kennt ein Topic sein Projekt nicht
+ * (falsches Paar), gilt „keine KI“.
+ */
+export async function effectiveLlmMany(places: readonly Place[], db: Db = prisma): Promise<Map<string, EffectiveLlm>> {
+  const projectIds = [...new Set(places.map((p) => p.projectId))];
+  const topicIds = [...new Set(places.flatMap((p) => (p.topicId ? [p.topicId] : [])))];
+  if (projectIds.length === 0) return new Map();
+  const rows = await db.llmAssignment.findMany({
+    where: { OR: [{ placeKey: { in: projectIds.map((id) => `project:${id}`) } }, { placeKey: { in: topicIds.map((id) => `topic:${id}`) } }] },
+    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true },
+  });
+  const byKey = new Map(rows.map((r) => [r.placeKey, r]));
+  const topics = topicIds.length ? await db.topic.findMany({ where: { id: { in: topicIds } }, select: { id: true, projectId: true } }) : [];
+  const topicProject = new Map(topics.map((t) => [t.id, t.projectId]));
+  const endpoints = await endpointMap(
+    rows.flatMap((r) => (r.endpointId ? [r.endpointId] : [])),
+    db,
+  );
+  const out = new Map<string, EffectiveLlm>();
+  for (const p of places) {
+    const key = placeKey(p);
+    if (out.has(key)) continue;
+    if (p.topicId && topicProject.get(p.topicId) !== p.projectId) {
+      out.set(key, resolveEffective(null, null, endpoints));
+      continue;
+    }
+    out.set(key, resolveEffective(rowOf(byKey.get(`project:${p.projectId}`)), p.topicId ? rowOf(byKey.get(`topic:${p.topicId}`)) : null, endpoints));
+  }
+  return out;
+}
+
+/** Wirksame KI-Einstellung an EINEM Ort. */
+export async function effectiveLlm(place: Place, db: Db = prisma): Promise<EffectiveLlm> {
+  return (await effectiveLlmMany([place], db)).get(placeKey(place))!;
+}
+
+// ---------------------------------------------------------------------------
+// Einstellung je Ort (Verwalter)
+// ---------------------------------------------------------------------------
+
+export type EndpointChoice = EndpointInfo & { selectable: boolean };
+
+export type PlaceLlmSettings = {
+  kind: "project" | "topic";
+  /** Eigene Zeile: null = keine (Topic erbt, Projekt = keine KI). */
+  own: { endpointId: string | null; answers: boolean; summaries: boolean } | null;
+  effective: EffectiveLlm;
+  /** Nur Topic: was das Projekt vorgibt (für „vom Projekt erben“). */
+  inherited: EffectiveLlm | null;
+  /** Auswahl: allgemein wählbare, eingeschaltete Endpunkte (Admins: alle eingeschalteten) plus der aktuell zugewiesene. */
+  choices: EndpointChoice[];
+};
+
+async function requirePlaceManager(actor: Actor, place: Place): Promise<"project" | "topic"> {
+  if (place.topicId) {
+    const { topic } = await requireTopicManager(actor, place.topicId);
+    if (topic.projectId !== place.projectId) throw new NotFoundError();
+    return "topic";
+  }
+  await requireProjectManager(actor, place.projectId);
+  return "project";
+}
+
+/** Einstellungen eines Ortes für die Verwaltungsseite — nur Verwalter (MANAGER, Web-Sitzung). */
+export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<PlaceLlmSettings> {
+  const kind = await requirePlaceManager(actor, place);
+  const ownRow = await prisma.llmAssignment.findUnique({ where: { placeKey: placeKey(place) } });
+  const [effective, inherited] = await Promise.all([effectiveLlm(place), kind === "topic" ? effectiveLlm({ projectId: place.projectId }) : Promise.resolve(null)]);
+  const admin = canAdministrate(actor);
+  const rows = await prisma.llmEndpoint.findMany({
+    where: { OR: [{ enabled: true, ...(admin ? {} : { selectable: true }) }, ...(ownRow?.endpointId ? [{ id: ownRow.endpointId }] : [])] },
+    select: { ...endpointSelect, selectable: true },
+    orderBy: { name: "asc" },
+  });
+  return {
+    kind,
+    own: ownRow ? { endpointId: ownRow.endpointId, answers: ownRow.answers, summaries: ownRow.summaries } : null,
+    effective,
+    inherited,
+    choices: rows,
+  };
+}
+
+export const placeLlmInput = z.object({
+  /** "inherit" (nur Topic: eigene Zeile entfernen), "none" oder eine Endpunkt-Id. */
+  mode: z.string().trim().min(1, "Bitte eine Auswahl treffen.").max(100),
+  answers: z.boolean(),
+  summaries: z.boolean(),
+});
+
+/**
+ * Setzt die KI-Einstellung eines Ortes. Nur Verwalter des Ortes über die
+ * Web-Sitzung; der Endpunkt muss eingeschaltet und allgemein wählbar sein
+ * (Admins dürfen jeden eingeschalteten wählen). Liefert, ob nun eine
+ * Zusammenfassung im Hintergrund möglich ist (dann stellt der Aufrufer den
+ * Nachzieh-Lauf ein).
+ */
+export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean }> {
+  const input = placeLlmInput.parse(raw);
+  const kind = await requirePlaceManager(actor, place);
+  const key = placeKey(place);
+  if (input.mode === "inherit" && kind !== "topic") throw new ValidationError("Nur ein Topic kann die Einstellung des Projekts erben.");
+  let endpointId: string | null = null;
+  if (input.mode !== "inherit" && input.mode !== "none") {
+    const ep = await prisma.llmEndpoint.findUnique({ where: { id: input.mode } });
+    const current = await prisma.llmAssignment.findUnique({ where: { placeKey: key }, select: { endpointId: true } });
+    // Unbekannt, ausgeschaltet oder nicht freigegeben: gleiche Meldung (kein Ausforschen).
+    const allowed = ep && ep.enabled && (ep.selectable || canAdministrate(actor) || current?.endpointId === ep.id);
+    if (!allowed) throw new ValidationError("Dieser KI-Endpunkt steht nicht zur Auswahl.");
+    endpointId = ep.id;
+  }
+  await prisma.$transaction(async (tx) => {
+    if (input.mode === "inherit") {
+      await tx.llmAssignment.deleteMany({ where: { placeKey: key } });
+    } else {
+      const data = { endpointId, answers: endpointId ? input.answers : false, summaries: endpointId ? input.summaries : false, updatedById: actor.userId };
+      await tx.llmAssignment.upsert({
+        where: { placeKey: key },
+        create: { placeKey: key, projectId: place.projectId, topicId: place.topicId ?? null, ...data },
+        update: data,
+      });
+    }
+    await audit(
+      {
+        actor,
+        action: "llm.assignment",
+        entityType: place.topicId ? "Topic" : "Project",
+        entityId: place.topicId ?? place.projectId,
+        projectId: place.projectId,
+        topicId: place.topicId ?? null,
+        details: { mode: input.mode === "inherit" || input.mode === "none" ? input.mode : "endpoint", endpointId, answers: input.answers, summaries: input.summaries },
+      },
+      tx,
+    );
+  });
+  const eff = await effectiveLlm(place);
+  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries) };
+}

@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         items={[
           { href: "/verwaltung", label: "Administration", exact: true },
           { href: "/verwaltung/benutzer", label: "Benutzerverwaltung" },
+          { href: "/verwaltung/ki", label: "KI-Endpunkte" },
         ]}
       />
       {children}

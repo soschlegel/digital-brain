@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { ValidationError } from "@/lib/errors";
+import { isSummaryHeading } from "@/lib/llm/summary-index";
 import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 
 import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
@@ -105,11 +106,14 @@ export const searchTools: ToolGroup = {
           const body = h.content.length > MAX_CHUNK_CHARS ? `${h.content.slice(0, MAX_CHUNK_CHARS)} …` : h.content;
           // Treffer aus dem abgerufenen Text einer Zielseite: fremder Inhalt, so auch benennen.
           const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
+          // Treffer aus der automatisch erzeugten Kurzfassung (LLM): als solche benennen.
+          const fromSummary = isSummaryHeading(h.position.heading);
+          const origin = fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "";
           lines.push(
             "",
-            `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos ? ` — ${pos}` : ""}${fromPage ? " — from the fetched target page (third-party website)" : ""}`,
+            `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos && !fromSummary ? ` — ${pos}` : ""}${origin}`,
             `    ${ids} · load: ${FOLLOW_UP[h.sourceType]}${fromPage ? " with include_page_text=true" : ""} · link: ${url}`,
-            dataBlock(ctx, `${h.sourceType.toLowerCase()} ${h.sourceId}${fromPage ? " fetched target page (third-party website)" : ""}`, body),
+            dataBlock(ctx, `${h.sourceType.toLowerCase()} ${h.sourceId}${fromPage ? " fetched target page (third-party website)" : fromSummary ? " generated summary (LLM)" : ""}`, body),
           );
           return {
             rank: i + 1,
@@ -122,6 +126,7 @@ export const searchTools: ToolGroup = {
             place: places.label(h.projectId, h.topicId),
             position: h.position,
             ...(fromPage ? { fromFetchedPage: true } : {}),
+            ...(fromSummary ? { fromGeneratedSummary: true } : {}),
             url,
             snippet: h.snippet,
             score: Number(h.score.toFixed(5)),

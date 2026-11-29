@@ -41,6 +41,7 @@ import {
   who,
 } from "./common";
 import { usedIn } from "./references";
+import { summaryBlock } from "./summary";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
@@ -185,7 +186,10 @@ export const fileTools: ToolGroup = {
         ].filter(Boolean) as string[];
         const used = await usedIn(ctx, { type: "FILE", id: file.id });
         head.push(used.line);
+        const summary = await summaryBlock(ctx, "FILE", file.id);
+        if (summary.text) head.push(`${DATA_NOTE}\n${summary.text}`);
         const data: Record<string, unknown> = {
+          summary: summary.data,
           id: file.id,
           name,
           folder: file.folder,
