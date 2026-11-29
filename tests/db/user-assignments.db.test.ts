@@ -152,6 +152,37 @@ describe.skipIf(!hasTestDb)("Benutzerverwaltung: Rechte je Nutzer", () => {
     expect(await prisma.topicMember.count({ where: { userId: target.id, topicId: other.topics[0].id } })).toBe(1);
   });
 
+  it("Abweichungen entfernen ist alles oder nichts (eine Transaktion)", async () => {
+    const { user: owner } = await makeUser();
+    const { user: target } = await makeUser();
+    const { actor: admin } = await makeUser("ADMIN");
+    const project = await makeProject(owner.id, ["a", "b", "c"]);
+    const [a, b, c] = project.topics;
+    for (const t of [a, b, c]) await setUserTopicRole(admin, target.id, t.id, "VIEWER");
+    const audits = () => prisma.auditLog.count({ where: { action: "member.remove", entityType: "TopicMember", entityId: target.id } });
+
+    // Das Löschen am letzten Topic scheitert (Trigger nur für diesen Test),
+    // nachdem a und b schon gelöscht wären (Reihenfolge nach Name).
+    const fn = `test_block_${c.id.replace(/[^a-z0-9]/gi, "")}`;
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION "${fn}"() RETURNS trigger AS $$ BEGIN IF OLD."topicId" = '${c.id}' THEN RAISE EXCEPTION 'blockiert'; END IF; RETURN OLD; END $$ LANGUAGE plpgsql`,
+    );
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER "${fn}" BEFORE DELETE ON "TopicMember" FOR EACH ROW EXECUTE FUNCTION "${fn}"()`);
+    try {
+      await expect(resetUserTopicOverrides(admin, target.id, project.id)).rejects.toThrow();
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER "${fn}" ON "TopicMember"`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION "${fn}"()`);
+    }
+    // Nichts entfernt, kein Audit-Eintrag — auch nicht für das erste Topic.
+    expect(await prisma.topicMember.count({ where: { userId: target.id } })).toBe(3);
+    expect(await audits()).toBe(0);
+
+    expect(await resetUserTopicOverrides(admin, target.id, project.id)).toBe(3);
+    expect(await prisma.topicMember.count({ where: { userId: target.id } })).toBe(0);
+    expect(await audits()).toBe(3);
+  });
+
   it("Eigentümer und Admins sind überall Verwalter; Eigentümer lässt sich nicht eintragen; Gesperrte nicht neu vergeben", async () => {
     const { user: owner } = await makeUser();
     const { user: otherAdmin } = await makeUser("ADMIN");

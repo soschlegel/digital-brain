@@ -26,6 +26,7 @@ import type { Repo } from "@prisma/client";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { positiveIntFromEnv, positiveNumberFromEnv } from "@/lib/env-number";
 import { actorFromApiKey } from "@/lib/auth/api-keys";
 import { AccessDeniedError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -123,16 +124,14 @@ function denyPush(res: ServerResponse, route: GitRoute, message: string) {
 
 const limiter = new FailureLimiter();
 
-/** Größter Push in Bytes (`receive.maxInputSize`), Standard 2 GiB. */
-function maxPushBytes(): number {
-  const v = Number(process.env.GIT_MAX_PUSH_BYTES);
-  return Number.isFinite(v) && v > 0 ? Math.floor(v) : 2 * 1024 ** 3;
+/** Größter Push in Bytes (`receive.maxInputSize`), Standard 2 GiB; leer = Standard. */
+export function maxPushBytes(env: Record<string, string | undefined> = process.env): number {
+  return positiveIntFromEnv(env.GIT_MAX_PUSH_BYTES, 2 * 1024 ** 3);
 }
 
-/** Zeitlimit eines Git-HTTP-Aufrufs, Standard 1 h (große Pushes über langsame Leitungen). */
-function requestTimeoutMs(): number {
-  const v = Number(process.env.GIT_HTTP_TIMEOUT_MS);
-  return Number.isFinite(v) && v > 0 ? v : 60 * 60_000;
+/** Zeitlimit eines Git-HTTP-Aufrufs, Standard 1 h (große Pushes über langsame Leitungen); leer = Standard. */
+export function requestTimeoutMs(env: Record<string, string | undefined> = process.env): number {
+  return positiveNumberFromEnv(env.GIT_HTTP_TIMEOUT_MS, 60 * 60_000);
 }
 
 export const handleGitHttp: GitHttpHandler = async (req, res) => {

@@ -117,11 +117,52 @@ test("Nicht-Admins erreichen weder Administration noch Benutzerverwaltung", asyn
 
   const user = await loggedInPage(browser, email);
   await expect(user.getByRole("link", { name: "Verwaltung", exact: true })).toHaveCount(0);
+  // Auch im Menü „Mehr“ der Handy-Leiste nicht (dort sonst direkt verlinkt)
+  await expect(user.getByTestId("bottom-nav-more").locator('a[href^="/verwaltung"]')).toHaveCount(0);
   for (const path of ["/verwaltung", USERS_URL, href!]) {
     await user.goto(path);
     await expect(user).toHaveURL(HOME_URL);
   }
   await user.context().close();
+});
+
+test("Nutzerliste: Suche nach Name/E-Mail und Filter nach Status", async ({ page }) => {
+  const id = uid();
+  const invited = `filter-eingeladen-${id}@example.test`;
+  const blocked = `filter-gesperrt-${id}@example.test`;
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  await inviteUser(page, invited);
+  await page.getByLabel("E-Mail").fill(blocked);
+  await page.getByLabel("Name (optional)").fill(`Gesperrt ${id}`);
+  await page.getByRole("button", { name: "Einladen" }).click();
+  await expect(page.getByText(`${blocked} eingeladen.`)).toBeVisible();
+  await page.getByTestId(`user-${blocked}`).getByRole("button", { name: "Sperren" }).click();
+  await expect(page.getByTestId(`user-${blocked}`)).toContainText("Gesperrt ·");
+
+  const search = page.getByLabel("Nutzer suchen");
+  const status = page.getByLabel("Status", { exact: true });
+  const rows = page.getByTestId("user-list").locator("li");
+
+  // Nach Teil der E-Mail: beide; nach Name: nur der Gesperrte
+  await search.fill(id);
+  await expect(rows).toHaveCount(2);
+  await search.fill(`gesperrt ${id}`);
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId(`user-${blocked}`)).toBeVisible();
+
+  // Status „Eingeladen“ zusammen mit der Suche: nur der Eingeladene
+  await search.fill(id);
+  await status.selectOption("INVITED");
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId(`user-${invited}`)).toBeVisible();
+  await expect(page.getByTestId("user-filter-count")).toContainText("1 von");
+
+  await search.fill(`gibt-es-nicht-${id}`);
+  await expect(page.getByTestId("user-filter-empty")).toBeVisible();
+  await search.fill("");
+  await status.selectOption("");
+  await expect(page.getByTestId(`user-${blocked}`)).toBeVisible();
 });
 
 test.describe("am Handy", () => {
@@ -144,7 +185,7 @@ test.describe("am Handy", () => {
 
     await page.goto("/");
     await page.getByTestId("bottom-nav").getByText("Mehr").click();
-    await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Verwaltung" }).click();
+    await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Verwaltung", exact: true }).click();
     await expect(page).toHaveURL(/\/verwaltung$/);
     await expect(page.getByRole("heading", { name: "Administration", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Administration");
@@ -153,6 +194,18 @@ test.describe("am Handy", () => {
     await expect(page).toHaveURL(/\/verwaltung\/benutzer$/);
     await expect(page.getByRole("heading", { name: "Benutzerverwaltung", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Benutzerverwaltung");
+
+    // Direkt über „Mehr“, ohne Umweg über die Administration
+    await page.goto("/");
+    await page.getByTestId("bottom-nav").getByText("Mehr").click();
+    await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Benutzerverwaltung" }).click();
+    await expect(page).toHaveURL(/\/verwaltung\/benutzer$/);
+    await page.getByTestId("bottom-nav").getByText("Mehr").click();
+    await expect(page.getByTestId("bottom-nav-more").getByRole("link", { name: "Benutzerverwaltung" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("bottom-nav-more").getByRole("link", { name: "Verwaltung", exact: true })).not.toHaveAttribute("aria-current", "page");
+    await page.getByTestId("bottom-nav").getByText("Mehr").click();
+    await page.getByLabel("Nutzer suchen").fill(email);
+    await noHorizontalOverflow(page, "Benutzerverwaltung mit Filter");
 
     await page.getByTestId(`user-${email}`).getByTestId("user-detail-link").click();
     await expect(page.getByTestId("user-detail-title")).toHaveText(email);

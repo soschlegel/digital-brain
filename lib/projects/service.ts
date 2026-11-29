@@ -219,12 +219,19 @@ export async function setTopicMember(actor: Actor, topicId: string, userId: stri
   });
 }
 
-export async function removeTopicMember(actor: Actor, topicId: string, userId: string) {
+/**
+ * Topic-Rolle entfernen. Mit `tx` läuft das Löschen samt AuditLog in der
+ * Transaktion des Aufrufers (z. B. mehrere Topics auf einmal, alles oder
+ * nichts); die Rechteprüfung bleibt hier und gilt auch dann.
+ */
+export async function removeTopicMember(actor: Actor, topicId: string, userId: string, tx?: Prisma.TransactionClient) {
   const { topic } = await requireTopicManager(actor, topicId);
-  await prisma.$transaction(async (tx) => {
-    await tx.topicMember.deleteMany({ where: { topicId, userId } });
-    await audit({ actor, action: "member.remove", entityType: "TopicMember", entityId: userId, projectId: topic.projectId, topicId }, tx);
-  });
+  const remove = async (db: Prisma.TransactionClient) => {
+    await db.topicMember.deleteMany({ where: { topicId, userId } });
+    await audit({ actor, action: "member.remove", entityType: "TopicMember", entityId: userId, projectId: topic.projectId, topicId }, db);
+  };
+  if (tx) await remove(tx);
+  else await prisma.$transaction(remove);
 }
 
 /** Mitglieder eines Projekts (für die Verwaltungsseite; nur Manager). */

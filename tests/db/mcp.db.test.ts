@@ -32,6 +32,8 @@ import { runIndexJob } from "@/lib/rag/indexing";
 import { handleMcpPost, MCP_AUTH_FAILURE_LIMIT, resetMcpLimits } from "@/mcp/http";
 import { INSTRUCTIONS } from "@/mcp/register";
 
+import { makeBrokenPdf } from "../support/fixtures";
+
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
 const URL_MCP = "http://localhost:3460/api/mcp";
@@ -341,6 +343,15 @@ describe.skipIf(!hasTestDb)("MCP-Endpunkt", () => {
     expect((await call(client, "replace_file", { file_id: fileId, base_version: 1, text: "x" })).text).toContain("[CONFLICT]");
     expect((await call(client, "upload_file", { project: project.slug, name: "a.txt", text: "x", base64: "eA==" })).text).toContain("[VALIDATION]");
     expect((await prisma.auditLog.findFirst({ where: { action: "file.replace", entityId: fileId } }))?.channel).toBe("API_KEY");
+
+    // Defektes PDF: Metadaten und klarer Hinweis statt „Internal error“
+    const pdf = await call(client, "upload_file", { project: project.slug, name: "kaputt.pdf", base64: makeBrokenPdf().toString("base64") });
+    expect(pdf.isError).toBeFalsy();
+    const brokenRead = await call(client, "get_file", { file_id: (pdf.structuredContent as { id: string }).id });
+    expect(brokenRead.isError).toBeFalsy();
+    expect(brokenRead.text).toContain("kaputt.pdf");
+    expect(brokenRead.text).toContain("No text available: PDF ist beschädigt oder kein gültiges PDF.");
+    expect(brokenRead.structuredContent).toMatchObject({ content: "none", reason: "PDF ist beschädigt oder kein gültiges PDF." });
     await client.close();
   });
 

@@ -8,7 +8,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import { berlinDay, shortDay, withDb } from "./support/db";
-import { fillNote, noteText } from "./support/editor";
+import { expectNoteText, fillNote, noteText, typeInNote } from "./support/editor";
 import { createProject, createTopic, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 async function inviteNamed(page: Page, email: string, name: string) {
@@ -145,6 +145,72 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await stranger.context().close();
 });
 
+async function addMember(page: Page, projectUrl: string, label: string, email: string, role: "VIEWER" | "EDITOR") {
+  await page.goto(`${projectUrl}/mitglieder`);
+  await page.locator("#add-member-user").selectOption({ label: `${label} (${email})` });
+  await page.locator("#add-member-role").selectOption(role);
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(page.getByTestId(`member-${email}`)).toBeVisible();
+}
+
+async function projectIdOf(projectUrl: string): Promise<string> {
+  const slug = new URL(projectUrl).pathname.split("/").pop()!;
+  return withDb(async (c) => (await c.query<{ id: string }>(`SELECT id FROM "Project" WHERE slug = $1`, [slug])).rows[0].id);
+}
+
+test("@-Vorschläge im Editor: Mitglieder des Ortes, eindeutig einfügen; Route nur für Bearbeiter", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await loginAsAdmin(page);
+  const id = uid();
+  const cleo = { email: `cleo-${id}@example.test`, name: `Cleo${id} Beispiel` };
+  const dora = { email: `dora-${id}@example.test`, name: `Dora${id} Muster` };
+  const fremd = `fremd-${id}@example.test`;
+  await inviteNamed(page, cleo.email, cleo.name);
+  await inviteNamed(page, dora.email, dora.name);
+  await inviteNamed(page, fremd, `Fremd${id}`);
+  await createProject(page, `E2E Erwähnung ${id}`);
+  const projectUrl = page.url();
+  await addMember(page, projectUrl, cleo.name, cleo.email, "EDITOR");
+  await addMember(page, projectUrl, dora.name, dora.email, "VIEWER");
+
+  // Im Editor: „@“ + Anfang des Namens → Liste → Auswahl fügt das eindeutige Wort ein
+  await page.goto(`${projectUrl}/notizen/neu`);
+  await page.getByLabel("Titel").fill("Erwähnung");
+  await fillNote(page, "- [ ] Blumen gießen ");
+  await typeInNote(page, `@cle`);
+  const list = page.locator(".cm-tooltip-autocomplete");
+  await expect(list).toBeVisible();
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await expect(list.getByRole("option")).toContainText(cleo.name);
+  await list.getByRole("option").click();
+  await expectNoteText(page, `- [ ] Blumen gießen @Cleo${id} `);
+  // Nur „@“: alle Mitglieder (auch Lesende), Fremde nicht
+  await typeInNote(page, "und @");
+  await expect(list.getByRole("option").filter({ hasText: dora.name })).toBeVisible();
+  await expect(list.getByRole("option").filter({ hasText: `Fremd${id}` })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Erwähnung");
+  await page.goto(`${projectUrl}/aufgaben`);
+  await expect(page.getByTestId("task-assignees")).toContainText(cleo.name);
+
+  // Route: Bearbeiter bekommt Namen und Wörter (keine E-Mail-Adressen), Lesende 403, Fremde 404
+  const pid = await projectIdOf(projectUrl);
+  const api = `/api/notizen/erwaehnungen?projectId=${encodeURIComponent(pid)}`;
+  const editor = await loggedInPage(browser, cleo.email);
+  const ok = await editor.request.get(api);
+  expect(ok.status()).toBe(200);
+  const body = await ok.text();
+  expect(body).toContain(`"token":"Cleo${id}"`);
+  expect(body).not.toContain("@example.test");
+  const viewer = await loggedInPage(browser, dora.email);
+  expect((await viewer.request.get(api)).status()).toBe(403);
+  const stranger = await loggedInPage(browser, fremd);
+  expect((await stranger.request.get(api)).status()).toBe(404);
+  for (const p of [editor, viewer, stranger]) await p.context().close();
+});
+
 test.describe("Mobil", () => {
   const pixel = devices["Pixel 7"];
   test.use({ viewport: { width: 360, height: 740 }, userAgent: pixel.userAgent, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true });
@@ -166,5 +232,19 @@ test.describe("Mobil", () => {
     await page.screenshot({ path: test.info().outputPath("aufgaben-mobil.png"), fullPage: true });
     await page.getByTestId("task-item").filter({ hasText: "Kurz" }).getByTestId("task-checkbox").tap();
     await expect(page.getByTestId("task-item")).toHaveCount(1);
+  });
+
+  test("@-Vorschlag per Tippen auswählen", async ({ page }) => {
+    await loginAsAdmin(page);
+    await createProject(page, `E2E Erwähnung mobil ${uid()}`);
+    const projectUrl = page.url();
+    await page.goto(`${projectUrl}/notizen/neu`);
+    await fillNote(page, "- [ ] Anrufen ");
+    await typeInNote(page, "@e2e");
+    const option = page.locator(".cm-tooltip-autocomplete").getByRole("option").first();
+    await expect(option).toBeVisible();
+    expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await option.tap();
+    await expectNoteText(page, "- [ ] Anrufen @e2e-admin ");
   });
 });

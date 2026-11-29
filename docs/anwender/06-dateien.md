@@ -54,7 +54,7 @@ PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs
 
 ## Findet die Suche meine Dateien?
 
-Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Bei ihnen steht **nicht indexierbar**. Das ist kein Fehler.
+Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Das gilt auch für beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
 
 Der Stand steht in der Liste und auf der Datei bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Bei einem Fehler hilft oft **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
 

@@ -179,6 +179,15 @@ services:
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
       DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
       BACKUP_BEFORE_MIGRATE: ${BACKUP_BEFORE_MIGRATE:-true}
+      # Optional; leer = Standard des Codes (docs/betrieb/variablen.md).
+      # Wartezeit auf den Dump vor Migrationen in Sekunden (900).
+      BACKUP_WAIT_SECONDS: ${BACKUP_WAIT_SECONDS:-}
+      # Git über HTTP: größter Push in Bytes (2 GiB), Zeitlimit in ms (1 h).
+      GIT_MAX_PUSH_BYTES: ${GIT_MAX_PUSH_BYTES:-}
+      GIT_HTTP_TIMEOUT_MS: ${GIT_HTTP_TIMEOUT_MS:-}
+      # off = Begrenzungen aus (nur für Lasttests); log = CSP-Verstöße ins Log.
+      RATE_LIMIT: ${RATE_LIMIT:-}
+      CSP_REPORT: ${CSP_REPORT:-}
     volumes:
       - ${DATA_ROOT}:/srv/data
     # Für den Reverse-Proxy. Standard nur 127.0.0.1; läuft der Proxy in einem
@@ -208,5 +217,11 @@ services:
     environment:
       <<: *app-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      # Optional; leer = Standard des Codes (docs/betrieb/variablen.md).
+      # Abfrage neuer Jobs in ms (2000); Spiegel: größte Größe in Bytes
+      # (2 GiB) und Zeitlimit eines Abrufs in ms (15 min).
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-}
+      GIT_MIRROR_MAX_BYTES: ${GIT_MIRROR_MAX_BYTES:-}
+      GIT_MIRROR_TIMEOUT_MS: ${GIT_MIRROR_TIMEOUT_MS:-}
     volumes:
       - ${DATA_ROOT}:/srv/data

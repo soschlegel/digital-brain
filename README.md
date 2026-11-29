@@ -48,7 +48,8 @@ Rechte an einem Topic hat, sieht vom Projekt nur dieses Topic.
 
 **Verwaltung für Admins.** Zwei Bereiche: *Administration* (Zwei-Faktor-Pflicht,
 Betreiberangaben, Adresse des KI-Connectors, Google Kalender) und
-*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen). Je Person zeigt
+*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen; Liste mit Suche und
+Statusfilter). Je Person zeigt
 eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
 („geerbt“ oder eigene) und vergibt dort Rechte; Topic-Abweichungen lassen
 sich mit einem Klick entfernen.
@@ -65,8 +66,9 @@ Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 
 **Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
 Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
-Topic sammelt sie nach Fälligkeit (überfällig, heute, diese Woche, später),
-mit Filter „Meine“ (`@Name` in der Zeile) und Schnelleingabe; die Übersicht
+Topic sammelt sie nach Fälligkeit (überfällig, heute, nächste 7 Tage, später),
+mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
+`@` die Personen des Ortes vor) und Schnelleingabe; die Übersicht
 zeigt die nächsten offenen. Abhaken in der Liste oder in der gelesenen Notiz
 ändert genau diese Zeile. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.

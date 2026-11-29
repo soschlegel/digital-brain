@@ -7,6 +7,44 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.9 — Viele kleine Verbesserungen ([#58](https://github.com/soschlegel/digital-brain/pull/58))
+
+- **Formulare behalten deine Eingaben**, wenn die App sie ablehnt. Bisher
+  war nach einer Fehlermeldung (zum Beispiel „Kurzname schon vergeben“)
+  alles Getippte weg. Jetzt bleibt es stehen, und du berichtigst nur, was
+  nicht passt.
+- **Notiz-Editor:** Tippst du `@`, schlägt eine Liste die Personen des
+  Projekts oder Topics vor. Die Auswahl setzt einen Namen ein, den die App
+  eindeutig zuordnet — so wird jemand sicher für eine Aufgabe zuständig.
+  Am Handy tippst du den Namen einfach an.
+- **Aufgaben:** Die Gruppe „Diese Woche“ heißt jetzt **Nächste 7 Tage** und
+  reicht von morgen bis heute in einer Woche. Am Sonntag stehen Aufgaben für
+  Montag also nicht mehr unter „Später“.
+- **Kurzname ändern:** Änderst du den Kurznamen eines Projekts oder Topics,
+  weist die App darauf hin, dass sich die Adressen ändern — beim Projekt mit
+  der Zahl der Repos, deren Clone-Adressen sich ändern — und fragt vor dem
+  Speichern nach.
+- **Benutzerverwaltung:** Die Nutzerliste lässt sich nach Name oder E-Mail
+  durchsuchen und nach Status filtern. Am Handy steht
+  **Benutzerverwaltung** direkt unter **Mehr**. **Topic-Abweichungen
+  entfernen** gilt jetzt ganz oder gar nicht.
+- **Beschädigte oder passwortgeschützte PDFs** gelten als „nicht
+  indexierbar“ mit Grund statt als Fehler. KI-Assistenten bekommen beim
+  Lesen solcher Dateien die Angaben zur Datei und einen klaren Hinweis statt
+  eines internen Fehlers.
+
+Für den Betrieb:
+
+- Der Stack reicht jetzt auch die Feinabstimmungs-Variablen durch:
+  `GIT_MAX_PUSH_BYTES`, `GIT_HTTP_TIMEOUT_MS`, `BACKUP_WAIT_SECONDS`,
+  `RATE_LIMIT`, `CSP_REPORT` (Dienst `app`) sowie `GIT_MIRROR_MAX_BYTES`,
+  `GIT_MIRROR_TIMEOUT_MS`, `WORKER_POLL_MS` (Dienst `worker`). Leer
+  gelassen gilt wie bisher der Standard; ein leerer Wert, `0` oder Unsinn
+  wird nie als „aus“ gelesen. Beschreibung in `docs/betrieb/variablen.md`.
+  Keine Migration.
+- Neue direkte Abhängigkeit `@codemirror/autocomplete` (war schon als
+  Unterabhängigkeit im Image).
+
 ## 2026-11-29.8 — Benutzerverwaltung mit Rechten je Nutzer ([#50](https://github.com/soschlegel/digital-brain/pull/50))
 
 - Die **Verwaltung** hat jetzt zwei Reiter: **Administration** (Zwei-Faktor-

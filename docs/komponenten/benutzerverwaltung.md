@@ -3,7 +3,9 @@
 **Zweck:** Alles, was nur Admins dürfen, in zwei Reitern unter dem
 Navigationspunkt **Verwaltung** (Desktop oben, am Handy unter „Mehr“):
 Einstellungen der Instanz und die Nutzer samt ihren Rechten in Projekten
-und Topics.
+und Topics. Am Handy steht unter „Mehr“ zusätzlich **Benutzerverwaltung**
+als direkter Eintrag (nur Admins, `app/(app)/layout.tsx`; im Menü gilt nur
+der genaueste Eintrag als aktiv).
 
 ## Seiten
 
@@ -13,13 +15,19 @@ und Topics.
 | Adresse | Reiter | Inhalt |
 |---|---|---|
 | `/verwaltung` | Administration | MFA-Pflicht, Betreiber (Datenschutz/Nutzungsbedingungen), Adresse des KI-Connectors, Google Kalender |
-| `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA; Rolle ändern, sperren, MFA zurücksetzen |
+| `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA, Suche nach Name/E-Mail und Filter nach Status; Rolle ändern, sperren, MFA zurücksetzen |
 | `/verwaltung/benutzer/<id>` | Benutzerverwaltung | Detailseite: Konto (dieselben Aktionen) und **Projekte und Topics** |
 
 Die alte Adresse `/verwaltung` bleibt gültig (jetzt Administration). Wer
 kein Admin ist, wird zur Übersicht umgeleitet; eine unbekannte Nutzer-Id
 ergibt 404. Kontexthilfe: `verwaltung`, `benutzerverwaltung`,
 `zuordnungen` (`lib/help/links.ts`).
+
+**Suche und Filter der Nutzerliste** (`user-list.tsx`, rein clientseitig):
+Der Server rendert alle Zeilen (Admins, überschaubare Zahl), die Liste
+blendet aus, was nicht passt. Suche: alle Wörter müssen in E-Mail oder
+Name vorkommen, ohne Groß/Klein (`lib/users/filter.ts`); dazu Status
+(Eingeladen/Aktiv/Gesperrt) und die Zahl „x von y Nutzern“.
 
 ## Zuordnungen auf der Detailseite
 
@@ -44,7 +52,12 @@ vom Projekt geerbt“, „… – eigene Topic-Rolle“, „… – als Eigentü
   des Projekts und diese Topics bleiben sichtbar). Die Oberfläche fragt
   vorher nach und zeigt danach „Keine Projekt-Rolle: … sieht nur …“.
 - **Topic-Abweichungen entfernen:** löscht alle Topic-Rollen des Nutzers im
-  Projekt; danach gilt überall wieder die Projekt-Rolle.
+  Projekt; danach gilt überall wieder die Projekt-Rolle. Alles in einer
+  Transaktion: Scheitert ein Eintrag, bleibt jede Topic-Rolle bestehen
+  (kein Teilzustand). Das AuditLog bleibt je Eintrag (`member.remove` mit
+  dem Topic, in derselben Transaktion) — wie beim einzelnen Entfernen,
+  damit jede Zeile sagt, welches Topic betroffen war; ein Sammeleintrag
+  hätte diese Auskunft verloren.
 - Rückweg: Auf den Mitglieder-Seiten von Projekt und Topic sind E-Mail-Adressen
   (auch des Eigentümers) für Admins Links auf die Detailseite.
 
@@ -71,7 +84,8 @@ alle Topics. Belegt in `tests/db/user-assignments.db.test.ts` und
   `removeProjectMember`, `setTopicMember`, `removeTopicMember`
   (`lib/projects/service.ts`), die erneut Projekt- bzw. Topic-Verwaltung
   prüfen und das AuditLog schreiben. Entfernen ohne vorhandenen Eintrag
-  schreibt nichts.
+  schreibt nichts. `removeTopicMember` nimmt optional die Transaktion des
+  Aufrufers (`tx`); die Rechteprüfung läuft auch dann dort.
 - `lib/users/service.ts`: `getUser` (Detailseite), `listUsers`,
   `inviteUser`, `setUserRole`, `setUserBlocked`; MFA zurücksetzen in
   `lib/auth/mfa.ts`.
@@ -81,8 +95,11 @@ alle Topics. Belegt in `tests/db/user-assignments.db.test.ts` und
 
 `tests/db/user-assignments.db.test.ts` (Rechte: Nutzer, Projekt-Eigentümer
 und Admin-API-Key werden abgelehnt; Vererbung auf neue Topics für Nutzer und
-Key; Abweichungen setzen/entfernen; Entfernen der Projekt-Rolle;
-Eigentümer/Admin/gesperrt), `e2e/benutzerverwaltung.spec.ts` (Ablauf auf
-der Detailseite, Nicht-Admins, Mobilprofil ohne Überlauf),
+Key; Abweichungen setzen/entfernen, alles oder nichts per Test-Trigger;
+Entfernen der Projekt-Rolle; Eigentümer/Admin/gesperrt),
+`tests/misc/user-filter.test.ts` (Suche/Status),
+`e2e/benutzerverwaltung.spec.ts` (Ablauf auf der Detailseite, Suche und
+Filter der Liste, Nicht-Admins, Mobilprofil: direkt über „Mehr“, ohne
+Überlauf),
 `e2e/auth.spec.ts`, `e2e/mfa.spec.ts` (Einladen, Sperren, MFA
 zurücksetzen über die Liste).

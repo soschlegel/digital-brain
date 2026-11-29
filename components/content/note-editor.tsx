@@ -524,6 +524,7 @@ function EditorShell({
             initialDoc={initialContent}
             label="Inhalt (Markdown)"
             placeholder="Markdown schreiben …"
+            mentionPlace={place}
             className={`${paneHeight} ${mode === "preview" ? "hidden" : ""}`}
             callbacks={{ onChange: onContent, onSave, onScroll: onEditorScroll, onFiles: addFiles }}
           />

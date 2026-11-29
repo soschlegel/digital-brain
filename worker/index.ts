@@ -6,16 +6,18 @@
 import "../lib/load-env";
 
 import { ensureReferenceBackfill } from "../lib/content/references";
+import { positiveIntFromEnv } from "../lib/env-number";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
 
 import { handlers } from "./handlers";
 import { startWorker } from "./runner";
 
+// Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
 const worker = startWorker({
   handlers,
-  concurrency: Number(process.env.WORKER_CONCURRENCY) || 2,
-  pollMs: Number(process.env.WORKER_POLL_MS) || 2000,
+  concurrency: positiveIntFromEnv(process.env.WORKER_CONCURRENCY, 2),
+  pollMs: positiveIntFromEnv(process.env.WORKER_POLL_MS, 2000),
 });
 
 // Feste Wiederholungen (Aufräumen, Transfer-Ablauf, Spiegel, alte Jobs).

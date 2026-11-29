@@ -2,15 +2,18 @@ import Link from "next/link";
 
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { PlaceEditForm } from "@/components/place-edit-form";
 import { ProjectFields } from "@/components/project-fields";
+import { countReadableProjectRepos } from "@/lib/git/service";
 
 import { createTopicAction, deleteProjectAction, updateProjectAction } from "../../actions";
 import { loadProject } from "../load";
 
 export default async function ProjectOverviewPage({ params }: { params: Promise<{ projectSlug: string }> }) {
   const { projectSlug } = await params;
-  const { view } = await loadProject(projectSlug);
+  const { actor, view } = await loadProject(projectSlug);
   const { project, topics, canManage } = view;
+  const repoCount = canManage ? await countReadableProjectRepos(actor, project.id) : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,9 +49,13 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
           <section className="card max-w-xl">
             <h2 className="mb-3 font-semibold">Projekt bearbeiten</h2>
-            <ActionForm action={updateProjectAction.bind(null, project.id)} submitLabel="Speichern" resetOnSuccess={false}>
-              <ProjectFields idPrefix="edit-project" kind="Projekt" defaults={project} />
-            </ActionForm>
+            <PlaceEditForm
+              action={updateProjectAction.bind(null, project.id)}
+              kind="Projekt"
+              idPrefix="edit-project"
+              defaults={{ name: project.name, slug: project.slug, description: project.description }}
+              repoCount={repoCount}
+            />
           </section>
 
           <section className="card max-w-xl border-danger/30">

@@ -4,7 +4,7 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und **Abmelden**. Oben bleibt nur das Logo mit dem Suchfeld.
+Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden**. Oben bleibt nur das Logo mit dem Suchfeld.
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
