@@ -46,5 +46,23 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 `tailwindcss` 4 (neue Konfiguration, CSS-Umbau), `typescript` 7, `eslint`
 10, `@types/node` 26 (das Image läuft auf Node 22). Excalidraw bleibt 0.18.
 
+## Neu 2026-11-29: `pdfjs-dist` (PDF-Betrachter, Issue #42)
+
+- `pdfjs-dist` ^6.5.438 (Mozilla pdf.js, Apache-2.0) — einzige neue
+  Abhängigkeit des Pakets. `npm audit` danach: 0 Funde. Die optionale
+  Abhängigkeit `@napi-rs/canvas` (nur für Node) war über `unpdf` schon
+  installiert; keine neuen Installationsskripte (`allowScripts` unverändert).
+- `unpdf` (Textauszug im Worker) bringt zwar einen pdf.js-Build mit, aber
+  nur die „serverless“-Fassung ohne getrennten Worker (liefe im Browser im
+  Hauptfaden und fröre bei großen PDFs die Seite ein) und ohne Textebene —
+  deshalb `pdfjs-dist` für den Browser.
+- Im Browser nur per dynamischem Import (eigener Chunk, ~470 KB roh /
+  ~140 KB gzip); Worker (1,3 MB), CMaps, Schriften, WebAssembly kommen zur
+  Laufzeit über `/api/pdfjs/<version>/…` aus `node_modules` — das Image
+  enthält `node_modules` schon vollständig, das `Dockerfile` braucht
+  keine neue Kopierzeile.
+- Update-Hinweis: Worker und Bibliothek müssen dieselbe Version haben; die
+  Route prüft das über die Adresse. pdf.js 6 enthält kein `eval` mehr.
+
 Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
 ausgelassenen Major-Versionen bleiben).

@@ -1,5 +1,6 @@
 import { requireActor } from "@/lib/auth/session";
 import { apiError } from "@/lib/content/http";
+import { INTERNAL_LENGTH_HEADER } from "@/lib/http/content-length";
 import { inlineRasterType } from "@/lib/git/markdown-links";
 import { readRepoFileRaw } from "@/lib/git/service";
 
@@ -33,6 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ repoId: 
         headers: {
           "Content-Type": imageType,
           "Content-Length": String(file.data.length),
+          [INTERNAL_LENGTH_HEADER]: String(file.data.length),
           "Content-Disposition": `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
           "X-Content-Type-Options": "nosniff",
           "Content-Security-Policy": "sandbox; default-src 'none'",
@@ -44,6 +46,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ repoId: 
       headers: {
         "Content-Type": file.binary ? "application/octet-stream" : "text/plain; charset=utf-8",
         "Content-Length": String(file.data.length),
+          [INTERNAL_LENGTH_HEADER]: String(file.data.length),
         "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "sandbox; default-src 'none'",

@@ -39,7 +39,9 @@ Vorschaubild, keine Anfragen an fremde Server); durchsuchbar sind Titel,
 Beschreibung und Adresse.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
-Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau.
+Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein
+eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
+App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche

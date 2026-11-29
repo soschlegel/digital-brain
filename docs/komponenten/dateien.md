@@ -11,14 +11,61 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Drop, mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
-- `…/dateien/<id>` — Vorschau, Versionen (jede herunterladbar), Ersetzen
-  (Drag & Drop/Auswahl → neue Version, Name bleibt), Umbenennen,
-  Verschieben (Ordner und/oder Ort im Projekt), Löschen, Indexstatus.
+- `…/dateien/<id>[?version=N]` — Vorschau, Versionen (jede herunterladbar,
+  mit Vorschau über „Ansehen“ → `?version=N`, Hinweis „Du siehst Version N“
+  mit Weg zurück), Ersetzen (Drag & Drop/Auswahl → neue Version, Name
+  bleibt), Umbenennen, Verschieben (Ordner und/oder Ort im Projekt),
+  Löschen, Indexstatus.
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
   der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
   `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen;
   Markdown gerendert wie Notizen, mit Mermaid-Diagrammen und hervorgehobenen
-  Codeblöcken, sanitisiert), Rasterbilder als `<img>`, PDF im `<iframe>`, sonst keine.
+  Codeblöcken, sanitisiert), Rasterbilder als `<img>`, PDF im eigenen
+  Betrachter (unten), sonst keine.
+
+**PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
+ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten
+Betrachter von Desktop-Browsern; Chrome auf Android (auch als installierte
+PWA) hat für eingebettete PDFs keinen (`navigator.pdfViewerEnabled` =
+false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
+**pdf.js** (`pdfjs-dist`) die Seiten selbst:
+- Nur im Browser, per dynamischem Import (eigener Chunk, ca. 470 KB roh /
+  140 KB gzip, nicht im First Load). Worker, CMaps, Standardschriften,
+  WebAssembly-Dekoder (JPEG 2000, JBIG2, Farbprofile) und das ICC-Profil
+  kommen über `GET /api/pdfjs/<version>/<pfad>` aus `node_modules/pdfjs-dist`
+  (feste Liste beim ersten Aufruf eingelesen, ohne Anmeldung, unveränderlich
+  gecacht; die Version muss passen, weil pdf.js Worker und Bibliothek in
+  genau derselben Version verlangt). Kein CDN — läuft offline. Bewusst nicht
+  ausgeliefert: die QuickJS-Sandbox für PDF-JavaScript und Quelltext-Karten.
+- Sicherheit: pdf.js 6 enthält kein `eval` mehr (`isEvalSupported` gibt es
+  nicht mehr); keine Scripting-Sandbox, kein XFA, keine Formular-Ebene —
+  PDF-JavaScript läuft nie. Links aus dem PDF nur, wenn `http(s)`, als
+  normaler Link in neuem Tab (`noopener noreferrer nofollow`); Sprünge im
+  Dokument als Knopf; alles andere (`javascript:`, Datei-Aktionen) fällt
+  weg. Keine Systemschriften. Der Worker bekommt eine eigene CSP über seine
+  Skript-Antwort (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
+  connect-src 'self'`).
+- Laden über die Inhaltsroute (Rechte dort). Die Route beantwortet
+  `Range: bytes=…` mit 206 (`Accept-Ranges`, `If-Range` gegen das ETag,
+  416 bei ungültigem Bereich); pdf.js holt große Dateien in Stücken zu
+  256 KB und nur, was gezeigt wird (`disableAutoFetch`). Beim Laden steht
+  die Größe da (mit Fortschritt). Der Service Worker fasst `/api/` und
+  Range-Anfragen nicht an.
+- Bedienung: Seiten untereinander; gezeichnet werden nur Seiten im und
+  nahe dem sichtbaren Bereich (IntersectionObserver, 1,5 Bildschirmhöhen),
+  entfernte geben ihr Canvas frei. Seitenanzeige „3 / 12“ mit vor/zurück,
+  Zoom-Stufen 25–400 % (die Stelle bleibt beim Zoomen), „↔“ (an die
+  Breite anpassen, Standard), Vollbild als Überlagerung (Esc), Herunterladen,
+  „Im Browser öffnen“ (neuer Tab auf die Inhaltsroute) als Rückfall.
+  Schärfe: devicePixelRatio, höchstens 2 und höchstens 8 Mio. Gerätepixel je
+  Seite. Textebene von pdf.js (auswählbar; CSS gekürzt in `app/globals.css`).
+  Kein Pinch-Zoom im Betrachter (die Knöpfe genügen; der Browser-Zoom bleibt).
+- Meldungen: kein gültiges/beschädigtes PDF, nicht ladbar (404/keine
+  Berechtigung), passwortgeschützt (Eingabefeld, das Passwort bleibt im
+  Browser), Betrachter nicht ladbar — jeweils mit Download als Ausweg.
+- Auch genutzt von der Transfer-Ablage („Ansehen“ bei PDFs, siehe
+  [transfer.md](transfer.md)) und für PDFs in Repos (Rohinhalt, siehe
+  [git.md](git.md)). Keine Vorschaubilder in der Dateiliste.
 
 **Route-Handler** (Sitzung; ändernde Anfragen mit Origin-Prüfung)
 - `PUT /api/files?projectId=&topicId=&folder=&name=` — Rumpf = Inhalt
@@ -26,15 +73,25 @@ ordnen, versionieren, herunterladen, durchsuchen.
   413 bei Überschreitung von `MAX_UPLOAD_BYTES`.
 - `PUT /api/files/<id>` — neue Version (Rumpf = Inhalt).
 - `DELETE /api/files/<id>`.
-- `GET /api/files/<id>/content[?version=N][&download=1]` — Auslieferung.
+- `GET /api/files/<id>/content[?version=N][&download=1]` — Auslieferung,
+  mit `Range` (ein Bereich) → 206.
+- `GET /api/pdfjs/<version>/<pfad>` — Dateien von pdf.js (ohne Anmeldung).
 
 **Sichere Auslieferung:** `inline` nur für Rasterbilder (kein SVG), PDF und
 Text — Text, Markdown, Quelltext, HTML und SVG immer als
 `text/plain; charset=utf-8`. Alles andere `attachment` als
 `application/octet-stream`. Immer `X-Content-Type-Options: nosniff`;
-inline zusätzlich eine CSP ohne Skripte/Nachladen (`sandbox`), PDF mit
-`frame-ancestors 'self'` (hat Vorrang vor dem globalen
-`X-Frame-Options: DENY`, damit die Vorschau eingebettet werden kann).
+inline zusätzlich eine CSP ohne Skripte/Nachladen (`sandbox`), PDF ohne
+Sandbox (der Betrachter des Browsers braucht Skripte, „Im Browser öffnen“)
+und mit `frame-ancestors 'self'` (hat Vorrang vor dem globalen
+`X-Frame-Options: DENY`; eingebettet wird heute nichts mehr).
+**Größe beim Herunterladen:** Next.js 16 verwirft `Content-Length` aus
+Antworten von Route-Handlern und sendet „chunked“ — Browser zeigten beim
+Download keine Größe/keinen Fortschritt. Die Auslieferungsrouten (Dateien,
+Transfer, Repo-Rohinhalt) setzen deshalb zusätzlich die interne Kopfzeile
+`X-Db-Content-Length` (`lib/http/content-length.ts`); `server.ts` macht
+daraus vor dem Senden wieder `Content-Length` (nicht bei komprimierten
+Antworten) und entfernt sie. Git-HTTP läuft ohnehin an Next vorbei.
 Der gespeicherte MIME-Typ kommt aus der Endung (`lib/content/mime.ts`);
 der Browserwert dient nur als Rückfall.
 
@@ -77,4 +134,9 @@ Reverse-Proxy-Limit entsprechend setzen.
 
 **Tests:** `tests/db/content-rag.db.test.ts` (Ablage, Versionen,
 Verweiszählung), `tests/rag/search-pure.test.ts` (Namen, Ordner,
-Inline-Liste, Content-Disposition), `e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung).
+Inline-Liste, Content-Disposition), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
+`e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung),
+`e2e/pdf.spec.ts` (Betrachter am Desktop und im Mobilprofil: Canvas-Pixel,
+Seitenzahl, Blättern/Scrollen, Zoom, Vollbild, Download, Textebene, nur
+http(s)-Links, kein PDF-JavaScript, ältere Version, Transfer, defektes PDF,
+keine fremden Hosts, kein Überlauf; pdf.js-Dateien und Range-Antworten).

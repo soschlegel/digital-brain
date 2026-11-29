@@ -12,6 +12,7 @@ import { Readable } from "node:stream";
 
 import { requireActor } from "@/lib/auth/session";
 import { apiError } from "@/lib/content/http";
+import { setContentLength } from "@/lib/http/content-length";
 import { inlineContentType } from "@/lib/content/mime";
 import { contentDisposition } from "@/lib/content/names";
 import { openDropContent } from "@/lib/drops/service";
@@ -26,12 +27,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ dropId: 
     const { meta, stream } = await openDropContent(actor, dropId);
     const inlineType = new URL(req.url).searchParams.get("download") === "1" ? null : inlineContentType(meta.name, meta.mimeType);
     const headers = new Headers({
-      "Content-Length": String(meta.size),
       "Content-Disposition": contentDisposition(inlineType ? "inline" : "attachment", meta.name),
       "Content-Type": inlineType ?? "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     });
+    setContentLength(headers, meta.size);
     if (inlineType && inlineType !== "application/pdf") {
       headers.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
     }

@@ -5,28 +5,56 @@
  */
 import { crc32 } from "node:zlib";
 
+export type PdfOptions = {
+  /** Link-Anmerkungen (URI-Aktion) über der ersten Zeile der Seite (0-basiert). */
+  links?: Array<{ page: number; uri: string }>;
+  /** Große, fette Zeile oben (gut sichtbare Pixel für Screenshot-/Canvas-Prüfungen). */
+  banner?: boolean;
+  /** JavaScript beim Öffnen (darf nie ausgeführt werden). */
+  openActionJs?: string;
+};
+
 /** PDF mit je einer Textzeile pro Eintrag; jede Seite ein Array von Zeilen. */
-export function makePdf(pages: string[][]): Buffer {
+export function makePdf(pages: string[][], opts: PdfOptions = {}): Buffer {
   const objects: Buffer[] = [];
   const esc = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`);
   const pageIds = pages.map((_, i) => 4 + i * 2);
-  objects[1] = Buffer.from("<< /Type /Catalog /Pages 2 0 R >>");
+  let next = 4 + pages.length * 2;
+  const jsId = opts.openActionJs !== undefined ? next++ : 0;
+  objects[1] = Buffer.from(`<< /Type /Catalog /Pages 2 0 R${jsId ? ` /OpenAction ${jsId} 0 R` : ""} >>`);
   objects[2] = Buffer.from(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
   objects[3] = Buffer.from("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  if (jsId) objects[jsId] = Buffer.from(`<< /S /JavaScript /JS (${esc(opts.openActionJs!)}) >>`);
   pages.forEach((lines, i) => {
     const pageId = pageIds[i];
     const contentId = pageId + 1;
-    const ops = ["BT", "/F1 12 Tf", "16 TL", "72 740 Td", ...lines.map((l) => `(${esc(l)}) Tj T*`), "ET"].join("\n");
+    const banner = opts.banner ? ["BT", "/F1 48 Tf", "72 680 Td", `(Seite ${i + 1}) Tj`, "ET", "0 0 1 rg", "72 600 300 40 re f"] : [];
+    const ops = [...banner, "BT", "/F1 12 Tf", "16 TL", "72 740 Td", ...lines.map((l) => `(${esc(l)}) Tj T*`), "ET"].join("\n");
     const stream = Buffer.from(ops, "latin1");
+    const annotIds: number[] = [];
+    for (const link of opts.links ?? []) {
+      if (link.page !== i) continue;
+      const id = next++;
+      // Je Link eine Zeile tiefer (Zeilenabstand 16 pt), damit sie sich nicht überdecken.
+      const y = 736 - annotIds.length * 16;
+      annotIds.push(id);
+      objects[id] = Buffer.from(`<< /Type /Annot /Subtype /Link /Rect [72 ${y} 400 ${y + 16}] /Border [0 0 0] /A << /S /URI /URI (${esc(link.uri)}) >> >>`);
+    }
+    const annots = annotIds.length ? ` /Annots [${annotIds.map((id) => `${id} 0 R`).join(" ")}]` : "";
     objects[pageId] = Buffer.from(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources << /Font << /F1 3 0 R >> >>${annots} >>`,
     );
     objects[contentId] = Buffer.concat([Buffer.from(`<< /Length ${stream.length} >>\nstream\n`), stream, Buffer.from("\nendstream")]);
   });
   const parts: Buffer[] = [Buffer.from("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", "latin1")];
   const offsets: number[] = [];
   let pos = parts[0].length;
-  for (let id = 1; id < objects.length; id++) {
+  // Seitenobjekte vorn, Inhaltsströme dahinter (wie bei üblichen PDFs): Wer
+  // nur den Seitenbaum braucht, muss nicht die ganze Datei lesen.
+  const contentIds = new Set(pageIds.map((id) => id + 1));
+  const ids = Array.from({ length: objects.length - 1 }, (_, i) => i + 1);
+  const order = [...ids.filter((id) => !contentIds.has(id)), ...ids.filter((id) => contentIds.has(id))];
+  for (const id of order) {
     offsets[id] = pos;
     const obj = Buffer.concat([Buffer.from(`${id} 0 obj\n`), objects[id], Buffer.from("\nendobj\n")]);
     parts.push(obj);

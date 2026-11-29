@@ -144,7 +144,7 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   expect((await page.request.get(`/api/files/${fileId}/content`)).status()).toBe(404);
 });
 
-test("PDF-Vorschau eingebettet, Binärdateien nur als Download", async ({ page }) => {
+test("PDF-Vorschau im eigenen Betrachter, Binärdateien nur als Download", async ({ page }) => {
   await loginAsAdmin(page);
   await createProject(page, `E2E Vorschau ${uid()}`);
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
@@ -160,10 +160,11 @@ test("PDF-Vorschau eingebettet, Binärdateien nur als Download", async ({ page }
   expect(zip.headers()["content-disposition"]).toMatch(/^attachment;/);
 
   await page.getByTestId("file-row-handbuch.pdf").getByRole("link").click();
-  await expect(page.getByTestId("file-preview-pdf")).toBeVisible();
-  // Headless-Chromium zeigt PDFs nicht an; geprüft werden die Kopfzeilen: inline als PDF,
-  // Einbetten nur von der eigenen Seite (frame-ancestors hat Vorrang vor dem globalen
-  // X-Frame-Options: DENY).
+  // Betrachter der App (pdf.js) statt <iframe> — Einzelheiten in e2e/pdf.spec.ts.
+  await expect(page.getByTestId("file-preview-pdf")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(page.getByTestId("file-preview-pdf").getByTestId("pdf-page-indicator")).toHaveText("1 / 1");
+  // Kopfzeilen für „Im Browser öffnen“: inline als PDF, Einbetten nur von der
+  // eigenen Seite (frame-ancestors hat Vorrang vor dem globalen X-Frame-Options: DENY).
   const pdfId = page.url().split("/").pop()!;
   const pdf = await page.request.get(`/api/files/${pdfId}/content`);
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
