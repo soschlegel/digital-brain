@@ -124,7 +124,7 @@ als Version).
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional; gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate` |
 | `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = aus der Adresse), `description`; keine Versionen, Änderungen im AuditLog |
 | `list_files` | lesen | wie Notizen, optional `folder` |
-| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen; `usedIn` (lesbare Notizen mit Verweis) |
+| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten (defektes oder passwortgeschütztes PDF/DOCX: Metadaten und „No text available: <Grund>“, kein Fehler); Dateien > 25 MB nicht ausgelesen; `usedIn` (lesbare Notizen mit Verweis) |
 | `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
 | `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre) |
 | `list_diagrams` | lesen | Mermaid/Excalidraw |

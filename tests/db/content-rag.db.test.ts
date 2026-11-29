@@ -16,6 +16,8 @@ import { runIndexJob } from "@/lib/rag/indexing";
 import { search } from "@/lib/rag/search";
 import { setTopicMember } from "@/lib/projects/service";
 
+import { makeBrokenPdf } from "../support/fixtures";
+
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
 /** Deterministisches „Embedding“ (Wortbeutel) — Tests brauchen das Modell nicht. */
@@ -147,6 +149,14 @@ describe.skipIf(!hasTestDb)("Inhalte und RAG mit Datenbank", () => {
     const png = await createFile(actor, { projectId: project.id, name: "bild.png", content: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]) });
     expect((await index("FILE", png.id)).result).toBe("unsupported");
     expect((await prisma.indexStatus.findFirst({ where: { sourceId: png.id } }))?.state).toBe("UNSUPPORTED");
+
+    // Defektes PDF: nicht indexierbar mit Grund, kein FAILED (Wiederholen hilft nicht)
+    const broken = await createFile(actor, { projectId: project.id, name: "kaputt.pdf", content: makeBrokenPdf() });
+    expect(await index("FILE", broken.id)).toEqual({ result: "unsupported", reason: "PDF ist beschädigt oder kein gültiges PDF." });
+    expect(await prisma.indexStatus.findFirst({ where: { sourceId: broken.id } })).toMatchObject({
+      state: "UNSUPPORTED",
+      message: "PDF ist beschädigt oder kein gültiges PDF.",
+    });
 
     expect(await runIndexJob("NOTE", "gibt-es-nicht", { embed: fakeEmbed })).toEqual({ result: "gone" });
   });

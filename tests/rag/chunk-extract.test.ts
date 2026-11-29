@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { chunkCode, chunkDocument, chunkMarkdown, markdownSections, passageText, splitText, TEXT_CHUNK } from "@/lib/rag/chunk";
 import { decodeText, extractFromBuffer, htmlToMarkdownText, looksBinary } from "@/lib/rag/extract";
 
-import { makeDocx, makePdf } from "../support/fixtures";
+import { makeBrokenPdf, makeDocx, makePdf } from "../support/fixtures";
 
 const para = (n: number, word = "Wort") => Array.from({ length: n }, (_, i) => `${word}${i}`).join(" ") + ".";
 
@@ -120,6 +120,23 @@ describe("Extraktion", () => {
     expect(res.document.pages).toHaveLength(2);
     expect(res.document.pages[0]).toContain("Datensicherung");
     expect(res.document.pages[1]).toContain("Grüße aus Köln");
+  });
+
+  it("Defekte und passwortgeschützte PDFs sind nicht indexierbar, kein Fehler", async () => {
+    const meta = { name: "kaputt.pdf", mimeType: "application/pdf" };
+    expect(await extractFromBuffer(makeBrokenPdf(), meta)).toEqual({ ok: false, reason: "PDF ist beschädigt oder kein gültiges PDF." });
+    expect(await extractFromBuffer(Buffer.alloc(0), meta)).toMatchObject({ ok: false });
+    expect(await extractFromBuffer(Buffer.from("kein PDF"), meta)).toMatchObject({ ok: false });
+    const locked = makePdf([["Geheimer Text"]], { passwordProtected: true });
+    expect(await extractFromBuffer(locked, { name: "geheim.pdf", mimeType: "application/pdf" })).toEqual({
+      ok: false,
+      reason: "PDF ist passwortgeschützt.",
+    });
+  });
+
+  it("Defektes DOCX ist nicht indexierbar, kein Fehler", async () => {
+    const res = await extractFromBuffer(Buffer.from("PK\u0003\u0004kaputt"), { name: "a.docx", mimeType: "" });
+    expect(res).toEqual({ ok: false, reason: "Word-Dokument ist beschädigt oder kein gültiges DOCX." });
   });
 
   it("DOCX: Absätze und Überschriften", async () => {
