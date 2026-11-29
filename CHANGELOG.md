@@ -7,6 +7,21 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.6 — Geteilte Texte mit Adresse als Link speichern ([#48](https://github.com/soschlegel/digital-brain/pull/48))
+
+- Teilen am Handy: Schickt eine App Text und Adresse zusammen (zum Beispiel
+  ein Shop: „Angebot: … https://…“), bietet Digital Brain jetzt trotzdem
+  **Als Link speichern** an. Bisher ging das nur, wenn ausschließlich eine
+  Adresse geteilt wurde. Der übrige Text wird die Beschreibung des Links.
+- **Als Link speichern** steht auf der Seite „Geteiltes übernehmen“ jetzt
+  ganz oben, wenn eine Adresse erkannt wurde.
+
+Für den Betrieb:
+
+- Behebt den fehlgeschlagenen Image-Bau des vorigen Releases (Doku): Dessen
+  Inhalte kommen erst mit diesem Image an. Keine Migration, keine neuen
+  Variablen.
+
 ## 2026-11-29.5 — Doku ausgebaut ([#47](https://github.com/soschlegel/digital-brain/pull/47))
 
 - Die Hilfe in der App ist ausführlicher: Jedes Thema hat jetzt Bilder aus

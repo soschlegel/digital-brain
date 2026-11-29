@@ -7,8 +7,8 @@
  * Versuch nichts doppelt an.
  */
 import type { Actor } from "@/lib/access/types";
-import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
-import { singleUrlIn, tryNormalizeBookmarkUrl } from "@/lib/bookmarks/url";
+import { BOOKMARK_DESCRIPTION_MAX, DuplicateBookmarkError } from "@/lib/bookmarks/service";
+import { embeddedUrlIn, singleUrlIn, tryNormalizeBookmarkUrl } from "@/lib/bookmarks/url";
 import { createFile } from "@/lib/content/files";
 import { maxUploadBytes } from "@/lib/content/storage";
 import { createFileDrop, createTextDrop } from "@/lib/drops/service";
@@ -38,13 +38,20 @@ export function shareTitle(meta: Pick<ShareMeta, "title">): string {
 }
 
 /**
- * Adresse im Geteilten, falls es als Link taugt: das Feld `url` oder ein
- * Text, der nur aus einer Adresse besteht. Nur ohne Dateien (sonst wäre
- * unklar, was mit ihnen geschieht).
+ * Adresse im Geteilten, falls es als Link taugt: das Feld `url`, ein Text,
+ * der nur aus einer Adresse besteht, oder ein Text mit genau einer Adresse
+ * darin (so teilen z. B. Shop-Apps: „Angebot: … https://…“). Nur ohne
+ * Dateien (sonst wäre unklar, was mit ihnen geschieht).
  */
 export function shareUrl(meta: Pick<ShareMeta, "text" | "url" | "files">): string | null {
   if (meta.files.length > 0) return null;
-  return tryNormalizeBookmarkUrl(meta.url) ?? singleUrlIn(meta.text);
+  return tryNormalizeBookmarkUrl(meta.url) ?? singleUrlIn(meta.text) ?? embeddedUrlIn(meta.text)?.url ?? null;
+}
+
+/** Begleittext für die Beschreibung des Links: der geteilte Text ohne die Adresse und ohne den Titel. */
+export function shareLinkDescription(meta: Pick<ShareMeta, "title" | "text">, title: string): string {
+  const rest = embeddedUrlIn(meta.text)?.rest ?? (singleUrlIn(meta.text) ? "" : meta.text.trim());
+  return rest === title.trim() || rest === meta.title.trim() ? "" : rest.slice(0, BOOKMARK_DESCRIPTION_MAX);
 }
 
 async function requireShare(actor: Actor, owner: ShareOwner, id: string): Promise<ShareMeta> {
@@ -94,7 +101,7 @@ export async function shareToBookmark(actor: Actor, owner: ShareOwner, id: strin
   const title = ((input.title ?? "").trim() || shareTitle(meta)).slice(0, 200);
   let result: ShareBookmarkResult;
   try {
-    const b = await createQuickBookmark(actor, { target: input.target, url, title });
+    const b = await createQuickBookmark(actor, { target: input.target, url, title, description: shareLinkDescription(meta, title) });
     result = { bookmarkId: b.id, projectId: b.projectId, topicId: b.topicId, title: b.title, duplicate: false };
   } catch (err) {
     if (!(err instanceof DuplicateBookmarkError)) throw err;

@@ -105,3 +105,21 @@ export function singleUrlIn(text: string): string | null {
   if (!/^https?:\/\/\S+$/i.test(t)) return null;
   return tryNormalizeBookmarkUrl(t);
 }
+
+/**
+ * Enthält der Text genau EINE Web-Adresse neben weiterem Text? So teilen
+ * viele Apps (z. B. Shops): „Angebot: … https://…“. Liefert die Adresse
+ * normalisiert und den übrigen Text; bei keiner oder mehreren Adressen null
+ * (dann ist unklar, welche gemeint ist).
+ */
+export function embeddedUrlIn(text: string): { url: string; rest: string } | null {
+  const matches = [...text.matchAll(/https?:\/\/[^\s<>"']+/gi)];
+  if (matches.length !== 1) return null;
+  // Satzzeichen direkt hinter der Adresse gehören zum Satz, nicht zur Adresse.
+  const raw = matches[0][0].replace(/[.,;:!?)\]]+$/, "");
+  const url = tryNormalizeBookmarkUrl(raw);
+  if (!url) return null;
+  const start = matches[0].index;
+  const rest = `${text.slice(0, start)} ${text.slice(start + raw.length)}`.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+  return { url, rest };
+}

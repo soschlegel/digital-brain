@@ -70,6 +70,11 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
 - **Vor jedem Release der vollständige E2E-Lauf** (`npm run test:e2e`,
   Playwright) auf dem zusammengeführten Stand von `aufbau`, dazu
   Typecheck, Lint, Vitest und Build. Ohne grünen Gesamtlauf kein Release.
+- Der lokale Gesamtlauf deckt den Docker-Bau nicht ab. Kommen neue
+  Verzeichnisse oder Konfigurationsdateien auf oberster Ebene dazu oder
+  ändern sich `Dockerfile`/`.dockerignore`, vor dem Release zusätzlich
+  `docker build --target runner .` (Testcode gehört in `.dockerignore`,
+  sonst scheitert die Typprüfung im Image).
 - Jedes Paket bringt E2E-Specs für seine eigenen Abläufe mit
   (`e2e/<bereich>.spec.ts`). Sub-Agenten lassen nur ihre eigenen Specs
   laufen; den Gesamtlauf startet die Hauptsitzung vor dem Release.
