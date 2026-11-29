@@ -148,6 +148,28 @@ migriert sie. Schlägt die Migration fehl, startet die App nicht (Log von
 `app`) — die alten Daten bleiben unverändert, der Dump liegt unter
 `backups/`.
 
+### Automatisch aktualisieren (Webhook)
+
+Ein Webhook aktualisiert nur, wenn ihn jemand aufruft. Das übernimmt der
+Image-Bau auf GitHub, und zwar erst nach dem fertigen Image:
+
+1. Portainer → Stack → **„GitOps updates“** einschalten, Mechanismus
+   **Webhook**, **„Re-pull image“** einschalten, speichern. Portainer zeigt
+   die Webhook-Adresse an.
+2. GitHub → Repository → Settings → Secrets and variables → Actions →
+   **New repository secret**: Name `PORTAINER_WEBHOOK_URL`, Wert die Adresse.
+3. Ab dem nächsten Merge nach `main` ruft der Job „Portainer
+   benachrichtigen“ die Adresse auf; ohne das Secret überspringt er sich.
+
+Voraussetzung: Die Adresse muss **aus dem Internet erreichbar** sein
+(GitHub ruft von außen an). Läuft Portainer nur im Heimnetz, im
+Reverse-Proxy ausschließlich den Pfad `/api/stacks/webhooks/*` freigeben,
+nicht die ganze Oberfläche. Die Adresse wie ein Passwort behandeln: Wer sie
+kennt, kann einen Neustart auslösen (mehr nicht).
+
+Polling statt Webhook ist ungeeignet: Portainer sähe den neuen Commit,
+bevor das Image fertig ist, und lüde noch das alte.
+
 ### Am Handy aktualisieren (kürzester Weg)
 
 Portainer ist auf kleinen Bildschirmen mühsam; diese Folge kommt mit wenigen
