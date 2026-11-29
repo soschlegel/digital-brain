@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.12 — Erinnerungen für Aufgaben
+## 2026-11-29.11 — Erinnerungen für Aufgaben ([#62](https://github.com/soschlegel/digital-brain/pull/62))
 
 - Neu unter **Einstellungen → Erinnerungen**: **Push auf diesem Gerät
   einschalten**. Die App erinnert dich dann mit einer Mitteilung an fällige
