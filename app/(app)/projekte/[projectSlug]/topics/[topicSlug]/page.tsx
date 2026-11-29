@@ -1,5 +1,5 @@
 import { ActionForm } from "@/components/action-form";
-import { ProjectFields } from "@/components/project-fields";
+import { PlaceEditForm } from "@/components/place-edit-form";
 
 import { deleteTopicAction, updateTopicAction } from "../../../actions";
 import { loadTopic } from "../../load";
@@ -15,9 +15,12 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
       {canManage && (
         <section className="card max-w-xl">
           <h2 className="mb-3 font-semibold">Topic bearbeiten</h2>
-          <ActionForm action={updateTopicAction.bind(null, topic.id)} submitLabel="Speichern" resetOnSuccess={false}>
-            <ProjectFields idPrefix="edit-topic" kind="Topic" defaults={topic} />
-          </ActionForm>
+          <PlaceEditForm
+            action={updateTopicAction.bind(null, topic.id)}
+            kind="Topic"
+            idPrefix="edit-topic"
+            defaults={{ name: topic.name, slug: topic.slug, description: topic.description }}
+          />
         </section>
       )}
 

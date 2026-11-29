@@ -12,7 +12,7 @@
 import type { Repo, RepoKind } from "@prisma/client";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -203,6 +203,16 @@ export async function listRepos(actor: Actor, place: { projectId: string; topicI
   if (mirrors.length) await ensureMirrorSchedules(mirrors).catch(() => undefined);
   const states = await mirrorSyncStates(mirrors);
   return rows.map((r) => toSummary(r, states.get(r.id) ?? null));
+}
+
+/**
+ * Zahl der Repos eines Projekts (auch in Topics), die der Akteur lesen darf —
+ * für den Hinweis beim Ändern des Projekt-Kurznamens (er steht in jeder
+ * Clone-Adresse). Verborgene Topics zählen nicht mit (kein Wissen über
+ * Unsichtbares).
+ */
+export async function countReadableProjectRepos(actor: Actor, projectId: string): Promise<number> {
+  return prisma.repo.count({ where: { projectId, AND: [await readableWhere(actor, { projectId })] } });
 }
 
 export async function getRepo(actor: Actor, repoId: string): Promise<RepoDetail> {

@@ -64,7 +64,9 @@ Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen,
 
 > **Vorsicht:** Löschen entfernt alle Inhalte darin und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
-Änderst du einen Kurznamen, ändern sich die Adressen im Browser. Gespeicherte Lesezeichen und die Clone-Adressen von Repos zeigen dann nicht mehr auf das Ziel. Verweise, die du mit **Verweis einfügen** in Notizen gesetzt hast, bleiben dagegen gültig (siehe [Verweise einfügen](05-notizen.md#verweise-einfuegen)).
+Änderst du einen Kurznamen, ändern sich die Adressen im Browser. Gespeicherte Lesezeichen zeigen dann nicht mehr auf das Ziel. Beim Projekt ändern sich auch die Clone-Adressen aller Repos darin. Wer ein Repo schon geklont hat, muss die Adresse in seiner Kopie anpassen. Der Kurzname eines Topics steht nicht in Clone-Adressen. Verweise, die du mit **Verweis einfügen** in Notizen gesetzt hast, bleiben gültig (siehe [Verweise einfügen](05-notizen.md#verweise-einfuegen)).
+
+Damit das nicht aus Versehen passiert, zeigt die App einen Hinweis, sobald du den Kurznamen änderst. Beim Projekt steht dort auch, wie viele Repos betroffen sind. Vor dem **Speichern** fragt sie noch einmal nach.
 
 ## Inhalte umziehen
 
