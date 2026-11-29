@@ -99,6 +99,16 @@ export function effectiveContentRole(actor: Actor, ctx: ProjectAccessContext, to
   return topicId ? effectiveTopicRole(actor, ctx, topicId) : effectiveProjectRole(actor, ctx);
 }
 
+/**
+ * Rolle aus Mitgliedschaft bzw. Eigentum allein — ohne die Allmacht der
+ * Instanz-Rolle ADMIN. Für „Orte, in denen ich mitarbeite“ (Erinnerungen an
+ * nicht zugewiesene Aufgaben): Ein Admin sieht alles, arbeitet aber nicht
+ * überall mit.
+ */
+export function memberContentRole(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): MemberRole {
+  return effectiveContentRole({ ...actor, userRole: "USER" }, ctx, topicId);
+}
+
 /** Topics, die der Akteur lesen darf (Regel 4). */
 export function visibleTopicIds(actor: Actor, ctx: ProjectAccessContext): string[] {
   return ctx.topicIds.filter((id) => atLeast(effectiveTopicRole(actor, ctx, id), "VIEWER"));

@@ -59,6 +59,8 @@ export const PERIODIC_TASKS: readonly PeriodicTask[] = [
   { type: PURGE_JOBS_JOB, everyMs: 24 * HOUR, maxAttempts: 3 },
   // Aufgaben-Index des Bestands (erster Lauf sofort nach dem Update, danach nur Nachzügler).
   { type: "tasks.backfill", everyMs: 6 * HOUR, maxAttempts: 3 },
+  // Erinnerungen an Aufgaben (Web-Push); Planung in lib/reminders/plan.ts.
+  { type: "reminders.run", everyMs: 5 * MINUTE, maxAttempts: 2 },
 ];
 
 export function periodicDedupeKey(task: PeriodicTask): string {
