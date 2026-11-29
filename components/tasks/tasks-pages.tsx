@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { createTaskAction } from "@/app/(app)/projekte/task-actions";
+import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { contentBase } from "@/lib/content/links";
@@ -82,6 +83,7 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
   // Projekt-Ebene: auch alle sichtbaren Topics (beschriftet); Topic-Ebene: nur dieses.
   const items = await listTasks(ctx.actor, { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status: showDone ? "all" : "open", mine });
   const editable = await editablePlaceSet(ctx);
+  const calendar = await taskCalendarButtons(ctx.actor, items);
   const notes = ctx.canEdit ? await listTaskTargetNotes(ctx.actor, place) : [];
   const now = new Date();
   const groups = groupTasks(items, now);
@@ -124,7 +126,7 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
             </h3>
             <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="task-list">
               {g.items.map((t) => (
-                <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!ctx.topic} />
+                <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!ctx.topic} extra={calendar(t)} />
               ))}
             </ul>
           </section>

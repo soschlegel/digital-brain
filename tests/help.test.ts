@@ -86,6 +86,7 @@ describe("Anwender-Hilfe: Inhalte in docs/anwender/", () => {
       "einstellungen-und-api-keys",
       "fuer-admins",
       "aufgaben",
+      "termine-und-kalender",
     ]);
     for (const t of topics) {
       expect(t.title, t.file).not.toBe("Hilfe");

@@ -75,6 +75,7 @@ model User {
   reposCreated    Repo[]
   bookmarksCreated Bookmark[]      @relation("BookmarkCreatedBy")
   bookmarksUpdated Bookmark[]      @relation("BookmarkUpdatedBy")
+  calendarEntries  CalendarEntry[]
 }
 
 model Account {
@@ -305,6 +306,8 @@ model Note {
   /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
   tasks     Task[]
   taskState NoteTaskState?
+  /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
+  calendarEntries CalendarEntry[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
@@ -342,6 +345,42 @@ model Task {
 
   @@index([noteId, position])
   @@index([done, dueDate])
+}
+
+/// Wie ein erkannter Termin behandelt wurde: über den vorausgefüllten Link
+/// geöffnet, als .ics geladen, direkt in Google eingetragen oder als „Kein
+/// Termin“ ausgeblendet.
+enum CalendarWay {
+  LINK
+  ICS
+  GOOGLE
+  DISMISSED
+}
+
+/// Merker je Notiz und Vorschlag (`key`: `task:<id>` bzw. `text:<Hash>`),
+/// damit der Hinweis nicht wieder erscheint und „Im Kalender“ angezeigt
+/// werden kann. Gilt für alle, die die Notiz sehen (gemeinsame Topics);
+/// der letzte Eintrag gewinnt.
+model CalendarEntry {
+  id         String      @id @default(cuid())
+  noteId     String
+  note       Note        @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  key        String
+  way        CalendarWay
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title      String
+  /// Termin wie bestätigt (YYYY-MM-DD, HH:MM); null bei DISMISSED.
+  date       String?
+  startTime  String?
+  allDay     Boolean     @default(true)
+  /// Nur GOOGLE: Link zum Termin, Termin- und Kalender-Id bei Google.
+  eventUrl   String?
+  externalId String?
+  calendarId String?
+  createdAt  DateTime    @default(now())
+
+  @@unique([noteId, key])
 }
 
 /// Stand des Aufgaben-Index je Notiz: abgeglichen bis `version`. Der Worker

@@ -92,6 +92,8 @@ const READ_TOOLS = [
   "get_note",
   "list_note_versions",
   "list_tasks",
+  "list_date_suggestions",
+  "calendar_link",
   "list_links",
   "get_link",
   "list_files",

@@ -66,3 +66,75 @@ Zeitzonen über `Intl`. Tests: `tests/dates/parse.test.ts` (Tabelle mit über
 die Zeile entstand — „morgen“ in einer drei Tage alten Notiz ist nicht morgen
 von heute. Wie er bestimmt wird, steht bei den Aufgaben
 ([aufgaben.md](aufgaben.md)) und unten bei den Terminvorschlägen.
+
+## Terminvorschläge (`lib/calendar/suggest.ts`)
+
+`noteDateSuggestions(actor, noteId, { now?, max?, includeDismissed? })`
+(Leserecht über `getNote`) sucht in Titel und Text (Codeblöcke maskiert,
+höchstens 3000 Zeilen) und liefert je Treffer Tag, Uhrzeit/Ende, ganztägig,
+Frist, Titelvorschlag, Auszug der Zeile, Bezugszeitpunkt, Dauer (aus dem
+Zeitraum, sonst 60 Minuten) und den **Merker**. Nur Termine ab heute;
+erledigte Aufgaben fallen weg; gleiche Termine (Tag, Zeit, Titel) einmal.
+
+- **Bezugszeitpunkt** je Zeile: die älteste Version einer ununterbrochenen
+  Reihe ab der neuesten, die die Zeile (bzw. den Titel) enthält (höchstens
+  200 Versionen); Aufgabenzeilen nehmen den gemerkten Bezug ihrer
+  Fälligkeit (`Task.dueRef`, [aufgaben.md](aufgaben.md)). Grenze:
+  zusammengefasste automatische Stände tragen den Zeitpunkt ihrer Anlage
+  (bis 10 Minuten zu früh — nur kurz vor Mitternacht von Belang).
+- **Schlüssel**: `task:<Task-Id>` für Aufgaben, sonst `text:<Hash>`
+  (SHA-256 über normalisierte Zeile + Textstelle, 16 Hex). Ändert sich die
+  Zeile, ist es ein neuer Vorschlag.
+
+**Merker** (`CalendarEntry`, Migration `20261203110000_kalender_merker`,
+rein ergänzend; `lib/calendar/entries.ts`): je Notiz und Schlüssel ein
+Eintrag mit Weg (`LINK`, `ICS`, `GOOGLE`, `DISMISSED`), wer, wann, Termin wie
+bestätigt, bei Google Link/Termin-/Kalender-Id. Gilt für alle, die die Notiz
+sehen (gemeinsame Topics: was eine Person eingetragen hat, zeigt bei allen
+„Im Kalender · … von Name“, mit „Erneut“). Eintragen braucht **Leserecht**
+(es geht in den eigenen Kalender), **„Kein Termin“** blendet für alle aus und
+braucht **EDITOR**; beides im AuditLog (`calendar.entry`, `calendar.dismiss`).
+Löschen der Notiz löscht die Merker.
+
+**Oberfläche:**
+- Gelesene Notiz (`components/calendar/note-dates.tsx`, ein Aufruf in
+  `NotePage`): dezenter Kasten „Termin erkannt: So, 30.11. · Besuch Eltern —
+  **In den Kalender**“ (bzw. „Frist erkannt“), höchstens 5, je Eintrag
+  **Kein Termin** (EDITOR) oder „Im Kalender …“ mit **Erneut**.
+- Aufgaben mit Fälligkeit (Reiter und Übersicht): **In den Kalender** bzw.
+  „Im Kalender“ (`components/calendar/task-calendar.tsx`).
+- Bestätigungsdialog (`calendar-dialog.tsx`, natives `<dialog>`): Titel,
+  Datum, Uhrzeit, Ganztägig, Dauer, Beschreibung (Auszug + „Notiz: <öffentliche
+  Adresse>“ aus `AUTH_URL`) — alles änderbar. Erst hier wird eingetragen.
+
+## Weg 1 — vorausgefüllter Link und .ics (`lib/calendar/event.ts`)
+
+Reine Funktionen (auch im Browser): `calendarEventSchema` (zod),
+`googleCalendarUrl` → `https://calendar.google.com/calendar/render?action=TEMPLATE&text=…&dates=…&details=…`:
+ganztägig `JJJJMMTT/JJJJMMTT` mit **exklusivem** Folgetag, mit Uhrzeit
+`JJJJMMTTTHHMMSS/…` als Ortszeit ohne `Z` plus `ctz=Europe/Berlin`. Der Link
+öffnet in neuem Tab (`rel="noopener noreferrer"`), am Handy je nach System
+die Kalender-App; die App merkt „Link geöffnet“ (`LINK`) — ob dort
+gespeichert wurde, weiß sie nicht. **Kein Abruf durch den Server, CSP
+unverändert** (reine Navigation).
+
+`.ics`: `GET /api/kalender/ics?title=&date=&allDay=&time=&dur=&desc=` (nur
+angemeldet, Eingaben über dasselbe Schema, Antwort `text/calendar` als
+Anhang, `nosniff`): ein VEVENT, Zeiten in UTC über die Zeitzone umgerechnet
+(Sommer-/Winterzeit, Lücke der Umstellung), ganztägig `VALUE=DATE` mit
+exklusivem Ende, Text maskiert (`\;`, `\,`, `\n`), Zeilen auf 75 Bytes
+gefaltet, CRLF. Merker `ICS`.
+
+## MCP (`mcp/tools/calendar.ts`)
+
+`list_date_suggestions` (Notiz, optional mit ausgeblendeten; Texte im
+`dataBlock`), `calendar_link` (aus Notiz + Schlüssel oder aus eigenen
+Angaben → vorausgefüllter Link) und in `get_note` ein Block „recognized
+dates“. **Kein Werkzeug schreibt selbst in einen Kalender** — bestätigen muss
+der Mensch (Link öffnen und dort speichern).
+
+**Tests:** `tests/calendar/event.test.ts` (Link-Formate, ganztägig,
+Mitternacht/Jahreswechsel, .ics in Winter-/Sommerzeit und am Umstellungstag,
+Maskieren, Falten, Dateiname, API-Zeiten), `tests/db/calendar.db.test.ts`
+(Bezug aus Versionen, später ergänzte Zeile, Titel, Aufgaben, Merker,
+Rechte), `tests/db/mcp-kalender.db.test.ts`, `e2e/kalender.spec.ts`.

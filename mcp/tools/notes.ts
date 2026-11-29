@@ -11,6 +11,7 @@ import { ConflictError, ValidationError } from "@/lib/errors";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
 
 import type { ToolContext } from "../context";
+import { noteDatesBlock } from "./calendar";
 import {
   absoluteUrl,
   accessWord,
@@ -135,9 +136,12 @@ export const noteTools: ToolGroup = {
           `link: ${url}`,
           DATA_NOTE,
         ].filter(Boolean);
+        // Erkannte Termine nur zur aktuellen Fassung (Vorschläge, nichts wird eingetragen).
+        const dates = shownVersion === note.version ? await noteDatesBlock(ctx, note.id) : { text: "", data: [] };
         return {
-          text: `${head.join("\n")}\n${dataBlock(ctx, `note ${note.id}`, w.part)}${continuation(w)}`,
+          text: `${head.join("\n")}\n${dataBlock(ctx, `note ${note.id}`, w.part)}${continuation(w)}${dates.text}`,
           data: {
+            dates: dates.data,
             id: note.id,
             title,
             version: shownVersion,

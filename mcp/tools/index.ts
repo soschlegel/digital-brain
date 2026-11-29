@@ -3,6 +3,7 @@
  * werden. Neue Gruppe (z. B. Transfer): Datei `mcp/tools/<gruppe>.ts` mit
  * einem `ToolGroup` anlegen und hier EINE Zeile ergänzen.
  */
+import { calendarTools } from "./calendar";
 import { diagramTools } from "./diagrams";
 import { fileTools } from "./files";
 import { linkTools } from "./links";
@@ -19,6 +20,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   searchTools,
   noteTools,
   taskTools,
+  calendarTools,
   linkTools,
   fileTools,
   diagramTools,

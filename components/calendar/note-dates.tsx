@@ -1,0 +1,71 @@
+/**
+ * Dezenter Hinweis in der gelesenen Notiz: „Termin erkannt: So, 30.11. ·
+ * Besuch Eltern — In den Kalender“. Mehrere Treffer als kurze Liste
+ * (höchstens 5). Schon Eingetragenes zeigt „Im Kalender“; „Kein Termin“
+ * (EDITOR) blendet einen Vorschlag für alle aus.
+ */
+import type { Actor } from "@/lib/access";
+import { noteAbsoluteUrl, noteDateSuggestions, type CalendarMark, type DateSuggestion } from "@/lib/calendar/suggest";
+import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
+
+import { CalendarDialog, type DialogEvent } from "./calendar-dialog";
+import { DismissButton } from "./dismiss-button";
+import { directWayFor } from "./direct-way";
+
+const MAX_SHOWN = 5;
+
+export function whenLabel(s: { date: string; startTime: string | null; endTime?: string | null }, now = new Date()): string {
+  const d = parseIsoDate(s.date)!;
+  return `${formatDateShort(d, zonedDate(now).y)}${s.startTime ? ` ${s.startTime}${s.endTime ? `–${s.endTime}` : ""}` : ""}`;
+}
+
+export function markLabel(m: CalendarMark): string {
+  const way = m.way === "GOOGLE" ? "direkt eingetragen" : m.way === "ICS" ? "als .ics geladen" : "über den Google-Link";
+  return `Im Kalender · ${way}${m.who ? ` von ${m.who}` : ""}`;
+}
+
+export function dialogEvent(s: Pick<DateSuggestion, "title" | "date" | "allDay" | "startTime" | "durationMinutes" | "excerpt">, noteUrl: string): DialogEvent {
+  const description = [s.excerpt && s.excerpt !== s.title ? s.excerpt : null, noteUrl ? `Notiz: ${noteUrl}` : null].filter(Boolean).join("\n\n");
+  return { title: s.title, date: s.date, allDay: s.allDay, startTime: s.startTime, durationMinutes: s.durationMinutes, description };
+}
+
+export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note: { id: string; projectId: string; topicId: string | null; canEdit: boolean } }) {
+  const suggestions = (await noteDateSuggestions(actor, note.id)).slice(0, MAX_SHOWN);
+  if (suggestions.length === 0) return null;
+  const [url, direct] = await Promise.all([noteAbsoluteUrl(note), directWayFor(actor, note)]);
+  return (
+    <section className="rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="date-suggestions">
+      <ul className="flex flex-col divide-y divide-line">
+        {suggestions.map((s) => (
+          <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="date-suggestion">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <span className="text-muted">{s.deadline ? "Frist erkannt" : "Termin erkannt"}: </span>
+              <span className="font-medium" data-testid="date-suggestion-when">
+                {whenLabel(s)}
+              </span>
+              {" · "}
+              <span data-testid="date-suggestion-title">{s.title}</span>
+            </span>
+            {s.mark ? (
+              <span className="flex items-center gap-2 text-xs text-muted" data-testid="date-suggestion-mark">
+                {s.mark.eventUrl ? (
+                  <a href={s.mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
+                    {markLabel(s.mark)} ↗
+                  </a>
+                ) : (
+                  markLabel(s.mark)
+                )}
+                <CalendarDialog noteId={note.id} suggestionKey={s.key} initial={dialogEvent(s, url)} direct={direct(note.id, s.key)} buttonLabel="Erneut" buttonClassName="link text-xs" />
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <CalendarDialog noteId={note.id} suggestionKey={s.key} initial={dialogEvent(s, url)} direct={direct(note.id, s.key)} canDismiss={note.canEdit} />
+                {note.canEdit && <DismissButton noteId={note.id} suggestionKey={s.key} />}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

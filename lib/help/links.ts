@@ -14,6 +14,7 @@ export const HELP_LINKS = {
   notizVersionen: "/hilfe/notizen#versionen",
   links: "/hilfe/notizen#links-sammeln",
   aufgaben: "/hilfe/aufgaben",
+  termine: "/hilfe/termine-und-kalender",
   dateien: "/hilfe/dateien",
   suche: "/hilfe/suchen#filter",
   grafiken: "/hilfe/grafiken",
