@@ -43,7 +43,7 @@ const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
  * mobil-pwa.md): Manifest, Service Worker, Offline-Seite und Icons lädt der
  * Browser ohne Cookies bzw. auch nach dem Abmelden — keine Nutzerdaten.
  */
-const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/)/;
+const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/)/;
 
 function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => NextResponse): NextResponse {
   const mode = cspMode();

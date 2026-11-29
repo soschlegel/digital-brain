@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import { privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
+
+const base: LegalContext = { operator: { name: "", email: "", address: "" }, providers: ["GitHub", "Google"], googleCalendar: false };
+const flat = (s: ReturnType<typeof privacySections>) => s.flatMap((x) => [x.title, ...(x.paragraphs ?? []), ...(x.items ?? []), ...(x.after ?? [])]).join("\n");
+
+describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
+  it("nennt Betreiber und Kontakt, wenn gepflegt — sonst eine neutrale Formulierung", () => {
+    const ohne = flat(privacySections(base));
+    expect(ohne).toContain("die Person, die diese Instanz betreibt");
+    expect(ohne).toContain("über die Person, die dich eingeladen hat");
+    const mit = flat(privacySections({ ...base, operator: { name: "Anna Beispiel", email: "anna@example.org", address: "Musterweg 1\n12345 Musterstadt" } }));
+    expect(mit).toContain("Anna Beispiel");
+    expect(mit).toContain("per E-Mail an anna@example.org");
+    expect(mit).toContain("Musterweg 1, 12345 Musterstadt");
+  });
+
+  it("beschreibt Google Kalender nur, wenn das direkte Eintragen eingeschaltet ist", () => {
+    expect(privacySections(base).some((s) => s.title === "Google Kalender")).toBe(false);
+    const mit = privacySections({ ...base, googleCalendar: true });
+    const g = mit.find((s) => s.title === "Google Kalender");
+    expect(g).toBeDefined();
+    // Die Zusage zur eingeschränkten Nutzung verlangt Google für Kalender-Berechtigungen.
+    expect(flat([g!])).toContain("Limited Use");
+    expect(flat([g!])).toContain("nicht zum Trainieren von KI-Modellen");
+  });
+
+  it("nennt die eingerichteten Anmeldewege", () => {
+    expect(flat(privacySections(base))).toContain("(GitHub, Google)");
+    expect(flat(privacySections({ ...base, providers: [] }))).not.toContain("()");
+  });
+
+  it("Nutzungsbedingungen: privat, nur Eingeladene, ohne Gewähr, Lizenz", () => {
+    const t = flat(termsSections(base));
+    expect(t).toContain("eingeladen");
+    expect(t).toContain("ohne Gewähr");
+    expect(t).toContain("PolyForm Noncommercial 1.0.0");
+  });
+});

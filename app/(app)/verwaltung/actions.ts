@@ -8,6 +8,7 @@ import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
 import { requireAdmin } from "@/lib/auth/session";
 import { setGoogleCalendarEnabled } from "@/lib/calendar/google/config";
 import { setConnectorUrl } from "@/lib/settings/connector";
+import { setOperator } from "@/lib/settings/operator";
 import { inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
 
 /** Google Kalender (direktes Eintragen) für die Instanz ein- bzw. ausschalten. */
@@ -62,6 +63,16 @@ export async function setUserRoleAction(userId: string, _s: ActionState, form: F
 export async function setUserBlockedAction(userId: string, blocked: boolean, _s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {
     await setUserBlocked(await requireAdmin(), userId, blocked);
+  });
+  revalidatePath("/verwaltung");
+  return res;
+}
+
+/** Betreiberangaben für die öffentlichen Seiten Datenschutz und Nutzungsbedingungen. */
+export async function setOperatorAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setOperator(await requireAdmin(), { name: field(form, "operatorName"), email: field(form, "operatorEmail"), address: field(form, "operatorAddress") });
+    return { message: "Angaben gespeichert." };
   });
   revalidatePath("/verwaltung");
   return res;

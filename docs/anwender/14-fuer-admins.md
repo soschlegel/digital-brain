@@ -45,6 +45,16 @@ Wer claude.ai, Claude Desktop oder die Handy-App mit Digital Brain verbinden wil
 
 Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der Installation hinterlegt hat. Unter dem Feld steht, ob es sie gibt.
 
+## Betreiber für Datenschutz und Nutzungsbedingungen
+
+Digital Brain hat zwei Seiten, die jeder ohne Anmeldung lesen kann: die Datenschutzerklärung unter `/datenschutz` und die Nutzungsbedingungen unter `/nutzungsbedingungen`. Beide sind unten auf der Anmeldeseite verlinkt. Sie beschreiben, welche Daten die App verarbeitet und was für die Nutzung gilt.
+
+Im Abschnitt **Betreiber (Datenschutz und Nutzungsbedingungen)** trägst du **Name**, **Kontaktadresse** und, wenn du willst, eine **Anschrift** ein und drückst auf **Speichern**. Die Seiten nennen diese Angaben als Verantwortlichen und als Kontakt für Anfragen.
+
+> **Achtung:** Was du hier einträgst, ist öffentlich sichtbar, auch für Fremde. Lässt du die Felder leer, steht auf den Seiten nur „die Person, die diese Instanz betreibt“.
+
+Die Texte passen sich an: Der Abschnitt zu Google Kalender erscheint nur, wenn das direkte Eintragen eingeschaltet ist. Ob die Texte für deine Installation rechtlich ausreichen, musst du selbst beurteilen.
+
 ## Google Kalender einschalten
 
 Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Abschnitt **Google Kalender (direkt eintragen)** auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.

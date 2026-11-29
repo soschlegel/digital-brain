@@ -1,0 +1,174 @@
+/**
+ * Texte der öffentlichen Seiten /datenschutz und /nutzungsbedingungen.
+ *
+ * Die Texte beschreiben, was DIESE Software tatsächlich tut — sie hängen
+ * deshalb davon ab, welche Anmeldewege eingerichtet sind und ob das direkte
+ * Eintragen in Google Kalender eingeschaltet ist. Ändert sich das Verhalten
+ * der App (neue Daten, neue Empfänger, neue Google-Bereiche), müssen diese
+ * Texte im selben Commit mitgehen.
+ *
+ * Reine Funktionen ohne Datenbank, damit sie sich testen lassen. Keine
+ * Rechtsberatung: Der Betreiber ist für die Richtigkeit auf seiner Instanz
+ * verantwortlich (docs/betrieb/zugangsdaten.md).
+ */
+import type { Operator } from "@/lib/settings/operator";
+
+export type LegalContext = {
+  operator: Operator;
+  /** Eingerichtete Anmeldewege, z. B. ["GitHub", "Google"]. */
+  providers: string[];
+  /** Direktes Eintragen in Google Kalender ist eingeschaltet. */
+  googleCalendar: boolean;
+};
+
+export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
+
+/** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
+export const LEGAL_VERSION = "29.11.2026";
+
+function who(op: Operator): string {
+  return op.name || "die Person, die diese Instanz betreibt";
+}
+
+function contact(op: Operator): string {
+  return op.email ? `per E-Mail an ${op.email}` : "über die Person, die dich eingeladen hat";
+}
+
+export function privacySections(ctx: LegalContext): LegalSection[] {
+  const { operator: op, providers, googleCalendar } = ctx;
+  const sections: LegalSection[] = [
+    {
+      title: "Worum es geht",
+      paragraphs: [
+        `Digital Brain ist eine private, selbst betriebene Wissensablage (Notizen, Dateien, Links, Grafiken, Aufgaben, Quelltext). Sie ist kein öffentliches Angebot: Anmelden kann sich nur, wer vom Betreiber eingeladen wurde. Diese Erklärung beschreibt, welche Daten diese Instanz verarbeitet.`,
+      ],
+    },
+    {
+      title: "Verantwortlich",
+      paragraphs: [
+        `Verantwortlich für diese Instanz ist ${who(op)}.${op.address ? ` Anschrift: ${op.address.replace(/\s*\n\s*/g, ", ")}.` : ""} Fragen zum Datenschutz und alle unten genannten Anliegen erreichst du ${contact(op)}.`,
+      ],
+    },
+    {
+      title: "Welche Daten verarbeitet werden",
+      items: [
+        `Konto: E-Mail-Adresse, Name und Profilbild, wie sie der Anmeldedienst${providers.length ? ` (${providers.join(", ")})` : ""} bei der Anmeldung übermittelt, dazu die Kennung des Kontos bei diesem Dienst. Passwörter erhält die App nicht.`,
+        "Sitzungen: ein Sitzungs-Cookie, Zeitpunkt der Anmeldung und, falls eingerichtet, das Geheimnis der Zwei-Faktor-Anmeldung (verschlüsselt).",
+        "Inhalte: alles, was du selbst ablegst oder teilst — Notizen samt Versionen, Dateien, Links, Grafiken, Aufgaben, Repositories, Einträge der Transfer-Ablage. Aus den Inhalten erzeugt die App einen Suchindex; das geschieht vollständig auf diesem Server.",
+        "API-Keys: Name, Rechte und Zeitpunkt der letzten Nutzung; der Key selbst wird nur als Prüfwert gespeichert.",
+        "Protokolle: Verwaltungs- und Sicherheitsereignisse (zum Beispiel Einladungen, Rechteänderungen, fehlgeschlagene Anmeldungen) mit Zeitpunkt und Konto; technische Server-Protokolle mit IP-Adresse zur Abwehr von Missbrauch.",
+      ],
+    },
+    {
+      title: "Wozu und auf welcher Grundlage",
+      paragraphs: [
+        "Die Daten dienen ausschließlich dazu, die Wissensablage für die eingeladenen Personen bereitzustellen, Zugriffe zu schützen und Fehler zu finden. Grundlage ist die Nutzung auf deinen Wunsch (Art. 6 Abs. 1 lit. b DSGVO) und das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Es gibt keine Werbung, keine Auswertung des Nutzungsverhaltens und keine Weitergabe an Dritte zu deren Zwecken.",
+      ],
+    },
+    {
+      title: "Cookies und lokale Speicherung",
+      paragraphs: [
+        "Die App setzt nur technisch notwendige Cookies: für die Sitzung, für den Schutz von Formularen und um sich deine letzte Auswahl (zum Beispiel das Ablageziel) zu merken. Als installierte App speichert der Browser Programmdateien für den Start ohne Netz; Inhalte werden dabei nicht zwischengespeichert. Es gibt keine Analyse- oder Werbe-Cookies und keine eingebundenen Dienste Dritter.",
+      ],
+    },
+    {
+      title: "Empfänger",
+      items: [
+        `Anmeldedienste${providers.length ? ` (${providers.join(", ")})` : ""}: Bei der Anmeldung wirst du dorthin geleitet; der Dienst erfährt, dass du dich bei dieser Instanz anmeldest. Es gelten zusätzlich dessen Datenschutzbestimmungen.`,
+        "KI-Assistenten, die du selbst mit einem API-Key verbindest: Sie erhalten die Inhalte, die der Key freigibt, sobald du sie danach fragst. Das geschieht nur auf deine Veranlassung.",
+        "Spiegel von Repositories: Richtest du einen Spiegel ein, ruft der Server das angegebene fremde Repository ab.",
+        "Ansonsten bleiben alle Daten auf dem Server des Betreibers. Die App selbst lädt nichts aus dem Internet nach und ruft keine gespeicherten Links ab.",
+      ],
+    },
+  ];
+
+  if (googleCalendar) {
+    sections.push({
+      title: "Google Kalender",
+      paragraphs: [
+        "Verbindest du unter „Einstellungen → Kalender“ dein Google-Konto, fragt die App bei Google zwei Berechtigungen an: die Liste deiner Kalender lesen und Termine anlegen und ändern.",
+      ],
+      items: [
+        "Die Kalenderliste wird nur abgerufen, damit du einen Zielkalender wählen kannst. Gespeichert werden Kennung und Name des gewählten Kalenders und die E-Mail-Adresse des verbundenen Kontos.",
+        "Ein Termin wird nur angelegt, wenn du ihn in der App ausdrücklich bestätigst. Übertragen werden Titel, Zeit, Beschreibung und ein Link zur Notiz. Bestehende Termine liest die App nicht.",
+        "Die Zugangs-Tokens liegen verschlüsselt in der Datenbank dieser Instanz. Mit „Trennen“ werden sie bei Google widerrufen und hier gelöscht.",
+      ],
+      after: [
+        "Die über Google-Schnittstellen erhaltenen Daten werden ausschließlich für diese Funktionen verwendet. Sie werden nicht an Dritte weitergegeben, nicht für Werbung genutzt und nicht zum Trainieren von KI-Modellen verwendet. Die Nutzung entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).",
+      ],
+    });
+  }
+
+  sections.push(
+    {
+      title: "Speicherdauer und Löschung",
+      paragraphs: [
+        `Inhalte bleiben gespeichert, bis du oder eine berechtigte Person sie löscht. Einträge der Transfer-Ablage und Geteiltes, das nicht übernommen wurde, verfallen von selbst. Sitzungen laufen ab oder enden mit der Abmeldung. Sicherungen des Betreibers können gelöschte Inhalte noch für eine begrenzte Zeit enthalten. Dein Konto und die dazugehörigen Daten löscht der Betreiber auf Wunsch — Anfrage ${contact(op)}.`,
+      ],
+    },
+    {
+      title: "Deine Rechte",
+      paragraphs: [
+        `Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wende dich dafür ${contact(op)}. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.`,
+      ],
+    },
+    {
+      title: "Sicherheit",
+      paragraphs: [
+        "Die Verbindung ist verschlüsselt (HTTPS). Zugriffe werden je Projekt und Topic über Rechte geprüft; Geheimnisse wie Tokens liegen verschlüsselt in der Datenbank. Eine Zwei-Faktor-Anmeldung kann eingerichtet oder vom Betreiber vorgeschrieben werden.",
+      ],
+    },
+  );
+  return sections;
+}
+
+export function termsSections(ctx: LegalContext): LegalSection[] {
+  const { operator: op } = ctx;
+  return [
+    {
+      title: "Geltung",
+      paragraphs: [
+        `Diese Instanz von Digital Brain wird von ${who(op)} privat und unentgeltlich betrieben. Nutzen darf sie nur, wer eingeladen wurde. Mit der Anmeldung akzeptierst du diese Bedingungen.`,
+      ],
+    },
+    {
+      title: "Zugang",
+      items: [
+        "Der Zugang ist persönlich. Gib dein Konto und deine API-Keys nicht weiter und widerrufe einen Key, wenn er in falsche Hände geraten sein könnte.",
+        "Der Betreiber kann Einladungen zurücknehmen, Konten sperren und Rechte ändern.",
+        "Ein Anspruch auf Zugang oder auf bestimmte Funktionen besteht nicht.",
+      ],
+    },
+    {
+      title: "Deine Inhalte",
+      items: [
+        "Was du ablegst, bleibt deins. Du räumst dem Betreiber nur ein, es zu speichern, zu sichern und den Personen anzuzeigen, die im jeweiligen Projekt oder Topic berechtigt sind.",
+        "Lege nur Inhalte ab, die du ablegen darfst — keine rechtswidrigen Inhalte, keine Inhalte, die Rechte anderer verletzen, keine Schadsoftware.",
+        "In gemeinsamen Projekten und Topics sehen und ändern auch die anderen Berechtigten die Inhalte.",
+      ],
+    },
+    {
+      title: "Sorgsamer Umgang",
+      items: [
+        "Kein Umgehen der Rechteprüfung, kein Ausprobieren fremder Zugänge, keine übermäßige automatisierte Last.",
+        "Verbundene KI-Assistenten handeln mit deinen Rechten. Was sie über deinen Key lesen oder ändern, verantwortest du.",
+      ],
+    },
+    {
+      title: "Verfügbarkeit und Haftung",
+      paragraphs: [
+        "Die Instanz wird ohne Gewähr betrieben: Sie kann jederzeit ausfallen, geändert oder eingestellt werden. Der Betreiber sichert die Daten nach bestem Bemühen, übernimmt aber keine Gewähr für Verfügbarkeit oder Bestand. Bewahre Wichtiges zusätzlich an anderer Stelle auf. Die Haftung ist auf Vorsatz und grobe Fahrlässigkeit beschränkt, soweit das Gesetz nichts anderes vorschreibt.",
+      ],
+    },
+    {
+      title: "Software",
+      paragraphs: [
+        "Digital Brain ist quelloffen und steht unter der Lizenz PolyForm Noncommercial 1.0.0; eine kommerzielle Nutzung der Software ist nicht gestattet.",
+      ],
+    },
+    {
+      title: "Änderungen und Kontakt",
+      paragraphs: [`Diese Bedingungen können angepasst werden; es gilt die jeweils hier veröffentlichte Fassung. Fragen beantwortet der Betreiber ${contact(op)}.`],
+    },
+  ];
+}
