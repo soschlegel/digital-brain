@@ -252,7 +252,7 @@ export async function listTopicMembers(actor: Actor, topicId: string) {
  * ist, lässt sich nicht ganz verbergen: Ein Treffer erscheint sofort in der
  * Mitgliederliste. Dafür gibt es keine Liste mehr, nur exakte Treffer.
  */
-export const MEMBER_EMAIL_NOT_FOUND = "Kein eingeladener Nutzer mit dieser E-Mail-Adresse. Neue Nutzer lädt ein Admin unter „Verwaltung“ ein.";
+export const MEMBER_EMAIL_NOT_FOUND = "Kein eingeladener Nutzer mit dieser E-Mail-Adresse. Neue Nutzer lädt ein Admin unter „Verwaltung → Benutzerverwaltung“ ein.";
 
 /** Nutzer-Id zu einer E-Mail (exakt, ohne Groß-/Kleinschreibung), nur eingeladen/aktiv. */
 async function memberIdByEmail(rawEmail: string): Promise<string> {

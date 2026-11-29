@@ -12,10 +12,11 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
   const { projectSlug, topicSlug } = await params;
   const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
   if (!canManage) notFound();
+  const isAdmin = canAdministrate(actor);
   const [members, candidates, owner] = await Promise.all([
     listTopicMembers(actor, topic.id),
     // Auswahlliste aller Nutzer nur für Admins; Manager geben die E-Mail ein.
-    canAdministrate(actor) ? listMemberCandidates(actor) : Promise.resolve(null),
+    isAdmin ? listMemberCandidates(actor) : Promise.resolve(null),
     prisma.user.findUnique({ where: { id: view.project.ownerId }, select: { email: true } }),
   ]);
 
@@ -29,6 +30,9 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
       setAction={setTopicMemberAction.bind(null, topic.id)}
       removeAction={(userId) => removeTopicMemberAction.bind(null, topic.id, userId)}
       ownerEmail={owner?.email ?? ""}
+      // Admins springen von hier zur Benutzerverwaltung (alle Rechte einer Person).
+      ownerId={isAdmin ? view.project.ownerId : undefined}
+      userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}
     />
   );
 }
