@@ -76,6 +76,9 @@ model User {
   bookmarksCreated Bookmark[]      @relation("BookmarkCreatedBy")
   bookmarksUpdated Bookmark[]      @relation("BookmarkUpdatedBy")
   calendarEntries  CalendarEntry[]
+  calendarConnection  CalendarConnection?
+  calendarTargets     CalendarTarget[]
+  calendarOAuthStates CalendarOAuthState[]
 }
 
 model Account {
@@ -187,6 +190,7 @@ model Project {
   repos     Repo[]
   bookmarks Bookmark[]
   chunks    Chunk[]
+  calendarTargets CalendarTarget[]
 
   @@index([ownerId])
 }
@@ -209,6 +213,7 @@ model Topic {
   repos     Repo[]
   bookmarks Bookmark[]
   chunks    Chunk[]
+  calendarTargets CalendarTarget[]
 
   @@unique([projectId, slug])
 }
@@ -381,6 +386,66 @@ model CalendarEntry {
   createdAt  DateTime    @default(now())
 
   @@unique([noteId, key])
+}
+
+enum CalendarConnectionStatus {
+  CONNECTED
+  /// Google meldet das Refresh-Token als ungültig (widerrufen/abgelaufen).
+  REVOKED
+}
+
+/// Verbundenes Google-Konto für den Kalender (Weg 2) — getrennt von der
+/// Anmeldung (Account). Tokens verschlüsselt (secret-box, Zweck
+/// „calendar.google“ bzw. „calendar.google.access“), nie angezeigt.
+model CalendarConnection {
+  id              String                   @id @default(cuid())
+  userId          String                   @unique
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String                   @default("google")
+  /// Adresse des Google-Kontos (Id des Hauptkalenders), nur zur Anzeige.
+  accountEmail    String?
+  refreshTokenEnc String
+  accessTokenEnc  String?
+  accessExpiresAt DateTime?
+  /// Gewährte Bereiche (Leerzeichen-getrennt).
+  scopes          String                   @default("")
+  status          CalendarConnectionStatus @default(CONNECTED)
+  lastError       String?
+  connectedAt     DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+}
+
+/// Zielkalender je Person und Ort: Jede Person wählt aus IHREN Google-
+/// Kalendern (Schreibrecht hängt am verbundenen Konto). `placeKey` =
+/// `p:<projektId>` (Rückfall für das Projekt) bzw. `t:<topicId>`.
+model CalendarTarget {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placeKey     String
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  calendarId   String
+  calendarName String
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, placeKey])
+}
+
+/// Offener OAuth-Ablauf (höchstens 10 Minuten): `state` nur als SHA-256,
+/// PKCE-Verifier verschlüsselt; wird beim Rücksprung gelöscht.
+model CalendarOAuthState {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stateHash   String   @unique
+  verifierEnc String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
 }
 
 /// Stand des Aufgaben-Index je Notiz: abgeglichen bis `version`. Der Worker
