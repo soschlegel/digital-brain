@@ -25,6 +25,8 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | claude.ai im Browser und die Claude-App am Handy anbinden | [claude-connector.md](claude-connector.md) |
 | einen API-Key für KI-Assistenten oder Git anlegen | [zugangsdaten.md](zugangsdaten.md#6-api-keys-für-mcp-und-git) |
 | Termine direkt in Google Kalender eintragen lassen | [zugangsdaten.md](zugangsdaten.md#9-google-kalender) |
+| ein lokales Sprachmodell (Ollama, LM Studio) als KI-Endpunkt einrichten | [lokales-llm.md](lokales-llm.md) |
+| Claude (Anthropic-API) als KI-Endpunkt einrichten | [zugangsdaten.md](zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api) |
 | ein privates GitHub-Repository spiegeln | [zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories) |
 | ein Geheimnis austauschen, weil es kompromittiert ist | [zugangsdaten.md](zugangsdaten.md#wenn-etwas-kompromittiert-ist) |
 | wissen, welche Sicherheitsmeldungen von `npm audit` die App betreffen | [abhaengigkeiten.md](abhaengigkeiten.md) |
@@ -37,6 +39,7 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | [variablen.md](variablen.md) | Alle Variablen des Stacks mit Standard, Pflicht und Wirkung |
 | [reverse-proxy.md](reverse-proxy.md) | Anforderungen an den Proxy, `PUBLIC_URL`, `APP_PORT`/`APP_BIND`, `TRUST_PROXY`, Beispiele für Caddy, nginx, Synology, Traefik |
 | [zugangsdaten.md](zugangsdaten.md) | Alle Geheimnisse und Tokens: Datenbank, `AUTH_SECRET`, GitHub, Google, ghcr.io, API-Keys, Spiegel-Tokens, Notfälle |
+| [lokales-llm.md](lokales-llm.md) | Lokales Sprachmodell unter Windows (Ollama, LM Studio): installieren, im Heimnetz freigeben, Firewall, vom NAS testen, in der App eintragen |
 | [sicherung.md](sicherung.md) | Was der Stack sichert, was der Host sichern muss, Wiederherstellen, `AUTH_SECRET` verloren |
 | [fehlersuche.md](fehlersuche.md) | Logs, Gesundheit, Fehlerbilder mit Ursache und Abhilfe |
 | [claude-connector.md](claude-connector.md) | Claude Code, Claude Desktop, claude.ai-Connector über ein OAuth-Gateway |

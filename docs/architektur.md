@@ -16,7 +16,8 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Struktur | Projekt → Topics (eine Ebene). Inhalte hängen am Projekt oder an einem Topic. |
 | Anmeldung | GitHub und Google (Auth.js). Nur eingeladene Nutzer; erster Admin aus `INITIAL_ADMIN_EMAIL`. |
 | MFA | TOTP in der App nach der OAuth-Anmeldung (Authenticator-App, QR-Code, Wiederherstellungscodes). Freiwillig pro Nutzer; Admin kann es für alle zur Pflicht machen und einzelne zurücksetzen. Gilt nicht für API-Keys. |
-| RAG | Nur Retrieval (semantisch + Volltext). Kein LLM in der App; Antworten formuliert der KI-Client. |
+| RAG | Retrieval (semantisch + Volltext) bleibt die Grundlage und funktioniert immer ohne LLM. Über MCP formuliert weiterhin der KI-Client. |
+| KI-Auswertung | **Geändert (Issue #57):** früher „kein LLM in der App“. Jetzt darf die App eigene LLM-Endpunkte nutzen, die ein Admin einrichtet (OpenAI-kompatibel, z. B. Ollama/LM Studio im Heimnetz, oder Anthropic). Standard „keine KI“; je Projekt/Topic ausdrücklich zuweisen (Topic erbt, auch „keins“). Inhalte eines Ortes gehen nur an den dort wirksamen Endpunkt. Stufe 1: Antworten in der Suche (nur auf Wunsch) und Kurzfassung/Stichworte im Hintergrund. Nichts hängt vom LLM ab; das Modell bekommt keine Werkzeuge. |
 | Embeddings | Lokal im Container (`multilingual-e5-small`, 384 Dimensionen), Vektoren in Postgres/pgvector. |
 | Source-Code | Echte Git-Repos in der App (clone/push per HTTPS + API-Key) **und** Spiegel externer Repos (read-only). |
 | Grafiken | Mermaid (Text, KI-tauglich) und Excalidraw (freies Zeichnen), beide versioniert. |
@@ -215,6 +216,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   diagrams/     Mermaid, Excalidraw
   git/          Repos, Smart-HTTP, Spiegel, Anzeige
   rag/          Extraktion, Chunking, Embedding, Suche
+  llm/          KI-Endpunkte, Zuweisung je Ort, Client, Antworten, Kurzfassungen
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
   share/        Teilen-Ziel: multipart-Leser, kurzlebige Zwischenablage
@@ -300,6 +302,14 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   **CalendarConnection** (verbundenes Google-Konto je Nutzer, Tokens
   verschlüsselt, Status), **CalendarTarget** (Zielkalender je Nutzer und
   Ort), **CalendarOAuthState** (offener OAuth-Ablauf, 10 Minuten).
+- **LlmEndpoint** (Name, Schnittstelle `OPENAI_COMPATIBLE` | `ANTHROPIC`,
+  Adresse, Modell, Schlüssel verschlüsselt, Ort `LOCAL` | `EXTERNAL`,
+  Grenzen, an/aus, allgemein wählbar, Erreichbarkeit mit Backoff),
+  **LlmAssignment** (je Projekt bzw. Topic: Endpunkt oder „keins“, Schalter
+  je Funktion; keine Zeile = erben bzw. keine KI), **LlmUsage** (Verbrauch
+  je Endpunkt, Tag, Funktion), **SourceSummary** (Kurzfassung und
+  Stichworte je Quelle und Herkunft `LLM` | `RULES`, LLM hat Vorrang)
+  ([komponenten/llm.md](komponenten/llm.md)).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -453,6 +463,35 @@ Nutzer + Sitzung gebunden ab, gespeichert (Transfer oder Notiz/Datei)
 wird erst nach Bestätigung auf `/teilen/<id>`. iOS kennt kein
 Teilen-Ziel — Ersatz ist die Transfer-Seite. Details:
 [komponenten/mobil-pwa.md](komponenten/mobil-pwa.md).
+
+### KI-Auswertung (eigene LLM-Endpunkte)
+Ein Admin richtet Endpunkte ein (Verwaltung → KI-Endpunkte), Verwalter
+weisen sie Projekten/Topics zu. `effectiveLlm` (`lib/llm/placement.ts`)
+ist die einzige Stelle, die den wirksamen Endpunkt eines Ortes bestimmt.
+Antworten in der Suche: nur auf Wunsch, gestreamt, nur aus Treffern EINES
+Endpunkts (gemischte Treffer werden gruppiert, der Rest benannt).
+Kurzfassungen: Worker-Job nach der Indexierung, entprellt, bei nicht
+erreichbarem Endpunkt zurückgestellt (Backoff je Endpunkt, kein Versuch
+verbraucht), Ergebnis als eigener Abschnitt im Suchindex. Details:
+[komponenten/llm.md](komponenten/llm.md), Betrieb:
+[betrieb/lokales-llm.md](betrieb/lokales-llm.md).
+
+```mermaid
+sequenceDiagram
+  participant U as Nutzer
+  participant S as /suche + /api/llm/antwort
+  participant R as lib/rag/search
+  participant P as lib/llm/placement
+  participant E as LLM-Endpunkt des Ortes
+  participant W as Worker (llm.summary)
+  U->>S: Antwort erzeugen
+  S->>R: Suche (Leserecht im SQL)
+  S->>P: wirksamer Endpunkt je Treffer-Ort
+  S->>S: nach Endpunkt gruppieren, eine Gruppe wählen
+  S->>E: nur Auszüge dieser Gruppe (Daten-Markierungen)
+  E-->>U: Antwort als Datenstrom, Quellen [n]
+  Note over W,E: Nach der Indexierung: Ort prüfen → Endpunkt erreichbar?<br/>nein: Job zurückstellen · ja: Text senden, JSON lesen,<br/>Kurzfassung speichern, neu indexieren
+```
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen

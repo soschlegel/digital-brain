@@ -79,6 +79,7 @@ sie an den genannten Dienst durch.
 | `GIT_MIRROR_TIMEOUT_MS` | worker | `900000` (15 Minuten) | Höchstdauer eines Spiegel-Abrufs in Millisekunden. |
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
 | `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
+| `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
 | `RATE_LIMIT` | app | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). Jeder andere Wert, auch leer, lässt sie an. |
 | `CSP_REPORT` | app | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). Jeder andere Wert, auch leer, lässt es aus. |
 

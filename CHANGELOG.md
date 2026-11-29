@@ -7,6 +7,42 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.11 — KI-Auswertung mit eigenen LLM-Endpunkten
+
+- Neu in der **Verwaltung**: Reiter **KI-Endpunkte**. Admins richten
+  Sprachmodelle ein — ein lokales Modell auf einem Rechner im eigenen Netz
+  (Ollama, LM Studio und andere OpenAI-kompatible Dienste) oder Claude über
+  die Anthropic-API. Mit **Verbindung testen**, Status und Verbrauch (Anfragen
+  und ungefähre Token, heute und 30 Tage).
+- Neu auf der Übersicht von Projekten und Topics (für Verwalter): Abschnitt
+  **KI-Auswertung**. Dort wählst du ein Modell (Topics können erben oder
+  „keine KI“ wählen) und schaltest **Fragen beantworten** und
+  **Zusammenfassen** ein. Fremde Dienste sind deutlich gekennzeichnet.
+  Standard ist überall „keine KI“; Inhalte gehen nur an das Modell ihres
+  Ortes.
+- **Suche:** Mit **Antwort erzeugen** schreibt das Modell aus den besten
+  Treffern eine Antwort mit Quellen [1], [2] — nur auf Wunsch, Stück für
+  Stück, abbrechbar, nicht gespeichert. Treffer aus Orten ohne KI oder mit
+  anderem Modell werden nicht verwendet und genannt.
+- **Kurzfassung und Stichworte:** Notizen, Dateien und Links bekommen im
+  Hintergrund eine kurze Zusammenfassung mit Stichworten, als „automatisch
+  erzeugt“ gekennzeichnet, löschbar und neu erzeugbar. Die Suche findet
+  Inhalte auch über diese Stichworte. KI-Assistenten sehen sie bei
+  `get_note`, `get_file` und `get_link`.
+- Ist der Rechner mit dem Modell aus, funktioniert alles andere wie bisher;
+  Kurzfassungen werden nachgeholt, sobald er wieder erreichbar ist.
+- Datenschutzerklärung (Fassung 3): nennt die KI-Auswertung, solange
+  Endpunkte eingerichtet sind — getrennt nach „im eigenen Netz“ und
+  „fremder Dienst“.
+- Sicherheit: Nur Admins legen Endpunkte an; Schlüssel werden verschlüsselt
+  gespeichert und nie angezeigt. Das Modell bekommt keine Werkzeuge, seine
+  Ausgabe wird nur als Text gezeigt und lädt nichts von außen nach.
+- **Für den Betrieb:** Neue Migration (nur neue Tabellen). Neue optionale
+  Variable `LLM_SUMMARY_DELAY_SECONDS` (Worker, Standard 120). Anleitung für
+  ein lokales Modell unter Windows: `docs/betrieb/lokales-llm.md`, für
+  Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11. Hinter nginx die
+  Antwort nicht puffern (`docs/betrieb/reverse-proxy.md`).
+
 ## 2026-11-29.10 — Gespeicherte Links durchsuchbar ([#59](https://github.com/soschlegel/digital-brain/pull/59))
 
 - Neu in **Verwaltung → Administration**: **Zielseiten gespeicherter Links

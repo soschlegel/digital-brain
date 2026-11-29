@@ -32,6 +32,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
+| KI-Auswertung mit eigenen LLM-Endpunkten (Antworten, Kurzfassungen) | [llm.md](llm.md) | Stufe 1 fertig (nur gegen Schein-Server geprüft) |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
 | Anwender-Hilfe, Kontextlinks und „Was ist neu?“, Screenshots | [hilfe.md](hilfe.md) | fertig |
 | Einstieg für Entwickler (neue Inhaltsart, MCP-Werkzeug, Quellart) | [entwickeln.md](entwickeln.md) | Anleitung |

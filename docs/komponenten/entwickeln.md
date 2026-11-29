@@ -140,6 +140,42 @@ Die Indexierung kennt nur die Registry `lib/rag/sources.ts`
    Liste der durchsuchbaren Arten in der Hilfe (`07-suchen.md`) ergänzen.
 5. Test: `tests/db/…` für Laden und Rechtefilter der Treffer.
 
+## Rezept: weitere KI-Funktion
+
+Beispiel Stufe 2 der KI-Auswertung: Termine/Aufgaben aus einer Notiz
+vorschlagen oder einen Scan per Bildverständnis lesen
+([llm.md](llm.md)). Die Infrastruktur steht; eine neue Funktion braucht:
+
+1. **Schalter je Ort:** Wert in `LlmFeature` und `LLM_FEATURES`
+   (`lib/llm/rules.ts`), Spalte in `LlmAssignment` (Migration, Standard
+   aus), Beschriftung in `FEATURE_LABEL`, Häkchen in
+   `components/llm/place-llm-fields.tsx`, Feld in `setPlaceLlm`.
+2. **Endpunkt holen** nur über `effectiveLlm(place)` + `endpointFor(eff,
+   "<funktion>")` — nie einen Endpunkt direkt wählen. Für Bilder zusätzlich
+   `endpoint.supportsVision` prüfen (der Client braucht dafür noch einen
+   Bild-Inhaltsblock je Schnittstelle).
+3. **Im Hintergrund:** eigener Job-Typ (Declaration Merging in
+   `lib/jobs/types.ts`), Handler in `worker/handlers/llm.ts`; vor dem Aufruf
+   `unavailableUntil(endpoint)` prüfen und sonst `JobDeferredError` werfen;
+   `tryAcquire`/`release`; nach dem Aufruf `recordUsage`, `markEndpointOk`
+   bzw. bei Fehlern der Endpunkt-Ebene `markEndpointFailure` und
+   zurückstellen (Muster: `runSummaryJob`). Ort unmittelbar vor dem Senden
+   erneut prüfen. Lange Texte begrenzen, Ereignisschleife freigeben.
+4. **Prompt:** Inhalte nur über `dataBlock(boundary(), …)` aus
+   `lib/llm/prompts.ts`; strukturierte Ausgabe tolerant lesen und bei
+   Unsinn verwerfen (Muster: `summary-parse.ts`). Keine Werkzeuge; Ergebnis
+   ist ein **Vorschlag**, den ein Mensch bestätigt (wie die Termine).
+5. **Rechte und Audit** wie üblich über `lib/access`; Datenschutzerklärung
+   prüfen (`lib/legal/text.ts`), Hilfe (`17-ki-auswertung.md`).
+6. **Tests** mit dem Schein-Server `scripts/llm-fake.mjs` (bei Bedarf einen
+   Modus ergänzen); Datenschutz-Zusage mit dem Anfrage-Protokoll prüfen.
+
+**Kurzfassung aus anderer Quelle** (z. B. regelbasiert ohne KI): Zeile in
+`SourceSummary` mit eigener `origin` schreiben und `requestIndex` rufen —
+Anzeige, Suchindex und MCP übernehmen sie; den Vorrang regelt
+`preferredSummary` in `lib/llm/summary-index.ts`
+([llm.md](llm.md#andockstelle-mehrere-herkünfte-regelbasiert-und-llm)).
+
 ## Prüfen vor dem Pull Request
 
 ```powershell

@@ -48,6 +48,11 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 - Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Auf der Notiz oder Datei steht bei **Suchindex**, wie weit sie ist.
 - Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
+- Gibt es eine automatisch erzeugte **Kurzfassung**, findet die Suche die Quelle auch über deren Stichworte. Solche Treffer heißen „Aus der automatisch erzeugten Kurzfassung“.
+
+## Antwort erzeugen
+
+Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den Treffern der Abschnitt **Antwort**. Mit **Antwort erzeugen** schreibt ein Sprachmodell aus den besten Treffern eine Antwort mit Quellen wie [1]. Das passiert nur auf deinen Wunsch und wird nicht gespeichert. Welche Treffer nicht berücksichtigt wurden und warum, steht darunter. Mehr dazu unter [KI-Auswertung](17-ki-auswertung.md#antworten-in-der-suche).
 
 ## Tipps für gute Suchen
 

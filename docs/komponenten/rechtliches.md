@@ -23,6 +23,14 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   Adresse; von der Person wird nichts mitgeschickt (kein Cookie, keine
   Anmeldung, kein Name), Folgeseiten und eingebettete Inhalte werden nicht
   geladen ([links.md](links.md#zielseiten-abrufen)).
+- **KI-Auswertung** (`llm`, aus `llmLegalState` in `lib/llm/endpoints.ts`:
+  gibt es eingeschaltete Endpunkte „im eigenen Netz“ bzw. „fremder
+  Dienst“?): Je Art ein Punkt unter „Empfänger“. Fremder Dienst: Inhalte der
+  Orte, denen er ausdrücklich zugewiesen ist, werden übertragen (Frage und
+  Ausschnitte für Antworten, Text für Kurzfassungen), es gelten die
+  Bedingungen des Anbieters. Lokal: Verarbeitung im Netz des Betreibers.
+  **Namen der Endpunkte werden nicht veröffentlicht**, nur die Art. Ohne
+  Endpunkte fehlt der Punkt ganz ([llm.md](llm.md)). Seit Fassung 3.
 - Der Abschnitt „Google Kalender“ erscheint nur, wenn das direkte Eintragen
   eingeschaltet ist. Er enthält die Zusage zur eingeschränkten Nutzung der
   über Google-Schnittstellen erhaltenen Daten (Limited Use), die Google für
@@ -61,7 +69,10 @@ revalidiert das ganze Layout, die Seiten zeigen den neuen Stand sofort.
 
 - `tests/misc/legal.test.ts`: Betreiberangaben und neutrale Formulierung,
   Google-Abschnitt nur bei eingeschaltetem Eintragen, Anmeldewege,
-  Empfänger „Zielseiten gespeicherter Links“ nur bei eingeschaltetem Abruf.
+  Empfänger „Zielseiten gespeicherter Links“ nur bei eingeschaltetem Abruf,
+  Empfänger „KI-Auswertung“ nur mit Endpunkten, lokal und fremd getrennt.
+- `e2e/llm.spec.ts`: Datenschutzerklärung nennt die KI-Auswertung, solange
+  Endpunkte eingerichtet sind, ohne ihre Namen.
 - `e2e/links-abruf.spec.ts`: Datenschutzerklärung folgt dem Schalter (an/aus).
 - `e2e/rechtliches.spec.ts`: ohne Anmeldung erreichbar und von der
   Anmeldeseite verlinkt, kein Überlauf am Handy; Angaben aus der Verwaltung

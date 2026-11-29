@@ -122,13 +122,33 @@ Was du wissen solltest, bevor du einschaltest:
 
 Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 
+## KI-Endpunkte
+
+Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten und Inhalte zusammenfassen können (siehe [KI-Auswertung](17-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.
+
+![Die Seite KI-Endpunkte mit einem Endpunkt im eigenen Netz](../../public/hilfe-bilder/ki-endpunkte.png)
+
+Unter **Neuer KI-Endpunkt** trägst du ein:
+
+- **Name** und **Schnittstelle**: **OpenAI-kompatibel** für Ollama, LM Studio und viele Anbieter, **Anthropic Messages API** für Claude.
+- **Adresse** und **Modell**, genau so, wie der Dienst sie nennt. Adressen im eigenen Netz sind erlaubt.
+- **API-Schlüssel**, falls der Dienst einen braucht. Er wird verschlüsselt gespeichert und danach nur noch als „gesetzt“ angezeigt.
+- **Wo läuft der Endpunkt?** **Im eigenen Netz** oder **Fremder Dienst**. Fremde Dienste werden bei der Auswahl deutlich gekennzeichnet, und die Datenschutzerklärung nennt sie (ohne Namen).
+- Grenzen für Kontext, Antwortlänge, Zeitlimit und gleichzeitige Anfragen, dazu **Eingeschaltet** und **Allgemein wählbar**. Ist ein Endpunkt nicht allgemein wählbar, dürfen nur Admins ihn zuweisen.
+
+Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fehler, nächster Versuch), von wie vielen Orten der Endpunkt genutzt wird und den Verbrauch heute und in den letzten 30 Tagen. Das ist bei kostenpflichtigen Diensten wichtig.
+
+> **Gut zu wissen:** Ist der Rechner mit dem Modell aus, läuft die App normal weiter. Kurzfassungen werden nachgeholt, sobald er wieder antwortet. **Endpunkt löschen** stellt alle Orte, die ihn nutzen, auf „keine KI-Auswertung“. Kein Topic fällt dabei still auf das Modell seines Projekts zurück.
+
+Schritt für Schritt für einen Windows-Rechner mit Ollama oder LM Studio: `docs/betrieb/lokales-llm.md`, für Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11.
+
 ## Checkliste für eine neue Installation
 
 1. Unter **Einstellungen**, **Sicherheit** die eigene Zwei-Faktor-Anmeldung einrichten.
 2. In der **Verwaltung**, Reiter **Administration**, **MFA für alle Pflicht machen**.
 3. Im Reiter **Benutzerverwaltung** die Personen einladen, die mitarbeiten sollen.
 4. Ein erstes Projekt anlegen und den Eingeladenen auf ihrer Seite unter **Projekte und Topics** eine **Rolle im Projekt** geben.
-5. Wenn gewünscht: die Adresse des KI-Connectors eintragen, Google Kalender einschalten und den Abruf der Zielseiten gespeicherter Links einschalten.
+5. Wenn gewünscht: die Adresse des KI-Connectors eintragen, Google Kalender einschalten, den Abruf der Zielseiten gespeicherter Links einschalten und KI-Endpunkte einrichten.
 
 ## Typische Stolpersteine
 

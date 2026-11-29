@@ -99,6 +99,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     // 4. Topic ohne KI
     await createTopic(page, "Ohne KI");
     await page.getByTestId("topic-list").getByRole("link", { name: "Ohne KI" }).click();
+    await expect(page.getByTestId("topic-title")).toHaveText("Ohne KI");
     const topicUrl = page.url();
     await expect(page.getByTestId("llm-place-effective")).toContainText("vom Projekt geerbt");
     await page.getByTestId("llm-place-mode").selectOption("none");

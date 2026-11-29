@@ -13,7 +13,7 @@ Projekt und optional an einem Topic.
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
 | `/projekte` | Liste der sichtbaren Projekte, Formular „Neues Projekt“ | alle |
-| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“, Projekt bearbeiten/löschen | Lesen; Formulare nur Manager |
+| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“, Projekt bearbeiten/löschen, **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht) | Lesen; Formulare nur Manager |
 | `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
 | `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |

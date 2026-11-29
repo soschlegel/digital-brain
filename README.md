@@ -102,8 +102,19 @@ App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
-keine Daten nach außen, und die App enthält kein Sprachmodell: Antworten
-formuliert der KI-Client.
+keine Daten nach außen.
+
+**KI-Auswertung mit eigenen Sprachmodellen (optional).** Ein Admin kann
+LLM-Endpunkte einrichten — ein lokales Modell im Heimnetz (Ollama, LM Studio,
+OpenAI-kompatibel) oder Claude über die Anthropic-API. Verwalter weisen sie
+einzelnen Projekten oder Topics zu; ohne Zuweisung nutzt kein Ort ein
+Sprachmodell, und Inhalte gehen nur an den Endpunkt ihres Ortes. Dann gibt
+es auf Wunsch eine ausformulierte, gestreamte **Antwort in der Suche** mit
+Quellenangaben sowie im Hintergrund eine **Kurzfassung mit Stichworten** je
+Notiz, Datei und Link (als automatisch erzeugt gekennzeichnet, auch in der
+Suche). Ist der Rechner mit dem Modell aus, läuft alles andere weiter und
+Kurzfassungen werden nachgeholt. Das Modell bekommt keine Werkzeuge.
+Anleitung: [docs/betrieb/lokales-llm.md](docs/betrieb/lokales-llm.md).
 
 **Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder
 PNG sowie Excalidraw zum freien Zeichnen mit automatischem Speichern und

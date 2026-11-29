@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { Markdown } from "@/components/content/markdown";
+import { HelpLink } from "@/components/HelpLink";
 
 type Group = { endpoint: { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string }; hits: number; score: number };
 type Source = { n: number; title: string; href: string; chunkId: string };
@@ -111,6 +112,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
           </button>
         )}
         <span className="text-xs text-muted">Ausformuliert von einem Sprachmodell aus den besten Treffern — kann Fehler enthalten.</span>
+        <HelpLink to="kiAntwort" compact label="Wie entsteht die Antwort?" className="ml-auto" />
       </div>
 
       {g && (
