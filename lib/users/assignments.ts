@@ -79,14 +79,22 @@ export async function setUserTopicRole(actor: Actor, userId: string, topicId: st
 /**
  * Alle Topic-Abweichungen dieses Nutzers im Projekt entfernen: Danach gilt
  * in jedem Topic wieder die Projekt-Rolle. Liefert die Zahl der entfernten
- * Einträge; jeder landet einzeln im AuditLog (über removeTopicMember).
+ * Einträge.
+ *
+ * In EINER Transaktion: Scheitert ein Eintrag, bleibt alles wie vorher (kein
+ * Teilzustand, bei dem nur manche Topics zurückgesetzt sind). Das AuditLog
+ * bleibt je Eintrag (`member.remove` über removeTopicMember, in derselben
+ * Transaktion) — gleich wie beim Entfernen einzeln, so zeigt jede Zeile, um
+ * welches Topic es ging.
  */
 export async function resetUserTopicOverrides(actor: Actor, userId: string, projectId: string): Promise<number> {
   requireAdminActor(actor);
   const user = await requireUser(userId);
   const pid = id.parse(projectId);
   await requireProjectManager(actor, pid);
-  const rows = await prisma.topicMember.findMany({ where: { userId: user.id, topic: { projectId: pid } }, select: { topicId: true } });
-  for (const r of rows) await removeTopicMember(actor, r.topicId, user.id);
-  return rows.length;
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.topicMember.findMany({ where: { userId: user.id, topic: { projectId: pid } }, select: { topicId: true }, orderBy: { topic: { name: "asc" } } });
+    for (const r of rows) await removeTopicMember(actor, r.topicId, user.id, tx);
+    return rows.length;
+  }, { timeout: 30_000 });
 }

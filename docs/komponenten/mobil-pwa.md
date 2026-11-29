@@ -8,7 +8,8 @@ erscheint unter Android im Teilen-Menü.
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
   (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
-  Transfer, „Mehr“ (Einstellungen, Verwaltung, Abmelden; `details/summary`,
+  Transfer, „Mehr“ (Einstellungen, Hilfe, für Admins Verwaltung und
+  Benutzerverwaltung, Abmelden; `details/summary`,
   geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur Logo und
   Suchfeld. Ab 640 px bleibt die bisherige Kopfzeilen-Navigation. Ist eine
   Eingabe fokussiert (Bildschirmtastatur offen), wird die Leiste
