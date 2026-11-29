@@ -148,27 +148,30 @@ migriert sie. Schlägt die Migration fehl, startet die App nicht (Log von
 `app`) — die alten Daten bleiben unverändert, der Dump liegt unter
 `backups/`.
 
-### Automatisch aktualisieren (Webhook)
+### Automatisch aktualisieren (Branch `deploy`)
 
-Ein Webhook aktualisiert nur, wenn ihn jemand aufruft. Das übernimmt der
-Image-Bau auf GitHub, und zwar erst nach dem fertigen Image:
+Der Image-Bau auf GitHub setzt nach jedem erfolgreichen Lauf den Branch
+`deploy` auf den gebauten Commit. Beobachtet Portainer diesen Branch, kommt
+jedes Release ohne Handgriff an:
 
-1. Portainer → Stack → **„GitOps updates“** einschalten, Mechanismus
-   **Webhook**, **„Re-pull image“** einschalten, speichern. Portainer zeigt
-   die Webhook-Adresse an.
-2. GitHub → Repository → Settings → Secrets and variables → Actions →
-   **New repository secret**: Name `PORTAINER_WEBHOOK_URL`, Wert die Adresse.
-3. Ab dem nächsten Merge nach `main` ruft der Job „Portainer
-   benachrichtigen“ die Adresse auf; ohne das Secret überspringt er sich.
+1. Portainer → Stack → **Repository reference** auf `refs/heads/deploy`
+   umstellen.
+2. **„GitOps updates“** einschalten: Mechanismus **Polling**, Intervall
+   `5m`, **„Re-pull image“** an, **„Force redeployment“** aus.
+3. Speichern. Ab dann: Merge nach `main` → Bau (einige Minuten) → `deploy`
+   rückt nach → Portainer bemerkt es beim nächsten Abruf, lädt das Image
+   neu und startet den Stack (ein bis zwei Minuten Unterbrechung).
 
-Voraussetzung: Die Adresse muss **aus dem Internet erreichbar** sein
-(GitHub ruft von außen an). Läuft Portainer nur im Heimnetz, im
-Reverse-Proxy ausschließlich den Pfad `/api/stacks/webhooks/*` freigeben,
-nicht die ganze Oberfläche. Die Adresse wie ein Passwort behandeln: Wer sie
-kennt, kann einen Neustart auslösen (mehr nicht).
+**Warum `deploy` statt `main`:** Auf `main` sähe Portainer den neuen Commit
+sofort, während das Image noch baut, und lüde das alte `latest` erneut.
+`deploy` rückt erst nach, wenn das Image fertig ist; Compose-Datei und Image
+passen so immer zusammen. „Force redeployment“ bleibt aus, sonst startet
+der Stack bei jedem Abruf neu. Ein Webhook ist nicht nötig und setzte
+voraus, dass GitHub Portainer aus dem Internet erreicht.
 
-Polling statt Webhook ist ungeeignet: Portainer sähe den neuen Commit,
-bevor das Image fertig ist, und lüde noch das alte.
+Den Branch `deploy` gibt es ab dem ersten Bau nach Einführung dieses
+Abschnitts. Wer weiter von Hand aktualisiert, lässt die Reference auf
+`refs/heads/main`.
 
 ### Am Handy aktualisieren (kürzester Weg)
 

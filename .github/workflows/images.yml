@@ -85,27 +85,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  redeploy:
-    # Optional: ruft nach dem fertigen Image den Stack-Webhook von Portainer
-    # auf. Ohne das Secret PORTAINER_WEBHOOK_URL passiert nichts. Erst NACH
-    # dem Bau, damit Portainer nicht noch das alte Image lädt.
-    name: Portainer benachrichtigen
+  deploy:
+    # Setzt den Branch "deploy" erst NACH dem fertigen Image auf diesen
+    # Commit. Portainer beobachtet "deploy" statt "main" und sieht Compose-
+    # Datei und Image so immer im passenden Stand (docs/betrieb/portainer.md,
+    # "Automatisch aktualisieren"). Wer von Hand aktualisiert, merkt nichts.
+    name: Branch "deploy" nachziehen
     needs: image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
-      - name: Webhook aufrufen
-        env:
-          WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
-        run: |
-          if [ -z "$WEBHOOK_URL" ]; then
-            echo "Kein PORTAINER_WEBHOOK_URL hinterlegt - übersprungen."
-            exit 0
-          fi
-          # Adresse nicht ins Log schreiben: sie ist das einzige Geheimnis.
-          code=$(curl --silent --show-error --output /dev/null \
-            --write-out '%{http_code}' --max-time 60 --retry 2 \
-            --request POST "$WEBHOOK_URL")
-          echo "Portainer antwortet mit HTTP $code"
-          case "$code" in 2*) ;; *) exit 1 ;; esac
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git push --force origin "${GITHUB_SHA}:refs/heads/deploy"
