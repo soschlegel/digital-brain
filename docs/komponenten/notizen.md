@@ -163,6 +163,11 @@ im Repo weiter über `resolveUrl`):
 | `getNoteVersion(actor, noteId, version)` | VIEWER | |
 | `restoreNoteVersion(actor, noteId, version)` | EDITOR | legt eine NEUE Version mit dem alten Stand an |
 
+**Aufgaben-Index:** `createNote`, `saveNote` (bei Änderung) und `moveNote`
+rufen in ihrer Transaktion je einmal `syncNoteTasks` (lib/tasks) auf; die
+gelesene Notiz zeigt Checkboxen anklickbar (Markdown-Prop `taskBox`), siehe
+[aufgaben.md](aufgaben.md).
+
 Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
 `note.restore`. Echtzeit-Ereignisse (in der Transaktion): `note.created`,
 `note.updated`, `note.moved` (alter und neuer Ort), `note.deleted` — Listen,

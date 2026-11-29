@@ -16,6 +16,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { noteTaskBox } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
@@ -137,7 +138,15 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         </div>
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
-      <div className="card">{note.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+      <div className="card">
+        {note.content.trim() ? (
+          <Markdown diagrams renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
+            {note.content}
+          </Markdown>
+        ) : (
+          <p className="muted">Leere Notiz.</p>
+        )}
+      </div>
 
       {note.canEdit && (
         <div className="grid gap-4 sm:grid-cols-2">
