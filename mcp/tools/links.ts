@@ -44,6 +44,7 @@ import {
   who,
 } from "./common";
 import { usedIn } from "./references";
+import { summaryBlock } from "./summary";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 async function entryUrl(ctx: ToolContext, b: { id: string; projectId: string; topicId: string | null }): Promise<string> {
@@ -191,6 +192,8 @@ export const linkTools: ToolGroup = {
           DATA_NOTE,
         ].filter(Boolean);
         const blocks = [dataBlock(ctx, `link ${b.id}`, linkData(b))];
+        const summary = await summaryBlock(ctx, "BOOKMARK", b.id);
+        if (summary.text) blocks.push(summary.text);
         const meta = pageMeta(b);
         if (meta) blocks.push(dataBlock(ctx, `fetched target page of link ${b.id} (third-party website, metadata)`, meta));
         let window: ReturnType<typeof textWindow> | null = null;
@@ -222,6 +225,7 @@ export const linkTools: ToolGroup = {
             entryUrl: entry,
             updatedAt: b.updatedAt.toISOString(),
             usedIn: used.data,
+            summary: summary.data,
             fetch: {
               enabled: fetchEnabled,
               state: b.fetchState,

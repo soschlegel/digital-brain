@@ -5,7 +5,7 @@
  */
 import { hostname } from "node:os";
 
-import { claimJobs, completeJob, failJob, recoverStaleJobs } from "@/lib/jobs/queue";
+import { claimJobs, completeJob, deferJob, failJob, JobDeferredError, recoverStaleJobs } from "@/lib/jobs/queue";
 import type { JobRecord } from "@/lib/jobs/types";
 import { subscribeEvents, type EventSubscription } from "@/lib/realtime/events";
 
@@ -64,6 +64,11 @@ export function startWorker(opts: WorkerOptions): Worker {
       await completeJob(job.id);
       log(`${job.type} ${job.id} erledigt (${Date.now() - started} ms)`);
     } catch (err) {
+      if (err instanceof JobDeferredError) {
+        await deferJob(job, err.runAt, err.message).catch((e) => log(`Zurückstellen von ${job.id} nicht speicherbar: ${String(e)}`));
+        log(`${job.type} ${job.id} zurückgestellt bis ${err.runAt.toISOString()}: ${err.message}`);
+        return;
+      }
       const state = await failJob(job, err).catch((e) => {
         log(`Fehlerstatus für ${job.id} nicht speicherbar: ${String(e)}`);
         return "?";

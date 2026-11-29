@@ -31,6 +31,12 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   zählt `attempts` hoch.
 - `completeJob(id)`, `failJob(job, err)` — Wiederholung mit Backoff
   (10 s · 2^(n−1), höchstens 1 h), nach `maxAttempts` `FAILED`.
+- **Zurückstellen:** Wirft ein Handler `JobDeferredError(runAt, grund)`,
+  setzt der Runner den Job mit `deferJob` wieder auf PENDING ab `runAt`;
+  der Versuch zählt **nicht** (`attempts` − 1), `lastError` beginnt mit
+  „Zurückgestellt:“. Für Abhängigkeiten, die zeitweise fehlen dürfen (ein
+  ausgeschalteter Rechner mit LLM, [llm.md](llm.md)) — ohne Fehlschlag-Sturm
+  und ohne Jobs als FAILED zu verbrennen.
 - `recoverStaleJobs(ms)`, `purgeFinishedJobs(ms)`.
 - Job-Typen per Declaration Merging in `lib/jobs/types.ts`
   (`interface JobPayloads`), Konvention `<bereich>.<aufgabe>`.
@@ -77,7 +83,13 @@ ins Internet geht, siehe [links.md](links.md#zielseiten-abrufen)),
 `bookmark.fetch.backfill` (`{}`, beim Einschalten: noch nie abgerufene
 Links gedrosselt einreihen), `reminders.run` (`{}`, regelmäßig: fällige
 Erinnerungen als Web-Push an die Push-Dienste der Browser, siehe
-[erinnerungen.md](erinnerungen.md)).
+[erinnerungen.md](erinnerungen.md)),
+`llm.summary` (`{ sourceType, sourceId,
+force? }`, dedupeKey `llm.summary:<TYPE>:<id>`, entprellt; nach erfolgreicher
+Indexierung, wenn am Ort eine KI-Auswertung eingeschaltet ist; wartet per
+`JobDeferredError`, solange der Endpunkt nicht erreichbar ist, siehe
+[llm.md](llm.md)), `llm.summary.backfill` (`{}`, Bestand gedrosselt
+einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.

@@ -21,6 +21,7 @@ bei ihren Bereichen:
 | Git nur mit Argumentlisten, Spiegel nur `https://` zu öffentlichen Adressen | [git.md](git.md) |
 | Links: Abruf der Zielseiten nur eingeschaltet, nur öffentliche Adressen (SSRF-Schutz), Seitentext nie als HTML | [unten](#ausgehende-abrufe-von-zielseiten), [links.md](links.md#zielseiten-abrufen) |
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
+| KI-Endpunkte: nur Admin, Heimnetz-Adressen bewusst erlaubt, Schlüssel verschlüsselt, keine Werkzeuge fürs Modell, Ausgabe nie als HTML | [unten](#ausgehende-anfragen-an-ki-endpunkte), [llm.md](llm.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
@@ -167,3 +168,25 @@ an (keine Verbindung der Seite, `connect-src` bleibt `'self'`), Mitteilungen
 zeigt der Service Worker (`worker-src 'self'`). Test-Ausnahme
 `PUSH_TEST_ORIGIN` nur mit `_e2e`/`_test`-Datenbank und nur `127.0.0.1`
 ([erinnerungen.md](erinnerungen.md#erlaubte-push-dienste)).
+
+## Ausgehende Anfragen an KI-Endpunkte
+
+Mit eingerichteten KI-Endpunkten ([llm.md](llm.md)) schicken Server
+(Antworten in der Suche) und Worker (Kurzfassungen) Inhalte an die Adresse,
+die ein **Admin** eingetragen hat. Anders als beim Link-Abruf sind Adressen
+im eigenen Netz hier **gewollt** (ein Rechner mit Ollama oder LM Studio im
+Heimnetz) — deshalb gibt es bewusst keinen SSRF-Filter auf private
+Adressen. Stattdessen:
+
+| Maßnahme | Wirkung |
+|---|---|
+| Nur Admins über die Web-Sitzung legen Endpunkte an und ändern Adressen (AuditLog) | Nutzer und KI-Assistenten (API-Keys) können den Server nicht auf beliebige Ziele lenken |
+| Nur `http`/`https`, keine Zugangsdaten, keine Parameter in der Adresse | kein `file:` o. Ä.; Geheimnisse gehören ins Schlüsselfeld |
+| Schlüssel verschlüsselt (secret-box, Zweck `llm.endpoint`), nie an den Browser, nie ins Log oder AuditLog | auch ein Datenbank-Auszug ohne `AUTH_SECRET` verrät ihn nicht |
+| Zeitlimit je Anfrage, Antwortgröße begrenzt, Weiterleitungen werden nicht verfolgt, keine Proxy-Variablen | kein Hängenlassen, kein Umlenken |
+| Inhalte gehen nur an den am Ort wirksamen Endpunkt (`effectiveLlm`) | Datenschutz-Zusage je Projekt/Topic |
+| Inhalte im Prompt zwischen Daten-Markierungen mit Zufallskennung; **keine Werkzeuge** fürs Modell | Prompt-Injection kann nichts auslösen — es gibt nichts auszulösen |
+| Ausgabe nur als Text: Kurzfassungen als Textknoten, Antworten als Markdown ohne fremde Links und Bilder | nichts wird nachgeladen, CSP unverändert |
+
+Ein Admin, der einen fremden Dienst einträgt, sendet damit Inhalte der
+zugewiesenen Orte dorthin; die Datenschutzerklärung nennt das.

@@ -24,6 +24,7 @@ import { Prisma, type ChunkSourceType, type IndexState } from "@prisma/client";
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { enqueue } from "@/lib/jobs/queue";
+import { SUMMARY_HEADING, summaryChunkText } from "@/lib/llm/summary-index";
 import { NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";
@@ -86,6 +87,7 @@ export async function removeIndex(sourceType: SourceType, sourceId: string, db: 
   await lockSource(db, sourceType, sourceId);
   await db.chunk.deleteMany({ where: { sourceType, sourceId } });
   await db.indexStatus.deleteMany({ where: { sourceType, sourceId } });
+  await db.sourceSummary.deleteMany({ where: { sourceType, sourceId } });
 }
 
 /**
@@ -139,6 +141,9 @@ export async function runIndexJob(sourceType: SourceType, sourceId: string, opts
       unsupported = loaded.unsupported;
     } else {
       const chunks = chunkDocument(loaded.document);
+      // Automatisch erzeugte Kurzfassung (lib/llm) als eigener, gekennzeichneter Abschnitt.
+      const summary = await summaryChunkText(sourceType, sourceId);
+      if (summary) chunks.push({ content: summary, heading: [SUMMARY_HEADING] });
       const passages = chunks.map((c) => passageText(loaded.title, c));
       const vectors = await (opts.embed ?? ((p) => embedPassages(p, { signal: opts.signal })))(passages);
       prepared = chunks.map((c, i) => ({ ...c, vector: vectors[i] }));

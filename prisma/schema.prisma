@@ -56,33 +56,33 @@ model User {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
-  recoveryCodes   RecoveryCode[]
-  accounts        Account[]
-  sessions        Session[]
-  ownedProjects   Project[]
-  projectMembers  ProjectMember[]
-  topicMembers    TopicMember[]
-  apiKeys         ApiKey[]
-  drops           Drop[]
-  auditLogs       AuditLog[]
-  notesCreated    Note[]           @relation("NoteCreatedBy")
-  notesUpdated    Note[]           @relation("NoteUpdatedBy")
-  noteVersions    NoteVersion[]
-  filesCreated    FileEntry[]
-  fileVersions    FileVersion[]
-  diagramsCreated Diagram[]
-  diagramVersions DiagramVersion[]
-  reposCreated    Repo[]
-  bookmarksCreated Bookmark[]      @relation("BookmarkCreatedBy")
-  bookmarksUpdated Bookmark[]      @relation("BookmarkUpdatedBy")
-  calendarEntries  CalendarEntry[]
+  recoveryCodes       RecoveryCode[]
+  accounts            Account[]
+  sessions            Session[]
+  ownedProjects       Project[]
+  projectMembers      ProjectMember[]
+  topicMembers        TopicMember[]
+  apiKeys             ApiKey[]
+  drops               Drop[]
+  auditLogs           AuditLog[]
+  notesCreated        Note[]               @relation("NoteCreatedBy")
+  notesUpdated        Note[]               @relation("NoteUpdatedBy")
+  noteVersions        NoteVersion[]
+  filesCreated        FileEntry[]
+  fileVersions        FileVersion[]
+  diagramsCreated     Diagram[]
+  diagramVersions     DiagramVersion[]
+  reposCreated        Repo[]
+  bookmarksCreated    Bookmark[]           @relation("BookmarkCreatedBy")
+  bookmarksUpdated    Bookmark[]           @relation("BookmarkUpdatedBy")
+  calendarEntries     CalendarEntry[]
   calendarConnection  CalendarConnection?
   calendarTargets     CalendarTarget[]
   calendarOAuthStates CalendarOAuthState[]
   // Erinnerungen (lib/reminders, lib/push)
-  pushSubscriptions PushSubscription[]
-  reminderSettings  ReminderSettings?
-  remindersSent     ReminderSent[]
+  pushSubscriptions   PushSubscription[]
+  reminderSettings    ReminderSettings?
+  remindersSent       ReminderSent[]
 }
 
 model Account {
@@ -185,16 +185,17 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  topics    Topic[]
-  members   ProjectMember[]
-  apiScopes ApiKeyScope[]
-  notes     Note[]
-  files     FileEntry[]
-  diagrams  Diagram[]
-  repos     Repo[]
-  bookmarks Bookmark[]
-  chunks    Chunk[]
+  topics          Topic[]
+  members         ProjectMember[]
+  apiScopes       ApiKeyScope[]
+  notes           Note[]
+  files           FileEntry[]
+  diagrams        Diagram[]
+  repos           Repo[]
+  bookmarks       Bookmark[]
+  chunks          Chunk[]
   calendarTargets CalendarTarget[]
+  llmAssignments  LlmAssignment[]
 
   @@index([ownerId])
 }
@@ -209,15 +210,16 @@ model Topic {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  members   TopicMember[]
-  apiScopes ApiKeyScope[]
-  notes     Note[]
-  files     FileEntry[]
-  diagrams  Diagram[]
-  repos     Repo[]
-  bookmarks Bookmark[]
-  chunks    Chunk[]
+  members         TopicMember[]
+  apiScopes       ApiKeyScope[]
+  notes           Note[]
+  files           FileEntry[]
+  diagrams        Diagram[]
+  repos           Repo[]
+  bookmarks       Bookmark[]
+  chunks          Chunk[]
   calendarTargets CalendarTarget[]
+  llmAssignments  LlmAssignment[]
 
   @@unique([projectId, slug])
 }
@@ -252,18 +254,18 @@ model TopicMember {
 }
 
 model ApiKey {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
   /// Öffentlicher Anfang des Schlüssels (z. B. "dbk_3fa9c1d2e4b5").
-  prefix     String    @unique
+  prefix         String         @unique
   /// SHA-256 (hex) des vollständigen Schlüssels; der Klartext wird nie gespeichert.
-  hash       String    @unique
-  expiresAt  DateTime?
-  lastUsedAt DateTime?
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  hash           String         @unique
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime       @default(now())
   /// Transfer-Ablage: aus, nur ablegen oder lesen und ablegen (Standard aus).
   transferAccess TransferAccess @default(NONE)
 
@@ -311,11 +313,11 @@ model Note {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  versions   NoteVersion[]
-  references NoteReference[]
+  versions        NoteVersion[]
+  references      NoteReference[]
   /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
-  tasks     Task[]
-  taskState NoteTaskState?
+  tasks           Task[]
+  taskState       NoteTaskState?
   /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
   calendarEntries CalendarEntry[]
 
@@ -656,24 +658,24 @@ enum BookmarkFetchState {
 /// Modellname „Bookmark“, weil `Link` mit next/link und den Adress-Helfern
 /// in lib/content/links.ts kollidieren würde.
 model Bookmark {
-  id           String             @id @default(cuid())
-  projectId    String
-  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  topicId      String?
-  topic        Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  id                 String             @id @default(cuid())
+  projectId          String
+  project            Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId            String?
+  topic              Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
   /// Normalisierte Adresse (nur http/https, ohne Zugangsdaten; lib/bookmarks/url.ts).
-  url          String
-  title        String
+  url                String
+  title              String
   /// Schlichter Text (kein Markdown), wird nie als HTML eingesetzt.
-  description  String             @default("") @db.Text
+  description        String             @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
-  version      Int                @default(1)
-  createdById  String?
-  createdBy    User?              @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedById  String?
-  updatedBy    User?              @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  version            Int                @default(1)
+  createdById        String?
+  createdBy          User?              @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById        String?
+  updatedBy          User?              @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
   // --- Abruf der Zielseite (docs/komponenten/links.md, „Zielseiten abrufen“) ---
   /// Ungenutzt: Der Abruf ist instanzweit geschaltet (InstanceSetting
   /// `bookmarks.fetch.enabled`); das Feld bleibt für ein mögliches Opt-out je Link.
@@ -922,4 +924,141 @@ model ReminderSent {
 
   @@unique([userId, kind, key])
   @@index([sentAt])
+}
+
+// ---------------------------------------------------------------------------
+// KI-Auswertung mit eigenen LLM-Endpunkten (lib/llm, docs/komponenten/llm.md)
+// ---------------------------------------------------------------------------
+
+/// Schnittstelle eines Endpunkts.
+enum LlmProvider {
+  /// /v1/chat/completions (Ollama, LM Studio, llama.cpp, vLLM, viele Anbieter)
+  OPENAI_COMPATIBLE
+  /// Anthropic Messages API (/v1/messages)
+  ANTHROPIC
+}
+
+/// Wo der Endpunkt läuft — Angabe des Admins; steuert Hinweise und Datenschutzerklärung.
+enum LlmLocation {
+  /// im eigenen Netz (z. B. Rechner mit Ollama)
+  LOCAL
+  /// fremder Dienst (Inhalte verlassen das eigene Netz)
+  EXTERNAL
+}
+
+/// Vom Admin eingerichteter LLM-Endpunkt. Der API-Schlüssel liegt nur
+/// verschlüsselt vor (secret-box, Zweck "llm.endpoint") und geht nie an den Browser.
+model LlmEndpoint {
+  id              String      @id @default(cuid())
+  name            String      @unique
+  provider        LlmProvider
+  /// http(s)-Adresse ohne Zugangsdaten, z. B. http://rechner:11434/v1
+  baseUrl         String
+  /// Freies Textfeld — Modellnamen sind nie fest verdrahtet.
+  model           String
+  apiKeyEnc       String?
+  location        LlmLocation
+  /// Fähigkeit Bildverständnis (für spätere Funktionen, Stufe 2).
+  supportsVision  Boolean     @default(false)
+  /// Grobe Grenze für den Prompt in Zeichen.
+  contextChars    Int         @default(24000)
+  maxOutputTokens Int         @default(1024)
+  timeoutSeconds  Int         @default(120)
+  /// Gleichzeitige Anfragen je Prozess (Web bzw. Worker).
+  maxConcurrent   Int         @default(1)
+  enabled         Boolean     @default(true)
+  /// Allgemein wählbar: Verwalter von Projekten/Topics dürfen ihn zuweisen (sonst nur Admins).
+  selectable      Boolean     @default(true)
+  lastOkAt        DateTime?
+  lastErrorAt     DateTime?
+  lastError       String?
+  /// Fehlschläge in Folge (Erreichbarkeit); bestimmt den Backoff.
+  failureCount    Int         @default(0)
+  /// Bis dahin gilt der Endpunkt als nicht erreichbar; Hintergrund-Jobs warten.
+  retryAfter      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  assignments LlmAssignment[]
+  usage       LlmUsage[]
+}
+
+/// Zuweisung je Ort. Keine Zeile: Topic erbt vom Projekt, Projekt = keine KI.
+/// `endpointId` null = ausdrücklich „keine KI-Auswertung“.
+model LlmAssignment {
+  id          String       @id @default(cuid())
+  /// "project:<id>" bzw. "topic:<id>" — genau eine Zeile je Ort.
+  placeKey    String       @unique
+  projectId   String
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  endpointId  String?
+  /// Löschen eines Endpunkts setzt seine Zuweisungen vorher ausdrücklich auf „keins“.
+  endpoint    LlmEndpoint? @relation(fields: [endpointId], references: [id], onDelete: Restrict)
+  answers     Boolean      @default(true)
+  summaries   Boolean      @default(true)
+  updatedById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([endpointId])
+  @@index([projectId])
+}
+
+/// Verbrauch je Endpunkt, Tag (UTC) und Funktion ("answer", "summary", "test").
+model LlmUsage {
+  endpointId   String
+  endpoint     LlmEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  day          DateTime    @db.Date
+  feature      String
+  requests     Int         @default(0)
+  errors       Int         @default(0)
+  /// Ungefähr: aus der Antwort des Dienstes, sonst Zeichen / 4.
+  inputTokens  Int         @default(0)
+  outputTokens Int         @default(0)
+
+  @@id([endpointId, day, feature])
+}
+
+/// Wer eine Kurzfassung erzeugt hat. Je Quelle höchstens eine Zeile je Herkunft.
+enum SummaryOrigin {
+  /// regelbasiert, ohne Sprachmodell (späteres Paket „Erstauswertung ohne KI“)
+  RULES
+  /// Sprachmodell eines KI-Endpunkts (lib/llm/summary.ts)
+  LLM
+}
+
+/// Automatisch erzeugte Kurzfassung und Stichworte einer Quelle (Notiz, Datei,
+/// Link), je Herkunft eine Zeile. Vorrang in Anzeige und Index: LLM vor RULES
+/// (lib/llm/summary-index.ts). Ohne Fremdschlüssel wie IndexStatus;
+/// removeIndex räumt beim Löschen auf.
+model SourceSummary {
+  sourceType        ChunkSourceType
+  sourceId          String
+  origin            SummaryOrigin
+  /// null = keine (noch keine, verworfen oder gelöscht)
+  summary           String?         @db.Text
+  keywords          String[]
+  /// Nur LLM: Endpunkt und Modell (Name zum Zeitpunkt der Erzeugung; Endpunkt kann später fehlen). Bei RULES leer.
+  endpointId        String?
+  endpointName      String?
+  model             String?
+  generatedAt       DateTime?
+  /// SHA-256 des Textes, aus dem die Kurzfassung entstand.
+  sourceHash        String?
+  /// Fingerabdruck (SimHash) und Länge dieses Textes — für „wesentlich geändert“.
+  sourceFingerprint String?
+  sourceChars       Int             @default(0)
+  /// Letzter Versuch (auch verworfene): Hash, updatedAt der Quelle, Zeitpunkt, Meldung.
+  attemptHash       String?
+  attemptSourceAt   DateTime?
+  attemptAt         DateTime?
+  attemptError      String?
+  /// Von Hand gelöscht: bis zur nächsten wesentlichen Änderung keine neue.
+  dismissed         Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@id([sourceType, sourceId, origin])
 }

@@ -10,6 +10,7 @@ import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { CodeView } from "@/components/git/code-view";
+import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
 import { fileHref, folderHref } from "@/lib/content/links";
@@ -261,6 +262,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         </a>
       </div>
       <IndexPanel status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit} />
+      <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
       {shown && (
         <p className="rounded-md border border-accent-500 bg-accent-50 px-3 py-2 text-sm" role="status" data-testid="file-old-version">

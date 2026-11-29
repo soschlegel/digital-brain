@@ -5,7 +5,11 @@ import { HelpLink } from "@/components/HelpLink";
 import { listVisibleProjects } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
+import { SearchAnswer } from "@/components/llm/search-answer";
 import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
+import { effectiveLlmMany } from "@/lib/llm/placement";
+import { endpointFor } from "@/lib/llm/rules";
+import { isSummaryHeading } from "@/lib/llm/summary-index";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
 import { listSources } from "@/lib/rag/sources";
 
@@ -52,6 +56,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       error = msg;
     }
   }
+
+  // „Antwort erzeugen“ nur, wenn mindestens ein Treffer an einem Ort liegt,
+  // an dem „Fragen beantworten“ eingeschaltet ist (lib/llm, Datenschutz-Zusage).
+  const answerable = hits.length > 0 && [...(await effectiveLlmMany(hits)).values()].some((e) => endpointFor(e, "answers"));
 
   const names = new Map<string, string>();
   for (const v of projects) {
@@ -139,12 +147,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           Keine Treffer.
         </p>
       )}
+      {answerable && <SearchAnswer key={`${q}|${projectId ?? ""}|${topicId ?? ""}|${selectedTypes.join(",")}`} query={q} projectId={projectId} topicId={topicId || undefined} sourceTypes={selectedTypes} />}
       {hits.length > 0 && (
         <ol className="flex flex-col gap-3" data-testid="search-results">
           {hits.map((h) => {
             // Treffer aus dem abgerufenen Text einer Zielseite (fremder Inhalt) eigens benennen.
             const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
-            const pos = fromPage ? "Aus dem Text der abgerufenen Zielseite" : formatPosition(h.position);
+            const fromSummary = isSummaryHeading(h.position.heading);
+            const pos = fromPage ? "Aus dem Text der abgerufenen Zielseite" : fromSummary ? "Aus der automatisch erzeugten Kurzfassung" : formatPosition(h.position);
             return (
               <li key={h.chunkId} className="card flex flex-col gap-1" data-testid="search-hit">
                 <div className="flex flex-wrap items-baseline gap-x-2">

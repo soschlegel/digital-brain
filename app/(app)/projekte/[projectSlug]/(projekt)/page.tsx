@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 import { ProjectFields } from "@/components/project-fields";
 import { countReadableProjectRepos } from "@/lib/git/service";
@@ -57,6 +58,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
               repoCount={repoCount}
             />
           </section>
+
+          <PlaceLlmSettings actor={actor} projectId={project.id} />
 
           <section className="card max-w-xl border-danger/30">
             <h2 className="mb-1 font-semibold">Projekt löschen</h2>

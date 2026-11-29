@@ -168,6 +168,18 @@ stammt von beliebigen fremden Webseiten, nicht von Nutzern dieser Instanz.
 in einer Markierung mit `source="fetched target page of link … (third-party
 website)"`; Suchtreffer daraus sind ebenso benannt.
 
+**Automatisch erzeugte Kurzfassungen** ([llm.md](llm.md)): `get_note`,
+`get_file` und `get_link` nennen eine vorhandene Kurzfassung samt
+Stichworten in einer eigenen Daten-Markierung
+(`source="… automatically generated summary (LLM output | rule-based
+extract, no LLM, not written by a user, may be wrong)"`), in
+`structuredContent` als `summary` (`text`, `keywords`, `origin`,
+`generatedBy`, `model`, `generatedAt`). Suchtreffer aus dem Abschnitt
+„Automatische Kurzfassung“ heißen „from the automatically generated summary
+(LLM output)“ (`fromGeneratedSummary: true`). Ein Werkzeug, das die
+KI-Endpunkte der App nutzt („Antwort erzeugen“), gibt es bewusst **nicht**:
+Der Assistent am anderen Ende ist selbst ein Sprachmodell.
+
 ## Weitere Werkzeuggruppe ergänzen (z. B. Transfer)
 
 1. Datei `mcp/tools/<gruppe>.ts` mit `export const <gruppe>Tools: ToolGroup = { name, register(server, ctx) { … } }`.

@@ -397,6 +397,48 @@ flowchart LR
   await expect(kueche.getByTestId("topic-effective")).toHaveText("Wirksam: Kein Zugriff – eigene Topic-Rolle");
   await shot(page, "benutzer-rechte", undefined, true);
 
+  // --- KI-Auswertung (Schein-Server scripts/llm-fake.mjs, nur im E2E-Lauf) ---
+  const fake = process.env.LLM_FAKE_URL;
+  if (fake) {
+    const fakeHost = new URL(fake).host;
+    /** Adresse des Schein-Servers wie ein Rechner im Heimnetz zeigen. */
+    const maskFake = () => page.evaluate((h) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue?.includes(h)) n.nodeValue = n.nodeValue.split(h).join("rechner.lan:11434");
+    }, fakeHost);
+    await page.goto("/verwaltung/ki");
+    const box = page.getByTestId("llm-new");
+    await box.getByLabel("Name").fill("Arbeitsrechner (Ollama)");
+    await box.getByLabel("Adresse").fill(`${fake}/ok/v1`);
+    await box.getByLabel("Modell").fill("llama3.2");
+    await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
+    const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
+    await card.getByRole("button", { name: "Verbindung testen" }).click();
+    await expect(card.getByRole("status")).toContainText("Verbindung");
+    await page.reload();
+    await maskFake();
+    await shot(page, "ki-endpunkte", card);
+
+    await page.goto(`${projectUrl}/topics/heizung`);
+    const settings = page.getByTestId("llm-place-settings");
+    await settings.getByTestId("llm-place-mode").selectOption({ label: "Arbeitsrechner (Ollama) — im eigenen Netz" });
+    await settings.getByRole("button", { name: "Speichern" }).click();
+    await expect(settings.getByRole("status")).toContainText("Gespeichert");
+    await shot(page, "ki-ort", settings);
+
+    // Kurzfassung: Das Einschalten reiht den Bestand ein (ein Job je 5 s).
+    await expect(async () => {
+      await page.goto(`${heizung}/notizen/${thermeId}`);
+      await expect(page.getByTestId("llm-summary")).toHaveAttribute("data-state", "done", { timeout: 2000 });
+    }).toPass({ timeout: 120_000 });
+    await shot(page, "ki-kurzfassung", page.getByTestId("llm-summary"));
+
+    await page.goto(`/suche?q=${encodeURIComponent("Wann muss die Therme gewartet werden?")}`);
+    await page.getByTestId("llm-answer-start").click();
+    await expect(page.getByTestId("llm-answer")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+    await shot(page, "ki-antwort", page.getByTestId("llm-answer"));
+  }
+
   // --- Bilder (Handy) -----------------------------------------------------
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },

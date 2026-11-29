@@ -8,6 +8,7 @@ import { bookmarkHandlers } from "./bookmarks";
 import { contentHandlers } from "./content";
 import { dropHandlers } from "./drops";
 import { gitHandlers } from "./git";
+import { llmHandlers } from "./llm";
 import { maintenanceHandlers } from "./maintenance";
 import { ragHandlers } from "./rag";
 import { reminderHandlers } from "./reminders";
@@ -24,4 +25,4 @@ export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
   return out as JobHandlerMap;
 }
 
-export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers);
+export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers, llmHandlers);

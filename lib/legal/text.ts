@@ -22,12 +22,32 @@ export type LegalContext = {
   googleCalendar: boolean;
   /** Abruf der Zielseiten gespeicherter Links ist eingeschaltet (lib/bookmarks/fetch-settings.ts). */
   linkFetch: boolean;
+  /** Eingerichtete, eingeschaltete KI-Endpunkte nach Art (lib/llm/endpoints.ts, llmLegalState) — ohne Namen. */
+  llm?: { local: boolean; external: boolean };
 };
+
+/** Empfänger „KI-Auswertung“ — nur, wenn Endpunkte eingerichtet sind; Namen der Endpunkte werden nicht genannt. */
+function llmRecipients(llm: LegalContext["llm"]): string[] {
+  const out: string[] = [];
+  const what =
+    "für Antworten in der Suche die Frage und die passenden Ausschnitte der Treffer, für automatische Kurzfassungen der Text der Notizen, Dateien und Links";
+  if (llm?.external) {
+    out.push(
+      `KI-Auswertung durch einen fremden Dienst: Der Betreiber hat einen externen KI-Dienst (Sprachmodell eines Anbieters) eingerichtet. Inhalte der Projekte und Topics, denen dieser Dienst ausdrücklich zugewiesen ist, werden an ihn übertragen — ${what}. Für andere Orte geschieht das nicht. Es gelten zusätzlich die Bedingungen und Datenschutzbestimmungen des Anbieters. Die erzeugten Kurzfassungen werden auf diesem Server gespeichert und als automatisch erzeugt gekennzeichnet.`,
+    );
+  }
+  if (llm?.local) {
+    out.push(
+      `KI-Auswertung im eigenen Netz: Der Betreiber hat ein Sprachmodell auf einem Rechner in seinem eigenen Netz eingerichtet. Inhalte der Projekte und Topics, denen es zugewiesen ist, werden dorthin gesendet — ${what} —, verlassen dabei aber das Netz des Betreibers nicht.`,
+    );
+  }
+  return out;
+}
 
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "29.11.2026, Fassung 3";
+export const LEGAL_VERSION = "29.11.2026, Fassung 4";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -82,6 +102,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         "Spiegel von Repositories: Richtest du einen Spiegel ein, ruft der Server das angegebene fremde Repository ab.",
         // Fester Bestandteil: Jede Person kann Push selbst einschalten — kein Schalter des Betreibers.
         "Push-Dienst deines Browsers (zum Beispiel Google, Mozilla, Apple, Microsoft): Nur wenn du unter „Einstellungen → Erinnerungen“ Push auf einem Gerät einschaltest, schickt der Server Erinnerungen an Aufgaben über den Push-Dienst, den dein Browser vorgibt. Der Dienst erhält die Geräteadresse, die dein Browser dafür angelegt hat, und die Mitteilung verschlüsselt — den lesbaren Inhalt nicht. Er sieht die IP-Adresse des Servers und den Zeitpunkt. Gespeichert werden in der App die Geräteadresse samt Schlüssel, eine grobe Gerätebezeichnung (zum Beispiel „Android · Chrome“), deine Einstellungen und welche Erinnerungen schon gesendet wurden. Mit „Ausschalten“ oder „Entfernen“ wird die Geräteadresse gelöscht.",
+        ...llmRecipients(ctx.llm),
         ...(linkFetch
           ? [
               "Zielseiten gespeicherter Links: Der Betreiber hat den Abruf eingeschaltet. Speicherst du einen Link (oder änderst seine Adresse oder wählst „Neu abrufen“), ruft der Server diese eine Seite ab, um ihren Text durchsuchbar zu machen. Der Betreiber der Zielseite sieht dabei die IP-Adresse des Servers, den Zeitpunkt und die abgerufene Adresse. Von dir wird nichts mitgeschickt — kein Cookie, keine Anmeldung, kein Name, kein Hinweis auf dein Konto. Weitere Seiten oder eingebettete Inhalte lädt der Server nicht.",
