@@ -37,11 +37,17 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - Sicherheit: Nur Admins legen Endpunkte an; Schlüssel werden verschlüsselt
   gespeichert und nie angezeigt. Das Modell bekommt keine Werkzeuge, seine
   Ausgabe wird nur als Text gezeigt und lädt nichts von außen nach.
-- **Für den Betrieb:** Neue Migration (nur neue Tabellen). Neue optionale
-  Variable `LLM_SUMMARY_DELAY_SECONDS` (Worker, Standard 120). Anleitung für
-  ein lokales Modell unter Windows: `docs/betrieb/lokales-llm.md`, für
-  Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11. Hinter nginx die
-  Antwort nicht puffern (`docs/betrieb/reverse-proxy.md`).
+
+Für den Betrieb (Update):
+
+- Migration `20261206100000_llm` (rein ergänzend: neue Tabellen für
+  Endpunkte, Zuweisungen, Verbrauch und Kurzfassungen). Ohne eingerichtete
+  Endpunkte ändert sich nichts.
+- Neue optionale Variable `LLM_SUMMARY_DELAY_SECONDS` (Worker, Standard 120).
+- Anleitung für ein lokales Modell unter Windows:
+  `docs/betrieb/lokales-llm.md`; Claude: `docs/betrieb/zugangsdaten.md`,
+  Abschnitt 11. Hinter nginx die Antwort nicht puffern
+  (`docs/betrieb/reverse-proxy.md`).
 
 ## 2026-11-29.10 — Gespeicherte Links durchsuchbar ([#59](https://github.com/soschlegel/digital-brain/pull/59))
 
