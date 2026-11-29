@@ -1,5 +1,8 @@
-import { Markdown } from "@/components/content/markdown";
-import { rewriteHelpLinks, type HelpDoc } from "@/lib/help/markdown";
+import { Markdown, type UrlResolver } from "@/components/content/markdown";
+import { helpImageSrc, rewriteHelpLinks, type HelpDoc } from "@/lib/help/markdown";
+
+/** Links wie gewohnt (Standardbehandlung), Bilder nur aus public/hilfe-bilder/. */
+const resolveHelpUrl: UrlResolver = (url, kind) => (kind === "image" ? helpImageSrc(url) : url);
 
 const HEADING_CLASS = {
   2: "mb-2 mt-8 scroll-mt-4 text-xl font-semibold",
@@ -15,7 +18,12 @@ export function HelpBody({ doc }: { doc: HelpDoc }) {
   return (
     <div className="max-w-3xl" data-testid="help-body">
       {doc.parts.map((part, i) => {
-        if (part.type === "markdown") return <Markdown key={i}>{rewriteHelpLinks(part.text)}</Markdown>;
+        if (part.type === "markdown")
+          return (
+            <Markdown key={i} resolveUrl={resolveHelpUrl}>
+              {rewriteHelpLinks(part.text)}
+            </Markdown>
+          );
         const Tag = `h${part.level}` as "h2" | "h3" | "h4";
         return (
           <Tag key={part.id} id={part.id} className={`group ${HEADING_CLASS[part.level]}`}>
