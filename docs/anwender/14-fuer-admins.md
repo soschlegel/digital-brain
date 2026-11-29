@@ -4,6 +4,8 @@ Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, spe
 
 Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
+![Die Verwaltung mit den Abschnitten Zwei-Faktor-Anmeldung, Adresse des KI-Connectors und Nutzer einladen](../../public/hilfe-bilder/verwaltung.png)
+
 ## Nutzer einladen
 
 Nur wer eingeladen ist, kann sich anmelden. Das geht so:
@@ -46,6 +48,21 @@ Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der 
 ## Google Kalender einschalten
 
 Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Abschnitt **Google Kalender (direkt eintragen)** auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
+
+## Checkliste für eine neue Installation
+
+1. Unter **Einstellungen**, **Sicherheit** die eigene Zwei-Faktor-Anmeldung einrichten.
+2. In der **Verwaltung** **MFA für alle Pflicht machen**.
+3. Die Personen einladen, die mitarbeiten sollen.
+4. Ein erstes Projekt anlegen und die Eingeladenen dort als Mitglieder eintragen.
+5. Wenn gewünscht: die Adresse des KI-Connectors eintragen und Google Kalender einschalten.
+
+## Typische Stolpersteine
+
+- **„Jemand kommt trotz Einladung nicht hinein.“** Die eingeladene Adresse muss genau die sein, die das Konto bei GitHub oder Google meldet. Lade im Zweifel die andere Adresse ein.
+- **„MFA für alle Pflicht machen geht nicht.“** Du musst die Zwei-Faktor-Anmeldung zuerst selbst einrichten.
+- **„Ich kann einen Admin nicht zum Nutzer machen.“** Der letzte aktive Admin bleibt immer Admin, damit sich niemand aussperrt.
+- **„Ein neuer Nutzer sieht keine Projekte.“** Einladen allein gibt noch keinen Zugriff. Trag die Person in einem Projekt als Mitglied ein.
 
 ## Mehr für den Betrieb
 

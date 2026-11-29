@@ -3,6 +3,28 @@
 **Zweck:** Eingeschleustes HTML/Skript (XSS) soll nichts ausführen können,
 die App lässt sich nicht fremd einbetten, Geräte-APIs bleiben gesperrt.
 
+## Sicherheit auf einen Blick
+
+Diese Seite beschreibt die Kopfzeilen. Die übrigen Schutzschichten stehen
+bei ihren Bereichen:
+
+| Schicht | Wo beschrieben |
+|---|---|
+| Anmeldung nur für Eingeladene, Datenbank-Sitzungen, Rückkehr-Adresse geprüft | [anmeldung.md](anmeldung.md) |
+| Zweiter Faktor (TOTP), Sperre nach Fehlversuchen, Wiederherstellungscodes gehasht | [mfa.md](mfa.md) |
+| Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
+| API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
+| Geheimnisse verschlüsselt (AES-256-GCM, Schlüssel aus `AUTH_SECRET`) | `lib/crypto/secret-box.ts`, [../betrieb/sicherung.md](../betrieb/sicherung.md#auth_secret-geändert-oder-verloren) |
+| Begrenzungen (Anmeldung, Suche, Uploads, Fehlversuche bei Git und MCP), Client-Adresse nach `TRUST_PROXY` | [betrieb.md](betrieb.md#begrenzungen-und-client-adresse), [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#trust_proxy) |
+| Markdown ohne rohes HTML, rehype-sanitize; Mermaid nur als Bild | [notizen.md](notizen.md), [grafiken.md](grafiken.md) |
+| Auslieferung von Dateien: nur Harmloses inline, eigene CSP mit `sandbox` | [dateien.md](dateien.md) |
+| Git nur mit Argumentlisten, Spiegel nur `https://` zu öffentlichen Adressen | [git.md](git.md) |
+| Links: keine Abrufe der Zieladressen | [links.md](links.md) |
+| MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
+| Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
+| Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
+| Server und Worker nie als root | [betrieb.md](betrieb.md) |
+
 ## Seiten (`proxy.ts`, `lib/csp.ts`)
 Für alle Seiten (nicht `/api`, nicht `/_next/static`) setzt der Proxy (bis Next.js 15 „Middleware“)
 (Node-Laufzeit) je Anfrage eine neue Nonce und schickt die Richtlinie auf

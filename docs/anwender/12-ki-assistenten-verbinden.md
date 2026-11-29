@@ -29,6 +29,44 @@ Unter dem Formular steht der Abschnitt **Mit KI-Assistenten verbinden**. Er zeig
 - **Claude Desktop (über mcp-remote):** Ein Eintrag in der Konfigurationsdatei von Claude Desktop.
 - **claude.ai, Claude Desktop und Handy (Connector):** Ein „Custom Connector“, den du einmal auf claude.ai einrichtest. Die Adresse dafür steht im Abschnitt, wenn ein Admin sie hinterlegt hat. Fehlt sie, bitte einen Admin darum (siehe [Für Admins](14-fuer-admins.md)).
 
+Ein Klick auf eine Zeile klappt die Anleitung auf. **Befehl kopieren** legt den Text in die Zwischenablage.
+
+![Der Abschnitt „Mit KI-Assistenten verbinden“ mit MCP-Adresse und dem Befehl für Claude Code](../../public/hilfe-bilder/ki-verbinden.png)
+
+### Claude Code einrichten
+
+1. Leg einen Key an (siehe oben). Über dem Formular erscheint ein Kasten „Neuer Key — wird nur jetzt angezeigt“.
+2. Darin steht unter „Claude Code mit diesem Key verbinden“ der fertige Befehl mit deinem Key. Kopier ihn mit **Befehl kopieren**. Später, ohne den Key im Klartext, findest du denselben Befehl unter **Claude Code (Terminal, VS Code)**; dort setzt du deinen Key selbst ein.
+3. Öffne ein Terminal, füg den Befehl ein und drück die Eingabetaste.
+4. Prüf mit `claude mcp list`. Dort steht „digital-brain … Connected“.
+
+Der Befehl sieht so aus (mit deinem Key statt `dbk_…`):
+
+```
+claude mcp add --transport http --scope user digital-brain https://brain.example.de/api/mcp --header "Authorization: Bearer dbk_…"
+```
+
+### claude.ai und die Claude-App am Handy
+
+1. Klapp **claude.ai, Claude Desktop und Handy (Connector)** auf und kopier die **Adresse für den Connector**.
+2. Öffne claude.ai und dort **Customize**, **Connectors**, **+ Add**, **Add custom connector**. Füg die Adresse ein.
+3. Beim Verbinden fragt eine Anmeldeseite nach deinem API-Key. Füg ihn dort ein.
+4. Im Chat schaltest du den Connector „Digital Brain“ über „+“ bzw. das Werkzeug-Symbol ein.
+
+Danach steht der Connector auch in Claude Desktop und in der Claude-App am Handy bereit.
+
+## Was du fragen kannst
+
+Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selbst, wann er in Digital Brain nachschaut. Ein paar Beispiele:
+
+- „Was steht in meinen Notizen zur Wartung der Gastherme?“
+- „Fass mir den Wartungsvertrag im Projekt Haus & Garten zusammen.“
+- „Leg im Topic Garten eine Notiz mit dem Pflanzplan für nächstes Jahr an.“ (braucht **Schreiben**)
+- „Speicher diesen Artikel als Link im Topic Küche.“ (braucht **Schreiben**)
+- „Schick mir die Einkaufsliste aufs Handy.“ (braucht beim Transfer **Ablegen**)
+
+Nennt der Assistent eine Quelle, steht meist ein Link zur Stelle in Digital Brain dabei.
+
 ## Was die KI darf
 
 Mit einem Key, der nur **Lesen** darf:
@@ -68,3 +106,10 @@ Der Key ist auch das **Passwort für Git** (siehe [Repos und Git](09-repos-und-g
 ## Hinweis zu fremden Inhalten
 
 Texte in Notizen oder Dateien können Anweisungen enthalten, die einen Assistenten verwirren sollen. Digital Brain kennzeichnet gespeicherte Inhalte gegenüber dem Assistenten als Daten. Sicherheitshalber gilt trotzdem: Lass Assistenten keine Dinge tun, die du nicht selbst angeordnet hast.
+
+## Typische Stolpersteine
+
+- **„Der Assistent findet nichts.“** Hat der Key Zugriff auf das Projekt oder Topic? Prüf das unter **Einstellungen**, **API-Keys**. Neue Inhalte braucht die Suche außerdem einen Moment zum Einlesen.
+- **„Der Assistent darf nichts anlegen.“** Der Key hat nur **Lesen**, oder du selbst darfst dort nur lesen. Änderst du den Key, merken manche Assistenten das erst nach einem Neustart.
+- **„Die Verbindung klappt nicht mehr.“** Der Key ist abgelaufen oder widerrufen. Leg einen neuen an oder gib ihm unter **Bearbeiten** eine neue Laufzeit.
+- **„Für claude.ai fehlt die Connector-Adresse.“** Die trägt ein Admin unter **Verwaltung** ein.

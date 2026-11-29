@@ -56,3 +56,32 @@ Port und gibt die Adresse als `GOOGLE_CALENDAR_TEST_BASE_URL` an Server und
 Worker, als `GOOGLE_FAKE_URL` an Playwright. Zeitabhängiges in E2E-Specs
 („vor einem Tag geschrieben“, überfällig) stellt `e2e/support/db.ts` direkt
 in der E2E-Datenbank her.
+
+## Befehle auf einen Blick
+
+| Befehl | Was läuft | Braucht |
+|---|---|---|
+| `npm run typecheck` | TypeScript (`tsc --noEmit`) | — |
+| `npm run lint` | ESLint | — |
+| `npm test` | Vitest: reine Logik immer, `*.db.test.ts` nur mit `TEST_DATABASE_URL` | Dev-Datenbank (Port 5433) für DB-Tests |
+| `npm run test:e2e` | alle Playwright-Specs in `e2e/` mit eigenem Server und Worker | Dev-Datenbank, Build (macht das Skript) |
+| `npm run test:e2e -- e2e/links.spec.ts` | nur eine Spec | wie oben |
+| `npm run test:e2e -- --rebuild e2e/hilfe.spec.ts` | neu bauen, dann eine Spec | wie oben |
+| `npm run test:e2e -- --config=playwright.doku.config.ts` | Screenshots für Doku und Hilfe ([hilfe.md](hilfe.md#screenshots-neu-erzeugen)), kein Test im engeren Sinn | wie oben |
+
+Parallele Worktrees setzen in ihrer `.env` eigene `E2E_DATABASE_NAME`
+(endet auf `_e2e`) und `E2E_PORT`, für DB-Tests eine eigene
+`TEST_DATABASE_URL` (endet auf `_test`).
+
+## Doku-Tests
+
+- `tests/help.test.ts`: Anwender-Hilfe (Themen, Anker, Kontextlinks,
+  Bilder, keine echten Adressen) — [hilfe.md](hilfe.md).
+- `tests/release-notes.test.ts`: Format von `CHANGELOG.md`.
+- `tests/doc-links.test.ts`: Jeder relative Link in `README.md`,
+  `AGENTS.md` und `docs/**` zeigt auf eine vorhandene Datei und einen
+  vorhandenen Anker (in `docs/anwender/` nach der Ankerregel der App,
+  sonst nach der von GitHub). Code und Codeblöcke zählen nicht.
+
+Mermaid-Diagramme in der Doku prüft kein automatischer Test. Wer eines
+ändert, sieht es sich in der Vorschau von GitHub oder VS Code an.

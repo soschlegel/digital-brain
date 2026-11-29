@@ -39,7 +39,32 @@ Rechts über dem Text wählst du die Ansicht:
 
 Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Der Knopf **Vollbild** macht den Editor so groß wie die Seite. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
+![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
+
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.
+
+### Markdown in Kürze
+
+Du musst Markdown nicht auswendig können, die Werkzeugleiste setzt die Zeichen für dich. Wer lieber tippt:
+
+| Du schreibst | Das wird daraus |
+|---|---|
+| `## Überschrift` | Überschrift (mit `#` bis `###` in drei Größen) |
+| `**fett**` und `*kursiv*` | **fett** und *kursiv* |
+| `- Punkt` | Aufzählung |
+| `1. Schritt` | Nummerierte Liste |
+| `- [ ] offen` und `- [x] erledigt` | Aufgabenliste mit Kästchen |
+| `> Text` | Zitat bzw. Hinweiskasten |
+| `` `Code` `` | Code im Satz |
+| `---` | Trennlinie |
+
+Ein Link besteht aus dem Text in eckigen und der Adresse in runden Klammern:
+
+```
+[Anleitung zum Hochbeet](https://example.org/hochbeet)
+```
+
+Tabellen schreibst du mit senkrechten Strichen. Am einfachsten drückst du auf **Tabelle** und füllst die Vorlage aus.
 
 ## Automatisch speichern
 
@@ -86,9 +111,15 @@ Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere
 2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
 3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
 
-Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst.
+![Der Dialog „Verweis einfügen“ mit der Eingabe „Wart“ und zwei Treffern vom selben Ort](../../public/hilfe-bilder/verweis-einfuegen.png)
+
+Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst. Mit **Abbrechen** oder Esc schließt du den Dialog, ohne etwas einzufügen.
 
 Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: 📝 Notiz, 📄 Datei, 🔗 Link, 📐 Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
+
+![Eine gelesene Notiz mit Terminhinweis, Aufgaben, Diagramm, drei Verweisen unter „Unterlagen“ und „Verwendet in“](../../public/hilfe-bilder/notiz-ansicht.png)
+
+> **Tipp:** Ein Verweis zeigt immer auf den aktuellen Stand des Ziels. Lädst du zum Beispiel eine neue Fassung des PDFs hoch, öffnet der Verweis die neue Fassung.
 
 ### Verwendet in
 
@@ -121,6 +152,23 @@ Unten auf der Notiz kannst du sie in ein anderes Topic desselben Projekts **Vers
 
 Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Auf der Notiz steht bei **Suchindex** der Stand. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
 
+## Tipps für gute Notizen
+
+- **Ein Thema je Notiz,** mit einem Titel, der sagt, worum es geht. „Wartung Gastherme“ findest du leichter als „Heizung 2“.
+- **Zwischenüberschriften helfen der Suche.** Die App zerlegt Notizen an den Überschriften und zeigt im Treffer, unter welcher Überschrift er steht.
+- **Verweisen statt kopieren:** Liegt ein Vertrag schon als PDF unter **Dateien**, setz einen Verweis darauf, statt den Text abzutippen.
+- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Mit „bis Freitag“ oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
+- **Zeitangaben** wie „Freitag 18 Uhr Kino“ erkennt die App und bietet sie oben in der Notiz als Termin an (siehe [Termine in den Kalender](16-termine-und-kalender.md)).
+- **Lange Texte** gliederst du mit Überschriften. In der Ansicht **Geteilt** läuft die Vorschau beim Scrollen mit.
+
+## Typische Stolpersteine
+
+- **„Der Knopf Neue Notiz fehlt.“** Du darfst an diesem Ort nur lesen.
+- **„Meine Änderung ist weg.“** Schau unter **Versionen**. Automatische Stände sind dort zusammengefasst, aber nicht verloren.
+- **„Der Editor speichert nicht mehr.“** Steht ein Hinweis, dass die Notiz woanders geändert wurde, wähl eine der beiden Möglichkeiten im Hinweis. Steht **Offline**, warte auf die Verbindung und lass das Fenster offen.
+- **„Das Diagramm zeigt eine Fehlermeldung.“** Im Mermaid-Text steckt ein Tippfehler. Probier ihn unter **Grafiken** aus, dort siehst du die Fehlermeldung direkt neben dem Text.
+- **„Ein Verweis führt auf Nicht gefunden.“** Das Ziel wurde gelöscht, oder du darfst es nicht sehen.
+
 ## Links sammeln
 
 Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät: Solche Adressen sammelst du im Reiter **Links**, direkt neben **Notizen**. Es gibt ihn in jedem Projekt und jedem Topic.
@@ -140,6 +188,8 @@ Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den
 ### Die Liste
 
 Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
+
+![Der Reiter „Links“ eines Topics mit drei gespeicherten Links](../../public/hilfe-bilder/links.png)
 
 Die App lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol. Gespeichert ist nur, was du selbst eingetragen hast.
 

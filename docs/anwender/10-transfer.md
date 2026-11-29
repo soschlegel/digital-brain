@@ -19,7 +19,11 @@ Auf der Seite **Transfer** hast du mehrere Wege:
 - **Einfügen:** Drück irgendwo auf der Seite Strg+V. Text wird zu einem Eintrag, Bilder und Dateien aus der Zwischenablage werden hochgeladen.
 - **Am Handy:** Zusätzlich gibt es **Foto aufnehmen**, das die Kamera-App öffnet, und **Einfügen**, das die Zwischenablage ausliest.
 
-Über dem Eintrag steht, von welchem Gerät er kam, zum Beispiel „Windows · Chrome“. Wie viel du ablegen darfst, ist begrenzt (Größe je Datei, Zahl der Einträge und Gesamtgröße). Wird es zu viel, meldet die App das.
+Über dem Eintrag steht, von welchem Gerät er kam, zum Beispiel „Windows · Chrome“. Wie viel du ablegen darfst, ist begrenzt (Größe je Datei, Zahl der Einträge und Gesamtgröße). Die aktuellen Grenzen und wie viel du schon belegst, stehen unter den Knöpfen, etwa „Höchstens 100.0 MB je Datei · belegt 0 B von 2.0 GB, 2 von 200 Einträgen“. Wird es zu viel, meldet die App das.
+
+![Die Seite „Transfer“ mit zwei Text-Einträgen, einer vom Computer und einer vom KI-Assistenten](../../public/hilfe-bilder/transfer.png)
+
+Oben rechts im Feld siehst du, ob die Live-Verbindung steht: **Live verbunden** heißt, neue Einträge von anderen Geräten erscheinen sofort.
 
 ## Auf dem anderen Gerät benutzen
 
@@ -46,3 +50,22 @@ Mit **In Projekt übernehmen** machst du aus dem Zettel einen dauerhaften Inhalt
 ## Und mein KI-Assistent?
 
 Ein KI-Assistent kann dir etwas in den Transfer legen, wenn sein API-Key das Recht **Ablegen** hat. Er kann nur dann mitlesen, was gerade im Transfer liegt, wenn der Key **Lesen und ablegen** darf. Standardmäßig ist das aus. Siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md).
+
+Was ein Assistent ablegt, ist mit „KI-Assistent“ gekennzeichnet. So bittest du ihn zum Beispiel: „Schick mir die Einkaufsliste aufs Handy.“ Verlängern, löschen oder in ein Projekt übernehmen kann ein Assistent Einträge nicht, das machst nur du.
+
+## Transfer oder Projekt?
+
+| Nimm den Transfer, wenn … | Nimm ein Projekt, wenn … |
+|---|---|
+| du etwas nur kurz auf ein anderes Gerät bringen willst | du es behalten willst |
+| es nur für dich ist | andere es sehen sollen |
+| es nicht gesucht werden muss | du es später über die Suche finden willst |
+
+Der Transfer wird nicht durchsucht und verschwindet nach Ablauf der Frist. Was bleiben soll, übernimmst du mit **In Projekt übernehmen**.
+
+## Typische Stolpersteine
+
+- **„Auf dem anderen Gerät erscheint nichts.“** Bist du dort mit demselben Konto angemeldet? Steht oben **Live verbunden**? Sonst lad die Seite neu.
+- **„Herausziehen klappt nicht.“** Das geht nur am Computer in Chrome, Edge und anderen Chromium-Browsern. Nimm sonst **Herunterladen**.
+- **„Ein Eintrag ist weg.“** Die Frist ist abgelaufen. Mit **Verlängern** verhinderst du das, solange der Eintrag noch da ist.
+- **„Die App meldet, das Kontingent sei voll.“** Lösch Einträge, die du nicht mehr brauchst, oder übernimm sie in ein Projekt.

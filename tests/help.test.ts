@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { HelpBody } from "@/components/help/help-body";
 import { getHelpTopic, HELP_DIR, listHelpTopics } from "@/lib/help/content";
 import { HELP_LINKS } from "@/lib/help/links";
-import { collectLinkTargets, HELP_FILE, headingIds, parseHelp, parseHelpRef, rewriteHelpLinks, slugify } from "@/lib/help/markdown";
+import { collectLinkTargets, HELP_FILE, headingIds, helpImageSrc, parseHelp, parseHelpRef, rewriteHelpLinks, slugify } from "@/lib/help/markdown";
 
 describe("Anwender-Hilfe: Aufbereitung", () => {
   it("liest Titel, Kurzbeschreibung und Überschriften mit Ankern", () => {
@@ -64,6 +64,27 @@ describe("Anwender-Hilfe: Darstellung", () => {
   it("Querverweise zeigen auf /hilfe", () => {
     expect(html("# T\n\n[Notizen](05-notizen.md#versionen)")).toContain('href="/hilfe/notizen#versionen"');
   });
+
+  it("Bilder nur aus public/hilfe-bilder/, ausgeliefert von der App selbst", () => {
+    expect(helpImageSrc("../../public/hilfe-bilder/notiz-editor.png")).toBe("/hilfe-bilder/notiz-editor.png");
+    for (const bad of [
+      "https://example.org/x.png",
+      "//example.org/x.png",
+      "/hilfe-bilder/x.png",
+      "../../public/icons/icon-192.png",
+      "../../public/hilfe-bilder/../icons/icon-192.png",
+      "../../public/hilfe-bilder/x.svg",
+      "../../public/hilfe-bilder/X.png",
+      "data:image/png;base64,AAAA",
+    ]) {
+      expect(helpImageSrc(bad), bad).toBeNull();
+    }
+    const out = html("# T\n\nText\n\n![Die Übersicht](../../public/hilfe-bilder/uebersicht.png)\n\n![fremd](https://example.org/x.png)");
+    expect(out).toContain('src="/hilfe-bilder/uebersicht.png"');
+    expect(out).toContain('alt="Die Übersicht"');
+    expect(out).not.toContain("example.org");
+    expect(out).toContain("[fremd]");
+  });
 });
 
 describe("Anwender-Hilfe: Inhalte in docs/anwender/", () => {
@@ -115,6 +136,11 @@ describe("Anwender-Hilfe: Inhalte in docs/anwender/", () => {
           if (ref!.hash) expect(headingIds(found!.doc), where).toContain(ref!.hash);
         } else if (target.startsWith("#")) {
           expect(headingIds(own), where).toContain(target.slice(1));
+        } else if (target.endsWith(".png")) {
+          // Bild: nur aus dem festen Ordner, und die Datei muss es geben.
+          const src = helpImageSrc(target);
+          expect(src, where).not.toBeNull();
+          expect(existsSync(path.join(process.cwd(), "public", src!)), where).toBe(true);
         } else {
           expect(appPages.has(target), where).toBe(true);
         }

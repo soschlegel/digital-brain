@@ -35,6 +35,8 @@ Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig
 
 Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
 
+![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit](../../public/hilfe-bilder/aufgaben.png)
+
 ## Abhaken
 
 Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
@@ -57,3 +59,11 @@ Die Übersicht zeigt unter **Offene Aufgaben** die nächsten offenen Aufgaben au
 ## Mit KI-Assistenten
 
 Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+
+## Typische Stolpersteine
+
+- **„Meine Zeile erscheint nicht als Aufgabe.“** Sie muss genau mit `- [ ] ` beginnen: Bindestrich, Leerzeichen, eckige Klammern mit Leerzeichen dazwischen, Leerzeichen. Zeilen in Codeblöcken zählen nicht.
+- **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
+- **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
+- **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
+- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen**.

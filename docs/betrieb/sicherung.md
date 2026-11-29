@@ -23,7 +23,7 @@ Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
 | Wann | Hinweis |
 |---|---|
 | beim Start des Dienstes | erst danach gilt er als gesund und die App startet |
-| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
+| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens 900 s; `BACKUP_WAIT_SECONDS` reicht der Stack nicht durch, siehe [variablen.md](variablen.md#nicht-einstellbar)), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
 | alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
 
 Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert,
@@ -40,6 +40,17 @@ Einen Dump sofort auslösen (innerhalb von 5 s):
 docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
 ```
 
+Ohne SSH geht das in Portainer: **Containers** → `<stack>-backup-1` →
+**Console** → **Connect**, dann denselben `touch`-Befehl eingeben. Im Log
+des Dienstes erscheinen „Sicherung angefordert (request-hand)“ und
+„Datenbank gesichert (… Bytes)“.
+
+Vorhandene Dumps ansehen (auf dem Host):
+
+```sh
+ls -lh /volume1/docker/digitalbrain/backups/
+```
+
 Den Datenordner kopiert der Stack **nicht** (er läge auf demselben
 Datenträger). Er gehört in die Sicherung des Hosts (Synology Hyper Backup,
 restic, …): **`${DATA_ROOT}/backups` und `${DATA_ROOT}/app` gemeinsam**,
@@ -49,7 +60,7 @@ Stack-Variablen getrennt aufbewahren (Passwortmanager).
 
 ## Reihenfolge und Zusammenpassen
 
-Datenordner und Dump sollten vom **selben oder späteren** Zeitpunkt stammen
+Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen
 als der Dump — nie umgekehrt:
 
 | Lage | Folge |

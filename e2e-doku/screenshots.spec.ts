@@ -1,0 +1,371 @@
+/**
+ * Screenshots für README, Betriebsdoku und Anwender-Hilfe aus der laufenden
+ * App — mit erfundenen Beispieldaten (Projekt „Haus & Garten“, Anna und Ben).
+ * Läuft nur über playwright.doku.config.ts, nie im normalen E2E-Lauf.
+ *
+ *   $env:E2E_ADMIN_EMAIL="anna@example.org"
+ *   npm run test:e2e -- --config=playwright.doku.config.ts
+ *
+ * Inhalte entstehen über die Oberfläche (Projekt, Topics, Mitglieder,
+ * API-Key) und über MCP mit diesem Key (Notizen, Links, Dateien, Grafik,
+ * Transfer) — schneller und robuster als jede Eingabe einzeln.
+ *
+ * Vor jedem Bild wird die lokale Adresse (http://localhost:<port>) in der
+ * Seite durch https://brain.example.de ersetzt, damit die Bilder zeigen, was
+ * eine echte Installation zeigt. Sonst wird nichts verändert.
+ */
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+import { expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+
+import { makePdf } from "../tests/support/fixtures";
+
+import { noteSource } from "../e2e/support/editor";
+import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin } from "../e2e/support/helpers";
+
+const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
+const SHOWN_ORIGIN = "https://brain.example.de";
+const BEN = "ben@example.org";
+
+/** Lokale Adresse in allen Texten und Eingabefeldern durch die Beispieladresse ersetzen. */
+async function maskOrigin(page: Page) {
+  await page.evaluate((shown) => {
+    const local = location.origin;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeValue?.includes(local)) n.nodeValue = n.nodeValue.split(local).join(shown);
+    }
+    for (const el of Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"))) {
+      if (el.value.includes(local)) el.value = el.value.split(local).join(shown);
+    }
+  }, SHOWN_ORIGIN);
+}
+
+async function settle(page: Page) {
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Kein blinkender Cursor, keine Fokusringe aus der Bedienung.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+  await page.mouse.move(0, 0);
+}
+
+/** Bild der sichtbaren Seite bzw. eines Bereichs speichern. */
+async function shot(page: Page, name: string, target?: Locator, fullPage = false) {
+  await settle(page);
+  await maskOrigin(page);
+  const file = path.join(OUT, `${name}.png`);
+  const opts = { path: file, animations: "disabled" as const, caret: "hide" as const };
+  if (target) await target.screenshot(opts);
+  else await page.screenshot({ ...opts, fullPage });
+}
+
+let rpcId = 0;
+async function callTool(api: APIRequestContext, key: string, name: string, args: Record<string, unknown>): Promise<string> {
+  const res = await api.post("/api/mcp", {
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2025-06-18",
+      Authorization: `Bearer ${key}`,
+    },
+    data: { jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name, arguments: args } },
+  });
+  expect(res.status(), name).toBe(200);
+  const body = (await res.json()) as { result?: { content?: Array<{ text?: string }>; isError?: boolean } };
+  const text = (body.result?.content ?? []).map((c) => c.text ?? "").join("\n");
+  expect(body.result?.isError, `${name}: ${text}`).not.toBe(true);
+  return text;
+}
+
+function idOf(text: string): string {
+  const m = /\(id ([^,)\s]+)/.exec(text);
+  expect(m, text).not.toBeNull();
+  return m![1];
+}
+
+const PLANT_NOTE = `Was wann ins Hochbeet kommt. Erde im März auffüllen, dann nach Plan säen.
+
+## Pflanzplan
+
+| Reihe | Pflanze | Aussaat | Ernte |
+|---|---|---|---|
+| 1 | Radieschen | März | April |
+| 2 | Salat | April | Juni |
+| 3 | Möhren | April | August |
+| 4 | Buschbohnen | Mai | Juli |
+
+## Zu erledigen
+
+- [x] Kompost untermischen
+- [x] Schneckenkragen besorgen
+- [ ] Tropfschlauch verlegen bis Freitag @ben
+- [ ] Erde nachfüllen nächste Woche
+`;
+
+const WATER_NOTE = `Die Bewässerung läuft über eine kleine Steuerung im Gartenhaus.
+
+## Zeiten
+
+\`\`\`yaml
+zonen:
+  hochbeet:
+    start: "06:30"
+    dauer_min: 12
+  rasen:
+    start: "21:00"
+    dauer_min: 20
+    nur_wenn_trocken: true
+\`\`\`
+
+> Bei Frostgefahr die Leitung im Oktober entleeren.
+`;
+
+test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
+  test.setTimeout(15 * 60_000);
+  mkdirSync(OUT, { recursive: true });
+  acceptDialogs(page);
+
+  // --- Grundgerüst über die Oberfläche ------------------------------------
+  await loginAsAdmin(page);
+  await inviteUser(page, BEN);
+  await inviteUser(page, "clara@example.org");
+  await page.goto("/projekte");
+  await page.locator("#new-project-name").fill("Haus & Garten");
+  await page.locator("#new-project-description").fill("Alles rund um Haus, Garten und Haustechnik.");
+  await page.getByRole("button", { name: "Projekt anlegen" }).click();
+  await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
+  const projectUrl = page.url();
+  await createTopic(page, "Garten");
+  await createTopic(page, "Heizung");
+  await createTopic(page, "Küche");
+  await createProject(page, "Rezepte");
+  await createProject(page, "Urlaub 2027");
+
+  // Ben liest im Projekt mit.
+  await page.goto(`${projectUrl}/mitglieder`);
+  const benValue = await page.getByLabel("Nutzer").locator("option", { hasText: BEN }).getAttribute("value");
+  await page.getByLabel("Nutzer").selectOption(benValue!);
+  await page.getByLabel("Rolle", { exact: true }).selectOption("EDITOR");
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(page.getByTestId(`member-${BEN}`)).toBeVisible();
+
+  // API-Key mit Schreibrecht am Projekt und Transfer „Ablegen“.
+  await page.goto("/einstellungen/api-keys");
+  await page.getByLabel("Name", { exact: true }).fill("Laptop – Claude Code");
+  await page.getByLabel("Gültig").selectOption("90");
+  await page.getByLabel("Zugriff auf Projekt Haus & Garten").selectOption("WRITE");
+  await page.getByLabel("Transfer (persönliche Ablage)").selectOption("SEND");
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  const key = ((await page.getByTestId("new-api-key").textContent()) ?? "").trim();
+  expect(key).toMatch(/^dbk_/);
+
+  // --- Inhalte über MCP ---------------------------------------------------
+  const api = await request.newContext({ baseURL });
+  const project = new URL(projectUrl).pathname.split("/").pop()!;
+  const pdf = makePdf(
+    [
+      ["Wartungsvertrag Gastherme", "Vertragsnummer 2026-0815", "Jahreswartung im Herbst, Abgasmessung inklusive.", "Notdienst: werktags 7 bis 18 Uhr."],
+      ["Leistungen", "Reinigung Brenner und Waermetauscher", "Pruefung Ausdehnungsgefaess", "Protokoll an den Kunden"],
+      ["Kuendigung", "Drei Monate zum Ende des Vertragsjahres."],
+    ],
+  );
+  const pdfId = idOf(
+    await callTool(api, key, "upload_file", { project, topic: "heizung", name: "Wartungsvertrag.pdf", base64: pdf.toString("base64") }),
+  );
+  await callTool(api, key, "upload_file", { project, topic: "garten", name: "Saatgut.csv", text: "Pflanze;Sorte;Menge\nRadieschen;Riesenbutter;1 Tüte\nMöhren;Nantaise;2 Tüten\nSalat;Lollo Rosso;1 Tüte\n" });
+  await callTool(api, key, "upload_file", { project, topic: "kueche", name: "Maße Küche.md", text: "# Maße Küche\n\n- Breite Fensterwand: 3,40 m\n- Tiefe: 2,85 m\n- Höhe Fensterbank: 0,92 m\n" });
+
+  const manualId = idOf(
+    await callTool(api, key, "create_link", {
+      project,
+      topic: "heizung",
+      url: "https://example.org/therme/bedienungsanleitung",
+      title: "Bedienungsanleitung Gastherme",
+      description: "Hersteller-Seite mit Anleitung und Fehlercodes.",
+    }),
+  );
+  await callTool(api, key, "create_link", { project, topic: "garten", url: "https://example.org/hochbeet-anlegen", title: "Hochbeet richtig befüllen", description: "Schichten von unten nach oben: Äste, Laub, Kompost, Erde." });
+  await callTool(api, key, "create_link", { project, topic: "garten", url: "https://example.org/mischkultur-tabelle", description: "Wer passt neben wen?" });
+  await callTool(api, key, "create_link", { project, topic: "kueche", url: "https://example.org/arbeitshoehe-berechnen", title: "Arbeitshöhe berechnen" });
+
+  const diagramId = idOf(
+    await callTool(api, key, "create_diagram", {
+      project,
+      topic: "heizung",
+      title: "Ablauf Heizungswartung",
+      kind: "MERMAID",
+      content: "flowchart LR\n  A[Termin vereinbaren] --> B[Wartung durch Fachbetrieb]\n  B --> C{Mängel?}\n  C -- ja --> D[Angebot einholen]\n  C -- nein --> E[Protokoll ablegen]\n  D --> E",
+    }),
+  );
+  await callTool(api, key, "create_diagram", {
+    project,
+    topic: "garten",
+    title: "Gartenjahr",
+    kind: "MERMAID",
+    content: "gantt\n  dateFormat YYYY-MM-DD\n  title Gartenjahr\n  section Hochbeet\n  Aussaat      :2027-03-15, 45d\n  Ernte        :2027-05-01, 120d\n  section Rasen\n  Vertikutieren :2027-04-01, 7d",
+  });
+
+  const thermeNote = `Die Therme wird **einmal im Jahr** im Herbst gewartet. Den Termin früh vereinbaren, ab Oktober sind die Betriebe ausgebucht.
+
+Freitag 10 Uhr Wartungstermin mit dem Fachbetrieb.
+
+- [ ] Schornsteinfeger anrufen morgen
+- [ ] Heizkörper entlüften @ben
+
+## Ablauf
+
+\`\`\`mermaid
+flowchart LR
+  A[Termin vereinbaren] --> B[Wartung]
+  B --> C{Mängel?}
+  C -- ja --> D[Angebot einholen]
+  C -- nein --> E[Protokoll ablegen]
+\`\`\`
+
+## Unterlagen
+
+- [Wartungsvertrag.pdf](/verweis/datei/${pdfId})
+- [Bedienungsanleitung Gastherme](/verweis/link/${manualId})
+- [Ablauf Heizungswartung](/verweis/grafik/${diagramId})
+
+## Druck prüfen
+
+| Wert | Soll |
+|---|---|
+| Anlagendruck kalt | 1,5 bis 2,0 bar |
+| Vorlauftemperatur | höchstens 55 °C |
+`;
+  const thermeId = idOf(await callTool(api, key, "create_note", { project, topic: "heizung", title: "Wartung Gastherme", content: thermeNote }));
+  await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE });
+  await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE });
+  await callTool(api, key, "create_note", { project, topic: "kueche", title: "Ideen für die neue Küche", content: "- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n" });
+  await callTool(api, key, "send_to_devices", { text: "Einkaufsliste Baumarkt: Tropfschlauch 25 m, Kabelbinder, Blumenerde 3 Sack" });
+  await api.dispose();
+
+  // Warten, bis der Worker alles eingelesen hat (Suche, Indexstatus).
+  for (const topic of ["heizung", "garten"]) {
+    await page.goto(`${projectUrl}/topics/${topic}/notizen`);
+    await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
+    await page.goto(`${projectUrl}/topics/${topic}/dateien`);
+    await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
+  }
+
+  // --- Bilder (Desktop) ---------------------------------------------------
+  await page.goto("/");
+  await expect(page.getByTestId("recent-item").first()).toBeVisible();
+  await shot(page, "uebersicht");
+
+  await page.goto(projectUrl);
+  await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
+  await shot(page, "projekt-uebersicht");
+
+  await page.goto(`${projectUrl}/aufgaben`);
+  await expect(page.getByTestId("task-item").first()).toBeVisible();
+  await shot(page, "aufgaben");
+
+  const heizung = `${projectUrl}/topics/heizung`;
+  await page.goto(`${heizung}/notizen/${thermeId}`);
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(page, "notiz-ansicht", undefined, true);
+
+  // Terminvorschlag oben in der Notiz und das Fenster „Termin eintragen“.
+  await expect(page.getByTestId("date-suggestion").first()).toBeVisible();
+  {
+    // Bereich der Hinweise mit etwas Rand (der Knopf „Kein Termin“ steht ganz rechts).
+    const box = (await page.getByTestId("date-suggestion").first().locator("xpath=..").boundingBox())!;
+    await settle(page);
+    await maskOrigin(page);
+    await page.screenshot({
+      path: path.join(OUT, "termin-vorschlag.png"),
+      clip: { x: Math.max(0, box.x - 16), y: Math.max(0, box.y - 12), width: Math.min(1280, box.width + 80), height: box.height + 24 },
+      animations: "disabled",
+      caret: "hide",
+    });
+  }
+  await page.getByTestId("date-suggestion").filter({ hasText: "Wartungstermin" }).getByTestId("calendar-open").click();
+  const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
+  await expect(dialog).toBeVisible();
+  await shot(page, "termin-dialog", dialog);
+  await page.keyboard.press("Escape");
+  await page.reload();
+
+  await page.goto(`${heizung}/notizen/${thermeId}/bearbeiten`);
+  await noteSource(page);
+  const split = page.getByRole("button", { name: "Geteilt", exact: true });
+  if (await split.isVisible()) await split.click();
+  await expect(page.getByTestId("note-preview").getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await page.getByTestId("note-editor-source").locator(".cm-scroller").evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForTimeout(500);
+  await shot(page, "notiz-editor");
+
+  await page.getByRole("button", { name: "Verweis einfügen" }).click();
+  const picker = page.getByTestId("reference-picker");
+  await picker.getByLabel("Notiz, Datei, Link oder Grafik suchen").fill("Wart");
+  await expect(picker.getByTestId("reference-hit").first()).toBeVisible();
+  await shot(page, "verweis-einfuegen");
+  await page.keyboard.press("Escape");
+
+  await page.goto(`${heizung}/dateien`);
+  await expect(page.getByTestId("file-row-Wartungsvertrag.pdf")).toBeVisible();
+  await shot(page, "dateien");
+
+  await page.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
+  await expect(page.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
+  await shot(page, "pdf-betrachter");
+
+  await page.goto(`${projectUrl}/topics/garten/links`);
+  await expect(page.getByTestId("bookmark-item").first()).toBeVisible();
+  await shot(page, "links");
+
+  await page.goto(`${heizung}/grafiken/${diagramId}`);
+  await expect(page.getByTestId("mermaid-preview")).toBeVisible();
+  await shot(page, "grafik-mermaid");
+
+  await page.goto(`/suche?q=${encodeURIComponent("Wann muss die Therme gewartet werden?")}`);
+  await expect(page.getByTestId("search-hit").first()).toBeVisible();
+  await shot(page, "suche");
+
+  await page.goto("/transfer");
+  await expect(page.getByTestId("realtime-status")).toHaveAttribute("data-state", "open");
+  await page.getByTestId("transfer-text").fill("Code fürs Gartentor: 4711");
+  await page.getByRole("button", { name: "Text ablegen" }).click();
+  await expect(page.getByTestId("drop-item")).toHaveCount(2);
+  await shot(page, "transfer");
+
+  await page.goto("/einstellungen/api-keys");
+  await expect(page.getByTestId("mcp-connect")).toBeVisible();
+  await shot(page, "api-keys");
+  await shot(page, "ki-verbinden", page.getByTestId("mcp-connect"));
+
+  await page.goto(`${projectUrl}/mitglieder`);
+  await shot(page, "mitglieder");
+
+  await page.goto("/verwaltung");
+  await shot(page, "verwaltung");
+
+  // --- Bilder (Handy) -----------------------------------------------------
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: "light",
+    locale: "de-DE",
+    timezoneId: "Europe/Berlin",
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+  });
+  const phone = await mobile.newPage();
+  await devLogin(phone, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
+  await expect(phone).toHaveURL(HOME_URL);
+  await shot(phone, "mobil-uebersicht");
+  await phone.goto(`${heizung}/notizen/${thermeId}`);
+  await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(phone, "mobil-notiz");
+  await phone.goto(`${heizung}/dateien`);
+  await phone.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
+  await expect(phone.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
+  await shot(phone, "mobil-pdf");
+  await mobile.close();
+});

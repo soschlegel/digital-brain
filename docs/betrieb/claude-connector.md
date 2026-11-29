@@ -14,7 +14,53 @@ claude.ai (Cloud) ──OAuth──▶ Gateway (https, öffentlich) ──Bearer
 ```
 
 Claude Code und `mcp-remote` brauchen das Gateway nicht; sie schicken den
-Key direkt (Anleitung auf **Einstellungen → API-Keys**).
+Key direkt (Anleitung auf **Einstellungen → API-Keys**, Abschnitt **Mit
+KI-Assistenten verbinden**).
+
+## Ohne Gateway: Claude Code und Claude Desktop
+
+**Claude Code** (Terminal, VS Code), einmal je Rechner:
+
+```sh
+claude mcp add --transport http --scope user digital-brain https://brain.example.de/api/mcp --header "Authorization: Bearer dbk_…"
+claude mcp list     # zeigt „digital-brain: … Connected“
+```
+
+Für ein einzelnes Projekt stattdessen eine Datei `.mcp.json` im Projekt,
+der Key kommt aus der Umgebungsvariable `DIGITAL_BRAIN_KEY` und gerät so
+nicht ins Repository:
+
+```json
+{
+  "mcpServers": {
+    "digital-brain": {
+      "type": "http",
+      "url": "https://brain.example.de/api/mcp",
+      "headers": { "Authorization": "Bearer ${DIGITAL_BRAIN_KEY}" }
+    }
+  }
+}
+```
+
+**Claude Desktop** über `mcp-remote` (braucht Node.js): in
+`claude_desktop_config.json` eintragen und Claude Desktop neu starten. Kein
+Leerzeichen nach `Authorization:`.
+
+```json
+{
+  "mcpServers": {
+    "digital-brain": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://brain.example.de/api/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer dbk_…" }
+    }
+  }
+}
+```
+
+Die App muss dafür vom jeweiligen Rechner aus erreichbar sein, nicht aus
+dem Internet. Für claude.ai im Browser und die Handy-App braucht es
+dagegen das Gateway (unten).
 
 ## Was Digital Brain vom Gateway erwartet
 

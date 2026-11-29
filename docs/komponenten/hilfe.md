@@ -25,6 +25,17 @@ was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
   Markdown-Komponente (`components/content/markdown.tsx`: kein rohes HTML,
   rehype-sanitize). Es gibt keine eigene Markdown-Auslegung und keine
   Änderung an der CSP.
+- **Bilder:** Die Hilfedateien binden Screenshots als
+  `![Beschreibung](../../public/hilfe-bilder/name.png)` ein (so zeigt sie
+  auch GitHub). `helpImageSrc` (`lib/help/markdown.ts`, rein) wandelt genau
+  dieses Muster in `/hilfe-bilder/name.png`; `HelpBody` gibt es der
+  Markdown-Komponente als `resolveUrl` mit, Links bleiben unverändert.
+  Jede andere Bildquelle (fremde Adresse, anderer Ordner, `..` im Namen,
+  kein PNG) ergibt `null`, die Markdown-Komponente zeigt dann nur den
+  Alternativtext. Ausgeliefert werden die Bilder als statische Dateien von
+  Next.js aus `public/` (im Image vorhanden, `COPY … public` im
+  Dockerfile); hinter dem Proxy wie jede Seite nur mit Sitzungs-Cookie.
+  `img-src 'self'` deckt sie ab, die CSP bleibt unverändert.
 - **Seiten** (`app/(app)/hilfe/`): `/hilfe` zeigt das Inhaltsverzeichnis
   (Themenkarten mit Kurzbeschreibung), `/hilfe/<thema>` das Thema mit
   „Auf dieser Seite“ (Abschnittsliste, bei mehr als einem Abschnitt),
@@ -90,13 +101,41 @@ Alle angemeldeten Nutzer (Sitzung über `requirePageActor`) sehen Hilfe und
 Neuigkeiten. Admin-Inhalte (Thema „Für Admins“, Betreiberhinweise) nur mit
 `canAdministrate`.
 
+## Screenshots neu erzeugen
+
+Die Bilder unter `public/hilfe-bilder/` (Hilfe, README, Doku) entstehen
+aus der laufenden App mit erfundenen Beispieldaten: Projekt „Haus &
+Garten“ mit Topics, Notizen mit Mermaid, Code, Aufgaben und Terminen, ein
+PDF, Links, eine Grafik, Transfer-Einträge, Mitglieder Anna und Ben. Das
+Skript `e2e-doku/screenshots.spec.ts` legt das Gerüst über die Oberfläche
+an (Projekt, Topics, Mitglieder, API-Key) und die Inhalte über MCP mit
+diesem Key, wartet auf den Suchindex und fotografiert Desktop (1280 × 860)
+und Handy (390 × 844, doppelte Auflösung), helles Thema. Vor jedem Bild
+ersetzt es die lokale Adresse in der Seite durch
+`https://brain.example.de`. Es läuft mit eigener Konfiguration
+(`playwright.doku.config.ts`, Ordner `e2e-doku/`) und nie im normalen
+E2E-Lauf. Aufruf (PowerShell):
+
+```powershell
+$env:E2E_ADMIN_EMAIL = "anna@example.org"   # erscheint oben rechts im Bild
+npm run test:e2e -- --config=playwright.doku.config.ts
+```
+
+`scripts/e2e.mjs` stellt wie gewohnt frische Datenbank, Server und Worker
+bereit (eigene `E2E_DATABASE_NAME`/`E2E_PORT` beachten). Danach jedes Bild
+ansehen (keine Fehlermeldung, keine echten Daten) und committen. Neue
+Bilder: einen `shot(...)`-Aufruf ergänzen und das Bild in der Hilfedatei
+einbinden; `tests/help.test.ts` prüft, dass jedes eingebundene Bild
+existiert.
+
 ## Tests
 
 - `tests/help.test.ts`: Aufbereitung (Titel, Kurzbeschreibung, Anker,
   Codezäune, Querverweise, entschärfte Ziele), Darstellung (Anker,
-  rohes HTML und `javascript:` wirkungslos), Inhalte (feste
-  Themenliste, Admin-Thema versteckt, jeder Querverweis und jede
-  Kontexthilfe zeigt auf Thema und Anker, keine echten Adressen oder HTML).
+  rohes HTML und `javascript:` wirkungslos, Bilder nur aus
+  `public/hilfe-bilder/`), Inhalte (feste Themenliste, Admin-Thema
+  versteckt, jeder Querverweis und jede Kontexthilfe zeigt auf Thema und
+  Anker, jedes Bild existiert, keine echten Adressen oder HTML).
 - `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
   Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
   (Überschriften im Format, eindeutig, absteigend).

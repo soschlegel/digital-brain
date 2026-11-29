@@ -22,6 +22,8 @@ Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast. Zu jedem Ke
 
 Ein Key, der abgelaufen oder widerrufen ist, ist so markiert und funktioniert nicht mehr.
 
+![Die Seite „API-Keys“ mit einem Key unter „Deine Keys“ und dem Formular „Neuer Key“](../../public/hilfe-bilder/api-keys.png)
+
 Steht bei einem Zugriff **kein Zugriff mehr**, hast du selbst keinen Zugriff mehr auf dieses Projekt oder Topic, etwa weil dich jemand als Mitglied entfernt hat. Dann kann auch der Key dort nichts mehr. Beim nächsten Bearbeiten fällt der Eintrag weg.
 
 ### Neuen Key anlegen
