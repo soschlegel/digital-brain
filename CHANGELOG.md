@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.4 — Aufgaben aus Notizen, Termine in den Kalender
+## 2026-11-29.4 — Aufgaben aus Notizen, Termine in den Kalender ([#45](https://github.com/soschlegel/digital-brain/pull/45))
 
 - Aufgaben: Jede Zeile `- [ ] …` in einer Notiz ist jetzt eine Aufgabe. Der
   neue Reiter „Aufgaben“ (gleich nach „Notizen“) sammelt sie je Projekt und
