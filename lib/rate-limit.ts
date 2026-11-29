@@ -83,6 +83,9 @@ export const RATE_RULES = {
   upload: { limit: 120, windowMs: MINUTE },
   save: { limit: 240, windowMs: MINUTE },
   lookup: { limit: 300, windowMs: MINUTE },
+  // KI-Antworten in der Suche je Nutzer (lib/llm/answer.ts): eigener Topf,
+  // weil jede Anfrage einen (womöglich kostenpflichtigen) Endpunkt belastet.
+  llmAnswer: { limit: 10, windowMs: MINUTE },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;

@@ -223,5 +223,7 @@ services:
       WORKER_POLL_MS: ${WORKER_POLL_MS:-}
       GIT_MIRROR_MAX_BYTES: ${GIT_MIRROR_MAX_BYTES:-}
       GIT_MIRROR_TIMEOUT_MS: ${GIT_MIRROR_TIMEOUT_MS:-}
+      # KI-Kurzfassungen: Ruhezeit nach der letzten Änderung in s (120).
+      LLM_SUMMARY_DELAY_SECONDS: ${LLM_SUMMARY_DELAY_SECONDS:-}
     volumes:
       - ${DATA_ROOT}:/srv/data

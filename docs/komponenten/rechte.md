@@ -59,9 +59,11 @@ Wirksame Rolle am Ort (Projekt ohne Topic bzw. Topic):
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
+| KI-Auswertung des Ortes einstellen (allgemein wählbare Endpunkte; [llm.md](llm.md)) | — | — | ja | ja (jeder eingeschaltete Endpunkt) |
+| Automatische Kurzfassung löschen / neu erzeugen | — | ja | ja | ja |
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
-| Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung) | — | — | — | ja |
+| Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
 
 Über einen API-Key gilt höchstens `READ` → `VIEWER` bzw. `WRITE` →
 `EDITOR`, und nie die Zeilen ab „Mitglieder“.

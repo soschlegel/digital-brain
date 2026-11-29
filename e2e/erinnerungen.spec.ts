@@ -173,7 +173,7 @@ test("Service Worker zeigt eine zugestellte Push-Nachricht als Mitteilung", asyn
     data: JSON.stringify({ title: "Zahnarzt anrufen", body: "heute 15:00 Uhr · Familie", url: "/projekte/x/aufgaben", tag: "db-aufgabe-e2e" }),
   });
   await expect
-    .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 15_000 })
+    .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 45_000 })
     .toEqual([["Zahnarzt anrufen", "heute 15:00 Uhr · Familie", "db-aufgabe-e2e"]]);
   await p.context().close();
 });

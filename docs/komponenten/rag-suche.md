@@ -1,7 +1,9 @@
 # RAG und Suche
 
 **Zweck:** Inhalte (Notizen, Dateien, Grafiken, Repos, Links) in Abschnitte
-zerlegen, einbetten und hybrid durchsuchen — nur Retrieval, kein LLM.
+zerlegen, einbetten und hybrid durchsuchen — Retrieval, das immer ohne LLM
+funktioniert. Darauf bauen optional die KI-Antworten und Kurzfassungen auf
+([llm.md](llm.md)).
 
 ## Ablauf
 Änderung an einer Quelle → `requestIndex(type, id)` (nach dem COMMIT):
@@ -123,10 +125,20 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   einzeln lesbar) — nie nachträglich gefiltert. API-Keys wirken über ihre
   Scopes. Alle Eingaben als Parameter (`Prisma.sql`).
 - Titel und Links kommen zur Suchzeit aus der Registry (aktuelle Namen).
+- **Automatische Kurzfassung:** Gibt es für eine Quelle eine Kurzfassung
+  (`SourceSummary`, LLM vor regelbasiert, [llm.md](llm.md)), hängt
+  `runIndexJob` an ihre Abschnitte einen weiteren mit der Überschrift
+  „Automatische Kurzfassung“ (Kurzfassung + „Stichworte: …“) — ohne die
+  Zerlegung zu ändern. So findet die Suche Quellen auch über ihre
+  Stichworte. `removeIndex` löscht die Kurzfassungen mit. Nach erfolgreicher
+  Indexierung stößt der Handler `rag.index` ggf. eine neue Kurzfassung an
+  (`requestSummaryAfterIndex`).
 
 **Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
 Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen
-„Aus dem Text der abgerufenen Zielseite“).
+„Aus dem Text der abgerufenen Zielseite“, Treffer aus der Kurzfassung „Aus der automatisch erzeugten Kurzfassung“).
+Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber der
+Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).
 

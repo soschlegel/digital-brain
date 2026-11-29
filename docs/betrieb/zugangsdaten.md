@@ -26,6 +26,7 @@ nie in einem Screenshot.
 | [Token für Git-Spiegel](#7-token-für-spiegel-privater-repositories) | private Repos spiegeln | bei Bedarf | GitHub (o. a.) | in der App am Spiegel |
 | [claude.ai-Connector](#8-claudeai-connector-gateway) | Claude im Browser/Handy | bei Bedarf | eigenes Gateway | Verwaltung bzw. `MCP_CONNECTOR_URL` |
 | [Google Kalender](#9-google-kalender) | Termine aus Notizen direkt eintragen (der vorausgefüllte Link braucht nichts) | bei Bedarf | Google Cloud Console (Projekt aus Abschnitt 4) | dieselben `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, Weiterleitungs-URI ergänzen, Verwaltung → Einschalten |
+| [Claude als KI-Endpunkt](#11-claude-als-ki-endpunkt-anthropic-api) | Antworten und Kurzfassungen durch Claude (fremder Dienst, kostenpflichtig) | bei Bedarf | Anthropic Console | Verwaltung → KI-Endpunkte (verschlüsselt gespeichert) |
 | [Entwicklung: GitHub CLI](#10-für-die-entwicklung-github-cli) | Pull Requests, Project | nur Entwicklung | `gh auth login` | lokal im Schlüsselbund |
 
 ## 1. Datenbank-Passwort
@@ -337,6 +338,47 @@ gh auth refresh -s project
 Benötigte Berechtigungen: `repo`, `workflow` und für das Project `project`.
 Das Token liegt im Schlüsselbund des Rechners, nicht im Repository.
 
+## 11. Claude als KI-Endpunkt (Anthropic-API)
+
+Wozu: Claude beantwortet Fragen in der Suche und fasst Inhalte zusammen —
+nur in Projekten und Topics, denen der Endpunkt zugewiesen ist
+([../komponenten/llm.md](../komponenten/llm.md)). Das ist ein **fremder
+Dienst**: Die Inhalte dieser Orte (für Antworten die Frage und passende
+Ausschnitte, für Kurzfassungen der Text) gehen an Anthropic. Es gelten die
+Bedingungen und Datenschutzbestimmungen von Anthropic; die
+Datenschutzerklärung der Instanz nennt das automatisch, solange ein
+fremder Dienst eingerichtet ist. Ein lokales Modell im eigenen Netz:
+[lokales-llm.md](lokales-llm.md).
+
+1. In der **Anthropic Console** (console.anthropic.com) ein Konto bzw. eine
+   Organisation einrichten, Zahlungsweise hinterlegen, unter **API Keys**
+   einen Schlüssel anlegen (eigener Workspace und ein Ausgabenlimit sind
+   empfehlenswert).
+2. In Digital Brain als Admin: **Verwaltung → KI-Endpunkte → Neuer
+   KI-Endpunkt**: Schnittstelle **Anthropic Messages API (Claude)**, Adresse
+   `https://api.anthropic.com`, Modell als Modell-ID aus der Doku von
+   Anthropic (z. B. `claude-haiku-5-5`, `claude-sonnet-5-5` oder
+   `claude-opus-5-5`), Schlüssel einfügen, **Fremder Dienst** wählen,
+   **Antwort (Token)** großzügig (z. B. 4096 — neuere Modelle denken vor der
+   Antwort nach und verbrauchen dafür Token).
+3. **Verbindung testen.** Der Schlüssel wird verschlüsselt gespeichert
+   (mit `AUTH_SECRET`) und nie wieder angezeigt.
+4. Erst die Zuweisung durch einen Verwalter im Abschnitt **KI-Auswertung**
+   eines Projekts/Topics schickt Inhalte dorthin — die Auswahl kennzeichnet
+   fremde Dienste deutlich.
+
+**Kosten:** Anthropic rechnet je Token ab (Eingabe und Ausgabe, Preise auf
+der Website von Anthropic). Die Seite KI-Endpunkte zeigt Anfragen und
+ungefähre Token heute und in 30 Tagen. Zusammenfassen läuft im Hintergrund
+für jede neue und wesentlich geänderte Notiz, Datei und jeden Link der
+zugewiesenen Orte — beim Einschalten auch für den Bestand. Für große Orte
+ein günstiges Modell wählen oder nur „Fragen beantworten“ einschalten.
+
+**Wechsel / Widerruf:** neuen Schlüssel in der Console anlegen, beim
+Endpunkt unter **Bearbeiten** eintragen, alten in der Console löschen.
+Verloren gegangenes `AUTH_SECRET` macht den gespeicherten Schlüssel
+unlesbar — dann neu eintragen.
+
 ## Wenn etwas kompromittiert ist
 
 | Betroffen | Sofort tun |
@@ -344,6 +386,7 @@ Das Token liegt im Schlüsselbund des Rechners, nicht im Repository.
 | API-Key | In der App widerrufen (wirkt beim nächsten Aufruf), neuen anlegen |
 | GitHub-/Google-Client-Secret | Beim Anbieter neues Secret erzeugen, im Stack eintragen, neu deployen, altes löschen |
 | Spiegel-Token | Beim Quell-Dienst widerrufen, neues in den Einstellungen des Spiegels eintragen |
+| API-Schlüssel eines KI-Endpunkts | Beim Anbieter (z. B. Anthropic Console) widerrufen, neuen beim Endpunkt unter **Bearbeiten** eintragen |
 | Sitzung eines Nutzers | Admin sperrt den Nutzer (beendet alle Sitzungen) oder setzt dessen MFA zurück |
-| `AUTH_SECRET` | Neues setzen und neu deployen: MFA und Spiegel-Tokens müssen neu eingerichtet werden (siehe Abschnitt 2). Bestehende Sitzungen liegen in der Datenbank — zum Beenden die betroffenen Nutzer sperren oder die Tabelle der Sitzungen leeren |
+| `AUTH_SECRET` | Neues setzen und neu deployen: MFA, Spiegel-Tokens und Schlüssel der KI-Endpunkte müssen neu eingerichtet werden (siehe Abschnitt 2). Bestehende Sitzungen liegen in der Datenbank — zum Beenden die betroffenen Nutzer sperren oder die Tabelle der Sitzungen leeren |
 | Datenbank-Passwort | In der Datenbank und im Stack ändern, neu deployen |

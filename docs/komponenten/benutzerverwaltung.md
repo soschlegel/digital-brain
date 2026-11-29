@@ -1,6 +1,6 @@
 # Verwaltung: Administration und Benutzerverwaltung
 
-**Zweck:** Alles, was nur Admins dürfen, in zwei Reitern unter dem
+**Zweck:** Alles, was nur Admins dürfen, in drei Reitern unter dem
 Navigationspunkt **Verwaltung** (Desktop oben, am Handy unter „Mehr“):
 Einstellungen der Instanz und die Nutzer samt ihren Rechten in Projekten
 und Topics. Am Handy steht unter „Mehr“ zusätzlich **Benutzerverwaltung**
@@ -17,6 +17,7 @@ der genaueste Eintrag als aktiv).
 | `/verwaltung` | Administration | MFA-Pflicht, Betreiber (Datenschutz/Nutzungsbedingungen), Adresse des KI-Connectors, Google Kalender |
 | `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA, Suche nach Name/E-Mail und Filter nach Status; Rolle ändern, sperren, MFA zurücksetzen |
 | `/verwaltung/benutzer/<id>` | Benutzerverwaltung | Detailseite: Konto (dieselben Aktionen) und **Projekte und Topics** |
+| `/verwaltung/ki` | KI-Endpunkte | LLM-Endpunkte anlegen, bearbeiten, testen, löschen; Status und Verbrauch ([llm.md](llm.md)) |
 
 Die alte Adresse `/verwaltung` bleibt gültig (jetzt Administration). Wer
 kein Admin ist, wird zur Übersicht umgeleitet; eine unbekannte Nutzer-Id

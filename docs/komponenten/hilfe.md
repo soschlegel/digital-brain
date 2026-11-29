@@ -113,7 +113,10 @@ an (Projekt, Topics, Mitglieder, API-Key) und die Inhalte über MCP mit
 diesem Key, wartet auf den Suchindex und fotografiert Desktop (1280 × 860)
 und Handy (390 × 844, doppelte Auflösung), helles Thema. Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
-`https://brain.example.de`. Es läuft mit eigener Konfiguration
+`https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
+es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
+im Bild als `rechner.lan:11434` gezeigt); ohne `LLM_FAKE_URL` entfallen
+sie. Es läuft mit eigener Konfiguration
 (`playwright.doku.config.ts`, Ordner `e2e-doku/`) und nie im normalen
 E2E-Lauf. Aufruf (PowerShell):
 
