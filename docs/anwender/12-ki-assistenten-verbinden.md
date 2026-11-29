@@ -34,24 +34,24 @@ Unter dem Formular steht der Abschnitt **Mit KI-Assistenten verbinden**. Er zeig
 Mit einem Key, der nur **Lesen** darf:
 
 - In allem suchen, was der Key sehen darf.
-- Projekte, Topics, Notizen, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken.
+- Projekte, Topics, Notizen, Links, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken.
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:
 
-- Notizen, Dateien und Grafiken anlegen und ändern.
+- Notizen, Links, Dateien und Grafiken anlegen und ändern.
 
 Mit dem Transfer-Recht **Ablegen** kann sie außerdem Text an deine Geräte schicken. Mit **Lesen und ablegen** kann sie auch lesen, was in deinem Transfer liegt.
 
 ## Was die KI nicht darf
 
-- **Nichts löschen.** Weder Notizen noch Dateien noch Projekte.
+- **Nichts löschen.** Weder Notizen noch Links noch Dateien noch Projekte.
 - **Nichts verwalten.** Keine Projekte oder Topics anlegen oder ändern, keine Mitglieder, keine Rechte, keine Keys.
 - **Nicht in Repos schreiben.** Repos kann sie nur lesen.
 - **Nichts überschreiben, ohne es zu merken.** Wurde eine Notiz inzwischen geändert, bricht der Assistent ab, statt deine Änderung zu überschreiben.
 - **Nichts sehen, was du nicht siehst** und nichts außerhalb des Zugriffs, den du dem Key gegeben hast.
 
-Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
+Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Links haben keine Versionen, ihre Änderungen stehen aber im Protokoll der App. Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
 
 > **Gut zu wissen:** Die Zwei-Faktor-Anmeldung gilt für Keys nicht. Der Key allein genügt. Geh deshalb sparsam mit **Schreiben** um und wähl möglichst kurze Laufzeiten.
 

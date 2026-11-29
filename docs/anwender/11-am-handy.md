@@ -8,7 +8,7 @@ Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, 
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
-- Die Reiter eines Projekts (Notizen, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
+- Die Reiter eines Projekts (Notizen, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
 - Die Schnellnotiz steht auf der Übersicht ganz oben, damit du schnell etwas festhalten kannst.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
@@ -43,6 +43,7 @@ Auf Android kannst du Dinge aus anderen Apps direkt an Digital Brain schicken: e
 3. Wähl, wohin es soll:
    - **An Transfer schicken:** Es landet im Transfer und erscheint auf deinen anderen Geräten.
    - **In ein Projekt oder Topic:** Wähl bei **Ablegen in** den Ort. Text wird zu einer Notiz (wenn du willst mit eigenem **Titel der Notiz**), Fotos und Dateien werden Dateien.
+   - **Als Link speichern:** Erscheint, wenn du eine einzelne Webseite teilst (ohne Dateien). Wähl bei **Speichern in** den Ort. Die Adresse landet unter **Links**, der Titel kommt aus dem Geteilten (siehe [Links sammeln](05-notizen.md#links-sammeln)). Ist sie dort schon gespeichert, öffnet die App den vorhandenen Link.
    - **Verwerfen:** Du willst es doch nicht.
 
 Das Geteilte wartet höchstens 30 Minuten auf deine Entscheidung. Du kannst bis zu 10 Dateien auf einmal teilen. Ist das Geteilte zu groß, sagt die App es dir.

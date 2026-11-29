@@ -5,23 +5,51 @@ import { revalidatePath } from "next/cache";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
-import { noteHref } from "@/lib/content/links";
-import { createQuickNote, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
+import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
+import { bookmarkHref, noteHref } from "@/lib/content/links";
+import { createQuickBookmark, createQuickNote, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 
 export type QuickNoteState = ActionState & { href?: string };
 
+async function placeOf(where: { projectId: string; topicId: string | null }) {
+  const [project, topic] = await Promise.all([
+    prisma.project.findUnique({ where: { id: where.projectId }, select: { slug: true } }),
+    where.topicId ? prisma.topic.findUnique({ where: { id: where.topicId }, select: { slug: true } }) : null,
+  ]);
+  return project ? { projectSlug: project.slug, topicSlug: topic?.slug } : null;
+}
+
 /**
  * Schnellnotiz der Übersicht: liest nur das Formular und ruft den Dienst
- * (Rechte prüft createNote). Merkt sich das Ziel als Vorauswahl.
+ * (Rechte prüft createNote bzw. createBookmark). Mit `as=link` (Knopf „Als
+ * Link speichern“, erscheint nur bei reiner Adresse) wird der Text als Link
+ * gespeichert. Merkt sich das Ziel als Vorauswahl.
  */
 export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promise<QuickNoteState> {
   let href: string | undefined;
   const target = field(form, "target");
+  const asLink = field(form, "as") === "link";
   const res = await runAction(async () => {
-    const note = await createQuickNote(await requireActor(), { target, title: field(form, "title"), content: field(form, "content") });
-    const place = await prisma.note.findUnique({ where: { id: note.id }, select: { project: { select: { slug: true } }, topic: { select: { slug: true } } } });
-    if (place) href = noteHref({ projectSlug: place.project.slug, topicSlug: place.topic?.slug }, note.id);
+    const actor = await requireActor();
+    if (asLink) {
+      try {
+        const b = await createQuickBookmark(actor, { target, url: field(form, "content"), title: field(form, "title") });
+        const place = await placeOf(b);
+        if (place) href = bookmarkHref(place, b.id);
+        return { message: `Link „${b.title}“ gespeichert.` };
+      } catch (err) {
+        if (!(err instanceof DuplicateBookmarkError)) throw err;
+        // Nicht doppelt anlegen, sondern den vorhandenen Link anbieten.
+        const b = await prisma.bookmark.findUnique({ where: { id: err.existing.id }, select: { id: true, projectId: true, topicId: true } });
+        const place = b ? await placeOf(b) : null;
+        if (b && place) href = bookmarkHref(place, b.id);
+        throw err;
+      }
+    }
+    const note = await createQuickNote(actor, { target, title: field(form, "title"), content: field(form, "content") });
+    const place = await placeOf(note);
+    if (place) href = noteHref(place, note.id);
     return { message: `Notiz „${note.title}“ angelegt.` };
   });
   if (res.ok) {

@@ -5,6 +5,7 @@
  */
 import { diagramTools } from "./diagrams";
 import { fileTools } from "./files";
+import { linkTools } from "./links";
 import { noteTools } from "./notes";
 import { projectTools } from "./projects";
 import { repoTools } from "./repos";
@@ -16,6 +17,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   projectTools,
   searchTools,
   noteTools,
+  linkTools,
   fileTools,
   diagramTools,
   repoTools,

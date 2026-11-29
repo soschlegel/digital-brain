@@ -9,9 +9,9 @@ import { getSessionState } from "@/lib/auth/session";
 import { deviceLabel } from "@/lib/drops/device";
 import { UnauthenticatedError } from "@/lib/errors";
 import { QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
-import { noteHref, folderHref } from "@/lib/content/links";
+import { bookmarkHref, noteHref, folderHref } from "@/lib/content/links";
 import { prisma } from "@/lib/prisma";
-import { shareToPlace, shareToTransfer } from "@/lib/share/service";
+import { shareToBookmark, shareToPlace, shareToTransfer } from "@/lib/share/service";
 import { deleteShare, loadShare, type ShareOwner } from "@/lib/share/staging";
 
 /**
@@ -52,6 +52,27 @@ export async function shareToPlaceAction(id: string, _s: ActionState, form: Form
   });
   if (res.ok) {
     // Ziel als Vorauswahl merken — dasselbe Cookie wie die Schnellnotiz.
+    (await cookies()).set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    revalidatePath("/");
+    redirect(href);
+  }
+  return res;
+}
+
+/** „Als Link speichern“: danach auf den Link-Eintrag (bei schon vorhandener Adresse mit Hinweis). */
+export async function shareToBookmarkAction(id: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  let href = "/";
+  const target = field(form, "target");
+  const res = await runAction(async () => {
+    const { actor, owner } = await currentOwner();
+    const r = await shareToBookmark(actor, owner, id, { target, title: field(form, "title") });
+    const [project, topic] = await Promise.all([
+      prisma.project.findUnique({ where: { id: r.projectId }, select: { slug: true } }),
+      r.topicId ? prisma.topic.findUnique({ where: { id: r.topicId }, select: { slug: true } }) : null,
+    ]);
+    if (project) href = `${bookmarkHref({ projectSlug: project.slug, topicSlug: topic?.slug }, r.bookmarkId)}${r.duplicate ? "?hinweis=schon" : ""}`;
+  });
+  if (res.ok) {
     (await cookies()).set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
     revalidatePath("/");
     redirect(href);

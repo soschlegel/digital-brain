@@ -1,6 +1,6 @@
 # RAG und Suche
 
-**Zweck:** Inhalte (Notizen, Dateien, Repos; später Grafiken) in Abschnitte
+**Zweck:** Inhalte (Notizen, Dateien, Grafiken, Repos, Links) in Abschnitte
 zerlegen, einbetten und hybrid durchsuchen — nur Retrieval, kein LLM.
 
 ## Ablauf
@@ -61,7 +61,7 @@ Stapeln zu 16; Web-Prozess: Anfragen mit `query: `). Lokal lädt
 ## Quellen-Registry (`lib/rag/sources.ts`)
 ```ts
 interface SourceProvider {
-  type: ChunkSourceType;              // "NOTE" | "FILE" | "DIAGRAM" | "REPO"
+  type: ChunkSourceType;              // "NOTE" | "FILE" | "DIAGRAM" | "REPO" | "BOOKMARK"
   label: string;                      // „Notiz“
   load(id): Promise<LoadedSource | null>;     // Text + Ort; null = weg
   scope(id, tx?): Promise<{ projectId; topicId; updatedAt } | null>;
@@ -72,7 +72,7 @@ interface SourceProvider {
 LoadedSource = { projectId, topicId, updatedAt, title, metadata? }
   & ({ document: ExtractedDocument; truncated? } | { unsupported: string })
 ```
-Notizen und Dateien: `lib/content/sources.ts`; Repos: `lib/git/index-source.ts`
+Notizen und Dateien: `lib/content/sources.ts`; Grafiken: `lib/diagrams/source.ts`; Links: `lib/bookmarks/source.ts` (Titel, Host, Adresse, Beschreibung — nie die Zielseite; Treffer verlinken auf den Eintrag in der App, siehe [links.md](links.md)); Repos: `lib/git/index-source.ts`
 mit eigenem Lauf (`index`: dateiweise, inkrementell nach Blob-Id,
 `sourcePath` = Dateipfad) und Treffer-Link je Datei samt Zeilen
 (`describeChunk`) — siehe [git.md](git.md). `runIndexJob` ruft bei einer
@@ -116,7 +116,7 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   Scopes. Alle Eingaben als Parameter (`Prisma.sql`).
 - Titel und Links kommen zur Suchzeit aus der Registry (aktuelle Namen).
 
-**Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart;
+**Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
 Treffer mit Ausschnitt, Position, Sprung zur Quelle).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).

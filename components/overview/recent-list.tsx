@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatDateTime } from "@/components/labels";
 import type { RecentItem, RecentKind } from "@/lib/overview/service";
 
-export const RECENT_KIND_LABEL: Record<RecentKind, string> = { NOTE: "Notiz", FILE: "Datei", DIAGRAM: "Grafik", REPO: "Repo" };
+export const RECENT_KIND_LABEL: Record<RecentKind, string> = { NOTE: "Notiz", FILE: "Datei", DIAGRAM: "Grafik", REPO: "Repo", BOOKMARK: "Link" };
 
 /** Liste „Zuletzt geändert“ (Art, Titel, Ort, Zeitpunkt, wer). */
 export function RecentList({ items }: { items: RecentItem[] }) {

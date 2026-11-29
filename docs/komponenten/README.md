@@ -17,8 +17,9 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Sicherheits-Kopfzeilen (CSP) | [sicherheit.md](sicherheit.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
+| Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |
-| RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos) |
+| RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
@@ -33,6 +34,7 @@ Dateien (Navigation, Schema, server.ts) sind schon vorbereitet.
 | Bereich | Seiten (Platzhalter) | Andockstellen |
 |---|---|---|
 | Notizen/Dateien | fertig ([notizen.md](notizen.md), [dateien.md](dateien.md)) | Dienste `lib/content/notes.ts`, `lib/content/files.ts` (`createFile` nimmt Buffer/Stream — für MCP und Transfer-Übernahme) |
+| Links | fertig ([links.md](links.md)) | Dienste `lib/bookmarks/service.ts` (für MCP, Übersicht, Teilen-Ziel); Zielseiten auswerten: Job-Typ `bookmark.fetch` in `lib/bookmarks/fetch.ts` (noch ohne Handler) |
 | Grafiken | fertig ([grafiken.md](grafiken.md)) | Dienste in `lib/diagrams/service.ts` (für MCP); Suche über `diagramIndexText` und `afterDiagramChange` |
 | Repos/Git | fertig ([git.md](git.md)) | Dienste `lib/git/service.ts` (Sammelexport `@/lib/git`) — Signaturen für MCP in git.md |
 | RAG/Suche | fertig ([rag-suche.md](rag-suche.md)) | Neue Quellart: `SourceProvider` in `lib/rag/sources.ts` (`BUILTIN_SOURCES`), dazu `requestIndex`/`removeIndex`/`moveIndex` aus `lib/rag/indexing.ts`; Suche: `search(actor, …)` |

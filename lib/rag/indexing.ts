@@ -269,7 +269,7 @@ export async function reindexSource(actor: Actor, sourceType: SourceType, source
   await audit({
     actor,
     action: "index.request",
-    entityType: sourceType === "NOTE" ? "Note" : sourceType === "FILE" ? "FileEntry" : sourceType === "REPO" ? "Repo" : sourceType,
+    entityType: sourceType === "NOTE" ? "Note" : sourceType === "FILE" ? "FileEntry" : sourceType === "REPO" ? "Repo" : sourceType === "BOOKMARK" ? "Bookmark" : sourceType,
     entityId: sourceId,
     projectId: scope.projectId,
     topicId: scope.topicId,

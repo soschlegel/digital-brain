@@ -21,8 +21,8 @@ Wolltest du eine bestimmte Seite öffnen, bevor du angemeldet warst? Nach der An
 Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Sie zeigt:
 
 - **Suchfeld:** Schreib eine Frage oder ein paar Stichworte und drück auf **Suchen**. Wie die Suche arbeitet, steht unter [Suchen](07-suchen.md).
-- **Zuletzt geändert:** Die jüngsten Notizen, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Wer etwas geändert hat und wann, steht dabei.
-- **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile.
+- **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Wer etwas geändert hat und wann, steht dabei.
+- **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)).
 - **Projekte:** Kacheln deiner Projekte. **Alle Projekte** zeigt die vollständige Liste.
 - **Transfer-Hinweis:** Liegt etwas für dich im Transfer, erscheint ein Hinweis mit Link. Mehr dazu unter [Transfer zwischen Geräten](10-transfer.md).
 

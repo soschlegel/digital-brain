@@ -9,10 +9,11 @@ Logo führt ebenfalls hierher)
 - **Transfer-Hinweis:** Anzahl der eigenen, nicht abgelaufenen
   Transfer-Einträge (`getDropUsage`) mit Link — nur wenn es welche gibt.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`): die
-  jüngsten 15 Notizen, Dateien, Grafiken und Pushes in eigene Repos über
-  alle lesbaren Orte — Art, Titel (Link), Projekt › Topic, Aktion
-  („angelegt“, „hochgeladen“, „geändert“, „Push“), Zeitpunkt, wer (Notiz:
-  `updatedBy`; Datei/Grafik: Autor der neuesten Version; Push: AuditLog
+  jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in eigene Repos über
+  alle lesbaren Orte — Art, Titel (Link; bei Links auf den Eintrag in der
+  App, nie die Zieladresse), Projekt › Topic, Aktion („angelegt“,
+  „gespeichert“, „hochgeladen“, „geändert“, „Push“), Zeitpunkt, wer (Notiz
+  und Link: `updatedBy`; Datei/Grafik: Autor der neuesten Version; Push: AuditLog
   `repo.push`). Spiegel-Abrufe erscheinen nicht.
 - **Schnellnotiz** (`components/overview/quick-note.tsx`): Text (Pflicht,
   Markdown, Strg+Enter speichert), Titel optional (sonst erste Textzeile
@@ -23,7 +24,12 @@ Logo führt ebenfalls hierher)
   werden geleert; die Meldung verlinkt die Notiz. Schmal steht die
   Schnellnotiz ganz oben; `/?schnellnotiz=1` (Verknüpfung der
   installierten App) setzt den Fokus ins Textfeld. Dasselbe Ziel-Cookie
-  nutzt das Teilen-Ziel ([mobil-pwa.md](mobil-pwa.md)).
+  nutzt das Teilen-Ziel ([mobil-pwa.md](mobil-pwa.md)). Ist der Text genau
+  eine `http(s)://`-Adresse (`singleUrlIn`, im Browser geprüft), erscheint
+  zusätzlich **Als Link speichern** (`as=link`): gespeichert über
+  `createQuickBookmark` in die Links des Ziels; ist die Adresse dort schon
+  gespeichert, meldet das Formular es mit „Vorhandenen öffnen“
+  ([links.md](links.md)).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
@@ -45,6 +51,7 @@ setzen den Fokus. Auf `/suche` selbst ausgeblendet.
 | `listRecentChanges(actor, { limit? = 15 (≤ 50) })` | Lesefilter | je Quellart höchstens `limit` Zeilen mit `readableWhere(actor)` **in der Abfrage**, dann zusammengeführt, neueste zuerst |
 | `listNoteTargets(actor)` | — | Orte mit wirksam `EDITOR` (aus `listVisibleProjects`) |
 | `createQuickNote(actor, { target, title?, content })` | EDITOR am Ziel | über `createNote` (Rechte, Audit `note.create`, Index); `target` = `projektId` bzw. `projektId:topicId` |
+| `createQuickBookmark(actor, { target, url, title?, description? })` | EDITOR am Ziel | über `createBookmark` (Adressprüfung, Doppel → `DuplicateBookmarkError`); auch für das Teilen-Ziel |
 
 Server Action: `app/(app)/overview-actions.ts` (`quickNoteAction`, setzt
 das Ziel-Cookie).

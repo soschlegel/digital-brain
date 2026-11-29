@@ -12,6 +12,7 @@ import { ProjectFields } from "@/components/project-fields";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
+import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { getDropUsage } from "@/lib/drops/service";
 import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 
@@ -134,7 +135,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       )}
       {/* Neue Inhalte an lesbaren Orten (Ereignisse nur mit Leserecht) → Liste neu laden. */}
       <LiveRefresh
-        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted", "git.pushed"]}
+        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted", ...BOOKMARK_EVENTS, "git.pushed"]}
         delayMs={800}
       />
     </div>
