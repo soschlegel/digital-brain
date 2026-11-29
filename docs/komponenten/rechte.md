@@ -45,6 +45,8 @@ Festlegungen darüber hinaus:
   allen Projekten (eingetragene und wirksame Rolle samt Herkunft) für die
   Benutzerverwaltung; bewertet mit denselben Regeln, Aufruf nur nach
   Admin-Prüfung im Dienst ([benutzerverwaltung.md](benutzerverwaltung.md)).
+- `requireExportAccess(actor)` (Regel `canExportContent`) — Export als ZIP
+  nur über die Web-Sitzung, nie mit API-Key ([export.md](export.md)).
 - `readableScope(actor, { projectId? })` (Listen für Raw-SQL) und
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
@@ -56,6 +58,7 @@ Wirksame Rolle am Ort (Projekt ohne Topic bzw. Topic):
 | Aktion | `VIEWER` | `EDITOR` | `MANAGER` | Admin |
 |---|---|---|---|---|
 | Inhalte sehen, suchen, herunterladen, Git clone/fetch | ja | ja | ja | ja |
+| Projekt/Topic als ZIP exportieren (nur Lesbares, nur Web-Sitzung) | ja | ja | ja | ja |
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |

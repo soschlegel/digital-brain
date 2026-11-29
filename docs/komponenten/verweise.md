@@ -22,6 +22,9 @@ Browser genutzt):
   Inline-Code, externe Adressen, Ordner- und Listenansichten,
   `/notizen/neu`, Pfade mit `..`, `//` oder Backslash. Doppelte zählen einmal,
   der Selbstverweis einer Notiz gar nicht.
+- `findReferenceSpans` liefert dieselben Verweise mit Position (auch
+  Doppelte) — genutzt vom Export, der sie auf relative Pfade im ZIP
+  umschreibt ([export.md](export.md)).
 
 **Editor: Dialog „Verweis einfügen“** (`components/content/editor/
 reference-picker.tsx`, ersetzt „Notiz verlinken“): Suche über Titel bzw.

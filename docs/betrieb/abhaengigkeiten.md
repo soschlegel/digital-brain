@@ -98,5 +98,23 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
   in `lib/push/web-push.d.ts`. Nur ESM; Server und Worker laden das Paket zur
   Laufzeit aus `node_modules`.
 
+## Neu 2026-11-29: `yazl` (Export als ZIP, Issue #53)
+
+- `yazl` 3.3.1 (MIT, Josh Wolfe — auch Autor von `yauzl`) erzeugt das ZIP
+  des Exports als Stream (`lib/export/archive.ts`). Eine Abhängigkeit
+  (`buffer-crc32`), keine Installationsskripte (`allowScripts` unverändert).
+  `npm audit` danach: 0 Funde.
+- Warum diese: ZIP64 automatisch (über 4 GB bzw. 65 535 Einträge), UTF-8-Namen
+  mit gesetztem Kennzeichen, je Eintrag speichern oder komprimieren (zlib als
+  Stream, blockiert nicht), Einträge erst bei Bedarf öffnen
+  (`addReadStreamLazy`). `jszip` (über `mammoth` schon da) baut das Archiv im
+  Speicher; `archiver` bringt deutlich mehr Pakete mit; `fflate` kann kein
+  ZIP64.
+- Nur für Tests (devDependencies): `yauzl` 3.4.0 (entpackt das ZIP im
+  Prozess, mit `strictFileNames` als zweiter Prüfung gegen „Zip Slip“),
+  `@types/yazl`, `@types/yauzl`.
+- CommonJS; Server lädt das Paket zur Laufzeit aus `node_modules` — das
+  `Dockerfile` bleibt unverändert.
+
 Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
 ausgelassenen Major-Versionen bleiben).
