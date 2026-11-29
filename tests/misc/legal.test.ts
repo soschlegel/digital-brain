@@ -51,4 +51,12 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(t).toContain("ohne Gewähr");
     expect(t).toContain("PolyForm Noncommercial 1.0.0");
   });
-});
+  it("Push-Dienst des Browsers als Empfänger: immer genannt, nur bei eingeschaltetem Push, ohne lesbaren Inhalt", () => {
+    for (const ctx of [base, { ...base, linkFetch: true, googleCalendar: true }]) {
+      const text = flat([privacySections(ctx).find((s) => s.title === "Empfänger")!]);
+      expect(text).toContain("Push-Dienst deines Browsers (zum Beispiel Google, Mozilla, Apple, Microsoft)");
+      expect(text).toContain("Nur wenn du unter „Einstellungen → Erinnerungen“ Push auf einem Gerät einschaltest");
+      expect(text).toContain("verschlüsselt — den lesbaren Inhalt nicht");
+      expect(text).toContain("Geräteadresse");
+    }
+  });});

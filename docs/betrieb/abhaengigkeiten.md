@@ -78,5 +78,25 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
   (`scripts/build-server.mjs` bündelt Pakete nicht) — das `Dockerfile`
   bleibt unverändert.
 
+## Neu 2026-11-29: `web-push` (Erinnerungen, Issue #51)
+
+- `web-push` 4.0.0 (MPL-2.0, Projekt `web-push-libs`, gepflegt; 4.0.0 vom
+  November 2026) für Verschlüsselung (`aes128gcm`, RFC 8291) und
+  VAPID-Signatur (RFC 8292) der Push-Mitteilungen. Bringt `http_ece`
+  (Referenzumsetzung des RFC-Autors), `jws`, `asn1.js` und
+  `https-proxy-agent` mit — keine Installationsskripte (`allowScripts`
+  unverändert). `npm audit` danach: 0 Funde.
+- Genutzt wird nur `generateRequestDetails` (Kopfzeilen und verschlüsselter
+  Rumpf). Den Versand macht die App selbst mit `fetch` (feste Host-Liste,
+  keine Weiterleitungen, Zeitlimit) — die Proxy-Unterstützung der Bibliothek
+  bleibt ungenutzt.
+- Warum keine Eigenumsetzung mit `node:crypto`: Fehler in der Kryptografie
+  fallen erst am echten Gerät auf. Die Tests entschlüsseln trotzdem
+  unabhängig mit einer eigenen RFC-8291-Umsetzung im Schein-Push-Dienst
+  (`scripts/push-fake.mjs`).
+- Keine eigenen Typen (`@types/web-push` beschreibt 3.x): kleine Deklaration
+  in `lib/push/web-push.d.ts`. Nur ESM; Server und Worker laden das Paket zur
+  Laufzeit aus `node_modules`.
+
 Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
 ausgelassenen Major-Versionen bleiben).

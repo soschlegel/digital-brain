@@ -10,6 +10,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         items={[
           { href: "/einstellungen/api-keys", label: "API-Keys" },
           { href: "/einstellungen/sicherheit", label: "Sicherheit" },
+          { href: "/einstellungen/erinnerungen", label: "Erinnerungen" },
           ...(calendar ? [{ href: "/einstellungen/kalender", label: "Kalender" }] : []),
         ]}
       />

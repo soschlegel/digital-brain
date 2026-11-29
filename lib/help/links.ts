@@ -15,6 +15,8 @@ export const HELP_LINKS = {
   verwendetIn: "/hilfe/notizen#verwendet-in",
   links: "/hilfe/notizen#links-sammeln",
   aufgaben: "/hilfe/aufgaben",
+  erinnerungen: "/hilfe/erinnerungen",
+  heute: "/hilfe/erinnerungen#heute-auf-der-uebersicht",
   termine: "/hilfe/termine-und-kalender",
   kalenderVerbinden: "/hilfe/termine-und-kalender#direkt-eintragen-mit-google",
   dateien: "/hilfe/dateien",

@@ -44,14 +44,16 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   `maintenance.cleanup` (6 h), `drops.cleanup` (1 h, Schlüssel
   `drops:cleanup` wie die Selbst-Neuplanung), `git.mirror.ensure` (15 min,
   `ensureMirrorSchedules`), `maintenance.purge-jobs` (24 h: erledigte Jobs
-  nach 7 Tagen, gescheiterte nach 30 Tagen löschen). Jobs, die sich selbst
+  nach 7 Tagen, gescheiterte nach 30 Tagen löschen), `tasks.backfill` (6 h),
+  `reminders.run` (5 min, Erinnerungen per Web-Push,
+  [erinnerungen.md](erinnerungen.md)). Jobs, die sich selbst
   neu planen (Spiegel, Transfer), dürfen das weiter tun — ein offener Job
   gleich welcher Herkunft genügt. Neue Aufgabe: Eintrag in
   `PERIODIC_TASKS`, Handler im Worker.
 
 ## Worker (`worker/`)
 `npm run worker` bzw. Container `worker`. Handler-Registry:
-`worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks), vereinigt
+`worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks, reminders), vereinigt
 in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
 `worker/runner.ts`: wacht per LISTEN sofort auf, sonst Abfrage alle
 `WORKER_POLL_MS`; `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
@@ -73,7 +75,9 @@ Parserversion passt, siehe [verweise.md](verweise.md)), `bookmark.fetch`
 eines Links abrufen, nur bei eingeschaltetem Abruf; der einzige Job, der
 ins Internet geht, siehe [links.md](links.md#zielseiten-abrufen)),
 `bookmark.fetch.backfill` (`{}`, beim Einschalten: noch nie abgerufene
-Links gedrosselt einreihen).
+Links gedrosselt einreihen), `reminders.run` (`{}`, regelmäßig: fällige
+Erinnerungen als Web-Push an die Push-Dienste der Browser, siehe
+[erinnerungen.md](erinnerungen.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.

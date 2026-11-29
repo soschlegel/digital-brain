@@ -1,0 +1,146 @@
+/**
+ * Push-Abos je Person und Gerät: speichern, auflisten, entfernen,
+ * Testmitteilung — und die Zustellung an alle Geräte einer Person.
+ *
+ * Abos gehören immer der angemeldeten Person (Web-Sitzung, keine API-Keys).
+ * Abgelaufene Abos (404/410 vom Push-Dienst) und solche mit unzulässiger
+ * Adresse werden beim Senden gelöscht; beim Sperren eines Nutzers
+ * verschwinden alle seine Abos (lib/users/service.ts).
+ */
+import { z } from "zod";
+
+import type { Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { deviceLabel } from "@/lib/drops/device";
+import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+
+import { checkPushEndpoint, PUSH_ENDPOINT_MAX, testPushOrigins } from "./hosts";
+import { sendPush, type PushResult } from "./send";
+import { getVapidKeys, vapidSubject } from "./vapid";
+
+/** Höchstens so viele Geräte je Person; das am längsten unbenutzte fällt weg. */
+export const MAX_DEVICES = 20;
+
+const b64url = (min: number, max: number) => z.string().min(min).max(max).regex(/^[A-Za-z0-9_-]+$/, "Ungültiger Schlüssel.");
+
+export const subscriptionInput = z.object({
+  endpoint: z.string().min(1).max(PUSH_ENDPOINT_MAX),
+  keys: z.object({
+    // 65 Byte (unkomprimierter P-256-Punkt) bzw. 16 Byte, base64url ohne „=“.
+    p256dh: b64url(86, 88),
+    auth: b64url(16, 44),
+  }),
+});
+export type SubscriptionInput = z.input<typeof subscriptionInput>;
+
+export type PushPayload = { title: string; body: string; url: string; tag: string };
+
+function requireSession(actor: Actor): void {
+  if (actor.kind !== "session") throw new AccessDeniedError();
+}
+
+/** Öffentlicher VAPID-Schlüssel für `pushManager.subscribe` (legt das Paar bei Bedarf an). */
+export async function pushPublicKey(): Promise<string> {
+  return (await getVapidKeys()).publicKey;
+}
+
+/**
+ * Speichert das Abo dieses Geräts. Gibt es dieselbe Adresse schon (anderes
+ * Konto im selben Browser), gehört sie ab jetzt der angemeldeten Person —
+ * nur dieser Browser kennt die Schlüssel dazu.
+ */
+export async function savePushSubscription(actor: Actor, raw: SubscriptionInput, userAgent: string | null): Promise<{ id: string }> {
+  requireSession(actor);
+  const input = subscriptionInput.parse(raw);
+  const endpoint = checkPushEndpoint(input.endpoint, { allowOrigins: testPushOrigins() });
+  if (!endpoint) throw new ValidationError("Dieser Push-Dienst wird nicht unterstützt.");
+  const label = deviceLabel(userAgent);
+  const sub = await prisma.pushSubscription.upsert({
+    where: { endpoint },
+    create: { userId: actor.userId, endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, deviceLabel: label },
+    update: { userId: actor.userId, p256dh: input.keys.p256dh, auth: input.keys.auth, deviceLabel: label, lastError: null, lastErrorAt: null },
+  });
+  const all = await prisma.pushSubscription.findMany({ where: { userId: actor.userId }, orderBy: [{ lastSuccessAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], select: { id: true } });
+  const surplus = all.filter((s) => s.id !== sub.id).slice(MAX_DEVICES - 1);
+  if (surplus.length) await prisma.pushSubscription.deleteMany({ where: { id: { in: surplus.map((s) => s.id) } } });
+  await audit({ actor, action: "push.subscribe", entityType: "PushSubscription", entityId: sub.id, details: { device: label } });
+  return { id: sub.id };
+}
+
+export type DeviceItem = { id: string; label: string; createdAt: Date; lastSuccessAt: Date | null; lastError: string | null; endpointHost: string };
+
+export async function listMyDevices(actor: Actor): Promise<DeviceItem[]> {
+  requireSession(actor);
+  const rows = await prisma.pushSubscription.findMany({ where: { userId: actor.userId }, orderBy: { createdAt: "asc" } });
+  return rows.map((r) => ({
+    id: r.id,
+    label: r.deviceLabel ?? "Unbekanntes Gerät",
+    createdAt: r.createdAt,
+    lastSuccessAt: r.lastSuccessAt,
+    lastError: r.lastError,
+    endpointHost: new URL(r.endpoint).hostname,
+  }));
+}
+
+/** Entfernt ein Gerät (nach Id oder nach Adresse — „Push auf diesem Gerät aus“). Fremde Abos gibt es für die Person nicht. */
+export async function removeMyDevice(actor: Actor, ref: { id: string } | { endpoint: string }): Promise<void> {
+  requireSession(actor);
+  const where = "id" in ref ? { id: z.string().min(1).max(100).parse(ref.id), userId: actor.userId } : { endpoint: z.string().min(1).max(PUSH_ENDPOINT_MAX).parse(ref.endpoint), userId: actor.userId };
+  const res = await prisma.pushSubscription.deleteMany({ where });
+  if (res.count === 0 && "id" in ref) throw new NotFoundError("Gerät nicht gefunden.");
+  if (res.count > 0) await audit({ actor, action: "push.unsubscribe", entityType: "PushSubscription", entityId: "id" in ref ? ref.id : "endpoint" });
+}
+
+/** Ergebnis eines Versands an ein Abo in der Datenbank festhalten; abgelaufene/unzulässige löschen. */
+async function recordResult(subId: string, res: PushResult): Promise<void> {
+  if (res.kind === "ok") {
+    await prisma.pushSubscription.updateMany({ where: { id: subId }, data: { lastSuccessAt: new Date(), lastError: null, lastErrorAt: null } });
+  } else if (res.kind === "gone" || res.kind === "blocked") {
+    await prisma.pushSubscription.deleteMany({ where: { id: subId } });
+  } else {
+    await prisma.pushSubscription.updateMany({ where: { id: subId }, data: { lastErrorAt: new Date(), lastError: res.reason.slice(0, 200) } });
+  }
+}
+
+/** Mitteilung an ALLE Geräte einer Person. `delivered` = angenommene Zustellungen. */
+export async function deliverToUser(userId: string, payload: PushPayload): Promise<{ delivered: number; devices: number; transientFailure: boolean }> {
+  const subs = await prisma.pushSubscription.findMany({ where: { userId } });
+  if (subs.length === 0) return { delivered: 0, devices: 0, transientFailure: false };
+  const [vapid, subject] = await Promise.all([getVapidKeys(), vapidSubject()]);
+  const body = JSON.stringify(payload);
+  let delivered = 0;
+  let transientFailure = false;
+  for (const s of subs) {
+    const res = await sendPush(s, body, { vapid, subject, topic: topicOf(payload.tag) });
+    await recordResult(s.id, res);
+    if (res.kind === "ok") delivered++;
+    else if (res.kind === "failed" && res.transient) transientFailure = true;
+  }
+  return { delivered, devices: subs.length, transientFailure };
+}
+
+/** Topic-Kopfzeile (höchstens 32 Zeichen base64url): gleiche Mitteilungen ersetzen sich beim Push-Dienst. */
+function topicOf(tag: string): string {
+  return tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || "db";
+}
+
+/** „Testmitteilung senden“ an ein eigenes Gerät. */
+export async function sendTestNotification(actor: Actor, id: string, payload: PushPayload): Promise<{ ok: boolean; message: string }> {
+  requireSession(actor);
+  const sub = await prisma.pushSubscription.findFirst({ where: { id: z.string().min(1).max(100).parse(id), userId: actor.userId } });
+  if (!sub) throw new NotFoundError("Gerät nicht gefunden.");
+  const [vapid, subject] = await Promise.all([getVapidKeys(), vapidSubject()]);
+  const res = await sendPush(sub, JSON.stringify(payload), { vapid, subject, urgency: "high" });
+  await recordResult(sub.id, res);
+  switch (res.kind) {
+    case "ok":
+      return { ok: true, message: "Gesendet — die Mitteilung sollte gleich auf dem Gerät erscheinen." };
+    case "gone":
+      return { ok: false, message: "Das Gerät ist nicht mehr angemeldet (Abo abgelaufen) und wurde entfernt. Schalte Push dort neu ein." };
+    case "blocked":
+      return { ok: false, message: `Nicht gesendet: ${res.reason} Das Gerät wurde entfernt.` };
+    default:
+      return { ok: false, message: `Nicht gesendet: ${res.reason}${res.transient ? " Später noch einmal versuchen." : ""}` };
+  }
+}

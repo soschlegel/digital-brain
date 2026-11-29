@@ -17,6 +17,8 @@ import { getDropUsage } from "@/lib/drops/service";
 import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
+import { TodaySummary } from "@/components/reminders/today-summary";
+import { todayOverview } from "@/lib/reminders/today";
 import { listOverviewTasks } from "@/lib/tasks/service";
 
 import { quickNoteAction } from "./overview-actions";
@@ -35,16 +37,20 @@ const MAX_TILES = 8;
  */
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string }> }) {
   const actor = await requirePageActor();
-  const [projects, recent, targets, drops, openTasks] = await Promise.all([
+  const now = new Date();
+  const [projects, recent, targets, drops, openTasks, today] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
     listNoteTargets(actor),
     getDropUsage(actor),
     listOverviewTasks(actor, 8),
+    todayOverview(actor, now),
   ]);
   const editable = new Set(targets.map((t) => t.value));
-  const calendar = await taskCalendarButtons(actor, openTasks);
-  const now = new Date();
+  // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
+  const todayIds = new Set([...today.overdue, ...today.today].map((t) => t.id));
+  const otherTasks = openTasks.filter((t) => !todayIds.has(t.id));
+  const calendar = await taskCalendarButtons(actor, [...today.overdue, ...today.today, ...otherTasks]);
   const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
   // Verknüpfung „Schnellnotiz“ der installierten App (app/manifest.ts): Textfeld gleich im Fokus.
@@ -118,14 +124,17 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </div>
 
           <section className="flex min-w-0 flex-col gap-3" data-testid="overview-tasks">
+            <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Offene Aufgaben</h2>
+              <h2 className="text-lg font-semibold">{todayIds.size > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
             </div>
             {openTasks.length === 0 ? (
               <p className="muted">Keine offenen Aufgaben. Eine Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz wird zur Aufgabe.</p>
+            ) : otherTasks.length === 0 ? (
+              <p className="muted">Keine weiteren.</p>
             ) : (
               <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-                {openTasks.map((t) => (
+                {otherTasks.map((t) => (
                   <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
                 ))}
               </ul>

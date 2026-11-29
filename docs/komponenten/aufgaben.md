@@ -60,7 +60,9 @@ Tippen von `@` im Notiz-Editor schlägt eine Liste die Mitglieder des Ortes
 vor und fügt ein Wort ein, das genau so eindeutig zugeordnet wird
 (`lib/tasks/mention-suggest.ts`, Route `/api/notizen/erwaehnungen`, Details
 in [notizen.md](notizen.md)). Das Feld „Neue Aufgabe“ hat keine Liste.
-Keine Benachrichtigungen.
+**Erinnerungen** (Web-Push, „Heute“ auf der Übersicht) bekommt die
+zugewiesene Person, auf Wunsch auch für nicht zugewiesene Aufgaben ihrer
+Orte — siehe [erinnerungen.md](erinnerungen.md).
 
 **Abhaken** (`setTaskDone`): EDITOR an der Notiz. Die Zeile wird im
 aktuellen Text gesucht (gespeicherte Zeile mit gleichem Text, sonst die eine
@@ -89,7 +91,9 @@ angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
 - Gelesene Notiz: Checkboxen anklickbar (Markdown-Prop `taskBox`,
   `components/content/markdown-tasks.tsx`: rehype-Plugin nach
   rehype-sanitize setzt Sprungmarke und Quellzeile), im Editor bleibt es Text.
-- Übersicht: Kachel **Offene Aufgaben** (8, meine zuerst, darin fällige oben).
+- Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
+  [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
+  meine zuerst, darin fällige oben, ohne die unter „Heute“).
 
 **Rechte:** Lesen über `readableWhere` (lib/access) direkt in der Abfrage
 über die Notiz; Topic-Rolle NONE → keine Aufgaben von dort, Topic-Liste 404.

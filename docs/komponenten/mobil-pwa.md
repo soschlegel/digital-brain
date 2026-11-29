@@ -80,6 +80,15 @@ datenführend, deshalb:
   `/api/` doppelt anfragen. Auch der PDF-Betrachter läuft am Worker vorbei:
   Seiten (Range-Anfragen auf `/api/files/…/content`) und die pdf.js-Dateien
   unter `/api/pdfjs/…` (dafür unveränderlich im HTTP-Cache).
+- **Push-Mitteilungen** (Erinnerungen, [erinnerungen.md](erinnerungen.md)):
+  `push` zeigt die Mitteilung (Titel, Text, Tag, Icon; kaputte Nutzlast →
+  neutrale Mitteilung), `notificationclick` holt ein offenes Fenster der App
+  nach vorn und navigiert, sonst öffnet es eines — Ziele nur als interne Pfade.
+  Am Caching ändert das nichts. `SW_REVISION` im Quelltext erhöhen, wenn
+  sich das Verhalten des Workers ändert (2 = Push).
+- **App-Zähler:** `navigator.setAppBadge` mit der Zahl überfälliger Aufgaben,
+  nur wo vorhanden und nur, wenn die Person es eingeschaltet hat
+  (`components/reminders/app-badge.tsx`).
 - Angemeldet wird der Worker nur im Produktions-Build
   (`components/pwa/pwa-register.tsx`); im Entwicklungsserver meldet die App
   einen alten Worker ab.
@@ -190,4 +199,5 @@ Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
 Notiz, zu groß und zu viele Dateien abgelehnt).
 
 **Nicht automatisch prüfbar:** echte Geräte, iOS Safari, eine wirklich
-installierte App und das Teilen aus dem Android-Teilen-Menü.
+installierte App und das Teilen aus dem Android-Teilen-Menü, echte
+Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).

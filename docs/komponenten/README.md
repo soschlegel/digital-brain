@@ -25,6 +25,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Notizen | [notizen.md](notizen.md) | fertig |
 | Verweise aus Notizen („Verwendet in“) | [verweise.md](verweise.md) | fertig |
 | Aufgaben (Checkboxen in Notizen) | [aufgaben.md](aufgaben.md) | fertig |
+| Erinnerungen (Web-Push, „Heute“) | [erinnerungen.md](erinnerungen.md) | fertig (Zustellung durch echte Push-Dienste nur gegen Schein-Dienst geprüft) |
 | Termine und Kalender (Zeit-Erkennung, Google Kalender) | [kalender.md](kalender.md) | fertig (direktes Eintragen ohne echtes Google-Konto nur gegen Schein-Server geprüft) |
 | Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |

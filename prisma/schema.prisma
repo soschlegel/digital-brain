@@ -79,6 +79,10 @@ model User {
   calendarConnection  CalendarConnection?
   calendarTargets     CalendarTarget[]
   calendarOAuthStates CalendarOAuthState[]
+  // Erinnerungen (lib/reminders, lib/push)
+  pushSubscriptions PushSubscription[]
+  reminderSettings  ReminderSettings?
+  remindersSent     ReminderSent[]
 }
 
 model Account {
@@ -856,4 +860,66 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([projectId, createdAt])
   @@index([entityType, entityId])
+}
+
+// ---------------------------------------------------------------------------
+// Erinnerungen für Aufgaben (docs/komponenten/erinnerungen.md)
+// ---------------------------------------------------------------------------
+
+/// Web-Push-Abo eines Geräts (Browser) einer Person. `endpoint` ist die
+/// Adresse beim Push-Dienst des Browsers (nur erlaubte Hosts, lib/push/hosts.ts),
+/// `p256dh`/`auth` die Schlüssel zum Verschlüsseln der Nutzlast (RFC 8291).
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  /// Grob aus dem User-Agent („Android · Chrome“), nie der volle User-Agent.
+  deviceLabel   String?
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  lastErrorAt   DateTime?
+  /// Kurzer Grund des letzten Fehlschlags (z. B. „HTTP 500“).
+  lastError     String?
+
+  @@index([userId])
+}
+
+/// Persönliche Einstellungen der Erinnerungen. Fehlt die Zeile, gelten die
+/// Standardwerte (lib/reminders/settings.ts). Zeiten „HH:MM“ in Europe/Berlin.
+model ReminderSettings {
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Titel und Ort der Aufgabe in der Mitteilung zeigen (sonst neutraler Text).
+  showContent       Boolean  @default(true)
+  /// Vorlauf für Aufgaben mit Uhrzeit, in Minuten.
+  leadMinutes       Int      @default(30)
+  /// Erinnerungszeit am Morgen (tägliche Zusammenfassung, Aufgaben ohne Uhrzeit).
+  dailyTime         String   @default("08:00")
+  quietStart        String   @default("22:00")
+  quietEnd          String   @default("07:00")
+  /// Nicht zugewiesene Aufgaben aus Orten, in denen man bearbeiten darf (nur Zusammenfassung).
+  includeUnassigned Boolean  @default(true)
+  /// Zähler überfälliger Aufgaben am Symbol der installierten App.
+  appBadge          Boolean  @default(false)
+  /// Stummgeschaltete Orte: „p:<Projekt-Id>“ (direkt am Projekt) bzw. „t:<Topic-Id>“.
+  mutedPlaces       String[] @default([])
+  updatedAt         DateTime @updatedAt
+}
+
+/// Gesendete Erinnerungen — höchstens eine je Person, Anlass und Schlüssel
+/// (Aufgabe samt Fälligkeit bzw. Tag), damit Neustarts nichts doppelt senden.
+model ReminderSent {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// AT_TIME | DAY | OVERDUE | SUMMARY
+  kind   String
+  key    String
+  sentAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
+  @@index([sentAt])
 }

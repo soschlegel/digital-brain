@@ -20,12 +20,13 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { chromium, expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
 import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin } from "../e2e/support/helpers";
+import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
 const SHOWN_ORIGIN = "https://brain.example.de";
@@ -349,6 +350,32 @@ flowchart LR
   await expect(page.getByTestId("mcp-connect")).toBeVisible();
   await shot(page, "api-keys");
   await shot(page, "ki-verbinden", page.getByTestId("mcp-connect"));
+
+  // Erinnerungen: Push auf diesem Gerät eingeschaltet. Eigener Browser in der
+  // vollen Chromium-Fassung (die Headless-Shell verweigert Mitteilungen immer),
+  // das Abo kommt vom Schein-Push-Dienst (e2e/support/push.ts).
+  {
+    const full = await chromium.launch({ channel: "chromium", args: ["--lang=de-DE"] });
+    const ctx = await full.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", colorScheme: "light", viewport: { width: 1280, height: 860 }, permissions: ["notifications"] });
+    const p = await ctx.newPage();
+    await devLogin(p, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
+    await expect(p).toHaveURL(HOME_URL);
+    await stubPushManager(p, await fakeSubscription());
+    await p.goto("/einstellungen/erinnerungen");
+    await p.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("/").then((r) => r?.active)), undefined, { timeout: 20_000 });
+    await p.reload();
+    await p.getByTestId("push-enable").click();
+    await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
+    await p.reload();
+    await expect(p.getByTestId("push-on")).toBeVisible();
+    // Der Schein-Dienst läuft lokal; eine echte Installation zeigt den Push-Dienst des Browsers.
+    await p.getByTestId("reminder-device-item").evaluate((el) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue?.includes("127.0.0.1")) n.nodeValue = n.nodeValue.replace("127.0.0.1", "fcm.googleapis.com");
+    });
+    await shot(p, "erinnerungen", undefined, true);
+    await full.close();
+  }
 
   await page.goto(`${projectUrl}/mitglieder`);
   await shot(page, "mitglieder");

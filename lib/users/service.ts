@@ -87,7 +87,7 @@ export async function setUserRole(actor: Actor, userId: string, role: UserRole) 
   });
 }
 
-/** Sperren beendet alle Sitzungen sofort; API-Keys greifen nicht mehr (actorFromApiKey). */
+/** Sperren beendet alle Sitzungen sofort, löscht die Push-Abos; API-Keys greifen nicht mehr (actorFromApiKey). */
 export async function setUserBlocked(actor: Actor, userId: string, blocked: boolean) {
   requireAdminActor(actor);
   const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -98,6 +98,8 @@ export async function setUserBlocked(actor: Actor, userId: string, blocked: bool
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: userId }, data: { status } });
     if (blocked) await tx.session.deleteMany({ where: { userId } });
+    // Gesperrte bekommen keine Erinnerungen mehr; nach dem Entsperren schaltet die Person Push neu ein.
+    if (blocked) await tx.pushSubscription.deleteMany({ where: { userId } });
     await audit({ actor, action: blocked ? "user.block" : "user.unblock", entityType: "User", entityId: userId }, tx);
   });
 }

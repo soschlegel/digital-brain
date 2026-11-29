@@ -32,10 +32,20 @@ Logo führt ebenfalls hierher)
   ([links.md](links.md)).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
-- **Offene Aufgaben:** die nächsten 8 offenen Aufgaben aller lesbaren Orte
-  (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage), eigene
-  (`@Name`) zuerst, darin fällige oben; Checkbox nur mit Schreibrecht, Link
-  zur Notiz an der Zeile ([aufgaben.md](aufgaben.md)).
+- **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`, oben
+  in der Aufgaben-Kachel): Zahl heute fällig und überfällig, diese Aufgaben
+  (höchstens 6, abhakbar), „Als Nächstes“ — meine und, wenn eingestellt, nicht
+  zugewiesene aus Orten, an denen ich mitarbeite (`todayOverview`,
+  [erinnerungen.md](erinnerungen.md)). Link zu den Einstellungen der
+  Erinnerungen.
+- **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
+  die nächsten 8 offenen Aufgaben aller lesbaren Orte
+  (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
+  unter „Heute“ gezeigten, eigene (`@Name`) zuerst, darin fällige oben;
+  Checkbox nur mit Schreibrecht, Link zur Notiz an der Zeile
+  ([aufgaben.md](aufgaben.md)).
+- **Zähler** am Navigationspunkt „Übersicht“: überfällige Aufgaben
+  (`overdueCount`, im App-Layout).
 - **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
   Projekte“).
 - **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz

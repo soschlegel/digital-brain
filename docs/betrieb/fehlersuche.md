@@ -94,6 +94,29 @@ ist fest: `db` → `backup` (erster Dump) → `app` (Migrationen, dann Server)
 | PDF wird am Handy nur heruntergeladen statt angezeigt | Images vor Release 2026-11-29.3 hatten keinen eigenen PDF-Betrachter; Chrome auf Android zeigt eingebettete PDFs nicht an. | Image aktualisieren. Seitdem zeigt der eingebaute Betrachter (pdf.js) PDFs überall. |
 | Der PDF-Betrachter meldet einen Fehler | Die Datei ist kein gültiges PDF, beschädigt oder mit Passwort geschützt (dann fragt er danach). | **Herunterladen** oder **Im Browser öffnen** als Ausweg. |
 
+## Erinnerungen (Push-Mitteilungen)
+
+Erinnerungen an Aufgaben verschickt der **Worker** alle 5 Minuten (Job
+`reminders.run`), die Testmitteilung der **Server** — beide ausgehend per
+HTTPS (Port 443) **nur** an die Push-Dienste der Browser:
+`fcm.googleapis.com` (Chrome, Edge und Samsung Internet unter Android),
+`*.push.services.mozilla.com` (Firefox), `*.notify.windows.com` (Edge unter
+Windows), `*.push.apple.com` (Safari). Wer ausgehende Verbindungen
+beschränkt, gibt App und Worker diese Hosts frei. Keine Variable nötig; das
+Schlüsselpaar (VAPID) legt die App selbst an. Als Kontakt für die
+Push-Dienste dient die Kontakt-E-Mail aus **Verwaltung → Betreiberangaben**,
+sonst `PUBLIC_URL`.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| **Testmitteilung** kommt an, Erinnerungen nicht | Worker läuft nicht, Ruhezeit der Person, Aufgabe ohne `@Name` der Person bzw. ohne Datum, Ort stumm geschaltet. | Container `worker` prüfen (Log `[worker] reminders.run …`); Einstellungen der Person ansehen ([Hilfe → Erinnerungen](../anwender/17-erinnerungen.md#wann-erinnert-wird)). |
+| Testmitteilung meldet „nicht gesendet“ mit Zeitüberschreitung oder „nicht erreichbar“ | Container erreichen die Push-Dienste nicht (Firewall, DNS). | Ausgehend 443 zu den Hosts oben freigeben; testen z. B. mit `docker exec digitalbrain-app-1 node -e "fetch('https://fcm.googleapis.com').then(r=>console.log(r.status))"`. |
+| „Dieser Push-Dienst wird nicht unterstützt“ beim Einschalten | Der Browser nutzt einen Dienst, der nicht in der Liste steht (z. B. ein exotischer Browser). | Mit Chrome, Edge, Firefox oder Safari einschalten; neue Dienste nimmt `lib/push/hosts.ts` auf. |
+| Testmitteilung „gesendet“, auf dem Android-Handy erscheint nichts | Mitteilungen für Chrome bzw. die App abgeschaltet, Akku-Optimierung, „Bitte nicht stören“. | Am Handy: App-Info → Benachrichtigungen erlauben; Chrome unter **Akku** von der Optimierung ausnehmen; die App über Chrome installieren (nicht nur als Lesezeichen). |
+| iPhone/iPad: Knopf zum Einschalten fehlt | Push geht dort nur in der App vom Home-Bildschirm (ab iOS 16.4). | In Safari **Teilen → Zum Home-Bildschirm**, App von dort öffnen und einschalten. |
+| Alle Geräte sind aus der Liste verschwunden | `AUTH_SECRET` geändert (neues Schlüsselpaar) oder die Person wurde gesperrt. | Push auf den Geräten neu einschalten ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). |
+| Ein Gerät verschwindet nach einiger Zeit von selbst | Der Push-Dienst meldet das Abo als abgelaufen (410), z. B. nach dem Löschen der Browserdaten. | Push auf dem Gerät neu einschalten. |
+
 ## Suche und Worker
 
 | Fehlerbild | Ursache | Abhilfe |
