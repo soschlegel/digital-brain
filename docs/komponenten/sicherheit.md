@@ -19,7 +19,7 @@ bei ihren Bereichen:
 | Markdown ohne rohes HTML, rehype-sanitize; Mermaid nur als Bild | [notizen.md](notizen.md), [grafiken.md](grafiken.md) |
 | Auslieferung von Dateien: nur Harmloses inline, eigene CSP mit `sandbox` | [dateien.md](dateien.md) |
 | Git nur mit Argumentlisten, Spiegel nur `https://` zu öffentlichen Adressen | [git.md](git.md) |
-| Links: keine Abrufe der Zieladressen | [links.md](links.md) |
+| Links: Abruf der Zielseiten nur eingeschaltet, nur öffentliche Adressen (SSRF-Schutz), Seitentext nie als HTML | [unten](#ausgehende-abrufe-von-zielseiten), [links.md](links.md#zielseiten-abrufen) |
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
@@ -98,9 +98,42 @@ setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
 
 ## Tests
 `tests/misc/csp.test.ts` (Richtlinie, Host-Prüfung, Modus, HSTS, Berichte),
+`tests/misc/bookmark-fetch.test.ts` (SSRF-Prüfung des Link-Abrufs, siehe
+[links.md](links.md#zielseiten-abrufen)),
 `e2e/sicherheit.spec.ts` (Kopfzeilen, neue Nonce je Antwort, keine
 Richtlinie an der API, eingeschleustes Inline-Ereignis wird blockiert) und
 der E2E-Gesamtlauf mit Auswertung aller gemeldeten Verstöße.
+
+## Ausgehende Abrufe von Zielseiten
+
+Ist **Zielseiten gespeicherter Links abrufen** eingeschaltet (Standard aus,
+[links.md](links.md#zielseiten-abrufen)), verbindet sich der **Worker** mit
+Adressen, die Nutzer (oder per API-Key ein KI-Assistent) gespeichert haben —
+die klassische Lage für Server-Side Request Forgery. Schutz in
+`lib/bookmarks/fetch-http.ts` (`checkTarget`, `safeFetch`), geprüft für die
+gespeicherte Adresse und **jedes** Weiterleitungsziel:
+
+| Prüfung | Wirkung |
+|---|---|
+| Schema `http`/`https`, keine Zugangsdaten | kein `file:`, `gopher:` …; kein Mitschicken von Geheimnissen |
+| nur Standard-Port des Schemas | keine internen Dienste auf Sonderports (Datenbank, Docker-API, Router-Oberfläche) |
+| keine internen Namen | `localhost`, `*.local`, `*.internal`, `*.lan`, `*.home.arpa`, Namen ohne Punkt |
+| DNS: **jede** Adresse öffentlich (`isPublicAddress`, wie der Git-Spiegel) | Loopback, privat, Link-Local inkl. Cloud-Metadaten `169.254.169.254`, CGNAT, Multicast, reserviert, Dokumentation; IPv6 ULA/Link-Local; IPv4-mapped, NAT64, 6to4 mit eingebetteter IPv4; Kurzformen wie `0x7f000001` normalisiert der URL-Parser vorher |
+| Verbindung nur zu den geprüften Adressen (eigener `lookup`) | kein zweites DNS — DNS-Rebinding zwischen Prüfung und Verbindung greift nicht; TLS prüft trotzdem den Hostnamen |
+| Weiterleitungen von Hand, höchstens 5, jede neu geprüft | keine Umleitung ins interne Netz |
+| 15 s gesamt, 3 MB **entpackt**, Abbruch beim Lesen | kein Hängenlassen, keine Speicherflut, keine gzip-Bombe |
+| nur `text/html`, `application/xhtml+xml`, `text/plain`, `application/pdf` | keine Binärdaten, keine Skripte |
+| GET ohne Cookies, Referer, Anmeldung; neutraler User-Agent; eigene Verbindung je Abruf | keine Daten der Nutzer oder der Instanz nach außen |
+
+Der abgerufene Text ist **fremder Inhalt**: Die Oberfläche zeigt ihn nur als
+Textknoten (kein HTML, keine Links daraus), MCP nur in Daten-Markierungen
+mit dem Zusatz „third-party website“ und nur auf Wunsch. Steuerzeichen werden
+entfernt. Ausnahme nur für Tests: `BOOKMARK_FETCH_TEST_ORIGIN` gibt genau
+einen Ursprung `http://127.0.0.1:<port>` frei und wirkt nur mit einer
+`_e2e`/`_test`-Datenbank. Der Abruf nutzt keine Proxy-Variablen der
+Umgebung (ein Proxy würde selbst auflösen und die Prüfung umgehen). Wer
+mehr will, erlaubt dem Worker-Container ausgehend nur die Ports 80/443
+([../betrieb/fehlersuche.md](../betrieb/fehlersuche.md)).
 
 **Termine und Google Kalender** ([kalender.md](kalender.md)): Der
 vorausgefüllte Google-Kalender-Link ist eine Navigation in einem neuen Tab

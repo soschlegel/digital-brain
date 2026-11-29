@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
+import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
 import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/settings/connector";
 import { getOperator, OPERATOR_ADDRESS_MAX, OPERATOR_NAME_MAX } from "@/lib/settings/operator";
@@ -165,6 +166,8 @@ export default async function AdminPage() {
             </ActionForm>
           ))}
       </section>
+
+      <BookmarkFetchSettings />
 
     </div>
   );

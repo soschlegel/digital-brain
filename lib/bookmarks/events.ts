@@ -20,11 +20,13 @@ declare module "@/lib/realtime/events" {
     /** Je einmal mit altem und neuem Ort. */
     "bookmark.moved": { bookmarkId: string; projectId: string; topicId: string | null };
     "bookmark.deleted": { bookmarkId: string; projectId: string; topicId: string | null };
+    /** Abruf der Zielseite abgeschlossen (Worker, lib/bookmarks/fetch-run.ts). */
+    "bookmark.fetched": { bookmarkId: string; projectId: string; topicId: string | null };
   }
 }
 
 /** Alle Ereignistypen der Links (für LiveRefresh). */
-export const BOOKMARK_EVENTS = ["bookmark.created", "bookmark.updated", "bookmark.moved", "bookmark.deleted"] as const;
+export const BOOKMARK_EVENTS = ["bookmark.created", "bookmark.updated", "bookmark.moved", "bookmark.deleted", "bookmark.fetched"] as const;
 
 export async function publishBookmarkMoved(bookmarkId: string, from: Place, to: Place, db: Db): Promise<void> {
   const same = from.projectId === to.projectId && (from.topicId ?? null) === (to.topicId ?? null);

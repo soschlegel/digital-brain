@@ -64,5 +64,19 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 - Update-Hinweis: Worker und Bibliothek müssen dieselbe Version haben; die
   Route prüft das über die Adresse. pdf.js 6 enthält kein `eval` mehr.
 
+## Neu 2026-11-29: `htmlparser2` (Abruf von Link-Zielseiten, Issue #52)
+
+- `htmlparser2` ^12.0.0 (MIT, Projekt `fb55`) liest das HTML abgerufener
+  Zielseiten im **Worker** (`lib/bookmarks/page-text.ts`). Bringt vier
+  kleine Pakete desselben Projekts mit (`domhandler`, `domutils`,
+  `domelementtype`, `entities`), keine Installationsskripte
+  (`allowScripts` unverändert). `npm audit` danach: 0 Funde.
+- Warum kein eigener Auszug: fremdes HTML ist oft kaputt (offene Tags,
+  `</script>` in Zeichenketten, Entities); der Parser ist dafür gebaut und
+  wird u. a. von `cheerio` genutzt. Er führt nichts aus und lädt nichts nach.
+- Nur ESM; Server und Worker laden ihn zur Laufzeit aus `node_modules`
+  (`scripts/build-server.mjs` bündelt Pakete nicht) — das `Dockerfile`
+  bleibt unverändert.
+
 Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
 ausgelassenen Major-Versionen bleiben).

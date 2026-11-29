@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 import { startGoogleFake } from "./google-calendar-fake.mjs";
+import { startLinkTargetFake } from "./link-target-fake.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
@@ -128,6 +129,11 @@ run(node, ["scripts/build-server.mjs"]);
 const googleFake = await startGoogleFake();
 serverEnv.GOOGLE_CALENDAR_TEST_BASE_URL = googleFake.url;
 log(`Google-Schein-Server auf ${googleFake.url}`);
+// Lokale Zielseiten für „Links abrufen“: genau dieser Ursprung ist für den
+// Abruf freigegeben, nur mit dieser *_e2e-Datenbank (lib/bookmarks/fetch-http.ts).
+const linkFake = await startLinkTargetFake();
+serverEnv.BOOKMARK_FETCH_TEST_ORIGIN = linkFake.url;
+log(`Link-Zielseiten auf ${linkFake.url}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -180,6 +186,7 @@ function stopServer() {
   stopChild(server);
   stopChild(worker);
   void googleFake.close();
+  void linkFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -216,7 +223,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });

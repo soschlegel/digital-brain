@@ -193,7 +193,27 @@ Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den
 
 ![Der Reiter „Links“ eines Topics mit drei gespeicherten Links](../../public/hilfe-bilder/links.png)
 
-Die App lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol. Gespeichert ist nur, was du selbst eingetragen hast.
+Dein Browser lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol.
+
+### Die Seite hinter dem Link
+
+Hat ein Admin **Zielseiten gespeicherter Links abrufen** eingeschaltet, holt der Server die Seite hinter jedem Link einmal ab: gleich nach dem Speichern, wenn du die Adresse änderst, und wenn du **Neu abrufen** drückst. Den Text der Seite nimmt er in die Suche auf. Ist der Schalter aus, passiert nichts davon.
+
+Auf der Seite des Links steht unter **Zielseite**, wie es gelaufen ist:
+
+| Anzeige | Bedeutung |
+|---|---|
+| Wird abgerufen … | Der Abruf läuft oder wartet auf einen neuen Versuch. Die Seite aktualisiert sich von selbst. |
+| Abgerufen am … | Geklappt. Unter **Text der Seite** klappst du den gelesenen Text auf. |
+| Abruf fehlgeschlagen | Die Seite war nicht erreichbar oder gibt es nicht mehr. Der Grund steht darunter. |
+| Nicht abgerufen — Adresse nicht erlaubt | Die Adresse zeigt ins eigene Netz, zum Beispiel auf den Router oder ein Gerät zu Hause. Solche Ziele ruft der Server nie ab. |
+| Abgerufen, aber nicht auswertbar | Zum Beispiel ein Bild, eine sehr große Datei oder eine Seite, die ihren Inhalt erst mit JavaScript aufbaut. |
+
+Mit **Neu abrufen** (bzw. **Jetzt abrufen**) holst du die Seite noch einmal, etwa wenn sie sich geändert hat. Den Knopf siehst du, wenn du dort bearbeiten darfst. In der Liste steht neben dem Link ein kurzer Hinweis wie „Seite abgerufen“.
+
+War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Seite. Eine leere Beschreibung füllt er mit der Kurzbeschreibung der Seite. Was du selbst eingetragen hast, bleibt immer stehen.
+
+> **Gut zu wissen:** Der Server ruft nur diese eine Seite ab, ohne Anmeldung und ohne Cookies. Bilder, Skripte und weitere Seiten lädt er nicht. Der Betreiber der Seite sieht dabei die Adresse des Servers, aber nichts über dich. Seiten hinter einer Anmeldung liefern deshalb meist nur die Anmeldeseite.
 
 ### Bearbeiten, Verschieben und Löschen
 
@@ -201,6 +221,6 @@ Die App lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symb
 
 ### Links finden
 
-Die Suche findet Links nach Titel, Beschreibung und Adresse. Den Inhalt der Webseite kennt sie nicht. Ein Treffer führt dich zum Link in der App. Auch unter **Zuletzt geändert** auf der Übersicht tauchen neue Links auf.
+Die Suche findet Links nach Titel, Beschreibung und Adresse. Ist der Abruf eingeschaltet, findet sie auch Wörter, die nur auf der Seite selbst stehen. Solche Treffer sind mit „Aus dem Text der abgerufenen Zielseite“ gekennzeichnet. Ein Treffer führt dich immer zum Link in der App. Auch unter **Zuletzt geändert** auf der Übersicht tauchen neue Links auf.
 
 > **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, bietet sie dir **Als Link speichern** an. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).

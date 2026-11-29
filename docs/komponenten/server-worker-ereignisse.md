@@ -51,7 +51,7 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 
 ## Worker (`worker/`)
 `npm run worker` bzw. Container `worker`. Handler-Registry:
-`worker/handlers/<bereich>.ts` (system, rag, git, drops, content), vereinigt
+`worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks), vereinigt
 in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
 `worker/runner.ts`: wacht per LISTEN sofort auf, sonst Abfrage alle
 `WORKER_POLL_MS`; `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
@@ -68,7 +68,12 @@ Intervall selbst neu, siehe [git.md](git.md)), `git.mirror.ensure`
 verwaiste Dateien/Repos/Indexzeilen/Verweise, siehe [betrieb.md](betrieb.md)),
 `content.note-references.backfill` (`{ parserVersion }`, beim Start des
 Workers eingestellt, solange der Bestand der Verweise nicht zur
-Parserversion passt, siehe [verweise.md](verweise.md)).
+Parserversion passt, siehe [verweise.md](verweise.md)), `bookmark.fetch`
+(`{ bookmarkId }`, dedupeKey `bookmark.fetch:<id>`, 3 Versuche — Zielseite
+eines Links abrufen, nur bei eingeschaltetem Abruf; der einzige Job, der
+ins Internet geht, siehe [links.md](links.md#zielseiten-abrufen)),
+`bookmark.fetch.backfill` (`{}`, beim Einschalten: noch nie abgerufene
+Links gedrosselt einreihen).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -88,7 +93,8 @@ sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
 `diagram.created` / `diagram.updated` (`{ diagramId, projectId, topicId,
 version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
 (`lib/bookmarks/events.ts`): `bookmark.created` / `bookmark.updated` /
-`bookmark.moved` / `bookmark.deleted` (`{ bookmarkId, projectId, topicId }`). Verschieben an einen anderen Ort meldet je ein
+`bookmark.moved` / `bookmark.deleted` / `bookmark.fetched` (Abruf der
+Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.

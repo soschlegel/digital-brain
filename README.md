@@ -85,9 +85,13 @@ Topic wählt.
 Notizen: einfügen genügt, Titel und Beschreibung sind optional, Filter,
 Bearbeiten, Verschieben, Löschen; doppelte Adressen am selben Ort werden
 erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine reine
-Adresse auf Wunsch als Link. Die App ruft die Zielseiten nicht ab (kein
-Vorschaubild, keine Anfragen an fremde Server); durchsuchbar sind Titel,
-Beschreibung und Adresse.
+Adresse auf Wunsch als Link. Durchsuchbar sind Titel, Beschreibung und
+Adresse — und, wenn ein Admin es einschaltet, auch der **Text der
+Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
+öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
+Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
+Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
+lädt nie etwas von den Zielseiten (kein Vorschaubild).
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein

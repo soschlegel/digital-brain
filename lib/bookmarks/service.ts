@@ -7,9 +7,12 @@
  * Echtzeit-Ereignis in derselben Transaktion und stößt nach dem COMMIT die
  * Indexierung an. Genutzt von Server Actions, Übersicht, Teilen-Ziel und MCP.
  *
- * Es wird NICHTS abgerufen: kein Zugriff des Servers auf die Zieladresse,
- * auch nicht für Titel oder Favicon (Datenschutz, SSRF). Fehlt der Titel,
- * wird er aus der Adresse gebildet (Host + Pfad).
+ * Die Dienste selbst greifen nie auf die Zieladresse zu. Fehlt der Titel,
+ * wird er aus der Adresse gebildet (Host + Pfad). Hat ein Admin den Abruf
+ * der Zielseiten eingeschaltet, reihen Anlegen und Adressänderung nach dem
+ * COMMIT einen Abruf im Worker ein (./fetch.ts, SSRF-Schutz in
+ * ./fetch-http.ts); der kann einen automatisch gebildeten Titel bzw. eine
+ * leere Beschreibung später füllen.
  *
  * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
  * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
@@ -25,6 +28,7 @@ import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 
 import { publishBookmarkMoved } from "./events";
+import { requestBookmarkFetchIfEnabled } from "./fetch";
 import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
 
 export const BOOKMARK_TITLE_MAX = 200;
@@ -92,7 +96,7 @@ export class DuplicateBookmarkError extends ConflictError {
 
 type UserRef = { email: string; name: string | null } | null;
 
-export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "createdAt" | "updatedAt"> & {
+export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "createdAt" | "updatedAt" | "fetchState"> & {
   createdBy: UserRef;
   updatedBy: UserRef;
 };
@@ -116,6 +120,7 @@ const summarySelect = {
   version: true,
   createdAt: true,
   updatedAt: true,
+  fetchState: true,
   createdBy: userSelect,
   updatedBy: userSelect,
 } as const;
@@ -210,6 +215,8 @@ export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Pr
     return b;
   });
   await requestIndex("BOOKMARK", bookmark.id);
+  // Zielseite abrufen, falls in der Administration eingeschaltet (./fetch.ts).
+  await requestBookmarkFetchIfEnabled(bookmark.id);
   return bookmark;
 }
 
@@ -230,7 +237,7 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
     const nextTitle = input.title === undefined ? current.title : input.title || titleFromUrl(nextUrl, BOOKMARK_TITLE_MAX);
     const nextDescription = input.description ?? current.description;
     if (nextUrl === current.url && nextTitle === current.title && nextDescription === current.description) {
-      return { bookmark: current, changed: false };
+      return { bookmark: current, changed: false, urlChanged: false };
     }
     const urlChanged = nextUrl !== current.url;
     const b = await tx.bookmark.update({
@@ -241,9 +248,18 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
         description: nextDescription,
         version: current.version + 1,
         updatedById: actor.userId,
-        // Neue Adresse: ein späterer Abruf (Ziele auswerten) gehörte zur alten — verwerfen.
+        // Neue Adresse: Der Abruf gehörte zur alten — verwerfen (danach neu abrufen, falls eingeschaltet).
         ...(urlChanged
-          ? { fetchState: "NEVER" as const, fetchedAt: null, fetchError: null, finalUrl: null, contentType: null, contentTitle: null, contentText: null }
+          ? {
+              fetchState: "NEVER" as const,
+              fetchedAt: null,
+              fetchError: null,
+              finalUrl: null,
+              contentType: null,
+              contentTitle: null,
+              contentDescription: null,
+              contentText: null,
+            }
           : {}),
       },
     });
@@ -262,10 +278,11 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
       tx,
     );
     await publish("bookmark.updated", eventData(b), tx);
-    return { bookmark: b, changed: true };
+    return { bookmark: b, changed: true, urlChanged };
   });
   if (result.changed) await requestIndex("BOOKMARK", bookmarkId);
-  return result;
+  if (result.urlChanged) await requestBookmarkFetchIfEnabled(bookmarkId);
+  return { bookmark: result.bookmark, changed: result.changed };
 }
 
 export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<void> {

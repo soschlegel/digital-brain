@@ -4,8 +4,10 @@
  *
  * Externe Adressen öffnen in neuem Tab mit `rel="noopener noreferrer"`, der
  * Host steht sichtbar daneben. Titel und Beschreibung sind schlichter Text
- * (React setzt sie als Textknoten, nie als HTML). Es wird nichts von der
- * Zielseite geladen — kein Favicon, keine Vorschau.
+ * (React setzt sie als Textknoten, nie als HTML). Der Browser lädt nichts
+ * von der Zielseite — kein Favicon, keine Vorschau. Den Abruf der Zielseite
+ * (falls eingeschaltet) erledigt der Worker; sein Ergebnis zeigt
+ * `BookmarkFetchPanel` nur als Text.
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,11 +24,13 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
+import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
 import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks } from "@/lib/bookmarks/service";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
+import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkQuickAdd } from "./quick-add";
 
 function placeOf(ctx: ContentCtx) {
@@ -59,7 +63,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
     "BOOKMARK",
     items.map((b) => b.id),
   );
-  const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -111,6 +115,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                     {b.version === 1 ? "gespeichert" : "geändert"} {formatDateTime(b.updatedAt)} von {who(b.version === 1 ? b.createdBy : b.updatedBy)}
                   </span>
                   <IndexBadge status={statuses.get(b.id)!} />
+                  <FetchBadge state={b.fetchState} />
                   <Link href={bookmarkHref(ctx.place, b.id)} className="link inline-flex min-h-11 items-center sm:min-h-0" aria-label={`Details zu ${b.title}`}>
                     Details
                   </Link>
@@ -135,7 +140,8 @@ export function bookmarkNotice(value: string | string[] | undefined): string | u
 export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCtx; bookmarkId: string; notice?: string }) {
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
-  const status = (await getIndexStatuses("BOOKMARK", [b.id])).get(b.id)!;
+  const [statuses, fetchEnabled] = await Promise.all([getIndexStatuses("BOOKMARK", [b.id]), isBookmarkFetchEnabled()]);
+  const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
   const otherTargets = ctx.moveTargets.filter((t) => t.topicId !== b.topicId);
   return (
@@ -179,6 +185,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           <p className="muted">Keine Beschreibung.</p>
         )}
       </div>
+      <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
       <IndexPanel status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
 
