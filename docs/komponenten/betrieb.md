@@ -70,7 +70,11 @@ entstehen von selbst, die Host-Pfade sind dieselben wie bei älteren Stacks
 (Umstieg ohne Handarbeit; geprüft mit dem Compose von `main` → aktuell).
 Sichern und Wiederherstellen: [../betrieb/sicherung.md](../betrieb/sicherung.md),
 Einrichtung: [../betrieb/portainer.md](../betrieb/portainer.md). Variablen:
-`stack.env.example`. Image `ghcr.io/soschlegel/digital-brain`
+`stack.env.example`. Jede Variable, die der Code liest, reicht der Stack
+durch; optionale als `${VAR:-}`. Ein leerer Wert muss deshalb an jeder
+Lesestelle den Standard bedeuten: Zahlen über `lib/env-number.ts`
+(leer, 0, negativ, Unsinn = Standard; Test `tests/misc/env-number.test.ts`),
+im Entrypoint über `positive_int`. Image `ghcr.io/soschlegel/digital-brain`
 (`.github/workflows/images.yml`: Prüfen, dann Bau bei Push auf `main` und
 Tags `v*`).
 

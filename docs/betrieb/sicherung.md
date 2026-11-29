@@ -23,7 +23,7 @@ Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
 | Wann | Hinweis |
 |---|---|
 | beim Start des Dienstes | erst danach gilt er als gesund und die App startet |
-| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens 900 s; `BACKUP_WAIT_SECONDS` reicht der Stack nicht durch, siehe [variablen.md](variablen.md#nicht-einstellbar)), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
+| vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s, siehe [variablen.md](variablen.md#feinabstimmung)), bis `backup` den Dump bestätigt; scheitert er, startet die App nicht. `BACKUP_BEFORE_MIGRATE=false` schaltet das ab. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` ist älter als 2 min), migriert die App mit Hinweis ohne Dump |
 | alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
 
 Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert,
