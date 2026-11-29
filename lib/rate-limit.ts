@@ -75,6 +75,8 @@ const MINUTE = 60_000;
  *   2 s Zeichenpause).
  * - `lookup`: Auswahl „Verweis einfügen“ und `@`-Vorschläge im Editor je
  *   Nutzer (beim Tippen, günstige Abfragen in der Datenbank — großzügig).
+ * - `export`: ZIP-Export eines Projekts/Topics je Nutzer (liest alle
+ *   Inhalte und Dateien eines Orts — teuer).
  */
 export const RATE_RULES = {
   auth: { limit: 60, windowMs: 5 * MINUTE },
@@ -86,6 +88,7 @@ export const RATE_RULES = {
   // KI-Antworten in der Suche je Nutzer (lib/llm/answer.ts): eigener Topf,
   // weil jede Anfrage einen (womöglich kostenpflichtigen) Endpunkt belastet.
   llmAnswer: { limit: 10, windowMs: MINUTE },
+  export: { limit: 10, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;

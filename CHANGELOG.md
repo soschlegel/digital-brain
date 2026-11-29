@@ -7,6 +7,26 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.13 — Export als ZIP ([#64](https://github.com/soschlegel/digital-brain/pull/64))
+
+- Neu auf der **Übersicht** jedes Projekts und Topics: **Exportieren**. Nach
+  einer kurzen Übersicht (wie viele Notizen, Dateien, Links, Grafiken, wie
+  groß) lädt **Als ZIP herunterladen** alles herunter, was du dort lesen
+  darfst — beim Projekt samt allen Topics, die du lesen darfst.
+- Im ZIP: Notizen als Markdown-Dateien mit Titel, Datum und Autor im Kopf,
+  Dateien im Original in ihren Ordnern, Links als `links.md` und
+  `links.json`, Grafiken als Mermaid- bzw. Excalidraw-Datei (mit
+  Vorschaubild), Aufgaben als `aufgaben.md`, Repos mit ihrer Clone-Adresse.
+  Bilder und Verweise in Notizen zeigen im ZIP auf die passende Datei. Eine
+  `README.md` erklärt den Aufbau und was fehlt.
+- Nicht enthalten: ältere Versionen, die Git-Repositories selbst, der
+  abgerufene Text von Webseiten, Mitglieder und Rechte. Der Export ist
+  **keine Sicherung** der Instanz.
+- Für den Betrieb: Exports entstehen beim Herunterladen und können bei
+  großen Projekten lange laufen — Zeitlimits des Reverse-Proxys beachten
+  (`docs/betrieb/reverse-proxy.md`). Neue Abhängigkeit `yazl` (ZIP).
+  Keine Migration, keine neue Variable.
+
 ## 2026-11-29.12 — KI-Auswertung mit eigenen LLM-Endpunkten ([#63](https://github.com/soschlegel/digital-brain/pull/63))
 
 - Neu in der **Verwaltung**: Reiter **KI-Endpunkte**. Admins richten

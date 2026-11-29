@@ -35,7 +35,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 | Reiter | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Bearbeiten und Löschen |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Exportieren, Bearbeiten und Löschen |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -71,6 +71,22 @@ Damit das nicht aus Versehen passiert, zeigt die App einen Hinweis, sobald du de
 ## Inhalte umziehen
 
 Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** in ein anderes Topic **desselben** Projekts bringen, oder vom Topic zurück direkt ans Projekt. In ein anderes Projekt verschieben geht nicht. Dafür lädst du eine Datei herunter und im anderen Projekt wieder hoch, oder du kopierst den Text einer Notiz.
+
+## Exportieren
+
+Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben als Übersicht.
+
+1. Öffne das Projekt oder Topic, Reiter **Übersicht**.
+2. Drück im Abschnitt **Exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.
+3. Drück auf **Als ZIP herunterladen**. Der Browser lädt die Datei wie jeden anderen Download.
+
+Gut zu wissen:
+
+- Exportiert wird genau das, was **du lesen darfst**. Beim Projekt sind alle Topics dabei, die du lesen darfst, jedes in einem eigenen Ordner unter `topics`.
+- Verweise zwischen deinen Inhalten (zum Beispiel ein Bild in einer Notiz) zeigen im ZIP auf die passende Datei im ZIP. Verweise auf Inhalte, die nicht im Export liegen, bleiben, wie sie sind. Die Datei `README.md` im ZIP zählt sie.
+- **Nicht** im Export: ältere Versionen, die Git-Repositories selbst (nur ihre Clone-Adressen), der abgerufene Text von Webseiten, Mitglieder und Rechte.
+- Ist ein Projekt sehr groß, sagt dir die App das vor dem Start. Exportiere dann die Topics einzeln.
+- Ein Export ist keine Sicherung. Zurückspielen in die App kannst du ihn nicht.
 
 ## Typische Stolpersteine
 

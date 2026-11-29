@@ -58,6 +58,17 @@ mit Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab
 Start, Host-Sicherung täglich nachts). `AUTH_SECRET` und die übrigen
 Stack-Variablen getrennt aufbewahren (Passwortmanager).
 
+## Export ist keine Sicherung
+
+Der **Export als ZIP** (Übersicht eines Projekts oder Topics, siehe
+[../komponenten/export.md](../komponenten/export.md)) ist für Menschen
+gedacht: Notizen, Dateien, Links und Grafiken eines Orts, lesbar ohne die
+App. Er ersetzt die Sicherung **nicht** — es fehlen ältere Versionen,
+Git-Repositories, Mitglieder und Rechte, Nutzer, API-Keys, Einstellungen,
+der Suchindex und alles, was die exportierende Person nicht lesen darf.
+Zurückspielen lässt sich ein Export nicht. Für die Instanz gilt allein
+Dump + Datenordner + `AUTH_SECRET`.
+
 ## Reihenfolge und Zusammenpassen
 
 Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen

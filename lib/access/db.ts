@@ -12,6 +12,7 @@ import {
   atLeast,
   canManageProject,
   canManageTopic,
+  canExportContent,
   canSeeProject,
   canUseTransfer,
   effectiveContentRole,
@@ -369,6 +370,11 @@ export async function describeUserAccess(subject: { userId: string; userRole: Ac
       }),
     };
   });
+}
+
+/** Export als ZIP: nur Web-Sitzung (Regel canExportContent), sonst AccessDeniedError. */
+export function requireExportAccess(actor: Actor): void {
+  if (!canExportContent(actor)) throw new AccessDeniedError("Exportieren geht nur in der Web-Oberfläche, nicht mit einem API-Key.");
 }
 
 /**

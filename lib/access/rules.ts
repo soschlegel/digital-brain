@@ -158,6 +158,16 @@ export function transferAccessOf(actor: Actor): TransferAccess {
 }
 
 /**
+ * Export eines Projekts/Topics als ZIP (lib/export): nur über die
+ * Web-Sitzung. Ein API-Key ist für einzelne Zugriffe eines Assistenten
+ * gedacht; ein Komplett-Abzug darüber wäre ein stiller Massenabfluss.
+ * Welche Inhalte hineinkommen, entscheidet trotzdem das Leserecht.
+ */
+export function canExportContent(actor: Actor): boolean {
+  return actor.kind === "session";
+}
+
+/**
  * Darf der Akteur seine EIGENE Transfer-Ablage so nutzen? (Wem ein Eintrag
  * gehört, prüft der Dienst.) Ablegen (`send`) ab SEND, Lesen (`read`, auch
  * Inhalt) nur READ_SEND. Verlängern, Löschen und Übernehmen (`manage`) nur

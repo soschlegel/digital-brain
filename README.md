@@ -173,8 +173,17 @@ Vorschau. Über https lässt sich die App auf den Startbildschirm legen
 (Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in
 einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
 
+**Export als ZIP.** Ein Projekt (mit allen Topics, die man lesen darf) oder
+ein Topic lässt sich als ZIP herunterladen — ohne die App nutzbar: Notizen
+als Markdown mit Kopfdaten, Dateien im Original in ihrer Ordnerstruktur,
+Links als Liste und JSON, Grafiken als Mermaid- bzw. Excalidraw-Quelltext,
+Aufgaben als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
+zeigen im ZIP auf die passende Datei. Das Archiv entsteht beim Herunterladen
+(auch sehr große Exports brauchen kaum Speicher).
+
 **Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
-regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
+regelmäßig und vor jeder Migration an und räumt alte Dumps auf. Der Export
+als ZIP ist dafür kein Ersatz.
 
 ## Architektur in Kürze
 
