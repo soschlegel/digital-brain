@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.2 — Links sammeln ([#42](https://github.com/soschlegel/digital-brain/pull/42))
+## 2026-11-29.2 — Links sammeln ([#43](https://github.com/soschlegel/digital-brain/pull/43))
 
 - Neuer Reiter „Links“ in jedem Projekt und Topic, direkt neben „Notizen“:
   Adresse einfügen, „Link speichern“ — fertig. Titel und Beschreibung sind
