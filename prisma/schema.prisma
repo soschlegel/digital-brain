@@ -302,9 +302,55 @@ model Note {
   updatedAt   DateTime @updatedAt
 
   versions NoteVersion[]
+  /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
+  tasks     Task[]
+  taskState NoteTaskState?
 
   @@index([projectId, topicId])
   @@index([updatedAt])
+}
+
+/// Eine Aufgabe = eine Zeile `- [ ] …` einer Notiz. Nur ein Index, der beim
+/// Speichern der Notiz abgeglichen wird (lib/tasks/sync.ts); Wahrheit ist der
+/// Markdown-Text. Ort und Rechte kommen über die Notiz (`note`), deshalb
+/// ziehen Verschieben und Löschen der Notiz von selbst mit. Die Id bleibt über
+/// Bearbeitungen stabil (Abgleich über normalisierten Text und Reihenfolge).
+model Task {
+  id          String    @id @default(cuid())
+  noteId      String
+  note        Note      @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  /// Reihenfolge unter den Aufgaben der Notiz (0, 1, …).
+  position    Int
+  /// Zeile im aktuellen Stand der Notiz (0-basiert).
+  line        Int
+  /// Text der Zeile nach `[ ]`/`[x]`, wie geschrieben.
+  text        String
+  /// Normalisiert (klein, Leerraum zusammengefasst) — Schlüssel des Abgleichs.
+  normText    String
+  done        Boolean   @default(false)
+  /// Fälligkeit (Kalendertag Europe/Berlin) und optional Uhrzeit „HH:MM“.
+  dueDate     DateTime? @db.Date
+  dueTime     String?
+  /// Erkannte Textstelle der Fälligkeit und ihr Bezugszeitpunkt (wann sie entstand).
+  dueText     String?
+  dueRef      DateTime?
+  /// `@Name` wie geschrieben und die eindeutig zugeordneten Nutzer.
+  mentions    String[]  @default([])
+  assigneeIds String[]  @default([])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([noteId, position])
+  @@index([done, dueDate])
+}
+
+/// Stand des Aufgaben-Index je Notiz: abgeglichen bis `version`. Der Worker
+/// zieht Notizen ohne oder mit älterem Stand nach (Bestand, verlorene Abgleiche).
+model NoteTaskState {
+  noteId   String   @id
+  note     Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  version  Int
+  syncedAt DateTime @default(now()) @updatedAt
 }
 
 model NoteVersion {
