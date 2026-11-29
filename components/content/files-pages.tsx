@@ -13,6 +13,7 @@ import { CodeView } from "@/components/git/code-view";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
 import { fileHref, folderHref } from "@/lib/content/links";
+import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
 import { childFolders, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
@@ -29,6 +30,7 @@ import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
 import { orNotFound, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
+import { UsedIn } from "./used-in";
 
 /** Vorschau liest höchstens so viel Text. */
 const PREVIEW_BYTES = 512 * 1024;
@@ -300,6 +302,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
           ))}
         </ul>
       </section>
+
+      <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
 
       {file.canEdit && (
         <div className="grid gap-4 md:grid-cols-2">

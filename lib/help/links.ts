@@ -12,6 +12,7 @@ export const HELP_LINKS = {
   notizen: "/hilfe/notizen",
   notizEditor: "/hilfe/notizen#der-editor",
   notizVersionen: "/hilfe/notizen#versionen",
+  verwendetIn: "/hilfe/notizen#verwendet-in",
   links: "/hilfe/notizen#links-sammeln",
   dateien: "/hilfe/dateien",
   suche: "/hilfe/suchen#filter",

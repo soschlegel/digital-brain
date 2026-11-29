@@ -46,8 +46,8 @@ durchsuchbar.
   interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
   und Zeichenzahl.
 
-**Bilder, Dateien und Notiz-Links** (`editor/attachments.ts`,
-`editor/note-link-picker.tsx`):
+**Bilder, Dateien und Verweise** (`editor/attachments.ts`,
+`editor/reference-picker.tsx`):
 - Bild aus der Zwischenablage einfügen, Dateien in den Text ziehen oder
   „Bild/Datei“ wählen → Upload über den vorhandenen Datei-Dienst
   (`PUT /api/files`, gleiche Rechte- und Größenprüfung) in **denselben Ort**
@@ -74,10 +74,11 @@ durchsuchbar.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
-- **Notiz verlinken:** kleine Titelsuche (`GET /api/notizen/suche?q=&projectId=`,
-  `searchNoteTitles`, nur lesbare Notizen über `readableWhere`, eigenes
-  Projekt zuerst, höchstens 20). Auswahl fügt einen normalen internen
-  Markdown-Link `[Titel](/projekte/<p>/…/notizen/<id>)` ein.
+- **Verweis einfügen** (früher „Notiz verlinken“): Dialog mit Suche über
+  Notizen, Dateien, Links und Grafiken (nur lesbare, derselbe Ort zuerst),
+  fügt einen Markdown-Link auf die stabile Adresse `/verweis/<art>/<id>` ein,
+  Bilder eingebettet. Darstellung mit Art-Symbol, „Verwendet in“ auf den
+  Detailseiten, Verweistabelle und MCP: [verweise.md](verweise.md).
 
 **Speichern** (`editor/autosave.ts`, Route `PUT /api/notizen/<id>`):
 - **Neue Notiz:** Sie entsteht erst mit „Anlegen“ (Server Action, Titel
@@ -182,6 +183,8 @@ EDITOR (wie Ändern).
 
 **Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
 `20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
+`NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
+Speichern in derselben Transaktion gepflegt; [verweise.md](verweise.md)).
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
 (Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
@@ -199,7 +202,7 @@ Version, Strg+S macht fest; Konflikt mit zweitem Kontext und Kopie;
 offline nachholen; Warnung und Speichern beim Verlassen; Bild per
 Einfügen und Ziehen → Vorschau und gerenderte Notiz, PDF als Link, Dateien
 im Anhang-Ordner; verwaister Upload-Platzhalter entfernt und gemeldet;
-Notiz-Link über die Titelsuche; Mermaid-Diagramm und
+Notiz-Verweis über den Dialog „Verweis einfügen“; Mermaid-Diagramm und
 Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
 eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
 angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über

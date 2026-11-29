@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { UsedIn } from "@/components/content/used-in";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import type { Actor } from "@/lib/access";
+import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/diagrams/service";
 import { NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -105,6 +107,7 @@ export async function DiagramDetail({
         detailPath={detailPath}
         restoredVersion={restoredVersion}
       />
+      <UsedIn actor={actor} target={{ type: "DIAGRAM", id: diagram.id }} copy={{ markdown: referenceMarkdown({ type: "DIAGRAM", id: diagram.id, title: diagram.title }) }} />
       {(liveView || viewing) && (
         // Ältere Version ansehen: Kopf und Versionsliste aktuell halten, Umzug/Löschen folgen.
         <LiveRefresh types={["diagram.updated", "diagram.moved", "diagram.deleted"]} ids={[diagram.id]} />

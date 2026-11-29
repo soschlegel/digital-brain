@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.3 — PDFs überall ansehen
+## 2026-11-29.3 — PDFs überall ansehen, Dokumente mit Notizen verlinken
 
 - PDFs zeigt die App jetzt in einem eigenen Betrachter — auch am Handy und in
   der installierten App. Bisher lud Chrome auf Android ein PDF beim Öffnen
@@ -26,13 +26,29 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - Sicherheit: Eigene Programme im PDF (JavaScript) laufen nie; Links aus
   dem PDF öffnen nur `http`- und `https`-Adressen in einem neuen Tab. Der
   Betrachter lädt nichts aus dem Internet — alles kommt von der eigenen App.
+- Im Notiz-Editor heißt „Notiz verlinken“ jetzt **Verweis einfügen**: Damit
+  verlinkst du nicht nur Notizen, sondern auch vorhandene Dateien (etwa ein
+  PDF), gespeicherte Links und Grafiken — Treffer vom selben Ort zuerst.
+  Bilder werden eingebettet. Die Verweise bleiben gültig, wenn das Ziel
+  umbenannt oder verschoben wird.
+- In der gelesenen Notiz zeigt ein kleines Zeichen, worauf ein Verweis zeigt
+  (Notiz, Datei, Link, Grafik).
+- Neu auf den Seiten von Dateien, Links, Grafiken und Notizen: **Verwendet
+  in** listet die Notizen, die darauf verweisen — nur solche, die du lesen
+  darfst. **In Notiz verlinken** kopiert einen fertigen Verweis zum Einfügen.
+- KI-Assistenten sehen beim Lesen einer Notiz deren Verweise und bei
+  Dateien, Links und Grafiken, in welchen Notizen sie verwendet werden.
 
 Für den Betrieb:
 
-- Keine Migration, keine neuen Variablen. Neue Abhängigkeit `pdfjs-dist`
-  (Mozilla pdf.js), ausgeliefert aus dem Image unter `/api/pdfjs/…`
-  (ohne Anmeldung, nur Bibliotheksdateien). Details:
-  `docs/betrieb/abhaengigkeiten.md`.
+- Eine neue Migration (rein ergänzend: Tabelle für Verweise aus Notizen),
+  sie läuft beim Start automatisch. Danach ermittelt der Worker einmalig die
+  Verweise aller vorhandenen Notizen im Hintergrund (Job
+  `content.note-references.backfill`); bis er durch ist, fehlen bei älteren
+  Notizen die Einträge unter „Verwendet in“. Keine neuen Variablen.
+- Neue Abhängigkeit `pdfjs-dist` (Mozilla pdf.js), ausgeliefert aus dem
+  Image unter `/api/pdfjs/…` (ohne Anmeldung, nur Bibliotheksdateien).
+  Details: `docs/betrieb/abhaengigkeiten.md`.
 ## 2026-11-29.2 — Links sammeln ([#42](https://github.com/soschlegel/digital-brain/pull/42))
 
 - Neuer Reiter „Links“ in jedem Projekt und Topic, direkt neben „Notizen“:
