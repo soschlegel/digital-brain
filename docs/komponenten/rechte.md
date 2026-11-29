@@ -44,5 +44,43 @@ Festlegungen darüber hinaus:
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
 
+## Was darf welche Rolle?
+
+Wirksame Rolle am Ort (Projekt ohne Topic bzw. Topic):
+
+| Aktion | `VIEWER` | `EDITOR` | `MANAGER` | Admin |
+|---|---|---|---|---|
+| Inhalte sehen, suchen, herunterladen, Git clone/fetch | ja | ja | ja | ja |
+| Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
+| Repos anlegen, pushen | — | ja | ja | ja |
+| Mitglieder des Ortes verwalten | — | — | ja | ja |
+| Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
+| Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
+| Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen | — | — | — | ja |
+
+Über einen API-Key gilt höchstens `READ` → `VIEWER` bzw. `WRITE` →
+`EDITOR`, und nie die Zeilen ab „Mitglieder“.
+
+## Wo geprüft wird
+
+| Eingang | Akteur entsteht in | Prüfung |
+|---|---|---|
+| Seiten, Layouts | `requirePageActor` (`lib/auth/session.ts`: Sitzung in der Datenbank, Sperre, MFA) | `loadProjectContent`/`loadTopicContent`, `require…`-Helfer |
+| Server Actions | wie Seiten | in den Diensten (`lib/<bereich>/service.ts`) |
+| Route-Handler `/api/…` | Sitzung bzw. API-Key | in den Diensten bzw. `require…`-Helfern |
+| MCP `/api/mcp` | `actorFromApiKey` je Anfrage | Werkzeugliste nach wirksamem `EDITOR`, Ziel in den Diensten |
+| Git `/git/…` | Basic-Auth mit API-Key | Lesen ab `VIEWER`, Push ab `EDITOR` ([git.md](git.md)) |
+| WebSocket `/api/ws` | Sitzungs-Cookie (volle Sitzung inkl. MFA) | Ereignisse nur an Verbindungen mit Leserecht ([server-worker-ereignisse.md](server-worker-ereignisse.md)) |
+| Suche | Sitzung bzw. API-Key | `readableScope` direkt im SQL beider Abfragen ([rag-suche.md](rag-suche.md)) |
+
+Wirkung sofort: Rollen und Scopes werden bei jeder Anfrage neu gelesen; es
+gibt keinen Zwischenspeicher über eine Anfrage hinaus.
+
+## Abhängigkeiten
+
+Datenbank (`ProjectMember`, `TopicMember`, `ApiKeyScope`), `lib/auth`
+(Akteur), `lib/errors.ts` (`NotFoundError` → 404, `AccessDeniedError` →
+403). Alle Fachbereiche hängen hiervon ab, nicht umgekehrt.
+
 **Tests:** `tests/access/rules.test.ts` (alle Regeln und Grenzfälle),
 `tests/db/access.db.test.ts`, `e2e/access.spec.ts`.

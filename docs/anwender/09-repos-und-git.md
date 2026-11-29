@@ -53,3 +53,24 @@ Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darf
 ## Suche im Code
 
 Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Quellart **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).
+
+Andere Branches als den Standard-Branch durchsucht die App nicht. Ansehen kannst du sie trotzdem über das Auswahlfeld.
+
+## Ein vorhandenes Projekt hochladen
+
+Hast du ein Git-Projekt schon auf deinem Rechner, schickst du es so in ein neues, leeres Repo:
+
+```
+git remote add brain https://brain.example.de/git/garten/pflanzplan.git
+git push brain main
+```
+
+`brain` ist nur ein Name für die Gegenstelle, du kannst ihn frei wählen. Statt `main` nimmst du den Namen deines Branches. Die genaue Adresse steht auf der Seite des Repos bei **Clone-URL**.
+
+## Typische Stolpersteine
+
+- **„Git fragt immer wieder nach dem Passwort.“** Die Anmeldehilfe deines Systems kann den Key speichern (unter Windows der Git Credential Manager, auf dem Mac der Schlüsselbund). Gib beim ersten Mal den API-Key als Passwort ein.
+- **„Authentication failed“ beim Klonen.** Der Key ist abgelaufen, widerrufen oder hat keinen Zugriff auf dieses Projekt oder Topic. Prüf ihn unter **Einstellungen**, **API-Keys**.
+- **„Push abgelehnt“, obwohl Klonen geht.** Der Key hat nur **Lesen**, oder du hast im Projekt nur die Rolle **Lesen**. Bei einem Spiegel geht Pushen nie.
+- **„Der Spiegel ist veraltet.“** Drück auf **Jetzt abholen**. Zeigt das Repo einen Fehler beim Abholen, ist oft das Zugriffstoken abgelaufen. Trag unter **Einstellungen** ein neues ein.
+- **„Nach dem Umbenennen des Projekts klappt Git nicht mehr.“** Die Clone-Adresse enthält den Kurznamen des Projekts. Hat er sich geändert, passe die Adresse in deinem Klon an, zum Beispiel mit `git remote set-url origin https://brain.example.de/git/haus-garten/pflanzplan.git`.

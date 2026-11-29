@@ -10,6 +10,10 @@ Unter **Dateien** legst du alles ab, was keine Notiz ist: PDFs, Fotos, Tabellen,
 
 Unter dem Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Grenze legt der Betreiber fest. Hochladen darfst du nur, wenn du dort bearbeiten darfst.
 
+![Der Reiter „Dateien“ mit dem Feld zum Hochladen und einer Datei in der Liste](../../public/hilfe-bilder/dateien.png)
+
+Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App sie nicht, sondern meldet „… gibt es in diesem Ordner schon.“ Willst du eine neue Fassung einer vorhandenen Datei, nimm auf ihrer Seite **Ersetzen (neue Version)** (siehe unten).
+
 ## Ordner
 
 Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Unterordner** einen Namen ein und drück auf **Ordner öffnen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. Oben zeigt dir ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
@@ -38,6 +42,8 @@ PDFs öffnet die App in ihrem eigenen Betrachter. Er funktioniert in jedem Brows
 - **Herunterladen** holt das PDF auf dein Gerät.
 - **Im Browser öffnen** zeigt das PDF in einem neuen Tab mit dem Betrachter deines Browsers. Das ist der Ausweg, falls einmal etwas nicht klappt.
 
+![Der PDF-Betrachter mit Leiste zum Blättern, Zoomen, Vollbild, Herunterladen und „Im Browser öffnen“](../../public/hilfe-bilder/pdf-betrachter.png)
+
 Text im PDF kannst du markieren und kopieren. Links im PDF öffnen sich in einem neuen Tab, aber nur Adressen, die mit `http://` oder `https://` beginnen. Eigene Programme im PDF (JavaScript) führt der Betrachter nie aus.
 
 Ist eine Datei kein gültiges PDF oder beschädigt, sagt der Betrachter das. Bei einem passwortgeschützten PDF fragt er nach dem Passwort. Das Passwort bleibt in deinem Browser.
@@ -51,3 +57,17 @@ PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs
 Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Bei ihnen steht **nicht indexierbar**. Das ist kein Fehler.
 
 Der Stand steht in der Liste und auf der Datei bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Bei einem Fehler hilft oft **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
+
+## Dateien in Notizen verwenden
+
+Eine Datei lässt sich aus jeder Notiz heraus verlinken, zum Beispiel ein Vertrag als PDF. Im Notiz-Editor drückst du auf **Verweis einfügen** und tippst den Dateinamen. Auf der Seite der Datei steht dann unter **Verwendet in**, welche Notizen darauf verweisen. Von dort kopierst du mit **In Notiz verlinken** einen fertigen Verweis. Mehr dazu unter [Verweise einfügen](05-notizen.md#verweise-einfuegen).
+
+Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhänge** (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)).
+
+## Typische Stolpersteine
+
+- **„Das Hochladen bricht ab.“** Die Datei ist größer als erlaubt, oder die Verbindung war weg. Steht keine verständliche Meldung da, sag dem Betreiber Bescheid. Meist ist eine Grenze auf dem Server zu klein.
+- **„Ich finde den neuen Ordner nicht mehr.“** Ein Ordner bleibt erst bestehen, wenn eine Datei darin liegt.
+- **„Die Suche findet den Text im PDF nicht.“** Ist das PDF ein eingescanntes Bild, steht beim Suchindex **nicht indexierbar**. Die App erkennt keinen Text in Bildern.
+- **„Das PDF zeigt eine Fehlermeldung.“** Die Datei ist beschädigt oder gar kein PDF. Probier **Herunterladen** und öffne sie auf deinem Gerät.
+- **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Ersetzen (neue Version)** wieder hoch.

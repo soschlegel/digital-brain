@@ -53,6 +53,19 @@ Projekte/Topics.
   ein Scope (Teilindizes).
 - Verwaltung nur über Web-Sitzung; Anlegen/Bearbeiten/Widerrufen im AuditLog.
 
+**Rechte:** Anlegen, Bearbeiten und Widerrufen nur per Web-Sitzung und
+nur für eigene Keys (Admins dürfen fremde Keys widerrufen, nicht
+bearbeiten). Wirksam ist immer das Minimum aus Nutzerrecht und Scope
+([rechte.md](rechte.md), Regel 5). Die Zwei-Faktor-Anmeldung gilt für Keys
+nicht; der Key ist selbst das Geheimnis.
+
+**Abhängigkeiten:** `lib/access` (Scopes, Transfer-Recht), MCP
+([mcp.md](mcp.md)), Git-HTTP ([git.md](git.md)), Verwaltung (Adresse des
+Connectors für den Abschnitt „Mit KI-Assistenten verbinden“). Anwender-Hilfe:
+`docs/anwender/12-ki-assistenten-verbinden.md` und
+`13-einstellungen-und-api-keys.md`; Betrieb:
+[../betrieb/zugangsdaten.md](../betrieb/zugangsdaten.md#6-api-keys-für-mcp-und-git).
+
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
 `tests/db/api-keys.db.test.ts` (Bearbeiten),
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt).

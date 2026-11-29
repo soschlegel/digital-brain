@@ -60,6 +60,10 @@ setzen den Fokus. Auf `/suche` selbst ausgeblendet.
 Server Action: `app/(app)/overview-actions.ts` (`quickNoteAction`, setzt
 das Ziel-Cookie).
 
+**Abhängigkeiten:** Notizen, Links, Dateien, Grafiken, Repos (Quellen von
+„Zuletzt geändert“), Aufgaben ([aufgaben.md](aufgaben.md)), Transfer
+(`getDropUsage`), Echtzeit (Live-Aktualisierung), PWA (Installieren-Hinweis).
+
 **Rechte:** ausschließlich `lib/access` — kein nachträgliches Filtern.
 Topic-Rolle `NONE` blendet Inhalte des Topics aus, reine Topic-Mitglieder
 sehen nur ihre Topics.

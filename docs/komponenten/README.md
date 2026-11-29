@@ -2,6 +2,10 @@
 
 Je Bereich eine kurze Beschreibung (Zweck, Verhalten, Regeln, Rechte,
 Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
+Neu hier? Erst [entwickeln.md](entwickeln.md), dann
+[../architektur.md](../architektur.md) mit den Ablaufdiagrammen. Für den
+Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
+[../anwender/](../anwender/README.md).
 
 | Bereich | Datei | Stand |
 |---|---|---|
@@ -27,7 +31,8 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
-| Anwender-Hilfe, Kontextlinks und „Was ist neu?“ | [hilfe.md](hilfe.md) | fertig |
+| Anwender-Hilfe, Kontextlinks und „Was ist neu?“, Screenshots | [hilfe.md](hilfe.md) | fertig |
+| Einstieg für Entwickler (neue Inhaltsart, MCP-Werkzeug, Quellart) | [entwickeln.md](entwickeln.md) | Anleitung |
 
 ## Andockstellen für die Fachbereiche
 

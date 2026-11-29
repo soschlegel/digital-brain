@@ -18,6 +18,10 @@ Beispiele:
 
 Zu jedem Treffer zeigt die App einen Ausschnitt, wo er steht (zum Beispiel Überschrift oder Seitenzahl) und woher er kommt: Art, Projekt und Topic. Ein Klick bringt dich zur Quelle.
 
+![Die Seite „Suche“ mit Filtern und Treffern aus einer Notiz und einem PDF](../../public/hilfe-bilder/suche.png)
+
+Unter jedem Treffer steht eine kleine Zeile wie „Relevanz 32.8 · Bedeutung #1 · Wortlaut #1“. Sie zeigt, warum der Treffer oben steht: **Bedeutung** ist sein Platz in der Suche nach dem Sinn, **Wortlaut** sein Platz in der Suche nach den Wörtern. Fehlt eine Angabe, hat ihn nur die andere Suche gefunden. Für die Bedienung brauchst du diese Zeile nicht.
+
 ## Warum sinngemäße Fragen funktionieren
 
 Digital Brain zerlegt deine Texte in kleine Abschnitte und merkt sich zu jedem, wovon er handelt. Bei einer Suche vergleicht die App deine Frage mit diesen Abschnitten nach Bedeutung. Deshalb findest du „Heizung warten“ auch dann, wenn in der Notiz „Brenner prüfen lassen“ steht.
@@ -44,3 +48,18 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 - Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Auf der Notiz oder Datei steht bei **Suchindex**, wie weit sie ist.
 - Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse, nicht der Inhalt der Webseite) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
+
+## Tipps für gute Suchen
+
+- **Frag in ganzen Sätzen,** wenn du nur ungefähr weißt, worum es ging: „Was hat der Elektriker zur Steckdose in der Küche gesagt?“
+- **Nimm Stichworte,** wenn du ein bestimmtes Wort suchst, etwa eine Vertragsnummer oder einen Namen: „2026-0815“.
+- **Grenz ein,** wenn zu viel kommt: zuerst das Projekt, dann die Quellart.
+- **Die Suche versteht auch Englisch.** Eine deutsche Frage findet oft auch englische Texte und umgekehrt.
+- **Treffer aus derselben Quelle** stehen höchstens dreimal in der Liste. Öffne die Quelle, wenn du mehr davon brauchst.
+
+## Typische Stolpersteine
+
+- **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz bei **Suchindex**. Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
+- **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht indexierbar**).
+- **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.
+- **„Die Webseite hinter einem Link wird nicht gefunden.“** Die App kennt nur Titel, Beschreibung und Adresse eines Links, nicht den Inhalt der Seite. Schreib wichtige Stichworte in die Beschreibung.

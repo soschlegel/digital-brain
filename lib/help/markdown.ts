@@ -11,10 +11,26 @@
  *   den Dateien (so funktionieren sie auch auf GitHub) und werden in
  *   Adressen der App (`/hilfe/notizen#anker`) umgeschrieben.
  * - Titel und Kurzbeschreibung (erster Absatz) für die Themenliste.
+ * - Bilder (Screenshots) nur aus dem festen Ordner `public/hilfe-bilder/`.
  */
 
 /** Dateiname eines Hilfethemas: `05-notizen.md` → Nummer 05, Kennung `notizen`. */
 export const HELP_FILE = /^(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
+
+/**
+ * Bilder der Hilfe stehen als `![Alt](../../public/hilfe-bilder/name.png)` in
+ * den Dateien: So zeigt sie auch GitHub an, und die App liefert sie als
+ * statische Datei unter `/hilfe-bilder/name.png` selbst aus (Ordner `public/`
+ * liegt im Image). Nur PNG mit einfachem Namen aus genau diesem Ordner —
+ * fremde Adressen oder andere Pfade gibt die Hilfe nie als Bild aus.
+ */
+const HELP_IMAGE = /^\.\.\/\.\.\/public\/hilfe-bilder\/([a-z0-9]+(?:-[a-z0-9]+)*\.png)$/;
+
+/** Bildquelle einer Hilfedatei → Adresse in der App; alles andere → null (Bild entfällt). */
+export function helpImageSrc(target: string): string | null {
+  const m = HELP_IMAGE.exec(target.trim());
+  return m ? `/hilfe-bilder/${m[1]}` : null;
+}
 
 /**
  * Zustand für Codezäune (```): ein Zaun endet erst mit mindestens ebenso

@@ -27,7 +27,11 @@ Das geht im Reiter **Mitglieder** eines Projekts oder Topics. Den Reiter siehst 
 
 Die Person muss schon in Digital Brain eingeladen sein. Neue Leute lädt ein Admin ein, siehe [Für Admins](14-fuer-admins.md). Findet die App die Adresse nicht, liegt es an einem Tippfehler oder die Person ist gesperrt. Die Meldung ist in beiden Fällen dieselbe.
 
-In der Liste kannst du eine Rolle ändern (**Ändern**) oder jemanden mit **Entfernen** herausnehmen.
+Admins sehen statt des Adressfelds eine Auswahl **Nutzer** mit allen eingeladenen Personen.
+
+In der Liste kannst du eine Rolle ändern (Rolle wählen, dann **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
+
+![Reiter „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
 
 ## Rechte nur für ein Topic
 
@@ -35,10 +39,23 @@ Du kannst jemanden auch nur für ein Topic eintragen. Dann sieht die Person vom 
 
 Im Reiter **Mitglieder** eines Topics lässt sich außerdem die Rolle eines Projektmitglieds für dieses Topic ändern. Die Topic-Rolle ersetzt dort die Projekt-Rolle, nach oben und nach unten. Mit der Rolle **Kein Zugriff** verschwindet das Topic für diese Person ganz.
 
-## Beispiel
+## Beispiele
 
 Im Projekt „Garten“ arbeiten Anna und Ben. Beide haben im Projekt die Rolle **Bearbeiten**. Ben soll das Topic „Steuer“ nicht sehen. Dafür trägst du ihn im Topic „Steuer“ mit der Rolle **Kein Zugriff** ein. Alle anderen Topics sieht er weiter.
+
+Umgekehrt geht es auch: Clara darf im Projekt „Haus & Garten“ nur **Lesen**. Im Topic „Garten“ soll sie mitschreiben. Trag sie im Reiter **Mitglieder** des Topics „Garten“ mit **Bearbeiten** ein. Dort darf sie dann mehr als im übrigen Projekt.
+
+Eine Nachbarin soll nur die Gartenpläne sehen: Trag sie nur im Topic „Garten“ mit **Lesen** ein, nicht im Projekt. Sie sieht vom Projekt dann nur den Namen und dieses eine Topic.
 
 ## Was die Suche und KI-Assistenten sehen
 
 Die Suche zeigt dir nur, was du lesen darfst. Ein KI-Assistent bekommt höchstens die Rechte, die du selbst hast, und darf nur das, was du seinem API-Key freigibst (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+
+Nimmt dir jemand ein Recht weg, gilt das sofort: auch für die Suche, für Git und für deine API-Keys.
+
+## Typische Stolpersteine
+
+- **„Die App findet die Adresse nicht.“** Die Person ist noch nicht eingeladen, die Adresse hat einen Tippfehler, oder die Person nutzt bei GitHub oder Google eine andere Adresse. Ein Admin kann das unter **Verwaltung** prüfen.
+- **„Ben sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Im Topic ist für ihn **Kein Zugriff** eingetragen. Ändere oder entferne den Eintrag im Reiter **Mitglieder** des Topics.
+- **„Ich kann jemanden nicht zum Verwalter eines Topics machen.“** Topic-Mitglieder verwalten darf nur, wer im Topic selbst **Verwalten** hat.
+- **Rechte für einzelne Notizen oder Dateien gibt es nicht.** Lege vertrauliche Inhalte in ein eigenes Topic.

@@ -1,0 +1,139 @@
+# Einstieg für Entwickler
+
+**Zweck:** Wo man anfängt, wenn man Digital Brain erweitert — mit den drei
+häufigsten Aufgaben als Rezept. Grundregeln stehen in
+[AGENTS.md](../../AGENTS.md), der Bauplan in
+[../architektur.md](../architektur.md).
+
+## Zuerst lesen
+
+1. [AGENTS.md](../../AGENTS.md): Sprache, Rechte nur über `lib/access`,
+   `zod` an jeder Grenze, Migrationen nur ergänzen, Doku im selben Commit.
+2. [../architektur.md](../architektur.md): Datenmodell, Rechte-Regeln,
+   Diagramme der Abläufe.
+3. [rechte.md](rechte.md): welche Funktion aus `lib/access` wofür.
+4. [tests.md](tests.md): wie Vitest, DB-Tests und E2E laufen.
+
+Lokal starten: README, Abschnitt „Lokal entwickeln“ (Datenbank auf Port
+5433, Dev-Login mit `ENABLE_DEV_LOGIN=true`).
+
+## Wie ein Bereich aufgebaut ist
+
+Jeder Fachbereich folgt demselben Muster (Beispiel Links,
+[links.md](links.md)):
+
+| Schicht | Ort | Aufgabe |
+|---|---|---|
+| Datenmodell | `prisma/schema.prisma` + neue Migration | Tabelle mit `projectId` und optionalem `topicId` |
+| Dienst | `lib/<bereich>/service.ts` | Einzige Stelle für Lesen und Schreiben: Rechte über `lib/access`, Eingaben mit `zod`, AuditLog über `lib/audit.ts` in derselben Transaktion, Index und Ereignisse anstoßen |
+| Server Actions / Route-Handler | `app/(app)/projekte/…/actions.ts`, `app/api/…` | Nur Formular bzw. Anfrage lesen und den Dienst rufen |
+| Seiten | `app/(app)/projekte/[projectSlug]/(projekt)/<reiter>/` und `…/topics/[topicSlug]/<reiter>/` | Laden über `loadProjectContent` / `loadTopicContent` (`app/(app)/projekte/[projectSlug]/load.ts`) |
+| Komponenten | `components/<bereich>/` | Gemeinsame Seiten für Projekt und Topic |
+| Suche | `lib/<bereich>/source.ts` | `SourceProvider` für den Index |
+| MCP | `mcp/tools/<gruppe>.ts` | Werkzeuge, die den Dienst nutzen |
+| Hilfe | `docs/anwender/NN-thema.md`, `lib/help/links.ts` | Anwender-Doku und Kontextlink |
+| Tests | `tests/…`, `tests/db/…db.test.ts`, `e2e/<bereich>.spec.ts` | Logik, Rechte mit Datenbank, Abläufe im Browser |
+
+## Rezept: neue Inhaltsart
+
+Beispiel: eine Inhaltsart „Rezept“, die wie Links je Projekt und Topic
+liegt.
+
+1. **Modell:** Tabelle mit `projectId` (Kaskade), `topicId` (optional,
+   Kaskade), Autor, Zeitstempeln und `version` (für `baseVersion` bei
+   gleichzeitigen Änderungen). Neue Migration mit `npm run db:migrate`;
+   veröffentlichte Migrationen nie ändern. Sie muss auf vorhandenen Daten
+   durchlaufen.
+2. **Dienst** `lib/rezepte/service.ts`: Jede Funktion bekommt den `Actor`
+   und prüft zuerst mit `requireContentRole(actor, { projectId, topicId },
+   "VIEWER" | "EDITOR")`. Listen filtern **in der Abfrage** mit
+   `readableWhere(actor)`, nie nachträglich. Unsichtbares wirft
+   `NotFoundError` (404), zu wenig Recht `AccessDeniedError` (403; beide aus `lib/errors.ts`). Jede
+   Änderung schreibt einen AuditLog-Eintrag.
+3. **Verschieben und Löschen:** Verschieben nur innerhalb des Projekts,
+   Ziel mit `EDITOR` prüfen. Löschen ist Inhaltsbearbeitung (`EDITOR`).
+4. **Seiten und Reiter:** Seiten unter beiden Layouts anlegen und den
+   Reiter in `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx` und
+   `…/topics/[topicSlug]/layout.tsx` eintragen.
+5. **Suche:** `SourceProvider` (Rezept unten) und bei jeder Änderung
+   `requestIndex`, beim Löschen `removeIndex(…, tx)`, beim Verschieben
+   `moveIndex(…)` — in der Transaktion des Dienstes. Für die Quellart
+   braucht `ChunkSourceType` im Schema einen neuen Wert (Migration).
+6. **Live-Aktualisierung:** nach dem Schreiben `publish(…)` mit
+   `projectId`/`topicId` in den Daten; Listen im Browser hören mit
+   `useRealtime(type, handler)` bzw. `LiveRefresh`
+   ([server-worker-ereignisse.md](server-worker-ereignisse.md)).
+7. **Übersicht:** in `lib/overview/service.ts` (`listRecentChanges`) eine
+   weitere Quelle ergänzen, wenn die Inhaltsart unter „Zuletzt geändert“
+   erscheinen soll.
+8. **Verweise:** Sollen Notizen darauf verweisen können, braucht
+   `lib/content/reference-parse.ts` einen neuen Typ und `NoteReference`
+   einen neuen `targetType` ([verweise.md](verweise.md)).
+9. **MCP** (Rezept unten), **Hilfe** (`docs/anwender/`), **Komponenten-Doku**
+   (`docs/komponenten/rezepte.md` und Zeile in [README.md](README.md)),
+   **CHANGELOG.md**.
+10. **Tests:** DB-Test mit Eigentümer, Projekt-VIEWER, Topic-Rolle `NONE`,
+    reinem Topic-Mitglied und Fremdem; E2E-Spec `e2e/rezepte.spec.ts`.
+
+## Rezept: neues MCP-Werkzeug
+
+Werkzeuge liegen gruppiert in `mcp/tools/` ([mcp.md](mcp.md)).
+
+1. Passt es in eine vorhandene Gruppe (`notes.ts`, `links.ts` …), dort
+   mit `server.registerTool("name", { title, description, inputSchema },
+   …)` ergänzen. Sonst neue Datei `mcp/tools/<gruppe>.ts`, die ein
+   `ToolGroup` (`{ name, register(server, ctx) }`) exportiert, und **eine**
+   Zeile in `TOOL_GROUPS` (`mcp/tools/index.ts`).
+2. Eingaben als `zod`-Schema; Projekt und Topic als Id oder Kurzname
+   (`projectInput`, `topicInput` aus `mcp/tools/common.ts`), aufgelöst über `ctx.places()` bzw.
+   `listPlaces(ctx, …)` aus `mcp/tools/types.ts`.
+3. Den Rumpf mit `tool(ctx, fn)` aus `mcp/tools/common.ts` umschließen,
+   Schreibwerkzeuge nur registrieren, wenn `ctx.allowWrite` gilt (der Key
+   hat irgendwo wirksam `EDITOR`), und dann `tool(ctx, fn, { write: true })`.
+   Das Recht am Ziel prüft trotzdem der Dienst.
+4. Nur Dienste rufen, nie Tabellen direkt — so greifen Rechte, AuditLog
+   (Kanal `API_KEY`), Index und Ereignisse.
+5. Ändern nur mit `base_version` (Konflikt statt Überschreiben). Löschen und
+   Verwaltung gibt es über MCP nicht.
+6. Gespeicherte Inhalte in der Antwort in Daten-Markierungen setzen
+   (`dataBlock(ctx, …)`), damit der Client sie als Daten erkennt.
+7. Test: `tests/db/mcp*.db.test.ts` (Rechte, Lesen/Schreiben, Key ohne
+   Recht), bei Bedarf `e2e/mcp.spec.ts`; Werkzeugliste in
+   [mcp.md](mcp.md) und in der Anwender-Hilfe
+   (`12-ki-assistenten-verbinden.md`) nachziehen.
+
+## Rezept: neue Quellart der Suche
+
+Die Indexierung kennt nur die Registry `lib/rag/sources.ts`
+([rag-suche.md](rag-suche.md)).
+
+1. `SourceProvider` implementieren, z. B. `lib/rezepte/source.ts`:
+   - `type` (Wert von `ChunkSourceType`) und `label` („Rezept“),
+   - `load(id)`: Titel, Ort (`projectId`, `topicId`, `updatedAt`) und
+     `document` (Text mit Abschnitten) — oder `{ unsupported: "…" }`, wenn
+     es keinen Text gibt (Status „nicht indexierbar“), `null`, wenn die
+     Quelle fehlt,
+   - `scope(id, db?)`: nur Ort und Änderungszeit (billig, für Rechte),
+   - `describe(ids)`: Titel und Link für die Trefferliste,
+   - optional `index(id, opts)` für einen eigenen Lauf (wie bei Repos).
+2. In `BUILTIN_SOURCES` eintragen.
+3. Im Dienst `requestIndex` / `removeIndex` / `moveIndex` aufrufen (siehe
+   oben). Der Worker-Job `rag.index` und die Suche brauchen keine Änderung.
+4. Filter der Suchseite (`app/(app)/suche/page.tsx`, Quellart) und die
+   Liste der durchsuchbaren Arten in der Hilfe (`07-suchen.md`) ergänzen.
+5. Test: `tests/db/…` für Laden und Rechtefilter der Treffer.
+
+## Prüfen vor dem Pull Request
+
+```powershell
+npm run typecheck; npm run lint; npm test
+npm run test:e2e -- e2e/<bereich>.spec.ts   # eigene Specs
+```
+
+Vor einem Release läuft der vollständige E2E-Lauf. Doku, Hilfe,
+`CHANGELOG.md` und bei neuen Variablen `stack.env.example`,
+`docs/betrieb/variablen.md` gehören in denselben Pull Request.
+
+## Tests
+
+Diese Seite beschreibt nur; ihre Links prüft `tests/doc-links.test.ts`.

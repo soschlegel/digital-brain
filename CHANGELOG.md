@@ -7,6 +7,32 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.5 — Doku ausgebaut
+
+- Die Hilfe in der App ist ausführlicher: Jedes Thema hat jetzt Bilder aus
+  der App, Tipps und typische Stolpersteine. „Erste Schritte“ erklärt, wie
+  Projekte, Topics, Rechte, Inhalte, Suche, API-Keys und KI-Assistenten
+  zusammenhängen, und führt in fünf Minuten durch den Anfang.
+- Neu in der Hilfe: „Markdown in Kürze“ bei den Notizen, Bausteine für
+  Mermaid-Abläufe bei den Grafiken, Schritt für Schritt Claude Code und
+  claude.ai verbinden, ein Umzug der Zwei-Faktor-Anmeldung aufs neue Handy
+  und eine Checkliste für Admins.
+- Die Bilder zeigen erfundene Beispieldaten; ein Skript erzeugt sie aus der
+  laufenden App neu.
+
+Für den Betrieb:
+
+- Neue Anleitungen unter `docs/betrieb/`: ein Wegweiser (`README.md`), alle
+  Variablen mit Standard und Wirkung (`variablen.md`), Reverse-Proxy mit
+  Beispielen für Caddy, nginx, Synology und Traefik samt `TRUST_PROXY`,
+  `APP_PORT` und `PUBLIC_URL` (`reverse-proxy.md`) und typische
+  Fehlerbilder mit Abhilfe (`fehlersuche.md`).
+- `portainer.md` führt durchgehend Schritt für Schritt durch die
+  Installation und beschreibt das Aktualisieren mit den Knöpfen aktueller
+  Portainer-Versionen (**Edit stack settings**, **Pull and redeploy**).
+- Google Kalender: Hinweis, dass Verbindungen im Status „Test“ nach sieben
+  Tagen verfallen, und wie man die Google-App veröffentlicht.
+- Keine neuen Variablen, keine Migration.
 ## 2026-11-29.4 — Aufgaben aus Notizen, Termine in den Kalender ([#45](https://github.com/soschlegel/digital-brain/pull/45))
 
 - Aufgaben: Jede Zeile `- [ ] …` in einer Notiz ist jetzt eine Aufgabe. Der
