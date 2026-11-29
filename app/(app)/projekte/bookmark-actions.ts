@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
+import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { createBookmark, deleteBookmark, DuplicateBookmarkError, moveBookmark, updateBookmark } from "@/lib/bookmarks/service";
 import { bookmarkHref } from "@/lib/content/links";
 import { prisma } from "@/lib/prisma";
@@ -62,6 +63,16 @@ export async function updateBookmarkAction(bookmarkId: string, _s: ActionState, 
       baseVersion: Number.isInteger(base) && base > 0 ? base : undefined,
     });
     return { message: r.changed ? "Gespeichert." : "Keine Änderung." };
+  });
+  if (res.ok) revalidatePath("/projekte", "layout");
+  return res;
+}
+
+/** „Neu abrufen“: Zielseite erneut abrufen (EDITOR, nur bei eingeschaltetem Abruf). */
+export async function refetchBookmarkAction(bookmarkId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await refetchBookmark(await requireActor(), bookmarkId);
+    return { message: "Abruf eingereiht." };
   });
   if (res.ok) revalidatePath("/projekte", "layout");
   return res;

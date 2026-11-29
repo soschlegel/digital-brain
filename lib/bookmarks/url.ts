@@ -9,9 +9,9 @@
  * Kodierung vereinheitlicht); das #Fragment bleibt erhalten, weil es oft
  * eine Stelle auf der Zielseite meint.
  *
- * Interne Hosts (z. B. Intranet) sind hier erlaubt — die App ruft die
- * Adressen nie ab. Ein späterer Abruf („Ziele auswerten“) muss selbst prüfen
- * (siehe docs/komponenten/links.md, SSRF-Schutz wie lib/git/mirror-url.ts).
+ * Interne Hosts (z. B. Intranet) sind als Lesezeichen erlaubt. Der Abruf der
+ * Zielseiten (falls eingeschaltet) prüft jede Adresse selbst und lehnt
+ * interne Ziele ab (SSRF-Schutz in ./fetch-http.ts).
  */
 export const BOOKMARK_URL_MAX = 2048;
 
