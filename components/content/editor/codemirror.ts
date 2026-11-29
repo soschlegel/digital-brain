@@ -15,7 +15,7 @@
  * eingebaute Tab-Fokus-Modus von CodeMirror: Esc, danach Tab verlässt den
  * Editor (Strg+M schaltet den Modus dauerhaft um).
  */
-import { autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
+import { autocompletion, completionStatus, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { deleteMarkupBackward, insertNewlineContinueMarkup, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, LanguageSupport, indentUnit, syntaxHighlighting } from "@codemirror/language";
@@ -99,10 +99,17 @@ const theme = EditorView.theme({
  */
 function mentionSource(load: () => Promise<MentionOption[]>) {
   let cache: Promise<MentionOption[]> | null = null;
-  return async (ctx: CompletionContext): Promise<CompletionResult | null> => {
+  // Ohne `@` vor dem Cursor SOFORT null (nicht als Promise): Sonst stünde
+  // die Vervollständigung nach jedem Tastendruck kurz auf „wartet“, und Esc
+  // ginge an sie statt an den Tastatur-Ausweg (Esc, dann Tab).
+  return (ctx: CompletionContext): CompletionResult | null | Promise<CompletionResult | null> => {
     const line = ctx.state.doc.lineAt(ctx.pos);
     const q = mentionQueryBefore(line.text.slice(0, ctx.pos - line.from));
     if (!q) return null;
+    return complete(ctx, line.from, q);
+  };
+
+  async function complete(ctx: CompletionContext, lineFrom: number, q: { from: number; typed: string }): Promise<CompletionResult | null> {
     cache ??= load().catch(() => {
       cache = null;
       return [];
@@ -112,7 +119,7 @@ function mentionSource(load: () => Promise<MentionOption[]>) {
     const hits = filterMentionSuggestions(all, q.typed);
     if (hits.length === 0) return null;
     return {
-      from: line.from + q.from,
+      from: lineFrom + q.from,
       filter: false,
       options: hits.map((h, i) => ({
         label: `@${h.token}`,
@@ -124,7 +131,7 @@ function mentionSource(load: () => Promise<MentionOption[]>) {
         boost: Math.max(-99, -i),
       })),
     };
-  };
+  }
 }
 
 const highlight = HighlightStyle.define([
@@ -242,7 +249,25 @@ export function createMarkdownEditor(
   if (opts.mentions) {
     // Bringt seine Tasten mit höchster Priorität mit: Enter/Pfeile/Esc
     // gehören der offenen Liste, sonst gilt die Listen-Fortsetzung.
-    extensions.push(autocompletion({ override: [mentionSource(opts.mentions)], icons: false, activateOnTyping: true }));
+    extensions.push(
+      // Davor (gleiche Priorität, frühere Stelle gewinnt): Nach jedem
+      // Tastendruck „wartet“ die Vervollständigung kurz, auch ohne `@`. Ein
+      // Esc in diesem Moment schlösse nur sie und schluckte den
+      // Tastatur-Ausweg (Esc, dann Tab). Ist keine Liste offen, schaltet Esc
+      // deshalb hier den Tab-Fokus-Modus selbst ein (2 s, wie CodeMirror).
+      Prec.highest(
+        keymap.of([
+          {
+            key: "Escape",
+            run: (v) => {
+              if (completionStatus(v.state) !== "active") v.setTabFocusMode(2000);
+              return false;
+            },
+          },
+        ]),
+      ),
+      autocompletion({ override: [mentionSource(opts.mentions)], icons: false, activateOnTyping: true }),
+    );
   }
   if (opts.placeholder) extensions.push(placeholderExt(opts.placeholder));
   if (opts.readOnly) extensions.push(EditorState.readOnly.of(true));
