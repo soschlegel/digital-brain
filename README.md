@@ -33,6 +33,22 @@ Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
 „Verwendet in“, welche Notizen darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 
+**Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
+Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
+Topic sammelt sie nach Fälligkeit (überfällig, heute, diese Woche, später),
+mit Filter „Meine“ (`@Name` in der Zeile) und Schnelleingabe; die Übersicht
+zeigt die nächsten offenen. Abhaken in der Liste oder in der gelesenen Notiz
+ändert genau diese Zeile. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
+erkennt die App selbst.
+
+**Termine in den Kalender.** Zeitangaben wie „Morgen Besuch Eltern“ oder
+„Freitag 18 Uhr Kino“ erkennt die App nach festen Regeln (ohne Sprachmodell,
+relativ zum Zeitpunkt, an dem die Zeile geschrieben wurde) und schlägt einen
+Termin vor. Nach Bestätigung im Dialog geht er per vorausgefülltem
+Google-Kalender-Link oder als .ics-Datei in jeden Kalender — oder, wenn ein
+Admin es einschaltet, direkt in einen Google-Zielkalender, den jede Person je
+Topic wählt.
+
 **Links sammeln.** Adressen von Webseiten je Projekt oder Topic, neben den
 Notizen: einfügen genügt, Titel und Beschreibung sind optional, Filter,
 Bearbeiten, Verschieben, Löschen; doppelte Adressen am selben Ort werden
@@ -68,7 +84,9 @@ kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
 nach 24 Stunden (einstellbar).
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
-Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Lesen von Repos. Der
+Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
+anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
+muss immer der Mensch), Lesen von Repos. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich.
 

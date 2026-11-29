@@ -17,6 +17,8 @@ import {
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
+  userProjectRole,
+  userTopicRole,
   visibleTopicIds,
   type TransferAction,
 } from "./rules";
@@ -257,6 +259,43 @@ export async function readableWhere(
       { topicId: { in: s.topicIds } },
     ],
   };
+}
+
+export type PlaceMember = { id: string; name: string | null; email: string };
+
+/**
+ * Mitglieder eines Ortes (Projekt direkt oder Topic), die dort mindestens
+ * lesen dürfen — für die Zuordnung von `@Name` in Aufgaben. Gezählt werden
+ * nur ausdrückliche Beziehungen (Eigentümer, Projekt- und Topic-Mitglieder);
+ * Admins ohne Mitgliedschaft gehören nicht dazu, gesperrte Nutzer nie.
+ */
+export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): Promise<PlaceMember[]> {
+  const userSelect = { id: true, name: true, email: true, status: true } as const;
+  const project = await db.project.findUnique({
+    where: { id: target.projectId },
+    select: { ownerId: true, owner: { select: userSelect }, members: { select: { role: true, user: { select: userSelect } } }, topics: { select: { id: true } } },
+  });
+  if (!project) return [];
+  const topicId = target.topicId ?? null;
+  const topicMembers = topicId ? await db.topicMember.findMany({ where: { topicId }, select: { role: true, user: { select: userSelect } } }) : [];
+  const users = new Map<string, { id: string; name: string | null; email: string; status: string }>();
+  for (const u of [project.owner, ...project.members.map((m) => m.user), ...topicMembers.map((m) => m.user)]) users.set(u.id, u);
+  const out: PlaceMember[] = [];
+  for (const u of users.values()) {
+    if (u.status === "BLOCKED") continue;
+    const ctx: ProjectAccessContext = {
+      projectId: target.projectId,
+      ownerId: project.ownerId,
+      projectRole: project.members.find((m) => m.user.id === u.id)?.role ?? null,
+      topicRoles: new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
+      topicIds: project.topics.map((t) => t.id),
+    };
+    // Als gewöhnlicher Nutzer bewerten: Admin-Rechte allein machen niemanden zum Mitglied.
+    const who = { userId: u.id, userRole: "USER" as const };
+    const role = topicId ? userTopicRole(who, ctx, topicId) : userProjectRole(who, ctx);
+    if (atLeast(role, "VIEWER")) out.push({ id: u.id, name: u.name, email: u.email });
+  }
+  return out.sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email));
 }
 
 /**

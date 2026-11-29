@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 
+import { rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -127,6 +128,8 @@ export type MarkdownProps = {
    * Sprache. Ohne: schlichtes <pre>.
    */
   renderCode?: (code: string, lang: string | null) => ReactNode;
+  /** Aufgaben-Checkboxen selbst darstellen (gelesene Notiz, markdown-tasks.tsx). */
+  taskBox?: TaskBoxRenderer;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -166,7 +169,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -178,8 +181,8 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={sourceLines ? [rehypeSanitize, rehypeSourceLines] : [rehypeSanitize]}
-        components={blockComponents({ diagrams, renderCode })}
+        rehypePlugins={[rehypeSanitize, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : [])]}
+        components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox)}
         urlTransform={urlTransform}
       >
         {children}

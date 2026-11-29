@@ -57,6 +57,8 @@ export const PERIODIC_TASKS: readonly PeriodicTask[] = [
   { type: "drops.cleanup", everyMs: HOUR, dedupeKey: "drops:cleanup", maxAttempts: 10 },
   { type: "git.mirror.ensure", everyMs: 15 * MINUTE, maxAttempts: 3 },
   { type: PURGE_JOBS_JOB, everyMs: 24 * HOUR, maxAttempts: 3 },
+  // Aufgaben-Index des Bestands (erster Lauf sofort nach dem Update, danach nur Nachzügler).
+  { type: "tasks.backfill", everyMs: 6 * HOUR, maxAttempts: 3 },
 ];
 
 export function periodicDedupeKey(task: PeriodicTask): string {
