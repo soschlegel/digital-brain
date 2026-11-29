@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ActionForm } from "@/components/action-form";
+import { ExportPanel } from "@/components/export/export-panel";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { PlaceEditForm } from "@/components/place-edit-form";
 import { ProjectFields } from "@/components/project-fields";
@@ -37,6 +38,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           </ul>
         )}
       </section>
+
+      <ExportPanel projectId={project.id} kind="Projekt" />
 
       {canManage && (
         <>

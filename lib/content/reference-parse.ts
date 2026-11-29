@@ -180,6 +180,40 @@ export function stripCode(markdown: string): string {
 // (Link-/Bildziele, Referenzdefinitionen, <Autolinks>, nackte Adressen).
 const CANDIDATE_RE = /(?:^|[\s(<\["'=])((?:https?:\/\/[^\s/()<>"'\]]+)?\/(?:verweis|api|projekte)\/[^\s()<>"'\]]*)/gi;
 
+export type ReferenceSpan = ContentReference & {
+  /** Fundstelle im Text mit `\n`-Zeilenenden: [start, end) der Adresse. */
+  start: number;
+  end: number;
+};
+
+/**
+ * Jede Fundstelle eines internen Verweises mit Position (auch Doppelte) —
+ * für das Umschreiben der Adressen beim Export (lib/export). Gleiche
+ * Erkennung wie extractReferences; Positionen beziehen sich auf den Text
+ * mit `\n` als Zeilenende (der Aufrufer normalisiert `\r\n` vorher).
+ */
+export function findReferenceSpans(markdown: string, opts: ReferenceParseOptions = {}): ReferenceSpan[] {
+  const lines = markdown.split("\n");
+  // stripCode leert Codezeilen und ersetzt Inline-Code längengleich durch
+  // Leerzeichen — übrige Zeilen behalten also ihre Positionen.
+  const stripped = stripCode(markdown).split("\n");
+  const out: ReferenceSpan[] = [];
+  let offset = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = stripped[i] ?? "";
+    if (line.length === lines[i].length) {
+      for (const m of line.matchAll(CANDIDATE_RE)) {
+        const ref = referenceOfUrl(m[1], opts);
+        if (!ref) continue;
+        const start = offset + (m.index ?? 0) + m[0].length - m[1].length;
+        out.push({ ...ref, start, end: start + m[1].length });
+      }
+    }
+    offset += lines[i].length + 1;
+  }
+  return out;
+}
+
 /**
  * Alle internen Verweise einer Notiz (Markdown), ohne Doppelte, in der
  * Reihenfolge des ersten Auftretens.

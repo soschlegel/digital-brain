@@ -8,6 +8,7 @@ export const HELP_LINKS = {
   uebersicht: "/hilfe/erste-schritte#die-uebersicht",
   mfa: "/hilfe/zwei-faktor-anmeldung",
   projekte: "/hilfe/projekte-und-topics",
+  export: "/hilfe/projekte-und-topics#exportieren",
   mitglieder: "/hilfe/mitglieder-und-rechte",
   notizen: "/hilfe/notizen",
   notizEditor: "/hilfe/notizen#der-editor",
