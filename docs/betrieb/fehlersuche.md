@@ -30,7 +30,7 @@ Woran man die Zeilen erkennt:
 |---|---|---|
 | `[start]` | app, worker | Start: Datenordner, Warten auf die Datenbank, Sicherung vor der Migration, Migrationen |
 | `[backup]` | backup | Dumps, Anforderungen der App |
-| `[worker]` | worker | Jobs (Indexieren, Spiegel, Aufräumen), Beenden |
+| `[worker]` | worker | Jobs (Indexieren, Spiegel, Abruf von Link-Zielseiten, Aufräumen), Beenden |
 | `[mcp]` | app | Abgelehnte MCP-Anfragen (z. B. fremder `Origin`) |
 | `[csp]` | app | Gemeldete CSP-Verstöße (nur mit `CSP_REPORT=log`) |
 
@@ -104,6 +104,30 @@ ist fest: `db` → `backup` (erster Dump) → `app` (Migrationen, dann Server)
 | Sinngemäße Fragen finden zu wenig | Ähnlichkeitsschwelle zu streng für die eigenen Inhalte. | `SEARCH_MIN_SIMILARITY` etwas senken, z. B. `0.75`. |
 | Spiegel zeigt einen Fehler beim Abholen | Token abgelaufen, Quelle nicht erreichbar oder zu groß. | Fehlermeldung am Repo lesen, Token in den Einstellungen des Spiegels erneuern ([zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories)). |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank stammen nicht aus derselben Installation; der Aufräumlauf ist aus Vorsicht gesperrt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
+
+## Zielseiten gespeicherter Links
+
+Mit **Verwaltung → Administration → Zielseiten gespeicherter Links
+abrufen** baut der **Worker** ausgehende Verbindungen auf: je gespeichertem
+Link ein HTTP(S)-GET an die Zieladresse, Ports **80/443**, mit dem
+User-Agent `Mozilla/5.0 (compatible; DigitalBrain-Linkabruf/1.0)`. Andere
+Dienste des Stacks gehen dafür nicht ins Internet. Die Betreiber der Zielseiten
+sehen die öffentliche IP-Adresse des Servers. Im Log des Workers erscheinen
+die Läufe als `[worker] bookmark.fetch …` mit Ergebnis (`FETCHED`,
+`FAILED`, `BLOCKED`, `UNSUPPORTED`) und Grund; das AuditLog hält jeden
+Abruf als `bookmark.fetch` fest. Wer den Worker ausgehend beschränken
+möchte (Firewall, Docker-Netz), erlaubt ihm 80/443 und DNS — interne Ziele
+lehnt die App ohnehin selbst ab.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| Jeder Abruf endet mit „Host … lässt sich nicht auflösen“ oder „Zeitlimit überschritten“ | Der Worker-Container hat keinen Weg ins Internet bzw. kein DNS. | Netz des Containers prüfen (`docker exec digitalbrain-worker-1 node -e "fetch('https://example.org').then(r=>console.log(r.status))"`), Firewall für 80/443 und DNS öffnen. |
+| „Interne Adressen werden nicht abgerufen“ bzw. „Der Host zeigt auf eine interne Adresse“ | Gewollt: Ziele im Heimnetz, auf dem Server selbst oder mit privater DNS-Antwort (Split-DNS) werden nie abgerufen. | Kein Fehler. Der Link bleibt gespeichert und mit Titel und Beschreibung durchsuchbar. |
+| „Nur der Standard-Port wird abgerufen“ | Adresse mit eigenem Port (z. B. `:8080`). | Kein Fehler — bewusst nicht abgerufen. |
+| Status 403 oder 429 bei bestimmten Seiten | Die Seite sperrt unbekannte Abrufer oder begrenzt die Rate. | Später **Neu abrufen**; manche Anbieter erlauben es grundsätzlich nicht. |
+| „nicht auswertbar“, „Die Seite enthält keinen lesbaren Text (vielleicht nur mit JavaScript)“ | Die Seite baut ihren Inhalt erst im Browser per JavaScript auf, oder es ist ein Bild/Video. | Kein Fehler; Titel und Beschreibung von Hand ergänzen. |
+| Statt des Artikels steht ein Cookie-Banner oder eine Anmeldeseite im Text | Die Seite zeigt ohne Cookies bzw. Anmeldung nur das. | Kein Fehler; der Abruf schickt bewusst keine Cookies und keine Zugangsdaten. |
+| Nach dem Einschalten dauert es lange, bis alle alten Links abgerufen sind | Der Bestand wird gedrosselt eingereiht (ein Link alle 3 Sekunden, je Host mit Abstand). | Abwarten; die Seiten aktualisieren sich von selbst. |
 
 ## Google Kalender
 

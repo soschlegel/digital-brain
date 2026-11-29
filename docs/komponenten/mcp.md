@@ -108,7 +108,7 @@ als Version).
 | Werkzeug | Recht | Verhalten |
 |---|---|---|
 | `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
-| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext |
+| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen „from the fetched target page (third-party website)“ (auch in der Daten-Markierung, `fromFetchedPage: true`) |
 | `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise |
 | `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus; erkannte Verweise (`references`, Titel nur bei Leserecht) und `usedIn` ([verweise.md](verweise.md)) |
 | `list_note_versions` | lesen | Versionen, neueste zuerst |
@@ -119,10 +119,11 @@ als Version).
 | `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
 | `list_date_suggestions` | lesen | erkannte Termine einer Notiz mit Schlüssel ([kalender.md](kalender.md)) |
 | `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
-| `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse); Titel, Adresse, Beschreibung in Daten-Markierungen; Link auf den Eintrag in der App |
-| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis) |
+| `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
+| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis); Abrufzustand der Zielseite (wenn eingeschaltet oder schon abgerufen); Titel, Beschreibung, Ziel und Grund der Seite in eigener Daten-Markierung; Seitentext nur mit `include_page_text`, Fenster `page_offset`/`page_max_chars` (Standard 8000, höchstens 20 000), als „third-party website“ markiert ([links.md](links.md#zielseiten-abrufen)) |
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional; gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate` |
 | `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = aus der Adresse), `description`; keine Versionen, Änderungen im AuditLog |
+| `refetch_link` | schreiben | Zielseite erneut abrufen lassen (EDITOR am Ort, wie „Neu abrufen“); nur bei eingeschaltetem Abruf, sonst `[VALIDATION]`; läuft im Hintergrund, Ergebnis über `get_link`; `openWorldHint: true`. Bewusst Schreibrecht: Der Abruf geht nach außen und ändert Zustand und Index — `create_link` löst ihn ohnehin aus |
 | `list_files` | lesen | wie Notizen, optional `folder` |
 | `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten; Dateien > 25 MB nicht ausgelesen; `usedIn` (lesbare Notizen mit Verweis) |
 | `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
@@ -160,6 +161,12 @@ Anfrage zufällig — ein gespeicherter Text kann die Markierung nicht
 vorzeitig schließen. Das ist eine Kennzeichnung für das Modell, keine
 Garantie; deshalb gibt es zusätzlich kein Löschen und Konflikterkennung beim
 Ändern.
+
+**Abgerufene Zielseiten von Links** sind besonders zu behandeln: Ihr Text
+stammt von beliebigen fremden Webseiten, nicht von Nutzern dieser Instanz.
+`get_link` liefert ihn deshalb nur auf ausdrücklichen Wunsch, begrenzt und
+in einer Markierung mit `source="fetched target page of link … (third-party
+website)"`; Suchtreffer daraus sind ebenso benannt.
 
 ## Weitere Werkzeuggruppe ergänzen (z. B. Transfer)
 

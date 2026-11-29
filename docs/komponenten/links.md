@@ -5,8 +5,10 @@ Inhaltsart neben den Notizen, am Projekt oder an einem Topic (Issue #37).
 In der Oberfläche heißen sie immer **„Links“**, im Code **Bookmark**
 (Modell, Tabelle, Ordner `lib/bookmarks/`, Quellart `BOOKMARK`): `Link`
 kollidierte mit `next/link` und den Adress-Helfern in `lib/content/links.ts`.
-Die Zielseiten werden **heute nie abgerufen**; das Auswerten ist ein späterer
-Schritt (unten), für den Modell und Andockstelle vorbereitet sind.
+Hat ein Admin es eingeschaltet, ruft der Worker die **Zielseiten** ab und
+nimmt ihren Text in die Suche auf (Issue #52, Abschnitt
+[Zielseiten abrufen](#zielseiten-abrufen)); sonst greift die App nie auf
+die Ziele zu.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, Bausteine in
 `components/bookmarks/`, Routen nur dünne Hüllen):
@@ -18,25 +20,28 @@ Schritt (unten), für den Modell und Andockstelle vorbereitet sind.
   zum vorhandenen Eintrag und **Trotzdem anlegen**. Darunter ein Filter
   (GET, Titel/Beschreibung/Adresse, ohne JavaScript) und die Liste: Titel als
   externer Link, Host sichtbar daneben, Beschreibung gekürzt, wer/wann,
-  Indexstatus, **Details**. Leerer Zustand mit Hinweis. `LiveRefresh` auf
-  `bookmark.*` am Ort, `AutoRefresh`, solange etwas indexiert wird.
+  Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,
+  „Abruf fehlgeschlagen“ …; `FetchBadge`), **Details**. Leerer Zustand mit
+  Hinweis. `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
+  etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
-  Adresse, Beschreibung (Zeilenumbrüche bleiben), Indexstatus mit „Neu
-  indexieren“, **Bearbeiten** (Adresse, Titel — leer = aus der Adresse —,
-  Beschreibung; `baseVersion` als verstecktes Feld), **Verschieben**,
-  **Link löschen**. `hinweis=schon` (nur dieser feste Wert) zeigt „war hier
-  schon gespeichert“ (Teilen-Ziel). Ein Link an einem anderen Ort als der
-  Adresse → 404.
+  Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
+  (`fetch-panel.tsx`, siehe unten), Indexstatus mit „Neu indexieren“,
+  **Bearbeiten** (Adresse, Titel — leer = aus der Adresse —, Beschreibung;
+  `baseVersion` als verstecktes Feld), **Verschieben**, **Link löschen**.
+  `hinweis=schon` (nur dieser feste Wert) zeigt „war hier schon gespeichert“
+  (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
 - Kontexthilfe: `HelpLink to="links"` → `/hilfe/notizen#links-sammeln`.
 
 **Darstellung und Sicherheit:** Externe Adressen öffnen mit
 `target="_blank" rel="noopener noreferrer"`; der Host steht immer sichtbar
 daneben. Titel und Beschreibung sind **schlichter Text** (kein Markdown) und
 werden als Textknoten gesetzt, nie als HTML. Kein Favicon, kein
-Vorschaubild, kein Titel-Abruf — weder Server noch Browser laden etwas von
-der Zielseite (Datenschutz, SSRF, CSP bleibt unverändert). Treffflächen
-44 px und Eingaben 16 px über die globalen Regeln (`.input`, `.btn`) bzw.
-`min-h-11` an Links; die Reiterleiste bleibt wischbar.
+Vorschaubild — der **Browser** lädt nie etwas von der Zielseite (CSP bleibt
+unverändert). Abgerufener Seitentext ist fremder Inhalt und erscheint nur
+als Text in einem `<pre>`. Treffflächen 44 px und Eingaben 16 px über die
+globalen Regeln (`.input`, `.btn`) bzw. `min-h-11` an Links; die
+Reiterleiste bleibt wischbar.
 
 **Adressen** (`lib/bookmarks/url.ts`, rein, auch im Browser):
 - `normalizeBookmarkUrl`: nur `http:`/`https:`; ohne Schema wird
@@ -46,9 +51,9 @@ der Zielseite (Datenschutz, SSRF, CSP bleibt unverändert). Treffflächen
   WHATWG-Parser (Schema/Host klein, IDN als Punycode, Standard-Port weg),
   **Fragment bleibt**. `javascript:`, `data:`, `file:`, `ftp:`, `mailto:`,
   `blob:` … werden abgelehnt.
-- Interne Hosts (Intranet, `localhost` mit Schema) sind als Lesezeichen
-  erlaubt — die App greift nie darauf zu. Ein späterer Abruf muss selbst
-  prüfen (unten).
+- Interne Hosts (Intranet, `localhost` mit Schema) sind als **Lesezeichen**
+  erlaubt. Der Abruf prüft jede Adresse selbst und ruft sie nicht ab
+  (Zustand „blockiert“).
 - `titleFromUrl` (Host ohne `www.` + dekodierter Pfad, ohne
   abschließenden `/`, höchstens 200 Zeichen), `bookmarkHost`,
   `singleUrlIn(text)` (Text ist genau eine `http(s)://`-Adresse — für
@@ -60,23 +65,31 @@ der Zielseite (Datenschutz, SSRF, CSP bleibt unverändert). Treffflächen
 
 | Funktion | Recht | Hinweis |
 |---|---|---|
-| `listBookmarks(actor, { projectId, topicId? }, { query?, limit? })` | VIEWER | neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); höchstens 500 |
-| `getBookmark(actor, id)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
-| `createBookmark(actor, { projectId, topicId?, url, title?, description?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate` |
-| `updateBookmark(actor, id, { url?, title?, description?, baseVersion? })` | EDITOR | `{ bookmark, changed }`; `baseVersion` veraltet → `ConflictError`; neue Adresse verwirft die (künftigen) Abruf-Felder |
+| `listBookmarks(actor, { projectId, topicId? }, { query?, limit? })` | VIEWER | neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); höchstens 500; mit `fetchState` |
+| `getBookmark(actor, id)` | VIEWER | inkl. `role`, `canEdit`, Autoren und Abruf-Feldern |
+| `createBookmark(actor, { projectId, topicId?, url, title?, description?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate`; reiht bei eingeschaltetem Abruf einen Abruf ein |
+| `updateBookmark(actor, id, { url?, title?, description?, baseVersion? })` | EDITOR | `{ bookmark, changed }`; `baseVersion` veraltet → `ConflictError`; neue Adresse verwirft die Abruf-Felder und reiht (falls eingeschaltet) neu ein |
 | `moveBookmark(actor, id, { topicId })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit (`moveIndex`) |
 | `deleteBookmark(actor, id)` | EDITOR | samt Chunks und Indexstatus (`removeIndex`) |
+| `refetchBookmark(actor, id)` (`lib/bookmarks/fetch.ts`) | EDITOR | „Neu abrufen“; nur bei eingeschaltetem Abruf, sonst `ValidationError` |
+| `setBookmarkFetch(actor, enabled)` (`lib/bookmarks/fetch.ts`) | Admin, nur Web-Sitzung | Schalter; Einschalten reiht den Bestand ein |
 
 Dazu in `lib/overview/service.ts` `createQuickBookmark(actor, { target, url,
 title? })` (Ziel-Format der Schnellnotiz) und in `lib/share/service.ts`
-`shareUrl(meta)` / `shareToBookmark(…)`. Server Actions:
-`app/(app)/projekte/bookmark-actions.ts`.
+`shareUrl(meta)` / `shareToBookmark(…)` (beide über `createBookmark`, also
+mit Abruf). Server Actions: `app/(app)/projekte/bookmark-actions.ts`
+(inkl. `refetchBookmarkAction`), Schalter:
+`app/(app)/verwaltung/link-fetch-actions.ts`.
 
 Audit-Aktionen: `bookmark.create`, `bookmark.update` (mit `fromUrl`/`toUrl`
-bei neuer Adresse), `bookmark.move`, `bookmark.delete`. Echtzeit-Ereignisse
-(`lib/bookmarks/events.ts`, nur Id und Ort): `bookmark.created`,
-`bookmark.updated`, `bookmark.moved` (alter und neuer Ort),
-`bookmark.deleted`; `LiveRefresh` kennt das Feld `bookmarkId`.
+bei neuer Adresse), `bookmark.move`, `bookmark.delete`,
+`bookmark.fetch_request` („Neu abrufen“, Kanal WEB oder API_KEY),
+`bookmark.fetch` (Ergebnis eines Abrufs, Kanal SYSTEM: Zustand, Host,
+Grund, ob Titel/Beschreibung gefüllt wurden), `settings.bookmark_fetch`
+(Schalter). Echtzeit-Ereignisse (`lib/bookmarks/events.ts`, nur Id und
+Ort): `bookmark.created`, `bookmark.updated`, `bookmark.moved` (alter und
+neuer Ort), `bookmark.deleted`, `bookmark.fetched` (Abruf abgeschlossen);
+`LiveRefresh` kennt das Feld `bookmarkId`.
 
 **Regeln:** Titel höchstens 200 Zeichen (leer = aus der Adresse),
 Beschreibung höchstens 2000 Zeichen (Zeilenenden → `\n`, getrimmt). Keine
@@ -87,8 +100,17 @@ Löschen ist Inhaltsbearbeitung (EDITOR).
 
 **Suche** (`lib/bookmarks/source.ts`, Quellart `BOOKMARK` in
 `BUILTIN_SOURCES`): indexiert werden Titel, Host, Adresse und
-Beschreibung (`bookmarkIndexText`), nicht die Zielseite. Treffer verlinken
-auf `…/links/<id>` in der App. Filter „Links“ auf `/suche`, MCP-Typ `link`.
+Beschreibung (`bookmarkIndexText`) und — falls abgerufen — Titel,
+Beschreibung und Text der Zielseite in einem eigenen Abschnitt
+`# Seiteninhalt` (`bookmarkIndexDocument`, Format Markdown). Zeilen, die wie
+Überschriften oder Code-Zäune aussehen, werden vorher entschärft
+(`neutralizeMarkdown`), damit weder eine Beschreibung noch eine fremde Seite
+Abschnitte vortäuschen kann. Chunks aus der Seite tragen die Überschrift
+„Seiteninhalt“: Die Suche zeigt sie als „Aus dem Text der abgerufenen
+Zielseite“, MCP als „from the fetched target page“. Treffer verlinken auf
+`…/links/<id>` in der App; Rechte wie immer über den Ort des Links. Filter
+„Links“ auf `/suche`, MCP-Typ `link`. Als Stand des Index gilt der spätere
+von `updatedAt` und `fetchedAt` (ein Abruf setzt `updatedAt` bewusst nicht).
 
 **Einbindung:**
 - Übersicht: „Zuletzt geändert“ enthält Links (Art „Link“, „gespeichert“ /
@@ -108,70 +130,148 @@ auf `…/links/<id>` in der App. Filter „Links“ auf `/suche`, MCP-Typ `link`
 
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
 Notizen, `url`, `title`, `description`, `version`, `createdById`,
-`updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt` und
-`(projectId, url)` für die Doppel-Erkennung), Enum `BookmarkFetchState`,
-neuer Wert `BOOKMARK` in `ChunkSourceType` — Migration
-`20261202100000_bookmark` (rein ergänzend; `ALTER TYPE … ADD VALUE` ist in
-der Transaktion erlaubt, weil die Migration den Wert nicht benutzt).
+`updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt`, `(projectId,
+url)` für die Doppel-Erkennung und `fetchState` für den Bestandsabruf),
+Enum `BookmarkFetchState`, Wert `BOOKMARK` in `ChunkSourceType` —
+Migrationen `20261202100000_bookmark` und `20261205100000_bookmark_fetch`
+(rein ergänzend: Zustand `UNSUPPORTED`, Spalte `contentDescription`, Index;
+`ALTER TYPE … ADD VALUE` ist in der Transaktion erlaubt, weil die Migration
+den Wert nicht benutzt).
 
-## Später: Ziele auswerten
+## Zielseiten abrufen
 
-Wunsch des Eigentümers: die Zielseiten abrufen, auswerten und in den Index
-packen. **Heute nicht gebaut.** Vorbereitet sind die Felder und genau eine
-Andockstelle; der spätere Schritt braucht keinen Umbau des Modells.
+**Schalter** (`lib/bookmarks/fetch-settings.ts`, InstanceSetting
+`bookmarks.fetch.enabled`, **Standard aus**): nur Admins über die
+Web-Sitzung, Abschnitt in **Verwaltung → Administration**
+(`components/bookmarks/fetch-settings-section.tsx`), AuditLog. Einschalten
+stellt den Job `bookmark.fetch.backfill` ein: Er reiht alle Links im
+Zustand `NEVER` ein, einen je 3 s (`BACKFILL_SPACING_MS`), je Lauf höchstens
+500 und stellt sich dann selbst erneut ein. Ausschalten wirkt sofort: Der
+Worker prüft den Schalter vor jedem Abruf; wartende Jobs enden ohne Abruf
+(Zustand zurück auf `NEVER` bzw. `FETCHED`). Gespeicherter Seitentext bleibt
+erhalten und durchsuchbar. Die Datenschutzerklärung folgt dem Schalter
+([rechtliches.md](rechtliches.md)).
 
-**Vorbereitete Felder** (alle optional bzw. mit Standard, heute ungenutzt):
+**Einreihen** (`lib/bookmarks/fetch.ts`): nach dem COMMIT von Anlegen und
+Adressänderung (`requestBookmarkFetchIfEnabled`), über „Neu abrufen“
+(`refetchBookmark`, EDITOR, Audit) und den Bestandslauf. Ein Job je Link
+(dedupeKey `bookmark.fetch:<id>`, 3 Versuche); „Neu abrufen“ während eines
+wartenden Wiederholungsversuchs zieht ihn vor. Der Handler löst beim Start
+seinen dedupeKey (eine Änderung während des Laufs stellt einen neuen Job
+ein) und nimmt ihn bei einer Wiederholung zurück, sofern kein neuerer Job
+ihn hält — sonst endet er. Zustandsänderungen des Abrufs setzen `updatedAt`
+nicht (rohes SQL bzw. ausdrücklich gesetzt).
 
-| Feld | Bedeutung |
-|---|---|
-| `fetchEnabled` (Standard `false`) | Opt-in je Link — nur dann darf abgerufen werden |
-| `fetchState` (`NEVER` \| `PENDING` \| `FETCHED` \| `FAILED` \| `BLOCKED`) | Zustand; heute immer `NEVER` |
-| `fetchedAt` | letzter Abrufversuch |
-| `fetchError` | kurzer Grund bei `FAILED`/`BLOCKED`, ohne Geheimnisse, gekürzt |
-| `finalUrl` | Adresse nach erlaubten Weiterleitungen |
-| `contentType` | MIME-Typ der Antwort |
-| `contentTitle` | Titel der Zielseite (getrennt vom eigenen Titel) |
-| `contentText` | ausgezogener, begrenzter Text — Quelle für den Index |
+**Abruf** (`lib/bookmarks/fetch-run.ts`, Handler
+`worker/handlers/bookmarks.ts`):
+1. Schalter prüfen; Höflichkeitsabstand je Host (2 s, je Worker-Prozess)
+   und höchstens 2 Abrufe gleichzeitig.
+2. `safeFetch` (`lib/bookmarks/fetch-http.ts`) mit SSRF-Schutz — siehe
+   [sicherheit.md](sicherheit.md#ausgehende-abrufe-von-zielseiten):
+   nur `http`/`https`, keine Zugangsdaten, nur Standard-Port, keine internen
+   Namen, DNS auflösen und **jede** Adresse prüfen (`isPublicAddress` aus
+   `lib/git/mirror-url.ts`), Verbindung nur zu den geprüften Adressen
+   (eigener `lookup`, kein zweites DNS → kein Rebinding), Weiterleitungen
+   von Hand (höchstens 5, jedes Ziel neu geprüft), 15 s gesamt, 3 MB
+   entpackt (Abbruch beim Lesen, auch gegen gzip-Bomben), nur `text/html`,
+   `application/xhtml+xml`, `text/plain`, `application/pdf`. GET ohne
+   Cookies, ohne Referer, neutraler User-Agent
+   `Mozilla/5.0 (compatible; DigitalBrain-Linkabruf/1.0)`.
+3. Text gewinnen (`lib/bookmarks/page-text.ts`): Zeichensatz (BOM >
+   Kopfzeile > `<meta charset>` > UTF-8 > Windows-1252), HTML über
+   `htmlparser2` — Titel, Meta-Beschreibung (auch `og:`), sichtbarer Text
+   ohne Skripte, Stile, Navigation, Kopf-/Fußbereiche, Formulare und
+   versteckte Elemente; mit genug Text in `<main>`/`<article>` nur dieser.
+   PDF über `extractFromBuffer` (`lib/rag/extract.ts`). Steuerzeichen (auch
+   NUL) fliegen raus; höchstens 100 000 Zeichen.
+4. Speichern unter Zeilensperre, nur wenn die Adresse noch dieselbe ist
+   (sonst verworfen — der neue Abruf ist schon eingereiht). Titel nur
+   füllen, wenn er leer oder aus der Adresse gebildet ist
+   (`titleFromUrl`), Beschreibung nur, wenn sie leer ist; dann zählt
+   `version` hoch (offene Bearbeiten-Formulare bekommen einen Konflikt).
+   Audit `bookmark.fetch`, Ereignis `bookmark.fetched`, danach
+   `requestIndex`.
 
-Ändert sich die Adresse, setzt `updateBookmark` diese Felder schon heute
-zurück (`NEVER`, Rest leer), damit nie Inhalt einer alten Adresse bleibt.
+**Zustände und Fehler:**
 
-**Andockstelle:** `lib/bookmarks/fetch.ts` deklariert den Job-Typ
-`bookmark.fetch` (`{ bookmarkId }`) — ohne Handler und ohne Aufrufer.
+| `fetchState` | Bedeutung | Wiederholung |
+|---|---|---|
+| `NEVER` | noch nie abgerufen (oder Schalter aus) | — |
+| `PENDING` | eingereiht bzw. wartet auf neuen Versuch (`fetchError` nennt den letzten Fehler) | — |
+| `FETCHED` | abgerufen; Text in `contentText` (`fetchError` = Hinweis, wenn gekürzt) | — |
+| `FAILED` | Status 4xx/5xx, Zeitlimit, DNS, Verbindung, TLS | 5xx, 429, 408, Zeitlimit, DNS, Verbindung: bis 3 Versuche mit Backoff; 4xx sofort endgültig |
+| `BLOCKED` | Adresse nicht erlaubt (intern, Port, Zugangsdaten, Weiterleitung dorthin) | nie |
+| `UNSUPPORTED` | Inhaltstyp, zu groß, unbekannte Kodierung, kein lesbarer Text | nie |
 
-**Entwurf:**
-1. **Opt-in:** je Link (`fetchEnabled`) und/oder je Projekt (neue
-   Einstellung, z. B. in `InstanceSetting` oder am Projekt). Ohne Opt-in
-   nie abrufen. Anlegen/Ändern stellt nach dem COMMIT den Job ein
-   (dedupliziert je Link, `fetchState = PENDING`).
-2. **Worker-Handler** `worker/handlers/bookmarks.ts` mit SSRF-Schutz wie
-   beim Git-Spiegel (`lib/git/mirror-url.ts`): nur öffentliche Adressen
-   (`resolvePublicAddresses` — jede aufgelöste IP prüfen), die geprüften
-   IPs für die Verbindung **festnageln** (eigener `lookup` für den
-   HTTP-Agenten, kein zweites DNS), Weiterleitungen nur einzeln und jeweils
-   neu geprüft (höchstens wenige, nie ins interne Netz), Zeitlimit
-   (z. B. 10 s) und Größenlimit (z. B. 2 MB, Abbruch beim Lesen), nur
-   `text/html`, `text/plain`, `application/pdf`; `robots.txt` beachten,
-   Rate-Limit je Host, eigener, ehrlicher User-Agent ohne Nutzerdaten, keine
-   Cookies.
-3. **Auswerten:** HTML → Text (Titel, Hauptinhalt, ohne Skripte), PDF über
-   die vorhandene Extraktion (`lib/rag/extract.ts`); Ergebnis in die Felder
-   oben, `BLOCKED` mit Grund bei verbotener Adresse, Typ oder robots.
-4. **Index:** danach `requestIndex("BOOKMARK", id)`; `bookmarkIndexText`
-   nimmt `contentText` (begrenzt) hinzu. Oberfläche: Zustand und
-   „Erneut abrufen“ auf der Detailseite, Opt-in-Schalter.
-5. **Doku/Betrieb:** Variablen (Limits, Abschalter) in `stack.env.example`,
-   Hinweis zum ausgehenden Netz in `docs/betrieb/`.
+Bei jedem endgültigen Ergebnis ohne Erfolg wird früherer Seitentext
+verworfen (der Index folgt dem letzten Abruf).
+
+**Entscheidungen:**
+- **robots.txt wird nicht ausgewertet.** Der Abruf ist kein Crawler: Er
+  holt genau die eine Seite, die eine Person selbst gespeichert hat, auf
+  deren Veranlassung (wie ein Browser oder eine Link-Vorschau; Suchmaschinen
+  behandeln von Nutzern ausgelöste Abrufe ebenso). Es werden keine
+  Folgeseiten, Bilder, Skripte oder Stile geladen. Dafür: Abstand je Host,
+  höchstens 2 gleichzeitig, gedrosselter Bestandslauf, Wiederholungen nur
+  bei vorübergehenden Fehlern und höchstens 3.
+- **Instanzweiter Schalter statt Opt-in je Link:** einfacher zu verstehen
+  und in der Datenschutzerklärung eindeutig. Das Feld `fetchEnabled` bleibt
+  ungenutzt (für ein mögliches Opt-out je Link).
+- **`htmlparser2`** statt eigenem Auszug: robust gegen kaputtes HTML und
+  Entities, klein (vier gepflegte Abhängigkeiten aus demselben Projekt,
+  ohne Installationsskripte), nur im Worker geladen.
+- **Grenzen fest im Code** (keine neuen Variablen): 15 s, 3 MB, 5
+  Weiterleitungen, 100 000 Zeichen Text, 2 s je Host.
+- **Ports:** nur der Standard-Port des Schemas — Sonderports zeigen oft auf
+  Verwaltungsoberflächen und sind für gespeicherte Lesezeichen selten.
+
+**Grenzen:** Seiten, die ihren Inhalt erst mit JavaScript laden, liefern
+wenig oder keinen Text („nicht auswertbar“). Seiten hinter Anmeldung oder
+Cookie-Bannern liefern die Anmelde- bzw. Bannerseite. Manche Anbieter
+sperren unbekannte Abrufer (403/429) oder liefern je Region anderes.
+Shop-Kurzlinks folgen meist mehreren Weiterleitungen (höchstens 5) und
+enden oft auf einer Seite mit wenig Text.
+
+**Oberfläche:** `BookmarkFetchPanel` auf der Detailseite (nur sichtbar,
+wenn eingeschaltet oder schon einmal abgerufen): Zustand mit Zeitpunkt,
+Grund, Ziel nach Weiterleitungen, Titel und Beschreibung der Seite,
+„Jetzt abrufen“/„Neu abrufen“ (EDITOR, eingeschaltet, nicht während des
+Abrufs), Text der Seite einklappbar (Auszug bis 5000 Zeichen, nur als Text).
+Live über `bookmark.fetched`, Rückfall `AutoRefresh`.
+
+**MCP:** `get_link` nennt den Abrufstatus; Titel, Beschreibung, Ziel und
+Grund der Seite stehen in einer eigenen Daten-Markierung, der Seitentext nur
+mit `include_page_text` (Fenster `page_offset`/`page_max_chars`, höchstens
+20 000 Zeichen je Aufruf) und als „third-party website“ markiert.
+`refetch_link` ist ein Schreibwerkzeug (EDITOR am Ort wie „Neu abrufen“):
+Ein Abruf ist eine Wirkung nach außen, aber keine neue Fähigkeit —
+`create_link` löst ihn ebenso aus. Details: [mcp.md](mcp.md).
 
 **Tests:** `tests/misc/bookmark-url.test.ts` (Normalisieren, ohne Schema,
 gefährliche Schemata, Zugangsdaten, Steuerzeichen, Länge, Titel, „nur eine
-Adresse“), `tests/db/bookmarks.db.test.ts` (Anlegen mit Audit und Index-Job,
-Doppel-Erkennung je Ort, Rechte VIEWER / Topic-Rolle NONE / Fremde,
-API-Key READ/WRITE mit Kanal `API_KEY`, Ändern mit `baseVersion`, Filter,
-Verschieben samt Chunks, Löschen samt Index, Suche mit Rechte- und
-Quellartfilter, Übersicht, Schnellnotiz-Ziel), `tests/db/mcp.db.test.ts`
-(Werkzeuge der Gruppe, Doppel, Konflikt, Suche mit Typ `link`),
+Adresse“), `tests/misc/bookmark-fetch.test.ts` (SSRF: interne IPv4/IPv6,
+IPv4-in-IPv6, NAT64, 6to4, Kurzformen, Namen, Ports, Zugangsdaten, DNS mit
+gemischten Antworten; Weiterleitung auf intern; Rebinding — DNS wird nur
+einmal gefragt, verbunden nur mit der geprüften Adresse; Zeit- und
+Größenlimit samt gzip-Bombe; Inhaltstypen; Statuscodes; keine Cookies;
+Zeichensätze; HTML-Auszug; Index-Dokument), `tests/db/bookmarks.db.test.ts`
+(Anlegen mit Audit und Index-Job, Doppel-Erkennung je Ort, Rechte VIEWER /
+Topic-Rolle NONE / Fremde, API-Key READ/WRITE mit Kanal `API_KEY`, Ändern
+mit `baseVersion`, Filter, Verschieben samt Chunks, Löschen samt Index,
+Suche mit Rechte- und Quellartfilter, Übersicht, Schnellnotiz-Ziel),
+`tests/db/bookmark-fetch.db.test.ts` (Schalter nur Admin/Web, Bestandslauf
+gedrosselt, Einreihen bei Anlegen/neuer Adresse, „Neu abrufen“ mit Rechten,
+Lauf mit Titel-/Beschreibungsregel und unverändertem `updatedAt`, Suche
+findet Seitentext, blockiert, nicht unterstützt, Wiederholung und
+endgültiger Fehler, ausgeschaltet während des Wartens, Adressänderung
+während des Abrufs), `tests/db/mcp.db.test.ts` (Werkzeuge der Gruppe,
+Doppel, Konflikt, Suche mit Typ `link`, Seitentext nur in Daten-Markierung
+und seitenweise, Treffer aus der Seite gekennzeichnet, `refetch_link`),
 `e2e/links.spec.ts` (Schnellfeld, Doppel-Hinweis, Bearbeiten, Verschieben,
 Löschen, Filter, Übersicht und Suche, zweiter Nutzer ohne Recht, Schnellnotiz
 „Als Link speichern“, Teilen-Ziel; Mobilprofil: Reiter erreichbar, kein
-waagerechtes Scrollen, Treffflächen).
+waagerechtes Scrollen, Treffflächen), `e2e/links-abruf.spec.ts` (`@pflicht`:
+einschalten, Datenschutz folgt, lokale Testseite abrufen, Titel aus der
+Seite, Text nur als Text, Suche findet ein Wort nur von der Seite,
+„Neu abrufen“, interne Adresse und Weiterleitung blockiert, nicht
+auswertbarer Typ, mobil ohne Überlauf, ausschalten).

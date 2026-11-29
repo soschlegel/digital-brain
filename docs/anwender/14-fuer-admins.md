@@ -6,7 +6,7 @@ Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt
 
 Die **Verwaltung** hat oben zwei Reiter:
 
-- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors und Google Kalender. Diesen Reiter siehst du zuerst.
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diesen Reiter siehst du zuerst.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
 
 ![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
@@ -102,11 +102,23 @@ Im Reiter **Administration**, Abschnitt **Betreiber (Datenschutz und Nutzungsbed
 
 > **Achtung:** Was du hier einträgst, ist öffentlich sichtbar, auch für Fremde. Lässt du die Felder leer, steht auf den Seiten nur „die Person, die diese Instanz betreibt“.
 
-Die Texte passen sich an: Der Abschnitt zu Google Kalender erscheint nur, wenn das direkte Eintragen eingeschaltet ist. Ob die Texte für deine Installation rechtlich ausreichen, musst du selbst beurteilen.
+Die Texte passen sich an: Der Abschnitt zu Google Kalender erscheint nur, wenn das direkte Eintragen eingeschaltet ist. Ebenso nennt die Datenschutzerklärung die Betreiber fremder Webseiten nur dann als Empfänger, wenn der Abruf der Zielseiten eingeschaltet ist. Ob die Texte für deine Installation rechtlich ausreichen, musst du selbst beurteilen.
 
 ## Google Kalender einschalten
 
 Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Reiter **Administration**, Abschnitt **Google Kalender (direkt eintragen)**, auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
+
+## Zielseiten gespeicherter Links abrufen
+
+Normalerweise kennt Digital Brain von einem Link nur Titel, Beschreibung und Adresse. Im Reiter **Administration**, Abschnitt **Zielseiten gespeicherter Links abrufen**, schaltest du mit **Einschalten** für die ganze Installation ein, dass der Server die Seite hinter jedem Link abruft und ihren Text in die Suche aufnimmt (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Danach holt er auch alle bisher gespeicherten Links nach und nach ab, etwa einen alle drei Sekunden.
+
+Was du wissen solltest, bevor du einschaltest:
+
+- Der Server geht dafür ins Internet. Die Betreiber der Seiten sehen die Adresse deines Servers und wann abgerufen wurde, aber nichts über die Person, die den Link gespeichert hat.
+- Abgerufen werden nur öffentliche Seiten. Adressen im eigenen Netz (Router, NAS, der Server selbst) lehnt die App immer ab, auch wenn eine Seite dorthin weiterleitet.
+- Die Datenschutzerklärung nennt den Abruf, solange er eingeschaltet ist.
+
+Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 
 ## Checkliste für eine neue Installation
 
@@ -114,7 +126,7 @@ Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .
 2. In der **Verwaltung**, Reiter **Administration**, **MFA für alle Pflicht machen**.
 3. Im Reiter **Benutzerverwaltung** die Personen einladen, die mitarbeiten sollen.
 4. Ein erstes Projekt anlegen und den Eingeladenen auf ihrer Seite unter **Projekte und Topics** eine **Rolle im Projekt** geben.
-5. Wenn gewünscht: die Adresse des KI-Connectors eintragen und Google Kalender einschalten.
+5. Wenn gewünscht: die Adresse des KI-Connectors eintragen, Google Kalender einschalten und den Abruf der Zielseiten gespeicherter Links einschalten.
 
 ## Typische Stolpersteine
 

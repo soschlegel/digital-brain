@@ -72,7 +72,7 @@ interface SourceProvider {
 LoadedSource = { projectId, topicId, updatedAt, title, metadata? }
   & ({ document: ExtractedDocument; truncated? } | { unsupported: string })
 ```
-Notizen und Dateien: `lib/content/sources.ts`; Grafiken: `lib/diagrams/source.ts`; Links: `lib/bookmarks/source.ts` (Titel, Host, Adresse, Beschreibung — nie die Zielseite; Treffer verlinken auf den Eintrag in der App, siehe [links.md](links.md)); Repos: `lib/git/index-source.ts`
+Notizen und Dateien: `lib/content/sources.ts`; Grafiken: `lib/diagrams/source.ts`; Links: `lib/bookmarks/source.ts` (Titel, Host, Adresse, Beschreibung; bei eingeschaltetem Abruf zusätzlich der Text der Zielseite als Markdown-Abschnitt „Seiteninhalt“ — Chunks daraus tragen diese Überschrift und werden in Suche und MCP als Seitentext gekennzeichnet; Stand = späterer von `updatedAt` und `fetchedAt`; Treffer verlinken auf den Eintrag in der App, siehe [links.md](links.md)); Repos: `lib/git/index-source.ts`
 mit eigenem Lauf (`index`: dateiweise, inkrementell nach Blob-Id,
 `sourcePath` = Dateipfad) und Treffer-Link je Datei samt Zeilen
 (`describeChunk`) — siehe [git.md](git.md). `runIndexJob` ruft bei einer
@@ -117,7 +117,8 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
 - Titel und Links kommen zur Suchzeit aus der Registry (aktuelle Namen).
 
 **Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
-Treffer mit Ausschnitt, Position, Sprung zur Quelle).
+Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen
+„Aus dem Text der abgerufenen Zielseite“).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).
 

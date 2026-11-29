@@ -272,11 +272,12 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   - **Bookmark** — in der Oberfläche „Links“ (`url` normalisiert, nur
     http/https; `title`, `description` als schlichter Text, `version` nur
     für `baseVersion`, Autor, Zeitstempel; **keine** Versionstabelle —
-    Änderungen stehen im AuditLog). Vorbereitet und noch ungenutzt für
-    „Ziele auswerten“: `fetchEnabled`, `fetchState` (`NEVER` | `PENDING` |
-    `FETCHED` | `FAILED` | `BLOCKED`), `fetchedAt`, `fetchError`,
-    `finalUrl`, `contentType`, `contentTitle`, `contentText`. Die App ruft
-    Zieladressen nie ab ([komponenten/links.md](komponenten/links.md)).
+    Änderungen stehen im AuditLog). Abruf der Zielseite (nur wenn ein Admin
+    ihn eingeschaltet hat): `fetchState` (`NEVER` | `PENDING` | `FETCHED` |
+    `FAILED` | `BLOCKED` | `UNSUPPORTED`), `fetchedAt`, `fetchError`,
+    `finalUrl`, `contentType`, `contentTitle`, `contentDescription`,
+    `contentText` (fremder Text, begrenzt); `fetchEnabled` ungenutzt
+    ([komponenten/links.md](komponenten/links.md#zielseiten-abrufen)).
 - **Chunk** (`sourceType`: `NOTE` | `FILE` | `DIAGRAM` | `REPO` | `BOOKMARK`, `sourceId`, `projectId`, `topicId`, Position,
   `content`, `embedding vector(384)`, `tsv tsvector`) — HNSW- und GIN-Index,
   beide als Teilindex (`WHERE … IS NOT NULL`), damit Prisma sie beim Abgleich
@@ -370,11 +371,16 @@ Gesammelte Web-Adressen je Projekt/Topic (Reiter „Links“ neben „Notizen“
 schnell anlegen (Adresse genügt, Titel sonst aus Host + Pfad), Textfilter,
 bearbeiten, verschieben, löschen; doppelte Adresse am Ort wird erkannt und
 angeboten. Adressprüfung zentral und streng (`lib/bookmarks/url.ts`: nur
-http/https, keine Zugangsdaten). **Kein Netzwerkzugriff** auf die Ziele —
-kein Titel-, Favicon- oder Vorschau-Abruf. Indexiert werden Titel, Host,
-Adresse und Beschreibung. Das spätere Auswerten der Zielseiten (Worker-Job
-mit SSRF-Schutz wie beim Git-Spiegel, Opt-in) ist vorbereitet, aber nicht
-gebaut. Details: [komponenten/links.md](komponenten/links.md).
+http/https, keine Zugangsdaten). Indexiert werden Titel, Host, Adresse und
+Beschreibung. **Zielseiten abrufen** (instanzweiter Schalter, Standard aus):
+Der Worker holt die eine gespeicherte Seite (Job `bookmark.fetch`) mit
+SSRF-Schutz — nur öffentliche Adressen auf Standard-Ports, jede aufgelöste
+Adresse geprüft und für die Verbindung festgenagelt, Weiterleitungen einzeln
+geprüft, Zeit- und Größenlimit, nur HTML/Text/PDF, ohne Cookies — und nimmt
+ihren Text als Abschnitt „Seiteninhalt“ in den Index. robots.txt wird nicht
+ausgewertet (vom Nutzer veranlasster Einzelabruf, kein Crawler). Der Browser
+lädt nie etwas von den Zielen. Details:
+[komponenten/links.md](komponenten/links.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende
@@ -452,7 +458,8 @@ Teilen-Ziel — Ersatz ist die Transfer-Seite. Details:
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
 lesen/anlegen/ändern (samt erkannter Termine), Aufgaben auflisten/anlegen/abhaken,
 Terminvorschläge auflisten und vorausgefüllten Kalender-Link bilden (nie selbst
-eintragen), Links auflisten/lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
+eintragen), Links auflisten/lesen/anlegen/ändern (samt abgerufenem Seitentext
+als fremdem Inhalt und „Zielseite neu abrufen“), Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
 Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key

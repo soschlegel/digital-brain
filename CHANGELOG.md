@@ -7,6 +7,41 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.10 — Gespeicherte Links durchsuchbar
+
+- Neu in **Verwaltung → Administration**: **Zielseiten gespeicherter Links
+  abrufen**. Standardmäßig aus. Eingeschaltet ruft der Server die Seite
+  hinter jedem gespeicherten Link einmal ab — beim Speichern, wenn sich die
+  Adresse ändert, und auf Wunsch mit **Neu abrufen**. Vorhandene Links
+  werden nach dem Einschalten nach und nach abgerufen.
+- Der Text der Seite kommt in die **Suche**: Ein Treffer, der nur auf der
+  Seite steht, führt zum Link und ist als „Aus dem Text der abgerufenen
+  Zielseite“ gekennzeichnet.
+- Die **Link-Seite** zeigt, ob und wann abgerufen wurde, warum ein Abruf
+  scheiterte oder nicht erlaubt war, und den Text der Seite zum Aufklappen.
+  In der Liste steht ein kurzer Hinweis.
+- War der Titel nur aus der Adresse gebildet oder die Beschreibung leer,
+  übernimmt der Link Titel und Beschreibung der Seite. Was du selbst
+  eingetragen hast, bleibt.
+- KI-Assistenten sehen bei `get_link` den Stand des Abrufs und auf Wunsch
+  den Seitentext (seitenweise, als fremder Inhalt markiert). Neu ist
+  `refetch_link` zum erneuten Abrufen (braucht Schreibrecht).
+- Sicherheit: Abgerufen werden nur öffentliche Adressen über `http://` und `https://`
+  auf den Standard-Ports. Interne Adressen (Heimnetz, Router, der Server
+  selbst, Cloud-Metadaten) werden abgelehnt — auch über Weiterleitungen und
+  DNS. Keine Anmeldung, keine Cookies, kein JavaScript, keine Bilder oder
+  weiteren Seiten; höchstens 3 MB und 15 Sekunden je Seite.
+- Datenschutz: Der Betreiber einer Zielseite sieht die IP-Adresse des Servers und den
+  Zeitpunkt, aber nichts über dich. Die Datenschutzerklärung nennt das,
+  solange der Abruf eingeschaltet ist.
+
+Für den Betrieb (Update):
+
+- Migration `20261205100000_bookmark_fetch` (rein ergänzend: neuer Zustand,
+  eine Spalte, ein Index). Keine neue Variable. Eingeschaltet braucht der
+  **Worker** ausgehenden Zugang ins Internet (Ports 80/443), siehe
+  `docs/betrieb/fehlersuche.md`.
+
 ## 2026-11-29.8 — Benutzerverwaltung mit Rechten je Nutzer ([#50](https://github.com/soschlegel/digital-brain/pull/50))
 
 - Die **Verwaltung** hat jetzt zwei Reiter: **Administration** (Zwei-Faktor-
