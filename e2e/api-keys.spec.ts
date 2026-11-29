@@ -130,11 +130,11 @@ test("@pflicht Adresse des KI-Connectors in der Verwaltung, Anzeige auf der API-
       await input.fill(bad);
       await box.getByRole("button", { name: "Speichern" }).click();
       await expect(box.locator("[role=alert]")).toContainText("https://");
-      // Erst weiter, wenn die Action wirklich fertig ist: Die Meldung steht ab
-      // dem ersten Durchgang schon da, und React setzt das Formular nach
-      // jeder Action zurück — eine zu frühe Eingabe ginge sonst verloren.
+      // Erst weiter, wenn die Action wirklich fertig ist (die Meldung steht ab
+      // dem zweiten Durchgang schon da). Die abgelehnte Eingabe bleibt stehen
+      // (ActionForm setzt nur nach Erfolg zurück).
       await expect(box.getByRole("button", { name: "Speichern" })).toBeEnabled();
-      await expect(input).toHaveValue("");
+      await expect(input).toHaveValue(bad);
     }
     await input.fill("https://gw.example.org/brain");
     await box.getByRole("button", { name: "Speichern" }).click();
