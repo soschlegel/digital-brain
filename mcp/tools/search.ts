@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { ValidationError } from "@/lib/errors";
 import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 
@@ -102,11 +103,13 @@ export const searchTools: ToolGroup = {
           const path = h.sourceType === "REPO" ? repoPath(h) : null;
           const ids = h.sourceType === "REPO" ? `repo_id ${h.sourceId}${path ? `, path ${path}` : ""}` : `${ID_PARAM[h.sourceType]} ${h.sourceId}`;
           const body = h.content.length > MAX_CHUNK_CHARS ? `${h.content.slice(0, MAX_CHUNK_CHARS)} …` : h.content;
+          // Treffer aus dem abgerufenen Text einer Zielseite: fremder Inhalt, so auch benennen.
+          const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
           lines.push(
             "",
-            `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos ? ` — ${pos}` : ""}`,
-            `    ${ids} · load: ${FOLLOW_UP[h.sourceType]} · link: ${url}`,
-            dataBlock(ctx, `${h.sourceType.toLowerCase()} ${h.sourceId}`, body),
+            `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos ? ` — ${pos}` : ""}${fromPage ? " — from the fetched target page (third-party website)" : ""}`,
+            `    ${ids} · load: ${FOLLOW_UP[h.sourceType]}${fromPage ? " with include_page_text=true" : ""} · link: ${url}`,
+            dataBlock(ctx, `${h.sourceType.toLowerCase()} ${h.sourceId}${fromPage ? " fetched target page (third-party website)" : ""}`, body),
           );
           return {
             rank: i + 1,
@@ -118,6 +121,7 @@ export const searchTools: ToolGroup = {
             topicId: h.topicId,
             place: places.label(h.projectId, h.topicId),
             position: h.position,
+            ...(fromPage ? { fromFetchedPage: true } : {}),
             url,
             snippet: h.snippet,
             score: Number(h.score.toFixed(5)),

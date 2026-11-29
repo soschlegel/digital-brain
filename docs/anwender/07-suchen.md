@@ -46,7 +46,7 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 
 - Du bekommst nur Treffer aus Orten, die du lesen darfst. Alles andere gibt es für dich nicht.
 - Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Auf der Notiz oder Datei steht bei **Suchindex**, wie weit sie ist.
-- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse, nicht der Inhalt der Webseite) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
+- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
 
 ## Tipps für gute Suchen
@@ -62,4 +62,4 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 - **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz bei **Suchindex**. Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
 - **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht indexierbar**).
 - **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.
-- **„Die Webseite hinter einem Link wird nicht gefunden.“** Die App kennt nur Titel, Beschreibung und Adresse eines Links, nicht den Inhalt der Seite. Schreib wichtige Stichworte in die Beschreibung.
+- **„Die Webseite hinter einem Link wird nicht gefunden.“** Ohne eingeschalteten Abruf kennt die App nur Titel, Beschreibung und Adresse eines Links. Mit Abruf schau auf der Seite des Links unter **Zielseite**, ob er geklappt hat (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Wichtige Stichworte in der Beschreibung helfen immer.

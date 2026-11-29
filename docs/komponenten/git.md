@@ -136,6 +136,9 @@ committerName, committerDate, subject, body }`,
   auch nicht als IPv4-in-IPv6/NAT64/6to4); git nutzt genau diese Adressen
   (`http.curloptResolve`, gegen DNS-Rebinding), folgt keinen Weiterleitungen
   und darf nur `https`. Proxys aus der Umgebung werden nicht übernommen.
+  Die Adressbereichsprüfung (`isPublicAddress`) nutzt auch der Abruf der
+  Zielseiten gespeicherter Links ([links.md](links.md#zielseiten-abrufen)) —
+  Änderungen hier wirken dort mit.
 - Abruf: `ls-remote --symref` (Standard-Branch der Quelle), dann
   `fetch --prune <url> +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*`
   ins Bare-Repo. Wirkt wie `clone --mirror`/`remote update --prune`, legt

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
 
-const base: LegalContext = { operator: { name: "", email: "", address: "" }, providers: ["GitHub", "Google"], googleCalendar: false };
+const base: LegalContext = { operator: { name: "", email: "", address: "" }, providers: ["GitHub", "Google"], googleCalendar: false, linkFetch: false };
 const flat = (s: ReturnType<typeof privacySections>) => s.flatMap((x) => [x.title, ...(x.paragraphs ?? []), ...(x.items ?? []), ...(x.after ?? [])]).join("\n");
 
 describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
@@ -24,6 +24,20 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     // Die Zusage zur eingeschränkten Nutzung verlangt Google für Kalender-Berechtigungen.
     expect(flat([g!])).toContain("Limited Use");
     expect(flat([g!])).toContain("nicht zum Trainieren von KI-Modellen");
+  });
+
+  it("Abruf gespeicherter Links: ohne Schalter „ruft keine Links ab“, mit Schalter Empfänger Zielseite samt IP und ohne Nutzerdaten", () => {
+    const aus = privacySections(base).find((s) => s.title === "Empfänger");
+    expect(flat([aus!])).toContain("ruft keine gespeicherten Links ab");
+    expect(flat([aus!])).not.toContain("Zielseiten gespeicherter Links");
+
+    const an = privacySections({ ...base, linkFetch: true }).find((s) => s.title === "Empfänger");
+    const text = flat([an!]);
+    expect(text).not.toContain("ruft keine gespeicherten Links ab");
+    expect(text).toContain("Zielseiten gespeicherter Links");
+    expect(text).toContain("IP-Adresse des Servers");
+    expect(text).toContain("den Zeitpunkt");
+    expect(text).toContain("kein Cookie, keine Anmeldung");
   });
 
   it("nennt die eingerichteten Anmeldewege", () => {

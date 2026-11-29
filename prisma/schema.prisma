@@ -629,19 +629,22 @@ model Repo {
   @@index([topicId])
 }
 
-/// Abrufzustand der Zielseite eines Links — für den späteren Schritt „Ziele
-/// auswerten“ (docs/komponenten/links.md). Heute ruft nichts ab: immer NEVER.
+/// Abrufzustand der Zielseite eines Links (docs/komponenten/links.md,
+/// Abschnitt „Zielseiten abrufen“). Abgerufen wird nur, wenn ein Admin den
+/// Abruf instanzweit eingeschaltet hat.
 enum BookmarkFetchState {
   /// Noch nie abgerufen.
   NEVER
-  /// Abruf eingestellt bzw. läuft.
+  /// Abruf eingestellt bzw. läuft (auch: wartet auf einen neuen Versuch).
   PENDING
   /// Abgerufen; Text in contentText.
   FETCHED
   /// Letzter Versuch fehlgeschlagen (Grund in fetchError).
   FAILED
-  /// Nicht erlaubt (z. B. interne Adresse, robots.txt, Inhaltstyp, kein Opt-in).
+  /// Nicht erlaubt (interne Adresse, Zugangsdaten, fremder Port).
   BLOCKED
+  /// Abgerufen, aber nicht auswertbar (Inhaltstyp, zu groß, kein Text).
+  UNSUPPORTED
 }
 
 /// Gesammelter Link (in der Oberfläche „Links“) am Projekt oder an einem
@@ -667,26 +670,31 @@ model Bookmark {
   updatedBy    User?              @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
-  // --- Vorbereitet für „Ziele auswerten“ (noch ungenutzt, siehe docs/komponenten/links.md) ---
-  /// Opt-in je Link: nur dann darf ein späterer Worker die Zielseite abrufen.
-  fetchEnabled Boolean            @default(false)
-  fetchState   BookmarkFetchState @default(NEVER)
-  /// Zeitpunkt des letzten Abrufversuchs (erfolgreich oder nicht).
-  fetchedAt    DateTime?
-  /// Kurzer Grund bei FAILED/BLOCKED (ohne Geheimnisse, gekürzt).
-  fetchError   String?
+  // --- Abruf der Zielseite (docs/komponenten/links.md, „Zielseiten abrufen“) ---
+  /// Ungenutzt: Der Abruf ist instanzweit geschaltet (InstanceSetting
+  /// `bookmarks.fetch.enabled`); das Feld bleibt für ein mögliches Opt-out je Link.
+  fetchEnabled       Boolean            @default(false)
+  fetchState         BookmarkFetchState @default(NEVER)
+  /// Zeitpunkt des letzten abgeschlossenen Abrufs (erfolgreich oder nicht).
+  fetchedAt          DateTime?
+  /// Kurzer Grund bei FAILED/BLOCKED/UNSUPPORTED bzw. Hinweis auf einen neuen Versuch.
+  fetchError         String?
   /// Adresse nach erlaubten Weiterleitungen.
-  finalUrl     String?
-  /// MIME-Typ der Antwort (nur text/html, text/plain, application/pdf vorgesehen).
-  contentType  String?
-  /// Titel der Zielseite (z. B. <title>), getrennt vom selbst vergebenen Titel.
-  contentTitle String?
-  /// Ausgezogener Text der Zielseite (begrenzt) — geht später in den Index.
-  contentText  String?            @db.Text
+  finalUrl           String?
+  /// MIME-Typ der Antwort (text/html, application/xhtml+xml, text/plain, application/pdf).
+  contentType        String?
+  /// Titel der Zielseite (<title>), getrennt vom eigenen Titel. Fremder Text.
+  contentTitle       String?
+  /// Meta-Beschreibung der Zielseite. Fremder Text.
+  contentDescription String?
+  /// Ausgezogener Text der Zielseite (begrenzt) — geht in den Index. Fremder
+  /// Text: nie als HTML anzeigen, über MCP nur in Daten-Markierungen.
+  contentText        String?            @db.Text
 
   @@index([projectId, topicId])
   @@index([updatedAt])
   @@index([projectId, url])
+  @@index([fetchState])
 }
 
 // ---------------------------------------------------------------------------

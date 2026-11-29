@@ -5,6 +5,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { listVisibleProjects } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
+import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
 import { listSources } from "@/lib/rag/sources";
 
@@ -141,7 +142,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {hits.length > 0 && (
         <ol className="flex flex-col gap-3" data-testid="search-results">
           {hits.map((h) => {
-            const pos = formatPosition(h.position);
+            // Treffer aus dem abgerufenen Text einer Zielseite (fremder Inhalt) eigens benennen.
+            const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
+            const pos = fromPage ? "Aus dem Text der abgerufenen Zielseite" : formatPosition(h.position);
             return (
               <li key={h.chunkId} className="card flex flex-col gap-1" data-testid="search-hit">
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -153,7 +156,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     {h.topicId ? ` › ${names.get(h.topicId) ?? "Topic"}` : ""}
                   </span>
                 </div>
-                {pos && <p className="text-xs text-muted">{pos}</p>}
+                {pos && (
+                  <p className="text-xs text-muted" data-testid={fromPage ? "search-hit-from-page" : undefined}>
+                    {pos}
+                  </p>
+                )}
                 <p className="text-sm">{h.snippet}</p>
                 <p className="text-xs text-muted">
                   Relevanz {(h.score * 1000).toFixed(1)}

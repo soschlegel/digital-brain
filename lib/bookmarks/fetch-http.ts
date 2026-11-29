@@ -1,0 +1,333 @@
+/**
+ * Abruf einer Zielseite mit SSRF-Schutz (nur im Worker).
+ *
+ * Jede Adresse — die gespeicherte und JEDES Weiterleitungsziel — wird vor
+ * der Verbindung geprüft (`checkTarget`):
+ *  - nur `http:`/`https:`, keine Zugangsdaten in der Adresse,
+ *  - nur der Standard-Port des Schemas (80 bzw. 443) — kein Ansprechen
+ *    interner Dienste über Sonderports,
+ *  - keine offensichtlich internen Namen (localhost, *.local, *.internal,
+ *    *.home.arpa, Namen ohne Punkt),
+ *  - der Host wird aufgelöst; JEDE Adresse muss öffentlich sein
+ *    (`isPublicAddress` aus dem Git-Spiegel: privat, Loopback, Link-Local
+ *    samt Cloud-Metadaten 169.254.169.254, CGNAT, Multicast, reserviert,
+ *    auch als IPv4-in-IPv6, NAT64 und 6to4).
+ * Die Verbindung nutzt genau die geprüften Adressen (eigener `lookup` am
+ * Request, kein zweites DNS) — ein Rebinding zwischen Prüfung und Verbindung
+ * greift nicht. Weiterleitungen folgt der Abruf von Hand (höchstens
+ * `maxRedirects`), jedes Ziel wird neu geprüft.
+ *
+ * Grenzen: Gesamtzeit (alle Weiterleitungen zusammen), Größe der
+ * ENTPACKTEN Antwort (Abbruch beim Lesen, auch gegen gzip-Bomben), nur
+ * erlaubte Inhaltstypen. Keine Cookies, kein Referer, kein JavaScript, keine
+ * Unterressourcen. Neutraler User-Agent ohne Instanz- oder Personenbezug.
+ *
+ * Ausnahme NUR für Tests: `BOOKMARK_FETCH_TEST_ORIGIN=http://127.0.0.1:<port>`
+ * gibt genau diesen einen Ursprung frei — wirksam nur mit einer Datenbank,
+ * deren Name auf `_e2e`/`_test` endet (wie `GIT_MIRROR_ALLOW_LOCAL`).
+ */
+import { lookup as dnsLookup } from "node:dns/promises";
+import http, { type IncomingMessage } from "node:http";
+import https from "node:https";
+import { isIP, type LookupFunction } from "node:net";
+import type { Readable } from "node:stream";
+import zlib from "node:zlib";
+
+import { isTestDatabase } from "@/lib/auth/dev-login";
+import { isPublicAddress, type LookupFn } from "@/lib/git/mirror-url";
+
+export const FETCH_TIMEOUT_MS = 15_000;
+export const FETCH_MAX_BYTES = 3 * 1024 * 1024;
+export const FETCH_MAX_REDIRECTS = 5;
+export const FETCH_USER_AGENT = "Mozilla/5.0 (compatible; DigitalBrain-Linkabruf/1.0)";
+
+/** Erlaubte Inhaltstypen (MIME ohne Parameter). */
+export const FETCH_CONTENT_TYPES = ["text/html", "application/xhtml+xml", "text/plain", "application/pdf"] as const;
+export type FetchContentType = (typeof FETCH_CONTENT_TYPES)[number];
+
+/**
+ * Ergebnisarten eines gescheiterten Abrufs:
+ *  - `blocked`: Adresse nicht erlaubt (intern, Port, Zugangsdaten) — nie wiederholen,
+ *  - `unsupported`: Antwort nicht auswertbar (Typ, Größe) — nie wiederholen,
+ *  - `failed`: Fehler der Gegenseite oder des Netzes; `transient` = ein
+ *    späterer Versuch kann gelingen (Zeitlimit, 5xx, 429, DNS, Verbindung).
+ */
+export class PageFetchError extends Error {
+  constructor(
+    readonly kind: "blocked" | "unsupported" | "failed",
+    message: string,
+    readonly transient = false,
+  ) {
+    super(message);
+    this.name = "PageFetchError";
+  }
+}
+
+export type SafeFetchOptions = {
+  /** DNS-Auflösung ersetzen (Tests, Rebinding-Szenarien). */
+  lookup?: LookupFn;
+  /** Zusätzlich erlaubte Ursprünge (nur Loopback-IP mit Port, Tests). */
+  allowOrigins?: readonly string[];
+  timeoutMs?: number;
+  maxBytes?: number;
+  maxRedirects?: number;
+  signal?: AbortSignal;
+};
+
+export type SafeFetchResult = {
+  /** Adresse nach allen Weiterleitungen (ohne Fragment). */
+  finalUrl: string;
+  status: number;
+  contentType: FetchContentType;
+  /** `charset` aus dem Content-Type, klein, falls angegeben. */
+  charset: string | null;
+  /** Entpackter Inhalt, höchstens `maxBytes`. */
+  body: Buffer;
+  redirects: number;
+};
+
+/** Test-Ursprung aus der Umgebung — nur mit Test-Datenbank und nur 127.0.0.1 mit Port. */
+export function testAllowedOrigins(env: Record<string, string | undefined> = process.env): string[] {
+  const raw = env.BOOKMARK_FETCH_TEST_ORIGIN?.trim();
+  if (!raw || !isTestDatabase(env.DATABASE_URL)) return [];
+  try {
+    const u = new URL(raw);
+    if (u.protocol === "http:" && u.hostname === "127.0.0.1" && u.port) return [u.origin];
+  } catch {
+    // ungültig = keine Ausnahme
+  }
+  return [];
+}
+
+function bareHost(hostname: string): string {
+  return hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
+}
+
+const INTERNAL_NAME = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.intranet|.*\.lan|.*\.home\.arpa|.*\.in-addr\.arpa|.*\.ip6\.arpa)\.?$/i;
+
+type CheckedTarget = { url: URL; addresses: Array<{ address: string; family: number }> };
+
+const defaultLookup: LookupFn = (host) => dnsLookup(host, { all: true, verbatim: true });
+
+/**
+ * Prüft eine Zieladresse und löst sie auf. Wirft `PageFetchError`
+ * (`blocked` bei verbotener Adresse, `failed` bei DNS-Fehlern).
+ */
+export async function checkTarget(raw: string | URL, opts: Pick<SafeFetchOptions, "lookup" | "allowOrigins"> = {}): Promise<CheckedTarget> {
+  let url: URL;
+  try {
+    url = new URL(String(raw));
+  } catch {
+    throw new PageFetchError("blocked", "Adresse ist ungültig.");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") throw new PageFetchError("blocked", "Nur http:// und https:// werden abgerufen.");
+  if (url.username || url.password) throw new PageFetchError("blocked", "Adressen mit Zugangsdaten werden nicht abgerufen.");
+  url.hash = "";
+  const host = bareHost(url.hostname);
+  if (!host) throw new PageFetchError("blocked", "Adresse ohne Host.");
+
+  // Test-Ausnahme: genau ein Loopback-Ursprung (IP-Literal), keine Auflösung.
+  if (opts.allowOrigins?.includes(url.origin) && isIP(host)) {
+    return { url, addresses: [{ address: host, family: isIP(host) }] };
+  }
+
+  // Der WHATWG-Parser entfernt Standard-Ports; steht einer da, ist es ein anderer.
+  if (url.port) throw new PageFetchError("blocked", `Nur der Standard-Port wird abgerufen (nicht ${url.port}).`);
+  if (isIP(host)) {
+    if (!isPublicAddress(host)) throw new PageFetchError("blocked", "Interne Adressen werden nicht abgerufen.");
+    return { url, addresses: [{ address: host, family: isIP(host) }] };
+  }
+  if (INTERNAL_NAME.test(host) || !host.replace(/\.$/, "").includes(".")) {
+    throw new PageFetchError("blocked", "Interne Adressen werden nicht abgerufen.");
+  }
+  let addrs: Array<{ address: string; family: number }>;
+  try {
+    addrs = await (opts.lookup ?? defaultLookup)(host);
+  } catch {
+    throw new PageFetchError("failed", `Host ${host} lässt sich nicht auflösen.`, true);
+  }
+  if (addrs.length === 0) throw new PageFetchError("failed", `Host ${host} lässt sich nicht auflösen.`, true);
+  // ALLE Adressen prüfen: Sonst könnte der Host neben einer öffentlichen
+  // auch eine interne Adresse liefern, die beim Verbinden gewählt wird.
+  for (const a of addrs) {
+    if (!isPublicAddress(a.address)) throw new PageFetchError("blocked", "Der Host zeigt auf eine interne Adresse — nicht abgerufen.");
+  }
+  const seen = new Set<string>();
+  const addresses = addrs.filter((a) => (seen.has(a.address) ? false : (seen.add(a.address), true))).map((a) => ({ address: a.address, family: isIP(a.address) }));
+  return { url, addresses };
+}
+
+/** `lookup` für den Request: liefert nur die geprüften Adressen (kein zweites DNS). */
+function pinnedLookup(addresses: ReadonlyArray<{ address: string; family: number }>): LookupFunction {
+  return (_hostname, options, callback) => {
+    const wanted = options.family === 4 || options.family === 6 ? addresses.filter((a) => a.family === options.family) : addresses;
+    const list = wanted.length ? wanted : addresses;
+    if (options.all) callback(null, list.map((a) => ({ address: a.address, family: a.family })));
+    else callback(null, list[0].address, list[0].family);
+  };
+}
+
+const REDIRECT = new Set([301, 302, 303, 307, 308]);
+
+function requestOnce(target: CheckedTarget, signal: AbortSignal): Promise<IncomingMessage> {
+  const { url, addresses } = target;
+  const mod = url.protocol === "https:" ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = mod.request(
+      {
+        protocol: url.protocol,
+        hostname: bareHost(url.hostname),
+        port: url.port || (url.protocol === "https:" ? 443 : 80),
+        path: `${url.pathname}${url.search}`,
+        method: "GET",
+        // Eigene Verbindung je Abruf: kein Wiederverwenden von Sockets über Ziele hinweg.
+        agent: false,
+        lookup: pinnedLookup(addresses),
+        signal,
+        headers: {
+          "User-Agent": FETCH_USER_AGENT,
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,application/pdf;q=0.8",
+          "Accept-Language": "de,en;q=0.8",
+          "Accept-Encoding": "gzip, deflate, br",
+        },
+      },
+      resolve,
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+function parseContentType(header: string | undefined): { mime: string; charset: string | null } {
+  const [mimePart, ...params] = (header ?? "").split(";");
+  const mime = mimePart.trim().toLowerCase();
+  let charset: string | null = null;
+  for (const p of params) {
+    const m = /^\s*charset\s*=\s*"?([^";\s]+)"?/i.exec(p);
+    if (m) charset = m[1].toLowerCase();
+  }
+  return { mime, charset };
+}
+
+function decoderFor(encoding: string | undefined): zlib.Gunzip | zlib.Inflate | zlib.BrotliDecompress | null | "unknown" {
+  const enc = (encoding ?? "").trim().toLowerCase();
+  if (!enc || enc === "identity") return null;
+  if (enc === "gzip" || enc === "x-gzip") return zlib.createGunzip();
+  if (enc === "deflate") return zlib.createInflate();
+  if (enc === "br") return zlib.createBrotliDecompress();
+  return "unknown";
+}
+
+/** Liest die (entpackte) Antwort, bricht beim Überschreiten von `maxBytes` ab. */
+async function readLimited(res: IncomingMessage, maxBytes: number): Promise<Buffer> {
+  const declared = Number(res.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    res.destroy();
+    throw new PageFetchError("unsupported", `Seite ist größer als ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+  }
+  const decoder = decoderFor(res.headers["content-encoding"]);
+  if (decoder === "unknown") {
+    res.destroy();
+    throw new PageFetchError("unsupported", "Unbekannte Kodierung der Antwort.");
+  }
+  let stream: Readable = res;
+  if (decoder) {
+    res.on("error", (err) => decoder.destroy(err));
+    stream = res.pipe(decoder);
+  }
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    for await (const chunk of stream) {
+      const buf = chunk as Buffer;
+      total += buf.length;
+      if (total > maxBytes) throw new PageFetchError("unsupported", `Seite ist größer als ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+      chunks.push(buf);
+    }
+  } catch (err) {
+    res.destroy();
+    if (decoder) decoder.destroy();
+    if (err instanceof PageFetchError) throw err;
+    if (decoder && err instanceof Error && "code" in err && String(err.code).startsWith("Z_")) {
+      throw new PageFetchError("failed", "Antwort ließ sich nicht entpacken.");
+    }
+    throw err;
+  }
+  return Buffer.concat(chunks);
+}
+
+function statusError(status: number): PageFetchError {
+  if (status === 429 || status === 408 || status === 425 || status >= 500) return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`, true);
+  if (status === 401 || status === 403) return new PageFetchError("failed", `Die Seite verlangt eine Anmeldung oder verweigert den Abruf (Status ${status}).`);
+  if (status === 404 || status === 410) return new PageFetchError("failed", `Die Seite gibt es nicht (mehr) (Status ${status}).`);
+  return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`);
+}
+
+function networkError(err: unknown, timedOut: boolean): PageFetchError {
+  if (err instanceof PageFetchError) return err;
+  if (timedOut) return new PageFetchError("failed", "Zeitlimit überschritten.", true);
+  const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
+  if (code === "ABORT_ERR" || (err instanceof Error && err.name === "AbortError")) return new PageFetchError("failed", "Abruf abgebrochen.", true);
+  if (code.startsWith("ERR_TLS") || /CERT|SSL|TLS/i.test(code)) return new PageFetchError("failed", "TLS-Zertifikat der Seite ist ungültig.");
+  if (code === "ECONNREFUSED") return new PageFetchError("failed", "Verbindung abgelehnt.", true);
+  if (code === "ECONNRESET" || code === "EPIPE") return new PageFetchError("failed", "Verbindung abgebrochen.", true);
+  if (code === "EHOSTUNREACH" || code === "ENETUNREACH") return new PageFetchError("failed", "Host nicht erreichbar.", true);
+  if (code === "HPE_HEADER_OVERFLOW") return new PageFetchError("unsupported", "Antwort mit zu großen Kopfzeilen.");
+  if (code.startsWith("HPE_")) return new PageFetchError("failed", "Ungültige HTTP-Antwort.");
+  return new PageFetchError("failed", "Abruf fehlgeschlagen.", true);
+}
+
+/**
+ * Ruft eine Seite ab (GET), folgt Weiterleitungen einzeln und geprüft.
+ * Wirft `PageFetchError`; Abbruch über `signal` ergibt `failed`/transient.
+ */
+export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Promise<SafeFetchResult> {
+  const timeoutMs = opts.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const maxBytes = opts.maxBytes ?? FETCH_MAX_BYTES;
+  const maxRedirects = opts.maxRedirects ?? FETCH_MAX_REDIRECTS;
+  const timeout = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    timeout.abort();
+  }, timeoutMs);
+  const signal = opts.signal ? AbortSignal.any([opts.signal, timeout.signal]) : timeout.signal;
+  try {
+    let current: string | URL = rawUrl;
+    for (let redirects = 0; ; redirects++) {
+      const target = await checkTarget(current, opts);
+      signal.throwIfAborted();
+      const res = await requestOnce(target, signal);
+      const status = res.statusCode ?? 0;
+      if (REDIRECT.has(status)) {
+        res.resume();
+        res.destroy();
+        const location = res.headers.location;
+        if (!location) throw new PageFetchError("failed", `Weiterleitung (Status ${status}) ohne Ziel.`);
+        if (redirects >= maxRedirects) throw new PageFetchError("failed", `Zu viele Weiterleitungen (mehr als ${maxRedirects}).`);
+        try {
+          current = new URL(location, target.url);
+        } catch {
+          throw new PageFetchError("failed", "Weiterleitung auf eine ungültige Adresse.");
+        }
+        continue;
+      }
+      if (status < 200 || status >= 300) {
+        res.resume();
+        res.destroy();
+        throw statusError(status);
+      }
+      const { mime, charset } = parseContentType(res.headers["content-type"]);
+      if (!(FETCH_CONTENT_TYPES as readonly string[]).includes(mime)) {
+        res.destroy();
+        throw new PageFetchError("unsupported", mime ? `Inhaltstyp ${mime.slice(0, 80)} wird nicht ausgewertet.` : "Die Seite nennt keinen Inhaltstyp.");
+      }
+      const body = await readLimited(res, maxBytes);
+      return { finalUrl: target.url.toString(), status, contentType: mime as FetchContentType, charset, body, redirects };
+    }
+  } catch (err) {
+    throw networkError(err, timedOut);
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -2,8 +2,9 @@
  * Texte der öffentlichen Seiten /datenschutz und /nutzungsbedingungen.
  *
  * Die Texte beschreiben, was DIESE Software tatsächlich tut — sie hängen
- * deshalb davon ab, welche Anmeldewege eingerichtet sind und ob das direkte
- * Eintragen in Google Kalender eingeschaltet ist. Ändert sich das Verhalten
+ * deshalb davon ab, welche Anmeldewege eingerichtet sind, ob das direkte
+ * Eintragen in Google Kalender eingeschaltet ist und ob der Server die
+ * Zielseiten gespeicherter Links abruft. Ändert sich das Verhalten
  * der App (neue Daten, neue Empfänger, neue Google-Bereiche), müssen diese
  * Texte im selben Commit mitgehen.
  *
@@ -19,12 +20,14 @@ export type LegalContext = {
   providers: string[];
   /** Direktes Eintragen in Google Kalender ist eingeschaltet. */
   googleCalendar: boolean;
+  /** Abruf der Zielseiten gespeicherter Links ist eingeschaltet (lib/bookmarks/fetch-settings.ts). */
+  linkFetch: boolean;
 };
 
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "29.11.2026";
+export const LEGAL_VERSION = "29.11.2026, Fassung 2";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -35,7 +38,7 @@ function contact(op: Operator): string {
 }
 
 export function privacySections(ctx: LegalContext): LegalSection[] {
-  const { operator: op, providers, googleCalendar } = ctx;
+  const { operator: op, providers, googleCalendar, linkFetch } = ctx;
   const sections: LegalSection[] = [
     {
       title: "Worum es geht",
@@ -77,7 +80,12 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         `Anmeldedienste${providers.length ? ` (${providers.join(", ")})` : ""}: Bei der Anmeldung wirst du dorthin geleitet; der Dienst erfährt, dass du dich bei dieser Instanz anmeldest. Es gelten zusätzlich dessen Datenschutzbestimmungen.`,
         "KI-Assistenten, die du selbst mit einem API-Key verbindest: Sie erhalten die Inhalte, die der Key freigibt, sobald du sie danach fragst. Das geschieht nur auf deine Veranlassung.",
         "Spiegel von Repositories: Richtest du einen Spiegel ein, ruft der Server das angegebene fremde Repository ab.",
-        "Ansonsten bleiben alle Daten auf dem Server des Betreibers. Die App selbst lädt nichts aus dem Internet nach und ruft keine gespeicherten Links ab.",
+        ...(linkFetch
+          ? [
+              "Zielseiten gespeicherter Links: Der Betreiber hat den Abruf eingeschaltet. Speicherst du einen Link (oder änderst seine Adresse oder wählst „Neu abrufen“), ruft der Server diese eine Seite ab, um ihren Text durchsuchbar zu machen. Der Betreiber der Zielseite sieht dabei die IP-Adresse des Servers, den Zeitpunkt und die abgerufene Adresse. Von dir wird nichts mitgeschickt — kein Cookie, keine Anmeldung, kein Name, kein Hinweis auf dein Konto. Weitere Seiten oder eingebettete Inhalte lädt der Server nicht.",
+              "Ansonsten bleiben alle Daten auf dem Server des Betreibers. Darüber hinaus lädt die App nichts aus dem Internet nach.",
+            ]
+          : ["Ansonsten bleiben alle Daten auf dem Server des Betreibers. Die App selbst lädt nichts aus dem Internet nach und ruft keine gespeicherten Links ab."]),
       ],
     },
   ];
