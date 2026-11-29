@@ -73,8 +73,8 @@ const MINUTE = 60_000;
  * - `upload`: Datei-Uploads, Transfer-Einträge je Nutzer.
  * - `save`: Speichern von Grafiken je Nutzer (automatisches Speichern alle
  *   2 s Zeichenpause).
- * - `lookup`: Auswahl „Verweis einfügen“ je Nutzer (sucht beim Tippen,
- *   günstige Titelsuche in der Datenbank — großzügig).
+ * - `lookup`: Auswahl „Verweis einfügen“ und `@`-Vorschläge im Editor je
+ *   Nutzer (beim Tippen, günstige Abfragen in der Datenbank — großzügig).
  */
 export const RATE_RULES = {
   auth: { limit: 60, windowMs: 5 * MINUTE },

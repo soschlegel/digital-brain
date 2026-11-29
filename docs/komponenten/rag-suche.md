@@ -38,6 +38,14 @@ Text/Markdown/Code direkt: BOM (UTF-8/16), striktes UTF-8, sonst
 Windows-1252; NUL-Bytes bzw. >10 % Steuerzeichen = binär. PDF über `unpdf`
 (je Seite), DOCX über `mammoth` (HTML → Markdown-Text, Überschriften
 bleiben). Unbekannte Endung: als Text, wenn es wie Text aussieht.
+Defekte Dateien sind „nicht indexierbar“ mit Grund, kein Fehler: Der
+Inhalt liegt im Speicher, ein Fehler von pdf.js bzw. mammoth liegt also an
+der Datei, und ein Wiederholen änderte nichts („PDF ist
+passwortgeschützt.“, „PDF ist beschädigt oder kein gültiges PDF.“,
+„Word-Dokument ist beschädigt …“). Dasselbe Ergebnis sehen `get_file` und
+`get_transfer_item` (MCP) als Hinweis neben den Metadaten. Testdateien:
+`makeBrokenPdf()` und `makePdf(…, { passwordProtected: true })` in
+`tests/support/fixtures.ts`.
 Höchstens 2 Mio. Zeichen je Quelle (Rest abgeschnitten, Hinweis im
 Status); Dateien über 50 MB werden nicht indexiert.
 

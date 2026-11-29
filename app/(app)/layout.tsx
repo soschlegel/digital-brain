@@ -32,6 +32,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (canAdministrate(actor)) items.push({ href: "/verwaltung", label: "Verwaltung" });
   const barItems = items.slice(0, 4);
   const moreItems = items.slice(4);
+  // Am Handy die Benutzerverwaltung direkt unter „Mehr“ (oben erreicht man
+  // sie über den Reiter in der Verwaltung). Nur Admins — die Seite prüft selbst.
+  if (canAdministrate(actor)) moreItems.push({ href: "/verwaltung/benutzer", label: "Benutzerverwaltung" });
 
   // „Was ist neu?“: zuletzt gesehenes Release steht im Cookie des Browsers (je Nutzer).
   const releases = releaseNotes();

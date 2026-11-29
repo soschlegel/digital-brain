@@ -25,6 +25,7 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { positiveNumberFromEnv } from "@/lib/env-number";
 import { enqueue } from "@/lib/jobs/queue";
 import { openSecret } from "@/lib/crypto/secret-box";
 import { prisma } from "@/lib/prisma";
@@ -61,16 +62,14 @@ export function mirrorDedupeKey(repoId: string): string {
   return `mirror:${repoId}`;
 }
 
-/** Größte erlaubte Größe eines Spiegels (Objekte), Standard 2 GiB. */
-export function mirrorMaxBytes(env: NodeJS.ProcessEnv = process.env): number {
-  const v = Number(env.GIT_MIRROR_MAX_BYTES);
-  return Number.isFinite(v) && v > 0 ? v : 2 * 1024 ** 3;
+/** Größte erlaubte Größe eines Spiegels (Objekte), Standard 2 GiB; leer = Standard. */
+export function mirrorMaxBytes(env: Record<string, string | undefined> = process.env): number {
+  return positiveNumberFromEnv(env.GIT_MIRROR_MAX_BYTES, 2 * 1024 ** 3);
 }
 
-/** Zeitlimit eines Abrufs, Standard 15 min. */
-export function mirrorTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
-  const v = Number(env.GIT_MIRROR_TIMEOUT_MS);
-  return Number.isFinite(v) && v > 0 ? v : 15 * 60_000;
+/** Zeitlimit eines Abrufs, Standard 15 min; leer = Standard. */
+export function mirrorTimeoutMs(env: Record<string, string | undefined> = process.env): number {
+  return positiveNumberFromEnv(env.GIT_MIRROR_TIMEOUT_MS, 15 * 60_000);
 }
 
 /**

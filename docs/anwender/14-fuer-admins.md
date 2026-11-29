@@ -1,6 +1,6 @@
 # Für Admins
 
-Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**.
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**. Dort steht am Handy auch **Benutzerverwaltung** als eigener Punkt, damit du die Liste der Nutzer mit einem Tipp erreichst.
 
 Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
@@ -14,6 +14,8 @@ Die **Verwaltung** hat oben zwei Reiter:
 ## Benutzerverwaltung
 
 Im Reiter **Benutzerverwaltung** siehst du alle Personen mit Rolle, Status, wann sie zuletzt angemeldet waren und ob sie die Zwei-Faktor-Anmeldung eingerichtet haben („MFA aktiv“ oder „ohne MFA“). Ein Tipp auf die E-Mail-Adresse öffnet die Seite der Person.
+
+Über der Liste kannst du suchen und filtern. Ins Feld **Nutzer suchen** tippst du einen Teil des Namens oder der E-Mail-Adresse. Mehrere Wörter müssen alle vorkommen. Bei **Status** wählst du **Eingeladen**, **Aktiv** oder **Gesperrt**. Darunter steht, wie viele Personen gerade zu sehen sind.
 
 ![Der Reiter Benutzerverwaltung mit dem Formular Nutzer einladen und der Liste der Nutzer](../../public/hilfe-bilder/benutzerverwaltung.png)
 
@@ -65,7 +67,7 @@ Nur wo du bei einem Topic etwas anderes als **Wie Projekt (geerbt)** einträgst,
 
 ### Abweichungen wieder entfernen
 
-**Topic-Abweichungen entfernen** setzt in diesem Projekt alle Topics der Person auf **Wie Projekt (geerbt)**. Danach gilt überall wieder die Rolle im Projekt. Der Knopf ist nur aktiv, wenn es Abweichungen gibt.
+**Topic-Abweichungen entfernen** setzt in diesem Projekt alle Topics der Person auf **Wie Projekt (geerbt)**. Danach gilt überall wieder die Rolle im Projekt. Der Knopf ist nur aktiv, wenn es Abweichungen gibt. Es gilt alles oder nichts: Geht unterwegs etwas schief, bleiben alle Topic-Rollen wie vorher, und die App zeigt einen Fehler.
 
 ### Was beim Entfernen der Projekt-Rolle passiert
 

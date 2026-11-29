@@ -61,8 +61,19 @@ export AUTH_URL
 
 prisma() { node /app/node_modules/prisma/build/index.js "$@" --schema /app/prisma/schema.prisma; }
 
+# Ganze Zahl > 0 aus einer Variablen, sonst der Standard. Der Stack reicht
+# optionale Variablen als ${VAR:-} durch: leer, 0 oder Unsinn darf weder
+# die Rechnung sprengen noch „sofort aufgeben“ bedeuten.
+positive_int() {
+  case "$1" in
+    ''|*[!0-9]*) echo "$2" ;;
+    # expr rechnet dezimal: führende Nullen werden nicht oktal gelesen.
+    *) if [ "$1" -gt 0 ] 2>/dev/null; then expr "$1" + 0; else echo "$2"; fi ;;
+  esac
+}
+
 wait_for_db() {
-  limit="${DB_WAIT_SECONDS:-60}"
+  limit="$(positive_int "${DB_WAIT_SECONDS:-}" 60)"
   deadline=$(( $(date +%s) + limit ))
   log "Warte auf die Datenbank (höchstens ${limit}s)…"
   until echo "SELECT 1" | prisma db execute --stdin >/dev/null 2>&1; do
@@ -92,7 +103,7 @@ backup_before_migrate() {
   fi
   req="$dir/request-$(date +%s)-$$"
   : > "$req"
-  limit="${BACKUP_WAIT_SECONDS:-900}"
+  limit="$(positive_int "${BACKUP_WAIT_SECONDS:-}" 900)"
   deadline=$(( $(date +%s) + limit ))
   log "Migrationen stehen an — Sicherung angefordert, warte (höchstens ${limit}s)…"
   while :; do

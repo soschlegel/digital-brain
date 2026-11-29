@@ -8,9 +8,11 @@ werden sie in Portainer beim Stack unter **Environment variables** (siehe
 gilt stattdessen [`.env.example`](../../.env.example).
 
 Wichtig: Eine Variable wirkt im Container nur, wenn `docker-compose.yml`
-sie durchreicht. Was im Abschnitt [Nicht einstellbar](#nicht-einstellbar)
-steht, liest der Code zwar, der Stack gibt es aber nicht weiter — dort
-gilt immer der Standard.
+sie durchreicht. Das tut der Stack für alle hier genannten Variablen.
+Optionale Variablen, die nicht gesetzt sind, kommen als leerer Wert im
+Container an; ein leerer Wert bedeutet immer den Standard (nie „0“ oder
+„aus“). Bei den Zahlenwerten unter [Feinabstimmung](#feinabstimmung)
+gilt auch `0`, ein negativer Wert oder Unsinn als Standard.
 
 ## Pflicht
 
@@ -64,6 +66,22 @@ entfernt.
 | `RUN_MIGRATIONS` | `true` | Nur zur Fehlersuche: `false` überspringt Migrationen und das Anlegen des Admins. |
 | `DB_WAIT_SECONDS` | `60` | Wie lange App und Worker beim Start auf die Datenbank warten, bevor sie mit Fehler enden. |
 
+## Feinabstimmung
+
+Selten nötig. Leer lassen, solange es keinen Grund gibt. Der Stack reicht
+sie an den genannten Dienst durch.
+
+| Variable | Dienst | Standard | Bedeutung |
+|---|---|---|---|
+| `GIT_MAX_PUSH_BYTES` | app | 2 GiB | Größter Git-Push in Bytes. Der Reverse-Proxy muss mindestens so große Anfragen durchlassen. |
+| `GIT_HTTP_TIMEOUT_MS` | app | `3600000` (1 Stunde) | Höchstdauer eines Git-Aufrufs über HTTP in Millisekunden. |
+| `GIT_MIRROR_MAX_BYTES` | worker | 2 GiB | Größe in Bytes, ab der der Worker das Abholen eines Spiegels abbricht. |
+| `GIT_MIRROR_TIMEOUT_MS` | worker | `900000` (15 Minuten) | Höchstdauer eines Spiegel-Abrufs in Millisekunden. |
+| `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
+| `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
+| `RATE_LIMIT` | app | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). Jeder andere Wert, auch leer, lässt sie an. |
+| `CSP_REPORT` | app | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). Jeder andere Wert, auch leer, lässt es aus. |
+
 ## Fest im Stack
 
 Diese Werte setzt `docker-compose.yml` selbst. Sie stehen hier nur zur
@@ -76,24 +94,6 @@ Erklärung; ein Eintrag in Portainer ändert nichts.
 | `DATABASE_URL` | aus `POSTGRES_*`, Host `db` | Verbindung zur Datenbank im Stack. |
 | `DATA_DIR` | `/srv/data/app` | Datenordner im Container, auf dem Host `${DATA_ROOT}/app`. |
 | `ENABLE_DEV_LOGIN` | `false` | Der Anmeldeweg ohne Passwort ist nur für die Entwicklung. |
-
-## Nicht einstellbar
-
-Der Code liest diese Variablen, der Stack reicht sie aber nicht durch. Es
-gilt also immer der Standard. Wer einen anderen Wert braucht, muss die
-Variable in einer eigenen Kopie von `docker-compose.yml` beim Dienst `app`
-(und für die Spiegel beim Dienst `worker`) ergänzen.
-
-| Variable | Standard | Bedeutung |
-|---|---|---|
-| `GIT_MAX_PUSH_BYTES` | 2 GiB | Größter Git-Push. |
-| `GIT_HTTP_TIMEOUT_MS` | 1 Stunde | Höchstdauer eines Git-Aufrufs über HTTP. |
-| `GIT_MIRROR_MAX_BYTES` | 2 GiB | Größe, ab der der Worker das Abholen eines Spiegels abbricht. |
-| `GIT_MIRROR_TIMEOUT_MS` | 15 Minuten | Höchstdauer eines Spiegel-Abrufs. |
-| `BACKUP_WAIT_SECONDS` | 900 | Wie lange die App vor einer Migration auf den Dump wartet. |
-| `WORKER_POLL_MS` | 2000 | Wie oft der Worker nach neuen Jobs fragt. |
-| `RATE_LIMIT` | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). |
-| `CSP_REPORT` | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). |
 
 ## Eine Variable ändern
 

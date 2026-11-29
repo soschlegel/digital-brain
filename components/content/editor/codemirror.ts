@@ -5,11 +5,17 @@
  * CSP: CodeMirror braucht kein eval; seine Stile setzt es zur Laufzeit
  * (erlaubt durch `style-src 'unsafe-inline'`). Nichts wird nachgeladen.
  *
+ * `@Name`: Tippt man `@`, schlägt eine Liste die Mitglieder des Ortes vor
+ * (`@codemirror/autocomplete`, ebenfalls ohne eval). Die Liste lädt der
+ * Aufrufer (`mentions`, geprüfte Route); eingefügt wird ein Wort, das der
+ * Aufgaben-Parser eindeutig zuordnet (lib/tasks/mention-suggest.ts).
+ *
  * Barrierefreiheit: Das Eingabefeld hat ein Label (aria-label). Tab rückt in
  * Listen ein, sonst ebenfalls — damit niemand gefangen ist, gilt der
  * eingebaute Tab-Fokus-Modus von CodeMirror: Esc, danach Tab verlässt den
  * Editor (Strg+M schaltet den Modus dauerhaft um).
  */
+import { autocompletion, completionStatus, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { deleteMarkupBackward, insertNewlineContinueMarkup, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, LanguageSupport, indentUnit, syntaxHighlighting } from "@codemirror/language";
@@ -17,7 +23,12 @@ import { EditorSelection, EditorState, Prec, type Extension } from "@codemirror/
 import { EditorView, drawSelection, keymap, placeholder as placeholderExt } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 
+import { filterMentionSuggestions, mentionQueryBefore } from "@/lib/tasks/mention-suggest";
+
 import { formatCommand, indentList, type Edit, type FormatCommand } from "./format";
+
+/** Ein Eintrag der `@`-Liste: Anzeige und einzufügendes Wort (ohne @). */
+export type MentionOption = { label: string; token: string };
 
 export type EditorCallbacks = {
   onChange: (doc: string) => void;
@@ -65,7 +76,63 @@ const theme = EditorView.theme({
     backgroundColor: "rgb(var(--accent-100))",
   },
   ".cm-placeholder": { color: "rgb(var(--muted))" },
+  // Vorschlagsliste für @Name: Farben der App, am Handy große Treffflächen.
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    backgroundColor: "rgb(var(--surface))",
+    color: "rgb(var(--ink))",
+    border: "1px solid rgb(var(--line))",
+    borderRadius: "0.375rem",
+    boxShadow: "0 4px 12px rgb(0 0 0 / 0.12)",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "16rem" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "0.25rem 0.75rem", lineHeight: "1.6" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "rgb(var(--accent-100))", color: "rgb(var(--ink))" },
+  ".cm-completionDetail": { color: "rgb(var(--muted))", fontStyle: "normal", marginLeft: "0.75rem" },
+  "@media (pointer: coarse)": {
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { minHeight: "44px", display: "flex", alignItems: "center" },
+  },
 });
+
+/**
+ * Vorschläge für `@Name`. Die Liste wird einmal je Editor geladen (beim
+ * ersten `@`); ein Fehler zeigt einfach keine Liste — schreiben geht immer.
+ */
+function mentionSource(load: () => Promise<MentionOption[]>) {
+  let cache: Promise<MentionOption[]> | null = null;
+  // Ohne `@` vor dem Cursor SOFORT null (nicht als Promise): Sonst stünde
+  // die Vervollständigung nach jedem Tastendruck kurz auf „wartet“, und Esc
+  // ginge an sie statt an den Tastatur-Ausweg (Esc, dann Tab).
+  return (ctx: CompletionContext): CompletionResult | null | Promise<CompletionResult | null> => {
+    const line = ctx.state.doc.lineAt(ctx.pos);
+    const q = mentionQueryBefore(line.text.slice(0, ctx.pos - line.from));
+    if (!q) return null;
+    return complete(ctx, line.from, q);
+  };
+
+  async function complete(ctx: CompletionContext, lineFrom: number, q: { from: number; typed: string }): Promise<CompletionResult | null> {
+    cache ??= load().catch(() => {
+      cache = null;
+      return [];
+    });
+    const all = await cache;
+    if (ctx.aborted) return null;
+    const hits = filterMentionSuggestions(all, q.typed);
+    if (hits.length === 0) return null;
+    return {
+      from: lineFrom + q.from,
+      filter: false,
+      options: hits.map((h, i) => ({
+        label: `@${h.token}`,
+        displayLabel: h.label,
+        detail: h.label === h.token ? undefined : `@${h.token}`,
+        apply: `@${h.token} `,
+        type: "variable",
+        // Reihenfolge der Liste beibehalten (boost reicht von -99 bis 99).
+        boost: Math.max(-99, -i),
+      })),
+    };
+  }
+}
 
 const highlight = HighlightStyle.define([
   { tag: t.heading1, fontWeight: "700", fontSize: "1.25em" },
@@ -118,7 +185,15 @@ function lineFraction(view: EditorView, height: number): number {
 
 export function createMarkdownEditor(
   parent: HTMLElement,
-  opts: { doc: string; label: string; placeholder?: string; readOnly?: boolean; callbacks: EditorCallbacks },
+  opts: {
+    doc: string;
+    label: string;
+    placeholder?: string;
+    readOnly?: boolean;
+    callbacks: EditorCallbacks;
+    /** Lädt die Mitglieder des Ortes für die `@`-Liste; ohne = keine Liste. */
+    mentions?: () => Promise<MentionOption[]>;
+  },
 ): MarkdownEditorHandle {
   const cb = opts.callbacks;
   let suppressChange = false;
@@ -171,6 +246,29 @@ export function createMarkdownEditor(
       },
     }),
   ];
+  if (opts.mentions) {
+    // Bringt seine Tasten mit höchster Priorität mit: Enter/Pfeile/Esc
+    // gehören der offenen Liste, sonst gilt die Listen-Fortsetzung.
+    extensions.push(
+      // Davor (gleiche Priorität, frühere Stelle gewinnt): Nach jedem
+      // Tastendruck „wartet“ die Vervollständigung kurz, auch ohne `@`. Ein
+      // Esc in diesem Moment schlösse nur sie und schluckte den
+      // Tastatur-Ausweg (Esc, dann Tab). Ist keine Liste offen, schaltet Esc
+      // deshalb hier den Tab-Fokus-Modus selbst ein (2 s, wie CodeMirror).
+      Prec.highest(
+        keymap.of([
+          {
+            key: "Escape",
+            run: (v) => {
+              if (completionStatus(v.state) !== "active") v.setTabFocusMode(2000);
+              return false;
+            },
+          },
+        ]),
+      ),
+      autocompletion({ override: [mentionSource(opts.mentions)], icons: false, activateOnTyping: true }),
+    );
+  }
   if (opts.placeholder) extensions.push(placeholderExt(opts.placeholder));
   if (opts.readOnly) extensions.push(EditorState.readOnly.of(true));
 

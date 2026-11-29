@@ -12,6 +12,12 @@ export type PdfOptions = {
   banner?: boolean;
   /** JavaScript beim Öffnen (darf nie ausgeführt werden). */
   openActionJs?: string;
+  /**
+   * Verschlüsselt mit unbekanntem Benutzerpasswort: Ein `/Encrypt`-Eintrag,
+   * dessen Prüfwert `/U` zu keinem Passwort passt — Leser verlangen dann ein
+   * Passwort. Der Inhalt selbst bleibt unverschlüsselt (reicht zum Testen).
+   */
+  passwordProtected?: boolean;
 };
 
 /** PDF mit je einer Textzeile pro Eintrag; jede Seite ein Array von Zeilen. */
@@ -21,10 +27,12 @@ export function makePdf(pages: string[][], opts: PdfOptions = {}): Buffer {
   const pageIds = pages.map((_, i) => 4 + i * 2);
   let next = 4 + pages.length * 2;
   const jsId = opts.openActionJs !== undefined ? next++ : 0;
+  const encryptId = opts.passwordProtected ? next++ : 0;
   objects[1] = Buffer.from(`<< /Type /Catalog /Pages 2 0 R${jsId ? ` /OpenAction ${jsId} 0 R` : ""} >>`);
   objects[2] = Buffer.from(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
   objects[3] = Buffer.from("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   if (jsId) objects[jsId] = Buffer.from(`<< /S /JavaScript /JS (${esc(opts.openActionJs!)}) >>`);
+  if (encryptId) objects[encryptId] = Buffer.from(`<< /Filter /Standard /V 1 /R 2 /O <${"ab".repeat(32)}> /U <${"cd".repeat(32)}> /P -4 >>`);
   pages.forEach((lines, i) => {
     const pageId = pageIds[i];
     const contentId = pageId + 1;
@@ -63,8 +71,14 @@ export function makePdf(pages: string[][], opts: PdfOptions = {}): Buffer {
   const xref = [`xref`, `0 ${objects.length}`, `0000000000 65535 f `]
     .concat(offsets.slice(1).map((o) => `${String(o).padStart(10, "0")} 00000 n `))
     .join("\n");
-  parts.push(Buffer.from(`${xref}\ntrailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`));
+  const encrypt = encryptId ? ` /Encrypt ${encryptId} 0 R /ID [<${"01".repeat(16)}> <${"01".repeat(16)}>]` : "";
+  parts.push(Buffer.from(`${xref}\ntrailer\n<< /Size ${objects.length} /Root 1 0 R${encrypt} >>\nstartxref\n${pos}\n%%EOF\n`));
   return Buffer.concat(parts);
+}
+
+/** Datei, die sich als PDF ausgibt, aber keine lesbare Struktur hat (z. B. abgebrochener Download). */
+export function makeBrokenPdf(): Buffer {
+  return Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\nhier bricht die Datei ab", "latin1");
 }
 
 /** ZIP ohne Kompression (Methode 0). */

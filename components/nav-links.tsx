@@ -60,7 +60,8 @@ const BAR_ITEM =
 
 /**
  * Untere Leiste auf schmalen Bildschirmen: die häufigsten Ziele mit dem
- * Daumen erreichbar, der Rest (Einstellungen, Hilfe, Verwaltung, Abmelden) unter
+ * Daumen erreichbar, der Rest (Einstellungen, Hilfe, Verwaltung und
+ * Benutzerverwaltung für Admins, Abmelden) unter
  * „Mehr“. Funktioniert ohne JavaScript (details/summary); mit JavaScript
  * schließt sich „Mehr“ nach dem Navigieren und beim Tippen daneben.
  */
@@ -68,6 +69,8 @@ export function BottomNav({ items, more, signOut }: { items: NavItem[]; more: Na
   const pathname = usePathname();
   const details = useRef<HTMLDetailsElement>(null);
   const moreActive = more.some((m) => isActive(pathname, m.href));
+  // Nur der genaueste Eintrag gilt als aktiv („Benutzerverwaltung“ liegt unter „Verwaltung“).
+  const moreCurrent = more.filter((m) => isActive(pathname, m.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   useEffect(() => {
     if (details.current) details.current.open = false;
@@ -104,7 +107,7 @@ export function BottomNav({ items, more, signOut }: { items: NavItem[]; more: Na
               <Link
                 key={m.href}
                 href={m.href}
-                aria-current={isActive(pathname, m.href) ? "page" : undefined}
+                aria-current={m.href === moreCurrent ? "page" : undefined}
                 className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-bg aria-[current=page]:text-accent-700"
               >
                 {m.label}

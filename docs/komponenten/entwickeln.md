@@ -26,13 +26,30 @@ Jeder Fachbereich folgt demselben Muster (Beispiel Links,
 |---|---|---|
 | Datenmodell | `prisma/schema.prisma` + neue Migration | Tabelle mit `projectId` und optionalem `topicId` |
 | Dienst | `lib/<bereich>/service.ts` | Einzige Stelle für Lesen und Schreiben: Rechte über `lib/access`, Eingaben mit `zod`, AuditLog über `lib/audit.ts` in derselben Transaktion, Index und Ereignisse anstoßen |
-| Server Actions / Route-Handler | `app/(app)/projekte/…/actions.ts`, `app/api/…` | Nur Formular bzw. Anfrage lesen und den Dienst rufen |
+| Server Actions / Route-Handler | `app/(app)/projekte/…/actions.ts`, `app/api/…` | Nur Formular bzw. Anfrage lesen und den Dienst rufen; Formulare dazu mit `ActionForm` (siehe unten) |
 | Seiten | `app/(app)/projekte/[projectSlug]/(projekt)/<reiter>/` und `…/topics/[topicSlug]/<reiter>/` | Laden über `loadProjectContent` / `loadTopicContent` (`app/(app)/projekte/[projectSlug]/load.ts`) |
 | Komponenten | `components/<bereich>/` | Gemeinsame Seiten für Projekt und Topic |
 | Suche | `lib/<bereich>/source.ts` | `SourceProvider` für den Index |
 | MCP | `mcp/tools/<gruppe>.ts` | Werkzeuge, die den Dienst nutzen |
 | Hilfe | `docs/anwender/NN-thema.md`, `lib/help/links.ts` | Anwender-Doku und Kontextlink |
 | Tests | `tests/…`, `tests/db/…db.test.ts`, `e2e/<bereich>.spec.ts` | Logik, Rechte mit Datenbank, Abläufe im Browser |
+
+### Formulare: `ActionForm`
+
+`components/action-form.tsx` verbindet ein Formular mit einer Server Action
+(`runAction` aus `lib/action.ts` liefert `ok`/`error`/`message`), zeigt
+Fehler und Erfolg und sperrt den Knopf, solange gespeichert wird.
+React 19 setzt unkontrollierte Formulare nach **jeder** Form-Action
+zurück, auch nach einem Fehler. Deshalb sendet `ActionForm` mit
+JavaScript selbst ab (`onSubmit` → `startTransition`); nach einem Fehler
+bleiben die Eingaben stehen, nach Erfolg wird nur mit `resetOnSuccess`
+(Standard) geleert. `action={formAction}` bleibt trotzdem gesetzt: Ohne
+JavaScript schickt der Browser das Formular als gewöhnliches POST an die
+Server Action (Next.js rendert die Seite mit dem Ergebnis neu; die
+Eingaben stehen dann wieder auf ihren Vorgaben). `confirm` fragt vorher
+nach — als Text oder, aus Client-Komponenten, als Funktion der Eingaben
+(Beispiel: `components/place-edit-form.tsx`). E2E:
+`e2e/formulare.spec.ts` (mit und ohne JavaScript).
 
 ## Rezept: neue Inhaltsart
 

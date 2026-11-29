@@ -33,11 +33,20 @@ Projekt nur die Übersicht mit seinen Topics. Seiten laden über
   Web-Sitzung) und wird Eigentümer (`ownerId`). Topics legt der
   Projekt-Manager auf der Übersicht des Projekts an.
 - **Bearbeiten:** Name, Kurzname, Beschreibung (`ProjectFields`, für
-  Projekt und Topic dieselben Felder). Ein geänderter Kurzname ändert alle
-  Adressen darunter, auch die Clone-URL von Repos
-  (`/git/<projekt>/<repo>.git`). Verweise aus Notizen nutzen stabile
-  Adressen `/verweis/<art>/<id>` und bleiben gültig
-  ([verweise.md](verweise.md)).
+  Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`). Ein
+  geänderter Projekt-Kurzname ändert alle Adressen darunter, auch die
+  Clone-URL von Repos (`/git/<projekt>/<repo>.git`); ein Topic-Kurzname nur
+  die Seitenadressen des Topics (er steht nicht in Clone-URLs). Verweise
+  aus Notizen nutzen stabile Adressen `/verweis/<art>/<id>` und bleiben
+  gültig ([verweise.md](verweise.md)).
+- **Hinweis beim Ändern des Kurznamens:** Weicht das Feld vom
+  gespeicherten Kurznamen ab (leer = bleibt), zeigt `PlaceEditForm` einen
+  Hinweis unter den Feldern und fragt vor dem Speichern nach (Texte in
+  `lib/projects/slug-change.ts`). Beim Projekt nennt er die Zahl der
+  betroffenen Repos: `countReadableProjectRepos` (`lib/git/service.ts`)
+  zählt nur Repos, die der Bearbeiter lesen darf (`readableWhere` aus
+  `lib/access`) — verborgene Topics verraten so nichts. Ohne JavaScript
+  speichert das Formular ohne Rückfrage.
 - **Löschen:** kaskadiert in der Datenbank auf alle Inhalte, Mitglieder
   und Scopes von API-Keys. Dateien, Bare-Repos und Chunks auf der Platte
   räumt der Worker-Job `maintenance.cleanup` danach auf

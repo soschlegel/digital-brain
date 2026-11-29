@@ -22,13 +22,15 @@ Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile g
 
 ### Zuständig: @Name
 
-Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Eine Vorschlagsliste beim Tippen von `@` gibt es im Editor nicht. Benachrichtigungen verschickt die App nicht.
+Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Benachrichtigungen verschickt die App nicht.
+
+Damit du nicht raten musst, hilft der Notiz-Editor: Tippst du `@`, erscheint eine Liste mit den Personen dieses Projekts oder Topics. Tipp weiter, um sie einzugrenzen, zum Beispiel `@Be`. Wähl die Person mit den Pfeiltasten und der Eingabetaste oder tipp sie an. Der Editor setzt dann genau den Namen ein, den die App eindeutig zuordnen kann. Esc schließt die Liste. Im Feld **Neue Aufgabe** gibt es die Liste nicht, dort schreibst du den Namen selbst.
 
 ## Der Reiter Aufgaben
 
 In jedem Projekt und Topic gibt es den Reiter **Aufgaben** gleich nach **Notizen**. Im Projekt siehst du die Aufgaben des Projekts und aller Topics, die du sehen darfst. Im Topic siehst du nur die Aufgaben dieses Topics.
 
-Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Diese Woche**, **Später** und **Ohne Datum**. Oben wählst du:
+Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Nächste 7 Tage**, **Später** und **Ohne Datum**. **Nächste 7 Tage** reicht von morgen bis heute in einer Woche, egal welcher Wochentag gerade ist. Am Sonntag steht eine Aufgabe für Montag also dort und nicht unter **Später**. Oben wählst du:
 
 - **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
 - **Erledigte zeigen** bzw. **Erledigte ausblenden**.

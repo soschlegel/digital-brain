@@ -74,3 +74,47 @@ test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: "ok", db: "ok" });
 });
+
+test("Kurzname ändern: Hinweis mit Zahl der Repos und Rückfrage", async ({ page }) => {
+  await loginAsAdmin(page);
+  const name = `Kurzname ${uid()}`;
+  await createProject(page, name);
+  const projectUrl = new URL(page.url()).pathname;
+  const oldSlug = projectUrl.split("/").pop()!;
+  await page.goto(`${projectUrl}/repos`);
+  await page.getByLabel("Name", { exact: true }).fill("Werkbank");
+  await page.getByRole("button", { name: "Repo anlegen" }).click();
+  await expect(page.getByTestId("repo-title")).toHaveText("Werkbank");
+  await page.goto(projectUrl);
+
+  // Nur der Name ändert sich: kein Hinweis, keine Rückfrage
+  const notice = page.getByTestId("slug-change-notice");
+  await page.locator("#edit-project-name").fill(`${name} neu`);
+  await expect(notice).toHaveCount(0);
+
+  const slug = `neu-${uid()}`;
+  await page.locator("#edit-project-slug").fill(slug);
+  await expect(notice).toContainText("Clone-Adressen von 1 Repo");
+  // Zurück auf den alten Kurznamen: Hinweis verschwindet
+  await page.locator("#edit-project-slug").fill(oldSlug);
+  await expect(notice).toHaveCount(0);
+  await page.locator("#edit-project-slug").fill(slug);
+
+  // Rückfrage ablehnen: nichts gespeichert
+  const questions: string[] = [];
+  page.once("dialog", (d) => {
+    questions.push(d.message());
+    void d.dismiss();
+  });
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect.poll(() => questions.length).toBe(1);
+  expect(questions[0]).toContain(`„${oldSlug}“ auf „${slug}“`);
+  await expect(page).toHaveURL(new RegExp(`${projectUrl}$`));
+  await expect(page.locator("#edit-project-slug")).toHaveValue(slug);
+
+  // Rückfrage annehmen: neue Adresse
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page).toHaveURL(new RegExp(`/projekte/${slug}$`));
+  await expect(page.getByTestId("project-title")).toHaveText(`${name} neu`);
+});

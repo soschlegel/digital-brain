@@ -109,9 +109,13 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
     const res = await extractText(new Uint8Array(buf), { mergePages: false });
     pages = res.text.map((p) => normalizeNewlines(p));
   } catch (err) {
+    // Der Inhalt liegt vollständig im Speicher (kein Netz, keine Platte):
+    // Jeder Fehler von pdf.js liegt an der Datei selbst. Ein Wiederholen
+    // änderte nichts — also „nicht indexierbar“ statt eines Job-Fehlers.
+    const name = err instanceof Error ? err.name : "";
     const msg = err instanceof Error ? err.message : String(err);
-    if (/password/i.test(msg)) return { ok: false, reason: "PDF ist passwortgeschützt." };
-    throw err;
+    if (name === "PasswordException" || /password/i.test(msg)) return { ok: false, reason: "PDF ist passwortgeschützt." };
+    return { ok: false, reason: "PDF ist beschädigt oder kein gültiges PDF." };
   }
   if (pages.every((p) => !p.trim())) return { ok: false, reason: "PDF enthält keinen Text (gescannt?)." };
   let total = 0;
@@ -130,11 +134,17 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
 
 async function extractDocx(buf: Buffer): Promise<ExtractResult> {
   const mammoth = (await import("mammoth")).default;
-  // Bilder nicht als data:-URIs einbetten — sie werden ohnehin verworfen.
-  const res = await mammoth.convertToHtml(
-    { buffer: buf },
-    { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) },
-  );
+  let res: { value: string };
+  try {
+    // Bilder nicht als data:-URIs einbetten — sie werden ohnehin verworfen.
+    res = await mammoth.convertToHtml(
+      { buffer: buf },
+      { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) },
+    );
+  } catch {
+    // Wie beim PDF: Der Fehler liegt an der Datei (kein gültiges ZIP/DOCX).
+    return { ok: false, reason: "Word-Dokument ist beschädigt oder kein gültiges DOCX." };
+  }
   const text = htmlToMarkdownText(res.value);
   if (!text.trim()) return { ok: false, reason: "Dokument enthält keinen Text." };
   const capped = cap(text);

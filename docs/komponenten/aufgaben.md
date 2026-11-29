@@ -21,8 +21,10 @@ Index, der beim Speichern abgeglichen wird.
   idempotent, Bestand also nicht in der SQL-Migration.
 - `service.ts`: `listTasks`, `listOverviewTasks`, `setTaskDone`,
   `createTask`, `noteTasksByLine`, `listTaskTargetNotes`.
-- `groups.ts` (rein): Gruppen Überfällig/Heute/Diese Woche (bis Sonntag)/
-  Später/Ohne Datum/Erledigt in Europe/Berlin.
+- `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
+  heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
+  Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
+  gezählt in Kalendertagen.
 
 **Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,
@@ -53,9 +55,12 @@ Zeitpunkt ihrer Anlage, bis zu 10 Minuten zu früh).
 (`listPlaceMembers` in `lib/access`: Eigentümer, Projekt- und Topic-Mitglieder
 mit mindestens Lesen; Admins nur als Mitglied; Gesperrte nie). Verglichen mit
 Anzeigename (ohne Leerzeichen), seinem ersten Wort und dem Teil vor dem @ der
-E-Mail, ohne Groß-/Kleinschreibung und Akzente — nur eindeutig. Eine
-Vorschlagsliste beim Tippen von `@` im Editor gibt es **nicht** (bräuchte
-`@codemirror/autocomplete` als neue Abhängigkeit). Keine Benachrichtigungen.
+E-Mail, ohne Groß-/Kleinschreibung und Akzente — nur eindeutig. Beim
+Tippen von `@` im Notiz-Editor schlägt eine Liste die Mitglieder des Ortes
+vor und fügt ein Wort ein, das genau so eindeutig zugeordnet wird
+(`lib/tasks/mention-suggest.ts`, Route `/api/notizen/erwaehnungen`, Details
+in [notizen.md](notizen.md)). Das Feld „Neue Aufgabe“ hat keine Liste.
+Keine Benachrichtigungen.
 
 **Abhaken** (`setTaskDone`): EDITOR an der Notiz. Die Zeile wird im
 aktuellen Text gesucht (gespeicherte Zeile mit gleichem Text, sonst die eine
