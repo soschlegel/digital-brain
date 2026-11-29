@@ -37,7 +37,8 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
     <section className="rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="date-suggestions">
       <ul className="flex flex-col divide-y divide-line">
         {suggestions.map((s) => (
-          <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="date-suggestion">
+          // Schmal untereinander (Text in voller Breite), breit in einer Zeile.
+          <li key={s.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3" data-testid="date-suggestion">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <span className="text-muted">{s.deadline ? "Frist erkannt" : "Termin erkannt"}: </span>
               <span className="font-medium" data-testid="date-suggestion-when">

@@ -180,3 +180,28 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   await page.goto("/einstellungen/api-keys");
   await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
 });
+
+test.describe("Mobil", () => {
+  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("Terminvorschlag und Dialog am Handy ohne waagerechtes Scrollen", async ({ page }) => {
+    await loginAsAdmin(page);
+    await createProject(page, `E2E Kalender mobil ${uid()}`);
+    const projectUrl = page.url();
+    await newNote(page, projectUrl, "Wochenende mit einem langen Titel", "Morgen Besuch Eltern zum Kaffee mit der ganzen Familie und Kuchen\n\nFreitag 18 Uhr Kino");
+    await expect(page.getByTestId("date-suggestion")).toHaveCount(2);
+    const overflow = async (label: string) => {
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      expect(m.sw, `${label}: scrollWidth ${m.sw} > clientWidth ${m.cw}`).toBeLessThanOrEqual(m.cw);
+    };
+    await overflow("Notiz mit Vorschlägen");
+    await page.screenshot({ path: test.info().outputPath("termin-mobil.png"), fullPage: true });
+    await page.getByTestId("date-suggestion").first().getByTestId("calendar-open").tap();
+    const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
+    await expect(dialog).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    await page.screenshot({ path: test.info().outputPath("termin-dialog-mobil.png") });
+  });
+});
