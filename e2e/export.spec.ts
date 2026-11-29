@@ -168,7 +168,7 @@ test.describe("Mobil", () => {
 
   test("Übersicht und Download bedienbar, kein waagerechtes Scrollen", async ({ page }) => {
     await loginAsAdmin(page);
-    await createProject(page, `E2E Export mobil mit einem langen Namen ${uid()}`);
+    await createProject(page, `E2E Export mobil mit sehr langer Bezeichnung ${uid()}`);
     await page.getByTestId("export-summary-button").tap();
     await expect(page.getByTestId("export-summary")).toBeVisible();
     const button = page.getByTestId("export-download");
