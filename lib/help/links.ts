@@ -26,6 +26,8 @@ export const HELP_LINKS = {
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
   apiKeyBearbeiten: "/hilfe/einstellungen-und-api-keys#key-bearbeiten",
   verwaltung: "/hilfe/fuer-admins",
+  benutzerverwaltung: "/hilfe/fuer-admins#benutzerverwaltung",
+  zuordnungen: "/hilfe/fuer-admins#rechte-in-projekten-und-topics",
 } as const;
 
 export type HelpLinkKey = keyof typeof HELP_LINKS;

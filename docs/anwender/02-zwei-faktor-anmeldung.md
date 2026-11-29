@@ -32,7 +32,7 @@ Hast du keinen Zugriff auf die App, klappe auf der Seite **Zweiter Faktor** den 
 
 Jeder Code funktioniert nur einmal. Unter **Sicherheit** steht, wie viele noch übrig sind. Werden es wenige, erzeuge neue: Gib einen aktuellen Code ein und drück auf **Neue Codes erzeugen**. Die alten Codes sind danach ungültig.
 
-Sind auch die Codes weg, kann ein Admin deine Zwei-Faktor-Anmeldung in der **Verwaltung** zurücksetzen. Danach richtest du sie neu ein.
+Sind auch die Codes weg, kann ein Admin deine Zwei-Faktor-Anmeldung in der **Verwaltung**, Reiter **Benutzerverwaltung**, zurücksetzen. Danach richtest du sie neu ein.
 
 ## Wieder abschalten
 
@@ -46,7 +46,7 @@ Ziehst du auf ein neues Handy um, nimm die Zwei-Faktor-Anmeldung mit, solange da
 2. Sonst: Öffne **Einstellungen**, **Sicherheit**, gib bei **MFA abschalten** einen Code vom alten Handy ein und bestätige.
 3. Richte die Zwei-Faktor-Anmeldung mit dem neuen Handy neu ein (siehe [Einrichten](#einrichten)). Du bekommst dabei neue Wiederherstellungscodes.
 
-Ist die Zwei-Faktor-Anmeldung Pflicht, geht Schritt 2 nicht. Dann bittest du einen Admin, sie in der **Verwaltung** zurückzusetzen, und richtest sie danach neu ein.
+Ist die Zwei-Faktor-Anmeldung Pflicht, geht Schritt 2 nicht. Dann bittest du einen Admin, sie in der **Verwaltung**, Reiter **Benutzerverwaltung**, zurückzusetzen, und richtest sie danach neu ein.
 
 ## Wenn es nicht klappt
 

@@ -9,7 +9,7 @@ async function invitedUser(browser: Browser, prefix: string, role: "USER" | "ADM
   const adminCtx = await browser.newContext();
   const admin = await adminCtx.newPage();
   await loginAsAdmin(admin);
-  await admin.goto("/verwaltung");
+  await admin.goto("/verwaltung/benutzer");
   await admin.locator("#invite-email").fill(email);
   await admin.locator("#invite-role").selectOption(role);
   await admin.getByRole("button", { name: "Einladen" }).click();
@@ -191,7 +191,7 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
     await expect(user.getByText("MFA ist für alle Pflicht und kann nicht abgeschaltet werden.")).toBeVisible();
 
     // Admin setzt die MFA des Nutzers zurück: Sitzung endet, bei der nächsten Anmeldung neu einrichten.
-    await admin.goto("/verwaltung");
+    await admin.goto("/verwaltung/benutzer");
     const row = admin.getByTestId(`user-${userEmail}`);
     await expect(row.getByTestId("user-mfa")).toHaveText("MFA aktiv");
     await row.getByRole("button", { name: "MFA zurücksetzen" }).click();
@@ -212,8 +212,8 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
     await admin.getByRole("button", { name: "Pflicht aufheben" }).click();
     await expect(admin.getByTestId("mfa-required-status")).toContainText("freiwillig");
   }
-  await page.goto("/verwaltung");
-  await expect(page).toHaveURL(/\/verwaltung$/);
+  await page.goto("/verwaltung/benutzer");
+  await expect(page).toHaveURL(/\/verwaltung\/benutzer$/);
   await expect(page.getByTestId(`user-${ADMIN_EMAIL}`)).toBeVisible();
   await adminCtx.close();
   await userCtx.close();

@@ -298,6 +298,79 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
   return out.sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email));
 }
 
+/** Woher eine wirksame Rolle kommt (für die Anzeige in der Benutzerverwaltung). */
+export type RoleSource = "admin" | "owner" | "project" | "topic" | "none";
+
+export type SubjectTopicAccess = {
+  topic: Topic;
+  /** Eingetragene Topic-Rolle; null = keine, es gilt die Projekt-Rolle. */
+  topicRole: MemberRole | null;
+  /** Wirksame Rolle des Nutzers am Topic (Regeln 1 und 2). */
+  effective: MemberRole;
+  source: RoleSource;
+};
+
+export type SubjectProjectAccess = {
+  project: Project;
+  /** Eingetragene Projekt-Rolle; null = kein Projektmitglied. */
+  projectRole: MemberRole | null;
+  /** Wirksame Rolle für Inhalte direkt am Projekt. */
+  effective: MemberRole;
+  source: RoleSource;
+  isOwner: boolean;
+  /** Sieht der Nutzer das Projekt (auch nur über Topic-Rollen, Regel 4)? */
+  visible: boolean;
+  topics: SubjectTopicAccess[];
+};
+
+/**
+ * Rechte EINES Nutzers in allen Projekten der Instanz — für die
+ * Benutzerverwaltung. Bewertet mit denselben Regeln wie jede Anfrage
+ * (`userProjectRole`, `userTopicRole`, `canSeeProject`), als Web-Sitzung des
+ * Nutzers, also ohne Key-Beschränkung. Wer das sehen darf (nur Admins),
+ * prüft der aufrufende Dienst.
+ */
+export async function describeUserAccess(subject: { userId: string; userRole: Actor["userRole"] }): Promise<SubjectProjectAccess[]> {
+  const [projects, topicMembers] = await Promise.all([
+    prisma.project.findMany({
+      orderBy: { name: "asc" },
+      include: {
+        topics: { orderBy: { name: "asc" } },
+        members: { where: { userId: subject.userId }, select: { role: true } },
+      },
+    }),
+    prisma.topicMember.findMany({ where: { userId: subject.userId }, select: { topicId: true, role: true } }),
+  ]);
+  const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
+  const who: Actor = { kind: "session", userId: subject.userId, userRole: subject.userRole };
+  return projects.map((p) => {
+    const { members, topics, ...project } = p;
+    const ctx: ProjectAccessContext = {
+      projectId: p.id,
+      ownerId: p.ownerId,
+      projectRole: members[0]?.role ?? null,
+      topicRoles: new Map(topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
+      topicIds: topics.map((t) => t.id),
+    };
+    const superior: RoleSource | null = subject.userRole === "ADMIN" ? "admin" : p.ownerId === subject.userId ? "owner" : null;
+    const effective = userProjectRole(who, ctx);
+    return {
+      project,
+      projectRole: ctx.projectRole,
+      effective,
+      source: superior ?? (ctx.projectRole ? "project" : "none"),
+      isOwner: p.ownerId === subject.userId,
+      visible: canSeeProject(who, ctx),
+      topics: topics.map((topic) => {
+        const topicRole = ctx.topicRoles.get(topic.id) ?? null;
+        const eff = userTopicRole(who, ctx, topic.id);
+        const source: RoleSource = superior ?? (topicRole ? "topic" : ctx.projectRole ? "project" : "none");
+        return { topic, topicRole, effective: eff, source };
+      }),
+    };
+  });
+}
+
 /**
  * Transfer-Ablage: wirft AccessDeniedError, wenn der Akteur sie so nicht
  * nutzen darf (Regel in rules.ts, canUseTransfer). Kein Datenbankzugriff —

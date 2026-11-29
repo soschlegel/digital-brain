@@ -1,16 +1,27 @@
 # Für Admins
 
-Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, sperren Konten und entscheiden über die Zwei-Faktor-Anmeldung. Im Menü steht dafür der Punkt **Verwaltung**.
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**.
 
 Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
-![Die Verwaltung mit den Abschnitten Zwei-Faktor-Anmeldung, Adresse des KI-Connectors und Nutzer einladen](../../public/hilfe-bilder/verwaltung.png)
+Die **Verwaltung** hat oben zwei Reiter:
 
-## Nutzer einladen
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors und Google Kalender. Diesen Reiter siehst du zuerst.
+- **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
+
+![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
+
+## Benutzerverwaltung
+
+Im Reiter **Benutzerverwaltung** siehst du alle Personen mit Rolle, Status, wann sie zuletzt angemeldet waren und ob sie die Zwei-Faktor-Anmeldung eingerichtet haben („MFA aktiv“ oder „ohne MFA“). Ein Tipp auf die E-Mail-Adresse öffnet die Seite der Person.
+
+![Der Reiter Benutzerverwaltung mit dem Formular Nutzer einladen und der Liste der Nutzer](../../public/hilfe-bilder/benutzerverwaltung.png)
+
+### Nutzer einladen
 
 Nur wer eingeladen ist, kann sich anmelden. Das geht so:
 
-1. Öffne **Verwaltung**.
+1. Öffne **Verwaltung** und dort den Reiter **Benutzerverwaltung**.
 2. Gib im Feld **Nutzer einladen** die **E-Mail**-Adresse der Person ein. Es muss die Adresse sein, die ihr Konto bei GitHub oder Google verwendet.
 3. Der **Name** ist freiwillig.
 4. Wähl die **Rolle**: **Nutzer** oder **Admin**.
@@ -18,11 +29,11 @@ Nur wer eingeladen ist, kann sich anmelden. Das geht so:
 
 Die Person meldet sich danach an der Adresse deiner Installation an, zum Beispiel `https://brain.example.de`. Bis dahin steht sie in der Liste als **Eingeladen**, danach als **Aktiv**.
 
-Damit sie in Projekten mitarbeiten kann, muss ein Verwalter des Projekts sie noch als Mitglied eintragen (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)). Du als Admin siehst dort eine Auswahlliste aller Nutzer.
+Einladen allein gibt noch keinen Zugriff auf Projekte. Den vergibst du auf der Seite der Person (siehe [Rechte in Projekten und Topics](#rechte-in-projekten-und-topics)) oder ein Verwalter des Projekts im Reiter **Mitglieder** (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
 
-## Nutzer verwalten
+### Nutzer verwalten
 
-Im Abschnitt **Nutzer** siehst du für jede Person: Status, wann sie zuletzt angemeldet war und ob sie die Zwei-Faktor-Anmeldung eingerichtet hat („MFA aktiv“ oder „ohne MFA“). Dort kannst du:
+In der Liste und oben auf der Seite einer Person kannst du:
 
 - die **Rolle ändern** (Nutzer oder Admin) mit **Ändern**,
 - ein Konto **Sperren** und später wieder **Entsperren**. Beim Sperren endet jede laufende Sitzung der Person sofort. Gesperrte können sich nicht mehr anmelden,
@@ -30,9 +41,47 @@ Im Abschnitt **Nutzer** siehst du für jede Person: Status, wann sie zuletzt ang
 
 Dich selbst kannst du nicht sperren, und der letzte aktive Admin lässt sich weder sperren noch zum Nutzer machen. So sperrst du dich nie versehentlich aus.
 
+## Rechte in Projekten und Topics
+
+Auf der Seite einer Person steht unter **Projekte und Topics** jedes Projekt der Installation, zuerst eingeklappt. Daneben siehst du die Rolle der Person, zum Beispiel **Bearbeiten**, **Kein Zugriff** oder **Eigentümer**, und wie viele Topics davon abweichen. Mit **Projekt oder Topic suchen** findest du ein Projekt schnell. **Nur Projekte mit Zugriff** blendet alle anderen aus.
+
+Tipp auf ein Projekt, um es aufzuklappen:
+
+1. Wähl bei **Rolle im Projekt** **Kein Zugriff**, **Lesen**, **Bearbeiten** oder **Verwalten**.
+2. Drück auf **Speichern** in derselben Zeile. Jede Zeile speichert für sich, der Knopf wird erst nach einer Änderung aktiv.
+
+Darunter stehen alle Topics des Projekts. Bei jedem steht, welche Rolle dort **wirksam** ist und woher sie kommt, zum Beispiel „Bearbeiten – vom Projekt geerbt“ oder „Kein Zugriff – eigene Topic-Rolle“. Für ein Topic wählst du:
+
+- **Wie Projekt (geerbt):** Es gilt die Rolle im Projekt. Das ist der Normalfall.
+- **Kein Zugriff**, **Lesen**, **Bearbeiten** oder **Verwalten:** eine eigene Rolle nur für dieses Topic. Sie ersetzt die Projekt-Rolle dort, nach oben und nach unten.
+
+![Seite einer Person mit aufgeklapptem Projekt: Rolle im Projekt Bearbeiten, ein Topic mit Kein Zugriff, die übrigen vom Projekt geerbt](../../public/hilfe-bilder/benutzer-rechte.png)
+
+### Die Projekt-Rolle gilt auch für neue Topics
+
+Die **Rolle im Projekt** gilt für alle Topics, auch für solche, die erst später angelegt werden. Gibst du Ben im Projekt „Haus & Garten“ **Bearbeiten**, darf er auch im Topic „Keller“ bearbeiten, das jemand nächste Woche anlegt. Du musst dafür nichts tun. Das gilt auch für seine API-Keys, die für das ganze Projekt freigegeben sind.
+
+Nur wo du bei einem Topic etwas anderes als **Wie Projekt (geerbt)** einträgst, gilt dort diese eigene Rolle.
+
+### Abweichungen wieder entfernen
+
+**Topic-Abweichungen entfernen** setzt in diesem Projekt alle Topics der Person auf **Wie Projekt (geerbt)**. Danach gilt überall wieder die Rolle im Projekt. Der Knopf ist nur aktiv, wenn es Abweichungen gibt.
+
+### Was beim Entfernen der Projekt-Rolle passiert
+
+Stellst du die **Rolle im Projekt** auf **Kein Zugriff**, bleiben eigene Topic-Rollen bestehen. Die Person sieht dann vom Projekt nur den Namen und genau die Topics, in denen sie eine eigene Rolle hat. Die App fragt vorher nach, und auf der Seite steht danach ein Hinweis. Soll die Person gar nichts mehr sehen, drück zusätzlich auf **Topic-Abweichungen entfernen**.
+
+### Eigentümer und Admins
+
+- Wer ein Projekt angelegt hat, ist dort **Eigentümer** und hat immer alle Rechte, in jedem Topic. Bei diesem Projekt gibt es deshalb nichts auszuwählen.
+- Admins haben überall **Verwalten**. Was du bei einem Admin einträgst, gilt erst, wenn du seine Rolle wieder auf **Nutzer** stellst. Ein Hinweis oben auf der Seite erinnert daran.
+- Gesperrten Personen kannst du Rechte nur wegnehmen, nicht neu geben.
+
+Auf dem Reiter **Mitglieder** eines Projekts oder Topics ist jede E-Mail-Adresse für dich ein Link auf die Seite der Person.
+
 ## Zwei-Faktor-Anmeldung für alle zur Pflicht machen
 
-Im Abschnitt **Zwei-Faktor-Anmeldung (MFA)** siehst du, ob die MFA freiwillig oder Pflicht ist.
+Im Reiter **Administration**, Abschnitt **Zwei-Faktor-Anmeldung (MFA)**, siehst du, ob die MFA freiwillig oder Pflicht ist.
 
 - **MFA für alle Pflicht machen:** Wer noch keine hat, richtet sie bei der nächsten Anmeldung ein.
 - **Pflicht aufheben:** Macht sie wieder freiwillig.
@@ -41,7 +90,7 @@ Du kannst die Pflicht nur einschalten, wenn du selbst die MFA eingerichtet hast 
 
 ## Adresse des KI-Connectors
 
-Wer claude.ai, Claude Desktop oder die Handy-App mit Digital Brain verbinden will, braucht dafür eine öffentliche Adresse, den Connector. Du trägst sie im Abschnitt **Adresse des KI-Connectors** ein und drückst auf **Speichern**. Sie muss mit `https://` beginnen. Die Nutzer sehen sie danach auf der Seite **API-Keys** und können sie kopieren (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+Wer claude.ai, Claude Desktop oder die Handy-App mit Digital Brain verbinden will, braucht dafür eine öffentliche Adresse, den Connector. Du trägst sie im Reiter **Administration**, Abschnitt **Adresse des KI-Connectors** ein und drückst auf **Speichern**. Sie muss mit `https://` beginnen. Die Nutzer sehen sie danach auf der Seite **API-Keys** und können sie kopieren (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
 
 Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der Installation hinterlegt hat. Unter dem Feld steht, ob es sie gibt.
 
@@ -49,7 +98,7 @@ Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der 
 
 Digital Brain hat zwei Seiten, die jeder ohne Anmeldung lesen kann: die Datenschutzerklärung unter `/datenschutz` und die Nutzungsbedingungen unter `/nutzungsbedingungen`. Beide sind unten auf der Anmeldeseite verlinkt. Sie beschreiben, welche Daten die App verarbeitet und was für die Nutzung gilt.
 
-Im Abschnitt **Betreiber (Datenschutz und Nutzungsbedingungen)** trägst du **Name**, **Kontaktadresse** und, wenn du willst, eine **Anschrift** ein und drückst auf **Speichern**. Die Seiten nennen diese Angaben als Verantwortlichen und als Kontakt für Anfragen.
+Im Reiter **Administration**, Abschnitt **Betreiber (Datenschutz und Nutzungsbedingungen)**, trägst du **Name**, **Kontaktadresse** und, wenn du willst, eine **Anschrift** ein und drückst auf **Speichern**. Die Seiten nennen diese Angaben als Verantwortlichen und als Kontakt für Anfragen.
 
 > **Achtung:** Was du hier einträgst, ist öffentlich sichtbar, auch für Fremde. Lässt du die Felder leer, steht auf den Seiten nur „die Person, die diese Instanz betreibt“.
 
@@ -57,14 +106,14 @@ Die Texte passen sich an: Der Abschnitt zu Google Kalender erscheint nur, wenn d
 
 ## Google Kalender einschalten
 
-Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Abschnitt **Google Kalender (direkt eintragen)** auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
+Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Reiter **Administration**, Abschnitt **Google Kalender (direkt eintragen)**, auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
 
 ## Checkliste für eine neue Installation
 
 1. Unter **Einstellungen**, **Sicherheit** die eigene Zwei-Faktor-Anmeldung einrichten.
-2. In der **Verwaltung** **MFA für alle Pflicht machen**.
-3. Die Personen einladen, die mitarbeiten sollen.
-4. Ein erstes Projekt anlegen und die Eingeladenen dort als Mitglieder eintragen.
+2. In der **Verwaltung**, Reiter **Administration**, **MFA für alle Pflicht machen**.
+3. Im Reiter **Benutzerverwaltung** die Personen einladen, die mitarbeiten sollen.
+4. Ein erstes Projekt anlegen und den Eingeladenen auf ihrer Seite unter **Projekte und Topics** eine **Rolle im Projekt** geben.
 5. Wenn gewünscht: die Adresse des KI-Connectors eintragen und Google Kalender einschalten.
 
 ## Typische Stolpersteine
@@ -72,7 +121,9 @@ Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .
 - **„Jemand kommt trotz Einladung nicht hinein.“** Die eingeladene Adresse muss genau die sein, die das Konto bei GitHub oder Google meldet. Lade im Zweifel die andere Adresse ein.
 - **„MFA für alle Pflicht machen geht nicht.“** Du musst die Zwei-Faktor-Anmeldung zuerst selbst einrichten.
 - **„Ich kann einen Admin nicht zum Nutzer machen.“** Der letzte aktive Admin bleibt immer Admin, damit sich niemand aussperrt.
-- **„Ein neuer Nutzer sieht keine Projekte.“** Einladen allein gibt noch keinen Zugriff. Trag die Person in einem Projekt als Mitglied ein.
+- **„Ein neuer Nutzer sieht keine Projekte.“** Einladen allein gibt noch keinen Zugriff. Gib der Person auf ihrer Seite eine **Rolle im Projekt**.
+- **„Jemand sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Bei diesem Topic steht eine eigene Rolle **Kein Zugriff**. Stell es auf **Wie Projekt (geerbt)** oder drück auf **Topic-Abweichungen entfernen**.
+- **„Nach dem Entfernen sieht die Person das Projekt immer noch.“** Sie hat noch eigene Topic-Rollen. Drück auf **Topic-Abweichungen entfernen**.
 
 ## Mehr für den Betrieb
 

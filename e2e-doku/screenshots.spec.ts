@@ -6,6 +6,9 @@
  *   $env:E2E_ADMIN_EMAIL="anna@example.org"
  *   npm run test:e2e -- --config=playwright.doku.config.ts
  *
+ * Nur einzelne Bilder neu schreiben (der Ablauf läuft trotzdem ganz, weil die
+ * Bilder aufeinander aufbauen): $env:DOKU_BILDER="verwaltung,benutzer-rechte"
+ *
  * Inhalte entstehen über die Oberfläche (Projekt, Topics, Mitglieder,
  * API-Key) und über MCP mit diesem Key (Notizen, Links, Dateien, Grafik,
  * Transfer) — schneller und robuster als jede Eingabe einzeln.
@@ -50,8 +53,17 @@ async function settle(page: Page) {
   await page.mouse.move(0, 0);
 }
 
+/** Nur diese Bilder schreiben (DOKU_BILDER, durch Komma getrennt); leer = alle. */
+const ONLY = new Set(
+  (process.env.DOKU_BILDER ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
 /** Bild der sichtbaren Seite bzw. eines Bereichs speichern. */
 async function shot(page: Page, name: string, target?: Locator, fullPage = false) {
+  if (ONLY.size > 0 && !ONLY.has(name)) return;
   await settle(page);
   await maskOrigin(page);
   const file = path.join(OUT, `${name}.png`);
@@ -343,6 +355,20 @@ flowchart LR
 
   await page.goto("/verwaltung");
   await shot(page, "verwaltung");
+
+  await page.goto("/verwaltung/benutzer");
+  await expect(page.getByTestId(`user-${BEN}`)).toBeVisible();
+  await shot(page, "benutzerverwaltung");
+
+  // Ben soll die Küche nicht sehen: Abweichung auf seiner Detailseite.
+  await page.getByTestId(`user-${BEN}`).getByTestId("user-detail-link").click();
+  const haus = page.getByTestId(`assignment-project-${project}`);
+  await haus.locator("summary").click();
+  const kueche = haus.getByTestId("assignment-topic-kueche");
+  await kueche.getByLabel("Rolle im Topic Küche").selectOption("NONE");
+  await kueche.getByRole("button", { name: "Speichern" }).click();
+  await expect(kueche.getByTestId("topic-effective")).toHaveText("Wirksam: Kein Zugriff – eigene Topic-Rolle");
+  await shot(page, "benutzer-rechte", undefined, true);
 
   // --- Bilder (Handy) -----------------------------------------------------
   const mobile = await browser.newContext({

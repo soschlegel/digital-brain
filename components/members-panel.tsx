@@ -1,4 +1,5 @@
 import type { MemberRole } from "@prisma/client";
+import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
@@ -23,6 +24,10 @@ export function MembersPanel(props: {
   setAction: Act;
   removeAction: (userId: string) => Act;
   ownerEmail: string;
+  /** Nur für Admins: Id des Eigentümers für den Link zur Benutzerverwaltung. */
+  ownerId?: string;
+  /** Nur für Admins: Detailseite eines Nutzers in der Benutzerverwaltung. */
+  userHref?: (userId: string) => string;
 }) {
   const memberIds = new Set(props.members.map((m) => m.user.id));
   const free = props.candidates?.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail) ?? null;
@@ -34,7 +39,15 @@ export function MembersPanel(props: {
         <HelpLink to="mitglieder" />
       </div>
       <p className="text-sm">
-        Eigentümer: <span className="font-medium">{props.ownerEmail}</span> (immer alle Rechte)
+        Eigentümer:{" "}
+        {props.userHref && props.ownerId ? (
+          <Link href={props.userHref(props.ownerId)} className="link font-medium">
+            {props.ownerEmail}
+          </Link>
+        ) : (
+          <span className="font-medium">{props.ownerEmail}</span>
+        )}{" "}
+        (immer alle Rechte)
       </p>
 
       <section className="card flex flex-col gap-3">
@@ -47,7 +60,13 @@ export function MembersPanel(props: {
               <li key={m.user.id} className="flex flex-wrap items-center gap-3 py-2" data-testid={`member-${m.user.email}`}>
                 <span className="min-w-48 flex-1 text-sm">
                   {m.user.name ? `${m.user.name} · ` : ""}
-                  {m.user.email}
+                  {props.userHref ? (
+                    <Link href={props.userHref(m.user.id)} className="link" title="Alle Rechte dieser Person in der Benutzerverwaltung">
+                      {m.user.email}
+                    </Link>
+                  ) : (
+                    m.user.email
+                  )}
                 </span>
                 <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
                   <input type="hidden" name="userId" value={m.user.id} />
@@ -77,7 +96,7 @@ export function MembersPanel(props: {
       <section className="card max-w-xl">
         <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
         {free && free.length === 0 ? (
-          <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung“ ein.</p>
+          <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung → Benutzerverwaltung“ ein.</p>
         ) : (
           <ActionForm action={props.setAction} submitLabel="Hinzufügen">
             {free ? (

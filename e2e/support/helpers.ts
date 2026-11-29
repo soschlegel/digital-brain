@@ -41,8 +41,12 @@ export function acceptDialogs(page: Page) {
   page.on("dialog", (d) => void d.accept());
 }
 
+/** Benutzerverwaltung (Liste, Einladen); Instanz-Einstellungen stehen unter /verwaltung. */
+export const USERS_URL = "/verwaltung/benutzer";
+
+/** Lädt einen Nutzer in der Benutzerverwaltung ein (Rolle Nutzer). */
 export async function inviteUser(page: Page, email: string) {
-  await page.goto("/verwaltung");
+  await page.goto(USERS_URL);
   await page.getByLabel("E-Mail").fill(email);
   await page.getByRole("button", { name: "Einladen" }).click();
   await expect(page.getByText(`${email} eingeladen.`)).toBeVisible();

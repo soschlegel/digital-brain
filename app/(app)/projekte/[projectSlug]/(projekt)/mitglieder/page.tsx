@@ -12,10 +12,11 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   const { projectSlug } = await params;
   const { actor, view } = await loadProject(projectSlug);
   if (!view.canManage) notFound();
+  const isAdmin = canAdministrate(actor);
   const [members, candidates, owner] = await Promise.all([
     listProjectMembers(actor, view.project.id),
     // Auswahlliste aller Nutzer nur für Admins; Manager geben die E-Mail ein.
-    canAdministrate(actor) ? listMemberCandidates(actor) : Promise.resolve(null),
+    isAdmin ? listMemberCandidates(actor) : Promise.resolve(null),
     prisma.user.findUnique({ where: { id: view.project.ownerId }, select: { email: true } }),
   ]);
   const projectId = view.project.id;
@@ -23,13 +24,16 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   return (
     <MembersPanel
       title="Projektmitglieder"
-      hint="Die Projekt-Rolle gilt für Inhalte am Projekt und für alle Topics, sofern dort keine eigene Topic-Rolle gesetzt ist."
+      hint="Die Projekt-Rolle gilt für Inhalte am Projekt und für alle Topics — auch für später angelegte —, sofern dort keine eigene Topic-Rolle gesetzt ist."
       members={members}
       candidates={candidates}
       roles={PROJECT_MEMBER_ROLES}
       setAction={setProjectMemberAction.bind(null, projectId)}
       removeAction={(userId) => removeProjectMemberAction.bind(null, projectId, userId)}
       ownerEmail={owner?.email ?? ""}
+      // Admins springen von hier zur Benutzerverwaltung (alle Rechte einer Person).
+      ownerId={isAdmin ? view.project.ownerId : undefined}
+      userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}
     />
   );
 }

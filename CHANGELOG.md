@@ -7,6 +7,29 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.8 — Benutzerverwaltung mit Rechten je Nutzer
+
+- Die **Verwaltung** hat jetzt zwei Reiter: **Administration** (Zwei-Faktor-
+  Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender) und
+  **Benutzerverwaltung** (Nutzer einladen, Rolle ändern, sperren, MFA
+  zurücksetzen).
+- Neu: eine Seite je Person. Dort stehen alle Projekte mit ihren Topics und
+  die Rolle der Person. Admins vergeben hier die **Rolle im Projekt** und
+  bei Bedarf eine eigene Rolle je Topic. Bei jedem Topic steht, was wirksam
+  ist, zum Beispiel „Bearbeiten – vom Projekt geerbt“. Suche und eingeklappte
+  Projekte halten auch lange Listen am Handy übersichtlich.
+- Die Rolle im Projekt gilt für alle Topics, auch für später angelegte. Das
+  war schon so und ist jetzt auf der Seite sichtbar. **Topic-Abweichungen
+  entfernen** stellt mit einem Klick wieder überall die Projekt-Rolle her.
+- Auf den Reitern **Mitglieder** führen die E-Mail-Adressen Admins direkt
+  zur Seite der Person.
+
+Für den Betrieb:
+
+- Die Nutzerliste steht jetzt unter `/verwaltung/benutzer`; `/verwaltung`
+  zeigt die Einstellungen der Installation. Keine Migration, keine neuen
+  Variablen.
+
 ## 2026-11-29.7 — Datenschutzerklärung und Nutzungsbedingungen ([#49](https://github.com/soschlegel/digital-brain/pull/49))
 
 - Zwei neue Seiten, die ohne Anmeldung lesbar sind: **Datenschutz** und
