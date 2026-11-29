@@ -256,7 +256,27 @@ benutzen).
    > Projekt geprüft** — Beschriftungen und Grenzen bitte bei Google
    > nachlesen, zu nicht überprüften Apps unter
    > <https://support.google.com/cloud/answer/7454865>.
-4. **APIs & Dienste → Anmeldedaten** → den OAuth-Client (Webanwendung) aus
+4. **Branding** (Google Auth Platform → Branding): Die Angaben erscheinen auf
+   dem Zustimmungsbildschirm. Die App bringt die verlangten Seiten mit; sie
+   sind ohne Anmeldung erreichbar:
+
+   | Feld bei Google | Eintragen |
+   |---|---|
+   | Startseite der Anwendung | `https://brain.example.de/login` |
+   | Link zur Datenschutzerklärung | `https://brain.example.de/datenschutz` |
+   | Link zu den Nutzungsbedingungen | `https://brain.example.de/nutzungsbedingungen` |
+   | Autorisierte Domain | die Hauptdomain, hier `example.de` |
+
+   Vorher in der App unter **Verwaltung → Betreiber (Datenschutz und
+   Nutzungsbedingungen)** Name und Kontaktadresse eintragen — die Seiten
+   nennen sie als Verantwortlichen. Diese Angaben sind damit **öffentlich
+   sichtbar**. Die Texte beschreiben, was die App tut (einschließlich der
+   Zusage zur eingeschränkten Nutzung der Google-Daten, sobald das direkte
+   Eintragen eingeschaltet ist). Sie sind **keine Rechtsberatung**: Ob sie
+   für die eigene Instanz ausreichen, prüft der Betreiber selbst. Ein Logo
+   ist nicht nötig; laut Google löst das Hochladen eines Logos eine
+   Überprüfung aus, sobald die App nicht mehr im Status „Test“ ist.
+5. **APIs & Dienste → Anmeldedaten** → den OAuth-Client (Webanwendung) aus
    Abschnitt 4 öffnen → **Autorisierte Weiterleitungs-URIs** → zusätzlich
    eintragen:
    `https://brain.example.de/api/kalender/google/callback`

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { configuredProviders, signIn } from "@/lib/auth/auth";
@@ -67,6 +68,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </form>
         )}
       </div>
+
+      <nav className="flex flex-wrap gap-4 text-xs text-muted" aria-label="Rechtliches">
+        <Link href="/datenschutz" className="link">
+          Datenschutz
+        </Link>
+        <Link href="/nutzungsbedingungen" className="link">
+          Nutzungsbedingungen
+        </Link>
+      </nav>
     </main>
   );
 }

@@ -20,6 +20,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Betrieb | [betrieb.md](betrieb.md) | fertig |
 | Sicherheits-Kopfzeilen (CSP) | [sicherheit.md](sicherheit.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
+| Datenschutz und Nutzungsbedingungen | [rechtliches.md](rechtliches.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
 | Verweise aus Notizen („Verwendet in“) | [verweise.md](verweise.md) | fertig |
 | Aufgaben (Checkboxen in Notizen) | [aufgaben.md](aufgaben.md) | fertig |

@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.7 — Datenschutzerklärung und Nutzungsbedingungen ([#49](https://github.com/soschlegel/digital-brain/pull/49))
+
+- Zwei neue Seiten, die ohne Anmeldung lesbar sind: **Datenschutz** und
+  **Nutzungsbedingungen**. Beide sind unten auf der Anmeldeseite verlinkt
+  und beschreiben, welche Daten die App verarbeitet und was für die Nutzung
+  gilt.
+- Admins tragen unter **Verwaltung → Betreiber** Name, Kontaktadresse und
+  optional eine Anschrift ein. Diese Angaben stehen dann auf den Seiten und
+  sind damit öffentlich sichtbar.
+
+Für den Betrieb:
+
+- Die Adressen `/datenschutz`, `/nutzungsbedingungen` und `/login` lassen
+  sich bei Google im Branding des Zustimmungsbildschirms eintragen
+  (`docs/betrieb/zugangsdaten.md`, Abschnitt 9.1). Die Texte sind keine
+  Rechtsberatung. Keine Migration, keine neuen Variablen.
+
 ## 2026-11-29.6 — Geteilte Texte mit Adresse als Link speichern ([#48](https://github.com/soschlegel/digital-brain/pull/48))
 
 - Teilen am Handy: Schickt eine App Text und Adresse zusammen (zum Beispiel
@@ -48,6 +65,7 @@ Für den Betrieb:
 - Google Kalender: Hinweis, dass Verbindungen im Status „Test“ nach sieben
   Tagen verfallen, und wie man die Google-App veröffentlicht.
 - Keine neuen Variablen, keine Migration.
+
 ## 2026-11-29.4 — Aufgaben aus Notizen, Termine in den Kalender ([#45](https://github.com/soschlegel/digital-brain/pull/45))
 
 - Aufgaben: Jede Zeile `- [ ] …` in einer Notiz ist jetzt eine Aufgabe. Der
