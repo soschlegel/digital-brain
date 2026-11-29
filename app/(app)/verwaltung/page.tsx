@@ -8,13 +8,23 @@ import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/se
 import { requireAdminPage } from "@/lib/auth/session";
 import { listUsers } from "@/lib/users/service";
 
-import { inviteUserAction, resetUserMfaAction, setConnectorUrlAction, setMfaRequiredAction, setUserBlockedAction, setUserRoleAction } from "./actions";
+import { googleCalendarAvailability } from "@/lib/calendar/google/config";
+
+import {
+  inviteUserAction,
+  resetUserMfaAction,
+  setCalendarEnabledAction,
+  setConnectorUrlAction,
+  setMfaRequiredAction,
+  setUserBlockedAction,
+  setUserRoleAction,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Verwaltung" };
 
 export default async function AdminPage() {
   const actor = await requireAdminPage();
-  const [users, mfaRequired, storedConnector] = await Promise.all([listUsers(actor), isMfaRequired(), storedConnectorUrl()]);
+  const [users, mfaRequired, storedConnector, calendar] = await Promise.all([listUsers(actor), isMfaRequired(), storedConnectorUrl(), googleCalendarAvailability()]);
   const envConnector = envConnectorUrl();
   const selfHasMfa = Boolean(users.find((u) => u.id === actor.userId)?.totpEnabledAt);
 
@@ -83,6 +93,34 @@ export default async function AdminPage() {
             />
           </div>
         </ActionForm>
+      </section>
+
+      <section className="card flex max-w-xl flex-col gap-3" data-testid="calendar-settings">
+        <h2 className="font-semibold">Google Kalender (direkt eintragen)</h2>
+        <p className="text-sm muted">
+          Termine aus Notizen kann jede Person ohne Einrichtung über einen vorausgefüllten Google-Link oder als .ics übernehmen. Zusätzlich lässt sich
+          das direkte Eintragen in einen Zielkalender je Topic einschalten — dafür braucht das Google-Cloud-Projekt die Calendar API, die
+          Kalender-Berechtigungen und die Weiterleitungs-URI{" "}
+          {calendar.redirectUri ? <code className="break-all">{calendar.redirectUri}</code> : <code>&lt;PUBLIC_URL&gt;/api/kalender/google/callback</code>} (Anleitung:
+          docs/betrieb/zugangsdaten.md, Abschnitt 9).
+        </p>
+        <p className="text-sm" data-testid="calendar-settings-status">
+          {!calendar.credentials
+            ? "Nicht möglich: AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET sind nicht gesetzt."
+            : calendar.enabled
+              ? "Eingeschaltet. Jede Person verbindet ihr Google-Konto unter Einstellungen → Kalender."
+              : "Ausgeschaltet (Standard) — für Nutzer unsichtbar."}
+        </p>
+        {calendar.credentials &&
+          (calendar.enabled ? (
+            <ActionForm action={setCalendarEnabledAction.bind(null, false)} submitLabel="Ausschalten" submitClassName="btn">
+              {null}
+            </ActionForm>
+          ) : (
+            <ActionForm action={setCalendarEnabledAction.bind(null, true)} submitLabel="Einschalten" submitClassName="btn">
+              {null}
+            </ActionForm>
+          ))}
       </section>
 
       <section className="card max-w-xl">

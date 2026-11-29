@@ -5,7 +5,9 @@ import { useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { dismissCalendarAction, recordCalendarAction } from "@/app/(app)/projekte/calendar-actions";
 import type { ActionState } from "@/lib/action";
-import { calendarEventSchema, googleCalendarUrl, type CalendarEventInput } from "@/lib/calendar/event";
+import type { CalendarEventInput } from "@/lib/calendar/event";
+// Ohne zod: dessen eval-Probe löste im Browser die CSP aus.
+import { checkEvent, googleCalendarUrl } from "@/lib/calendar/links";
 
 export type DialogEvent = { title: string; date: string; allDay: boolean; startTime: string | null; durationMinutes: number; description: string };
 
@@ -60,10 +62,10 @@ export function CalendarDialog({
   const [pending, start] = useTransition();
 
   const parsed = useMemo(
-    () => calendarEventSchema.safeParse({ title, date, allDay, startTime: allDay ? undefined : time, durationMinutes: allDay ? 1440 : duration, description }),
+    () => checkEvent({ title, date, allDay, startTime: allDay ? undefined : time, durationMinutes: allDay ? 1440 : duration, description }),
     [title, date, allDay, time, duration, description],
   );
-  const event = parsed.success ? parsed.data : null;
+  const event = parsed.ok ? parsed.event : null;
   const googleHref = event ? googleCalendarUrl(event) : undefined;
   const icsHref = event
     ? `/api/kalender/ics?${new URLSearchParams({
@@ -142,9 +144,9 @@ export function CalendarDialog({
             </label>
             <textarea id={`${id}-desc`} className="input" rows={4} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          {!parsed.success && (
+          {!parsed.ok && (
             <p role="alert" className="text-sm text-danger">
-              {parsed.error.issues[0]?.message}
+              {parsed.error}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">

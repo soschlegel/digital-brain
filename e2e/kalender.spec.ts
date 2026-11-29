@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { berlinDay, shortDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
 
 async function newNote(page: Page, base: string, title: string, content: string): Promise<string> {
   await page.goto(`${base}/notizen/neu`);
@@ -108,6 +108,75 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
   await expect(page.getByTestId("task-item").filter({ hasText: "ohne Datum" }).getByTestId("calendar-open")).toHaveCount(0);
 
   // Ohne Einschalten auch kein Reiter „Kalender“ in den Einstellungen
+  await page.goto("/einstellungen/api-keys");
+  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
+});
+
+test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Topic, eintragen, trennen @pflicht", async ({ page }) => {
+  test.setTimeout(120_000);
+  const fake = process.env.GOOGLE_FAKE_URL!;
+  expect(fake).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+  page.on("dialog", (d) => void d.accept());
+  await loginAsAdmin(page);
+
+  // Einschalten in der Verwaltung (Standard aus)
+  await page.goto("/verwaltung");
+  const box = page.getByTestId("calendar-settings");
+  await expect(box.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
+  await box.getByRole("button", { name: "Einschalten" }).click();
+  await expect(box.getByTestId("calendar-settings-status")).toContainText("Eingeschaltet");
+
+  // Verbinden: eigener OAuth-Ablauf (Schein-Server stimmt sofort zu)
+  await page.goto("/einstellungen/api-keys");
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" }).click();
+  await expect(page).toHaveURL(/\/einstellungen\/kalender$/);
+  await page.getByTestId("calendar-connect").click();
+  await expect(page).toHaveURL(/\/einstellungen\/kalender\?verbunden=1$/);
+  await expect(page.getByTestId("calendar-connection-status")).toContainText("Verbunden mit schein@example.org");
+
+  // Zielkalender je Topic
+  const name = `E2E Kalender Weg2 ${uid()}`;
+  await createProject(page, name);
+  const projectUrl = page.url();
+  await createTopic(page, "Familie");
+  await page.goto("/einstellungen/kalender");
+  const row = page.getByTestId("calendar-target").filter({ hasText: `${name} › Familie` });
+  await row.getByLabel(`Zielkalender für ${name} › Familie`).selectOption({ label: "Familie" });
+  await row.getByRole("button", { name: "Speichern" }).click();
+  await expect(row.getByText("Gespeichert.")).toBeVisible();
+
+  // Eintragen aus der Notiz
+  await newNote(page, `${projectUrl}/topics/familie`, "Planung", "Morgen Besuch Eltern");
+  const s = suggestion(page, "Besuch Eltern");
+  await s.getByTestId("calendar-open").click();
+  const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
+  await dialog.getByTestId("calendar-direct").click();
+  await expect(dialog.getByTestId("calendar-message")).toContainText("Im Kalender „Familie“ eingetragen.");
+  await dialog.getByRole("button", { name: "Schließen" }).click();
+  await page.reload();
+  await expect(suggestion(page, "Besuch Eltern").getByTestId("date-suggestion-mark")).toContainText("Im Kalender · direkt eingetragen");
+  const state = (await (await fetch(`${fake}/_test/state`)).json()) as { events: Array<{ summary: string; calendarId: string; start: { date?: string } }>; revoked: string[] };
+  expect(state.events.at(-1)).toMatchObject({ summary: "Besuch Eltern", calendarId: "familie@group.calendar.google.com", start: { date: berlinDay(1) } });
+
+  // Ort ohne Zielkalender: Hinweis statt Knopf
+  await newNote(page, projectUrl, "Projekt direkt", "übermorgen Zahnarzt");
+  await suggestion(page, "Zahnarzt").getByTestId("calendar-open").click();
+  const d2 = page.getByTestId("calendar-dialog").filter({ visible: true });
+  await expect(d2.getByTestId("calendar-direct")).toHaveCount(0);
+  await expect(d2.getByTestId("calendar-direct-hint")).toContainText("Zielkalender für diesen Ort wählen");
+  await d2.getByRole("button", { name: "Schließen" }).click();
+
+  // Trennen: Widerruf beim Schein-Server
+  await page.goto("/einstellungen/kalender");
+  await page.getByRole("button", { name: "Trennen" }).click();
+  await expect(page.getByTestId("calendar-connect")).toHaveText("Google-Konto verbinden");
+  const after = (await (await fetch(`${fake}/_test/state`)).json()) as { revoked: string[] };
+  expect(after.revoked.length).toBeGreaterThan(state.revoked.length);
+
+  // Wieder ausschalten: Reiter verschwindet
+  await page.goto("/verwaltung");
+  await page.getByTestId("calendar-settings").getByRole("button", { name: "Ausschalten" }).click();
+  await expect(page.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
   await page.goto("/einstellungen/api-keys");
   await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
 });

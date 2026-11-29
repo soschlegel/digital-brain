@@ -79,3 +79,14 @@ setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
 `e2e/sicherheit.spec.ts` (Kopfzeilen, neue Nonce je Antwort, keine
 Richtlinie an der API, eingeschleustes Inline-Ereignis wird blockiert) und
 der E2E-Gesamtlauf mit Auswertung aller gemeldeten Verstöße.
+
+**Termine und Google Kalender** ([kalender.md](kalender.md)): Der
+vorausgefüllte Google-Kalender-Link ist eine Navigation in einem neuen Tab
+(`noopener noreferrer`), kein eingebetteter Inhalt — die CSP bleibt
+unverändert. Das direkte Eintragen verbindet sich per Link
+(`/api/kalender/google/verbinden` → `accounts.google.com`, schon in
+`form-action` für die Anmeldung); der Server ruft ausschließlich die festen
+Adressen `oauth2.googleapis.com` und `www.googleapis.com/calendar/v3` auf
+(Zeitlimit, keine Weiterleitungen). Die Ausnahme für den Test-Schein-Server
+(`GOOGLE_CALENDAR_TEST_BASE_URL`) wirkt nur mit einer `_e2e`/`_test`-Datenbank
+und nur für localhost.

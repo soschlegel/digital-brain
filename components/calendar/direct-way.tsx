@@ -1,13 +1,25 @@
 /**
- * Weg 2 (direkt eintragen) für den Bestätigungsdialog. Ohne die echte
- * Google-Anbindung gibt es ihn nicht — der Dialog zeigt dann nur Weg 1.
+ * Weg 2 (direkt eintragen) für den Bestätigungsdialog. Nur wenn Google
+ * eingerichtet UND in der Verwaltung eingeschaltet ist — sonst gibt es ihn
+ * nicht (kein Knopf, kein Hinweis). Ohne verbundenes Konto bzw. Zielkalender
+ * zeigt der Dialog einen Hinweis auf Einstellungen → Kalender.
  */
+import { insertGoogleEventAction } from "@/app/(app)/projekte/calendar-actions";
 import type { Actor } from "@/lib/access";
+import { googleCalendarAvailability } from "@/lib/calendar/google/config";
+import { calendarTargetFor, getGoogleConnection } from "@/lib/calendar/google/service";
 
 import type { DirectWay } from "./calendar-dialog";
 
 export type DirectWayFactory = (noteId: string, key: string) => DirectWay;
 
-export async function directWayFor(_actor: Actor, _place: { projectId: string; topicId: string | null }): Promise<DirectWayFactory> {
-  return () => null;
+const SETTINGS = "/einstellungen/kalender";
+
+export async function directWayFor(actor: Actor, place: { projectId: string; topicId: string | null }): Promise<DirectWayFactory> {
+  if (actor.kind !== "session" || !(await googleCalendarAvailability()).available) return () => null;
+  const conn = await getGoogleConnection(actor);
+  if (!conn || conn.status !== "CONNECTED") return () => ({ state: "not-connected", settingsHref: SETTINGS });
+  const target = await calendarTargetFor(actor.userId, place);
+  if (!target) return () => ({ state: "no-target", settingsHref: SETTINGS });
+  return (noteId, key) => ({ state: "ready", calendarName: target.calendarName, action: insertGoogleEventAction.bind(null, noteId, key) });
 }

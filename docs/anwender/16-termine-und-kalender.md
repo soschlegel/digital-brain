@@ -34,6 +34,16 @@ Danach steht im Hinweis **Im Kalender**, zusammen mit dem Weg und dem Namen der 
 
 > **Gut zu wissen:** Beim Google-Link weiß die App nur, dass du ihn geöffnet hast, nicht, ob du dort gespeichert hast.
 
+## Direkt eintragen mit Google
+
+Hat ein Admin das direkte Eintragen eingeschaltet, gibt es unter **Einstellungen** den Reiter **Kalender**. Fehlt der Reiter, ist es auf deiner Installation nicht eingerichtet. Die beiden Wege oben funktionieren trotzdem.
+
+1. **Einstellungen → Kalender → Google-Konto verbinden.** Google fragt, ob Digital Brain deine Kalenderliste sehen und Termine anlegen darf. Bestätige beide Punkte. Das ist unabhängig davon, wie du dich bei Digital Brain anmeldest: Auch wer sich mit GitHub anmeldet, kann hier ein Google-Konto verbinden.
+2. Unter **Zielkalender je Ort** wählst du für deine Projekte und Topics einen deiner Kalender und drückst auf **Speichern**. Jede Person wählt für sich, denn Termine landen in den Kalendern ihres eigenen Google-Kontos. Habt ihr einen gemeinsamen Familienkalender, auf den ihr beide schreiben dürft, könnt ihr ihn beide wählen. Wählst du am Topic nichts, gilt die Wahl des Projekts.
+3. Im Fenster **Termin eintragen** gibt es dann zusätzlich **Direkt eintragen in „…“**. Der Termin steht sofort im Kalender, und der Hinweis zeigt **Im Kalender · direkt eingetragen** mit einem Link zum Termin.
+
+Ohne Zielkalender für den Ort zeigt das Fenster einen Hinweis mit Link zu den Einstellungen. Mit **Trennen** nimmst du der App den Zugriff wieder weg, auch bei Google. Hast du den Zugriff bei Google selbst entfernt, steht in den Einstellungen „Getrennt“. Dann verbindest du einfach neu.
+
 ## Mit KI-Assistenten
 
 Ein verbundener KI-Assistent kann die erkannten Termine einer Notiz lesen und dir einen fertig ausgefüllten Kalender-Link geben. Selbst eintragen kann er nichts: Bestätigen musst immer du.

@@ -6,6 +6,7 @@ import { runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { clearCalendarEntry, recordCalendarEntry } from "@/lib/calendar/entries";
 import type { CalendarEventInput } from "@/lib/calendar/event";
+import { insertGoogleEvent } from "@/lib/calendar/google/service";
 
 /**
  * Server Actions der Terminvorschläge. Eingetragen wird nur nach Bestätigung
@@ -30,5 +31,17 @@ export async function dismissCalendarAction(noteId: string, key: string, undo: b
   });
   if (res.ok) revalidatePath("/", "layout");
   return res;
+}
+
+/** Weg 2: direkt im Zielkalender des Ortes anlegen (verbundenes Google-Konto). */
+export async function insertGoogleEventAction(noteId: string, key: string, event: CalendarEventInput): Promise<ActionState & { eventUrl?: string }> {
+  let eventUrl: string | undefined;
+  const res = await runAction(async () => {
+    const r = await insertGoogleEvent(await requireActor(), { noteId, key, event });
+    eventUrl = r.eventUrl ?? undefined;
+    return { message: `Im Kalender „${r.calendarName}“ eingetragen.` };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return { ...res, eventUrl };
 }
 

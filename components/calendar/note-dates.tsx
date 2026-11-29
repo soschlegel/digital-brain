@@ -46,23 +46,30 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
               {" · "}
               <span data-testid="date-suggestion-title">{s.title}</span>
             </span>
-            {s.mark ? (
-              <span className="flex items-center gap-2 text-xs text-muted" data-testid="date-suggestion-mark">
-                {s.mark.eventUrl ? (
-                  <a href={s.mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
-                    {markLabel(s.mark)} ↗
-                  </a>
-                ) : (
-                  markLabel(s.mark)
-                )}
-                <CalendarDialog noteId={note.id} suggestionKey={s.key} initial={dialogEvent(s, url)} direct={direct(note.id, s.key)} buttonLabel="Erneut" buttonClassName="link text-xs" />
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <CalendarDialog noteId={note.id} suggestionKey={s.key} initial={dialogEvent(s, url)} direct={direct(note.id, s.key)} canDismiss={note.canEdit} />
-                {note.canEdit && <DismissButton noteId={note.id} suggestionKey={s.key} />}
-              </span>
-            )}
+            {/* Feste Reihenfolge der Kinder: Der Dialog bleibt nach dem Eintragen offen (kein Neuaufbau). */}
+            <span className="flex items-center gap-2">
+              {s.mark && (
+                <span className="text-xs text-muted" data-testid="date-suggestion-mark">
+                  {s.mark.eventUrl ? (
+                    <a href={s.mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
+                      {markLabel(s.mark)} ↗
+                    </a>
+                  ) : (
+                    markLabel(s.mark)
+                  )}
+                </span>
+              )}
+              <CalendarDialog
+                noteId={note.id}
+                suggestionKey={s.key}
+                initial={dialogEvent(s, url)}
+                direct={direct(note.id, s.key)}
+                canDismiss={note.canEdit && !s.mark}
+                buttonLabel={s.mark ? "Erneut" : "In den Kalender"}
+                buttonClassName={s.mark ? "link text-xs" : "btn"}
+              />
+              {!s.mark && note.canEdit && <DismissButton noteId={note.id} suggestionKey={s.key} />}
+            </span>
           </li>
         ))}
       </ul>

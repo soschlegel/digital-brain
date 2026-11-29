@@ -28,33 +28,36 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
     const key = `task:${t.id}`;
     const mark = marks.get(`${t.noteId}|${key}`);
     if (mark?.way === "DISMISSED") return null;
-    if (mark) {
-      return (
-        <span data-testid="task-calendar-mark">
-          {mark.eventUrl ? (
-            <a href={mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
-              {markLabel(mark)} ↗
-            </a>
-          ) : (
-            markLabel(mark)
-          )}
-        </span>
-      );
-    }
+    const markNode = mark ? (
+      <span data-testid="task-calendar-mark">
+        {mark.eventUrl ? (
+          <a href={mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
+            {markLabel(mark)} ↗
+          </a>
+        ) : (
+          markLabel(mark)
+        )}
+      </span>
+    ) : null;
     const at = t.dueText ? t.text.indexOf(t.dueText) : -1;
     const title = (at >= 0 ? cleanTitle(t.text, [{ start: at, end: at + t.dueText!.length }]) : t.text) || t.text;
     const ev = dialogEvent(
       { title, date: t.dueDate, allDay: !t.dueTime, startTime: t.dueTime, durationMinutes: 60, excerpt: t.text },
       urls.get(t.noteId) ?? "",
     );
+    // Feste Reihenfolge: Der offene Dialog bleibt nach dem Eintragen bestehen.
     return (
-      <CalendarDialog
-        noteId={t.noteId}
-        suggestionKey={key}
-        initial={ev}
-        direct={directs.get(`${t.projectId}|${t.topicId ?? ""}`)!(t.noteId, key)}
-        buttonClassName="link inline-flex min-h-11 items-center text-xs sm:min-h-0"
-      />
+      <>
+        {markNode}
+        <CalendarDialog
+          noteId={t.noteId}
+          suggestionKey={key}
+          initial={ev}
+          direct={directs.get(`${t.projectId}|${t.topicId ?? ""}`)!(t.noteId, key)}
+          buttonLabel={mark ? "Erneut" : "In den Kalender"}
+          buttonClassName="link inline-flex min-h-11 items-center text-xs sm:min-h-0"
+        />
+      </>
     );
   };
   return Render;

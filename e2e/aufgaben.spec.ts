@@ -93,9 +93,13 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await expect(boxes.nth(0)).toBeChecked();
   await boxes.nth(1).check();
   await expect(boxes.nth(1)).toBeChecked();
+  // Gespeichert, sobald die neue Version (Liste: v2, hier: v3) in der Kopfzeile steht.
+  await expect(page.getByTestId("note-meta")).toContainText("Version 3");
   await page.reload();
   await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).toBeChecked();
   await page.getByTestId("markdown").getByTestId("task-checkbox").nth(1).uncheck();
+  await expect(page.getByTestId("note-meta")).toContainText("Version 4");
+  await page.reload();
   await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).not.toBeChecked();
 
   // Sprung an die Zeile

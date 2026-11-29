@@ -138,3 +138,78 @@ Mitternacht/Jahreswechsel, .ics in Winter-/Sommerzeit und am Umstellungstag,
 Maskieren, Falten, Dateiname, API-Zeiten), `tests/db/calendar.db.test.ts`
 (Bezug aus Versionen, später ergänzte Zeile, Titel, Aufgaben, Merker,
 Rechte), `tests/db/mcp-kalender.db.test.ts`, `e2e/kalender.spec.ts`.
+
+## Weg 2 — direkt eintragen mit Google (`lib/calendar/google/`)
+
+**Sichtbar nur**, wenn `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` gesetzt sind
+**und** ein Admin es unter **Verwaltung → Google Kalender** eingeschaltet hat
+(InstanceSetting `calendar.google.enabled`, Standard aus;
+`googleCalendarAvailability`). Sonst gibt es keinen Reiter „Kalender“, keinen
+Knopf im Dialog und keinen Hinweis — `/einstellungen/kalender` sagt nur
+„noch nicht eingerichtet“. Nichts läuft in Fehler.
+
+- **Konto verbinden** (`service.ts`, getrennt von der Anmeldung — wer sich
+  per GitHub anmeldet, kann trotzdem ein Google-Konto verbinden):
+  `GET /api/kalender/google/verbinden` legt einen `CalendarOAuthState` an
+  (zufälliger `state` nur als SHA-256, PKCE-Verifier verschlüsselt,
+  10 Minuten) und leitet zu `accounts.google.com` weiter (`access_type=offline`,
+  `prompt=consent`, `include_granted_scopes=false`, `code_challenge_method=S256`).
+  `GET /api/kalender/google/callback` prüft `state` (gleicher Nutzer, nicht
+  abgelaufen, einmalig), tauscht den Code mit Verifier, prüft, dass **beide**
+  Bereiche gewährt sind (sonst sofort widerrufen), verlangt ein
+  Refresh-Token und speichert es verschlüsselt (`sealSecret(…,
+  "calendar.google")`, Access-Token mit Zweck `calendar.google.access`).
+  Ergebnis als feste Kennung (`?verbunden=1` bzw. `?fehler=abgelehnt|state|bereich|kein-refresh|zugangsdaten|api|netz|unbekannt`).
+  Nur Web-Sitzungen (keine API-Keys).
+- **Bereiche** (`GOOGLE_CALENDAR_SCOPES`, Quelle
+  developers.google.com/workspace/calendar/api/auth):
+  `calendar.calendarlist.readonly` (eigene Kalender zur Auswahl) und
+  `calendar.events` (Termine anlegen). Nicht `calendar.events.owned`: damit
+  ließe sich nicht in einen gemeinsamen Familienkalender schreiben, der dem
+  Partner gehört. Nicht `calendar` (zu weit).
+- **Zielkalender je Person und Ort** (`CalendarTarget`, `placeKey`
+  `p:<Projekt>` bzw. `t:<Topic>`): Jede Person wählt unter **Einstellungen →
+  Kalender** aus *ihren* Google-Kalendern mit Schreibrecht
+  (`calendarList?minAccessRole=writer`, live geladen) — Schreibrechte hängen
+  am verbundenen Konto; ein gemeinsamer Familienkalender ist bei beiden
+  wählbar. Am Topic gilt sonst die Wahl des Projekts. Nur sichtbare Orte
+  (`listVisibleProjects`), nur Kalender aus der eigenen Liste.
+- **Eintragen** (`insertGoogleEvent`, Server Action aus dem Dialog): Leserecht
+  an der Notiz (eigener Kalender), Zielkalender des Ortes, `POST
+  calendars/<id>/events` ganztägig (`date`, exklusives Ende) bzw. mit
+  `dateTime` + `timeZone: Europe/Berlin`, Beschreibung, `source` = Link zur
+  Notiz. Der zurückgegebene `htmlLink` (nur Google-Adressen) und die
+  Termin-Id landen im Merker (`GOOGLE`).
+- **Token**: Access-Token wird vor Ablauf (60 s Puffer) bzw. nach einem 401
+  einmal erneuert; `invalid_grant` → Verbindung **„getrennt“** (`REVOKED`,
+  „Neu verbinden“). **Trennen** widerruft das Refresh-Token bei Google
+  (`oauth2.googleapis.com/revoke`) und löscht Verbindung und Zielkalender —
+  auch wenn Google nicht erreichbar ist (dann mit Hinweis).
+- **Ausgehend** nur an feste Adressen (`GOOGLE_HOSTS`): `oauth2.googleapis.com`
+  (Token, Widerruf), `www.googleapis.com/calendar/v3`; `accounts.google.com`
+  nur als Weiterleitung im Browser. Zeitlimit 10 s, `redirect: "error"`, kein
+  beliebiger URL-Abruf. CSP unverändert (`form-action` kennt
+  `accounts.google.com` schon von der Anmeldung; verbunden wird per Link).
+- **Fehlerbilder** (`client.ts`, `GoogleError.kind`, verständlich mit
+  Verweis auf die Doku): API nicht aktiviert (`accessNotConfigured`/
+  `SERVICE_DISABLED`), Bereich fehlt, Zugriff abgelehnt (auch: Testnutzer
+  fehlt), falsche Zugangsdaten, Kalender weg bzw. ohne Schreibrecht,
+  Netzwerk. `redirect_uri_mismatch` zeigt Google selbst auf seiner Seite
+  (die App bekommt keinen Rücksprung) — Abhilfe in der Doku.
+
+**Datenmodell** (Migration `20261204120000_kalender_google`, rein
+ergänzend): `CalendarConnection` (je Nutzer, Tokens verschlüsselt, Status,
+Konto-Adresse), `CalendarTarget`, `CalendarOAuthState`.
+
+**Testbar ohne Google** (`scripts/google-calendar-fake.mjs`): lokaler
+Schein-Server für Zustimmung, Token (mit PKCE-Prüfung), Widerruf,
+Kalenderliste und Termine. Die App nutzt ihn nur, wenn
+`GOOGLE_CALENDAR_TEST_BASE_URL=http://127.0.0.1:<port>` gesetzt ist **und**
+die Datenbank auf `_e2e`/`_test` endet (`testBaseUrl`) — im Produktivstack
+wirkungslos; dann gelten Platzhalter-Zugangsdaten. `scripts/e2e.mjs` startet
+ihn auf einem freien Port. Tests: `tests/db/google-calendar.db.test.ts`
+(Schalter, state/PKCE, Verschlüsselung, Zielkalender, Eintragen, Erneuern,
+Widerruf, Fehlerbilder, Trennen), `e2e/kalender.spec.ts` (`@pflicht`).
+**Nicht geprüft** (geht nur mit echtem Google-Konto): Zustimmungsbildschirm,
+Testnutzer, Weiterleitungs-URI, echte Fehlertexte von Google, Verhalten der
+Kalender-Apps beim vorausgefüllten Link.
