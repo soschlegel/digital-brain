@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-import type { EditorCallbacks, MarkdownEditorHandle } from "./codemirror";
+import type { EditorCallbacks, MarkdownEditorHandle, MentionOption } from "./codemirror";
 import { applyChanges, formatCommand, type FormatCommand } from "./format";
 
 /** Was der Notiz-Editor vom Quelltextfeld braucht (CodeMirror oder Ersatz-Textfeld). */
@@ -14,7 +14,18 @@ type Props = {
   placeholder?: string;
   callbacks: EditorCallbacks;
   className?: string;
+  /** Ort der Notiz: aktiviert die `@`-Vorschläge (Mitglieder des Ortes). */
+  mentionPlace?: { projectId: string; topicId: string | null };
 };
+
+/** Mitglieder des Ortes für die `@`-Liste (Route prüft EDITOR am Ort). */
+async function loadMentions(place: { projectId: string; topicId: string | null }): Promise<MentionOption[]> {
+  const params = new URLSearchParams({ projectId: place.projectId });
+  if (place.topicId) params.set("topicId", place.topicId);
+  const res = await fetch(`/api/notizen/erwaehnungen?${params}`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Vorschläge: HTTP ${res.status}`);
+  return ((await res.json()) as { items: MentionOption[] }).items;
+}
 
 /**
  * Quelltextfeld des Notiz-Editors. Lädt CodeMirror erst im Browser
@@ -22,7 +33,7 @@ type Props = {
  * ein einfaches Textfeld mit denselben Formatierungsbefehlen — Funktion vor
  * Optik.
  */
-export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function SourceEditor({ initialDoc, label, placeholder, callbacks, className }, ref) {
+export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function SourceEditor({ initialDoc, label, placeholder, callbacks, className, mentionPlace }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const cm = useRef<MarkdownEditorHandle | null>(null);
@@ -42,6 +53,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function Sourc
           doc: docRef.current,
           label,
           placeholder,
+          mentions: mentionPlace ? () => loadMentions(mentionPlace) : undefined,
           callbacks: {
             onChange: (d) => {
               docRef.current = d;

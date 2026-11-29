@@ -29,6 +29,8 @@ Diese Tastenkürzel helfen:
 
 Mit der Eingabetaste setzt der Editor Listen und Zitate automatisch fort. Mit Tab rückst du einen Listenpunkt ein, mit Umschalt+Tab wieder aus.
 
+Tippst du `@`, schlägt der Editor die Personen dieses Projekts oder Topics vor. So machst du jemanden für eine Aufgabe zuständig (siehe [Aufgaben](15-aufgaben.md#zustaendig-name)).
+
 ### Drei Ansichten
 
 Rechts über dem Text wählst du die Ansicht:

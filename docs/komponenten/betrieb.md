@@ -164,7 +164,7 @@ Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
 | `search` | `GET /api/search` | Nutzer | 60 / min |
 | `upload` | `PUT /api/files`, `PUT /api/files/<id>`, `POST`/`PUT /api/drops` | Nutzer | 120 / min |
 | `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
-| `lookup` | Auswahl „Verweis einfügen“ (Titelsuche beim Tippen) | Nutzer | 300 / min |
+| `lookup` | Auswahl „Verweis einfügen“ (Titelsuche beim Tippen), `@`-Vorschläge im Editor (`/api/notizen/erwaehnungen`) | Nutzer | 300 / min |
 
 Eigene Grenzen haben weiterhin Git-HTTP und MCP (Fehlversuche je Adresse), MFA
 (Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,

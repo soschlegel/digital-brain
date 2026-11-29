@@ -55,9 +55,12 @@ Zeitpunkt ihrer Anlage, bis zu 10 Minuten zu früh).
 (`listPlaceMembers` in `lib/access`: Eigentümer, Projekt- und Topic-Mitglieder
 mit mindestens Lesen; Admins nur als Mitglied; Gesperrte nie). Verglichen mit
 Anzeigename (ohne Leerzeichen), seinem ersten Wort und dem Teil vor dem @ der
-E-Mail, ohne Groß-/Kleinschreibung und Akzente — nur eindeutig. Eine
-Vorschlagsliste beim Tippen von `@` im Editor gibt es **nicht** (bräuchte
-`@codemirror/autocomplete` als neue Abhängigkeit). Keine Benachrichtigungen.
+E-Mail, ohne Groß-/Kleinschreibung und Akzente — nur eindeutig. Beim
+Tippen von `@` im Notiz-Editor schlägt eine Liste die Mitglieder des Ortes
+vor und fügt ein Wort ein, das genau so eindeutig zugeordnet wird
+(`lib/tasks/mention-suggest.ts`, Route `/api/notizen/erwaehnungen`, Details
+in [notizen.md](notizen.md)). Das Feld „Neue Aufgabe“ hat keine Liste.
+Keine Benachrichtigungen.
 
 **Abhaken** (`setTaskDone`): EDITOR an der Notiz. Die Zeile wird im
 aktuellen Text gesucht (gespeicherte Zeile mit gleichem Text, sonst die eine

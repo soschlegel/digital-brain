@@ -19,7 +19,7 @@ durchsuchbar.
 **Editor** (`components/content/note-editor.tsx`, Bausteine in
 `components/content/editor/`):
 - Quelltext mit Markdown-Hervorhebung über **CodeMirror 6** (nur
-  `@codemirror/state|view|commands|language|lang-markdown`, `@lezer/highlight`;
+  `@codemirror/state|view|commands|language|lang-markdown|autocomplete`, `@lezer/highlight`;
   eigener kleiner React-Rahmen statt `@uiw/react-codemirror`). Geladen wird
   er erst im Browser per dynamischem Import (`editor/codemirror.ts`, eigener
   Chunk, ca. 520 KB roh / 180 KB gzip — darin auch die HTML/JS/CSS-Grammatiken,
@@ -38,6 +38,19 @@ durchsuchbar.
   Markerbreite ein/aus. **Tastatur-Ausweg:** Esc, danach Tab verlässt den
   Editor (Tab-Fokus-Modus von CodeMirror; Strg+M schaltet ihn dauerhaft).
   Das Eingabefeld heißt „Inhalt (Markdown)“ (aria-label).
+- **`@`-Vorschläge:** Steht vor dem Cursor ein begonnenes `@Wort` (wie der
+  Aufgaben-Parser: kein Buchstabe, keine Ziffer, kein `._%+-` davor — also
+  keine E-Mail-Adresse), zeigt `@codemirror/autocomplete` die Mitglieder des
+  Ortes. Geladen einmal je Editor beim ersten `@` über
+  `GET /api/notizen/erwaehnungen?projectId=&topicId=` (Sitzung, `EDITOR` am
+  Ort über `requireContentRole`, Ratenbegrenzung `lookup`; liefert nur
+  Anzeigename und einzufügendes Wort, keine E-Mail-Adressen oder Ids).
+  Auswahl mit Pfeilen + Enter, Tippen/Klicken; Esc schließt. Eingefügt wird
+  `@<Wort> ` — ein Wort, das `resolveMentions` genau dieser Person zuordnet
+  (`lib/tasks/mention-suggest.ts`: erstes Wort des Namens, sonst Name ohne
+  Leerzeichen, sonst Teil der E-Mail vor dem @; wer so nicht eindeutig ist,
+  fehlt in der Liste). Am Handy (grober Zeiger) Einträge mindestens 44 px
+  hoch. Im Ersatz-Textfeld gibt es die Liste nicht.
 - Ansichten **Text / Geteilt / Vorschau** (`editor/view-mode.ts`, im
   Browser gemerkt). Schmale Bildschirme (< 1024 px) kennen kein „Geteilt“ —
   dort Text mit Umschalter zur Vorschau. In „Geteilt“ scrollen Text und
