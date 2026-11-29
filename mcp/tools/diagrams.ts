@@ -43,6 +43,7 @@ import {
   when,
   who,
 } from "./common";
+import { usedIn } from "./references";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_JSON_CHARS = 20_000;
@@ -120,6 +121,7 @@ export const diagramTools: ToolGroup = {
           content = v.content;
           shown = v.version;
         }
+        const used = await usedIn(ctx, { type: "DIAGRAM", id: d.id });
         const head = [
           `${KIND_WORD[d.kind]} diagram "${d.title}" (id ${d.id})`,
           `place: ${places.label(d.projectId, d.topicId)} · access: ${accessWord(d.role)}`,
@@ -127,6 +129,7 @@ export const diagramTools: ToolGroup = {
             ? `version: ${d.version} (current — use as base_version) · updated ${when(d.updatedAt)} · created by ${who(d.createdBy)}`
             : `version: ${shown} (OLD — current is ${d.version})`,
           `link: ${url}`,
+          used.line,
           DATA_NOTE,
         ];
         const data: Record<string, unknown> = {
@@ -140,6 +143,7 @@ export const diagramTools: ToolGroup = {
           place: places.label(d.projectId, d.topicId),
           access: accessWord(d.role),
           url,
+          usedIn: used.data,
         };
         if (d.kind === "MERMAID") {
           return { text: `${head.join("\n")}\n${dataBlock(ctx, `diagram ${d.id}`, `\`\`\`mermaid\n${content}\n\`\`\``)}`, data };

@@ -17,6 +17,7 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Sicherheits-Kopfzeilen (CSP) | [sicherheit.md](sicherheit.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
+| Verweise aus Notizen („Verwendet in“) | [verweise.md](verweise.md) | fertig |
 | Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |

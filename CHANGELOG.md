@@ -7,6 +7,54 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.3 — PDFs überall ansehen, Dokumente mit Notizen verlinken ([#44](https://github.com/soschlegel/digital-brain/pull/44))
+
+- PDFs zeigt die App jetzt in einem eigenen Betrachter — auch am Handy und in
+  der installierten App. Bisher lud Chrome auf Android ein PDF beim Öffnen
+  der Datei nur herunter, statt es anzuzeigen.
+- Der Betrachter blättert und scrollt durch die Seiten, zeigt „3 / 12“, kann
+  vergrößern, verkleinern, an die Breite anpassen und auf Vollbild gehen.
+  Text lässt sich markieren und kopieren. Dazu **Herunterladen** und
+  **Im Browser öffnen** (neuer Tab) als Ausweg.
+- Große PDFs lädt er stückweise; die erste Seite ist schnell da, und
+  gezeichnet werden nur die Seiten, die gerade zu sehen sind.
+- Ältere Fassungen einer Datei lassen sich über **Ansehen** in der
+  Versionsliste anschauen. PDFs in der Transfer-Ablage haben einen Knopf
+  **Ansehen**, PDFs in Repos erscheinen direkt auf der Seite der Datei.
+- Beim Herunterladen zeigt der Browser wieder die Dateigröße und den
+  Fortschritt an.
+- Sicherheit: Eigene Programme im PDF (JavaScript) laufen nie; Links aus
+  dem PDF öffnen nur `http`- und `https`-Adressen in einem neuen Tab. Der
+  Betrachter lädt nichts aus dem Internet — alles kommt von der eigenen App.
+- Im Notiz-Editor heißt „Notiz verlinken“ jetzt **Verweis einfügen**: Damit
+  verlinkst du nicht nur Notizen, sondern auch vorhandene Dateien (etwa ein
+  PDF), gespeicherte Links und Grafiken — Treffer vom selben Ort zuerst.
+  Bilder werden eingebettet. Die Verweise bleiben gültig, wenn das Ziel
+  umbenannt oder verschoben wird.
+- In der gelesenen Notiz zeigt ein kleines Zeichen, worauf ein Verweis zeigt
+  (Notiz, Datei, Link, Grafik).
+- Neu auf den Seiten von Dateien, Links, Grafiken und Notizen: **Verwendet
+  in** listet die Notizen, die darauf verweisen — nur solche, die du lesen
+  darfst. **In Notiz verlinken** kopiert einen fertigen Verweis zum Einfügen.
+- KI-Assistenten sehen beim Lesen einer Notiz deren Verweise und bei
+  Dateien, Links und Grafiken, in welchen Notizen sie verwendet werden.
+
+Für den Betrieb:
+
+- Eine neue Migration (rein ergänzend: Tabelle für Verweise aus Notizen),
+  sie läuft beim Start automatisch. Danach ermittelt der Worker einmalig die
+  Verweise aller vorhandenen Notizen im Hintergrund (Job
+  `content.note-references.backfill`); bis er durch ist, fehlen bei älteren
+  Notizen die Einträge unter „Verwendet in“. Keine neuen Variablen.
+- Neue Abhängigkeit `pdfjs-dist` (Mozilla pdf.js), ausgeliefert aus dem
+  Image unter `/api/pdfjs/…` (ohne Anmeldung, nur Bibliotheksdateien).
+  Details: `docs/betrieb/abhaengigkeiten.md`.
+- Automatisch aktualisieren: Der Image-Bau setzt nach jedem fertigen Image
+  den Branch `deploy`. Wer den Stack in Portainer darauf zeigen lässt und
+  „GitOps updates“ (Polling, „Re-pull image“) einschaltet, bekommt neue
+  Releases ohne Handgriff. Anleitung: `docs/betrieb/portainer.md`. Wer bei
+  `main` bleibt, aktualisiert wie bisher von Hand.
+
 ## 2026-11-29.2 — Links sammeln ([#43](https://github.com/soschlegel/digital-brain/pull/43))
 
 - Neuer Reiter „Links“ in jedem Projekt und Topic, direkt neben „Notizen“:

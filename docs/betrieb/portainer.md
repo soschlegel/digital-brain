@@ -148,6 +148,31 @@ migriert sie. Schlägt die Migration fehl, startet die App nicht (Log von
 `app`) — die alten Daten bleiben unverändert, der Dump liegt unter
 `backups/`.
 
+### Automatisch aktualisieren (Branch `deploy`)
+
+Der Image-Bau auf GitHub setzt nach jedem erfolgreichen Lauf den Branch
+`deploy` auf den gebauten Commit. Beobachtet Portainer diesen Branch, kommt
+jedes Release ohne Handgriff an:
+
+1. Portainer → Stack → **Repository reference** auf `refs/heads/deploy`
+   umstellen.
+2. **„GitOps updates“** einschalten: Mechanismus **Polling**, Intervall
+   `5m`, **„Re-pull image“** an, **„Force redeployment“** aus.
+3. Speichern. Ab dann: Merge nach `main` → Bau (einige Minuten) → `deploy`
+   rückt nach → Portainer bemerkt es beim nächsten Abruf, lädt das Image
+   neu und startet den Stack (ein bis zwei Minuten Unterbrechung).
+
+**Warum `deploy` statt `main`:** Auf `main` sähe Portainer den neuen Commit
+sofort, während das Image noch baut, und lüde das alte `latest` erneut.
+`deploy` rückt erst nach, wenn das Image fertig ist; Compose-Datei und Image
+passen so immer zusammen. „Force redeployment“ bleibt aus, sonst startet
+der Stack bei jedem Abruf neu. Ein Webhook ist nicht nötig und setzte
+voraus, dass GitHub Portainer aus dem Internet erreicht.
+
+Den Branch `deploy` gibt es ab dem ersten Bau nach Einführung dieses
+Abschnitts. Wer weiter von Hand aktualisiert, lässt die Reference auf
+`refs/heads/main`.
+
 ### Am Handy aktualisieren (kürzester Weg)
 
 Portainer ist auf kleinen Bildschirmen mühsam; diese Folge kommt mit wenigen

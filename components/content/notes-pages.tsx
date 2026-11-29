@@ -17,6 +17,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { noteHref } from "@/lib/content/links";
+import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
@@ -26,6 +27,7 @@ import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
 import { NoteEditor } from "./note-editor";
 import { orNotFound, samePlace } from "./not-found";
+import { UsedIn } from "./used-in";
 
 function placeOf(ctx: ContentCtx) {
   return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
@@ -138,6 +140,8 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
       <div className="card">{note.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+
+      <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
 
       {note.canEdit && (
         <div className="grid gap-4 sm:grid-cols-2">

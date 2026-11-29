@@ -84,3 +84,21 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    # Setzt den Branch "deploy" erst NACH dem fertigen Image auf diesen
+    # Commit. Portainer beobachtet "deploy" statt "main" und sieht Compose-
+    # Datei und Image so immer im passenden Stand (docs/betrieb/portainer.md,
+    # "Automatisch aktualisieren"). Wer von Hand aktualisiert, merkt nichts.
+    name: Branch "deploy" nachziehen
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git push --force origin "${GITHUB_SHA}:refs/heads/deploy"

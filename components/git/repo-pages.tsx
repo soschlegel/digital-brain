@@ -16,6 +16,7 @@ import { IndexBadge, IndexPanel } from "@/components/content/index-status";
 import { serverCodeRenderer } from "@/components/content/code-block-server";
 import { Markdown, type UrlResolver } from "@/components/content/markdown";
 import { samePlace } from "@/components/content/not-found";
+import { PdfViewer } from "@/components/content/pdf-viewer";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -479,7 +480,11 @@ export async function RepoFilePage({
           </a>
         </div>
       </div>
-      {file.binary ? (
+      {file.binary && /\.pdf$/i.test(name) && file.size <= 50 * 1024 * 1024 ? (
+        // PDF im Repo: Betrachter der App über den Rohinhalt (Anhang, Sandbox) —
+        // pdf.js liest nur die Bytes, der Browser stellt nichts davon selbst dar.
+        <PdfViewer src={repoRawHref(repo.id, file.commit, path)} fileName={name} size={file.size} downloadHref={repoRawHref(repo.id, file.commit, path)} testId="repo-pdf-viewer" />
+      ) : file.binary ? (
         <p className="card muted" data-testid="file-binary">
           Binärdatei — keine Vorschau. Bitte herunterladen.
         </p>
