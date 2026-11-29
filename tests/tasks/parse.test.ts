@@ -132,15 +132,29 @@ describe("Herkunft einer Zeile", () => {
 describe("Gruppen nach Fälligkeit", () => {
   // Mittwoch, 25.11.2026, 23:30 Berlin (UTC schon der 25., 22:30)
   const now = new Date("2026-11-25T22:30:00Z");
-  it("überfällig, heute, diese Woche (bis Sonntag), später, ohne Datum, erledigt", () => {
+  it("überfällig, heute, nächste 7 Tage, später, ohne Datum, erledigt", () => {
     expect(taskGroupOf({ done: false, dueDate: "2026-11-24" }, now)).toBe("overdue");
     expect(taskGroupOf({ done: false, dueDate: "2026-11-25" }, now)).toBe("today");
-    expect(taskGroupOf({ done: false, dueDate: "2026-11-29" }, now)).toBe("week");
-    expect(taskGroupOf({ done: false, dueDate: "2026-11-30" }, now)).toBe("later");
+    expect(taskGroupOf({ done: false, dueDate: "2026-11-26" }, now)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2026-11-30" }, now)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2026-12-02" }, now)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2026-12-03" }, now)).toBe("later");
     expect(taskGroupOf({ done: false, dueDate: null }, now)).toBe("none");
     expect(taskGroupOf({ done: true, dueDate: "2026-11-24" }, now)).toBe("done");
     // Kurz nach Mitternacht in Berlin ist der 25. schon gestern.
     expect(taskGroupOf({ done: false, dueDate: "2026-11-25" }, new Date("2026-11-25T23:30:00Z"))).toBe("overdue");
+  });
+  it("am Sonntag steht Montag unter „Nächste 7 Tage“, nicht unter „Später“", () => {
+    // Sonntag, 29.11.2026, 20:00 Berlin
+    const sunday = new Date("2026-11-29T19:00:00Z");
+    expect(taskGroupOf({ done: false, dueDate: "2026-11-29" }, sunday)).toBe("today");
+    expect(taskGroupOf({ done: false, dueDate: "2026-11-30" }, sunday)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2026-12-06" }, sunday)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2026-12-07" }, sunday)).toBe("later");
+    // Über die Zeitumstellung hinweg zählen Kalendertage, nicht 24-h-Blöcke
+    const beforeDst = new Date("2027-03-25T12:00:00Z");
+    expect(taskGroupOf({ done: false, dueDate: "2027-04-01" }, beforeDst)).toBe("next7");
+    expect(taskGroupOf({ done: false, dueDate: "2027-04-02" }, beforeDst)).toBe("later");
   });
   it("Reihenfolge der Gruppen", () => {
     const g = groupTasks(

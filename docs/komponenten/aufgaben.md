@@ -21,8 +21,10 @@ Index, der beim Speichern abgeglichen wird.
   idempotent, Bestand also nicht in der SQL-Migration.
 - `service.ts`: `listTasks`, `listOverviewTasks`, `setTaskDone`,
   `createTask`, `noteTasksByLine`, `listTaskTargetNotes`.
-- `groups.ts` (rein): Gruppen Überfällig/Heute/Diese Woche (bis Sonntag)/
-  Später/Ohne Datum/Erledigt in Europe/Berlin.
+- `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
+  heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
+  Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
+  gezählt in Kalendertagen.
 
 **Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,

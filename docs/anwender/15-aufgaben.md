@@ -28,7 +28,7 @@ Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau ein
 
 In jedem Projekt und Topic gibt es den Reiter **Aufgaben** gleich nach **Notizen**. Im Projekt siehst du die Aufgaben des Projekts und aller Topics, die du sehen darfst. Im Topic siehst du nur die Aufgaben dieses Topics.
 
-Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Diese Woche**, **Später** und **Ohne Datum**. Oben wählst du:
+Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Nächste 7 Tage**, **Später** und **Ohne Datum**. **Nächste 7 Tage** reicht von morgen bis heute in einer Woche, egal welcher Wochentag gerade ist. Am Sonntag steht eine Aufgabe für Montag also dort und nicht unter **Später**. Oben wählst du:
 
 - **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
 - **Erledigte zeigen** bzw. **Erledigte ausblenden**.

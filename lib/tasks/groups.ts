@@ -1,21 +1,27 @@
 /**
  * Gruppen der Aufgabenansicht nach Fälligkeit — rein, für Seiten und Tests.
- * „Heute“ und „diese Woche“ (bis Sonntag) gelten in der Zeitzone der Instanz.
+ * „Heute“ und „Nächste 7 Tage“ gelten in der Zeitzone der Instanz.
+ *
+ * Bewusst ein gleitendes Fenster statt der Kalenderwoche (Mo–So): Sonst
+ * stünde am Sonntag die Aufgabe für Montag schon unter „Später“.
  */
-import { addDays, diffDays, formatIsoDate, isoWeekday, parseIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
+import { diffDays, formatIsoDate, parseIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
 
-export type TaskGroupKey = "overdue" | "today" | "week" | "later" | "none" | "done";
+export type TaskGroupKey = "overdue" | "today" | "next7" | "later" | "none" | "done";
+
+/** Länge des Fensters „Nächste 7 Tage“ (morgen bis heute + 7). */
+export const NEXT_DAYS = 7;
 
 export const TASK_GROUP_LABEL: Record<TaskGroupKey, string> = {
   overdue: "Überfällig",
   today: "Heute",
-  week: "Diese Woche",
+  next7: "Nächste 7 Tage",
   later: "Später",
   none: "Ohne Datum",
   done: "Erledigt",
 };
 
-export const TASK_GROUP_ORDER: readonly TaskGroupKey[] = ["overdue", "today", "week", "later", "none", "done"];
+export const TASK_GROUP_ORDER: readonly TaskGroupKey[] = ["overdue", "today", "next7", "later", "none", "done"];
 
 export function taskGroupOf(t: { done: boolean; dueDate: string | null }, now: Date, timeZone = DEFAULT_TIME_ZONE): TaskGroupKey {
   if (t.done) return "done";
@@ -25,8 +31,7 @@ export function taskGroupOf(t: { done: boolean; dueDate: string | null }, now: D
   const d = diffDays(today, due);
   if (d < 0) return "overdue";
   if (d === 0) return "today";
-  const sunday = addDays(today, 7 - isoWeekday(today));
-  return diffDays(due, sunday) >= 0 ? "week" : "later";
+  return d <= NEXT_DAYS ? "next7" : "later";
 }
 
 export function groupTasks<T extends { done: boolean; dueDate: string | null }>(items: readonly T[], now: Date): Array<{ key: TaskGroupKey; items: T[] }> {
