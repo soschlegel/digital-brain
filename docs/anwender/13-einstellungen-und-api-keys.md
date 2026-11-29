@@ -1,6 +1,6 @@
 # Einstellungen und API-Keys
 
-Unter **Einstellungen** regelst du deine persönlichen Dinge. Es gibt zwei Reiter: **API-Keys** und **Sicherheit**.
+Unter **Einstellungen** regelst du deine persönlichen Dinge. Es gibt zwei Reiter: **API-Keys** und **Sicherheit**. Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)).
 
 ## API-Keys
 

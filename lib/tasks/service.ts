@@ -1,0 +1,280 @@
+/**
+ * Aufgaben aus Notizen — Dienste mit Akteur.
+ *
+ * Gelesen wird der Index (Tabelle Task), gefiltert über `readableWhere`
+ * (lib/access) direkt in der Abfrage über die Notiz. Geschrieben wird
+ * ausschließlich über den Notiz-Dienst (saveNote/createNote): Abhaken ändert
+ * genau die Zeile im Markdown, Anlegen hängt eine Zeile an — Rechte,
+ * Versionen, Audit und Ereignisse kommen von dort.
+ */
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
+
+import { readableWhere, requireContentRole, type Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
+import { noteHref, type ContentPlace } from "@/lib/content/links";
+import { createNote, getNote, saveNote } from "@/lib/content/notes";
+import { parseIsoDate } from "@/lib/dates/zone";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+
+import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
+
+const id = z.string().min(1).max(100);
+
+export type TaskItem = {
+  id: string;
+  noteId: string;
+  noteTitle: string;
+  text: string;
+  done: boolean;
+  /** „YYYY-MM-DD“ oder null. */
+  dueDate: string | null;
+  dueTime: string | null;
+  dueText: string | null;
+  mentions: string[];
+  assignees: Array<{ id: string; name: string }>;
+  mine: boolean;
+  line: number;
+  projectId: string;
+  topicId: string | null;
+  projectName: string;
+  topicName: string | null;
+  place: ContentPlace;
+  /** Notiz an der Zeile der Aufgabe. */
+  href: string;
+};
+
+export const listTasksInput = z.object({
+  projectId: id.optional(),
+  /** Mit projectId: undefined = Projekt samt sichtbaren Topics, null = nur direkt am Projekt, Id = dieses Topic. */
+  topicId: id.nullish(),
+  status: z.enum(["open", "done", "all"]).default("open"),
+  mine: z.boolean().default(false),
+  /** Nur fällig bis einschließlich (YYYY-MM-DD). */
+  dueBefore: z
+    .string()
+    .refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT.")
+    .optional(),
+  noteId: id.optional(),
+  limit: z.number().int().min(1).max(1000).default(500),
+});
+export type ListTasksInput = z.input<typeof listTasksInput>;
+
+export function taskAnchor(line: number): string {
+  return `aufgabe-z${line + 1}`;
+}
+
+function iso(d: Date | null): string | null {
+  return d ? d.toISOString().slice(0, 10) : null;
+}
+
+/**
+ * Aufgaben an lesbaren Orten. Sortiert: offene vor erledigten, fällige
+ * zuerst (Datum, Uhrzeit), ohne Datum danach; innerhalb gleicher Fälligkeit
+ * meine zuerst, dann Notiz und Reihenfolge.
+ */
+export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise<TaskItem[]> {
+  const input = listTasksInput.parse(raw);
+  if (input.projectId && input.topicId !== undefined) {
+    await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "VIEWER");
+  }
+  const readable = await readableWhere(actor, input.projectId ? { projectId: input.projectId } : {});
+  const noteWhere: Prisma.NoteWhereInput = {
+    AND: [
+      readable as Prisma.NoteWhereInput,
+      ...(input.projectId ? [{ projectId: input.projectId }] : []),
+      ...(input.projectId && input.topicId !== undefined ? [{ topicId: input.topicId }] : []),
+      ...(input.noteId ? [{ id: input.noteId }] : []),
+    ],
+  };
+  const where: Prisma.TaskWhereInput = {
+    note: noteWhere,
+    ...(input.status === "open" ? { done: false } : input.status === "done" ? { done: true } : {}),
+    ...(input.mine ? { assigneeIds: { has: actor.userId } } : {}),
+    ...(input.dueBefore ? { dueDate: { lte: new Date(`${input.dueBefore}T00:00:00.000Z`) } } : {}),
+  };
+  const rows = await prisma.task.findMany({
+    where,
+    orderBy: [{ done: "asc" }, { dueDate: { sort: "asc", nulls: "last" } }, { dueTime: { sort: "asc", nulls: "last" } }, { noteId: "asc" }, { position: "asc" }],
+    take: input.limit,
+    include: {
+      note: {
+        select: {
+          id: true,
+          title: true,
+          projectId: true,
+          topicId: true,
+          project: { select: { slug: true, name: true } },
+          topic: { select: { slug: true, name: true } },
+        },
+      },
+    },
+  });
+  const userIds = [...new Set(rows.flatMap((r) => r.assigneeIds))];
+  const users = userIds.length ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } }) : [];
+  const names = new Map(users.map((u) => [u.id, u.name ?? u.email.split("@")[0]]));
+  const items = rows.map((r): TaskItem => {
+    const place: ContentPlace = { projectSlug: r.note.project.slug, topicSlug: r.note.topic?.slug ?? null };
+    return {
+      id: r.id,
+      noteId: r.noteId,
+      noteTitle: r.note.title,
+      text: r.text,
+      done: r.done,
+      dueDate: iso(r.dueDate),
+      dueTime: r.dueTime,
+      dueText: r.dueText,
+      mentions: r.mentions,
+      assignees: r.assigneeIds.filter((u) => names.has(u)).map((u) => ({ id: u, name: names.get(u)! })),
+      mine: r.assigneeIds.includes(actor.userId),
+      line: r.line,
+      projectId: r.note.projectId,
+      topicId: r.note.topicId,
+      projectName: r.note.project.name,
+      topicName: r.note.topic?.name ?? null,
+      place,
+      href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
+    };
+  });
+  // Innerhalb gleicher Fälligkeit „meine“ zuerst (stabile Sortierung).
+  return items
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => {
+      if (a.t.done !== b.t.done || a.t.dueDate !== b.t.dueDate || a.t.dueTime !== b.t.dueTime) return a.i - b.i;
+      return Number(b.t.mine) - Number(a.t.mine) || a.i - b.i;
+    })
+    .map((x) => x.t);
+}
+
+/** Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben. */
+export async function listOverviewTasks(actor: Actor, limit = 8): Promise<TaskItem[]> {
+  const all = await listTasks(actor, { status: "open", limit: 300 });
+  const mine = all.filter((t) => t.mine);
+  const rest = all.filter((t) => !t.mine);
+  return [...mine, ...rest].slice(0, limit);
+}
+
+export type SetTaskDoneResult = { changed: boolean; noteId: string; version: number };
+
+/**
+ * Hakt genau diese Aufgabe ab (bzw. wieder auf). Braucht EDITOR an der
+ * Notiz. Hat sich die Zeile inzwischen geändert oder ist sie verschwunden,
+ * gibt es einen ConflictError statt einer falschen Zeile. Web-Sitzungen
+ * speichern wie das automatische Speichern des Editors (mehrere Häkchen
+ * derselben Person innerhalb von 10 Minuten werden eine Version); über
+ * API-Keys entsteht immer eine feste Version (Regel von saveNote).
+ */
+export async function setTaskDone(actor: Actor, taskId: string, done: boolean): Promise<SetTaskDoneResult> {
+  const task = await prisma.task.findUnique({ where: { id: id.parse(taskId) }, include: { note: { select: { projectId: true, topicId: true } } } });
+  if (!task) throw new NotFoundError("Aufgabe nicht gefunden.");
+  await requireContentRole(actor, { projectId: task.note.projectId, topicId: task.note.topicId }, "EDITOR");
+  for (let attempt = 0; ; attempt++) {
+    const note = await prisma.note.findUnique({ where: { id: task.noteId }, select: { id: true, content: true, version: true } });
+    if (!note) throw new NotFoundError("Aufgabe nicht gefunden.");
+    const parsed = parseTasks(note.content);
+    let target = parsed.find((p) => p.line === task.line && p.normText === task.normText);
+    if (!target) {
+      const same = parsed.filter((p) => p.normText === task.normText);
+      target = same.length === 1 ? same[0] : undefined;
+    }
+    if (!target) {
+      throw new ConflictError("Die Aufgabe wurde inzwischen in der Notiz geändert oder entfernt. Bitte neu laden.");
+    }
+    if (target.done === done) return { changed: false, noteId: note.id, version: note.version };
+    try {
+      const res = await saveNote(actor, note.id, { content: setTaskLineDone(note.content, target, done), baseVersion: note.version, autosave: true });
+      await audit({
+        actor,
+        action: done ? "task.done" : "task.reopen",
+        entityType: "Task",
+        entityId: task.id,
+        projectId: task.note.projectId,
+        topicId: task.note.topicId,
+        details: { noteId: note.id, text: task.text, version: res.note.version },
+      });
+      return { changed: true, noteId: note.id, version: res.note.version };
+    } catch (err) {
+      // Gleichzeitige Speicherung: einmal mit frischem Stand erneut (die Zeile wird neu geprüft).
+      if (err instanceof ConflictError && attempt === 0) continue;
+      throw err;
+    }
+  }
+}
+
+export const createTaskInput = z.object({
+  projectId: id,
+  topicId: id.nullish(),
+  /** Bestimmte Notiz an diesem Ort; fehlt = Sammel-Notiz „Aufgaben“ (wird bei Bedarf angelegt). */
+  noteId: id.nullish(),
+  text: z.string().max(TASK_TEXT_MAX * 2),
+});
+export type CreateTaskInput = z.input<typeof createTaskInput>;
+
+/**
+ * Neue Aufgabe als Zeile `- [ ] …` am Ende einer Notiz des Ortes (EDITOR
+ * nötig, prüft der Notiz-Dienst). Ohne `noteId` in die älteste Notiz mit dem
+ * Titel „Aufgaben“ am Ort — gibt es keine, wird sie angelegt.
+ */
+export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ task: TaskItem; noteId: string; createdNote: boolean }> {
+  const input = createTaskInput.parse(raw);
+  const text = cleanNewTaskText(input.text);
+  if (!text) throw new ValidationError("Text der Aufgabe fehlt.");
+  if (text.length > TASK_TEXT_MAX) throw new ValidationError(`Aufgabe ist zu lang (höchstens ${TASK_TEXT_MAX} Zeichen).`);
+  const place = { projectId: input.projectId, topicId: input.topicId ?? null };
+  await requireContentRole(actor, place, "EDITOR");
+
+  let noteId = input.noteId ?? null;
+  if (noteId) {
+    const n = await getNote(actor, noteId);
+    if (n.projectId !== place.projectId || (n.topicId ?? null) !== place.topicId) throw new ValidationError("Die Notiz liegt an einem anderen Ort.");
+  } else {
+    const existing = await prisma.note.findFirst({ where: { ...place, title: TASK_COLLECTION_TITLE }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    noteId = existing?.id ?? null;
+  }
+
+  let createdNote = false;
+  let line: number;
+  if (!noteId) {
+    const appended = appendTaskLine("", text);
+    const n = await createNote(actor, { ...place, title: TASK_COLLECTION_TITLE, content: appended.content });
+    noteId = n.id;
+    line = appended.line;
+    createdNote = true;
+  } else {
+    for (let attempt = 0; ; attempt++) {
+      const n = await prisma.note.findUniqueOrThrow({ where: { id: noteId }, select: { content: true, version: true } });
+      const appended = appendTaskLine(n.content, text);
+      try {
+        await saveNote(actor, noteId, { content: appended.content, baseVersion: n.version });
+        line = appended.line;
+        break;
+      } catch (err) {
+        if (err instanceof ConflictError && attempt === 0) continue;
+        throw err;
+      }
+    }
+  }
+  const tasks = await listTasks(actor, { status: "all", noteId });
+  const task = tasks.find((t) => t.line === line);
+  if (!task) throw new Error("Neue Aufgabe nicht im Index.");
+  return { task, noteId, createdNote };
+}
+
+/** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */
+export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean }>> {
+  const items = await listTasks(actor, { status: "all", noteId: note.id });
+  const parsed = parseTasks(note.content);
+  const out = new Map<number, { id: string; done: boolean }>();
+  for (const p of parsed) {
+    const t = items.find((i) => i.line === p.line && i.text === p.text);
+    if (t) out.set(p.line, { id: t.id, done: p.done });
+  }
+  return out;
+}
+
+/** Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst). */
+export async function listTaskTargetNotes(actor: Actor, place: { projectId: string; topicId: string | null }) {
+  await requireContentRole(actor, place, "EDITOR");
+  return prisma.note.findMany({ where: { projectId: place.projectId, topicId: place.topicId }, orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, title: true } });
+}

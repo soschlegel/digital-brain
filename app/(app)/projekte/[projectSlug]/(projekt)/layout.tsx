@@ -13,6 +13,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
   if (view.role !== "NONE") {
     tabs.push(
       { href: `${base}/notizen`, label: "Notizen", exact: false },
+      { href: `${base}/aufgaben`, label: "Aufgaben", exact: false },
       { href: `${base}/links`, label: "Links", exact: false },
       { href: `${base}/dateien`, label: "Dateien", exact: false },
       { href: `${base}/grafiken`, label: "Grafiken", exact: false },

@@ -16,6 +16,8 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { NoteDateSuggestions } from "@/components/calendar/note-dates";
+import { noteTaskBox } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
@@ -139,7 +141,16 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         </div>
       </div>
       <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
-      <div className="card">{note.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{note.content}</Markdown> : <p className="muted">Leere Notiz.</p>}</div>
+      <NoteDateSuggestions actor={ctx.actor} note={note} />
+      <div className="card">
+        {note.content.trim() ? (
+          <Markdown diagrams renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
+            {note.content}
+          </Markdown>
+        ) : (
+          <p className="muted">Leere Notiz.</p>
+        )}
+      </div>
 
       <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
 

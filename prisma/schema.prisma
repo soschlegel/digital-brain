@@ -75,6 +75,10 @@ model User {
   reposCreated    Repo[]
   bookmarksCreated Bookmark[]      @relation("BookmarkCreatedBy")
   bookmarksUpdated Bookmark[]      @relation("BookmarkUpdatedBy")
+  calendarEntries  CalendarEntry[]
+  calendarConnection  CalendarConnection?
+  calendarTargets     CalendarTarget[]
+  calendarOAuthStates CalendarOAuthState[]
 }
 
 model Account {
@@ -186,6 +190,7 @@ model Project {
   repos     Repo[]
   bookmarks Bookmark[]
   chunks    Chunk[]
+  calendarTargets CalendarTarget[]
 
   @@index([ownerId])
 }
@@ -208,6 +213,7 @@ model Topic {
   repos     Repo[]
   bookmarks Bookmark[]
   chunks    Chunk[]
+  calendarTargets CalendarTarget[]
 
   @@unique([projectId, slug])
 }
@@ -303,6 +309,11 @@ model Note {
 
   versions   NoteVersion[]
   references NoteReference[]
+  /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
+  tasks     Task[]
+  taskState NoteTaskState?
+  /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
+  calendarEntries CalendarEntry[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
@@ -330,6 +341,145 @@ model NoteReference {
 
   @@id([noteId, targetType, targetId])
   @@index([targetType, targetId])
+}
+
+/// Eine Aufgabe = eine Zeile `- [ ] …` einer Notiz. Nur ein Index, der beim
+/// Speichern der Notiz abgeglichen wird (lib/tasks/sync.ts); Wahrheit ist der
+/// Markdown-Text. Ort und Rechte kommen über die Notiz (`note`), deshalb
+/// ziehen Verschieben und Löschen der Notiz von selbst mit. Die Id bleibt über
+/// Bearbeitungen stabil (Abgleich über normalisierten Text und Reihenfolge).
+model Task {
+  id          String    @id @default(cuid())
+  noteId      String
+  note        Note      @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  /// Reihenfolge unter den Aufgaben der Notiz (0, 1, …).
+  position    Int
+  /// Zeile im aktuellen Stand der Notiz (0-basiert).
+  line        Int
+  /// Text der Zeile nach `[ ]`/`[x]`, wie geschrieben.
+  text        String
+  /// Normalisiert (klein, Leerraum zusammengefasst) — Schlüssel des Abgleichs.
+  normText    String
+  done        Boolean   @default(false)
+  /// Fälligkeit (Kalendertag Europe/Berlin) und optional Uhrzeit „HH:MM“.
+  dueDate     DateTime? @db.Date
+  dueTime     String?
+  /// Erkannte Textstelle der Fälligkeit und ihr Bezugszeitpunkt (wann sie entstand).
+  dueText     String?
+  dueRef      DateTime?
+  /// `@Name` wie geschrieben und die eindeutig zugeordneten Nutzer.
+  mentions    String[]  @default([])
+  assigneeIds String[]  @default([])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([noteId, position])
+  @@index([done, dueDate])
+}
+
+/// Wie ein erkannter Termin behandelt wurde: über den vorausgefüllten Link
+/// geöffnet, als .ics geladen, direkt in Google eingetragen oder als „Kein
+/// Termin“ ausgeblendet.
+enum CalendarWay {
+  LINK
+  ICS
+  GOOGLE
+  DISMISSED
+}
+
+/// Merker je Notiz und Vorschlag (`key`: `task:<id>` bzw. `text:<Hash>`),
+/// damit der Hinweis nicht wieder erscheint und „Im Kalender“ angezeigt
+/// werden kann. Gilt für alle, die die Notiz sehen (gemeinsame Topics);
+/// der letzte Eintrag gewinnt.
+model CalendarEntry {
+  id         String      @id @default(cuid())
+  noteId     String
+  note       Note        @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  key        String
+  way        CalendarWay
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title      String
+  /// Termin wie bestätigt (YYYY-MM-DD, HH:MM); null bei DISMISSED.
+  date       String?
+  startTime  String?
+  allDay     Boolean     @default(true)
+  /// Nur GOOGLE: Link zum Termin, Termin- und Kalender-Id bei Google.
+  eventUrl   String?
+  externalId String?
+  calendarId String?
+  createdAt  DateTime    @default(now())
+
+  @@unique([noteId, key])
+}
+
+enum CalendarConnectionStatus {
+  CONNECTED
+  /// Google meldet das Refresh-Token als ungültig (widerrufen/abgelaufen).
+  REVOKED
+}
+
+/// Verbundenes Google-Konto für den Kalender (Weg 2) — getrennt von der
+/// Anmeldung (Account). Tokens verschlüsselt (secret-box, Zweck
+/// „calendar.google“ bzw. „calendar.google.access“), nie angezeigt.
+model CalendarConnection {
+  id              String                   @id @default(cuid())
+  userId          String                   @unique
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String                   @default("google")
+  /// Adresse des Google-Kontos (Id des Hauptkalenders), nur zur Anzeige.
+  accountEmail    String?
+  refreshTokenEnc String
+  accessTokenEnc  String?
+  accessExpiresAt DateTime?
+  /// Gewährte Bereiche (Leerzeichen-getrennt).
+  scopes          String                   @default("")
+  status          CalendarConnectionStatus @default(CONNECTED)
+  lastError       String?
+  connectedAt     DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+}
+
+/// Zielkalender je Person und Ort: Jede Person wählt aus IHREN Google-
+/// Kalendern (Schreibrecht hängt am verbundenen Konto). `placeKey` =
+/// `p:<projektId>` (Rückfall für das Projekt) bzw. `t:<topicId>`.
+model CalendarTarget {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placeKey     String
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  calendarId   String
+  calendarName String
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, placeKey])
+}
+
+/// Offener OAuth-Ablauf (höchstens 10 Minuten): `state` nur als SHA-256,
+/// PKCE-Verifier verschlüsselt; wird beim Rücksprung gelöscht.
+model CalendarOAuthState {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stateHash   String   @unique
+  verifierEnc String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+/// Stand des Aufgaben-Index je Notiz: abgeglichen bis `version`. Der Worker
+/// zieht Notizen ohne oder mit älterem Stand nach (Bestand, verlorene Abgleiche).
+model NoteTaskState {
+  noteId   String   @id
+  note     Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  version  Int
+  syncedAt DateTime @default(now()) @updatedAt
 }
 
 model NoteVersion {

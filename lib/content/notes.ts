@@ -21,6 +21,8 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
+// Aufgaben-Index (lib/tasks): je ein Aufruf in der Transaktion von Anlegen, Speichern, Verschieben.
+import { syncNoteTasks } from "@/lib/tasks/sync";
 
 import { publishNoteMoved } from "./events";
 import { syncNoteReferences } from "./references";
@@ -185,6 +187,7 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
     await syncNoteReferences(tx, n.id, n.content);
     await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
+    await syncNoteTasks(tx, n);
     return n;
   });
   await requestIndex("NOTE", note.id);
@@ -275,6 +278,7 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
       tx,
     );
     await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
+    await syncNoteTasks(tx, note, { at: now });
     return { note, changed: true, coalesced };
   });
   if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
@@ -309,6 +313,7 @@ export async function moveNote(actor: Actor, noteId: string, target: { topicId: 
     await moveIndex("NOTE", note.id, { projectId: n.projectId, topicId }, tx);
     await audit({ actor, action: "note.move", ...auditBase(n), details: { fromTopicId: note.topicId, toTopicId: topicId } }, tx);
     await publishNoteMoved(note.id, note, n, tx);
+    await syncNoteTasks(tx, n);
     return n;
   });
   await requestIndex("NOTE", note.id);

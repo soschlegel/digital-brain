@@ -43,6 +43,10 @@ Wer claude.ai, Claude Desktop oder die Handy-App mit Digital Brain verbinden wil
 
 Lässt du das Feld leer, gilt die Adresse, die der Betreiber beim Aufsetzen der Installation hinterlegt hat. Unter dem Feld steht, ob es sie gibt.
 
+## Google Kalender einschalten
+
+Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Abschnitt **Google Kalender (direkt eintragen)** auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
+
 ## Mehr für den Betrieb
 
 Alles, was das Aufsetzen und den Betrieb betrifft, steht nicht hier, sondern in den Anleitungen im Ordner `docs/betrieb` des Projekts: Installation mit Portainer, Datensicherung und der Connector für claude.ai. Auf der Seite [Neuigkeiten](/neuigkeiten) siehst du als Admin bei jedem Release auch die Hinweise „Für den Betrieb“, zum Beispiel was beim Update zu beachten ist.

@@ -18,6 +18,7 @@ export default async function TopicLayout({
   const tabs = [
     { href: base, label: "Übersicht", exact: true },
     { href: `${base}/notizen`, label: "Notizen" },
+    { href: `${base}/aufgaben`, label: "Aufgaben" },
     { href: `${base}/links`, label: "Links" },
     { href: `${base}/dateien`, label: "Dateien" },
     { href: `${base}/grafiken`, label: "Grafiken" },

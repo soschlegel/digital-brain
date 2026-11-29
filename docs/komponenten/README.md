@@ -18,6 +18,8 @@ Abhängigkeiten, Tests). Nach jeder Änderung im selben Commit fortschreiben.
 | Tests | [tests.md](tests.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |
 | Verweise aus Notizen („Verwendet in“) | [verweise.md](verweise.md) | fertig |
+| Aufgaben (Checkboxen in Notizen) | [aufgaben.md](aufgaben.md) | fertig |
+| Termine und Kalender (Zeit-Erkennung, Google Kalender) | [kalender.md](kalender.md) | fertig (direktes Eintragen ohne echtes Google-Konto nur gegen Schein-Server geprüft) |
 | Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |

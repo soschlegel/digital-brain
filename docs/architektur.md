@@ -23,6 +23,8 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Transfer | Drag & Drop von Dateien/Texten, sofort auf den anderen Geräten sichtbar (WebSocket, kein P2P). |
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
+| Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
+| Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
 
@@ -65,6 +67,9 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   access/       Rechteprüfung (einzige Stelle, die Rechte entscheidet)
   content/      Notizen, Dateien
   bookmarks/    Links (gesammelte Adressen; Modell Bookmark)
+  dates/        Zeit-Erkennung (deutsche Zeitangaben, Zeitzone über Intl)
+  tasks/        Aufgaben-Index aus Notizen (Parser, Abgleich, Dienste)
+  calendar/     Terminvorschläge, Google-Link/.ics, Google-Anbindung (google/)
   diagrams/     Mermaid, Excalidraw
   git/          Repos, Smart-HTTP, Spiegel, Anzeige
   rag/          Extraktion, Chunking, Embedding, Suche
@@ -141,6 +146,15 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 - **Drop** (`userId`, `kind`: `TEXT` | `FILE`, Text bzw. Dateiname/MIME/
   Größe/Speicherschlüssel, `deviceLabel` (grob, z. B. „Windows · Chrome“),
   `expiresAt`) — persönliche Transfer-Ablage.
+- **Task** (abgeleiteter Aufgaben-Index je Notiz: Zeile, Text, erledigt,
+  Fälligkeit `dueDate`/`dueTime` mit Bezug `dueRef`, `mentions`,
+  `assigneeIds`; Ort über die Notiz) + **NoteTaskState** (abgeglichene
+  Version je Notiz, Bestand per Worker-Job `tasks.backfill`).
+- **CalendarEntry** (Merker je Notiz und Terminvorschlag: Weg `LINK` |
+  `ICS` | `GOOGLE` | `DISMISSED`, wer, wann, Termin, Google-Link).
+  **CalendarConnection** (verbundenes Google-Konto je Nutzer, Tokens
+  verschlüsselt, Status), **CalendarTarget** (Zielkalender je Nutzer und
+  Ort), **CalendarOAuthState** (offener OAuth-Ablauf, 10 Minuten).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -183,6 +197,29 @@ ausgeliefert wird inline nur Harmloses (Rasterbilder, PDF, Text als
 `text/plain`), sonst als Download. Details:
 [komponenten/notizen.md](komponenten/notizen.md),
 [komponenten/dateien.md](komponenten/dateien.md).
+
+### Aufgaben
+Eine Aufgabe ist eine Zeile `- [ ] …` einer Notiz. Beim Speichern (in der
+Transaktion von Anlegen, Speichern, Verschieben) gleicht `lib/tasks` einen
+Index ab: stabile Kennung über normalisierten Text und Reihenfolge (ohne
+Marker im Text), Fälligkeit aus der Zeile relativ zu ihrer Entstehung,
+`@Name` → Mitglieder des Ortes (`lib/access`). Abhaken in Liste und
+gelesener Notiz ändert genau die Zeile über den Notiz-Dienst
+(`baseVersion`, Konflikt statt falscher Zeile). Reiter „Aufgaben“ nach
+„Notizen“, Kachel auf der Übersicht, MCP. Details:
+[komponenten/aufgaben.md](komponenten/aufgaben.md).
+
+### Termine und Kalender
+`lib/dates` erkennt deutsche Zeitangaben regelbasiert in Europe/Berlin
+(konservativ: lieber nichts als falsch). Die gelesene Notiz zeigt Vorschläge;
+eingetragen wird erst nach Bestätigung im Dialog: vorausgefüllter
+Google-Kalender-Link bzw. .ics (ohne Berechtigung, nur Navigation/Download)
+oder — wenn ein Admin es eingeschaltet hat und Google eingerichtet ist —
+direkt über die Calendar-API in den Zielkalender, den jede Person je Ort aus
+ihren Kalendern wählt. Eigener OAuth-Ablauf (PKCE, `state`), getrennt von
+der Anmeldung, Refresh-Token verschlüsselt, ausgehend nur feste Google-Hosts.
+Details: [komponenten/kalender.md](komponenten/kalender.md),
+Einrichtung: [betrieb/zugangsdaten.md](betrieb/zugangsdaten.md#9-google-kalender).
 
 ### Links
 Gesammelte Web-Adressen je Projekt/Topic (Reiter „Links“ neben „Notizen“):
@@ -269,7 +306,9 @@ Teilen-Ziel — Ersatz ist die Transfer-Seite. Details:
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
-lesen/anlegen/ändern, Links auflisten/lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
+lesen/anlegen/ändern (samt erkannter Termine), Aufgaben auflisten/anlegen/abhaken,
+Terminvorschläge auflisten und vorausgefüllten Kalender-Link bilden (nie selbst
+eintragen), Links auflisten/lesen/anlegen/ändern, Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
 Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key

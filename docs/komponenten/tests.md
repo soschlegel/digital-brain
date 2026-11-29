@@ -47,3 +47,12 @@
   Specs aktiv wie in Produktion; jeder Test hat einen eigenen
   Browser-Kontext, der Worker startet also frisch und cacht keine Seiten
   ([mobil-pwa.md](mobil-pwa.md)).
+
+**Google-Schein-Server** (`scripts/google-calendar-fake.mjs`): bildet
+OAuth (Zustimmung, Token mit PKCE-Prüfung, Erneuern, Widerruf), die
+Kalenderliste und das Anlegen von Terminen nach. Vitest startet ihn im Test
+(`tests/db/google-calendar.db.test.ts`), `scripts/e2e.mjs` auf einem freien
+Port und gibt die Adresse als `GOOGLE_CALENDAR_TEST_BASE_URL` an Server und
+Worker, als `GOOGLE_FAKE_URL` an Playwright. Zeitabhängiges in E2E-Specs
+(„vor einem Tag geschrieben“, überfällig) stellt `e2e/support/db.ts` direkt
+in der E2E-Datenbank her.

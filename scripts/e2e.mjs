@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
+import { startGoogleFake } from "./google-calendar-fake.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -121,6 +123,11 @@ if (own.has("--rebuild") || (stale && !own.has("--no-build"))) {
 run(node, ["scripts/build-server.mjs"]);
 
 // 3. Server
+// Schein-Server für Google Kalender (Weg 2) auf einem freien Port; die App
+// nutzt ihn nur mit dieser *_e2e-Datenbank (lib/calendar/google/config.ts).
+const googleFake = await startGoogleFake();
+serverEnv.GOOGLE_CALENDAR_TEST_BASE_URL = googleFake.url;
+log(`Google-Schein-Server auf ${googleFake.url}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -172,6 +179,7 @@ function stopChild(child) {
 function stopServer() {
   stopChild(server);
   stopChild(worker);
+  void googleFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -208,7 +216,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });
