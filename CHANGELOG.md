@@ -7,7 +7,6 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-
 ## 2026-11-29.10 — Gespeicherte Links durchsuchbar ([#59](https://github.com/soschlegel/digital-brain/pull/59))
 
 - Neu in **Verwaltung → Administration**: **Zielseiten gespeicherter Links
