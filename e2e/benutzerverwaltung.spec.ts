@@ -135,12 +135,12 @@ test.describe("am Handy", () => {
 
   test("über „Mehr“ erreichbar, Reiter, Detailseite ohne waagerechtes Scrollen", async ({ page }) => {
     const email = `mobil-zuordnung-${uid()}@example.test`;
-    const name = `E2E Handy Zuordnung mit langem Namen ${uid()}`;
+    const name = `E2E Handy Zuordnung mit langer Bezeichnung ${uid()}`;
     await loginAsAdmin(page);
     await inviteUser(page, email);
     await createProject(page, name);
     const slug = new URL(page.url()).pathname.split("/").pop()!;
-    await createTopic(page, "Ein Topic mit einem ziemlich langen Namen");
+    await createTopic(page, "Ein Topic mit einer ziemlich langen Bezeichnung");
 
     await page.goto("/");
     await page.getByTestId("bottom-nav").getByText("Mehr").click();
