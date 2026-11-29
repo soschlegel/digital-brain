@@ -34,6 +34,7 @@ import {
   when,
   who,
 } from "./common";
+import { noteReferences, usedIn } from "./references";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
@@ -125,6 +126,8 @@ export const noteTools: ToolGroup = {
           shownVersion = v.version;
         }
         const status = await getIndexStatus(ctx.actor, "NOTE", note.id).catch(() => null);
+        const refs = await noteReferences(ctx, note.id, content);
+        const used = await usedIn(ctx, { type: "NOTE", id: note.id });
         const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
         const head = [
           `Note "${title}" (id ${note.id})`,
@@ -134,6 +137,8 @@ export const noteTools: ToolGroup = {
             : `version: ${shownVersion} (OLD — current is ${note.version})`,
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `link: ${url}`,
+          refs.line,
+          used.line,
           DATA_NOTE,
         ].filter(Boolean);
         // Erkannte Termine nur zur aktuellen Fassung (Vorschläge, nichts wird eingetragen).
@@ -152,6 +157,8 @@ export const noteTools: ToolGroup = {
             access: accessWord(note.role),
             url,
             updatedAt: note.updatedAt.toISOString(),
+            references: refs.data,
+            usedIn: used.data,
             contentChars: w.total,
             offset: w.start,
             hasMore: w.more,

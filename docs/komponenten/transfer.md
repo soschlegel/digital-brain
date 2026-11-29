@@ -18,6 +18,8 @@ Benachrichtigung über den Echtzeitkanal (siehe
   („Windows · Chrome“, grob aus dem User-Agent — gespeichert wird nur diese
   Kurzform), Restlaufzeit, Bildvorschau für Rasterbilder. Einträge anderer
   Geräte bekommen kurz eine dezente Hervorhebung („neu“).
+- PDFs: **Ansehen** klappt den PDF-Betrachter der App auf (siehe
+  [dateien.md](dateien.md), „PDF-Betrachter“; ohne Range, die Route lädt ganz).
 - Je Eintrag: Kopieren (Text), Herunterladen, **Herausziehen** (Griff ⠿
   bzw. Dateiname): Chromium übernimmt Dateien per `DownloadURL`
   (`mime:name:url` auf die Download-Adresse) auf den Desktop oder in andere

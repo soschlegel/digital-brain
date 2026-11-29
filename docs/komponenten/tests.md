@@ -7,8 +7,10 @@
   Datensätze an). Ohne Variable (CI) überspringen sich DB-Tests. Parallele
   Worktrees setzen in ihrer `.env` einen eigenen Namen (z. B.
   `digitalbrain_rag_test`).
-- Testdateien ohne Zusatzpakete: `tests/support/fixtures.ts` (`makePdf`,
-  `makeDocx`, `makeZip`), auch von E2E-Specs genutzt.
+- Testdateien ohne Zusatzpakete: `tests/support/fixtures.ts` (`makePdf`
+  mit beliebig vielen Seiten, optional Link-Anmerkungen, gut sichtbarer
+  Kopfzeile und JavaScript beim Öffnen; `makeDocx`, `makeZip`), auch von
+  E2E-Specs genutzt.
 - **Playwright** (`npm run test:e2e`, nur Chromium): `scripts/e2e.mjs` legt
   die E2E-Datenbank (`E2E_DATABASE_NAME`, Standard `digitalbrain_e2e`, muss
   auf `_e2e`/`_test` enden) frisch an, migriert, legt den Admin

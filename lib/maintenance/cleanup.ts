@@ -7,6 +7,7 @@
  *   - Inhalte unter files/<aa>/<sha256>, auf die keine Datei/Version zeigt
  *   - liegengebliebene Uploads unter files/tmp (abgebrochene Prozesse)
  *   - IndexStatus-Zeilen und Chunks ohne Quelle
+ *   - Verweise aus Notizen (NoteReference) auf Gelöschtes
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
  *   - abgelaufene Teilen-Zwischenablagen unter teilen/ (lib/share)
@@ -34,6 +35,7 @@ import path from "node:path";
 
 import type { ChunkSourceType } from "@prisma/client";
 
+import { removeOrphanReferences } from "@/lib/content/references";
 import { isSha256, removeUnreferencedBlobs } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { removeOrphanRepoDirs } from "@/lib/git/cleanup";
@@ -86,6 +88,8 @@ export type CleanupResult =
       dropFiles: number;
       /** Abgelaufene „Teilen“-Zwischenablagen (lib/share/staging.ts). */
       shares: number;
+      /** Verweise aus Notizen auf nicht mehr vorhandene Ziele. */
+      references: number;
     };
 
 /**
@@ -117,7 +121,8 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const repoDirs = (await removeOrphanRepoDirs({ minAgeMs: opts.repoMinAgeMs ?? REPO_MIN_AGE_MS, now })).length;
   const dropFiles = await removeOrphanDropFiles(now, orphanMinAge);
   const shares = await purgeShares({ now: new Date(now) });
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares };
+  const references = await removeOrphanReferences(new Date(now - orphanMinAge));
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────

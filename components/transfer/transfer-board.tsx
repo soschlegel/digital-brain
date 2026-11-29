@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { PdfViewer } from "@/components/content/pdf-viewer";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
@@ -536,6 +537,8 @@ function DropItem({
   const [importing, setImporting] = useState(false);
   const contentUrl = `/api/drops/${encodeURIComponent(drop.id)}/content`;
   const isImage = drop.kind === "FILE" && /^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(drop.mimeType ?? "");
+  const isPdf = drop.kind === "FILE" && (drop.mimeType === "application/pdf" || /\.pdf$/i.test(drop.fileName ?? ""));
+  const [viewing, setViewing] = useState(false);
   const longText = (drop.text?.length ?? 0) > 800;
 
   function onDragStart(e: React.DragEvent) {
@@ -654,6 +657,11 @@ function DropItem({
             Kopieren
           </button>
         ) : null}
+        {isPdf && (
+          <button type="button" className="btn min-h-9" onClick={() => setViewing((v) => !v)} aria-expanded={viewing} data-testid="drop-view">
+            {viewing ? "Ansicht schließen" : "Ansehen"}
+          </button>
+        )}
         <a className="btn min-h-9" href={`${contentUrl}?download=1`} download={drop.kind === "FILE" ? (drop.fileName ?? undefined) : undefined} data-testid="drop-download">
           Herunterladen
         </a>
@@ -667,6 +675,17 @@ function DropItem({
           Löschen
         </button>
       </div>
+      {isPdf && viewing && (
+        <PdfViewer
+          src={contentUrl}
+          fileName={title}
+          size={drop.size ?? undefined}
+          downloadHref={`${contentUrl}?download=1`}
+          openHref={contentUrl}
+          heightClass="h-[70vh] min-h-[20rem]"
+          testId="drop-pdf-viewer"
+        />
+      )}
       {message && (
         <p className="text-xs text-muted" role="status">
           {message}

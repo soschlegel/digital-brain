@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import { createProject, loginAsAdmin, uid } from "./support/helpers";
 
 test("Mermaid-Grafik ist über die Suche auffindbar und der Treffer führt zur Grafik", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const term = `Zitronenfalter${uid()}`;
   const title = `Schmetterlinge ${uid()}`;
 
@@ -30,10 +30,13 @@ test("Mermaid-Grafik ist über die Suche auffindbar und der Treffer führt zur G
     .poll(
       async () => {
         const res = await page.request.get(`/api/search?q=${encodeURIComponent(term)}&type=DIAGRAM&limit=5`);
-        const body = (await res.json()) as { hits: Array<{ title: string; href: string; sourceType: string }> };
-        return body.hits.some((h) => h.sourceType === "DIAGRAM" && h.title.includes(title) && h.href === diagramUrl);
+        // Unter Last (Gesamtlauf, gemeinsamer Admin) kann die Ratenbegrenzung der
+        // Suche greifen oder der Worker hinterherhinken — dann einfach weiter warten.
+        if (!res.ok()) return false;
+        const body = (await res.json().catch(() => ({}))) as { hits?: Array<{ title: string; href: string; sourceType: string }> };
+        return (body.hits ?? []).some((h) => h.sourceType === "DIAGRAM" && h.title.includes(title) && h.href === diagramUrl);
       },
-      { timeout: 120_000, intervals: [1000, 2000, 3000] },
+      { timeout: 240_000, intervals: [2000, 3000, 5000] },
     )
     .toBe(true);
 

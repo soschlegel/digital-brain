@@ -5,6 +5,7 @@
  */
 import "../lib/load-env";
 
+import { ensureReferenceBackfill } from "../lib/content/references";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
 
@@ -19,6 +20,14 @@ const worker = startWorker({
 
 // Feste Wiederholungen (Aufräumen, Transfer-Ablauf, Spiegel, alte Jobs).
 const periodic = startPeriodicScheduler({ handledTypes: Object.keys(handlers) });
+
+// Einmalig nach Einführung der Verweistabelle bzw. einer Parser-Änderung:
+// Verweise aller vorhandenen Notizen ermitteln (docs/komponenten/verweise.md).
+void ensureReferenceBackfill()
+  .then((queued) => {
+    if (queued) console.log("[worker] Verweise aus Notizen werden nachgezogen (Job eingestellt).");
+  })
+  .catch((err) => console.error("[worker] Verweise nachziehen nicht einplanbar:", err));
 
 let stopping = false;
 async function shutdown(signal: string) {

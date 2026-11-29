@@ -13,6 +13,7 @@ import { CodeView } from "@/components/git/code-view";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
 import { fileHref, folderHref } from "@/lib/content/links";
+import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
 import { childFolders, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
@@ -28,6 +29,8 @@ import { FileDropzone } from "./file-upload";
 import { IndexBadge, IndexPanel } from "./index-status";
 import { Markdown } from "./markdown";
 import { orNotFound, samePlace } from "./not-found";
+import { PdfViewer } from "./pdf-viewer";
+import { UsedIn } from "./used-in";
 
 /** Vorschau liest höchstens so viel Text. */
 const PREVIEW_BYTES = 512 * 1024;
@@ -166,6 +169,18 @@ function fileHrefBase(ctx: ContentCtx): string {
   return fileHref(ctx.place);
 }
 
+/** Gibt es für diesen Typ eine Vorschau (Bild, PDF, Text)? */
+function hasPreview(name: string, mimeType: string): boolean {
+  const kind = fileKind(name, mimeType);
+  return kind !== "other" && kind !== "docx";
+}
+
+/** `?version=N` der Detailseite (ältere Fassung ansehen); Ungültiges = aktuelle. */
+export function versionParam(v: string | string[] | undefined): number | undefined {
+  const n = Number(one(v));
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; name: string; mimeType: string; size: number; version: number } }) {
   const kind = fileKind(file.name, file.mimeType);
   const src = `/api/files/${file.id}/content?version=${file.version}`;
@@ -174,10 +189,22 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
     return <img src={src} alt={file.name} className="max-h-[70vh] max-w-full rounded border border-line" data-testid="file-preview-image" />;
   }
   if (kind === "pdf") {
-    return <iframe src={src} title={file.name} className="h-[75vh] w-full rounded border border-line" data-testid="file-preview-pdf" />;
+    // Eigener Betrachter (pdf.js) statt <iframe>: Android-Chrome zeigt
+    // eingebettete PDFs nicht an, sondern lädt sie nur herunter.
+    return (
+      <PdfViewer
+        src={src}
+        fileName={file.name}
+        size={file.size}
+        downloadHref={`${src}&download=1`}
+        openHref={src}
+        rangeRequests
+        testId="file-preview-pdf"
+      />
+    );
   }
   if (kind === "markdown" || kind === "code" || kind === "text" || (kind === "other" && file.mimeType.startsWith("text/"))) {
-    const { content, truncated } = await readFileContent(ctx.actor, file.id, { maxBytes: PREVIEW_BYTES });
+    const { content, truncated } = await readFileContent(ctx.actor, file.id, { version: file.version, maxBytes: PREVIEW_BYTES });
     const text = decodeText(content);
     if (text === null) return <p className="muted">Keine Vorschau (Binärdaten).</p>;
     return (
@@ -204,12 +231,18 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
   return <p className="muted">Für diesen Dateityp gibt es keine Vorschau.</p>;
 }
 
-export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: string }) {
+export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId));
   if (!samePlace(file, placeOf(ctx))) notFound();
   const status = (await getIndexStatuses("FILE", [file.id])).get(file.id)!;
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
+  const fileUrl = fileHref(ctx.place, file.id);
+  // Ältere Fassung in der Vorschau (?version=N); unbekannte Nummer → aktuelle.
+  const shown = (version !== undefined && version !== file.version && file.versions.find((v) => v.version === version)) || null;
+  const previewFile = shown
+    ? { id: file.id, name: shown.name, mimeType: shown.mimeType, size: shown.size, version: shown.version }
+    : { id: file.id, name: file.name, mimeType: file.mimeType, size: file.size, version: file.version };
 
   return (
     <article className="flex flex-col gap-4">
@@ -229,14 +262,23 @@ export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: strin
       </div>
       <IndexPanel status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit} />
 
-      <Preview ctx={ctx} file={file} />
+      {shown && (
+        <p className="rounded-md border border-accent-500 bg-accent-50 px-3 py-2 text-sm" role="status" data-testid="file-old-version">
+          Du siehst Version {shown.version} ({shown.name}).{" "}
+          <Link href={fileUrl} className="link">
+            Zur aktuellen Version
+          </Link>
+        </p>
+      )}
+
+      <Preview key={previewFile.version} ctx={ctx} file={previewFile} />
 
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Versionen</h3>
         {/* Liste statt Tabelle: schmal brechen die Angaben um, der Download bleibt erreichbar. */}
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="file-versions">
           {file.versions.map((v) => (
-            <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+            <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid={`file-version-${v.version}`}>
               <span className="font-medium">
                 Version {v.version}
                 {v.version === file.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
@@ -246,13 +288,22 @@ export async function FilePage({ ctx, fileId }: { ctx: ContentCtx; fileId: strin
               <span className="text-muted">
                 {formatDateTime(v.createdAt)} · {v.author ? (v.author.name ?? v.author.email) : "—"}
               </span>
-              <a href={`${contentUrl}?version=${v.version}&download=1`} className="link ml-auto inline-flex min-h-11 items-center sm:min-h-0" download>
-                Herunterladen
-              </a>
+              <span className="ml-auto flex items-center gap-3">
+                {v.version !== previewFile.version && hasPreview(v.name, v.mimeType) && (
+                  <Link href={v.version === file.version ? fileUrl : `${fileUrl}?version=${v.version}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
+                    Ansehen
+                  </Link>
+                )}
+                <a href={`${contentUrl}?version=${v.version}&download=1`} className="link inline-flex min-h-11 items-center sm:min-h-0" download>
+                  Herunterladen
+                </a>
+              </span>
             </li>
           ))}
         </ul>
       </section>
+
+      <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
 
       {file.canEdit && (
         <div className="grid gap-4 md:grid-cols-2">

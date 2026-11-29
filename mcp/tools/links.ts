@@ -33,6 +33,7 @@ import {
   when,
   who,
 } from "./common";
+import { usedIn } from "./references";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 async function entryUrl(ctx: ToolContext, b: { id: string; projectId: string; topicId: string | null }): Promise<string> {
@@ -118,6 +119,7 @@ export const linkTools: ToolGroup = {
         const places = await ctx.places();
         const entry = await entryUrl(ctx, b);
         const status = await getIndexStatus(ctx.actor, "BOOKMARK", b.id).catch(() => null);
+        const used = await usedIn(ctx, { type: "BOOKMARK", id: b.id });
         const head = [
           `Link (id ${b.id})`,
           `place: ${places.label(b.projectId, b.topicId)} · access: ${accessWord(b.role)}`,
@@ -125,6 +127,7 @@ export const linkTools: ToolGroup = {
           `host: ${bookmarkHost(b.url)}`,
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `entry in the app: ${entry}`,
+          used.line,
           DATA_NOTE,
         ].filter(Boolean);
         return {
@@ -142,6 +145,7 @@ export const linkTools: ToolGroup = {
             access: accessWord(b.role),
             entryUrl: entry,
             updatedAt: b.updatedAt.toISOString(),
+            usedIn: used.data,
           },
         };
       }),

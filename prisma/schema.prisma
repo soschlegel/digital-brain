@@ -307,7 +307,8 @@ model Note {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  versions NoteVersion[]
+  versions   NoteVersion[]
+  references NoteReference[]
   /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
   tasks     Task[]
   taskState NoteTaskState?
@@ -316,6 +317,30 @@ model Note {
 
   @@index([projectId, topicId])
   @@index([updatedAt])
+}
+
+/// Art des Ziels eines Verweises aus einer Notiz (lib/content/reference-parse.ts).
+enum NoteReferenceTarget {
+  NOTE
+  FILE
+  /// Gesammelter Link (Modell Bookmark).
+  BOOKMARK
+  DIAGRAM
+}
+
+/// Interner Verweis einer Notiz (aktueller Stand) auf einen Inhalt — für
+/// „Verwendet in“. Beim Speichern der Notiz neu ermittelt
+/// (lib/content/references.ts). Ziel ohne Fremdschlüssel (vier Tabellen);
+/// verwaiste Zeilen räumt maintenance.cleanup ab.
+model NoteReference {
+  noteId     String
+  note       Note                @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  targetType NoteReferenceTarget
+  targetId   String
+  createdAt  DateTime            @default(now())
+
+  @@id([noteId, targetType, targetId])
+  @@index([targetType, targetId])
 }
 
 /// Eine Aufgabe = eine Zeile `- [ ] …` einer Notiz. Nur ein Index, der beim

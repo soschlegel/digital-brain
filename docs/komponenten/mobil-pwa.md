@@ -76,7 +76,9 @@ datenführend, deshalb:
 - **Abmelden:** Im Cache liegt nie etwas Privates (nur Build-Dateien,
   Icons, Offline-Seite) — es gibt nichts zu löschen. Geprüft im E2E.
 - **Navigation Preload** bewusst aus: Er würde auch Downloads unter
-  `/api/` doppelt anfragen.
+  `/api/` doppelt anfragen. Auch der PDF-Betrachter läuft am Worker vorbei:
+  Seiten (Range-Anfragen auf `/api/files/…/content`) und die pdf.js-Dateien
+  unter `/api/pdfjs/…` (dafür unveränderlich im HTTP-Cache).
 - Angemeldet wird der Worker nur im Produktions-Build
   (`components/pwa/pwa-register.tsx`); im Entwicklungsserver meldet die App
   einen alten Worker ab.

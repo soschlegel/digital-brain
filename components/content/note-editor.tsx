@@ -10,14 +10,13 @@ import {
   ATTACHMENT_FOLDER,
   attachmentMarkdown,
   attachmentName,
-  escapeLinkText,
   stripOrphanPlaceholders,
   uploadAttachment,
   uploadPlaceholder,
 } from "./editor/attachments";
 import { clientCodeRenderer } from "./code-block-client";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
-import { NoteLinkPicker } from "./editor/note-link-picker";
+import { ReferencePicker } from "./editor/reference-picker";
 import { formatSize } from "./upload-client";
 import { countText, type FormatCommand } from "./editor/format";
 import { SourceEditor, type SourceEditorHandle } from "./editor/source-editor";
@@ -441,7 +440,7 @@ function EditorShell({
         disabled={mode === "preview"}
         onClick={() => setLinkPicker((v) => !v)}
       >
-        Notiz verlinken
+        Verweis einfügen
       </button>
     </div>
   );
@@ -504,16 +503,17 @@ function EditorShell({
         </div>
 
         {linkPicker && (
-          <NoteLinkPicker
+          <ReferencePicker
             projectId={place.projectId}
-            excludeId={noteId}
+            topicId={place.topicId}
+            excludeNoteId={noteId}
             onClose={() => {
               setLinkPicker(false);
               editor.current?.focus();
             }}
-            onPick={(hit) => {
+            onPick={(markdown) => {
               setLinkPicker(false);
-              editor.current?.insert(`[${escapeLinkText(hit.title)}](${hit.href})`);
+              editor.current?.insert(markdown);
             }}
           />
         )}

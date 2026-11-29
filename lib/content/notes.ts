@@ -25,6 +25,7 @@ import { publish } from "@/lib/realtime/events";
 import { syncNoteTasks } from "@/lib/tasks/sync";
 
 import { publishNoteMoved } from "./events";
+import { syncNoteReferences } from "./references";
 
 export const NOTE_TITLE_MAX = 200;
 export const NOTE_CONTENT_MAX = 1_000_000;
@@ -183,6 +184,7 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
       },
     });
     await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
+    await syncNoteReferences(tx, n.id, n.content);
     await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
     await syncNoteTasks(tx, n);
@@ -247,6 +249,8 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
       where: { id: noteId },
       data: { title: nextTitle, content: nextContent, version, updatedById: actor.userId },
     });
+    // Verweise für „Verwendet in“ — auch automatisch gespeicherte Stände zählen.
+    if (nextContent !== current.content) await syncNoteReferences(tx, noteId, nextContent);
     let coalesced = false;
     if (autosave) {
       const replaced = await tx.noteVersion.updateMany({

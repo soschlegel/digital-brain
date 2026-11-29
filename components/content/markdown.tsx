@@ -3,6 +3,8 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
+import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
+
 import { rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
@@ -26,7 +28,7 @@ const components: Components = {
       // Link ohne (zulässiges) Ziel, z. B. ein abgelehnter relativer Pfad: nur Text.
       <span {...p} />
     ) : isInternal(href) ? (
-      <a className="link" href={href} {...p} />
+      <InternalLink href={href} {...p} />
     ) : (
       <a className="link" rel="noopener noreferrer nofollow" target="_blank" href={href} {...p} />
     ),
@@ -59,6 +61,32 @@ const components: Components = {
     ),
   input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
 };
+
+/**
+ * Interner Link. Verweise auf Notizen, Dateien, Links und Grafiken
+ * (lib/content/reference-parse.ts) bekommen ein kleines Art-Symbol — allein
+ * aus der Adresse, ohne Datenbank: Was der Leser nicht sehen darf oder was
+ * es nicht mehr gibt, bleibt ein normaler Link (→ 404-Seite der App) und
+ * verrät keinen Titel.
+ */
+function InternalLink({ href, children, ...p }: React.ComponentProps<"a">) {
+  const ref = href ? referenceOfUrl(href) : null;
+  if (!ref) {
+    return (
+      <a className="link" href={href} {...p}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <a className="link" href={href} data-ref-type={ref.type} title={REFERENCE_LABEL[ref.type]} {...p}>
+      <span aria-hidden className="mr-0.5 no-underline">
+        {REFERENCE_ICON[ref.type]}
+      </span>
+      {children}
+    </a>
+  );
+}
 
 /** Adresse innerhalb der App (genau ein führender `/`)? */
 function isInternal(href: string): boolean {

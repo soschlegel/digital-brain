@@ -17,6 +17,7 @@ import next from "next";
 
 import { stampRemoteAddress } from "./lib/client-ip";
 import { guardClientAbort } from "./lib/http-abort";
+import { restoreContentLength } from "./lib/http/content-length";
 import { GIT_PATH_PREFIX, handleGitHttp } from "./lib/git/http";
 import { closeRealtime, handleRealtimeUpgrade, REALTIME_PATH } from "./lib/realtime/upgrade";
 
@@ -43,6 +44,8 @@ async function main() {
     stampRemoteAddress(req);
     // Verbindungsabbruch des Clients darf den Prozess nie als uncaughtException treffen.
     guardClientAbort(req, res);
+    // Next.js 16 verwirft Content-Length aus Route-Handlern (lib/http/content-length.ts).
+    restoreContentLength(res);
     // ── Andockstelle Git ──────────────────────────────────────────────────
     if (path.startsWith(GIT_PATH_PREFIX)) {
       Promise.resolve(handleGitHttp(req, res)).catch((err) => {

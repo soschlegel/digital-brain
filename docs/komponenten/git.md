@@ -183,7 +183,9 @@ Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
 [notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
 Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
 200 KB/5000 Zeilen), Zeilennummern als Sprungmarken, Bereich aus
-`?zeilen=` hervorgehoben, Markdown wahlweise gerendert, Binärdateien nur
+`?zeilen=` hervorgehoben, Markdown wahlweise gerendert, PDFs (bis 50 MB) im
+PDF-Betrachter der App über den Rohinhalt (`/api/repos/<id>/raw`, weiterhin
+Anhang mit Sandbox — pdf.js liest nur die Bytes), andere Binärdateien nur
 Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
 Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
 Token, Intervall; Verschieben; Index neu; Löschen).

@@ -31,9 +31,9 @@ Richtlinie (Produktion):
 | `img-src` | `'self' data: blob: https:` | Mermaid-SVG als Data-URL, QR-Code, Excalidraw-/Transfer-Bilder; externe Bilder in Markdown-Notizen (gab es schon immer) |
 | `font-src` | `'self' data:` | Excalidraw-Schriften über die eigene Route |
 | `connect-src` | `'self' ws(s)://<host> data: blob:` | Route-Handler, WebSocket `/api/ws` (ausdrücklich für ältere Safari), Excalidraw lädt Bilder aus Data-/Blob-URLs |
-| `worker-src` | `'self' blob:` | Excalidraw-Worker; Service Worker `/sw.js` (PWA) |
+| `worker-src` | `'self' blob:` | Excalidraw-Worker; pdf.js-Worker (`/api/pdfjs/…`); Service Worker `/sw.js` (PWA) |
 | `manifest-src` | `'self'` | Web-App-Manifest |
-| `frame-src` | `'self'` | PDF-Vorschau (eigene Route mit `frame-ancestors 'self'`) |
+| `frame-src` | `'self'` | früher PDF-Vorschau im `<iframe>`; seit dem PDF-Betrachter (pdf.js) bettet die App nichts mehr ein — bewusst unverändert gelassen |
 | `object-src`, `base-uri` | `'none'` | |
 | `form-action` | `'self'` + github.com, accounts.google.com | Server Actions, OAuth-Weiterleitung ohne JS |
 | `frame-ancestors` | `'none'` | nicht einbettbar |
@@ -51,6 +51,15 @@ Grafik-Übersicht, wenn der Browser dort eine fehlende Excalidraw-Vorschau
 zeichnet (sie weichen aus;
 eine Freigabe nur für den Editor ginge nicht, weil die CSP eines Dokuments
 nach clientseitiger Navigation bestehen bleibt).
+
+**PDF-Betrachter (pdf.js):** braucht keine Änderung der Seiten-Richtlinie.
+pdf.js 6 nutzt kein `eval` (die Option `isEvalSupported` gibt es nicht mehr),
+WebAssembly-Dekoder fallen unter das vorhandene `'wasm-unsafe-eval'`, der
+Worker kommt aus derselben Herkunft (`worker-src 'self'`), Schriften über
+`FontFace` aus Binärdaten. Der Worker hat eine eigene Richtlinie aus seiner
+Skript-Antwort (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
+connect-src 'self'`, mit `CSP_REPORT=log` auch `report-uri`). E2E geprüft:
+keine Verstöße ([dateien.md](dateien.md)).
 
 **API:** keine Seiten-Richtlinie. Auslieferungen von Dateien/Transfer/Repos
 setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe

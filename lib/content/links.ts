@@ -19,6 +19,11 @@ export function bookmarkHref(place: ContentPlace, bookmarkId?: string): string {
   return `${contentBase(place)}/links${bookmarkId ? `/${bookmarkId}` : ""}`;
 }
 
+/** Grafiken (Mermaid, Excalidraw). */
+export function diagramHref(place: ContentPlace, diagramId?: string): string {
+  return `${contentBase(place)}/grafiken${diagramId ? `/${diagramId}` : ""}`;
+}
+
 /** Ordneransicht der Dateien. */
 export function folderHref(place: ContentPlace, folder: string): string {
   return `${fileHref(place)}${folder ? `?ordner=${encodeURIComponent(folder)}` : ""}`;

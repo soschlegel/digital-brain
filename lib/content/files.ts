@@ -307,14 +307,21 @@ async function resolveVersion(actor: Actor, fileId: string, version?: number): P
   return { id: file.id, name: v.name, mimeType: v.mimeType, size: v.size, sha256: v.sha256, version: v.version, projectId: file.projectId, topicId: file.topicId };
 }
 
-/** Inhalt als Stream (Download/Vorschau). `version` fehlt = aktuelle. */
+type ContentRange = { start: number; end: number };
+
+/**
+ * Inhalt als Stream (Download/Vorschau). `version` fehlt = aktuelle.
+ * `range` (Ende einschließlich) darf eine Funktion der Dateigröße sein —
+ * so kann die Range-Kopfzeile erst nach der Rechteprüfung ausgewertet werden.
+ */
 export async function openFileContent(
   actor: Actor,
   fileId: string,
-  opts: { version?: number; range?: { start: number; end: number } } = {},
-): Promise<{ meta: FileContentMeta; stream: Readable }> {
+  opts: { version?: number; range?: ContentRange | ((size: number) => ContentRange | null) } = {},
+): Promise<{ meta: FileContentMeta; stream: Readable; range: ContentRange | null }> {
   const meta = await resolveVersion(actor, fileId, opts.version);
-  return { meta, stream: openBlob(meta.sha256, opts.range) };
+  const range = (typeof opts.range === "function" ? opts.range(meta.size) : opts.range) ?? null;
+  return { meta, range, stream: openBlob(meta.sha256, range ?? undefined) };
 }
 
 /** Inhalt als Buffer (z. B. für MCP); `maxBytes` liest nur den Anfang. */
