@@ -126,8 +126,8 @@ Manifest: `share_target` → `POST /api/teilen`,
    vorausgewählt, Cookie `db_schnellnotiz_ziel`; Text als Notiz über
    `createQuickNote`, Dateien über `createFile` in die Wurzel des Orts,
    bei gleichem Namen `name (2).ext`), **Als Link speichern** (nur wenn
-   `shareUrl(meta)` eine Adresse findet — Feld `url` oder ein Text, der nur
-   eine Adresse ist — und keine Dateien geteilt wurden; Ziel und Titel aus
+   `shareUrl(meta)` eine Adresse findet — Feld `url`, ein Text, der nur
+   eine Adresse ist, oder ein Text mit genau einer Adresse darin — und keine Dateien geteilt wurden; Ziel und Titel aus
    dem geteilten Titel, `shareToBookmark` über `createQuickBookmark`; ist die
    Adresse am Ziel schon gespeichert, nichts doppelt, Weiterleitung auf den
    vorhandenen Link mit `?hinweis=schon`, siehe [links.md](links.md)),

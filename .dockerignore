@@ -21,6 +21,8 @@ tests
 vitest.config.ts
 e2e
 playwright.config.ts
+e2e-doku
+playwright.doku.config.ts
 playwright-report
 test-results
 blob-report

@@ -184,6 +184,19 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   await page.goto(r.headers().location);
   await expect(page.getByTestId("share-confirm")).toBeVisible();
   await expect(page.getByTestId("share-as-link")).toHaveCount(0);
+
+  // Adresse mitten im Text (so teilen Shop-Apps): Link mit dem Rest als Beschreibung
+  const shop = new FormData();
+  for (const [k, v] of Object.entries({ title: "Dieses Angebot ansehen", text: "Angebot: Hörbox Bundle, Himmelblau https://example.org/d/08aCB", url: "" })) shop.append(k, v);
+  const r2 = await page.request.post("/api/teilen", { multipart: shop, maxRedirects: 0 });
+  await page.goto(r2.headers().location);
+  const box2 = page.getByTestId("share-as-link");
+  await expect(box2).toContainText("https://example.org/d/08aCB");
+  await box2.getByLabel("Speichern in").selectOption({ label: project });
+  await box2.getByRole("button", { name: "Als Link speichern" }).click();
+  await expect(page).toHaveURL(/\/links\/[a-z0-9]+$/);
+  await expect(page.getByTestId("bookmark-title")).toHaveText("Dieses Angebot ansehen");
+  await expect(page.getByText("Angebot: Hörbox Bundle, Himmelblau").first()).toBeVisible();
 });
 
 test.describe("Mobil", () => {

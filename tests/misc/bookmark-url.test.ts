@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOOKMARK_URL_MAX, bookmarkHost, BookmarkUrlError, normalizeBookmarkUrl, singleUrlIn, titleFromUrl, tryNormalizeBookmarkUrl } from "@/lib/bookmarks/url";
+import { BOOKMARK_URL_MAX, bookmarkHost, BookmarkUrlError, embeddedUrlIn, normalizeBookmarkUrl, singleUrlIn, titleFromUrl, tryNormalizeBookmarkUrl } from "@/lib/bookmarks/url";
 
 describe("Links: Adressen prüfen und normalisieren", () => {
   it("normalisiert Schema und Host, behält Pfad, Abfrage und Fragment", () => {
@@ -56,5 +56,18 @@ describe("Links: Adressen prüfen und normalisieren", () => {
     expect(singleUrlIn("https://example.org/a https://example.org/b")).toBeNull();
     expect(singleUrlIn("example.org/ohne-schema")).toBeNull();
     expect(singleUrlIn("javascript:alert(1)")).toBeNull();
+  });
+
+  it("embeddedUrlIn: genau eine Adresse im Text, Rest als Begleittext", () => {
+    expect(embeddedUrlIn("Angebot: Hörbox Bundle, Himmelblau https://example.org/d/08aCB")).toEqual({
+      url: "https://example.org/d/08aCB",
+      rest: "Angebot: Hörbox Bundle, Himmelblau",
+    });
+    // Satzzeichen hinter der Adresse gehören nicht zu ihr.
+    expect(embeddedUrlIn("Schau mal (https://example.org/a). Gut, oder?")?.url).toBe("https://example.org/a");
+    expect(embeddedUrlIn("Zeile eins\nhttps://example.org/a\nZeile drei")).toEqual({ url: "https://example.org/a", rest: "Zeile eins\nZeile drei" });
+    expect(embeddedUrlIn("https://example.org/a https://example.org/b")).toBeNull();
+    expect(embeddedUrlIn("ohne Adresse, nur example.org")).toBeNull();
+    expect(embeddedUrlIn("mit Zugangsdaten https://nutzer:geheim@example.org/")).toBeNull();
   });
 });

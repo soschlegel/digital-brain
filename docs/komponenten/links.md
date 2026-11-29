@@ -96,9 +96,11 @@ auf `…/links/<id>` in der App. Filter „Links“ auf `/suche`, MCP-Typ `link`
   Text, der genau eine Adresse ist, zusätzlich **Als Link speichern**
   (`as=link`); eine schon gespeicherte Adresse meldet sie mit „Vorhandenen
   öffnen“.
-- Teilen-Ziel `/teilen/<id>`: Ist im Geteilten eine Adresse (Feld `url` oder
-  Text, der nur eine Adresse ist) und keine Datei, erscheint **Als Link
-  speichern** mit Zielauswahl und Titel aus dem geteilten Titel. Eine dort
+- Teilen-Ziel `/teilen/<id>`: Ist im Geteilten eine Adresse (Feld `url`,
+  Text, der nur eine Adresse ist, oder Text mit genau einer Adresse darin —
+  `embeddedUrlIn`, so teilen z. B. Shop-Apps) und keine Datei, erscheint
+  **Als Link speichern** als erste Möglichkeit, mit Zielauswahl und Titel
+  aus dem geteilten Titel; der Text ohne die Adresse wird die Beschreibung. Eine dort
   schon gespeicherte Adresse wird nicht doppelt angelegt; es geht auf den
   vorhandenen Eintrag (`?hinweis=schon`). Das Geteilte ist danach entfernt.
 - MCP: Gruppe `links` (`mcp/tools/links.ts`), siehe [mcp.md](mcp.md).

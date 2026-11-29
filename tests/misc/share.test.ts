@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { cleanFilename, multipartBoundary, MultipartLimitError, parseDisposition, parseMultipart, type FileSink } from "@/lib/share/multipart";
-import { numberedName, shareText } from "@/lib/share/service";
+import { numberedName, shareLinkDescription, shareText, shareUrl } from "@/lib/share/service";
 import { fallbackName, loadShare, MAX_PENDING_SHARES, purgeShares, shareRoot, SHARE_TTL_MS, stageShare } from "@/lib/share/staging";
 
 const B = "----testgrenze123";
@@ -128,6 +128,16 @@ describe("Teilen: Text und Namen", () => {
     expect(shareText({ title: "Artikel", text: "Artikel https://example.test/x", url: "https://example.test/x" })).toBe("Artikel https://example.test/x");
     expect(shareText({ title: "", text: "", url: "https://example.test/x" })).toBe("https://example.test/x");
     expect(shareText({ title: "", text: "", url: "" })).toBe("");
+  });
+  it("erkennt eine Adresse mitten im geteilten Text (Shop-Apps) und nimmt den Rest als Beschreibung", () => {
+    const meta = { title: "Dieses Angebot ansehen", text: "Angebot: Hörbox Bundle, Himmelblau https://example.org/d/08aCB", url: "", files: [] };
+    expect(shareUrl(meta)).toBe("https://example.org/d/08aCB");
+    expect(shareLinkDescription(meta, meta.title)).toBe("Angebot: Hörbox Bundle, Himmelblau");
+    // Reine Adresse: keine Beschreibung; Text gleich Titel: nicht doppelt.
+    expect(shareLinkDescription({ title: "", text: "https://example.org/a" }, "")).toBe("");
+    expect(shareLinkDescription({ title: "Artikel", text: "Artikel https://example.org/a" }, "Artikel")).toBe("");
+    // Zwei Adressen: unklar, welche gemeint ist.
+    expect(shareUrl({ text: "https://example.org/a und https://example.org/b", url: "", files: [] })).toBeNull();
   });
   it("nummeriert Dateinamen", () => {
     expect(numberedName("foto.jpg", 2)).toBe("foto (2).jpg");

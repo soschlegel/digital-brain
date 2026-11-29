@@ -84,6 +84,33 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
         <p className="text-xs text-muted">Noch nichts gespeichert — wähle, wohin es soll.</p>
       </section>
 
+      {url && targets.length > 0 && (
+        <section className="card flex flex-col gap-2" data-testid="share-as-link">
+          <h2 className="font-semibold">Als Link speichern</h2>
+          <p className="muted break-all">{url}</p>
+          <ActionForm action={shareToBookmarkAction.bind(null, meta.id)} submitLabel="Als Link speichern" submitClassName="btn w-full sm:w-auto" resetOnSuccess={false}>
+            <div>
+              <label htmlFor="share-link-target" className="label">
+                Speichern in
+              </label>
+              <select id="share-link-target" name="target" className="input" defaultValue={defaultTarget} required>
+                {targets.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="share-link-title" className="label">
+                Titel des Links <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input id="share-link-title" name="title" className="input" maxLength={200} defaultValue={meta.title.slice(0, 200)} placeholder="sonst aus der Adresse" enterKeyHint="done" />
+            </div>
+          </ActionForm>
+        </section>
+      )}
+
       <section className="card flex flex-col gap-2">
         <h2 className="font-semibold">An Transfer schicken</h2>
         <p className="muted">Sofort auf deinen anderen Geräten sichtbar{parts > 1 ? ` (${parts} Einträge)` : ""}.</p>
@@ -121,33 +148,6 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
           </ActionForm>
         )}
       </section>
-
-      {url && targets.length > 0 && (
-        <section className="card flex flex-col gap-2" data-testid="share-as-link">
-          <h2 className="font-semibold">Als Link speichern</h2>
-          <p className="muted break-all">{url}</p>
-          <ActionForm action={shareToBookmarkAction.bind(null, meta.id)} submitLabel="Als Link speichern" submitClassName="btn w-full sm:w-auto" resetOnSuccess={false}>
-            <div>
-              <label htmlFor="share-link-target" className="label">
-                Speichern in
-              </label>
-              <select id="share-link-target" name="target" className="input" defaultValue={defaultTarget} required>
-                {targets.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="share-link-title" className="label">
-                Titel des Links <span className="font-normal text-muted">(optional)</span>
-              </label>
-              <input id="share-link-title" name="title" className="input" maxLength={200} defaultValue={meta.title.slice(0, 200)} placeholder="sonst aus der Adresse" enterKeyHint="done" />
-            </div>
-          </ActionForm>
-        </section>
-      )}
 
       <form action={discardShareAction.bind(null, meta.id)}>
         <button type="submit" className="btn-danger">
