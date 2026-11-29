@@ -32,6 +32,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
+| Export als ZIP (Projekt, Topic) | [export.md](export.md) | fertig |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
 | KI-Auswertung mit eigenen LLM-Endpunkten (Antworten, Kurzfassungen) | [llm.md](llm.md) | Stufe 1 fertig (nur gegen Schein-Server geprüft) |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |

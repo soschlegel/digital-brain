@@ -226,6 +226,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   pwa/          Service Worker (Quelltext, ausgeliefert unter /sw.js)
   jobs/         Warteschlange
   projects/     Projekte, Topics, Mitglieder (Dienste)
+  export/       Export als ZIP (Plan, sichere Namen, Verweise, Archiv als Stream)
   users/        Nutzerverwaltung (Admin)
 mcp/            MCP-Server und Werkzeuge
 worker/         Worker-Prozess (handlers/<bereich>.ts je Bereich)
@@ -459,6 +460,18 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
   Größengrenze, ohne Binärdateien und `node_modules` u. ä.), dateiweise und
   inkrementell nach Blob-Id. Details und Sicherheitsregeln:
   [komponenten/git.md](komponenten/git.md).
+
+### Export als ZIP
+Projekt (mit allen lesbaren Topics) oder Topic als ZIP herunterladen, ohne
+die App nutzbar: Notizen als Markdown mit YAML-Kopf, Dateien im Original,
+Links (`links.md`/`links.json`), Grafiken als Quelltext, `aufgaben.md`,
+`repos.md` (nur Clone-Adressen), `README.md`. Interne Verweise werden über
+den Verweis-Parser auf relative Pfade im ZIP umgeschrieben. Nur Web-Sitzung
+(kein API-Key, kein MCP), ab `VIEWER`, nur Lesbares (`readableWhere`),
+AuditLog, Ratenbegrenzung. Erzeugt als Stream mit `yazl` (Einträge erst bei
+Bedarf geöffnet, Gegendruck, Abbruch schließt alles); Grenzen für Größe und
+Zahl der Einträge vor dem Start. Keine Sicherung. Details:
+[komponenten/export.md](komponenten/export.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint
