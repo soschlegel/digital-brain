@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.12 — KI-Auswertung mit eigenen LLM-Endpunkten
+## 2026-11-29.12 — KI-Auswertung mit eigenen LLM-Endpunkten ([#63](https://github.com/soschlegel/digital-brain/pull/63))
 
 - Neu in der **Verwaltung**: Reiter **KI-Endpunkte**. Admins richten
   Sprachmodelle ein — ein lokales Modell auf einem Rechner im eigenen Netz
