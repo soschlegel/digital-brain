@@ -17,7 +17,31 @@ export type ExtractedDocument =
   /** Seitenweise (PDF); Seite i = pages[i - 1]. */
   | { format: "pages"; pages: string[] };
 
-export type ExtractResult = { ok: true; document: ExtractedDocument; truncated: boolean } | { ok: false; reason: string };
+/**
+ * Eckdaten aus der Datei selbst (PDF-Metadaten). Fremde Angaben: nur als
+ * Text verwenden, Längen sind begrenzt (`cleanMetaText`).
+ */
+export type DocumentMeta = {
+  pageCount?: number;
+  title?: string;
+  author?: string;
+  /** ISO-Zeitpunkt (aus dem PDF-Datumsformat). */
+  created?: string;
+  modified?: string;
+  /** Sprachangabe des Dokuments (z. B. „de-DE“), falls vorhanden. */
+  language?: string;
+  /** Zeichen der Textebene (PDF) — 0 bei Scans. */
+  textChars?: number;
+};
+
+export type ExtractResult =
+  /** `scan` bei ok: Textebene nur auf wenigen Seiten — die Texterkennung kann den Rest ergänzen. */
+  | { ok: true; document: ExtractedDocument; truncated: boolean; meta?: DocumentMeta; scan?: boolean }
+  /** `scan`: kein (nennenswerter) Text, aber ein Kandidat für die Texterkennung (PDF ohne Textebene, Bild). */
+  | { ok: false; reason: string; scan?: boolean; meta?: DocumentMeta };
+
+/** Eine PDF-Seite mit weniger Zeichen (ohne Leerraum) gilt als leer (typisch: Scan mit Stempel/Kopfzeile). */
+export const SCAN_CHARS_PER_PAGE = 25;
 
 /** Obergrenze für den Textauszug je Quelle (Zeichen) — schützt Worker und Index. */
 export const MAX_EXTRACT_CHARS = 2_000_000;
@@ -84,7 +108,7 @@ export async function extractFromBuffer(buf: Buffer, meta: { name: string; mimeT
     case "docx":
       return extractDocx(buf);
     case "image":
-      return { ok: false, reason: "Bilder werden nicht indexiert." };
+      return { ok: false, reason: "Bild ohne Textebene.", scan: true };
     case "markdown":
     case "code":
     case "text":
@@ -101,13 +125,55 @@ export async function extractFromBuffer(buf: Buffer, meta: { name: string; mimeT
   }
 }
 
+/** Länge fremder Metadaten-Texte begrenzen, Steuer- und Richtungszeichen entfernen. */
+export function cleanMetaText(v: unknown, max = 300): string | undefined {
+  if (typeof v !== "string") return undefined;
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, " ").replace(/\s+/g, " ").trim();
+  if (!s) return undefined;
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+/** PDF-Datum „D:20261015143000+01'00'“ → ISO; Unsinn → undefined. */
+export function parsePdfDate(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(Z|[+-]\d{2}'?\d{2}'?)?/.exec(v.trim());
+  if (!m) return undefined;
+  const [, y, mo = "01", d = "01", h = "00", mi = "00", s = "00", tz] = m;
+  let zone = "Z";
+  if (tz && tz !== "Z") zone = `${tz.slice(0, 3)}:${tz.replace(/'/g, "").slice(3, 5) || "00"}`;
+  const date = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}${zone}`);
+  const year = date.getUTCFullYear();
+  if (Number.isNaN(date.getTime()) || year < 1980 || year > 2200) return undefined;
+  return date.toISOString();
+}
+
 async function extractPdf(buf: Buffer): Promise<ExtractResult> {
-  const { extractText } = await import("unpdf");
+  const { extractText, getDocumentProxy } = await import("unpdf");
   let pages: string[];
+  const meta: DocumentMeta = {};
   try {
-    // Mit Rohdaten öffnet und schließt unpdf das Dokument selbst.
-    const res = await extractText(new Uint8Array(buf), { mergePages: false });
-    pages = res.text.map((p) => normalizeNewlines(p));
+    const pdf = await getDocumentProxy(new Uint8Array(buf));
+    try {
+      const res = await extractText(pdf, { mergePages: false });
+      pages = res.text.map((p) => normalizeNewlines(p));
+      meta.pageCount = pdf.numPages;
+      try {
+        const m = await pdf.getMetadata();
+        const info = (m.info ?? {}) as Record<string, unknown>;
+        meta.title = cleanMetaText(info.Title);
+        meta.author = cleanMetaText(info.Author, 200);
+        meta.created = parsePdfDate(info.CreationDate);
+        meta.modified = parsePdfDate(info.ModDate);
+        meta.language = cleanMetaText(info.Language, 20);
+      } catch {
+        // Kaputte Metadaten sind kein Grund, den Text zu verwerfen.
+      }
+    } finally {
+      // Je nach pdf.js-Version heißt das Aufräumen destroy oder nur cleanup.
+      const p = pdf as unknown as { destroy?: () => Promise<void>; cleanup?: () => Promise<void> };
+      await (p.destroy ?? p.cleanup)?.call(p).catch(() => undefined);
+    }
   } catch (err) {
     // Der Inhalt liegt vollständig im Speicher (kein Netz, keine Platte):
     // Jeder Fehler von pdf.js liegt an der Datei selbst. Ein Wiederholen
@@ -117,7 +183,12 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
     if (name === "PasswordException" || /password/i.test(msg)) return { ok: false, reason: "PDF ist passwortgeschützt." };
     return { ok: false, reason: "PDF ist beschädigt oder kein gültiges PDF." };
   }
-  if (pages.every((p) => !p.trim())) return { ok: false, reason: "PDF enthält keinen Text (gescannt?)." };
+  const textChars = pages.reduce((n, p) => n + p.replace(/\s+/g, "").length, 0);
+  meta.textChars = textChars;
+  if (pages.every((p) => !p.trim())) return { ok: false, reason: "PDF enthält keinen Text (gescannt?).", scan: true, meta };
+  // Meist leere Seiten (z. B. Scan mit einzelnen Textseiten): Die vorhandene
+  // Textebene wird indexiert, die Texterkennung darf die leeren Seiten ergänzen.
+  const sparse = pages.length >= 2 && pages.filter((p) => p.replace(/\s+/g, "").length < SCAN_CHARS_PER_PAGE).length >= pages.length * 0.8;
   let total = 0;
   let truncated = false;
   const kept: string[] = [];
@@ -129,7 +200,7 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
     kept.push(p);
     total += p.length;
   }
-  return { ok: true, document: { format: "pages", pages: kept }, truncated };
+  return { ok: true, document: { format: "pages", pages: kept }, truncated, meta, ...(sparse ? { scan: true } : {}) };
 }
 
 async function extractDocx(buf: Buffer): Promise<ExtractResult> {

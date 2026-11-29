@@ -7,6 +7,8 @@
  * e5 erwartet Präfixe: "passage: " für Inhalte, "query: " für Anfragen.
  * Vektoren sind normalisiert — Kosinus-Abstand = 1 − Skalarprodukt.
  */
+import { computeThreadsEnabled, embedInThread } from "@/lib/compute/host";
+
 import { applyTransformersEnv, EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from "./transformers-env";
 
 type Extractor = (
@@ -34,11 +36,30 @@ export function getExtractor(): Promise<Extractor> {
   return globalForEmbedder.__dbEmbedder;
 }
 
-export const EMBED_BATCH_SIZE = 16;
+/**
+ * Stapelgröße: gemessen (Issue #60) waren 4 Abschnitte je Aufruf am
+ * schnellsten — größere Stapel bringen kaum Durchsatz, weil kürzere Texte auf
+ * die Länge des längsten aufgefüllt werden, und blockieren länger.
+ */
+export const EMBED_BATCH_SIZE = 4;
+/** Abschnitte je Nachricht an den Einbett-Thread (Abbruch greift zwischen den Nachrichten). */
+const THREAD_GROUP = 32;
 
 /** Bettet Texte ein, die das Präfix schon tragen ("passage: …"/"query: …"). */
 export async function embedTexts(texts: string[], opts: { batchSize?: number; signal?: AbortSignal } = {}): Promise<number[][]> {
   if (texts.length === 0) return [];
+  // Im Worker-Prozess rechnet ein eigener Thread (lib/compute/host.ts) — die
+  // Ereignisschleife bleibt frei für andere Jobs.
+  if (computeThreadsEnabled() && opts.batchSize === undefined) {
+    const out: number[][] = [];
+    for (let i = 0; i < texts.length; i += THREAD_GROUP) {
+      opts.signal?.throwIfAborted();
+      const part = await embedInThread(texts.slice(i, i + THREAD_GROUP), opts.signal);
+      if (!part) break;
+      out.push(...part);
+    }
+    if (out.length === texts.length) return out;
+  }
   const extractor = await getExtractor();
   const size = opts.batchSize ?? EMBED_BATCH_SIZE;
   const out: number[][] = [];

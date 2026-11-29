@@ -5,6 +5,7 @@
  */
 import "../lib/load-env";
 
+import { computeThreadScript, configureComputeThreads, stopEmbedThread } from "../lib/compute/host";
 import { ensureReferenceBackfill } from "../lib/content/references";
 import { positiveIntFromEnv } from "../lib/env-number";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
@@ -12,6 +13,11 @@ import { prisma } from "../lib/prisma";
 
 import { handlers } from "./handlers";
 import { startWorker } from "./runner";
+
+// Textauszug, Auswertung und Einbetten in eigenen Threads (Issue #60): Die
+// Ereignisschleife bleibt frei, andere Jobs laufen weiter. Das Skript liegt
+// neben diesem Einstieg (dist/compute-thread.js bzw. die TS-Quelle).
+configureComputeThreads({ script: computeThreadScript(import.meta.url) });
 
 // Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
 const worker = startWorker({
@@ -43,6 +49,7 @@ async function shutdown(signal: string) {
   force.unref();
   periodic.stop();
   await worker.stop();
+  await stopEmbedThread();
   await prisma.$disconnect();
   process.exit(0);
 }

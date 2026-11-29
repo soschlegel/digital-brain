@@ -5,7 +5,7 @@
  */
 import type { Prisma } from "@prisma/client";
 
-import { extractFromBuffer } from "@/lib/rag/extract";
+import { extractDocument } from "@/lib/rag/extract-safe";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";
 import { prisma } from "@/lib/prisma";
 
@@ -61,7 +61,7 @@ export const fileSource: SourceProvider = {
     };
     if (f.size > MAX_INDEX_FILE_BYTES) return { ...base, unsupported: "Datei ist zu groß für die Indexierung." };
     if (!(await blobExists(f.sha256))) throw new Error("Dateiinhalt fehlt in der Ablage.");
-    const result = await extractFromBuffer(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType });
+    const result = await extractDocument(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType });
     if (!result.ok) return { ...base, unsupported: result.reason };
     return { ...base, document: result.document, truncated: result.truncated };
   },

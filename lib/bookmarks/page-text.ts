@@ -16,7 +16,7 @@
  */
 import { Parser } from "htmlparser2";
 
-import { extractFromBuffer } from "@/lib/rag/extract";
+import { extractDocument } from "@/lib/rag/extract-safe";
 
 import type { FetchContentType } from "./fetch-http";
 
@@ -314,7 +314,7 @@ export function htmlToPageText(html: string): PageText {
 /** Wertet eine abgerufene Antwort aus. Kein Text = nicht unterstützt (kein Fehler). */
 export async function extractPage(body: Buffer, contentType: FetchContentType, charset: string | null): Promise<PageExtract> {
   if (contentType === "application/pdf") {
-    const res = await extractFromBuffer(body, { name: "seite.pdf", mimeType: "application/pdf" }).catch(() => ({ ok: false as const, reason: "PDF ließ sich nicht lesen." }));
+    const res = await extractDocument(body, { name: "seite.pdf", mimeType: "application/pdf" }).catch(() => ({ ok: false as const, reason: "PDF ließ sich nicht lesen." }));
     if (!res.ok) return { ok: false, reason: res.reason };
     const doc = res.document;
     const raw = doc.format === "pages" ? doc.pages.join("\n\n") : doc.text;
