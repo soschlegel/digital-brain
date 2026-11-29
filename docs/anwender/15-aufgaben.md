@@ -1,0 +1,59 @@
+# Aufgaben
+
+Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufen` ist eine Aufgabe. Die App sammelt sie für dich im Reiter **Aufgaben** und auf der Übersicht. Die Notiz bleibt dabei das Original: Hakst du eine Aufgabe ab, ändert sich genau diese Zeile in der Notiz.
+
+## Eine Aufgabe schreiben
+
+Schreib in einer Notiz eine Zeile, die mit `- [ ] ` beginnt, zum Beispiel:
+
+```
+- [ ] Geschenk für Oma besorgen bis Freitag @Bea
+- [ ] Steuer machen am 12.3.
+- [x] Brot kaufen
+```
+
+Im Editor hilft der Knopf **Aufgabenliste** in der Werkzeugleiste. `- [x]` heißt: erledigt. Zeilen in Codeblöcken zählen nicht als Aufgaben.
+
+### Fälligkeit
+
+Steht in der Zeile eine Zeitangabe, wird sie zur **Fälligkeit**: zum Beispiel „morgen“, „bis Freitag“, „am 12.3.“, „12. März“, „in 3 Tagen“, „nächste Woche“ oder „Ende des Monats“, gern auch mit Uhrzeit („Freitag 15 Uhr“).
+
+Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Ein „morgen“ von vorgestern ist also gestern gewesen, und die Aufgabe steht dann unter **Überfällig**. Die App erkennt nur eindeutige Angaben. „Morgens“, „Guten Morgen“ oder Vergangenes wie „letzten Montag“ werden nicht zur Fälligkeit. „Um 3 Uhr“ ohne „nachmittags“ ist mehrdeutig, dann gilt nur der Tag.
+
+### Zuständig: @Name
+
+Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Eine Vorschlagsliste beim Tippen von `@` gibt es im Editor nicht. Benachrichtigungen verschickt die App nicht.
+
+## Der Reiter Aufgaben
+
+In jedem Projekt und Topic gibt es den Reiter **Aufgaben** gleich nach **Notizen**. Im Projekt siehst du die Aufgaben des Projekts und aller Topics, die du sehen darfst. Im Topic siehst du nur die Aufgaben dieses Topics.
+
+Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Diese Woche**, **Später** und **Ohne Datum**. Oben wählst du:
+
+- **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
+- **Erledigte zeigen** bzw. **Erledigte ausblenden**.
+
+Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
+
+## Abhaken
+
+Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
+
+Jedes Abhaken ist eine Änderung der Notiz. Hakst du mehrere Aufgaben kurz nacheinander ab, fasst die App das zu einer Version zusammen, wie beim automatischen Speichern (siehe [Versionen](05-notizen.md#versionen)). Hat jemand die Zeile inzwischen geändert oder gelöscht, hakt die App nichts ab und sagt dir das. Lade die Seite dann neu.
+
+Abhaken darf, wer die Notiz bearbeiten darf. Mit Leserecht siehst du die Aufgaben, kannst sie aber nicht abhaken.
+
+## Schnell eine Aufgabe anlegen
+
+Oben im Reiter **Aufgaben** steht das Feld **Neue Aufgabe**. Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
+
+- **Sammel-Notiz „Aufgaben“**: Die App hängt die Zeile an die Notiz „Aufgaben“ dieses Ortes an. Gibt es sie noch nicht, legt die App sie an.
+- Eine bestimmte Notiz: Die Zeile kommt ans Ende dieser Notiz.
+
+## Auf der Übersicht
+
+Die Übersicht zeigt unter **Offene Aufgaben** die nächsten offenen Aufgaben aus allen Projekten und Topics, die du sehen darfst. Deine eigenen stehen oben, darin die fälligen zuerst.
+
+## Mit KI-Assistenten
+
+Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).

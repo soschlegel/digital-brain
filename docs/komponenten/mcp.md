@@ -114,6 +114,11 @@ als Version).
 | `list_note_versions` | lesen | Versionen, neueste zuerst |
 | `create_note` | schreiben | am Projekt oder Topic |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title` |
+| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; Texte in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
+| `create_task` | schreiben | Zeile am Ende einer Notiz bzw. der Sammel-Notiz „Aufgaben“ des Ortes |
+| `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
+| `list_date_suggestions` | lesen | erkannte Termine einer Notiz mit Schlüssel ([kalender.md](kalender.md)) |
+| `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
 | `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse); Titel, Adresse, Beschreibung in Daten-Markierungen; Link auf den Eintrag in der App |
 | `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis) |
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional; gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate` |

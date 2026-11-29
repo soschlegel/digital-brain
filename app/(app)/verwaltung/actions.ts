@@ -6,8 +6,19 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
 import { requireAdmin } from "@/lib/auth/session";
+import { setGoogleCalendarEnabled } from "@/lib/calendar/google/config";
 import { setConnectorUrl } from "@/lib/settings/connector";
 import { inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
+
+/** Google Kalender (direktes Eintragen) für die Instanz ein- bzw. ausschalten. */
+export async function setCalendarEnabledAction(enabled: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setGoogleCalendarEnabled(await requireAdmin(), enabled);
+    return { message: enabled ? "Direktes Eintragen in Google Kalender ist eingeschaltet." : "Direktes Eintragen ist ausgeschaltet." };
+  });
+  revalidatePath("/", "layout");
+  return res;
+}
 
 export async function setMfaRequiredAction(required: boolean, _s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {

@@ -7,6 +7,56 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.4 — Aufgaben aus Notizen, Termine in den Kalender
+
+- Aufgaben: Jede Zeile `- [ ] …` in einer Notiz ist jetzt eine Aufgabe. Der
+  neue Reiter „Aufgaben“ (gleich nach „Notizen“) sammelt sie je Projekt und
+  Topic, geordnet nach Fälligkeit: Überfällig, Heute, Diese Woche, Später,
+  Ohne Datum. Filter „Alle“ / „Meine“, erledigte ein- und ausblendbar, ein
+  Tipp auf die Notiz springt direkt an die Zeile.
+- Abhaken geht in der Liste, auf der Übersicht und in der gelesenen Notiz —
+  die App setzt das Häkchen in der Zeile der Notiz. Hat jemand die Zeile
+  inzwischen geändert, hakt sie nichts Falsches ab, sondern sagt Bescheid.
+- Fälligkeit und Zuständigkeit direkt in der Zeile: „bis Freitag“, „am 12.3.“,
+  „morgen 15 Uhr“ …; `@Name` ordnet die Aufgabe einer Person des Projekts
+  oder Topics zu („Meine“).
+- „Neue Aufgabe“: schnell eine Zeile anlegen — in eine gewählte Notiz oder
+  in die Sammel-Notiz „Aufgaben“ des Ortes.
+- Die Übersicht zeigt „Offene Aufgaben“: deine zuerst, die fälligen oben.
+- Termine: Steht in einer Notiz „Morgen Besuch Eltern“ oder „Freitag 18 Uhr
+  Kino“, zeigt die Notiz „Termin erkannt“. „Morgen“ gilt ab dem Zeitpunkt, an
+  dem die Zeile geschrieben wurde. Die App nutzt feste Regeln und rät nicht;
+  Mehrdeutiges lässt sie weg.
+- „In den Kalender“ öffnet einen kleinen Dialog (Titel, Datum, Uhrzeit oder
+  ganztägig, Dauer, Beschreibung mit Link zur Notiz). Von dort geht es mit
+  einem Tipp in den Google Kalender (vorausgefüllt, ohne Einrichtung) oder
+  als .ics-Datei in jeden anderen Kalender. Danach steht „Im Kalender“ da;
+  „Kein Termin“ blendet einen Vorschlag aus. Auch an Aufgaben mit Fälligkeit.
+- Optional: direkt in einen Google-Kalender eintragen. Jede Person verbindet
+  dafür ihr Google-Konto (Einstellungen → Kalender) und wählt je Projekt oder
+  Topic ihren Zielkalender — ein gemeinsamer Familienkalender geht bei beiden.
+  Erst sichtbar, wenn ein Admin es einschaltet.
+- KI-Assistenten können Aufgaben auflisten, anlegen und abhaken, erkannte
+  Termine lesen und einen fertigen Kalender-Link vorschlagen — eintragen
+  kann nur der Mensch.
+
+Für den Betrieb:
+
+- Drei neue Migrationen (rein ergänzend: Aufgaben-Index, Termin-Merker,
+  Google-Kalender-Verbindungen). Sie laufen beim Start automatisch; der
+  Worker zieht danach die Aufgaben vorhandener Notizen nach (Job
+  `tasks.backfill`, einmal beim Start und dann alle 6 Stunden).
+- Keine neuen Variablen. Das direkte Eintragen in Google Kalender nutzt den
+  vorhandenen Google-Client (`AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`), ist
+  standardmäßig aus und braucht bei Google die Calendar API, zwei Bereiche,
+  Testnutzer und eine zusätzliche Weiterleitungs-URI — Schritt für Schritt in
+  `docs/betrieb/zugangsdaten.md`, Abschnitt 9. Danach unter Verwaltung
+  einschalten.
+- Sicherheit: Der Google-Link ist nur eine Navigation (CSP unverändert).
+  Beim direkten Eintragen ruft der Server nur feste Google-Adressen auf;
+  Tokens liegen verschlüsselt in der Datenbank und werden beim Trennen bei
+  Google widerrufen.
+
 ## 2026-11-29.3 — PDFs überall ansehen, Dokumente mit Notizen verlinken ([#44](https://github.com/soschlegel/digital-brain/pull/44))
 
 - PDFs zeigt die App jetzt in einem eigenen Betrachter — auch am Handy und in

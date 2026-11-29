@@ -25,7 +25,7 @@ nie in einem Screenshot.
 | [API-Keys](#6-api-keys-für-mcp-und-git) | KI-Assistenten (MCP) und Git | bei Bedarf | in der App | im jeweiligen Client |
 | [Token für Git-Spiegel](#7-token-für-spiegel-privater-repositories) | private Repos spiegeln | bei Bedarf | GitHub (o. a.) | in der App am Spiegel |
 | [claude.ai-Connector](#8-claudeai-connector-gateway) | Claude im Browser/Handy | bei Bedarf | eigenes Gateway | Verwaltung bzw. `MCP_CONNECTOR_URL` |
-| [Google Kalender](#9-google-kalender-geplant) | Termine aus Notizen eintragen | geplant | Google Cloud Console | folgt mit der Funktion |
+| [Google Kalender](#9-google-kalender) | Termine aus Notizen direkt eintragen (der vorausgefüllte Link braucht nichts) | bei Bedarf | Google Cloud Console (Projekt aus Abschnitt 4) | dieselben `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, Weiterleitungs-URI ergänzen, Verwaltung → Einschalten |
 | [Entwicklung: GitHub CLI](#10-für-die-entwicklung-github-cli) | Pull Requests, Project | nur Entwicklung | `gh auth login` | lokal im Schlüsselbund |
 
 ## 1. Datenbank-Passwort
@@ -166,20 +166,96 @@ fragt das Gateway nach dem persönlichen API-Key.
 
 Vollständige Anleitung: [claude-connector.md](claude-connector.md).
 
-## 9. Google Kalender (geplant)
+## 9. Google Kalender
 
-Noch nicht gebaut. Vorgesehen sind zwei Wege, Termine aus Notizen in den
-Kalender zu bringen:
+Die App erkennt Termine in Notizen („Morgen Besuch Eltern“) und bringt sie
+nach Bestätigung in den Kalender — auf zwei Wegen:
 
-- **Vorausgefüllter Kalender-Link** — braucht keine Einrichtung.
-- **Direktes Eintragen mit Zielkalender je Topic** — dafür wird im selben
-  Google-Cloud-Projekt wie in Abschnitt 4 nötig sein: die **Google Calendar
-  API** aktivieren, im OAuth-Zustimmungsbildschirm die Kalender-Berechtigung
-  ergänzen und (im Status „Test“) alle Beteiligten als Testnutzer eintragen.
-  Jede Person verbindet danach ihr Google-Konto einmal in der App.
+- **Vorausgefüllter Kalender-Link und .ics-Datei** — funktioniert sofort,
+  ohne jede Einrichtung und ohne Berechtigung. Die App öffnet nur die Seite
+  „Termin anlegen“ des Google Kalenders bzw. lädt eine Datei; gespeichert
+  wird dort von der Person selbst.
+- **Direkt eintragen mit Zielkalender je Topic** — braucht die folgenden
+  Schritte. Bis ein Admin es einschaltet, ist es für Nutzer unsichtbar.
 
-Die genauen Schritte, Berechtigungen und Variablen stehen hier, sobald die
-Funktion ausgeliefert ist.
+Es gibt **keine neue Variable**: Der Kalender nutzt denselben OAuth-Client
+wie die Anmeldung über Google (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+Abschnitt 4). Die Verbindung zum Kalender ist aber **getrennt von der
+Anmeldung** — wer sich über GitHub anmeldet, kann trotzdem ein Google-Konto
+für den Kalender verbinden. Fehlt die Google-Anmeldung noch, zuerst
+Abschnitt 4 bis Schritt 5 durchgehen (die Anmeldung selbst muss niemand
+benutzen).
+
+### 9.1 Einrichten bei Google (einmalig, im Projekt aus Abschnitt 4)
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → dasselbe
+   Projekt → **APIs & Dienste → Bibliothek** → „Google Calendar API“ →
+   **Aktivieren**.
+2. **APIs & Dienste → OAuth-Zustimmungsbildschirm** (bzw. „Google Auth
+   Platform → Datenzugriff“) → **Bereiche hinzufügen oder entfernen** → diese
+   beiden Bereiche ergänzen (über die Suche oder „Manuell hinzufügen“):
+   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` —
+     Liste der eigenen Kalender sehen (zum Wählen des Zielkalenders)
+   - `https://www.googleapis.com/auth/calendar.events` — Termine in den
+     eigenen Kalendern anlegen
+
+   Das ist der kleinste ausreichende Umfang. Bewusst **nicht**
+   `calendar.events.owned` — damit ließe sich nicht in einen gemeinsamen
+   Familienkalender schreiben, der dem Partner gehört.
+3. **Testnutzer:** Solange die App im Status „Test“ ist, dürfen nur die
+   eingetragenen Testnutzer zustimmen. Unter **Zielgruppe / Testnutzer**
+   jede Person eintragen, die ihren Kalender verbinden soll (die Adresse
+   ihres Google-Kontos). Hinweis: Im Status „Test“ laufen die Zustimmungen
+   für diese Bereiche nach einigen Tagen ab — dann zeigt die App „getrennt“
+   und die Person verbindet neu. Dauerhaft hilft nur, die App zu
+   veröffentlichen (bei diesen Bereichen mit Prüfung durch Google).
+4. **APIs & Dienste → Anmeldedaten** → den OAuth-Client (Webanwendung) aus
+   Abschnitt 4 öffnen → **Autorisierte Weiterleitungs-URIs** → zusätzlich
+   eintragen:
+   `https://brain.example.de/api/kalender/google/callback`
+   (die Adresse zeigt die App auch unter **Verwaltung → Google Kalender**).
+   Speichern; Änderungen wirken nach wenigen Minuten.
+
+### 9.2 Einschalten in der App
+
+1. Als Admin **Verwaltung → Google Kalender (direkt eintragen)** →
+   **Einschalten**. Ohne `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` ist der Knopf
+   nicht da. Ausschalten blendet alles wieder aus (Verbindungen bleiben
+   gespeichert).
+2. Jede Person: **Einstellungen → Kalender → Google-Konto verbinden** →
+   bei Google anmelden, **beide** Kalender-Berechtigungen bestätigen. Danach
+   steht dort „Verbunden mit …“.
+3. Jede Person wählt unter **Zielkalender je Ort** für ihre Projekte bzw.
+   Topics einen ihrer Kalender (am Topic sonst der des Projekts). Ein
+   gemeinsamer Familienkalender, auf den beide Schreibrecht haben, ist bei
+   beiden wählbar.
+4. In einer Notiz mit erkanntem Termin: **In den Kalender** → **Direkt
+   eintragen in „…“**.
+
+### 9.3 Trennen und Widerruf
+
+- **Einstellungen → Kalender → Trennen** widerruft den Zugriff bei Google und
+  löscht Token und Zielkalender in der App. War Google nicht erreichbar, sagt
+  die App das — dann den Zugriff zusätzlich unter
+  myaccount.google.com → **Sicherheit → Drittanbieter-Zugriff** entfernen.
+- Widerruft jemand den Zugriff bei Google, zeigt die App die Verbindung beim
+  nächsten Eintragen als „getrennt“ mit **Neu verbinden**.
+- Tokens liegen verschlüsselt in der Datenbank (Schlüssel aus `AUTH_SECRET`)
+  und werden nie angezeigt. Wer `AUTH_SECRET` ändert, muss die Kalender neu
+  verbinden.
+
+### 9.4 Fehlerbilder
+
+| Meldung / Bild | Ursache | Abhilfe |
+|---|---|---|
+| Google zeigt „Fehler 400: redirect_uri_mismatch“ | Weiterleitungs-URI fehlt oder weicht ab (http/https, Schrägstrich, Port) | 9.1 Schritt 4 genau so eintragen wie unter Verwaltung angezeigt; `PUBLIC_URL` prüfen |
+| „Zugriff wurde nicht erlaubt … Testnutzer“ bzw. Google: „Zugriff blockiert“ | Konto ist kein Testnutzer, oder Abbruch | 9.1 Schritt 3 |
+| „Die Google Calendar API ist … nicht aktiviert“ | API im Projekt aus | 9.1 Schritt 1 (wirkt nach einigen Minuten) |
+| „Es wurden nicht beide Kalender-Berechtigungen erlaubt“ | Häkchen bei Google abgewählt oder Bereich nicht im Zustimmungsbildschirm | neu verbinden und beide bestätigen; 9.1 Schritt 2 |
+| „Google hat keinen dauerhaften Zugriff erteilt“ | Google gab kein Refresh-Token | Zugriff unter myaccount.google.com entfernen, neu verbinden |
+| „Google lehnt die Zugangsdaten der App ab“ | `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` falsch oder Client-Typ nicht „Webanwendung“ | Abschnitt 4 |
+| Verbindung „getrennt“ | Zugriff widerrufen oder (Status „Test“) abgelaufen | neu verbinden |
+| „… kein Schreibrecht“ / „Zielkalender gibt es nicht mehr“ | Kalender gelöscht oder nur lesend geteilt | anderen Zielkalender wählen |
 
 ## 10. Für die Entwicklung: GitHub CLI
 
