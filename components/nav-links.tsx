@@ -4,7 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
-export type NavItem = { href: string; label: string };
+export type NavItem = { href: string; label: string; /** Zähler am Punkt (z. B. überfällige Aufgaben), 0/fehlt = keiner. */ badge?: number; badgeLabel?: string };
+
+/** Kleiner Zähler an einem Navigationspunkt. */
+function Badge({ n, label, className = "" }: { n?: number; label?: string; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-danger px-1 text-[0.65rem] font-semibold leading-4 text-white ${className}`} data-testid="nav-badge">
+      <span aria-hidden="true">{n > 99 ? "99+" : n}</span>
+      <span className="sr-only">{` (${label ?? n})`}</span>
+    </span>
+  );
+}
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -24,6 +35,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
           className="rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-bg hover:text-ink aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-700"
         >
           {it.label}
+          <Badge n={it.badge} label={it.badgeLabel} className="ml-1" />
         </Link>
       ))}
     </nav>
@@ -93,7 +105,10 @@ export function BottomNav({ items, more, signOut }: { items: NavItem[]; more: Na
       <div className="mx-auto flex max-w-md items-stretch gap-1 px-2 py-1">
         {items.map((it) => (
           <Link key={it.href} href={it.href} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={`${BAR_ITEM} flex-1`}>
-            {ICONS[it.href]}
+            <span className="relative">
+              {ICONS[it.href]}
+              <Badge n={it.badge} label={it.badgeLabel} className="absolute -right-2.5 -top-1" />
+            </span>
             <span>{it.label}</span>
           </Link>
         ))}

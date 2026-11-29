@@ -17,7 +17,9 @@ test.afterAll(() => ws.cleanup());
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 test("README: relative Bilder und Links im selben Ref, SVG und Ausbruch blockiert", async ({ page }) => {
-  test.setTimeout(120_000);
+  // Der erste Abruf des Spiegels wartet auf den Worker; der indexiert im Gesamtlauf
+  // gleichzeitig große PDFs und kommt dann erst nach bis zu einer Minute dazu (Issue #60).
+  test.setTimeout(200_000);
   // Quelle: lokales Repo (Spiegel über die E2E-Freigabe)
   const src = path.join(ws.work, `quelle-${uid()}`);
   await ws.gitOk(["init", "-q", src]);
@@ -62,7 +64,7 @@ test("README: relative Bilder und Links im selben Ref, SVG und Ausbruch blockier
   await page.getByLabel("Quell-URL (nur https://)").fill(pathToFileURL(src).toString());
   await page.getByRole("button", { name: "Repo anlegen" }).click();
   const readme = page.getByTestId("readme");
-  await expect(readme).toContainText("Bilderbuch", { timeout: 60_000 });
+  await expect(readme).toContainText("Bilderbuch", { timeout: 150_000 });
 
   // Rasterbild: inline über den Rohinhalt, wird tatsächlich geladen
   const logo = readme.getByRole("img", { name: "Logo" });

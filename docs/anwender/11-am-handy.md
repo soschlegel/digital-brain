@@ -57,6 +57,10 @@ Warst du beim Teilen nicht angemeldet, geht das Geteilte verloren. Melde dich an
 
 Die Seite [Teilen an Digital Brain](/teilen) erklärt dir diese Schritte auch in der App.
 
+## Erinnerungen aufs Handy
+
+Die App kann dich an fällige Aufgaben erinnern, mit einer Mitteilung wie von jeder anderen App. Schalte das unter **Einstellungen → Erinnerungen** mit **Push auf diesem Gerät einschalten** ein und erlaube Mitteilungen. Am Android-Handy klappt es am zuverlässigsten in der über Chrome installierten App. Ein Tipp auf die Mitteilung öffnet die App direkt an der Aufgabe. Alles Weitere steht unter [Erinnerungen](17-erinnerungen.md).
+
 ## Grenzen auf dem iPhone und iPad
 
 Apple erlaubt Web-Apps kein Teilen-Ziel. Digital Brain taucht deshalb im Teilen-Menü des iPhones nicht auf. Das ist keine Einstellung, die du ändern könntest.
@@ -68,6 +72,8 @@ Als Ersatz nimmst du den **Transfer**:
 3. Der Eintrag erscheint sofort auf deinen anderen Geräten.
 
 Wenn du die App auf den Home-Bildschirm gelegt hast, ist das nur ein Tipp.
+
+Mitteilungen (Erinnerungen) gibt es auf dem iPhone und iPad nur für die App auf dem Home-Bildschirm, ab iOS 16.4. In Safari selbst lässt sich Push nicht einschalten.
 
 ## Typische Stolpersteine
 

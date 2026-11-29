@@ -134,6 +134,10 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
   ```
 - **Git-Spiegel mit Token:** jeder Abruf scheitert (Fehlermeldung am Repo);
   Token in den Repo-Einstellungen neu eintragen.
+- **Push-Erinnerungen:** Der private VAPID-Schlüssel (`push.vapid`) ist
+  unlesbar. Die App legt beim nächsten Bedarf ein neues Schlüsselpaar an und
+  löscht alle Push-Abos; jede Person schaltet unter **Einstellungen →
+  Erinnerungen** Push auf ihren Geräten neu ein.
 - Nicht betroffen: Sitzungen (in der Datenbank), API-Keys (Hash),
   Dateien, Repos, Notizen.
 

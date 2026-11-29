@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { CACHE_PREFIX, cacheVersion, PRECACHE_URLS, serviceWorkerSource } from "@/lib/pwa/service-worker";
+import { CACHE_PREFIX, cacheVersion, PRECACHE_URLS, serviceWorkerSource, SW_REVISION } from "@/lib/pwa/service-worker";
 
 describe("Web-App-Manifest", () => {
   const m = manifest();
@@ -111,5 +111,79 @@ describe("Service Worker", () => {
       const out = await runWorker(r, { online: true });
       expect(out.res, r.url).toBeNull();
     }
+  });
+});
+
+describe("Service Worker: Push-Mitteilungen", () => {
+  /** Worker mit nachgebildeten registration/clients laden. */
+  function load(windows: Array<{ url: string }> = []) {
+    const listeners: Record<string, (e: unknown) => void> = {};
+    const shown: Array<{ title: string; options: { body: string; tag: string; data: { url: string } } }> = [];
+    const actions: string[] = [];
+    const clientList = windows.map((w) => ({
+      url: w.url,
+      focus: async function () {
+        actions.push(`focus ${w.url}`);
+        return this;
+      },
+      navigate: async (u: string) => void actions.push(`navigate ${u}`),
+    }));
+    const self = {
+      location: new URL("https://brain.example.test/"),
+      addEventListener: (t: string, fn: (e: unknown) => void) => (listeners[t] = fn),
+      skipWaiting: async () => undefined,
+      registration: { showNotification: async (title: string, options: never) => void shown.push({ title, options }) },
+      clients: {
+        claim: async () => undefined,
+        matchAll: async () => clientList,
+        openWindow: async (u: string) => void actions.push(`open ${u}`),
+      },
+    };
+    new Function("self", "caches", "fetch", "Response", "Request", "URL", serviceWorkerSource("t"))(self, {}, fetch, Response, Request, URL);
+    const fire = async (type: string, event: Record<string, unknown>) => {
+      let done: Promise<unknown> = Promise.resolve();
+      listeners[type]({ ...event, waitUntil: (p: Promise<unknown>) => (done = p) });
+      await done;
+    };
+    return { fire, shown, actions };
+  }
+  const data = (v: unknown) => ({ json: () => (typeof v === "string" ? JSON.parse(v) : v) });
+
+  it("zeigt die Mitteilung mit Titel, Text und Ziel", async () => {
+    const w = load();
+    await w.fire("push", { data: data({ title: "Zahnarzt anrufen", body: "heute 15:00 Uhr", url: "/projekte/a/notizen/n#aufgabe-z2", tag: "db-aufgabe-1" }) });
+    expect(w.shown).toEqual([{ title: "Zahnarzt anrufen", options: { body: "heute 15:00 Uhr", tag: "db-aufgabe-1", icon: "/icons/icon-192.png", data: { url: "/projekte/a/notizen/n#aufgabe-z2" } } }]);
+  });
+
+  it("kaputte oder fremde Nutzlast: neutrale Mitteilung, nur interne Ziele", async () => {
+    const w = load();
+    await w.fire("push", { data: { json: () => JSON.parse("{kaputt") } });
+    await w.fire("push", { data: data({ title: "x", url: "https://evil.example.org/" }) });
+    await w.fire("push", { data: data({ title: "y", url: "//evil.example.org/x" }) });
+    await w.fire("push", { data: null });
+    expect(w.shown.map((s) => [s.title, s.options.data.url])).toEqual([
+      ["Digital Brain", "/"],
+      ["x", "/"],
+      ["y", "/"],
+      ["Digital Brain", "/"],
+    ]);
+  });
+
+  it("Klick: offenes Fenster nach vorn und an die Stelle, sonst neues Fenster", async () => {
+    const close = () => undefined;
+    const open = load([{ url: "https://brain.example.test/suche" }]);
+    await open.fire("notificationclick", { notification: { close, data: { url: "/projekte/a/aufgaben" } } });
+    expect(open.actions).toEqual(["focus https://brain.example.test/suche", "navigate /projekte/a/aufgaben"]);
+    const none = load([{ url: "https://anders.example.test/" }]);
+    await none.fire("notificationclick", { notification: { close, data: { url: "https://evil.example.org/" } } });
+    expect(none.actions).toEqual(["open /"]);
+  });
+
+  it("Caching unverändert, neue Fassung des Workers", () => {
+    const src = serviceWorkerSource("t");
+    expect(src).toContain(`Fassung ${SW_REVISION}`);
+    expect(SW_REVISION).toBeGreaterThanOrEqual(2);
+    const push = src.slice(src.indexOf('addEventListener("push"'));
+    expect(push).not.toContain("cache");
   });
 });

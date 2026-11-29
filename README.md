@@ -73,6 +73,15 @@ zeigt die nächsten offenen. Abhaken in der Liste oder in der gelesenen Notiz
 ändert genau diese Zeile. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.
 
+**Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
+Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
+Vorlauf bei Uhrzeiten, morgens einer Zusammenfassung statt vieler
+Einzelmitteilungen, Ruhezeiten und stummen Orten. Den Inhalt der Mitteilung
+kann jede Person ausblenden; der Push-Dienst des Browsers sieht ihn nie
+(Ende-zu-Ende verschlüsselt). Auf der Übersicht steht „Heute“ (fällig,
+überfällig, als Nächstes), die Navigation zeigt Überfälliges als Zahl.
+Keine E-Mail, keine zusätzliche Einrichtung.
+
 **Termine in den Kalender.** Zeitangaben wie „Morgen Besuch Eltern“ oder
 „Freitag 18 Uhr Kino“ erkennt die App nach festen Regeln (ohne Sprachmodell,
 relativ zum Zeitpunkt, an dem die Zeile geschrieben wurde) und schlägt einen

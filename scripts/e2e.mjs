@@ -23,6 +23,7 @@ import pg from "pg";
 
 import { startGoogleFake } from "./google-calendar-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
+import { startPushFake } from "./push-fake.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
@@ -134,6 +135,11 @@ log(`Google-Schein-Server auf ${googleFake.url}`);
 const linkFake = await startLinkTargetFake();
 serverEnv.BOOKMARK_FETCH_TEST_ORIGIN = linkFake.url;
 log(`Link-Zielseiten auf ${linkFake.url}`);
+// Schein-Push-Dienst für Erinnerungen: nur dieser Ursprung ist für Push-Abos
+// freigegeben, nur mit dieser *_e2e-Datenbank (lib/push/hosts.ts).
+const pushFake = await startPushFake();
+serverEnv.PUSH_TEST_ORIGIN = pushFake.url;
+log(`Push-Dienst (Schein) auf ${pushFake.url}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -187,6 +193,7 @@ function stopServer() {
   stopChild(worker);
   void googleFake.close();
   void linkFake.close();
+  void pushFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -223,7 +230,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, PUSH_FAKE_URL: pushFake.url },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });

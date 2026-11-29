@@ -24,6 +24,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
+| Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -211,6 +212,8 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   bookmarks/    Links (gesammelte Adressen; Modell Bookmark)
   dates/        Zeit-Erkennung (deutsche Zeitangaben, Zeitzone über Intl)
   tasks/        Aufgaben-Index aus Notizen (Parser, Abgleich, Dienste)
+  reminders/    Erinnerungen: Planung (rein), Lauf, Einstellungen, „Heute“
+  push/         Web-Push: erlaubte Push-Dienste, VAPID, Versand, Abos
   calendar/     Terminvorschläge, Google-Link/.ics, Google-Anbindung (google/)
   diagrams/     Mermaid, Excalidraw
   git/          Repos, Smart-HTTP, Spiegel, Anzeige
@@ -295,6 +298,11 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   Fälligkeit `dueDate`/`dueTime` mit Bezug `dueRef`, `mentions`,
   `assigneeIds`; Ort über die Notiz) + **NoteTaskState** (abgeglichene
   Version je Notiz, Bestand per Worker-Job `tasks.backfill`).
+- **PushSubscription** (Web-Push-Abo je Gerät: Adresse beim Push-Dienst,
+  Schlüssel `p256dh`/`auth`, grobe Gerätebezeichnung, zuletzt zugestellt),
+  **ReminderSettings** (persönliche Einstellungen der Erinnerungen, stumme
+  Orte), **ReminderSent** (gesendete Erinnerungen je Person, Anlass und
+  Schlüssel — Idempotenz); [komponenten/erinnerungen.md](komponenten/erinnerungen.md).
 - **CalendarEntry** (Merker je Notiz und Terminvorschlag: Weg `LINK` |
   `ICS` | `GOOGLE` | `DISMISSED`, wer, wann, Termin, Google-Link).
   **CalendarConnection** (verbundenes Google-Konto je Nutzer, Tokens
@@ -353,6 +361,20 @@ gelesener Notiz ändert genau die Zeile über den Notiz-Dienst
 (`baseVersion`, Konflikt statt falscher Zeile). Reiter „Aufgaben“ nach
 „Notizen“, Kachel auf der Übersicht, MCP. Details:
 [komponenten/aufgaben.md](komponenten/aufgaben.md).
+
+### Erinnerungen
+An fällige Aufgaben erinnert die App per **Web-Push** (je Person und Gerät
+selbst eingeschaltet, keine E-Mail) und mit dem Bereich **„Heute“** auf der
+Übersicht samt Zähler. Der Worker plant alle 5 Minuten je Person (rein in
+`lib/reminders/plan.ts`): zugewiesene Aufgaben mit Uhrzeit mit Vorlauf,
+morgens EINE Zusammenfassung (heute fällig, neu überfällig; nicht
+zugewiesene aus Orten, an denen man mitarbeitet, nur hier), Ruhezeiten,
+Bündelung, Europe/Berlin. Rechte zum Zeitpunkt des Sendens über
+`lib/access`; jede Erinnerung höchstens einmal (`ReminderSent`). Versand nur
+an eine feste Liste von Push-Diensten (SSRF-Schutz), Nutzlast verschlüsselt
+(`web-push` für die Kryptografie, eigener Versand per `fetch`); das
+VAPID-Schlüsselpaar legt die App selbst an (privater Schlüssel verschlüsselt).
+Details: [komponenten/erinnerungen.md](komponenten/erinnerungen.md).
 
 ### Termine und Kalender
 `lib/dates` erkennt deutsche Zeitangaben regelbasiert in Europe/Berlin

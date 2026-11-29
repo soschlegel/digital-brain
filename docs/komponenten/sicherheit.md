@@ -23,6 +23,7 @@ bei ihren Bereichen:
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
+| Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
 | Server und Worker nie als root | [betrieb.md](betrieb.md) |
 
 ## Seiten (`proxy.ts`, `lib/csp.ts`)
@@ -145,3 +146,24 @@ Adressen `oauth2.googleapis.com` und `www.googleapis.com/calendar/v3` auf
 (Zeitlimit, keine Weiterleitungen). Die Ausnahme für den Test-Schein-Server
 (`GOOGLE_CALENDAR_TEST_BASE_URL`) wirkt nur mit einer `_e2e`/`_test`-Datenbank
 und nur für localhost.
+
+## Push-Mitteilungen (Erinnerungen)
+
+Der **Worker** (Erinnerungen) und der **Server** („Testmitteilung senden“)
+schicken Web-Push-Nachrichten an die Adresse, die der Browser beim
+Einschalten angelegt hat. Diese Adresse kommt von außen — deshalb
+(`lib/push/hosts.ts`, `lib/push/send.ts`):
+
+| Prüfung | Wirkung |
+|---|---|
+| nur `https`, Standard-Port, keine Zugangsdaten, höchstens 1000 Zeichen | kein Ansprechen interner Dienste |
+| Host nur aus der Liste: `fcm.googleapis.com`, `push.services.mozilla.com` und `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com` | kein SSRF über erfundene Abo-Adressen; geprüft beim Speichern und vor jedem Versand |
+| keine Weiterleitungen, Zeitlimit 10 s, keine Proxy-Variablen, Antwort wird verworfen | keine Umleitung, kein Hängenlassen |
+| Nutzlast `aes128gcm` mit den Schlüsseln des Abos verschlüsselt, VAPID-Signatur (ES256) | der Push-Dienst sieht Geräteadresse und Größe, nie den Inhalt |
+| privater VAPID-Schlüssel nur verschlüsselt in der Datenbank (secret-box, Zweck `push.vapid`) | |
+
+**CSP unverändert:** Das Abo legt der Browser selbst bei seinem Push-Dienst
+an (keine Verbindung der Seite, `connect-src` bleibt `'self'`), Mitteilungen
+zeigt der Service Worker (`worker-src 'self'`). Test-Ausnahme
+`PUSH_TEST_ORIGIN` nur mit `_e2e`/`_test`-Datenbank und nur `127.0.0.1`
+([erinnerungen.md](erinnerungen.md#erlaubte-push-dienste)).

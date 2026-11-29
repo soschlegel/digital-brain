@@ -31,6 +31,14 @@ export const PRECACHE_URLS = [
 
 export const CACHE_PREFIX = "digitalbrain-statisch-";
 
+/**
+ * Fassung des Worker-Quelltexts. Erhöhen, wenn sich das Verhalten ändert —
+ * der Browser vergleicht /sw.js Byte für Byte und installiert nur dann neu
+ * (die Build-Kennung allein ändert sich im Entwicklungsbetrieb nicht).
+ * 2: Push-Mitteilungen und Klick darauf (Erinnerungen).
+ */
+export const SW_REVISION = 2;
+
 /** Version aus der Build-Kennung — nur Zeichen, die gefahrlos in JS-Text passen. */
 export function cacheVersion(buildId: string | undefined): string {
   const v = (buildId ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
@@ -39,7 +47,7 @@ export function cacheVersion(buildId: string | undefined): string {
 
 export function serviceWorkerSource(buildId: string | undefined): string {
   const cache = CACHE_PREFIX + cacheVersion(buildId);
-  return `// Digital Brain — Service Worker (lib/pwa/service-worker.ts). Version ${cacheVersion(buildId)}
+  return `// Digital Brain — Service Worker (lib/pwa/service-worker.ts). Version ${cacheVersion(buildId)}, Fassung ${SW_REVISION}
 "use strict";
 const CACHE = ${JSON.stringify(cache)};
 const PREFIX = ${JSON.stringify(CACHE_PREFIX)};
@@ -106,6 +114,56 @@ self.addEventListener("fetch", (event) => {
     );
   }
   // Alles andere (z. B. Daten der clientseitigen Navigation) läuft ohne Worker.
+});
+
+// --- Erinnerungen (Web-Push, docs/komponenten/erinnerungen.md) -------------
+// Ziele von Mitteilungen sind nur Pfade dieser App — nie fremde Adressen.
+function appPath(u) {
+  if (typeof u !== "string" || !u.startsWith("/") || u.startsWith("//") || u.includes("\\\\")) return "/";
+  try {
+    const x = new URL(u, self.location.origin);
+    return x.origin === self.location.origin ? x.pathname + x.search + x.hash : "/";
+  } catch {
+    return "/";
+  }
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  if (!data || typeof data !== "object") data = {};
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 200) : "Digital Brain";
+  const body = typeof data.body === "string" ? data.body.slice(0, 1000) : "";
+  const tag = typeof data.tag === "string" && data.tag ? data.tag.slice(0, 100) : "db-erinnerung";
+  event.waitUntil(
+    self.registration.showNotification(title, { body, tag, icon: "/icons/icon-192.png", data: { url: appPath(data.url) } }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = appPath(event.notification.data && event.notification.data.url);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of windows) {
+        if (new URL(c.url).origin !== self.location.origin) continue;
+        // Offenes Fenster der App nach vorn holen und an die Stelle springen.
+        const focused = "focus" in c ? await c.focus() : c;
+        try {
+          if (focused && "navigate" in focused) await focused.navigate(url);
+        } catch {
+          // Nicht gesteuertes Fenster: bleibt, wo es ist.
+        }
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
 });
 `;
 }

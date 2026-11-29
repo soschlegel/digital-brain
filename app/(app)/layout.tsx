@@ -4,11 +4,13 @@ import Link from "next/link";
 import { HeaderSearch } from "@/components/header-search";
 import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
+import { AppBadge } from "@/components/reminders/app-badge";
 import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
+import { overdueCount } from "@/lib/reminders/today";
 
 import { signOutAction } from "./sign-out-action";
 
@@ -21,8 +23,11 @@ import { signOutAction } from "./sign-out-action";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requirePageActor();
   const session = await getSessionState();
+  // Zähler überfälliger Aufgaben an „Übersicht“ (dort steht „Heute“). Ein
+  // Fehler hier darf keine Seite verhindern.
+  const overdue = await overdueCount(actor).catch(() => ({ count: 0, appBadge: false }));
   const items: NavItem[] = [
-    { href: "/", label: "Übersicht" },
+    { href: "/", label: "Übersicht", badge: overdue.count, badgeLabel: `${overdue.count} überfällig` },
     { href: "/projekte", label: "Projekte" },
     { href: "/suche", label: "Suche" },
     { href: "/transfer", label: "Transfer" },
@@ -78,6 +83,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <RealtimeProvider>{children}</RealtimeProvider>
       </main>
       <BottomNav items={barItems} more={moreItems} signOut={signOutAction} />
+      <AppBadge count={overdue.count} enabled={overdue.appBadge} />
     </div>
   );
 }

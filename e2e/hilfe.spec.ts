@@ -57,7 +57,8 @@ test("Kontextlinks führen zum passenden Abschnitt", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Filter", level: 2 })).toBeInViewport();
 
   await page.goto("/");
-  await page.getByTestId("help-link").click();
+  // Die Übersicht hat zwei: oben zur Seite, im Bereich „Heute“ zu den Erinnerungen.
+  await page.getByTestId("help-link").first().click();
   await expect(page).toHaveURL(/\/hilfe\/erste-schritte#die-uebersicht$/);
   await expect(page.locator("#die-uebersicht")).toBeInViewport();
 

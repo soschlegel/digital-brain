@@ -7,6 +7,36 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-11-29.11 — Erinnerungen für Aufgaben ([#62](https://github.com/soschlegel/digital-brain/pull/62))
+
+- Neu unter **Einstellungen → Erinnerungen**: **Push auf diesem Gerät
+  einschalten**. Die App erinnert dich dann mit einer Mitteilung an fällige
+  Aufgaben — am Android-Handy am besten in der über Chrome installierten App,
+  am PC in Chrome, Edge oder Firefox, auf iPhone und iPad in der App vom
+  Home-Bildschirm (ab iOS 16.4). Der Browser fragt erst nach deinem Klick.
+- Erinnert wird an Aufgaben mit `@`dir: mit Uhrzeit vorher (Standard
+  30 Minuten), mit Datum morgens zur Erinnerungszeit (Standard 8 Uhr),
+  Überfälliges einmal am nächsten Morgen. Morgens kommt **eine**
+  Zusammenfassung statt vieler Mitteilungen; auf Wunsch stehen dort auch
+  nicht zugewiesene Aufgaben aus Projekten, in denen du bearbeiten darfst.
+- Einstellbar: Erinnerungszeit, Vorlauf, **Ruhezeit** (Standard 22 bis 7 Uhr,
+  danach gebündelt), ob Titel und Ort in der Mitteilung stehen, Zähler am
+  App-Symbol und **Hier nicht erinnern** je Projekt oder Topic. Unter
+  **Meine Geräte** gibt es **Testmitteilung senden** und **Entfernen**.
+- Auf der **Übersicht** steht oben **Heute**: was heute fällig und was
+  überfällig ist, dazu die nächste Aufgabe. Überfälliges zeigt der Punkt
+  **Übersicht** als rote Zahl.
+- Datenschutz: Mitteilungen laufen verschlüsselt über den Push-Dienst deines
+  Browsers (Google, Mozilla, Apple oder Microsoft); der Dienst kann sie nicht
+  lesen. Die Datenschutzerklärung nennt ihn als Empfänger (Fassung 3).
+- **Betrieb:** keine neue Variable — das Schlüsselpaar für Push legt die App
+  selbst an. App und Worker verbinden sich dafür ausgehend per HTTPS nur mit
+  den Push-Diensten (`fcm.googleapis.com`, `*.push.services.mozilla.com`,
+  `*.notify.windows.com`, `*.push.apple.com`); wer ausgehende Verbindungen
+  beschränkt, gibt sie frei. Als Kontakt für die Push-Dienste dient die
+  Kontakt-E-Mail der Betreiberangaben. Wer `AUTH_SECRET` ändert, muss Push
+  auf allen Geräten neu einschalten. Die Migration legt nur neue Tabellen an.
+
 ## 2026-11-29.10 — Gespeicherte Links durchsuchbar ([#59](https://github.com/soschlegel/digital-brain/pull/59))
 
 - Neu in **Verwaltung → Administration**: **Zielseiten gespeicherter Links
