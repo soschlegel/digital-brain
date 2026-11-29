@@ -22,7 +22,7 @@ Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile g
 
 ### Zuständig: @Name
 
-Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Benachrichtigungen verschickt die App nicht.
+Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Wer zuständig ist, kann sich erinnern lassen (siehe [Erinnerungen](17-erinnerungen.md)).
 
 Damit du nicht raten musst, hilft der Notiz-Editor: Tippst du `@`, erscheint eine Liste mit den Personen dieses Projekts oder Topics. Tipp weiter, um sie einzugrenzen, zum Beispiel `@Be`. Wähl die Person mit den Pfeiltasten und der Eingabetaste oder tipp sie an. Der Editor setzt dann genau den Namen ein, den die App eindeutig zuordnen kann. Esc schließt die Liste. Im Feld **Neue Aufgabe** gibt es die Liste nicht, dort schreibst du den Namen selbst.
 
@@ -56,7 +56,7 @@ Oben im Reiter **Aufgaben** steht das Feld **Neue Aufgabe**. Schreib die Aufgabe
 
 ## Auf der Übersicht
 
-Die Übersicht zeigt unter **Offene Aufgaben** die nächsten offenen Aufgaben aus allen Projekten und Topics, die du sehen darfst. Deine eigenen stehen oben, darin die fälligen zuerst.
+Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die nächste Aufgabe (siehe [Heute auf der Übersicht](17-erinnerungen.md#heute-auf-der-uebersicht)). Darunter zeigt die Übersicht die nächsten offenen Aufgaben aus allen Projekten und Topics, die du sehen darfst, ohne die schon unter **Heute** genannten. Deine eigenen stehen oben, darin die fälligen zuerst.
 
 ## Mit KI-Assistenten
 

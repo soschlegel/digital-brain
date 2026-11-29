@@ -23,6 +23,15 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   Adresse; von der Person wird nichts mitgeschickt (kein Cookie, keine
   Anmeldung, kein Name), Folgeseiten und eingebettete Inhalte werden nicht
   geladen ([links.md](links.md#zielseiten-abrufen)).
+- Push-Erinnerungen: Ein Punkt unter „Empfänger“ nennt den **Push-Dienst
+  des Browsers** (zum Beispiel Google, Mozilla, Apple, Microsoft) — er erhält
+  Geräteadresse und verschlüsselte Mitteilung, nicht den lesbaren Inhalt,
+  und nur, wenn die Person Push eingeschaltet hat; dazu, was die App
+  speichert. **Fester Bestandteil** des Textes (nicht abhängig davon, ob es
+  Abos gibt): Jede eingeladene Person kann Push jederzeit selbst
+  einschalten, es gibt keinen Schalter des Betreibers — der Text muss also
+  vorher stimmen. Seit Fassung 3 vom 29.11.2026
+  ([erinnerungen.md](erinnerungen.md)).
 - Der Abschnitt „Google Kalender“ erscheint nur, wenn das direkte Eintragen
   eingeschaltet ist. Er enthält die Zusage zur eingeschränkten Nutzung der
   über Google-Schnittstellen erhaltenen Daten (Limited Use), die Google für
@@ -61,7 +70,8 @@ revalidiert das ganze Layout, die Seiten zeigen den neuen Stand sofort.
 
 - `tests/misc/legal.test.ts`: Betreiberangaben und neutrale Formulierung,
   Google-Abschnitt nur bei eingeschaltetem Eintragen, Anmeldewege,
-  Empfänger „Zielseiten gespeicherter Links“ nur bei eingeschaltetem Abruf.
+  Empfänger „Zielseiten gespeicherter Links“ nur bei eingeschaltetem Abruf,
+  Push-Dienst des Browsers immer genannt.
 - `e2e/links-abruf.spec.ts`: Datenschutzerklärung folgt dem Schalter (an/aus).
 - `e2e/rechtliches.spec.ts`: ohne Anmeldung erreichbar und von der
   Anmeldeseite verlinkt, kein Überlauf am Handy; Angaben aus der Verwaltung
