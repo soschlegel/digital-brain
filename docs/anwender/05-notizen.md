@@ -117,7 +117,7 @@ Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du 
 
 Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: 📝 Notiz, 📄 Datei, 🔗 Link, 📐 Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
 
-![Eine gelesene Notiz mit Diagramm und drei Verweisen unter „Unterlagen“](../../public/hilfe-bilder/notiz-ansicht.png)
+![Eine gelesene Notiz mit Terminhinweis, Aufgaben, Diagramm, drei Verweisen unter „Unterlagen“ und „Verwendet in“](../../public/hilfe-bilder/notiz-ansicht.png)
 
 > **Tipp:** Ein Verweis zeigt immer auf den aktuellen Stand des Ziels. Lädst du zum Beispiel eine neue Fassung des PDFs hoch, öffnet der Verweis die neue Fassung.
 
@@ -157,7 +157,8 @@ Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auf
 - **Ein Thema je Notiz,** mit einem Titel, der sagt, worum es geht. „Wartung Gastherme“ findest du leichter als „Heizung 2“.
 - **Zwischenüberschriften helfen der Suche.** Die App zerlegt Notizen an den Überschriften und zeigt im Treffer, unter welcher Überschrift er steht.
 - **Verweisen statt kopieren:** Liegt ein Vertrag schon als PDF unter **Dateien**, setz einen Verweis darauf, statt den Text abzutippen.
-- **Aufgabenlisten** (`- [ ]`) eignen sich für Checklisten. Abhaken geht im Editor, indem du `[ ]` zu `[x]` änderst.
+- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Mit „bis Freitag“ oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
+- **Zeitangaben** wie „Freitag 18 Uhr Kino“ erkennt die App und bietet sie oben in der Notiz als Termin an (siehe [Termine in den Kalender](16-termine-und-kalender.md)).
 - **Lange Texte** gliederst du mit Überschriften. In der Ansicht **Geteilt** läuft die Vorschau beim Scrollen mit.
 
 ## Typische Stolpersteine

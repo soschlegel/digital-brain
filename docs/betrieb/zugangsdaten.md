@@ -233,10 +233,29 @@ benutzen).
 3. **Testnutzer:** Solange die App im Status „Test“ ist, dürfen nur die
    eingetragenen Testnutzer zustimmen. Unter **Zielgruppe / Testnutzer**
    jede Person eintragen, die ihren Kalender verbinden soll (die Adresse
-   ihres Google-Kontos). Hinweis: Im Status „Test“ laufen die Zustimmungen
-   für diese Bereiche nach einigen Tagen ab — dann zeigt die App „getrennt“
-   und die Person verbindet neu. Dauerhaft hilft nur, die App zu
-   veröffentlichen (bei diesen Bereichen mit Prüfung durch Google).
+   ihres Google-Kontos).
+
+   > **Wichtig — Verbindungen verfallen im Status „Test“.** Laut Google
+   > bekommt eine App mit Nutzertyp „Extern“ im Status „Test“ Refresh-Tokens,
+   > die nach **7 Tagen** ablaufen, sobald sie mehr als Name, E-Mail und
+   > Profil anfragt (Google-Doku „Using OAuth 2.0 to Access Google APIs“,
+   > Abschnitt „Refresh token expiration“:
+   > <https://developers.google.com/identity/protocols/oauth2#expiration>).
+   > Die App zeigt die Verbindung dann als „getrennt“, und die Person muss
+   > neu verbinden.
+   >
+   > Für dauerhafte Nutzung: **OAuth-Zustimmungsbildschirm** (bzw. „Google
+   > Auth Platform → Zielgruppe“) → **App veröffentlichen** → Status **In
+   > Produktion**. Die Kalender-Bereiche gelten bei Google als „sensibel“;
+   > ohne die (aufwendige) Überprüfung durch Google bleibt die App
+   > „nicht überprüft“. Nach unserem Verständnis funktioniert sie für eine
+   > kleine Familie trotzdem: Beim ersten Verbinden zeigt Google einmalig die
+   > Warnung „Google hat diese App nicht überprüft“, die man über
+   > **Erweitert → Weiter zu … (unsicher)** bestätigt; die Zahl der Nutzer
+   > einer nicht überprüften App ist begrenzt. Das ist **nicht in diesem
+   > Projekt geprüft** — Beschriftungen und Grenzen bitte bei Google
+   > nachlesen, zu nicht überprüften Apps unter
+   > <https://support.google.com/cloud/answer/7454865>.
 4. **APIs & Dienste → Anmeldedaten** → den OAuth-Client (Webanwendung) aus
    Abschnitt 4 öffnen → **Autorisierte Weiterleitungs-URIs** → zusätzlich
    eintragen:

@@ -26,6 +26,7 @@ Digital Brain besteht aus wenigen Bausteinen. Wenn du sie kennst, verstehst du j
 | **Topic** | Ein Unterbereich eines Projekts, zum Beispiel „Heizung“. Es gibt nur diese eine Ebene. | [Projekte und Topics](03-projekte-und-topics.md#topics) |
 | **Rechte** | Wer ein Projekt oder Topic lesen, bearbeiten oder verwalten darf. | [Mitglieder und Rechte](04-mitglieder-und-rechte.md) |
 | **Inhalte** | Notizen, Links, Dateien, Grafiken und Repos. Sie liegen direkt am Projekt oder in einem Topic. | [Notizen](05-notizen.md), [Dateien](06-dateien.md), [Grafiken](08-grafiken.md), [Repos](09-repos-und-git.md) |
+| **Aufgaben und Termine** | Zeilen wie `- [ ] Milch kaufen` in Notizen sind Aufgaben; Zeitangaben wie „Freitag 18 Uhr“ schlägt die App als Termin vor. | [Aufgaben](15-aufgaben.md), [Termine](16-termine-und-kalender.md) |
 | **Suchindex** | Die App liest jeden Inhalt nach dem Speichern ein, damit die Suche ihn findet. Das dauert einen Moment. | [Suchen](07-suchen.md) |
 | **Transfer** | Deine persönliche Ablage, um Dinge zwischen deinen eigenen Geräten weiterzugeben. Gehört zu keinem Projekt. | [Transfer](10-transfer.md) |
 | **API-Key** | Ein Schlüssel, mit dem ein Programm in deinem Namen zugreift: ein KI-Assistent oder Git. Er darf nie mehr als du. | [Einstellungen und API-Keys](13-einstellungen-und-api-keys.md) |
@@ -46,6 +47,7 @@ Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Lo
 - **Suchfeld:** Schreib eine Frage oder ein paar Stichworte und drück auf **Suchen**. Wie die Suche arbeitet, steht unter [Suchen](07-suchen.md).
 - **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Wer etwas geändert hat und wann, steht dabei.
 - **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)).
+- **Offene Aufgaben:** Die nächsten offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst (siehe [Aufgaben](15-aufgaben.md)).
 - **Projekte:** Kacheln deiner Projekte. **Alle Projekte** zeigt die vollständige Liste.
 - **Transfer-Hinweis:** Liegt etwas für dich im Transfer, erscheint ein Hinweis mit Link. Mehr dazu unter [Transfer zwischen Geräten](10-transfer.md).
 

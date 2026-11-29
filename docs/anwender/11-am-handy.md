@@ -8,7 +8,7 @@ Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, 
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
-- Die Reiter eines Projekts (Notizen, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
+- Die Reiter eines Projekts (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
 - Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).

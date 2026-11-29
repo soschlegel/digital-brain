@@ -51,13 +51,13 @@ async function settle(page: Page) {
 }
 
 /** Bild der sichtbaren Seite bzw. eines Bereichs speichern. */
-async function shot(page: Page, name: string, target?: Locator) {
+async function shot(page: Page, name: string, target?: Locator, fullPage = false) {
   await settle(page);
   await maskOrigin(page);
   const file = path.join(OUT, `${name}.png`);
   const opts = { path: file, animations: "disabled" as const, caret: "hide" as const };
   if (target) await target.screenshot(opts);
-  else await page.screenshot(opts);
+  else await page.screenshot({ ...opts, fullPage });
 }
 
 let rpcId = 0;
@@ -99,7 +99,8 @@ const PLANT_NOTE = `Was wann ins Hochbeet kommt. Erde im März auffüllen, dann 
 
 - [x] Kompost untermischen
 - [x] Schneckenkragen besorgen
-- [ ] Tropfschlauch verlegen
+- [ ] Tropfschlauch verlegen bis Freitag @ben
+- [ ] Erde nachfüllen nächste Woche
 `;
 
 const WATER_NOTE = `Die Bewässerung läuft über eine kleine Steuerung im Gartenhaus.
@@ -207,6 +208,11 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
 
   const thermeNote = `Die Therme wird **einmal im Jahr** im Herbst gewartet. Den Termin früh vereinbaren, ab Oktober sind die Betriebe ausgebucht.
 
+Freitag 10 Uhr Wartungstermin mit dem Fachbetrieb.
+
+- [ ] Schornsteinfeger anrufen morgen
+- [ ] Heizkörper entlüften @ben
+
 ## Ablauf
 
 \`\`\`mermaid
@@ -254,10 +260,35 @@ flowchart LR
   await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
   await shot(page, "projekt-uebersicht");
 
+  await page.goto(`${projectUrl}/aufgaben`);
+  await expect(page.getByTestId("task-item").first()).toBeVisible();
+  await shot(page, "aufgaben");
+
   const heizung = `${projectUrl}/topics/heizung`;
   await page.goto(`${heizung}/notizen/${thermeId}`);
   await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
-  await shot(page, "notiz-ansicht");
+  await shot(page, "notiz-ansicht", undefined, true);
+
+  // Terminvorschlag oben in der Notiz und das Fenster „Termin eintragen“.
+  await expect(page.getByTestId("date-suggestion").first()).toBeVisible();
+  {
+    // Bereich der Hinweise mit etwas Rand (der Knopf „Kein Termin“ steht ganz rechts).
+    const box = (await page.getByTestId("date-suggestion").first().locator("xpath=..").boundingBox())!;
+    await settle(page);
+    await maskOrigin(page);
+    await page.screenshot({
+      path: path.join(OUT, "termin-vorschlag.png"),
+      clip: { x: Math.max(0, box.x - 16), y: Math.max(0, box.y - 12), width: Math.min(1280, box.width + 80), height: box.height + 24 },
+      animations: "disabled",
+      caret: "hide",
+    });
+  }
+  await page.getByTestId("date-suggestion").filter({ hasText: "Wartungstermin" }).getByTestId("calendar-open").click();
+  const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
+  await expect(dialog).toBeVisible();
+  await shot(page, "termin-dialog", dialog);
+  await page.keyboard.press("Escape");
+  await page.reload();
 
   await page.goto(`${heizung}/notizen/${thermeId}/bearbeiten`);
   await noteSource(page);

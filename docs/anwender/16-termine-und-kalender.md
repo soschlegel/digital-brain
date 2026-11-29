@@ -21,6 +21,8 @@ Die App sucht im Titel und im Text der Notiz nach Zeitangaben, auch in Aufgaben 
 
 Oben in der gelesenen Notiz steht dann zum Beispiel: **Termin erkannt: Mo, 30.11. · Besuch Eltern** mit dem Knopf **In den Kalender**. Bei mehreren Terminen steht eine kurze Liste da. Bei Aufgaben mit Fälligkeit findest du denselben Knopf auch im Reiter **Aufgaben** und auf der Übersicht.
 
+![Der Hinweis „Termin erkannt“ oben in einer Notiz mit dem Knopf „In den Kalender“](../../public/hilfe-bilder/termin-vorschlag.png)
+
 Ist es kein Termin, drück auf **Kein Termin**. Dann blendet die App den Hinweis für alle aus, die die Notiz sehen. Das darf, wer die Notiz bearbeiten darf.
 
 ## Termin bestätigen
@@ -29,6 +31,8 @@ Ist es kein Termin, drück auf **Kein Termin**. Dann blendet die App den Hinweis
 
 - **In Google Kalender öffnen**: Google Kalender öffnet sich in einem neuen Tab mit dem fertig ausgefüllten Termin, am Handy oft gleich die Kalender-App. Prüf den Termin dort und speichere ihn. Dafür musst du in der App nichts einrichten.
 - **.ics herunterladen**: Lädt den Termin als Datei, die jede Kalender-App öffnen kann, zum Beispiel Outlook oder der Kalender am iPhone.
+
+![Das Fenster zum Eintragen eines Termins mit Titel, Datum, Uhrzeit, Dauer und Beschreibung](../../public/hilfe-bilder/termin-dialog.png)
 
 Danach steht im Hinweis **Im Kalender**, zusammen mit dem Weg und dem Namen der Person. So siehst du auch, ob jemand anderes den Termin schon eingetragen hat. Mit **Erneut** trägst du ihn trotzdem noch einmal ein, zum Beispiel in deinen eigenen Kalender.
 
@@ -47,3 +51,10 @@ Ohne Zielkalender für den Ort zeigt das Fenster einen Hinweis mit Link zu den E
 ## Mit KI-Assistenten
 
 Ein verbundener KI-Assistent kann die erkannten Termine einer Notiz lesen und dir einen fertig ausgefüllten Kalender-Link geben. Selbst eintragen kann er nichts: Bestätigen musst immer du.
+
+## Typische Stolpersteine
+
+- **„Die App erkennt meinen Termin nicht.“** Sie nimmt nur eindeutige Angaben. Schreib Tag und Uhrzeit aus, etwa „Freitag 15 Uhr“ oder „am 12.3. um 15:30“.
+- **„Der Termin liegt am falschen Tag.“** „Morgen“ und „Freitag“ gelten ab dem Tag, an dem du die Zeile geschrieben hast. Korrigier das Datum im Fenster, bevor du einträgst.
+- **„Der Reiter Kalender fehlt in den Einstellungen.“** Das direkte Eintragen ist auf deiner Installation nicht eingeschaltet. Google-Link und .ics-Datei gehen trotzdem.
+- **„Die Verbindung zu Google steht auf getrennt.“** Der Zugriff wurde bei Google entfernt oder ist abgelaufen. Drück auf **Neu verbinden**. Passiert das jede Woche, sag dem Betreiber Bescheid: Dann ist die Google-App noch im Status „Test“.

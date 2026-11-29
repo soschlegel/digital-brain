@@ -26,6 +26,8 @@ export default defineConfig({
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
     colorScheme: "light",
+    // Datums- und Zeitfelder des Browsers deutsch darstellen (TT.MM.JJJJ, 24 h).
+    launchOptions: { args: ["--lang=de-DE"] },
     viewport: { width: 1280, height: 860 },
     trace: "retain-on-failure",
   },
