@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.8 — Benutzerverwaltung mit Rechten je Nutzer
+## 2026-11-29.8 — Benutzerverwaltung mit Rechten je Nutzer ([#50](https://github.com/soschlegel/digital-brain/pull/50))
 
 - Die **Verwaltung** hat jetzt zwei Reiter: **Administration** (Zwei-Faktor-
   Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender) und
