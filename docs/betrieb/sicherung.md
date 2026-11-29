@@ -123,7 +123,7 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
 
 - **MFA:** TOTP-Codes lassen sich nicht mehr prüfen (Fehler bei der
   Anmeldung). Wiederherstellungscodes sind nur als Hash gespeichert und
-  funktionieren weiter. Ein Admin setzt unter „Verwaltung“ die MFA der
+  funktionieren weiter. Ein Admin setzt unter „Verwaltung → Benutzerverwaltung“ die MFA der
   betroffenen Nutzer zurück; sie richten sie danach neu ein. Trifft es den
   einzigen Admin und hat er keine Wiederherstellungscodes mehr, per SQL
   zurücksetzen:

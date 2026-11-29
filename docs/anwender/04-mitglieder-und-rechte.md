@@ -33,6 +33,12 @@ In der Liste kannst du eine Rolle ändern (Rolle wählen, dann **Ändern**) oder
 
 ![Reiter „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
 
+## Die Projekt-Rolle gilt auch für neue Topics
+
+Die Rolle im Projekt gilt für alle Topics des Projekts, auch für Topics, die erst später angelegt werden. Wer im Projekt **Bearbeiten** hat, darf also auch im neuen Topic von nächster Woche bearbeiten, ohne dass jemand etwas einträgt. Anders ist es nur in Topics, in denen für die Person eine eigene Topic-Rolle steht (nächster Abschnitt).
+
+Admins sehen alle Rechte einer Person auf einen Blick: Auf dem Reiter **Mitglieder** ist jede E-Mail-Adresse für sie ein Link zur Seite der Person in der Benutzerverwaltung (siehe [Für Admins](14-fuer-admins.md#rechte-in-projekten-und-topics)).
+
 ## Rechte nur für ein Topic
 
 Du kannst jemanden auch nur für ein Topic eintragen. Dann sieht die Person vom Projekt nur den Namen und dieses Topic, sonst nichts.
@@ -55,7 +61,7 @@ Nimmt dir jemand ein Recht weg, gilt das sofort: auch für die Suche, für Git u
 
 ## Typische Stolpersteine
 
-- **„Die App findet die Adresse nicht.“** Die Person ist noch nicht eingeladen, die Adresse hat einen Tippfehler, oder die Person nutzt bei GitHub oder Google eine andere Adresse. Ein Admin kann das unter **Verwaltung** prüfen.
+- **„Die App findet die Adresse nicht.“** Die Person ist noch nicht eingeladen, die Adresse hat einen Tippfehler, oder die Person nutzt bei GitHub oder Google eine andere Adresse. Ein Admin kann das unter **Verwaltung**, Reiter **Benutzerverwaltung**, prüfen.
 - **„Ben sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Im Topic ist für ihn **Kein Zugriff** eingetragen. Ändere oder entferne den Eintrag im Reiter **Mitglieder** des Topics.
 - **„Ich kann jemanden nicht zum Verwalter eines Topics machen.“** Topic-Mitglieder verwalten darf nur, wer im Topic selbst **Verwalten** hat.
 - **Rechte für einzelne Notizen oder Dateien gibt es nicht.** Lege vertrauliche Inhalte in ein eigenes Topic.

@@ -191,7 +191,7 @@ Manifest brauchen keine weitere Einstellung
 2. `https://brain.example.de` im Browser öffnen und **Mit GitHub
    anmelden** bzw. **Mit Google anmelden** wählen — mit dem Konto, dessen
    bestätigte E-Mail in `INITIAL_ADMIN_EMAIL` steht.
-3. Unter **Verwaltung** weitere Personen einladen (E-Mail-Adresse ihres
+3. Unter **Verwaltung → Benutzerverwaltung** weitere Personen einladen (E-Mail-Adresse ihres
    GitHub- bzw. Google-Kontos). Anmelden kann sich nur, wer eingeladen ist.
 4. **Zwei-Faktor-Anmeldung:** unter **Einstellungen → Sicherheit** selbst
    einrichten (**Einrichtung starten**, QR-Code mit einer

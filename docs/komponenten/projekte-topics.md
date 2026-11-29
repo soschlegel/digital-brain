@@ -1,7 +1,7 @@
-# Projekte, Topics, Mitglieder, Verwaltung
+# Projekte, Topics, Mitglieder
 
 **Zweck:** Struktur Projekt → Topics (eine Ebene), Mitglieder mit Rollen je
-Projekt und Topic, und die Verwaltung der Nutzer durch Admins. Alle Inhalte
+Projekt und Topic, und die Verwaltung der Nutzer durch Admins ([benutzerverwaltung.md](benutzerverwaltung.md)). Alle Inhalte
 (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) hängen an genau einem
 Projekt und optional an einem Topic.
 
@@ -17,7 +17,8 @@ Projekt und optional an einem Topic.
 | `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
 | `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
-| `/verwaltung` | Nutzer einladen, Rolle, sperren; MFA-Pflicht; Adresse des KI-Connectors; Google Kalender | nur Admin |
+| `/verwaltung` | Administration: MFA-Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender | nur Admin |
+| `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
 
 Die Reiter stehen in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
 und `…/topics/[topicSlug]/layout.tsx`. Wer nur Topic-Rechte hat, sieht am
@@ -55,6 +56,12 @@ Projekt nur die Übersicht mit seinen Topics. Seiten laden über
   „Bearbeiten“, „Verwalten“, „Kein Zugriff“.
 - Der Eigentümer kann nicht als Mitglied eingetragen werden; er hat immer
   `MANAGER`.
+- Eine Projekt-Rolle gilt für alle Topics, auch für später angelegte:
+  `createTopic` legt bewusst keine Topic-Rollen an, sonst bräche die
+  Vererbung (Regel 2 in [rechte.md](rechte.md)). Abweichungen entstehen nur
+  durch ausdrücklich gesetzte Topic-Rollen.
+- Auf den Mitglieder-Seiten sind die E-Mail-Adressen für Admins Links zur
+  Detailseite in der Benutzerverwaltung.
 - Nutzerverwaltung: Sperren beendet alle Sitzungen; der letzte aktive
   Admin kann weder herabgestuft noch gesperrt werden; sich selbst sperrt
   man nicht.
@@ -90,7 +97,8 @@ nur das Formular und rufen die Dienste; Fehler kommen als Meldung zurück
 | `updateTopic` | wirksame Topic-Rolle `MANAGER` |
 | `setProjectMember`, `removeProjectMember`, `listProjectMembers`, `addProjectMemberByEmail` | Projekt-Manager |
 | `setTopicMember`, `removeTopicMember`, `listTopicMembers`, `addTopicMemberByEmail` | wirksame Topic-Rolle `MANAGER` |
-| `listMemberCandidates`, `inviteUser`, `listUsers`, `setUserRole`, `setUserBlocked` | Admin |
+| `listMemberCandidates`, `inviteUser`, `listUsers`, `getUser`, `setUserRole`, `setUserBlocked` | Admin |
+| `getUserAssignments`, `setUserProjectRole`, `setUserTopicRole`, `resetUserTopicOverrides` (`lib/users/assignments.ts`; schreiben über die Mitglieder-Dienste oben) | Admin |
 
 MFA-Pflicht und Zurücksetzen: [mfa.md](mfa.md); Adresse des Connectors:
 [mcp.md](mcp.md); Google Kalender: [kalender.md](kalender.md).
@@ -113,4 +121,5 @@ Löschen), Echtzeit (Listen aktualisieren sich bei Änderungen).
 Liste nur für Admins), `tests/db/access.db.test.ts`,
 `tests/access/rules.test.ts`, `e2e/projects.spec.ts`,
 `e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
-(Einladen/Sperren).
+(Einladen/Sperren); Rechte je Nutzer: `tests/db/user-assignments.db.test.ts`,
+`e2e/benutzerverwaltung.spec.ts`.

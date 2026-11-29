@@ -6,7 +6,7 @@
 - Auth.js v5 (`lib/auth/auth.ts`) mit Prisma-Adapter und
   **Datenbank-Sitzungen** (Tabelle `Session`, 30 Tage). Abmelden und Sperren
   wirken sofort.
-- Einladung = Admin legt unter „Verwaltung“ einen `User` mit E-Mail an
+- Einladung = Admin legt unter „Verwaltung → Benutzerverwaltung“ einen `User` mit E-Mail an
   (Status `INVITED`). Beim ersten Login verknüpft Auth.js das OAuth-Konto über
   die E-Mail mit diesem Nutzer, Status wird `ACTIVE`.
 - `signIn`-Callback lehnt ab, wenn keine E-Mail, Adresse nicht bestätigt
