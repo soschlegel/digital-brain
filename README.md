@@ -55,8 +55,8 @@ eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
 sich mit einem Klick entfernen.
 
 **Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
-Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau. Der Editor
-speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
+Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau, auf Wunsch im
+Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
@@ -127,7 +127,8 @@ Anleitung: [docs/betrieb/lokales-llm.md](docs/betrieb/lokales-llm.md).
 
 **Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder
 PNG sowie Excalidraw zum freien Zeichnen mit automatischem Speichern und
-Export als PNG oder SVG. Beide sind versioniert.
+Export als PNG oder SVG. Beide sind versioniert und lassen sich im Vollbild
+bearbeiten.
 
 **Git.** Eigene Repositories je Projekt oder Topic, die man per HTTPS klonen
 und pushen kann, und Spiegel externer Repositories (nur lesend, regelmäßig

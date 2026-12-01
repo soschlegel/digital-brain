@@ -107,7 +107,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </section>
       ) : (
         <>
-          <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+          <div className="grid gap-6 lg:grid-cols-[1fr_22rem] 2xl:grid-cols-[1fr_28rem]">
             <section className="flex min-w-0 flex-col gap-3">
               <h2 className="text-lg font-semibold">Zuletzt geändert</h2>
               <RecentList items={recent} />
@@ -148,7 +148,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                 Alle Projekte{projects.length > MAX_TILES ? ` (${projects.length})` : ""}
               </Link>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="overview-projects">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3" data-testid="overview-projects">
               {projects.slice(0, MAX_TILES).map((v) => (
                 <li key={v.project.id}>
                   <Link href={`/projekte/${v.project.slug}`} className="card block h-full hover:border-accent-500">

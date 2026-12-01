@@ -26,7 +26,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         {topics.length === 0 ? (
           <p className="muted">Keine Topics.</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2" data-testid="topic-list">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3" data-testid="topic-list">
             {topics.map((t) => (
               <li key={t.id} className="card">
                 <Link href={`/projekte/${project.slug}/topics/${t.slug}`} className="font-medium link">

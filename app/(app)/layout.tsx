@@ -15,6 +15,15 @@ import { overdueCount } from "@/lib/reminders/today";
 import { signOutAction } from "./sign-out-action";
 
 /**
+ * Seitenrand von Kopfzeile und Inhalt — beide nutzen denselben, damit sie
+ * bündig bleiben. Die Breite hat bewusst keine Obergrenze (Wunsch des
+ * Eigentümers: breite Monitore ausnutzen); damit der Inhalt dort nicht am
+ * Rand klebt, wächst der Rand mit (3 % der Fensterbreite). Am Handy bleibt
+ * es bei 1rem bzw. dem sicheren Bereich, weil 3vw dort kleiner ist.
+ */
+const PAGE_GUTTER = "pl-[max(1rem,env(safe-area-inset-left),3vw)] pr-[max(1rem,env(safe-area-inset-right),3vw)]";
+
+/**
  * App-Rahmen aller angemeldeten Seiten. Die Navigation ist hier fest
  * angelegt — neue Bereiche ersetzen nur ihre Platzhalterseiten. Schmal
  * (Handy): Kopfzeile nur mit Logo und Suche, die Ziele in der unteren
@@ -49,7 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 py-2 ${PAGE_GUTTER}`}>
           <Link href="/" className="flex min-h-11 items-center gap-2 font-semibold sm:min-h-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- kleines statisches Icon */}
             <img src="/icons/icon.svg" alt="" width={24} height={24} className="h-6 w-6" />
@@ -69,7 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="pb-bottom-nav mx-auto w-full max-w-5xl flex-1 pt-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+      <main className={`pb-bottom-nav w-full flex-1 pt-6 ${PAGE_GUTTER}`}>
         {whatsNew.show.length > 0 && (
           <WhatsNewNotice
             // Betreiberhinweise gehören nicht in den Hinweis für alle.

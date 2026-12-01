@@ -12,7 +12,7 @@ Weitere Anpassungen für den kleinen Bildschirm:
 - Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
-- Zeichnungen in Excalidraw füllen mit **Vollbild** die ganze Seite.
+- Notizen, Mermaid-Diagramme und Zeichnungen in Excalidraw füllen mit **Vollbild** den ganzen Bildschirm (siehe [Vollbild bei Notizen](05-notizen.md#vollbild) und [Vollbild bei Grafiken](08-grafiken.md#vollbild)).
 - PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
 
 ![Die Übersicht am Handy mit Suchfeld, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)

@@ -39,11 +39,21 @@ Rechts über dem Text wählst du die Ansicht:
 - **Geteilt:** Text und Vorschau nebeneinander. Beim Scrollen läuft die Vorschau mit.
 - **Vorschau:** So sieht die fertige Notiz aus.
 
-Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Der Knopf **Vollbild** macht den Editor so groß wie die Seite. Unter dem Text zeigt die App Wort- und Zeichenzahl.
+Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.
+
+### Vollbild
+
+Brauchst du mehr Platz zum Schreiben, drück auf **Vollbild**. Der Editor füllt dann das ganze Fenster: Text und Vorschau reichen bis zum unteren Rand, Kopfzeile und Navigation sind verdeckt. Titel, Werkzeugleiste, Ansichten und die Knöpfe **Speichern** und **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) bleiben sichtbar. Dein Text bleibt beim Umschalten unverändert.
+
+So kommst du zurück:
+
+- Knopf **Vollbild beenden**.
+- Esc, wenn du gerade nicht im Text schreibst.
+- Im Text drückst du Esc zweimal kurz hintereinander. Ein einzelnes Esc gehört dort zum Tastatur-Ausweg (Esc, dann Tab).
 
 ### Markdown in Kürze
 

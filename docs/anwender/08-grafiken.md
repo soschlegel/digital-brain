@@ -49,6 +49,8 @@ Wichtig: Mermaid speichert **nicht** von selbst. Drück auf **Speichern** (oder 
 
 Mit **Export SVG** und **Export PNG** lädst du das Bild auf dein Gerät. SVG bleibt bei jeder Größe scharf, PNG ist ein normales Bild.
 
+Für große Diagramme gibt es **Vollbild** (siehe [Vollbild](#vollbild)).
+
 Mermaid-Diagramme kannst du auch direkt in Notizen schreiben (siehe [Notizen](05-notizen.md#diagramme-im-text)).
 
 ## Excalidraw
@@ -57,7 +59,16 @@ Excalidraw ist eine Zeichenfläche mit Formen, Pfeilen, Text und Freihand. Die W
 
 Excalidraw speichert von selbst, etwa zwei Sekunden nach deiner letzten Änderung. Der Stand steht neben den Knöpfen, zum Beispiel **Gespeichert (Version 3)**. Mit **Speichern** legst du bewusst eine feste Version an. **Export PNG** und **Export SVG** liefern die Zeichnung als Bild.
 
-Am Handy hilft dir **Vollbild**: Die Zeichenfläche füllt dann die ganze Seite. **Vollbild beenden** bringt dich zurück.
+## Vollbild
+
+Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Kopfzeile und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.
+
+**Speichern**, **Export SVG**, **Export PNG** und der Stand bleiben oben sichtbar. Beim Umschalten geht nichts verloren, auch nichts Ungespeichertes.
+
+So kommst du zurück:
+
+- Knopf **Vollbild beenden**.
+- Taste Esc. Bei Excalidraw beendet Esc zuerst, was du gerade tust: Es schließt einen Text ab, schließt ein Menü oder stellt das Werkzeug zurück auf die Auswahl. Ist nichts mehr offen, beendet das nächste Esc das Vollbild.
 
 ## Versionen
 
@@ -79,5 +90,5 @@ Ein kleines Mermaid-Diagramm kannst du auch direkt in die Notiz schreiben (siehe
 
 - **„Meine Mermaid-Änderung ist weg.“** Mermaid speichert nicht von selbst. Drück auf **Speichern**, bevor du die Seite verlässt.
 - **„Syntaxfehler, aber ich sehe den Fehler nicht.“** Häufig fehlt ein Leerzeichen um `-->`, oder ein Text enthält Klammern. Setz solche Texte in Anführungszeichen: `A["Wartung (jährlich)"]`.
-- **„Die Zeichnung ist am Handy zu klein.“** Nimm **Vollbild**.
+- **„Die Zeichnung ist zu klein“ oder „Das Diagramm passt nicht hin.“** Nimm **Vollbild**.
 - **„Ich habe etwas Falsches gespeichert.“** Unter **Versionen** holst du jeden früheren Stand zurück.

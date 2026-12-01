@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useFullscreen } from "@/components/fullscreen";
+
 import { formatSize } from "./upload-client";
 
 /**
@@ -33,6 +35,19 @@ type PdfPageProxy = import("pdfjs-dist").PDFPageProxy;
 /** pdf.js-Maßstab 1 = 1 pt; 100 % Zoom = 96/72 CSS-Pixel je pt (wie Browser-Betrachter). */
 const CSS_PER_PT = 96 / 72;
 const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+/**
+ * „An Breite anpassen“ vergrößert höchstens bis hierhin. Die App nutzt die
+ * volle Fensterbreite; ungedeckelt wäre eine A4-Seite auf einem 2560-px-Monitor
+ * gut 2300 px breit und man sähe nur ein Drittel der Seite. 200 % lesen sich
+ * noch bequem und lassen „Vergrößern“ immer Luft nach oben.
+ */
+const FIT_MAX_ZOOM = 2;
+/**
+ * Mindestabstand eines Zoomschritts zum aktuellen Wert (Faktor). Liegt die
+ * eingepasste Breite knapp unter einer Stufe (z. B. 149,9 %), wäre der nächste
+ * Schritt sonst praktisch unsichtbar — Anzeige und Seite blieben gleich.
+ */
+const MIN_STEP_FACTOR = 1.05;
 const MAX_DPR = 2;
 /** Obergrenze je Seiten-Canvas (Gerätepixel) — darüber wird unschärfer gezeichnet. */
 const MAX_CANVAS_PIXELS = 8 * 1024 * 1024;
@@ -131,7 +146,8 @@ export function PdfViewer({
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState(1);
-  const [fullscreen, setFullscreen] = useState(false);
+  // Vollbild: Seite dahinter scrollt nicht; Esc beendet (components/fullscreen.tsx).
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen();
   const [near, setNear] = useState<Set<number>>(() => new Set([0]));
   const scroller = useRef<HTMLDivElement>(null);
   const passwordCb = useRef<((pw: string) => void) | null>(null);
@@ -235,7 +251,7 @@ export function PdfViewer({
   const fitZoom = useMemo(() => {
     const first = dims[0];
     if (!first || width <= 0) return 1;
-    return Math.max(0.1, (width - 2 * PAGE_GAP) / (first.w * CSS_PER_PT));
+    return Math.min(FIT_MAX_ZOOM, Math.max(0.1, (width - 2 * PAGE_GAP) / (first.w * CSS_PER_PT)));
   }, [dims, width]);
   const effectiveZoom = zoom === "fit" ? fitZoom : zoom;
   const cssScale = effectiveZoom * CSS_PER_PT;
@@ -312,29 +328,14 @@ export function PdfViewer({
     setDims((prev) => (prev[index] && prev[index].w === d.w && prev[index].h === d.h ? prev : prev.map((x, i) => (i === index ? d : x))));
   }, []);
 
-  // Vollbild: Seite dahinter nicht scrollen; Esc beendet.
-  useEffect(() => {
-    if (!fullscreen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullscreen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [fullscreen]);
-
   const zoomOut = () => {
     const z = effectiveZoom;
-    const next = [...ZOOM_STEPS].reverse().find((s) => s < z - 0.001) ?? ZOOM_STEPS[0];
+    const next = [...ZOOM_STEPS].reverse().find((s) => s * MIN_STEP_FACTOR <= z) ?? ZOOM_STEPS[0];
     setZoomKeepingPlace(next);
   };
   const zoomIn = () => {
     const z = effectiveZoom;
-    const next = ZOOM_STEPS.find((s) => s > z + 0.001) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
+    const next = ZOOM_STEPS.find((s) => s >= z * MIN_STEP_FACTOR) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
     setZoomKeepingPlace(next);
   };
 
@@ -386,7 +387,7 @@ export function PdfViewer({
           ↔
         </button>
         <div className="flex w-full items-center justify-between gap-1 sm:ml-auto sm:w-auto sm:justify-end">
-          <button type="button" className={toolBtn} aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
+          <button type="button" className={toolBtn} aria-pressed={fullscreen} onClick={toggleFullscreen}>
             {fullscreen ? "Vollbild beenden" : "Vollbild"}
           </button>
           <a href={downloadHref} download className={toolBtn} data-testid="pdf-download">

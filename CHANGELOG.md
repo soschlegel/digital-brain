@@ -7,6 +7,27 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-01.1 — Volle Fensterbreite und besseres Vollbild ([#65](https://github.com/soschlegel/digital-brain/pull/65))
+
+- Die Oberfläche nutzt jetzt die **ganze Fensterbreite**. Die feste
+  Obergrenze für die Seitenbreite entfällt, der Rand wächst mit dem Fenster.
+  Kacheln sowie die Listen von Projekten und Topics füllen die Zeile. Am
+  Handy bleibt alles wie bisher.
+- **PDF-Betrachter:** **↔** (An Breite anpassen) vergrößert die Seite auf
+  breiten Bildschirmen höchstens auf 200 %, damit sie nicht riesig wird.
+  **+** und **−** ändern den Zoom jetzt immer sichtbar, auch an der Grenze.
+- **Vollbild** im **Mermaid-Editor** neu: Quelltext und Vorschau reichen bis
+  zum unteren Rand (am Handy untereinander). **Speichern**, **Export SVG**
+  und **Export PNG** bleiben oben erreichbar.
+- **Vollbild** in **Excalidraw** und im **Notizeditor** verbessert:
+  - **Esc** beendet das Vollbild. In Excalidraw schließt Esc zuerst, was
+    gerade offen ist (Text, Menü, Werkzeug); im Textfeld der Notiz drückst
+    du Esc zweimal kurz hintereinander.
+  - Im Notiz-Vollbild bleiben Titel, Werkzeugleiste, **Speichern** und
+    **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) sichtbar.
+  - Das Textfeld füllt die ganze Höhe des Fensters.
+  - Beim Umschalten geht nichts verloren, auch nichts Ungespeichertes.
+
 ## 2026-11-29.13 — Export als ZIP ([#64](https://github.com/soschlegel/digital-brain/pull/64))
 
 - Neu auf der **Übersicht** jedes Projekts und Topics: **Exportieren**. Nach

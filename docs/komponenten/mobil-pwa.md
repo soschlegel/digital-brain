@@ -5,6 +5,18 @@ Ablage schicken und am PC weiterverwenden — und unterwegs suchen und
 nachlesen. Die App lässt sich auf den Home-Bildschirm installieren und
 erscheint unter Android im Teilen-Menü.
 
+## Seitenbreite (App-Rahmen)
+`app/(app)/layout.tsx` begrenzt die Breite von Kopfzeile und Inhalt
+**nicht** auf einen festen Wert: Der Inhalt wächst dynamisch mit dem
+Fenster (Wunsch des Eigentümers, breite Monitore auszunutzen). Der
+Seitenrand wächst mit — 3 % der Fensterbreite, mindestens 1rem bzw. der
+sichere Bereich (`env(safe-area-inset-*)`); am Handy bleibt es dadurch bei
+1rem. Kopfzeile und Inhalt nutzen denselben Rand (`PAGE_GUTTER`) und
+bleiben bündig. Kachel-Listen (Übersicht, Projekte, Topics) füllen die
+Breite mit so vielen Spalten, wie passen (`auto-fill`); schmale
+Formular-Karten (`max-w-xl` usw.) behalten ihre Breite. Fließtext von
+Notizen ist nicht eigens begrenzt.
+
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
   (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
@@ -29,7 +41,10 @@ erscheint unter Android im Teilen-Menü.
   Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
   Code-/Diff-Ansichten scrollen innerhalb ihres Kastens.
 - **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
-  Mermaid-Editor untereinander; Excalidraw mit Knopf „Vollbild“.
+  Mermaid-Editor untereinander; Notiz-, Mermaid- und Excalidraw-Editor mit
+  Knopf „Vollbild“ (`components/fullscreen.tsx`: Überlagerung über
+  Kopfzeile und untere Leiste, sichere Ränder frei; Mermaid im Vollbild
+  schmal je zur Hälfte Quelltext und Vorschau).
 - **Formulare:** passende `inputmode`, `autocomplete`, `autocapitalize`,
   `enterkeyhint` (Suche, Login, MFA-Code `numeric`/`one-time-code`,
   Kurznamen, Branches, URLs).
