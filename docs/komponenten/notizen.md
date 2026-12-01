@@ -56,8 +56,20 @@ durchsuchbar.
   dort Text mit Umschalter zur Vorschau. In „Geteilt“ scrollen Text und
   Vorschau synchron: Die Vorschau trägt an den obersten Blöcken die
   Quellzeile (`data-line`, gesetzt nach rehype-sanitize), dazwischen wird
-  interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
-  und Zeichenzahl.
+  interpoliert. Darunter Wort- und Zeichenzahl.
+- **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
+  PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
+  Kopfzeile und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt
+  nicht). Sie umfasst Hinweise (Änderung von anderswo, abgebrochene
+  Uploads), Titel, Werkzeugleiste, Text und Vorschau in voller Resthöhe,
+  Status und die Knöpfe (Speichern/Schließen bzw. Anlegen/Abbrechen) — alles
+  bleibt erreichbar. Umschalten wechselt nur Klassen; CodeMirror wird nicht
+  neu aufgebaut (Text, Undo, Cursor bleiben). **Esc:** außerhalb des
+  Textfelds beendet es das Vollbild, sofern kein Dialog die Taste behandelt
+  (`preventDefault`, z. B. der Verweis-Dialog). Im Textfeld gehört ein
+  einzelnes Esc weiter dem Tastatur-Ausweg (Esc, dann Tab) bzw. der offenen
+  `@`-Liste; erst ein zweites Esc innerhalb von 1 s beendet das Vollbild.
+  Knopf mit `aria-pressed`, im Vollbild `aria-keyshortcuts="Escape"`.
 
 **Bilder, Dateien und Verweise** (`editor/attachments.ts`,
 `editor/reference-picker.tsx`):
@@ -223,5 +235,7 @@ im Anhang-Ordner; verwaister Upload-Platzhalter entfernt und gemeldet;
 Notiz-Verweis über den Dialog „Verweis einfügen“; Mermaid-Diagramm und
 Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
 eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
-angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über
+angemeldet und gleiche Herkunft), `e2e/vollbild.spec.ts` (Vollbild deckt
+das Fenster, Textfeld wird höher, Esc-Regeln mit Tastatur-Ausweg, Anlegen
+und Speichern im Vollbild, Inhalt bleibt). Eingaben in den Editor in E2E-Specs über
 `e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

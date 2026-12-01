@@ -41,7 +41,10 @@ Notizen ist nicht eigens begrenzt.
   Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
   Code-/Diff-Ansichten scrollen innerhalb ihres Kastens.
 - **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
-  Mermaid-Editor untereinander; Excalidraw mit Knopf „Vollbild“.
+  Mermaid-Editor untereinander; Notiz-, Mermaid- und Excalidraw-Editor mit
+  Knopf „Vollbild“ (`components/fullscreen.tsx`: Überlagerung über
+  Kopfzeile und untere Leiste, sichere Ränder frei; Mermaid im Vollbild
+  schmal je zur Hälfte Quelltext und Vorschau).
 - **Formulare:** passende `inputmode`, `autocomplete`, `autocapitalize`,
   `enterkeyhint` (Suche, Login, MFA-Code `numeric`/`one-time-code`,
   Kurznamen, Branches, URLs).

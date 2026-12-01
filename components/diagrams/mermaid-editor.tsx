@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { MERMAID_TEMPLATES } from "@/lib/diagrams/templates";
 
 import { DiagramRemoteNotice, useDiagramRemoteChange } from "./remote-change";
@@ -12,6 +13,7 @@ import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
  * Mermaid-Editor: Quelltext links, Live-Vorschau rechts (mobil
  * untereinander). Bei Syntaxfehlern bleibt die letzte gültige Vorschau
  * stehen, darüber die Fehlermeldung. Speichern explizit (Knopf, Strg+S).
+ * Vollbild als Überlagerung (components/fullscreen.tsx); Esc beendet es.
  */
 export function MermaidEditor({
   diagramId,
@@ -37,6 +39,7 @@ export function MermaidEditor({
   const [exportError, setExportError] = useState<string | null>(null);
   const dirty = !readOnly && source !== saved.content;
   const theme = useColorScheme();
+  const { fullscreen, toggle } = useFullscreen();
 
   // Vorschau entprellt neu rendern; die letzte gültige bleibt bei Fehlern stehen.
   useEffect(() => {
@@ -123,9 +126,14 @@ export function MermaidEditor({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={fullscreen ? `${FULLSCREEN_OVERLAY} gap-2` : "flex flex-col gap-3"}
+      data-testid="mermaid-editor"
+      data-fullscreen={fullscreen ? "1" : "0"}
+    >
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
+        <FullscreenToggle fullscreen={fullscreen} onToggle={toggle} />
         {!readOnly && (
           <>
             <button type="button" className="btn-primary" onClick={() => void save()} disabled={!dirty || status.state === "saving"}>
@@ -166,14 +174,16 @@ export function MermaidEditor({
         {exportError && <span className="text-sm text-danger">{exportError}</span>}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col">
+      {/* Im Vollbild teilen sich Quelltext und Vorschau die Höhe: schmal
+          untereinander je zur Hälfte, breit nebeneinander in voller Höhe. */}
+      <div className={`grid gap-4 lg:grid-cols-2 ${fullscreen ? "min-h-0 flex-1 grid-rows-2 lg:grid-rows-1" : ""}`}>
+        <div className="flex min-h-0 flex-col">
           <label htmlFor="mermaid-source" className="label">
             Quelltext
           </label>
           <textarea
             id="mermaid-source"
-            className="input min-h-[16rem] flex-1 font-mono text-sm sm:min-h-[24rem] lg:min-h-[60vh]"
+            className={`input flex-1 font-mono text-sm ${fullscreen ? "min-h-0 resize-none" : "min-h-[16rem] sm:min-h-[24rem] lg:min-h-[60vh]"}`}
             spellCheck={false}
             autoCapitalize="none"
             autoCorrect="off"
@@ -183,16 +193,19 @@ export function MermaidEditor({
             data-testid="mermaid-source"
           />
         </div>
-        <div className="flex flex-col">
+        <div className="flex min-h-0 flex-col">
           <span className="label">Vorschau</span>
-          <div className="flex min-h-[24rem] flex-1 flex-col gap-2 rounded-md border border-line bg-surface p-3 lg:min-h-[60vh]">
+          <div
+            className={`flex flex-1 flex-col gap-2 rounded-md border border-line bg-surface p-3 ${fullscreen ? "min-h-0" : "min-h-[24rem] lg:min-h-[60vh]"}`}
+            data-testid="mermaid-preview-pane"
+          >
             {error && (
               <div role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-2 text-sm text-danger" data-testid="mermaid-error">
                 <p className="font-medium">Syntaxfehler{svg ? " — gezeigt wird die letzte gültige Vorschau" : ""}:</p>
                 <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs">{error}</pre>
               </div>
             )}
-            <div className="flex flex-1 items-start justify-center overflow-auto">
+            <div className="flex min-h-0 flex-1 items-start justify-center overflow-auto">
               {svg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- SVG als Data-URL im <img>: keine Skripte, kein Inline-SVG
                 <img src={svgDataUrl(svg)} alt={`Vorschau: ${title}`} className="max-w-full" data-testid="mermaid-preview" />
