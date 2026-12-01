@@ -55,7 +55,8 @@ false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
   nahe dem sichtbaren Bereich (IntersectionObserver, 1,5 Bildschirmhöhen),
   entfernte geben ihr Canvas frei. Seitenanzeige „3 / 12“ mit vor/zurück,
   Zoom-Stufen 25–400 % (die Stelle bleibt beim Zoomen), „↔“ (an die
-  Breite anpassen, Standard), Vollbild als Überlagerung (Esc), Herunterladen,
+  Breite anpassen, Standard), Vollbild als Überlagerung (Esc; Hook
+  `useFullscreen` aus `components/fullscreen.tsx`, wie die Editoren), Herunterladen,
   „Im Browser öffnen“ (neuer Tab auf die Inhaltsroute) als Rückfall.
   Schärfe: devicePixelRatio, höchstens 2 und höchstens 8 Mio. Gerätepixel je
   Seite. Textebene von pdf.js (auswählbar; CSS gekürzt in `app/globals.css`).

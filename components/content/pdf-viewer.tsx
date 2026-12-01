@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useFullscreen } from "@/components/fullscreen";
+
 import { formatSize } from "./upload-client";
 
 /**
@@ -131,7 +133,8 @@ export function PdfViewer({
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState(1);
-  const [fullscreen, setFullscreen] = useState(false);
+  // Vollbild: Seite dahinter scrollt nicht; Esc beendet (components/fullscreen.tsx).
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen();
   const [near, setNear] = useState<Set<number>>(() => new Set([0]));
   const scroller = useRef<HTMLDivElement>(null);
   const passwordCb = useRef<((pw: string) => void) | null>(null);
@@ -312,21 +315,6 @@ export function PdfViewer({
     setDims((prev) => (prev[index] && prev[index].w === d.w && prev[index].h === d.h ? prev : prev.map((x, i) => (i === index ? d : x))));
   }, []);
 
-  // Vollbild: Seite dahinter nicht scrollen; Esc beendet.
-  useEffect(() => {
-    if (!fullscreen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullscreen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [fullscreen]);
-
   const zoomOut = () => {
     const z = effectiveZoom;
     const next = [...ZOOM_STEPS].reverse().find((s) => s < z - 0.001) ?? ZOOM_STEPS[0];
@@ -386,7 +374,7 @@ export function PdfViewer({
           ↔
         </button>
         <div className="flex w-full items-center justify-between gap-1 sm:ml-auto sm:w-auto sm:justify-end">
-          <button type="button" className={toolBtn} aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
+          <button type="button" className={toolBtn} aria-pressed={fullscreen} onClick={toggleFullscreen}>
             {fullscreen ? "Vollbild beenden" : "Vollbild"}
           </button>
           <a href={downloadHref} download className={toolBtn} data-testid="pdf-download">

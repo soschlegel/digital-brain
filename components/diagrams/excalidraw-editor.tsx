@@ -2,10 +2,11 @@
 
 import "@excalidraw/excalidraw/index.css";
 
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type { AppState, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { PREVIEW_MAX_BYTES } from "@/lib/diagrams/limits";
 
 import { PREVIEW_EDGE, blobToDataUrl, parseScene, renderScenePng, storeMissingPreview } from "./excalidraw-preview";
@@ -34,6 +35,26 @@ function signature(elements: readonly SceneElement[], bg: string, files: Files):
   let sum = 0;
   for (const e of elements) sum += e.version;
   return `${elements.length}:${sum}:${bg}:${Object.keys(files).length}`;
+}
+
+/**
+ * Hat Excalidraw für Esc gerade etwas zu tun (laufende Eingabe, offenes
+ * Menü/Dialog, anderes Werkzeug als „Auswahl“)? Eine bloße Auswahl zählt
+ * nicht — die hebt Esc in Excalidraw ohnehin nicht auf.
+ */
+function excalidrawHandlesEscape(s: AppState): boolean {
+  return Boolean(
+    s.editingTextElement ||
+      s.newElement ||
+      s.multiElement ||
+      s.editingLinearElement ||
+      s.croppingElementId ||
+      s.openMenu ||
+      s.openPopup ||
+      s.openDialog ||
+      s.contextMenu ||
+      s.activeTool.type !== "selection",
+  );
 }
 
 /**
@@ -95,16 +116,21 @@ export function ExcalidrawEditor({
     return () => clearTimeout(t);
   }, [diagramId, hasPreview, initialContent, readOnly, version]);
 
-  // Vollbild (vor allem fürs Handy): Zeichenfläche über die ganze Seite.
-  const [fullscreen, setFullscreen] = useState(false);
-  useEffect(() => {
-    if (!fullscreen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [fullscreen]);
+  // Vollbild: Zeichenfläche über das ganze Fenster. Excalidraw behandelt Esc
+  // selbst (Text fertig, Linie abschließen, Werkzeug zurück, Menü zu) und
+  // hält die Taste dabei immer an — deshalb entscheidet hier der Zustand vor
+  // der Taste: Gibt es etwas abzubrechen, gehört Esc der Zeichnung, sonst
+  // beendet es das Vollbild.
+  const { fullscreen, toggle } = useFullscreen({
+    onEscape: (e) => {
+      const api = apiRef.current;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!api || !target?.closest("[data-testid=excalidraw-container]")) return "exit";
+      // Texteingaben (Beschriftung, Farbwert, Suche) schließt Excalidraw selbst.
+      if (target.matches("textarea, select, [contenteditable=true], input:not([type=radio]):not([type=checkbox]):not([type=button])")) return "keep";
+      return excalidrawHandlesEscape(api.getAppState()) ? "keep" : "exit";
+    },
+  });
 
   const setApi = useCallback((api: ExcalidrawImperativeAPI) => {
     apiRef.current = api;
@@ -239,18 +265,14 @@ export function ExcalidrawEditor({
   return (
     <div
       className={
-        fullscreen
-          ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]"
-          : "flex flex-col gap-3"
+        fullscreen ? `${FULLSCREEN_OVERLAY} gap-2` : "flex flex-col gap-3"
       }
       data-testid="excalidraw-editor"
       data-fullscreen={fullscreen ? "1" : "0"}
     >
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
-          {fullscreen ? "Vollbild beenden" : "Vollbild"}
-        </button>
+        <FullscreenToggle fullscreen={fullscreen} onToggle={toggle} />
         {!readOnly && (
           <button type="button" className="btn-primary" onClick={() => void save()} disabled={status.state === "saving"}>
             Speichern
