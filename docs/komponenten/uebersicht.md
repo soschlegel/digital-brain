@@ -47,7 +47,11 @@ Logo führt ebenfalls hierher)
 - **Zähler** am Navigationspunkt „Übersicht“: überfällige Aufgaben
   (`overdueCount`, im App-Layout).
 - **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
-  Projekte“).
+  Projekte“), je mindestens 14rem breit — so viele Spalten, wie die
+  (nicht begrenzte, [mobil-pwa.md](mobil-pwa.md#seitenbreite-app-rahmen))
+  Seitenbreite hergibt.
+- **Aufteilung:** ab `lg` stehen „Zuletzt geändert“ und Schnellnotiz
+  nebeneinander; die Schnellnotiz ist 22rem breit, ab `2xl` 28rem.
 - **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz
   ein Formular „Erstes Projekt anlegen“.
 - Die Liste aktualisiert sich bei Änderungen selbst (siehe

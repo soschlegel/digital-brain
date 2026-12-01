@@ -26,7 +26,7 @@ export default async function ProjectsPage() {
       {projects.length === 0 ? (
         <p className="muted">Noch keine Projekte. Lege unten das erste an.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2" data-testid="project-list">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3" data-testid="project-list">
           {projects.map((v) => (
             <li key={v.project.id} className="card">
               <Link href={`/projekte/${v.project.slug}`} className="font-medium link">

@@ -37,7 +37,7 @@ In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und d
 PDFs öffnet die App in ihrem eigenen Betrachter. Er funktioniert in jedem Browser, auch am Handy und in der installierten App. Oben steht eine Leiste:
 
 - **‹** und **›** blättern eine Seite zurück oder vor. In der Mitte steht, auf welcher Seite du bist, etwa **3 / 12**. Du kannst auch einfach scrollen.
-- **−** und **+** verkleinern und vergrößern. **↔** (An Breite anpassen) passt die Seite wieder an die Breite des Bildschirms an.
+- **−** und **+** verkleinern und vergrößern. **↔** (An Breite anpassen) passt die Seite wieder an die Breite des Bildschirms an — auf sehr breiten Bildschirmen höchstens bis 200 %, damit die Seite nicht riesig wird; mit **+** geht es weiter.
 - **Vollbild** nutzt den ganzen Bildschirm. **Vollbild beenden** oder die Taste Esc bringt dich zurück.
 - **Herunterladen** holt das PDF auf dein Gerät.
 - **Im Browser öffnen** zeigt das PDF in einem neuen Tab mit dem Betrachter deines Browsers. Das ist der Ausweg, falls einmal etwas nicht klappt.
