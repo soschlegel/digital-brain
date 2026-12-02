@@ -24,7 +24,7 @@ Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“
 | `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
 | `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
 | `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
-| `mcp/tools/{projects,search,notes,links,files,diagrams,repos,transfer}.ts` | Die Werkzeuggruppen. |
+| `mcp/tools/{projects,search,notes,links,files,diagrams,repos,github-backup,transfer}.ts` | Die Werkzeuggruppen. |
 
 ## Anmeldung und Transport
 
@@ -138,6 +138,8 @@ als Version).
 | `get_repo_file` | lesen | Zeilen mit Nummern, Standard 1–400, höchstens 3000 je Aufruf; Link mit Zeilenbereich |
 | `get_repo_log` | lesen | seitenweise, optional je Pfad |
 | `get_repo_commit` | lesen | Nachricht, geänderte Dateien, Diff seitenweise (optional je Datei) |
+| `get_github_backup_status` | lesen | [Sicherung nach GitHub](github-sicherung.md) eines Projekts bzw. Topics (`project`, optional `topic`): Ziel, Branch, Status, letzter Lauf, Fehler, ausgelassene Dateien, ob ein Lauf eingereiht ist — nie das Token |
+| `backup_to_github` | schreiben | Sicherung auslösen (wirksam ab EDITOR am Ort, also Key mit `WRITE`); nur mit eingerichtetem Ziel, sonst `[VALIDATION]`; entprellt (läuft schon einer, `alreadyQueued: true`); `openWorldHint: true`. Einrichten, Ändern und Entfernen des Ziels gibt es über MCP bewusst nicht |
 
 Fehler kommen als Ergebnis mit `isError`: `[NOT_FOUND]`, `[FORBIDDEN]`,
 `[CONFLICT]` (mit Hinweis: neu lesen, mit neuer `base_version` wiederholen),
@@ -217,7 +219,9 @@ HTTP-Client des SDK: 401/403/405/413/429, Sperre je Absender hinter
 Gateway und Proxy, Origin des Connectors aus der Verwaltung, Lese-Key nur sein Topic inkl.
 Suche, keine Schreibwerkzeuge, Schreib-Key legt Notiz/Grafik/Datei an mit
 Audit-Kanal `API_KEY`, Konflikte, Nutzerrecht begrenzt WRITE-Scope,
-widerrufener/abgelaufener Key, Repo-Werkzeuge mit echtem git),
+widerrufener/abgelaufener Key, Repo-Werkzeuge mit echtem git, Sicherung
+nach GitHub: Status ohne Token, Auslösen mit Schreib-Key, Lese-Key ohne
+Werkzeug, ohne Ziel `[VALIDATION]`),
 `e2e/mcp.spec.ts` (Key in der Oberfläche, initialize, `tools/list`,
 Notiz per Werkzeug, in Oberfläche und — mit Worker und echtem Modell — in
 `search`).

@@ -83,6 +83,7 @@ model User {
   pushSubscriptions   PushSubscription[]
   reminderSettings    ReminderSettings?
   remindersSent       ReminderSent[]
+  githubBackups       GithubBackupTarget[]
 }
 
 model Account {
@@ -198,6 +199,7 @@ model Project {
   chunks          Chunk[]
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
+  githubBackups   GithubBackupTarget[]
 
   @@index([ownerId])
 }
@@ -222,6 +224,7 @@ model Topic {
   chunks          Chunk[]
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
+  githubBackups   GithubBackupTarget[]
 
   @@unique([projectId, slug])
 }
@@ -1063,4 +1066,57 @@ model SourceSummary {
   updatedAt         DateTime        @updatedAt
 
   @@id([sourceType, sourceId, origin])
+}
+
+// ---------------------------------------------------------------------------
+// Sicherung nach GitHub (lib/github-backup, docs/komponenten/github-sicherung.md)
+// ---------------------------------------------------------------------------
+
+/// Ergebnis des letzten Laufs einer Sicherung nach GitHub.
+enum GithubBackupStatus {
+  /// Noch kein Lauf.
+  NEVER
+  /// Gesichert (neuer Commit oder unverändert, siehe lastChanged).
+  OK
+  /// Fehlgeschlagen (lastError).
+  FAILED
+}
+
+/// Sicherungsziel je Projekt bzw. Topic: höchstens eines je Ort. Nur
+/// Brain → GitHub, nur private Repos auf github.com. Das Token liegt nur
+/// verschlüsselt vor (secret-box, Zweck "github.backup") und geht nie an den
+/// Browser, ins Log oder ins AuditLog.
+model GithubBackupTarget {
+  id               String             @id @default(cuid())
+  /// "project:<id>" bzw. "topic:<id>" — genau ein Ziel je Ort.
+  placeKey         String             @unique
+  projectId        String
+  project          Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId          String?
+  topic            Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Repo auf github.com als owner/name (streng geprüft, lib/github-backup/repo.ts).
+  repoOwner        String
+  repoName         String
+  branch           String             @default("main")
+  tokenEnc         String
+  /// Wer eingerichtet bzw. zuletzt geändert hat: Umfang = was diese Person lesen darf.
+  configuredById   String?
+  configuredBy     User?              @relation(fields: [configuredById], references: [id], onDelete: SetNull)
+  status           GithubBackupStatus @default(NEVER)
+  lastRunAt        DateTime?
+  lastSuccessAt    DateTime?
+  /// Zuletzt von uns gepushter (bzw. bestätigter) Commit; weicht GitHub davon ab, bricht der Lauf ab.
+  lastCommit       String?
+  /// Letzter erfolgreicher Lauf hat einen neuen Commit erzeugt (false = keine Änderungen).
+  lastChanged      Boolean?
+  /// Fehlertext des letzten Laufs (ohne Token).
+  lastError        String?
+  /// Ausgelassene Dateien des letzten Laufs (zu groß für GitHub), höchstens 50 Pfade.
+  lastSkipped      String[]
+  lastSkippedCount Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([projectId])
+  @@index([configuredById])
 }

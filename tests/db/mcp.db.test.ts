@@ -85,7 +85,7 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
   return { ...res, text };
 }
 
-const WRITE_TOOLS = ["create_note", "update_note", "create_task", "set_task_done", "create_link", "update_link", "refetch_link", "upload_file", "replace_file", "create_diagram", "update_diagram"];
+const WRITE_TOOLS = ["create_note", "update_note", "create_task", "set_task_done", "create_link", "update_link", "refetch_link", "backup_to_github", "upload_file", "replace_file", "create_diagram", "update_diagram"];
 const TRANSFER_READ_TOOLS = ["list_transfer", "get_transfer_item"];
 const READ_TOOLS = [
   "list_projects",
@@ -108,6 +108,7 @@ const READ_TOOLS = [
   "get_repo_file",
   "get_repo_log",
   "get_repo_commit",
+  "get_github_backup_status",
 ];
 
 // git-Client mit eigener, leerer Konfiguration
@@ -577,5 +578,61 @@ describe.skipIf(!hasTestDb)("MCP-Endpunkt", () => {
     await expect(listDrops(sendActor)).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(createTextDrop((await actorFromApiKey(write.secret))!, { text: "x" })).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(deleteDrop((await actorFromApiKey(only.secret))!, text.id)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe.skipIf(!hasTestDb)("MCP: Sicherung nach GitHub", () => {
+  const TOKEN = "github_pat_MCPTESTTOKEN0123456789abcdefghij";
+
+  beforeEach(() => resetMcpLimits());
+
+  it("backup_to_github stößt nur den hinterlegten Lauf an (entprellt), Status lesbar, Token nie sichtbar", async () => {
+    const owner = await makeUser();
+    const project = await makeProject(owner.user.id, ["alpha"]);
+    const topic = project.topics[0];
+    const expiresAt = new Date(Date.now() + 86_400_000);
+    const write = (await createApiKey(owner.actor, { name: "w", expiresAt, scopes: [{ projectId: project.id, access: "WRITE" }] })).secret;
+    const read = (await createApiKey(owner.actor, { name: "r", expiresAt, scopes: [{ projectId: project.id, access: "READ" }] })).secret;
+    const writer = await connect(write);
+    const reader = await connect(read);
+
+    // Ohne Ziel: verständliche Meldung, kein Job.
+    expect((await call(writer, "get_github_backup_status", { project: project.slug })).text).toContain("No GitHub backup is configured");
+    expect((await call(writer, "backup_to_github", { project: project.slug })).text).toContain("[VALIDATION]");
+
+    const { sealSecret } = await import("@/lib/crypto/secret-box");
+    const target = await prisma.githubBackupTarget.create({
+      data: {
+        placeKey: `topic:${topic.id}`,
+        projectId: project.id,
+        topicId: topic.id,
+        repoOwner: "besitzer",
+        repoName: "sicherung",
+        tokenEnc: sealSecret(TOKEN, "github.backup"),
+        configuredById: owner.user.id,
+      },
+    });
+    const first = await call(writer, "backup_to_github", { project: project.slug, topic: "alpha" });
+    expect(first.isError).toBeFalsy();
+    expect(first.text).toContain("is queued");
+    expect(first.structuredContent).toMatchObject({ queued: true, repo: "besitzer/sicherung", status: "NEVER" });
+    const second = await call(writer, "backup_to_github", { project: project.slug, topic: "alpha" });
+    expect(second.text).toContain("no second run started");
+    expect(await prisma.job.count({ where: { dedupeKey: `github-backup:${target.id}`, status: { in: ["PENDING", "RUNNING"] } } })).toBe(1);
+    const audit = await prisma.auditLog.findFirst({ where: { entityId: target.id, action: "github_backup.trigger" } });
+    expect(audit?.channel).toBe("API_KEY");
+
+    // Lese-Key: Status ja, Auslösen nicht (Werkzeug fehlt).
+    expect((await reader.listTools()).tools.map((t) => t.name)).not.toContain("backup_to_github");
+    const status = await call(reader, "get_github_backup_status", { project: project.id, topic: topic.id });
+    expect(status.text).toContain("besitzer/sicherung");
+    expect(status.text).toContain("queued");
+    for (const r of [first, second, status]) expect(JSON.stringify(r)).not.toContain(TOKEN);
+
+    // Kein Werkzeug kann Ziel oder Token ändern.
+    const names = (await writer.listTools()).tools.map((t) => t.name);
+    expect(names.filter((n) => n.includes("github"))).toEqual(expect.arrayContaining(["backup_to_github", "get_github_backup_status"]));
+    expect(names.filter((n) => n.includes("github"))).toHaveLength(2);
+    await prisma.job.deleteMany({ where: { dedupeKey: `github-backup:${target.id}` } });
   });
 });

@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
+import { startGithubFake } from "./github-fake.mjs";
 import { startGoogleFake } from "./google-calendar-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
 import { startPushFake } from "./push-fake.mjs";
@@ -147,6 +148,15 @@ log(`Push-Dienst (Schein) auf ${pushFake.url}`);
 // für KI-Endpunkte ohnehin erlaubt, eine Test-Ausnahme braucht es nicht.
 const llmFake = await startLlmFake();
 log(`KI-Schein-Server auf ${llmFake.url}`);
+// Sicherung nach GitHub: Schein-API und lokale Bare-Repos statt github.com —
+// beides wirkt nur mit dieser *_e2e-Datenbank (lib/github-backup/config.ts).
+const githubFake = await startGithubFake();
+const githubRemotes = join(root, "data", `${DB_NAME}-github-remotes`);
+rmSync(githubRemotes, { recursive: true, force: true });
+mkdirSync(githubRemotes, { recursive: true });
+serverEnv.GITHUB_BACKUP_TEST_API_URL = githubFake.url;
+serverEnv.GITHUB_BACKUP_TEST_GIT_ROOT = githubRemotes;
+log(`GitHub-Schein-API auf ${githubFake.url}, Ziel-Repos unter ${githubRemotes}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -202,6 +212,7 @@ function stopServer() {
   void linkFake.close();
   void pushFake.close();
   void llmFake.close();
+  void githubFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -238,7 +249,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, PUSH_FAKE_URL: pushFake.url, LLM_FAKE_URL: llmFake.url },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, PUSH_FAKE_URL: pushFake.url, LLM_FAKE_URL: llmFake.url, GITHUB_FAKE_GIT_ROOT: githubRemotes },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });

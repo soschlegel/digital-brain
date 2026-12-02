@@ -199,6 +199,33 @@ export function canExportContent(actor: Actor): boolean {
 }
 
 /**
+ * Sicherung nach GitHub einrichten, ändern oder entfernen (lib/github-backup):
+ * Verwaltungsrecht am Ort (wirksame Rolle MANAGER, Topic nach Regel 2) und
+ * nur über die Web-Sitzung — Ziel und Token sind über API-Keys nie
+ * erreichbar. In einem PRIVATEN Projekt nur der Eigentümer: Das Ziel lässt
+ * Inhalte die Instanz verlassen; das soll in einem privaten Projekt nur
+ * entscheiden, wem es gehört (auch kein Projekt-Manager).
+ */
+export function canConfigureGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
+  if (actor.kind !== "session") return false;
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  const role = topicId ? userTopicRole(actor, ctx, topicId) : userProjectRole(actor, ctx);
+  return role === "MANAGER";
+}
+
+/**
+ * Sicherung nach GitHub auslösen (Knopf, MCP-Werkzeug `backup_to_github`):
+ * wirksame Rolle ab EDITOR am Ort — über einen API-Key also nur mit
+ * WRITE-Scope. Stößt nur den Lauf des hinterlegten Ziels an; Ziel und Token
+ * bleiben unerreichbar.
+ */
+export function canRunGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
  * Darf der Akteur seine EIGENE Transfer-Ablage so nutzen? (Wem ein Eintrag
  * gehört, prüft der Dienst.) Ablegen (`send`) ab SEND, Lesen (`read`, auch
  * Inhalt) nur READ_SEND. Verlängern, Löschen und Übernehmen (`manage`) nur

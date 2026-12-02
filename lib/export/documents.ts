@@ -129,16 +129,41 @@ export type ArchiveStats = {
   vanished: number;
 };
 
-export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats): string {
+/** Abweichungen des README für die Sicherung nach GitHub (lib/github-backup). */
+export type ReadmeOptions = {
+  /** "zip" (Standard): Archiv zum Herunterladen; "git": Stand im GitHub-Repo. */
+  target?: "zip" | "git";
+  /** Ausgelassene Dateien (zu groß für GitHub) und die Datei im Repo, die sie nennt. */
+  omitted?: { count: number; listPath: string };
+};
+
+export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats, opts: ReadmeOptions = {}): string {
   const what = plan.scope === "project" ? `Projekt „${mdText(plan.project.name)}“` : `Topic „${mdText(plan.topic?.name ?? "")}“ im Projekt „${mdText(plan.project.name)}“`;
   const c = plan.counts;
+  const git = opts.target === "git";
+  const intro = git
+    ? [
+        `# Sicherung aus Digital Brain`,
+        "",
+        // Bewusst ohne Zeitpunkt: Der Stand soll sich nur mit den Inhalten ändern,
+        // sonst entstünde bei jedem Lauf ein Commit. Den Zeitpunkt trägt der Commit.
+        `Dieses Repository enthält eine Kopie des ${what}; den Zeitpunkt nennt der jeweilige Commit.`,
+        "Digital Brain ersetzt den Stand bei jeder Sicherung vollständig; Gelöschtes verschwindet aus dem Stand und bleibt im Verlauf.",
+        "Maßgeblich sind die Inhalte in der App — Änderungen hier fließen nicht zurück, eine Sicherung bricht ab, wenn der Branch hier geändert wurde.",
+        "Enthalten ist genau das, was die Person, die die Sicherung eingerichtet hat, zu diesem Zeitpunkt lesen durfte.",
+        "Alles ist ohne die App nutzbar: Notizen als Markdown, Dateien im Original, Grafiken als Quelltext.",
+        "",
+      ]
+    : [
+        `# Export aus Digital Brain`,
+        "",
+        `Dieses Archiv enthält das ${what}, erstellt am ${formatDateTime(plan.createdAt)}.`,
+        "Enthalten ist genau das, was die exportierende Person zu diesem Zeitpunkt lesen durfte.",
+        "Alles ist ohne die App nutzbar: Notizen als Markdown, Dateien im Original, Grafiken als Quelltext.",
+        "",
+      ];
   const lines = [
-    `# Export aus Digital Brain`,
-    "",
-    `Dieses Archiv enthält das ${what}, erstellt am ${formatDateTime(plan.createdAt)}.`,
-    "Enthalten ist genau das, was die exportierende Person zu diesem Zeitpunkt lesen durfte.",
-    "Alles ist ohne die App nutzbar: Notizen als Markdown, Dateien im Original, Grafiken als Quelltext.",
-    "",
+    ...intro,
     "## Inhalt",
     "",
     `- Notizen: ${c.notes}`,
@@ -165,10 +190,10 @@ export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats): string {
     "",
     "## Verweise",
     "",
-    `Verweise zwischen Inhalten wurden auf relative Pfade im Archiv umgeschrieben (${stats.rewritten}); Verweise auf Links zeigen direkt auf die Web-Adresse.`,
+    `Verweise zwischen Inhalten wurden auf relative Pfade ${git ? "im Repository" : "im Archiv"} umgeschrieben (${stats.rewritten}); Verweise auf Links zeigen direkt auf die Web-Adresse.`,
     stats.unresolved > 0
-      ? `${stats.unresolved} Verweis(e) zeigen auf Inhalte, die nicht im Export liegen (anderer Ort, kein Leserecht oder gelöscht) — sie sind unverändert geblieben und funktionieren nur in der App.`
-      : "Alle Verweise auf Inhalte zeigen auf Dateien im Archiv.",
+      ? `${stats.unresolved} Verweis(e) zeigen auf Inhalte, die nicht ${git ? "in der Sicherung" : "im Export"} liegen (anderer Ort, kein Leserecht, gelöscht${git ? " oder zu groß" : ""}) — sie sind unverändert geblieben und funktionieren nur in der App.`
+      : `Alle Verweise auf Inhalte zeigen auf Dateien ${git ? "im Repository" : "im Archiv"}.`,
     "",
     "## Nicht enthalten",
     "",
@@ -178,13 +203,22 @@ export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats): string {
     "- Mitglieder, Rechte, Einstellungen, Suchindex, Transfer-Ablage.",
   ];
   if (plan.rootOmitted) lines.push("- Inhalte direkt am Projekt (nur Leserecht an einzelnen Topics).");
-  if (plan.scope === "project") lines.push("- Topics, die die exportierende Person nicht lesen darf.");
+  if (plan.scope === "project") lines.push(`- Topics, die die ${git ? "einrichtende" : "exportierende"} Person nicht lesen darf.`);
+  if (opts.omitted && opts.omitted.count > 0) {
+    lines.push(`- ${opts.omitted.count} Datei(en), die für GitHub zu groß sind (über 100 MB) — aufgezählt in \`${opts.omitted.listPath}\`.`);
+  }
   if (stats.missingFiles.length > 0) {
     lines.push(`- ${stats.missingFiles.length} Datei(en), deren Inhalt in der Ablage fehlte:`);
     for (const p of stats.missingFiles.slice(0, 50)) lines.push(`  - \`${p}\``);
     if (stats.missingFiles.length > 50) lines.push(`  - … und ${stats.missingFiles.length - 50} weitere`);
   }
   if (stats.vanished > 0) lines.push(`- ${stats.vanished} Inhalt(e), die während des Exports gelöscht oder verschoben wurden (als leere Hinweise enthalten).`);
-  lines.push("", "Der Export ist keine Sicherung der Instanz. Zum Wiederherstellen dient die Sicherung der Datenbank und des Datenordners.", "");
+  lines.push(
+    "",
+    git
+      ? "Diese Kopie ersetzt nicht die Sicherung der Instanz und lässt sich nicht in die App zurückspielen. Zum Wiederherstellen dient die Sicherung der Datenbank und des Datenordners."
+      : "Der Export ist keine Sicherung der Instanz. Zum Wiederherstellen dient die Sicherung der Datenbank und des Datenordners.",
+    "",
+  );
   return lines.join("\n");
 }

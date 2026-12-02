@@ -28,6 +28,7 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | wissen, wohin der Server für Push-Erinnerungen verbindet, oder „keine Mitteilungen“ klären | [fehlersuche.md](fehlersuche.md#erinnerungen-push-mitteilungen) |
 | ein lokales Sprachmodell (Ollama, LM Studio) als KI-Endpunkt einrichten | [lokales-llm.md](lokales-llm.md) |
 | Claude (Anthropic-API) als KI-Endpunkt einrichten | [zugangsdaten.md](zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api) |
+| wissen, wohin die „Sicherung nach GitHub“ verbindet, oder ihre Fehler klären | [fehlersuche.md](fehlersuche.md#sicherung-nach-github) |
 | ein privates GitHub-Repository spiegeln | [zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories) |
 | ein Geheimnis austauschen, weil es kompromittiert ist | [zugangsdaten.md](zugangsdaten.md#wenn-etwas-kompromittiert-ist) |
 | wissen, welche Sicherheitsmeldungen von `npm audit` die App betreffen | [abhaengigkeiten.md](abhaengigkeiten.md) |

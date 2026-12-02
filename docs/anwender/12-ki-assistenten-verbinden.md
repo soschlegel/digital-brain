@@ -74,11 +74,13 @@ Mit einem Key, der nur **Lesen** darf:
 - In allem suchen, was der Key sehen darf.
 - Projekte, Topics, Notizen, Links, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken. Ist der Abruf der Zielseiten eingeschaltet, auch den gelesenen Text der Seite hinter einem Link. Die KI bekommt ihn als fremden Inhalt gekennzeichnet.
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
+- Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:
 
 - Notizen, Links, Dateien und Grafiken anlegen und ändern.
 - Die Seite hinter einem Link neu abrufen lassen (nur wenn der Abruf eingeschaltet ist).
+- Eine eingerichtete Sicherung nach GitHub auslösen. Einrichten, ändern oder entfernen kann sie das Ziel nicht.
 
 Mit dem Transfer-Recht **Ablegen** kann sie außerdem Text an deine Geräte schicken. Mit **Lesen und ablegen** kann sie auch lesen, was in deinem Transfer liegt.
 

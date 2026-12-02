@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/action-form";
 import { ExportPanel } from "@/components/export/export-panel";
+import { GithubBackupSection } from "@/components/github-backup/github-backup-section";
 import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 
@@ -14,7 +15,10 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-6">
       {topic.description ? <p className="whitespace-pre-line">{topic.description}</p> : <p className="muted">Keine Beschreibung.</p>}
 
+      <div className="card-columns">
       <ExportPanel projectId={view.project.id} topicId={topic.id} kind="Topic" />
+
+      <GithubBackupSection actor={actor} projectId={view.project.id} topicId={topic.id} kind="Topic" />
 
       {canManage && (
         <section className="card max-w-xl">
@@ -44,6 +48,7 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
           </ActionForm>
         </section>
       )}
+      </div>
     </div>
   );
 }

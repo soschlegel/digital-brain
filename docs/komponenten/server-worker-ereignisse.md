@@ -89,7 +89,11 @@ force? }`, dedupeKey `llm.summary:<TYPE>:<id>`, entprellt; nach erfolgreicher
 Indexierung, wenn am Ort eine KI-Auswertung eingeschaltet ist; wartet per
 `JobDeferredError`, solange der Endpunkt nicht erreichbar ist, siehe
 [llm.md](llm.md)), `llm.summary.backfill` (`{}`, Bestand gedrosselt
-einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird).
+einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird),
+`github.backup` (`{ targetId }`, dedupeKey `github-backup:<ziel-id>`, ein
+Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
+lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
+[github-sicherung.md](github-sicherung.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -110,7 +114,9 @@ sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
 version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
 (`lib/bookmarks/events.ts`): `bookmark.created` / `bookmark.updated` /
 `bookmark.moved` / `bookmark.deleted` / `bookmark.fetched` (Abruf der
-Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`). Verschieben an einen anderen Ort meldet je ein
+Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`),
+`github.backup` (`{ targetId, projectId, topicId, state: queued | running |
+done, ok? }`, Sicherung nach GitHub). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
