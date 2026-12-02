@@ -27,6 +27,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
+| Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -227,7 +228,8 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   pwa/          Service Worker (Quelltext, ausgeliefert unter /sw.js)
   jobs/         Warteschlange
   projects/     Projekte, Topics, Mitglieder (Dienste)
-  export/       Export als ZIP (Plan, sichere Namen, Verweise, Archiv als Stream)
+  export/       Export als ZIP (Plan, sichere Namen, Verweise, Einträge, Archiv als Stream)
+  github-backup/ Sicherung nach GitHub (Ziel, Prüfung über die API, Lauf mit git)
   users/        Nutzerverwaltung (Admin)
 mcp/            MCP-Server und Werkzeuge
 worker/         Worker-Prozess (handlers/<bereich>.ts je Bereich)
@@ -245,7 +247,8 @@ e2e-doku/       Screenshots für Doku und Hilfe (eigene Konfiguration)
 Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 `files/` (Uploads, nach Inhalts-Hash), `repos/` (Bare-Repos `<id>.git`),
 `drops/` (Transfer), `teilen/` (Geteiltes bis zur Bestätigung, höchstens
-30 Minuten), in Produktion daneben `postgres/`. Statische Dateien
+30 Minuten), `github-sicherung/` (Arbeitsordner der Sicherung nach GitHub,
+nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische Dateien
 (Icons, Offline-Seite) liegen unter `public/` im Image.
 
 ## Datenmodell (Überblick)
@@ -320,6 +323,11 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   je Endpunkt, Tag, Funktion), **SourceSummary** (Kurzfassung und
   Stichworte je Quelle und Herkunft `LLM` | `RULES`, LLM hat Vorrang)
   ([komponenten/llm.md](komponenten/llm.md)).
+- **GithubBackupTarget** (je Projekt bzw. Topic höchstens eins über
+  `placeKey`: Repo-Besitzer und -Name, Branch, Token verschlüsselt,
+  einrichtende Person, Status `NEVER` | `OK` | `FAILED`, letzter Lauf mit
+  Commit, Fehler und ausgelassenen Dateien;
+  [komponenten/github-sicherung.md](komponenten/github-sicherung.md)).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -477,6 +485,18 @@ AuditLog, Ratenbegrenzung. Erzeugt als Stream mit `yazl` (Einträge erst bei
 Bedarf geöffnet, Gegendruck, Abbruch schließt alles); Grenzen für Größe und
 Zahl der Einträge vor dem Start. Keine Sicherung. Details:
 [komponenten/export.md](komponenten/export.md).
+
+### Sicherung nach GitHub
+Je Projekt bzw. Topic ein Ziel: ein **privates** github.com-Repo mit Branch
+und fein abgestuftem Token (verschlüsselt). Inhalt wie der Export (dieselbe
+Eintragsliste `exportEntries`, Rechte der einrichtenden Person zum Zeitpunkt
+des Laufs), als Commit nur bei Änderungen, Push ohne Force. Vor jedem Push
+prüft die GitHub-API, dass das Repo privat ist und das Token schreiben darf.
+Einrichten nur Verwalter über die Web-Sitzung (privat: Eigentümer);
+auslösen ab `EDITOR` per Knopf oder MCP (`backup_to_github`), entprellt über
+den Job `github.backup` im Worker. Kein Zeitplan, kein Rückweg, keine
+anderen Anbieter. Details:
+[komponenten/github-sicherung.md](komponenten/github-sicherung.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint

@@ -33,6 +33,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | Export als ZIP (Projekt, Topic) | [export.md](export.md) | fertig |
+| Sicherung nach GitHub (privates Repo, Knopf und MCP) | [github-sicherung.md](github-sicherung.md) | fertig (Push zu github.com nur gegen lokale Bare-Repos und Schein-API geprüft) |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
 | KI-Auswertung mit eigenen LLM-Endpunkten (Antworten, Kurzfassungen) | [llm.md](llm.md) | Stufe 1 fertig (nur gegen Schein-Server geprüft) |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |

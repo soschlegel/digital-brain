@@ -9,6 +9,7 @@ export const HELP_LINKS = {
   mfa: "/hilfe/zwei-faktor-anmeldung",
   projekte: "/hilfe/projekte-und-topics",
   export: "/hilfe/projekte-und-topics#exportieren",
+  githubSicherung: "/hilfe/sicherung-nach-github",
   privat: "/hilfe/projekte-und-topics#private-projekte",
   privateProjekteAdmin: "/hilfe/fuer-admins#private-projekte",
   mitglieder: "/hilfe/mitglieder-und-rechte",

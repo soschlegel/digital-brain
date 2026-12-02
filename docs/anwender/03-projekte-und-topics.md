@@ -54,7 +54,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 | Reiter | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Exportieren, Bearbeiten und Löschen |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Exportieren, Sicherung nach GitHub, Bearbeiten und Löschen |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -106,6 +106,8 @@ Gut zu wissen:
 - **Nicht** im Export: ältere Versionen, die Git-Repositories selbst (nur ihre Clone-Adressen), der abgerufene Text von Webseiten, Mitglieder und Rechte.
 - Ist ein Projekt sehr groß, sagt dir die App das vor dem Start. Exportiere dann die Topics einzeln.
 - Ein Export ist keine Sicherung. Zurückspielen in die App kannst du ihn nicht.
+
+Denselben Inhalt kannst du auch laufend in ein privates Repository bei GitHub sichern lassen, siehe [Sicherung nach GitHub](19-sicherung-nach-github.md).
 
 ## Typische Stolpersteine
 

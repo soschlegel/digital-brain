@@ -152,6 +152,28 @@ lehnt die App ohnehin selbst ab.
 | Statt des Artikels steht ein Cookie-Banner oder eine Anmeldeseite im Text | Die Seite zeigt ohne Cookies bzw. Anmeldung nur das. | Kein Fehler; der Abruf schickt bewusst keine Cookies und keine Zugangsdaten. |
 | Nach dem Einschalten dauert es lange, bis alle alten Links abgerufen sind | Der Bestand wird gedrosselt eingereiht (ein Link alle 3 Sekunden, je Host mit Abstand). | Abwarten; die Seiten aktualisieren sich von selbst. |
 
+## Sicherung nach GitHub
+
+Ist an einem Projekt oder Topic eine **Sicherung nach GitHub** eingerichtet
+([Hilfe](../anwender/19-sicherung-nach-github.md),
+[Beschreibung](../komponenten/github-sicherung.md)), verbindet sich der
+**Worker** per HTTPS (Port 443) **nur** mit `api.github.com` (Prüfung:
+Repo privat, Token darf schreiben) und `github.com` (git fetch/push); beim
+Einrichten prüft der **Server** einmal `api.github.com`. Keine Variable
+nötig; das Token tragen die Verwalter in der App ein, es liegt verschlüsselt
+in der Datenbank (geht mit `AUTH_SECRET` verloren wie alle Geheimnisse). Der
+Arbeitsordner `DATA_DIR/github-sicherung/` ist nur während eines Laufs
+gefüllt und muss nicht gesichert werden. Im Log erscheinen die Läufe als
+`[worker] github.backup …`, im AuditLog als `github_backup.run`.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| „GitHub ist nicht erreichbar“ bzw. Zeitlimit | Container erreichen github.com nicht (Firewall, DNS). | Ausgehend 443 zu `api.github.com` und `github.com` für App und Worker freigeben; testen mit `docker exec digitalbrain-worker-1 node -e "fetch('https://api.github.com').then(r=>console.log(r.status))"`. |
+| „Ziel ist öffentlich“ | Das Repo ist (inzwischen) öffentlich. | Auf GitHub wieder privat schalten — die App schiebt nie in öffentliche Repos. |
+| „GitHub lehnt das Token ab“, „Das Token darf … nicht schreiben“ bzw. „GitHub lehnt das Schreiben ab“ | Fein abgestuftes Token abgelaufen oder ohne „Contents: Read and write“ für dieses Repo. | Neues Token erzeugen und unter **Ziel ändern** eintragen. |
+| „Der Branch … weicht vom letzten Stand der Sicherung ab“ | Auf GitHub wurde in den Sicherungs-Branch geschrieben. | Änderungen dort zurücknehmen oder das Ziel entfernen und neu einrichten (dann am besten mit neuem Branch oder leerem Repo). |
+| „Die Person, die das Ziel eingerichtet hat, darf es nicht mehr verwalten“ | Verwaltungsrecht entzogen, Konto gesperrt oder gelöscht. | Ein heutiger Verwalter richtet das Ziel neu ein. |
+
 ## Google Kalender
 
 | Fehlerbild | Ursache | Abhilfe |
