@@ -160,6 +160,23 @@ body {
 }
 
 @layer components {
+  /*
+   * Einstellungs-Karten nebeneinander statt als lange Liste: Spaltensatz mit
+   * höchstens drei Spalten, jede mindestens 26rem breit — schmal bleibt es
+   * eine Spalte. Karten werden nie umbrochen und füllen ihre Spalte (die
+   * feste Breite max-w-xl der einzelnen Karte gilt hier nicht).
+   */
+  .card-columns {
+    columns: 3 26rem;
+    column-gap: 1.5rem;
+  }
+  .card-columns > * {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+  .card-columns > .card {
+    max-width: none;
+  }
   .card {
     @apply rounded-lg border border-line bg-surface p-4;
   }

@@ -45,6 +45,7 @@ export default async function AdminPage() {
         </p>
       </div>
 
+      <div className="card-columns">
       <section className="card flex max-w-xl flex-col gap-3">
         <h2 className="font-semibold">Zwei-Faktor-Anmeldung (MFA)</h2>
         <p className="text-sm" data-testid="mfa-required-status">
@@ -168,7 +169,7 @@ export default async function AdminPage() {
       </section>
 
       <BookmarkFetchSettings />
-
+      </div>
     </div>
   );
 }

@@ -43,6 +43,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         )}
       </section>
 
+      <div className="card-columns">
       <ExportPanel projectId={project.id} kind="Projekt" />
 
       {view.role !== "NONE" && <GithubBackupSection actor={actor} projectId={project.id} kind="Projekt" />}
@@ -122,6 +123,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           </section>
         </>
       )}
+      </div>
     </div>
   );
 }

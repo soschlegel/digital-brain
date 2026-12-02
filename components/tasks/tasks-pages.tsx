@@ -46,7 +46,7 @@ export function TaskRow({
   const group = taskGroupOf(t, now);
   const due = dueLabel(t, now);
   return (
-    <li className="flex min-w-0 items-start gap-2 px-4 py-3" data-testid="task-item" data-task-id={t.id} data-group={group}>
+    <li className="flex min-w-0 items-start gap-2 rounded-lg border border-line bg-surface px-4 py-3" data-testid="task-item" data-task-id={t.id} data-group={group}>
       <TaskCheckbox taskId={t.id} checked={t.done} disabled={!canEdit} label={`Erledigt: ${t.text}`} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`} data-testid="task-text">
@@ -124,7 +124,7 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
             <h3 className={`text-sm font-semibold ${g.key === "overdue" ? "text-danger" : "text-muted"}`}>
               {TASK_GROUP_LABEL[g.key]} <span className="font-normal">({g.items.length})</span>
             </h3>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="task-list">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3" data-testid="task-list">
               {g.items.map((t) => (
                 <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!ctx.topic} extra={calendar(t)} />
               ))}

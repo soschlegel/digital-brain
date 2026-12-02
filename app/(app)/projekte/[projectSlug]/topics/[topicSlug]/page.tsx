@@ -15,6 +15,7 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-6">
       {topic.description ? <p className="whitespace-pre-line">{topic.description}</p> : <p className="muted">Keine Beschreibung.</p>}
 
+      <div className="card-columns">
       <ExportPanel projectId={view.project.id} topicId={topic.id} kind="Topic" />
 
       <GithubBackupSection actor={actor} projectId={view.project.id} topicId={topic.id} kind="Topic" />
@@ -47,6 +48,7 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
           </ActionForm>
         </section>
       )}
+      </div>
     </div>
   );
 }
