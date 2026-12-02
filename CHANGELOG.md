@@ -7,6 +7,34 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-02.2 — Sicherung nach GitHub, Karten nebeneinander ([#71](https://github.com/soschlegel/digital-brain/pull/71))
+
+- **Neu: Sicherung nach GitHub.** Ein Projekt oder Topic lässt sich als
+  Kopie in ein **privates GitHub-Repo** schreiben — Notizen als Markdown,
+  Dateien im Original, Links, Grafiken als Quelltext, Aufgaben. Einrichten
+  auf der Übersicht des Projekts bzw. Topics im Abschnitt **Sicherung nach
+  GitHub** (Repo, Branch, Zugriffstoken); das braucht das Verwaltungsrecht,
+  bei privaten Projekten das Eigentum.
+- Gesichert wird mit **Jetzt sichern** oder auf Zuruf an den KI-Assistenten
+  („übertrage das nach GitHub“). Der Assistent kann nur die Sicherung
+  anstoßen und den Stand lesen, nie Ziel oder Token.
+- Die Sicherung geht nur in eine Richtung: Das Brain bleibt die Wahrheit, es
+  gibt keine Wiederherstellung aus GitHub. Gelöschtes verschwindet aus dem
+  aktuellen Stand und bleibt im Verlauf des Repos. Dateien über 100 MB
+  werden ausgelassen und im Repo aufgelistet.
+- **Sicherheit:** Vor jedem Lauf prüft die App, dass das Ziel **privat**
+  ist; in öffentliche Repos wird nie geschrieben. Wurde der Branch auf
+  GitHub geändert, bricht die Sicherung ab und überschreibt nichts. Das
+  Token liegt verschlüsselt vor und wird nie wieder angezeigt.
+- Die Karten auf **Administration** sowie auf der Übersicht von Projekt und
+  Topic stehen auf breiten Bildschirmen **nebeneinander** statt
+  untereinander. **Aufgaben** sind einzelne Karten in mehreren Spalten.
+- Behoben: Die **Bildvorschau** einer Datei wurde auf breiten Bildschirmen
+  in die Breite gezogen. Bilder behalten jetzt ihr Seitenverhältnis.
+- **Betrieb:** Der Worker braucht für die Sicherung ausgehenden Zugriff auf
+  `api.github.com` und `github.com` (HTTPS). Das Update ergänzt eine Tabelle
+  in der Datenbank.
+
 ## 2026-12-02.1 — Private Projekte ([#70](https://github.com/soschlegel/digital-brain/pull/70))
 
 - Ein Projekt lässt sich als **privat** kennzeichnen: beim Anlegen mit dem
