@@ -31,6 +31,11 @@ export type Actor =
 export type ProjectAccessContext = {
   projectId: string;
   ownerId: string;
+  /**
+   * Privates Projekt: Die Instanz-Rolle ADMIN zählt hier nicht (Regel 1) —
+   * ein Admin hat nur, was ihm Eigentum oder Mitgliedschaft geben.
+   */
+  isPrivate: boolean;
   /** Projekt-Rolle des Nutzers (ProjectMember), null = kein Mitglied. */
   projectRole: MemberRole | null;
   /** Topic-Rollen des Nutzers (TopicMember) in diesem Projekt. */

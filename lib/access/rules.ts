@@ -3,7 +3,8 @@
  * Datenbank, vollständig in tests/access/rules.test.ts geprüft.
  *
  * Rollen aufsteigend: NONE < VIEWER < EDITOR < MANAGER.
- *  1. ADMIN und Projekteigentümer: überall MANAGER.
+ *  1. Projekteigentümer: überall MANAGER. ADMIN ebenso, aber nur in NICHT
+ *     privaten Projekten; in privaten zählt er wie ein gewöhnlicher Nutzer.
  *  2. Topic: Topic-Rolle, falls gesetzt (auch niedriger, auch NONE), sonst
  *     Projekt-Rolle.
  *  3. Inhalte direkt am Projekt: Projekt-Rolle.
@@ -40,9 +41,15 @@ export function scopeCap(access: ScopeAccess): MemberRole {
   return access === "WRITE" ? "EDITOR" : "VIEWER";
 }
 
-/** Regel 1: Admin oder Eigentümer? */
-export function isSuperior(actor: Pick<Actor, "userId" | "userRole">, ctx: Pick<ProjectAccessContext, "ownerId">): boolean {
-  return actor.userRole === "ADMIN" || actor.userId === ctx.ownerId;
+/**
+ * Regel 1: Eigentümer immer; Admin nur in NICHT privaten Projekten. In einem
+ * privaten Projekt zählt ein Admin wie jeder andere Nutzer — nur Eigentum
+ * oder eingetragene Rollen geben ihm Rechte (Wunsch des Eigentümers: Inhalte
+ * privater Projekte bleiben auch Admins verborgen).
+ */
+export function isSuperior(actor: Pick<Actor, "userId" | "userRole">, ctx: Pick<ProjectAccessContext, "ownerId" | "isPrivate">): boolean {
+  if (actor.userId === ctx.ownerId) return true;
+  return actor.userRole === "ADMIN" && !ctx.isPrivate;
 }
 
 /** Recht des NUTZERS (ohne Key-Beschränkung) am Projekt bzw. an Inhalten direkt am Projekt. */
@@ -147,6 +154,30 @@ export function canCreateProject(actor: Actor): boolean {
 /** Instanzverwaltung (Nutzer einladen/sperren/Rolle): nur ADMIN über Web. */
 export function canAdministrate(actor: Actor): boolean {
   return actor.kind === "session" && actor.userRole === "ADMIN";
+}
+
+/**
+ * Projekt privat schalten (ein und aus): nur der EIGENTÜMER über die
+ * Web-Sitzung. Kein Manager — sonst könnte ein Mitglied Admins Einblick
+ * geben oder nehmen —, kein Admin, kein API-Key.
+ */
+export function canSetProjectPrivacy(actor: Actor, ctx: Pick<ProjectAccessContext, "ownerId">): boolean {
+  return actor.kind === "session" && actor.userId === ctx.ownerId;
+}
+
+/**
+ * Private Projekte als Admin auflisten (nur Id, Name, Eigentümer,
+ * Anlagedatum) und ohne Einblick löschen: Admin über die Web-Sitzung. Der
+ * Admin soll Speicher und verwaiste Projekte aufräumen können, ohne Inhalte
+ * zu sehen.
+ */
+export function canOverseePrivateProjects(actor: Actor): boolean {
+  return canAdministrate(actor);
+}
+
+/** Löschen ohne Einblick: nur private Projekte, nur Admin über Web. */
+export function canDeletePrivateProjectAsAdmin(actor: Actor, ctx: Pick<ProjectAccessContext, "isPrivate">): boolean {
+  return ctx.isPrivate && canOverseePrivateProjects(actor);
 }
 
 /** Was mit der eigenen Transfer-Ablage geschehen soll. */

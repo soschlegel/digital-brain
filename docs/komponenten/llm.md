@@ -73,6 +73,16 @@ AuditLog: `llm.endpoint.create|update|delete|test` (ohne Schlüssel, nur
 „gesetzt/neu/entfernt“), `llm.assignment`, `llm.summary.delete`,
 `llm.summary.request`.
 
+**Private Projekte** ([projekte-topics.md](projekte-topics.md#private-projekte)):
+Ein Admin ohne Mitgliedschaft verwaltet dort keine Orte, wählt also auch
+keinen Endpunkt. Ändert er beim Bearbeiten **Adresse oder Schnittstelle**
+eines Endpunkts, setzt `updateEndpoint` alle Zuweisungen in privaten
+Projekten, die ihn nutzen, auf „keins“ (wie beim Löschen) — sonst könnte er
+den Endpunkt auf einen eigenen Server umbiegen und private Inhalte über
+Kurzfassungen abgreifen. Rückgabe und Meldung nennen nur die Zahl
+(`privatePlacesReset`, auch im AuditLog), nie Projekt- oder Topic-Namen.
+`deleteEndpoint` und `listEndpoints` liefern ohnehin nur Zahlen.
+
 ## Client (`lib/llm/client.ts`)
 
 Ohne SDK, nur `fetch`. Einheitlich `complete`, `stream`, `test`.

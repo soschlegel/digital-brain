@@ -45,10 +45,13 @@ export async function createEndpointAction(_s: ActionState, form: FormData): Pro
 
 export async function updateEndpointAction(id: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    await updateEndpoint(await requireAdmin(), id, readForm(form));
+    const { privatePlacesReset: n } = await updateEndpoint(await requireAdmin(), id, readForm(form));
     // Wieder eingeschaltet: Bestand der Orte mit Zusammenfassen nachziehen.
     if (form.get("enabled") === "on") await requestSummaryBackfill();
-    return { message: "Gespeichert." };
+    if (n === 0) return { message: "Gespeichert." };
+    return {
+      message: `Gespeichert. Neue Adresse: ${n === 1 ? "1 Ort in einem privaten Projekt steht" : `${n} Orte in privaten Projekten stehen`} jetzt auf „keine KI-Auswertung“ und ${n === 1 ? "muss" : "müssen"} dort neu gewählt werden.`,
+    };
   });
   refresh();
   return res;

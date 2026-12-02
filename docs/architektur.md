@@ -23,6 +23,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Grafiken | Mermaid (Text, KI-tauglich) und Excalidraw (freies Zeichnen), beide versioniert. |
 | Transfer | Drag & Drop von Dateien/Texten, sofort auf den anderen Geräten sichtbar (WebSocket, kein P2P). |
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
+| Private Projekte | Der Eigentümer kann ein Projekt privat schalten. Dann sieht selbst ein Admin nur, DASS es das Projekt gibt (Name, Eigentümer, Anlagedatum), und kann es nach Bestätigung durch den Projektnamen löschen — alle Inhalte bleiben ihm verborgen, außer er ist ausdrücklich Mitglied. Schutz in der Anwendung, keine Verschlüsselung (Betreiber von Server und zugewiesenen KI-Endpunkten bleiben außen vor). |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
@@ -256,7 +257,7 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   `totpLastStep`, `mfaFailedAttempts`, `mfaLockedUntil`, `Session.mfaVerifiedAt`,
   **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`,
   `mcp.connectorUrl`).
-- **Project** (`slug`, `name`, `description`, `ownerId`),
+- **Project** (`slug`, `name`, `description`, `ownerId`, `isPrivate`),
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
@@ -326,8 +327,12 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
 ändern) < `MANAGER` (zusätzlich Mitglieder, Einstellungen, Löschen).
 
-1. `ADMIN` (Instanz) und der Eigentümer eines Projekts haben überall
-   `MANAGER`.
+1. Der Eigentümer eines Projekts hat überall `MANAGER`, ebenso `ADMIN`
+   (Instanz) — aber nur in **nicht privaten** Projekten. In einem privaten
+   Projekt zählt ein Admin wie jeder andere Nutzer (nur Eigentum oder
+   eingetragene Rolle); er sieht es nur in der Verwaltung mit Name,
+   Eigentümer und Anlagedatum und darf es dort nach Namensbestätigung
+   löschen. Privat schalten darf nur der Eigentümer.
 2. Für ein Topic gilt die **Topic-Rolle**, falls gesetzt (darf höher oder
    niedriger sein, auch `NONE`), sonst die **Projekt-Rolle**.
 3. Für Inhalte direkt am Projekt (ohne Topic) gilt die Projekt-Rolle.

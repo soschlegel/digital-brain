@@ -34,7 +34,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const self = user.id === actor.userId;
 
   // Für den Client nur, was die Liste braucht (keine Map, keine Dates).
-  const projects: AssignmentProject[] = access.map((p) => ({
+  const projects: AssignmentProject[] = access.projects.map((p) => ({
     id: p.project.id,
     name: p.project.name,
     slug: p.project.slug,
@@ -95,8 +95,15 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         </div>
         {user.role === "ADMIN" && (
           <p className="rounded-md border border-line bg-accent-50 p-3 text-sm" data-testid="assignment-admin-note">
-            {self ? "Du bist" : "Diese Person ist"} Admin und hat deshalb in jedem Projekt und Topic <strong>Verwalten</strong>. Was du hier einträgst, gilt erst,
-            wenn die Rolle wieder <strong>Nutzer</strong> ist.
+            {self ? "Du bist" : "Diese Person ist"} Admin und hat deshalb in jedem Projekt und Topic <strong>Verwalten</strong> — außer in privaten Projekten.
+            Was du hier einträgst, gilt erst, wenn die Rolle wieder <strong>Nutzer</strong> ist (in privaten Projekten sofort).
+          </p>
+        )}
+        {access.hiddenPrivateCount > 0 && (
+          <p className="rounded-md border border-line p-3 text-sm" data-testid="assignment-private-note">
+            Dazu {access.hiddenPrivateCount === 1 ? "kommt 1 privates Projekt" : `kommen ${access.hiddenPrivateCount} private Projekte`}, in{" "}
+            {access.hiddenPrivateCount === 1 ? "dem" : "denen"} {self ? "du" : "diese Person"} Zugang {self ? "hast" : "hat"}. Private Projekte erscheinen hier
+            nicht: Ihre Inhalte, Topics und Mitglieder sieht nur, wer selbst dazugehört. Rollen dort vergeben Eigentümer und Verwalter des Projekts.
           </p>
         )}
         {user.status === "BLOCKED" && (

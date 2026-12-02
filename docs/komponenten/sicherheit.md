@@ -13,6 +13,7 @@ bei ihren Bereichen:
 | Anmeldung nur für Eingeladene, Datenbank-Sitzungen, Rückkehr-Adresse geprüft | [anmeldung.md](anmeldung.md) |
 | Zweiter Faktor (TOTP), Sperre nach Fehlversuchen, Wiederherstellungscodes gehasht | [mfa.md](mfa.md) |
 | Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
+| Private Projekte: Admins ohne Mitgliedschaft sehen nur Name, Eigentümer, Datum (Schutz in der App, keine Verschlüsselung) | [unten](#private-projekte-und-ihre-grenze), [projekte-topics.md](projekte-topics.md#private-projekte) |
 | API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
 | Geheimnisse verschlüsselt (AES-256-GCM, Schlüssel aus `AUTH_SECRET`) | `lib/crypto/secret-box.ts`, [../betrieb/sicherung.md](../betrieb/sicherung.md#auth_secret-geändert-oder-verloren) |
 | Begrenzungen (Anmeldung, Suche, Uploads, Fehlversuche bei Git und MCP), Client-Adresse nach `TRUST_PROXY` | [betrieb.md](betrieb.md#begrenzungen-und-client-adresse), [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#trust_proxy) |
@@ -190,3 +191,33 @@ Adressen. Stattdessen:
 
 Ein Admin, der einen fremden Dienst einträgt, sendet damit Inhalte der
 zugewiesenen Orte dorthin; die Datenschutzerklärung nennt das.
+
+## Private Projekte und ihre Grenze
+
+Private Projekte ([projekte-topics.md](projekte-topics.md#private-projekte))
+nehmen Admins die Allmacht der Instanz-Rolle (Regel 1 in
+[rechte.md](rechte.md)). Geschlossen sind die Wege, auf denen ein Admin in
+der App doch an Inhalte käme:
+
+- alle Lese- und Schreibwege über `lib/access` (Seiten, Suche, MCP, Git,
+  WebSocket, Export, Übersicht, Aufgaben, Erinnerungen, Kalender, Verweise),
+- Benutzerverwaltung: keine Namen, Topics oder Rollen privater Projekte,
+  kein Zuweisen (auch nicht an sich selbst),
+- KI-Endpunkte: Ändert ein Admin Adresse oder Schnittstelle eines
+  Endpunkts, stehen Orte in privaten Projekten danach auf „keine KI“ —
+  sonst ließe sich der Endpunkt auf einen eigenen Server umbiegen.
+- Eigentümer ändern, E-Mail-Adressen ändern (Kontoübernahme über die
+  OAuth-Verknüpfung) und Privat-Schalter sind für Admins nicht möglich.
+
+**Was bleibt (bewusst nicht gelöst):**
+
+- Wer den Server betreibt — Datenbank, Dateien unter `DATA_DIR`,
+  Sicherungen, Umgebungsvariablen wie die OAuth-Zugangsdaten —, kann die
+  Daten technisch lesen. Es gibt keine Verschlüsselung der Inhalte.
+- Wer einen KI-Endpunkt betreibt, den der Projektverwalter zuweist, bekommt
+  die Texte, die dorthin gehen.
+- Ein Admin kann Konten sperren, die Zwei-Faktor-Anmeldung zurücksetzen,
+  API-Keys anderer widerrufen und die Adresse des KI-Connectors setzen.
+  Das gibt keinen Einblick in Inhalte, wirkt aber auf die Nutzung (eine
+  falsche Connector-Adresse würde neue Einrichtungen über einen fremden
+  Server leiten).

@@ -9,7 +9,9 @@ import { z } from "zod";
 import {
   canAdministrate,
   canCreateProject,
+  requirePrivateProjectAdminDelete,
   requireProjectManager,
+  requireProjectPrivacyOwner,
   requireTopicManager,
   type Actor,
 } from "@/lib/access";
@@ -38,6 +40,10 @@ export type ProjectInput = z.input<typeof projectInput>;
 export const topicInput = projectInput;
 export type TopicInput = ProjectInput;
 
+/** Anlegen: zusätzlich „privat“ (Admins sehen dann keine Inhalte). */
+export const createProjectInput = projectInput.extend({ isPrivate: z.boolean().default(false) });
+export type CreateProjectInput = z.input<typeof createProjectInput>;
+
 export const PROJECT_MEMBER_ROLES = ["VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
 export const TOPIC_MEMBER_ROLES = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
 
@@ -49,18 +55,25 @@ function isUniqueViolation(err: unknown): boolean {
 // Projekte
 // ---------------------------------------------------------------------------
 
-export async function createProject(actor: Actor, raw: ProjectInput) {
+export async function createProject(actor: Actor, raw: CreateProjectInput) {
   if (!canCreateProject(actor)) throw new AccessDeniedError();
-  const input = projectInput.parse(raw);
+  const input = createProjectInput.parse(raw);
   const slug =
     input.slug ?? (await uniqueSlug(input.name, async (s) => (await prisma.project.count({ where: { slug: s } })) > 0));
   try {
     return await prisma.$transaction(async (tx) => {
       const project = await tx.project.create({
-        data: { name: input.name, description: input.description, slug, ownerId: actor.userId },
+        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate },
       });
       await audit(
-        { actor, action: "project.create", entityType: "Project", entityId: project.id, projectId: project.id, details: { name: project.name, slug } },
+        {
+          actor,
+          action: "project.create",
+          entityType: "Project",
+          entityId: project.id,
+          projectId: project.id,
+          details: { name: project.name, slug, isPrivate: project.isPrivate },
+        },
         tx,
       );
       return project;
@@ -100,6 +113,56 @@ export async function deleteProject(actor: Actor, projectId: string) {
     );
   });
   // Die Kaskade entfernt nur Zeilen; Dateien, Repos und Indexreste räumt der Worker weg.
+  await requestCleanup(`project.delete:${projectId}`);
+}
+
+/**
+ * Projekt privat schalten bzw. wieder öffnen — nur der Eigentümer über Web.
+ * Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur noch, dass es das
+ * Projekt gibt (Name, Eigentümer, Anlagedatum).
+ */
+export async function setProjectPrivacy(actor: Actor, projectId: string, rawIsPrivate: boolean): Promise<{ changed: boolean }> {
+  const view = await requireProjectPrivacyOwner(actor, projectId);
+  const isPrivate = z.boolean().parse(rawIsPrivate);
+  if (view.project.isPrivate === isPrivate) return { changed: false };
+  await prisma.$transaction(async (tx) => {
+    await tx.project.update({ where: { id: projectId }, data: { isPrivate } });
+    await audit(
+      { actor, action: "project.privacy", entityType: "Project", entityId: projectId, projectId, details: { from: view.project.isPrivate, to: isPrivate } },
+      tx,
+    );
+  });
+  return { changed: true };
+}
+
+/** Bestätigung der Admin-Löschung: der exakt eingetippte Projektname. */
+export const adminDeletePrivateInput = z.object({ confirmName: z.string().max(200) });
+
+/**
+ * Ein privates Projekt als Admin löschen, ohne Einblick in die Inhalte
+ * (z. B. verwaistes Projekt, Speicherplatz). Verlangt serverseitig den exakt
+ * eingetippten Projektnamen — der Admin sieht nur den Namen, ein Versehen
+ * soll nicht reichen. Sonst wie deleteProject (Kaskade + Aufräumlauf).
+ */
+export async function deletePrivateProjectAsAdmin(actor: Actor, projectId: string, raw: z.input<typeof adminDeletePrivateInput>) {
+  const project = await requirePrivateProjectAdminDelete(actor, projectId);
+  const { confirmName } = adminDeletePrivateInput.parse(raw);
+  if (confirmName.trim() !== project.name) throw new ValidationError("Der eingegebene Name stimmt nicht mit dem Projektnamen überein.");
+  await prisma.$transaction(async (tx) => {
+    await tx.project.delete({ where: { id: projectId } });
+    await audit(
+      {
+        actor,
+        action: "project.delete",
+        entityType: "Project",
+        entityId: projectId,
+        projectId,
+        // Kennzeichen: gelöscht von einem Admin, der die Inhalte nicht sehen konnte.
+        details: { name: project.name, ownerId: project.ownerId, privateAdminDelete: true },
+      },
+      tx,
+    );
+  });
   await requestCleanup(`project.delete:${projectId}`);
 }
 

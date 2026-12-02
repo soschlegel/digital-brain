@@ -12,8 +12,11 @@ import {
   atLeast,
   canManageProject,
   canManageTopic,
+  canDeletePrivateProjectAsAdmin,
   canExportContent,
+  canOverseePrivateProjects,
   canSeeProject,
+  canSetProjectPrivacy,
   canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
@@ -51,6 +54,7 @@ export async function loadProjectContext(
     ctx: {
       projectId,
       ownerId: project.ownerId,
+      isPrivate: project.isPrivate,
       projectRole: members[0]?.role ?? null,
       topicRoles: new Map(topicMembers.map((m) => [m.topicId, m.role])),
       topicIds: project.topics.map((t) => t.id),
@@ -117,17 +121,15 @@ export async function requireProjectViewBySlug(actor: Actor, slug: string): Prom
 
 /** Alle Projekte, die der Akteur sehen darf, nach Name sortiert. */
 export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> {
-  // Vorauswahl in SQL, Entscheidung in den Regeln. Admins sehen alles.
-  let where: Prisma.ProjectWhereInput = {};
-  if (actor.userRole !== "ADMIN") {
-    where = {
-      OR: [
-        { ownerId: actor.userId },
-        { members: { some: { userId: actor.userId } } },
-        { topics: { some: { members: { some: { userId: actor.userId } } } } },
-      ],
-    };
-  }
+  // Vorauswahl in SQL, Entscheidung in den Regeln. Admins sehen alle nicht
+  // privaten Projekte; private nur wie jeder andere über Eigentum/Mitgliedschaft.
+  const related: Prisma.ProjectWhereInput[] = [
+    { ownerId: actor.userId },
+    { members: { some: { userId: actor.userId } } },
+    { topics: { some: { members: { some: { userId: actor.userId } } } } },
+  ];
+  if (actor.userRole === "ADMIN") related.push({ isPrivate: false });
+  let where: Prisma.ProjectWhereInput = { OR: related };
   if (actor.kind === "apiKey") {
     const projectIds = actor.scopes.flatMap((s) => (s.projectId ? [s.projectId] : []));
     const topicIds = actor.scopes.flatMap((s) => (s.topicId ? [s.topicId] : []));
@@ -153,6 +155,7 @@ export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> 
     const ctx: ProjectAccessContext = {
       projectId: p.id,
       ownerId: p.ownerId,
+      isPrivate: p.isPrivate,
       projectRole: members[0]?.role ?? null,
       topicRoles: new Map(p.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
       topicIds: p.topics.map((t) => t.id),
@@ -274,7 +277,7 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
   const userSelect = { id: true, name: true, email: true, status: true } as const;
   const project = await db.project.findUnique({
     where: { id: target.projectId },
-    select: { ownerId: true, owner: { select: userSelect }, members: { select: { role: true, user: { select: userSelect } } }, topics: { select: { id: true } } },
+    select: { ownerId: true, isPrivate: true, owner: { select: userSelect }, members: { select: { role: true, user: { select: userSelect } } }, topics: { select: { id: true } } },
   });
   if (!project) return [];
   const topicId = target.topicId ?? null;
@@ -287,6 +290,7 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
     const ctx: ProjectAccessContext = {
       projectId: target.projectId,
       ownerId: project.ownerId,
+      isPrivate: project.isPrivate,
       projectRole: project.members.find((m) => m.user.id === u.id)?.role ?? null,
       topicRoles: new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
       topicIds: project.topics.map((t) => t.id),
@@ -324,52 +328,169 @@ export type SubjectProjectAccess = {
   topics: SubjectTopicAccess[];
 };
 
+export type UserAccessOverview = {
+  /** Projekte, die der handelnde Admin verwalten darf, mit den Rechten des Nutzers. */
+  projects: SubjectProjectAccess[];
+  /**
+   * Private Projekte, die der handelnde Admin NICHT verwalten darf und in
+   * denen der Nutzer Eigentümer ist oder etwas sieht — nur als Zahl, ohne
+   * Namen, Topics und Rollen.
+   */
+  hiddenPrivateCount: number;
+};
+
 /**
  * Rechte EINES Nutzers in allen Projekten der Instanz — für die
  * Benutzerverwaltung. Bewertet mit denselben Regeln wie jede Anfrage
  * (`userProjectRole`, `userTopicRole`, `canSeeProject`), als Web-Sitzung des
  * Nutzers, also ohne Key-Beschränkung. Wer das sehen darf (nur Admins),
  * prüft der aufrufende Dienst.
+ *
+ * Gefiltert nach dem HANDELNDEN (`viewer`): Ein privates Projekt erscheint
+ * nur, wenn der Handelnde es selbst verwalten darf (sonst verrieten Namen
+ * von Projekt und Topics und die Mitgliederstruktur etwas, und zuweisen
+ * könnte er dort ohnehin nichts); darin nur die Topics, die er selbst sieht.
+ * Sonst zählt es nur mit, falls der Nutzer dort Zugang hat.
  */
-export async function describeUserAccess(subject: { userId: string; userRole: Actor["userRole"] }): Promise<SubjectProjectAccess[]> {
+export async function describeUserAccess(
+  viewer: Actor,
+  subject: { userId: string; userRole: Actor["userRole"] },
+): Promise<UserAccessOverview> {
+  const userIds = [...new Set([subject.userId, viewer.userId])];
   const [projects, topicMembers] = await Promise.all([
     prisma.project.findMany({
       orderBy: { name: "asc" },
       include: {
         topics: { orderBy: { name: "asc" } },
-        members: { where: { userId: subject.userId }, select: { role: true } },
+        members: { where: { userId: { in: userIds } }, select: { userId: true, role: true } },
       },
     }),
-    prisma.topicMember.findMany({ where: { userId: subject.userId }, select: { topicId: true, role: true } }),
+    prisma.topicMember.findMany({ where: { userId: { in: userIds } }, select: { userId: true, topicId: true, role: true } }),
   ]);
-  const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
+  const rolesOf = (userId: string) => new Map(topicMembers.filter((m) => m.userId === userId).map((m) => [m.topicId, m.role]));
+  const subjectTopicRoles = rolesOf(subject.userId);
+  const viewerTopicRoles = rolesOf(viewer.userId);
   const who: Actor = { kind: "session", userId: subject.userId, userRole: subject.userRole };
-  return projects.map((p) => {
+  const out: SubjectProjectAccess[] = [];
+  let hiddenPrivateCount = 0;
+  for (const p of projects) {
     const { members, topics, ...project } = p;
-    const ctx: ProjectAccessContext = {
+    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext => ({
       projectId: p.id,
       ownerId: p.ownerId,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
+      isPrivate: p.isPrivate,
+      projectRole: members.find((m) => m.userId === userId)?.role ?? null,
+      topicRoles: new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!])),
       topicIds: topics.map((t) => t.id),
-    };
-    const superior: RoleSource | null = subject.userRole === "ADMIN" ? "admin" : p.ownerId === subject.userId ? "owner" : null;
-    const effective = userProjectRole(who, ctx);
-    return {
+    });
+    const ctx = contextFor(subject.userId, subjectTopicRoles);
+    const visible = canSeeProject(who, ctx);
+    const isOwner = p.ownerId === subject.userId;
+    let shownTopics = topics;
+    if (p.isPrivate) {
+      const viewerCtx = contextFor(viewer.userId, viewerTopicRoles);
+      if (!canManageProject(viewer, viewerCtx)) {
+        if (visible || isOwner) hiddenPrivateCount++;
+        continue;
+      }
+      const viewerTopics = new Set(visibleTopicIds(viewer, viewerCtx));
+      shownTopics = topics.filter((t) => viewerTopics.has(t.id));
+    }
+    // Herkunft „Admin“ nur, wo die Admin-Rolle wirklich zählt (nicht in privaten Projekten).
+    const superior: RoleSource | null = isOwner ? "owner" : subject.userRole === "ADMIN" && !p.isPrivate ? "admin" : null;
+    out.push({
       project,
       projectRole: ctx.projectRole,
-      effective,
+      effective: userProjectRole(who, ctx),
       source: superior ?? (ctx.projectRole ? "project" : "none"),
-      isOwner: p.ownerId === subject.userId,
-      visible: canSeeProject(who, ctx),
-      topics: topics.map((topic) => {
+      isOwner,
+      visible,
+      topics: shownTopics.map((topic) => {
         const topicRole = ctx.topicRoles.get(topic.id) ?? null;
         const eff = userTopicRole(who, ctx, topic.id);
         const source: RoleSource = superior ?? (topicRole ? "topic" : ctx.projectRole ? "project" : "none");
         return { topic, topicRole, effective: eff, source };
       }),
+    });
+  }
+  return { projects: out, hiddenPrivateCount };
+}
+
+// ---------------------------------------------------------------------------
+// Private Projekte
+// ---------------------------------------------------------------------------
+
+/**
+ * Privat-Schalter eines Projekts: nur der Eigentümer über Web
+ * (`canSetProjectPrivacy`). Unsichtbar → 404, sichtbar ohne Recht → 403.
+ */
+export async function requireProjectPrivacyOwner(actor: Actor, projectId: string): Promise<ProjectView> {
+  const view = await requireProjectView(actor, projectId);
+  if (!canSetProjectPrivacy(actor, view.ctx)) throw new AccessDeniedError("Nur der Eigentümer kann ein Projekt privat schalten.");
+  return view;
+}
+
+/** Was ein Admin von einem privaten Projekt erfährt — bewusst nicht mehr. */
+export type HiddenPrivateProject = {
+  id: string;
+  name: string;
+  owner: { name: string | null; email: string };
+  createdAt: Date;
+};
+
+/**
+ * Private Projekte, die der Admin NICHT ohnehin sehen darf (kein Eigentum,
+ * keine Mitgliedschaft mit Leserecht) — nur Id, Name, Eigentümer und
+ * Anlagedatum. Keine Beschreibung, kein Kurzname (keine Adresse), keine
+ * Topics, keine Zähler, keine Mitglieder.
+ */
+export async function listHiddenPrivateProjects(actor: Actor): Promise<HiddenPrivateProject[]> {
+  if (!canOverseePrivateProjects(actor)) throw new AccessDeniedError();
+  const [rows, topicMembers] = await Promise.all([
+    prisma.project.findMany({
+      where: { isPrivate: true },
+      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        ownerId: true,
+        isPrivate: true,
+        createdAt: true,
+        owner: { select: { name: true, email: true } },
+        topics: { select: { id: true } },
+        members: { where: { userId: actor.userId }, select: { role: true } },
+      },
+    }),
+    prisma.topicMember.findMany({ where: { userId: actor.userId, topic: { project: { isPrivate: true } } }, select: { topicId: true, role: true } }),
+  ]);
+  const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
+  const out: HiddenPrivateProject[] = [];
+  for (const r of rows) {
+    const ctx: ProjectAccessContext = {
+      projectId: r.id,
+      ownerId: r.ownerId,
+      isPrivate: r.isPrivate,
+      projectRole: r.members[0]?.role ?? null,
+      topicRoles: new Map(r.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
+      topicIds: r.topics.map((t) => t.id),
     };
-  });
+    if (canSeeProject(actor, ctx)) continue;
+    out.push({ id: r.id, name: r.name, owner: { name: r.owner.name, email: r.owner.email }, createdAt: r.createdAt });
+  }
+  return out;
+}
+
+/**
+ * Löschen eines privaten Projekts durch einen Admin ohne Einblick
+ * (`canDeletePrivateProjectAsAdmin`). Nicht private oder unbekannte Projekte:
+ * NotFoundError — die gewöhnliche Löschung läuft über requireProjectManager.
+ * Liefert nur, was die Bestätigung braucht.
+ */
+export async function requirePrivateProjectAdminDelete(actor: Actor, projectId: string): Promise<{ id: string; name: string; ownerId: string }> {
+  if (!canOverseePrivateProjects(actor)) throw new AccessDeniedError();
+  const p = await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, name: true, ownerId: true, isPrivate: true } });
+  if (!p || !canDeletePrivateProjectAsAdmin(actor, p)) throw new NotFoundError("Privates Projekt nicht gefunden.");
+  return { id: p.id, name: p.name, ownerId: p.ownerId };
 }
 
 /** Export als ZIP: nur Web-Sitzung (Regel canExportContent), sonst AccessDeniedError. */
