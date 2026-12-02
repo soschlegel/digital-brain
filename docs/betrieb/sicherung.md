@@ -69,6 +69,14 @@ der Suchindex und alles, was die exportierende Person nicht lesen darf.
 Zurückspielen lässt sich ein Export nicht. Für die Instanz gilt allein
 Dump + Datenordner + `AUTH_SECRET`.
 
+Dasselbe gilt für die **Sicherung nach GitHub**
+([../komponenten/github-sicherung.md](../komponenten/github-sicherung.md)):
+Sie legt denselben Inhalt wie der Export als Commit-Verlauf in einem
+privaten GitHub-Repo ab — eine zusätzliche Kopie außer Haus für einzelne
+Projekte oder Topics, ohne Rückweg in die App. Der Ordner
+`DATA_DIR/github-sicherung/` ist nur während eines Laufs gefüllt und muss
+nicht gesichert werden.
+
 ## Reihenfolge und Zusammenpassen
 
 Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen

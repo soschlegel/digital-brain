@@ -6,6 +6,7 @@
 import { calendarTools } from "./calendar";
 import { diagramTools } from "./diagrams";
 import { fileTools } from "./files";
+import { githubBackupTools } from "./github-backup";
 import { linkTools } from "./links";
 import { noteTools } from "./notes";
 import { projectTools } from "./projects";
@@ -25,6 +26,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   fileTools,
   diagramTools,
   repoTools,
+  githubBackupTools,
   transferTools,
 ];
 

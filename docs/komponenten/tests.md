@@ -57,6 +57,16 @@ Worker, als `GOOGLE_FAKE_URL` an Playwright. Zeitabhängiges in E2E-Specs
 („vor einem Tag geschrieben“, überfällig) stellt `e2e/support/db.ts` direkt
 in der E2E-Datenbank her.
 
+**GitHub-Schein-API** (`scripts/github-fake.mjs`): beantwortet nur
+`GET /repos/<besitzer>/<name>` (Besitzer `oeffentlich…` → öffentlich,
+`lesend…` → ohne Schreibrecht, `fehlt…` → 404, sonst privat mit
+Schreibrecht). `scripts/e2e.mjs` startet sie, legt einen leeren Ordner
+`data/<e2e-datenbank>-github-remotes` an und gibt beides als
+`GITHUB_BACKUP_TEST_API_URL`/`GITHUB_BACKUP_TEST_GIT_ROOT` an Server und
+Worker, den Ordner als `GITHUB_FAKE_GIT_ROOT` an Playwright (dort legt die
+Spec Bare-Repos an). Kein Test spricht github.com an
+([github-sicherung.md](github-sicherung.md#tests-ohne-github)).
+
 ## Befehle auf einen Blick
 
 | Befehl | Was läuft | Braucht |

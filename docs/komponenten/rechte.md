@@ -74,6 +74,14 @@ Festlegungen darüber hinaus:
   nicht private oder unbekannte Projekte → 404.
 - `requireExportAccess(actor)` (Regel `canExportContent`) — Export als ZIP
   nur über die Web-Sitzung, nie mit API-Key ([export.md](export.md)).
+- Sicherung nach GitHub ([github-sicherung.md](github-sicherung.md)):
+  Regeln `canConfigureGithubBackup` (nur Web-Sitzung, `MANAGER` am Ort, in
+  privaten Projekten nur der Eigentümer) und `canRunGithubBackup` (ab
+  `EDITOR`); Helfer `requireGithubBackupView` (ab `VIEWER`, liefert, was der
+  Akteur darf), `requireGithubBackupConfig`, `requireGithubBackupRun` und
+  `githubBackupRunActor` — der Worker handelt mit den Rechten der
+  einrichtenden Person **zum Zeitpunkt des Laufs**; gesperrt, gelöscht oder
+  ohne Verwaltungsrecht → Abbruch.
 - `readableScope(actor, { projectId? })` (Listen für Raw-SQL) und
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
@@ -90,7 +98,9 @@ seiner eingetragenen Rolle (oder keine).
 | Projekt/Topic als ZIP exportieren (nur Lesbares, nur Web-Sitzung) | ja | ja | ja | ja |
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
+| Sicherung nach GitHub: Stand sehen / „Jetzt sichern“ | ja / — | ja / ja | ja / ja | ja / ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
+| Sicherung nach GitHub einrichten, ändern, entfernen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |
 | KI-Auswertung des Ortes einstellen (allgemein wählbare Endpunkte; [llm.md](llm.md)) | — | — | ja | ja (jeder eingeschaltete Endpunkt) |
 | Automatische Kurzfassung löschen / neu erzeugen | — | ja | ja | ja |
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
@@ -100,7 +110,8 @@ seiner eingetragenen Rolle (oder keine).
 | Privates Projekt ohne Einblick sehen (Name, Eigentümer, Datum) und löschen | — | — | — | ja (auch privat) |
 
 Über einen API-Key gilt höchstens `READ` → `VIEWER` bzw. `WRITE` →
-`EDITOR`, und nie die Zeilen ab „Mitglieder“.
+`EDITOR`, und nie die Zeilen ab „Mitglieder“. „Jetzt sichern“ geht per
+MCP (`backup_to_github`) mit wirksamem `EDITOR`.
 
 ## Wo geprüft wird
 

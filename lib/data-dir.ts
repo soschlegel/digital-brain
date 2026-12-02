@@ -7,9 +7,11 @@ import path from "node:path";
  *   repos/  Bare-Repos <id>.git
  *   drops/  Transfer-Ablage
  *   teilen/ kurzlebige Zwischenablage „Teilen an Digital Brain“ (lib/share)
+ *   github-sicherung/ Arbeitsordner der Sicherung nach GitHub, je Ziel-Id,
+ *           nur während eines Laufs (lib/github-backup, bei Bedarf angelegt)
  * Pfade darunter werden nie aus Nutzereingaben gebildet, nur aus Ids/Hashes.
  */
-export type DataArea = "files" | "repos" | "drops" | "teilen";
+export type DataArea = "files" | "repos" | "drops" | "teilen" | "github-sicherung";
 
 export function dataDir(): string {
   return path.resolve(process.env.DATA_DIR || "./data/app");

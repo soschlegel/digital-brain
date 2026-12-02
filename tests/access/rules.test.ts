@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   atLeast,
   canAdministrate,
+  canConfigureGithubBackup,
   canDeletePrivateProjectAsAdmin,
   canCreateProject,
   canManageProject,
   canManageTopic,
   canOverseePrivateProjects,
+  canRunGithubBackup,
   canSeeProject,
   canSetProjectPrivacy,
   canUseTransfer,
@@ -310,5 +312,40 @@ describe("Private Projekte: Admin ohne Sonderrechte", () => {
     expect(canDeletePrivateProjectAsAdmin(admin, ctx())).toBe(false);
     expect(canDeletePrivateProjectAsAdmin(owner, priv())).toBe(false);
     expect(canDeletePrivateProjectAsAdmin(key([], admin), priv())).toBe(false);
+  });
+});
+
+describe("Sicherung nach GitHub", () => {
+  it("einrichten: Verwalter des Ortes über Web, Topic nach Regel 2", () => {
+    expect(canConfigureGithubBackup(owner, ctx(), null)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "MANAGER" }), null)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "EDITOR" }), null)).toBe(false);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "EDITOR", topics: { [T1]: "MANAGER" } }), T1)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "MANAGER", topics: { [T1]: "VIEWER" } }), T1)).toBe(false);
+    expect(canConfigureGithubBackup(admin, ctx(), T2)).toBe(true);
+    expect(canConfigureGithubBackup(owner, ctx(), "fremd")).toBe(false);
+  });
+
+  it("einrichten: nie über einen API-Key, auch nicht mit WRITE-Scope des Eigentümers", () => {
+    expect(canConfigureGithubBackup(key([{ projectId: P, access: "WRITE" }], owner), ctx(), null)).toBe(false);
+  });
+
+  it("einrichten im privaten Projekt: nur der Eigentümer — kein Manager, kein Admin", () => {
+    expect(canConfigureGithubBackup(owner, ctx({ isPrivate: true }), T1)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ isPrivate: true, projectRole: "MANAGER" }), null)).toBe(false);
+    expect(canConfigureGithubBackup(user(), ctx({ isPrivate: true, topics: { [T1]: "MANAGER" } }), T1)).toBe(false);
+    expect(canConfigureGithubBackup(admin, ctx({ isPrivate: true }), null)).toBe(false);
+  });
+
+  it("auslösen: ab EDITOR, per Key nur mit WRITE-Scope", () => {
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "EDITOR" }), null)).toBe(true);
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "VIEWER" }), null)).toBe(false);
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "VIEWER", topics: { [T1]: "EDITOR" } }), T1)).toBe(true);
+    const editor = user("e");
+    const c = ctx({ projectRole: "EDITOR" });
+    expect(canRunGithubBackup(key([{ projectId: P, access: "WRITE" }], editor), c, T1)).toBe(true);
+    expect(canRunGithubBackup(key([{ projectId: P, access: "READ" }], editor), c, T1)).toBe(false);
+    expect(canRunGithubBackup(key([{ topicId: T2, access: "WRITE" }], editor), c, T1)).toBe(false);
+    expect(canRunGithubBackup(owner, ctx(), "fremd")).toBe(false);
   });
 });

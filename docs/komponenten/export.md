@@ -89,7 +89,14 @@ Namen im ZIP sind UTF-8 und so gekennzeichnet (Bit 11, setzt yazl immer).
 Download-Name: `digital-brain-<kurzname>-<JJJJ-MM-TT>.zip` (Topic:
 `<projekt>-<topic>`, Datum in Europe/Berlin).
 
-## Technik (`lib/export/archive.ts`)
+## Technik (`lib/export/archive.ts`, `lib/export/entries.ts`)
+
+- **Gemeinsame Quelle:** `exportEntries` (`lib/export/entries.ts`) liefert
+  aus dem Plan die Einträge (Pfad, Öffner für den Inhalt, Kompression,
+  Zeitstempel) samt README als letztem Eintrag. Das ZIP und die
+  [Sicherung nach GitHub](github-sicherung.md) verwenden dieselbe Liste;
+  das README bekommt dort eine Git-Fassung ohne Zeitstempel
+  (`readmeMarkdown(…, { target: "git" })`).
 
 - **Bibliothek:** `yazl` (MIT, eine Abhängigkeit `buffer-crc32`, keine
   Installationsskripte): erzeugt ZIPs als Stream, ZIP64 automatisch (über

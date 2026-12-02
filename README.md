@@ -190,6 +190,14 @@ Aufgaben als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
 zeigen im ZIP auf die passende Datei. Das Archiv entsteht beim Herunterladen
 (auch sehr große Exports brauchen kaum Speicher).
 
+**Sicherung nach GitHub.** Denselben Inhalt kann ein Projekt oder Topic
+zusätzlich in ein **privates** GitHub-Repo schieben — als Commit-Verlauf,
+nur bei Änderungen, auf Knopfdruck oder per KI-Assistent, ohne Rückweg.
+Einrichten dürfen nur Verwalter (fein abgestuftes Token nur für dieses
+Repo, verschlüsselt gespeichert); vor jedem Push prüft die App über die
+GitHub-API, dass das Repo privat ist. Auf GitHub Geändertes wird nie
+überschrieben.
+
 **Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
 regelmäßig und vor jeder Migration an und räumt alte Dumps auf. Der Export
 als ZIP ist dafür kein Ersatz.
@@ -322,7 +330,10 @@ Header `Authorization: Bearer dbk_…`.
 
 Gut zu wissen: Ein Key mit nur *Lesen* bietet keine Schreibwerkzeuge an.
 Die Transfer-Werkzeuge (`send_to_devices`, `list_transfer`,
-`get_transfer_item`) hängen allein am Transfer-Recht des Keys. Löschen und
+`get_transfer_item`) hängen allein am Transfer-Recht des Keys. Eine
+eingerichtete Sicherung nach GitHub lässt sich mit `backup_to_github`
+auslösen (Schreib-Key), ihr Stand mit `get_github_backup_status` lesen;
+einrichten lässt sie sich nur in der Oberfläche. Löschen und
 Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
 Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
 behalten ältere Versionen, und Änderungen verlangen eine `base_version`,

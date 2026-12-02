@@ -26,6 +26,7 @@ bei ihren Bereichen:
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
+| Sicherung nach GitHub: nur feste GitHub-Hosts, nur private Repos, Token verschlüsselt und nie in URL oder Meldungen | [unten](#sicherung-nach-github), [github-sicherung.md](github-sicherung.md) |
 | Server und Worker nie als root | [betrieb.md](betrieb.md) |
 
 ## Seiten (`proxy.ts`, `lib/csp.ts`)
@@ -191,6 +192,26 @@ Adressen. Stattdessen:
 
 Ein Admin, der einen fremden Dienst einträgt, sendet damit Inhalte der
 zugewiesenen Orte dorthin; die Datenschutzerklärung nennt das.
+
+## Sicherung nach GitHub
+
+Mit einem eingerichteten Ziel ([github-sicherung.md](github-sicherung.md))
+schickt der **Worker** Inhalte eines Projekts oder Topics in ein GitHub-Repo.
+
+| Maßnahme | Wirkung |
+|---|---|
+| Nur feste Hosts `api.github.com` und `github.com`, nur `https`, keine Weiterleitungen (API und git), Zeitlimits | kein Umlenken auf andere Server; die Repo-Angabe wird streng zerlegt (Besitzer/Name nach GitHub-Regeln, keine Zugangsdaten, kein Port) |
+| Vor dem Einrichten und vor **jedem** Push: Repo vorhanden, `private: true`, Schreibrecht des Tokens | kein Abfluss in ein öffentliches Repo, auch nicht, wenn es später öffentlich geschaltet wird |
+| Einrichten nur Verwalter über die Web-Sitzung (private Projekte: nur Eigentümer), AuditLog | KI-Assistenten und Bearbeiter können kein neues Ziel setzen; „Jetzt sichern“ schickt nur dorthin, wo ein Verwalter es erlaubt hat |
+| Inhalt mit den Rechten der einrichtenden Person **zum Zeitpunkt des Laufs** | wer das Verwaltungsrecht verliert, dessen Ziel sichert nichts mehr |
+| Token verschlüsselt (secret-box, Zweck `github.backup`), nie an den Browser, ins Log oder AuditLog; an git nur als Kopfzeile über die Umgebung des Aufrufs, nie in URL, Argumenten oder `.git/config`; Meldungen geschwärzt | auch ein Datenbank-Auszug ohne `AUTH_SECRET` oder eine Fehlermeldung verrät es nicht |
+| Push ohne Force; weicht der Branch vom letzten Stand ab, Abbruch | auf GitHub Geändertes wird nie überschrieben |
+| Arbeitsordner nur aus der Ziel-Id, Pfade aus Titeln gehen nur als Daten an git | kein Schreiben außerhalb von `DATA_DIR/github-sicherung` |
+
+Test-Ausnahmen (`GITHUB_BACKUP_TEST_API_URL` nur `http://127.0.0.1:<port>`,
+`GITHUB_BACKUP_TEST_GIT_ROOT` nur absoluter Ordner) wirken nur mit einer
+`_e2e`/`_test`-Datenbank. Wer GitHub vertraut, vertraut dort auch dem
+Betreiber: Private Repos sind für GitHub lesbar.
 
 ## Private Projekte und ihre Grenze
 
