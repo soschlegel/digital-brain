@@ -7,6 +7,29 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-02.1 — Private Projekte ([#70](https://github.com/soschlegel/digital-brain/pull/70))
+
+- Ein Projekt lässt sich als **privat** kennzeichnen: beim Anlegen mit dem
+  Haken **Privates Projekt** oder später in den Einstellungen des Projekts.
+  Das kann nur, wem das Projekt gehört.
+- In einem privaten Projekt sehen auch **Admins keine Inhalte**: keine
+  Notizen, Dateien, Links, Grafiken, Repos, Topics und Mitglieder — weder in
+  der Oberfläche noch in Suche, Export, Git oder über einen KI-Assistenten.
+  Wer dort ausdrücklich als Mitglied eingetragen ist, behält seine Rolle.
+- Private Projekte tragen die Marke **Privat** in der Projektliste und im
+  Kopf des Projekts.
+- **Für Admins:** Unter **Verwaltung → Private Projekte** stehen Name,
+  Eigentümer und Anlagedatum. Löschen geht dort erst, nachdem du den
+  Projektnamen eingetippt hast. In der Benutzerverwaltung erscheinen solche
+  Projekte nur noch als Zahl; Rechte lassen sich dort nicht vergeben.
+- **Sicherheit:** Der Schutz gilt in der Anwendung, es ist keine
+  Verschlüsselung. Wer den Server betreibt (Datenbank, Dateien, Sicherungen)
+  oder einen zugewiesenen KI-Endpunkt, kann technisch weiter an die Daten.
+  Ändert ein Admin Adresse oder Schnittstelle eines KI-Endpunkts, verlieren
+  private Projekte dessen Zuweisung und wählen bewusst neu.
+- **Betrieb:** Das Update ergänzt eine Spalte in der Datenbank; vorhandene
+  Projekte bleiben unverändert und nicht privat.
+
 ## 2026-12-01.1 — Volle Fensterbreite und besseres Vollbild ([#65](https://github.com/soschlegel/digital-brain/pull/65))
 
 - Die Oberfläche nutzt jetzt die **ganze Fensterbreite**. Die feste
