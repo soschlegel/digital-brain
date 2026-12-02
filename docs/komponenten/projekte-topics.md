@@ -19,6 +19,7 @@ Projekt und optional an einem Topic.
 | `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
 | `/verwaltung` | Administration: MFA-Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender | nur Admin |
 | `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
+| `/verwaltung/private-projekte` | Private Projekte ohne Einblick: Name, Eigentümer, Anlagedatum, Löschen nach Namensbestätigung | nur Admin |
 
 Die Reiter stehen in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
 und `…/topics/[topicSlug]/layout.tsx`. Wer nur Topic-Rechte hat, sieht am
@@ -53,6 +54,35 @@ Projekt nur die Übersicht mit seinen Topics. Seiten laden über
   ([betrieb.md](betrieb.md)).
 - **Inhalte verschieben:** nur innerhalb eines Projekts (zwischen Topics
   und „Projekt (ohne Topic)“), jeweils mit `EDITOR` an Quelle und Ziel.
+
+## Private Projekte
+
+`Project.isPrivate` (Standard aus). In einem privaten Projekt zählt die
+Instanz-Rolle `ADMIN` nicht (Regel 1 in [rechte.md](rechte.md)): Ein Admin
+ohne Eigentum oder Mitgliedschaft sieht es nirgends (Liste, Übersicht,
+Suche, MCP, Git, WebSocket, Export, direkte Adresse → 404).
+
+- **Anlegen:** Haken „Privates Projekt“ im Formular (`createProject` mit
+  `isPrivate`, steht im AuditLog `project.create`).
+- **Umschalten:** Abschnitt „Privat“ auf der Projekt-Übersicht, nur für den
+  Eigentümer (`setProjectPrivacy`, AuditLog `project.privacy` mit `from`/`to`).
+  Die Rückfrage sagt beim Einschalten, dass Admins bisher Zugriff hatten,
+  beim Ausschalten, dass sie danach alles sehen.
+- **Kennzeichen:** Marke „Privat“ (`components/private-badge.tsx`) in der
+  Projektliste, im Projektkopf und im Topic-Kopf.
+- **Admin-Sicht:** `/verwaltung/private-projekte` listet private Projekte,
+  die der Admin nicht ohnehin sieht (`listHiddenPrivateProjects`), nur mit
+  Name, Eigentümer und Anlagedatum — ohne Link, Beschreibung, Topics,
+  Zähler oder Mitglieder.
+- **Admin-Löschung:** `deletePrivateProjectAsAdmin` verlangt serverseitig
+  den exakt eingetippten Namen (Leerzeichen am Rand zählen nicht, sonst
+  `ValidationError`), löscht wie `deleteProject` (Kaskade +
+  `requestCleanup`) und schreibt `project.delete` mit
+  `privateAdminDelete: true`. Nicht private Projekte → 404 (dort gilt die
+  gewöhnliche Löschung).
+- **Grenze:** Schutz in der Anwendung, keine Verschlüsselung — Betreiber von
+  Server, Sicherungen oder einem zugewiesenen KI-Endpunkt kommen technisch
+  an die Daten ([sicherheit.md](sicherheit.md)).
 
 ## Regeln
 
@@ -103,6 +133,8 @@ nur das Formular und rufen die Dienste; Fehler kommen als Meldung zurück
 |---|---|
 | `createProject` | angemeldet (Web) |
 | `updateProject`, `deleteProject`, `createTopic`, `deleteTopic` | Projekt-Manager |
+| `setProjectPrivacy` | nur Eigentümer (Web) |
+| `deletePrivateProjectAsAdmin` | Admin (Web), nur private Projekte, Namensbestätigung |
 | `updateTopic` | wirksame Topic-Rolle `MANAGER` |
 | `setProjectMember`, `removeProjectMember`, `listProjectMembers`, `addProjectMemberByEmail` | Projekt-Manager |
 | `setTopicMember`, `removeTopicMember`, `listTopicMembers`, `addTopicMemberByEmail` | wirksame Topic-Rolle `MANAGER` |
@@ -128,7 +160,8 @@ Löschen), Echtzeit (Listen aktualisieren sich bei Änderungen).
 
 `tests/db/members.db.test.ts` (Hinzufügen per E-Mail, Meldung, Rechte,
 Liste nur für Admins), `tests/db/access.db.test.ts`,
-`tests/access/rules.test.ts`, `e2e/projects.spec.ts`,
+`tests/access/rules.test.ts`, `tests/db/private-projects.db.test.ts`,
+`e2e/projects.spec.ts`, `e2e/private-projekte.spec.ts`,
 `e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
 (Einladen/Sperren); Rechte je Nutzer: `tests/db/user-assignments.db.test.ts`,
 `e2e/benutzerverwaltung.spec.ts`.

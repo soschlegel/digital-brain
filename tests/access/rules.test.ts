@@ -3,14 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   atLeast,
   canAdministrate,
+  canDeletePrivateProjectAsAdmin,
   canCreateProject,
   canManageProject,
   canManageTopic,
+  canOverseePrivateProjects,
   canSeeProject,
+  canSetProjectPrivacy,
   canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
+  memberContentRole,
   keyTopicCap,
   maxRole,
   minRole,
@@ -25,10 +29,11 @@ const T1 = "t1";
 const T2 = "t2";
 const OWNER = "owner";
 
-function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole> } = {}): ProjectAccessContext {
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean } = {}): ProjectAccessContext {
   return {
     projectId: P,
     ownerId: OWNER,
+    isPrivate: opts.isPrivate ?? false,
     projectRole: opts.projectRole ?? null,
     topicRoles: new Map(Object.entries(opts.topics ?? {})),
     topicIds: [T1, T2],
@@ -225,5 +230,85 @@ describe("Transfer-Ablage (eigenes Key-Recht, unabhängig von Scopes)", () => {
     expect(canUseTransfer(withTransfer("READ_SEND"), "send")).toBe(true);
     expect(canUseTransfer(withTransfer("READ_SEND"), "manage")).toBe(false);
     expect(transferAccessOf(admin)).toBe("READ_SEND");
+  });
+});
+
+describe("Private Projekte: Admin ohne Sonderrechte", () => {
+  const priv = (opts: Parameters<typeof ctx>[0] = {}) => ctx({ ...opts, isPrivate: true });
+
+  it("Admin ohne Mitgliedschaft sieht nichts — weder Projekt noch Topics", () => {
+    const c = priv();
+    expect(effectiveProjectRole(admin, c)).toBe("NONE");
+    expect(effectiveTopicRole(admin, c, T1)).toBe("NONE");
+    expect(visibleTopicIds(admin, c)).toEqual([]);
+    expect(canSeeProject(admin, c)).toBe(false);
+    expect(canManageProject(admin, c)).toBe(false);
+    expect(canManageTopic(admin, c, T1)).toBe(false);
+  });
+
+  it("nicht privates Projekt: Admin wie bisher überall MANAGER", () => {
+    expect(effectiveProjectRole(admin, ctx())).toBe("MANAGER");
+    expect(canSeeProject(admin, ctx())).toBe(true);
+  });
+
+  it("Admin als Mitglied: genau seine eingetragene Rolle", () => {
+    const c = priv({ projectRole: "VIEWER" });
+    expect(effectiveProjectRole(admin, c)).toBe("VIEWER");
+    expect(effectiveTopicRole(admin, c, T1)).toBe("VIEWER");
+    expect(canManageProject(admin, c)).toBe(false);
+    expect(canSeeProject(admin, c)).toBe(true);
+  });
+
+  it("Admin mit Topic-Rollen: nur diese Topics, Topic-NONE gilt auch für ihn", () => {
+    const onlyTopic = priv({ topics: { [T2]: "EDITOR" } });
+    expect(visibleTopicIds(admin, onlyTopic)).toEqual([T2]);
+    expect(effectiveProjectRole(admin, onlyTopic)).toBe("NONE");
+    expect(effectiveTopicRole(admin, onlyTopic, T2)).toBe("EDITOR");
+    const blocked = priv({ projectRole: "MANAGER", topics: { [T1]: "NONE" } });
+    expect(effectiveTopicRole(admin, blocked, T1)).toBe("NONE");
+    expect(canManageProject(admin, blocked)).toBe(true);
+  });
+
+  it("Admin als Eigentümer: überall MANAGER", () => {
+    const adminOwner: Actor = { kind: "session", userId: OWNER, userRole: "ADMIN" };
+    const c = priv({ topics: { [T1]: "NONE" } });
+    expect(effectiveProjectRole(adminOwner, c)).toBe("MANAGER");
+    expect(effectiveTopicRole(adminOwner, c, T1)).toBe("MANAGER");
+  });
+
+  it("Eigentümer und gewöhnliche Mitglieder unverändert", () => {
+    expect(effectiveProjectRole(owner, priv())).toBe("MANAGER");
+    expect(effectiveTopicRole(user(), priv({ projectRole: "EDITOR" }), T1)).toBe("EDITOR");
+    expect(canSeeProject(user(), priv())).toBe(false);
+  });
+
+  it("API-Key eines Admins: ohne Mitgliedschaft nichts, trotz Scope", () => {
+    const k = key([{ projectId: P, access: "WRITE" }], admin);
+    expect(effectiveProjectRole(k, priv())).toBe("NONE");
+    expect(canSeeProject(k, priv())).toBe(false);
+    expect(effectiveProjectRole(k, priv({ projectRole: "MANAGER" }))).toBe("EDITOR");
+  });
+
+  it("memberContentRole bleibt: Admin zählt ohnehin als Nutzer", () => {
+    expect(memberContentRole(admin, priv(), null)).toBe("NONE");
+    expect(memberContentRole(admin, priv({ projectRole: "EDITOR" }), null)).toBe("EDITOR");
+  });
+
+  it("Privat schalten: nur der Eigentümer über Web — kein Manager, kein Admin, kein Key", () => {
+    expect(canSetProjectPrivacy(owner, ctx())).toBe(true);
+    expect(canSetProjectPrivacy(owner, priv())).toBe(true);
+    expect(canSetProjectPrivacy(user(), priv({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canSetProjectPrivacy(admin, ctx())).toBe(false);
+    expect(canSetProjectPrivacy(key([{ projectId: P, access: "WRITE" }], owner), priv())).toBe(false);
+  });
+
+  it("Admin darf private Projekte auflisten und ohne Einblick löschen — nur private, nur über Web", () => {
+    expect(canOverseePrivateProjects(admin)).toBe(true);
+    expect(canOverseePrivateProjects(user())).toBe(false);
+    expect(canOverseePrivateProjects(key([], admin))).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(admin, priv())).toBe(true);
+    expect(canDeletePrivateProjectAsAdmin(admin, ctx())).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(owner, priv())).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(key([], admin), priv())).toBe(false);
   });
 });

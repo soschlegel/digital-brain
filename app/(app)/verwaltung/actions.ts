@@ -7,6 +7,7 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
 import { requireAdmin } from "@/lib/auth/session";
 import { setGoogleCalendarEnabled } from "@/lib/calendar/google/config";
+import { deletePrivateProjectAsAdmin } from "@/lib/projects/service";
 import { setConnectorUrl } from "@/lib/settings/connector";
 import { setOperator } from "@/lib/settings/operator";
 import { resetUserTopicOverrides, setUserProjectRole, setUserTopicRole } from "@/lib/users/assignments";
@@ -124,5 +125,18 @@ export async function setConnectorUrlAction(_s: ActionState, form: FormData): Pr
   });
   revalidatePath("/verwaltung", "layout");
   revalidatePath("/einstellungen/api-keys");
+  return res;
+}
+
+// --- Private Projekte ---------------------------------------------------------
+
+/** Privates Projekt ohne Einblick löschen; der Dienst verlangt den exakt eingetippten Namen. */
+export async function deletePrivateProjectAction(projectId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deletePrivateProjectAsAdmin(await requireAdmin(), projectId, { confirmName: field(form, "confirmName") });
+    return { message: "Projekt gelöscht." };
+  });
+  revalidatePath("/verwaltung", "layout");
+  revalidatePath("/projekte", "layout");
   return res;
 }

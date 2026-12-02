@@ -46,10 +46,18 @@ hinzugefügt. Eine Projekt-Rolle gilt für alle Topics, auch für später
 angelegte; abweichende Topic-Rollen gehen nach oben und nach unten. Wer nur
 Rechte an einem Topic hat, sieht vom Projekt nur dieses Topic.
 
-**Verwaltung für Admins.** Zwei Bereiche: *Administration* (Zwei-Faktor-Pflicht,
-Betreiberangaben, Adresse des KI-Connectors, Google Kalender) und
+**Private Projekte.** Der Eigentümer kann ein Projekt privat schalten. Dann
+sehen selbst Admins nur, dass es das Projekt gibt (Name, Eigentümer,
+Anlagedatum) — keine Inhalte, Topics oder Mitglieder, auch nicht in Suche,
+Export oder über MCP. Löschen können sie es nach Eintippen des Namens. Der
+Schutz gilt in der Anwendung; es ist keine Verschlüsselung gegenüber dem
+Betreiber des Servers.
+
+**Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
+Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
 *Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen; Liste mit Suche und
-Statusfilter). Je Person zeigt
+Statusfilter), *KI-Endpunkte* und *Private Projekte* (nur Name und
+Eigentümer, löschen). Je Person zeigt
 eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
 („geerbt“ oder eigene) und vergibt dort Rechte; Topic-Abweichungen lassen
 sich mit einem Klick entfernen.

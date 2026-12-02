@@ -16,6 +16,25 @@ Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später al
 
 Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
 
+## Private Projekte
+
+Normalerweise dürfen Admins der Installation in jedes Projekt hineinschauen. Soll das bei einem Projekt nicht so sein, machst du es **privat**. Ein Admin sieht dann nur noch, **dass** es das Projekt gibt: seinen Namen, wem es gehört und wann es angelegt wurde. Notizen, Dateien, Links, Grafiken, Repos, Aufgaben, Topics und Mitglieder bleiben ihm verborgen, auch in der Suche, auf der Übersicht, im Export und über KI-Assistenten.
+
+- **Beim Anlegen:** Setz im Feld **Neues Projekt** den Haken bei **Privates Projekt**.
+- **Später:** Öffne das Projekt, Reiter **Übersicht**, Abschnitt **Privat**, und drück auf **Privat schalten** oder **Nicht mehr privat**. Den Abschnitt sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
+
+Private Projekte tragen in der Liste und oben am Projekt die Marke **Privat**.
+
+Gut zu wissen:
+
+- **Mitglieder sehen weiter alles,** was ihre Rolle erlaubt, auch wenn sie Admin sind. Trägst du einen Admin als Mitglied ein, hat er genau diese Rolle, nicht mehr.
+- **Schaltest du ein Projekt erst später privat,** hatten Admins bis dahin Zugriff. Was sie schon gesehen oder heruntergeladen haben, holt der Schalter nicht zurück. Die App fragt deshalb vorher nach.
+- **Schaltest du es wieder auf nicht privat,** sehen Admins sofort alles und können es verwalten.
+- **Löschen kann ein Admin ein privates Projekt trotzdem**, etwa wenn es niemand mehr nutzt. Er muss dafür den Namen des Projekts eintippen und sieht die Inhalte auch dabei nicht.
+- **Ist eine KI-Auswertung eingeschaltet** (siehe [KI-Auswertung](18-ki-auswertung.md)) und ändert ein Admin die Adresse dieses KI-Endpunkts, schaltet die App die KI-Auswertung im privaten Projekt ab. Du wählst sie dann selbst neu.
+
+> **Ehrliche Grenze:** „Privat“ schützt in der App: im Browser, in der Suche, über KI-Assistenten, Git und den Export. Es ist keine Verschlüsselung. Wer den Server selbst betreibt, kommt an die Datenbank, die abgelegten Dateien und die Sicherungen heran und könnte die Inhalte dort lesen. Wer einen KI-Endpunkt betreibt, den du deinem Projekt zuweist, bekommt die Texte, die er auswerten soll. Lege also nur ab, was du dem Betreiber der Installation anvertrauen kannst.
+
 ## Topics
 
 Ein Topic ist ein Unterbereich eines Projekts, zum Beispiel „Beete“ und „Gewächshaus“ im Projekt „Garten“. Es gibt nur diese eine Ebene: Topics haben keine weiteren Topics.

@@ -117,7 +117,15 @@ export async function createEndpoint(actor: Actor, raw: EndpointInput): Promise<
   return { id: row.id };
 }
 
-export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInput): Promise<void> {
+/**
+ * Bearbeitet einen Endpunkt. Ändert sich das ZIEL (Adresse oder
+ * Schnittstelle), stehen Orte in privaten Projekten, die ihn nutzen, danach
+ * auf „keine KI-Auswertung“: Sonst könnte ein Admin, der private Inhalte
+ * nicht sehen darf, den Endpunkt auf einen eigenen Server umbiegen und die
+ * Inhalte über Kurzfassungen und Antworten abgreifen. Der Verwalter des
+ * Ortes wählt danach bewusst neu. Liefert nur die Zahl (keine Namen).
+ */
+export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInput): Promise<{ privatePlacesReset: number }> {
   requireAdminSession(actor);
   const { apiKey, clearApiKey, ...data } = parse(raw);
   const before = await prisma.llmEndpoint.findUnique({ where: { id } });
@@ -127,13 +135,29 @@ export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInpu
   const apiKeyEnc = key ? sealSecret(key, SECRET_PURPOSE) : clearApiKey ? null : before.apiKeyEnc;
   // Neue Adresse, neues Modell oder neuer Schlüssel: alter Fehlerstand gilt nicht mehr.
   const reset = before.baseUrl !== data.baseUrl || before.model !== data.model || Boolean(key) || Boolean(clearApiKey) || before.provider !== data.provider;
-  await prisma.$transaction(async (tx) => {
+  const retargeted = before.baseUrl !== data.baseUrl || before.provider !== data.provider;
+  return prisma.$transaction(async (tx) => {
     await tx.llmEndpoint.update({ where: { id }, data: { ...data, apiKeyEnc, ...(reset ? { failureCount: 0, retryAfter: null } : {}) } });
+    const privatePlacesReset = retargeted
+      ? (
+          await tx.llmAssignment.updateMany({
+            where: { endpointId: id, project: { isPrivate: true } },
+            data: { endpointId: null, answers: false, summaries: false, updatedById: actor.userId },
+          })
+        ).count
+      : 0;
     const changed = (Object.keys(data) as Array<keyof typeof data>).filter((k) => String(before[k]) !== String(data[k]));
     await audit(
-      { actor, action: "llm.endpoint.update", entityType: "LlmEndpoint", entityId: id, details: { changed, apiKey: key ? "neu" : clearApiKey ? "entfernt" : "unverändert" } },
+      {
+        actor,
+        action: "llm.endpoint.update",
+        entityType: "LlmEndpoint",
+        entityId: id,
+        details: { changed, apiKey: key ? "neu" : clearApiKey ? "entfernt" : "unverändert", privatePlacesReset },
+      },
       tx,
     );
+    return { privatePlacesReset };
   });
 }
 

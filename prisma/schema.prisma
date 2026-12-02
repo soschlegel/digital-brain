@@ -182,6 +182,8 @@ model Project {
   description String   @default("")
   ownerId     String
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  /// Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur, DASS es das Projekt gibt (lib/access, Regel 1).
+  isPrivate   Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

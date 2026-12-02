@@ -17,6 +17,7 @@ import {
   removeProjectMember,
   removeTopicMember,
   setProjectMember,
+  setProjectPrivacy,
   setTopicMember,
   updateProject,
   updateTopic,
@@ -31,11 +32,21 @@ export async function createProjectAction(_s: ActionState, form: FormData): Prom
   let slug = "";
   const res = await runAction(async () => {
     const actor = await requireActor();
-    slug = (await createProject(actor, projectFields(form))).slug;
+    slug = (await createProject(actor, { ...projectFields(form), isPrivate: form.get("isPrivate") === "on" })).slug;
   });
   if (!res.ok) return res;
   revalidatePath("/projekte");
   redirect(`/projekte/${slug}`);
+}
+
+/** Privat ein-/ausschalten (nur Eigentümer, Prüfung im Dienst). */
+export async function setProjectPrivacyAction(projectId: string, isPrivate: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setProjectPrivacy(await requireActor(), projectId, isPrivate);
+    return { message: isPrivate ? "Das Projekt ist jetzt privat." : "Das Projekt ist nicht mehr privat." };
+  });
+  revalidatePath("/projekte", "layout");
+  return res;
 }
 
 export async function updateProjectAction(projectId: string, _s: ActionState, form: FormData): Promise<ActionState> {

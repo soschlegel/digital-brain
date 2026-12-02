@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { Tabs } from "@/components/nav-links";
+import { PrivateBadge } from "@/components/private-badge";
 
 import { loadTopic } from "../../load";
 
@@ -37,6 +38,7 @@ export default async function TopicLayout({
           <Link href={`/projekte/${view.project.slug}`} className="hover:underline">
             {view.project.name}
           </Link>
+          {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
         <h1 className="text-2xl font-semibold" data-testid="topic-title">
           {topic.name}

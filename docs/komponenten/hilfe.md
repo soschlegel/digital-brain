@@ -61,7 +61,7 @@ Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer). Immer in der Kopfzeile
+Rechte je Nutzer, Private Projekte), Abschnitt „Privat“ der Projekt-Übersicht. Immer in der Kopfzeile
 des Bereichs, ohne den Rest zu verschieben.
 
 ## Neuigkeiten

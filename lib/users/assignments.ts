@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 
-import { canAdministrate, describeUserAccess, requireProjectManager, type Actor } from "@/lib/access";
+import { canAdministrate, describeUserAccess, requireProjectManager, requireTopicManager, type Actor } from "@/lib/access";
 import { AccessDeniedError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { removeProjectMember, removeTopicMember, setProjectMember, setTopicMember } from "@/lib/projects/service";
@@ -32,11 +32,15 @@ async function requireUser(userId: string) {
   return user;
 }
 
-/** Alle Projekte der Instanz mit Topics und den Rollen dieses Nutzers. */
+/**
+ * Alle Projekte der Instanz mit Topics und den Rollen dieses Nutzers —
+ * private Projekte nur, soweit der handelnde Admin sie selbst verwalten darf;
+ * die übrigen nur als Zahl (Entscheidung in describeUserAccess).
+ */
 export async function getUserAssignments(actor: Actor, userId: string) {
   requireAdminActor(actor);
   const user = await requireUser(userId);
-  return describeUserAccess({ userId: user.id, userRole: user.role });
+  return describeUserAccess(actor, { userId: user.id, userRole: user.role });
 }
 
 /**
@@ -69,8 +73,9 @@ export async function setUserTopicRole(actor: Actor, userId: string, topicId: st
   if (role !== "INHERIT") return setTopicMember(actor, tid, user.id, role);
   const existing = await prisma.topicMember.findUnique({ where: { topicId_userId: { topicId: tid, userId: user.id } } });
   if (!existing) {
-    const topic = await prisma.topic.findUnique({ where: { id: tid }, select: { id: true } });
-    if (!topic) throw new NotFoundError("Topic nicht gefunden.");
+    // Auch ohne Eintrag erst das Verwaltungsrecht — sonst verriete die Antwort,
+    // ob es ein Topic (etwa in einem privaten Projekt) gibt.
+    await requireTopicManager(actor, tid);
     return;
   }
   await removeTopicMember(actor, tid, user.id);

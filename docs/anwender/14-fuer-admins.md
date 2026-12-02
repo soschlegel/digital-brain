@@ -2,12 +2,14 @@
 
 Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**. Dort steht am Handy auch **Benutzerverwaltung** als eigener Punkt, damit du die Liste der Nutzer mit einem Tipp erreichst.
 
-Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
+Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (siehe [Private Projekte](#private-projekte)). Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
-Die **Verwaltung** hat oben zwei Reiter:
+Die **Verwaltung** hat oben vier Reiter:
 
 - **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diesen Reiter siehst du zuerst.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
+- **KI-Endpunkte:** Sprachmodelle für die KI-Auswertung (siehe [KI-Endpunkte](#ki-endpunkte)).
+- **Private Projekte:** Projekte, in die du nicht hineinsehen darfst, nur mit Name und Eigentümer.
 
 ![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
 
@@ -76,8 +78,9 @@ Stellst du die **Rolle im Projekt** auf **Kein Zugriff**, bleiben eigene Topic-R
 ### Eigentümer und Admins
 
 - Wer ein Projekt angelegt hat, ist dort **Eigentümer** und hat immer alle Rechte, in jedem Topic. Bei diesem Projekt gibt es deshalb nichts auszuwählen.
-- Admins haben überall **Verwalten**. Was du bei einem Admin einträgst, gilt erst, wenn du seine Rolle wieder auf **Nutzer** stellst. Ein Hinweis oben auf der Seite erinnert daran.
+- Admins haben überall **Verwalten**, außer in privaten Projekten. Was du bei einem Admin einträgst, gilt erst, wenn du seine Rolle wieder auf **Nutzer** stellst. Ein Hinweis oben auf der Seite erinnert daran.
 - Gesperrten Personen kannst du Rechte nur wegnehmen, nicht neu geben.
+- **Private Projekte** stehen hier nur, wenn du sie selbst verwalten darfst. Alle anderen fehlen in der Liste. Hat die Person dort Zugang, steht oben nur ihre Zahl, zum Beispiel „Dazu kommt 1 privates Projekt“. Rollen darin vergeben Eigentümer und Verwalter des Projekts, nicht du.
 
 Auf dem Reiter **Mitglieder** eines Projekts oder Topics ist jede E-Mail-Adresse für dich ein Link auf die Seite der Person.
 
@@ -140,7 +143,27 @@ Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fe
 
 > **Gut zu wissen:** Ist der Rechner mit dem Modell aus, läuft die App normal weiter. Kurzfassungen werden nachgeholt, sobald er wieder antwortet. **Endpunkt löschen** stellt alle Orte, die ihn nutzen, auf „keine KI-Auswertung“. Kein Topic fällt dabei still auf das Modell seines Projekts zurück.
 
+Änderst du beim **Bearbeiten** die **Adresse** oder die **Schnittstelle** eines Endpunkts, stehen alle Orte in privaten Projekten, die ihn nutzen, danach auf „keine KI-Auswertung“. Sonst könnten Inhalte privater Projekte unbemerkt an einen anderen Server gehen. Die Meldung nach dem Speichern nennt nur die Zahl. Die Verwalter dort wählen den Endpunkt bei Bedarf neu.
+
 Schritt für Schritt für einen Windows-Rechner mit Ollama oder LM Studio: `docs/betrieb/lokales-llm.md`, für Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11.
+
+## Private Projekte
+
+Der Eigentümer eines Projekts kann es **privat** schalten (siehe [Private Projekte](03-projekte-und-topics.md#private-projekte)). Dann hast du als Admin dort keine Rechte mehr. Du siehst es nicht in **Projekte**, nicht auf der Übersicht, nicht in der Suche und nicht über KI-Assistenten. Rufst du die Adresse direkt auf, meldet die App „Nicht gefunden“. Trägt dich jemand als Mitglied ein, hast du genau diese Rolle.
+
+Im Reiter **Private Projekte** der Verwaltung stehen alle privaten Projekte, in die du nicht hineinsehen darfst, nur mit **Name**, **Eigentümer** und Anlagedatum. Mehr erfährst du nicht: keine Beschreibung, keine Topics, keine Mitglieder, keine Inhalte, keine Größe.
+
+Ein solches Projekt kannst du trotzdem löschen, etwa wenn der Eigentümer nicht mehr mitmacht:
+
+1. Tipp beim Projekt auf **Löschen …**.
+2. Tipp den Namen des Projekts genau so ein, wie er dasteht.
+3. Drück auf **Endgültig löschen** und bestätige die Rückfrage.
+
+> **Vorsicht:** Das löscht alle Inhalte unwiderruflich, und du kannst sie vorher nicht ansehen. Sprich im Zweifel zuerst mit dem Eigentümer. Das Protokoll der App vermerkt, dass ein Admin ohne Einblick gelöscht hat.
+
+Privat schalten oder wieder öffnen kann nur der Eigentümer, du nicht. Auch über die Benutzerverwaltung kannst du dich oder andere dort nicht eintragen.
+
+> **Ehrliche Grenze:** Der Schutz gilt in der App. Wer den Server betreibt, also Zugriff auf Datenbank, Datenordner oder Sicherungen hat, kann die Daten technisch weiterhin lesen. Das Gleiche gilt für den Betreiber eines KI-Endpunkts, den der Eigentümer seinem Projekt zuweist. Sag das deinen Nutzern ehrlich.
 
 ## Checkliste für eine neue Installation
 

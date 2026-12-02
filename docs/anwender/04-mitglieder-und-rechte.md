@@ -15,7 +15,7 @@ Es gibt drei Rollen. Sie bauen aufeinander auf: Wer bearbeiten darf, darf auch l
 Dazu kommen zwei besondere Fälle:
 
 - **Eigentümer:** Wer ein Projekt anlegt, hat darin immer alle Rechte.
-- **Admins:** Admins der Installation haben überall alle Rechte.
+- **Admins:** Admins der Installation haben überall alle Rechte — außer in [privaten Projekten](03-projekte-und-topics.md#private-projekte). Dort zählt ein Admin wie jeder andere: Er sieht nur, was ihm eine eingetragene Rolle erlaubt.
 
 ## Mitglied hinzufügen
 
