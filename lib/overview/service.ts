@@ -79,7 +79,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        updatedBy: { select: { name: true, email: true } },
+        updatedBy: { select: { id: true, name: true, email: true } },
       },
     }),
     prisma.fileEntry.findMany({
@@ -95,7 +95,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { id: true, name: true, email: true } } } },
       },
     }),
     prisma.diagram.findMany({
@@ -110,7 +110,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { id: true, name: true, email: true } } } },
       },
     }),
     prisma.repo.findMany({
@@ -131,7 +131,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        updatedBy: { select: { name: true, email: true } },
+        updatedBy: { select: { id: true, name: true, email: true } },
       },
     }),
   ]);
@@ -143,7 +143,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
       where: { action: "repo.push", entityType: "Repo", entityId: { in: repos.map((r) => r.id) } },
       orderBy: { createdAt: "desc" },
       take: repos.length * 5,
-      select: { entityId: true, user: { select: { name: true, email: true } } },
+      select: { entityId: true, user: { select: { id: true, name: true, email: true } } },
     });
     for (const l of logs) if (!pushers.has(l.entityId)) pushers.set(l.entityId, whoOf(l.user));
   }
@@ -158,7 +158,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: noteHref(p.place, n.id),
         at: n.updatedAt,
         action: n.version === 1 ? "angelegt" : "geändert",
-        who: whoOf(n.updatedBy),
+        ...whoOf(n.updatedBy),
         ...p,
       };
     }),
@@ -171,7 +171,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: fileHref(p.place, f.id),
         at: f.updatedAt,
         action: f.version === 1 ? "hochgeladen" : "geändert",
-        who: whoOf(f.versions[0]?.author),
+        ...whoOf(f.versions[0]?.author),
         ...p,
       };
     }),
@@ -184,7 +184,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: `${contentBase(p.place)}/grafiken/${d.id}`,
         at: d.updatedAt,
         action: d.version === 1 ? "angelegt" : "geändert",
-        who: whoOf(d.versions[0]?.author),
+        ...whoOf(d.versions[0]?.author),
         ...p,
       };
     }),
@@ -197,7 +197,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: repoHref(p.place, r.slug),
         at: r.lastPushedAt!,
         action: "Push",
-        who: pushers.get(r.id) ?? null,
+        ...(pushers.get(r.id) ?? whoOf(null)),
         ...p,
       };
     }),
@@ -211,7 +211,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: bookmarkHref(p.place, b.id),
         at: b.updatedAt,
         action: b.version === 1 ? "gespeichert" : "geändert",
-        who: whoOf(b.updatedBy),
+        ...whoOf(b.updatedBy),
         ...p,
       };
     }),
