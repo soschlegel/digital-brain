@@ -34,8 +34,16 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
   if (suggestions.length === 0) return null;
   const [url, direct] = await Promise.all([noteAbsoluteUrl(note), directWayFor(actor, note)]);
   return (
-    <section className="rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="date-suggestions">
-      <ul className="flex flex-col divide-y divide-line">
+    // Eine aufklappbare Zeile statt einer Karte je Termin: Der Notiztext steht
+    // vorne, die Vorschläge sind einen Klick entfernt (ohne JavaScript per <details>).
+    <details className="group rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="date-suggestions">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-ink sm:min-h-0 [&::-webkit-details-marker]:hidden" data-testid="date-suggestions-summary">
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 transition-transform group-open:rotate-90">
+          <path d="m8 5 5 5-5 5" />
+        </svg>
+        <span>{suggestionsSummary(suggestions)}</span>
+      </summary>
+      <ul className="mt-1 flex flex-col divide-y divide-line border-t border-line">
         {suggestions.map((s) => (
           // Schmal untereinander (Text in voller Breite), breit in einer Zeile.
           <li key={s.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3" data-testid="date-suggestion">
@@ -74,6 +82,18 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
+}
+
+/** „2 Termine erkannt“, „1 Termin und 1 Frist erkannt“ (+ „· alle im Kalender“). */
+export function suggestionsSummary(list: Array<Pick<DateSuggestion, "deadline"> & { mark: unknown }>): string {
+  const deadlines = list.filter((s) => s.deadline).length;
+  const dates = list.length - deadlines;
+  const parts = [
+    dates > 0 ? `${dates} ${dates === 1 ? "Termin" : "Termine"}` : null,
+    deadlines > 0 ? `${deadlines} ${deadlines === 1 ? "Frist" : "Fristen"}` : null,
+  ].filter(Boolean);
+  const done = list.every((s) => s.mark) ? " · alle im Kalender" : "";
+  return `${parts.join(" und ")} erkannt${done}`;
 }

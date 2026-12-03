@@ -7,7 +7,7 @@ Die Suche in Digital Brain versteht, worum es geht, und nicht nur, welche Wörte
 Tipp eine Frage oder ein paar Stichworte in ein Suchfeld und drück auf **Suchen**. Suchfelder findest du:
 
 - in der Kopfzeile auf jeder Seite (Tastenkürzel: `/` oder Strg+K),
-- auf der Übersicht,
+- am Handy auf der Übersicht (dort hat die Kopfzeile keins),
 - auf der Seite **Suche**, die zusätzliche Filter hat.
 
 Beispiele:
@@ -16,17 +16,19 @@ Beispiele:
 - „Wann kommt der Schornsteinfeger?“
 - „Rezept Linsensuppe“
 
-Zu jedem Treffer zeigt die App einen Ausschnitt, wo er steht (zum Beispiel Überschrift oder Seitenzahl) und woher er kommt: Art, Projekt und Topic. Ein Klick bringt dich zur Quelle.
+Jede Quelle steht als eine Karte in der Liste: oben der Titel, dazu Art, Projekt und Topic, wo der Treffer steht (zum Beispiel Überschrift oder Seitenzahl) und ein Ausschnitt aus dem Text. Deine Suchwörter sind darin farbig hervorgehoben. Der Ausschnitt ist lesbar aufbereitet: Zeichen wie `**` oder `- [ ]` aus Notizen fallen weg, ein Diagramm steht dort als „[Diagramm]“ und ein Codeblock als „[Code]“. Ein Klick auf den Titel bringt dich zur Quelle, bei Notizen direkt zum passenden Abschnitt.
+
+Passen mehrere Stellen derselben Quelle, stehen die weiteren darunter als kurze Zeilen auf derselben Karte. Jede Zeile führt direkt zu ihrer Stelle.
 
 ![Die Seite „Suche“ mit Filtern und Treffern aus einer Notiz und einem PDF](../../public/hilfe-bilder/suche.png)
 
-Unter jedem Treffer steht eine kleine Zeile wie „Relevanz 32.8 · Bedeutung #1 · Wortlaut #1“. Sie zeigt, warum der Treffer oben steht: **Bedeutung** ist sein Platz in der Suche nach dem Sinn, **Wortlaut** sein Platz in der Suche nach den Wörtern. Fehlt eine Angabe, hat ihn nur die andere Suche gefunden. Für die Bedienung brauchst du diese Zeile nicht.
+Unter **Details** auf jeder Karte steht eine kleine Zeile wie „Relevanz 32.8 · Bedeutung #1 · Wortlaut #1“. Sie zeigt, warum der Treffer oben steht: **Bedeutung** ist sein Platz in der Suche nach dem Sinn, **Wortlaut** sein Platz in der Suche nach den Wörtern. Fehlt eine Angabe, hat ihn nur die andere Suche gefunden. Für die Bedienung brauchst du diese Zeile nicht.
 
 ## Warum sinngemäße Fragen funktionieren
 
 Digital Brain zerlegt deine Texte in kleine Abschnitte und merkt sich zu jedem, wovon er handelt. Bei einer Suche vergleicht die App deine Frage mit diesen Abschnitten nach Bedeutung. Deshalb findest du „Heizung warten“ auch dann, wenn in der Notiz „Brenner prüfen lassen“ steht.
 
-Zusätzlich sucht die App klassisch nach den eingegebenen Wörtern, auch im Titel. Beides zusammen ergibt die Trefferliste. Aus einer einzelnen Quelle zeigt die App höchstens drei Treffer.
+Zusätzlich sucht die App klassisch nach den eingegebenen Wörtern, auch im Titel. Beides zusammen ergibt die Trefferliste. Aus einer einzelnen Quelle zeigt die App höchstens drei Fundstellen, zusammen auf einer Karte.
 
 Das alles läuft auf dem Server der Installation. Deine Inhalte gehen dafür nirgends hin. Die Suche formuliert auch keine Antworten, sie zeigt dir nur, wo etwas steht. Antworten formuliert bei Bedarf ein KI-Assistent (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
 
@@ -45,7 +47,7 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 ## Was die Suche findet und was nicht
 
 - Du bekommst nur Treffer aus Orten, die du lesen darfst. Alles andere gibt es für dich nicht.
-- Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Auf der Notiz oder Datei steht bei **Suchindex**, wie weit sie ist.
+- Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Wie weit sie ist, steht bei **Suchindex**: auf einer Datei direkt, bei Notizen und Links im Menü **Mehr** oben rechts.
 - Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
 - Gibt es eine automatisch erzeugte **Kurzfassung**, findet die Suche die Quelle auch über deren Stichworte. Solche Treffer heißen „Aus der automatisch erzeugten Kurzfassung“.
@@ -60,11 +62,11 @@ Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den
 - **Nimm Stichworte,** wenn du ein bestimmtes Wort suchst, etwa eine Vertragsnummer oder einen Namen: „2026-0815“.
 - **Grenz ein,** wenn zu viel kommt: zuerst das Projekt, dann die Quellart.
 - **Die Suche versteht auch Englisch.** Eine deutsche Frage findet oft auch englische Texte und umgekehrt.
-- **Treffer aus derselben Quelle** stehen höchstens dreimal in der Liste. Öffne die Quelle, wenn du mehr davon brauchst.
+- **Treffer aus derselben Quelle** stehen gebündelt auf einer Karte, höchstens drei Stellen. Öffne die Quelle, wenn du mehr davon brauchst.
 
 ## Typische Stolpersteine
 
-- **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz bei **Suchindex**. Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
+- **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz im Menü **Mehr** bei **Suchindex** (solange sie wartet, steht der Hinweis auch neben den Knöpfen). Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
 - **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht indexierbar**).
 - **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.
 - **„Die Webseite hinter einem Link wird nicht gefunden.“** Ohne eingeschalteten Abruf kennt die App nur Titel, Beschreibung und Adresse eines Links. Mit Abruf schau auf der Seite des Links unter **Zielseite**, ob er geklappt hat (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Wichtige Stichworte in der Beschreibung helfen immer.

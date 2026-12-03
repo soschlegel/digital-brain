@@ -1,6 +1,6 @@
 # Für Admins
 
-Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**. Dort steht am Handy auch **Benutzerverwaltung** als eigener Punkt, damit du die Liste der Nutzer mit einem Tipp erreichst.
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Konto-Menü oben rechts stehen dafür die Punkte **Verwaltung** und **Benutzerverwaltung**, am Handy unter **Mehr**. So erreichst du die Liste der Nutzer mit einem Klick.
 
 Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (siehe [Private Projekte](#private-projekte)). Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 

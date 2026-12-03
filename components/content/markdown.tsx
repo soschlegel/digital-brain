@@ -3,6 +3,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
+import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 
 import { rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
@@ -114,6 +115,28 @@ function rehypeSourceLines() {
   };
 }
 
+/**
+ * Überschriften mit `id` (headingAnchor) versehen, damit Suchtreffer einen
+ * Abschnitt direkt anspringen. Läuft NACH rehype-sanitize (das ids sonst mit
+ * `user-content-` versähe); doppelte Überschriften bekommen `-2`, `-3` …
+ */
+function rehypeHeadingIds() {
+  return (tree: HastNode) => {
+    const seen = new Map<string, number>();
+    const visit = (node: HastNode) => {
+      if (node.type === "element" && node.tagName && /^h[1-6]$/.test(node.tagName)) {
+        const base = headingAnchor(hastText(node));
+        const n = (seen.get(base) ?? 0) + 1;
+        seen.set(base, n);
+        node.properties = { ...node.properties, id: n === 1 ? base : `${base}-${n}` };
+        return;
+      }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
 export type MarkdownProps = {
   children: string;
   className?: string;
@@ -130,6 +153,8 @@ export type MarkdownProps = {
   renderCode?: (code: string, lang: string | null) => ReactNode;
   /** Aufgaben-Checkboxen selbst darstellen (gelesene Notiz, markdown-tasks.tsx). */
   taskBox?: TaskBoxRenderer;
+  /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
+  headingIds?: boolean;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -169,7 +194,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, headingIds }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -181,7 +206,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : [])]}
+        rehypePlugins={[rehypeSanitize, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
         components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox)}
         urlTransform={urlTransform}
       >

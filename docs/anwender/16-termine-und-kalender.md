@@ -19,9 +19,9 @@ Die App sucht im Titel und im Text der Notiz nach Zeitangaben, auch in Aufgaben 
 
 ## Der Hinweis in der Notiz
 
-Oben in der gelesenen Notiz steht dann zum Beispiel: **Termin erkannt: Mo, 30.11. · Besuch Eltern** mit dem Knopf **In den Kalender**. Bei mehreren Terminen steht eine kurze Liste da. Bei Aufgaben mit Fälligkeit findest du denselben Knopf auch im Reiter **Aufgaben** und auf der Übersicht.
+Oben in der gelesenen Notiz steht dann eine schmale Zeile wie **2 Termine erkannt** (bei Fristen **1 Frist erkannt**). Ein Klick darauf klappt die Liste auf: je Termin zum Beispiel **Termin erkannt: Mo, 30.11. · Besuch Eltern** mit dem Knopf **In den Kalender**. Stehen alle schon im Kalender, steht in der Zeile „alle im Kalender“. So bleibt der Text der Notiz oben, und die Termine sind einen Klick entfernt. Bei Aufgaben mit Fälligkeit findest du denselben Knopf auch im Reiter **Aufgaben** und auf der Übersicht.
 
-![Der Hinweis „Termin erkannt“ oben in einer Notiz mit dem Knopf „In den Kalender“](../../public/hilfe-bilder/termin-vorschlag.png)
+![Die aufgeklappte Zeile „Termin erkannt“ oben in einer Notiz mit dem Knopf „In den Kalender“](../../public/hilfe-bilder/termin-vorschlag.png)
 
 Ist es kein Termin, drück auf **Kein Termin**. Dann blendet die App den Hinweis für alle aus, die die Notiz sehen. Das darf, wer die Notiz bearbeiten darf.
 

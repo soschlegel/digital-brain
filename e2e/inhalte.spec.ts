@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
 async function expectIndexState(page: Page, state: string) {
@@ -52,13 +52,22 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   await expect(page.getByTestId("note-meta")).toContainText("Version 3");
   await expect(page.getByTestId("markdown")).toContainText("Erster Stand mit fett.");
 
+  // Verschieben und Löschen stehen im Menü „Mehr“ (zu bis zum Klick, Escape schließt).
+  await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
+  await openMoreMenu(page);
+  await expect(page.getByTestId("content-more").getByRole("button", { name: "Neu indexieren" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
+
   // In das Topic verschieben → neue Adresse unter dem Topic
+  await openMoreMenu(page);
   await page.getByLabel("Ziel").selectOption({ label: "Topic: Ablage" });
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect(page).toHaveURL(/\/topics\/ablage\/notizen\//);
   await expect(page.getByTestId("note-title")).toHaveText("Meine erste Notiz");
 
   // Löschen
+  await openMoreMenu(page);
   await page.getByRole("button", { name: "Notiz löschen" }).click();
   await expect(page).toHaveURL(/\/topics\/ablage\/notizen$/);
   await expect(page.getByTestId("notes-empty")).toBeVisible();

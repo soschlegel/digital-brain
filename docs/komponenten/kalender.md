@@ -98,9 +98,13 @@ Löschen der Notiz löscht die Merker.
 
 **Oberfläche:**
 - Gelesene Notiz (`components/calendar/note-dates.tsx`, ein Aufruf in
-  `NotePage`): dezenter Kasten „Termin erkannt: So, 30.11. · Besuch Eltern —
-  **In den Kalender**“ (bzw. „Frist erkannt“), höchstens 5, je Eintrag
-  **Kein Termin** (EDITOR) oder „Im Kalender …“ mit **Erneut**.
+  `NotePage`): eine aufklappbare Zeile (`<details>`, zu Beginn zu) „2 Termine
+  erkannt“ / „1 Termin und 1 Frist erkannt“ (`suggestionsSummary`, „· alle
+  im Kalender“, wenn alle eingetragen sind); aufgeklappt je Eintrag „Termin
+  erkannt: So, 30.11. · Besuch Eltern — **In den Kalender**“ (bzw. „Frist
+  erkannt“), höchstens 5, **Kein Termin** (EDITOR) oder „Im Kalender …“ mit
+  **Erneut**. Nach „Kein Termin“ bleibt die Zeile offen (React fasst das
+  vom Browser gesetzte `open` nicht an).
 - Aufgaben mit Fälligkeit (Reiter und Übersicht): **In den Kalender** bzw.
   „Im Kalender“ (`components/calendar/task-calendar.tsx`).
 - Bestätigungsdialog (`calendar-dialog.tsx`, natives `<dialog>`): Titel,

@@ -6,9 +6,10 @@
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu } from "./support/helpers";
 
 async function saveLink(page: Page, url: string, opts: { title?: string; description?: string } = {}) {
+  await expand(page, "new-bookmark");
   await page.locator("#bookmark-url").fill(url);
   if (opts.title || opts.description) {
     const title = page.locator("#bookmark-title");
@@ -94,7 +95,8 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
   await expect(page.getByTestId("bookmark-title")).toHaveText("Kompost richtig anlegen");
 
-  // Verschieben ins Topic
+  // Verschieben ins Topic (im Menü „Mehr“)
+  await openMoreMenu(page);
   await page.getByLabel("Ziel").selectOption({ label: "Topic: Lesestoff" });
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectUrl}/topics/lesestoff/links/[a-z0-9]+$`));
@@ -144,6 +146,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
 
   // Löschen
   await page.goto(detailUrl);
+  await openMoreMenu(page);
   await page.getByRole("button", { name: "Link löschen" }).click();
   await expect(page).toHaveURL(`${projectUrl}/topics/lesestoff/links`);
   await expect(page.getByTestId("bookmarks-empty")).toBeVisible();
@@ -223,6 +226,7 @@ test.describe("Mobil", () => {
     await input.fill(long);
     await page.getByRole("button", { name: "Link speichern" }).tap();
     await expect(page.getByTestId("bookmark-item")).toHaveCount(1);
+    await expand(page, "new-bookmark");
     await page.locator("#bookmark-url").fill("https://example.org/kurz");
     await page.getByText("Titel und Beschreibung").tap();
     await page.locator("#bookmark-description").fill("Eine Beschreibung, die etwas länger ist und am Handy umbrechen muss, ohne die Seite zu verbreitern.");

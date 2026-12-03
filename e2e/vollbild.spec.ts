@@ -8,10 +8,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectNoteText, fillNote, noteSource } from "./support/editor";
-import { acceptDialogs, createProject, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, expand } from "./support/helpers";
 
 async function createDiagram(page: Page, title: string, kind: "MERMAID" | "EXCALIDRAW"): Promise<string> {
   await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(title);
   await page.locator("#new-diagram-kind").selectOption(kind);
   await page.getByRole("button", { name: "Grafik anlegen" }).click();

@@ -1,6 +1,6 @@
 # Einstellungen und API-Keys
 
-Unter **Einstellungen** regelst du deine persönlichen Dinge. Es gibt die Reiter **API-Keys**, **Sicherheit** und **Erinnerungen** (Mitteilungen zu fälligen Aufgaben, siehe [Erinnerungen](17-erinnerungen.md)). Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)).
+Unter **Einstellungen** regelst du deine persönlichen Dinge. Du findest sie im Konto-Menü oben rechts (der runde Knopf mit deinem Anfangsbuchstaben), am Handy unter **Mehr**. Es gibt die Reiter **API-Keys**, **Sicherheit** und **Erinnerungen** (Mitteilungen zu fälligen Aufgaben, siehe [Erinnerungen](17-erinnerungen.md)). Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)).
 
 ## API-Keys
 
@@ -64,4 +64,4 @@ Hier richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungs
 
 ## Sitzung und Abmelden
 
-Du bleibst nach der Anmeldung etwa 30 Tage angemeldet. Mit **Abmelden** beendest du die Sitzung auf diesem Gerät sofort. Am Handy findest du den Knopf unter **Mehr**.
+Du bleibst nach der Anmeldung etwa 30 Tage angemeldet. Mit **Abmelden** im Konto-Menü oben rechts beendest du die Sitzung auf diesem Gerät sofort. Am Handy findest du den Knopf unter **Mehr**.

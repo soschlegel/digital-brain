@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 async function addMember(page: Page, projectUrl: string, email: string, role: "VIEWER" | "EDITOR") {
   await page.goto(`${projectUrl}/mitglieder`);
@@ -50,6 +50,7 @@ test("Grafiken live: Liste, Übersicht, Nur-Lese-Ansicht und Hinweis im Editor",
 
   const title = `Live-Grafik ${uid()}`;
   await page.goto(`${projectUrl}/grafiken`);
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(title);
   await page.locator("#new-diagram-kind").selectOption("MERMAID");
   await page.getByRole("button", { name: "Grafik anlegen" }).click();

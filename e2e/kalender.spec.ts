@@ -206,8 +206,6 @@ test.describe("Mobil", () => {
     await page.screenshot({ path: test.info().outputPath("termin-mobil.png"), fullPage: true });
     await expand(page, "date-suggestions");
     await overflow("Notiz mit aufgeklappten Vorschlägen");
-    await expand(page, "date-suggestions");
-    await overflow("Notiz mit aufgeklappten Vorschlägen");
     await page.getByTestId("date-suggestion").first().getByTestId("calendar-open").tap();
     const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
     await expect(dialog).toBeVisible();

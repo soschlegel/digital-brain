@@ -6,7 +6,7 @@
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 function scene(x: number) {
   const rect = {
@@ -65,6 +65,7 @@ test("fehlende Excalidraw-Vorschau: Leser sieht sie gezeichnet, Bearbeiter speic
   await expect(page.getByTestId(`member-${viewer}`)).toBeVisible();
 
   await page.goto(`${projectUrl}/grafiken`);
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill("Nachgeholt");
   await page.locator("#new-diagram-kind").selectOption("EXCALIDRAW");
   await page.getByRole("button", { name: "Grafik anlegen" }).click();

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, formAlert, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, formAlert, loginAsAdmin, uid, expand, openAccountMenu } from "./support/helpers";
 
 test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
   acceptDialogs(page);
@@ -53,6 +53,7 @@ test("doppelter Kurzname wird gemeldet", async ({ page }) => {
   const slug = `dup-${uid()}`;
   for (let i = 0; i < 2; i++) {
     await page.goto("/projekte");
+    await expand(page, "new-project");
     await page.locator("#new-project-name").fill(`Dup ${i}`);
     await page.locator("#new-project-slug").fill(slug);
     await page.getByRole("button", { name: "Projekt anlegen" }).click();
@@ -68,7 +69,9 @@ test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeVisible();
   await nav.getByRole("link", { name: "Transfer" }).click();
   await expect(page.getByTestId("transfer-dropzone")).toBeVisible();
-  await nav.getByRole("link", { name: "Einstellungen" }).click();
+  // Einstellungen stehen im Konto-Menü.
+  await openAccountMenu(page);
+  await page.getByTestId("account-menu").getByRole("link", { name: "Einstellungen" }).click();
   await expect(page).toHaveURL(/\/einstellungen\/api-keys$/);
   const health = await page.request.get("/api/health");
   expect(health.status()).toBe(200);

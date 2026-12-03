@@ -13,7 +13,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { unzip } from "../tests/support/unzip";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 // Kleinstes gültiges PNG (1×1).
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
@@ -69,6 +69,7 @@ test("Projekt exportieren: Inhalte, relative Verweise, Rechte des zweiten Nutzer
   const pdfId = await uploadFile(page, projectUrl, "Plan Ä.pdf", Buffer.from("%PDF-1.4\n%%EOF\n"), "application/pdf");
 
   await page.goto(`${projectUrl}/links`);
+  await expand(page, "new-bookmark");
   await page.locator("#bookmark-url").fill(`https://example.org/${tag}`);
   await page.getByText("Titel und Beschreibung").click();
   await page.locator("#bookmark-title").fill(`Quelle ${tag}`);
@@ -76,6 +77,7 @@ test("Projekt exportieren: Inhalte, relative Verweise, Rechte des zweiten Nutzer
   await expect(page.getByTestId("bookmark-item").filter({ hasText: `Quelle ${tag}` })).toBeVisible();
 
   await page.goto(`${projectUrl}/grafiken`);
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill("Ablauf");
   await page.locator("#new-diagram-kind").selectOption("MERMAID");
   await page.getByRole("button", { name: "Grafik anlegen" }).click();

@@ -23,7 +23,8 @@ export function HeaderSearch() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = ref.current;
-      if (!el || e.defaultPrevented || e.isComposing) return;
+      // offsetParent null = ausgeblendet (schmales Fenster): Taste nicht schlucken.
+      if (!el || el.offsetParent === null || e.defaultPrevented || e.isComposing) return;
       const ctrlK = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
       const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target);
       if (!ctrlK && !slash) return;
@@ -39,7 +40,9 @@ export function HeaderSearch() {
   if (pathname === "/suche") return null;
 
   return (
-    <form action="/suche" method="get" role="search" className="order-last w-full sm:order-none sm:w-56" data-testid="header-search">
+    // Schmal ausgeblendet: Dort führt „Suche“ in der unteren Leiste zur Suche,
+    // und die Übersicht hat ihr eigenes Feld — die Kopfzeile bleibt eine Zeile.
+    <form action="/suche" method="get" role="search" className="hidden min-w-[7rem] max-w-56 flex-1 sm:block" data-testid="header-search">
       <label htmlFor="header-search-q" className="sr-only">
         Suchen
       </label>

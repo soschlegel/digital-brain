@@ -32,6 +32,8 @@ export type RecentItem = {
   action: string;
   /** Wer zuletzt geändert hat (Name oder E-Mail), falls bekannt. */
   who: string | null;
+  /** Kennung dieser Person — die Übersicht lässt eigene Änderungen ohne Namen. */
+  whoId: string | null;
   projectId: string;
   topicId: string | null;
   projectName: string;
@@ -39,10 +41,10 @@ export type RecentItem = {
   place: ContentPlace;
 };
 
-type UserRef = { name: string | null; email: string } | null | undefined;
+type UserRef = { id: string; name: string | null; email: string } | null | undefined;
 
-function whoOf(u: UserRef): string | null {
-  return u ? (u.name ?? u.email) : null;
+function whoOf(u: UserRef): { who: string | null; whoId: string | null } {
+  return u ? { who: u.name ?? u.email, whoId: u.id } : { who: null, whoId: null };
 }
 
 const placeSelect = { project: { select: { slug: true, name: true } }, topic: { select: { slug: true, name: true } } } as const;
@@ -137,7 +139,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
   ]);
 
   // Wer hat zuletzt gepusht? Steht nur im AuditLog (Kanal API-Key).
-  const pushers = new Map<string, string | null>();
+  const pushers = new Map<string, ReturnType<typeof whoOf>>();
   if (repos.length > 0) {
     const logs = await prisma.auditLog.findMany({
       where: { action: "repo.push", entityType: "Repo", entityId: { in: repos.map((r) => r.id) } },

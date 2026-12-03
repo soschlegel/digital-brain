@@ -159,9 +159,9 @@ test("Eigenes Repo: anlegen, klonen, pushen, ansehen, Rechte, Suche", async ({ p
   await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   await page.goto(`/suche?q=${encodeURIComponent("bruttoAusNetto Umsatzsteuer")}&typ=REPO`);
   const hit = page.getByTestId("search-hit").first();
-  await expect(hit.getByRole("link")).toHaveText("Rechenwerk: src/steuer.ts");
+  await expect(hit.getByTestId("search-hit-title")).toHaveText("Rechenwerk: src/steuer.ts");
   await expect(hit).toContainText(/Zeilen? \d+/);
-  await hit.getByRole("link").click();
+  await hit.getByTestId("search-hit-title").click();
   await expect(page).toHaveURL(/\/datei\/src\/steuer\.ts\?zeilen=\d+(-\d+)?#L\d+$/);
   await expect(page.locator("tr.hl").first()).toBeVisible();
 });

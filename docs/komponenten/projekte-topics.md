@@ -12,14 +12,27 @@ Projekt und optional an einem Topic.
 | Adresse | Inhalt | Wer |
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
-| `/projekte` | Liste der sichtbaren Projekte, Formular „Neues Projekt“ | alle |
-| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“, Projekt bearbeiten/löschen, **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht) | Lesen; Formulare nur Manager |
+| `/projekte` | Liste der sichtbaren Projekte, Formular „Neues Projekt“ hinter „+ Projekt“ | alle |
+| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“ hinter „+ Topic“, Projekt bearbeiten/löschen, **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht) | Lesen; Formulare nur Manager |
 | `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
 | `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
 | `/verwaltung` | Administration: MFA-Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender | nur Admin |
 | `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
 | `/verwaltung/private-projekte` | Private Projekte ohne Einblick: Name, Eigentümer, Anlagedatum, Löschen nach Namensbestätigung | nur Admin |
+
+**Kopf von Projekt und Topic:** Name, ggf. „Privat“, daneben das Etikett
+„Deine Rolle: …“ (`components/role-tag.tsx`, Bezeichnungen aus
+`MEMBER_ROLE_LABEL`; Projektrolle `NONE` = „nur einzelne Topics“). Auf den
+Topic-Karten steht es nur, wenn die Topic-Rolle von der Projektrolle
+abweicht. **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
+stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
+`<details>`, geht ohne JavaScript); ohne vorhandene Einträge offen. Nach
+einer Fehlermeldung bleibt es offen — der Anfangszustand gilt nur beim
+ersten Rendern, danach fasst React `open` nicht an. Ohne JavaScript lädt
+die Seite nach dem Absenden neu und das Formular ist wieder zu (die
+Meldung steht darin). Repos hatten schon „Neues Repo“ als `<details>` und
+bleiben so.
 
 Die Reiter stehen in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
 und `…/topics/[topicSlug]/layout.tsx`. Wer nur Topic-Rechte hat, sieht am

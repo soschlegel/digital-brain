@@ -9,7 +9,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, expand } from "./support/helpers";
 
 const TARGET = process.env.LINK_TARGET_URL ?? "";
 
@@ -25,6 +25,7 @@ async function setFetch(page: Page, on: boolean) {
 /** Speichert eine Adresse über das Schnellfeld und öffnet die Detailseite des neuesten Links. */
 async function saveAndOpen(page: Page, listUrl: string, url: string) {
   await page.goto(listUrl);
+  await expand(page, "new-bookmark");
   await page.locator("#bookmark-url").fill(url);
   await page.getByRole("button", { name: "Link speichern" }).click();
   await expect(page.getByTestId("bookmark-saved")).toBeVisible();

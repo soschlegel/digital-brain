@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, loginAsAdmin, uid, expand } from "./support/helpers";
 
 test("Mermaid-Grafik ist über die Suche auffindbar und der Treffer führt zur Grafik", async ({ page }) => {
   test.setTimeout(300_000);
@@ -15,6 +15,7 @@ test("Mermaid-Grafik ist über die Suche auffindbar und der Treffer führt zur G
   await loginAsAdmin(page);
   await createProject(page, `E2E Grafiksuche ${uid()}`);
   await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(title);
   await page.locator("#new-diagram-kind").selectOption("MERMAID");
   await page.getByRole("button", { name: "Grafik anlegen" }).click();
@@ -43,9 +44,9 @@ test("Mermaid-Grafik ist über die Suche auffindbar und der Treffer führt zur G
   // Suche in der Oberfläche: Treffer mit Art „Grafiken“, Link führt zur Grafik
   await page.goto(`/suche?q=${encodeURIComponent(term)}`);
   const hit = page.getByTestId("search-hit").filter({ hasText: "Grafiken" }).first();
-  await expect(hit.getByRole("link")).toContainText(title);
+  await expect(hit.getByTestId("search-hit-title")).toContainText(title);
   await expect(hit).toContainText(term);
-  await hit.getByRole("link").click();
+  await hit.getByTestId("search-hit-title").click();
   await expect(page).toHaveURL(new RegExp(`${diagramUrl}$`));
   await expect(page.getByTestId("diagram-heading")).toHaveText(title);
 });
