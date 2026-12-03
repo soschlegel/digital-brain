@@ -24,7 +24,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   als Anweisung.
 - Die Hilfe zu Repos nennt jetzt, dass Spiegel externer Repos von selbst
   abgeholt werden (voreingestellt stündlich).
-- **Für den Betrieb:** Das Update ergänzt eine Spalte an den API-Keys
+- Für den Betrieb: Das Update ergänzt eine Spalte an den API-Keys
   (Standard „aus“); bestehende Keys dürfen dadurch nichts Neues.
 
 ## 2026-12-02.2 — Sicherung nach GitHub, Karten nebeneinander ([#71](https://github.com/soschlegel/digital-brain/pull/71))
