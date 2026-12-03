@@ -15,7 +15,7 @@ Ein Repo (Repository) ist ein Ordner mit Quellcode oder Dokumenten, dessen Ände
 2. Klapp **Neues Repo** auf. Den Punkt siehst du nur, wenn du dort bearbeiten darfst.
 3. Wähl die **Art**: **Eigenes Repo (clone/push)** oder **Spiegel eines externen Repos (nur lesen)**.
 4. Gib den **Namen** ein. Der **Kurzname** wird Teil der Git-Adresse. Lässt du ihn leer, bildet die App ihn aus dem Namen.
-5. Bei einem Spiegel brauchst du zusätzlich die **Quell-URL** (nur `https://`). Ist die Quelle privat, trägst du ein **Zugriffstoken** ein. Es wird verschlüsselt gespeichert. Mit **Abholen** wählst du, wie oft die App nachschaut: nur von Hand, alle 15 Minuten, stündlich, alle 6 Stunden oder täglich.
+5. Bei einem Spiegel brauchst du zusätzlich die **Quell-URL** (nur `https://`). Ist die Quelle privat, trägst du ein **Zugriffstoken** ein. Es wird verschlüsselt gespeichert. Mit **Abholen** wählst du, wie oft die App nachschaut: nur von Hand, alle 15 Minuten, stündlich, alle 6 Stunden oder täglich. Voreingestellt ist stündlich. Die App holt dann von selbst ab, auch wenn niemand das Repo öffnet.
 6. Drück auf **Repo anlegen**.
 
 Bei einem Spiegel kannst du jederzeit auf **Jetzt abholen** drücken, um sofort den neuesten Stand zu holen.

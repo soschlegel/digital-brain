@@ -151,7 +151,9 @@ committerName, committerDate, subject, body }`,
   während des Abrufs überwacht), `GIT_MIRROR_TIMEOUT_MS` (15 min), Abbruch
   bei < 1 KB/s über 60 s.
 - Planung: Job `git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`,
-  ein Versuch). Jeder Lauf plant den nächsten (`runAt` = jetzt + Intervall);
+  ein Versuch). Spiegel werden so von selbst abgeholt, im Intervall
+  `syncIntervalMinutes` (Standard 60; leer = nur von Hand). Jeder Lauf plant
+  den nächsten (`runAt` = jetzt + Intervall);
   „Jetzt abholen“ zieht ihn vor. Fehler stehen am Repo (`lastSyncError`,
   ohne Token), der nächste Lauf folgt im Intervall. Fehlt einem Spiegel mit
   Intervall der Job (Absturz beim Einplanen), plant die Repo-Liste ihn neu
