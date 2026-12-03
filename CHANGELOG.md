@@ -7,6 +7,14 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-03.5 — Repos am Handy besser lesbar ([#76](https://github.com/soschlegel/digital-brain/pull/76))
+
+- **Behoben: Repo-Ansicht am Handy.** Die Reiter eines Repos (Dateien,
+  ABAP-Objekte, Verlauf, Einstellungen) brechen nicht mehr um, sondern
+  lassen sich seitlich wischen. In der Liste der ABAP-Objekte steht die
+  Beschreibung auf schmalen Bildschirmen unter dem Namen; lange Namen
+  laufen nicht mehr aus der Karte.
+
 ## 2026-12-03.4 — Sicherung nach GitHub tritt zurück ([#75](https://github.com/soschlegel/digital-brain/pull/75))
 
 - **Geändert: Sicherung nach GitHub als eingeklappte Zeile.** Auf der
