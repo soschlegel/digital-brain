@@ -7,6 +7,26 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-03.1 — Topics per KI-Assistent anlegen
+
+- **Neu: Topics aus dem KI-Assistenten anlegen.** Ein API-Key hat den
+  Schalter **Darf Topics anlegen** (beim Anlegen und Bearbeiten unter
+  *Einstellungen → API-Keys*, voreingestellt aus). Ist er an, kann der
+  Assistent z. B. „im Projekt RRPS je Thema ein Topic anlegen“ und dort
+  gleich Notizen und Dateien ablegen. Das geht nur, wenn der Key beim ganzen
+  Projekt **Schreiben** darf und du das Projekt selbst verwaltest. Umbenennen
+  oder löschen kann der Assistent Topics nicht; private Projekte bleiben
+  verschlossen. Jedes Anlegen steht im Protokoll.
+- **Behoben:** Manche Assistenten (z. B. Claude Code) bekamen beim Lesen
+  einer Notiz nur die Eckdaten, nicht den Text. Notizen, Dateien, Links,
+  Grafiken, Repo-Dateien, Commits und Suchtreffer liefern ihren Inhalt jetzt
+  auch in den strukturierten Daten — weiterhin als Daten gekennzeichnet, nicht
+  als Anweisung.
+- Die Hilfe zu Repos nennt jetzt, dass Spiegel externer Repos von selbst
+  abgeholt werden (voreingestellt stündlich).
+- Für den Betrieb: Das Update ergänzt eine Spalte an den API-Keys
+  (Standard „aus“); bestehende Keys dürfen dadurch nichts Neues.
+
 ## 2026-12-02.2 — Sicherung nach GitHub, Karten nebeneinander ([#71](https://github.com/soschlegel/digital-brain/pull/71))
 
 - **Neu: Sicherung nach GitHub.** Ein Projekt oder Topic lässt sich als

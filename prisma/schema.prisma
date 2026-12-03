@@ -273,6 +273,8 @@ model ApiKey {
   createdAt      DateTime       @default(now())
   /// Transfer-Ablage: aus, nur ablegen oder lesen und ablegen (Standard aus).
   transferAccess TransferAccess @default(NONE)
+  /// Darf per MCP Topics anlegen (enge Ausnahme von Regel 5, lib/access canCreateTopic; Standard aus).
+  topicCreate    Boolean        @default(false)
 
   scopes    ApiKeyScope[]
   auditLogs AuditLog[]

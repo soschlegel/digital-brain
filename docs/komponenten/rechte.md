@@ -25,6 +25,14 @@ Git-HTTP, WebSocket und Suche fragen hier.
    `WRITE`→`EDITOR`); Projekt-Scope gilt für alle Topics; ohne Scope kein
    Zugriff. Verwaltung (Mitglieder, Keys, Projekte anlegen/löschen,
    Instanzverwaltung) nur über Web-Sitzung.
+   **Enge Ausnahme 5a — Topics anlegen per Key** (`canCreateTopic`,
+   `requireTopicCreator`; MCP `create_topic`): nur wenn (a) der Key den
+   eigenen Schalter `topicCreate` hat (Standard aus, Migration
+   `20261210100000_api_key_topic_create`), (b) der Key am **Projekt** einen
+   `WRITE`-Scope hat (Topic-Scopes reichen nicht) und (c) der Nutzer das
+   Projekt verwalten darf (MANAGER nach Regel 1 — in privaten Projekten also
+   kein Admin ohne Mitgliedschaft). Umbenennen, Löschen, Mitglieder,
+   Projekte und Keys bleiben über Keys gesperrt.
 6. Transfer-Ablage (persönlich): Web-Sitzung alles mit den eigenen
    Einträgen; API-Key nach seinem Transfer-Recht (`canUseTransfer`,
    `transferAccessOf`; `requireTransferAccess` in `db.ts`): ablegen ab

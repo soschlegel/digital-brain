@@ -49,7 +49,11 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   gescheiterter Job verhindert also keine weiteren Läufe. Aufgaben:
   `maintenance.cleanup` (6 h), `drops.cleanup` (1 h, Schlüssel
   `drops:cleanup` wie die Selbst-Neuplanung), `git.mirror.ensure` (15 min,
-  `ensureMirrorSchedules`), `maintenance.purge-jobs` (24 h: erledigte Jobs
+  `ensureMirrorSchedules`: jeder Spiegel mit Intervall ohne offenen
+  `git.mirror.sync` bekommt einen, fällig `lastSyncedAt` +
+  `syncIntervalMinutes` (Standard 60, „nur von Hand“ = kein Intervall),
+  überfällige sofort — so werden Spiegel externer Repos von selbst
+  abgeholt, auch wenn ihre Selbst-Neuplanung verloren ging), `maintenance.purge-jobs` (24 h: erledigte Jobs
   nach 7 Tagen, gescheiterte nach 30 Tagen löschen), `tasks.backfill` (6 h),
   `reminders.run` (5 min, Erinnerungen per Web-Push,
   [erinnerungen.md](erinnerungen.md)). Jobs, die sich selbst

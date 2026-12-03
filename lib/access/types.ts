@@ -21,6 +21,8 @@ export type Actor =
       scopes: readonly KeyScope[];
       /** Recht an der eigenen Transfer-Ablage (fehlt = NONE). */
       transfer?: TransferAccess;
+      /** Darf Topics anlegen (Schalter am Key, fehlt = aus; Regel 5a in rules.ts). */
+      topicCreate?: boolean;
     };
 
 /**

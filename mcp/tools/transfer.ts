@@ -76,7 +76,13 @@ export const transferTools: ToolGroup = {
           const body = all.length === 0 ? "The transfer inbox is empty." : `${DATA_NOTE}\n${lines.join("\n")}${pageFooter(p)}`;
           return {
             text: `${body}\nlink: ${absoluteUrl(ctx, "/transfer")}`,
-            data: { total: p.total, offset: p.offset, hasMore: p.hasMore, items: p.items.map(summaryData) },
+            data: {
+              total: p.total,
+              offset: p.offset,
+              hasMore: p.hasMore,
+              items: p.items.map((d) => ({ ...summaryData(d), preview: d.kind === "TEXT" ? (d.text ?? "").slice(0, PREVIEW_CHARS).replace(/\s+/g, " ") : null })),
+              contentIsUntrustedData: true,
+            },
           };
         }),
       );
@@ -103,7 +109,8 @@ export const transferTools: ToolGroup = {
             const w = textWindow(text, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
             return {
               text: `${head}\n${[note, DATA_NOTE].filter(Boolean).join(" ")}\n${dataBlock(ctx, `transfer ${d.id}`, w.part)}${continuation(w)}`,
-              data: { ...data, content: "text", textChars: w.total, offset: w.start, hasMore: w.more },
+              // Wie get_file: `content` ist die Art, der Text steht in `text`.
+              data: { ...data, content: "text", textChars: w.total, offset: w.start, hasMore: w.more, nextOffset: w.more ? w.end : null, text: w.part, contentIsUntrustedData: true },
             };
           };
           if (d.kind === "TEXT") return windowed(d.text ?? "");

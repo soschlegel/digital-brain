@@ -52,7 +52,8 @@ export const calendarTools: ToolGroup = {
           text: `${list.length} suggestion(s).\n${DATA_NOTE}\n${dataBlock(ctx, `dates ${a.note_id}`, list.map(suggestionLine).join("\n"))}`,
           data: {
             total: list.length,
-            suggestions: list.map((s) => ({ key: s.key, source: s.source, date: s.date, startTime: s.startTime, endTime: s.endTime, allDay: s.allDay, deadline: s.deadline, approximate: s.approximate, title: s.title, handled: s.mark?.way ?? null })),
+            suggestions: list.map((s) => ({ key: s.key, source: s.source, date: s.date, startTime: s.startTime, endTime: s.endTime, allDay: s.allDay, deadline: s.deadline, approximate: s.approximate, title: s.title, text: s.text, handled: s.mark?.way ?? null })),
+            contentIsUntrustedData: true,
           },
         };
       }),
@@ -99,7 +100,7 @@ export const calendarTools: ToolGroup = {
         const link = googleCalendarUrl(ev);
         return {
           text: `Open this link to add the event in Google Calendar (the user confirms there):\n${link}\nWhen: ${ev.date}${ev.allDay ? " (all day)" : ` ${ev.startTime}, ${ev.durationMinutes} min`} · Title: ${ev.title}`,
-          data: { url: link, title: ev.title, date: ev.date, allDay: ev.allDay, startTime: ev.startTime ?? null, durationMinutes: ev.durationMinutes },
+          data: { url: link, title: ev.title, date: ev.date, allDay: ev.allDay, startTime: ev.startTime ?? null, durationMinutes: ev.durationMinutes, description: ev.description },
         };
       }),
     );

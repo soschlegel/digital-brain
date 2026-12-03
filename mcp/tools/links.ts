@@ -136,6 +136,7 @@ export const linkTools: ToolGroup = {
               id: b.id,
               title: b.title,
               url: b.url,
+              description: b.description,
               host: bookmarkHost(b.url),
               version: b.version,
               updatedAt: b.updatedAt.toISOString(),
@@ -145,6 +146,7 @@ export const linkTools: ToolGroup = {
               topicId: b.topicId,
               entryUrl: b.entry,
             })),
+            contentIsUntrustedData: true,
           },
         };
       }),
@@ -232,9 +234,19 @@ export const linkTools: ToolGroup = {
               fetchedAt: b.fetchedAt?.toISOString() ?? null,
               contentType: b.contentType,
               finalUrl: b.finalUrl,
+              pageTitle: b.contentTitle,
+              pageDescription: b.contentDescription,
+              fetchNote: b.fetchError,
               pageTextLength: b.contentText?.length ?? 0,
-              ...(window ? { pageTextWindow: { start: window.start, end: window.end, total: window.total, hasMore: window.more } } : {}),
+              ...(window
+                ? {
+                    pageTextWindow: { start: window.start, end: window.end, total: window.total, hasMore: window.more, nextOffset: window.more ? window.end : null },
+                    pageText: window.part,
+                  }
+                : {}),
             },
+            // Titel, Beschreibung und Seitentext sind gespeicherte bzw. fremde Daten.
+            contentIsUntrustedData: true,
           },
         };
       }),

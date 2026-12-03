@@ -69,6 +69,7 @@ export default async function EditApiKeyPage({ params }: { params: Promise<{ id:
             selected={selected}
             lost={lost}
             transfer={key.transferAccess}
+            topicCreate={key.topicCreate}
           />
         )}
       </section>

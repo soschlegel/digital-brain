@@ -12,6 +12,9 @@
  *  5. API-Key: Minimum aus Nutzerrecht und Scope (READ → VIEWER,
  *     WRITE → EDITOR). Projekt-Scope gilt für alle Topics. Ohne Scope kein
  *     Zugriff. Verwaltung nie über Keys.
+ *  5a. Einzige Ausnahme: Topics ANLEGEN per Key — nur mit eigenem Schalter
+ *     am Key, WRITE-Scope am Projekt und Verwaltungsrecht des Nutzers
+ *     (canCreateTopic).
  *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
  *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
  *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
@@ -144,9 +147,35 @@ export function canManageTopic(actor: Actor, ctx: ProjectAccessContext, topicId:
 }
 
 /**
- * Topics anlegen ist Projektverwaltung: Projekt-MANAGER (über Web).
- * Projekte anlegen darf jeder angemeldete Nutzer — nur über Web.
+ * Topics anlegen ist Projektverwaltung: Der NUTZER braucht MANAGER am
+ * Projekt (in privaten Projekten zählt ein Admin dabei nicht, Regel 1).
+ *
+ * Enge Ausnahme von Regel 5 (Wunsch des Eigentümers: Assistent legt je
+ * Thema ein Topic an): Ein API-Key darf es zusätzlich nur, wenn
+ * - sein eigener Schalter `topicCreate` an ist (Standard aus) und
+ * - er am PROJEKT einen WRITE-Scope hat — ein Scope nur auf einzelne
+ *   Topics reicht nicht. Weil ein Projekt-Scope für alle Topics gilt, darf
+ *   der Key das neue Topic danach sofort beschreiben.
+ * Alles andere (Topics umbenennen/löschen, Mitglieder, Projekte, Keys)
+ * bleibt über Keys gesperrt.
  */
+export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean {
+  if (userProjectRole(actor, ctx) !== "MANAGER") return false;
+  if (actor.kind === "session") return true;
+  return actor.topicCreate === true && keyProjectCap(actor, ctx.projectId) === "EDITOR";
+}
+
+/**
+ * Kommt `canCreateTopic` für diesen Key überhaupt in Frage (Schalter an und
+ * irgendein Projekt-WRITE-Scope)? Nur für die Werkzeugliste; die eigentliche
+ * Entscheidung je Projekt trifft `canCreateTopic`.
+ */
+export function keyMayCreateTopics(actor: Actor): boolean {
+  if (actor.kind === "session") return true;
+  return actor.topicCreate === true && actor.scopes.some((s) => s.projectId !== undefined && s.access === "WRITE");
+}
+
+/** Projekte anlegen darf jeder angemeldete Nutzer — nur über Web. */
 export function canCreateProject(actor: Actor): boolean {
   return actor.kind === "session";
 }
