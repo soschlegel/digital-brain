@@ -15,7 +15,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, expand, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 const remotes = process.env.GITHUB_FAKE_GIT_ROOT;
 // Offensichtlich unechtes Token: Die Schein-API verlangt nur irgendeinen Bearer-Wert.
@@ -67,6 +67,8 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
   // Verwalter: Abschnitt mit Anleitung und Hinweis.
   await page.goto(projectUrl);
   const section = page.getByTestId("github-backup");
+  await expect(section.getByTestId("github-backup-summary")).toContainText("nicht eingerichtet");
+  await expand(page, "github-backup");
   await expect(section).toContainText("verlassen dabei diese Instanz");
   await expect(section).toContainText("Contents: Read and write");
 
@@ -104,6 +106,7 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
   // Bearbeiter: sieht Ziel und „Jetzt sichern“, aber kein Einrichten. Zweiter Lauf ohne Änderungen.
   await ed.goto(projectUrl);
   const edSection = ed.getByTestId("github-backup");
+  await expand(ed, "github-backup");
   await expect(edSection.getByTestId("github-backup-ok")).toBeVisible();
   await expect(edSection.getByText("Ziel ändern")).toHaveCount(0);
   await expect(ed.locator("#gh-project-token")).toHaveCount(0);
@@ -116,6 +119,7 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
   const vi = await loggedInPage(browser, viewer);
   await vi.goto(projectUrl);
   const viSection = vi.getByTestId("github-backup");
+  await expand(vi, "github-backup");
   await expect(viSection.getByTestId("github-backup-target")).toContainText(`${owner}/sicherung`);
   await expect(viSection.getByRole("button", { name: "Jetzt sichern" })).toHaveCount(0);
   await expect(viSection.getByText("Ziel ändern")).toHaveCount(0);
@@ -123,6 +127,7 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
 
   // Verwalter entfernt das Ziel; das Repo bleibt unverändert.
   await page.reload();
+  await expand(page, "github-backup");
   await section.getByText("Ziel ändern").click();
   await section.getByRole("button", { name: "Ziel entfernen" }).click();
   await expect(section.getByTestId("github-backup-target")).toHaveCount(0);

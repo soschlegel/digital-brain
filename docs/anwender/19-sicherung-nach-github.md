@@ -28,7 +28,7 @@ Du brauchst ein Konto bei GitHub.
 1. Lege auf GitHub ein neues, **privates** Repository an, am besten leer. Ein Name wie „sicherung-garten“ genügt.
 2. Erzeuge auf GitHub unter den Entwickler-Einstellungen ein **fein abgestuftes Token** (Fine-grained personal access token). Wähle nur dieses eine Repository aus, gib ihm die Berechtigung **Contents: Read and write** und ein Ablaufdatum.
 3. Öffne in der App die **Übersicht** des Projekts oder Topics.
-4. Im Abschnitt **Sicherung nach GitHub** trägst du unter **Ziel einrichten** das **Repo** ein, als „besitzer/name“ oder als Adresse von GitHub. Den **Branch** kannst du so lassen („main“).
+4. Klapp unten auf der Übersicht die Zeile **Sicherung nach GitHub** auf. Dort trägst du unter **Ziel einrichten** das **Repo** ein, als „besitzer/name“ oder als Adresse von GitHub. Den **Branch** kannst du so lassen („main“).
 5. Füge das Token unter **Zugriffstoken** ein und drücke **Ziel einrichten**.
 
 Die App fragt dabei bei GitHub nach, ob das Repo privat ist und das Token schreiben darf. Erst dann speichert sie. Das Token ist danach nur noch verschlüsselt gespeichert, niemand bekommt es wieder angezeigt.
@@ -37,7 +37,7 @@ Die App fragt dabei bei GitHub nach, ob das Repo privat ist und das Token schrei
 
 ## Jetzt sichern
 
-Drück im Abschnitt **Sicherung nach GitHub** auf **Jetzt sichern**. Die Sicherung läuft im Hintergrund. Die Seite zeigt **Sicherung ist eingereiht** bzw. **Sicherung läuft** und danach das Ergebnis:
+Klapp die Zeile **Sicherung nach GitHub** auf und drück auf **Jetzt sichern**. Die Zeile zeigt auch eingeklappt, wann zuletzt gesichert wurde; schlägt eine Sicherung fehl, klappt sie von selbst auf. Die Sicherung läuft im Hintergrund. Die Seite zeigt **Sicherung ist eingereiht** bzw. **Sicherung läuft** und danach das Ergebnis:
 
 - **neuer Commit** mit einer Kennung: Es gab Änderungen, sie sind jetzt auf GitHub.
 - **keine Änderungen seit dem letzten Stand**: Alles war schon gesichert.

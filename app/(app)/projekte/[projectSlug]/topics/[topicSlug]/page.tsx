@@ -18,8 +18,6 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
       <div className="card-columns">
       <ExportPanel projectId={view.project.id} topicId={topic.id} kind="Topic" />
 
-      <GithubBackupSection actor={actor} projectId={view.project.id} topicId={topic.id} kind="Topic" />
-
       {canManage && (
         <section className="card max-w-xl">
           <h2 className="mb-3 font-semibold">Topic bearbeiten</h2>
@@ -48,6 +46,8 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
           </ActionForm>
         </section>
       )}
+
+      <GithubBackupSection actor={actor} projectId={view.project.id} topicId={topic.id} kind="Topic" />
       </div>
     </div>
   );
