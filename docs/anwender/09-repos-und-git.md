@@ -20,6 +20,26 @@ Ein Repo (Repository) ist ein Ordner mit Quellcode oder Dokumenten, dessen Ände
 
 Bei einem Spiegel kannst du jederzeit auf **Jetzt abholen** drücken, um sofort den neuesten Stand zu holen.
 
+## Ein ZIP importieren
+
+Ohne Git geht es auch: Du lädst ein ZIP hoch, und die App macht daraus einen Commit. Das passt zum Beispiel für einen Export aus abapGit (im SAP-System „Export ZIP“) oder für ein von GitHub heruntergeladenes ZIP.
+
+1. Öffne den Reiter **Repos** und klapp **ZIP importieren** auf. Den Punkt siehst du nur, wenn du dort bearbeiten darfst.
+2. Wähl das **Ziel**:
+   - **Neues Repo:** Die App legt ein eigenes Repo an. Den **Namen des Repos** schlägt sie aus dem Dateinamen vor.
+   - **Neuer Stand in vorhandenem Repo:** Wähl eines deiner eigenen Repos. Spiegel gehen nicht.
+3. Wähl die **ZIP-Datei**. Die **Commit-Nachricht** lautet „ZIP-Import“ und der Dateiname. Du kannst sie ändern.
+4. Drück auf **ZIP importieren**. Danach öffnet sich das Repo.
+
+Gut zu wissen:
+
+- Der Import landet im **Standard-Branch**. Der neue Stand besteht **genau** aus dem Inhalt des ZIPs. Was im ZIP fehlt, fällt im neuen Stand weg und bleibt im **Verlauf** erhalten. Importierst du nach einer Änderung im SAP-System einen neuen Export, zeigt der Commit also genau, was sich geändert hat.
+- Liegt alles im ZIP in einem gemeinsamen Ordner (wie bei ZIPs von GitHub), lässt die App diesen Ordner weg.
+- Ist der Inhalt gleich wie im Repo, entsteht kein neuer Commit.
+- Grenzen: höchstens 50 MB groß, 5 000 Dateien und entpackt 200 MB, je Datei 50 MB.
+- Die App lehnt ZIPs mit verschlüsselten Dateien, Verknüpfungen (Symlinks), einem Ordner `.git` oder Pfaden ab, die aus dem ZIP herausführen. Die Meldung nennt die betroffene Datei.
+- Als Autor steht dein Name im Commit, mit einer neutralen Adresse statt deiner E-Mail.
+
 ## Klonen: Die Clone-Adresse
 
 In der Repo-Ansicht und in der Liste steht die **Clone-URL**. Das ist die Adresse für Git, zum Beispiel:
@@ -41,7 +61,7 @@ Ein leeres Repo zeigt dir die Befehle, mit denen du ein vorhandenes Projekt hoch
 
 ## Das Repo im Browser ansehen
 
-Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**.
+Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**. Bei ABAP-Code im abapGit-Format kommt **ABAP-Objekte** dazu.
 
 - **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
 - **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
@@ -49,6 +69,18 @@ Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darf
 - **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch in ein anderes Topic verschieben. Die Clone-Adresse bleibt dabei gleich. Außerdem gibt es **Index neu aufbauen** und **Repo löschen**.
 
 > **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
+
+## ABAP-Objekte
+
+abapGit legt ABAP-Code aus einem SAP-System in viele einzelne Dateien ab: Je Objekt gibt es mehrere Dateien mit langen Namen und dazu technische XML-Dateien. Erkennt die App so ein Repo (Datei `.abapgit.xml` oder Dateien nach dem Muster von abapGit), erscheint die Ansicht **ABAP-Objekte**.
+
+- **Liste:** Die Objekte nach Paket (Ordner) und Art geordnet, zum Beispiel Klasse, Interface, Programm, Funktionsgruppe, Tabelle, Datenelement, Domäne, CDS-View oder Nachrichtenklasse. Der Name steht in Großbuchstaben wie im SAP-System, daneben die Kurzbeschreibung. Über das Feld **Name filtern** findest du ein Objekt schnell.
+- **Objektseite:** Ein Klick auf ein Objekt zeigt alle seine Teile auf einer Seite, mit Hervorhebung des Codes. Bei einer Klasse zum Beispiel **Hauptteil**, **Lokale Definitionen**, **Lokale Implementierungen**, **Makros** und **Testklassen**, bei einer Funktionsgruppe die Funktionsbausteine und Includes.
+- **Eckdaten:** Oben stehen Beschreibung und, soweit vorhanden, wichtige Angaben. Bei Tabellen und Strukturen sind das die Felder mit Typ, bei Datenelementen und Domänen Typ und Länge, bei Nachrichtenklassen die Nachrichten.
+- Die XML-Dateien stehen eingeklappt am Ende. Jeder Abschnitt hat einen Link auf die Datei in der normalen Ansicht **Dateien**.
+- Über **Stand** siehst du die Objekte auch für andere Branches, Tags oder Commits.
+
+Seltene Objektarten zeigt die App mit ihrem Kürzel (zum Beispiel `SICF`) und ihren Dateien, ohne besondere Aufbereitung.
 
 ## Suche im Code
 

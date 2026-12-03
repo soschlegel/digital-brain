@@ -12,7 +12,18 @@ export function parseLineRange(v: string | undefined): { start: number; end: num
 }
 
 /** Quelltext mit Zeilennummern (Sprungmarken #L<n>) und optional hervorgehobenem Bereich. */
-export async function CodeView({ text, fileName, highlight }: { text: string; fileName: string; highlight?: { start: number; end: number } | null }) {
+export async function CodeView({
+  text,
+  fileName,
+  highlight,
+  anchorPrefix = "",
+}: {
+  text: string;
+  fileName: string;
+  highlight?: { start: number; end: number } | null;
+  /** Mehrere Ansichten auf einer Seite (ABAP-Objekt): eindeutige Sprungmarken `<präfix>L<n>`. */
+  anchorPrefix?: string;
+}) {
   const { lines, highlighted } = await highlightLines(text, fileName);
   return (
     <div className="overflow-x-auto rounded-md border border-line bg-surface" data-testid="code-view" data-highlighted={highlighted ? "1" : "0"}>
@@ -22,9 +33,9 @@ export async function CodeView({ text, fileName, highlight }: { text: string; fi
             const n = i + 1;
             const hl = highlight && n >= highlight.start && n <= highlight.end;
             return (
-              <tr key={n} id={`L${n}`} className={hl ? "hl" : undefined} data-line={n}>
+              <tr key={n} id={`${anchorPrefix}L${n}`} className={hl ? "hl" : undefined} data-line={n}>
                 <td className="ln">
-                  <a href={`#L${n}`}>{n}</a>
+                  <a href={`#${anchorPrefix}L${n}`}>{n}</a>
                 </td>
                 <td className="src">
                   {tokens.map((t, j) => (

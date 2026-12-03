@@ -67,3 +67,9 @@ export function repoRawHref(repoId: string, ref: string, path: string): string {
 export function gitUrlPath(projectSlug: string, repoSlug: string): string {
   return `/git/${encodeURIComponent(projectSlug)}/${encodeURIComponent(repoSlug)}.git`;
 }
+
+/** ABAP-Ansicht (abapGit): Objektliste bzw. mit `key` (`<ordner>/<name>.<typ>`) die Objektseite. */
+export function repoAbapHref(place: RepoPlace, slug: string, ref: string | null | undefined, key?: string): string {
+  const k = key ? encPath(key) : "";
+  return withQuery(k ? `${repoHref(place, slug)}/abap/${k}` : `${repoHref(place, slug)}/abap`, { ref });
+}

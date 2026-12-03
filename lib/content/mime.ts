@@ -17,7 +17,7 @@ export const CODE_LANGUAGES: Record<string, string> = {
   json: "json", jsonc: "json", yaml: "yaml", yml: "yaml", toml: "toml", ini: "ini", env: "dotenv",
   dockerfile: "dockerfile", vue: "vue", svelte: "svelte", lua: "lua", r: "r", dart: "dart", ex: "elixir",
   exs: "elixir", erl: "erlang", hs: "haskell", clj: "clojure", graphql: "graphql", gql: "graphql",
-  tf: "hcl", hcl: "hcl", prisma: "prisma", proto: "proto", mmd: "mermaid", tex: "latex",
+  tf: "hcl", hcl: "hcl", prisma: "prisma", proto: "proto", mmd: "mermaid", tex: "latex", abap: "abap",
 };
 
 const TEXT = new Set(["txt", "text", "log", "csv", "tsv", "rst", "adoc", "org", "conf", "cfg", "properties", "srt", "vtt"]);

@@ -6,11 +6,15 @@
  * `--end-of-options`, jeder Pfad nach `--` bzw. als `<commit>:<pfad>` mit
  * voller Commit-Id vorne.
  */
-import { access, rm } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { access, readdir, rm } from "node:fs/promises";
+import path from "node:path";
+import type { Readable } from "node:stream";
 
+import { ConflictError, ValidationError } from "@/lib/errors";
 import { looksBinary } from "@/lib/rag/extract";
 
-import { gitText, runGit, spawnGit } from "./exec";
+import { GitError, gitText, runGit, spawnGit } from "./exec";
 import { assertRefName, isFullObjectId, isValidRefName, normalizeRepoPath } from "./validate";
 
 export type GitDir = string;
@@ -443,4 +447,158 @@ export async function hasObject(gitDir: GitDir, oid: string): Promise<boolean> {
   if (!isFullObjectId(oid)) return false;
   const r = await runGit(["cat-file", "-e", "--end-of-options", `${oid}^{commit}`], { gitDir, okCodes: [0, 1, 128] });
   return r.code === 0;
+}
+
+// ---------------------------------------------------------------------------
+// Commit aus Dateien (ZIP-Import) — ohne Arbeitsverzeichnis
+// ---------------------------------------------------------------------------
+
+export type CommitSourceFile = {
+  /** Geprüfter Pfad im Repo (zip-import.ts). */
+  path: string;
+  /** Genaue Größe — fast-import braucht sie vorab; der Datenstrom muss sie einhalten. */
+  size: number;
+  executable: boolean;
+  open: () => Promise<Readable>;
+};
+
+export type GitIdent = { name: string; email: string };
+
+/** Name/E-Mail für Commit-Kopfzeilen: ohne `<`, `>` und Steuerzeichen. */
+export function cleanIdent(ident: GitIdent, fallbackName: string): GitIdent {
+  const clean = (s: string) => s.replace(/[<>\u0000-\u001f\u007f]/g, "").trim();
+  return { name: clean(ident.name).slice(0, 200) || fallbackName, email: clean(ident.email).replace(/\s/g, "").slice(0, 200) || "unbekannt@digital-brain.invalid" };
+}
+
+/** Absturzberichte von fast-import (enthalten Teile des Datenstroms) nicht im Repo liegen lassen. */
+async function removeCrashReports(gitDir: GitDir): Promise<void> {
+  const names = await readdir(gitDir).catch(() => [] as string[]);
+  await Promise.all(names.filter((n) => /^fast_import_crash_\d+$/.test(n)).map((n) => rm(path.join(gitDir, n), { force: true }).catch(() => undefined)));
+}
+
+/** Pfad für fast-import immer in Anführungszeichen (C-Schreibweise). */
+function quotePath(p: string): string {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * Schreibt einen Commit auf `refs/heads/<branch>`, dessen Baum GENAU aus
+ * `files` besteht (alles andere fällt weg — ein erneuter Export erscheint
+ * als sauberer Diff). Ablauf: ein `git fast-import`-Prozess bekommt Blobs
+ * und Commit als Datenstrom (Pfade nur als Daten, nichts im Dateisystem),
+ * schreibt auf einen temporären Ref; danach `update-ref` mit erwartetem
+ * Altwert (hat jemand inzwischen gepusht → ConflictError). Mit `--done`
+ * übernimmt fast-import nichts, wenn der Strom vorher abbricht.
+ * Unveränderter Baum → kein neuer Commit (`changed: false`).
+ */
+export async function commitFilesAsTree(
+  gitDir: GitDir,
+  opts: {
+    branch: string;
+    files: readonly CommitSourceFile[];
+    message: string;
+    author: GitIdent;
+    committer: GitIdent;
+    /** Erwarteter Stand des Branches (null = Branch existiert noch nicht). */
+    parent: string | null;
+    timeoutMs?: number;
+  },
+): Promise<{ commit: string; changed: boolean }> {
+  assertRefName(opts.branch, "Branch-Name");
+  if (opts.parent) assertCommitId(opts.parent);
+  const tempRef = `refs/digital-brain/import/${randomBytes(8).toString("hex")}`;
+  const now = Math.floor(Date.now() / 1000);
+  const ident = (who: GitIdent) => `${who.name} <${who.email}> ${now} +0000`;
+  const message = opts.message.endsWith("\n") ? opts.message : `${opts.message}\n`;
+
+  const child = spawnGit(["fast-import", "--quiet", "--done"], { gitDir });
+  let stderr = "";
+  child.stderr!.on("data", (d: Buffer) => {
+    if (stderr.length < 8000) stderr += d.toString("utf8");
+  });
+  const exited = new Promise<number | null>((resolve) => {
+    child.on("error", () => resolve(-1));
+    child.on("close", (code) => resolve(code));
+  });
+  const kill = () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  };
+  const timer = setTimeout(kill, opts.timeoutMs ?? 10 * 60_000);
+  const stdin = child.stdin!;
+  let broken: Error | null = null;
+  stdin.on("error", (e) => (broken = e));
+  const write = (data: string | Buffer) =>
+    new Promise<void>((resolve, reject) => {
+      if (broken) return reject(broken);
+      if (stdin.write(data)) resolve();
+      else {
+        const onDrain = () => {
+          cleanup();
+          resolve();
+        };
+        const onClose = () => {
+          cleanup();
+          reject(broken ?? new Error("git fast-import endete vorzeitig."));
+        };
+        const cleanup = () => {
+          stdin.off("drain", onDrain);
+          child.off("close", onClose);
+        };
+        stdin.once("drain", onDrain);
+        child.once("close", onClose);
+      }
+    });
+
+  try {
+    for (let i = 0; i < opts.files.length; i++) {
+      const f = opts.files[i];
+      await write(`blob\nmark :${i + 1}\ndata ${f.size}\n`);
+      const stream = await f.open();
+      for await (const chunk of stream) await write(chunk as Buffer);
+      await write("\n");
+    }
+    const lines = [
+      `commit ${tempRef}`,
+      `author ${ident(opts.author)}`,
+      `committer ${ident(opts.committer)}`,
+      `data ${Buffer.byteLength(message, "utf8")}`,
+    ];
+    await write(`${lines.join("\n")}\n${message}`);
+    const tail = [...(opts.parent ? [`from ${opts.parent}`] : []), "deleteall"];
+    opts.files.forEach((f, i) => tail.push(`M ${f.executable ? "100755" : "100644"} :${i + 1} ${quotePath(f.path)}`));
+    tail.push("", "done", "");
+    await write(tail.join("\n"));
+    stdin.end();
+  } catch (err) {
+    kill();
+    clearTimeout(timer);
+    await exited;
+    await runGit(["update-ref", "-d", tempRef], { gitDir, okCodes: [0, 1, 128] }).catch(() => undefined);
+    await removeCrashReports(gitDir);
+    throw err;
+  }
+  const code = await exited;
+  clearTimeout(timer);
+  try {
+    if (code !== 0) {
+      await removeCrashReports(gitDir);
+      // git lehnt Pfade ab, die es selbst für unsicher hält (z. B. unter Windows `"` oder `:`).
+      const invalid = /invalid path '([^'\n]{0,300})'/.exec(stderr);
+      if (invalid) throw new ValidationError(`Der Pfad „${invalid[1]}“ ist für git nicht zulässig.`);
+      throw new GitError(`git fast-import fehlgeschlagen (${code}): ${stderr.trim().slice(0, 500)}`, code, stderr);
+    }
+    const commit = (await gitText(["rev-parse", "--verify", "--end-of-options", `${tempRef}^{commit}`], { gitDir })).trim();
+    if (!isFullObjectId(commit)) throw new Error("fast-import lieferte keinen Commit.");
+    if (opts.parent) {
+      // Beide Ids sind geprüfte volle Commit-Ids. (rev-parse gäbe `--end-of-options` mit aus.)
+      const trees = (await gitText(["rev-parse", `${opts.parent}^{tree}`, `${commit}^{tree}`], { gitDir })).trim().split("\n");
+      if (trees.length === 2 && trees[0] === trees[1]) return { commit: opts.parent, changed: false };
+    }
+    const expected = opts.parent ?? "0".repeat(commit.length);
+    const r = await runGit(["update-ref", "-m", "ZIP-Import", `refs/heads/${opts.branch}`, commit, expected], { gitDir, okCodes: [0, 1, 128] });
+    if (r.code !== 0) throw new ConflictError("Der Branch wurde während des Imports geändert — bitte erneut importieren.");
+    return { commit, changed: true };
+  } finally {
+    await runGit(["update-ref", "-d", tempRef], { gitDir, okCodes: [0, 1, 128] }).catch(() => undefined);
+  }
 }

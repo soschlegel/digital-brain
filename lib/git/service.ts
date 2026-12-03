@@ -17,6 +17,7 @@ import { audit } from "@/lib/audit";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { looksBinary } from "@/lib/rag/extract";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 
@@ -25,14 +26,18 @@ import { cancelMirrorSync, ensureMirrorSchedules, mirrorSyncStates, scheduleMirr
 import { mirrorAllowsLocal, parseMirrorUrl } from "./mirror-url";
 import { repoGitDir } from "./paths";
 import {
+  cleanIdent,
   commitDiff,
+  commitFilesAsTree,
   headBranch,
   initBareRepo,
   isEmptyRepo,
+  listAllFiles,
   listRefs,
   listTree,
   log,
   readBlob,
+  readBlobsBatch,
   readCommit,
   removeRepoDir,
   repoExists,
@@ -44,6 +49,7 @@ import {
   type GitRef,
   type TreeEntry,
 } from "./repo-git";
+import { openImportZip, readLimited, ZIP_IMPORT_LIMITS, type ZipImportLimits } from "./zip-import";
 import { assertRefName, assertRevision, isCommitId, isValidRepoSlug, normalizeRepoPath, repoSlugFrom } from "./validate";
 
 declare module "@/lib/realtime/events" {
@@ -434,6 +440,118 @@ export async function rebuildRepoIndex(actor: Actor, repoId: string): Promise<vo
 }
 
 // ---------------------------------------------------------------------------
+// ZIP-Import
+// ---------------------------------------------------------------------------
+
+export const importZipInput = z
+  .object({
+    /** Vorhandenes eigenes Repo (kein Spiegel) … */
+    repoId: id.optional(),
+    /** … oder ein neues Repo an diesem Ort. */
+    projectId: id.optional(),
+    topicId: id.nullish(),
+    name: name.optional(),
+    slug: slug.optional(),
+    /** Name der hochgeladenen Datei (nur für Nachricht und Protokoll). */
+    fileName: z
+      .string()
+      .trim()
+      .max(255, "Dateiname ist zu lang.")
+      .transform((v) => v.slice(Math.max(v.lastIndexOf("/"), v.lastIndexOf("\\")) + 1).replace(/[\u0000-\u001f\u007f]/g, "") || "upload.zip"),
+    message: z.string().trim().max(2000, "Commit-Nachricht ist zu lang (höchstens 2000 Zeichen).").optional(),
+  })
+  .refine((v) => Boolean(v.repoId) !== Boolean(v.projectId), "Entweder ein vorhandenes Repo oder ein Projekt für ein neues Repo angeben.")
+  .refine((v) => Boolean(v.repoId) || Boolean(v.name), "Name des neuen Repos fehlt.");
+export type ImportZipInput = z.input<typeof importZipInput>;
+
+export type ImportZipResult = {
+  repo: RepoDetail;
+  /** Neuer Commit bzw. bei unverändertem Inhalt der bisherige. */
+  commit: string;
+  changed: boolean;
+  created: boolean;
+  files: number;
+  /** Entfernter gemeinsamer Wurzelordner. */
+  strippedRoot: string | null;
+};
+
+/** Neutrale Absenderangabe der App für Commits, die sie selbst schreibt. */
+const IMPORT_COMMITTER = { name: "Digital Brain", email: "import@digital-brain.invalid" } as const;
+
+/**
+ * ZIP als neuen Commit importieren: in ein vorhandenes eigenes Repo (EDITOR,
+ * kein Spiegel) oder in ein dabei angelegtes (EDITOR am Ort). Der Baum des
+ * Commits entspricht genau dem ZIP-Inhalt (vollständiger Ersatz), Ziel ist
+ * der Standard-Branch (im leeren Repo wird er angelegt). Rechte werden
+ * VOR dem Lesen des Inhalts geprüft. Autor = angemeldete Person (Name,
+ * neutrale No-Reply-Adresse), Eintragender = die App. Danach wie nach einem
+ * Push: Zeitpunkt, HEAD, Index-Job, Ereignis `git.pushed`, AuditLog
+ * `repo.import`. Grenzen und Prüfungen: zip-import.ts.
+ */
+export async function importRepoZip(
+  actor: Actor,
+  raw: ImportZipInput,
+  content: Buffer | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>,
+  limits: ZipImportLimits = ZIP_IMPORT_LIMITS,
+): Promise<ImportZipResult> {
+  const input = importZipInput.parse(raw);
+  if (input.repoId) {
+    const { repo } = await requireRepo(actor, input.repoId, "EDITOR");
+    if (repo.kind !== "HOSTED") throw new ValidationError("Spiegel sind schreibgeschützt — ZIP-Import nur in eigene Repos.");
+  } else {
+    await requireContentRole(actor, { projectId: input.projectId!, topicId: input.topicId }, "EDITOR");
+  }
+
+  const buffer = Buffer.isBuffer(content) ? content : await readLimited(content, limits.maxZipBytes);
+  const zip = await openImportZip(buffer, limits);
+  let created: RepoDetail | null = null;
+  try {
+    let repoId = input.repoId;
+    if (!repoId) {
+      created = await createRepo(actor, { kind: "HOSTED", projectId: input.projectId!, topicId: input.topicId ?? null, name: input.name!, slug: input.slug });
+      repoId = created.id;
+    }
+    // Neu laden (Standard-Branch kann sich seit der Prüfung geändert haben).
+    const { repo } = await requireRepo(actor, repoId, "EDITOR");
+    const gitDir = repoGitDir(repo.id);
+    const branch = repo.defaultBranch;
+    const parent = await resolveCommit(gitDir, branch);
+    const user = await prisma.user.findUnique({ where: { id: actor.userId }, select: { name: true } });
+    const result = await commitFilesAsTree(gitDir, {
+      branch,
+      files: zip.files,
+      message: input.message || `ZIP-Import ${input.fileName}`,
+      author: cleanIdent({ name: user?.name ?? "", email: `nutzer-${actor.userId}@digital-brain.invalid` }, "Digital Brain"),
+      committer: IMPORT_COMMITTER,
+      parent,
+    });
+
+    if (result.changed) {
+      if ((await headBranch(gitDir)) !== branch) await setHeadBranch(gitDir, branch);
+      const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date() } });
+      await requestIndex("REPO", repo.id);
+      await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
+    }
+    await audit({
+      actor,
+      action: "repo.import",
+      ...auditBase(repo),
+      details: { fileName: input.fileName, files: zip.files.length, commit: result.commit, changed: result.changed, created: Boolean(created), branch },
+    });
+    return { repo: await getRepo(actor, repo.id), ...result, created: Boolean(created), files: zip.files.length, strippedRoot: zip.strippedRoot };
+  } catch (err) {
+    // Neu angelegtes Repo ohne Inhalt nicht liegen lassen.
+    if (created) {
+      await prisma.repo.delete({ where: { id: created.id } }).catch(() => undefined);
+      await removeRepoDir(repoGitDir(created.id)).catch(() => undefined);
+    }
+    throw err;
+  } finally {
+    zip.close();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Lesen (UI und MCP)
 // ---------------------------------------------------------------------------
 
@@ -598,6 +716,80 @@ export async function getRepoCommit(
     maxPatchBytes: Math.min(limits.maxPatchBytes ?? DIFF_LIMITS.maxPatchBytes, 10 * 1024 * 1024),
   });
   return { commit, diff };
+}
+
+/** Höchstzahl Dateien, die `listRepoAllFiles` liefert (Rest abgeschnitten, `truncated`). */
+export const MAX_TREE_FILES = 50_000;
+
+export type AllFilesResult = ResolvedRef & { files: TreeEntry[]; truncated: boolean };
+
+/**
+ * Alle Dateien (nur Blobs, rekursiv) zu einem Ref — nur Namen, Größen und
+ * Ids, keine Inhalte (z. B. für die Objektliste der ABAP-Ansicht). Leeres
+ * Repo → null.
+ */
+export async function listRepoAllFiles(actor: Actor, repoId: string, opts: { ref?: string | null } = {}): Promise<AllFilesResult | null> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) return null;
+  const blobs = (await listAllFiles(repoGitDir(repo.id), resolved.commit)).filter((e) => e.type === "blob");
+  return { ...resolved, files: blobs.slice(0, MAX_TREE_FILES), truncated: blobs.length > MAX_TREE_FILES };
+}
+
+export type RepoFileContent = { path: string; oid: string; size: number; binary: boolean; truncated: boolean; text: string | null };
+
+/**
+ * Mehrere Dateien eines Commits auf einmal (ein git-Prozess für die
+ * Inhalte). Fehlende Pfade fehlen im Ergebnis. Dateien über `maxBytes`:
+ * mit `skipLarger` ohne Inhalt (`text: null`, `truncated`), sonst gekürzt.
+ * Höchstens 5000 Pfade, je Datei höchstens 10 MB.
+ */
+export async function readRepoFiles(
+  actor: Actor,
+  repoId: string,
+  opts: { ref?: string | null; paths: readonly string[]; maxBytes?: number; skipLarger?: boolean },
+): Promise<ResolvedRef & { files: RepoFileContent[] }> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const resolved = await resolveIn(repo, opts.ref);
+  if (!resolved) throw new NotFoundError("Repo ist leer.");
+  if (opts.paths.length > 5000) throw new ValidationError("Zu viele Dateien auf einmal.");
+  const max = Math.min(Math.max(1, opts.maxBytes ?? MAX_FILE_BYTES), 10 * MAX_FILE_BYTES);
+  const gitDir = repoGitDir(repo.id);
+  const wanted = opts.paths.map((p) => normalizeRepoPath(p)).filter(Boolean);
+  // Je Ordner ein ls-tree (statt aller Pfade als Argumente — Längengrenze der Kommandozeile).
+  const folders = new Map<string, Set<string>>();
+  for (const p of wanted) {
+    const slash = p.lastIndexOf("/");
+    const folder = slash < 0 ? "" : p.slice(0, slash);
+    const set = folders.get(folder) ?? new Set<string>();
+    set.add(p);
+    folders.set(folder, set);
+  }
+  const entries: TreeEntry[] = [];
+  for (const [folder, paths] of folders) {
+    const dir = folder ? await statPath(gitDir, resolved.commit, folder) : null;
+    if (folder && dir?.type !== "tree") continue;
+    for (const e of await listTree(gitDir, resolved.commit, folder)) if (e.type === "blob" && paths.has(e.path)) entries.push(e);
+  }
+  const small = entries.filter((e) => (e.size ?? Infinity) <= max);
+  const blobs = await readBlobsBatch(gitDir, [...new Set(small.map((e) => e.oid))]);
+  const files: RepoFileContent[] = [];
+  for (const e of entries) {
+    let data = blobs.get(e.oid) ?? null;
+    let truncated = false;
+    if (!data) {
+      if (opts.skipLarger) {
+        files.push({ path: e.path, oid: e.oid, size: e.size ?? 0, binary: false, truncated: true, text: null });
+        continue;
+      }
+      const b = await readBlob(gitDir, e.oid, max);
+      data = b.data;
+      truncated = b.truncated;
+    }
+    const binary = looksBinary(data);
+    files.push({ path: e.path, oid: e.oid, size: e.size ?? data.length, binary, truncated, text: binary ? null : data.toString("utf8") });
+  }
+  return { ...resolved, files };
 }
 
 /** README im Ordner (README.md bevorzugt), sonst null. */
