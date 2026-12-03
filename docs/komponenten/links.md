@@ -13,7 +13,9 @@ die Ziele zu.
 **Seiten** (Projekt- und Topic-Ebene gleich, Bausteine in
 `components/bookmarks/`, Routen nur dünne Hüllen):
 - `…/links[?q=]` — Reiter **Links** direkt nach „Notizen“. Oben das
-  **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR): Adresse genügt
+  **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR), eingeklappt hinter
+  „+ Link“ (`components/create-disclosure.tsx`; offen, solange die Liste
+  ohne Filter leer ist): Adresse genügt
   (`inputmode="url"`, Text-Eingabe statt `type="url"`, damit
   `example.org/x` ohne Schema durchgeht), Titel und Beschreibung aufklappbar.
   Ist die Adresse am Ort schon gespeichert, erscheint ein Hinweis mit Link
@@ -26,9 +28,10 @@ die Ziele zu.
   etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
-  (`fetch-panel.tsx`, siehe unten), Indexstatus mit „Neu indexieren“,
-  **Bearbeiten** (Adresse, Titel — leer = aus der Adresse —, Beschreibung;
-  `baseVersion` als verstecktes Feld), **Verschieben**, **Link löschen**.
+  (`fetch-panel.tsx`, siehe unten), **Bearbeiten** (Adresse, Titel — leer
+  = aus der Adresse —, Beschreibung; `baseVersion` als verstecktes Feld).
+  Indexstatus mit „Neu indexieren“, **Verschieben** und **Link löschen**
+  stehen im Menü **Mehr** oben rechts (wie bei Notizen, `more-menu.tsx`).
   `hinweis=schon` (nur dieser feste Wert) zeigt „war hier schon gespeichert“
   (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
 - Kontexthilfe: `HelpLink to="links"` → `/hilfe/notizen#links-sammeln`.

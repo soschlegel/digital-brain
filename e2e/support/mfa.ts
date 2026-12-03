@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { base32Decode, hotp, totpStep } from "../../lib/auth/totp";
 
-import { devLogin, HOME_URL } from "./helpers";
+import { devLogin, HOME_URL, signOut } from "./helpers";
 
 /**
  * TOTP im Test: berechnet Codes aus dem angezeigten Secret. Der Server nimmt
@@ -58,6 +58,8 @@ export async function loginWithMfa(page: Page, email: string, secret: string) {
 }
 
 export async function logout(page: Page) {
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  // In der App steht „Abmelden“ im Konto-Menü, auf den MFA-Seiten direkt.
+  if ((await page.getByTestId("account-menu").count()) > 0) await signOut(page);
+  else await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(page).toHaveURL(/\/login/);
 }

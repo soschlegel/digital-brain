@@ -25,7 +25,7 @@ import { chromium, expect, request, test, type APIRequestContext, type Locator, 
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -71,6 +71,14 @@ async function shot(page: Page, name: string, target?: Locator, fullPage = false
   const opts = { path: file, animations: "disabled" as const, caret: "hide" as const };
   if (target) await target.screenshot(opts);
   else await page.screenshot({ ...opts, fullPage });
+}
+
+/** Ausschnitt der Seite (z. B. ein offenes Menü samt Knopf) speichern. */
+async function clipShot(page: Page, name: string, clip: { x: number; y: number; width: number; height: number }) {
+  if (ONLY.size > 0 && !ONLY.has(name)) return;
+  await settle(page);
+  await maskOrigin(page);
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), clip, animations: "disabled", caret: "hide" });
 }
 
 let rpcId = 0;
@@ -144,6 +152,7 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
   await inviteUser(page, BEN);
   await inviteUser(page, "clara@example.org");
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill("Haus & Garten");
   await page.locator("#new-project-description").fill("Alles rund um Haus, Garten und Haustechnik.");
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
@@ -282,11 +291,31 @@ flowchart LR
   await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(page, "notiz-ansicht", undefined, true);
 
-  // Terminvorschlag oben in der Notiz und das Fenster „Termin eintragen“.
+  // Menü „Mehr“ (Suchindex, Verschieben, Löschen) mit dem Knopf darüber.
+  await openMoreMenu(page);
+  {
+    const button = (await page.getByTestId("content-more").locator("summary").boundingBox())!;
+    const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
+    const x = Math.max(0, panel.x - 16);
+    await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 });
+  }
+  await page.keyboard.press("Escape");
+
+  // Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden).
+  await openAccountMenu(page);
+  {
+    const panel = (await page.getByTestId("account-menu").locator("summary + div").boundingBox())!;
+    const x = Math.max(0, panel.x - 24);
+    await clipShot(page, "konto-menue", { x, y: 0, width: 1280 - x, height: panel.y + panel.height + 16 });
+  }
+  await page.keyboard.press("Escape");
+
+  // Terminvorschläge oben in der Notiz (aufgeklappt) und das Fenster „Termin eintragen“.
+  await expand(page, "date-suggestions");
   await expect(page.getByTestId("date-suggestion").first()).toBeVisible();
   {
     // Bereich der Hinweise mit etwas Rand (der Knopf „Kein Termin“ steht ganz rechts).
-    const box = (await page.getByTestId("date-suggestion").first().locator("xpath=..").boundingBox())!;
+    const box = (await page.getByTestId("date-suggestions").boundingBox())!;
     await settle(page);
     await maskOrigin(page);
     await page.screenshot({

@@ -7,6 +7,39 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-03.3 — Aufgeräumte Oberfläche ([#74](https://github.com/soschlegel/digital-brain/pull/74))
+
+- **Kopfzeile in einer Zeile.** Oben stehen nur noch **Übersicht**,
+  **Projekte**, **Suche**, **Transfer** und das Suchfeld. **Einstellungen**,
+  **Hilfe**, für Admins **Verwaltung** und **Benutzerverwaltung** sowie
+  **Abmelden** findest du im neuen Konto-Menü ganz rechts (runder Knopf mit
+  deinem Anfangsbuchstaben). Am Handy bleibt alles unter **Mehr**.
+- **Notizen: der Text zuerst.** Suchindex, **Neu indexieren**,
+  **Verschieben** und **Löschen** stecken jetzt im Knopf **Mehr** neben
+  **Bearbeiten** und **Versionen**. Wartet der Index oder klappt er nicht,
+  zeigt ein kleiner Hinweis das trotzdem an. Erkannte Termine stehen in
+  einer aufklappbaren Zeile wie „2 Termine erkannt“. Bei Links ist es
+  genauso.
+- **Am Handy** hat die Kopfzeile kein Suchfeld mehr (unten gibt es
+  **Suche**, auf der Übersicht ein eigenes Feld), und eine Notiz beginnt
+  schon auf dem ersten Bildschirm.
+- **Suchtreffer besser lesbar.** Ausschnitte zeigen keine Markdown-Zeichen
+  mehr, Diagramme und Code stehen als „[Diagramm]“ bzw. „[Code]“, deine
+  Suchwörter sind hervorgehoben. Mehrere Stellen derselben Quelle stehen
+  auf einer Karte, jede mit eigenem Sprung an ihre Stelle — bei Notizen
+  direkt zum Abschnitt. Die Angaben zur Relevanz stehen unter **Details**.
+- **Anlegen auf Knopfdruck.** „Neues Projekt“, „Neues Topic“, „Neue
+  Aufgabe“, neue Links und Grafiken öffnest du mit **+ Projekt**,
+  **+ Topic**, **+ Aufgabe**, **+ Link** und **+ Grafik**. Ist die Liste
+  noch leer, ist das Formular gleich offen.
+- **Deine Rolle als Etikett.** Neben dem Namen eines Projekts oder Topics
+  steht „Deine Rolle: …“. Auf den Topic-Karten nur, wenn sie dort anders
+  ist als im Projekt.
+- **Übersicht entlastet.** „Zuletzt geändert“ zeigt die Art als Symbol und
+  die Zeit kurz („vor 2 Std.“, „gestern“; die genaue Zeit beim Darüberzeigen),
+  Namen statt E-Mail-Adressen und bei deinen eigenen Änderungen gar keinen
+  Namen. Das große Suchfeld steht nur noch am Handy auf der Übersicht.
+
 ## 2026-12-03.2 — ABAP lesbar im Repo, ZIP importieren ([#73](https://github.com/soschlegel/digital-brain/pull/73))
 
 - **Neu: ZIP importieren.** Im Reiter **Repos** gibt es **ZIP importieren**:

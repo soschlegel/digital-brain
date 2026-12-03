@@ -4,12 +4,13 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden**. Oben bleibt nur das Logo mit dem Suchfeld.
+Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü oben rechts). Oben bleibt nur das Logo, damit der Inhalt früh beginnt. Zum Suchen tippst du unten auf **Suche** oder nutzt das Suchfeld auf der Übersicht.
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
 - Die Reiter eines Projekts (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
 - Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
+- In einer gelesenen Notiz beginnt der Text gleich unter dem Titel. Suchindex, Verschieben und Löschen stecken im Knopf **Mehr** neben **Bearbeiten**, erkannte Termine in einer aufklappbaren Zeile.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - Notizen, Mermaid-Diagramme und Zeichnungen in Excalidraw füllen mit **Vollbild** den ganzen Bildschirm (siehe [Vollbild bei Notizen](05-notizen.md#vollbild) und [Vollbild bei Grafiken](08-grafiken.md#vollbild)).

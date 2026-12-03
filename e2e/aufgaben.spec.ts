@@ -9,7 +9,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 
 import { berlinDay, shortDay, withDb } from "./support/db";
 import { expectNoteText, fillNote, noteText, typeInNote } from "./support/editor";
-import { createProject, createTopic, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, expand, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 async function inviteNamed(page: Page, email: string, name: string) {
   await page.goto("/verwaltung/benutzer");
@@ -110,6 +110,9 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
 
   // Schnelleingabe → Sammel-Notiz „Aufgaben“
   await page.goto(`${topicUrl}/aufgaben`);
+  // Es gibt schon Aufgaben: Das Formular ist eingeklappt, „+ Aufgabe“ öffnet es.
+  await expect(page.getByLabel("Neue Aufgabe")).toBeHidden();
+  await expand(page, "new-task");
   await page.getByLabel("Neue Aufgabe").fill("Kuchen backen bis übermorgen");
   await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(page.getByTestId("task-saved")).toContainText("neuen Notiz „Aufgaben“");

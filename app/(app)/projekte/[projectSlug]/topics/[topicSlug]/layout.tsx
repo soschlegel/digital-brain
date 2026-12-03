@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { Tabs } from "@/components/nav-links";
 import { PrivateBadge } from "@/components/private-badge";
 
@@ -40,10 +40,12 @@ export default async function TopicLayout({
           </Link>
           {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
-        <h1 className="text-2xl font-semibold" data-testid="topic-title">
-          {topic.name}
-        </h1>
-        <p className="text-xs text-muted" data-testid="topic-role">{MEMBER_ROLE_LABEL[role]}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-xl font-semibold sm:text-2xl" data-testid="topic-title">
+            {topic.name}
+          </h1>
+          <RoleTag role={role} testId="topic-role" />
+        </div>
       </div>
       <Tabs items={tabs} />
       {children}

@@ -16,7 +16,7 @@ import { devices, expect, test, type Browser, type Page } from "@playwright/test
 
 import { berlinDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { devLogin, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
+import { devLogin, expand, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
 import { fakeMessages, fakeSubscription, stubPushManager } from "./support/push";
 
 const SETTINGS = "/einstellungen/erinnerungen";
@@ -65,6 +65,7 @@ function day(offset: number): string {
 
 async function createProjectWithNote(page: Page, name: string, content: string): Promise<string> {
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill(name);
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(page.getByTestId("project-title")).toHaveText(name);

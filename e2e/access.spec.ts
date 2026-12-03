@@ -30,7 +30,9 @@ test("Topic-Mitglied sieht nur sein Topic; VIEWER kann nicht ändern", async ({ 
   const user = await loggedInPage(browser, email);
   await expect(user.getByRole("link", { name: project })).toBeVisible();
   await user.getByRole("link", { name: project }).click();
-  await expect(user.getByTestId("project-role")).toHaveText("Zugriff nur auf einzelne Topics");
+  await expect(user.getByTestId("project-role")).toHaveText("Deine Rolle: nur einzelne Topics");
+  // Auf der Topic-Karte steht die eigene Rolle, weil sie von der Projektrolle abweicht.
+  await expect(user.getByTestId("topic-list").getByTestId("topic-card-role")).toHaveText("Deine Rolle: Lesen");
   await expect(user.getByTestId("topic-list").getByRole("link")).toHaveText(["Freigegeben"]);
   // Keine Inhalte am Projekt, keine Verwaltung
   await expect(user.getByRole("link", { name: "Notizen" })).toHaveCount(0);
@@ -43,7 +45,7 @@ test("Topic-Mitglied sieht nur sein Topic; VIEWER kann nicht ändern", async ({ 
   // Freigegebenes Topic: lesen ja, ändern nein
   await user.goto(topicUrl);
   await expect(user.getByTestId("topic-title")).toHaveText("Freigegeben");
-  await expect(user.getByTestId("topic-role")).toHaveText("Lesen");
+  await expect(user.getByTestId("topic-role")).toHaveText("Deine Rolle: Lesen");
   await expect(user.getByRole("button", { name: "Speichern" })).toHaveCount(0);
   await expect(user.getByRole("link", { name: "Mitglieder" })).toHaveCount(0);
   await user.getByRole("link", { name: "Notizen" }).click();
@@ -89,7 +91,9 @@ test("Projekt-Mitglied mit Topic-Sperre (NONE)", async ({ page, browser }) => {
 
   const user = await loggedInPage(browser, email);
   await user.goto(projectUrl);
-  await expect(user.getByTestId("project-role")).toHaveText("Bearbeiten");
+  await expect(user.getByTestId("project-role")).toHaveText("Deine Rolle: Bearbeiten");
+  // Gleiche Rolle wie im Projekt → auf der Karte kein eigenes Etikett.
+  await expect(user.getByTestId("topic-list").getByTestId("topic-card-role")).toHaveCount(0);
   await expect(user.getByTestId("topic-list").getByRole("link")).toHaveText(["Offen"]);
   await expect(user.getByRole("link", { name: "Notizen" })).toBeVisible();
   await user.goto(`${projectUrl}/topics/gesperrt`);

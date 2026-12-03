@@ -22,8 +22,15 @@ Notizen ist nicht eigens begrenzt.
   (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
   Transfer, „Mehr“ (Einstellungen, Hilfe, für Admins Verwaltung und
   Benutzerverwaltung, Abmelden; `details/summary`,
-  geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur Logo und
-  Suchfeld. Ab 640 px bleibt die bisherige Kopfzeilen-Navigation. Ist eine
+  geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur das Logo (kein
+  Suchfeld — die Übersicht hat schmal ein eigenes, sonst „Suche“ unten).
+  Ab 640 px eine **einzeilige Kopfzeile**: Logo (zwischen `sm` und `lg`
+  nur das Symbol), die vier Hauptpunkte, das schrumpfende Suchfeld und
+  rechts das **Konto-Menü** (`AccountMenu`, Knopf mit Initiale, ab `lg`
+  mit Name bzw. E-Mail gekürzt) mit denselben Zielen wie „Mehr“. Beide
+  Menüs nutzen `components/menu-details.tsx` bzw. `details/summary`
+  (Escape schließt und gibt den Fokus an den Knopf zurück, Klick daneben
+  und Navigieren schließen, `aria-expanded` am Knopf). Ist eine
   Eingabe fokussiert (Bildschirmtastatur offen), wird die Leiste
   ausgeblendet.
 - **Sichere Bereiche:** `viewport-fit=cover`; Kopfzeile, Inhalt, untere
@@ -211,7 +218,8 @@ Editor; Manifest/Icons/sw.js ohne Anmeldung, Worker steuert die Seite,
 Offline-Seite, nach dem Abmelden nur statische Dateien im Cache;
 Teilen-Ziel ohne Sitzung speichert nichts, mit Sitzung erst nach
 Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
-Notiz, zu groß und zu viele Dateien abgelehnt).
+Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
+Kopf-Suchfeld, Text auf dem ersten Bildschirm, Menü „Mehr“ im Fenster).
 
 **Nicht automatisch prüfbar:** echte Geräte, iOS Safari, eine wirklich
 installierte App und das Teilen aus dem Android-Teilen-Menü, echte

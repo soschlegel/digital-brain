@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CreateDisclosure } from "@/components/create-disclosure";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 
@@ -53,10 +54,10 @@ export async function DiagramOverview({
         <HelpLink to="grafiken" />
       </div>
       {canEdit && (
-        <section className="card">
+        <CreateDisclosure label="+ Grafik" defaultOpen={diagrams.length === 0} testId="new-diagram">
           <h2 className="mb-3 text-lg font-semibold">Neue Grafik</h2>
           <CreateDiagramForm action={createDiagramAction.bind(null, { projectId: view.project.id, topicId })} />
-        </section>
+        </CreateDisclosure>
       )}
       {diagrams.length === 0 ? (
         <p className="muted" data-testid="diagram-empty">

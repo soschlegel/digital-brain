@@ -10,6 +10,9 @@ import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { effectiveLlmMany } from "@/lib/llm/placement";
 import { endpointFor } from "@/lib/llm/rules";
 import { isSummaryHeading } from "@/lib/llm/summary-index";
+import { headingAnchor } from "@/lib/content/heading-anchor";
+import { groupHits, highlightParts, isMarkdownSource, readableExcerpt } from "@/lib/rag/excerpt";
+import { queryTokens } from "@/lib/rag/query";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
 import { listSources } from "@/lib/rag/sources";
 
@@ -18,6 +21,44 @@ export const metadata: Metadata = { title: "Suche" };
 type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[] };
 
 const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos", BOOKMARK: "Links" };
+
+/** Wo in der Quelle der Treffer steht (Abschnitt, Seite, Zeilen — oder Zielseite/Kurzfassung). */
+function hitPlace(h: SearchHit): { label: string | null; fromPage: boolean; fromSummary: boolean } {
+  // Treffer aus dem abgerufenen Text einer Zielseite (fremder Inhalt) eigens benennen.
+  const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
+  const fromSummary = isSummaryHeading(h.position.heading);
+  const label = fromPage ? "Aus dem Text der abgerufenen Zielseite" : fromSummary ? "Aus der automatisch erzeugten Kurzfassung" : formatPosition(h.position);
+  return { label, fromPage, fromSummary };
+}
+
+/** Sprungziel: bei Notizen der Abschnitt (Anker der Überschrift), sonst die Adresse des Treffers. */
+function jumpHref(h: SearchHit): string {
+  const heading = h.position.heading?.at(-1);
+  const where = hitPlace(h);
+  if (h.sourceType !== "NOTE" || !heading || where.fromSummary || h.href.includes("#")) return h.href;
+  return `${h.href}#${headingAnchor(heading)}`;
+}
+
+function excerptOf(h: SearchHit, tokens: string[], max?: number): string {
+  return readableExcerpt(h.content, tokens, { markdown: isMarkdownSource(h.sourceType, h.title), max });
+}
+
+/** Auszug mit hervorgehobenen Suchwörtern — nur Textknoten, kein HTML aus dem Inhalt. */
+function Highlighted({ text, tokens }: { text: string; tokens: string[] }) {
+  return (
+    <>
+      {highlightParts(text, tokens).map((p, i) =>
+        p.hit ? (
+          <mark key={i} className="rounded-sm bg-amber-200/70 px-0.5 text-inherit dark:bg-amber-400/25">
+            {p.text}
+          </mark>
+        ) : (
+          p.text
+        ),
+      )}
+    </>
+  );
+}
 
 /**
  * Suche über alles, was der Nutzer lesen darf (lib/rag/search.ts): nach
@@ -61,6 +102,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   // an dem „Fragen beantworten“ eingeschaltet ist (lib/llm, Datenschutz-Zusage).
   const answerable = hits.length > 0 && [...(await effectiveLlmMany(hits)).values()].some((e) => endpointFor(e, "answers"));
 
+  const tokens = queryTokens(q);
   const names = new Map<string, string>();
   for (const v of projects) {
     names.set(v.project.id, v.project.name);
@@ -149,34 +191,58 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       )}
       {answerable && <SearchAnswer key={`${q}|${projectId ?? ""}|${topicId ?? ""}|${selectedTypes.join(",")}`} query={q} projectId={projectId} topicId={topicId || undefined} sourceTypes={selectedTypes} />}
       {hits.length > 0 && (
+        // Je Quelle eine Karte: bester Treffer oben, weitere Fundstellen als
+        // kurze Zeilen mit eigenem Sprungziel. Auszüge ohne Markdown-Zeichen,
+        // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
         <ol className="flex flex-col gap-3" data-testid="search-results">
-          {hits.map((h) => {
-            // Treffer aus dem abgerufenen Text einer Zielseite (fremder Inhalt) eigens benennen.
-            const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
-            const fromSummary = isSummaryHeading(h.position.heading);
-            const pos = fromPage ? "Aus dem Text der abgerufenen Zielseite" : fromSummary ? "Aus der automatisch erzeugten Kurzfassung" : formatPosition(h.position);
+          {groupHits(hits).map(({ key, best, more }) => {
+            const where = hitPlace(best);
             return (
-              <li key={h.chunkId} className="card flex flex-col gap-1" data-testid="search-hit">
+              <li key={key} className="card flex flex-col gap-1" data-testid="search-hit">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <Link href={h.href} className="link font-medium">
-                    {h.title}
+                  <Link href={jumpHref(best)} className="link font-medium [overflow-wrap:anywhere]" data-testid="search-hit-title">
+                    {best.title}
                   </Link>
                   <span className="text-xs text-muted">
-                    {TYPE_LABEL[h.sourceType] ?? h.sourceType} · {names.get(h.projectId) ?? "Projekt"}
-                    {h.topicId ? ` › ${names.get(h.topicId) ?? "Topic"}` : ""}
+                    {TYPE_LABEL[best.sourceType] ?? best.sourceType} · {names.get(best.projectId) ?? "Projekt"}
+                    {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
                   </span>
                 </div>
-                {pos && (
-                  <p className="text-xs text-muted" data-testid={fromPage ? "search-hit-from-page" : undefined}>
-                    {pos}
+                {where.label && (
+                  <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : undefined}>
+                    {where.label}
                   </p>
                 )}
-                <p className="text-sm">{h.snippet}</p>
-                <p className="text-xs text-muted">
-                  Relevanz {(h.score * 1000).toFixed(1)}
-                  {h.vectorRank !== null ? ` · Bedeutung #${h.vectorRank}` : ""}
-                  {h.textRank !== null ? ` · Wortlaut #${h.textRank}` : ""}
+                <p className="text-sm [overflow-wrap:anywhere]" data-testid="search-hit-excerpt">
+                  <Highlighted text={excerptOf(best, tokens)} tokens={tokens} />
                 </p>
+                {more.length > 0 && (
+                  <ul className="mt-1 flex flex-col gap-1 border-l-2 border-line pl-3 text-sm" aria-label="Weitere Fundstellen" data-testid="search-hit-more">
+                    {more.map((h) => (
+                      <li key={h.chunkId} className="min-w-0">
+                        <Link href={jumpHref(h)} className="link text-xs">
+                          {hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}
+                        </Link>
+                        <span className="block truncate text-xs text-muted">
+                          <Highlighted text={excerptOf(h, tokens, 140)} tokens={tokens} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <details className="text-xs text-muted">
+                  <summary className="w-fit cursor-pointer select-none hover:text-ink">Details</summary>
+                  <ul className="mt-1 flex flex-col gap-0.5" data-testid="search-hit-details">
+                    {[best, ...more].map((h) => (
+                      <li key={h.chunkId}>
+                        {more.length > 0 && `${hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}: `}
+                        Relevanz {(h.score * 1000).toFixed(1)}
+                        {h.vectorRank !== null ? ` · Bedeutung #${h.vectorRank}` : ""}
+                        {h.textRank !== null ? ` · Wortlaut #${h.textRank}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             );
           })}

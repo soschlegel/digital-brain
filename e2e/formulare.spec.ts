@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { createProject, formAlert, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, formAlert, loginAsAdmin, uid, expand } from "./support/helpers";
 
 test("abgelehnte Eingaben bleiben stehen, nach Erfolg geht es weiter", async ({ page }) => {
   await loginAsAdmin(page);
@@ -14,6 +14,9 @@ test("abgelehnte Eingaben bleiben stehen, nach Erfolg geht es weiter", async ({ 
   const takenSlug = page.url().split("/projekte/")[1];
 
   await page.goto("/projekte");
+  // Eingeklappt, „+ Projekt“ öffnet das Formular; nach dem Fehler bleibt es offen.
+  await expect(page.locator("#new-project-name")).toBeHidden();
+  await expand(page, "new-project");
   const name = page.locator("#new-project-name");
   const slug = page.locator("#new-project-slug");
   const description = page.locator("#new-project-description");
@@ -23,6 +26,7 @@ test("abgelehnte Eingaben bleiben stehen, nach Erfolg geht es weiter", async ({ 
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(formAlert(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Projekt anlegen" })).toBeEnabled();
+  await expect(page.getByTestId("new-project")).toHaveAttribute("open", "");
   await expect(name).toHaveValue("Zweites Projekt");
   await expect(slug).toHaveValue(takenSlug);
   await expect(description).toHaveValue("Diese Beschreibung darf nicht verloren gehen.");
@@ -45,12 +49,17 @@ test("ohne JavaScript absendbar: Fehler und Erfolg", async ({ browser, page }) =
   const plain = await ctx.newPage();
   try {
     await plain.goto("/projekte");
+    await expand(plain, "new-project");
     await plain.locator("#new-project-name").fill("Doppelt");
     await plain.locator("#new-project-slug").fill(takenSlug);
     await plain.getByRole("button", { name: "Projekt anlegen" }).click();
+    // Ohne JavaScript lädt die Seite neu und das Formular ist wieder
+    // eingeklappt — aufgeklappt steht die Fehlermeldung darin.
+    await expand(plain, "new-project");
     await expect(formAlert(plain)).toBeVisible();
 
     const name = `Ohne Skript ${uid()}`;
+    await expand(plain, "new-project");
     await plain.locator("#new-project-name").fill(name);
     await plain.getByRole("button", { name: "Projekt anlegen" }).click();
     await expect(plain.getByTestId("project-title")).toHaveText(name);

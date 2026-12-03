@@ -34,8 +34,9 @@ Alle Bilder zeigen erfundene Beispieldaten. Weitere stehen in der
 **Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
 Notizen, Links, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
 Schnellnotiz mit Zielauswahl, Projektkacheln und ein Hinweis auf offene
-Transfer-Einträge gehören dazu. Das Suchfeld in der Kopfzeile erreicht man
-mit `/` oder Strg+K.
+Transfer-Einträge gehören dazu. Die Kopfzeile bleibt eine Zeile: vier
+Hauptpunkte, ein Suchfeld (mit `/` oder Strg+K erreichbar) und ein
+Konto-Menü für Einstellungen, Hilfe, Verwaltung und Abmelden.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene).
@@ -119,7 +120,9 @@ App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
-keine Daten nach außen.
+keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
+zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
+Notizen direkt zum Abschnitt.
 
 **KI-Auswertung mit eigenen Sprachmodellen (optional).** Ein Admin kann
 LLM-Endpunkte einrichten — ein lokales Modell im Heimnetz (Ollama, LM Studio,

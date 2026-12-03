@@ -18,7 +18,8 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { AutoRefresh } from "@/components/content/auto-refresh";
-import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { IndexBadge } from "@/components/content/index-status";
+import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
 import { UsedIn } from "@/components/content/used-in";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -32,6 +33,8 @@ import { bookmarkHref } from "@/lib/content/links";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
+import { CreateDisclosure } from "@/components/create-disclosure";
+
 import { BookmarkQuickAdd } from "./quick-add";
 
 function placeOf(ctx: ContentCtx) {
@@ -73,7 +76,11 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         <HelpLink to="links" />
       </div>
 
-      {ctx.canEdit && <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />}
+      {ctx.canEdit && (
+        <CreateDisclosure label="+ Link" defaultOpen={items.length === 0 && !q} testId="new-bookmark" panelClassName="mt-3">
+          <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />
+        </CreateDisclosure>
+      )}
 
       <form method="get" action={listHref} role="search" className="flex gap-2" data-testid="bookmark-filter">
         <label htmlFor="bookmark-filter-q" className="sr-only">
@@ -148,11 +155,40 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <div className="min-w-0">
-        <p className="text-sm">
-          <Link href={listHref} className="link">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={listHref} className="link text-sm">
             ← Links
           </Link>
-        </p>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <IndexHint status={status} />
+            <ContentMoreMenu status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit}>
+              {b.canEdit && otherTargets.length > 0 && (
+                <MoreMenuSection title="Verschieben">
+                  <ActionForm action={moveBookmarkAction.bind(null, b.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
+                    <label htmlFor="move-bookmark-target" className="sr-only">
+                      Ziel
+                    </label>
+                    <select id="move-bookmark-target" name="topicId" className="input">
+                      {otherTargets.map((t) => (
+                        <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+              {b.canEdit && (
+                <MoreMenuSection title="Löschen">
+                  <p className="text-xs text-muted">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>
+                  <ActionForm action={deleteBookmarkAction.bind(null, b.id, listHref)} submitLabel="Link löschen" submitClassName="btn-danger" confirm={`Link „${b.title}“ wirklich löschen?`}>
+                    {null}
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+            </ContentMoreMenu>
+          </div>
+        </div>
         <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
           {b.title}
         </h2>
@@ -187,7 +223,6 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         )}
       </div>
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
-      <IndexPanel status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
 
@@ -228,35 +263,6 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
             </div>
           </ActionForm>
         </section>
-      )}
-
-      {b.canEdit && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {otherTargets.length > 0 && (
-            <section className="card">
-              <h3 className="mb-2 font-semibold">Verschieben</h3>
-              <ActionForm action={moveBookmarkAction.bind(null, b.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
-                <label htmlFor="move-bookmark-target" className="label">
-                  Ziel
-                </label>
-                <select id="move-bookmark-target" name="topicId" className="input">
-                  {otherTargets.map((t) => (
-                    <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </ActionForm>
-            </section>
-          )}
-          <section className="card">
-            <h3 className="mb-2 font-semibold">Löschen</h3>
-            <p className="muted mb-2">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>
-            <ActionForm action={deleteBookmarkAction.bind(null, b.id, listHref)} submitLabel="Link löschen" submitClassName="btn-danger" confirm={`Link „${b.title}“ wirklich löschen?`}>
-              {null}
-            </ActionForm>
-          </section>
-        </div>
       )}
       <LiveRefresh types={[...BOOKMARK_EVENTS]} ids={[b.id]} />
     </article>

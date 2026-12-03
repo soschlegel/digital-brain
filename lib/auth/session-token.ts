@@ -45,6 +45,8 @@ export type SessionState = {
   /** Nur verwenden, wenn `gate` "ok" ist (dafür sorgen requireActor & Co.). */
   actor: Actor;
   email: string;
+  /** Anzeigename (Konto-Menü), falls gesetzt. */
+  name: string | null;
   gate: SessionGate;
 };
 
@@ -61,7 +63,7 @@ export async function sessionStateFromToken(token: string | null | undefined): P
       id: true,
       expires: true,
       mfaVerifiedAt: true,
-      user: { select: { id: true, email: true, role: true, status: true, totpEnabledAt: true } },
+      user: { select: { id: true, email: true, name: true, role: true, status: true, totpEnabledAt: true } },
     },
   });
   if (!session || session.expires.getTime() <= Date.now() || session.user.status === "BLOCKED") return null;
@@ -71,6 +73,7 @@ export async function sessionStateFromToken(token: string | null | undefined): P
     sessionId: session.id,
     actor: { kind: "session", userId: session.user.id, userRole: session.user.role },
     email: session.user.email,
+    name: session.user.name,
     gate: sessionGate({ mfaVerifiedAt: session.mfaVerifiedAt, totpEnabledAt: session.user.totpEnabledAt, mfaRequired }),
   };
 }

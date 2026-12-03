@@ -5,16 +5,25 @@ getan hat, schnell etwas notieren, suchen, in ein Projekt springen.
 
 **Seite** `app/(app)/page.tsx` (erster Navigationspunkt „Übersicht“; das
 Logo führt ebenfalls hierher)
-- **Suchfeld** (GET auf `/suche`).
+- **Suchfeld** (GET auf `/suche`) — nur schmal (unter `sm`), weil die
+  Kopfzeile dort keins hat; breit genügt das Feld in der Kopfzeile.
 - **Transfer-Hinweis:** Anzahl der eigenen, nicht abgelaufenen
   Transfer-Einträge (`getDropUsage`) mit Link — nur wenn es welche gibt.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`): die
   jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in eigene Repos über
-  alle lesbaren Orte — Art, Titel (Link; bei Links auf den Eintrag in der
-  App, nie die Zieladresse), Projekt › Topic, Aktion („angelegt“,
-  „gespeichert“, „hochgeladen“, „geändert“, „Push“), Zeitpunkt, wer (Notiz
-  und Link: `updatedBy`; Datei/Grafik: Autor der neuesten Version; Push: AuditLog
-  `repo.push`). Spiegel-Abrufe erscheinen nicht.
+  alle lesbaren Orte — Art als Symbol (dieselben wie bei Verweisen,
+  `REFERENCE_ICON`, Repo 🗃️; `role="img"` mit Artnamen), Titel (Link; bei
+  Links auf den Eintrag in der App, nie die Zieladresse), Projekt › Topic,
+  Aktion („angelegt“, „gespeichert“, „hochgeladen“, „geändert“, „Push“),
+  Zeitpunkt relativ (`lib/dates/relative.ts`: „vor 5 Min.“, „vor 2 Std.“,
+  „gestern“, „vor 3 Tagen“, ab 7 Tagen Datum; Kalendertage in
+  Europe/Berlin) in `<time dateTime>` mit genauer Zeit als `title`, wer
+  (Name, sonst E-Mail; eigene Änderungen ohne Person — `whoId` gegen den
+  Akteur; Notiz und Link: `updatedBy`; Datei/Grafik: Autor der neuesten
+  Version; Push: AuditLog `repo.push`). Spiegel-Abrufe erscheinen nicht.
+  Die relative Zeit entsteht in der Server-Komponente mit dem `now` der
+  Seite — der Browser übernimmt sie unverändert, es gibt keine
+  Hydration-Abweichung (sie altert bis zum nächsten Laden der Seite).
 - **Schnellnotiz** (`components/overview/quick-note.tsx`): Text (Pflicht,
   Markdown, Strg+Enter speichert), Titel optional (sonst erste Textzeile
   ohne `#`, höchstens 80 Zeichen, sonst „Schnellnotiz <Datum>“), Ziel aus
@@ -58,9 +67,11 @@ Logo führt ebenfalls hierher)
   [server-worker-ereignisse.md](server-worker-ereignisse.md), „Live-Aktualisierung“).
 
 **Suchfeld in der Kopfzeile** (`components/header-search.tsx`, im
-App-Layout): kleines GET-Formular auf `/suche`, auf schmalen Bildschirmen
-als eigene volle Zeile. `/` (nicht in Eingabefeldern) und Strg+K bzw. ⌘+K
-setzen den Fokus. Auf `/suche` selbst ausgeblendet.
+App-Layout): kleines GET-Formular auf `/suche`, schrumpft mit der Breite,
+damit die Kopfzeile einzeilig bleibt; unter `sm` ausgeblendet (dort „Suche“
+in der unteren Leiste und das Feld der Übersicht). `/` (nicht in
+Eingabefeldern) und Strg+K bzw. ⌘+K setzen den Fokus — nur, solange das
+Feld sichtbar ist. Auf `/suche` selbst ausgeblendet.
 
 **Dienste** (`lib/overview/service.ts`)
 
@@ -85,5 +96,8 @@ sehen nur ihre Topics.
 **Tests:** `tests/db/overview.db.test.ts` (Rechtefilter: Eigentümer,
 Projekt-VIEWER mit gesperrtem Topic, nur Topic-Recht, Fremder; Schnellnotiz:
 Ziele, Titel, fremdes Ziel abgelehnt), `e2e/uebersicht.spec.ts`
-(Schnellnotiz, Ziel gemerkt, zweiter Nutzer ohne Recht sieht nichts,
-leerer Zustand, Kopfzeilen-Suche mit `/` und Strg+K, mobil).
+(Schnellnotiz, Ziel gemerkt, Symbol, relative Zeit, eigene Änderung ohne
+Namen, zweiter Nutzer ohne Recht sieht nichts, leerer Zustand,
+Kopfzeilen-Suche mit `/` und Strg+K, Suchfeld je Breite, Kopfzeile
+einzeilig von 1280 bis 640 px, Konto-Menü per Tastatur),
+`tests/dates/relative.test.ts`.

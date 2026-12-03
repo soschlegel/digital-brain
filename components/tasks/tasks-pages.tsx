@@ -16,6 +16,8 @@ import { listNoteTargets, targetValue } from "@/lib/overview/service";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
 import { listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
 
+import { CreateDisclosure } from "@/components/create-disclosure";
+
 import { TaskQuickAdd } from "./quick-add";
 import { TaskCheckbox } from "./task-checkbox";
 
@@ -101,7 +103,11 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
         <h2 className="text-lg font-semibold">Aufgaben</h2>
         <HelpLink to="aufgaben" />
       </div>
-      {ctx.canEdit && <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />}
+      {ctx.canEdit && (
+        <CreateDisclosure label="+ Aufgabe" defaultOpen={items.length === 0 && !mine} testId="new-task" panelClassName="mt-3">
+          <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />
+        </CreateDisclosure>
+      )}
       <nav aria-label="Aufgaben filtern" className="flex flex-wrap items-center gap-2 text-sm" data-testid="task-filter">
         <Link href={href(false, showDone)} aria-current={!mine ? "page" : undefined} className="btn aria-[current=page]:border-accent-600 aria-[current=page]:text-accent-700">
           Alle

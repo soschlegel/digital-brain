@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 test("Privates Projekt: Admin sieht nur Name und Eigentümer und löscht nach Namensbestätigung", async ({ page, browser }) => {
   test.setTimeout(180_000);
@@ -18,6 +18,7 @@ test("Privates Projekt: Admin sieht nur Name und Eigentümer und löscht nach Na
   const user = await loggedInPage(browser, email);
   acceptDialogs(user);
   await user.goto("/projekte");
+  await expand(user, "new-project");
   await user.locator("#new-project-name").fill(project);
   await user.getByTestId("new-project-private").check();
   await user.getByRole("button", { name: "Projekt anlegen" }).click();
@@ -82,6 +83,7 @@ test("Privat schalten: nur der Eigentümer; danach verschwindet das Projekt für
   const user = await loggedInPage(browser, email);
   acceptDialogs(user);
   await user.goto("/projekte");
+  await expand(user, "new-project");
   await user.locator("#new-project-name").fill(project);
   await user.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(user.getByTestId("project-title")).toHaveText(project);
