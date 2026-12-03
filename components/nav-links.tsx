@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { MenuDetails } from "./menu-details";
+
 export type NavItem = { href: string; label: string; /** Zähler am Punkt (z. B. überfällige Aufgaben), 0/fehlt = keiner. */ badge?: number; badgeLabel?: string };
 
 /** Kleiner Zähler an einem Navigationspunkt. */
@@ -22,23 +24,78 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Hauptnavigation oben (ab Tablet-Breite; schmal übernimmt die untere Leiste). */
+/** Hauptnavigation oben (ab Tablet-Breite; schmal übernimmt die untere Leiste). Bricht nie um. */
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Hauptnavigation" className="hidden flex-wrap gap-1 sm:flex">
+    <nav aria-label="Hauptnavigation" className="hidden shrink-0 gap-0.5 sm:flex lg:gap-1">
       {items.map((it) => (
         <Link
           key={it.href}
           href={it.href}
           aria-current={isActive(pathname, it.href) ? "page" : undefined}
-          className="rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-bg hover:text-ink aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-700"
+          className="whitespace-nowrap rounded-md px-2 py-1.5 text-sm text-muted lg:px-2.5 hover:bg-bg hover:text-ink aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-700"
         >
           {it.label}
           <Badge n={it.badge} label={it.badgeLabel} className="ml-1" />
         </Link>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Konto-Menü rechts in der Kopfzeile (ab Tablet-Breite): Name bzw. E-Mail
+ * als Knopf, darunter Einstellungen, Hilfe, für Admins Verwaltung und
+ * Benutzerverwaltung, Abmelden. Hält die Kopfzeile einzeilig — schmal
+ * übernimmt „Mehr“ in der unteren Leiste dieselben Ziele.
+ */
+export function AccountMenu({ name, email, items, signOut }: { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> }) {
+  const pathname = usePathname();
+  const label = name?.trim() || email;
+  const initial = (label.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
+  const current = items.filter((m) => isActive(pathname, m.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  return (
+    <MenuDetails
+      className="relative"
+      testId="account-menu"
+      summaryLabel={`Konto: ${label}`}
+      summaryClassName="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-1 text-sm text-muted hover:bg-bg hover:text-ink lg:pr-3"
+      summary={
+        <>
+          <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-50 text-xs font-semibold text-accent-700">
+            {initial}
+          </span>
+          <span aria-hidden="true" className="hidden max-w-[12rem] truncate lg:inline" data-testid="current-user">
+            {label}
+          </span>
+        </>
+      }
+      panelClassName="absolute right-0 top-full z-50 mt-2 flex w-64 flex-col rounded-lg border border-line bg-surface p-1 shadow-lg"
+    >
+      <p className="border-b border-line px-3 pb-2 pt-1.5 text-xs text-muted">
+        Angemeldet als
+        {name?.trim() && <span className="block truncate text-sm font-medium text-ink">{name}</span>}
+        <span className="block truncate">{email}</span>
+      </p>
+      <nav aria-label="Konto" className="flex flex-col pt-1">
+        {items.map((m) => (
+          <Link
+            key={m.href}
+            href={m.href}
+            aria-current={m.href === current ? "page" : undefined}
+            className="flex min-h-9 items-center rounded-md px-3 text-sm hover:bg-bg aria-[current=page]:text-accent-700"
+          >
+            {m.label}
+          </Link>
+        ))}
+      </nav>
+      <form action={signOut} className="mt-1 border-t border-line pt-1">
+        <button type="submit" className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-sm hover:bg-bg">
+          Abmelden
+        </button>
+      </form>
+    </MenuDetails>
   );
 }
 

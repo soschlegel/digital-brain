@@ -137,6 +137,18 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
 **Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
 Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen
 „Aus dem Text der abgerufenen Zielseite“, Treffer aus der Kurzfassung „Aus der automatisch erzeugten Kurzfassung“).
+Nur die Darstellung bereitet auf (`lib/rag/excerpt.ts`, rein; API und MCP
+liefern `snippet`/`content` unverändert): je Quelle eine Karte
+(`groupHits`, Schlüssel Art + Kennung + Titel, also Repo-Dateien getrennt),
+bester Treffer oben, weitere Fundstellen als kurze Zeilen mit eigenem
+Sprungziel (Notizen: Anker der letzten Überschrift `#abschnitt-…`, Repos:
+Datei und Zeilen); Auszug aus `content` — bei Notizen, Links und
+`.md`-Dateien ohne Markdown-Zeichen (`markdownToPlain`: Überschriften,
+Listen, Aufgabenboxen, Betonung, Links, Tabellen; Codeblöcke als „[Code]“,
+Mermaid als „[Diagramm]“), dann um das erste Suchwort gekürzt; Suchwörter
+per `highlightParts` in `<mark>` (nur Textknoten, kein
+`dangerouslySetInnerHTML`); „Relevanz · Bedeutung · Wortlaut“ hinter
+„Details“.
 Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber der
 Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
@@ -148,11 +160,13 @@ Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 
 **Tests:** `tests/rag/chunk-extract.test.ts`, `tests/rag/search-pure.test.ts`
-(RRF, Anfrage, Ausschnitt), `tests/db/content-rag.db.test.ts`
+(RRF, Anfrage, Ausschnitt), `tests/rag/excerpt.test.ts` (Markdown entfernen,
+Hervorheben, Bündeln, Anker), `tests/db/content-rag.db.test.ts`
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
 Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
 Anfrage liefert nichts, ohne Schwelle schon; Titel im Volltext),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
-Fragen ohne Treffer, zweiter Nutzer ohne Recht), `e2e/grafiken-suche.spec.ts`
+Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
+Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`
 (Mermaid-Grafik mit eindeutigem Begriff: nach der Indexierung gefunden,
 Treffer führt zur Grafik).

@@ -9,9 +9,17 @@ durchsuchbar.
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
   (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
   ein einfaches Textfeld.
-- `…/notizen/<id>` — Ansicht, Indexstatus mit „Neu indexieren“,
-  Verschieben (Ziel: andere Orte desselben Projekts mit EDITOR-Recht),
-  Löschen.
+- `…/notizen/<id>` — Ansicht, Inhalt zuerst: oben eine Zeile mit
+  „← Notizen“ und den Knöpfen „Bearbeiten“, „Versionen“, „Mehr“
+  (`components/content/more-menu.tsx`, Aufklappmenü auf `<details>`:
+  Indexstatus mit „Neu indexieren“, Verschieben — Ziel: andere Orte
+  desselben Projekts mit EDITOR-Recht —, Löschen mit Rückfrage), darunter
+  Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  kleines Abzeichen neben den Knöpfen (`IndexHint`). Erkannte Termine
+  als eine aufklappbare Zeile ([kalender.md](kalender.md)). Überschriften
+  tragen Anker `abschnitt-…` (`lib/content/heading-anchor.ts`, Option
+  `headingIds` der Markdown-Komponente) — Sprungziele der Suche. Dieselbe
+  Kopfzeile mit „Mehr“ hat die Seite eines Links ([links.md](links.md)).
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
   „Diese Version wiederherstellen“.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.

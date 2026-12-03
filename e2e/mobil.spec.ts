@@ -120,6 +120,17 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await fillNote(page, "# Hallo vom Handy");
   await page.getByRole("button", { name: "Anlegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Unterwegs geschrieben");
+
+  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt auf dem ersten Bildschirm
+  await expect(page.getByTestId("header-search")).toBeHidden();
+  const text = (await page.getByTestId("markdown").boundingBox())!;
+  expect(text.y).toBeLessThan(740 - 200);
+  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern
+  await page.getByTestId("content-more").locator("summary").tap();
+  const panel = (await page.getByTestId("content-more").getByRole("button", { name: "Notiz löschen" }).boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(360);
+  await noHorizontalOverflow(page, "Notiz mit offenem Menü „Mehr“");
 });
 
 test("PWA: Manifest, Service Worker, Offline-Seite, nach dem Abmelden nichts Privates im Cache", async ({ page, context }) => {

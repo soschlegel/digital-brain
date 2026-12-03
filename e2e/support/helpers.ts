@@ -52,15 +52,41 @@ export async function inviteUser(page: Page, email: string) {
   await expect(page.getByText(`${email} eingeladen.`)).toBeVisible();
 }
 
+/**
+ * Klappt ein `<details>` (über seine Test-ID) auf, falls es zu ist — für
+ * eingeklappte Anlege-Formulare („+ Topic“, „+ Aufgabe“ …), das Menü „Mehr“
+ * einer Notiz/eines Links und das Konto-Menü.
+ */
+export async function expand(page: Page, testId: string) {
+  const details = page.getByTestId(testId);
+  await expect(details).toHaveCount(1);
+  if ((await details.getAttribute("open")) === null) await details.locator("summary").first().click();
+  await expect(details).toHaveAttribute("open", "");
+}
+
+/** Menü „Mehr“ einer Detailseite (Suchindex, Verschieben, Löschen). */
+export const openMoreMenu = (page: Page) => expand(page, "content-more");
+
+/** Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden). */
+export const openAccountMenu = (page: Page) => expand(page, "account-menu");
+
+/** Abmelden über das Konto-Menü (Desktop). */
+export async function signOut(page: Page) {
+  await openAccountMenu(page);
+  await page.getByTestId("account-menu").getByRole("button", { name: "Abmelden" }).click();
+}
+
 /** Legt ein Projekt an und landet auf seiner Übersicht. */
 export async function createProject(page: Page, name: string) {
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill(name);
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(page.getByTestId("project-title")).toHaveText(name);
 }
 
 export async function createTopic(page: Page, name: string) {
+  await expand(page, "new-topic");
   await page.locator("#new-topic-name").fill(name);
   await page.getByRole("button", { name: "Topic anlegen" }).click();
   await expect(page.getByTestId("topic-list").getByRole("link", { name, exact: true })).toBeVisible();

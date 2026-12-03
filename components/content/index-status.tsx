@@ -16,12 +16,12 @@ const TONE: Record<IndexStatusView["state"], string> = {
 };
 
 /** Kleines Abzeichen „wartet / indexiert / nicht indexierbar / Fehler“. */
-export function IndexBadge({ status }: { status: IndexStatusView }) {
+export function IndexBadge({ status, testId = "index-status" }: { status: IndexStatusView; testId?: string }) {
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${TONE[status.state]}`}
       title={status.message ?? undefined}
-      data-testid="index-status"
+      data-testid={testId}
       data-state={status.state}
     >
       {INDEX_STATE_LABEL[status.state]}

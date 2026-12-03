@@ -49,7 +49,7 @@ Abhaken darf, wer die Notiz bearbeiten darf. Mit Leserecht siehst du die Aufgabe
 
 ## Schnell eine Aufgabe anlegen
 
-Oben im Reiter **Aufgaben** steht das Feld **Neue Aufgabe**. Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
+Oben im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
 
 - **Sammel-Notiz „Aufgaben“**: Die App hängt die Zeile an die Notiz „Aufgaben“ dieses Ortes an. Gibt es sie noch nicht, legt die App sie an.
 - Eine bestimmte Notiz: Die Zeile kommt ans Ende dieser Notiz.

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { Tabs } from "@/components/nav-links";
 import { PrivateBadge } from "@/components/private-badge";
 
@@ -31,13 +31,13 @@ export default async function ProjectLayout({ children, params }: { children: Re
             Projekte
           </Link>
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold" data-testid="project-title">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-xl font-semibold sm:text-2xl" data-testid="project-title">
             {view.project.name}
           </h1>
           {view.project.isPrivate && <PrivateBadge />}
+          <RoleTag role={view.role} testId="project-role" />
         </div>
-        <p className="text-xs text-muted" data-testid="project-role">{view.role !== "NONE" ? MEMBER_ROLE_LABEL[view.role] : "Zugriff nur auf einzelne Topics"}</p>
       </div>
       <Tabs items={tabs} />
       {children}

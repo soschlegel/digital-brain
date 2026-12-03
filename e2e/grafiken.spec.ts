@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 /** Legt über die Übersicht eine Grafik an und landet im Editor; liefert dessen Adresse. */
 async function createDiagram(page: Page, title: string, kind: "MERMAID" | "EXCALIDRAW", template?: string): Promise<string> {
   await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(title);
   await page.locator("#new-diagram-kind").selectOption(kind);
   if (template) await page.locator("#new-diagram-template").selectOption({ label: template });

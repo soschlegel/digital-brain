@@ -12,7 +12,7 @@ Unter **Grafiken** legst du Diagramme und Zeichnungen ab. Es gibt zwei Arten: Me
 ## Eine Grafik anlegen
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Grafiken**.
-2. Gib im Feld **Neue Grafik** einen Titel ein und wähl die Art.
+2. Drück auf **+ Grafik** (gibt es noch keine Grafik, ist das Formular **Neue Grafik** schon offen). Gib einen Titel ein und wähl die Art.
 3. Bei Mermaid wählst du eine **Vorlage**: **Ablauf**, **Sequenz**, **ER-Diagramm**, **Mindmap**, **Gantt** oder **Zustände**. Sie ist ein Startpunkt, den du anpasst.
 4. Drück auf **Grafik anlegen**.
 

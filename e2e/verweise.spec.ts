@@ -10,7 +10,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote, noteSource, noteText } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu } from "./support/helpers";
 
 async function insertReference(page: Page, query: string, type: "NOTE" | "FILE" | "BOOKMARK" | "DIAGRAM") {
   await page.getByRole("button", { name: "Verweis einfügen" }).click();
@@ -55,6 +55,7 @@ test("Datei, Link und Grafik verlinken; „Verwendet in“ am Ziel; Rechte des z
   await expect(page.getByTestId("used-in-empty")).toBeVisible();
 
   await page.goto(`${offen}/links`);
+  await expand(page, "new-bookmark");
   await page.locator("#bookmark-url").fill(`https://example.org/${tag}`);
   await page.getByText("Titel und Beschreibung").click();
   await page.locator("#bookmark-title").fill(`Quelle ${tag}`);
@@ -64,6 +65,7 @@ test("Datei, Link und Grafik verlinken; „Verwendet in“ am Ziel; Rechte des z
   const linkUrl = new URL(page.url()).pathname;
 
   await page.goto(`${offen}/grafiken`);
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(`Ablauf ${tag}`);
   await page.locator("#new-diagram-kind").selectOption("MERMAID");
   await page.getByRole("button", { name: "Grafik anlegen" }).click();
@@ -146,6 +148,7 @@ test("„In Notiz verlinken“ kopiert den Verweis; der stabile Verweis überleb
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`[Quelle ${tag}](/verweis/notiz/${noteId})`);
 
   // Verschieben ins Topic: /verweis/notiz/<id> führt an den neuen Ort.
+  await openMoreMenu(page);
   await page.locator("#move-note-target").selectOption({ label: "Topic: Ziel" });
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect

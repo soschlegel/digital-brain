@@ -46,8 +46,9 @@ was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
 - **Admin-Thema:** `ADMIN_ONLY_TOPICS` in `lib/help/content.ts`
   (`fuer-admins`). Für andere fehlt es in der Liste, und `/hilfe/fuer-admins`
   antwortet 404. Rechte über `canAdministrate(actor)` wie die Verwaltung.
-- **Navigation:** Punkt „Hilfe“ im App-Layout nach „Einstellungen“; am Handy
-  steht er unter „Mehr“ (die untere Leiste zeigt nur die ersten vier Punkte).
+- **Navigation:** Punkt „Hilfe“ im Konto-Menü oben rechts nach
+  „Einstellungen“; am Handy steht er unter „Mehr“ (Kopfzeile und untere
+  Leiste zeigen nur die vier Hauptpunkte).
 
 ## Kontexthilfe
 
@@ -147,6 +148,6 @@ existiert.
 - `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
   Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
   (Überschriften im Format, eindeutig, absteigend).
-- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop und Mobil über „Mehr“),
+- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.

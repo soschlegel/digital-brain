@@ -8,8 +8,8 @@ Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel �
 
 Jeder, der angemeldet ist, darf Projekte anlegen:
 
-1. Öffne **Projekte**.
-2. Gib im Feld **Neues Projekt** einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
+1. Öffne **Projekte** und drück unter der Liste auf **+ Projekt**. Das Formular **Neues Projekt** klappt auf. (Hast du noch kein Projekt, ist es schon offen.)
+2. Gib einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
 3. Drück auf **Projekt anlegen**.
 
 Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später als Mitglieder ein (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
@@ -20,7 +20,7 @@ Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. 
 
 Normalerweise dürfen Admins der Installation in jedes Projekt hineinschauen. Soll das bei einem Projekt nicht so sein, machst du es **privat**. Ein Admin sieht dann nur noch, **dass** es das Projekt gibt: seinen Namen, wem es gehört und wann es angelegt wurde. Notizen, Dateien, Links, Grafiken, Repos, Aufgaben, Topics und Mitglieder bleiben ihm verborgen, auch in der Suche, auf der Übersicht, im Export und über KI-Assistenten.
 
-- **Beim Anlegen:** Setz im Feld **Neues Projekt** den Haken bei **Privates Projekt**.
+- **Beim Anlegen:** Setz im Formular **Neues Projekt** (unter **+ Projekt**) den Haken bei **Privates Projekt**.
 - **Später:** Öffne das Projekt, Reiter **Übersicht**, Abschnitt **Privat**, und drück auf **Privat schalten** oder **Nicht mehr privat**. Den Abschnitt sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
 
 Private Projekte tragen in der Liste und oben am Projekt die Marke **Privat**.
@@ -42,9 +42,10 @@ Ein Topic ist ein Unterbereich eines Projekts, zum Beispiel „Beete“ und „G
 Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 1. Öffne das Projekt, dann den Reiter **Übersicht**.
-2. Fülle unten **Neues Topic** aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**.
+2. Drück unter den Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
+3. Fülle es aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
 
-![Übersicht eines Projekts mit drei Topics und dem Formular „Neues Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
+![Übersicht eines Projekts mit drei Topics und dem Knopf „+ Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
 
 Notizen, Links, Dateien, Grafiken und Repos kannst du entweder direkt am Projekt oder in einem Topic ablegen.
 
@@ -65,7 +66,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
-Unter dem Namen des Projekts oder Topics steht deine Rolle dort, zum Beispiel **Verwalten**.
+Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. Auf den Karten der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst.
 
 ## Wie ordne ich sinnvoll?
 
@@ -89,7 +90,7 @@ Damit das nicht aus Versehen passiert, zeigt die App einen Hinweis, sobald du de
 
 ## Inhalte umziehen
 
-Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** in ein anderes Topic **desselben** Projekts bringen, oder vom Topic zurück direkt ans Projekt. In ein anderes Projekt verschieben geht nicht. Dafür lädst du eine Datei herunter und im anderen Projekt wieder hoch, oder du kopierst den Text einer Notiz.
+Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** in ein anderes Topic **desselben** Projekts bringen (bei Notizen und Links im Menü **Mehr** oben rechts), oder vom Topic zurück direkt ans Projekt. In ein anderes Projekt verschieben geht nicht. Dafür lädst du eine Datei herunter und im anderen Projekt wieder hoch, oder du kopierst den Text einer Notiz.
 
 ## Exportieren
 
@@ -112,6 +113,6 @@ Denselben Inhalt kannst du auch laufend in ein privates Repository bei GitHub si
 ## Typische Stolpersteine
 
 - **„Ich sehe ein Projekt, aber keine Inhalte.“** Du bist nur für einzelne Topics eingetragen. Dann siehst du vom Projekt nur deren Namen.
-- **„Der Knopf Neues Topic fehlt.“** Topics anlegen darf nur, wer das Projekt verwalten darf.
+- **„Der Knopf + Topic fehlt.“** Topics anlegen darf nur, wer das Projekt verwalten darf.
 - **„Der Reiter Mitglieder fehlt.“** Den Reiter siehst du nur dort, wo du verwalten darfst.
 - **„Ich finde einen Inhalt nicht mehr.“** Probier die [Suche](07-suchen.md). Sie durchsucht alle Projekte und Topics, die du lesen darfst.

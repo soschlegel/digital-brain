@@ -158,11 +158,15 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Unten auf der Notiz kannst du sie in ein anderes Topic desselben Projekts **Verschieben** oder mit **Notiz löschen** entfernen. Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic desselben Projekts) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+
+![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+
+Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach. Verschieben und Löschen siehst du nur, wenn du dort bearbeiten darfst.
 
 ## Findet die Suche meine Notiz?
 
-Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Auf der Notiz steht bei **Suchindex** der Stand. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
+Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler**. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Tipps für gute Notizen
 
@@ -188,10 +192,11 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 ### Einen Link speichern
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Links**.
-2. Füg oben bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
-3. Drück auf **Link speichern**.
+2. Drück oben auf **+ Link**. Das Formular klappt auf (ist die Liste noch leer, ist es schon offen).
+3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
+4. Drück auf **Link speichern**.
 
-Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Das Formular siehst du nur, wenn du dort bearbeiten darfst.
+Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
 
 Erlaubt sind nur Adressen, die mit `http://` oder `https://` beginnen. Fehlt der Anfang, ergänzt die App `https://`. Adressen mit Name und Passwort darin nimmt die App nicht an. Solche Zugangsdaten gehören nicht in einen Link.
 
@@ -227,7 +232,7 @@ War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Se
 
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Darunter kannst du den Link in ein anderes Topic desselben Projekts **Verschieben** oder mit **Link löschen** entfernen. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** in ein anderes Topic desselben Projekts und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 

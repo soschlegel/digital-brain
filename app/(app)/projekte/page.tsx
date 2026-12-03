@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
+import { CreateDisclosure } from "@/components/create-disclosure";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import { PrivateBadge } from "@/components/private-badge";
 import { ProjectFields } from "@/components/project-fields";
@@ -46,7 +47,7 @@ export default async function ProjectsPage() {
         </ul>
       )}
 
-      <section className="card max-w-xl">
+      <CreateDisclosure label="+ Projekt" defaultOpen={projects.length === 0} testId="new-project">
         <h2 className="mb-3 font-semibold">Neues Projekt</h2>
         <ActionForm action={createProjectAction} submitLabel="Projekt anlegen">
           <ProjectFields idPrefix="new-project" kind="Projekt" />
@@ -61,7 +62,7 @@ export default async function ProjectsPage() {
             </span>
           </label>
         </ActionForm>
-      </section>
+      </CreateDisclosure>
     </div>
   );
 }

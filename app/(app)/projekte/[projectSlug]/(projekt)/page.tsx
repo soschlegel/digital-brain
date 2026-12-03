@@ -4,7 +4,8 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { ExportPanel } from "@/components/export/export-panel";
 import { GithubBackupSection } from "@/components/github-backup/github-backup-section";
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { CreateDisclosure } from "@/components/create-disclosure";
+import { RoleTag } from "@/components/role-tag";
 import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 import { ProjectFields } from "@/components/project-fields";
@@ -30,16 +31,28 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           <p className="muted">Keine Topics.</p>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3" data-testid="topic-list">
-            {topics.map((t) => (
-              <li key={t.id} className="card">
-                <Link href={`/projekte/${project.slug}/topics/${t.slug}`} className="font-medium link">
-                  {t.name}
-                </Link>
-                {t.description && <p className="muted mt-1 line-clamp-2">{t.description}</p>}
-                <p className="mt-2 text-xs text-muted">{MEMBER_ROLE_LABEL[view.topicRoles.get(t.id) ?? "NONE"]}</p>
-              </li>
-            ))}
+            {topics.map((t) => {
+              const topicRole = view.topicRoles.get(t.id) ?? "NONE";
+              return (
+                <li key={t.id} className="card">
+                  <Link href={`/projekte/${project.slug}/topics/${t.slug}`} className="font-medium link">
+                    {t.name}
+                  </Link>
+                  {t.description && <p className="muted mt-1 line-clamp-2">{t.description}</p>}
+                  {/* Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf). */}
+                  {topicRole !== view.role && <RoleTag role={topicRole} className="mt-2" testId="topic-card-role" />}
+                </li>
+              );
+            })}
           </ul>
+        )}
+        {canManage && (
+          <CreateDisclosure label="+ Topic" defaultOpen={topics.length === 0} testId="new-topic">
+            <h3 className="mb-3 font-semibold">Neues Topic</h3>
+            <ActionForm action={createTopicAction.bind(null, project.id)} submitLabel="Topic anlegen">
+              <ProjectFields idPrefix="new-topic" kind="Topic" />
+            </ActionForm>
+          </CreateDisclosure>
         )}
       </section>
 
@@ -50,13 +63,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
       {canManage && (
         <>
-          <section className="card max-w-xl">
-            <h2 className="mb-3 font-semibold">Neues Topic</h2>
-            <ActionForm action={createTopicAction.bind(null, project.id)} submitLabel="Topic anlegen">
-              <ProjectFields idPrefix="new-topic" kind="Topic" />
-            </ActionForm>
-          </section>
-
           <section className="card max-w-xl">
             <h2 className="mb-3 font-semibold">Projekt bearbeiten</h2>
             <PlaceEditForm

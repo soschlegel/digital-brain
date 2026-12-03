@@ -65,7 +65,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
       <InstallHint />
 
-      <form action="/suche" method="get" role="search" className="flex gap-2" data-testid="overview-search">
+      {/* Nur schmal: Breit steht das Suchfeld bereits in der Kopfzeile. */}
+      <form action="/suche" method="get" role="search" className="flex gap-2 sm:hidden" data-testid="overview-search">
         <label htmlFor="overview-search-q" className="sr-only">
           Suchanfrage
         </label>
@@ -110,7 +111,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <div className="grid gap-6 lg:grid-cols-[1fr_22rem] 2xl:grid-cols-[1fr_28rem]">
             <section className="flex min-w-0 flex-col gap-3">
               <h2 className="text-lg font-semibold">Zuletzt geändert</h2>
-              <RecentList items={recent} />
+              <RecentList items={recent} now={now} selfId={actor.userId} />
             </section>
             {/* Schmal zuerst: Schnell etwas festhalten ist am Handy der Hauptfall. */}
             <section className="card order-first flex flex-col gap-3 self-start lg:order-none" id="schnellnotiz">

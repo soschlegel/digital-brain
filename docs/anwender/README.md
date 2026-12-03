@@ -1,6 +1,6 @@
 # Anwender-Hilfe — Hinweise für die Pflege
 
-Diese Dateien sind die Hilfe **für Anwender**: eingeladene Leute ohne Technikwissen. Die App zeigt sie unter `/hilfe` bzw. `/hilfe/<thema>` (Punkt „Hilfe“ in der Navigation, am Handy unter „Mehr“). Die technische Doku für Entwickler steht in [docs/komponenten/](../komponenten/README.md), die Beschreibung dieser Hilfe in [hilfe.md](../komponenten/hilfe.md).
+Diese Dateien sind die Hilfe **für Anwender**: eingeladene Leute ohne Technikwissen. Die App zeigt sie unter `/hilfe` bzw. `/hilfe/<thema>` (Punkt „Hilfe“ im Konto-Menü oben rechts, am Handy unter „Mehr“). Die technische Doku für Entwickler steht in [docs/komponenten/](../komponenten/README.md), die Beschreibung dieser Hilfe in [hilfe.md](../komponenten/hilfe.md).
 
 **Pflicht:** Nach jeder abgeschlossenen Änderung, die Anwender sehen, die passende Hilfedatei und die Kontextlinks im selben Commit fortschreiben (AGENTS.md, Abschnitt „Dokumentation“).
 

@@ -33,7 +33,11 @@
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
   `createProject`, `createTopic`, `formAlert`, `uid`, `HOME_URL` = Übersicht,
-  das Ziel nach der Anmeldung), `e2e/support/editor.ts` (Eingaben in den
+  das Ziel nach der Anmeldung; `expand(page, testId)` klappt ein
+  `<details>` auf, falls es zu ist — eingeklappte Anlege-Formulare
+  `new-project`/`new-topic`/`new-task`/`new-bookmark`/`new-diagram`,
+  `date-suggestions`; `openMoreMenu` für „Mehr“ auf Notiz/Link,
+  `openAccountMenu` und `signOut` für das Konto-Menü), `e2e/support/editor.ts` (Eingaben in den
   Notiz-Editor: `fillNote`, `typeInNote`, `expectNoteText`), `e2e/support/git.ts` (git-Client mit leerer
   Konfiguration in einem Temp-Ordner). Jede Spec legt ihre Daten mit
   eindeutigen Namen selbst an.
