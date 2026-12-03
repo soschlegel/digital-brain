@@ -186,7 +186,7 @@ async function RepoHeader({ ctx, repo, active, refs, refName, refHref, abap }: {
           </Link>
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold" data-testid="repo-title">
+          <h2 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere]" data-testid="repo-title">
             {repo.name}
           </h2>
           <KindBadge kind={repo.kind} />
@@ -194,13 +194,13 @@ async function RepoHeader({ ctx, repo, active, refs, refName, refHref, abap }: {
         {repo.description && <p className="text-sm text-muted">{repo.description}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line">
-        <nav className="flex gap-1 text-sm" aria-label="Repo-Ansichten">
+        <nav className="flex min-w-0 max-w-full gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap text-sm" aria-label="Repo-Ansichten">
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={t.href}
               aria-current={t.key === active ? "page" : undefined}
-              className="-mb-px border-b-2 border-transparent px-3 py-2 hover:text-ink aria-[current=page]:border-accent-600 aria-[current=page]:font-medium"
+              className="-mb-px shrink-0 border-b-2 border-transparent px-3 py-2 hover:text-ink aria-[current=page]:border-accent-600 aria-[current=page]:font-medium"
             >
               {t.label}
             </Link>
@@ -873,11 +873,11 @@ export async function RepoAbapPage({ ctx, slug, ref }: { ctx: ContentCtx; slug: 
                     </h4>
                     <ul className="divide-y divide-line rounded-md border border-line text-sm">
                       {group.objects.map((o) => (
-                        <li key={o.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5" data-filter-text={`${o.name} ${o.description ?? ""}`.toLowerCase()} data-testid="abap-object">
-                          <Link href={repoAbapHref(ctx.place, repo.slug, refParam, o.key)} className="link font-mono font-medium">
+                        <li key={o.key} className="flex flex-col gap-x-3 gap-y-0.5 px-3 py-1.5 sm:flex-row sm:items-baseline" data-filter-text={`${o.name} ${o.description ?? ""}`.toLowerCase()} data-testid="abap-object">
+                          <Link href={repoAbapHref(ctx.place, repo.slug, refParam, o.key)} className="link min-w-0 font-mono font-medium [overflow-wrap:anywhere]">
                             {o.name}
                           </Link>
-                          {o.description && <span className="min-w-0 flex-1 text-muted">{o.description}</span>}
+                          {o.description && <span className="min-w-0 text-muted [overflow-wrap:anywhere] sm:flex-1">{o.description}</span>}
                         </li>
                       ))}
                     </ul>
@@ -928,11 +928,11 @@ export async function RepoAbapObjectPage({ ctx, slug, path: rawPath, ref }: { ct
       <div className="card flex flex-col gap-3" data-testid="abap-object-head">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted">{obj.typeLabel}</p>
-          <h3 className="font-mono text-lg font-semibold" data-testid="abap-object-name">
+          <h3 className="font-mono text-lg font-semibold [overflow-wrap:anywhere]" data-testid="abap-object-name">
             {obj.name}
           </h3>
           {meta.description && (
-            <p className="text-sm" data-testid="abap-object-description">
+            <p className="text-sm [overflow-wrap:anywhere]" data-testid="abap-object-description">
               {meta.description}
             </p>
           )}
