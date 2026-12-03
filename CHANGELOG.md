@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-03.1 — Topics per KI-Assistent anlegen
+## 2026-12-03.1 — Topics per KI-Assistent anlegen ([#72](https://github.com/soschlegel/digital-brain/pull/72))
 
 - **Neu: Topics aus dem KI-Assistenten anlegen.** Ein API-Key hat den
   Schalter **Darf Topics anlegen** (beim Anlegen und Bearbeiten unter
