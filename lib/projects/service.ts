@@ -12,6 +12,7 @@ import {
   requirePrivateProjectAdminDelete,
   requireProjectManager,
   requireProjectPrivacyOwner,
+  requireTopicCreator,
   requireTopicManager,
   type Actor,
 } from "@/lib/access";
@@ -170,8 +171,13 @@ export async function deletePrivateProjectAsAdmin(actor: Actor, projectId: strin
 // Topics
 // ---------------------------------------------------------------------------
 
+/**
+ * Topic anlegen: Projekt-Manager über Web — oder ein API-Key mit eigenem
+ * Schalter und Projekt-WRITE-Scope (MCP `create_topic`, enge Ausnahme von
+ * Regel 5; Entscheidung in lib/access `canCreateTopic`).
+ */
 export async function createTopic(actor: Actor, projectId: string, raw: TopicInput) {
-  await requireProjectManager(actor, projectId);
+  await requireTopicCreator(actor, projectId);
   const input = topicInput.parse(raw);
   const slug =
     input.slug ??

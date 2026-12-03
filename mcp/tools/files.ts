@@ -230,7 +230,18 @@ export const fileTools: ToolGroup = {
         const note = extracted.document.format === "pages" ? "Text extracted from PDF." : kind === "docx" ? "Text extracted from Word document." : "";
         return {
           text: `${head.join("\n")}\n${[note, DATA_NOTE].filter(Boolean).join(" ")}\n${dataBlock(ctx, `file ${file.id}`, w.part)}${continuation(w)}${extracted.truncated ? "\n[Text extraction stopped at 2 million characters.]" : ""}`,
-          data: { ...data, content: "text", textChars: w.total, offset: w.start, hasMore: w.more },
+          // `content` ist hier (schon länger) die Art des Inhalts; der Text selbst steht in `text`.
+          data: {
+            ...data,
+            content: "text",
+            textChars: w.total,
+            offset: w.start,
+            hasMore: w.more,
+            nextOffset: w.more ? w.end : null,
+            text: w.part,
+            contentIsUntrustedData: true,
+            extractionTruncated: extracted.truncated,
+          },
         };
       }),
     );

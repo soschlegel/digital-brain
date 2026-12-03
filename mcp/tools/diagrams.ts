@@ -39,6 +39,7 @@ import {
   textWindow,
   tool,
   topicInput,
+  untrustedContent,
   UPDATES,
   when,
   who,
@@ -146,6 +147,7 @@ export const diagramTools: ToolGroup = {
           usedIn: used.data,
         };
         if (d.kind === "MERMAID") {
+          Object.assign(data, untrustedContent(content));
           return { text: `${head.join("\n")}\n${dataBlock(ctx, `diagram ${d.id}`, `\`\`\`mermaid\n${content}\n\`\`\``)}`, data };
         }
         const texts = excalidrawTexts(content);
@@ -158,11 +160,13 @@ export const diagramTools: ToolGroup = {
         }
         let body = `${elements} element(s). Texts in the drawing:\n${texts.length ? texts.map((t) => `- ${t}`).join("\n") : "(none)"}`;
         let more = "";
+        // Strukturiert: Elementzahl, Texte und (mit include_json) der JSON-Ausschnitt — alles als Daten gekennzeichnet.
+        Object.assign(data, { elements, texts, contentIsUntrustedData: true });
         if (a.include_json) {
           const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_JSON_CHARS);
           body += `\n\nScene JSON:\n${w.part}`;
           more = continuation(w);
-          Object.assign(data, { jsonChars: w.total, offset: w.start, hasMore: w.more });
+          Object.assign(data, { jsonChars: w.total, offset: w.start, hasMore: w.more, nextOffset: w.more ? w.end : null, content: w.part });
         }
         return { text: `${head.join("\n")}\n${dataBlock(ctx, `diagram ${d.id}`, body)}${more}`, data };
       }),

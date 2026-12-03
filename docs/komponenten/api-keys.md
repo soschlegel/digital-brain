@@ -12,10 +12,15 @@ Projekte/Topics.
   die der Nutzer selbst mindestens lesen darf. Dazu das **Transfer-Recht**
   (aus / ablegen / lesen und ablegen, Standard aus, Spalte
   `transferAccess`), unabhängig von den Scopes. Mindestens ein Scope oder
-  ein Transfer-Recht. Die Liste zeigt Scopes und Transfer-Recht.
+  ein Transfer-Recht. Dazu der Schalter **„Darf Topics anlegen“**
+  (`topicCreate`, Standard aus): erlaubt dem MCP-Werkzeug `create_topic`
+  das Anlegen von Topics — nur in Projekten mit `WRITE`-Scope am ganzen
+  Projekt, die der Nutzer verwalten darf ([rechte.md](rechte.md), Regel 5a).
+  Bestehende Keys behalten „aus“. Die Liste zeigt Scopes, Transfer-Recht und
+  „Darf Topics anlegen“.
 - Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
 - **Bearbeiten** (`updateApiKey`, Seite `/einstellungen/api-keys/<id>`):
-  Name, Ablauf, Scopes und Transfer-Recht eines eigenen, nicht widerrufenen
+  Name, Ablauf, Scopes, Transfer-Recht und Topic-Schalter eines eigenen, nicht widerrufenen
   Keys. Nur der Besitzer (auch Admins nicht für fremde Keys; die dürfen nur
   widerrufen), nur per Web-Sitzung. Fremde/unbekannte Keys → wie nicht
   vorhanden. Präfix, Hash und Geheimnis ändern sich nie; der Klartext
@@ -36,7 +41,7 @@ Projekte/Topics.
     Datum wieder gültig (gewollt; Audit `reactivated: true`).
   - Ohne Änderung kein Schreiben und kein Audit-Eintrag; sonst
     `apikey.update` mit Präfix und Vorher/Nachher (Name, Ablauf,
-    Transfer-Recht, Scopes als Ids + Zugriff) — ohne Hash/Geheimnis.
+    Transfer-Recht, Topic-Schalter, Scopes als Ids + Zugriff) — ohne Hash/Geheimnis.
   - **Wirkung sofort:** Nirgends wird ein Key-Akteur über eine Anfrage
     hinaus gehalten — `actorFromApiKey` liest Key und Scopes bei jedem
     MCP- und Git-HTTP-Aufruf neu (MCP: auch Werkzeugliste und `Places` je
@@ -68,7 +73,8 @@ Connectors für den Abschnitt „Mit KI-Assistenten verbinden“). Anwender-Hilf
 
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
 `tests/db/api-keys.db.test.ts` (Bearbeiten),
-`e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt).
+`e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt),
+`tests/db/mcp-topics.db.test.ts` (Topic-Schalter, `create_topic`).
 
 **MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“
 (MCP-Adresse, Beispiele, Adresse des claude.ai-Connectors aus der Verwaltung

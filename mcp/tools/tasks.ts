@@ -70,7 +70,7 @@ export const taskTools: ToolGroup = {
         );
         return {
           text: `${p.total} task(s).\n${DATA_NOTE}\n${dataBlock(ctx, "tasks", lines.join("\n"))}${pageFooter(p)}`,
-          data: { total: p.total, offset: p.offset, hasMore: p.hasMore, tasks: p.items.map((t) => taskData(ctx, t)) },
+          data: { total: p.total, offset: p.offset, hasMore: p.hasMore, tasks: p.items.map((t) => taskData(ctx, t)), contentIsUntrustedData: true },
         };
       }),
     );

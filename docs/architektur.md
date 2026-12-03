@@ -264,7 +264,8 @@ nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
-  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`) mit **ApiKeyScope**
+  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`,
+  `topicCreate`: darf per MCP Topics anlegen, Standard aus) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände

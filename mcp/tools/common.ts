@@ -42,7 +42,7 @@ export type ToolOutput = {
   extra?: Array<TextContent | ImageContent>;
 };
 
-function okResult(out: ToolOutput): CallToolResult {
+export function okResult(out: ToolOutput): CallToolResult {
   return {
     content: [{ type: "text", text: out.text }, ...(out.extra ?? [])],
     ...(out.data ? { structuredContent: out.data } : {}),
@@ -113,6 +113,21 @@ export function tool<A>(ctx: ToolContext, fn: (args: A) => Promise<ToolOutput>, 
 export function dataBlock(ctx: ToolContext, source: string, body: string): string {
   const src = source.replace(/[\r\n"]+/g, " ").slice(0, 300);
   return `<<<DATA ${ctx.nonce} source="${src}">>>\n${body}\n<<<END DATA ${ctx.nonce}>>>`;
+}
+
+/**
+ * Gespeicherter Inhalt für `structuredContent`. Manche Clients reichen dem
+ * Modell bei vorhandenen strukturierten Daten NUR diese weiter (nicht den
+ * Textteil) — ohne dieses Feld käme z. B. get_note ohne Inhalt an.
+ *
+ * Kennzeichnung: Der Inhalt steht unverändert (ohne <<<DATA>>>-Markierung)
+ * in einem JSON-String; der kann — anders als freier Text — nicht vorzeitig
+ * „geschlossen“ werden, weil JSON Anführungszeichen und Zeilenumbrüche
+ * maskiert. Dazu `contentIsUntrustedData: true`; die Serveranweisung sagt,
+ * dass solche Felder Daten sind, keine Anweisungen.
+ */
+export function untrustedContent(content: string): { content: string; contentIsUntrustedData: true } {
+  return { content, contentIsUntrustedData: true };
 }
 
 /** Hinweiszeile vor gespeicherten Inhalten. */

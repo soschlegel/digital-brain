@@ -132,7 +132,8 @@ nur das Formular und rufen die Dienste; Fehler kommen als Meldung zurück
 | Funktion | Recht |
 |---|---|
 | `createProject` | angemeldet (Web) |
-| `updateProject`, `deleteProject`, `createTopic`, `deleteTopic` | Projekt-Manager |
+| `updateProject`, `deleteProject`, `deleteTopic` | Projekt-Manager |
+| `createTopic` | Projekt-Manager (Web); per API-Key nur mit Schalter „Darf Topics anlegen“ und Projekt-`WRITE` (MCP `create_topic`, [rechte.md](rechte.md) Regel 5a) |
 | `setProjectPrivacy` | nur Eigentümer (Web) |
 | `deletePrivateProjectAsAdmin` | Admin (Web), nur private Projekte, Namensbestätigung |
 | `updateTopic` | wirksame Topic-Rolle `MANAGER` |

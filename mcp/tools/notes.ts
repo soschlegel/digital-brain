@@ -30,6 +30,7 @@ import {
   textWindow,
   tool,
   topicInput,
+  untrustedContent,
   UPDATES,
   when,
   who,
@@ -166,6 +167,8 @@ export const noteTools: ToolGroup = {
             contentChars: w.total,
             offset: w.start,
             hasMore: w.more,
+            nextOffset: w.more ? w.end : null,
+            ...untrustedContent(w.part),
           },
         };
       }),
