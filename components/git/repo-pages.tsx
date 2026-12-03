@@ -20,7 +20,9 @@ import { PdfViewer } from "@/components/content/pdf-viewer";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { getAbapObject, getAbapOverview, isAbapRepo } from "@/lib/git/abap/service";
 import {
+  repoAbapHref,
   repoCommitHref,
   repoFileHref,
   repoHref,
@@ -44,9 +46,10 @@ import {
   type RepoSummary,
 } from "@/lib/git/service";
 import { dirOf, rasterTypeByName, resolveRepoUrl } from "@/lib/git/markdown-links";
+import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
-import { CopyField, IntervalSelect, NewRepoForm, RefSelect } from "./client";
+import { CopyField, IntervalSelect, ListFilter, NewRepoForm, RefSelect, ZipImportForm } from "./client";
 import { CodeView, DiffView, parseLineRange } from "./code-view";
 
 // ---------------------------------------------------------------------------
@@ -147,9 +150,15 @@ function Crumbs({ ctx, repo, refName, path, fileLast }: { ctx: ContentCtx; repo:
   );
 }
 
-type View = "dateien" | "verlauf" | "einstellungen" | "commit";
+type View = "dateien" | "abap" | "verlauf" | "einstellungen" | "commit";
 
-async function RepoHeader({ ctx, repo, active, refs, refName, refHref }: {
+/** abapGit-Repo? (Reiter „ABAP-Objekte“) — Fehler beim Erkennen blenden den Reiter nur aus. */
+async function abapFor(ctx: ContentCtx, repo: RepoDetail, commit: string | null | undefined): Promise<boolean> {
+  if (!commit) return false;
+  return isAbapRepo(ctx.actor, repo.id, commit).catch(() => false);
+}
+
+async function RepoHeader({ ctx, repo, active, refs, refName, refHref, abap }: {
   ctx: ContentCtx;
   repo: RepoDetail;
   active: View;
@@ -157,12 +166,14 @@ async function RepoHeader({ ctx, repo, active, refs, refName, refHref }: {
   refName?: string | null;
   /** Adresse derselben Ansicht für einen anderen Ref. */
   refHref?: (ref: string) => string;
+  /** Reiter „ABAP-Objekte“ zeigen. */
+  abap?: boolean;
 }) {
   const base = repoHref(ctx.place, repo.slug);
-  const tabs: Array<{ key: View; label: string; href: string }> = [
-    { key: "dateien", label: "Dateien", href: base },
-    { key: "verlauf", label: "Verlauf", href: repoLogHref(ctx.place, repo.slug, refName && refName !== repo.defaultBranch ? refName : null) },
-  ];
+  const otherRef = refName && refName !== repo.defaultBranch ? refName : null;
+  const tabs: Array<{ key: View; label: string; href: string }> = [{ key: "dateien", label: "Dateien", href: base }];
+  if (abap) tabs.push({ key: "abap", label: "ABAP-Objekte", href: repoAbapHref(ctx.place, repo.slug, otherRef) });
+  tabs.push({ key: "verlauf", label: "Verlauf", href: repoLogHref(ctx.place, repo.slug, otherRef) });
   if (repo.canEdit) tabs.push({ key: "einstellungen", label: "Einstellungen", href: repoSettingsHref(ctx.place, repo.slug) });
   const hrefs: Record<string, string> = {};
   if (refs && refHref) for (const r of [...refs.branches, ...refs.tags]) hrefs[r.name] = refHref(r.name);
@@ -317,6 +328,23 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
           </div>
         </details>
       )}
+      {ctx.canEdit && (
+        <details className="card" data-testid="zip-import">
+          <summary className="cursor-pointer font-semibold">ZIP importieren</summary>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+            Ein ZIP (z. B. ein Export aus abapGit oder von GitHub) als neues Repo anlegen oder als neuen Stand in ein vorhandenes eigenes Repo übernehmen.
+            <HelpLink to="zipImport" />
+          </p>
+          <div className="mt-3">
+            <ZipImportForm
+              projectId={ctx.project.id}
+              topicId={ctx.topic?.id ?? null}
+              repos={repos.filter((r) => r.kind === "HOSTED").map((r) => ({ id: r.id, name: r.name }))}
+              maxBytes={ZIP_IMPORT_LIMITS.maxZipBytes}
+            />
+          </div>
+        </details>
+      )}
       <AutoRefresh active={pending} intervalMs={3000} />
       <LiveRefresh types={["git.pushed", "git.synced", "repo.moved"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
@@ -339,6 +367,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: Con
   const readmeFile = readme && tree ? await getRepoFile(ctx.actor, repo.id, { ref: tree.commit, path: readme.path, maxBytes: 512 * 1024 }).catch(() => null) : null;
   const lastCommit = tree ? (await getRepoLog(ctx.actor, repo.id, { ref: tree.commit, path: path || null, limit: 1 }))?.commits[0] : undefined;
   const syncing = repo.sync?.state === "running" || repo.sync?.state === "queued";
+  const abap = await abapFor(ctx, repo, tree?.commit);
 
   return (
     <section className="flex flex-col gap-4">
@@ -349,6 +378,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: Con
         refs={refs}
         refName={tree?.ref ?? null}
         refHref={(r) => repoTreeHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+        abap={abap}
       />
       <CloneBox repo={repo} />
       <MirrorStatus repo={repo} />
@@ -453,6 +483,7 @@ export async function RepoFilePage({
   const isMarkdown = /\.(md|markdown|mdx)$/i.test(name);
   const showSource = !isMarkdown || view === "quelltext" || Boolean(lines);
   const range = parseLineRange(lines);
+  const abap = await abapFor(ctx, repo, file.commit);
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader
@@ -462,6 +493,7 @@ export async function RepoFilePage({
         refs={refs}
         refName={file.ref}
         refHref={(r) => repoFileHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+        abap={abap}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Crumbs ctx={ctx} repo={repo} refName={refParam} path={path} fileLast />
@@ -515,6 +547,7 @@ export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: Content
   const pageNo = Math.max(1, Number(page) || 1);
   const result = await orNotFound(getRepoLog(ctx.actor, repo.id, { ref: ref || null, path: path || null, page: pageNo, limit: 30 }));
   const refParam = ref || null;
+  const abap = await abapFor(ctx, repo, result?.commit);
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader
@@ -524,6 +557,7 @@ export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: Content
         refs={refs}
         refName={result?.ref ?? null}
         refHref={(r) => repoLogHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, path)}
+        abap={abap}
       />
       {path && (
         <p className="text-sm">
@@ -782,6 +816,200 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
           </ActionForm>
         </section>
       </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ABAP-Objekte (abapGit)
+// ---------------------------------------------------------------------------
+
+export async function RepoAbapPage({ ctx, slug, ref }: { ctx: ContentCtx; slug: string; ref?: string }) {
+  const repo = await loadRepoHere(ctx, slug);
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  const refParam = ref || null;
+  const overview = await orNotFound(getAbapOverview(ctx.actor, repo.id, refParam));
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader
+        ctx={ctx}
+        repo={repo}
+        active="abap"
+        refs={refs}
+        refName={overview?.ref ?? null}
+        refHref={(r) => repoAbapHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r)}
+        abap
+      />
+      {!overview || overview.objectCount === 0 ? (
+        <p className="muted" data-testid="abap-empty">
+          Keine ABAP-Objekte im abapGit-Format gefunden.
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted">
+              {overview.objectCount} Objekt{overview.objectCount === 1 ? "" : "e"} · Stand{" "}
+              <Link href={repoCommitHref(ctx.place, repo.slug, overview.commit)} className="link font-mono">
+                {shortOid(overview.commit)}
+              </Link>
+              {overview.truncated ? " · sehr großes Repo, nicht alle Beschreibungen geladen" : ""}
+            </p>
+            <div className="flex items-center gap-2">
+              <ListFilter targetId="abap-objects" label="Name filtern" placeholder="Name filtern …" />
+              <HelpLink to="abap" />
+            </div>
+          </div>
+          <div id="abap-objects" className="flex flex-col gap-4" data-testid="abap-objects">
+            {overview.packages.map((pkg) => (
+              <section key={pkg.folder} className="card flex flex-col gap-3" data-filter-group data-testid="abap-package">
+                <h3 className="flex flex-wrap items-baseline gap-2">
+                  <span className="font-mono text-sm font-semibold">{pkg.folder || "/"}</span>
+                  {pkg.description && <span className="text-sm text-muted">{pkg.description}</span>}
+                </h3>
+                {pkg.groups.map((group) => (
+                  <div key={group.type} data-filter-group>
+                    <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                      {group.label} ({group.objects.length})
+                    </h4>
+                    <ul className="divide-y divide-line rounded-md border border-line text-sm">
+                      {group.objects.map((o) => (
+                        <li key={o.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5" data-filter-text={`${o.name} ${o.description ?? ""}`.toLowerCase()} data-testid="abap-object">
+                          <Link href={repoAbapHref(ctx.place, repo.slug, refParam, o.key)} className="link font-mono font-medium">
+                            {o.name}
+                          </Link>
+                          {o.description && <span className="min-w-0 flex-1 text-muted">{o.description}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            ))}
+            <p className="muted" data-filter-empty hidden>
+              Kein Objekt passt zum Filter.
+            </p>
+          </div>
+        </>
+      )}
+      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
+    </section>
+  );
+}
+
+export async function RepoAbapObjectPage({ ctx, slug, path: rawPath, ref }: { ctx: ContentCtx; slug: string; path: string[]; ref?: string }) {
+  const repo = await loadRepoHere(ctx, slug);
+  const key = decodePath(rawPath);
+  const refs = await listRepoRefs(ctx.actor, repo.id);
+  const refParam = ref || null;
+  const obj = await orNotFound(getAbapObject(ctx.actor, repo.id, { ref: refParam, key }));
+  const meta = obj.metadata;
+  const sources = obj.sections.filter((s) => s.kind !== "xml");
+  const xmls = obj.sections.filter((s) => s.kind === "xml");
+  return (
+    <section className="flex flex-col gap-4">
+      <RepoHeader
+        ctx={ctx}
+        repo={repo}
+        active="abap"
+        refs={refs}
+        refName={obj.ref}
+        refHref={(r) => repoAbapHref(ctx.place, repo.slug, r === repo.defaultBranch ? null : r, key)}
+        abap
+      />
+      <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Pfad">
+        <Link href={repoAbapHref(ctx.place, repo.slug, refParam)} className="link">
+          ABAP-Objekte
+        </Link>
+        <span className="text-muted">/</span>
+        <Link href={repoTreeHref(ctx.place, repo.slug, refParam, obj.folder)} className="link font-mono">
+          {obj.folder || repo.slug}
+        </Link>
+      </nav>
+      <div className="card flex flex-col gap-3" data-testid="abap-object-head">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">{obj.typeLabel}</p>
+          <h3 className="font-mono text-lg font-semibold" data-testid="abap-object-name">
+            {obj.name}
+          </h3>
+          {meta.description && (
+            <p className="text-sm" data-testid="abap-object-description">
+              {meta.description}
+            </p>
+          )}
+        </div>
+        {meta.facts.length > 0 && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" data-testid="abap-facts">
+            {meta.facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted">{label}</dt>
+                <dd className="font-mono">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {meta.tables.map((t) => (
+          <div key={t.title} className="overflow-x-auto">
+            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{t.title}</h4>
+            <table className="w-full text-left text-sm" data-testid="abap-table">
+              <thead>
+                <tr className="border-b border-line">
+                  {t.columns.map((c) => (
+                    <th key={c} className="px-2 py-1 font-medium">
+                      {c}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {t.rows.map((row, i) => (
+                  <tr key={i} className="border-b border-line last:border-0">
+                    {row.map((cell, j) => (
+                      <td key={j} className={j === 0 ? "px-2 py-1 font-mono" : "px-2 py-1"}>
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+      {sources.map((s, i) => (
+        <section key={s.path} className="flex flex-col gap-2" data-testid="abap-section">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-semibold" data-testid="abap-section-title">
+              {s.title}
+            </h3>
+            <Link href={repoFileHref(ctx.place, repo.slug, refParam, s.path)} className="link font-mono text-xs">
+              {s.fileName}
+            </Link>
+          </div>
+          {s.kind === "other" || !s.file || s.file.text === null ? (
+            <p className="text-sm text-muted">{s.file?.binary ? "Binärdatei — " : ""}Inhalt in der Dateiansicht.</p>
+          ) : (
+            <>
+              {s.file.truncated && <p className="text-sm text-muted">Datei ist groß — gezeigt wird nur der Anfang.</p>}
+              <CodeView text={s.file.text} fileName={s.fileName} anchorPrefix={`t${i}-`} />
+            </>
+          )}
+        </section>
+      ))}
+      {xmls.map((s, i) => (
+        <details key={s.path} className="rounded-lg border border-line bg-surface" data-testid="abap-xml">
+          <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm">
+            <span className="font-medium">{s.title}</span>
+            <span className="font-mono text-xs text-muted">{s.fileName}</span>
+          </summary>
+          <div className="flex flex-col gap-2 border-t border-line p-2">
+            <Link href={repoFileHref(ctx.place, repo.slug, refParam, s.path)} className="link text-xs">
+              In der Dateiansicht öffnen
+            </Link>
+            {s.file?.text != null && <CodeView text={s.file.text} fileName={s.fileName} anchorPrefix={`x${i}-`} />}
+          </div>
+        </details>
+      ))}
+      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
     </section>
   );
 }

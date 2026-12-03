@@ -7,6 +7,29 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-03.2 — ABAP lesbar im Repo, ZIP importieren ([#73](https://github.com/soschlegel/digital-brain/pull/73))
+
+- **Neu: ZIP importieren.** Im Reiter **Repos** gibt es **ZIP importieren**:
+  Ein ZIP — etwa ein Export aus abapGit oder ein von GitHub geladenes ZIP —
+  wird zu einem neuen Repo oder zu einem neuen Stand in einem vorhandenen
+  eigenen Repo. Der neue Stand entspricht genau dem ZIP; was fehlt, fällt
+  weg und bleibt im Verlauf. Ein erneuter Export zeigt so sauber, was sich
+  geändert hat. Ein gemeinsamer Wurzelordner im ZIP wird weggelassen.
+- **Neu: ABAP-Objekte.** Repos mit ABAP-Code im abapGit-Format haben die
+  Ansicht **ABAP-Objekte**: Objekte nach Paket und Art (Klasse, Interface,
+  Programm, Funktionsgruppe, Tabelle, Datenelement, CDS-View …) mit Namen
+  und Kurzbeschreibung, mit Filter. Ein Objekt zeigt alle seine Teile auf
+  einer Seite (bei Klassen z. B. Hauptteil, lokale Teile, Testklassen),
+  dazu Eckdaten wie die Felder einer Tabelle; die XML-Dateien stehen
+  eingeklappt am Ende.
+- ABAP-Code (`.abap`) wird jetzt überall farbig hervorgehoben und in der
+  Suche als Code mit Zeilenangabe gefunden.
+- **Sicherheit:** Das ZIP wird nie auf die Platte entpackt. Abgelehnt
+  werden Pfade, die aus dem ZIP herausführen, Symlinks, ein `.git`-Ordner,
+  verschlüsselte Dateien und zu große Inhalte (höchstens 50 MB, 5 000
+  Dateien, entpackt 200 MB) — auch, wenn das ZIP falsche Größen angibt.
+  Importieren darf, wer im Projekt bzw. Topic bearbeiten darf.
+
 ## 2026-12-03.1 — Topics per KI-Assistent anlegen ([#72](https://github.com/soschlegel/digital-brain/pull/72))
 
 - **Neu: Topics aus dem KI-Assistenten anlegen.** Ein API-Key hat den

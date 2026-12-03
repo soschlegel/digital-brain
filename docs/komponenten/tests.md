@@ -11,6 +11,9 @@
   mit beliebig vielen Seiten, optional Link-Anmerkungen, gut sichtbarer
   Kopfzeile und JavaScript beim Öffnen; `makeDocx`, `makeZip`), auch von
   E2E-Specs genutzt.
+- `tests/support/abap.ts`: erfundenes abapGit-Projekt (`demoAbapProject`,
+  optional zweite Fassung) und `zipFiles` (ZIP mit yazl, optional mit
+  Wurzelordner) — für `tests/db/git-import.db.test.ts` und `e2e/abap.spec.ts`.
 - **Playwright** (`npm run test:e2e`, nur Chromium): `scripts/e2e.mjs` legt
   die E2E-Datenbank (`E2E_DATABASE_NAME`, Standard `digitalbrain_e2e`, muss
   auf `_e2e`/`_test` enden) frisch an, migriert, legt den Admin

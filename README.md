@@ -142,6 +142,9 @@ bearbeiten.
 und pushen kann, und Spiegel externer Repositories (nur lesend, regelmäßig
 und auf Knopfdruck abgeholt). Dazu gibt es Dateibaum, Syntaxhervorhebung,
 README-Anzeige, Verlauf, Diffs, Branches und Tags sowie die Suche im Code.
+Ein ZIP (z. B. ein abapGit-Export) lässt sich als neues Repo oder als neuer
+Stand importieren; ABAP-Code im abapGit-Format erscheint zusätzlich lesbar
+als **ABAP-Objekte** (je Objekt alle Teile auf einer Seite, mit Eckdaten).
 
 **Transfer zwischen Geräten.** Dateien und Texte werden abgelegt und
 erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
