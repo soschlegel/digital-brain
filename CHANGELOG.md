@@ -29,6 +29,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   verschlüsselte Dateien und zu große Inhalte (höchstens 50 MB, 5 000
   Dateien, entpackt 200 MB) — auch, wenn das ZIP falsche Größen angibt.
   Importieren darf, wer im Projekt bzw. Topic bearbeiten darf.
+
 ## 2026-12-03.1 — Topics per KI-Assistent anlegen ([#72](https://github.com/soschlegel/digital-brain/pull/72))
 
 - **Neu: Topics aus dem KI-Assistenten anlegen.** Ein API-Key hat den
