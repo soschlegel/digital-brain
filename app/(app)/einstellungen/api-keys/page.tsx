@@ -101,6 +101,11 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
                     <p className="text-xs" data-testid="api-key-transfer">
                       Transfer: {TRANSFER_LABEL[k.transferAccess]}
                     </p>
+                    {k.topicCreate && (
+                      <p className="text-xs" data-testid="api-key-topic-create">
+                        Darf Topics anlegen
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
                     {!k.revokedAt && (

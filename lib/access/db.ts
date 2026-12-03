@@ -10,6 +10,7 @@ import { prisma, type Db } from "@/lib/prisma";
 
 import {
   atLeast,
+  canCreateTopic,
   canManageProject,
   canManageTopic,
   canConfigureGithubBackup,
@@ -205,6 +206,13 @@ export async function requireContentRole(actor: Actor, target: ContentTarget, mi
 export async function requireProjectManager(actor: Actor, projectId: string): Promise<ProjectView> {
   const view = await requireProjectView(actor, projectId);
   if (!view.canManage) throw new AccessDeniedError();
+  return view;
+}
+
+/** Topic anlegen: Web-Sitzung als Projekt-Manager oder Key nach der engen Ausnahme (rules.ts, canCreateTopic). */
+export async function requireTopicCreator(actor: Actor, projectId: string): Promise<ProjectView> {
+  const view = await requireProjectView(actor, projectId);
+  if (!canCreateTopic(actor, view.ctx)) throw new AccessDeniedError();
   return view;
 }
 

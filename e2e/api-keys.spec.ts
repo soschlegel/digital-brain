@@ -119,6 +119,42 @@ test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key 
   expect(tools).not.toContain("create_note");
 });
 
+test("API-Key: Schalter „Darf Topics anlegen“ beim Anlegen und Bearbeiten, Werkzeug create_topic", async ({ page }) => {
+  const id = uid();
+  const project = `E2E Topic-Key ${id}`;
+  const keyName = `Topics ${id}`;
+  await loginAsAdmin(page);
+  await createProject(page, project);
+
+  await page.goto("/einstellungen/api-keys");
+  await page.getByLabel("Name", { exact: true }).fill(keyName);
+  await page.getByLabel(`Zugriff auf Projekt ${project}`).selectOption("WRITE");
+  await expect(page.getByLabel("Darf Topics anlegen")).not.toBeChecked();
+  await page.getByLabel("Darf Topics anlegen").check();
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  const plain = (await page.getByTestId("new-api-key").textContent()) ?? "";
+  const row = page.getByTestId(`api-key-${keyName}`);
+  await expect(row.getByTestId("api-key-topic-create")).toHaveText("Darf Topics anlegen");
+
+  const tools = async () => {
+    const res = await page.request.post("/api/mcp", {
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${plain}` },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    });
+    return ((await res.json()) as { result?: { tools?: Array<{ name: string }> } }).result?.tools?.map((t) => t.name) ?? [];
+  };
+  expect(await tools()).toContain("create_topic");
+
+  // Bearbeiten: Schalter vorausgewählt, ausschalten → Werkzeug weg
+  await row.getByRole("link", { name: `Key „${keyName}“ bearbeiten` }).click();
+  await expect(page.getByLabel("Darf Topics anlegen")).toBeChecked();
+  await page.getByLabel("Darf Topics anlegen").uncheck();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByTestId("api-key-saved")).toBeVisible();
+  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-topic-create")).toHaveCount(0);
+  expect(await tools()).not.toContain("create_topic");
+});
+
 test("@pflicht Adresse des KI-Connectors in der Verwaltung, Anzeige auf der API-Key-Seite", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto("/verwaltung");

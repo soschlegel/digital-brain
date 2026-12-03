@@ -6,6 +6,7 @@ import {
   canConfigureGithubBackup,
   canDeletePrivateProjectAsAdmin,
   canCreateProject,
+  canCreateTopic,
   canManageProject,
   canManageTopic,
   canOverseePrivateProjects,
@@ -17,6 +18,7 @@ import {
   effectiveProjectRole,
   effectiveTopicRole,
   memberContentRole,
+  keyMayCreateTopics,
   keyTopicCap,
   maxRole,
   minRole,
@@ -232,6 +234,33 @@ describe("Transfer-Ablage (eigenes Key-Recht, unabhängig von Scopes)", () => {
     expect(canUseTransfer(withTransfer("READ_SEND"), "send")).toBe(true);
     expect(canUseTransfer(withTransfer("READ_SEND"), "manage")).toBe(false);
     expect(transferAccessOf(admin)).toBe("READ_SEND");
+  });
+});
+
+describe("Topics anlegen (enge Ausnahme von Regel 5)", () => {
+  const withSwitch = (scopes: KeyScope[], base: Actor = user(), on = true): Actor => ({
+    ...(key(scopes, base) as Extract<Actor, { kind: "apiKey" }>),
+    topicCreate: on,
+  });
+  it("Web: Projekt-Manager; Key: Schalter + Projekt-WRITE + Verwaltungsrecht des Nutzers", () => {
+    expect(canCreateTopic(user(), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canCreateTopic(user(), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    const write: KeyScope[] = [{ projectId: P, access: "WRITE" }];
+    expect(canCreateTopic(withSwitch(write), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canCreateTopic(withSwitch(write, owner), ctx())).toBe(true);
+    // ohne Schalter, nur READ, nur Topic-Scope, Nutzer nur Editor → nein
+    expect(canCreateTopic(withSwitch(write, user(), false), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(key(write), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch([{ projectId: P, access: "READ" }]), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch([{ topicId: T1, access: "WRITE" }]), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch(write), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    // Admin: in offenen Projekten ja, in privaten nicht (Regel 1)
+    expect(canCreateTopic(withSwitch(write, admin), ctx())).toBe(true);
+    expect(canCreateTopic(withSwitch(write, admin), ctx({ isPrivate: true }))).toBe(false);
+    // Werkzeugliste
+    expect(keyMayCreateTopics(withSwitch(write))).toBe(true);
+    expect(keyMayCreateTopics(withSwitch([{ topicId: T1, access: "WRITE" }]))).toBe(false);
+    expect(keyMayCreateTopics(key(write))).toBe(false);
   });
 });
 

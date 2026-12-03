@@ -153,7 +153,11 @@ Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
-Verwaltung sind über MCP nicht möglich.
+Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key
+mit dem Schalter „Darf Topics anlegen“ und Schreibrecht am ganzen Projekt
+legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Gelesene
+Inhalte stehen im Text und in den strukturierten Daten der Antwort, beide
+als Daten gekennzeichnet.
 
 **Anmeldung.** Über GitHub oder Google, nur für eingeladene Nutzer. Der erste
 Administrator kommt aus `INITIAL_ADMIN_EMAIL`. Optional (oder auf Wunsch des
@@ -166,7 +170,8 @@ einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
 jederzeit widerrufbar. Zugriffe, Laufzeit, Name und Transfer-Recht lassen
 sich nachträglich ändern, ohne dass sich der Key selbst ändert; das wirkt
 beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
-nutzen darf (aus, ablegen, lesen und ablegen). Keys dienen für MCP und als
+nutzen darf (aus, ablegen, lesen und ablegen), ein Schalter, ob er Topics
+anlegen darf (Standard aus). Keys dienen für MCP und als
 Passwort für Git.
 
 **Live-Aktualisierung.** Listen, Detailseiten und die Übersicht laden sich

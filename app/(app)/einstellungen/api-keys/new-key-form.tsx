@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/action-form";
 import { claudeCodeCommand, CopyBlock } from "@/components/mcp-connect";
 import type { ActionState } from "@/lib/action";
 
-import { ScopePicker, TransferSelect, type ScopeTarget } from "./scope-picker";
+import { ScopePicker, TopicCreateToggle, TransferSelect, type ScopeTarget } from "./scope-picker";
 
 /** Neuen API-Key anlegen; zeigt den Klartext genau einmal. */
 export function NewKeyForm({
@@ -78,6 +78,7 @@ export function NewKeyForm({
           </select>
         </div>
         <ScopePicker targets={targets} />
+        <TopicCreateToggle id="key-topic-create" />
         <TransferSelect id="key-transfer" />
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label="Key anlegen" />

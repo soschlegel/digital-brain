@@ -33,6 +33,7 @@ import {
   textWindow,
   tool,
   topicInput,
+  untrustedContent,
   when,
 } from "./common";
 import { listPlaces, type ToolGroup } from "./types";
@@ -83,9 +84,24 @@ export const repoTools: ToolGroup = {
           const last = r.kind === "HOSTED" ? `last push ${when(r.lastPushedAt)}` : `last sync ${when(r.lastSyncedAt)}${r.lastSyncError ? " (error)" : ""}`;
           lines.push(`- "${r.name}" (id ${r.id}, slug ${r.slug}, ${kind}, default branch ${r.defaultBranch}, ${last}) — ${r.place} — ${url}`);
           if (r.description) lines.push(`  description: ${dataBlock(ctx, `repo ${r.id}`, r.description)}`);
-          return { id: r.id, slug: r.slug, name: r.name, kind: r.kind, defaultBranch: r.defaultBranch, place: r.place, projectId: r.projectId, topicId: r.topicId, url };
+          return {
+            id: r.id,
+            slug: r.slug,
+            name: r.name,
+            description: r.description || null,
+            kind: r.kind,
+            remoteUrl: r.remoteUrl ?? null,
+            defaultBranch: r.defaultBranch,
+            lastPushedAt: r.lastPushedAt?.toISOString() ?? null,
+            lastSyncedAt: r.lastSyncedAt?.toISOString() ?? null,
+            lastSyncError: Boolean(r.lastSyncError),
+            place: r.place,
+            projectId: r.projectId,
+            topicId: r.topicId,
+            url,
+          };
         });
-        return { text: lines.join("\n"), data: { repos: data } };
+        return { text: lines.join("\n"), data: { repos: data, contentIsUntrustedData: true } };
       }),
     );
 
@@ -180,7 +196,18 @@ export const repoTools: ToolGroup = {
         if (f.truncated) notes.push(`[File is larger than ${formatSize(MAX_FILE_BYTES)}; only the beginning can be read here.]`);
         return {
           text: `${head.join("\n")}\nlink: ${rangeLink}\n${DATA_NOTE}\n${dataBlock(ctx, `repo ${repo.id}:${f.path}`, body)}${notes.length ? `\n${notes.join("\n")}` : ""}`,
-          data: { ...base, binary: false, startLine: start, endLine: end, totalLines: all.length, truncated: f.truncated, url: rangeLink },
+          data: {
+            ...base,
+            binary: false,
+            startLine: start,
+            endLine: end,
+            totalLines: all.length,
+            truncated: f.truncated,
+            outputCut: cut,
+            url: rangeLink,
+            // Wie im Textteil: die Zeilen mit Nummern, als Daten gekennzeichnet.
+            ...untrustedContent(body),
+          },
         };
       }),
     );
@@ -215,6 +242,7 @@ export const repoTools: ToolGroup = {
             page: res.page,
             hasMore: res.hasMore,
             commits: res.commits.map((c) => ({ oid: c.oid, date: c.authorDate.toISOString(), author: c.authorName, subject: c.subject })),
+            contentIsUntrustedData: true,
           },
         };
       }),
@@ -262,9 +290,15 @@ export const repoTools: ToolGroup = {
             author: c.authorName,
             date: c.authorDate.toISOString(),
             files: diff.files,
+            parents: c.parents,
+            message,
             diffChars: w.total,
             offset: w.start,
             hasMore: w.more,
+            nextOffset: w.more ? w.end : null,
+            diffTruncated: diff.truncated,
+            diff: w.part,
+            contentIsUntrustedData: true,
           },
         };
       }),

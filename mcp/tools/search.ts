@@ -129,10 +129,12 @@ export const searchTools: ToolGroup = {
             ...(fromSummary ? { fromGeneratedSummary: true } : {}),
             url,
             snippet: h.snippet,
+            // Die ganze Fundstelle wie im Textteil (gekürzt wie dort).
+            content: body,
             score: Number(h.score.toFixed(5)),
           };
         });
-        return { text: lines.join("\n"), data: { query: a.query, hits: data } };
+        return { text: lines.join("\n"), data: { query: a.query, hits: data, contentIsUntrustedData: true } };
       }),
     );
   },
