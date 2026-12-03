@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { ActionForm } from "@/components/action-form";
 import type { ActionState } from "@/lib/action";
@@ -176,5 +176,192 @@ export function NewRepoForm({ action }: { action: (state: ActionState, form: For
         </>
       )}
     </ActionForm>
+  );
+}
+
+/**
+ * „ZIP importieren“: neues Repo aus einem ZIP oder neuer Commit in einem
+ * vorhandenen eigenen Repo (Baum = ZIP-Inhalt). Sendet die Datei als
+ * Datenstrom an PUT /api/repos/import; Prüfungen und Grenzen macht der Server.
+ */
+export function ZipImportForm({
+  projectId,
+  topicId,
+  repos,
+  maxBytes,
+}: {
+  projectId: string;
+  topicId: string | null;
+  /** Eigene Repos am Ort (keine Spiegel). */
+  repos: Array<{ id: string; name: string }>;
+  maxBytes: number;
+}) {
+  const router = useRouter();
+  const [mode, setMode] = useState<"new" | "existing">("new");
+  const [file, setFile] = useState<File | null>(null);
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  function pick(f: File | null) {
+    setFile(f);
+    setError(null);
+    setStatus(null);
+    if (!f) return;
+    const base = f.name.replace(/\.zip$/i, "");
+    if (!name.trim()) setName(base.slice(0, 100));
+    setMessage(`ZIP-Import ${f.name}`.slice(0, 2000));
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setStatus(null);
+    if (!file) return setError("Bitte eine ZIP-Datei wählen.");
+    if (file.size > maxBytes) return setError(`Das ZIP ist größer als ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+    const form = new FormData(e.currentTarget);
+    const q = new URLSearchParams({ fileName: file.name, message: message.trim() });
+    if (mode === "existing") {
+      q.set("repoId", String(form.get("repoId") ?? ""));
+    } else {
+      q.set("projectId", projectId);
+      if (topicId) q.set("topicId", topicId);
+      q.set("name", name.trim());
+      const slug = String(form.get("slug") ?? "").trim();
+      if (slug) q.set("slug", slug);
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/repos/import?${q.toString()}`, { method: "PUT", body: file, headers: { "Content-Type": "application/zip" } });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; href?: string; changed?: boolean; files?: number };
+      if (!res.ok) return setError(data.error ?? `Import fehlgeschlagen (${res.status}).`);
+      if (data.changed === false) {
+        setStatus("Keine Änderungen — der Inhalt entspricht schon dem Stand im Repo.");
+        return;
+      }
+      setStatus(`Importiert (${data.files ?? 0} Dateien).`);
+      if (data.href) router.push(data.href);
+      router.refresh();
+    } catch {
+      setError("Verbindung fehlgeschlagen.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3" data-testid="zip-import-form">
+      <fieldset className="flex flex-wrap gap-4 text-sm">
+        <legend className="label">Ziel</legend>
+        <label className="flex items-center gap-1">
+          <input type="radio" name="mode" value="new" checked={mode === "new"} onChange={() => setMode("new")} />
+          Neues Repo
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="radio" name="mode" value="existing" checked={mode === "existing"} disabled={repos.length === 0} onChange={() => setMode("existing")} />
+          Neuer Stand in vorhandenem Repo
+        </label>
+      </fieldset>
+      <div>
+        <label htmlFor="zip-file" className="label">
+          ZIP-Datei
+        </label>
+        <input id="zip-file" name="file" type="file" accept=".zip,application/zip" className="input" required onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+      </div>
+      {mode === "new" ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="zip-name" className="label">
+              Name des Repos
+            </label>
+            <input id="zip-name" className="input" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="zip-slug" className="label">
+              Kurzname (optional)
+            </label>
+            <input id="zip-slug" name="slug" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={80} pattern="[a-z0-9][a-z0-9._\-]*" placeholder="aus dem Namen" />
+          </div>
+        </div>
+      ) : (
+        <div className="sm:w-1/2">
+          <label htmlFor="zip-repo" className="label">
+            Repo
+          </label>
+          <select id="zip-repo" name="repoId" className="input">
+            {repos.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">Der neue Stand ersetzt alle Dateien im Standard-Branch — was im ZIP fehlt, fällt weg (bleibt im Verlauf).</p>
+        </div>
+      )}
+      <div>
+        <label htmlFor="zip-message" className="label">
+          Commit-Nachricht
+        </label>
+        <input id="zip-message" className="input" maxLength={2000} value={message} placeholder="ZIP-Import <Dateiname>" onChange={(e) => setMessage(e.target.value)} />
+      </div>
+      <p className="text-xs text-muted">
+        Höchstens {Math.round(maxBytes / 1024 / 1024)} MB, 5 000 Dateien, entpackt 200 MB. Liegt alles in einem gemeinsamen Ordner, wird er weggelassen.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className="btn-primary" disabled={busy}>
+          {busy ? "Importiere …" : "ZIP importieren"}
+        </button>
+        {error && (
+          <span role="alert" className="text-sm text-danger">
+            {error}
+          </span>
+        )}
+        {status && (
+          <span role="status" className="text-sm text-muted" data-testid="zip-import-status">
+            {status}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Filterfeld für eine serverseitig gerenderte Liste: blendet Einträge
+ * (`[data-filter-text]`) ohne Treffer aus, ebenso Gruppen
+ * (`[data-filter-group]`) ohne sichtbare Einträge.
+ */
+export function ListFilter({ targetId, label, placeholder }: { targetId: string; label: string; placeholder?: string }) {
+  const [value, setValue] = useState("");
+  function apply(v: string) {
+    setValue(v);
+    const root = document.getElementById(targetId);
+    if (!root) return;
+    const needle = v.trim().toLowerCase();
+    let shown = 0;
+    root.querySelectorAll<HTMLElement>("[data-filter-text]").forEach((el) => {
+      const hit = !needle || (el.dataset.filterText ?? "").includes(needle);
+      el.hidden = !hit;
+      if (hit) shown++;
+    });
+    // Innerste Gruppen zuerst, damit äußere ihre ausgeblendeten Kinder sehen.
+    [...root.querySelectorAll<HTMLElement>("[data-filter-group]")].reverse().forEach((g) => {
+      g.hidden = Boolean(needle) && !g.querySelector("[data-filter-text]:not([hidden])");
+    });
+    const empty = root.querySelector<HTMLElement>("[data-filter-empty]");
+    if (empty) empty.hidden = shown > 0;
+  }
+  return (
+    <input
+      type="search"
+      className="input sm:max-w-xs"
+      aria-label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => apply(e.target.value)}
+      data-testid="list-filter"
+    />
   );
 }

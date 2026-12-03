@@ -27,6 +27,8 @@ export const HELP_LINKS = {
   suche: "/hilfe/suchen#filter",
   grafiken: "/hilfe/grafiken",
   repos: "/hilfe/repos-und-git",
+  zipImport: "/hilfe/repos-und-git#ein-zip-importieren",
+  abap: "/hilfe/repos-und-git#abap-objekte",
   transfer: "/hilfe/transfer",
   handy: "/hilfe/am-handy",
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
