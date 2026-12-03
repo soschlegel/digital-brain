@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-03.4 — Sicherung nach GitHub tritt zurück ([#75](https://github.com/soschlegel/digital-brain/pull/75))
+
+- **Geändert: Sicherung nach GitHub als eingeklappte Zeile.** Auf der
+  Übersicht eines Projekts oder Topics steht die Sicherung jetzt unten als
+  eine Zeile mit dem letzten Stand. Ein Klick klappt sie auf; schlägt eine
+  Sicherung fehl, öffnet sie sich von selbst.
+
 ## 2026-12-03.3 — Aufgeräumte Oberfläche ([#74](https://github.com/soschlegel/digital-brain/pull/74))
 
 - **Kopfzeile in einer Zeile.** Oben stehen nur noch **Übersicht**,

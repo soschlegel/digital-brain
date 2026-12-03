@@ -162,3 +162,7 @@ Entfernen).
 
 **Nicht automatisch geprüft:** ein echter Push zu github.com und die
 Bedeutung von `permissions.push` für fein abgestufte Tokens.
+
+Oberfläche: Der Abschnitt steht am Ende der Übersicht als eingeklappte Zeile
+(`<details>`, Kurzstand in der Zeile); nur ein fehlgeschlagener Lauf klappt ihn
+von selbst auf.

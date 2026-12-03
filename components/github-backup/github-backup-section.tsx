@@ -73,10 +73,18 @@ export async function GithubBackupSection({ actor, projectId, topicId, kind }: {
   const idPrefix = topicId ? "gh-topic" : "gh-project";
   const place = topicId ?? null;
   return (
-    <section className="card flex max-w-xl flex-col gap-3" data-testid="github-backup">
+    // Eingeklappt: Die Sicherung ist eine Nebensache der Übersicht. Nur ein
+    // fehlgeschlagener Lauf klappt sie von selbst auf.
+    <details className="card max-w-xl" data-testid="github-backup" open={t?.status === "FAILED"}>
+      <summary className="cursor-pointer text-sm">
+        <span className="font-medium">Sicherung nach GitHub</span>{" "}
+        <span className="text-muted" data-testid="github-backup-summary">
+          · {!t ? "nicht eingerichtet" : t.status === "FAILED" ? "letzter Lauf fehlgeschlagen" : t.lastSuccessAt ? `zuletzt ${formatDateTime(t.lastSuccessAt)}` : "eingerichtet"}
+        </span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
       <LiveRefresh types={["github.backup"]} projectId={projectId} topicId={topicId ?? null} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Sicherung nach GitHub</h2>
+      <div className="flex justify-end">
         <HelpLink to="githubSicherung" />
       </div>
       <p className="muted text-sm">
@@ -179,6 +187,7 @@ export async function GithubBackupSection({ actor, projectId, topicId, kind }: {
           </div>
         </details>
       )}
-    </section>
+      </div>
+    </details>
   );
 }
