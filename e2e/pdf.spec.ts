@@ -12,7 +12,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 
 import { makePdf } from "../tests/support/fixtures";
 
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, expand, loginAsAdmin, uid } from "./support/helpers";
 
 const PAGES = [
   ["Ein kurzes Handbuch.", "Hier steht ein Link zur Beispielseite."],
@@ -128,6 +128,7 @@ test("PDF-Betrachter am Desktop: Seiten, Blättern, Zoom, Download, Links, älte
   await expectViewerWorks(page, { screenshot: "pdf-desktop.png" });
 
   // Neue Version hochladen → ältere über „Ansehen“ im Betrachter.
+  await expand(page, "file-replace-menu");
   await page.getByTestId("file-replace").locator("input[type=file]").setInputFiles({
     name: "handbuch.pdf",
     mimeType: "application/pdf",

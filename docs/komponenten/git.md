@@ -195,7 +195,9 @@ Kopieren mit Hinweis „Passwort = API-Key“, Formular „Neues Repo“). Repo-
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
 Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
 Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
-[notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
+[notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“; der
+Suchindex nur als Hinweis, solange er wartet oder fehlgeschlagen ist (mit
+Link auf die Einstellungen, Seite lädt sich beim Warten selbst neu).
 Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
 200 KB/5000 Zeilen), Zeilennummern als Sprungmarken, Bereich aus
 `?zeilen=` hervorgehoben, Markdown wahlweise gerendert, PDFs (bis 50 MB) im
@@ -203,7 +205,8 @@ PDF-Betrachter der App über den Rohinhalt (`/api/repos/<id>/raw`, weiterhin
 Anhang mit Sandbox — pdf.js liest nur die Bytes), andere Binärdateien nur
 Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
 Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
-Token, Intervall; Verschieben; Index neu; Löschen).
+Token, Intervall; Verschieben; Suchindex mit Status, „Neu indexieren“ und
+„Index neu aufbauen“; Löschen).
 
 **ABAP-Objekte (abapGit)** (`lib/git/abap/`, Routen `…/repos/<repo>/abap` und
 `…/abap/<ordner>/<name>.<typ>`): Reiter „ABAP-Objekte“, wenn der Stand wie

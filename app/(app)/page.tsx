@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { QuickNote } from "@/components/overview/quick-note";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { RecentList } from "@/components/overview/recent-list";
@@ -154,9 +154,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                 <li key={v.project.id}>
                   <Link href={`/projekte/${v.project.slug}`} className="card block h-full hover:border-accent-500">
                     <span className="font-medium">{v.project.name}</span>
-                    <span className="mt-1 block text-xs text-muted">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                       {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
-                      {v.role !== "NONE" ? ` · ${MEMBER_ROLE_LABEL[v.role]}` : " · einzelne Topics"}
+                      <RoleTag role={v.role} compact testId="project-card-role" />
                     </span>
                   </Link>
                 </li>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { CreateDisclosure } from "@/components/create-disclosure";
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { ProjectFields } from "@/components/project-fields";
 import { listVisibleProjects } from "@/lib/access";
@@ -38,9 +38,9 @@ export default async function ProjectsPage() {
                 {v.project.isPrivate && <PrivateBadge />}
               </div>
               {v.project.description && <p className="muted mt-1 line-clamp-2">{v.project.description}</p>}
-              <p className="mt-2 text-xs text-muted">
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                 {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
-                {v.role !== "NONE" ? ` · ${MEMBER_ROLE_LABEL[v.role]}` : " · nur einzelne Topics"}
+                <RoleTag role={v.role} compact testId="project-card-role" />
               </p>
             </li>
           ))}
