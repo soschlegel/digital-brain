@@ -20,7 +20,8 @@ ordnen, versionieren, herunterladen, durchsuchen.
   der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
   `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen;
   Markdown gerendert wie Notizen, mit Mermaid-Diagrammen und hervorgehobenen
-  Codeblöcken, sanitisiert), Rasterbilder als `<img>`, PDF im eigenen
+  Codeblöcken, sanitisiert), Rasterbilder als `<img>` (Klick öffnet das
+  Bild-Vollbild, [notizen.md](notizen.md#bild-vollbild)), PDF im eigenen
   Betrachter (unten), sonst keine.
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher

@@ -15,7 +15,7 @@ der genaueste Eintrag als aktiv).
 | Adresse | Reiter | Inhalt |
 |---|---|---|
 | `/verwaltung` | Administration | MFA-Pflicht, Betreiber (Datenschutz/Nutzungsbedingungen), Adresse des KI-Connectors, Google Kalender |
-| `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA, Suche nach Name/E-Mail und Filter nach Status; Rolle ändern, sperren, MFA zurücksetzen |
+| `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA, Suche nach Name/E-Mail und Filter nach Status; Rolle ändern, sperren, MFA zurücksetzen, löschen (nur ohne Spuren); gesperrte Nutzer eingeklappt darunter |
 | `/verwaltung/benutzer/<id>` | Benutzerverwaltung | Detailseite: Konto (dieselben Aktionen) und **Projekte und Topics** |
 | `/verwaltung/ki` | KI-Endpunkte | LLM-Endpunkte anlegen, bearbeiten, testen, löschen; Status und Verbrauch ([llm.md](llm.md)) |
 | `/verwaltung/private-projekte` | Private Projekte | Private Projekte ohne Einblick: Name, Eigentümer, Anlagedatum; Löschen nach Eintippen des Namens ([projekte-topics.md](projekte-topics.md#private-projekte)) |
@@ -29,7 +29,65 @@ ergibt 404. Kontexthilfe: `verwaltung`, `benutzerverwaltung`,
 Der Server rendert alle Zeilen (Admins, überschaubare Zahl), die Liste
 blendet aus, was nicht passt. Suche: alle Wörter müssen in E-Mail oder
 Name vorkommen, ohne Groß/Klein (`lib/users/filter.ts`); dazu Status
-(Eingeladen/Aktiv/Gesperrt) und die Zahl „x von y Nutzern“.
+(Eingeladen/Aktiv) und die Zahl „x von y Nutzern“. **Gesperrte** stehen
+nicht in der Liste, sondern darunter in `<details>` „Gesperrte Nutzer (N)“
+(`data-testid="blocked-users"`, eingeklappt, nur bei N > 0, ohne
+JavaScript nutzbar); die Suche gilt dort mit („k von N“), der Statusfilter
+nicht.
+
+**Rolle ändern** (`user-controls.tsx`): `ActionForm` mit `requireChange` —
+der Knopf ist erst aktiv, wenn die Auswahl vom gespeicherten Stand abweicht,
+danach „Rolle gespeichert.“. Ursache der Meldung „Ändern macht nichts“: Der
+Dienst speicherte, aber `setUserRoleAction` lieferte keine Meldung und
+`ActionForm` zeigte bei Erfolg ohne Meldung nichts; die Auswahl stand
+ohnehin schon auf dem neuen Wert. Gleiche Auswahl schickte gar nichts
+(Dienst kehrt still zurück). Behoben zentral in `components/action-form.tsx`
+(Standard „Gespeichert.“ bei `resetOnSuccess={false}`, gespeicherte Werte
+werden neuer Ausgangsstand, Meldung verschwindet bei neuer Eingabe).
+
+## Nutzer löschen
+
+Nur wer **noch nichts hinterlassen** hat (`lib/users/deletion-rule.ts`, rein;
+Zählung in `loadFootprints`, `lib/users/service.ts`). Spuren — jede verhindert
+das Löschen:
+
+| Spur | Quelle |
+|---|---|
+| Projekte als Eigentümer | `Project.ownerId` (Restrict) |
+| Notizen angelegt/geändert, Notiz-Versionen | `Note.createdById/updatedById`, `NoteVersion.authorId` |
+| Dateien, Datei-Versionen | `FileEntry.createdById`, `FileVersion.authorId` |
+| Grafiken, Grafik-Versionen | `Diagram.createdById`, `DiagramVersion.authorId` |
+| Repos | `Repo.createdById` |
+| Links angelegt/geändert | `Bookmark.createdById/updatedById` |
+| Transfer-Einträge | `Drop.userId` |
+| Termine eingetragen | `CalendarEntry.userId` |
+| Sicherungen nach GitHub eingerichtet | `GithubBackupTarget.configuredById` |
+| KI-Einstellungen geändert | `LlmAssignment.updatedById` (ohne Fremdschlüssel) |
+| Aufgaben zugewiesen | `Task.assigneeIds` (ohne Fremdschlüssel) |
+| Nutzer eingeladen | `User.invitedById` |
+| Handelnder im AuditLog | `AuditLog.userId` (z. B. MFA, API-Key angelegt, Dev-Login; eine echte OAuth-Anmeldung schreibt keinen Eintrag) |
+
+Mitgelöscht (Cascade): Konten, Sitzungen, Wiederherstellungscodes,
+Projekt-/Topic-Mitgliedschaften, API-Keys samt Scopes, Push-Abos,
+Erinnerungs- und Kalender-Einstellungen. Einträge im AuditLog **über** den
+Nutzer (`entityId`) bleiben stehen.
+
+- Rechte: `canDeleteUser` (`lib/access`): Admin über Web, nie sich selbst.
+  Dazu im Dienst: nicht der letzte aktive Admin (kann praktisch nur bei
+  einem gesperrten Handelnden auftreten, wird trotzdem geprüft).
+- `deleteUser` prüft in **einer Transaktion**, nachdem die Zeile des Nutzers
+  mit `SELECT … FOR UPDATE` gesperrt ist: Gleichzeitiges Anlegen mit
+  Fremdschlüssel auf ihn wartet auf die Sperre und scheitert danach. Für die
+  beiden Verweise ohne Fremdschlüssel bleibt ein schmales Zeitfenster.
+- AuditLog `user.delete` mit E-Mail, Rolle, Status in `details`
+  (`entityId` ohne Fremdschlüssel).
+- Oberfläche: Knopf **Löschen** mit Rückfrage nur bei löschbaren Nutzern
+  (Liste und Detailseite, `listUsers` liefert `deletion` je Zeile,
+  `getUserDeletionCheck` für die Detailseite). In der Liste fehlt der Knopf
+  sonst nur; die Detailseite nennt Grund und Spuren
+  (`data-testid="user-delete-blocked"`). Nach dem Löschen von der
+  Detailseite Weiterleitung auf `/verwaltung/benutzer?geloescht=1`.
+- Keine Migration nötig.
 
 ## Zuordnungen auf der Detailseite
 
@@ -100,7 +158,8 @@ alle Topics. Belegt in `tests/db/user-assignments.db.test.ts` und
   schreibt nichts. `removeTopicMember` nimmt optional die Transaktion des
   Aufrufers (`tx`); die Rechteprüfung läuft auch dann dort.
 - `lib/users/service.ts`: `getUser` (Detailseite), `listUsers`,
-  `inviteUser`, `setUserRole`, `setUserBlocked`; MFA zurücksetzen in
+  `inviteUser`, `setUserRole`, `setUserBlocked`, `getUserDeletionCheck`,
+  `deleteUser`; MFA zurücksetzen in
   `lib/auth/mfa.ts`.
 - Gesperrte Nutzer: Rollen lassen sich entfernen, aber nicht neu vergeben.
 
@@ -113,8 +172,13 @@ Entfernen der Projekt-Rolle; Eigentümer/Admin/gesperrt),
 `tests/db/private-projects.db.test.ts` (private Projekte nur als Zahl,
 Zuweisen scheitert, keine Herkunft „Admin“), `e2e/private-projekte.spec.ts`,
 `tests/misc/user-filter.test.ts` (Suche/Status),
+`tests/misc/user-deletion.test.ts` (Regel „löschbar?“, `canDeleteUser`),
+`tests/db/user-delete.db.test.ts` (Löschen samt Cascade und AuditLog; nicht
+löschbar wegen Notiz, Eigentum, Aufgabe, AuditLog, Transfer; selbst, Nutzer,
+API-Key),
 `e2e/benutzerverwaltung.spec.ts` (Ablauf auf der Detailseite, Suche und
-Filter der Liste, Nicht-Admins, Mobilprofil: direkt über „Mehr“, ohne
-Überlauf),
+Filter der Liste, gesperrte Sektion, Rolle ändern mit Rückmeldung, Löschen
+aus Liste und Detailseite, Nutzer mit Inhalt nicht löschbar, Nicht-Admins,
+Mobilprofil: direkt über „Mehr“, ohne Überlauf),
 `e2e/auth.spec.ts`, `e2e/mfa.spec.ts` (Einladen, Sperren, MFA
 zurücksetzen über die Liste).

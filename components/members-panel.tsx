@@ -68,7 +68,7 @@ export function MembersPanel(props: {
                     m.user.email
                   )}
                 </span>
-                <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
+                <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex flex-wrap items-center gap-2" resetOnSuccess={false} requireChange>
                   <input type="hidden" name="userId" value={m.user.id} />
                   <select name="role" defaultValue={m.role} className="input w-auto" aria-label={`Rolle von ${m.user.email}`}>
                     {props.roles.map((r) => (

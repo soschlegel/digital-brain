@@ -7,6 +7,39 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-04.1 — Nutzer löschen, Bilder groß ansehen, App-Fenster
+
+- **Behoben: „Ändern“ in der Benutzerverwaltung zeigt jetzt, dass es
+  gespeichert hat.** Die Rolle wurde schon bisher gespeichert, aber ohne
+  jede Rückmeldung. Jetzt steht **Rolle gespeichert.** neben dem Knopf, und
+  der Knopf ist erst aktiv, wenn du eine andere Rolle gewählt hast. Dasselbe
+  gilt für **Ändern** bei den Mitgliedern eines Projekts oder Topics und für
+  andere Formulare, die nach dem Speichern stehen bleiben („Gespeichert.“).
+- **Neu: Nutzer löschen.** Admins können Personen löschen, die noch nichts
+  hinterlassen haben — vor allem Einladungen, die nie angenommen wurden.
+  Wer schon Inhalte oder Spuren hat, lässt sich weiter nur sperren; die
+  Seite der Person sagt, warum.
+- **Geändert: Gesperrte Nutzer** stehen in der Benutzerverwaltung in einer
+  eigenen, eingeklappten Zeile **Gesperrte Nutzer** unter der Liste.
+- **Neu: Bilder groß ansehen.** Ein Klick auf ein Bild in einer Notiz (auch
+  in der Vorschau des Editors), bei den Dateien oder im Transfer zeigt es
+  bildschirmfüllend. **Esc**, **×** oder ein Klick daneben schließen,
+  **Original öffnen** zeigt es in einem neuen Tab.
+- **Geändert: Die installierte App öffnet Links im vorhandenen Fenster.**
+  Ein Link zu deinem Digital Brain aus einer Mail, einem Chat oder einer
+  Erinnerung holt das offene App-Fenster nach vorn, statt ein neues zu
+  öffnen (Chrome und Edge). Auch Links in Notizen, die als volle Adresse auf
+  dein Digital Brain zeigen, bleiben im selben Fenster. Was du am Gerät
+  einstellen kannst, steht in der Hilfe unter „Am Handy“.
+- **Neu: Einstellungen → App.** Dort startest du die Installation als App
+  jederzeit von Hand oder findest die Anleitung für dein Gerät. Solange die
+  App nicht installiert ist, führt **App installieren** im Konto-Menü bzw.
+  unter **Mehr** dorthin.
+- Für den Betrieb: Keine Migration, keine neue Variable. Damit bereits
+  installierte Apps die neue Fensterregel übernehmen, liest der Browser das
+  App-Manifest neu ein (geschieht von selbst nach einiger Zeit; sonst App
+  einmal neu installieren).
+
 ## 2026-12-03.5 — Repos am Handy besser lesbar ([#76](https://github.com/soschlegel/digital-brain/pull/76))
 
 - **Behoben: Repo-Ansicht am Handy.** Die Reiter eines Repos (Dateien,

@@ -18,6 +18,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // Läuft die App schon, holt ein Link von außen (Mail, Chat, Mitteilung)
+    // dieses Fenster nach vorn und navigiert dorthin — statt jedes Mal ein
+    // neues App-Fenster zu öffnen (Chromium-Vorgabe auf dem Desktop). Wer
+    // „navigate-existing“ nicht kennt, nimmt „auto“.
+    launch_handler: { client_mode: ["navigate-existing", "auto"] },
     orientation: "any",
     background_color: "#f8f8f7",
     theme_color: "#ffffff",

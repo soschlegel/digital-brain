@@ -56,8 +56,8 @@ Betreiber des Servers.
 
 **Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
 Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
-*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen; Liste mit Suche und
-Statusfilter), *KI-Endpunkte* und *Private Projekte* (nur Name und
+*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen, Einladungen ohne
+Spuren löschen; Liste mit Suche und Statusfilter, Gesperrte eingeklappt), *KI-Endpunkte* und *Private Projekte* (nur Name und
 Eigentümer, löschen). Je Person zeigt
 eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
 („geerbt“ oder eigene) und vergibt dort Rechte; Topic-Abweichungen lassen
@@ -72,6 +72,7 @@ lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
 Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
 „Verwendet in“, welche Notizen darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
+Bilder öffnen per Klick bildschirmfüllend.
 
 **Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
 Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
@@ -189,7 +190,8 @@ Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 **Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
 Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und
 Vorschau. Über https lässt sich die App auf den Startbildschirm legen
-(PWA); unter Android erscheint sie dann im Teilen-Menü anderer Apps
+(PWA, auch von Hand unter *Einstellungen → App*); Links aus anderen Apps
+öffnen im vorhandenen App-Fenster. Unter Android erscheint sie im Teilen-Menü anderer Apps
 (Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in
 einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
 

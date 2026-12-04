@@ -7,7 +7,7 @@ import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components
 import { requireAdminPage } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors";
 import { getUserAssignments } from "@/lib/users/assignments";
-import { getUser } from "@/lib/users/service";
+import { getUser, getUserDeletionCheck } from "@/lib/users/service";
 
 import { resetUserTopicOverridesAction, setUserProjectRoleAction, setUserTopicRoleAction } from "../../actions";
 import { UserControls } from "../user-controls";
@@ -31,6 +31,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const actor = await requireAdminPage();
   const user = await loadUser(actor, id);
   const access = await getUserAssignments(actor, user.id);
+  const deletion = await getUserDeletionCheck(actor, user.id);
   const self = user.id === actor.userId;
 
   // Für den Client nur, was die Liste braucht (keine Map, keine Dates).
@@ -80,9 +81,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           </dd>
         </dl>
         <div className="flex flex-wrap items-center gap-3">
-          <UserControls user={user} self={self} />
+          <UserControls user={user} self={self} deletion={deletion} onDetailPage />
         </div>
-        {self && <p className="text-xs text-muted">Dich selbst kannst du nicht sperren.</p>}
+        {self && <p className="text-xs text-muted">Dich selbst kannst du weder sperren noch löschen.</p>}
       </section>
 
       <section className="flex flex-col gap-3">

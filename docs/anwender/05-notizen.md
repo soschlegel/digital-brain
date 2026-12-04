@@ -115,6 +115,12 @@ Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **N
 
 Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen.
 
+### Bilder groß ansehen
+
+Ein Klick auf ein Bild in einer Notiz (auch in der Vorschau des Editors) zeigt es bildschirmfüllend auf dunklem Grund. Der Mauszeiger wird dabei zur Lupe. Schließen kannst du mit **Esc**, mit dem **×** oben rechts oder mit einem Klick neben das Bild. **Original öffnen** zeigt das Bild in einem neuen Tab. Am Handy tippst du das Bild an und zoomst mit zwei Fingern hinein.
+
+Ist ein Bild selbst ein Link, öffnet ein Klick den Link. Genauso funktioniert es bei Bildern unter **Dateien** und im **Transfer**.
+
 ## Verweise einfügen
 
 Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere Notizen, Dateien (zum Beispiel ein PDF), gespeicherte Links und Grafiken.

@@ -43,6 +43,8 @@ Notizen ist nicht eigens begrenzt.
   blenden Bedienelemente je Zeigerart (z. B. Ziehgriff bzw. Kamera-Knopf).
 - **Reiter** der Projekt-/Topic-Seiten waagerecht wischbar; der aktive
   Reiter wird ins Bild geholt.
+- **Bilder groß** (`components/lightbox.tsx`, siehe [notizen.md](notizen.md#bild-vollbild)):
+  Tippen öffnet, Pinch-Zoom des Browsers bleibt (kein `touch-action: none`).
 - **Listen:** Dateiliste schmal einspaltig (Größe, Version, Datum, Index
   als Zeile unter dem Namen); Versionen einer Datei als Liste.
   Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
@@ -66,7 +68,35 @@ Notizen ist nicht eigens begrenzt.
 - **Manifest** `app/manifest.ts` → `/manifest.webmanifest`: Name,
   Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben, Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
-  Schnellnotiz, Teilen-Ziel (unten).
+  Schnellnotiz, Teilen-Ziel (unten), `id` `/`.
+- **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
+  Chromium öffnet bei einem Link in den Scope der installierten App (aus
+  Mail, Chat, Mitteilung; Desktop ab Chrome 139 „navigation capturing“)
+  standardmäßig ein **neues** App-Fenster. Mit `navigate-existing` wird das
+  zuletzt benutzte App-Fenster nach vorn geholt und navigiert; Browser ohne
+  Unterstützung nehmen `auto`. Quellen:
+  [MDN launch_handler](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/launch_handler),
+  [Chrome: Navigation management into installed PWAs](https://developer.chrome.com/docs/capabilities/pwa-navigation-management).
+  Ob ein Link überhaupt in der App landet, entscheidet das System (Android
+  „Unterstützte Links öffnen“, Chrome-App-Einstellungen am Desktop; iOS nie)
+  — beschrieben in der Anwender-Hilfe „Am Handy“. `handle_links` ist nicht
+  gesetzt (nur ein früher Vorschlag, in Chromium nicht ausgeliefert).
+  Nicht automatisch prüfbar: ob das Teilen-Ziel (POST) unter
+  `navigate-existing` im vorhandenen Fenster landet; die Spezifikation
+  behandelt POST-Starts nicht eigens.
+- **Links innerhalb der App** (`components/pwa/same-window-links.tsx`, im
+  App-Layout): `target="_blank"` auf eine Adresse **derselben Herkunft**
+  (z. B. eine absolute Adresse der Instanz in einer Notiz, einem Link oder
+  Transfer-Text) öffnete in der installierten App ein zweites Fenster. Ein
+  Klick-Handler (Ereignisdelegation) navigiert solche Links im selben
+  Fenster (Seiten per Router, `/api/…` als Seitenaufruf). Ausgenommen:
+  fremde Herkunft, `download`, `data-new-tab` (ausdrücklich neuer Tab: „Im
+  Browser öffnen“ beim PDF, „Original öffnen“ im Bild-Vollbild),
+  Strg/Umschalt/Mittelklick. Die Herkunft kennt verlässlich nur der Browser
+  (hinter dem Proxy), deshalb kein Umschreiben beim Rendern; im DOM tragen
+  solche Links weiter `target="_blank"`. Feste interne Links mit
+  `target="_blank"` (Datenschutz/Nutzungsbedingungen in der Administration)
+  sind entfernt. Formulare mit `target` und `window.open` gibt es nicht.
 - **Icons:** Quellen `public/icons/icon.svg` (abgerundet) und
   `maskable.svg` (randlos, Motiv in der sicheren Zone); PNGs erzeugt
   `node scripts/icons.mjs` (nutzt `sharp`, das Next.js ohnehin mitbringt —
@@ -77,6 +107,17 @@ Notizen ist nicht eigens begrenzt.
   „Installieren“, auf iOS die Anleitung „Teilen → Zum Home-Bildschirm“.
   „Nicht mehr zeigen“ merkt sich der Browser (`localStorage`); in der
   installierten App erscheint er nie.
+- **Einstellungen → App** (`/einstellungen/app`,
+  `components/pwa/install-app.tsx`): dauerhaft erreichbar. Mit gespeichertem
+  `beforeinstallprompt` ein Knopf „App installieren“ (Dialog des Browsers,
+  das Angebot gilt einmal), sonst die Anleitung für die erkannte Plattform
+  (Android-Browsermenü, iOS „Teilen → Zum Home-Bildschirm“, Desktop
+  Adressleisten-Symbol), die übrigen unter „Andere Geräte“; im
+  Anzeigemodus `standalone` „Bereits installiert“. Gemeinsamer Stand in
+  `components/pwa/install-state.ts` (`useInstallMode`, `promptInstall`);
+  das Ereignis fängt weiterhin `PwaRegister` im Root-Layout früh ab.
+  Menüeintrag „App installieren“ (Konto-Menü, „Mehr“) mit
+  `hideWhenInstalled` — in der installierten App ausgeblendet.
 
 ## Service Worker (`/sw.js`, `lib/pwa/service-worker.ts`)
 Klein und von Hand (kein Workbox). Die App ist angemeldet und
@@ -105,9 +146,12 @@ datenführend, deshalb:
 - **Push-Mitteilungen** (Erinnerungen, [erinnerungen.md](erinnerungen.md)):
   `push` zeigt die Mitteilung (Titel, Text, Tag, Icon; kaputte Nutzlast →
   neutrale Mitteilung), `notificationclick` holt ein offenes Fenster der App
-  nach vorn und navigiert, sonst öffnet es eines — Ziele nur als interne Pfade.
+  nach vorn (fokussiertes zuerst, dann sichtbares) und navigiert es; ein
+  nicht gesteuertes Fenster (dort scheitert `navigate`) bekommt die
+  Nachricht `db-navigate` und navigiert selbst (`SameWindowLinks`). Nur
+  ohne offenes Fenster `openWindow`. Ziele nur als interne Pfade.
   Am Caching ändert das nichts. `SW_REVISION` im Quelltext erhöhen, wenn
-  sich das Verhalten des Workers ändert (2 = Push).
+  sich das Verhalten des Workers ändert (2 = Push, 3 = Fenster-Wiederverwendung).
 - **App-Zähler:** `navigator.setAppBadge` mit der Zahl überfälliger Aufgaben,
   nur wo vorhanden und nur, wenn die Person es eingeschaltet hat
   (`components/reminders/app-badge.tsx`).
@@ -221,6 +265,14 @@ Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
 Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
 Kopf-Suchfeld, Text auf dem ersten Bildschirm, Menü „Mehr“ im Fenster).
 
+`e2e/bilder-app.spec.ts`: Manifest mit `launch_handler`; Einstellungen →
+App (Anleitung, nachgebildetes `beforeinstallprompt`, nachgebildetes
+`standalone`); Links: relative ohne `target`, externe mit `target="_blank"`,
+absolute Adresse der eigenen Instanz öffnet kein neues Fenster.
+`tests/misc/pwa.test.ts`: `launch_handler`, Mitteilungsklick bevorzugt
+das fokussierte Fenster, ungesteuertes Fenster per Nachricht.
+
 **Nicht automatisch prüfbar:** echte Geräte, iOS Safari, eine wirklich
-installierte App und das Teilen aus dem Android-Teilen-Menü, echte
-Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).
+installierte App (Fensterwiederverwendung durch `launch_handler`, Links aus
+anderen Apps, Teilen-Ziel unter `navigate-existing`) und das Teilen aus dem
+Android-Teilen-Menü, echte Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).

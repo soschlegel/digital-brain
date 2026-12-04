@@ -8,6 +8,7 @@ import { formatBytes } from "@/lib/content/storage";
 import { splitLinks } from "@/lib/drops/links";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { shareText, shareUrl } from "@/lib/share/service";
+import { lightboxProps } from "@/lib/lightbox";
 import { loadShare } from "@/lib/share/staging";
 
 import { discardShareAction, shareToBookmarkAction, shareToPlaceAction, shareToTransferAction } from "../actions";
@@ -69,7 +70,7 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
               <li key={f.key} className="flex items-center gap-3 text-sm">
                 {PREVIEW.test(f.mimeType) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- geschützte Route, kein Bild-Optimierer
-                  <img src={`/api/teilen/${meta.id}/${f.key.slice(1)}`} alt="" className="h-14 w-14 shrink-0 rounded border border-line object-cover" />
+                  <img src={`/api/teilen/${meta.id}/${f.key.slice(1)}`} alt={f.name} className="h-14 w-14 shrink-0 cursor-zoom-in rounded border border-line object-cover" {...lightboxProps()} />
                 ) : (
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-line text-xs text-muted" aria-hidden>
                     Datei

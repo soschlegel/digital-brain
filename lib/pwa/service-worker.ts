@@ -36,8 +36,10 @@ export const CACHE_PREFIX = "digitalbrain-statisch-";
  * der Browser vergleicht /sw.js Byte für Byte und installiert nur dann neu
  * (die Build-Kennung allein ändert sich im Entwicklungsbetrieb nicht).
  * 2: Push-Mitteilungen und Klick darauf (Erinnerungen).
+ * 3: Klick auf Mitteilung bevorzugt das fokussierte Fenster; ungesteuerte
+ *    Fenster navigieren per Nachricht selbst.
  */
-export const SW_REVISION = 2;
+export const SW_REVISION = 3;
 
 /** Version aus der Build-Kennung — nur Zeichen, die gefahrlos in JS-Text passen. */
 export function cacheVersion(buildId: string | undefined): string {
@@ -149,16 +151,27 @@ self.addEventListener("notificationclick", (event) => {
   const url = appPath(event.notification.data && event.notification.data.url);
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // Vorhandenes Fenster wiederverwenden: das fokussierte zuerst, dann sichtbare.
+      const rank = (c) => (c.focused ? 0 : c.visibilityState === "visible" ? 1 : 2);
+      const windows = all.filter((c) => new URL(c.url).origin === self.location.origin).sort((a, b) => rank(a) - rank(b));
       for (const c of windows) {
-        if (new URL(c.url).origin !== self.location.origin) continue;
         // Offenes Fenster der App nach vorn holen und an die Stelle springen.
-        const focused = "focus" in c ? await c.focus() : c;
+        let focused = c;
         try {
-          if (focused && "navigate" in focused) await focused.navigate(url);
+          focused = (await c.focus()) || c;
         } catch {
-          // Nicht gesteuertes Fenster: bleibt, wo es ist.
+          // Fokus kann der Browser verweigern — navigiert wird trotzdem.
         }
+        let navigated = null;
+        try {
+          if ("navigate" in focused) navigated = await focused.navigate(url);
+        } catch {
+          navigated = null;
+        }
+        // Nicht gesteuertes Fenster (navigate geht nur bei gesteuerten):
+        // Die Seite navigiert selbst (components/pwa/same-window-links.tsx).
+        if (!navigated) focused.postMessage({ type: "db-navigate", url });
         return;
       }
       await self.clients.openWindow(url);
