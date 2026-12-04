@@ -71,6 +71,13 @@ Festlegungen darüber hinaus:
   `requireTopicView(actor, projectId, topicSlug)`.
 - `requireContentRole(actor, { projectId, topicId? }, min)` — für Inhalte.
 - `requireProjectManager(actor, projectId)`, `requireTopicManager(actor, topicId)`.
+- `requireMoveTarget(actor, { projectId, topicId })` — Ziel eines
+  Verschiebens in ein anderes Projekt: `EDITOR` wie beim Anlegen; jeder
+  Fehlschlag (unbekannt, unsichtbar, nur lesbar) → `NotFoundError`, damit
+  eine Id nichts über fremde Orte verrät. `listWritablePlaces(actor)` —
+  alle Orte mit `EDITOR` (Auswahl „Verschieben“), nach denselben Regeln
+  inkl. privater Projekte und Key-Scopes. Verschieben verlangt `EDITOR` am
+  Ursprung (wie Löschen) **und** am Ziel ([projekte-topics.md](projekte-topics.md#verschieben)).
 - `describeUserAccess(viewer, { userId, userRole })` — Rechte EINES anderen
   Nutzers in allen Projekten (eingetragene und wirksame Rolle samt Herkunft)
   für die Benutzerverwaltung; bewertet mit denselben Regeln, Aufruf nur nach
@@ -108,6 +115,7 @@ seiner eingetragenen Rolle (oder keine).
 | Inhalte sehen, suchen, herunterladen, Git clone/fetch | ja | ja | ja | ja |
 | Projekt/Topic als ZIP exportieren (nur Lesbares, nur Web-Sitzung) | ja | ja | ja | ja |
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
+| Inhalt in ein anderes Projekt verschieben (Bearbeiten am alten **und** am neuen Ort) | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
 | Sicherung nach GitHub: Stand sehen / „Jetzt sichern“ | ja / — | ja / ja | ja / ja | ja / ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
@@ -150,4 +158,5 @@ Datenbank (`ProjectMember`, `TopicMember`, `ApiKeyScope`), `lib/auth`
 `tests/db/user-assignments.db.test.ts`), `tests/db/private-projects.db.test.ts`
 (private Projekte: Listen, Lesefilter, Suche, Admin-Liste, Löschen,
 Benutzerverwaltung, KI-Endpunkt), `e2e/access.spec.ts`,
-`e2e/private-projekte.spec.ts`.
+`e2e/private-projekte.spec.ts`; Verschieben über Projektgrenzen (Ursprung,
+Ziel, Viewer, privat, Key-Scopes) `tests/db/move-cross.db.test.ts`.

@@ -1,0 +1,100 @@
+/**
+ * Auswahl und Rückfrage beim Verschieben — reine Funktionen für das
+ * Formular (components/content/move-form.tsx) und die Tests. Ohne Datenbank,
+ * im Browser nutzbar.
+ */
+
+/** Beschreibbare Orte eines Projekts (aus lib/access listWritablePlaces). */
+export type MoveChoiceProject = {
+  id: string;
+  name: string;
+  slug: string;
+  places: Array<{ topicId: string | null; topicName: string | null }>;
+};
+
+export type MoveOption = { value: string; label: string; projectId: string; topicId: string | null; current: boolean };
+export type MoveGroup = { label: string; projectId: string; options: MoveOption[] };
+
+/** Wert einer Option: `<projektId>|<topicId>` (leer = direkt am Projekt). */
+export function moveOptionValue(projectId: string, topicId: string | null): string {
+  return `${projectId}|${topicId ?? ""}`;
+}
+
+/**
+ * Gruppen für `<optgroup>`: das aktuelle Projekt zuerst (Beschriftungen wie
+ * bisher „Projekt (ohne Topic)“, „Topic: …“), danach die anderen Projekte
+ * mit dem Projektnamen in jeder Option — so bleibt jede Beschriftung
+ * eindeutig, auch bei vielen Projekten. Der aktuelle Ort fehlt, außer mit
+ * `includeCurrent` (Dateien: Ordnerwechsel am selben Ort).
+ */
+export function moveGroups(
+  projects: readonly MoveChoiceProject[],
+  current: { projectId: string; topicId: string | null },
+  opts: { includeCurrent?: boolean } = {},
+): MoveGroup[] {
+  const own = projects.filter((p) => p.id === current.projectId);
+  const others = projects.filter((p) => p.id !== current.projectId);
+  const groups: MoveGroup[] = [];
+  for (const p of [...own, ...others]) {
+    const isOwn = p.id === current.projectId;
+    const options: MoveOption[] = [];
+    for (const pl of p.places) {
+      const isCurrent = isOwn && (pl.topicId ?? null) === (current.topicId ?? null);
+      if (isCurrent && !opts.includeCurrent) continue;
+      const base = isOwn ? (pl.topicId ? `Topic: ${pl.topicName}` : "Projekt (ohne Topic)") : pl.topicId ? `${p.name} › ${pl.topicName}` : `${p.name} (ohne Topic)`;
+      options.push({
+        value: moveOptionValue(p.id, pl.topicId),
+        label: isCurrent ? `${base} — aktueller Ort` : base,
+        projectId: p.id,
+        topicId: pl.topicId,
+        current: isCurrent,
+      });
+    }
+    if (options.length > 0) groups.push({ label: isOwn ? `${p.name} (dieses Projekt)` : p.name, projectId: p.id, options });
+  }
+  return groups;
+}
+
+/** Gibt es außer dem aktuellen Ort irgendein Ziel? (Sonst entfällt „Verschieben“.) */
+export function hasMoveTarget(projects: readonly MoveChoiceProject[], current: { projectId: string; topicId: string | null }): boolean {
+  return moveGroups(projects, current).length > 0;
+}
+
+export type MoveKind ="note" | "file" | "link" | "diagram" | "repo";
+
+const KIND_WORD: Record<MoveKind, string> = { note: "Notiz", file: "Datei", link: "Link", diagram: "Grafik", repo: "Repo" };
+
+function inhalte(n: number): string {
+  return n === 1 ? "1 Inhalt" : `${n} Inhalte`;
+}
+
+/**
+ * Rückfrage beim Wechsel des Projekts: wer den Inhalt danach sieht, was am
+ * alten Ort bleibt, bei Repos die neue Clone-Adresse. Innerhalb des
+ * Projekts: keine Rückfrage (null).
+ */
+export function moveConfirmText(input: {
+  kind: MoveKind;
+  title: string;
+  from: { projectId: string; projectName: string };
+  to: { projectId: string; projectName: string; placeLabel: string };
+  /** Nur Notizen: Verweise/eingebettete Anhänge auf Inhalte des alten Projekts. */
+  referencesIntoOld?: number;
+  /** Nur Repos: neue Clone-Adresse. */
+  newCloneUrl?: string;
+}): string | null {
+  if (input.to.projectId === input.from.projectId) return null;
+  const parts = [
+    `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?`,
+    `Danach sehen sie die Mitglieder von „${input.to.projectName}“, nicht mehr die von „${input.from.projectName}“.`,
+  ];
+  if (input.referencesIntoOld && input.referencesIntoOld > 0) {
+    parts.push(
+      `Diese Notiz verweist auf ${inhalte(input.referencesIntoOld)} in „${input.from.projectName}“ (Verweise, eingebettete Bilder oder Dateien) – die bleiben dort. Wer nur „${input.to.projectName}“ lesen darf, sieht sie nicht.`,
+    );
+  }
+  if (input.newCloneUrl) {
+    parts.push(`Die Clone-Adresse ändert sich auf ${input.newCloneUrl} — wer geklont hat, muss die Adresse anpassen (git remote set-url).`);
+  }
+  return parts.join("\n\n");
+}

@@ -293,9 +293,21 @@ Endung **und** Dateisignatur dasselbe Rasterformat ergeben (PNG, JPEG, GIF,
 WebP — nie SVG), Datei ≤ 10 MB, geht er inline mit dem Bildtyp, weiterhin
 `nosniff` und CSP-Sandbox; Rechte wie beim Download (VIEWER).
 
+**In ein anderes Projekt** (`moveRepo` mit `projectId`, gleiche Auswahl;
+Regeln in [projekte-topics.md](projekte-topics.md#verschieben)): EDITOR an
+beiden Orten; der Kurzname muss im Zielprojekt frei sein (sonst Konflikt
+„… im Zielprojekt schon vergeben“, nichts umbenannt); die Clone-Adresse
+wird `/git/<zielprojekt>/<kurzname>.git` — die Rückfrage nennt sie, die
+Einstellungen danach auch (`?verschoben=projekt`). Bare-Repo
+(`DATA_DIR/repos/<id>.git`), Spiegel-Quelle, Token und Abruf-Zeitplan
+hängen an der Repo-Id bzw. der Zeile und wandern unverändert mit; auch
+Spiegel lassen sich deshalb verschieben (wer am Ziel bearbeiten darf, kann
+dann „Jetzt abholen“ — das Token sieht er nie). AuditLog `repo.move` mit
+`fromProjectId`/`toProjectId` und Kurzname.
+
 **Verschieben** (`moveRepo`, Einstellungen → „Verschieben“): an ein anderes
-Topic desselben Projekts oder ans Projekt; Ziele sind die Orte mit
-EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
+Topic desselben Projekts, ans Projekt oder (siehe oben) in ein anderes
+Projekt; Ziele sind die Orte mit EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
 `/git/<projekt>/<kurzname>.git` hängt nicht vom Topic ab und bleibt gleich
 (die Seite zeigt das an); der Kurzname ist je Projekt eindeutig und kann
 deshalb nicht kollidieren (geprüft wird trotzdem). In derselben Transaktion

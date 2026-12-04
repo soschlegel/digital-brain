@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -399,25 +400,55 @@ export async function deleteRepo(actor: Actor, repoId: string): Promise<void> {
  * Transaktion den Ort (Rechtefilter der Suche stimmt sofort). Was sich
  * ändert: API-Keys mit Topic-Scope greifen nach ihrem Topic — ein Key nur
  * für das alte Topic kann danach nicht mehr klonen.
+ *
+ * Mit `projectId` eines anderen Projekts wandert das Repo über die
+ * Projektgrenze (lib/content/move.ts): Die Clone-Adresse ändert sich dann
+ * auf `/git/<zielprojekt>/<kurzname>.git`; ist der Kurzname im Zielprojekt
+ * vergeben, wird abgelehnt (nichts umbenannt). Das Bare-Repo liegt unter
+ * seiner Id (lib/git/paths.ts), der Abruf-Zeitplan eines Spiegels hängt an
+ * der Id, Quelle und Token stehen in der Zeile — alles wandert unverändert mit.
  */
-export async function moveRepo(actor: Actor, repoId: string, target: { topicId: string | null }): Promise<RepoDetail> {
+export async function moveRepo(actor: Actor, repoId: string, target: { topicId: string | null; projectId?: string | null }): Promise<RepoDetail> {
   const { repo } = await requireRepo(actor, repoId, "EDITOR");
-  const topicId = target.topicId ? id.parse(target.topicId) : null;
-  if (topicId === repo.topicId) return getRepo(actor, repo.id);
-  if (topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== repo.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  const from = { projectId: repo.projectId, topicId: repo.topicId };
+  let to: { projectId: string; topicId: string | null };
+  if (crossesProject(from, target)) {
+    to = await resolveCrossProjectTarget(actor, target);
+  } else {
+    const topicId = target.topicId ? id.parse(target.topicId) : null;
+    if (topicId === repo.topicId) return getRepo(actor, repo.id);
+    if (topicId) {
+      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+      if (!t || t.projectId !== repo.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+    }
+    await requireContentRole(actor, { projectId: repo.projectId, topicId }, "EDITOR");
+    to = { projectId: repo.projectId, topicId };
   }
-  await requireContentRole(actor, { projectId: repo.projectId, topicId }, "EDITOR");
+  const cross = to.projectId !== from.projectId;
 
-  await prisma.$transaction(async (tx) => {
-    const clash = await tx.repo.findFirst({ where: { projectId: repo.projectId, slug: repo.slug, id: { not: repo.id } }, select: { id: true } });
-    if (clash) throw new ConflictError(`Kurzname „${repo.slug}“ ist am Ziel schon vergeben.`);
-    const moved = await tx.repo.update({ where: { id: repo.id }, data: { topicId } });
-    await moveIndex("REPO", repo.id, { projectId: moved.projectId, topicId }, tx);
-    await audit({ actor, action: "repo.move", ...auditBase(moved), details: { fromTopicId: repo.topicId, toTopicId: topicId } }, tx);
-    for (const t of [repo.topicId, topicId]) await publish("repo.moved", { repoId: repo.id, projectId: repo.projectId, topicId: t }, tx);
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await lockAtPlace(tx, "repo", repo.id, from);
+      const clash = await tx.repo.findFirst({ where: { projectId: to.projectId, slug: repo.slug, id: { not: repo.id } }, select: { id: true } });
+      if (clash) {
+        throw new ConflictError(
+          cross
+            ? `Kurzname „${repo.slug}“ ist im Zielprojekt schon vergeben. Bitte das Repo vorher umbenennen (Kurzname in den Einstellungen).`
+            : `Kurzname „${repo.slug}“ ist am Ziel schon vergeben.`,
+        );
+      }
+      const moved = await tx.repo.update({ where: { id: repo.id }, data: { projectId: to.projectId, topicId: to.topicId } });
+      await moveIndex("REPO", repo.id, to, tx);
+      await audit({ actor, action: "repo.move", ...auditBase(moved), details: moveDetails(from, to, cross ? { slug: repo.slug } : {}) }, tx);
+      for (const p of [from, to]) await publish("repo.moved", { repoId: repo.id, projectId: p.projectId, topicId: p.topicId }, tx);
+    });
+  } catch (err) {
+    // Gleichzeitig vergebener Kurzname: Eindeutigkeit der Datenbank greift.
+    if (err instanceof Error && "code" in err && (err as { code?: string }).code === "P2002") {
+      throw new ConflictError(`Kurzname „${repo.slug}“ ist im Zielprojekt schon vergeben.`);
+    }
+    throw err;
+  }
   // Ein gerade laufender Index-Lauf verwirft sein Ergebnis (Ort geändert) — neu einstellen.
   await requestIndex("REPO", repo.id);
   return getRepo(actor, repo.id);

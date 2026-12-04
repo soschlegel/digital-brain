@@ -67,8 +67,12 @@ liegt.
    `readableWhere(actor)`, nie nachträglich. Unsichtbares wirft
    `NotFoundError` (404), zu wenig Recht `AccessDeniedError` (403; beide aus `lib/errors.ts`). Jede
    Änderung schreibt einen AuditLog-Eintrag.
-3. **Verschieben und Löschen:** Verschieben nur innerhalb des Projekts,
-   Ziel mit `EDITOR` prüfen. Löschen ist Inhaltsbearbeitung (`EDITOR`).
+3. **Verschieben und Löschen:** Verschieben auch über Projektgrenzen mit
+   den Bausteinen aus `lib/content/move.ts` (Ziel prüfen, Zeile sperren,
+   Audit von/nach — [projekte-topics.md](projekte-topics.md#verschieben)),
+   `EDITOR` an Ursprung und Ziel; hängen weitere Tabellen mit eigenem
+   `projectId`/`topicId` am Inhalt, in derselben Transaktion nachziehen.
+   Löschen ist Inhaltsbearbeitung (`EDITOR`).
 4. **Seiten und Reiter:** Seiten unter beiden Layouts anlegen und den
    Reiter in `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx` und
    `…/topics/[topicSlug]/layout.tsx` eintragen.

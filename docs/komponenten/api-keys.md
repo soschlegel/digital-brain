@@ -50,6 +50,13 @@ Projekte/Topics.
     nicht mehr erlaubtes Werkzeug lehnt der Server ab.
 - Auswahl der Zugriffe (`scope-picker.tsx`) ist für Anlegen und Bearbeiten
   dieselbe; die Server Actions lesen sie mit `scopesFromForm` (zod).
+- **Welcher Key?** `getOwnApiKeyInfo(actor)` liefert dem Key-Akteur seinen
+  eigenen Key (nur `actor.apiKeyId`, Web-Sitzung → nicht anwendbar) frisch
+  aus der Datenbank: Name, Präfix, Zeiten, Transfer-Recht, Topic-Schalter,
+  Scopes mit Namen und `available`, handelnder Nutzer — nie Hash oder
+  Klartext. Genutzt vom MCP-Werkzeug `get_key_info` ([mcp.md](mcp.md)). Die
+  Key-Liste zeigt den Präfix (Monospace) neben dem Namen, so lässt sich die
+  Auskunft auch bei gleichnamigen Keys einem Eintrag zuordnen.
 - `actorFromApiKey(token)` (`lib/auth/api-keys.ts`) prüft Format, Hash
   (konstante Zeit), Ablauf, Widerruf, Sperre des Nutzers, schreibt
   `lastUsedAt` (höchstens minütlich) und liefert einen `Actor` mit Scopes.
@@ -74,7 +81,8 @@ Connectors für den Abschnitt „Mit KI-Assistenten verbinden“). Anwender-Hilf
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
 `tests/db/api-keys.db.test.ts` (Bearbeiten),
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt),
-`tests/db/mcp-topics.db.test.ts` (Topic-Schalter, `create_topic`).
+`tests/db/mcp-topics.db.test.ts` (Topic-Schalter, `create_topic`),
+`tests/db/move-cross.db.test.ts` (`get_key_info`: neuer Name sofort, kein Hash).
 
 **MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“
 (MCP-Adresse, Beispiele, Adresse des claude.ai-Connectors aus der Verwaltung

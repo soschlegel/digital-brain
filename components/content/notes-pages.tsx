@@ -20,6 +20,8 @@ import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { noteTaskBox } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
+import { countNoteReferencesInto } from "@/lib/content/move";
+import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
@@ -29,6 +31,7 @@ import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
+import { MoveForm } from "./move-form";
 import { NoteEditor } from "./note-editor";
 import { orNotFound, samePlace } from "./not-found";
 import { UsedIn } from "./used-in";
@@ -114,7 +117,8 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
   const note = await loadNoteHere(ctx, noteId);
   const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
   const href = noteHref(ctx.place, note.id);
-  const otherTargets = ctx.moveTargets.filter((t) => t.topicId !== note.topicId);
+  const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
+  const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
   return (
     <article className="flex flex-col gap-3 sm:gap-4">
       {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
@@ -135,20 +139,18 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
               Versionen
             </Link>
             <ContentMoreMenu status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit}>
-              {note.canEdit && otherTargets.length > 0 && (
+              {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
-                  <ActionForm action={moveNoteAction.bind(null, note.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
-                    <label htmlFor="move-note-target" className="sr-only">
-                      Ziel
-                    </label>
-                    <select id="move-note-target" name="topicId" className="input">
-                      {otherTargets.map((t) => (
-                        <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </ActionForm>
+                  <MoveForm
+                    action={moveNoteAction.bind(null, note.id)}
+                    kind="note"
+                    title={note.title}
+                    current={{ projectId: note.projectId, projectName: ctx.project.name, topicId: note.topicId }}
+                    projects={moveChoices}
+                    selectId="move-note-target"
+                    labelHidden
+                    referencesIntoCurrent={refsHere}
+                  />
                 </MoreMenuSection>
               )}
               {note.canEdit && (

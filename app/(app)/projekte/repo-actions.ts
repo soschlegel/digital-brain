@@ -7,6 +7,7 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createRepo, deleteRepo, moveRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
 import { repoHref, repoSettingsHref } from "@/lib/git/links";
+import { parseMoveTargetField } from "@/lib/content/move";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -78,14 +79,18 @@ export async function updateRepoAction(repoId: string, kind: "HOSTED" | "MIRROR"
 
 export async function moveRepoAction(repoId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   let target = "";
+  let cross = false;
   const res = await runAction(async () => {
-    const topicId = field(form, "topicId");
-    const repo = await moveRepo(await requireActor(), repoId, { topicId: topicId || null });
+    const raw = field(form, "target");
+    const wanted = raw ? parseMoveTargetField(raw) : { topicId: field(form, "topicId") || null };
+    const before = await prisma.repo.findUnique({ where: { id: repoId }, select: { projectId: true } });
+    const repo = await moveRepo(await requireActor(), repoId, wanted);
+    cross = Boolean(before) && before!.projectId !== repo.projectId;
     target = repoSettingsHref({ projectSlug: repo.projectSlug, topicSlug: repo.topicSlug }, repo.slug);
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
-  redirect(`${target}?verschoben=1`);
+  redirect(`${target}?verschoben=${cross ? "projekt" : "1"}`);
 }
 
 export async function deleteRepoAction(repoId: string, listPath: string, _s: ActionState): Promise<ActionState> {

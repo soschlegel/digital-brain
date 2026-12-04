@@ -25,6 +25,7 @@ import { publish } from "@/lib/realtime/events";
 import { syncNoteTasks } from "@/lib/tasks/sync";
 
 import { publishNoteMoved } from "./events";
+import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "./move";
 import { syncNoteReferences } from "./references";
 
 export const NOTE_TITLE_MAX = 200;
@@ -297,22 +298,35 @@ export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
 
 /**
  * Verschiebt die Notiz in ein anderes Topic desselben Projekts (`topicId`
- * null = direkt ans Projekt). Braucht EDITOR am alten UND am neuen Ort.
+ * null = direkt ans Projekt) oder — mit `projectId` — in ein anderes
+ * Projekt. Braucht EDITOR am alten UND am neuen Ort; ein fremdes Ziel ohne
+ * Schreibrecht gilt als nicht gefunden (lib/content/move.ts). Versionen,
+ * Aufgaben, Verweise, Termine und Kurzfassungen hängen an der Id und
+ * wandern mit; Suchindex, Audit, Ereignisse und Aufgaben-Abgleich (Zuweisung
+ * nach den Mitgliedern des neuen Orts) in derselben Transaktion.
  */
-export async function moveNote(actor: Actor, noteId: string, target: { topicId: string | null }): Promise<Note> {
+export async function moveNote(actor: Actor, noteId: string, target: MoveTarget, opts: { baseVersion?: number } = {}): Promise<Note> {
   const { note } = await requireNote(actor, noteId, "EDITOR");
-  const topicId = target.topicId ? id.parse(target.topicId) : null;
-  if (topicId === note.topicId) return note;
-  if (topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  const from = { projectId: note.projectId, topicId: note.topicId };
+  let to: { projectId: string; topicId: string | null };
+  if (crossesProject(from, target)) {
+    to = await resolveCrossProjectTarget(actor, target);
+  } else {
+    const topicId = target.topicId ? id.parse(target.topicId) : null;
+    if (topicId === note.topicId) return note;
+    if (topicId) {
+      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+      if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+    }
+    await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
+    to = { projectId: note.projectId, topicId };
   }
-  await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
   const moved = await prisma.$transaction(async (tx) => {
-    const n = await tx.note.update({ where: { id: note.id }, data: { topicId, updatedById: actor.userId } });
-    await moveIndex("NOTE", note.id, { projectId: n.projectId, topicId }, tx);
-    await audit({ actor, action: "note.move", ...auditBase(n), details: { fromTopicId: note.topicId, toTopicId: topicId } }, tx);
-    await publishNoteMoved(note.id, note, n, tx);
+    await lockAtPlace(tx, "note", note.id, from, opts);
+    const n = await tx.note.update({ where: { id: note.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
+    await moveIndex("NOTE", note.id, to, tx);
+    await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to) }, tx);
+    await publishNoteMoved(note.id, from, n, tx);
     await syncNoteTasks(tx, n);
     return n;
   });

@@ -32,6 +32,7 @@ import { FileDropzone } from "./file-upload";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
+import { MoveForm } from "./move-form";
 import { orNotFound, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
 import { UsedIn } from "./used-in";
@@ -239,6 +240,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
   const file = await orNotFound(getFile(ctx.actor, fileId));
   if (!samePlace(file, placeOf(ctx))) notFound();
   const status = (await getIndexStatuses("FILE", [file.id])).get(file.id)!;
+  const moveChoices = file.canEdit ? await ctx.moveChoices() : [];
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
   const fileUrl = fileHref(ctx.place, file.id);
@@ -302,27 +304,21 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               )}
               {file.canEdit && (
                 <MoreMenuSection title="Verschieben">
-                  <ActionForm action={moveFileAction.bind(null, file.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
+                  <MoveForm
+                    action={moveFileAction.bind(null, file.id)}
+                    kind="file"
+                    title={file.name}
+                    current={{ projectId: file.projectId, projectName: ctx.project.name, topicId: file.topicId }}
+                    projects={moveChoices}
+                    selectId="move-file-topic"
+                    label="Ort"
+                    includeCurrent
+                  >
                     <label htmlFor="move-file-folder" className="label">
                       Ordner
                     </label>
                     <input id="move-file-folder" name="folder" className="input" defaultValue={file.folder} placeholder="(Wurzel)" maxLength={500} />
-                    {ctx.moveTargets.length > 1 && (
-                      <>
-                        <label htmlFor="move-file-topic" className="label">
-                          Ort
-                        </label>
-                        <select id="move-file-topic" name="topicId" className="input" defaultValue={file.topicId ?? ""}>
-                          {ctx.moveTargets.map((t) => (
-                            <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
-                      </>
-                    )}
-                    {ctx.moveTargets.length <= 1 && <input type="hidden" name="topicId" value={file.topicId ?? ""} />}
-                  </ActionForm>
+                  </MoveForm>
                 </MoreMenuSection>
               )}
               {file.canEdit && (

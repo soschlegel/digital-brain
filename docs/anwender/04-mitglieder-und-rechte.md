@@ -17,6 +17,8 @@ Dazu kommen zwei besondere Fälle:
 - **Eigentümer:** Wer ein Projekt anlegt, hat darin immer alle Rechte.
 - **Admins:** Admins der Installation haben überall alle Rechte — außer in [privaten Projekten](03-projekte-und-topics.md#private-projekte). Dort zählt ein Admin wie jeder andere: Er sieht nur, was ihm eine eingetragene Rolle erlaubt.
 
+**Verschieben in ein anderes Projekt** braucht **Bearbeiten** an beiden Orten: dort, wo der Inhalt liegt, und dort, wohin er soll. Danach gelten für ihn die Rechte am neuen Ort — die Mitglieder des alten Projekts sehen ihn nicht mehr, die des neuen schon. Siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
+
 ## Mitglied hinzufügen
 
 Das geht im Reiter **Mitglieder** eines Projekts oder Topics. Den Reiter siehst du nur, wenn du dort verwalten darfst.

@@ -23,6 +23,8 @@ Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast. Zu jedem Ke
 
 Ein Key, der abgelaufen oder widerrufen ist, ist so markiert und funktioniert nicht mehr.
 
+Weißt du nicht mehr, welchen Key ein KI-Assistent benutzt, frag ihn einfach („Mit welchem Key arbeitest du?“). Er nennt den Namen, den der Key gerade hat, und dahinter den Anfang `dbk_…`. Über den Anfang findest du den Eintrag in der Liste, auch wenn zwei Keys gleich heißen (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#was-die-ki-darf)).
+
 ![Die Seite „API-Keys“ mit einem Key unter „Deine Keys“ und dem Formular „Neuer Key“](../../public/hilfe-bilder/api-keys.png)
 
 Steht bei einem Zugriff **kein Zugriff mehr**, hast du selbst keinen Zugriff mehr auf dieses Projekt oder Topic, etwa weil dich jemand als Mitglied entfernt hat. Dann kann auch der Key dort nichts mehr. Beim nächsten Bearbeiten fällt der Eintrag weg.

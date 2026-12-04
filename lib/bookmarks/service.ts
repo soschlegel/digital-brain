@@ -27,6 +27,8 @@ import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 
+import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
+
 import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
 import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
@@ -297,23 +299,40 @@ export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<
 
 /**
  * Verschiebt den Link in ein anderes Topic desselben Projekts (`topicId`
- * null = direkt ans Projekt). Braucht EDITOR am alten UND am neuen Ort; die
- * Chunks wechseln in derselben Transaktion mit (Rechtefilter der Suche).
+ * null = direkt ans Projekt) oder — mit `projectId` — in ein anderes
+ * Projekt (lib/content/move.ts). Braucht EDITOR am alten UND am neuen Ort;
+ * die Chunks wechseln in derselben Transaktion mit (Rechtefilter der
+ * Suche). Abgerufener Seitentext steht in der Zeile selbst und wandert mit.
+ * Dieselbe Adresse am Ziel ist erlaubt (wie beim Anlegen nur ein Hinweis,
+ * kein Verbot).
  */
-export async function moveBookmark(actor: Actor, bookmarkId: string, target: { topicId: string | null }): Promise<Bookmark> {
+export async function moveBookmark(
+  actor: Actor,
+  bookmarkId: string,
+  target: { topicId: string | null; projectId?: string | null },
+  opts: { baseVersion?: number } = {},
+): Promise<Bookmark> {
   const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
-  const topicId = target.topicId ? id.parse(target.topicId) : null;
-  if (topicId === bookmark.topicId) return bookmark;
-  if (topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  const from = { projectId: bookmark.projectId, topicId: bookmark.topicId };
+  let to: { projectId: string; topicId: string | null };
+  if (crossesProject(from, target)) {
+    to = await resolveCrossProjectTarget(actor, target);
+  } else {
+    const topicId = target.topicId ? id.parse(target.topicId) : null;
+    if (topicId === bookmark.topicId) return bookmark;
+    if (topicId) {
+      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+      if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+    }
+    await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
+    to = { projectId: bookmark.projectId, topicId };
   }
-  await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
   const moved = await prisma.$transaction(async (tx) => {
-    const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { topicId, updatedById: actor.userId } });
-    await moveIndex("BOOKMARK", bookmark.id, { projectId: b.projectId, topicId }, tx);
-    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: { fromTopicId: bookmark.topicId, toTopicId: topicId } }, tx);
-    await publishBookmarkMoved(bookmark.id, bookmark, b, tx);
+    await lockAtPlace(tx, "bookmark", bookmark.id, from, opts);
+    const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
+    await moveIndex("BOOKMARK", bookmark.id, to, tx);
+    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to) }, tx);
+    await publishBookmarkMoved(bookmark.id, from, b, tx);
     return b;
   });
   await requestIndex("BOOKMARK", bookmark.id);
