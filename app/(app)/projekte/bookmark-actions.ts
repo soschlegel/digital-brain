@@ -8,6 +8,7 @@ import { requireActor } from "@/lib/auth/session";
 import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { createBookmark, deleteBookmark, DuplicateBookmarkError, moveBookmark, updateBookmark } from "@/lib/bookmarks/service";
 import { bookmarkHref } from "@/lib/content/links";
+import { parseMoveTargetField } from "@/lib/content/move";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -80,8 +81,8 @@ export async function refetchBookmarkAction(bookmarkId: string, _s: ActionState)
 
 export async function moveBookmarkAction(bookmarkId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    const topicId = field(form, "topicId");
-    await moveBookmark(await requireActor(), bookmarkId, { topicId: topicId || null });
+    const target = field(form, "target");
+    await moveBookmark(await requireActor(), bookmarkId, target ? parseMoveTargetField(target) : { topicId: field(form, "topicId") || null });
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");

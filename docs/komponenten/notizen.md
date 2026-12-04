@@ -12,8 +12,10 @@ durchsuchbar.
 - `…/notizen/<id>` — Ansicht, Inhalt zuerst: oben eine Zeile mit
   „← Notizen“ und den Knöpfen „Bearbeiten“, „Versionen“, „Mehr“
   (`components/content/more-menu.tsx`, Aufklappmenü auf `<details>`:
-  Indexstatus mit „Neu indexieren“, Verschieben — Ziel: andere Orte
-  desselben Projekts mit EDITOR-Recht —, Löschen mit Rückfrage), darunter
+  Indexstatus mit „Neu indexieren“, Verschieben — Ziel: alle Orte mit
+  EDITOR-Recht, auch in anderen Projekten; beim Projektwechsel Rückfrage
+  mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
+  ([projekte-topics.md](projekte-topics.md#verschieben)) —, Löschen mit Rückfrage), darunter
   Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
   kleines Abzeichen neben den Knöpfen (`IndexHint`). Erkannte Termine
   als eine aufklappbare Zeile ([kalender.md](kalender.md)). Überschriften

@@ -1,24 +1,25 @@
 "use client";
 
 import { ActionForm } from "@/components/action-form";
+import { MoveForm } from "@/components/content/move-form";
+import type { MoveChoiceProject } from "@/lib/content/move-text";
 
 import { deleteDiagramAction, moveDiagramAction, renameDiagramAction } from "./actions";
-
-export type MoveTarget = { id: string | null; label: string };
 
 /** Umbenennen, Verschieben, Löschen einer Grafik (nur mit Schreibrecht gezeigt). */
 export function DiagramCardActions({
   diagramId,
   title,
-  currentTopicId,
-  moveTargets,
+  current,
+  moveChoices,
 }: {
   diagramId: string;
   title: string;
-  currentTopicId: string | null;
-  moveTargets: MoveTarget[];
+  /** Ort der Grafik samt Projektname (für die Rückfrage beim Projektwechsel). */
+  current: { projectId: string; projectName: string; topicId: string | null };
+  /** Alle Orte mit Schreibrecht (auch andere Projekte). */
+  moveChoices: MoveChoiceProject[];
 }) {
-  const others = moveTargets.filter((t) => t.id !== currentTopicId);
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-muted hover:text-ink">Bearbeiten</summary>
@@ -29,20 +30,17 @@ export function DiagramCardActions({
           </label>
           <input id={`rename-${diagramId}`} name="title" defaultValue={title} required maxLength={200} className="input" />
         </ActionForm>
-        {others.length > 0 && (
-          <ActionForm action={moveDiagramAction.bind(null, diagramId)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
-            <label className="sr-only" htmlFor={`move-${diagramId}`}>
-              Verschieben nach
-            </label>
-            <select id={`move-${diagramId}`} name="topicId" className="input">
-              {others.map((t) => (
-                <option key={t.id ?? "projekt"} value={t.id ?? ""}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </ActionForm>
-        )}
+        <MoveForm
+          action={moveDiagramAction.bind(null, diagramId)}
+          kind="diagram"
+          title={title}
+          current={current}
+          projects={moveChoices}
+          selectId={`move-${diagramId}`}
+          label="Verschieben nach"
+          labelHidden
+          className="flex flex-col gap-3"
+        />
         <ActionForm
           action={deleteDiagramAction.bind(null, diagramId)}
           submitLabel="Löschen"

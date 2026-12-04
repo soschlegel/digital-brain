@@ -7,6 +7,34 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-04.5 — Inhalte in ein anderes Projekt verschieben ([#81](https://github.com/soschlegel/digital-brain/pull/81))
+
+- **Neu: Verschieben in ein anderes Projekt.** Notizen, Links, Dateien,
+  Grafiken und Repos lassen sich jetzt nicht nur in ein anderes Topic,
+  sondern auch in ein anderes Projekt verschieben — direkt ans Projekt oder
+  in eines seiner Topics. Die Auswahl zeigt alle Orte, an denen du
+  bearbeiten darfst, nach Projekten gruppiert. Du brauchst das Recht
+  **Bearbeiten** am alten und am neuen Ort.
+- **Rückfrage vor dem Projektwechsel.** Die App sagt dir vorher, wer den
+  Inhalt danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des
+  alten. Verweist eine Notiz auf Inhalte im alten Projekt (auch eingebettete
+  Bilder), nennt sie, wie viele es sind — die bleiben dort. Bei Repos nennt
+  sie die neue Clone-Adresse.
+- **Alles zieht mit.** Versionen, Aufgaben, die automatische Kurzfassung und
+  die Suche wandern mit; Verweise auf den Inhalt führen an den neuen Ort.
+  Nach dem Verschieben landest du gleich beim Inhalt am neuen Ort, auch bei
+  Grafiken.
+- **Gleiche Namen werden nicht überschrieben.** Liegt am Ziel schon eine
+  Datei mit demselben Namen im Ordner oder ein Repo mit demselben Kurznamen,
+  lehnt die App ab — benenne vorher um.
+- **Neu für KI-Assistenten: Verschieben.** Mit einem Key, der an beiden
+  Orten schreiben darf, kann ein Assistent Inhalte verschieben — gedacht nur
+  auf deine ausdrückliche Bitte.
+- **Neu für KI-Assistenten: „Mit welchem Key arbeitest du?“** Jeder
+  verbundene Assistent kann jetzt sagen, welchen API-Key er benutzt: Name
+  (so, wie er gerade heißt) und Anfang des Keys, Laufzeit, letzte Nutzung,
+  Zugriffe und für wen er handelt. Den Key selbst bekommt er nie zu sehen.
+
 ## 2026-12-04.4 — Diagramm groß ansehen ([#80](https://github.com/soschlegel/digital-brain/pull/80))
 
 - **Neu: Ansicht im Mermaid-Editor umschalten.** Über dem Editor wählst du

@@ -67,8 +67,70 @@ Projekt nur die Übersicht mit seinen Topics. Seiten laden über
   und Scopes von API-Keys. Dateien, Bare-Repos und Chunks auf der Platte
   räumt der Worker-Job `maintenance.cleanup` danach auf
   ([betrieb.md](betrieb.md)).
-- **Inhalte verschieben:** nur innerhalb eines Projekts (zwischen Topics
-  und „Projekt (ohne Topic)“), jeweils mit `EDITOR` an Quelle und Ziel.
+- **Inhalte verschieben:** zwischen Topics, ans Projekt und in ein anderes
+  Projekt — Abschnitt [Verschieben](#verschieben).
+
+## Verschieben
+
+Notizen, Dateien, Links, Grafiken und Repos lassen sich an jeden Ort
+verschieben, an dem die Person schreiben darf — auch in ein anderes
+Projekt (dort direkt ans Projekt oder in ein Topic). Ganze Topics wandern
+nicht (mögliche Folge).
+
+- **Dienste:** die bisherigen `moveNote`, `moveFile`, `moveBookmark`,
+  `moveDiagram`, `moveRepo` nehmen zusätzlich `projectId`. Gemeinsames in
+  `lib/content/move.ts`: Ziel prüfen (`resolveCrossProjectTarget`), Zeile
+  in der Transaktion sperren und Ort/Version erneut vergleichen
+  (`lockAtPlace`, sonst Konflikt), Audit-Details (`moveDetails`), Zahl der
+  Verweise einer Notiz ins alte Projekt (`countNoteReferencesInto`, nur
+  Lesbares). Oberfläche und MCP (`move_item`, [mcp.md](mcp.md)) rufen
+  dieselben Funktionen.
+- **Recht:** `EDITOR` am Ursprung (wie Löschen) **und** am Ziel (wie
+  Anlegen), API-Key also `WRITE` an beiden Orten. Ein Ziel ohne
+  Schreibrecht — unbekannt, unsichtbar, nur lesbar, privat ohne
+  Mitgliedschaft — meldet einheitlich „nicht gefunden“
+  (`requireMoveTarget` in `lib/access`). Innerhalb des Projekts bleibt das
+  bisherige Verhalten (Ziel nur lesbar → 403).
+- **Atomar:** Inhalt (Projekt, Topic), Suchindex-Abschnitte
+  (`moveIndex`), AuditLog und Ereignisse für alten und neuen Ort in EINER
+  Transaktion; bei Notizen dort auch der Aufgaben-Abgleich (Zuständige nach
+  den Mitgliedern des neuen Orts). Danach stellt der Dienst die
+  Neuindizierung ein.
+- **Wandert ohne eigenen Schritt mit** (hängt nur an der Id):
+  Versionen (`NoteVersion`, `FileVersion`, `DiagramVersion`), Aufgaben
+  (`Task`, `NoteTaskState`), Verweise (`NoteReference`), Termin-Merker
+  (`CalendarEntry`), KI-Kurzfassungen (`SourceSummary`), Indexstatus,
+  gesendete Erinnerungen (`ReminderSent`), Abruf-Daten eines Links (in
+  der Zeile), Dateiinhalte (Ablage nach SHA-256, kein Ort im Pfad),
+  Bare-Repo (`DATA_DIR/repos/<repo-id>.git`), Quelle/Token und Abruf-Zeitplan
+  eines Spiegels (Job je Repo-Id). Die einzige Tabelle mit eigenem Ort je
+  Inhalt ist `Chunk` — sie zieht `moveIndex` nach.
+- **Bleibt am Ort, nicht am Inhalt:** Sicherung nach GitHub, KI-Zuweisung,
+  Zielkalender, stumme Orte der Erinnerungen. Der Inhalt erscheint beim
+  nächsten Lauf in der Sicherung des neuen Orts und fehlt in der des
+  alten; Kurzfassungen erzeugt künftig der Endpunkt des neuen Orts.
+- **Kollisionen:** Datei mit gleichem Namen im Zielordner bzw. Repo mit
+  gleichem Kurznamen im Zielprojekt → Konflikt mit Meldung, nichts wird
+  umbenannt. Dieselbe Link-Adresse am Ziel ist erlaubt (beim Anlegen auch
+  nur ein Hinweis).
+- **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
+  wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
+  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben).
+- **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
+  (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
+  die Einstellungen danach ebenfalls (`?verschoben=projekt`).
+- **Oberfläche** (`components/content/move-form.tsx`, Texte
+  `lib/content/move-text.ts`): natives `<select>` mit `<optgroup>` je
+  Projekt, aktuelles Projekt zuerst (Beschriftungen „Projekt (ohne Topic)“,
+  „Topic: …“), andere Projekte mit Projektnamen in jeder Option („B ›
+  Topic“, „B (ohne Topic)“); der aktuelle Ort fehlt (bei Dateien bleibt er
+  wählbar, um nur den Ordner zu ändern). Orte aus `listWritablePlaces`
+  (`lib/access`). Wechselt das Projekt, fragt das Formular vorher, wer den
+  Inhalt danach sieht, nennt bei Notizen die Verweise auf Inhalte des alten
+  Projekts und bei Repos die neue Clone-Adresse. Danach landet man auf dem
+  Inhalt am neuen Ort (Grafiken jetzt ebenfalls auf der Detailseite).
+- **Tests:** `tests/db/move-cross.db.test.ts`,
+  `tests/content/move-text.test.ts`, `e2e/verschieben.spec.ts`.
 
 ## Private Projekte
 

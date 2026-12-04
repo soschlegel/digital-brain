@@ -202,6 +202,51 @@ export async function requireContentRole(actor: Actor, target: ContentTarget, mi
   return role;
 }
 
+/**
+ * Ziel eines Verschiebens in ein ANDERES Projekt: verlangt dort dasselbe
+ * Recht wie Anlegen (EDITOR, beim API-Key also WRITE-Scope). Jeder
+ * Fehlschlag — unbekannt, unsichtbar, nur lesbar, Topic gehört nicht zum
+ * Projekt — meldet einheitlich „nicht gefunden“: Ziele ohne Schreibrecht
+ * sind nicht wählbar, und eine Id soll nicht verraten, ob es den Ort gibt.
+ */
+export async function requireMoveTarget(actor: Actor, target: { projectId: string; topicId: string | null }): Promise<MemberRole> {
+  try {
+    return await requireContentRole(actor, target, "EDITOR");
+  } catch (err) {
+    if (err instanceof NotFoundError || err instanceof AccessDeniedError) throw new NotFoundError("Ziel nicht gefunden.");
+    throw err;
+  }
+}
+
+/** Ein Ort, an dem der Akteur schreiben darf (Projekt direkt bzw. Topic). */
+export type WritablePlace = { topicId: string | null; topicName: string | null; topicSlug: string | null };
+
+export type WritableProject = {
+  id: string;
+  name: string;
+  slug: string;
+  isPrivate: boolean;
+  places: WritablePlace[];
+};
+
+/**
+ * Alle Orte mit mindestens EDITOR — Auswahl „Verschieben“ über
+ * Projektgrenzen. Gleiche Regeln wie überall (private Projekte, Scopes eines
+ * API-Keys); Projekte ohne beschreibbaren Ort fehlen ganz.
+ */
+export async function listWritablePlaces(actor: Actor): Promise<WritableProject[]> {
+  const out: WritableProject[] = [];
+  for (const v of await listVisibleProjects(actor)) {
+    const places: WritablePlace[] = [];
+    if (atLeast(v.role, "EDITOR")) places.push({ topicId: null, topicName: null, topicSlug: null });
+    for (const t of v.topics) {
+      if (atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR")) places.push({ topicId: t.id, topicName: t.name, topicSlug: t.slug });
+    }
+    if (places.length > 0) out.push({ id: v.project.id, name: v.project.name, slug: v.project.slug, isPrivate: v.project.isPrivate, places });
+  }
+  return out;
+}
+
 /** Projektverwaltung (Mitglieder, Einstellungen, Löschen, Topics anlegen). */
 export async function requireProjectManager(actor: Actor, projectId: string): Promise<ProjectView> {
   const view = await requireProjectView(actor, projectId);

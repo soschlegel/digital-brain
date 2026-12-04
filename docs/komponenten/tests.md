@@ -30,6 +30,9 @@
 - `scripts/e2e.mjs` setzt für Server und Worker `GIT_MIRROR_ALLOW_LOCAL=e2e-only`
   (Git-Spiegel lokaler Test-Repos; wirkt nur mit `_e2e`/`_test`-Datenbank).
   `e2e/git.spec.ts` braucht `git` im PATH.
+- Rückfragen per `window.confirm` (z. B. Verschieben in ein anderes
+  Projekt, `e2e/verschieben.spec.ts`) fängt eine Spec mit
+  `page.once("dialog", …)` ab, prüft den Text und nimmt an.
 - Specs je Bereich in `e2e/<bereich>.spec.ts`; Hilfen in
   `e2e/support/helpers.ts` (`devLogin`, `loginAsAdmin`, `inviteUser`,
   `createProject`, `createTopic`, `formAlert`, `uid`, `HOME_URL` = Übersicht,

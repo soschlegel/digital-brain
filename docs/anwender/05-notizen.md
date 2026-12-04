@@ -113,7 +113,7 @@ Du kannst Bilder und Dateien direkt in die Notiz legen:
 
 Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **Notizen-Anhänge** (siehe [Dateien](06-dateien.md)). In der Notiz erscheint sie als Bild oder als Link. Bilder wie Fotos und Screenshots werden eingebettet, andere Dateien wie PDFs als Link. Während des Hochladens steht ein Platzhalter im Text.
 
-Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen.
+Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen.
 
 ### Bilder groß ansehen
 
@@ -164,11 +164,13 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic desselben Projekts) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
 ![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 
 Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach. Verschieben und Löschen siehst du nur, wenn du dort bearbeiten darfst.
+
+Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Projekt, fragt die App vorher nach: Sie nennt, wer die Notiz danach sieht, und wie viele verlinkte oder eingebettete Inhalte im alten Projekt bleiben. Mehr dazu unter [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Findet die Suche meine Notiz?
 
@@ -238,7 +240,7 @@ War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Se
 
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** in ein anderes Topic desselben Projekts und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 

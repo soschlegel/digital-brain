@@ -11,7 +11,10 @@ Browser genutzt):
   `app/(app)/verweis/[art]/[id]` prüft das Leserecht (über
   `resolveReferences` → `readableWhere`) und leitet auf die aktuelle
   Detailseite um — der Verweis überlebt Umbenennen und Verschieben (auch in
-  ein anderes Topic). Unsichtbares oder Gelöschtes → normale 404-Seite.
+  ein anderes Topic oder Projekt). Unsichtbares oder Gelöschtes → normale
+  404-Seite. Beim Verschieben in ein anderes Projekt bleiben verwiesene und
+  eingebettete Inhalte, wo sie sind; die Rückfrage nennt ihre Zahl
+  (`countNoteReferencesInto`, nur Lesbares — [projekte-topics.md](projekte-topics.md#verschieben)).
 - Bilder werden weiterhin eingebettet: `![name](/api/files/<id>/content)`
   (wie die Anhänge des Editors).
 - Erkannt werden außerdem die älteren Adressen: `/api/files/<id>/content`,

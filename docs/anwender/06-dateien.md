@@ -28,7 +28,7 @@ In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und d
 - **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
 - **Versionen:** Jede frühere Fassung bleibt erhalten und ist einzeln herunterladbar. Mit **Ansehen** zeigt die Vorschau eine ältere Fassung, **Zur aktuellen Version** führt zurück.
 - **Neue Version** (Knopf oben): Klappt ein Feld auf. Dort ziehst du die neue Fassung hinein oder drückst auf **Neue Fassung wählen**. Der Name bleibt, die alte Fassung wird zur früheren Version.
-- **Mehr** (Knopf oben): Hier stehen der **Suchindex** mit **Neu indexieren**, **Umbenennen**, **Verschieben** (in einen anderen Ordner oder ein anderes Topic desselben Projekts) und **Datei löschen** — wie bei [Notizen](05-notizen.md).
+- **Mehr** (Knopf oben): Hier stehen der **Suchindex** mit **Neu indexieren**, **Umbenennen**, **Verschieben** (in einen anderen Ordner, ein anderes Topic oder ein anderes Projekt; unter **Ort** ist der aktuelle Ort vorgewählt) und **Datei löschen** — wie bei [Notizen](05-notizen.md). Alle Versionen ziehen mit. Gibt es im Zielordner schon eine Datei mit demselben Namen, lehnt die App ab. Beim Wechsel des Projekts fragt sie vorher nach, siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 > **Vorsicht:** **Datei löschen** entfernt auch alle Versionen und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
