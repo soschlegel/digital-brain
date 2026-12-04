@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-04.1 — Nutzer löschen, Bilder groß ansehen, App-Fenster
+## 2026-12-04.1 — Nutzer löschen, Bilder groß ansehen, App-Fenster ([#77](https://github.com/soschlegel/digital-brain/pull/77))
 
 - **Behoben: „Ändern“ in der Benutzerverwaltung zeigt jetzt, dass es
   gespeichert hat.** Die Rolle wurde schon bisher gespeichert, aber ohne
