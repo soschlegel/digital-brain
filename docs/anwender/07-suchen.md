@@ -47,7 +47,7 @@ Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 ## Was die Suche findet und was nicht
 
 - Du bekommst nur Treffer aus Orten, die du lesen darfst. Alles andere gibt es für dich nicht.
-- Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Wie weit sie ist, steht bei **Suchindex**: auf einer Datei direkt, bei Notizen und Links im Menü **Mehr** oben rechts.
+- Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. Wie weit sie ist, steht bei **Suchindex**: bei Notizen, Links und Dateien im Menü **Mehr** oben rechts, bei Repos in den **Einstellungen**.
 - Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
 - Gibt es eine automatisch erzeugte **Kurzfassung**, findet die Suche die Quelle auch über deren Stichworte. Solche Treffer heißen „Aus der automatisch erzeugten Kurzfassung“.

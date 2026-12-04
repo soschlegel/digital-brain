@@ -66,7 +66,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
-Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. Auf den Karten der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst.
+Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. Auf den Karten der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. Auf der Übersicht und in der Liste **Projekte** trägt jede Projektkarte ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
 
 ## Wie ordne ich sinnvoll?
 

@@ -155,8 +155,9 @@ test("Eigenes Repo: anlegen, klonen, pushen, ansehen, Rechte, Suche", async ({ p
   expect(anon.headers()["www-authenticate"]).toMatch(/^Basic/);
 
   // Suche findet Code aus dem Repo (nach dem Index-Job des Pushs)
-  await page.goto(cloneUrl.replace(/.*\/git\/([^/]+)\/([^/]+)\.git$/, "/projekte/$1/repos/$2"));
-  await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
+  // Der Suchindex steht in den Repo-Einstellungen (Hauptansicht nur Hinweis bei Warten/Fehler).
+  await page.goto(cloneUrl.replace(/.*\/git\/([^/]+)\/([^/]+)\.git$/, "/projekte/$1/repos/$2/einstellungen"));
+  await expect(page.getByTestId("repo-index").getByTestId("index-status")).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   await page.goto(`/suche?q=${encodeURIComponent("bruttoAusNetto Umsatzsteuer")}&typ=REPO`);
   const hit = page.getByTestId("search-hit").first();
   await expect(hit.getByTestId("search-hit-title")).toHaveText("Rechenwerk: src/steuer.ts");

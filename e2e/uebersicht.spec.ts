@@ -55,6 +55,8 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
   await expect(other.getByTestId("project-title")).toHaveText(own);
   await other.goto("/");
   await expect(other.getByTestId("overview-projects")).toContainText(own);
+  // Eigene Rolle als kompaktes Etikett auf der Projektkarte
+  await expect(other.getByTestId("overview-projects").getByTestId("project-card-role")).toHaveText("Rolle: Verwalten");
   await expect(other.getByTestId("recent-empty")).toBeVisible();
   await expect(other.getByText(title)).toHaveCount(0);
   await other.context().close();

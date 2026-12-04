@@ -66,7 +66,7 @@ Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darf
 - **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
 - **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
 - **Stand:** Über das Auswahlfeld wechselst du zwischen Branches und Tags, also Zweigen und markierten Ständen.
-- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch in ein anderes Topic verschieben. Die Clone-Adresse bleibt dabei gleich. Außerdem gibt es **Index neu aufbauen** und **Repo löschen**.
+- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch in ein anderes Topic verschieben. Die Clone-Adresse bleibt dabei gleich. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (liest den Standard-Branch ganz neu ein) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
 
 > **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
 

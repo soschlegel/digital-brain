@@ -9,6 +9,7 @@ import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
+import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { formatDateTime } from "@/components/labels";
@@ -28,8 +29,9 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { AutoRefresh } from "./auto-refresh";
 import { serverCodeRenderer } from "./code-block-server";
 import { FileDropzone } from "./file-upload";
-import { IndexBadge, IndexPanel } from "./index-status";
+import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
+import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { orNotFound, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
 import { UsedIn } from "./used-in";
@@ -248,21 +250,104 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
 
   return (
     <article className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      {/* Wie Notiz und Link: Knöpfe oben, darunter Titel und Stand, dann gleich
+          die Vorschau. Umbenennen, Verschieben, Löschen und der Suchindex
+          liegen im Menü „Mehr“, „Neue Version“ klappt das Hochladen auf. */}
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Breadcrumbs ctx={ctx} folder={file.folder} />
-          <h2 className="break-all text-xl font-semibold" data-testid="file-title">
-            {file.name}
-          </h2>
-          <p className="text-xs text-muted" data-testid="file-meta">
-            {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
-          </p>
+          {/* relative: am Handy richtet sich das Feld „Neue Version“ an der
+              ganzen Knopfzeile aus, sonst ragte es links aus dem Bild. */}
+          <div className="relative ml-auto flex flex-wrap items-center justify-end gap-2">
+            <IndexHint status={status} />
+            {/* Am Handy nur das Symbol (Name bleibt für Screenreader), sonst
+                bräche „Mehr“ bei 360 px in eine eigene Zeile um. */}
+            <a href={`${contentUrl}?download=1`} className="btn-primary gap-1.5" download title="Herunterladen">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 3v10m-4-4 4 4 4-4M4 16h12" />
+              </svg>
+              <span className="max-sm:sr-only">Herunterladen</span>
+            </a>
+            {file.canEdit && (
+              <MenuDetails
+                testId="file-replace-menu"
+                className="sm:relative"
+                summaryClassName="btn inline-flex items-center gap-1"
+                summary={
+                  <>
+                    Neue Version
+                    <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="m5 8 5 5 5-5" />
+                    </svg>
+                  </>
+                }
+                panelClassName="absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg"
+              >
+                <section aria-label="Ersetzen (neue Version)" className="flex flex-col gap-2">
+                  <p className="text-xs text-muted">Die neue Fassung ersetzt die aktuelle; ältere Versionen bleiben abrufbar.</p>
+                  <FileDropzone endpoint={`/api/files/${file.id}`} multiple={false} label="Neue Fassung wählen" maxBytes={maxUploadBytes()} testId="file-replace" />
+                </section>
+              </MenuDetails>
+            )}
+            <ContentMoreMenu status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit}>
+              {file.canEdit && (
+                <MoreMenuSection title="Umbenennen">
+                  <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
+                    <label htmlFor="rename-file" className="sr-only">
+                      Name
+                    </label>
+                    <input id="rename-file" name="name" className="input" defaultValue={file.name} required maxLength={200} />
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+              {file.canEdit && (
+                <MoreMenuSection title="Verschieben">
+                  <ActionForm action={moveFileAction.bind(null, file.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
+                    <label htmlFor="move-file-folder" className="label">
+                      Ordner
+                    </label>
+                    <input id="move-file-folder" name="folder" className="input" defaultValue={file.folder} placeholder="(Wurzel)" maxLength={500} />
+                    {ctx.moveTargets.length > 1 && (
+                      <>
+                        <label htmlFor="move-file-topic" className="label">
+                          Ort
+                        </label>
+                        <select id="move-file-topic" name="topicId" className="input" defaultValue={file.topicId ?? ""}>
+                          {ctx.moveTargets.map((t) => (
+                            <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
+                    {ctx.moveTargets.length <= 1 && <input type="hidden" name="topicId" value={file.topicId ?? ""} />}
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+              {file.canEdit && (
+                <MoreMenuSection title="Löschen">
+                  <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>
+                  <ActionForm
+                    action={deleteFileAction.bind(null, file.id, listPath)}
+                    submitLabel="Datei löschen"
+                    submitClassName="btn-danger"
+                    confirm={`Datei „${file.name}“ wirklich löschen?`}
+                  >
+                    {null}
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+            </ContentMoreMenu>
+          </div>
         </div>
-        <a href={`${contentUrl}?download=1`} className="btn-primary" download>
-          Herunterladen
-        </a>
+        <h2 className="break-all text-xl font-semibold" data-testid="file-title">
+          {file.name}
+        </h2>
+        <p className="text-xs text-muted" data-testid="file-meta">
+          {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
+        </p>
       </div>
-      <IndexPanel status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
       {shown && (
@@ -308,59 +393,6 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
 
       <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
 
-      {file.canEdit && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="card flex flex-col gap-2">
-            <h3 className="font-semibold">Ersetzen (neue Version)</h3>
-            <FileDropzone endpoint={`/api/files/${file.id}`} multiple={false} label="Neue Fassung wählen" maxBytes={maxUploadBytes()} testId="file-replace" />
-          </section>
-          <section className="card">
-            <h3 className="mb-2 font-semibold">Umbenennen</h3>
-            <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false}>
-              <label htmlFor="rename-file" className="label">
-                Name
-              </label>
-              <input id="rename-file" name="name" className="input" defaultValue={file.name} required maxLength={200} />
-            </ActionForm>
-          </section>
-          <section className="card">
-            <h3 className="mb-2 font-semibold">Verschieben</h3>
-            <ActionForm action={moveFileAction.bind(null, file.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
-              <label htmlFor="move-file-folder" className="label">
-                Ordner
-              </label>
-              <input id="move-file-folder" name="folder" className="input" defaultValue={file.folder} placeholder="(Wurzel)" maxLength={500} />
-              {ctx.moveTargets.length > 1 && (
-                <>
-                  <label htmlFor="move-file-topic" className="label">
-                    Ort
-                  </label>
-                  <select id="move-file-topic" name="topicId" className="input" defaultValue={file.topicId ?? ""}>
-                    {ctx.moveTargets.map((t) => (
-                      <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
-              {ctx.moveTargets.length <= 1 && <input type="hidden" name="topicId" value={file.topicId ?? ""} />}
-            </ActionForm>
-          </section>
-          <section className="card">
-            <h3 className="mb-2 font-semibold">Löschen</h3>
-            <p className="muted mb-2">Löscht die Datei mit allen Versionen.</p>
-            <ActionForm
-              action={deleteFileAction.bind(null, file.id, listPath)}
-              submitLabel="Datei löschen"
-              submitClassName="btn-danger"
-              confirm={`Datei „${file.name}“ wirklich löschen?`}
-            >
-              {null}
-            </ActionForm>
-          </section>
-        </div>
-      )}
       <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted"]} ids={[file.id]} />
     </article>
   );

@@ -7,6 +7,22 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-04.2 — Aufgeräumte Datei- und Repo-Seiten ([#78](https://github.com/soschlegel/digital-brain/pull/78))
+
+- **Geändert: Die Seite einer Datei beginnt mit der Vorschau.** Oben
+  stehen nur noch die Knöpfe **Herunterladen**, **Neue Version** und
+  **Mehr** — wie bei Notizen und Links. **Neue Version** klappt das Feld
+  zum Hochladen einer neuen Fassung auf. Suchindex, **Neu indexieren**,
+  **Umbenennen**, **Verschieben** und **Datei löschen** findest du im Menü
+  **Mehr**. Wartet der Suchindex oder ist er fehlgeschlagen, steht das
+  klein neben den Knöpfen.
+- **Geändert: Der Suchindex eines Repos steht in den Einstellungen.** Die
+  Ansicht **Dateien** zeigt nur noch einen kleinen Hinweis, solange der
+  Index wartet oder fehlgeschlagen ist.
+- **Geändert: Deine Rolle auf den Projektkarten** der Übersicht und der
+  Liste **Projekte** steht jetzt als kleines Etikett, etwa **Rolle:
+  Verwalten** — passend zum Etikett im Kopf des Projekts.
+
 ## 2026-12-04.1 — Nutzer löschen, Bilder groß ansehen, App-Fenster ([#77](https://github.com/soschlegel/digital-brain/pull/77))
 
 - **Behoben: „Ändern“ in der Benutzerverwaltung zeigt jetzt, dass es
