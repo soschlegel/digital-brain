@@ -29,7 +29,7 @@ Die Person muss schon in Digital Brain eingeladen sein. Neue Leute lädt ein Adm
 
 Admins sehen statt des Adressfelds eine Auswahl **Nutzer** mit allen eingeladenen Personen.
 
-In der Liste kannst du eine Rolle ändern (Rolle wählen, dann **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
+In der Liste kannst du eine Rolle ändern (Rolle wählen, dann erscheint **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
 
 ![Reiter „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
 

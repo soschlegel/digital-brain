@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-04.3 — Kein ausgegrauter „Ändern“-Knopf ([#79](https://github.com/soschlegel/digital-brain/pull/79))
+
+- **Geändert: „Ändern“ erscheint erst bei Bedarf.** In der Benutzerverwaltung
+  und bei den Mitgliedern steht neben der Rollen-Auswahl kein ausgegrauter
+  Knopf mehr. **Ändern** erscheint, sobald du eine andere Rolle gewählt hast,
+  und verschwindet nach dem Speichern wieder.
+
 ## 2026-12-04.2 — Aufgeräumte Datei- und Repo-Seiten ([#78](https://github.com/soschlegel/digital-brain/pull/78))
 
 - **Geändert: Die Seite einer Datei beginnt mit der Vorschau.** Oben
