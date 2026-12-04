@@ -8,7 +8,10 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
   Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau;
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
-  (an ein anderes Topic des Projekts oder ans Projekt), löschen.
+  (an ein anderes Topic, ans Projekt oder in ein anderes Projekt —
+  [projekte-topics.md](projekte-topics.md#verschieben); Versionen und
+  Vorschaubild wandern mit, danach öffnet sich die Grafik am neuen Ort),
+  löschen.
 - `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste.
   `?version=N` zeigt eine ältere Version (nur lesen, „Wiederherstellen“).
   Liegt die Grafik inzwischen an einem anderen Ort, wird umgeleitet.

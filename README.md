@@ -39,7 +39,11 @@ Hauptpunkte, ein Suchfeld (mit `/` oder Strg+K erreichbar) und ein
 Konto-Menü für Einstellungen, Hilfe, Verwaltung und Abmelden.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
-untergliedert werden können (eine Ebene).
+untergliedert werden können (eine Ebene). Notizen, Links, Dateien, Grafiken
+und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
+beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
+Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
+sieht.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
@@ -158,7 +162,9 @@ nach 24 Stunden (einstellbar).
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
-muss immer der Mensch), Lesen von Repos. Der
+muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
+ausdrücklichen Wunsch, Schreibrecht an beiden Orten) und Auskunft, mit
+welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key
 mit dem Schalter „Darf Topics anlegen“ und Schreibrecht am ganzen Projekt

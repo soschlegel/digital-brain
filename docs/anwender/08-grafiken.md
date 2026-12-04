@@ -16,7 +16,7 @@ Unter **Grafiken** legst du Diagramme und Zeichnungen ab. Es gibt zwei Arten: Me
 3. Bei Mermaid wählst du eine **Vorlage**: **Ablauf**, **Sequenz**, **ER-Diagramm**, **Mindmap**, **Gantt** oder **Zustände**. Sie ist ein Startpunkt, den du anpasst.
 4. Drück auf **Grafik anlegen**.
 
-In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick öffnet sie. Unter **Bearbeiten** auf der Karte kannst du sie **Umbenennen**, **Verschieben** oder **Löschen**.
+In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick öffnet sie. Unter **Bearbeiten** auf der Karte kannst du sie **Umbenennen**, **Verschieben** oder **Löschen**. Verschieben geht in ein anderes Topic, ans Projekt oder in ein anderes Projekt; alle Versionen ziehen mit, und danach öffnet sich die Grafik am neuen Ort. Beim Wechsel des Projekts fragt die App vorher nach, siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Mermaid
 

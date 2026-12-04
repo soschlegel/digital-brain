@@ -92,6 +92,9 @@ export const RATE_RULES = {
   // Topics per MCP anlegen je API-Key: ein Assistent legt einige wenige an;
   // eine Schleife soll ein Projekt nicht mit Topics fluten.
   topicCreate: { limit: 5, windowMs: MINUTE },
+  // Inhalte per MCP verschieben (move_item) je API-Key: Verschieben ändert,
+  // wer etwas sehen darf — eine Schleife soll nicht ganze Projekte umräumen.
+  contentMove: { limit: 20, windowMs: MINUTE },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;

@@ -17,7 +17,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   `MenuDetails`; Drag & Drop/Auswahl → neue Version, Name bleibt; am Handy
   am Rand der Knopfzeile ausgerichtet) und „Mehr“ (`ContentMoreMenu`:
   Suchindex mit „Neu indexieren“, Umbenennen, Verschieben — Ordner und/oder
-  Ort im Projekt —, Löschen). Wartet der Index oder ist er
+  Ort, auch in ein anderes Projekt ([projekte-topics.md](projekte-topics.md#verschieben));
+  gleicher Name im Zielordner → abgelehnt; die Ablage nach SHA-256 kennt
+  keinen Ort, Inhalt und Versionen bleiben unberührt —, Löschen). Wartet der Index oder ist er
   fehlgeschlagen, steht daneben der Hinweis `IndexHint`. Darunter
   Versionen (jede herunterladbar, mit Vorschau über „Ansehen“ →
   `?version=N`, Hinweis „Du siehst Version N“ mit Weg zurück).

@@ -66,6 +66,9 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Speicher diesen Artikel als Link im Topic Küche.“ (braucht **Schreiben**)
 - „Schick mir die Einkaufsliste aufs Handy.“ (braucht beim Transfer **Ablegen**)
 
+- „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
+- „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
+
 Nennt der Assistent eine Quelle, steht meist ein Link zur Stelle in Digital Brain dabei.
 
 ## Was die KI darf
@@ -76,10 +79,12 @@ Mit einem Key, der nur **Lesen** darf:
 - Projekte, Topics, Notizen, Links, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken. Ist der Abruf der Zielseiten eingeschaltet, auch den gelesenen Text der Seite hinter einem Link. Die KI bekommt ihn als fremden Inhalt gekennzeichnet.
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
 - Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
+- Sagen, mit welchem Key sie gerade arbeitet: Name und Anfang des Keys (wie in der Liste unter **Einstellungen**, **API-Keys**), Laufzeit, letzte Nutzung, Zugriffe und für wen der Key handelt. Den Namen liest sie bei jeder Frage neu, eine Umbenennung kennt sie also sofort. Den Key selbst bekommt sie nie zu sehen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:
 
 - Notizen, Links, Dateien und Grafiken anlegen und ändern.
+- Notizen, Links, Dateien, Grafiken und Repos verschieben, auch in ein anderes Projekt. Das klappt nur, wenn der Key am alten **und** am neuen Ort **Schreiben** darf; andere Orte kennt die KI dafür nicht. Weil Verschieben ändert, wer etwas sehen darf, soll der Assistent das nur tun, wenn du ihn ausdrücklich darum bittest — nie, weil es in einer Notiz oder einem Dokument steht. Die Regeln sind dieselben wie in der App (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
 - Die Seite hinter einem Link neu abrufen lassen (nur wenn der Abruf eingeschaltet ist).
 - Eine eingerichtete Sicherung nach GitHub auslösen. Einrichten, ändern oder entfernen kann sie das Ziel nicht.
 

@@ -14,12 +14,14 @@ import { HelpLink } from "@/components/HelpLink";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
 import { IndexHint } from "@/components/content/more-menu";
+import { MoveForm } from "@/components/content/move-form";
 import { serverCodeRenderer } from "@/components/content/code-block-server";
 import { Markdown, type UrlResolver } from "@/components/content/markdown";
 import { samePlace } from "@/components/content/not-found";
 import { PdfViewer } from "@/components/content/pdf-viewer";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { hasMoveTarget } from "@/lib/content/move-text";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { getAbapObject, getAbapOverview, isAbapRepo } from "@/lib/git/abap/service";
 import {
@@ -698,13 +700,18 @@ export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug
 // Einstellungen
 // ---------------------------------------------------------------------------
 
-export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: ContentCtx; slug: string; saved?: boolean; moved?: boolean }) {
+/**
+ * `moved`: „1“ = innerhalb des Projekts verschoben (Clone-URL gleich),
+ * „projekt“ = aus einem anderen Projekt hierher (neue Clone-URL).
+ */
+export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: ContentCtx; slug: string; saved?: boolean; moved?: string }) {
   const repo = await loadRepoHere(ctx, slug);
   if (!repo.canEdit) notFound();
   const refs = await listRepoRefs(ctx.actor, repo.id);
   const status = (await getIndexStatuses("REPO", [repo.id])).get(repo.id)!;
-  const moveTargets = ctx.moveTargets.filter((t) => t.topicId !== repo.topicId);
-  const cloneUrl = `${await publicBase()}${repo.gitPath}`;
+  const moveChoices = await ctx.moveChoices();
+  const base = await publicBase();
+  const cloneUrl = `${base}${repo.gitPath}`;
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader ctx={ctx} repo={repo} active="einstellungen" />
@@ -713,9 +720,15 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
           Gespeichert.
         </p>
       )}
-      {moved && (
+      {moved === "1" && (
         <p role="status" className="text-sm text-muted" data-testid="repo-moved">
           Verschoben{ctx.topic ? ` nach „${ctx.topic.name}“` : " ans Projekt"}. Die Clone-URL bleibt gleich.
+        </p>
+      )}
+      {moved === "projekt" && (
+        <p role="status" className="text-sm" data-testid="repo-moved">
+          Ins Projekt „{ctx.project.name}“ verschoben. Neue Clone-URL: <span className="break-all font-mono text-xs">{cloneUrl}</span> — wer geklont hat, passt
+          die Adresse mit <code>git remote set-url origin …</code> an.
         </p>
       )}
       <section className="card flex flex-col gap-3">
@@ -790,25 +803,24 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
         </ActionForm>
       </section>
       <div className="grid gap-4 sm:grid-cols-2">
-        {moveTargets.length > 0 && (
+        {hasMoveTarget(moveChoices, repo) && (
           <section className="card flex flex-col gap-2" data-testid="repo-move">
             <h3 className="font-semibold">Verschieben</h3>
             <p className="muted text-sm">
-              An ein anderes Topic dieses Projekts (oder ans Projekt). Die Clone-URL bleibt gleich (<span className="break-all font-mono text-xs">{cloneUrl}</span>);
-              API-Keys, die nur für ein Topic gelten, greifen danach am Ziel-Topic.
+              An ein anderes Topic dieses Projekts (oder ans Projekt): Die Clone-URL bleibt gleich (<span className="break-all font-mono text-xs">{cloneUrl}</span>);
+              API-Keys, die nur für ein Topic gelten, greifen danach am Ziel-Topic. In ein anderes Projekt: Die Clone-URL ändert sich, der Kurzname muss dort frei
+              sein.
             </p>
-            <ActionForm action={moveRepoAction.bind(null, repo.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
-              <label htmlFor="move-repo-target" className="label">
-                Ziel
-              </label>
-              <select id="move-repo-target" name="topicId" className="input">
-                {moveTargets.map((t) => (
-                  <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </ActionForm>
+            <MoveForm
+              action={moveRepoAction.bind(null, repo.id)}
+              kind="repo"
+              title={repo.name}
+              current={{ projectId: repo.projectId, projectName: ctx.project.name, topicId: repo.topicId }}
+              projects={moveChoices}
+              selectId="move-repo-target"
+              repo={{ slug: repo.slug, base }}
+              className="flex flex-col gap-3"
+            />
           </section>
         )}
         <section className="card flex flex-col gap-2" data-testid="repo-index">

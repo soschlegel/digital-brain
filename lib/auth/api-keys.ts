@@ -174,6 +174,26 @@ export async function getApiKey(actor: Actor, keyId: string): Promise<ApiKeyView
   return (await withAvailability(actor, [row]))[0];
 }
 
+export type OwnKeyInfo = ApiKeyView & { user: { name: string | null; email: string; role: string } };
+
+/**
+ * Auskunft über den Key, mit dem ein API-Key-Akteur gerade handelt (MCP
+ * `get_key_info`): bei jedem Aufruf frisch aus der Datenbank — ein in der
+ * Web-Oberfläche geänderter Name gilt also sofort. Nur der EIGENE Key
+ * (`actor.apiKeyId`), nie Hash oder Klartext. Web-Sitzung: nicht anwendbar.
+ */
+export async function getOwnApiKeyInfo(actor: Actor): Promise<OwnKeyInfo> {
+  if (actor.kind !== "apiKey") throw new ValidationError("Nur mit einem API-Key abrufbar.");
+  const row = await prisma.apiKey.findFirst({
+    where: { id: actor.apiKeyId, userId: actor.userId },
+    select: { ...KEY_SELECT, user: { select: { name: true, email: true, role: true } } },
+  });
+  if (!row) throw new NotFoundError("Key nicht gefunden.");
+  const { user, ...key } = row;
+  const [view] = await withAvailability(actor, [key]);
+  return { ...view, user };
+}
+
 export const updateApiKeyInput = z.object({
   name: z.string().trim().min(1, "Name fehlt.").max(100).optional(),
   /** undefined = unverändert, null = läuft nicht ab. */

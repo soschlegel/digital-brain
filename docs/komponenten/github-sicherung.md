@@ -48,6 +48,12 @@ Git). Unterschiede:
   je Push höchstens 2 GB an) und 100 000 Einträge; sonst Fehler vor dem
   Start, beim Projekt mit dem Hinweis, Topics einzeln zu sichern.
 
+Das Ziel hängt am Ort, nicht am Inhalt: Wird ein Inhalt in ein anderes
+Projekt oder Topic verschoben ([projekte-topics.md](projekte-topics.md#verschieben)),
+fehlt er beim nächsten Lauf im Stand der Sicherung des alten Orts (im
+Verlauf bleibt er dort) und erscheint
+in der des neuen (falls dort eine eingerichtet ist).
+
 ## Lauf (Worker, Job `github.backup`)
 
 `lib/github-backup/run.ts`, Handler `worker/handlers/github-backup.ts`:

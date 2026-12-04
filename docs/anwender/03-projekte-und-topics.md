@@ -90,7 +90,19 @@ Damit das nicht aus Versehen passiert, zeigt die App einen Hinweis, sobald du de
 
 ## Inhalte umziehen
 
-Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** in ein anderes Topic **desselben** Projekts bringen (bei Notizen und Links im Menü **Mehr** oben rechts), oder vom Topic zurück direkt ans Projekt. In ein anderes Projekt verschieben geht nicht. Dafür lädst du eine Datei herunter und im anderen Projekt wieder hoch, oder du kopierst den Text einer Notiz.
+Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** an einen anderen Ort bringen: in ein anderes Topic, direkt ans Projekt oder in ein **anderes Projekt**. Bei Notizen, Links und Dateien steht **Verschieben** im Menü **Mehr** oben rechts, bei Grafiken unter **Bearbeiten** auf der Karte, bei Repos in den **Einstellungen**.
+
+Die Auswahl zeigt alle Orte, an denen du bearbeiten darfst, nach Projekten gruppiert. Das aktuelle Projekt steht oben. Orte, an denen du nur lesen darfst, fehlen. Du brauchst also das Recht **Bearbeiten** am alten **und** am neuen Ort.
+
+Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
+
+- **Verweise bleiben gültig.** Verweise auf den Inhalt führen an den neuen Ort. Wer ihn dort nicht lesen darf, sieht ihn nicht.
+- **Was eine Notiz verlinkt oder einbettet, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt (auch eingefügte Bilder und Dateien), nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
+- **Gleiche Namen:** Gibt es am Ziel im selben Ordner schon eine Datei mit diesem Namen oder im Zielprojekt schon ein Repo mit diesem Kurznamen, lehnt die App ab. Benenne vorher um.
+- **Repos:** Die Clone-Adresse enthält den Kurznamen des Projekts. Beim Wechsel des Projekts ändert sie sich deshalb. Die Rückfrage nennt die neue Adresse. Wer schon geklont hat, muss sie in seiner Kopie anpassen.
+- **Sicherung nach GitHub und KI-Auswertung** gehören zum Ort, nicht zum Inhalt. Der Inhalt erscheint ab dem nächsten Lauf in der Sicherung des neuen Orts.
+
+Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 ## Exportieren
 
