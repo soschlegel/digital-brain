@@ -24,7 +24,7 @@ Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Da
 
 In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und den Stand des Suchindex. Ein Klick auf den Namen öffnet die Datei. Dort gibt es:
 
-- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt. Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
+- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
 - **Herunterladen:** Holt die Datei auf dein Gerät.
 - **Versionen:** Jede frühere Fassung bleibt erhalten und ist einzeln herunterladbar. Mit **Ansehen** zeigt die Vorschau eine ältere Fassung, **Zur aktuellen Version** führt zurück.
 - **Ersetzen (neue Version):** Mit **Neue Fassung wählen** lädst du eine neue Fassung hoch. Der Name bleibt, die alte Fassung wird zur früheren Version.

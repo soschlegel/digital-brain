@@ -2,7 +2,9 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { HeaderSearch } from "@/components/header-search";
+import { LightboxHost } from "@/components/lightbox";
 import { AccountMenu, BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
+import { SameWindowLinks } from "@/components/pwa/same-window-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { AppBadge } from "@/components/reminders/app-badge";
 import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
@@ -48,6 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const accountItems: NavItem[] = [
     { href: "/einstellungen", label: "Einstellungen" },
     { href: "/hilfe", label: "Hilfe" },
+    // Führt zu Einstellungen → App; in der installierten App ausgeblendet.
+    { href: "/einstellungen/app", label: "App installieren", hideWhenInstalled: true },
   ];
   if (canAdministrate(actor)) {
     accountItems.push({ href: "/verwaltung", label: "Verwaltung" }, { href: "/verwaltung/benutzer", label: "Benutzerverwaltung" });
@@ -92,6 +96,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
       <BottomNav items={mainItems} more={accountItems} signOut={signOutAction} />
       <AppBadge count={overdue.count} enabled={overdue.appBadge} />
+      {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}
+      <LightboxHost />
+      <SameWindowLinks />
     </div>
   );
 }

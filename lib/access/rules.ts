@@ -186,6 +186,15 @@ export function canAdministrate(actor: Actor): boolean {
 }
 
 /**
+ * Nutzer löschen: nur ADMIN über Web und nie sich selbst. Ob die Person
+ * noch nichts hinterlassen hat und nicht der letzte Admin ist, entscheidet
+ * der Dienst in seiner Transaktion (`lib/users/deletion.ts`).
+ */
+export function canDeleteUser(actor: Actor, targetUserId: string): boolean {
+  return canAdministrate(actor) && actor.userId !== targetUserId;
+}
+
+/**
  * Projekt privat schalten (ein und aus): nur der EIGENTÜMER über die
  * Web-Sitzung. Kein Manager — sonst könnte ein Mitglied Admins Einblick
  * geben oder nehmen —, kein Admin, kein API-Key.

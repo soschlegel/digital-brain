@@ -73,11 +73,12 @@ export default async function AdminPage() {
         <h2 className="font-semibold">Betreiber (Datenschutz und Nutzungsbedingungen)</h2>
         <p className="text-sm muted">
           Die Seiten{" "}
-          <a href="/datenschutz" className="link" target="_blank" rel="noopener">
+          {/* Kein target="_blank": In der installierten App öffnete das ein zweites Fenster. */}
+          <a href="/datenschutz" className="link">
             /datenschutz
           </a>{" "}
           und{" "}
-          <a href="/nutzungsbedingungen" className="link" target="_blank" rel="noopener">
+          <a href="/nutzungsbedingungen" className="link">
             /nutzungsbedingungen
           </a>{" "}
           sind ohne Anmeldung erreichbar und nennen diese Angaben. <strong>Sie sind damit öffentlich sichtbar.</strong> Ohne Angaben

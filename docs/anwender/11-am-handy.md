@@ -4,7 +4,7 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü oben rechts). Oben bleibt nur das Logo, damit der Inhalt früh beginnt. Zum Suchen tippst du unten auf **Suche** oder nutzt das Suchfeld auf der Übersicht.
+Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü oben rechts). Oben bleibt nur das Logo, damit der Inhalt früh beginnt. Zum Suchen tippst du unten auf **Suche** oder nutzt das Suchfeld auf der Übersicht.
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
@@ -14,6 +14,7 @@ Weitere Anpassungen für den kleinen Bildschirm:
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - Notizen, Mermaid-Diagramme und Zeichnungen in Excalidraw füllen mit **Vollbild** den ganzen Bildschirm (siehe [Vollbild bei Notizen](05-notizen.md#vollbild) und [Vollbild bei Grafiken](08-grafiken.md#vollbild)).
+- Bilder (in Notizen, Dateien, im Transfer) öffnest du mit einem Tipp groß. Mit zwei Fingern zoomst du hinein, ein Tipp daneben oder auf **×** schließt.
 - PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
 
 ![Die Übersicht am Handy mit Suchfeld, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
@@ -38,7 +39,23 @@ Das geht nur, wenn die Adresse mit `https://` beginnt. Das ist bei jeder normale
 
 Möchtest du den Hinweis auf der Übersicht nicht mehr sehen, drück auf **Nicht mehr zeigen**.
 
+Jederzeit erreichbar ist die Installation unter **Einstellungen → App** (oder direkt über **App installieren** unter **Mehr** bzw. im Konto-Menü, solange die App noch nicht installiert ist). Bietet dein Browser die Installation an, startet der Knopf **App installieren** sie. Sonst steht dort die passende Anleitung für dein Gerät. Läuft Digital Brain schon als App, steht dort **Bereits installiert**.
+
+**Computer (Chrome oder Edge):** Klick in der Adressleiste rechts auf das Symbol „App installieren“ oder nutze **Einstellungen → App**. Digital Brain bekommt ein eigenes Fenster und einen Eintrag im Startmenü.
+
 > **Gut zu wissen:** Die installierte App speichert keine Inhalte auf deinem Handy. Ohne Netz erscheint eine Seite, die dir sagt, dass du offline bist. Deine Notizen und Dateien bleiben auf dem Server.
+
+## Links öffnen im App-Fenster
+
+Läuft die App schon und du tippst irgendwo auf einen Link zu deinem Digital Brain (in einer Mail, einem Chat, einer Mitteilung), holt Chrome bzw. Edge das vorhandene App-Fenster nach vorn und springt dort an die Stelle, statt jedes Mal ein neues Fenster zu öffnen. Auch innerhalb der App bleiben Links auf dein Digital Brain im selben Fenster, selbst wenn sie als volle Adresse (`https://brain.example.de/…`) in einer Notiz stehen. Nur fremde Seiten öffnen sich im Browser.
+
+Ob ein Link von außen überhaupt in der App landet statt im Browser, entscheidet das Gerät:
+
+- **Android:** In den Einstellungen des Handys unter **Apps → Digital Brain → Standardmäßig öffnen** den Schalter **Unterstützte Links öffnen** einschalten. Manche Apps (z. B. Mail-Apps mit eigenem Browser) öffnen Links trotzdem in ihrem eigenen Fenster.
+- **Windows und Mac (Chrome oder Edge):** Beim ersten Öffnen eines Links fragt der Browser oft, ob solche Links in der App öffnen sollen. Später änderst du das in der App über das Menü (⋮) → **App-Info** bzw. **App-Einstellungen** → „Unterstützte Links öffnen“. Das gibt es ab Chrome 139.
+- **iPhone und iPad:** Links aus anderen Apps öffnen immer in Safari, nicht in der App vom Home-Bildschirm.
+
+Möchtest du etwas ausdrücklich daneben haben, klick mit gedrückter Strg-Taste (Mac: Cmd) oder mit der mittleren Maustaste. Bei PDFs gibt es dafür **Im Browser öffnen**, bei Bildern im Vollbild **Original öffnen**.
 
 ## Teilen an Digital Brain (Android)
 
@@ -78,7 +95,8 @@ Mitteilungen (Erinnerungen) gibt es auf dem iPhone und iPad nur für die App auf
 
 ## Typische Stolpersteine
 
-- **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm das Browsermenü.
+- **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm **Einstellungen → App** oder das Browsermenü.
+- **„Jeder Link öffnet ein neues Fenster.“** Prüf die Geräteeinstellung unter [Links öffnen im App-Fenster](#links-oeffnen-im-app-fenster). Hilft das nicht, deinstalliere die App einmal und installiere sie neu, damit der Browser die aktuellen App-Angaben liest.
 - **„Digital Brain fehlt im Teilen-Menü.“** Das klappt nur unter Android und nur, wenn du Digital Brain über einen Chromium-Browser (Chrome, Edge, Samsung Internet) als App installiert hast. Ein Lesezeichen genügt nicht.
 - **„Das Geteilte ist verloren gegangen.“** Du warst beim Teilen nicht angemeldet. Melde dich in der App an und teile noch einmal.
 - **„Ohne Netz geht nichts.“** Die App speichert keine Inhalte auf dem Handy. Ohne Verbindung siehst du nur eine Hinweisseite. Was du im Notiz-Editor schreibst, bleibt im Fenster stehen und wird gespeichert, sobald die Verbindung zurück ist (siehe [Automatisch speichern](05-notizen.md#automatisch-speichern)).

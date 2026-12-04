@@ -15,6 +15,7 @@ import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
 import type { DropUsage } from "@/lib/drops/service";
+import { lightboxProps } from "@/lib/lightbox";
 
 export type ImportTarget = { projectId: string; topicId: string | null; label: string };
 type ImportNotice = { kind: "note" | "file"; href: string | null; target: string; deleted: boolean };
@@ -647,7 +648,7 @@ function DropItem({
       )}
       {isImage && (
         // eslint-disable-next-line @next/next/no-img-element -- geschützte Route, kein Bild-Optimierer
-        <img src={contentUrl} alt={title} draggable={false} className="max-h-48 w-auto self-start rounded border border-line object-contain" loading="lazy" />
+        <img src={contentUrl} alt={title} draggable={false} className="max-h-48 w-auto cursor-zoom-in self-start rounded border border-line object-contain" loading="lazy" {...lightboxProps()} />
       )}
 
       {/* Schmal: zwei gleich breite Spalten statt unregelmäßig umbrechender Knöpfe. */}

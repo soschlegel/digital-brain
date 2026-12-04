@@ -19,6 +19,7 @@ import { fileKind } from "@/lib/content/mime";
 import { childFolders, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { ValidationError } from "@/lib/errors";
+import { lightboxProps } from "@/lib/lightbox";
 import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
@@ -187,7 +188,7 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
   const src = `/api/files/${file.id}/content?version=${file.version}`;
   if (kind === "image") {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={file.name} className="h-auto max-h-[70vh] w-auto max-w-full self-start rounded border border-line object-contain" data-testid="file-preview-image" />;
+    return <img src={src} alt={file.name} className="h-auto max-h-[70vh] w-auto max-w-full cursor-zoom-in self-start rounded border border-line object-contain" data-testid="file-preview-image" {...lightboxProps()} />;
   }
   if (kind === "pdf") {
     // Eigener Betrachter (pdf.js) statt <iframe>: Android-Chrome zeigt

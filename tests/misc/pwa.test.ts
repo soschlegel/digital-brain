@@ -19,6 +19,10 @@ describe("Web-App-Manifest", () => {
     expect(m.shortcuts?.map((s) => s.url)).toEqual(["/suche", "/transfer", "/?schnellnotiz=1"]);
     expect(m.share_target).toMatchObject({ action: "/api/teilen", method: "POST", enctype: "multipart/form-data" });
   });
+  it("verwendet ein offenes App-Fenster wieder (launch_handler)", () => {
+    expect(m.launch_handler).toEqual({ client_mode: ["navigate-existing", "auto"] });
+    expect(m.id).toBe("/");
+  });
 });
 
 describe("Service Worker", () => {
@@ -116,17 +120,25 @@ describe("Service Worker", () => {
 
 describe("Service Worker: Push-Mitteilungen", () => {
   /** Worker mit nachgebildeten registration/clients laden. */
-  function load(windows: Array<{ url: string }> = []) {
+  function load(windows: Array<{ url: string; focused?: boolean; uncontrolled?: boolean }> = []) {
     const listeners: Record<string, (e: unknown) => void> = {};
     const shown: Array<{ title: string; options: { body: string; tag: string; data: { url: string } } }> = [];
     const actions: string[] = [];
     const clientList = windows.map((w) => ({
       url: w.url,
+      focused: w.focused ?? false,
+      visibilityState: "visible",
       focus: async function () {
         actions.push(`focus ${w.url}`);
         return this;
       },
-      navigate: async (u: string) => void actions.push(`navigate ${u}`),
+      // Wie im Browser: navigate() gibt bei ungesteuerten Fenstern null bzw. scheitert.
+      navigate: async function (u: string) {
+        if (w.uncontrolled) throw new TypeError("not controlled");
+        actions.push(`navigate ${u}`);
+        return this;
+      },
+      postMessage: (m: { type: string; url: string }) => void actions.push(`message ${m.type} ${m.url}`),
     }));
     const self = {
       location: new URL("https://brain.example.test/"),
@@ -177,6 +189,16 @@ describe("Service Worker: Push-Mitteilungen", () => {
     const none = load([{ url: "https://anders.example.test/" }]);
     await none.fire("notificationclick", { notification: { close, data: { url: "https://evil.example.org/" } } });
     expect(none.actions).toEqual(["open /"]);
+  });
+
+  it("Klick: fokussiertes Fenster zuerst; ungesteuertes Fenster navigiert per Nachricht selbst", async () => {
+    const close = () => undefined;
+    const two = load([{ url: "https://brain.example.test/a" }, { url: "https://brain.example.test/b", focused: true }]);
+    await two.fire("notificationclick", { notification: { close, data: { url: "/transfer" } } });
+    expect(two.actions).toEqual(["focus https://brain.example.test/b", "navigate /transfer"]);
+    const unc = load([{ url: "https://brain.example.test/a", uncontrolled: true }]);
+    await unc.fire("notificationclick", { notification: { close, data: { url: "/transfer" } } });
+    expect(unc.actions).toEqual(["focus https://brain.example.test/a", "message db-navigate /transfer"]);
   });
 
   it("Caching unverändert, neue Fassung des Workers", () => {

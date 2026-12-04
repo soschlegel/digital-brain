@@ -394,7 +394,7 @@ export function PdfViewer({
             Herunterladen
           </a>
           {openHref && (
-            <a href={openHref} target="_blank" rel="noopener" className={toolBtn} data-testid="pdf-open-browser" title="Im Betrachter des Browsers öffnen (neuer Tab)">
+            <a href={openHref} target="_blank" rel="noopener" data-new-tab="" className={toolBtn} data-testid="pdf-open-browser" title="Im Betrachter des Browsers öffnen (neuer Tab)">
               Im Browser öffnen
             </a>
           )}
