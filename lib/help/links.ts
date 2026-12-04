@@ -31,6 +31,7 @@ export const HELP_LINKS = {
   abap: "/hilfe/repos-und-git#abap-objekte",
   transfer: "/hilfe/transfer",
   handy: "/hilfe/am-handy",
+  appInstallieren: "/hilfe/am-handy#als-app-installieren",
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
   apiKeyBearbeiten: "/hilfe/einstellungen-und-api-keys#key-bearbeiten",
   verwaltung: "/hilfe/fuer-admins",

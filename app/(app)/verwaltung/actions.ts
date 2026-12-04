@@ -2,6 +2,7 @@
 
 import type { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { resetUserMfa, setMfaRequired } from "@/lib/auth/mfa";
@@ -11,7 +12,7 @@ import { deletePrivateProjectAsAdmin } from "@/lib/projects/service";
 import { setConnectorUrl } from "@/lib/settings/connector";
 import { setOperator } from "@/lib/settings/operator";
 import { resetUserTopicOverrides, setUserProjectRole, setUserTopicRole } from "@/lib/users/assignments";
-import { inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
+import { deleteUser, inviteUser, setUserBlocked, setUserRole } from "@/lib/users/service";
 
 /** Google Kalender (direktes Eintragen) für die Instanz ein- bzw. ausschalten. */
 export async function setCalendarEnabledAction(enabled: boolean, _s: ActionState): Promise<ActionState> {
@@ -67,6 +68,20 @@ export async function setUserBlockedAction(userId: string, blocked: boolean, _s:
     await setUserBlocked(await requireAdmin(), userId, blocked);
   });
   revalidatePath("/verwaltung", "layout");
+  return res;
+}
+
+/**
+ * Nutzer ohne Spuren löschen. Von der Detailseite (`backToList`) geht es
+ * danach zur Liste zurück — die Seite des Gelöschten gibt es nicht mehr.
+ */
+export async function deleteUserAction(userId: string, backToList: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteUser(await requireAdmin(), userId);
+    return { message: "Nutzer gelöscht." };
+  });
+  revalidatePath("/verwaltung", "layout");
+  if (res.ok && backToList) redirect("/verwaltung/benutzer?geloescht=1");
   return res;
 }
 

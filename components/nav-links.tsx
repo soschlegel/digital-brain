@@ -5,8 +5,23 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { MenuDetails } from "./menu-details";
+import { useInstallMode } from "./pwa/install-state";
 
-export type NavItem = { href: string; label: string; /** Zähler am Punkt (z. B. überfällige Aufgaben), 0/fehlt = keiner. */ badge?: number; badgeLabel?: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  /** Zähler am Punkt (z. B. überfällige Aufgaben), 0/fehlt = keiner. */
+  badge?: number;
+  badgeLabel?: string;
+  /** Nur zeigen, solange die Seite nicht als installierte App läuft („App installieren“). */
+  hideWhenInstalled?: boolean;
+};
+
+/** Menüeinträge ohne die, die in der installierten App nichts mehr zu tun haben. */
+function useMenuItems(items: NavItem[]): NavItem[] {
+  const installed = useInstallMode() === "installed";
+  return installed ? items.filter((m) => !m.hideWhenInstalled) : items;
+}
 
 /** Kleiner Zähler an einem Navigationspunkt. */
 function Badge({ n, label, className = "" }: { n?: number; label?: string; className?: string }) {
@@ -50,8 +65,9 @@ export function NavLinks({ items }: { items: NavItem[] }) {
  * Benutzerverwaltung, Abmelden. Hält die Kopfzeile einzeilig — schmal
  * übernimmt „Mehr“ in der unteren Leiste dieselben Ziele.
  */
-export function AccountMenu({ name, email, items, signOut }: { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> }) {
+export function AccountMenu({ name, email, items: allItems, signOut }: { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> }) {
   const pathname = usePathname();
+  const items = useMenuItems(allItems);
   const label = name?.trim() || email;
   const initial = (label.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
   const current = items.filter((m) => isActive(pathname, m.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
@@ -134,8 +150,9 @@ const BAR_ITEM =
  * „Mehr“. Funktioniert ohne JavaScript (details/summary); mit JavaScript
  * schließt sich „Mehr“ nach dem Navigieren und beim Tippen daneben.
  */
-export function BottomNav({ items, more, signOut }: { items: NavItem[]; more: NavItem[]; signOut: () => Promise<void> }) {
+export function BottomNav({ items, more: allMore, signOut }: { items: NavItem[]; more: NavItem[]; signOut: () => Promise<void> }) {
   const pathname = usePathname();
+  const more = useMenuItems(allMore);
   const details = useRef<HTMLDetailsElement>(null);
   const moreActive = more.some((m) => isActive(pathname, m.href));
   // Nur der genaueste Eintrag gilt als aktiv („Benutzerverwaltung“ liegt unter „Verwaltung“).

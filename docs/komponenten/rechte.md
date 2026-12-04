@@ -44,6 +44,9 @@ Festlegungen darüber hinaus:
   Topic-Rolle `MANAGER` (ein Projekt-Manager mit Topic-Rolle `NONE` kann das
   Topic also löschen, aber nicht ansehen oder verwalten).
 - Projekte anlegen darf jeder angemeldete Nutzer; er wird Eigentümer.
+- **Nutzer löschen** (`canDeleteUser`): Admin über Web, nie sich selbst;
+  ob die Person noch keine Spuren hat und nicht der letzte aktive Admin
+  ist, prüft der Dienst in seiner Transaktion ([benutzerverwaltung.md](benutzerverwaltung.md#nutzer-löschen)).
 - Unsichtbares liefert 404 (`NotFoundError`), sichtbar aber zu wenig Recht 403.
 - **Privat schalten** (`canSetProjectPrivacy`): nur der Eigentümer über die
   Web-Sitzung, ein und aus — kein Manager, kein Admin, kein API-Key.

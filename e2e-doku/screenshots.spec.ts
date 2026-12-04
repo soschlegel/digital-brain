@@ -414,7 +414,12 @@ flowchart LR
 
   await page.goto("/verwaltung/benutzer");
   await expect(page.getByTestId(`user-${BEN}`)).toBeVisible();
-  await shot(page, "benutzerverwaltung");
+  // Eine gesperrte Person, damit die eingeklappte Zeile „Gesperrte Nutzer“ im Bild ist.
+  await inviteUser(page, "dora@example.org");
+  await page.getByTestId("user-dora@example.org").getByRole("button", { name: "Sperren" }).click();
+  await expect(page.getByTestId("blocked-users")).toBeVisible();
+  await expand(page, "blocked-users");
+  await shot(page, "benutzerverwaltung", undefined, true);
 
   // Ben soll die Küche nicht sehen: Abweichung auf seiner Detailseite.
   await page.getByTestId(`user-${BEN}`).getByTestId("user-detail-link").click();

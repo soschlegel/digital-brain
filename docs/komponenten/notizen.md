@@ -219,6 +219,27 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
+## Bild-Vollbild
+
+`components/lightbox.tsx` (`LightboxHost`, einmal im App-Layout) zeigt ein
+Bild per Klick, Enter oder Leertaste als Überlagerung: dunkler Grund, Bild
+füllt die Fläche (`object-contain`), oben „Original öffnen“ (neuer Tab, nicht
+bei `data:`/`blob:`) und „×“. Schließen per Escape (vor anderen
+Esc-Behandlungen, z. B. Editor-Vollbild), Knopf oder Klick neben das
+sichtbare Bild; Fokus bleibt in der Überlagerung (Tab kreist) und kehrt zum
+Bild zurück. `role="dialog"`, `aria-modal`, Name aus dem Alternativtext.
+Kein `touch-action: none` — Pinch-Zoom bleibt beim Browser.
+
+Teilnahme über das Attribut `data-lightbox` (`lightboxProps` in
+`lib/lightbox.ts`, ohne "use client", damit Server-Komponenten es setzen
+können); der Host hört per Ereignisdelegation, deshalb kein Client-Code je
+Bild und kein Inline-Skript (CSP). In Markdown (Notiz, Editor-Vorschau,
+Markdown-Dateien, Hilfe) markiert `rehypeLightboxImages` nach
+rehype-sanitize nur Bilder, die **nicht** in einem Link stehen — sonst hat
+der Link Vorrang; markierte Bilder bekommen `cursor-zoom-in` und
+`tabIndex=0`. Außerdem: Bildvorschau einer Datei, Bilder im Transfer und auf
+der Teilen-Seite. Tests: `e2e/bilder-app.spec.ts`.
+
 **Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
 `20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und

@@ -12,6 +12,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
           { href: "/einstellungen/sicherheit", label: "Sicherheit" },
           { href: "/einstellungen/erinnerungen", label: "Erinnerungen" },
           ...(calendar ? [{ href: "/einstellungen/kalender", label: "Kalender" }] : []),
+          { href: "/einstellungen/app", label: "App" },
         ]}
       />
       {children}

@@ -17,7 +17,9 @@ Die **Verwaltung** hat oben vier Reiter:
 
 Im Reiter **Benutzerverwaltung** siehst du alle Personen mit Rolle, Status, wann sie zuletzt angemeldet waren und ob sie die Zwei-Faktor-Anmeldung eingerichtet haben („MFA aktiv“ oder „ohne MFA“). Ein Tipp auf die E-Mail-Adresse öffnet die Seite der Person.
 
-Über der Liste kannst du suchen und filtern. Ins Feld **Nutzer suchen** tippst du einen Teil des Namens oder der E-Mail-Adresse. Mehrere Wörter müssen alle vorkommen. Bei **Status** wählst du **Eingeladen**, **Aktiv** oder **Gesperrt**. Darunter steht, wie viele Personen gerade zu sehen sind.
+Über der Liste kannst du suchen und filtern. Ins Feld **Nutzer suchen** tippst du einen Teil des Namens oder der E-Mail-Adresse. Mehrere Wörter müssen alle vorkommen. Bei **Status** wählst du **Eingeladen** oder **Aktiv**. Darunter steht, wie viele Personen gerade zu sehen sind.
+
+Gesperrte Konten stehen nicht in der Liste, sondern darunter in der eingeklappten Zeile **Gesperrte Nutzer** mit ihrer Anzahl. Ein Klick klappt sie auf; dort entsperrst du sie wieder. Die Suche gilt auch für diese Zeile.
 
 ![Der Reiter Benutzerverwaltung mit dem Formular Nutzer einladen und der Liste der Nutzer](../../public/hilfe-bilder/benutzerverwaltung.png)
 
@@ -39,11 +41,19 @@ Einladen allein gibt noch keinen Zugriff auf Projekte. Den vergibst du auf der S
 
 In der Liste und oben auf der Seite einer Person kannst du:
 
-- die **Rolle ändern** (Nutzer oder Admin) mit **Ändern**,
+- die **Rolle ändern** (Nutzer oder Admin): neue Rolle wählen, dann **Ändern**. Der Knopf ist erst aktiv, wenn du eine andere Rolle gewählt hast; danach steht **Rolle gespeichert.** daneben,
 - ein Konto **Sperren** und später wieder **Entsperren**. Beim Sperren endet jede laufende Sitzung der Person sofort. Gesperrte können sich nicht mehr anmelden,
 - eine **MFA zurücksetzen**, wenn jemand Handy und Wiederherstellungscodes verloren hat. Auch dabei enden alle Sitzungen. Die Person richtet die Zwei-Faktor-Anmeldung danach neu ein.
 
 Dich selbst kannst du nicht sperren, und der letzte aktive Admin lässt sich weder sperren noch zum Nutzer machen. So sperrst du dich nie versehentlich aus.
+
+### Nutzer löschen
+
+Hast du dich bei einer Einladung vertippt oder jemanden eingeladen, der nie gekommen ist, kannst du die Person **Löschen**. Die App fragt vorher nach. Mitgelöscht werden ihre Mitgliedschaften in Projekten und Topics, API-Keys, Sitzungen und persönlichen Einstellungen.
+
+Löschen geht nur, solange die Person **noch nichts hinterlassen** hat: keine Notizen, Versionen, Dateien, Links, Grafiken, Repos, Transfer-Einträge oder Termine, kein eigenes Projekt, keine zugewiesenen Aufgaben, keine geänderten KI-Einstellungen oder Sicherungen, keine eingeladenen Personen und keine Einträge im Protokoll (dazu zählen auch das Einrichten der Zwei-Faktor-Anmeldung oder ein angelegter API-Key; eine bloße Anmeldung zählt nicht). Sonst verlören Inhalte und Protokoll ihren Urheber. Für solche Personen fehlt der Knopf; auf ihrer Seite steht, warum, zum Beispiel „Hat bereits Inhalte oder Spuren – nur sperren möglich.“ Dann sperrst du das Konto stattdessen.
+
+Dich selbst und den letzten aktiven Admin kannst du nicht löschen. Das Löschen steht im Protokoll.
 
 ## Rechte in Projekten und Topics
 

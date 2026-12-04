@@ -1,6 +1,6 @@
 # Einstellungen und API-Keys
 
-Unter **Einstellungen** regelst du deine persönlichen Dinge. Du findest sie im Konto-Menü oben rechts (der runde Knopf mit deinem Anfangsbuchstaben), am Handy unter **Mehr**. Es gibt die Reiter **API-Keys**, **Sicherheit** und **Erinnerungen** (Mitteilungen zu fälligen Aufgaben, siehe [Erinnerungen](17-erinnerungen.md)). Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)).
+Unter **Einstellungen** regelst du deine persönlichen Dinge. Du findest sie im Konto-Menü oben rechts (der runde Knopf mit deinem Anfangsbuchstaben), am Handy unter **Mehr**. Es gibt die Reiter **API-Keys**, **Sicherheit** und **Erinnerungen** (Mitteilungen zu fälligen Aufgaben, siehe [Erinnerungen](17-erinnerungen.md)). Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)). Im Reiter **App** installierst du Digital Brain als App (siehe [App](#app)).
 
 ## API-Keys
 
@@ -61,6 +61,10 @@ Willst du einem Key nur weniger erlauben, musst du ihn nicht widerrufen: **Bearb
 ## Sicherheit
 
 Hier richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungscodes oder schaltest sie ab. Alles dazu steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
+
+## App
+
+Im Reiter **App** startest du die Installation als App jederzeit von Hand, auch wenn du den Hinweis auf der Übersicht weggeklickt hast. Bietet dein Browser die Installation an, öffnet **App installieren** seinen Dialog. Sonst steht dort die Anleitung für dein Gerät (Android, iPhone/iPad oder Computer), die anderen unter **Andere Geräte**. Nutzt du Digital Brain schon als App, steht dort **Bereits installiert**. Mehr unter [Als App installieren](11-am-handy.md#als-app-installieren).
 
 ## Sitzung und Abmelden
 
