@@ -49,6 +49,17 @@ test("Mermaid: anlegen, ändern, Vorschau, Syntaxfehler, Version wiederherstelle
   expect(await previewSvg(page)).toMatch(/<svg[\s\S]*Start/);
   await expect(page.getByTestId("save-status")).toHaveText("Gespeichert (Version 1)");
 
+  // Ansicht: nur Quelltext, nur Vorschau, beides
+  const viewSwitch = page.getByTestId("mermaid-view");
+  await viewSwitch.getByRole("button", { name: "Vorschau" }).click();
+  await expect(page.getByTestId("mermaid-source")).toBeHidden();
+  await expect(page.getByTestId("mermaid-preview")).toBeVisible();
+  await viewSwitch.getByRole("button", { name: "Quelltext" }).click();
+  await expect(page.getByTestId("mermaid-source")).toBeVisible();
+  await expect(page.getByTestId("mermaid-preview")).toBeHidden();
+  await viewSwitch.getByRole("button", { name: "Geteilt" }).click();
+  await expect(page.getByTestId("mermaid-preview")).toBeVisible();
+
   // Ändern → Vorschau folgt
   const source = page.getByTestId("mermaid-source");
   await source.fill("flowchart LR\n  Alpha --> Beta");
