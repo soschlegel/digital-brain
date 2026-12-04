@@ -25,7 +25,9 @@ Projekt und optional an einem Topic.
 „Deine Rolle: …“ (`components/role-tag.tsx`, Bezeichnungen aus
 `MEMBER_ROLE_LABEL`; Projektrolle `NONE` = „nur einzelne Topics“). Auf den
 Topic-Karten steht es nur, wenn die Topic-Rolle von der Projektrolle
-abweicht. **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
+abweicht. Die Projektkarten auf der Übersicht und unter `/projekte` tragen
+die kompakte Form (`compact`: „Rolle: Verwalten“, `NONE` = „einzelne
+Topics“). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
 stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
 `<details>`, geht ohne JavaScript); ohne vorhandene Einträge offen. Nach
 einer Fehlermeldung bleibt es offen — der Anfangszustand gilt nur beim

@@ -12,7 +12,7 @@ Unter dem Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Gr
 
 ![Der Reiter „Dateien“ mit dem Feld zum Hochladen und einer Datei in der Liste](../../public/hilfe-bilder/dateien.png)
 
-Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App sie nicht, sondern meldet „… gibt es in diesem Ordner schon.“ Willst du eine neue Fassung einer vorhandenen Datei, nimm auf ihrer Seite **Ersetzen (neue Version)** (siehe unten).
+Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App sie nicht, sondern meldet „… gibt es in diesem Ordner schon.“ Willst du eine neue Fassung einer vorhandenen Datei, nimm auf ihrer Seite **Neue Version** (siehe unten).
 
 ## Ordner
 
@@ -22,13 +22,13 @@ Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Da
 
 ## Die Datei ansehen
 
-In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und den Stand des Suchindex. Ein Klick auf den Namen öffnet die Datei. Dort gibt es:
+In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und den Stand des Suchindex. Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
 
 - **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
-- **Herunterladen:** Holt die Datei auf dein Gerät.
+- **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
 - **Versionen:** Jede frühere Fassung bleibt erhalten und ist einzeln herunterladbar. Mit **Ansehen** zeigt die Vorschau eine ältere Fassung, **Zur aktuellen Version** führt zurück.
-- **Ersetzen (neue Version):** Mit **Neue Fassung wählen** lädst du eine neue Fassung hoch. Der Name bleibt, die alte Fassung wird zur früheren Version.
-- **Umbenennen**, **Verschieben** (in einen anderen Ordner oder ein anderes Topic desselben Projekts) und **Datei löschen**.
+- **Neue Version** (Knopf oben): Klappt ein Feld auf. Dort ziehst du die neue Fassung hinein oder drückst auf **Neue Fassung wählen**. Der Name bleibt, die alte Fassung wird zur früheren Version.
+- **Mehr** (Knopf oben): Hier stehen der **Suchindex** mit **Neu indexieren**, **Umbenennen**, **Verschieben** (in einen anderen Ordner oder ein anderes Topic desselben Projekts) und **Datei löschen** — wie bei [Notizen](05-notizen.md).
 
 > **Vorsicht:** **Datei löschen** entfernt auch alle Versionen und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
@@ -56,7 +56,7 @@ PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs
 
 Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Das gilt auch für beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
 
-Der Stand steht in der Liste und auf der Datei bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Bei einem Fehler hilft oft **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
+Der Stand steht in der Liste und auf der Datei im Menü **Mehr** bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Solange der Index wartet oder fehlgeschlagen ist, steht das zusätzlich klein neben den Knöpfen. Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Dateien in Notizen verwenden
 
@@ -70,4 +70,4 @@ Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhän
 - **„Ich finde den neuen Ordner nicht mehr.“** Ein Ordner bleibt erst bestehen, wenn eine Datei darin liegt.
 - **„Die Suche findet den Text im PDF nicht.“** Ist das PDF ein eingescanntes Bild, steht beim Suchindex **nicht indexierbar**. Die App erkennt keinen Text in Bildern.
 - **„Das PDF zeigt eine Fehlermeldung.“** Die Datei ist beschädigt oder gar kein PDF. Probier **Herunterladen** und öffne sie auf deinem Gerät.
-- **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Ersetzen (neue Version)** wieder hoch.
+- **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Neue Version** wieder hoch.

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
 async function expectIndexState(page: Page, state: string) {
@@ -126,7 +126,11 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Herunterladen" }).first().click()]);
   expect(download.suggestedFilename()).toBe("bericht.txt");
 
-  // Ersetzen → Version 2, alte Fassung bleibt abrufbar
+  // Seite beginnt mit der Vorschau: Umbenennen/Verschieben/Löschen nur im Menü „Mehr“
+  await expect(page.getByRole("button", { name: "Datei löschen" })).toBeHidden();
+
+  // Ersetzen über „Neue Version“ → Version 2, alte Fassung bleibt abrufbar
+  await expand(page, "file-replace-menu");
   await page.getByTestId("file-replace").locator("input[type=file]").setInputFiles({
     name: "bericht-neu.txt",
     mimeType: "text/plain",
@@ -140,13 +144,15 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   expect(await v1.text()).toBe("Erste Fassung des Berichts.");
   expect(v1.headers()["content-disposition"]).toContain("attachment");
 
-  // Umbenennen
+  // Umbenennen (Menü „Mehr“)
+  await openMoreMenu(page);
   await page.getByLabel("Name", { exact: true }).fill("abschluss.txt");
   await page.getByRole("button", { name: "Umbenennen" }).click();
   await expect(page.getByTestId("file-title")).toHaveText("abschluss.txt");
 
-  // Löschen → zurück in den Ordner, Inhalt weg
-  await page.getByRole("button", { name: "Datei löschen" }).click();
+  // Löschen über „Mehr“ → zurück in den Ordner, Inhalt weg
+  await openMoreMenu(page);
+  await page.getByTestId("content-more").getByRole("button", { name: "Datei löschen" }).click();
   await expect(page).toHaveURL(/\/dateien\?ordner=Berichte$/);
   await expect(page.getByTestId("file-row-seite.html")).toBeVisible();
   await expect(page.getByTestId("file-row-abschluss.txt")).toHaveCount(0);

@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
+import { IndexHint } from "@/components/content/more-menu";
 import { serverCodeRenderer } from "@/components/content/code-block-server";
 import { Markdown, type UrlResolver } from "@/components/content/markdown";
 import { samePlace } from "@/components/content/not-found";
@@ -387,7 +388,20 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, ref }: { ctx: Con
           {null}
         </ActionForm>
       )}
-      <IndexPanel status={status} sourceType="REPO" sourceId={repo.id} canEdit={repo.canEdit} />
+      {/* Suchindex steht in den Einstellungen; hier nur ein Hinweis, solange
+          er wartet oder fehlgeschlagen ist (wie bei Notiz und Datei). */}
+      {(status.state === "PENDING" || status.state === "FAILED") && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span aria-hidden="true">Suchindex</span>
+          <IndexHint status={status} />
+          {repo.canEdit && (
+            <Link href={repoSettingsHref(ctx.place, repo.slug)} className="link">
+              Einstellungen
+            </Link>
+          )}
+        </p>
+      )}
+      <AutoRefresh active={status.state === "PENDING"} />
       {!tree ? (
         <EmptyRepoHelp url={url} repo={repo} />
       ) : (
@@ -688,6 +702,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
   const repo = await loadRepoHere(ctx, slug);
   if (!repo.canEdit) notFound();
   const refs = await listRepoRefs(ctx.actor, repo.id);
+  const status = (await getIndexStatuses("REPO", [repo.id])).get(repo.id)!;
   const moveTargets = ctx.moveTargets.filter((t) => t.topicId !== repo.topicId);
   const cloneUrl = `${await publicBase()}${repo.gitPath}`;
   return (
@@ -796,9 +811,10 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
             </ActionForm>
           </section>
         )}
-        <section className="card flex flex-col gap-2">
+        <section className="card flex flex-col gap-2" data-testid="repo-index">
           <h3 className="font-semibold">Suchindex</h3>
-          <p className="muted text-sm">Baut den Index des Standard-Branches vollständig neu auf (sonst nur geänderte Dateien).</p>
+          <IndexPanel status={status} sourceType="REPO" sourceId={repo.id} canEdit={repo.canEdit} />
+          <p className="muted text-sm">„Index neu aufbauen“ liest den Standard-Branch vollständig neu ein (sonst nur geänderte Dateien).</p>
           <ActionForm action={rebuildRepoIndexAction.bind(null, repo.id)} submitLabel="Index neu aufbauen" submitClassName="btn">
             {null}
           </ActionForm>

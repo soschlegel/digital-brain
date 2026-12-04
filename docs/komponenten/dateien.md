@@ -11,11 +11,16 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Drop, mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
-- `…/dateien/<id>[?version=N]` — Vorschau, Versionen (jede herunterladbar,
-  mit Vorschau über „Ansehen“ → `?version=N`, Hinweis „Du siehst Version N“
-  mit Weg zurück), Ersetzen (Drag & Drop/Auswahl → neue Version, Name
-  bleibt), Umbenennen, Verschieben (Ordner und/oder Ort im Projekt),
-  Löschen, Indexstatus.
+- `…/dateien/<id>[?version=N]` — aufgebaut wie Notiz und Link: oben
+  Ordnerpfad und Knöpfe, darunter Name und Stand, dann gleich die
+  Vorschau. Knöpfe: „Herunterladen“, „Neue Version“ (aufklappbares Feld,
+  `MenuDetails`; Drag & Drop/Auswahl → neue Version, Name bleibt; am Handy
+  am Rand der Knopfzeile ausgerichtet) und „Mehr“ (`ContentMoreMenu`:
+  Suchindex mit „Neu indexieren“, Umbenennen, Verschieben — Ordner und/oder
+  Ort im Projekt —, Löschen). Wartet der Index oder ist er
+  fehlgeschlagen, steht daneben der Hinweis `IndexHint`. Darunter
+  Versionen (jede herunterladbar, mit Vorschau über „Ansehen“ →
+  `?version=N`, Hinweis „Du siehst Version N“ mit Weg zurück).
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
   der Indexierung; Quelltext mit shiki-Hervorhebung und Zeilennummern über
   `CodeView` aus dem Git-Bereich, ohne Hervorhebung ab 200 KB/5000 Zeilen;
