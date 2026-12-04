@@ -7,6 +7,12 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-04.4 — Diagramm groß ansehen ([#80](https://github.com/soschlegel/digital-brain/pull/80))
+
+- **Neu: Ansicht im Mermaid-Editor umschalten.** Über dem Editor wählst du
+  **Quelltext**, **Geteilt** oder **Vorschau**. Bei **Vorschau** siehst du
+  nur das Diagramm; zusammen mit **Vollbild** füllt es das ganze Fenster.
+
 ## 2026-12-04.3 — Kein ausgegrauter „Ändern“-Knopf ([#79](https://github.com/soschlegel/digital-brain/pull/79))
 
 - **Geändert: „Ändern“ erscheint erst bei Bedarf.** In der Benutzerverwaltung

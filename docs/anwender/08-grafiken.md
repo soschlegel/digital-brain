@@ -43,6 +43,8 @@ Für andere Arten (Sequenz, Gantt, Mindmap …) nimm am besten eine **Vorlage** 
 
 Steckt ein Fehler im Text, steht darüber **Syntaxfehler** mit einer Erklärung. Darunter siehst du weiter die letzte gültige Vorschau. Am Handy stehen Text und Bild untereinander.
 
+Mit dem Umschalter **Quelltext / Geteilt / Vorschau** über dem Editor zeigst du nur den Text, beides oder nur das Bild. Bei **Vorschau** nutzt das Diagramm die ganze Breite; zusammen mit **Vollbild** füllt es das ganze Fenster.
+
 Über **Vorlage einfügen …** kannst du jederzeit eine andere Vorlage laden. Ist schon Text da, fragt die App vorher nach, bevor sie ihn ersetzt.
 
 Wichtig: Mermaid speichert **nicht** von selbst. Drück auf **Speichern** (oder Strg+S). Verlässt du die Seite mit ungespeicherten Änderungen, warnt dich der Browser.

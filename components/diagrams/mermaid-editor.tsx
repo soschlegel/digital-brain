@@ -15,6 +15,10 @@ import { saveDiagram, saveStatusText, type SaveStatus } from "./save-client";
  * stehen, darüber die Fehlermeldung. Speichern explizit (Knopf, Strg+S).
  * Vollbild als Überlagerung (components/fullscreen.tsx); Esc beendet es.
  */
+type MermaidView = "source" | "split" | "preview";
+const MERMAID_VIEWS: readonly MermaidView[] = ["source", "split", "preview"];
+const MERMAID_VIEW_LABEL: Record<MermaidView, string> = { source: "Quelltext", split: "Geteilt", preview: "Vorschau" };
+
 export function MermaidEditor({
   diagramId,
   title,
@@ -40,6 +44,8 @@ export function MermaidEditor({
   const dirty = !readOnly && source !== saved.content;
   const theme = useColorScheme();
   const { fullscreen, toggle } = useFullscreen();
+  // Ansicht: nur Quelltext, beides oder nur das Ergebnis (wie im Notiz-Editor).
+  const [view, setView] = useState<MermaidView>("split");
 
   // Vorschau entprellt neu rendern; die letzte gültige bleibt bei Fehlern stehen.
   useEffect(() => {
@@ -134,6 +140,19 @@ export function MermaidEditor({
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
         <FullscreenToggle fullscreen={fullscreen} onToggle={toggle} />
+        <div role="group" aria-label="Ansicht" className="inline-flex rounded-md border border-line bg-surface p-0.5" data-testid="mermaid-view">
+          {MERMAID_VIEWS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${view === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+              onClick={() => setView(v)}
+            >
+              {MERMAID_VIEW_LABEL[v]}
+            </button>
+          ))}
+        </div>
         {!readOnly && (
           <>
             <button type="button" className="btn-primary" onClick={() => void save()} disabled={!dirty || status.state === "saving"}>
@@ -176,8 +195,8 @@ export function MermaidEditor({
 
       {/* Im Vollbild teilen sich Quelltext und Vorschau die Höhe: schmal
           untereinander je zur Hälfte, breit nebeneinander in voller Höhe. */}
-      <div className={`grid gap-4 lg:grid-cols-2 ${fullscreen ? "min-h-0 flex-1 grid-rows-2 lg:grid-rows-1" : ""}`}>
-        <div className="flex min-h-0 flex-col">
+      <div className={`grid gap-4 ${view === "split" ? "lg:grid-cols-2" : ""} ${fullscreen ? `min-h-0 flex-1 ${view === "split" ? "grid-rows-2 lg:grid-rows-1" : ""}` : ""}`}>
+        <div className={`min-h-0 flex-col ${view === "preview" ? "hidden" : "flex"}`}>
           <label htmlFor="mermaid-source" className="label">
             Quelltext
           </label>
@@ -193,7 +212,7 @@ export function MermaidEditor({
             data-testid="mermaid-source"
           />
         </div>
-        <div className="flex min-h-0 flex-col">
+        <div className={`min-h-0 flex-col ${view === "source" ? "hidden" : "flex"}`}>
           <span className="label">Vorschau</span>
           <div
             className={`flex flex-1 flex-col gap-2 rounded-md border border-line bg-surface p-3 ${fullscreen ? "min-h-0" : "min-h-[24rem] lg:min-h-[60vh]"}`}
@@ -205,10 +224,16 @@ export function MermaidEditor({
                 <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs">{error}</pre>
               </div>
             )}
-            <div className="flex min-h-0 flex-1 items-start justify-center overflow-auto">
+            <div className={`flex min-h-0 flex-1 justify-center overflow-auto ${view === "preview" ? "items-center" : "items-start"}`}>
               {svg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- SVG als Data-URL im <img>: keine Skripte, kein Inline-SVG
-                <img src={svgDataUrl(svg)} alt={`Vorschau: ${title}`} className="max-w-full" data-testid="mermaid-preview" />
+                <img
+                  src={svgDataUrl(svg)}
+                  alt={`Vorschau: ${title}`}
+                  // Nur Vorschau: das Diagramm füllt die Fläche (im Vollbild das ganze Fenster).
+                  className={view === "preview" ? (fullscreen ? "h-full w-full object-contain" : "w-full") : "max-w-full"}
+                  data-testid="mermaid-preview"
+                />
               ) : (
                 !error && <span className="muted">{rendering ? "Vorschau wird erstellt…" : ""}</span>
               )}

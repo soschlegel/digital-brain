@@ -208,3 +208,7 @@ nur lesen, Server lehnt Speichern und fremde Herkunft ab),
 `e2e/vollbild.spec.ts` (Mermaid und Excalidraw: Vollbild deckt das Fenster
 auch am Handy, Inhalt bleibt beim Umschalten, Esc-Regeln, Speichern im
 Vollbild).
+
+Mermaid-Editor, Ansicht: Umschalter Quelltext / Geteilt / Vorschau
+(`mermaid-view`); bei „Vorschau“ füllt das Bild die Fläche, im Vollbild das
+ganze Fenster. Der Zustand ist nur im Browser, nicht gespeichert.
