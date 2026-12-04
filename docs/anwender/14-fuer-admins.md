@@ -41,7 +41,7 @@ Einladen allein gibt noch keinen Zugriff auf Projekte. Den vergibst du auf der S
 
 In der Liste und oben auf der Seite einer Person kannst du:
 
-- die **Rolle ändern** (Nutzer oder Admin): neue Rolle wählen, dann **Ändern**. Der Knopf ist erst aktiv, wenn du eine andere Rolle gewählt hast; danach steht **Rolle gespeichert.** daneben,
+- die **Rolle ändern** (Nutzer oder Admin): neue Rolle wählen, dann **Ändern**. Der Knopf erscheint erst, wenn du eine andere Rolle gewählt hast; danach steht **Rolle gespeichert.** daneben,
 - ein Konto **Sperren** und später wieder **Entsperren**. Beim Sperren endet jede laufende Sitzung der Person sofort. Gesperrte können sich nicht mehr anmelden,
 - eine **MFA zurücksetzen**, wenn jemand Handy und Wiederherstellungscodes verloren hat. Auch dabei enden alle Sitzungen. Die Person richtet die Zwei-Faktor-Anmeldung danach neu ein.
 

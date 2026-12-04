@@ -21,8 +21,8 @@ type Props = {
   /** Meldung bei Erfolg (sonst die der Action, bei `resetOnSuccess={false}` notfalls „Gespeichert.“). */
   successMessage?: string;
   /**
-   * Knopf erst aktiv, wenn eine Eingabe vom gespeicherten Stand abweicht
-   * (z. B. Rollen-Auswahl). Ohne JavaScript bleibt er immer aktiv.
+   * Knopf erscheint erst, wenn eine Eingabe vom gespeicherten Stand abweicht
+   * (z. B. Rollen-Auswahl). Ohne JavaScript ist er immer da.
    */
   requireChange?: boolean;
 };
@@ -95,7 +95,7 @@ export function SubmitButton({ label, className, pending: pendingProp, disabled 
 export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false }: Props) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const ref = useRef<HTMLFormElement>(null);
-  // null = noch nicht hydriert: Ohne JavaScript bleibt der Knopf benutzbar.
+  // null = noch nicht hydriert.
   const [changed, setChanged] = useState<boolean | null>(null);
   // Meldung dieses Durchlaufs ist durch eine neue Eingabe überholt.
   const [stale, setStale] = useState(false);
@@ -143,7 +143,16 @@ export function ActionForm({ action, children, submitLabel, submitClassName, cla
     >
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton label={submitLabel} className={submitClassName} pending={pending} disabled={requireChange && changed === false} />
+        {/* Mit `requireChange` erscheint der Knopf erst, wenn es etwas zu speichern
+            gibt — ein dauerhaft ausgegrauter Knopf sagt niemandem etwas. Ohne
+            JavaScript bleibt er über <noscript> erreichbar. */}
+        {requireChange && changed !== true ? (
+          <noscript>
+            <SubmitButton label={submitLabel} className={submitClassName} />
+          </noscript>
+        ) : (
+          <SubmitButton label={submitLabel} className={submitClassName} pending={pending} />
+        )}
         {showError && (
           <span role="alert" className="text-sm text-danger">
             {state.error}

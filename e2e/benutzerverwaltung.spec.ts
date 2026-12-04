@@ -180,19 +180,19 @@ test("Nutzerliste: Suche nach Name/E-Mail und Filter nach Status", async ({ page
   await expect(page.getByTestId("user-list").getByTestId(`user-${blocked}`)).toBeVisible();
 });
 
-test("Rolle ändern: Knopf erst nach Änderung aktiv, sichtbare Rückmeldung", async ({ page }) => {
+test("Rolle ändern: Knopf erst nach Änderung sichtbar, sichtbare Rückmeldung", async ({ page }) => {
   const email = `rolle-${uid()}@example.test`;
   await loginAsAdmin(page);
   await inviteUser(page, email);
   const row = page.getByTestId(`user-${email}`);
   const button = row.getByRole("button", { name: "Ändern" });
-  await expect(button).toBeDisabled();
+  await expect(button).toBeHidden();
   await row.getByLabel(`Rolle von ${email}`).selectOption("ADMIN");
-  await expect(button).toBeEnabled();
+  await expect(button).toBeVisible();
   await button.click();
   await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.");
   await expect(row).toContainText("Admin · Eingeladen");
-  await expect(button).toBeDisabled();
+  await expect(button).toBeHidden();
   // Nach einer neuen Auswahl verschwindet die alte Meldung.
   await row.getByLabel(`Rolle von ${email}`).selectOption("USER");
   await expect(row.getByRole("status")).toHaveCount(0);

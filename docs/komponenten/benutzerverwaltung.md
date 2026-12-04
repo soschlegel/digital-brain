@@ -36,7 +36,7 @@ JavaScript nutzbar); die Suche gilt dort mit („k von N“), der Statusfilter
 nicht.
 
 **Rolle ändern** (`user-controls.tsx`): `ActionForm` mit `requireChange` —
-der Knopf ist erst aktiv, wenn die Auswahl vom gespeicherten Stand abweicht,
+der Knopf erscheint erst, wenn die Auswahl vom gespeicherten Stand abweicht,
 danach „Rolle gespeichert.“. Ursache der Meldung „Ändern macht nichts“: Der
 Dienst speicherte, aber `setUserRoleAction` lieferte keine Meldung und
 `ActionForm` zeigte bei Erfolg ohne Meldung nichts; die Auswahl stand
