@@ -69,7 +69,7 @@ durchsuchbar.
   interpoliert. Darunter Wort- und Zeichenzahl.
 - **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
   PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
-  Kopfzeile und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt
+  Seitenleiste und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt
   nicht). Sie umfasst Hinweise (Änderung von anderswo, abgebrochene
   Uploads), Titel, Werkzeugleiste, Text und Vorschau in voller Resthöhe,
   Status und die Knöpfe (Speichern/Schließen bzw. Anlegen/Abbrechen) — alles

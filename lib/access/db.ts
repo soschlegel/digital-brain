@@ -285,6 +285,15 @@ export async function readableScope(
 ): Promise<{ projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] }> {
   let views = await listVisibleProjects(actor);
   if (opts.projectId) views = views.filter((v) => v.project.id === opts.projectId);
+  return scopeOfViews(views);
+}
+
+/**
+ * Wie `readableScope`, aber aus bereits geladenen Sichten (`listVisibleProjects`)
+ * — für Aufrufer, die die Sichten ohnehin brauchen (Seitenleiste), damit die
+ * Rechte nicht zweimal geladen werden.
+ */
+export function scopeOfViews(views: ProjectView[]): { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] } {
   const projectIds: string[] = [];
   const hiddenTopicIds: string[] = [];
   const topicIds: string[] = [];

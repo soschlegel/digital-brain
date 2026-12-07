@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { HelpLink } from "@/components/HelpLink";
+import { DownloadIcon } from "@/components/shell/icons";
+import { Row, RowIcon } from "@/components/ui/rows";
 
 type Counts = { notes: number; files: number; bookmarks: number; diagrams: number; tasks: number; repos: number; topics: number };
 type Summary = {
@@ -42,22 +44,40 @@ export function ExportPanel({ projectId, topicId, kind }: { projectId: string; t
   }
 
   const c = summary?.counts;
+  // Eine Zeile der Liste „Export und Sicherung“ (Projekt-/Topic-Übersicht); die Übersicht klappt darunter auf.
   return (
-    <section className="card max-w-xl" data-testid="export-section">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Exportieren</h2>
-        <HelpLink to="export" compact label="Hilfe zum Export" />
-      </div>
-      <p className="muted mb-3">
-        {kind === "Projekt"
-          ? "Lädt das Projekt mit allen Topics, die du lesen darfst, als ZIP herunter: Notizen als Markdown, Dateien im Original, Links, Grafiken, Aufgaben."
-          : "Lädt das Topic als ZIP herunter: Notizen als Markdown, Dateien im Original, Links, Grafiken, Aufgaben."}
-      </p>
-      {!summary && (
-        <button type="button" className="btn max-md:min-h-11" onClick={load} disabled={loading} data-testid="export-summary-button">
-          {loading ? "Lade Übersicht …" : "Exportieren …"}
-        </button>
-      )}
+    <Row
+      testId="export-section"
+      icon={
+        <RowIcon>
+          <DownloadIcon size={18} />
+        </RowIcon>
+      }
+      title={
+        <span className="flex items-center gap-2">
+          <span>Als ZIP exportieren</span>
+          <HelpLink to="export" compact label="Hilfe zum Export" />
+        </span>
+      }
+      sub={
+        kind === "Projekt"
+          ? "Projekt mit allen Topics, die du lesen darfst: Notizen als Markdown, Dateien im Original, Links, Grafiken, Aufgaben."
+          : "Das Topic: Notizen als Markdown, Dateien im Original, Links, Grafiken, Aufgaben."
+      }
+      aside={
+        !summary && (
+          <button type="button" className="btn max-md:min-h-11" onClick={load} disabled={loading} data-testid="export-summary-button">
+            {loading ? "Lade Übersicht …" : "Exportieren …"}
+          </button>
+        )
+      }
+      below={(error || summary) && details()}
+    />
+  );
+
+  function details() {
+    return (
+      <>
       {error && (
         <p role="alert" className="mt-2 text-sm text-danger">
           {error}
@@ -99,6 +119,7 @@ export function ExportPanel({ projectId, topicId, kind }: { projectId: string; t
           <p className="muted text-xs break-all">{summary.fileName}</p>
         </div>
       )}
-    </section>
-  );
+      </>
+    );
+  }
 }

@@ -6,7 +6,7 @@ import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./su
 async function searchFor(page: Page, query: string, projectName?: string) {
   await page.goto("/suche");
   await page.getByRole("searchbox", { name: "Suchanfrage" }).fill(query);
-  if (projectName) await page.getByLabel("Projekt").selectOption({ label: projectName });
+  if (projectName) await page.getByLabel("Projekt", { exact: true }).selectOption({ label: projectName });
   await page.getByRole("button", { name: "Suchen" }).click();
 }
 
@@ -122,5 +122,5 @@ test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen ei
 /** Kennung eines Projekts über die Auswahl der Suchseite. */
 async function projectIdOf(page: Page, name: string) {
   await page.goto("/suche");
-  return page.getByLabel("Projekt").locator("option", { hasText: name }).getAttribute("value");
+  return page.getByLabel("Projekt", { exact: true }).locator("option", { hasText: name }).getAttribute("value");
 }

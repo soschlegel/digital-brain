@@ -47,7 +47,7 @@ Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dor
 
 ### Vollbild
 
-Brauchst du mehr Platz zum Schreiben, drück auf **Vollbild**. Der Editor füllt dann das ganze Fenster: Text und Vorschau reichen bis zum unteren Rand, Kopfzeile und Navigation sind verdeckt. Titel, Werkzeugleiste, Ansichten und die Knöpfe **Speichern** und **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) bleiben sichtbar. Dein Text bleibt beim Umschalten unverändert.
+Brauchst du mehr Platz zum Schreiben, drück auf **Vollbild**. Der Editor füllt dann das ganze Fenster: Text und Vorschau reichen bis zum unteren Rand, Seitenleiste und Navigation sind verdeckt. Titel, Werkzeugleiste, Ansichten und die Knöpfe **Speichern** und **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) bleiben sichtbar. Dein Text bleibt beim Umschalten unverändert.
 
 So kommst du zurück:
 

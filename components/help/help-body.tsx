@@ -30,7 +30,7 @@ export function HelpBody({ doc }: { doc: HelpDoc }) {
             {part.text}
             <a
               href={`#${part.id}`}
-              className="ml-2 text-sm font-normal text-muted opacity-0 hover:text-accent-600 focus:opacity-100 group-hover:opacity-100 max-md:opacity-60"
+              className="ml-2 text-sm font-normal text-muted opacity-0 hover:text-accent-700 focus:opacity-100 group-hover:opacity-100 max-md:opacity-60"
               aria-label={`Link zu „${part.text}“`}
             >
               #

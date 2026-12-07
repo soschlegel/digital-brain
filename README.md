@@ -7,7 +7,7 @@ kleine Gruppen, die Notizen, Dateien, Grafiken und Quellcode an einem Ort
 behalten und von beiden Seiten durchsuchen wollen. Der Betrieb erfolgt als
 Docker-Stack, zum Beispiel über Portainer.
 
-![Die Übersicht: Suche, zuletzt Geändertes, Schnellnotiz](public/hilfe-bilder/uebersicht.png)
+![Die Übersicht: Seitenleiste mit Projektbaum, Kacheln, zuletzt Geändertes, Schnellnotiz](public/hilfe-bilder/uebersicht.png)
 
 | Notiz-Editor mit Vorschau, Diagramm und Verweisen | Aufgaben aus Notizen, nach Fälligkeit |
 |---|---|
@@ -31,12 +31,20 @@ Alle Bilder zeigen erfundene Beispieldaten. Weitere stehen in der
 
 ## Was es kann
 
-**Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
-Notizen, Links, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
-Schnellnotiz mit Zielauswahl, Projektkacheln und ein Hinweis auf offene
-Transfer-Einträge gehören dazu. Die Kopfzeile bleibt eine Zeile: vier
-Hauptpunkte, ein Suchfeld (mit `/` oder Strg+K erreichbar) und ein
-Konto-Menü für Einstellungen, Hilfe, Verwaltung und Abmelden.
+**Seitenleiste mit Projektbaum.** Links stehen Suche (auch mit `/` oder
+Strg+K), die Hauptpunkte mit dem Zähler fälliger Aufgaben, alle sichtbaren
+Projekte mit ihren Topics und unten das Konto-Menü. Jedes Projekt hat eine
+Farbe aus einer festen Palette; ein Punkt zeigt, wo seit dem letzten Besuch
+jemand anderes etwas geändert hat. Projekte lassen sich anheften, die Leiste
+lässt sich zu einer Symbolleiste einklappen. Helles und dunkles Design folgen
+dem System. Am Handy öffnet ein Knopf den Projektbaum als Schublade, unten
+bleibt die Leiste mit den Hauptpunkten und „Neu“ für die Schnellnotiz.
+
+**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
+fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
+Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
+Projektfarbe und relativer Zeit), eine Schnellnotiz mit Zielauswahl und die
+offenen Aufgaben.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Notizen, Links, Dateien, Grafiken

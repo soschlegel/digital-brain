@@ -17,8 +17,12 @@ Unterordnern), alle Postfächer in einer Liste. Nichts wird automatisch
   „Posteingang“ in den Einstellungen, kein Menüpunkt, `/posteingang…` und
   `/einstellungen/posteingang` antworten 404, alle Dienste werfen
   `NotFoundError`. Gespeicherte Verbindungen bleiben, werden nicht benutzt.
-- Menüpunkt **Posteingang** (Konto-Menü bzw. „Mehr“) nur, wenn eingeschaltet
-  **und** ein Postfach verbunden ist (`mailInboxNavState`).
+- Punkt **Posteingang** (Seitenleiste bzw. am Handy „Mehr“) und Kachel auf
+  der Übersicht nur, wenn eingeschaltet **und** ein Postfach verbunden ist
+  (`mailInboxNavState`). Die Zahl der noch nicht übernommenen Mails
+  (`cachedPendingMail`) kommt ausschließlich aus dem Zwischenspeicher der
+  Liste — beim Seitenaufruf wird nie IMAP gefragt; ohne frische Liste keine
+  Zahl ([oberflaeche.md](oberflaeche.md)).
 - Die Datenschutzerklärung folgt dem Schalter ([rechtliches.md](rechtliches.md)).
 
 ## Rechte

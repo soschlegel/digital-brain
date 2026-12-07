@@ -27,10 +27,10 @@ export const viewport: Viewport = {
   // überdecken) — Editoren und Eingaben bleiben sichtbar.
   interactiveWidget: "resizes-content",
   colorScheme: "light dark",
-  // Browser-/Statusleiste in der Farbe der Kopfzeile (--surface).
+  // Browser-/Statusleiste in der Farbe der Leisten (--sidebar, app/globals.css).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1c1f" },
+    { media: "(prefers-color-scheme: light)", color: "#eeeff3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1c22" },
   ],
 };
 

@@ -140,6 +140,16 @@ export type LoadedAccount = { id: string; label: string; folders: FolderSpec[]; 
 
 const UNREADABLE = "Das gespeicherte Passwort lässt sich nicht mehr lesen. Bitte unter Einstellungen → Posteingang neu eingeben.";
 
+/**
+ * Stand einer Verbindung für den Zwischenspeicher der Liste. Nicht
+ * `updatedAt`: das ändert sich bei jedem vermerkten Abruf (recordMailState).
+ * Auch genutzt, um ohne Passwort nur den Zwischenspeicher zu lesen
+ * (`cachedPendingMail`).
+ */
+export function accountFingerprint(a: { id: string; mailboxKey: string; port: number; folders: unknown }): string {
+  return `${a.id}:${a.mailboxKey}:${a.port}:${JSON.stringify(a.folders)}`;
+}
+
 function loaded(a: Row & { passwordEnc: string; mailboxKey: string }): LoadedAccount {
   let password: string;
   try {
@@ -153,8 +163,7 @@ function loaded(a: Row & { passwordEnc: string; mailboxKey: string }): LoadedAcc
     label: a.label || a.username || a.host,
     folders: parseFolderSpecs(a.folders),
     mailboxKey: a.mailboxKey,
-    // Nicht `updatedAt`: das ändert sich bei jedem vermerkten Abruf (recordMailState).
-    fingerprint: `${a.id}:${a.mailboxKey}:${a.port}:${JSON.stringify(a.folders)}`,
+    fingerprint: accountFingerprint(a),
     creds: { host: a.host, port: a.port, username: a.username, password },
   };
 }

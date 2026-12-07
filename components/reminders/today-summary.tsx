@@ -18,9 +18,9 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
   const rows = [...today.overdue, ...today.today];
   const shown = rows.slice(0, MAX_ROWS);
   return (
-    <div className="card flex flex-col gap-3" id="heute" data-testid="overview-today">
+    <div className="flex scroll-mt-20 flex-col gap-3" id="heute" data-testid="overview-today">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Heute</h2>
+        <h2 className="section-label">Heute</h2>
         <span className="flex items-center gap-3">
           <Link href="/einstellungen/erinnerungen" className="link text-sm">
             Erinnerungen
@@ -37,7 +37,7 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
         </span>
       </p>
       {rows.length > 0 && (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="overview-today-list">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent" data-testid="overview-today-list">
           {shown.map((t) => (
             <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
           ))}

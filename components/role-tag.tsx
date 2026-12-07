@@ -21,7 +21,7 @@ export function RoleTag({
 }) {
   return (
     <span
-      className={`inline-flex w-fit items-center gap-1 rounded-full border border-line bg-bg text-xs text-muted ${compact ? "px-1.5" : "px-2 py-0.5"} ${className}`}
+      className={`inline-flex w-fit items-center gap-1 rounded-full bg-surface-2 text-xs text-muted ${compact ? "px-2" : "px-2.5 py-0.5"} ${className}`}
       data-testid={testId}
       data-role={role}
     >

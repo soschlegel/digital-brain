@@ -6,35 +6,40 @@ nachlesen. Die App lässt sich auf den Home-Bildschirm installieren und
 erscheint unter Android im Teilen-Menü.
 
 ## Seitenbreite (App-Rahmen)
-`app/(app)/layout.tsx` begrenzt die Breite von Kopfzeile und Inhalt
-**nicht** auf einen festen Wert: Der Inhalt wächst dynamisch mit dem
-Fenster (Wunsch des Eigentümers, breite Monitore auszunutzen). Der
-Seitenrand wächst mit — 3 % der Fensterbreite, mindestens 1rem bzw. der
-sichere Bereich (`env(safe-area-inset-*)`); am Handy bleibt es dadurch bei
-1rem. Kopfzeile und Inhalt nutzen denselben Rand (`PAGE_GUTTER`) und
-bleiben bündig. Kachel-Listen (Übersicht, Projekte, Topics) füllen die
+`app/(app)/layout.tsx` begrenzt die Breite des Inhalts **nicht** auf einen
+festen Wert: Der Inhalt wächst dynamisch mit dem Fenster (Wunsch des
+Eigentümers, breite Monitore auszunutzen); ab `sm` steht links die
+Seitenleiste ([oberflaeche.md](oberflaeche.md)). Der Seitenrand wächst mit
+— 3 % der Fensterbreite, mindestens 1rem bzw. der sichere Bereich
+(`env(safe-area-inset-*)`, `PAGE_GUTTER`); am Handy bleibt es dadurch bei
+1rem. Kachel-Listen (Übersicht, Projekte, Topics) füllen die
 Breite mit so vielen Spalten, wie passen (`auto-fill`); schmale
 Formular-Karten (`max-w-xl` usw.) behalten ihre Breite. Fließtext von
 Notizen ist nicht eigens begrenzt.
 
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
-  (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
-  Transfer, „Mehr“ (Einstellungen, Hilfe, für Admins Verwaltung und
-  Benutzerverwaltung, Abmelden; `details/summary`,
-  geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur das Logo (kein
-  Suchfeld — die Übersicht hat schmal ein eigenes, sonst „Suche“ unten).
-  Ab 640 px eine **einzeilige Kopfzeile**: Logo (zwischen `sm` und `lg`
-  nur das Symbol), die vier Hauptpunkte, das schrumpfende Suchfeld und
-  rechts das **Konto-Menü** (`AccountMenu`, Knopf mit Initiale, ab `lg`
-  mit Name bzw. E-Mail gekürzt) mit denselben Zielen wie „Mehr“. Beide
-  Menüs nutzen `components/menu-details.tsx` bzw. `details/summary`
-  (Escape schließt und gibt den Fokus an den Knopf zurück, Klick daneben
-  und Navigieren schließen, `aria-expanded` am Knopf). Ist eine
-  Eingabe fokussiert (Bildschirmtastatur offen), wird die Leiste
-  ausgeblendet.
-- **Sichere Bereiche:** `viewport-fit=cover`; Kopfzeile, Inhalt, untere
-  Leiste und Vollbild-Editoren halten `env(safe-area-inset-*)` frei.
+  (`BottomNav` in `components/nav-links.tsx`): Übersicht (roter Zähler
+  überfälliger Aufgaben), Projekte, **Neu** (Mitte, führt zu
+  `/?schnellnotiz=1`: Schnellnotiz mit Fokus), Suche, Transfer, „Mehr“
+  (Einstellungen, Hilfe, für Admins Verwaltung und Benutzerverwaltung,
+  Abmelden; `details/summary`, geht auch ohne JavaScript). Oben eine
+  schmale **Leiste** (`components/shell/mobile-bar.tsx`, klebt oben):
+  Knopf „Projekte öffnen“ (Punkt, wenn irgendwo Neues ist), Logo, Lupe zur
+  Suche. Der Knopf öffnet den **Projektbaum als Schublade**: ein modaler
+  `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
+  `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
+  schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt
+  ebenfalls. Ab 640 px die **Seitenleiste** mit dem **Konto-Menü** unten
+  (`AccountMenu`) mit denselben Zielen wie „Mehr“
+  ([oberflaeche.md](oberflaeche.md)). Beide Menüs nutzen
+  `components/menu-details.tsx` bzw. `details/summary` (Escape schließt und
+  gibt den Fokus an den Knopf zurück, Klick daneben und Navigieren
+  schließen, `aria-expanded` am Knopf). Ist eine Eingabe fokussiert
+  (Bildschirmtastatur offen), wird die untere Leiste ausgeblendet.
+- **Sichere Bereiche:** `viewport-fit=cover`; obere Leiste, Schublade,
+  Seitenleiste, Inhalt, untere Leiste und Vollbild-Editoren halten
+  `env(safe-area-inset-*)` frei.
   Android verkleinert das Layout bei offener Tastatur
   (`interactive-widget=resizes-content`).
 - **Touch-Regeln** (`app/globals.css`, gelten bei `pointer: coarse` oder
@@ -52,13 +57,15 @@ Notizen ist nicht eigens begrenzt.
 - **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
   Mermaid-Editor untereinander; Notiz-, Mermaid- und Excalidraw-Editor mit
   Knopf „Vollbild“ (`components/fullscreen.tsx`: Überlagerung über
-  Kopfzeile und untere Leiste, sichere Ränder frei; Mermaid im Vollbild
+  Leisten und Navigation, sichere Ränder frei; Mermaid im Vollbild
   schmal je zur Hälfte Quelltext und Vorschau).
 - **Formulare:** passende `inputmode`, `autocomplete`, `autocapitalize`,
   `enterkeyhint` (Suche, Login, MFA-Code `numeric`/`one-time-code`,
   Kurznamen, Branches, URLs).
-- **Übersicht:** Schnellnotiz schmal ganz oben; `/?schnellnotiz=1`
-  (Verknüpfung der App) setzt den Fokus ins Textfeld.
+- **Übersicht:** Kacheln kompakt (Zahl und Kurzwort), Schnellnotiz schmal
+  vor der Liste als eine Zeile, die beim Antippen aufklappt;
+  `/?schnellnotiz=1` (Verknüpfung der App, Knopf „Neu“) setzt den Fokus ins
+  Textfeld.
 - **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
   Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
   Permissions-Policy `camera=()` bleibt) und „Einfügen“ (Zwischenablage per
@@ -66,7 +73,9 @@ Notizen ist nicht eigens begrenzt.
 
 ## Installierbar
 - **Manifest** `app/manifest.ts` → `/manifest.webmanifest`: Name,
-  Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben, Icons
+  Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben
+  (`theme_color` = Leistenfarbe des hellen Designs `#eeeff3`,
+  `background_color` = Seitenhintergrund `#f6f6f8`), Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
   Schnellnotiz, Teilen-Ziel (unten), `id` `/`.
 - **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
@@ -101,7 +110,9 @@ Notizen ist nicht eigens begrenzt.
   `maskable.svg` (randlos, Motiv in der sicheren Zone); PNGs erzeugt
   `node scripts/icons.mjs` (nutzt `sharp`, das Next.js ohnehin mitbringt —
   keine eigene Abhängigkeit). Apple-Touch-Icon 180 px,
-  `apple-mobile-web-app-*`, `theme-color` hell/dunkel (Root-Layout).
+  `apple-mobile-web-app-*`, `theme-color` hell/dunkel in der Farbe der
+  Leisten (`--sidebar`: `#eeeff3` bzw. `#1a1c22`, Root-Layout). Die
+  Offline-Seite nutzt dieselben Töne.
 - **Hinweis** `components/pwa/install-hint.tsx` auf der Übersicht: wo der
   Browser `beforeinstallprompt` liefert (Chromium) ein Knopf
   „Installieren“, auf iOS die Anleitung „Teilen → Zum Home-Bildschirm“.

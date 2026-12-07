@@ -21,7 +21,7 @@ import {
   E2E_MAIL_USER,
   E2E_MAIL_USER2,
 } from "../scripts/imap-fake.mjs";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openAccountMenu, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 const ORIGIN = process.env.IMAP_FAKE_ORIGIN ?? "";
 
@@ -105,14 +105,22 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await expect(rows.nth(1)).toContainText("Arbeit");
     expect(await user.content()).not.toContain(E2E_MAIL_PASSWORD2);
 
-    // Menüpunkt erscheint (Konto-Menü).
+    // Punkt in der Seitenleiste erscheint. Noch nie abgerufen: Kachel ohne Zahl
+    // (beim Seitenaufruf wird kein IMAP gefragt).
     await user.goto("/");
-    await openAccountMenu(user);
-    await expect(user.getByTestId("account-menu").getByRole("link", { name: "Posteingang" })).toBeVisible();
+    const nav = user.getByRole("navigation", { name: "Hauptnavigation" });
+    await expect(user.getByTestId("tile-inbox")).toContainText("Öffnen");
+    await nav.getByRole("link", { name: "Posteingang" }).click();
+    await expect(user).toHaveURL(/\/posteingang$/);
 
     // EINE Liste aus beiden Postfächern, je Mail das Postfach; die Rechnung einmal mit beiden Labels.
-    await user.goto("/posteingang");
     const items = user.getByTestId("mail-item");
+    await expect(items).toHaveCount(3);
+    // Jetzt liegen beide Listen im Zwischenspeicher: Zahl über alle Postfächer an Punkt und Kachel.
+    await user.goto("/");
+    await expect(user.getByTestId("tile-inbox")).toContainText("3 Mails");
+    await expect(nav.getByRole("link", { name: /Posteingang/ }).getByTestId("nav-count")).toContainText("3");
+    await nav.getByRole("link", { name: /Posteingang/ }).click();
     await expect(items).toHaveCount(3);
     await expect(user.getByTestId("mail-list")).not.toContainText("Nur im Posteingang");
     await expect(items.first().getByTestId("mail-item-subject")).toHaveText(E2E_MAIL_SUBJECT_WORK);

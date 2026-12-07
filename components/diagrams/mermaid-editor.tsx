@@ -146,7 +146,7 @@ export function MermaidEditor({
               key={v}
               type="button"
               aria-pressed={view === v}
-              className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${view === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+              className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${view === v ? "bg-accent-600 text-white" : "hover:bg-bg"}`}
               onClick={() => setView(v)}
             >
               {MERMAID_VIEW_LABEL[v]}

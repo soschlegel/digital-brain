@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { ExportPanel } from "@/components/export/export-panel";
@@ -9,7 +7,10 @@ import { RoleTag } from "@/components/role-tag";
 import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 import { ProjectFields } from "@/components/project-fields";
+import { LockIcon, TrashIcon } from "@/components/shell/icons";
+import { Row, RowIcon, RowList, Section } from "@/components/ui/rows";
 import { canSetProjectPrivacy } from "@/lib/access";
+import { projectColorOf } from "@/lib/projects/colors";
 import { countReadableProjectRepos } from "@/lib/git/service";
 
 import { createTopicAction, deleteProjectAction, setProjectPrivacyAction, updateProjectAction } from "../../actions";
@@ -21,30 +22,33 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const { project, topics, canManage } = view;
   const repoCount = canManage ? await countReadableProjectRepos(actor, project.id) : 0;
 
-  return (
-    <div className="flex flex-col gap-6">
-      {project.description && view.role !== "NONE" && <p className="whitespace-pre-line">{project.description}</p>}
+  const color = projectColorOf(project);
+  const showPrivacy = canManage && canSetProjectPrivacy(actor, view.ctx);
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Topics</h2>
+  return (
+    <div className="flex flex-col gap-7">
+      {project.description && view.role !== "NONE" && <p className="max-w-3xl whitespace-pre-line">{project.description}</p>}
+
+      <Section title="Topics" testId="topics-section">
         {topics.length === 0 ? (
           <p className="muted">Keine Topics.</p>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3" data-testid="topic-list">
+          <RowList testId="topic-list">
             {topics.map((t) => {
               const topicRole = view.topicRoles.get(t.id) ?? "NONE";
               return (
-                <li key={t.id} className="card">
-                  <Link href={`/projekte/${project.slug}/topics/${t.slug}`} className="font-medium link">
-                    {t.name}
-                  </Link>
-                  {t.description && <p className="muted mt-1 line-clamp-2">{t.description}</p>}
-                  {/* Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf). */}
-                  {topicRole !== view.role && <RoleTag role={topicRole} className="mt-2" testId="topic-card-role" />}
-                </li>
+                <Row
+                  key={t.id}
+                  href={`/projekte/${project.slug}/topics/${t.slug}`}
+                  icon={<RowIcon>{initialOf(t.name)}</RowIcon>}
+                  title={t.name}
+                  sub={t.description ? <span className="line-clamp-2">{t.description}</span> : undefined}
+                  // Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf).
+                  aside={topicRole !== view.role ? <RoleTag role={topicRole} testId="topic-card-role" /> : undefined}
+                />
               );
             })}
-          </ul>
+          </RowList>
         )}
         {canManage && (
           <CreateDisclosure label="+ Topic" defaultOpen={topics.length === 0} testId="new-topic">
@@ -54,13 +58,10 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             </ActionForm>
           </CreateDisclosure>
         )}
-      </section>
-
-      <div className="card-columns">
-      <ExportPanel projectId={project.id} kind="Projekt" />
+      </Section>
 
       {canManage && (
-        <>
+        <div className="card-columns">
           <section className="card max-w-xl">
             <h2 className="mb-3 font-semibold">Projekt bearbeiten</h2>
             <PlaceEditForm
@@ -69,23 +70,39 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
               idPrefix="edit-project"
               defaults={{ name: project.name, slug: project.slug, description: project.description }}
               repoCount={repoCount}
+              color={color}
             />
           </section>
 
           <PlaceLlmSettings actor={actor} projectId={project.id} />
+        </div>
+      )}
 
-          {canSetProjectPrivacy(actor, view.ctx) && (
-            <section className="card max-w-xl" data-testid="project-privacy">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">Privat</h2>
-                <HelpLink to="privat" />
-              </div>
-              {project.isPrivate ? (
-                <>
-                  <p className="muted mb-3">
-                    Dieses Projekt ist <strong>privat</strong>: Admins sehen nur, dass es das Projekt gibt (Name, Eigentümer, Anlagedatum), aber keine Inhalte,
-                    Topics oder Mitglieder. Löschen kann ein Admin es trotzdem. Nur du als Eigentümer kannst das ändern.
-                  </p>
+      <Section title="Export und Sicherung" className="max-w-3xl">
+        <RowList>
+          <ExportPanel projectId={project.id} kind="Projekt" />
+          {view.role !== "NONE" && <GithubBackupSection actor={actor} projectId={project.id} kind="Projekt" />}
+          {showPrivacy && (
+            <Row
+              testId="project-privacy"
+              icon={
+                <RowIcon>
+                  <LockIcon size={18} />
+                </RowIcon>
+              }
+              title={
+                <span className="flex items-center gap-2">
+                  <span>Privat</span>
+                  <HelpLink to="privat" compact label="Hilfe zu privaten Projekten" />
+                </span>
+              }
+              sub={
+                project.isPrivate
+                  ? "An: Dieses Projekt ist privat. Admins sehen nur, dass es das Projekt gibt (Name, Eigentümer, Anlagedatum), aber keine Inhalte, Topics oder Mitglieder. Löschen kann ein Admin es trotzdem. Nur du als Eigentümer kannst das ändern."
+                  : "Aus: Admins sehen die Inhalte dieses Projekts. Privat geschaltet sehen sie nur noch, dass es das Projekt gibt — Mitglieder behalten ihre Rechte."
+              }
+              aside={
+                project.isPrivate ? (
                   <ActionForm
                     action={setProjectPrivacyAction.bind(null, project.id, false)}
                     submitLabel="Nicht mehr privat"
@@ -94,12 +111,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
                   >
                     {null}
                   </ActionForm>
-                </>
-              ) : (
-                <>
-                  <p className="muted mb-3">
-                    Privat geschaltet sehen Admins nur noch, dass es das Projekt gibt — Inhalte bleiben ihnen verborgen. Mitglieder behalten ihre Rechte.
-                  </p>
+                ) : (
                   <ActionForm
                     action={setProjectPrivacyAction.bind(null, project.id, true)}
                     submitLabel="Privat schalten"
@@ -108,28 +120,42 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
                   >
                     {null}
                   </ActionForm>
-                </>
-              )}
-            </section>
+                )
+              }
+            />
           )}
+        </RowList>
+      </Section>
 
-          <section className="card max-w-xl border-danger/30">
-            <h2 className="mb-1 font-semibold">Projekt löschen</h2>
-            <p className="muted mb-3">Löscht das Projekt mit allen Topics und Inhalten. Nicht umkehrbar.</p>
-            <ActionForm
-              action={deleteProjectAction.bind(null, project.id)}
-              submitLabel="Projekt löschen"
-              submitClassName="btn-danger"
-              confirm={`Projekt „${project.name}“ mit allen Inhalten wirklich löschen?`}
-            >
-              {null}
-            </ActionForm>
-          </section>
-        </>
+      {canManage && (
+        <Section title="Gefahrenbereich" className="max-w-3xl">
+          <RowList>
+            <Row
+              icon={
+                <RowIcon className="text-danger">
+                  <TrashIcon size={18} />
+                </RowIcon>
+              }
+              title="Projekt löschen"
+              sub="Löscht das Projekt mit allen Topics und Inhalten. Nicht umkehrbar."
+              aside={
+                <ActionForm
+                  action={deleteProjectAction.bind(null, project.id)}
+                  submitLabel="Projekt löschen"
+                  submitClassName="btn-danger"
+                  confirm={`Projekt „${project.name}“ mit allen Inhalten wirklich löschen?`}
+                >
+                  {null}
+                </ActionForm>
+              }
+            />
+          </RowList>
+        </Section>
       )}
-
-      {view.role !== "NONE" && <GithubBackupSection actor={actor} projectId={project.id} kind="Projekt" />}
-      </div>
     </div>
   );
+}
+
+function initialOf(name: string): string {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
 }

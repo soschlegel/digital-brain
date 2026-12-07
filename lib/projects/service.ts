@@ -21,6 +21,7 @@ import { normalizeEmail } from "@/lib/auth/invite";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
+import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -41,8 +42,12 @@ export type ProjectInput = z.input<typeof projectInput>;
 export const topicInput = projectInput;
 export type TopicInput = ProjectInput;
 
+/** Projekt bearbeiten: zusätzlich die Farbe (nur Namen der Palette; fehlt = unverändert, leer = Standard). */
+export const updateProjectInput = projectInput.extend({ color: projectColorField.optional() });
+export type UpdateProjectInput = z.input<typeof updateProjectInput>;
+
 /** Anlegen: zusätzlich „privat“ (Admins sehen dann keine Inhalte). */
-export const createProjectInput = projectInput.extend({ isPrivate: z.boolean().default(false) });
+export const createProjectInput = projectInput.extend({ isPrivate: z.boolean().default(false), color: projectColorField.optional() });
 export type CreateProjectInput = z.input<typeof createProjectInput>;
 
 export const PROJECT_MEMBER_ROLES = ["VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
@@ -63,8 +68,10 @@ export async function createProject(actor: Actor, raw: CreateProjectInput) {
     input.slug ?? (await uniqueSlug(input.name, async (s) => (await prisma.project.count({ where: { slug: s } })) > 0));
   try {
     return await prisma.$transaction(async (tx) => {
+      // Ohne Wahl: die in der Instanz seltenste Palettenfarbe — so unterscheiden sich Projekte von Anfang an.
+      const color = input.color ?? leastUsedColor(new Map((await tx.project.groupBy({ by: ["color"], _count: { _all: true } })).map((g) => [g.color ?? "", g._count._all])));
       const project = await tx.project.create({
-        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate },
+        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate, color },
       });
       await audit(
         {
@@ -85,14 +92,19 @@ export async function createProject(actor: Actor, raw: CreateProjectInput) {
   }
 }
 
-export async function updateProject(actor: Actor, projectId: string, raw: ProjectInput) {
+export async function updateProject(actor: Actor, projectId: string, raw: UpdateProjectInput) {
   await requireProjectManager(actor, projectId);
-  const input = projectInput.parse(raw);
+  const input = updateProjectInput.parse(raw);
   try {
     return await prisma.$transaction(async (tx) => {
       const project = await tx.project.update({
         where: { id: projectId },
-        data: { name: input.name, description: input.description, ...(input.slug ? { slug: input.slug } : {}) },
+        data: {
+          name: input.name,
+          description: input.description,
+          ...(input.slug ? { slug: input.slug } : {}),
+          ...(input.color !== undefined ? { color: input.color } : {}),
+        },
       });
       await audit({ actor, action: "project.update", entityType: "Project", entityId: projectId, projectId, details: input }, tx);
       return project;

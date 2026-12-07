@@ -23,11 +23,33 @@ async function relevantOpenTasks(actor: Actor, opts: { dueBefore?: string; ignor
     getReminderPrefs(actor.userId),
     editorPlaceKeys(actor),
   ]);
-  const relevant = items.filter((t) => {
-    const key = placeKeyOf(t);
-    return relevance({ mine: t.mine, unassigned: t.assignees.length === 0 && t.mentions.length === 0, editorHere: editor.has(key), placeKey: key }, prefs, { ignoreMute: opts.ignoreMute }) !== null;
-  });
-  return { relevant, prefs };
+  const relevantFor = (ignoreMute: boolean) =>
+    items.filter((t) => {
+      const key = placeKeyOf(t);
+      return relevance({ mine: t.mine, unassigned: t.assignees.length === 0 && t.mentions.length === 0, editorHere: editor.has(key), placeKey: key }, prefs, { ignoreMute }) !== null;
+    });
+  return { relevant: relevantFor(opts.ignoreMute), relevantFor, prefs };
+}
+
+/**
+ * Zähler der Navigation mit EINER Abfrage: heute fällig und überfällig wie
+ * „Heute“ auf der Übersicht (auch stumme Orte) sowie überfällig wie der
+ * bisherige Zähler (ohne stumme Orte, auch fürs App-Symbol).
+ */
+export async function navTaskCounts(
+  actor: Actor,
+  now = new Date(),
+  timeZone = DEFAULT_TIME_ZONE,
+): Promise<{ dueToday: number; overdueAll: number; overdue: number; appBadge: boolean }> {
+  const today = formatIsoDate(zonedDate(now, timeZone));
+  const { relevantFor, prefs } = await relevantOpenTasks(actor, { dueBefore: today, ignoreMute: true });
+  const all = relevantFor(true).filter((t) => t.dueDate);
+  return {
+    dueToday: all.filter((t) => t.dueDate === today).length,
+    overdueAll: all.filter((t) => t.dueDate! < today).length,
+    overdue: relevantFor(false).filter((t) => t.dueDate && t.dueDate < today).length,
+    appBadge: prefs.appBadge,
+  };
 }
 
 export async function todayOverview(actor: Actor, now = new Date(), timeZone = DEFAULT_TIME_ZONE): Promise<TodayOverview> {

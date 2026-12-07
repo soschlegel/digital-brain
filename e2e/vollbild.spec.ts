@@ -202,7 +202,7 @@ test("Notiz: Vollbild mit voller Höhe, Esc-Regeln, Anlegen und Speichern im Vol
   await expect(page.getByTestId("markdown")).toContainText("Viel Platz. Mehr.");
 
   // Bearbeiten: Speichern im Vollbild legt eine Version an, Inhalt bleibt.
-  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
   await expect(editor).toHaveAttribute("data-fullscreen", "0");
   await page.getByRole("button", { name: "Vollbild", exact: true }).click();
   await expect(editor).toHaveAttribute("data-fullscreen", "1");

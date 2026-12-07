@@ -12,8 +12,8 @@ Projekt und optional an einem Topic.
 | Adresse | Inhalt | Wer |
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
-| `/projekte` | Liste der sichtbaren Projekte, Formular „Neues Projekt“ hinter „+ Projekt“ | alle |
-| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics, „Neues Topic“ hinter „+ Topic“, Projekt bearbeiten/löschen, **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht) | Lesen; Formulare nur Manager |
+| `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
+| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“, Projekt bearbeiten (mit Farbe), **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht), Zeilen „Export und Sicherung“ (ZIP, GitHub, Privat) und „Gefahrenbereich“ (Löschen) | Lesen; Formulare nur Manager |
 | `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
 | `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
@@ -21,11 +21,13 @@ Projekt und optional an einem Topic.
 | `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
 | `/verwaltung/private-projekte` | Private Projekte ohne Einblick: Name, Eigentümer, Anlagedatum, Löschen nach Namensbestätigung | nur Admin |
 
-**Kopf von Projekt und Topic:** Name, ggf. „Privat“, daneben das Etikett
+**Kopf von Projekt und Topic:** Farbkachel des Projekts (am Topic als
+Punkt in der Brotkrume), Name, ggf. „Privat“, am Projekt „Anheften“
+([oberflaeche.md](oberflaeche.md)), daneben das Etikett
 „Deine Rolle: …“ (`components/role-tag.tsx`, Bezeichnungen aus
 `MEMBER_ROLE_LABEL`; Projektrolle `NONE` = „nur einzelne Topics“). Auf den
-Topic-Karten steht es nur, wenn die Topic-Rolle von der Projektrolle
-abweicht. Die Projektkarten auf der Übersicht und unter `/projekte` tragen
+Topic-Zeilen steht es nur, wenn die Topic-Rolle von der Projektrolle
+abweicht. Die Zeilen unter `/projekte` tragen
 die kompakte Form (`compact`: „Rolle: Verwalten“, `NONE` = „einzelne
 Topics“). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
 stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
@@ -49,7 +51,10 @@ Projekt nur die Übersicht mit seinen Topics. Seiten laden über
   Web-Sitzung) und wird Eigentümer (`ownerId`). Topics legt der
   Projekt-Manager auf der Übersicht des Projekts an.
 - **Bearbeiten:** Name, Kurzname, Beschreibung (`ProjectFields`, für
-  Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`). Ein
+  Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`); am
+  Projekt zusätzlich die **Farbe** (Radio-Gruppe, nur Namen der Palette,
+  `updateProjectInput` mit `projectColorField`; fehlt das Feld, bleibt die
+  Farbe — [oberflaeche.md](oberflaeche.md#projektfarben)). Ein
   geänderter Projekt-Kurzname ändert alle Adressen darunter, auch die
   Clone-URL von Repos (`/git/<projekt>/<repo>.git`); ein Topic-Kurzname nur
   die Seitenadressen des Topics (er steht nicht in Clone-URLs). Verweise
@@ -242,4 +247,5 @@ Liste nur für Admins), `tests/db/access.db.test.ts`,
 `e2e/projects.spec.ts`, `e2e/private-projekte.spec.ts`,
 `e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
 (Einladen/Sperren); Rechte je Nutzer: `tests/db/user-assignments.db.test.ts`,
-`e2e/benutzerverwaltung.spec.ts`.
+`e2e/benutzerverwaltung.spec.ts`; Farbe und Anheften:
+`tests/db/navigation.db.test.ts`, `e2e/oberflaeche.spec.ts`.
