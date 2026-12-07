@@ -97,9 +97,12 @@ export const RATE_RULES = {
   contentMove: { limit: 20, windowMs: MINUTE },
   // Posteingang je Nutzer (lib/mail): „Prüfen und speichern“ meldet sich mit
   // frei eingegebenen Zugangsdaten an einem fremden Server an — eng begrenzt,
-  // damit niemand über diese Instanz Passwörter durchprobiert.
-  mailCheck: { limit: 5, windowMs: 10 * MINUTE },
-  // Abrufe des eigenen Postfachs (Liste ohne Zwischenspeicher, „Aktualisieren“,
+  // damit niemand über diese Instanz Passwörter durchprobiert. Je NUTZER (nicht
+  // je Postfach — sonst ließe sich die Grenze mit neuen Benutzernamen
+  // umgehen): 10 reichen, um 5 Postfächer mit je einem Fehlversuch einzurichten.
+  mailCheck: { limit: 10, windowMs: 10 * MINUTE },
+  // Abrufe der eigenen Postfächer (Liste ohne Zwischenspeicher — ein Aufruf
+  // zählt einmal, egal wie viele Postfächer —, „Aktualisieren“, Ordnerliste,
   // Mail öffnen, Übernehmen) — normale Bedienung erreicht das nicht.
   mailFetch: { limit: 60, windowMs: 5 * MINUTE },
 } as const satisfies Record<string, RateRule>;

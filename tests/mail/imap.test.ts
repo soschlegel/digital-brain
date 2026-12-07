@@ -133,9 +133,9 @@ describe("withImap gegen den Schein-Server", () => {
     expect(Date.now() - t0).toBeLessThan(5000);
   });
 
-  it("höchstens zwei gleichzeitige Sitzungen je Nutzer", async () => {
+  it("höchstens sechs gleichzeitige Sitzungen je Nutzer (5 Postfächer parallel + 1)", async () => {
     const slow = () => withImap(creds(), () => new Promise((r) => setTimeout(r, 600)), { ...opts(), userId: "u-busy" });
-    const results = await Promise.allSettled([slow(), slow(), slow()]);
+    const results = await Promise.allSettled(Array.from({ length: 7 }, slow));
     const busy = results.filter((r) => r.status === "rejected" && (r.reason as MailError).kind === "busy");
     expect(busy).toHaveLength(1);
   });

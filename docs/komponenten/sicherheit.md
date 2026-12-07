@@ -225,11 +225,11 @@ vertrauenswürdige Inhalte.
 |---|---|
 | Host nur Name/IP, Ports nur 993 (TLS) und 143 (STARTTLS Pflicht), Zertifikat gegen den Hostnamen, mindestens TLS 1.2 | keine Klartext-Anmeldung, kein Ansprechen anderer Dienste über Sonderports |
 | `resolvePublicHost` (wie der Link-Abruf): jede Adresse öffentlich, interne Namen gesperrt; Verbindung zur geprüften IP, SNI = Hostname | kein Zugriff aufs interne Netz, kein DNS-Rebinding |
-| Ratenbegrenzung „Prüfen“ 5 in 10 min je Nutzer, Abrufe 60 in 5 min; höchstens 2 Sitzungen je Nutzer | die Instanz taugt nicht zum Durchprobieren fremder Passwörter |
+| Ratenbegrenzung „Prüfen“ 10 in 10 min je Nutzer (nicht je Postfach — neue Benutzernamen umgehen sie nicht), Abrufe 60 in 5 min; höchstens 6 Sitzungen je Nutzer (5 Postfächer parallel + 1) | die Instanz taugt nicht zum Durchprobieren fremder Passwörter |
 | Zeitlimits je Schritt und 30 s je Sitzung, danach hart geschlossen; Größen begrenzt | keine hängenden Anfragen, keine Speicherflut |
 | nur `EXAMINE` und `BODY.PEEK` | die App ändert am Postfach nichts |
 | Passwort verschlüsselt (secret-box, Zweck `mail.imap`), nie an den Browser, ins Log (Logger der Bibliothek aus) oder AuditLog; bei neuem Host/Benutzer neu einzugeben | weder Datenbankauszug noch Sitzungsdiebstahl leitet das Passwort an einen fremden Server |
-| nur Web-Sitzung, nur das eigene Postfach; kein MCP | weder Admins noch KI-Assistenten lesen fremde Post |
+| nur Web-Sitzung, nur eigene Postfächer (jede Abfrage filtert auf den Nutzer, fremde Postfach-Ids sind „nicht gefunden“); kein MCP | weder Admins noch KI-Assistenten lesen fremde Post |
 | HTML nie als HTML: Text-Teil bzw. HTML → Text, Bilder nie geladen, Links nur http/https/mailto mit `noopener noreferrer nofollow`; in übernommenen Notizen Markdown-Bilder entschärft | keine Tracking-Pixel, kein eingeschleustes HTML; CSP unverändert |
 | Kopfzeilen und Dateinamen bereinigt (Steuer- und Richtungszeichen, Pfade, Längen) | keine gefälschten Namen, kein Pfad aus der Mail |
 

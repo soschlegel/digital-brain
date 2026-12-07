@@ -4,7 +4,8 @@ import { createNote, updateNote } from "@/lib/content/notes";
 import { NotFoundError } from "@/lib/errors";
 import { loadSidebar, recordVisit, setProjectPin } from "@/lib/navigation/service";
 import { prisma } from "@/lib/prisma";
-import { updateProject } from "@/lib/projects/service";
+import { isProjectColor } from "@/lib/projects/colors";
+import { createProject, updateProject } from "@/lib/projects/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -116,5 +117,11 @@ describe.skipIf(!hasTestDb)("Seitenleiste: Neues seit dem letzten Besuch, Anheft
     expect((await sidebarOf(actor, project.id))?.color).toBe("tuerkis");
     await updateProject(actor, project.id, { name: project.name, color: "" });
     expect((await sidebarOf(actor, project.id))?.color).toBe(derived);
+
+    // Neues Projekt: gespeicherte Farbe aus der Palette (die seltenste), oder die gewählte.
+    const fresh = await createProject(actor, { name: `Farbe ${Date.now()}` });
+    expect(isProjectColor(fresh.color)).toBe(true);
+    const chosen = await createProject(actor, { name: `Gewählt ${Date.now()}`, color: "indigo" });
+    expect(chosen.color).toBe("indigo");
   });
 });

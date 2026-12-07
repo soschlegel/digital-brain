@@ -88,7 +88,7 @@ model User {
   projectPins         ProjectPin[]
   placeVisits         PlaceVisit[]
   // Posteingang (lib/mail)
-  mailAccount         MailAccount?
+  mailAccounts        MailAccount[]
   mailImports         MailImport[]
 }
 
@@ -1171,13 +1171,15 @@ model PlaceVisit {
   @@index([topicId])
 }
 
-/// Posteingang (lib/mail): EIN IMAP-Postfach je Nutzer, nur lesend. Das
-/// Passwort liegt verschlüsselt (secret-box, Zweck `mail.imap`) und geht nie
-/// an den Browser. Mail-Inhalte werden hier NICHT gespeichert.
+/// Posteingang (lib/mail): bis zu 5 IMAP-Postfächer je Nutzer, nur lesend.
+/// Das Passwort liegt verschlüsselt (secret-box, Zweck `mail.imap`) und geht
+/// nie an den Browser. Mail-Inhalte werden hier NICHT gespeichert.
 model MailAccount {
   id            String    @id @default(cuid())
-  userId        String    @unique
+  userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Bezeichnung des Postfachs („Privat“, „Arbeit“), höchstens 60 Zeichen.
+  label         String    @default("")
   /// Hostname des IMAP-Servers (klein, ohne Schema/Port; lib/mail/target.ts).
   host          String
   port          Int
@@ -1190,8 +1192,15 @@ model MailAccount {
   /// übersteht „Verbindung entfernen“ und neu verbinden.
   mailboxKey    String
   lastCheckedAt DateTime?
+  /// Fehler der letzten Prüfung bzw. des letzten Abrufs (fester Text, ohne
+  /// Zugangsdaten); null = in Ordnung.
+  lastError     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  /// Dasselbe Postfach (Host + Benutzer) nur einmal je Nutzer.
+  @@unique([userId, mailboxKey])
+  @@index([userId])
 }
 
 /// Zuordnung „Mail übernommen → Notiz“ (Erkennen doppelter Übernahmen). Nur

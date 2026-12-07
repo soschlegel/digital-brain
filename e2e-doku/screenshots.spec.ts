@@ -163,6 +163,8 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
   await createTopic(page, "Küche");
   await createProject(page, "Rezepte");
   await createProject(page, "Urlaub 2027");
+  // Mehr Projekte, damit die Seitenleiste zeigt, wie sich die Farben verteilen.
+  for (const name of ["Familie", "Arbeit", "Spaßprojekte", "Fotos"]) await createProject(page, name);
 
   // Ben liest im Projekt mit.
   await page.goto(`${projectUrl}/mitglieder`);
@@ -273,13 +275,11 @@ flowchart LR
     await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   }
 
-  // Projektfarben und ein angeheftetes Projekt (Seitenleiste).
-  for (const [url, color] of [[projectUrl, "Grün"], ["/projekte/rezepte", "Orange"], ["/projekte/urlaub-2027", "Blau"]] as const) {
-    await page.goto(url);
-    await page.getByTestId("project-color-field").getByRole("radio", { name: color }).check({ force: true });
-    await page.getByRole("button", { name: "Speichern" }).click();
-    await expect(page.getByTestId("project-color-field").getByRole("radio", { name: color })).toBeChecked();
-  }
+  // Farben verteilt die App selbst (seltenste zuerst); eine von Hand gewählt.
+  await page.goto("/projekte/fotos");
+  await page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" }).check({ force: true });
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" })).toBeChecked();
   await page.goto(projectUrl);
   await page.getByTestId("project-pin").click();
   await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "true");

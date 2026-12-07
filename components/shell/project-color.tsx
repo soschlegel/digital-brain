@@ -15,8 +15,8 @@ const TILE: Record<ProjectColor, string> = {
   tuerkis: "bg-pc-tuerkis text-pc-tuerkis-fg",
   gelb: "bg-pc-gelb text-pc-gelb-fg",
   rot: "bg-pc-rot text-pc-rot-fg",
-  braun: "bg-pc-braun text-pc-braun-fg",
-  grau: "bg-pc-grau text-pc-grau-fg",
+  indigo: "bg-pc-indigo text-pc-indigo-fg",
+  graublau: "bg-pc-graublau text-pc-graublau-fg",
 };
 
 export function projectColorClass(color: ProjectColor): string {

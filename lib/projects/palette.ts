@@ -8,7 +8,14 @@
  * aus einer Eingabe. Ohne gespeicherte Farbe gilt eine aus der Projekt-Id
  * abgeleitete, damit bestehende Projekte sofort unterscheidbar sind.
  */
-export const PROJECT_COLORS = ["gruen", "blau", "orange", "pink", "violett", "tuerkis", "gelb", "rot", "braun", "grau"] as const;
+/**
+ * Reihenfolge mit Absicht: Benachbarte Farben liegen weit auseinander (Ton
+ * UND Helligkeit), denn neue Projekte bekommen sie reihum — so sehen die
+ * ersten Projekte einer Instanz sofort verschieden aus. Ähnliche Töne
+ * (Orange/Rot, Violett/Indigo) sind klar getrennt; geprüft wird der
+ * Farbabstand in tests/misc/project-colors.test.ts.
+ */
+export const PROJECT_COLORS = ["gruen", "blau", "orange", "violett", "tuerkis", "pink", "gelb", "rot", "indigo", "graublau"] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number];
 
 /**
@@ -20,24 +27,36 @@ export type ProjectColor = (typeof PROJECT_COLORS)[number];
 export const PROJECT_COLOR_INFO: Record<ProjectColor, { label: string; light: string; dark: string }> = {
   gruen: { label: "Grün", light: "#2f8a55", dark: "#3fa66b" },
   blau: { label: "Blau", light: "#3570b5", dark: "#4a90d9" },
-  orange: { label: "Orange", light: "#b8620f", dark: "#d9822b" },
-  pink: { label: "Pink", light: "#b03d7c", dark: "#c2508f" },
-  violett: { label: "Violett", light: "#7051cc", dark: "#8b6fe0" },
-  tuerkis: { label: "Türkis", light: "#1f8591", dark: "#3bb3c4" },
-  gelb: { label: "Gelb", light: "#957410", dark: "#d4b13a" },
-  rot: { label: "Rot", light: "#c03b3b", dark: "#d95f5f" },
-  braun: { label: "Braun", light: "#8a5c37", dark: "#b0835c" },
-  grau: { label: "Grau", light: "#69707f", dark: "#8f95a3" },
+  orange: { label: "Orange", light: "#b05e0a", dark: "#e8973a" },
+  violett: { label: "Violett", light: "#8a3fbf", dark: "#b071e8" },
+  tuerkis: { label: "Türkis", light: "#1f8591", dark: "#2fb8c9" },
+  pink: { label: "Pink", light: "#b03d7c", dark: "#d6589b" },
+  gelb: { label: "Gelb", light: "#8c6d0c", dark: "#d9b53c" },
+  rot: { label: "Rot", light: "#b02a2a", dark: "#c93c3c" },
+  indigo: { label: "Indigo", light: "#3d48b8", dark: "#5c66dc" },
+  graublau: { label: "Graublau", light: "#5d6f88", dark: "#7f93ad" },
 };
 
-/** Farben, aus denen die Standardfarbe gewählt wird (die kräftigen, ohne Braun und Grau). */
-const DEFAULT_POOL: readonly ProjectColor[] = PROJECT_COLORS.slice(0, 8);
+/**
+ * Farbe für ein neues Projekt: die in der Instanz am seltensten genutzte,
+ * bei Gleichstand die frühere in Palettenreihenfolge (`counts`: Name →
+ * Zahl der Projekte, fehlende = 0).
+ */
+export function leastUsedColor(counts: ReadonlyMap<string, number>): ProjectColor {
+  let best: ProjectColor = PROJECT_COLORS[0];
+  for (const c of PROJECT_COLORS) if ((counts.get(c) ?? 0) < (counts.get(best) ?? 0)) best = c;
+  return best;
+}
 
 export function isProjectColor(v: unknown): v is ProjectColor {
   return typeof v === "string" && (PROJECT_COLORS as readonly string[]).includes(v);
 }
 
-/** Aus der Id abgeleitete Farbe: stabil (gleiche Id, gleiche Farbe), gleichmäßig verteilt. */
+/**
+ * Rückfall, falls ein Projekt (noch) keine gespeicherte Farbe hat: aus der
+ * Id abgeleitet, stabil. Neue Projekte bekommen beim Anlegen eine Farbe
+ * (`leastUsedColor`), bestehende hat die Migration reihum versorgt.
+ */
 export function defaultProjectColor(id: string): ProjectColor {
   // FNV-1a über die Zeichen — kurz, ohne Kryptografie, gut genug zum Streuen.
   let h = 0x811c9dc5;
@@ -45,7 +64,7 @@ export function defaultProjectColor(id: string): ProjectColor {
     h ^= id.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return DEFAULT_POOL[h % DEFAULT_POOL.length];
+  return PROJECT_COLORS[h % PROJECT_COLORS.length];
 }
 
 /** Wirksame Farbe eines Projekts: gespeicherte, falls gültig, sonst die abgeleitete. */

@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-07.2 — Neue Oberfläche: Seitenleiste, Projektfarben
+## 2026-12-07.4 — Neue Oberfläche: Seitenleiste, Projektfarben
 
 - **Neu: Seitenleiste.** Statt der Kopfzeile steht links eine Leiste mit
   der Suche („Suchen oder springen …“, auch mit `/` oder Strg+K), den
@@ -22,8 +22,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Neu: Farbe je Projekt.** Jedes Projekt hat jetzt eine Farbe, die du
   unter **Projekt bearbeiten** aus zehn Farben wählen kannst. Sie erscheint
   in der Seitenleiste, im Kopf des Projekts, in der Projektliste, bei
-  „Zuletzt geändert“ und in den Suchtreffern. Bestehende Projekte haben
-  schon eine.
+  „Zuletzt geändert“ und in den Suchtreffern. Bestehende und neue Projekte
+  bekommen von selbst gut unterscheidbare Farben.
 - **Neu: Anheften und schmale Leiste.** Wichtige Projekte heftest du oben an
   (Nadel am Projekt oder **Anheften** im Projektkopf). Die Leiste lässt sich
   zu einer schmalen Symbolleiste einklappen; die App merkt sich das.
@@ -39,10 +39,33 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   fasst Export, Sicherung nach GitHub und „Privat“ unter **Export und
   Sicherung** zusammen, Löschen steht im **Gefahrenbereich**.
 - Für den Betrieb: Eine Migration ergänzt eine Spalte für die Projektfarbe
-  und zwei kleine Tabellen (angeheftete Projekte, letzte Besuche je Person
-  und Ort); bestehende Daten bleiben unverändert. Keine neue Variable, keine
+  (bestehende Projekte bekommen dabei reihum eine Farbe) und zwei kleine
+  Tabellen (angeheftete Projekte, letzte Besuche je Person und Ort); sonst
+  bleiben bestehende Daten unverändert. Keine neue Variable, keine
   neue Abhängigkeit. Installierte Apps übernehmen die neuen Farben der
   Leisten, sobald der Browser das App-Manifest neu einliest.
+
+## 2026-12-07.3 — Posteingang: mehrere Postfächer ([#83](https://github.com/soschlegel/digital-brain/pull/83))
+
+- **Neu: bis zu fünf Postfächer.** Unter **Einstellungen → Posteingang**
+  verbindest du mit **+ Postfach** weitere Postfächer, etwa „Privat“ und
+  „Arbeit“ — jedes mit eigener Bezeichnung, eigenen Zugangsdaten und eigenen
+  Ordnern bzw. Gmail-Labels. Die Liste zeigt je Postfach, wie die letzte
+  Prüfung ausging, dazu **Bearbeiten**, **Prüfen** und **Entfernen**.
+- **Eine Liste für alle.** Der Posteingang zeigt die Mails aller Postfächer
+  zusammen, die neuesten zuerst, jede mit ihrem Postfach. Mit dem Filter
+  siehst du nur ein Postfach oder einen Ordner.
+- **Ein Postfach hängt, die anderen nicht.** Ist ein Postfach gerade nicht
+  erreichbar oder die Anmeldung klappt nicht, steht darüber eine Zeile wie
+  „Arbeit: Anmeldung abgelehnt“ — die Mails der anderen siehst du trotzdem.
+  Die Postfächer werden gleichzeitig abgefragt, das Warten dauert also nicht
+  länger als beim langsamsten.
+- Entfernen eines Postfachs lässt die anderen und deine übernommenen Notizen
+  unberührt. Übernommene Mails werden weiterhin je Postfach erkannt.
+- Für den Betrieb: Das Update ergänzt zwei Spalten in der Datenbank; ein schon
+  verbundenes Postfach bekommt den Benutzernamen als Bezeichnung. Keine neue
+  Variable. Die Datenschutzerklärung nennt jetzt mehrere Postfächer (neue
+  Fassung).
 
 ## 2026-12-07.1 — Posteingang: E-Mails übernehmen ([#82](https://github.com/soschlegel/digital-brain/pull/82))
 

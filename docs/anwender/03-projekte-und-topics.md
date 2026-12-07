@@ -86,7 +86,7 @@ Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
 
 Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen, Kurzname und Beschreibung ändern (**Speichern**). Ganz unten im **Gefahrenbereich** steht **Projekt löschen** beziehungsweise **Topic löschen**.
 
-Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
+Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe, die in deiner Installation gerade am seltensten vorkommt — so sehen die ersten Projekte gleich verschieden aus; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
 
 ![Übersicht eines Projekts: Topics, Projekt bearbeiten mit Farbe, Export und Sicherung, Gefahrenbereich](../../public/hilfe-bilder/projekt-einstellungen.png)
 

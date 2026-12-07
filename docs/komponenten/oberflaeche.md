@@ -104,14 +104,23 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 ## Projektfarben
 
-- `Project.color` (Text, `null` = abgeleitet). Gültig sind nur die Namen
-  aus `PROJECT_COLORS` (`lib/projects/palette.ts`: gruen, blau, orange,
-  pink, violett, tuerkis, gelb, rot, braun, grau). Eingaben prüft
+- `Project.color` (Text, `null` = Rückfall). Gültig sind nur die Namen
+  aus `PROJECT_COLORS` (`lib/projects/palette.ts`, in dieser Reihenfolge:
+  gruen, blau, orange, violett, tuerkis, pink, gelb, rot, indigo,
+  graublau). Die Reihenfolge ist Absicht: Benachbarte Farben liegen in Ton
+  und Helligkeit weit auseinander, ähnliche Töne (Orange/Rot,
+  Violett/Indigo) sind klar getrennt — der Test prüft den Farbabstand
+  (CIE76 ≥ 20 für jedes Paar, ≥ 45 für Nachbarn). Eingaben prüft
   `projectColorField` (zod, `lib/projects/colors.ts`); freies CSS oder
   Hex-Werte werden abgelehnt. Unbekannte Werte aus der Datenbank fallen auf
-  die Standardfarbe zurück.
-- **Standard:** `defaultProjectColor(id)` — FNV-1a der Id über die acht
-  kräftigen Farben; stabil, bestehende Projekte sehen sofort verschieden aus.
+  den Rückfall zurück.
+- **Verteilt statt gehasht:** Die Migration gibt bestehenden Projekten
+  reihum eine Farbe in der Reihenfolge des Anlegens
+  (`row_number() OVER (ORDER BY "createdAt") % 10`). Neue Projekte bekommen
+  in `createProject` die in der Instanz am seltensten genutzte Farbe, bei
+  Gleichstand die frühere in der Palette (`leastUsedColor`). Nur wo keine
+  Farbe gespeichert ist (Rückfall), gilt `defaultProjectColor(id)`
+  (FNV-1a der Id, stabil).
 - **Wählen:** „Projekt bearbeiten“ (`PlaceEditForm` mit `color`,
   `components/shell/color-field.tsx`): echte Radio-Gruppe, Name jeder Farbe
   als Label, Pfeiltasten. Nur Verwalter (wie das übrige Formular). Topics

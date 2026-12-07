@@ -21,7 +21,7 @@ import { normalizeEmail } from "@/lib/auth/invite";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
-import { projectColorField } from "@/lib/projects/colors";
+import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -68,8 +68,10 @@ export async function createProject(actor: Actor, raw: CreateProjectInput) {
     input.slug ?? (await uniqueSlug(input.name, async (s) => (await prisma.project.count({ where: { slug: s } })) > 0));
   try {
     return await prisma.$transaction(async (tx) => {
+      // Ohne Wahl: die in der Instanz seltenste Palettenfarbe — so unterscheiden sich Projekte von Anfang an.
+      const color = input.color ?? leastUsedColor(new Map((await tx.project.groupBy({ by: ["color"], _count: { _all: true } })).map((g) => [g.color ?? "", g._count._all])));
       const project = await tx.project.create({
-        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate, color: input.color ?? null },
+        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate, color },
       });
       await audit(
         {

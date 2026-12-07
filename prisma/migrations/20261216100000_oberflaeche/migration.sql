@@ -59,3 +59,12 @@ ALTER TABLE "PlaceVisit" ADD CONSTRAINT "PlaceVisit_topicId_fkey" FOREIGN KEY ("
 -- INSERT … ON CONFLICT mit derselben Bedingung (lib/navigation/visits.ts).
 CREATE UNIQUE INDEX "PlaceVisit_userId_projectId_key" ON "PlaceVisit"("userId", "projectId") WHERE "topicId" IS NULL;
 CREATE UNIQUE INDEX "PlaceVisit_userId_topicId_key" ON "PlaceVisit"("userId", "topicId") WHERE "topicId" IS NOT NULL;
+
+-- Bestehende Projekte bekommen gleich eine Farbe: reihum durch die Palette
+-- in der Reihenfolge des Anlegens (lib/projects/palette.ts, PROJECT_COLORS —
+-- dort stehen benachbarte Farben weit auseinander). Neue Projekte erhalten
+-- beim Anlegen die seltenste Farbe; NULL bleibt als Rückfall erlaubt.
+UPDATE "Project" AS p
+SET "color" = (ARRAY['gruen', 'blau', 'orange', 'violett', 'tuerkis', 'pink', 'gelb', 'rot', 'indigo', 'graublau'])[((x.rn - 1) % 10) + 1]
+FROM (SELECT "id", row_number() OVER (ORDER BY "createdAt", "id") AS rn FROM "Project") AS x
+WHERE p."id" = x."id" AND p."color" IS NULL;

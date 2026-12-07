@@ -3,7 +3,7 @@
  * Server-Prozesses — bewusst NICHT in der Datenbank: Mail-Inhalte sollen nie
  * dauerhaft liegen, und nach einem Neustart ist er einfach leer.
  *
- * Je Nutzer ein Eintrag (die zusammengeführte Liste aller gewählten Ordner),
+ * Je Nutzer und Postfach ein Eintrag (die zusammengeführte Liste der gewählten Ordner),
  * höchstens CACHE_TTL_MS alt und nur gültig für denselben Stand der
  * Verbindung (`fingerprint`: Konto-Id und Änderungszeit). „Aktualisieren“,
  * Speichern und „Verbindung entfernen“ leeren ihn. Er enthält nur, was die
@@ -12,7 +12,7 @@
 import type { MailAddress } from "./text";
 
 export const CACHE_TTL_MS = 5 * 60_000;
-const MAX_USERS = 500;
+const MAX_ENTRIES = 2500;
 
 /** Eine Mail der Liste; dieselbe Mail (gleiche Message-ID) in mehreren Ordnern nur einmal. */
 export type MailListItem = {
@@ -45,22 +45,31 @@ type Entry = { fingerprint: string; at: number; value: CachedInbox };
 
 const entries = new Map<string, Entry>();
 
-export function getCachedInbox(userId: string, fingerprint: string, now = Date.now()): { value: CachedInbox; at: Date } | null {
-  const e = entries.get(userId);
+// Schlüssel „<userId>:<postfachId>“ — je Postfach ein Eintrag.
+const key = (userId: string, accountId: string) => `${userId}:${accountId}`;
+
+export function getCachedInbox(userId: string, accountId: string, fingerprint: string, now = Date.now()): { value: CachedInbox; at: Date } | null {
+  const e = entries.get(key(userId, accountId));
   if (!e || e.fingerprint !== fingerprint || now - e.at > CACHE_TTL_MS) return null;
   return { value: e.value, at: new Date(e.at) };
 }
 
-export function setCachedInbox(userId: string, fingerprint: string, value: CachedInbox, now = Date.now()): void {
-  if (!entries.has(userId) && entries.size >= MAX_USERS) {
+export function setCachedInbox(userId: string, accountId: string, fingerprint: string, value: CachedInbox, now = Date.now()): void {
+  const k = key(userId, accountId);
+  if (!entries.has(k) && entries.size >= MAX_ENTRIES) {
     const oldest = [...entries.entries()].sort((a, b) => a[1].at - b[1].at)[0];
     if (oldest) entries.delete(oldest[0]);
   }
-  entries.set(userId, { fingerprint, at: now, value });
+  entries.set(k, { fingerprint, at: now, value });
 }
 
-export function clearMailCache(userId: string): void {
-  entries.delete(userId);
+/** Ein Postfach bzw. (ohne `accountId`) alle Postfächer des Nutzers vergessen. */
+export function clearMailCache(userId: string, accountId?: string): void {
+  if (accountId) {
+    entries.delete(key(userId, accountId));
+    return;
+  }
+  for (const k of [...entries.keys()]) if (k.startsWith(`${userId}:`)) entries.delete(k);
 }
 
 /** Nur für Tests. */

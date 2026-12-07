@@ -2,15 +2,25 @@
  * Posteingang (docs/komponenten/posteingang.md) gegen den Schein-IMAP-Server
  * (scripts/imap-fake.mjs, von scripts/e2e.mjs gestartet): Admin schaltet ein
  * (instanzweit → @pflicht), Datenschutzerklärung folgt, Nutzer verbindet
- * (falsches Passwort, dann richtig), wählt „Brain“ mit Unterordnern, Liste
- * zeigt die Mail aus zwei Labels einmal, Filter, HTML-Mail als Text ohne
+ * zwei Postfächer „Privat“ (falsches Passwort, dann richtig) und „Arbeit“,
+ * wählt „Brain“ mit Unterordnern, EINE Liste aus beiden Postfächern mit
+ * Kennzeichnung, die Mail aus zwei Labels einmal, Filter nach Postfach und
+ * Ordner, Entfernen eines Postfachs lässt das andere stehen, HTML-Mail als Text ohne
  * Bild und ohne Abruf fremder Hosts, Übernahme in ein Topic mit Anhang →
  * Notiz und Datei, Mail als übernommen markiert, doppelte Übernahme erkannt;
  * Admin sieht das Postfach nicht; ausschalten.
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { E2E_MAIL_PASSWORD, E2E_MAIL_SUBJECT_HTML, E2E_MAIL_SUBJECT_TEXT, E2E_MAIL_USER } from "../scripts/imap-fake.mjs";
+import {
+  E2E_MAIL_PASSWORD,
+  E2E_MAIL_PASSWORD2,
+  E2E_MAIL_SUBJECT_HTML,
+  E2E_MAIL_SUBJECT_TEXT,
+  E2E_MAIL_SUBJECT_WORK,
+  E2E_MAIL_USER,
+  E2E_MAIL_USER2,
+} from "../scripts/imap-fake.mjs";
 import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 const ORIGIN = process.env.IMAP_FAKE_ORIGIN ?? "";
@@ -47,28 +57,37 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await expect(page.locator("main")).toContainText("Posteingang (E-Mail)");
 
     const user = await loggedInPage(browser, email);
+    acceptDialogs(user);
     const foreignHosts: string[] = [];
     user.on("request", (r) => {
       const host = new URL(r.url()).hostname;
       if (host !== "localhost") foreignHosts.push(r.url());
     });
 
-    // Verbinden: falsches Passwort → konkrete Meldung, dann richtig.
+    // Erstes Postfach „Privat“: falsches Passwort → konkrete Meldung, dann richtig.
     await user.goto("/einstellungen/posteingang");
-    await user.getByLabel("IMAP-Server").fill("127.0.0.1");
-    await user.getByLabel("Port").fill(port);
-    await user.getByLabel(/^Benutzername/).fill(E2E_MAIL_USER);
-    await user.getByLabel("Passwort bzw. App-Passwort").fill("falsch");
-    await user.getByRole("button", { name: "Prüfen und speichern" }).click();
+    const fillAccount = async (label: string, username: string, password: string) => {
+      const form = user.getByTestId("mail-account-new");
+      await form.getByLabel(/^Bezeichnung/).fill(label);
+      await form.getByLabel("IMAP-Server").fill("127.0.0.1");
+      await form.getByLabel("Port").fill(port);
+      await form.getByLabel(/^Benutzername/).fill(username);
+      await form.getByLabel("Passwort bzw. App-Passwort").fill(password);
+      await form.getByRole("button", { name: "Prüfen und speichern" }).click();
+    };
+    await fillAccount("Privat", E2E_MAIL_USER, "falsch");
     await expect(user.getByTestId("mail-account-error")).toContainText("Anmeldung abgelehnt");
-    await user.getByLabel("Passwort bzw. App-Passwort").fill(E2E_MAIL_PASSWORD);
-    await user.getByRole("button", { name: "Prüfen und speichern" }).click();
-    await expect(user.getByTestId("mail-account-ok")).toContainText("gespeichert");
-    // Das Passwort kommt nie zurück.
-    await user.reload();
-    await expect(user.getByLabel("Passwort bzw. App-Passwort")).toHaveValue("");
+    await user.getByTestId("mail-account-new").getByLabel("Passwort bzw. App-Passwort").fill(E2E_MAIL_PASSWORD);
+    await user.getByTestId("mail-account-new").getByRole("button", { name: "Prüfen und speichern" }).click();
+    // Ein neues Postfach führt zu seiner Ordnerwahl; das Passwort kommt nie zurück.
+    await expect(user).toHaveURL(/postfach=[a-z0-9]+/);
+    await expect(user.getByTestId("mail-account-edit").getByLabel("Passwort bzw. App-Passwort")).toHaveValue("");
     expect(await user.content()).not.toContain(E2E_MAIL_PASSWORD);
-    await expect(user.getByTestId("mail-connection-folders")).toHaveText("Brain");
+    const rows = user.getByTestId("mail-account-row");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Privat");
+    await expect(rows.first()).toContainText("1 Ordner");
+    await expect(rows.first().getByTestId("mail-account-state")).toContainText("in Ordnung");
 
     // Ordner: „Brain“ vorgewählt, [Gmail] (Noselect) fehlt, Unterordner einschließen.
     const choices = user.getByTestId("mail-folder-choices");
@@ -78,32 +97,47 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await choices.getByLabel("Unterordner von Brain einschließen").check();
     await user.getByRole("button", { name: "Ordner speichern" }).click();
     await expect(user.getByText("Gespeichert: 1 Ordner.")).toBeVisible();
-    await expect(user.getByTestId("mail-connection-folders")).toHaveText("Brain (mit Unterordnern)");
 
-    // Punkt in der Seitenleiste erscheint, Liste: die Rechnung einmal, mit beiden Labels.
+    // Zweites Postfach „Arbeit“ (zweites Konto im Schein-Server).
+    await user.getByTestId("mail-add-account").click();
+    await fillAccount("Arbeit", E2E_MAIL_USER2, E2E_MAIL_PASSWORD2);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText("Arbeit");
+    expect(await user.content()).not.toContain(E2E_MAIL_PASSWORD2);
+
+    // Punkt in der Seitenleiste erscheint. Noch nie abgerufen: Kachel ohne Zahl
+    // (beim Seitenaufruf wird kein IMAP gefragt).
     await user.goto("/");
     const nav = user.getByRole("navigation", { name: "Hauptnavigation" });
-    // Noch nie abgerufen: Kachel ohne Zahl (beim Seitenaufruf wird kein IMAP gefragt).
     await expect(user.getByTestId("tile-inbox")).toContainText("Öffnen");
     await nav.getByRole("link", { name: "Posteingang" }).click();
     await expect(user).toHaveURL(/\/posteingang$/);
+
+    // EINE Liste aus beiden Postfächern, je Mail das Postfach; die Rechnung einmal mit beiden Labels.
     const items = user.getByTestId("mail-item");
-    await expect(items).toHaveCount(2);
-    // Jetzt liegt die Liste im Zwischenspeicher: Zahl an Punkt und Kachel.
+    await expect(items).toHaveCount(3);
+    // Jetzt liegen beide Listen im Zwischenspeicher: Zahl über alle Postfächer an Punkt und Kachel.
     await user.goto("/");
-    await expect(user.getByTestId("tile-inbox")).toContainText("2 Mails");
-    await expect(nav.getByRole("link", { name: /Posteingang/ }).getByTestId("nav-count")).toContainText("2");
+    await expect(user.getByTestId("tile-inbox")).toContainText("3 Mails");
+    await expect(nav.getByRole("link", { name: /Posteingang/ }).getByTestId("nav-count")).toContainText("3");
     await nav.getByRole("link", { name: /Posteingang/ }).click();
-    await expect(items).toHaveCount(2);
+    await expect(items).toHaveCount(3);
     await expect(user.getByTestId("mail-list")).not.toContainText("Nur im Posteingang");
+    await expect(items.first().getByTestId("mail-item-subject")).toHaveText(E2E_MAIL_SUBJECT_WORK);
+    await expect(items.first().getByTestId("mail-item-account")).toHaveText("Arbeit");
     const invoice = items.filter({ hasText: E2E_MAIL_SUBJECT_HTML });
     await expect(invoice).toHaveCount(1);
+    await expect(invoice.getByTestId("mail-item-account")).toHaveText("Privat");
     await expect(invoice.getByTestId("mail-item-folders")).toHaveText("Brain · Brain › Rechnungen");
     await expect(invoice.getByTestId("mail-item-attachments")).toBeVisible();
     await expect(items.filter({ hasText: E2E_MAIL_SUBJECT_TEXT })).toHaveCount(1);
 
-    // Filter nach Ordner.
-    await user.getByLabel("Ordner", { exact: true }).selectOption({ label: "Brain › Rechnungen (1)" });
+    // Filter nach Postfach, dann nach Ordner.
+    await user.getByLabel("Filter", { exact: true }).selectOption({ label: "Arbeit — alle Ordner" });
+    await user.getByRole("button", { name: "Filtern" }).click();
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText(E2E_MAIL_SUBJECT_WORK);
+    await user.getByLabel("Filter", { exact: true }).selectOption({ label: "Privat › Brain › Rechnungen (1)" });
     await user.getByRole("button", { name: "Filtern" }).click();
     await expect(items).toHaveCount(1);
     await expect(items.first()).toContainText(E2E_MAIL_SUBJECT_HTML);
@@ -148,6 +182,26 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await user.getByLabel("Ziel").selectOption({ label: `${project} › Rechnungen` });
     await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
     await expect(user.getByTestId("mail-import-duplicate")).toContainText("schon übernommen");
+
+    // Übernahme auch aus dem zweiten Postfach.
+    await user.goto("/posteingang");
+    await user.getByTestId("mail-item").filter({ hasText: E2E_MAIL_SUBJECT_WORK }).getByTestId("mail-item-subject").click();
+    await expect(user.getByTestId("mail-account")).toHaveText("Arbeit");
+    await user.getByLabel("Ziel").selectOption({ label: project });
+    await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
+    await expect(user).toHaveURL(/\/notizen\/[a-z0-9]+$/);
+    await expect(user.locator("main")).toContainText("Anbei unser Angebot.");
+
+    // „Arbeit“ entfernen: „Privat“ bleibt, die Liste zeigt nur noch dessen Mails.
+    await user.goto("/einstellungen/posteingang");
+    const workRow = user.getByTestId("mail-account-row").filter({ has: user.getByTestId("mail-account-label").getByText("Arbeit", { exact: true }) });
+    await expect(workRow).toHaveCount(1);
+    await workRow.getByRole("button", { name: "Entfernen" }).click();
+    await expect(user.getByTestId("mail-account-row")).toHaveCount(1);
+    await expect(user.getByTestId("mail-account-row")).toContainText("Privat");
+    await user.goto("/posteingang");
+    await expect(user.getByTestId("mail-item")).toHaveCount(2);
+    await expect(user.getByTestId("mail-list")).not.toContainText(E2E_MAIL_SUBJECT_WORK);
 
     // Mobil: kein waagerechtes Scrollen.
     await user.setViewportSize({ width: 360, height: 740 });

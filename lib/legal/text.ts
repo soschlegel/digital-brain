@@ -49,7 +49,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "07.12.2026, Fassung 5";
+export const LEGAL_VERSION = "07.12.2026, Fassung 6";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -107,7 +107,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         ...llmRecipients(ctx.llm),
         ...(ctx.mailInbox
           ? [
-              "Dein E-Mail-Anbieter (nur, wenn du unter „Einstellungen → Posteingang“ ein Postfach verbindest): Der Server meldet sich mit den von dir eingegebenen Zugangsdaten verschlüsselt (TLS) beim angegebenen Mailserver an und liest die Mails der von dir gewählten Ordner. Der Anbieter sieht dabei die IP-Adresse des Servers und den Zeitpunkt. Die App verschickt, löscht, verschiebt und markiert dort nichts.",
+              "Dein E-Mail-Anbieter bzw. deine E-Mail-Anbieter (nur, wenn du unter „Einstellungen → Posteingang“ Postfächer verbindest): Der Server meldet sich mit den von dir eingegebenen Zugangsdaten verschlüsselt (TLS) beim angegebenen Mailserver an und liest die Mails der von dir gewählten Ordner. Der Anbieter sieht dabei die IP-Adresse des Servers und den Zeitpunkt. Die App verschickt, löscht, verschiebt und markiert dort nichts.",
             ]
           : []),
         ...(linkFetch
@@ -143,11 +143,11 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
     sections.push({
       title: "Posteingang (E-Mail)",
       paragraphs: [
-        "Der Betreiber hat den Posteingang eingeschaltet. Jede Person kann ihr eigenes Postfach per IMAP verbinden; niemand sonst — auch kein Admin — kann es in der App sehen.",
+        "Der Betreiber hat den Posteingang eingeschaltet. Jede Person kann bis zu fünf eigene Postfächer per IMAP verbinden; niemand sonst — auch kein Admin — kann sie in der App sehen.",
       ],
       items: [
-        "Gespeichert werden Server, Port, Benutzername, die gewählten Ordner und das Passwort bzw. App-Passwort. Das Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt. „Verbindung entfernen“ löscht diese Angaben.",
-        "Mails werden beim Aufruf vom Mailserver gelesen und nur angezeigt. Absender, Betreff und Datum der Liste hält der Server dafür höchstens wenige Minuten im Arbeitsspeicher, nicht in der Datenbank.",
+        "Gespeichert werden je Postfach eine Bezeichnung, Server, Port, Benutzername, die gewählten Ordner, das Passwort bzw. App-Passwort und das Ergebnis der letzten Prüfung (Zeitpunkt, gegebenenfalls ein Fehlerhinweis). Das Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt. „Entfernen“ löscht diese Angaben des Postfachs.",
+        "Mails werden beim Aufruf von den Mailservern gelesen und nur angezeigt. Absender, Betreff und Datum der Liste hält der Server dafür höchstens wenige Minuten im Arbeitsspeicher, nicht in der Datenbank.",
         "Erst wenn du eine Mail ausdrücklich übernimmst, entsteht daraus eine Notiz (mit Absender, Empfängern, Datum und Text) und je gewähltem Anhang eine Datei — mit denselben Rechten und derselben Speicherdauer wie jede andere Notiz am gewählten Ort. Damit eine Mail nicht versehentlich doppelt übernommen wird, merkt sich die App einen Prüfwert ihrer Kennung (Message-ID) und die entstandene Notiz.",
         "Inhalte der Mails werden nicht an Dritte weitergegeben. Was für Notizen gilt (Suchindex, Termin-Erkennung, gegebenenfalls KI-Auswertung am Ort), gilt auch für übernommene Mails.",
       ],

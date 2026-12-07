@@ -212,7 +212,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   </Link>
                   <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                     {TYPE_LABEL[best.sourceType] ?? best.sourceType} ·
-                    <ProjectTile color={colors.get(best.projectId) ?? "grau"} size="dot" />
+                    <ProjectTile color={colors.get(best.projectId) ?? "graublau"} size="dot" />
                     {names.get(best.projectId) ?? "Projekt"}
                     {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
                   </span>

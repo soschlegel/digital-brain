@@ -23,7 +23,7 @@ import pg from "pg";
 
 import { startGithubFake } from "./github-fake.mjs";
 import { startGoogleFake } from "./google-calendar-fake.mjs";
-import { E2E_MAIL_PASSWORD, E2E_MAIL_USER, E2E_NOSELECT, e2eMailboxes, startImapFake } from "./imap-fake.mjs";
+import { E2E_MAIL_PASSWORD, E2E_MAIL_PASSWORD2, E2E_MAIL_USER, E2E_MAIL_USER2, E2E_NOSELECT, e2eMailboxes, e2eMailboxes2, startImapFake } from "./imap-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
 import { startPushFake } from "./push-fake.mjs";
 import { startLlmFake } from "./llm-fake.mjs";
@@ -161,7 +161,7 @@ log(`GitHub-Schein-API auf ${githubFake.url}, Ziel-Repos unter ${githubRemotes}`
 // Schein-IMAP-Server für den Posteingang (TLS mit eigenem Zertifikat): genau
 // dieser Ursprung und dieses Zertifikat sind freigegeben, nur mit dieser
 // *_e2e-Datenbank (lib/mail/target.ts).
-const imapFake = await startImapFake({ users: { [E2E_MAIL_USER]: { password: E2E_MAIL_PASSWORD, mailboxes: e2eMailboxes() } }, noselect: E2E_NOSELECT });
+const imapFake = await startImapFake({ users: { [E2E_MAIL_USER]: { password: E2E_MAIL_PASSWORD, mailboxes: e2eMailboxes() }, [E2E_MAIL_USER2]: { password: E2E_MAIL_PASSWORD2, mailboxes: e2eMailboxes2() } }, noselect: E2E_NOSELECT });
 serverEnv.MAIL_IMAP_TEST_ORIGIN = imapFake.origin;
 serverEnv.MAIL_IMAP_TEST_CA = imapFake.ca;
 log(`IMAP-Schein-Server auf ${imapFake.origin}`);
