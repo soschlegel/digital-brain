@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-07.1 — Posteingang: E-Mails übernehmen
+## 2026-12-07.1 — Posteingang: E-Mails übernehmen ([#82](https://github.com/soschlegel/digital-brain/pull/82))
 
 - **Neu: Posteingang.** Verbinde unter **Einstellungen → Posteingang** dein
   E-Mail-Postfach (IMAP mit Passwort bzw. App-Passwort) und wähle bis zu
