@@ -1,10 +1,12 @@
 # Posteingang (E-Mail per IMAP)
 
-**Zweck:** Einzelne E-Mails aus dem eigenen Postfach als Notiz (mit Anhängen
-als Dateien) in ein Projekt oder Topic übernehmen. Je Nutzer ein Postfach,
-IMAP mit (App-)Passwort, **nur lesend**. Gezeigt werden nur Mails aus bis zu
-10 gewählten Ordnern bzw. Gmail-Labels (auf Wunsch mit Unterordnern). Nichts
-wird automatisch übernommen. Code: `lib/mail/`.
+**Zweck:** Einzelne E-Mails aus eigenen Postfächern als Notiz (mit Anhängen
+als Dateien) in ein Projekt oder Topic übernehmen. Je Nutzer bis zu **5
+Postfächer** (`MAIL_ACCOUNTS_MAX`, je mit Bezeichnung wie „Privat“/„Arbeit“),
+IMAP mit (App-)Passwort, **nur lesend**. Gezeigt werden je Postfach nur Mails
+aus bis zu 10 gewählten Ordnern bzw. Gmail-Labels (auf Wunsch mit
+Unterordnern), alle Postfächer in einer Liste. Nichts wird automatisch
+übernommen. Code: `lib/mail/`.
 
 ## Schalter und Sichtbarkeit
 
@@ -23,21 +25,31 @@ wird automatisch übernommen. Code: `lib/mail/`.
 
 `canUseMailInbox` (lib/access): nur Web-Sitzung. **API-Keys/MCP haben keinen
 Zugriff**; es gibt kein MCP-Werkzeug. Jede Funktion arbeitet ausschließlich mit
-dem `MailAccount` des Akteurs (`userId`) — kein Parameter wählt ein fremdes
-Postfach, auch Admins nicht. Übernehmen braucht `EDITOR` am Ziel (geprüft
+den `MailAccount`-Zeilen des Akteurs: Jede Abfrage filtert auf `userId`, eine
+fremde Postfach-Id (aus Formular oder Mail-Kennung) ergibt „nicht gefunden“ —
+auch für Admins. Übernehmen braucht `EDITOR` am Ziel (geprüft
 vorab mit `requireContentRole` und erneut in `createNote`/`createFile`).
 Übernommene Notizen und Dateien sind normale Inhalte mit den Rechten ihres Orts.
 
 ## Verbindung und Ordner (`lib/mail/account.ts`, `folders.ts`)
 
-- **Prüfen und speichern** (`saveMailAccount`): zod-Prüfung, Host
+- **Postfächer** (`listMailAccounts`, Einstellungen → Posteingang): je Zeile
+  Bezeichnung, Benutzer/Host, Zahl der Ordner und Zustand der letzten Prüfung
+  bzw. des letzten Abrufs (`lastCheckedAt`, `lastError` — nur fester
+  Fehlertext); je Postfach **Bearbeiten** (`?postfach=<id>`: Ordner und
+  Zugangsdaten), **Prüfen**, **Entfernen**; **+ Postfach** (`?postfach=neu`).
+  Dasselbe Postfach (Host + Benutzer = `mailboxKey`) gibt es je Nutzer nur
+  einmal (eindeutiger Index) — daran hängt die Doppel-Erkennung.
+- **Prüfen und speichern** (`saveMailAccount`, mit `id` = vorhandenes
+  Postfach, ohne = neues, Obergrenze 5): zod-Prüfung, Host
   normalisiert, Port erlaubt, Anmeldung + `LIST`; gespeichert wird erst danach.
   Passwort mit `sealSecret(…, "mail.imap")`; nie an den Browser (Formular
   bleibt leer, Antworten ohne Passwort), nie ins Log (Logger von imapflow aus)
   oder AuditLog (`mail.connect`/`mail.update` nur mit Host und Port). Leeres
-  Passwortfeld behält das gespeicherte **nur** bei gleichem Host, Port und
-  Benutzer — sonst ließe sich das gespeicherte Passwort an einen eigenen
-  Server umleiten. Beim ersten Verbinden ist „Brain“ vorgewählt, falls vorhanden.
+  Passwortfeld behält das gespeicherte **nur** beim selben Postfach mit
+  gleichem Host, Port und Benutzer — sonst ließe sich das gespeicherte Passwort an einen eigenen
+  Server umleiten. Beim ersten Verbinden ist „Brain“ vorgewählt, falls
+  vorhanden. Bezeichnung leer = Benutzername.
 - **Ordner** (`setMailFolders`, Abschnitt „Ordner und Labels“): Auswahl nur aus
   der aktuellen `LIST` des Servers (live, `listMailFolders`), höchstens 10,
   `\Noselect` (z. B. `[Gmail]`) ausgeblendet und abgelehnt. Gespeichert als JSON
@@ -47,10 +59,10 @@ vorab mit `requireContentRole` und erneut in `createNote`/`createFile`).
   (`isSubfolder`), Anzeige „Brain › Rechnungen“. „Unterordner einschließen“
   wird bei jedem Abruf gegen die aktuelle Liste aufgelöst (`expandFolders`,
   höchstens 20 Ordner insgesamt; fehlende werden gemeldet).
-- **Verbindung prüfen** (`checkMailAccount`), **Verbindung entfernen**
-  (`removeMailAccount`: Zeile und Zwischenspeicher weg, AuditLog
-  `mail.disconnect`; geht auch bei ausgeschaltetem Posteingang). Die
-  Zuordnungen „übernommen → Notiz“ bleiben.
+- **Prüfen** (`checkMailAccount`, Ergebnis am Postfach vermerkt),
+  **Entfernen** (`removeMailAccount`: nur diese Zeile und ihr Zwischenspeicher,
+  die anderen Postfächer bleiben; AuditLog `mail.disconnect`; geht auch bei
+  ausgeschaltetem Posteingang). Die Zuordnungen „übernommen → Notiz“ bleiben.
 - Fehler kommen als `MailError` mit Art (`auth`, `tls`, `starttls`, `blocked`,
   `dns`, `connect`, `timeout`, `folder`, `not_found`, `too_large`, `busy`,
   `protocol`) und festem deutschen Text — nie Rohtexte des fremden Servers.
@@ -68,35 +80,45 @@ kein Risiko lange blockierender Jobs (Issue #60). Jede IMAP-Sitzung
 |---|---|
 | Verbindungsaufbau / Begrüßung / Funkstille | 10 s / 10 s / 20 s |
 | ganze Sitzung (danach hart geschlossen) | 30 s |
-| gleichzeitige Sitzungen | 2 je Nutzer, 8 im Prozess, darüber sofort „busy“ (kein Stau) |
+| gleichzeitige Sitzungen | 6 je Nutzer (5 Postfächer parallel + 1 zum Öffnen/Übernehmen), 16 im Prozess, darüber sofort „busy“ (kein Stau) |
 | Mails je Ordner / insgesamt in der Liste | die neuesten 100 / 500 |
 | Größe einer Mail (Anzeige und Übernahme) | 25 MB (`fetch` mit Teilbereich; IMAP-Literale begrenzt) |
 | Anhänge je Mail | 30; je Datei höchstens `MAX_UPLOAD_BYTES` |
-| Ratenbegrenzung „Prüfen und speichern“/„Verbindung prüfen“ | 5 in 10 min je Nutzer (`mailCheck`, gegen Passwort-Raten fremder Server über die Instanz) |
-| Ratenbegrenzung Abrufe (Liste ohne Zwischenspeicher, Ordnerliste, Mail, Übernehmen) | 60 in 5 min je Nutzer (`mailFetch`) |
+| Ratenbegrenzung „Prüfen und speichern“/„Prüfen“ | 10 in 10 min je **Nutzer**, nicht je Postfach (`mailCheck`, gegen Passwort-Raten fremder Server über die Instanz — neue Benutzernamen umgehen sie nicht; reicht für 5 Postfächer mit je einem Fehlversuch) |
+| Ratenbegrenzung Abrufe (Liste ohne Zwischenspeicher — ein Aufruf zählt einmal, egal wie viele Postfächer —, Ordnerliste, Mail, Übernehmen) | 60 in 5 min je Nutzer (`mailFetch`) |
 
 **Nur lesend:** Ordner nur per `EXAMINE` (`mailboxOpen(…, { readOnly: true })`),
 Inhalte nur per `BODY.PEEK` (imapflow nutzt immer PEEK) — kein `\Seen`. Im Code
 gibt es keinen Aufruf, der speichert, verschiebt, löscht, markiert oder
 sendet; der Schein-Server prüft das in den Tests (`writes`, `seenCount`).
 
+**Mehrere Postfächer:** Die Liste fragt alle Postfächer **parallel** ab, jedes
+in eigener Sitzung mit eigener Frist und eigenem Zwischenspeicher
+(`Promise.allSettled`). Die Gesamtzeit ist die des langsamsten Postfachs
+(höchstens 30 s), nicht die Summe. Scheitert eines (Anmeldung, Zeitlimit,
+unlesbares Passwort …), steht sein Fehler als Zeile über der Liste („Arbeit:
+Anmeldung abgelehnt …“) und am Postfach (`lastError`); die übrigen erscheinen
+trotzdem.
+
 **Liste:** je Ordner `UID`, `RFC822.SIZE`, `INTERNALDATE` und die Kopfzeilen
-From/Subject/Date/Message-ID/Content-Type; zusammengeführt, **gleiche
-Message-ID nur einmal** (mit allen Ordnern), neueste zuerst, 25 je Seite,
-Filter `?ordner=`. Anhänge-Zeichen aus `multipart/mixed` (Schätzung).
+From/Subject/Date/Message-ID/Content-Type; je Postfach zusammengeführt, **gleiche
+Message-ID nur einmal** (mit allen Ordnern), alle Postfächer gemeinsam neueste
+zuerst, 25 je Seite, je Mail das Postfach. Filter `?f=<postfach>` bzw.
+`?f=<postfach>|<ordner>` (ein Auswahlfeld, Gruppen je Postfach). Anhänge-Zeichen aus `multipart/mixed` (Schätzung).
 „übernommen → Notiz“ aus `MailImport` (immer frisch, nicht zwischengespeichert).
 
 **Kennung einer Mail** in der Adresse `/posteingang/<ref>`:
-`<Ordner base64url>.<UIDVALIDITY>-<UID>` (`mailRef`). Geöffnet wird nur, wenn
-der Ordner zu den gewählten (samt Unterordnern) gehört und UIDVALIDITY passt.
+`<Postfach-Id>.<Ordner base64url>.<UIDVALIDITY>-<UID>` (`mailRef`). Geöffnet
+wird nur, wenn das Postfach dem Akteur gehört, der Ordner zu den gewählten
+(samt Unterordnern) gehört und UIDVALIDITY passt.
 
 ## Was wo wie lange liegt
 
 | Daten | Ort | Dauer |
 |---|---|---|
-| Host, Port, Benutzer, Ordnerwahl | DB `MailAccount` | bis „Verbindung entfernen“ (oder Konto gelöscht) |
+| Bezeichnung, Host, Port, Benutzer, Ordnerwahl, letzte Prüfung (Zeit, fester Fehlertext) | DB `MailAccount` (je Postfach eine Zeile) | bis „Entfernen“ des Postfachs (oder Konto gelöscht) |
 | Passwort | DB `MailAccount.passwordEnc`, AES-256-GCM (secret-box, Zweck `mail.imap`) | ebenso |
-| Kopfzeilen der Liste (Absender, Betreff, Datum, Größe, Ordner, Prüfwert) | Arbeitsspeicher des Server-Prozesses (`lib/mail/cache.ts`) | höchstens 5 min; „Aktualisieren“, Speichern, Entfernen und Neustart leeren |
+| Kopfzeilen der Liste (Absender, Betreff, Datum, Größe, Ordner, Prüfwert) | Arbeitsspeicher des Server-Prozesses (`lib/mail/cache.ts`), je Postfach | höchstens 5 min; „Aktualisieren“, Speichern, Entfernen und Neustart leeren |
 | Text und Anhänge einer Mail | nur im Speicher während der Anfrage | nie gespeichert |
 | übernommene Mail | Notiz + Dateien (normale Inhalte) | wie jede Notiz |
 | „übernommen → Notiz“ | DB `MailImport`: Nutzer, Prüfwert des Postfachs (SHA-256 Host+Benutzer), Prüfwert der Message-ID (SHA-256; ohne Message-ID aus Ordner+UIDVALIDITY+UID), Notiz | bis die Notiz gelöscht wird (Kaskade) oder das Konto |
@@ -151,6 +173,16 @@ bewusst eine weitere an.
 - Test-Ausnahme: `MAIL_IMAP_TEST_ORIGIN=127.0.0.1:<port>` und
   `MAIL_IMAP_TEST_CA` (PEM) — nur mit `_e2e`/`_test`-Datenbank.
 
+## Migrationen
+
+`20261215100000_posteingang` (Tabellen `MailAccount`, `MailImport`) und
+`20261217100000_posteingang_mehrere` (rein ergänzend: Eindeutigkeit je Nutzer
+entfällt, stattdessen je Nutzer + `mailboxKey`; Spalten `label` — vorhandene
+Zeilen bekommen den Benutzernamen bzw. Host — und `lastError`). `MailImport`
+bleibt unverändert: `mailboxKey` (Host + Benutzer) unterscheidet die
+Postfächer eines Nutzers eindeutig, weil derselbe Schlüssel je Nutzer nur
+einmal vorkommen darf.
+
 ## Abhängigkeiten
 
 `imapflow` (MIT, IMAP-Client), `mailparser` (MIT, MIME). Beide vom selben
@@ -179,9 +211,15 @@ Gmail), `/posteingang[?seite=&ordner=]` (Liste, Aktualisieren, Filter),
 - `tests/db/mail.db.test.ts`: Schalter, API-Key, Passwort verschlüsselt und nie
   in Antworten/AuditLog, Ordnerwahl, Liste mit derselben Mail in zwei Labels,
   Filter, Zwischenspeicher, Mail ansehen, Übernahme mit Rechten/Datei/Verweis,
-  doppelt, erneut, fremder Nutzer/Admin, Entfernen, Ratenbegrenzung.
+  doppelt, erneut, fremder Nutzer/Admin, Entfernen, Ratenbegrenzung; mehrere
+  Postfächer: Obergrenze, gleiches Postfach nur einmal, fremde Postfach-Id
+  unsichtbar, zwei Postfächer in einer Liste, eines mit abgelehnter Anmeldung
+  bzw. unlesbarem Passwort blockiert das andere nicht, Übernahme aus beiden,
+  Entfernen eines lässt das andere unberührt.
 - `tests/misc/legal.test.ts`: Datenschutzerklärung folgt dem Schalter.
-- `e2e/posteingang.spec.ts` (`@pflicht`): einschalten, verbinden, Labels wählen,
+- `e2e/posteingang.spec.ts` (`@pflicht`): einschalten, zwei Postfächer
+  verbinden (zweites Konto im Schein-Server), Filter nach Postfach, Übernahme aus
+  beiden, ein Postfach entfernen, Labels wählen,
   Liste, Filter, HTML-Mail als Text ohne `<img>` und ohne fremde Abrufe,
   Übernahme ins Topic mit Anhang, „übernommen“, doppelt, mobil, ausschalten.
 

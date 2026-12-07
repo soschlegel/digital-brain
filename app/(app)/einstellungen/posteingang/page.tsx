@@ -9,7 +9,7 @@ import { MailAccountForm } from "@/components/mail/mail-account-form";
 import { MailFolderChoices } from "@/components/mail/mail-folder-choices";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
-import { getMailAccount, listMailFolders } from "@/lib/mail/account";
+import { listMailAccounts, listMailFolders, MAIL_ACCOUNTS_MAX, type MailAccountView } from "@/lib/mail/account";
 import { findFolder, folderLabel, isSubfolder, MAIL_FOLDERS_MAX, type ServerFolder } from "@/lib/mail/folders";
 import { isMailInboxEnabled } from "@/lib/mail/settings";
 
@@ -17,22 +17,39 @@ import { checkMailAccountAction, removeMailAccountAction, saveMailAccountAction,
 
 export const metadata: Metadata = { title: "Posteingang" };
 
+function folderCount(n: number): string {
+  return n === 1 ? "1 Ordner" : `${n} Ordner`;
+}
+
+/** Zustand der letzten Prüfung bzw. des letzten Abrufs, als kurze Zeile. */
+function stateText(a: MailAccountView): string {
+  if (a.lastError) return `Fehler: ${a.lastError}`;
+  if (a.lastCheckedAt) return `in Ordnung · ${formatDateTime(a.lastCheckedAt)}`;
+  return "noch nicht geprüft";
+}
+
 /**
- * Einstellungen → Posteingang: eigenes IMAP-Postfach verbinden (nur lesend),
- * Ordner bzw. Gmail-Labels wählen, prüfen, entfernen. Ohne Schalter der
- * Administration gibt es die Seite nicht.
+ * Einstellungen → Posteingang: die eigenen Postfächer (bis zu 5) als Liste,
+ * je Postfach bearbeiten (Zugangsdaten, Ordner bzw. Gmail-Labels), prüfen,
+ * entfernen; „+ Postfach“. `?postfach=<id>` öffnet eines, `?postfach=neu`
+ * das Formular für ein neues. Ohne Schalter der Administration gibt es die
+ * Seite nicht.
  */
-export default async function MailSettingsPage() {
+export default async function MailSettingsPage({ searchParams }: { searchParams: Promise<{ postfach?: string }> }) {
   const actor = await requirePageActor();
   if (!(await isMailInboxEnabled())) notFound();
-  const account = await getMailAccount(actor);
+  const accounts = await listMailAccounts(actor);
+  const sp = await searchParams;
+  const selected = typeof sp.postfach === "string" ? (accounts.find((a) => a.id === sp.postfach) ?? null) : null;
+  const canAdd = accounts.length < MAIL_ACCOUNTS_MAX;
+  const showNew = canAdd && (accounts.length === 0 || sp.postfach === "neu");
 
-  // Ordnerliste live vom Server (nur wenn verbunden); Fehler stehen im Abschnitt.
+  // Ordnerliste des geöffneten Postfachs live vom Server; Fehler stehen im Abschnitt.
   let serverFolders: ServerFolder[] | null = null;
   let folderError: string | null = null;
-  if (account) {
+  if (selected) {
     try {
-      serverFolders = await listMailFolders(actor);
+      serverFolders = await listMailFolders(actor, selected.id);
     } catch (err) {
       folderError = errorMessage(err);
       if (folderError === null) throw err;
@@ -48,7 +65,7 @@ export default async function MailSettingsPage() {
       hasChildren: selectable.some((g) => isSubfolder(g.path, f.path, f.delimiter)),
     };
   });
-  const missing = account && serverFolders ? account.folders.filter((s) => !findFolder(serverFolders, s.path)?.selectable) : [];
+  const missing = selected && serverFolders ? selected.folders.filter((s) => !findFolder(serverFolders, s.path)?.selectable) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,60 +75,70 @@ export default async function MailSettingsPage() {
           <HelpLink to="posteingangVerbinden" />
         </div>
         <p className="muted">
-          Verbinde dein E-Mail-Postfach, um Mails aus gewählten Ordnern bzw. Gmail-Labels als Notiz zu übernehmen. Die App liest nur — sie
-          verschickt, löscht, verschiebt und markiert nichts in deinem Postfach.
+          Verbinde bis zu {MAIL_ACCOUNTS_MAX} E-Mail-Postfächer, um Mails aus gewählten Ordnern bzw. Gmail-Labels als Notiz zu übernehmen. Die App
+          liest nur — sie verschickt, löscht, verschiebt und markiert nichts in deinen Postfächern.
         </p>
       </div>
 
-      {account && (
-        <section className="card flex flex-col gap-3" data-testid="mail-connection">
-          <h2 className="font-semibold">Verbunden</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted">Server</dt>
-            <dd className="[overflow-wrap:anywhere]" data-testid="mail-connection-host">
-              {account.host}:{account.port}
-            </dd>
-            <dt className="text-muted">Benutzer</dt>
-            <dd className="[overflow-wrap:anywhere]">{account.username}</dd>
-            <dt className="text-muted">Ordner</dt>
-            <dd className="[overflow-wrap:anywhere]" data-testid="mail-connection-folders">
-              {account.folders.length
-                ? account.folders.map((f) => `${folderLabel(f.path, f.delimiter)}${f.subfolders ? " (mit Unterordnern)" : ""}`).join(", ")
-                : "— noch keiner gewählt —"}
-            </dd>
-            <dt className="text-muted">Zuletzt geprüft</dt>
-            <dd>{account.lastCheckedAt ? formatDateTime(account.lastCheckedAt) : "—"}</dd>
-          </dl>
-          {account.folders.length > 0 && (
-            <p>
-              <Link href="/posteingang" className="btn-primary" data-testid="mail-open-inbox">
+      {accounts.length > 0 && (
+        <section className="card flex flex-col gap-3" data-testid="mail-accounts">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Deine Postfächer</h2>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/posteingang" className="btn" data-testid="mail-open-inbox">
                 Zum Posteingang
               </Link>
-            </p>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <ActionForm action={checkMailAccountAction} submitLabel="Verbindung prüfen" submitClassName="btn" className="flex flex-col gap-2">
-              {null}
-            </ActionForm>
-            <ActionForm
-              action={removeMailAccountAction}
-              submitLabel="Verbindung entfernen"
-              submitClassName="btn-danger"
-              className="flex flex-col gap-2"
-              confirm="Verbindung entfernen? Server, Benutzername und Passwort werden gelöscht. Übernommene Notizen bleiben."
-            >
-              {null}
-            </ActionForm>
+              {canAdd && (
+                <Link href="/einstellungen/posteingang?postfach=neu" className="btn-primary" data-testid="mail-add-account">
+                  + Postfach
+                </Link>
+              )}
+            </div>
           </div>
+          <ul className="flex flex-col divide-y divide-line">
+            {accounts.map((a) => (
+              <li key={a.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4" data-testid="mail-account-row">
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-medium [overflow-wrap:anywhere]" data-testid="mail-account-label">
+                    {a.label}
+                  </p>
+                  <p className="text-muted [overflow-wrap:anywhere]">
+                    {a.username} · {a.host}:{a.port} · {a.folders.length ? folderCount(a.folders.length) : "noch kein Ordner gewählt"}
+                  </p>
+                  <p className={a.lastError ? "text-danger [overflow-wrap:anywhere]" : "text-muted"} data-testid="mail-account-state">
+                    {stateText(a)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-start gap-2">
+                  <Link href={`/einstellungen/posteingang?postfach=${a.id}`} className="btn" aria-label={`${a.label} bearbeiten`}>
+                    Bearbeiten
+                  </Link>
+                  <ActionForm action={checkMailAccountAction.bind(null, a.id)} submitLabel="Prüfen" submitClassName="btn" className="flex flex-col gap-1">
+                    {null}
+                  </ActionForm>
+                  <ActionForm
+                    action={removeMailAccountAction.bind(null, a.id)}
+                    submitLabel="Entfernen"
+                    submitClassName="btn-danger"
+                    className="flex flex-col gap-1"
+                    confirm={`Postfach „${a.label}“ entfernen? Server, Benutzername und Passwort werden gelöscht. Übernommene Notizen und die anderen Postfächer bleiben.`}
+                  >
+                    {null}
+                  </ActionForm>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!canAdd && <p className="text-xs text-muted">Mehr als {MAIL_ACCOUNTS_MAX} Postfächer gehen nicht.</p>}
         </section>
       )}
 
-      {account && (
+      {selected && (
         <section className="card flex flex-col gap-3" data-testid="mail-folders">
-          <h2 className="font-semibold">Ordner und Labels</h2>
+          <h2 className="font-semibold [overflow-wrap:anywhere]">Ordner und Labels · {selected.label}</h2>
           <p className="text-sm muted">
-            Die App zeigt nur Mails aus den hier gewählten Ordnern (höchstens {MAIL_FOLDERS_MAX}). Bei Gmail ist jedes Label ein Ordner; verschachtelte
-            Labels stehen eingerückt. Liegt dieselbe Mail in mehreren gewählten Labels, erscheint sie einmal.
+            Die App zeigt aus diesem Postfach nur Mails aus den hier gewählten Ordnern (höchstens {MAIL_FOLDERS_MAX}). Bei Gmail ist jedes Label ein
+            Ordner; verschachtelte Labels stehen eingerückt. Liegt dieselbe Mail in mehreren gewählten Labels, erscheint sie einmal.
           </p>
           {missing.length > 0 && (
             <p role="alert" className="text-sm text-danger" data-testid="mail-folders-missing">
@@ -125,17 +152,30 @@ export default async function MailSettingsPage() {
           ) : choices.length === 0 ? (
             <p className="text-sm">Das Postfach meldet keine Ordner.</p>
           ) : (
-            <ActionForm action={saveMailFoldersAction} submitLabel="Ordner speichern" submitClassName="btn-primary" resetOnSuccess={false}>
-              <MailFolderChoices folders={choices} selected={account.folders} max={MAIL_FOLDERS_MAX} />
+            <ActionForm key={selected.id} action={saveMailFoldersAction.bind(null, selected.id)} submitLabel="Ordner speichern" submitClassName="btn-primary" resetOnSuccess={false}>
+              <MailFolderChoices folders={choices} selected={selected.folders} max={MAIL_FOLDERS_MAX} />
             </ActionForm>
           )}
         </section>
       )}
 
-      <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{account ? "Verbindung ändern" : "Postfach verbinden"}</h2>
-        <MailAccountForm action={saveMailAccountAction} account={account ? { host: account.host, port: account.port, username: account.username } : null} />
-      </section>
+      {selected && (
+        <section className="card flex flex-col gap-3" data-testid="mail-account-edit">
+          <h2 className="font-semibold [overflow-wrap:anywhere]">Zugangsdaten · {selected.label}</h2>
+          <MailAccountForm
+            key={selected.id}
+            action={saveMailAccountAction}
+            account={{ id: selected.id, label: selected.label, host: selected.host, port: selected.port, username: selected.username }}
+          />
+        </section>
+      )}
+
+      {showNew && (
+        <section className="card flex flex-col gap-3" data-testid="mail-account-new">
+          <h2 className="font-semibold">{accounts.length === 0 ? "Postfach verbinden" : "Weiteres Postfach verbinden"}</h2>
+          <MailAccountForm key="neu" action={saveMailAccountAction} account={null} />
+        </section>
+      )}
 
       <section className="card flex flex-col gap-2 text-sm" data-testid="mail-app-password-help">
         <h2 className="font-semibold">App-Passwort</h2>

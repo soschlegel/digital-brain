@@ -1,24 +1,31 @@
 # Posteingang: E-Mails übernehmen
 
-Mit dem Posteingang holst du einzelne E-Mails als Notiz in ein Projekt oder Topic, samt Anhängen. Du verbindest dafür dein eigenes Postfach und wählst einen oder mehrere Ordner (bei Gmail: Labels). Die App zeigt nur die Mails dieser Ordner und übernimmt nur, was du ausdrücklich auswählst.
+Mit dem Posteingang holst du einzelne E-Mails als Notiz in ein Projekt oder Topic, samt Anhängen. Du verbindest dafür bis zu fünf eigene Postfächer (etwa „Privat“ und „Arbeit“) und wählst je Postfach einen oder mehrere Ordner (bei Gmail: Labels). Die App zeigt nur die Mails dieser Ordner und übernimmt nur, was du ausdrücklich auswählst.
 
 ## Was du wissen solltest
 
 - **Den Posteingang gibt es nur, wenn ein Admin ihn eingeschaltet hat.** Sonst fehlen der Menüpunkt und der Reiter in den Einstellungen.
-- **Die App liest nur.** Sie verschickt keine Mails, löscht, verschiebt und markiert nichts in deinem Postfach. Auch „gelesen“ setzt sie nicht.
-- **Nur du siehst dein Postfach.** Andere Nutzer und Admins sehen es in der App nicht. Eine übernommene Notiz ist danach ein ganz normaler Inhalt am gewählten Ort, mit dessen Rechten.
+- **Die App liest nur.** Sie verschickt keine Mails, löscht, verschiebt und markiert nichts in deinen Postfächern. Auch „gelesen“ setzt sie nicht.
+- **Nur du siehst deine Postfächer.** Andere Nutzer und Admins sehen sie in der App nicht. Eine übernommene Notiz ist danach ein ganz normaler Inhalt am gewählten Ort, mit dessen Rechten.
 - **KI-Assistenten (API-Keys) haben keinen Zugriff** auf den Posteingang, nur auf übernommene Notizen.
-- Mails werden beim Öffnen frisch vom Mailserver geholt und nicht gespeichert. Die Liste merkt sich die App höchstens fünf Minuten.
+- Mails werden beim Öffnen frisch von den Mailservern geholt und nicht gespeichert. Die Liste merkt sich die App höchstens fünf Minuten.
 
 ## Postfach verbinden
 
-1. Öffne **Einstellungen** und dort den Reiter **Posteingang**.
-2. Trage **IMAP-Server**, **Port** (meist 993), **Benutzername** (meist deine Mailadresse) und das **Passwort bzw. App-Passwort** ein.
-3. Drücke **Prüfen und speichern**. Die App meldet sich an und sagt dir genau, wenn etwas nicht stimmt: Anmeldung abgelehnt, Server nicht gefunden, Zertifikat ungültig.
+1. Öffne **Einstellungen** und dort den Reiter **Posteingang**. Hast du schon ein Postfach, drücke **+ Postfach**.
+2. Gib eine **Bezeichnung** ein, zum Beispiel „Privat“ oder „Arbeit“. Lässt du sie leer, nimmt die App den Benutzernamen.
+3. Trage **IMAP-Server**, **Port** (meist 993), **Benutzername** (meist deine Mailadresse) und das **Passwort bzw. App-Passwort** ein.
+4. Drücke **Prüfen und speichern**. Die App meldet sich an und sagt dir genau, wenn etwas nicht stimmt: Anmeldung abgelehnt, Server nicht gefunden, Zertifikat ungültig. Danach wählst du die Ordner (siehe unten).
 
-Das Passwort liegt danach verschlüsselt in der App und wird nie wieder angezeigt. Willst du später nur etwas anderes ändern, lass das Passwortfeld leer. Bei einem anderen Server oder Benutzernamen musst du es neu eingeben.
+Das Passwort liegt danach verschlüsselt in der App und wird nie wieder angezeigt. Dasselbe Postfach (gleicher Server und Benutzer) lässt sich nur einmal verbinden.
 
-**Verbindung prüfen** testet die gespeicherten Angaben. **Verbindung entfernen** löscht Server, Benutzernamen und Passwort. Deine übernommenen Notizen bleiben.
+### Deine Postfächer
+
+Unter **Deine Postfächer** steht jedes Postfach als Zeile: Bezeichnung, Benutzer und Server, die Zahl der gewählten Ordner und wie die letzte Prüfung ausging („in Ordnung“ oder der Fehler, etwa „Anmeldung abgelehnt“).
+
+- **Bearbeiten** öffnet Ordner und Zugangsdaten dieses Postfachs. Willst du nur etwas anderes ändern, lass das Passwortfeld leer. Bei einem anderen Server, Port oder Benutzernamen musst du es neu eingeben.
+- **Prüfen** testet die gespeicherten Angaben.
+- **Entfernen** löscht Server, Benutzernamen und Passwort dieses einen Postfachs. Die anderen Postfächer und deine übernommenen Notizen bleiben.
 
 > **Gut zu wissen:** Die App verbindet sich nur verschlüsselt. Port 993 ist von Anfang an verschlüsselt. Port 143 geht nur, wenn der Server dort auf Verschlüsselung umschaltet (STARTTLS). Andere Ports und Server im eigenen Netz lehnt die App ab.
 
@@ -39,7 +46,7 @@ Prüf die Angaben im Zweifel in der Hilfe von Google, dort kann sich etwas ände
 
 ## Ordner wählen
 
-Nach dem Verbinden steht in den Einstellungen der Abschnitt **Ordner und Labels** mit allen Ordnern deines Postfachs. Hake an, welche die App zeigen soll (höchstens 10), und drücke **Ordner speichern**. Gibt es einen Ordner „Brain“, ist er beim ersten Verbinden schon gewählt.
+Nach dem Verbinden (und später über **Bearbeiten**) steht in den Einstellungen der Abschnitt **Ordner und Labels** mit allen Ordnern dieses Postfachs. Hake an, welche die App zeigen soll (höchstens 10), und drücke **Ordner speichern**. Gibt es einen Ordner „Brain“, ist er beim ersten Verbinden schon gewählt.
 
 Hat ein Ordner Unterordner, erscheint daneben **Unterordner einschließen**. Damit zeigt die App auch alle Ordner darunter, auch solche, die du später anlegst.
 
@@ -47,15 +54,17 @@ So arbeitest du damit: In deinem Mailprogramm verschiebst du eine Mail in einen 
 
 ## Der Posteingang
 
-Den **Posteingang** findest du im Konto-Menü oben rechts, am Handy unter **Mehr**, sobald dein Postfach verbunden ist. Er zeigt die Mails aller gewählten Ordner, die neuesten zuerst, je Seite 25:
+Den **Posteingang** findest du im Konto-Menü oben rechts, am Handy unter **Mehr**, sobald ein Postfach verbunden ist. Er zeigt die Mails aller gewählten Ordner aller Postfächer in einer Liste, die neuesten zuerst, je Seite 25:
 
-- Absender, Betreff, Datum, Größe und darunter die Ordner bzw. Labels der Mail,
+- Absender, Betreff, Datum, Größe und darunter das Postfach (bei mehreren) und die Ordner bzw. Labels der Mail,
 - eine Büroklammer, wenn die Mail Anhänge hat,
 - **übernommen → Notiz**, wenn du die Mail schon übernommen hast.
 
-Liegt dieselbe Mail in mehreren gewählten Labels, steht sie nur einmal da, mit allen Labels. Mit dem Feld **Ordner** und **Filtern** siehst du nur die Mails eines Ordners. **Aktualisieren** holt die Liste neu vom Server. Es werden je Ordner die neuesten 100 Mails gezeigt.
+Liegt dieselbe Mail in einem Postfach in mehreren gewählten Labels, steht sie nur einmal da, mit allen Labels. Mit dem Feld **Filter** und **Filtern** siehst du nur die Mails eines Postfachs oder eines Ordners. **Aktualisieren** holt die Liste neu von den Servern. Es werden je Ordner die neuesten 100 Mails gezeigt.
 
-Tippst du eine Mail an, siehst du Absender, Empfänger, Datum, Ordner, den Text und die Anhänge mit ihrer Größe.
+Ist ein Postfach gerade nicht erreichbar oder die Anmeldung klappt nicht, steht über der Liste eine Zeile wie „Arbeit: Anmeldung abgelehnt“. Die Mails der anderen Postfächer siehst du trotzdem.
+
+Tippst du eine Mail an, siehst du Absender, Empfänger, Datum, Postfach, Ordner, den Text und die Anhänge mit ihrer Größe.
 
 > **Gut zu wissen:** Mails im HTML-Format zeigt die App nur als Text. Bilder, auch unsichtbare Zählpixel, lädt sie nie. Links bleiben klickbar und öffnen in einem neuen Tab.
 

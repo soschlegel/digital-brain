@@ -8,7 +8,7 @@ import type { ActionState } from "@/lib/action";
 type Props = {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   /** Gespeicherte Angaben (ohne Passwort) oder null. */
-  account: { host: string; port: number; username: string } | null;
+  account: { id: string; label: string; host: string; port: number; username: string } | null;
 };
 
 /**
@@ -42,6 +42,13 @@ export function MailAccountForm({ action, account }: Props) {
         startTransition(() => formAction(data));
       }}
     >
+      {account && <input type="hidden" name="id" value={account.id} />}
+      <div>
+        <label className="label" htmlFor="mail-label">
+          Bezeichnung <span className="font-normal text-muted">(z. B. „Privat“ oder „Arbeit“)</span>
+        </label>
+        <input id="mail-label" name="label" className="input" maxLength={60} defaultValue={account?.label ?? ""} autoComplete="off" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
         <div>
           <label className="label" htmlFor="mail-host">

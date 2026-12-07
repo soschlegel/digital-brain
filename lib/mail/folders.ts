@@ -90,18 +90,20 @@ export function folderLabel(path: string, delimiter: string | null): string {
 }
 
 /**
- * Kennung einer Mail in Adressen: `<Ordner base64url>.<UIDVALIDITY>-<UID>`
- * (UIDs gelten nur je Ordner und zusammen mit UIDVALIDITY).
+ * Kennung einer Mail in Adressen:
+ * `<Postfach-Id>.<Ordner base64url>.<UIDVALIDITY>-<UID>` (UIDs gelten nur je
+ * Postfach und Ordner und zusammen mit UIDVALIDITY). Die Postfach-Id prüft
+ * der Dienst gegen die eigenen Postfächer.
  */
-export function mailRef(folder: string, uidValidity: string, uid: number): string {
-  return `${Buffer.from(folder, "utf8").toString("base64url")}.${uidValidity}-${uid}`;
+export function mailRef(accountId: string, folder: string, uidValidity: string, uid: number): string {
+  return `${accountId}.${Buffer.from(folder, "utf8").toString("base64url")}.${uidValidity}-${uid}`;
 }
 
-export function parseMailRef(ref: string): { folder: string; uidValidity: string; uid: number } | null {
-  const m = /^([A-Za-z0-9_-]{1,700})\.(\d{1,20})-(\d{1,10})$/.exec(ref.trim());
+export function parseMailRef(ref: string): { accountId: string; folder: string; uidValidity: string; uid: number } | null {
+  const m = /^([a-z0-9]{1,100})\.([A-Za-z0-9_-]{1,700})\.(\d{1,20})-(\d{1,10})$/i.exec(ref.trim());
   if (!m) return null;
-  const folder = Buffer.from(m[1], "base64url").toString("utf8");
+  const folder = Buffer.from(m[2], "base64url").toString("utf8");
   if (!pathSchema.safeParse(folder).success || folder.includes("�")) return null;
-  const uid = Number(m[3]);
-  return uid > 0 && uid <= 4294967295 ? { folder, uidValidity: m[2], uid } : null;
+  const uid = Number(m[4]);
+  return uid > 0 && uid <= 4294967295 ? { accountId: m[1], folder, uidValidity: m[3], uid } : null;
 }

@@ -7,6 +7,28 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-07.3 — Posteingang: mehrere Postfächer
+
+- **Neu: bis zu fünf Postfächer.** Unter **Einstellungen → Posteingang**
+  verbindest du mit **+ Postfach** weitere Postfächer, etwa „Privat“ und
+  „Arbeit“ — jedes mit eigener Bezeichnung, eigenen Zugangsdaten und eigenen
+  Ordnern bzw. Gmail-Labels. Die Liste zeigt je Postfach, wie die letzte
+  Prüfung ausging, dazu **Bearbeiten**, **Prüfen** und **Entfernen**.
+- **Eine Liste für alle.** Der Posteingang zeigt die Mails aller Postfächer
+  zusammen, die neuesten zuerst, jede mit ihrem Postfach. Mit dem Filter
+  siehst du nur ein Postfach oder einen Ordner.
+- **Ein Postfach hängt, die anderen nicht.** Ist ein Postfach gerade nicht
+  erreichbar oder die Anmeldung klappt nicht, steht darüber eine Zeile wie
+  „Arbeit: Anmeldung abgelehnt“ — die Mails der anderen siehst du trotzdem.
+  Die Postfächer werden gleichzeitig abgefragt, das Warten dauert also nicht
+  länger als beim langsamsten.
+- Entfernen eines Postfachs lässt die anderen und deine übernommenen Notizen
+  unberührt. Übernommene Mails werden weiterhin je Postfach erkannt.
+- Für den Betrieb: Das Update ergänzt zwei Spalten in der Datenbank; ein schon
+  verbundenes Postfach bekommt den Benutzernamen als Bezeichnung. Keine neue
+  Variable. Die Datenschutzerklärung nennt jetzt mehrere Postfächer (neue
+  Fassung).
+
 ## 2026-12-07.1 — Posteingang: E-Mails übernehmen ([#82](https://github.com/soschlegel/digital-brain/pull/82))
 
 - **Neu: Posteingang.** Verbinde unter **Einstellungen → Posteingang** dein
