@@ -34,7 +34,7 @@ Notizen ist nicht eigens begrenzt.
   öffnet den Schnellwechsler als Vollbild ([rag-suche.md](rag-suche.md#schnellwechsler);
   ohne JavaScript ein Link auf `/suche`). Einstellungen zeigen schmal
   erst die gruppierte Liste, dann die Seite mit „← Einstellungen“
-  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet den **Projektbaum als Schublade**: ein modaler
+  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum): ein modaler
   `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
   `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
   schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt

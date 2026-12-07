@@ -175,6 +175,9 @@ test.describe("Handy", () => {
     await open.tap();
     await expect(drawer).toBeVisible();
     await expect(drawer).toHaveAttribute("aria-modal", "true");
+    // Oben dieselben Bereiche wie in der Seitenleiste am Desktop, darunter die Projekte.
+    await expect(drawer.getByTestId("drawer-nav").getByRole("link", { name: /Heute/ })).toBeVisible();
+    await expect(drawer.getByTestId("drawer-nav").getByRole("link", { name: /Übersicht/ })).toBeVisible();
     await expect(open).toHaveAttribute("aria-expanded", "true");
     // Fokus liegt in der Schublade (modal); Escape schließt und gibt ihn zurück.
     expect(await page.evaluate(() => document.querySelector("[data-testid=drawer]")?.contains(document.activeElement))).toBe(true);
