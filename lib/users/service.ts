@@ -12,6 +12,7 @@ import { emailSchema } from "@/lib/auth/invite";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { EMPTY_FOOTPRINT, userDeletionCheck, type DeletionCheck, type UserFootprint } from "@/lib/users/deletion-rule";
+import { endPublicSharesOfBlockedUser } from "@/lib/shares/service";
 
 function requireAdminActor(actor: Actor) {
   if (!canAdministrate(actor)) throw new AccessDeniedError();
@@ -223,6 +224,8 @@ export async function setUserBlocked(actor: Actor, userId: string, blocked: bool
     if (blocked) await tx.session.deleteMany({ where: { userId } });
     // Gesperrte bekommen keine Erinnerungen mehr; nach dem Entsperren schaltet die Person Push neu ein.
     if (blocked) await tx.pushSubscription.deleteMany({ where: { userId } });
+    // Öffentliche Links der Person erlöschen (Entsperren bringt sie nicht zurück; lib/shares).
+    if (blocked) await endPublicSharesOfBlockedUser(tx, userId, actor);
     await audit({ actor, action: blocked ? "user.block" : "user.unblock", entityType: "User", entityId: userId }, tx);
   });
 }

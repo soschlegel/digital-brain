@@ -11,6 +11,7 @@
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
  *   - abgelaufene Teilen-Zwischenablagen unter teilen/ (lib/share)
+ *   - erloschene bzw. abgelaufene öffentliche Teilen-Links nach 30 Tagen (lib/shares)
  *
  * Wettläufe mit laufenden Uploads:
  *   - Inhalte: Hochladen bringt die Datei unter der Advisory-Sperre ihres
@@ -42,6 +43,7 @@ import { removeOrphanRepoDirs } from "@/lib/git/cleanup";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { purgeShares } from "@/lib/share/staging";
+import { purgeEndedPublicShares } from "@/lib/shares/service";
 
 import { checkDataDirOwnership } from "./instance";
 
@@ -90,6 +92,8 @@ export type CleanupResult =
       shares: number;
       /** Verweise aus Notizen auf nicht mehr vorhandene Ziele. */
       references: number;
+      /** Öffentliche Teilen-Links, seit über 30 Tagen erloschen oder abgelaufen (lib/shares). */
+      publicShares: number;
     };
 
 /**
@@ -122,7 +126,8 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const dropFiles = await removeOrphanDropFiles(now, orphanMinAge);
   const shares = await purgeShares({ now: new Date(now) });
   const references = await removeOrphanReferences(new Date(now - orphanMinAge));
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references };
+  const publicShares = await purgeEndedPublicShares(new Date(now));
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────
