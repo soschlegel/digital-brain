@@ -126,3 +126,11 @@ Parallele Worktrees setzen in ihrer `.env` eigene `E2E_DATABASE_NAME`
 
 Mermaid-Diagramme in der Doku prüft kein automatischer Test. Wer eines
 ändert, sieht es sich in der Vorschau von GitHub oder VS Code an.
+
+## Archiv, Ausblenden, Ortswahl
+
+`tests/access/rules.test.ts` (Regel 7), `tests/db/archive.db.test.ts`
+(jeder Schreibweg als Verwalter und per API-Key, MCP, Git-Push,
+Hintergrundjobs, Ausblenden), `tests/misc/place-picker.test.ts`,
+`e2e/archiv.spec.ts`, `e2e/ortswahl.spec.ts`. Ortswahl in E2E immer über
+`pickPlace` aus `e2e/support/helpers.ts`.

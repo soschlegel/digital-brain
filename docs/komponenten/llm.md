@@ -281,3 +281,11 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
 Betrieb: [../betrieb/lokales-llm.md](../betrieb/lokales-llm.md),
 Claude als fremder Dienst:
 [../betrieb/zugangsdaten.md](../betrieb/zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api).
+
+## Archivierte Projekte
+
+KI-Kurzfassungen ruhen: `runSummaryJob` endet mit `archived`,
+`requestSummaryAfterIndex` stellt nichts ein, der Nachzieh-Lauf lässt
+Zuweisungen in archivierten Projekten aus. KI-Zuweisung ändern ist
+gesperrt (`setPlaceLlm` → `requireProjectManager … change`); die Seite
+„KI-Auswertung“ zeigt einen Hinweis. Antworten in der Suche bleiben.

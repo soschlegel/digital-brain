@@ -214,3 +214,13 @@ Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
 Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`
 (Mermaid-Grafik mit eindeutigem Begriff: nach der Indexierung gefunden,
 Treffer führt zur Grafik).
+
+## Archiv und Ausgeblendetes
+
+Filter „Ort“ der Suchseite ist die Ortswahl (`SearchPlaceFilter`, schreibt
+weiter `projekt` und `topic`). „Archiv einschließen“ (Standard an; nur ein
+abgeschicktes Formular ohne Haken schließt aus, `search({
+excludeProjectIds })`): Treffer aus archivierten und selbst ausgeblendeten
+Projekten bleiben auffindbar, sind gekennzeichnet („archiviert“,
+„ausgeblendet“) und stehen hinter den übrigen — so findet man altes Wissen,
+ohne dass es laufende Arbeit verdrängt.

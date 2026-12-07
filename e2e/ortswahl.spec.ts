@@ -88,7 +88,8 @@ test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; a
   await openMoreMenu(page);
   await page.getByTestId("move-note-target-button").click();
   await expect(page.getByTestId("move-note-target-tree").getByText("Zuletzt benutzt")).toBeVisible();
-  await expect(page.getByTestId("move-note-target-tree").getByTestId("picker-place").first()).toHaveAttribute("data-label", `${b} › Garten ${id}`);
+  // Unter „Zuletzt benutzt“ (Zeilen-Id mit „-z-“; parallele Specs besuchen andere Orte).
+  await expect(page.getByTestId("move-note-target-tree").locator(`[id*="-z-"][data-label="${b} › Garten ${id}"]`)).toBeVisible();
   await page.keyboard.press("Escape");
 
   // Archiviertes Projekt ist kein Ziel.

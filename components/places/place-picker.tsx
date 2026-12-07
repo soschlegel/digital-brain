@@ -313,7 +313,9 @@ export function PlacePicker(props: Props) {
           }}
           onBlur={(e) => {
             // Fokus verlässt das Feld (Tab): schließen, ohne den Fokus zurückzuholen.
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget !== button.current && e.relatedTarget !== null) close(false);
+            // Vorfahren wie <main tabIndex={-1}> bekommen den Fokus beim Klick ins Leere — kein Verlassen.
+            const to = e.relatedTarget as Node | null;
+            if (to && !e.currentTarget.contains(to) && !to.contains(e.currentTarget) && to !== button.current) close(false);
           }}
         >
           <div className="flex items-center gap-2 border-b border-line px-3">
@@ -410,6 +412,7 @@ function Row({
         role="treeitem"
         aria-level={1}
         aria-selected={row.kind === "empty" ? selected : false}
+        onMouseDown={(e) => e.preventDefault()}
         onMouseMove={onPointer}
         onClick={onClick}
         className={`${base} text-sm ${row.kind === "empty" ? "" : "text-muted"}`}
@@ -429,6 +432,7 @@ function Row({
         aria-level={1}
         aria-expanded={narrow ? undefined : row.expanded}
         aria-selected={false}
+        onMouseDown={(e) => e.preventDefault()}
         onMouseMove={onPointer}
         onClick={onClick}
         className={`${base} font-medium`}
@@ -453,6 +457,8 @@ function Row({
       role="treeitem"
       aria-level={row.level}
       aria-selected={selected}
+      // Fokus bleibt im Suchfeld (Combobox-Muster), der Klick wählt.
+      onMouseDown={(e) => e.preventDefault()}
       onMouseMove={onPointer}
       onClick={onClick}
       className={`${base} ${row.level === 2 ? "pl-10" : ""}`}

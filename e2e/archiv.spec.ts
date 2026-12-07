@@ -121,11 +121,15 @@ test("Archivieren: Knöpfe weg mit Hinweis, Schreibversuch scheitert, zweite Per
   await sections(other).getByRole("link", { name: "Notizen", exact: true }).click();
   await expect(other.getByRole("link", { name: "Neue Notiz" })).toHaveCount(0);
   // Archiviertes Ziel ist in der Ortswahl nicht wählbar.
+  // (Die zweite Person hat sonst keinen Ort mit Schreibrecht: dann gibt es gar keine Schnellnotiz.)
   await other.goto("/");
-  await other.getByTestId("quick-note-target-button").click();
-  await other.getByTestId("quick-note-target-search").fill(name);
-  await expect(other.getByTestId("quick-note-target-tree").getByTestId("picker-place")).toHaveCount(0);
-  await other.keyboard.press("Escape");
+  await expect(other.locator("#inhalt")).toBeVisible();
+  if ((await other.getByTestId("quick-note-target-button").count()) > 0) {
+    await other.getByTestId("quick-note-target-button").click();
+    await other.getByTestId("quick-note-target-search").fill(name);
+    await expect(other.getByTestId("quick-note-target-tree").getByTestId("picker-place")).toHaveCount(0);
+    await other.keyboard.press("Escape");
+  }
 
   // Wiederherstellen: alles wieder da.
   await page.goto(`${url}/profil`);
