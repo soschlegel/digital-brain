@@ -8,6 +8,8 @@
  */
 import { removeGithubBackupAction, runGithubBackupAction, saveGithubBackupAction } from "@/app/(app)/projekte/github-backup-actions";
 import { HelpLink } from "@/components/HelpLink";
+import { ChevronIcon, CloudIcon } from "@/components/shell/icons";
+import { RowIcon } from "@/components/ui/rows";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
@@ -75,14 +77,22 @@ export async function GithubBackupSection({ actor, projectId, topicId, kind }: {
   return (
     // Eingeklappt: Die Sicherung ist eine Nebensache der Übersicht. Nur ein
     // fehlgeschlagener Lauf klappt sie von selbst auf.
-    <details className="card max-w-xl" data-testid="github-backup" open={t?.status === "FAILED"}>
-      <summary className="cursor-pointer text-sm">
-        <span className="font-medium">Sicherung nach GitHub</span>{" "}
-        <span className="text-muted" data-testid="github-backup-summary">
-          · {!t ? "nicht eingerichtet" : t.status === "FAILED" ? "letzter Lauf fehlgeschlagen" : t.lastSuccessAt ? `zuletzt ${formatDateTime(t.lastSuccessAt)}` : "eingerichtet"}
+    // Eine Zeile der Liste „Export und Sicherung“; aufgeklappt Ziel, Stand und Einrichtung.
+    <li>
+    <details className="group" data-testid="github-backup" open={t?.status === "FAILED"}>
+      <summary className="flex cursor-pointer list-none items-center gap-3.5 px-4 py-3 hover:bg-surface-2/60 [&::-webkit-details-marker]:hidden">
+        <RowIcon>
+          <CloudIcon size={18} />
+        </RowIcon>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[0.9375rem] font-medium">Sicherung nach GitHub</span>
+          <span className={`text-[0.8125rem] ${t?.status === "FAILED" ? "text-danger" : "text-muted"}`} data-testid="github-backup-summary">
+            {!t ? "nicht eingerichtet" : t.status === "FAILED" ? "letzter Lauf fehlgeschlagen" : t.lastSuccessAt ? `zuletzt ${formatDateTime(t.lastSuccessAt)}` : "eingerichtet"}
+          </span>
         </span>
+        <ChevronIcon className="text-muted transition-transform group-open:rotate-90" />
       </summary>
-      <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-4 pb-4 pt-1 sm:pl-[4.25rem]">
       <LiveRefresh types={["github.backup"]} projectId={projectId} topicId={topicId ?? null} />
       <div className="flex justify-end">
         <HelpLink to="githubSicherung" />
@@ -189,5 +199,6 @@ export async function GithubBackupSection({ actor, projectId, topicId, kind }: {
       )}
       </div>
     </details>
+    </li>
   );
 }

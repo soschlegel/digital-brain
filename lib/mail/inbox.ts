@@ -20,7 +20,7 @@ import type { Actor } from "@/lib/access";
 import { isAppError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { loadMailAccount, loadMailAccounts, recordMailState, requireMailRate, type LoadedAccount, type MailDeps } from "./account";
+import { accountFingerprint, loadMailAccount, loadMailAccounts, recordMailState, requireMailRate, type LoadedAccount, type MailDeps } from "./account";
 import { clearMailCache, getCachedInbox, setCachedInbox, type CachedInbox, type MailListItem } from "./cache";
 import { isMailError, MailError } from "./errors";
 import { expandFolders, folderLabel, mailRef, parseMailRef } from "./folders";
@@ -85,6 +85,38 @@ export async function importsFor(actor: Actor, mailboxKey: string, messageKeys: 
     out.set(r.messageKey, list);
   }
   return out;
+}
+
+/**
+ * Für Seitenleiste und Übersicht (docs/komponenten/oberflaeche.md): wie viele
+ * Mails der gewählten Ordner ALLER eigenen Postfächer noch nicht übernommen
+ * sind — ausschließlich aus dem Zwischenspeicher, nie per IMAP (das kostete
+ * bei jedem Seitenaufruf Sekunden). `null`, solange keines der Postfächer in
+ * den letzten Minuten abgerufen wurde; Postfächer ohne frische Liste zählen
+ * dann nicht mit. Ob der Posteingang erlaubt ist, prüft der Aufrufer vorher
+ * über `mailInboxNavState`.
+ */
+export async function cachedPendingMail(actor: Actor): Promise<{ count: number; folders: string[] } | null> {
+  const accounts = await prisma.mailAccount.findMany({
+    where: { userId: actor.userId },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, mailboxKey: true, port: true, folders: true },
+  });
+  let count = 0;
+  let found = false;
+  const folders: string[] = [];
+  for (const a of accounts) {
+    const cached = getCachedInbox(actor.userId, a.id, accountFingerprint(a));
+    if (!cached) continue;
+    found = true;
+    const imports = await importsFor(actor, a.mailboxKey, cached.value.items.map((i) => i.messageKey));
+    count += cached.value.items.filter((i) => !imports.has(i.messageKey)).length;
+    for (const f of cached.value.folders) {
+      const label = folderLabel(f.path, f.delimiter);
+      if (!folders.includes(label)) folders.push(label);
+    }
+  }
+  return found ? { count, folders } : null;
 }
 
 /**

@@ -112,7 +112,7 @@ export function ReferencePicker({
             key={f.value}
             type="button"
             aria-pressed={filter === f.value}
-            className={`min-h-9 rounded-full border px-3 text-sm ${filter === f.value ? "border-accent-600 bg-accent-600 text-white dark:text-black" : "border-line hover:bg-bg"}`}
+            className={`min-h-9 rounded-full border px-3 text-sm ${filter === f.value ? "border-accent-600 bg-accent-600 text-white" : "border-line hover:bg-bg"}`}
             onClick={() => setFilter(f.value)}
           >
             {f.label}

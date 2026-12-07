@@ -84,6 +84,9 @@ model User {
   reminderSettings    ReminderSettings?
   remindersSent       ReminderSent[]
   githubBackups       GithubBackupTarget[]
+  // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
+  projectPins         ProjectPin[]
+  placeVisits         PlaceVisit[]
   // Posteingang (lib/mail)
   mailAccounts        MailAccount[]
   mailImports         MailImport[]
@@ -188,6 +191,8 @@ model Project {
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   /// Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur, DASS es das Projekt gibt (lib/access, Regel 1).
   isPrivate   Boolean  @default(false)
+  /// Farbe aus der festen Palette (lib/projects/colors.ts); null = aus der Id abgeleitet.
+  color       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -203,6 +208,8 @@ model Project {
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
   githubBackups   GithubBackupTarget[]
+  pins            ProjectPin[]
+  visits          PlaceVisit[]
 
   @@index([ownerId])
 }
@@ -228,6 +235,7 @@ model Topic {
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
   githubBackups   GithubBackupTarget[]
+  visits          PlaceVisit[]
 
   @@unique([projectId, slug])
 }
@@ -1126,6 +1134,41 @@ model GithubBackupTarget {
 
   @@index([projectId])
   @@index([configuredById])
+}
+
+// ---------------------------------------------------------------------------
+// Oberfläche: Seitenleiste (docs/komponenten/oberflaeche.md)
+// ---------------------------------------------------------------------------
+
+/// Von einer Person in der Seitenleiste angeheftetes Projekt.
+model ProjectPin {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+}
+
+/// Letzter Besuch einer Person an einem Ort (Projekt bzw. Topic) — Grundlage
+/// für den Punkt „Neues seit deinem letzten Besuch“. Eindeutig je Person und
+/// Ort über zwei Teilindizes in der Migration (Prisma kennt sie nicht).
+model PlaceVisit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// null = Inhalte direkt am Projekt (Übersicht und Reiter des Projekts).
+  topicId   String?
+  topic     Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  visitedAt DateTime
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([topicId])
 }
 
 /// Posteingang (lib/mail): bis zu 5 IMAP-Postfächer je Nutzer, nur lesend.

@@ -288,7 +288,7 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
 }
 
 function SaveStatusBadge({ status }: { status: SaveStatus }) {
-  const tone = status.state === "conflict" || status.state === "error" ? "text-danger" : status.state === "offline" ? "text-accent-600" : "text-muted";
+  const tone = status.state === "conflict" || status.state === "error" ? "text-danger" : status.state === "offline" ? "text-accent-700" : "text-muted";
   return (
     <span role="status" className={`text-xs ${tone}`} data-testid="note-save-status" data-state={status.state}>
       {saveStatusText(status)}
@@ -527,7 +527,7 @@ function EditorShell({
                   key={v}
                   type="button"
                   aria-pressed={mode === v}
-                  className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${mode === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+                  className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${mode === v ? "bg-accent-600 text-white" : "hover:bg-bg"}`}
                   onClick={() => setMode(v)}
                 >
                   {VIEW_LABEL[v]}

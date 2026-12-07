@@ -3,24 +3,34 @@
 **Zweck:** Einstieg nach der Anmeldung (`/`): sehen, was sich zuletzt
 getan hat, schnell etwas notieren, suchen, in ein Projekt springen.
 
-**Seite** `app/(app)/page.tsx` (erster Navigationspunkt „Übersicht“; das
-Logo führt ebenfalls hierher)
-- **Suchfeld** (GET auf `/suche`) — nur schmal (unter `sm`), weil die
-  Kopfzeile dort keins hat; breit genügt das Feld in der Kopfzeile.
-- **Transfer-Hinweis:** Anzahl der eigenen, nicht abgelaufenen
-  Transfer-Einträge (`getDropUsage`) mit Link — nur wenn es welche gibt.
-- **Zuletzt geändert** (`components/overview/recent-list.tsx`): die
-  jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in eigene Repos über
-  alle lesbaren Orte — Art als Symbol (dieselben wie bei Verweisen,
-  `REFERENCE_ICON`, Repo 🗃️; `role="img"` mit Artnamen), Titel (Link; bei
-  Links auf den Eintrag in der App, nie die Zieladresse), Projekt › Topic,
-  Aktion („angelegt“, „gespeichert“, „hochgeladen“, „geändert“, „Push“),
-  Zeitpunkt relativ (`lib/dates/relative.ts`: „vor 5 Min.“, „vor 2 Std.“,
-  „gestern“, „vor 3 Tagen“, ab 7 Tagen Datum; Kalendertage in
-  Europe/Berlin) in `<time dateTime>` mit genauer Zeit als `title`, wer
+**Seite** `app/(app)/page.tsx` (erster Punkt „Übersicht“ der Seitenleiste;
+das Logo führt ebenfalls hierher). Aufbau nach dem Entwurf der neuen
+Oberfläche ([oberflaeche.md](oberflaeche.md)):
+- **Kopf:** Titel, Datum (Europe/Berlin, nur breit), Kontexthilfe.
+- **Kacheln** (`data-testid="overview-tiles"`): **Heute fällig** (Zahl heute
+  fälliger und überfälliger Aufgaben aus `todayOverview`, die ersten zwei
+  Texte; Link `#heute`, `tile-today`) und **Transfer** (Zahl der eigenen,
+  nicht abgelaufenen Einträge aus `getDropUsage`, neuester mit Gerät und
+  relativer Zeit aus `latestDrop`; Link `/transfer`, `overview-drops`).
+  Dazwischen **Posteingang** (`tile-inbox`), nur wenn eingeschaltet und
+  verbunden: Zahl der noch nicht übernommenen Mails aus dem Zwischenspeicher
+  der Liste (`cachedPendingMail`), sonst „Öffnen“ — beim Seitenaufruf wird
+  nie IMAP gefragt ([posteingang.md](posteingang.md)). Schmal nur Zahl und
+  Kurzwort.
+- **Zuletzt geändert** (`components/overview/recent-list.tsx`, Zeilenmuster
+  `Row`): die jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in
+  eigene Repos über alle lesbaren Orte — Art als Kachel mit Kurzzeichen
+  (`N`, `L`, `G`, `R`, bei Dateien die Endung wie `PDF`; `role="img"` mit
+  Artnamen), Titel (die ganze Zeile führt hin; bei Links auf den Eintrag in
+  der App, nie die Zieladresse), Ort mit **Farbpunkt des Projekts**
+  (`projectColor`) und eigenen Links auf Projekt › Topic, Aktion
+  („angelegt“, „gespeichert“, „hochgeladen“, „geändert“, „Push“) und wer
   (Name, sonst E-Mail; eigene Änderungen ohne Person — `whoId` gegen den
   Akteur; Notiz und Link: `updatedBy`; Datei/Grafik: Autor der neuesten
-  Version; Push: AuditLog `repo.push`). Spiegel-Abrufe erscheinen nicht.
+  Version; Push: AuditLog `repo.push`), rechts der Zeitpunkt relativ
+  (`lib/dates/relative.ts`: „vor 5 Min.“, „vor 2 Std.“, „gestern“, „vor 3
+  Tagen“, ab 7 Tagen Datum; Kalendertage in Europe/Berlin) in `<time
+  dateTime>` mit genauer Zeit als `title`. Spiegel-Abrufe erscheinen nicht.
   Die relative Zeit entsteht in der Server-Komponente mit dem `now` der
   Seite — der Browser übernimmt sie unverändert, es gibt keine
   Hydration-Abweichung (sie altert bis zum nächsten Laden der Seite).
@@ -30,35 +40,37 @@ Logo führt ebenfalls hierher)
   den Orten mit Schreibrecht. Das zuletzt benutzte Ziel steht im Cookie
   `db_schnellnotiz_ziel` (nur Vorauswahl; ist es nicht mehr beschreibbar,
   gilt das erste Ziel). Nach dem Anlegen bleibt das Ziel, Text und Titel
-  werden geleert; die Meldung verlinkt die Notiz. Schmal steht die
-  Schnellnotiz ganz oben; `/?schnellnotiz=1` (Verknüpfung der
-  installierten App) setzt den Fokus ins Textfeld. Dasselbe Ziel-Cookie
-  nutzt das Teilen-Ziel ([mobil-pwa.md](mobil-pwa.md)). Ist der Text genau
-  eine `http(s)://`-Adresse (`singleUrlIn`, im Browser geprüft), erscheint
+  werden geleert; die Meldung verlinkt die Notiz. Schmal (`collapsible`)
+  steht sie vor der Liste als **eine Zeile**; beim Fokus (oder mit Text)
+  klappen Titel, Ziel und Knöpfe auf. `/?schnellnotiz=1` (Verknüpfung der
+  installierten App, Knopf „Neu“ der unteren Leiste) setzt den Fokus ins
+  Textfeld und klappt auf. Dasselbe Ziel-Cookie nutzt das Teilen-Ziel
+  ([mobil-pwa.md](mobil-pwa.md)). Ist der Text genau eine
+  `http(s)://`-Adresse (`singleUrlIn`, im Browser geprüft), erscheint
   zusätzlich **Als Link speichern** (`as=link`): gespeichert über
   `createQuickBookmark` in die Links des Ziels; ist die Adresse dort schon
   gespeichert, meldet das Formular es mit „Vorhandenen öffnen“
   ([links.md](links.md)).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
-- **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`, oben
-  in der Aufgaben-Kachel): Zahl heute fällig und überfällig, diese Aufgaben
-  (höchstens 6, abhakbar), „Als Nächstes“ — meine und, wenn eingestellt, nicht
-  zugewiesene aus Orten, an denen ich mitarbeite (`todayOverview`,
-  [erinnerungen.md](erinnerungen.md)). Link zu den Einstellungen der
-  Erinnerungen.
+- **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
+  Zahl heute fällig und überfällig, diese Aufgaben (höchstens 6, abhakbar),
+  „Als Nächstes“ — meine und, wenn eingestellt, nicht zugewiesene aus Orten,
+  an denen ich mitarbeite (`todayOverview`, [erinnerungen.md](erinnerungen.md)).
+  Link zu den Einstellungen der Erinnerungen.
 - **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
   die nächsten 8 offenen Aufgaben aller lesbaren Orte
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
   unter „Heute“ gezeigten, eigene (`@Name`) zuerst, darin fällige oben;
   Checkbox nur mit Schreibrecht, Link zur Notiz an der Zeile
   ([aufgaben.md](aufgaben.md)).
-- **Zähler** am Navigationspunkt „Übersicht“: überfällige Aufgaben
-  (`overdueCount`, im App-Layout).
-- **Projekte:** Kacheln der sichtbaren Projekte (höchstens 8, Link „Alle
-  Projekte“), je mindestens 14rem breit — so viele Spalten, wie die
-  (nicht begrenzte, [mobil-pwa.md](mobil-pwa.md#seitenbreite-app-rahmen))
-  Seitenbreite hergibt.
+- **Zähler** am Punkt „Heute“ der Seitenleiste (grau: heute fällig und
+  überfällig, rot: überfällig) bzw. am Handy an „Übersicht“ unten (rot);
+  im App-Layout aus `navTaskCounts`.
+- **Projekte** stehen nicht mehr als Kacheln auf der Übersicht, sondern in
+  der Seitenleiste (am Handy in der Schublade) und unter `/projekte`.
+- **Suche:** kein eigenes Suchfeld mehr — „Suchen oder springen …“ in der
+  Seitenleiste bzw. die Lupe oben am Handy führen zu `/suche`.
 - **Aufteilung:** ab `lg` stehen „Zuletzt geändert“ und Schnellnotiz
   nebeneinander; die Schnellnotiz ist 22rem breit, ab `2xl` 28rem.
 - **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz
@@ -66,12 +78,10 @@ Logo führt ebenfalls hierher)
 - Die Liste aktualisiert sich bei Änderungen selbst (siehe
   [server-worker-ereignisse.md](server-worker-ereignisse.md), „Live-Aktualisierung“).
 
-**Suchfeld in der Kopfzeile** (`components/header-search.tsx`, im
-App-Layout): kleines GET-Formular auf `/suche`, schrumpft mit der Breite,
-damit die Kopfzeile einzeilig bleibt; unter `sm` ausgeblendet (dort „Suche“
-in der unteren Leiste und das Feld der Übersicht). `/` (nicht in
-Eingabefeldern) und Strg+K bzw. ⌘+K setzen den Fokus — nur, solange das
-Feld sichtbar ist. Auf `/suche` selbst ausgeblendet.
+**Suchen von überall** (`components/shell/sidebar.tsx`): `/` (nicht in
+Eingabefeldern) und Strg+K bzw. ⌘+K öffnen `/suche`; dort hat das Feld
+`autoFocus`, solange noch nichts gesucht wurde (auf `/suche` selbst setzen
+die Tasten den Fokus ins Feld).
 
 **Dienste** (`lib/overview/service.ts`)
 
@@ -87,7 +97,7 @@ das Ziel-Cookie).
 
 **Abhängigkeiten:** Notizen, Links, Dateien, Grafiken, Repos (Quellen von
 „Zuletzt geändert“), Aufgaben ([aufgaben.md](aufgaben.md)), Transfer
-(`getDropUsage`), Echtzeit (Live-Aktualisierung), PWA (Installieren-Hinweis).
+(`getDropUsage`, `latestDrop`), Projektfarben ([oberflaeche.md](oberflaeche.md)), Echtzeit (Live-Aktualisierung), PWA (Installieren-Hinweis).
 
 **Rechte:** ausschließlich `lib/access` — kein nachträgliches Filtern.
 Topic-Rolle `NONE` blendet Inhalte des Topics aus, reine Topic-Mitglieder
@@ -97,7 +107,7 @@ sehen nur ihre Topics.
 Projekt-VIEWER mit gesperrtem Topic, nur Topic-Recht, Fremder; Schnellnotiz:
 Ziele, Titel, fremdes Ziel abgelehnt), `e2e/uebersicht.spec.ts`
 (Schnellnotiz, Ziel gemerkt, Symbol, relative Zeit, eigene Änderung ohne
-Namen, zweiter Nutzer ohne Recht sieht nichts, leerer Zustand,
-Kopfzeilen-Suche mit `/` und Strg+K, Suchfeld je Breite, Kopfzeile
-einzeilig von 1280 bis 640 px, Konto-Menü per Tastatur),
+Namen, zweiter Nutzer ohne Recht sieht nichts, leerer Zustand, Suche über
+die Seitenleiste mit Knopf, `/` und Strg+K, am Handy über die Lupe,
+Kacheln, Konto-Menü per Tastatur),
 `tests/dates/relative.test.ts`.

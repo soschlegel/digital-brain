@@ -8,8 +8,8 @@
     <!-- Liefert der Service Worker, wenn ein Seitenaufruf das Netz nicht erreicht.
          Ohne Skript (CSP), ohne Nutzerdaten. -->
     <style>
-      :root { color-scheme: light dark; --bg: #f8f8f7; --surface: #fff; --line: #e2e2de; --ink: #1c1c1e; --muted: #6b6b70; --accent: #4f46e5; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #121214; --surface: #1c1c1f; --line: #34343a; --ink: #ececee; --muted: #a0a0a8; --accent: #818cf8; } }
+      :root { color-scheme: light dark; --bg: #f6f6f8; --surface: #fff; --line: #e1e2e8; --ink: #1a1b21; --muted: #5a5e6c; --accent: #4b4bc4; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #131418; --surface: #1f2128; --line: #2c2f38; --ink: #e8e9ee; --muted: #9a9fae; --accent: #5b5bd6; } }
       body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink);
         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom); }
       main { max-width: 24rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 2rem 1.5rem; }
@@ -18,7 +18,6 @@
       p { color: var(--muted); margin: 0 0 1.5rem; }
       a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.25rem; border-radius: 0.5rem;
         background: var(--accent); color: #fff; text-decoration: none; font-weight: 500; }
-      @media (prefers-color-scheme: dark) { a { color: #000; } }
     </style>
   </head>
   <body>

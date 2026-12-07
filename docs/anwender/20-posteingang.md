@@ -54,7 +54,7 @@ So arbeitest du damit: In deinem Mailprogramm verschiebst du eine Mail in einen 
 
 ## Der Posteingang
 
-Den **Posteingang** findest du im Konto-Menü oben rechts, am Handy unter **Mehr**, sobald ein Postfach verbunden ist. Er zeigt die Mails aller gewählten Ordner aller Postfächer in einer Liste, die neuesten zuerst, je Seite 25:
+Den **Posteingang** findest du in der Seitenleiste unter den Hauptpunkten, am Handy unter **Mehr**, sobald ein Postfach verbunden ist. Er zeigt die Mails aller gewählten Ordner aller Postfächer in einer Liste, die neuesten zuerst, je Seite 25. Hast du die Liste in den letzten Minuten geöffnet, steht in der Seitenleiste und auf der Kachel **Posteingang** der Übersicht, wie viele Mails aller Postfächer du noch nicht übernommen hast. Eine Zahl erscheint erst nach dem Öffnen: Beim bloßen Seitenwechsel fragt die App deine Postfächer nicht ab.
 
 - Absender, Betreff, Datum, Größe und darunter das Postfach (bei mehreren) und die Ordner bzw. Labels der Mail,
 - eine Büroklammer, wenn die Mail Anhänge hat,

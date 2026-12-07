@@ -63,7 +63,7 @@ Excalidraw speichert von selbst, etwa zwei Sekunden nach deiner letzten Änderun
 
 ## Vollbild
 
-Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Kopfzeile und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.
+Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Seitenleiste und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.
 
 **Speichern**, **Export SVG**, **Export PNG** und der Stand bleiben oben sichtbar. Beim Umschalten geht nichts verloren, auch nichts Ungespeichertes.
 

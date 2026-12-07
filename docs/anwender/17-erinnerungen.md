@@ -12,7 +12,7 @@ Oben im Aufgabenbereich der Übersicht steht **Heute**:
 
 Gezählt werden deine Aufgaben (mit `@`dir in der Zeile) und, wenn du es eingestellt hast, Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst. Darunter stehen unter **Weitere offene Aufgaben** die übrigen offenen Aufgaben.
 
-Gibt es Überfälliges, zeigt der Punkt **Übersicht** in der Navigation eine rote Zahl.
+Der Punkt **Heute** in der Seitenleiste zeigt in Grau, wie viele Aufgaben heute fällig oder überfällig sind, und ein Klick darauf springt hierher. Gibt es Überfälliges, steht daneben eine rote Zahl; am Handy trägt sie der Punkt **Übersicht** in der Leiste unten. Oben auf der Übersicht fasst die Kachel **Heute fällig** dasselbe mit den ersten Aufgaben zusammen.
 
 ## Push einschalten
 
