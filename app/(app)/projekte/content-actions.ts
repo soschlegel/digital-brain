@@ -31,7 +31,8 @@ async function filePath(fileId: string): Promise<string> {
 
 /** Gebundene Rücksprungadresse nur innerhalb der App (kein offener Redirect). */
 function safeReturn(path: string): string {
-  return /^\/projekte\/[^/\\]/.test(path) ? path : "/projekte";
+  // Erlaubt: Seiten unter /projekte/… und die Notizen-Ansicht /notizen[?…].
+  return /^\/projekte\/[^/\\]/.test(path) || /^\/notizen(?:$|\?)/.test(path) ? path : "/projekte";
 }
 
 /**

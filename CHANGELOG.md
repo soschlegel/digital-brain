@@ -7,6 +7,36 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert
+
+- **Neu: Notizen auf einen Blick.** Der Punkt **Notizen** in der
+  Seitenleiste zeigt alle Notizen, die du lesen darfst, in drei Spalten:
+  links deine Projekte und Topics mit der Zahl der Notizen, in der Mitte die
+  Notizen des gewählten Orts mit den ersten zwei Zeilen, offenen Aufgaben
+  und Anhängen (sortiert nach „Zuletzt geändert“ oder „Titel“), rechts die
+  Notiz selbst mit Bearbeiten, Versionen und allem Gewohnten. Was du
+  gerade siehst, steht in der Adresse: Neuladen, Zurück im Browser und das
+  Weitergeben eines Links funktionieren. Ein Suchfeld durchsucht alle
+  Notizen.
+- **Am Handy:** In der Leiste unten steht jetzt **Notizen** statt
+  **Projekte** (die Projekte öffnest du weiter über den Knopf oben links).
+  Notizen kommen dort eine Ebene nach der anderen — Projekte, Notizen eines
+  Orts, Notiz — mit einem Knopf zurück oben.
+- **Projektseite neu gegliedert:** Links steht eine Leiste mit **Inhalt**
+  (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, an
+  Notizen und Aufgaben mit Zahl) und **Einstellungen** (Profil,
+  Mitglieder, KI-Auswertung, Export und Sicherung). Die Übersicht zeigt
+  nur noch Inhalt: Beschreibung, Topics, zuletzt Geändertes und offene
+  Aufgaben dieses Orts. Bearbeiten mit Farbe, Privat und Löschen findest
+  du jetzt unter **Einstellungen → Profil**, den ZIP-Export und die
+  Sicherung nach GitHub unter **Export und Sicherung**. In schmaleren
+  Fenstern und am Handy wird die Leiste zur wischbaren Zeile, die
+  Einstellungen stecken dort hinter **Einstellungen**. Für Topics gilt
+  dasselbe.
+- Bisherige Adressen von Projekten, Topics und ihren Reitern gelten weiter.
+- Für den Betrieb: Keine Migration, keine neue Variable, keine neue
+  Abhängigkeit.
+
 ## 2026-12-07.4 — Neue Oberfläche: Seitenleiste, Projektfarben ([#84](https://github.com/soschlegel/digital-brain/pull/84))
 
 - **Neu: Seitenleiste.** Statt der Kopfzeile steht links eine Leiste mit

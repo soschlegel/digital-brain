@@ -24,8 +24,9 @@ test("Privates Projekt: Admin sieht nur Name und Eigentümer und löscht nach Na
   await user.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(user.getByTestId("project-title")).toHaveText(project);
   await expect(user.getByTestId("private-badge")).toBeVisible();
-  await expect(user.getByTestId("project-privacy")).toContainText("Dieses Projekt ist privat");
   const projectUrl = new URL(user.url()).pathname;
+  await user.goto(`${projectUrl}/profil`);
+  await expect(user.getByTestId("project-privacy")).toContainText("Dieses Projekt ist privat");
 
   await user.goto(`${projectUrl}/notizen/neu`);
   await user.getByLabel("Titel").fill(noteTitle);
@@ -91,11 +92,13 @@ test("Privat schalten: nur der Eigentümer; danach verschwindet das Projekt für
   const projectUrl = new URL(user.url()).pathname;
 
   // Nicht privat: Admin sieht und verwaltet es, hat aber keinen Privat-Schalter.
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/profil`);
   await expect(page.getByTestId("project-title")).toHaveText(project);
   await expect(page.getByRole("button", { name: "Projekt löschen" })).toBeVisible();
   await expect(page.getByTestId("project-privacy")).toHaveCount(0);
 
+  // Der Schalter steht unter Einstellungen → Profil.
+  await user.goto(`${projectUrl}/profil`);
   await user.getByRole("button", { name: "Privat schalten" }).click();
   await expect(user.getByRole("button", { name: "Nicht mehr privat" })).toBeVisible();
   await expect(user.getByTestId("private-badge")).toBeVisible();

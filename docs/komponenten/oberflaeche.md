@@ -25,7 +25,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Aufbau:** Logo, „Suchen oder springen …“ (Link auf `/suche`, dort steht
   das Feld im Fokus; `/` und Strg/⌘+K außerhalb von Eingabefeldern tun
   dasselbe — hier hängt der Schnellwechsler aus Paket C ein), Hauptpunkte
-  (`nav` „Hauptnavigation“: Übersicht, Heute, Projekte, Transfer), Projektbaum
+  (`nav` „Hauptnavigation“: Übersicht, Heute, Notizen, Projekte, Transfer), Projektbaum
   (`nav` „Projekte“), unten das Konto-Menü (`AccountMenu` mit
   `placement="up"`: Einstellungen, Hilfe, App installieren, für Admins
   Verwaltung und Benutzerverwaltung, Abmelden).
@@ -37,9 +37,11 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Posteingang** (nach „Heute“) nur, wenn eingeschaltet und verbunden
   ([posteingang.md](posteingang.md)); Zahl der noch nicht übernommenen Mails
   nur aus dem Zwischenspeicher (`cachedPendingMail`, kein IMAP beim
-  Seitenaufruf). Am Handy steht er unter „Mehr“. **Notizen** (Paket B)
-  fehlt bewusst, bis es die Seite gibt — keine toten Punkte. „Projekte“
-  führt zur Projektliste.
+  Seitenaufruf). Am Handy steht er unter „Mehr“. **Notizen** führt zur
+  Notizen-Ansicht in drei Spalten (`/notizen`,
+  [notizen.md](notizen.md#notizen-ansicht)), am Handy steht der Punkt in
+  der unteren Leiste statt „Projekte“ (Projekte über die Schublade).
+  „Projekte“ führt zur Projektliste.
 - **Projektbaum** (`components/shell/project-tree.tsx`, auch in der
   Schublade): Projekte mit Farbkachel und Schloss bei „privat“, Knopf mit
   `aria-expanded`/`aria-controls` klappt die sichtbaren Topics auf; das
@@ -164,9 +166,27 @@ System. Umschalten wie bisher nur über das System (`prefers-color-scheme`).
 die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
 mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
 `Section` (kleine Überschrift + Inhalt). Eingesetzt in „Zuletzt
-geändert“, Projektliste, Topic-Liste und den Einstellungszeilen der
-Projekt- und Topic-Übersicht („Export und Sicherung“: ZIP-Export,
-Sicherung nach GitHub, Privat; „Gefahrenbereich“: Löschen).
+geändert“, Projektliste, Topic-Liste, „Zuletzt geändert“ und „Offene
+Aufgaben“ der Projekt- und Topic-Übersicht und den Einstellungsseiten
+(„Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
+„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen).
+
+## Abschnittsleiste von Projekt und Topic
+
+`components/shell/place-sections.tsx` (Einträge aus `lib/projects/sections.ts`,
+rein): ab `xl` (1280 px) eine Leiste links neben dem Inhalt mit den Gruppen
+**Inhalt** (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos)
+und **Einstellungen** (Profil, Mitglieder, KI-Auswertung — nur Verwalter;
+Export und Sicherung — alle, die den Ort sehen). Darunter statt der Leiste
+eine wischbare Reiterzeile: Inhalt, ganz rechts **Einstellungen** (führt zur
+ersten erlaubten Einstellungsseite); auf einer Einstellungsseite folgt eine
+zweite Zeile (`nav` „Einstellungen“) mit deren Unterseiten. Beide Formen
+heißen „Bereiche“, sichtbar ist je Breite genau eine. `xl` statt `lg`, weil
+die Seitenleiste ausgeklappt 16 rem braucht — darunter bliebe dem Inhalt zu
+wenig. Zähler an Notizen (am Ort) und Aufgaben (offen, wie der Reiter) aus
+`placeCounts` (`lib/content/place-counts.ts`, zwei `COUNT`); sichtbar als
+Ziffer, für Screenreader als Beschreibung (`aria-describedby`), damit der
+Name des Links „Notizen“ bleibt. Details: [projekte-topics.md](projekte-topics.md#seiten).
 
 ## Rechte
 
@@ -184,6 +204,8 @@ Server Actions prüfen ihre Eingaben mit zod.
   oder Fremde, reine Topic-Mitglieder ohne Projekt-Punkt, Fenster ohne
   Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
   überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
+- `e2e/notizen-ansicht.spec.ts`: Notizen-Ansicht und Abschnittsleiste
+  ([notizen.md](notizen.md#notizen-ansicht)).
 - `e2e/oberflaeche.spec.ts`: Leiste zeigt nur Erlaubtes (zweite Person,
   fremdes Projekt, gesperrtes Topic), Aufklappen und `aria-current`,
   Einklappen bleibt nach Neuladen (schon im Server-HTML), Sprungmarke,

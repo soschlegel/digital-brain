@@ -59,7 +59,8 @@ export async function updateProjectAction(projectId: string, _s: ActionState, fo
   });
   if (!res.ok) return res;
   revalidatePath("/", "layout");
-  redirect(`/projekte/${slug}`);
+  // Zurück auf das Profil — unter dem neuen Kurznamen, falls er sich geändert hat.
+  redirect(`/projekte/${slug}/profil`);
 }
 
 export async function deleteProjectAction(projectId: string, _s: ActionState): Promise<ActionState> {
@@ -91,7 +92,7 @@ export async function updateTopicAction(topicId: string, _s: ActionState, form: 
   });
   if (!res.ok) return res;
   revalidatePath("/", "layout");
-  redirect(await topicPath(topicId));
+  redirect(`${await topicPath(topicId)}/profil`);
 }
 
 export async function deleteTopicAction(topicId: string, _s: ActionState): Promise<ActionState> {

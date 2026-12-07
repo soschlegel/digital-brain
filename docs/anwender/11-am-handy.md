@@ -4,7 +4,7 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Neu**, **Suche**, **Transfer** und **Mehr**. **Neu** in der Mitte öffnet die Schnellnotiz auf der Übersicht, der Cursor steht gleich im Textfeld. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü unten in der Seitenleiste).
+Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Notizen**, **Neu**, **Suche**, **Transfer** und **Mehr**. Deine Projekte erreichst du über die Schublade oben links. **Neu** in der Mitte öffnet die Schnellnotiz auf der Übersicht, der Cursor steht gleich im Textfeld. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü unten in der Seitenleiste).
 
 Oben sitzen zwei Knöpfe: Links öffnet der Knopf mit den drei Strichen deine **Projekte** als Schublade, rechts führt die Lupe zur Suche. In der Schublade stehen deine Projekte mit ihren Farben; der Pfeil neben einem Projekt klappt seine Topics auf, ein Punkt zeigt Neues seit deinem letzten Besuch (dann trägt auch der Knopf oben einen Punkt). Tippst du auf ein Projekt oder Topic, schließt sich die Schublade und du bist dort. Zu geht sie auch mit **Schließen** oder einem Tipp daneben.
 
@@ -12,7 +12,7 @@ Oben sitzen zwei Knöpfe: Links öffnet der Knopf mit den drei Strichen deine **
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
-- Die Reiter eines Projekts (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
+- Die Abschnitte eines Projekts (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) stehen in einer Zeile, die du seitlich wischst. Ganz rechts steht **Einstellungen**; dort folgt eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung (je nachdem, was du dort darfst).
 - Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, zuerst als eine Zeile. Tippst du hinein, klappt sie mit **Ablegen in** und **Notiz anlegen** auf.
 - In einer gelesenen Notiz beginnt der Text gleich unter dem Titel. Suchindex, Verschieben und Löschen stecken im Knopf **Mehr** neben **Bearbeiten**, erkannte Termine in einer aufklappbaren Zeile.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
@@ -22,6 +22,16 @@ Weitere Anpassungen für den kleinen Bildschirm:
 - PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
 
 ![Die Übersicht am Handy mit Kacheln, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
+
+### Notizen am Handy
+
+**Notizen** in der Leiste unten zeigt eine Ebene nach der anderen: zuerst deine Projekte mit ihren Topics und der Zahl der Notizen, nach einem Tipp die Notizen dieses Orts, dann die Notiz selbst. Oben links führt der Knopf mit dem Pfeil eine Ebene zurück (die Zurück-Taste des Handys geht auch). Mehr dazu unter [Alle Notizen auf einen Blick](05-notizen.md#alle-notizen-auf-einen-blick).
+
+![Notizen am Handy: Projekte und Topics mit der Zahl der Notizen](../../public/hilfe-bilder/mobil-notizen-baum.png)
+
+![Notizen am Handy: die Notizen eines Topics mit Auszug und dem Knopf zurück](../../public/hilfe-bilder/mobil-notizen-liste.png)
+
+![Notizen am Handy: eine geöffnete Notiz mit dem Knopf zurück zum Topic](../../public/hilfe-bilder/mobil-notizen-notiz.png)
 
 ![Ein PDF im Betrachter am Handy](../../public/hilfe-bilder/mobil-pdf.png)
 

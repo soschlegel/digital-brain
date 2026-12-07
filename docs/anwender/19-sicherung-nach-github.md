@@ -27,8 +27,8 @@ Du brauchst ein Konto bei GitHub.
 
 1. Lege auf GitHub ein neues, **privates** Repository an, am besten leer. Ein Name wie „sicherung-garten“ genügt.
 2. Erzeuge auf GitHub unter den Entwickler-Einstellungen ein **fein abgestuftes Token** (Fine-grained personal access token). Wähle nur dieses eine Repository aus, gib ihm die Berechtigung **Contents: Read and write** und ein Ablaufdatum.
-3. Öffne in der App die **Übersicht** des Projekts oder Topics.
-4. Klapp unten auf der Übersicht die Zeile **Sicherung nach GitHub** auf. Dort trägst du unter **Ziel einrichten** das **Repo** ein, als „besitzer/name“ oder als Adresse von GitHub. Den **Branch** kannst du so lassen („main“).
+3. Öffne in der App das Projekt oder Topic und links unter **Einstellungen** den Punkt **Export und Sicherung**.
+4. Klapp dort die Zeile **Sicherung nach GitHub** auf. Dort trägst du unter **Ziel einrichten** das **Repo** ein, als „besitzer/name“ oder als Adresse von GitHub. Den **Branch** kannst du so lassen („main“).
 5. Füge das Token unter **Zugriffstoken** ein und drücke **Ziel einrichten**.
 
 Die App fragt dabei bei GitHub nach, ob das Repo privat ist und das Token schreiben darf. Erst dann speichert sie. Das Token ist danach nur noch verschlüsselt gespeichert, niemand bekommt es wieder angezeigt.

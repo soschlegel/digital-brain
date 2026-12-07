@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { RoleTag } from "@/components/role-tag";
-import { Tabs } from "@/components/nav-links";
 import { PrivateBadge } from "@/components/private-badge";
 import { PinButton } from "@/components/shell/pin-button";
+import { PlaceSections } from "@/components/shell/place-sections";
 import { ProjectTile } from "@/components/shell/project-color";
 import { isProjectPinned } from "@/lib/navigation/service";
+import { placeCounts } from "@/lib/content/place-counts";
+import { placeSections } from "@/lib/projects/sections";
 import { projectColorOf } from "@/lib/projects/colors";
 
 import { loadProject } from "../load";
@@ -13,20 +15,8 @@ import { loadProject } from "../load";
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ projectSlug: string }> }) {
   const { projectSlug } = await params;
   const { actor, view } = await loadProject(projectSlug);
-  const pinned = await isProjectPinned(actor, view.project.id);
-  const base = `/projekte/${view.project.slug}`;
-  const tabs = [{ href: base, label: "Übersicht", exact: true }];
-  if (view.role !== "NONE") {
-    tabs.push(
-      { href: `${base}/notizen`, label: "Notizen", exact: false },
-      { href: `${base}/aufgaben`, label: "Aufgaben", exact: false },
-      { href: `${base}/links`, label: "Links", exact: false },
-      { href: `${base}/dateien`, label: "Dateien", exact: false },
-      { href: `${base}/grafiken`, label: "Grafiken", exact: false },
-      { href: `${base}/repos`, label: "Repos", exact: false },
-    );
-  }
-  if (view.canManage) tabs.push({ href: `${base}/mitglieder`, label: "Mitglieder", exact: false });
+  const [pinned, counts] = await Promise.all([isProjectPinned(actor, view.project.id), placeCounts(view, null)]);
+  const sections = placeSections({ base: `/projekte/${view.project.slug}`, counts, canManage: view.canManage });
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,8 +36,10 @@ export default async function ProjectLayout({ children, params }: { children: Re
           <PinButton projectId={view.project.id} pinned={pinned} />
         </div>
       </div>
-      <Tabs items={tabs} />
-      {children}
+      <div className="flex flex-col gap-4 xl:flex-row xl:gap-8">
+        <PlaceSections content={sections.content} settings={sections.settings} />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }

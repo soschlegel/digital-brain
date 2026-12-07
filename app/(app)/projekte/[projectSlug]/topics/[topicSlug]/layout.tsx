@@ -1,9 +1,11 @@
 import Link from "next/link";
 
 import { RoleTag } from "@/components/role-tag";
-import { Tabs } from "@/components/nav-links";
 import { PrivateBadge } from "@/components/private-badge";
+import { PlaceSections } from "@/components/shell/place-sections";
 import { ProjectTile } from "@/components/shell/project-color";
+import { placeCounts } from "@/lib/content/place-counts";
+import { placeSections } from "@/lib/projects/sections";
 import { projectColorOf } from "@/lib/projects/colors";
 
 import { loadTopic } from "../../load";
@@ -17,17 +19,8 @@ export default async function TopicLayout({
 }) {
   const { projectSlug, topicSlug } = await params;
   const { view, topic, role, canManage } = await loadTopic(projectSlug, topicSlug);
-  const base = `/projekte/${view.project.slug}/topics/${topic.slug}`;
-  const tabs = [
-    { href: base, label: "Übersicht", exact: true },
-    { href: `${base}/notizen`, label: "Notizen" },
-    { href: `${base}/aufgaben`, label: "Aufgaben" },
-    { href: `${base}/links`, label: "Links" },
-    { href: `${base}/dateien`, label: "Dateien" },
-    { href: `${base}/grafiken`, label: "Grafiken" },
-    { href: `${base}/repos`, label: "Repos" },
-  ];
-  if (canManage) tabs.push({ href: `${base}/mitglieder`, label: "Mitglieder" });
+  const counts = await placeCounts(view, topic.id);
+  const sections = placeSections({ base: `/projekte/${view.project.slug}/topics/${topic.slug}`, counts, canManage });
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,8 +43,10 @@ export default async function TopicLayout({
           <RoleTag role={role} testId="topic-role" />
         </div>
       </div>
-      <Tabs items={tabs} />
-      {children}
+      <div className="flex flex-col gap-4 xl:flex-row xl:gap-8">
+        <PlaceSections content={sections.content} settings={sections.settings} />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }

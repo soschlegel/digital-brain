@@ -20,7 +20,9 @@ Notizen ist nicht eigens begrenzt.
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
   (`BottomNav` in `components/nav-links.tsx`): Übersicht (roter Zähler
-  überfälliger Aufgaben), Projekte, **Neu** (Mitte, führt zu
+  überfälliger Aufgaben), Notizen (Ansicht `/notizen`, schmal eine Ebene
+  nach der anderen, [notizen.md](notizen.md#notizen-ansicht); ersetzt
+  „Projekte“ — die Projekte stehen in der Schublade oben), **Neu** (Mitte, führt zu
   `/?schnellnotiz=1`: Schnellnotiz mit Fokus), Suche, Transfer, „Mehr“
   (Einstellungen, Hilfe, für Admins Verwaltung und Benutzerverwaltung,
   Abmelden; `details/summary`, geht auch ohne JavaScript). Oben eine
@@ -46,8 +48,10 @@ Notizen ist nicht eigens begrenzt.
   unter 640 px): Eingaben mit 16 px (iOS zoomt sonst beim Fokus), Knöpfe
   und Eingaben mindestens 44 px hoch. `.hide-on-touch`/`.show-on-touch`
   blenden Bedienelemente je Zeigerart (z. B. Ziehgriff bzw. Kamera-Knopf).
-- **Reiter** der Projekt-/Topic-Seiten waagerecht wischbar; der aktive
-  Reiter wird ins Bild geholt.
+- **Abschnitte** der Projekt-/Topic-Seiten als waagerecht wischbare
+  Reiterzeile (unter `xl`); Einstellungen hinter dem Reiter
+  „Einstellungen“ mit zweiter Zeile ([oberflaeche.md](oberflaeche.md#abschnittsleiste-von-projekt-und-topic)).
+  Der aktive Reiter wird ins Bild geholt.
 - **Bilder groß** (`components/lightbox.tsx`, siehe [notizen.md](notizen.md#bild-vollbild)):
   Tippen öffnet, Pinch-Zoom des Browsers bleibt (kein `touch-action: none`).
 - **Listen:** Dateiliste schmal einspaltig (Größe, Version, Datum, Index

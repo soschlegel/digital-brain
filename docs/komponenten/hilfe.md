@@ -58,11 +58,14 @@ stehen in `lib/help/links.ts` (`HELP_LINKS`). Der zugängliche Name enthält
 bewusst keine Wörter wie „Notizen“ oder „Suche“, damit er sich nicht mit
 Navigationspunkten überschneidet (E2E-Abfragen per Rolle und Name).
 
-Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
+Eingebaut an: Übersicht, Projekte, Notizen-Ansicht (`/notizen` → Abschnitt
+„Alle Notizen auf einen Blick“), Profil von Projekt und Topic (→
+„Einstellungen eines Projekts“), KI-Auswertung und Export und Sicherung
+eines Orts, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer, Private Projekte), Zeile „Privat“ der Projekt-Übersicht, Zeile „Als ZIP exportieren“. Immer
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“. Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
 
@@ -116,8 +119,12 @@ Skript `e2e-doku/screenshots.spec.ts` legt das Gerüst über die Oberfläche
 an (Projekt, Topics, Mitglieder, API-Key) und die Inhalte über MCP mit
 diesem Key, wartet auf den Suchindex und fotografiert Desktop (1280 × 860)
 und Handy (390 × 844, doppelte Auflösung, auch die Projekt-Schublade),
-helles Thema; dazu die eingeklappte Leiste (`leiste-schmal`) und die ganze
-Projekt-Übersicht (`projekt-einstellungen`). Vor jedem Bild
+helles Thema; dazu die eingeklappte Leiste (`leiste-schmal`), Einstellungen →
+Profil ganz (`projekt-einstellungen`) und Export und Sicherung
+(`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
+(`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
+Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
+`-liste`, `-notiz`). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
