@@ -27,6 +27,19 @@ const IMAGE: Record<string, string> = {
   avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon",
 };
 
+/**
+ * Audio und Video (Player auf der Detailseite, Transkription). WhatsApp-
+ * Sprachnachrichten sind `.opus` in einem Ogg-Container. `.webm` kann beides
+ * sein — es zählt als Video (ein `<video>` spielt auch reinen Ton).
+ */
+export const AUDIO: Record<string, string> = {
+  mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg",
+  flac: "audio/flac", aac: "audio/aac", weba: "audio/webm",
+};
+export const VIDEO: Record<string, string> = {
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska",
+};
+
 const OTHER: Record<string, string> = {
   pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -34,12 +47,11 @@ const OTHER: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   doc: "application/msword", xls: "application/vnd.ms-excel", ppt: "application/vnd.ms-powerpoint",
   odt: "application/vnd.oasis.opendocument.text", zip: "application/zip", gz: "application/gzip",
-  tar: "application/x-tar", "7z": "application/x-7z-compressed", mp3: "audio/mpeg", wav: "audio/wav",
-  mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", svg: "image/svg+xml",
+  tar: "application/x-tar", "7z": "application/x-7z-compressed", svg: "image/svg+xml",
   html: "text/html", htm: "text/html", json: "application/json", xml: "application/xml",
 };
 
-export type FileKind = "markdown" | "code" | "text" | "image" | "pdf" | "docx" | "other";
+export type FileKind = "markdown" | "code" | "text" | "image" | "pdf" | "docx" | "audio" | "video" | "other";
 
 /** Einordnung allein nach Name (und notfalls MIME). */
 export function fileKind(name: string, mimeType?: string): FileKind {
@@ -49,6 +61,8 @@ export function fileKind(name: string, mimeType?: string): FileKind {
   if (ext === "pdf") return "pdf";
   if (ext === "docx") return "docx";
   if (IMAGE[ext]) return "image";
+  if (AUDIO[ext]) return "audio";
+  if (VIDEO[ext]) return "video";
   if (CODE_LANGUAGES[ext] || base === "dockerfile" || base === "makefile") return "code";
   if (TEXT.has(ext)) return "text";
   if (mimeType?.startsWith("text/")) return "text";
@@ -66,6 +80,8 @@ export function codeLanguage(name: string): string | undefined {
 export function guessMimeType(name: string, reported?: string | null): string {
   const ext = extensionOf(name);
   if (IMAGE[ext]) return IMAGE[ext];
+  if (AUDIO[ext]) return AUDIO[ext];
+  if (VIDEO[ext]) return VIDEO[ext];
   if (OTHER[ext]) return OTHER[ext];
   if (MARKDOWN.has(ext)) return "text/markdown";
   if (CODE_LANGUAGES[ext] || TEXT.has(ext)) return ext === "csv" ? "text/csv" : "text/plain";
@@ -76,7 +92,7 @@ export function guessMimeType(name: string, reported?: string | null): string {
 
 /**
  * Darf der Inhalt im Browser angezeigt werden (inline)? Nur eine enge Liste
- * harmloser Typen: Rasterbilder (kein SVG), PDF, reiner Text. Alles andere —
+ * harmloser Typen: Rasterbilder (kein SVG), PDF, Audio/Video, reiner Text. Alles andere —
  * insbesondere HTML und SVG — nur als Download.
  * Liefert den Content-Type für die Inline-Auslieferung oder null.
  */
@@ -84,6 +100,10 @@ export function inlineContentType(name: string, mimeType: string): string | null
   const kind = fileKind(name, mimeType);
   if (kind === "image") return IMAGE[extensionOf(name)] ?? null;
   if (kind === "pdf") return "application/pdf";
+  // Audio/Video für den eingebauten Player (<audio>/<video> mit Range-Anfragen).
+  // Medien führen nichts aus; die Antwort trägt zusätzlich die Sandbox-CSP.
+  if (kind === "audio") return AUDIO[extensionOf(name)] ?? null;
+  if (kind === "video") return VIDEO[extensionOf(name)] ?? null;
   // Text, Markdown und Quelltext (auch .html/.svg!) nur als text/plain.
   if (kind === "text" || kind === "markdown" || kind === "code") return "text/plain; charset=utf-8";
   return null;

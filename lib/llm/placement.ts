@@ -7,6 +7,7 @@
  * Wer die Zuweisung ändern darf, entscheidet lib/access (Verwalter des
  * Ortes über die Web-Sitzung).
  */
+import type { TranscriptionMode } from "@prisma/client";
 import { z } from "zod";
 
 import { canAdministrate, requireProjectManager, requireTopicManager, type Actor } from "@/lib/access";
@@ -18,7 +19,7 @@ import { placeKey, resolveEffective, type AssignmentRow, type EffectiveLlm, type
 
 export type Place = { projectId: string; topicId?: string | null };
 
-const endpointSelect = { id: true, name: true, provider: true, location: true, model: true, enabled: true, supportsVision: true } as const;
+const endpointSelect = { id: true, name: true, provider: true, location: true, model: true, enabled: true, supportsVision: true, supportsTranscription: true } as const;
 
 async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, EndpointInfo>> {
   const list = [...new Set(ids)];
@@ -41,7 +42,7 @@ export async function effectiveLlmMany(places: readonly Place[], db: Db = prisma
   if (projectIds.length === 0) return new Map();
   const rows = await db.llmAssignment.findMany({
     where: { OR: [{ placeKey: { in: projectIds.map((id) => `project:${id}`) } }, { placeKey: { in: topicIds.map((id) => `topic:${id}`) } }] },
-    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true },
+    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true, transcribe: true, transcriptionMode: true, autoTranscribe: true },
   });
   const byKey = new Map(rows.map((r) => [r.placeKey, r]));
   const topics = topicIds.length ? await db.topic.findMany({ where: { id: { in: topicIds } }, select: { id: true, projectId: true } }) : [];
@@ -77,7 +78,7 @@ export type EndpointChoice = EndpointInfo & { selectable: boolean };
 export type PlaceLlmSettings = {
   kind: "project" | "topic";
   /** Eigene Zeile: null = keine (Topic erbt, Projekt = keine KI). */
-  own: { endpointId: string | null; answers: boolean; summaries: boolean } | null;
+  own: { endpointId: string | null; answers: boolean; summaries: boolean; transcribe: boolean; transcriptionMode: TranscriptionMode; autoTranscribe: boolean } | null;
   effective: EffectiveLlm;
   /** Nur Topic: was das Projekt vorgibt (für „vom Projekt erben“). */
   inherited: EffectiveLlm | null;
@@ -109,7 +110,16 @@ export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<P
   });
   return {
     kind,
-    own: ownRow ? { endpointId: ownRow.endpointId, answers: ownRow.answers, summaries: ownRow.summaries } : null,
+    own: ownRow
+      ? {
+          endpointId: ownRow.endpointId,
+          answers: ownRow.answers,
+          summaries: ownRow.summaries,
+          transcribe: ownRow.transcribe,
+          transcriptionMode: ownRow.transcriptionMode,
+          autoTranscribe: ownRow.autoTranscribe,
+        }
+      : null,
     effective,
     inherited,
     choices: rows,
@@ -148,7 +158,15 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
     if (input.mode === "inherit") {
       await tx.llmAssignment.deleteMany({ where: { placeKey: key } });
     } else {
-      const data = { endpointId, answers: endpointId ? input.answers : false, summaries: endpointId ? input.summaries : false, updatedById: actor.userId };
+      const data = {
+        endpointId,
+        answers: endpointId ? input.answers : false,
+        summaries: endpointId ? input.summaries : false,
+        transcribe: endpointId ? input.transcribe : false,
+        transcriptionMode: input.transcriptionMode,
+        autoTranscribe: input.autoTranscribe,
+        updatedById: actor.userId,
+      };
       await tx.llmAssignment.upsert({
         where: { placeKey: key },
         create: { placeKey: key, projectId: place.projectId, topicId: place.topicId ?? null, ...data },
@@ -163,7 +181,15 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
         entityId: place.topicId ?? place.projectId,
         projectId: place.projectId,
         topicId: place.topicId ?? null,
-        details: { mode: input.mode === "inherit" || input.mode === "none" ? input.mode : "endpoint", endpointId, answers: input.answers, summaries: input.summaries },
+        details: {
+          mode: input.mode === "inherit" || input.mode === "none" ? input.mode : "endpoint",
+          endpointId,
+          answers: input.answers,
+          summaries: input.summaries,
+          transcribe: input.transcribe,
+          transcriptionMode: input.transcriptionMode,
+          autoTranscribe: input.autoTranscribe,
+        },
       },
       tx,
     );

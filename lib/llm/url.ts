@@ -33,7 +33,7 @@ export function normalizeBaseUrl(raw: string): string {
  * (`/v1`, `/openai/v1` …), wird nur der Rest angehängt — so passen sowohl
  * „http://rechner:11434“ als auch „http://rechner:11434/v1“.
  */
-export function endpointUrl(baseUrl: string, path: "chat/completions" | "models" | "messages"): string {
+export function endpointUrl(baseUrl: string, path: "chat/completions" | "models" | "messages" | "audio/transcriptions"): string {
   const base = baseUrl.replace(/\/+$/, "");
   return /\/v\d+(?:beta)?$/i.test(base) ? `${base}/${path}` : `${base}/v1/${path}`;
 }

@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { readableScope, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { formatClock } from "@/lib/transcription/format";
 
 import { embedQuery, toVectorLiteral } from "./embedder";
 import { makeSnippet, queryTokens, toTsQuery } from "./query";
@@ -52,6 +53,8 @@ export type SearchHit = {
     lineStart?: number;
     lineEnd?: number;
     page?: number;
+    /** Stelle im Transkript einer Audio-/Videodatei (Sekunden). */
+    time?: number;
   };
   /** RRF-Score (höher = besser) und Ränge in den Einzellisten. */
   score: number;
@@ -205,6 +208,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
         ...(Array.isArray(meta.heading) ? { heading: meta.heading.map(String) } : {}),
         ...(typeof meta.lineStart === "number" ? { lineStart: meta.lineStart, lineEnd: typeof meta.lineEnd === "number" ? meta.lineEnd : meta.lineStart } : {}),
         ...(typeof meta.page === "number" ? { page: meta.page } : {}),
+        ...(typeof meta.time === "number" ? { time: meta.time } : {}),
       },
       score,
       vectorRank: ranks[0],
@@ -219,6 +223,7 @@ export function formatPosition(p: SearchHit["position"]): string | null {
   const parts: string[] = [];
   if (p.heading?.length) parts.push(p.heading.join(" › "));
   if (p.page !== undefined) parts.push(`Seite ${p.page}`);
+  if (p.time !== undefined) parts.push(`Transkript bei ${formatClock(p.time)}`);
   if (p.lineStart !== undefined) parts.push(p.lineEnd && p.lineEnd !== p.lineStart ? `Zeilen ${p.lineStart}–${p.lineEnd}` : `Zeile ${p.lineStart}`);
   return parts.length ? parts.join(" · ") : null;
 }

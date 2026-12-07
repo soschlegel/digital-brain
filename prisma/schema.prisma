@@ -558,7 +558,8 @@ model FileEntry {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  versions FileVersion[]
+  versions    FileVersion[]
+  transcripts Transcript[]
 
   @@index([projectId, topicId, folder])
   @@index([sha256])
@@ -577,6 +578,8 @@ model FileVersion {
   authorId  String?
   author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt DateTime  @default(now())
+
+  transcript Transcript?
 
   @@unique([fileId, version])
   @@index([sha256])
@@ -1012,6 +1015,12 @@ model LlmEndpoint {
   failureCount    Int         @default(0)
   /// Bis dahin gilt der Endpunkt als nicht erreichbar; Hintergrund-Jobs warten.
   retryAfter      DateTime?
+  /// Fähigkeit „Transkription“ (OpenAI-kompatibel: POST …/audio/transcriptions, lib/transcription).
+  supportsTranscription Boolean @default(false)
+  /// Modellname für die Transkription; leer = `model`.
+  transcriptionModel    String?
+  /// Größte Datei je Anfrage an diesen Endpunkt (MB); längere Aufnahmen werden in Abschnitte geteilt.
+  transcriptionMaxMb    Int     @default(24)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -1034,6 +1043,12 @@ model LlmAssignment {
   endpoint    LlmEndpoint? @relation(fields: [endpointId], references: [id], onDelete: Restrict)
   answers     Boolean      @default(true)
   summaries   Boolean      @default(true)
+  /// Funktion „Transkription“ über den zugewiesenen Endpunkt.
+  transcribe        Boolean           @default(false)
+  /// Welcher Weg transkribiert (Endpunkt, Server oder Endpunkt mit Rückfall auf den Server).
+  transcriptionMode TranscriptionMode @default(ENDPOINT_THEN_LOCAL)
+  /// Neue Audio-/Videodateien automatisch transkribieren.
+  autoTranscribe    Boolean           @default(false)
   updatedById String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -1055,6 +1070,64 @@ model LlmUsage {
   outputTokens Int         @default(0)
 
   @@id([endpointId, day, feature])
+}
+
+enum TranscriptionMode {
+  /// Nur über den zugewiesenen KI-Endpunkt.
+  ENDPOINT_ONLY
+  /// Nur auf diesem Server (whisper.cpp).
+  LOCAL_ONLY
+  /// Endpunkt, sonst (nicht zugewiesen oder nicht erreichbar) auf dem Server.
+  ENDPOINT_THEN_LOCAL
+}
+
+enum TranscriptState {
+  QUEUED
+  RUNNING
+  /// Wartet, bis der KI-Endpunkt erreichbar ist.
+  WAITING
+  DONE
+  FAILED
+  CANCELED
+}
+
+enum TranscriptOrigin {
+  ENDPOINT
+  LOCAL
+}
+
+/// Transkript je Datei-VERSION (lib/transcription). Eine neue Version bekommt ein eigenes.
+model Transcript {
+  id              String            @id @default(cuid())
+  fileId          String
+  file            FileEntry         @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileVersionId   String            @unique
+  fileVersion     FileVersion       @relation(fields: [fileVersionId], references: [id], onDelete: Cascade)
+  version         Int
+  state           TranscriptState
+  /// Ganzer Text.
+  text            String?           @db.Text
+  /// [{ start, end, text }] in Sekunden.
+  segments        Json?
+  language        String?
+  origin          TranscriptOrigin?
+  /// Nur ENDPOINT: Endpunkt zum Zeitpunkt der Erzeugung (kann später fehlen).
+  endpointId      String?
+  endpointName    String?
+  model           String?
+  durationSeconds Float?
+  /// Fortschritt 0–100, soweit bekannt.
+  progress        Int?
+  error           String?
+  requestedById   String?
+  requestedAt     DateTime          @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([fileId])
+  @@index([state, requestedAt])
 }
 
 /// Wer eine Kurzfassung erzeugt hat. Je Quelle höchstens eine Zeile je Herkunft.

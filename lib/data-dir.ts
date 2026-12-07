@@ -9,9 +9,13 @@ import path from "node:path";
  *   teilen/ kurzlebige Zwischenablage „Teilen an Digital Brain“ (lib/share)
  *   github-sicherung/ Arbeitsordner der Sicherung nach GitHub, je Ziel-Id,
  *           nur während eines Laufs (lib/github-backup, bei Bedarf angelegt)
+ *   models/ Whisper-Modelle für die Transkription auf dem Server, nur auf
+ *           Admin-Aktion geladen (lib/transcription/models.ts) — nicht sichern
+ *   transkription/ Arbeitsordner je Transkription (Tonspur, Abschnitte),
+ *           nur während eines Laufs, danach gelöscht
  * Pfade darunter werden nie aus Nutzereingaben gebildet, nur aus Ids/Hashes.
  */
-export type DataArea = "files" | "repos" | "drops" | "teilen" | "github-sicherung";
+export type DataArea = "files" | "repos" | "drops" | "teilen" | "github-sicherung" | "models" | "transkription";
 
 export function dataDir(): string {
   return path.resolve(process.env.DATA_DIR || "./data/app");
