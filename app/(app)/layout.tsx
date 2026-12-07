@@ -55,7 +55,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
 
   // Seitenleiste: „Heute“ springt zur Zusammenfassung auf der Übersicht.
-  // „Notizen“ kommt mit Paket B dazu.
   const sideItems: ShellNavItem[] = [
     { href: "/", label: "Übersicht", icon: "home", current: "exact" },
     {
@@ -68,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       badge: tasks.overdue,
       badgeLabel: `${tasks.overdue} überfällig`,
     },
+    { href: "/notizen", label: "Notizen", icon: "notes" },
     ...(inbox
       ? [
           {
@@ -82,10 +82,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/projekte", label: "Projekte", icon: "folder", current: "exact" },
     { href: "/transfer", label: "Transfer", icon: "transfer" },
   ];
-  // Am Handy unten: die bisherigen vier Hauptpunkte; der Zähler steht an „Übersicht“ (dort ist „Heute“).
+  // Am Handy unten vier Hauptpunkte; der Zähler steht an „Übersicht“ (dort ist „Heute“).
+  // „Notizen“ statt „Projekte“: Projekte bleiben über die Schublade oben erreichbar.
   const bottomItems: NavItem[] = [
     { href: "/", label: "Übersicht", badge: tasks.overdue, badgeLabel: `${tasks.overdue} überfällig` },
-    { href: "/projekte", label: "Projekte" },
+    { href: "/notizen", label: "Notizen" },
     { href: "/suche", label: "Suche" },
     { href: "/transfer", label: "Transfer" },
   ];

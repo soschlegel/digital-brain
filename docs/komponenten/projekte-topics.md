@@ -13,10 +13,13 @@ Projekt und optional an einem Topic.
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
 | `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
-| `/projekte/<slug>` | Reiter **Übersicht**: Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“, Projekt bearbeiten (mit Farbe), **KI-Auswertung** ([llm.md](llm.md); auch auf der Topic-Übersicht), Zeilen „Export und Sicherung“ (ZIP, GitHub, Privat) und „Gefahrenbereich“ (Löschen) | Lesen; Formulare nur Manager |
-| `/projekte/<slug>/<reiter>` | Inhaltsreiter Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
-| `/projekte/<slug>/mitglieder` | Projektmitglieder | nur Manager |
-| `/projekte/<slug>/topics/<topic>` | dieselben Reiter für das Topic, dazu Mitglieder | wirksame Topic-Rolle |
+| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5) | Lesen; „+ Topic“ nur Manager |
+| `/projekte/<slug>/<abschnitt>` | Inhalt: Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
+| `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
+| `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
+| `/projekte/<slug>/ki` | Einstellungen → **KI-Auswertung** (`PlaceLlmSettings`, [llm.md](llm.md); ohne Endpunkte ein Hinweis) | nur Manager |
+| `/projekte/<slug>/sicherung` | Einstellungen → **Export und Sicherung**: ZIP-Export, Sicherung nach GitHub | alle, die das Projekt sehen (GitHub ab Leserecht am Projekt) |
+| `/projekte/<slug>/topics/<topic>[/…]` | dasselbe für das Topic (Profil ohne Farbe und Privat; „Topic löschen“ nur für Projekt-Manager) | wirksame Topic-Rolle |
 | `/verwaltung` | Administration: MFA-Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender | nur Admin |
 | `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
 | `/verwaltung/private-projekte` | Private Projekte ohne Einblick: Name, Eigentümer, Anlagedatum, Löschen nach Namensbestätigung | nur Admin |
@@ -38,9 +41,20 @@ die Seite nach dem Absenden neu und das Formular ist wieder zu (die
 Meldung steht darin). Repos hatten schon „Neues Repo“ als `<details>` und
 bleiben so.
 
-Die Reiter stehen in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
-und `…/topics/[topicSlug]/layout.tsx`. Wer nur Topic-Rechte hat, sieht am
-Projekt nur die Übersicht mit seinen Topics. Seiten laden über
+Die **Abschnittsleiste** (links ab `xl`, darunter wischbare Reiterzeile,
+[oberflaeche.md](oberflaeche.md#abschnittsleiste-von-projekt-und-topic))
+steht in den Layouts `app/(app)/projekte/[projectSlug]/(projekt)/layout.tsx`
+und `…/topics/[topicSlug]/layout.tsx`; welche Einträge erscheinen,
+entscheidet `placeSections` aus den Rechten der Sicht (`canManage`,
+Leserecht am Ort). Wer nur Topic-Rechte hat, sieht am Projekt nur die
+Übersicht mit seinen Topics und „Export und Sicherung“.
+
+**Alte Adressen:** Die Reiter-Adressen sind unverändert. Die Formulare der
+früheren Übersicht hatten keine eigene Adresse; wer `/projekte/<slug>`
+aufruft, landet auf der Übersicht und findet sie links unter
+„Einstellungen“. Speichern im Profil führt zurück aufs Profil (bei neuem
+Kurznamen unter der neuen Adresse), Löschen wie bisher auf die Liste bzw.
+das Projekt. Seiten laden über
 `loadProjectContent(slug)` bzw. `loadTopicContent(slug, topicSlug)`
 (`app/(app)/projekte/[projectSlug]/load.ts`), die die Sichtbarkeit über
 `lib/access` prüfen.
@@ -146,8 +160,8 @@ Suche, MCP, Git, WebSocket, Export, direkte Adresse → 404).
 
 - **Anlegen:** Haken „Privates Projekt“ im Formular (`createProject` mit
   `isPrivate`, steht im AuditLog `project.create`).
-- **Umschalten:** Abschnitt „Privat“ auf der Projekt-Übersicht, nur für den
-  Eigentümer (`setProjectPrivacy`, AuditLog `project.privacy` mit `from`/`to`).
+- **Umschalten:** Zeile „Privat“ unter Einstellungen → Profil
+  (`/projekte/<slug>/profil`), nur für den Eigentümer (`setProjectPrivacy`, AuditLog `project.privacy` mit `from`/`to`).
   Die Rückfrage sagt beim Einschalten, dass Admins bisher Zugriff hatten,
   beim Ausschalten, dass sie danach alles sehen.
 - **Kennzeichen:** Marke „Privat“ (`components/private-badge.tsx`) in der
@@ -248,4 +262,6 @@ Liste nur für Admins), `tests/db/access.db.test.ts`,
 `e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
 (Einladen/Sperren); Rechte je Nutzer: `tests/db/user-assignments.db.test.ts`,
 `e2e/benutzerverwaltung.spec.ts`; Farbe und Anheften:
-`tests/db/navigation.db.test.ts`, `e2e/oberflaeche.spec.ts`.
+`tests/db/navigation.db.test.ts`, `e2e/oberflaeche.spec.ts`;
+Abschnittsleiste und Einstellungsseiten: `tests/db/note-browser.db.test.ts`
+(Zähler mit Rechten), `e2e/notizen-ansicht.spec.ts`.

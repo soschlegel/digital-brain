@@ -34,7 +34,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await createTopic(page, "Lesestoff");
 
   // Reiter nach „Notizen“ und „Aufgaben“
-  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link")).toHaveText(["Übersicht", "Notizen", "Aufgaben", "Links", "Dateien", "Grafiken", "Repos", "Mitglieder"]);
+  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link")).toHaveText(["Übersicht", "Notizen", "Aufgaben", "Links", "Dateien", "Grafiken", "Repos", "Profil", "Mitglieder", "KI-Auswertung", "Export und Sicherung"]);
   await page.getByRole("link", { name: "Links", exact: true }).click();
   await expect(page).toHaveURL(`${projectUrl}/links`);
   await expect(page.getByTestId("bookmarks-empty")).toBeVisible();

@@ -6,14 +6,14 @@
 import { request as apiRequest, expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, openAccountMenu, uid } from "./support/helpers";
+import { createProject, loginAsAdmin, openAccountMenu, sections, uid } from "./support/helpers";
 
 const BASE = `http://localhost:${process.env.E2E_PORT ?? 3200}`;
 
 test("Bild in einer Notiz: Klick öffnet Vollbild, Escape schließt, Link hat Vorrang; eigene Links bleiben im Fenster", async ({ page, context }) => {
   await loginAsAdmin(page);
   await createProject(page, `E2E Bilder ${uid()}`);
-  await page.getByRole("link", { name: "Notizen", exact: true }).click();
+  await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
   await page.getByRole("link", { name: "Neue Notiz" }).click();
   await page.getByLabel("Titel").fill("Bilder");
   await fillNote(

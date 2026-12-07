@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
 
 /** Mitglied per E-Mail an Projekt (Pfad ohne Topic) oder Topic eintragen. */
 async function addMember(page: Page, url: string, email: string, role: string) {
@@ -98,7 +98,8 @@ test("Projektfarbe wählen erscheint in Leiste und Kopf; Anheften", async ({ pag
   await createProject(page, name);
   const slug = new URL(page.url()).pathname.split("/")[2];
 
-  // Radio-Gruppe mit Namen
+  // Radio-Gruppe mit Namen (Einstellungen → Profil)
+  await openSettings(page, "Profil");
   const field = page.getByTestId("project-color-field");
   await expect(field.getByRole("radio")).toHaveCount(10);
   await field.getByRole("radio", { name: "Türkis" }).check({ force: true });

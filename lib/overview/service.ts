@@ -74,9 +74,19 @@ export const RECENT_MAX = 50;
  * Quellart liefert höchstens `limit` Zeilen (bereits gefiltert), danach wird
  * zusammengeführt und gekürzt.
  */
-export async function listRecentChanges(actor: Actor, opts: { limit?: number } = {}): Promise<RecentItem[]> {
+export async function listRecentChanges(
+  actor: Actor,
+  opts: {
+    limit?: number;
+    /** Nur dieser Ort (Übersicht eines Projekts bzw. Topics): `topicId` fehlt = Projekt samt sichtbaren Topics. */
+    place?: { projectId: string; topicId?: string | null };
+  } = {},
+): Promise<RecentItem[]> {
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 15)), RECENT_MAX);
-  const where = await readableWhere(actor);
+  const readable = await readableWhere(actor, opts.place ? { projectId: opts.place.projectId } : {});
+  const where = opts.place
+    ? { AND: [readable, { projectId: opts.place.projectId, ...(opts.place.topicId !== undefined ? { topicId: opts.place.topicId } : {}) }] }
+    : readable;
 
   const [notes, files, diagrams, repos, bookmarks] = await Promise.all([
     prisma.note.findMany({

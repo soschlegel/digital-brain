@@ -113,8 +113,14 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
   );
 }
 
-export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: string }) {
+/**
+ * Ansicht einer Notiz. In der Notizen-Ansicht (`/notizen`, dritte Spalte)
+ * steht der Rücksprung im Kopf der Seite (`backHref: null`), und nach dem
+ * Löschen geht es zurück in deren Liste (`listHref`).
+ */
+export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
   const note = await loadNoteHere(ctx, noteId);
+  const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
   const href = noteHref(ctx.place, note.id);
   const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
@@ -125,9 +131,11 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
           beginnt: Rücksprung und Knöpfe in einer Zeile, darunter Titel und Stand. */}
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={noteHref(ctx.place)} className="link text-sm">
-            ← Notizen
-          </Link>
+          {back && (
+            <Link href={back} className="link text-sm">
+              ← Notizen
+            </Link>
+          )}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <IndexHint status={status} />
             {note.canEdit && (
@@ -157,7 +165,7 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen.</p>
                   <ActionForm
-                    action={deleteNoteAction.bind(null, note.id, noteHref(ctx.place))}
+                    action={deleteNoteAction.bind(null, note.id, listHref ?? noteHref(ctx.place))}
                     submitLabel="Notiz löschen"
                     submitClassName="btn-danger"
                     confirm={`Notiz „${note.title}“ wirklich löschen?`}

@@ -317,7 +317,19 @@ export async function readableWhere(
   actor: Actor,
   opts: { projectId?: string } = {},
 ): Promise<{ OR: Array<Record<string, unknown>> }> {
-  const s = await readableScope(actor, opts);
+  return readableWhereOfScope(await readableScope(actor, opts));
+}
+
+/**
+ * Wie `readableWhere`, aber aus bereits geladenen Sichten
+ * (`listVisibleProjects`) — für Aufrufer, die die Sichten ohnehin brauchen
+ * (Notizen-Baum), damit die Rechte nicht zweimal geladen werden.
+ */
+export function readableWhereOfViews(views: ProjectView[]): { OR: Array<Record<string, unknown>> } {
+  return readableWhereOfScope(scopeOfViews(views));
+}
+
+function readableWhereOfScope(s: { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] }): { OR: Array<Record<string, unknown>> } {
   return {
     OR: [
       {

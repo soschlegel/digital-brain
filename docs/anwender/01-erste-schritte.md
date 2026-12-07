@@ -73,6 +73,7 @@ Links steht auf jeder Seite die **Seitenleiste**. Ganz oben die Hauptpunkte:
 |---|---|
 | **Übersicht** | Startseite mit Schnellnotiz und Neuestem |
 | **Heute** | Springt zu den heute fälligen Aufgaben auf der Übersicht. Die graue Zahl zählt heute fällige und überfällige Aufgaben, eine rote Zahl die überfälligen. |
+| **Notizen** | Alle Notizen in drei Spalten: Projekte und Topics, die Notizen eines Orts, die gewählte Notiz (siehe [Alle Notizen auf einen Blick](05-notizen.md#alle-notizen-auf-einen-blick)) |
 | **Posteingang** | Nur mit verbundenem Postfach: deine Mails zum Übernehmen als Notiz |
 | **Projekte** | Liste aller deiner Projekte, zum Anlegen und Ordnen |
 | **Transfer** | Dinge zwischen deinen Geräten weitergeben |
@@ -96,7 +97,7 @@ Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem
 
 ![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
 
-Auf dem Handy stehen die Hauptpunkte in einer Leiste unten, die Projekte öffnest du mit dem Knopf oben links. Was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+Auf dem Handy stehen die Hauptpunkte in einer Leiste unten (mit **Notizen**), die Projekte öffnest du mit dem Knopf oben links. Was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
 
 Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 
@@ -106,8 +107,8 @@ Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt d
 
 1. Drück in der Seitenleiste auf **+ Projekt**, gib einen Namen ein und drück auf **Projekt anlegen**.
 2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
-3. Öffne ein Topic, Reiter **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
-4. Zieh im Reiter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
+3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
+4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
 5. Warte einen Moment und such über **Suchen oder springen …** nach einem Wort aus der Notiz.
 6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit** die Zwei-Faktor-Anmeldung ein.
 

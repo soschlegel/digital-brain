@@ -21,7 +21,7 @@ Dazu kommen zwei besondere Fälle:
 
 ## Mitglied hinzufügen
 
-Das geht im Reiter **Mitglieder** eines Projekts oder Topics. Den Reiter siehst du nur, wenn du dort verwalten darfst.
+Das geht links unter **Einstellungen** → **Mitglieder** eines Projekts oder Topics (schmal hinter dem Reiter **Einstellungen**). Den Punkt siehst du nur, wenn du dort verwalten darfst.
 
 1. Gib bei **E-Mail-Adresse** genau die Adresse ein, mit der die Person eingeladen wurde.
 2. Wähle die **Rolle**.
@@ -33,7 +33,7 @@ Admins sehen statt des Adressfelds eine Auswahl **Nutzer** mit allen eingeladene
 
 In der Liste kannst du eine Rolle ändern (Rolle wählen, dann erscheint **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
 
-![Reiter „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
+![Einstellungen → „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
 
 ## Die Projekt-Rolle gilt auch für neue Topics
 

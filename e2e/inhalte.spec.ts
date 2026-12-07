@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, sections, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
 async function expectIndexState(page: Page, state: string) {
@@ -17,7 +17,7 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   await createProject(page, project);
   await createTopic(page, "Ablage");
 
-  await page.getByRole("link", { name: "Notizen", exact: true }).click();
+  await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
   await expect(page.getByTestId("notes-empty")).toBeVisible();
   await page.getByRole("link", { name: "Neue Notiz" }).click();
   await page.getByLabel("Titel").fill("Meine erste Notiz");

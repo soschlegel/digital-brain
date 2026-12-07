@@ -13,7 +13,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { unzip } from "../tests/support/unzip";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
+import { createProject, createTopic, expand, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
 
 // Kleinstes gültiges PNG (1×1).
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
@@ -109,8 +109,8 @@ test("Projekt exportieren: Inhalte, relative Verweise, Rechte des zweiten Nutzer
   await page.getByRole("button", { name: "Hinzufügen" }).click();
   await expect(page.getByTestId(`member-${email}`)).toBeVisible();
 
-  // Export des ganzen Projekts.
-  await page.goto(projectUrl);
+  // Export des ganzen Projekts (Einstellungen → Export und Sicherung).
+  await page.goto(`${projectUrl}/sicherung`);
   await page.getByTestId("export-summary-button").click();
   await expect(page.getByTestId("export-count-notes")).toHaveText("3 Notizen");
   await expect(page.getByTestId("export-count-files")).toHaveText("2 Dateien");
@@ -147,7 +147,7 @@ test("Projekt exportieren: Inhalte, relative Verweise, Rechte des zweiten Nutzer
 
   // Zweiter Nutzer: nur das Topic „Offen“, keine Projekt-Wurzel.
   const user = await loggedInPage(browser, email);
-  await user.goto(projectUrl);
+  await user.goto(`${projectUrl}/sicherung`);
   const limited = await downloadExport(user);
   expect([...limited.zip.keys()].sort()).toEqual(["README.md", "topics/offen/notizen/Offene Notiz.md"]);
   expect(limited.text("README.md")).toContain("Inhalte direkt am Projekt");
@@ -158,7 +158,7 @@ test("Projekt exportieren: Inhalte, relative Verweise, Rechte des zweiten Nutzer
   await user.context().close();
 
   // Topic-Export: Inhalte des Topics in der Wurzel.
-  await page.goto(`${projectUrl}/topics/geheim`);
+  await page.goto(`${projectUrl}/topics/geheim/sicherung`);
   const topicExport = await downloadExport(page);
   expect(topicExport.fileName).toMatch(new RegExp(`^digital-brain-${projectSlug}-geheim-`));
   expect([...topicExport.zip.keys()].sort()).toEqual(["README.md", "notizen/Geheime Notiz.md"]);
@@ -171,6 +171,7 @@ test.describe("Mobil", () => {
   test("Übersicht und Download bedienbar, kein waagerechtes Scrollen", async ({ page }) => {
     await loginAsAdmin(page);
     await createProject(page, `E2E Export mobil mit sehr langer Bezeichnung ${uid()}`);
+    await openSettings(page, "Export und Sicherung");
     await page.getByTestId("export-summary-button").tap();
     await expect(page.getByTestId("export-summary")).toBeVisible();
     const button = page.getByTestId("export-download");

@@ -67,6 +67,31 @@ export async function expand(page: Page, testId: string) {
 /** Menü „Mehr“ einer Detailseite (Suchindex, Verschieben, Löschen). */
 export const openMoreMenu = (page: Page) => expand(page, "content-more");
 
+/**
+ * Abschnitte eines Projekts bzw. Topics (Leiste links bzw. schmal die
+ * Reiterzeile; beide heißen „Bereiche“, sichtbar ist je Breite eine). Nötig,
+ * weil „Notizen“ auch in der Seitenleiste steht.
+ */
+export const sections = (page: Page) => page.getByRole("navigation", { name: "Bereiche" });
+
+const SETTINGS_PATH = { Profil: "profil", Mitglieder: "mitglieder", "KI-Auswertung": "ki", "Export und Sicherung": "sicherung" } as const;
+
+/**
+ * Einstellungsseite des aktuellen Projekts bzw. Topics über die
+ * Abschnittsleiste öffnen. Schmal stehen die Einstellungen hinter dem Reiter
+ * „Einstellungen“ (dann eine zweite Zeile mit den Unterseiten).
+ */
+export async function openSettings(page: Page, label: keyof typeof SETTINGS_PATH) {
+  const direct = sections(page).getByRole("link", { name: label, exact: true });
+  if (await direct.isVisible()) {
+    await direct.click();
+  } else {
+    await sections(page).getByRole("link", { name: "Einstellungen", exact: true }).click();
+    await page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: label, exact: true }).click();
+  }
+  await expect(page).toHaveURL(new RegExp(`/${SETTINGS_PATH[label]}$`));
+}
+
 /** Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden). */
 export const openAccountMenu = (page: Page) => expand(page, "account-menu");
 
