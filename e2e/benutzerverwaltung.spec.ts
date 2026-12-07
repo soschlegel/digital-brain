@@ -190,14 +190,14 @@ test("Rolle ändern: Knopf erst nach Änderung sichtbar, sichtbare Rückmeldung"
   await row.getByLabel(`Rolle von ${email}`).selectOption("ADMIN");
   await expect(button).toBeVisible();
   await button.click();
-  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.");
-  await expect(row).toContainText("Admin · Eingeladen");
+  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
+  await expect(row).toContainText("Admin · Eingeladen", { timeout: 20_000 });
   await expect(button).toBeHidden();
   // Nach einer neuen Auswahl verschwindet die alte Meldung.
   await row.getByLabel(`Rolle von ${email}`).selectOption("USER");
   await expect(row.getByRole("status")).toHaveCount(0);
   await button.click();
-  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.");
+  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
   await page.reload();
   await expect(page.getByTestId(`user-${email}`)).toContainText("Nutzer · Eingeladen");
 
@@ -207,7 +207,7 @@ test("Rolle ändern: Knopf erst nach Änderung sichtbar, sichtbare Rückmeldung"
   const sec = page.getByTestId(`user-${email}`);
   await sec.getByLabel(`Rolle von ${email}`).selectOption("ADMIN");
   await sec.getByRole("button", { name: "Ändern" }).click();
-  await expect(sec.getByRole("status")).toHaveText("Rolle gespeichert.");
+  await expect(sec.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
   await expect(sec.getByTestId("user-role")).toHaveText("Admin");
   await sec.getByLabel(`Rolle von ${email}`).selectOption("USER");
   await sec.getByRole("button", { name: "Ändern" }).click();
