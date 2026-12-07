@@ -99,8 +99,10 @@ body {
     padding-left: 0.875rem;
     padding-right: 0.875rem;
   }
-  /* Bildschirmtastatur offen: die untere Leiste nimmt dann nur Platz weg. */
-  body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea, select, [contenteditable="true"]):focus) .bottom-nav {
+  /* Bildschirmtastatur offen: die untere Leiste nimmt dann nur Platz weg.
+     Erkannt über den sichtbaren Bereich (components/shell/keyboard-watch.tsx),
+     nicht über :focus — ein Feld kann den Fokus ohne Tastatur haben. */
+  html[data-tastatur="offen"] .bottom-nav {
     display: none;
   }
 }
