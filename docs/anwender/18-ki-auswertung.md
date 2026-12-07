@@ -13,8 +13,8 @@ Welches Modell das ist, legt ein Admin fest. Es kann ein Rechner im eigenen Netz
 
 Das darf, wer ein Projekt oder Topic verwaltet (Rolle **Verwalten**).
 
-1. Öffne die **Übersicht** des Projekts oder Topics.
-2. Im Abschnitt **KI-Auswertung** wählst du unter **KI-Endpunkt** ein Modell. Topics können auch **Vom Projekt erben** oder **Keine KI-Auswertung** wählen.
+1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **KI-Auswertung**.
+2. Dort wählst du unter **KI-Endpunkt** ein Modell. Topics können auch **Vom Projekt erben** oder **Keine KI-Auswertung** wählen.
 3. Hake an, was dort laufen soll: **Fragen beantworten (Suche)** und **Zusammenfassen und Verschlagworten**.
 4. **Speichern**.
 

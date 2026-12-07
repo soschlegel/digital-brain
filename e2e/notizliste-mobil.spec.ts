@@ -1,7 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, loginAsAdmin, sections, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true, userAgent: pixel.userAgent });
@@ -14,7 +14,7 @@ test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: pixel.devic
 test("Notizliste schmal: Titel ungekürzt, Angaben in zweiter Zeile", async ({ page }) => {
   await loginAsAdmin(page);
   await createProject(page, `E2E Liste ${uid()}`);
-  await page.getByRole("link", { name: "Notizen", exact: true }).click();
+  await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
 
   const title = "Geschenk- und Wunschliste für Geburtstag und Weihnachten";
   await page.getByRole("link", { name: "Neue Notiz" }).click();

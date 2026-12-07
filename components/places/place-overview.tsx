@@ -1,0 +1,89 @@
+import Link from "next/link";
+
+import { RecentList } from "@/components/overview/recent-list";
+import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { Row, RowList, Section } from "@/components/ui/rows";
+import type { Actor } from "@/lib/access";
+import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
+import { listRecentChanges } from "@/lib/overview/service";
+import { listTasks } from "@/lib/tasks/service";
+
+const RECENT_LIMIT = 6;
+const TASK_LIMIT = 5;
+
+/**
+ * Inhalt der Übersicht eines Orts (Projekt samt sichtbaren Topics bzw. ein
+ * Topic): zuletzt Geändertes und offene Aufgaben, kurz. Gefiltert über die
+ * Dienste (lib/overview, lib/tasks → readableWhere in lib/access). Ohne
+ * Leserecht am Projekt selbst (nur einzelne Topics) zeigt das Projekt nur
+ * Änderungen und Aufgaben dieser Topics — dieselben Filter wie überall.
+ */
+export async function PlaceActivity({
+  actor,
+  projectId,
+  topicId,
+  tasksHref,
+}: {
+  actor: Actor;
+  projectId: string;
+  /** undefined = Projekt samt sichtbaren Topics. */
+  topicId?: string;
+  /** Link „Alle Aufgaben“ (Reiter), null = kein Reiter (nur einzelne Topics). */
+  tasksHref: string | null;
+}) {
+  const now = new Date();
+  const [recent, tasks] = await Promise.all([
+    listRecentChanges(actor, { limit: RECENT_LIMIT, place: { projectId, ...(topicId ? { topicId } : {}) } }),
+    listTasks(actor, { projectId, ...(topicId ? { topicId } : {}), status: "open", limit: TASK_LIMIT + 1 }),
+  ]);
+  return (
+    <div className="grid items-start gap-6 2xl:grid-cols-2">
+      <Section title="Zuletzt geändert" testId="place-recent">
+        <RecentList items={recent} now={now} selfId={actor.userId} />
+      </Section>
+      <Section
+        title="Offene Aufgaben"
+        testId="place-tasks"
+        action={
+          tasksHref && tasks.length > 0 ? (
+            <Link href={tasksHref} className="link text-sm">
+              Alle Aufgaben
+            </Link>
+          ) : undefined
+        }
+      >
+        {tasks.length === 0 ? (
+          <p className="muted text-sm">Keine offenen Aufgaben. Eine Zeile wie „- [ ] Angebot einholen bis Freitag“ in einer Notiz wird zur Aufgabe.</p>
+        ) : (
+          <RowList>
+            {tasks.slice(0, TASK_LIMIT).map((t) => (
+              <Row
+                key={t.id}
+                testId="place-task"
+                href={t.href}
+                title={<span className="[overflow-wrap:anywhere]">{t.text}</span>}
+                sub={
+                  <span className="flex flex-wrap gap-x-1.5">
+                    <span className="truncate">{t.topicName && !topicId ? `${t.topicName} › ${t.noteTitle}` : t.noteTitle}</span>
+                    {t.dueDate && <span>· fällig {formatDue(t.dueDate)}</span>}
+                  </span>
+                }
+              />
+            ))}
+          </RowList>
+        )}
+      </Section>
+      <LiveRefresh
+        types={["note.created", "note.updated", "note.moved", "note.deleted", "file.created", "file.updated", "file.moved", "file.deleted", "diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted", ...BOOKMARK_EVENTS, "git.pushed"]}
+        projectId={projectId}
+        {...(topicId ? { topicId } : {})}
+        delayMs={800}
+      />
+    </div>
+  );
+}
+
+function formatDue(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}

@@ -12,7 +12,7 @@ import path from "node:path";
 import { devices, expect, request as apiRequest, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, HOME_URL, inviteUser, loginAsAdmin, devLogin, uid } from "./support/helpers";
+import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, sections, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({
@@ -57,7 +57,7 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Projekte", "Suche", "Transfer"]) {
+  for (const label of ["Übersicht", "Notizen", "Suche", "Transfer"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
@@ -108,7 +108,7 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   // Notiz im mobilen Editor anlegen
   await page.goto("/projekte");
   await page.getByRole("link", { name }).first().tap();
-  await page.getByRole("link", { name: "Notizen" }).first().tap();
+  await sections(page).getByRole("link", { name: "Notizen" }).tap();
   await page.getByRole("link", { name: /Neue Notiz/ }).first().tap();
   await page.locator("#note-title").fill("Unterwegs geschrieben");
   const toolbar = page.getByTestId("editor-toolbar");

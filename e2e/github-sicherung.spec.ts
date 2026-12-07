@@ -60,12 +60,12 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
 
   // Ohne Ziel: Bearbeiter sieht den Abschnitt gar nicht.
   const ed = await loggedInPage(browser, editor);
-  await ed.goto(projectUrl);
+  await ed.goto(`${projectUrl}/sicherung`);
   await expect(ed.getByTestId("project-title")).toBeVisible();
   await expect(ed.getByTestId("github-backup")).toHaveCount(0);
 
   // Verwalter: Abschnitt mit Anleitung und Hinweis.
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/sicherung`);
   const section = page.getByTestId("github-backup");
   await expect(section.getByTestId("github-backup-summary")).toContainText("nicht eingerichtet");
   await expand(page, "github-backup");
@@ -104,7 +104,7 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
   const first = git(["rev-parse", "main"], bare).trim();
 
   // Bearbeiter: sieht Ziel und „Jetzt sichern“, aber kein Einrichten. Zweiter Lauf ohne Änderungen.
-  await ed.goto(projectUrl);
+  await ed.goto(`${projectUrl}/sicherung`);
   const edSection = ed.getByTestId("github-backup");
   await expand(ed, "github-backup");
   await expect(edSection.getByTestId("github-backup-ok")).toBeVisible();
@@ -117,7 +117,7 @@ test("Verwalter richtet ein und sichert, Bearbeiter löst aus, Leser sieht nur d
 
   // Leser: Stand sichtbar, kein Knopf.
   const vi = await loggedInPage(browser, viewer);
-  await vi.goto(projectUrl);
+  await vi.goto(`${projectUrl}/sicherung`);
   const viSection = vi.getByTestId("github-backup");
   await expand(vi, "github-backup");
   await expect(viSection.getByTestId("github-backup-target")).toContainText(`${owner}/sicherung`);

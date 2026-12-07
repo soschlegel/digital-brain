@@ -23,7 +23,7 @@ Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. 
 Normalerweise dürfen Admins der Installation in jedes Projekt hineinschauen. Soll das bei einem Projekt nicht so sein, machst du es **privat**. Ein Admin sieht dann nur noch, **dass** es das Projekt gibt: seinen Namen, wem es gehört und wann es angelegt wurde. Notizen, Dateien, Links, Grafiken, Repos, Aufgaben, Topics und Mitglieder bleiben ihm verborgen, auch in der Suche, auf der Übersicht, im Export und über KI-Assistenten.
 
 - **Beim Anlegen:** Setz im Formular **Neues Projekt** (unter **+ Projekt**) den Haken bei **Privates Projekt**.
-- **Später:** Öffne das Projekt, Reiter **Übersicht**. Unter **Export und Sicherung** steht die Zeile **Privat** mit **Privat schalten** oder **Nicht mehr privat**. Die Zeile sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
+- **Später:** Öffne das Projekt und links unter **Einstellungen** den Punkt **Profil**. Unter **Sichtbarkeit** steht die Zeile **Privat** mit **Privat schalten** oder **Nicht mehr privat**. Die Zeile sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
 
 Private Projekte tragen in der Liste und oben am Projekt die Marke **Privat**, in der Seitenleiste ein kleines Schloss.
 
@@ -43,7 +43,7 @@ Ein Topic ist ein Unterbereich eines Projekts, zum Beispiel „Beete“ und „G
 
 Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
-1. Öffne das Projekt, dann den Reiter **Übersicht**.
+1. Öffne das Projekt, dann links **Übersicht**. (Aus der Ansicht **Notizen** geht es auch: **+ Topic** unter dem Projekt führt hierher, das Formular ist dann schon offen.)
 2. Drück unter der Liste der Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
 3. Fülle es aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
 
@@ -51,20 +51,25 @@ Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 Notizen, Links, Dateien, Grafiken und Repos kannst du entweder direkt am Projekt oder in einem Topic ablegen.
 
-## Die Reiter
+## Die Abschnitte
 
-Ein Projekt und jedes Topic haben dieselben Reiter:
+Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **Inhalt** steht, was dort liegt, unter **Einstellungen**, was du dort einstellen darfst. An **Notizen** und **Aufgaben** steht eine kleine Zahl: wie viele Notizen dort liegen und wie viele Aufgaben noch offen sind.
 
-| Reiter | Was du dort findest |
+| Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Bearbeiten (mit Farbe), **Export und Sicherung**, **Gefahrenbereich** mit Löschen |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
 | **Dateien** | Hochgeladene Dateien, siehe [Dateien](06-dateien.md) |
 | **Grafiken** | Diagramme und Zeichnungen, siehe [Grafiken](08-grafiken.md) |
 | **Repos** | Quellcode, siehe [Repos und Git](09-repos-und-git.md) |
-| **Mitglieder** | Wer mitarbeiten darf, nur für Verwalter |
+| **Profil** (Einstellungen) | Name, Kurzname, Beschreibung, beim Projekt die Farbe und **Privat**, ganz unten Löschen. Nur für Verwalter |
+| **Mitglieder** (Einstellungen) | Wer mitarbeiten darf, nur für Verwalter |
+| **KI-Auswertung** (Einstellungen) | Welches Sprachmodell hier arbeiten darf, nur für Verwalter, siehe [KI-Auswertung](18-ki-auswertung.md) |
+| **Export und Sicherung** (Einstellungen) | Als ZIP herunterladen und die Sicherung nach GitHub, für alle, die hier etwas sehen |
+
+Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile, die du seitlich wischst. Die Einstellungen stecken dort hinter **Einstellungen**; darunter erscheint dann eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung.
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
@@ -82,13 +87,13 @@ Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
 - **Ein Topic „Eingang“** ist praktisch für Schnellnotizen und Geteiltes vom Handy, die du später einsortierst.
 - Lieber wenige Topics mit guten Namen als viele kleine. Die Suche findet Inhalte ohnehin über alle Topics hinweg.
 
-## Bearbeiten und Löschen
+## Einstellungen eines Projekts
 
-Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen, Kurzname und Beschreibung ändern (**Speichern**). Ganz unten im **Gefahrenbereich** steht **Projekt löschen** beziehungsweise **Topic löschen**.
+Als Verwalter findest du links unter **Einstellungen** den Punkt **Profil**. Dort änderst du Namen, Kurzname und Beschreibung eines Projekts oder Topics (**Speichern**). Danach bleibst du auf dem Profil. Ganz unten im **Gefahrenbereich** steht **Projekt löschen** beziehungsweise **Topic löschen**. Ein Topic löschen darf nur, wer das ganze Projekt verwaltet.
 
 Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe, die in deiner Installation gerade am seltensten vorkommt — so sehen die ersten Projekte gleich verschieden aus; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
 
-![Übersicht eines Projekts: Topics, Projekt bearbeiten mit Farbe, Export und Sicherung, Gefahrenbereich](../../public/hilfe-bilder/projekt-einstellungen.png)
+![Einstellungen → Profil eines Projekts: Projekt bearbeiten mit Farbe, Sichtbarkeit und Gefahrenbereich, links die Abschnittsleiste](../../public/hilfe-bilder/projekt-einstellungen.png)
 
 > **Vorsicht:** Löschen entfernt alle Inhalte darin und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
@@ -116,8 +121,8 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben als Übersicht.
 
-1. Öffne das Projekt oder Topic, Reiter **Übersicht**.
-2. Drück unter **Export und Sicherung** in der Zeile **Als ZIP exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.
+1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **Export und Sicherung**. Den siehst du überall, wo du etwas lesen darfst.
+2. Drück in der Zeile **Als ZIP exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.
 3. Drück auf **Als ZIP herunterladen**. Der Browser lädt die Datei wie jeden anderen Download.
 
 Gut zu wissen:
@@ -128,11 +133,14 @@ Gut zu wissen:
 - Ist ein Projekt sehr groß, sagt dir die App das vor dem Start. Exportiere dann die Topics einzeln.
 - Ein Export ist keine Sicherung. Zurückspielen in die App kannst du ihn nicht.
 
+![Einstellungen → Export und Sicherung mit den Zeilen „Als ZIP exportieren“ und „Sicherung nach GitHub“](../../public/hilfe-bilder/projekt-sicherung.png)
+
 Denselben Inhalt kannst du auch laufend in ein privates Repository bei GitHub sichern lassen, siehe [Sicherung nach GitHub](19-sicherung-nach-github.md).
 
 ## Typische Stolpersteine
 
 - **„Ich sehe ein Projekt, aber keine Inhalte.“** Du bist nur für einzelne Topics eingetragen. Dann siehst du vom Projekt nur deren Namen.
 - **„Der Knopf + Topic fehlt.“** Topics anlegen darf nur, wer das Projekt verwalten darf.
-- **„Der Reiter Mitglieder fehlt.“** Den Reiter siehst du nur dort, wo du verwalten darfst.
+- **„Mitglieder und Profil fehlen.“** Diese Einstellungen siehst du nur dort, wo du verwalten darfst. **Export und Sicherung** steht trotzdem da.
+- **„Wo ist das Formular zum Bearbeiten hin?“** Es stand früher auf der Übersicht. Jetzt findest du es links unter **Einstellungen** → **Profil**.
 - **„Ich finde einen Inhalt nicht mehr.“** Probier die [Suche](07-suchen.md). Sie durchsucht alle Projekte und Topics, die du lesen darfst.

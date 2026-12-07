@@ -15,7 +15,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
 
 const FAKE = process.env.LLM_FAKE_URL ?? "";
 
@@ -85,6 +85,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     const project = `E2E KI ${id}`;
     await createProject(page, project);
     const projectUrl = page.url();
+    await openSettings(page, "KI-Auswertung");
     const settings = page.getByTestId("llm-place-settings");
     await expect(page.getByTestId("llm-place-effective")).toContainText("Wirksam: keine");
     await settings.getByTestId("llm-place-mode").selectOption({ label: `${extern} — fremder Dienst` });
@@ -97,10 +98,12 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await expect(page.getByTestId("llm-place-effective")).toContainText(lokal);
 
     // 4. Topic ohne KI
+    await page.goto(projectUrl);
     await createTopic(page, "Ohne KI");
     await page.getByTestId("topic-list").getByRole("link", { name: "Ohne KI" }).click();
     await expect(page.getByTestId("topic-title")).toHaveText("Ohne KI");
     const topicUrl = page.url();
+    await openSettings(page, "KI-Auswertung");
     await expect(page.getByTestId("llm-place-effective")).toContainText("vom Projekt geerbt");
     await page.getByTestId("llm-place-mode").selectOption("none");
     await page.getByTestId("llm-place-settings").getByRole("button", { name: "Speichern" }).click();
@@ -150,7 +153,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await page.goto("/verwaltung/ki");
     await expect(page.getByTestId("llm-endpoint").first()).toBeVisible();
     await noOverflow(page);
-    await page.goto(projectUrl);
+    await page.goto(`${projectUrl}/ki`);
     await expect(page.getByTestId("llm-place-settings")).toBeVisible();
     await noOverflow(page);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -175,7 +178,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await card2.getByLabel("Eingeschaltet").uncheck();
     await card2.getByRole("button", { name: "Speichern" }).click();
     await expect(card2.getByTestId("llm-status")).toContainText("ausgeschaltet");
-    await page.goto(projectUrl);
+    await page.goto(`${projectUrl}/ki`);
     await expect(page.getByTestId("llm-place-effective")).toContainText("ausgeschaltet");
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
     await expect(page.getByTestId("search-hit").first()).toBeVisible();

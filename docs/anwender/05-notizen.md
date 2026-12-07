@@ -2,9 +2,25 @@
 
 Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, formatierst und später wiederfindest. Du schreibst sie in Markdown. Das ist eine einfache Art, Text auszuzeichnen, und der Editor hilft dir dabei. Gleich daneben sammelst du Links zu Webseiten (siehe [Links sammeln](#links-sammeln)).
 
+## Alle Notizen auf einen Blick
+
+**Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
+
+1. **Links** deine Projekte mit ihren Topics. Unter jedem Projekt stehen **Direkt am Projekt** und die Topics, daneben die Zahl der Notizen. Der Pfeil vor einem Projekt klappt es zu und auf. Darfst du ein Projekt verwalten, steht darunter **+ Topic**.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
+3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
+
+Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
+
+Was du gerade siehst, steht in der Adresse im Browser. Du kannst die Seite also neu laden, mit **Zurück** im Browser einen Schritt zurückgehen oder die Adresse jemandem schicken. Wer den Ort nicht lesen darf, bekommt „Nicht gefunden“. Ändert jemand eine Notiz, ziehen Spalten und Zahlen nach kurzer Zeit von selbst nach.
+
+Bei mittlerer Fensterbreite stehen nur die Liste und die Notiz nebeneinander. Mit **Projekte und Topics zeigen** blendest du die linke Spalte ein. Am Handy kommt eine Spalte nach der anderen, siehe [Notizen am Handy](11-am-handy.md#notizen-am-handy).
+
+![Notizen in drei Spalten: Projekte und Topics mit Zahlen, die Notizen im Topic Heizung, rechts die Notiz „Wartung Gastherme“](../../public/hilfe-bilder/notizen-spalten.png)
+
 ## Eine Notiz anlegen
 
-1. Öffne ein Projekt oder Topic und dann den Reiter **Notizen**.
+1. Öffne ein Projekt oder Topic und dann links **Notizen** (oder wähl in **Notizen** den Ort und drück **+ Notiz**).
 2. Drück auf **Neue Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
 3. Gib einen **Titel** ein und schreib los.
 4. Drück auf **Anlegen**.

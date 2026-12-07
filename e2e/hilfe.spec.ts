@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { createProject, inviteUser, loggedInPage, loginAsAdmin, openAccountMenu, uid } from "./support/helpers";
+import { createProject, inviteUser, loggedInPage, loginAsAdmin, openAccountMenu, sections, uid } from "./support/helpers";
 
 /** Titel des neuesten Release aus der echten CHANGELOG.md. */
 function latestTitle(): string {
@@ -72,7 +72,7 @@ test("Kontextlinks führen zum passenden Abschnitt", async ({ page }) => {
 
   // Im Notiz-Editor führt das „?“ zum Abschnitt über den Editor.
   await createProject(page, `E2E Hilfe ${uid()}`);
-  await page.getByRole("link", { name: "Notizen", exact: true }).click();
+  await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
   await page.getByRole("link", { name: "Neue Notiz" }).click();
   // Erst die Editor-Seite abwarten — sonst trifft der Klick noch das „?“ der Notizliste.
   await expect(page).toHaveURL(/\/notizen\/neu$/);

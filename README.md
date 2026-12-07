@@ -40,6 +40,15 @@ lässt sich zu einer Symbolleiste einklappen. Helles und dunkles Design folgen
 dem System. Am Handy öffnet ein Knopf den Projektbaum als Schublade, unten
 bleibt die Leiste mit den Hauptpunkten und „Neu“ für die Schnellnotiz.
 
+**Notizen in drei Spalten.** Eine eigene Ansicht zeigt alle lesbaren
+Notizen: links Projekte und Topics mit der Zahl der Notizen, in der Mitte
+die Notizen eines Orts mit Auszug, offenen Aufgaben und Anhängen (nach
+Änderung oder Titel sortiert), rechts die Notiz. Der Zustand steht in der
+Adresse (Zurück, Neuladen, Link weitergeben), die Seite geht auch ohne
+JavaScript; am Handy kommt eine Ebene nach der anderen.
+
+![Notizen in drei Spalten: Projekte und Topics, Notizen im Topic, die Notiz](public/hilfe-bilder/notizen-spalten.png)
+
 **Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
 fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
@@ -47,7 +56,11 @@ Projektfarbe und relativer Zeit), eine Schnellnotiz mit Zielauswahl und die
 offenen Aufgaben.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
-untergliedert werden können (eine Ebene). Notizen, Links, Dateien, Grafiken
+untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
+Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,
+Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) und Einstellungen
+(Profil mit Farbe und Privat, Mitglieder, KI-Auswertung, Export und
+Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Links, Dateien, Grafiken
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach

@@ -8,15 +8,16 @@ import { SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED, sidebarCookieName } from "@/lib/na
 import type { SidebarProject } from "@/lib/navigation/service";
 
 import { AccountMenu, isActive, type NavItem } from "../nav-links";
-import { FolderIcon, HomeIcon, InboxIcon, SearchIcon, SidebarIcon, TodayIcon, TransferIcon } from "./icons";
+import { FolderIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, SidebarIcon, TodayIcon, TransferIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTile } from "./project-color";
 import { NewDot, ProjectTree } from "./project-tree";
 
-export type IconKey = "home" | "today" | "folder" | "inbox" | "transfer" | "search";
+export type IconKey = "home" | "today" | "notes" | "folder" | "inbox" | "transfer" | "search";
 const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>> = {
   home: HomeIcon,
   today: TodayIcon,
+  notes: NotesIcon,
   folder: FolderIcon,
   inbox: InboxIcon,
   transfer: TransferIcon,

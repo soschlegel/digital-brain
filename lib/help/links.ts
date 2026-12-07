@@ -14,6 +14,8 @@ export const HELP_LINKS = {
   privateProjekteAdmin: "/hilfe/fuer-admins#private-projekte",
   mitglieder: "/hilfe/mitglieder-und-rechte",
   notizen: "/hilfe/notizen",
+  notizenAnsicht: "/hilfe/notizen#alle-notizen-auf-einen-blick",
+  projektEinstellungen: "/hilfe/projekte-und-topics#einstellungen-eines-projekts",
   notizEditor: "/hilfe/notizen#der-editor",
   notizVersionen: "/hilfe/notizen#versionen",
   verwendetIn: "/hilfe/notizen#verwendet-in",

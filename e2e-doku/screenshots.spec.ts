@@ -276,7 +276,7 @@ flowchart LR
   }
 
   // Farben verteilt die App selbst (seltenste zuerst); eine von Hand gewählt.
-  await page.goto("/projekte/fotos");
+  await page.goto("/projekte/fotos/profil");
   await page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" }).check({ force: true });
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" })).toBeChecked();
@@ -314,7 +314,24 @@ flowchart LR
   await page.goto(projectUrl);
   await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
   await shot(page, "projekt-uebersicht");
+  // Einstellungen auf eigenen Unterseiten (Abschnittsleiste links).
+  await page.goto(`${projectUrl}/profil`);
+  await expect(page.getByTestId("settings-title")).toHaveText("Profil");
   await shot(page, "projekt-einstellungen", undefined, true);
+  await page.goto(`${projectUrl}/sicherung`);
+  await expect(page.getByTestId("github-backup")).toBeVisible();
+  await shot(page, "projekt-sicherung");
+
+  // Notizen in drei Spalten: Baum, Notizen im Topic Heizung, die Notiz.
+  await page.goto(`/notizen?ort=${project}/heizung&notiz=${thermeId}`);
+  await expect(page.getByTestId("note-title")).toHaveText("Wartung Gastherme");
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(page, "notizen-spalten");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(page, "notizen-spalten-dunkel");
+  await page.emulateMedia({ colorScheme: "light" });
 
   await page.goto(`${projectUrl}/aufgaben`);
   await expect(page.getByTestId("task-item").first()).toBeVisible();
@@ -488,7 +505,7 @@ flowchart LR
     await maskFake();
     await shot(page, "ki-endpunkte", card);
 
-    await page.goto(`${projectUrl}/topics/heizung`);
+    await page.goto(`${projectUrl}/topics/heizung/ki`);
     const settings = page.getByTestId("llm-place-settings");
     await settings.getByTestId("llm-place-mode").selectOption({ label: "Arbeitsrechner (Ollama) — im eigenen Netz" });
     await settings.getByRole("button", { name: "Speichern" }).click();
@@ -532,6 +549,16 @@ flowchart LR
   await phone.goto(`${heizung}/notizen/${thermeId}`);
   await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(phone, "mobil-notiz");
+  // Notizen am Handy: eine Ebene nach der anderen.
+  await phone.getByTestId("bottom-nav").getByRole("link", { name: "Notizen" }).tap();
+  await expect(phone.getByTestId("notes-column-tree")).toBeVisible();
+  await shot(phone, "mobil-notizen-baum");
+  await phone.getByTestId("note-tree").locator(`[data-testid=tree-place][data-ort="${project}/garten"]`).tap();
+  await expect(phone.getByTestId("notes-column-list")).toBeVisible();
+  await shot(phone, "mobil-notizen-liste");
+  await phone.getByTestId("note-browser-item").filter({ hasText: "Pflanzplan Hochbeet" }).tap();
+  await expect(phone.getByTestId("note-title")).toHaveText("Pflanzplan Hochbeet");
+  await shot(phone, "mobil-notizen-notiz");
   await phone.goto(`${heizung}/dateien`);
   await phone.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
   await expect(phone.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();

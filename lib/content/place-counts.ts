@@ -1,0 +1,31 @@
+/**
+ * Zähler der Abschnittsleiste eines Projekts bzw. Topics: Notizen am Ort und
+ * offene Aufgaben (wie die Reiter sie zeigen). Zwei `COUNT`-Abfragen über
+ * vorhandene Indizes; Rechte aus der bereits geladenen Sicht (lib/access).
+ */
+import type { Prisma } from "@prisma/client";
+
+import { atLeast, readableWhereOfViews, type ProjectView } from "@/lib/access";
+import { prisma } from "@/lib/prisma";
+
+export type PlaceCounts = { notes: number; openTasks: number };
+
+/**
+ * `topicId` null = Projektseite: Notizen direkt am Projekt (wie der Reiter
+ * „Notizen“), offene Aufgaben im ganzen Projekt, soweit lesbar (wie der
+ * Reiter „Aufgaben“). Mit Topic: beides im Topic. Ohne Leserecht am Ort
+ * (Projektrolle „nur einzelne Topics“) gibt es keine Inhaltsreiter → null.
+ */
+export async function placeCounts(view: ProjectView, topicId: string | null): Promise<PlaceCounts | null> {
+  const role = topicId ? (view.topicRoles.get(topicId) ?? "NONE") : view.role;
+  if (!atLeast(role, "VIEWER")) return null;
+  const projectId = view.project.id;
+  const noteWhere: Prisma.NoteWhereInput = topicId
+    ? { projectId, topicId }
+    : { AND: [readableWhereOfViews([view]) as Prisma.NoteWhereInput, { projectId }] };
+  const [notes, openTasks] = await Promise.all([
+    prisma.note.count({ where: { projectId, topicId } }),
+    prisma.task.count({ where: { done: false, note: noteWhere } }),
+  ]);
+  return { notes, openTasks };
+}

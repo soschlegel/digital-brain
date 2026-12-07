@@ -1,0 +1,125 @@
+import Link from "next/link";
+
+import { formatDateTime } from "@/components/labels";
+import { PlusIcon } from "@/components/shell/icons";
+import { ProjectTile } from "@/components/shell/project-color";
+import type { NoteListItem } from "@/lib/content/note-browser";
+import { NOTE_PAGE_MAX, NOTE_PAGE_SIZE, notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-browser-url";
+import { relativeTime } from "@/lib/dates/relative";
+import type { ProjectColor } from "@/lib/projects/colors";
+
+export type PlaceLabel = { projectName: string; projectColor: ProjectColor; topicName: string | null };
+
+/**
+ * Zweite Spalte der Notizen-Ansicht: Notizen eines Orts (oder aller Orte,
+ * zuletzt geändert) mit Titel, zwei Zeilen Auszug und Meta; Sortierung und
+ * „Mehr laden“ als Links (Zustand in der Adresse, geht ohne JavaScript).
+ */
+export function NoteList({
+  state,
+  title,
+  total,
+  items,
+  more,
+  newHref,
+  placeOf,
+  now,
+}: {
+  state: NoteBrowserState;
+  title: string;
+  /** Zahl der Notizen am Ort (aus dem Baum); null = alle Orte. */
+  total: number | null;
+  items: NoteListItem[];
+  more: boolean;
+  /** „+ Notiz“ — nur mit Schreibrecht am Ort. */
+  newHref: string | null;
+  /** Ort je Notiz (nur in der Liste aller Orte). */
+  placeOf?: (n: NoteListItem) => PlaceLabel | null;
+  now: Date;
+}) {
+  const sortLink = (sort: NoteBrowserState["sort"], label: string) => (
+    <Link
+      href={notesBrowserHref({ ...state, sort, anzahl: NOTE_PAGE_SIZE })}
+      aria-current={state.sort === sort ? "true" : undefined}
+      className="flex min-h-8 items-center rounded-md px-2 text-xs text-muted hover:text-ink aria-[current=true]:bg-surface-2 aria-[current=true]:font-medium aria-[current=true]:text-ink max-md:min-h-11"
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <section aria-labelledby="notes-list-title" className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent" data-testid="notes-list">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <h2 id="notes-list-title" className="section-label min-w-0 truncate">
+          {title}
+          {total !== null && <span data-testid="notes-list-total">{` · ${total === 1 ? "1 Notiz" : `${total} Notizen`}`}</span>}
+        </h2>
+        <div className="flex items-center gap-1">
+          <nav aria-label="Sortierung" className="flex items-center gap-0.5">
+            {sortLink("geaendert", "Zuletzt geändert")}
+            {sortLink("titel", "Titel")}
+          </nav>
+          {newHref && (
+            <Link href={newHref} className="ml-1 flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent-700 hover:bg-surface-2 max-md:min-h-11" data-testid="notes-list-new">
+              <PlusIcon size={14} />
+              Notiz
+            </Link>
+          )}
+        </div>
+      </div>
+      {items.length === 0 ? (
+        <p className="muted px-4 py-6 text-sm" data-testid="notes-list-empty">
+          {total === null ? "Noch keine Notizen." : "Hier gibt es noch keine Notizen."}
+        </p>
+      ) : (
+        <ul className="divide-y divide-line" data-testid="note-browser-list">
+          {items.map((n) => {
+            const place = placeOf?.(n) ?? null;
+            const meta = [
+              n.openTasks > 0 ? (n.openTasks === 1 ? "1 Aufgabe" : `${n.openTasks} Aufgaben`) : null,
+              n.attachments > 0 ? (n.attachments === 1 ? "1 Anhang" : `${n.attachments} Anhänge`) : null,
+            ].filter(Boolean);
+            return (
+              <li key={n.id}>
+                <Link
+                  href={notesBrowserHref({ ...state, notiz: n.id })}
+                  aria-current={state.notiz === n.id ? "page" : undefined}
+                  className="flex flex-col gap-1 px-4 py-3 hover:bg-surface-2/60 aria-[current=page]:bg-accent-50"
+                  data-testid="note-browser-item"
+                  data-note-id={n.id}
+                >
+                  <span className="font-semibold text-ink [overflow-wrap:anywhere]">{n.title}</span>
+                  {n.excerpt && <span className="line-clamp-2 text-[0.8125rem] leading-snug text-muted">{n.excerpt}</span>}
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                    {place && (
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <ProjectTile color={place.projectColor} size="dot" />
+                        <span className="truncate">
+                          {place.projectName}
+                          {place.topicName ? ` › ${place.topicName}` : ""}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                      </span>
+                    )}
+                    <time dateTime={n.updatedAt.toISOString()} title={formatDateTime(n.updatedAt)}>
+                      {relativeTime(n.updatedAt, now)}
+                    </time>
+                    {meta.map((m) => (
+                      <span key={m}>· {m}</span>
+                    ))}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {more && state.anzahl < NOTE_PAGE_MAX && (
+        <div className="border-t border-line px-4 py-2.5">
+          <Link href={notesBrowserHref({ ...state, anzahl: state.anzahl + NOTE_PAGE_SIZE })} scroll={false} className="link text-sm" data-testid="notes-list-more">
+            Mehr laden
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
