@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.4 — Posteingang: Übernehmen bei langen Labelnamen ([#89](https://github.com/soschlegel/digital-brain/pull/89))
+
+- **Behoben: „Als Notiz übernehmen“ scheiterte mit einer englischen
+  Fehlermeldung** („Too big: expected string …“), wenn der Ordner bzw. das
+  Label der E-Mail einen längeren Namen hatte. Die Übernahme funktioniert
+  jetzt unabhängig von der Länge des Labelnamens.
+
 ## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler ([#88](https://github.com/soschlegel/digital-brain/pull/88))
 
 - **Neu: Schnellwechsler.** Strg+K (am Mac ⌘K), die Taste `/` oder ein
