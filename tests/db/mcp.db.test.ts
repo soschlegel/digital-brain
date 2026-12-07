@@ -109,6 +109,9 @@ const READ_TOOLS = [
   "get_repo_file",
   "get_repo_log",
   "get_repo_commit",
+  "get_abap_packages",
+  "list_abap_objects",
+  "get_abap_object",
   "get_github_backup_status",
 ];
 

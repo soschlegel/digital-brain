@@ -118,12 +118,15 @@ describe("Teile eines Objekts", () => {
     ]);
   });
 
-  it("CDS-View: Quelltext vor Basisinformationen", () => {
-    const parts = orderAbapParts({ rawName: "zi_a", type: "ddls", files: ["xml", "baseinfo", "asddls"].map((s) => f(`zi_a.ddls.${s}`)) });
-    expect(parts.map((p) => [p.title, p.kind])).toEqual([
-      ["CDS-Quelltext", "source"],
-      ["Basisinformationen", "other"],
-      ["Metadaten (XML)", "xml"],
+  it("CDS-View: Quelltext vor Basisinfo, Übersetzungen als eigene Teile", () => {
+    const parts = orderAbapParts({ rawName: "zi_a", type: "ddls", files: ["xml", "i18n.de.po", "baseinfo", "asddls", "i18n.pt-br.po", "notiz.po"].map((s) => f(`zi_a.ddls.${s}`)) });
+    expect(parts.map((p) => [p.title, p.kind, p.language])).toEqual([
+      ["CDS-Quelltext", "source", undefined],
+      ["Basisinfo", "baseinfo", undefined],
+      ["Übersetzung DE", "i18n", "DE"],
+      ["Übersetzung PT-BR", "i18n", "PT-BR"],
+      ["notiz (.po)", "other", undefined],
+      ["Metadaten (XML)", "xml", undefined],
     ]);
   });
 });

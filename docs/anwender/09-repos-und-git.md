@@ -31,6 +31,8 @@ Ohne Git geht es auch: Du lädst ein ZIP hoch, und die App macht daraus einen Co
 3. Wähl die **ZIP-Datei**. Die **Commit-Nachricht** lautet „ZIP-Import“ und der Dateiname. Du kannst sie ändern.
 4. Drück auf **ZIP importieren**. Danach öffnet sich das Repo.
 
+Oben im Repo steht dann eine kurze Zusammenfassung, zum Beispiel „ZIP importiert: 240 Dateien in 18 Ordnern übernommen (bis 5 Ebenen tief) · abapGit: 18 Pakete, 96 Objekte“. So siehst du sofort, was im ZIP war. Fehlt dir ein Paket, war es nicht im ZIP: Prüf den Export im SAP-System, zum Beispiel ob dort alle Unterpakete enthalten sind.
+
 Gut zu wissen:
 
 - Der Import landet im **Standard-Branch**. Der neue Stand besteht **genau** aus dem Inhalt des ZIPs. Was im ZIP fehlt, fällt im neuen Stand weg und bleibt im **Verlauf** erhalten. Importierst du nach einer Änderung im SAP-System einen neuen Export, zeigt der Commit also genau, was sich geändert hat.
@@ -74,13 +76,33 @@ Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darf
 
 abapGit legt ABAP-Code aus einem SAP-System in viele einzelne Dateien ab: Je Objekt gibt es mehrere Dateien mit langen Namen und dazu technische XML-Dateien. Erkennt die App so ein Repo (Datei `.abapgit.xml` oder Dateien nach dem Muster von abapGit), erscheint die Ansicht **ABAP-Objekte**.
 
-- **Liste:** Die Objekte nach Paket (Ordner) und Art geordnet, zum Beispiel Klasse, Interface, Programm, Funktionsgruppe, Tabelle, Datenelement, Domäne, CDS-View oder Nachrichtenklasse. Der Name steht in Großbuchstaben wie im SAP-System, daneben die Kurzbeschreibung. Über das Feld **Name filtern** findest du ein Objekt schnell.
-- **Objektseite:** Ein Klick auf ein Objekt zeigt alle seine Teile auf einer Seite, mit Hervorhebung des Codes. Bei einer Klasse zum Beispiel **Hauptteil**, **Lokale Definitionen**, **Lokale Implementierungen**, **Makros** und **Testklassen**, bei einer Funktionsgruppe die Funktionsbausteine und Includes.
+- **Eckdaten des Repos:** Oben stehen **Startordner**, **Ordnerlogik** und **Hauptsprache** aus der Datei `.abapgit.xml`.
+- **Paketbaum:** Die Pakete stehen als Baum wie im SAP-System. Ein Klick auf ein Paket klappt es auf oder zu. Je Paket siehst du die Beschreibung und die Zahl der Objekte, **direkt** im Paket und **gesamt** mit allen Unterpaketen. Pakete ohne eigene Objekte, aber mit Unterpaketen, erscheinen auch. Im Paket sind die Objekte nach Art geordnet, zum Beispiel Klasse, Interface, Programm, Funktionsgruppe, Tabelle, Datenelement, Domäne, CDS-View oder Nachrichtenklasse. Der Name steht in Großbuchstaben wie im SAP-System, daneben die Kurzbeschreibung.
+- **Filtern:** Das Feld **Filtern** sucht in allen Ebenen nach Objekten und Paketen und klappt die Pakete mit Treffern auf. Leerst du das Feld, ist der Baum wieder wie vorher.
+- **Objektseite:** Ein Klick auf ein Objekt zeigt alle seine Teile auf einer Seite, mit Hervorhebung des Codes. Bei einer Klasse zum Beispiel **Hauptteil**, **Lokale Definitionen**, **Lokale Implementierungen**, **Makros** und **Testklassen**, bei einer Funktionsgruppe die Funktionsbausteine und Includes. Oben steht der Weg durch die Pakete. **im Paket …** führt zurück in den Baum, genau zu diesem Paket.
 - **Eckdaten:** Oben stehen Beschreibung und, soweit vorhanden, wichtige Angaben. Bei Tabellen und Strukturen sind das die Felder mit Typ, bei Datenelementen und Domänen Typ und Länge, bei Nachrichtenklassen die Nachrichten.
+- **Basisinfo:** Bei CDS-Views zeigt die App, welche Datenquellen und Assoziationen die View nutzt.
+- **Übersetzungen:** Hat ein Objekt übersetzte Texte (Dateien mit der Endung `.po`), stehen sie je Sprache eingeklappt in einer Tabelle mit Original und Übersetzung. Kann die App eine Datei nicht lesen, zeigt sie den Inhalt unverändert.
 - Die XML-Dateien stehen eingeklappt am Ende. Jeder Abschnitt hat einen Link auf die Datei in der normalen Ansicht **Dateien**.
 - Über **Stand** siehst du die Objekte auch für andere Branches, Tags oder Commits.
 
+![Paketbaum eines abapGit-Repos](../../public/hilfe-bilder/abap-paketbaum.png)
+
+### Wie die App die Paketnamen bildet
+
+abapGit speichert Pakete als Ordner. Wie aus dem Ordner der Paketname wird, legt die **Ordnerlogik** fest:
+
+| Ordnerlogik | So heißt ein Unterpaket |
+|---|---|
+| **FULL** | Der Ordnername ist der ganze Paketname. Die App zeigt ihn genau. |
+| **PREFIX** | Name des übergeordneten Pakets, ein Unterstrich und der Ordnername. |
+| **MIXED** | Name des obersten Pakets, ein Unterstrich und der Ordnername. |
+
+Der Name des obersten Pakets steht nicht im Repo. Er entsteht erst, wenn jemand das Repo im SAP-System mit einem Paket verknüpft. Die App zeigt es deshalb als **(Wurzelpaket)**. Bei PREFIX und MIXED steht **…** für seinen Namen, zum Beispiel **…_KERN_MODELL**. Fehlt die Datei `.abapgit.xml`, zeigt die App die Ordnernamen.
+
 Seltene Objektarten zeigt die App mit ihrem Kürzel (zum Beispiel `SICF`) und ihren Dateien, ohne besondere Aufbereitung.
+
+KI-Assistenten können die ABAP-Objekte ebenfalls lesen: den Paketbaum, Objektlisten und ganze Objekte auf einmal. Siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md).
 
 ## Suche im Code
 

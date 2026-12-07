@@ -78,6 +78,7 @@ Mit einem Key, der nur **Lesen** darf:
 - In allem suchen, was der Key sehen darf.
 - Projekte, Topics, Notizen, Links, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken. Ist der Abruf der Zielseiten eingeschaltet, auch den gelesenen Text der Seite hinter einem Link. Die KI bekommt ihn als fremden Inhalt gekennzeichnet.
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
+- In ABAP-Repos (abapGit) den Paketbaum mit Paketnamen und Objektzahlen abrufen, Objekte nach Paket, Art oder Name auflisten und ein ganzes Objekt auf einmal lesen: Beschreibung, Eckdaten und alle Teile des Quelltexts. Übersetzungen und die XML-Dateien liefert die App nur, wenn der Assistent sie ausdrücklich anfordert. Sehr große Objekte werden gekürzt; den Rest liest der Assistent dann Datei für Datei.
 - Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
 - Sagen, mit welchem Key sie gerade arbeitet: Name und Anfang des Keys (wie in der Liste unter **Einstellungen**, **API-Keys**), Laufzeit, letzte Nutzung, Zugriffe und für wen der Key handelt. Den Namen liest sie bei jeder Frage neu, eine Umbenennung kennt sie also sofort. Den Key selbst bekommt sie nie zu sehen.
 

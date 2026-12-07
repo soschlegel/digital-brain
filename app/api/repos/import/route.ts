@@ -9,6 +9,7 @@
 import { requireActor } from "@/lib/auth/session";
 import { apiError, assertSameOrigin } from "@/lib/content/http";
 import { ValidationError } from "@/lib/errors";
+import { getRepoContentSummary } from "@/lib/git/abap/service";
 import { repoHref } from "@/lib/git/links";
 import { importRepoZip } from "@/lib/git/service";
 import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
@@ -42,6 +43,8 @@ export async function PUT(req: Request) {
       },
       req.body,
     );
+    // Was ist angekommen? Ordner und (bei abapGit) Pakete/Objekte des neuen Stands.
+    const summary = await getRepoContentSummary(actor, result.repo.id, result.commit).catch(() => null);
     return Response.json(
       {
         repoId: result.repo.id,
@@ -50,6 +53,8 @@ export async function PUT(req: Request) {
         changed: result.changed,
         created: result.created,
         files: result.files,
+        folders: summary?.folders ?? null,
+        abap: summary?.abap ?? null,
         strippedRoot: result.strippedRoot,
       },
       { status: result.created ? 201 : 200 },

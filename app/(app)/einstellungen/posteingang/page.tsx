@@ -201,15 +201,44 @@ export default async function MailSettingsPage({ searchParams }: { searchParams:
             Labels erscheinen als Ordner — aber nur, wenn beim Label in den Gmail-Einstellungen („Labels“) „In IMAP anzeigen“ gesetzt ist. Verschachtelte
             Labels stehen als „Label/Unterlabel“ in der Ordnerliste.
           </p>
+          <p>
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              App-Passwort bei Google anlegen
+            </a> ·{" "}
+            <a href="https://support.google.com/accounts/answer/185833" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Hilfe von Google dazu
+            </a>
+          </p>
         </Guide>
         <Guide title="GMX und Web.de" testId="mail-guide-gmx">
           <p>IMAP zuerst in den Einstellungen des Postfachs freischalten.</p>
+          <p>
+            <a href="https://hilfe.gmx.net/pop-imap/einschalten.html" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Anleitung von GMX
+            </a> ·{" "}
+            <a href="https://hilfe.web.de/pop-imap/einschalten.html" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Anleitung von Web.de
+            </a>
+          </p>
         </Guide>
         <Guide title="iCloud" testId="mail-guide-icloud">
           <p>Ein „app-spezifisches Passwort“ im Apple-Account anlegen.</p>
+          <p>
+            <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Apple-Account öffnen
+            </a> ·{" "}
+            <a href="https://support.apple.com/de-de/102654" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Hilfe von Apple dazu
+            </a>
+          </p>
         </Guide>
         <Guide title="Outlook und andere" testId="mail-guide-other">
           <p>Ob und wie IMAP mit Passwort geht, steht in der Hilfe des Anbieters.</p>
+          <p>
+            <a href="https://account.microsoft.com/security" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Sicherheitseinstellungen des Microsoft-Kontos
+            </a>
+          </p>
         </Guide>
       </section>
     </div>

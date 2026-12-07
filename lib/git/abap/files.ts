@@ -7,6 +7,7 @@
  * Namensräume stehen als `#ns#` im Namen (`#dmo#cl_x` = `/DMO/CL_X`),
  * seltene Sonderzeichen als `%xx`.
  */
+import { i18nLanguageOfPart } from "./i18n";
 
 /** Lesbare Bezeichnungen der häufigen Objekttypen (Kürzel klein wie im Dateinamen). */
 export const ABAP_TYPE_LABELS: Readonly<Record<string, string>> = {
@@ -115,6 +116,18 @@ export function looksLikeAbapGit(paths: Iterable<string>): boolean {
   return false;
 }
 
+/** Ordner (alle Ebenen, ohne Wurzel) und größte Ordnertiefe einer Dateiliste. */
+export function folderStats(paths: Iterable<string>): { folders: number; maxDepth: number } {
+  const folders = new Set<string>();
+  let maxDepth = 0;
+  for (const p of paths) {
+    const segs = p.split("/").slice(0, -1);
+    maxDepth = Math.max(maxDepth, segs.length);
+    for (let i = 1; i <= segs.length; i++) folders.add(segs.slice(0, i).join("/"));
+  }
+  return { folders: folders.size, maxDepth };
+}
+
 export type AbapFileRef = { path: string; oid: string; size: number | null };
 
 export type AbapObject = {
@@ -203,7 +216,11 @@ export function groupAbapObjects(files: readonly AbapFileRef[]): AbapPackage[] {
 // Teile eines Objekts (Objektseite)
 // ---------------------------------------------------------------------------
 
-export type AbapPartKind = "source" | "xml" | "other";
+/**
+ * Art eines Teils: Quelltext, Metadaten-XML, Übersetzung (`.i18n.<sprache>.po`),
+ * CDS-Basisinfo (`.baseinfo`) oder sonstige Datei.
+ */
+export type AbapPartKind = "source" | "xml" | "i18n" | "baseinfo" | "other";
 
 export type AbapPart = {
   path: string;
@@ -215,6 +232,8 @@ export type AbapPart = {
   title: string;
   /** Sortierschlüssel innerhalb des Objekts. */
   rank: number;
+  /** Sprache einer Übersetzung (groß, z. B. `DE`). */
+  language?: string;
 };
 
 const CLASS_PARTS: Record<string, [string, number]> = {
@@ -258,12 +277,23 @@ export function orderAbapParts(obj: Pick<AbapObject, "rawName" | "type" | "files
       parts.push({ ...base, kind: "xml", title: p.part ? `Metadaten ${displayAbapName(p.part)} (XML)` : "Metadaten (XML)", rank: p.part ? 1001 : 1000 });
       continue;
     }
+    if (p.ext === "po") {
+      const language = i18nLanguageOfPart(p.part);
+      if (language) {
+        parts.push({ ...base, kind: "i18n", title: `Übersetzung ${language}`, rank: 700, language });
+        continue;
+      }
+    }
+    if (p.ext === "baseinfo" && p.part === null) {
+      parts.push({ ...base, kind: "baseinfo", title: "Basisinfo", rank: 600 });
+      continue;
+    }
     if (!TEXT_EXT.has(p.ext)) {
       parts.push({ ...base, kind: "other", title: p.part ? `${displayAbapName(p.part)} (.${p.ext})` : `Datei .${p.ext}`, rank: 900 });
       continue;
     }
     if (p.ext !== "abap") {
-      const title = SOURCE_TITLES[p.ext] ?? (p.ext === "baseinfo" ? "Basisinformationen" : p.part ? `${p.part} (.${p.ext})` : `.${p.ext}`);
+      const title = SOURCE_TITLES[p.ext] ?? (p.part ? `${p.part} (.${p.ext})` : `.${p.ext}`);
       parts.push({ ...base, kind: p.ext in SOURCE_TITLES ? "source" : "other", title, rank: p.ext in SOURCE_TITLES ? 0 : 800 });
       continue;
     }

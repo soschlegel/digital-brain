@@ -235,14 +235,24 @@ export function ZipImportForm({
     setBusy(true);
     try {
       const res = await fetch(`/api/repos/import?${q.toString()}`, { method: "PUT", body: file, headers: { "Content-Type": "application/zip" } });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; href?: string; changed?: boolean; files?: number };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        href?: string;
+        commit?: string;
+        changed?: boolean;
+        files?: number;
+        folders?: number | null;
+        abap?: { packages: number; objects: number } | null;
+      };
       if (!res.ok) return setError(data.error ?? `Import fehlgeschlagen (${res.status}).`);
+      const counts = `${data.files ?? 0} Dateien${data.folders != null ? ` in ${data.folders} Ordnern` : ""}${data.abap ? ` · ${data.abap.packages} Pakete, ${data.abap.objects} Objekte` : ""}`;
       if (data.changed === false) {
-        setStatus("Keine Änderungen — der Inhalt entspricht schon dem Stand im Repo.");
+        setStatus(`Keine Änderungen — der Inhalt (${counts}) entspricht schon dem Stand im Repo.`);
         return;
       }
-      setStatus(`Importiert (${data.files ?? 0} Dateien).`);
-      if (data.href) router.push(data.href);
+      setStatus(`Importiert: ${counts}.`);
+      // Die Repo-Seite zeigt die Zusammenfassung, am Commit selbst gezählt.
+      if (data.href) router.push(data.commit ? `${data.href}?importiert=${encodeURIComponent(data.commit)}` : data.href);
       router.refresh();
     } catch {
       setError("Verbindung fehlgeschlagen.");
@@ -329,36 +339,65 @@ export function ZipImportForm({
 }
 
 /**
- * Filterfeld für eine serverseitig gerenderte Liste: blendet Einträge
- * (`[data-filter-text]`) ohne Treffer aus, ebenso Gruppen
- * (`[data-filter-group]`) ohne sichtbare Einträge.
+ * Filter für den ABAP-Paketbaum (serverseitig gerendert, `<details>` je
+ * Paket): wirkt über alle Ebenen. Treffer sind Objekte (`[data-abap-obj]`,
+ * Name und Beschreibung) und Pakete (`[data-abap-pkg]`, Name, Ordner,
+ * Beschreibung); ein passendes Paket zeigt seinen ganzen Inhalt. Pakete mit
+ * Treffern darunter werden aufgeklappt, alles andere ausgeblendet. Leeres
+ * Feld stellt den Ausgangszustand (aufgeklappt wie geliefert) wieder her.
+ * Ohne JavaScript bleibt der Baum per `<details>` bedienbar.
  */
-export function ListFilter({ targetId, label, placeholder }: { targetId: string; label: string; placeholder?: string }) {
+export function AbapTreeFilter({ targetId }: { targetId: string }) {
   const [value, setValue] = useState("");
   function apply(v: string) {
     setValue(v);
     const root = document.getElementById(targetId);
     if (!root) return;
     const needle = v.trim().toLowerCase();
-    let shown = 0;
-    root.querySelectorAll<HTMLElement>("[data-filter-text]").forEach((el) => {
-      const hit = !needle || (el.dataset.filterText ?? "").includes(needle);
-      el.hidden = !hit;
-      if (hit) shown++;
-    });
-    // Innerste Gruppen zuerst, damit äußere ihre ausgeblendeten Kinder sehen.
-    [...root.querySelectorAll<HTMLElement>("[data-filter-group]")].reverse().forEach((g) => {
-      g.hidden = Boolean(needle) && !g.querySelector("[data-filter-text]:not([hidden])");
-    });
+    const pkgs = [...root.querySelectorAll<HTMLDetailsElement>("details[data-abap-pkg]")];
+    const objs = [...root.querySelectorAll<HTMLElement>("[data-abap-obj]")];
+    const groups = [...root.querySelectorAll<HTMLElement>("[data-abap-group]")];
     const empty = root.querySelector<HTMLElement>("[data-filter-empty]");
+    if (!needle) {
+      for (const o of objs) o.hidden = false;
+      for (const g of groups) g.hidden = false;
+      for (const p of pkgs) {
+        p.hidden = false;
+        p.open = p.dataset.defaultOpen === "1";
+      }
+      if (empty) empty.hidden = true;
+      return;
+    }
+    const selfHit = new Set(pkgs.filter((p) => (p.dataset.pkgText ?? "").includes(needle)));
+    const coveredBy = (el: HTMLElement) => {
+      for (let a = el.parentElement?.closest<HTMLDetailsElement>("details[data-abap-pkg]"); a; a = a.parentElement?.closest<HTMLDetailsElement>("details[data-abap-pkg]")) {
+        if (selfHit.has(a)) return true;
+      }
+      return false;
+    };
+    let shown = 0;
+    for (const o of objs) {
+      const hit = (o.dataset.filterText ?? "").includes(needle) || coveredBy(o);
+      o.hidden = !hit;
+      if (hit) shown++;
+    }
+    for (const g of groups) g.hidden = !g.querySelector("[data-abap-obj]:not([hidden])");
+    // Innerste Pakete zuerst (umgekehrte Dokumentreihenfolge), damit äußere ihre Kinder kennen.
+    for (const p of [...pkgs].reverse()) {
+      const body = p.querySelector(":scope > div");
+      const inner = Boolean(body?.querySelector("[data-abap-obj]:not([hidden]), details[data-abap-pkg]:not([hidden])"));
+      p.hidden = !(inner || selfHit.has(p) || coveredBy(p));
+      p.open = inner;
+      if (selfHit.has(p)) shown++;
+    }
     if (empty) empty.hidden = shown > 0;
   }
   return (
     <input
       type="search"
-      className="input sm:max-w-xs"
-      aria-label={label}
-      placeholder={placeholder}
+      className="input min-w-0 flex-1 sm:w-64 sm:flex-none"
+      aria-label="Pakete und Objekte filtern"
+      placeholder="Filtern …"
       value={value}
       onChange={(e) => apply(e.target.value)}
       data-testid="list-filter"

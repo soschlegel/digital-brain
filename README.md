@@ -185,8 +185,12 @@ und pushen kann, und Spiegel externer Repositories (nur lesend, regelmäßig
 und auf Knopfdruck abgeholt). Dazu gibt es Dateibaum, Syntaxhervorhebung,
 README-Anzeige, Verlauf, Diffs, Branches und Tags sowie die Suche im Code.
 Ein ZIP (z. B. ein abapGit-Export) lässt sich als neues Repo oder als neuer
-Stand importieren; ABAP-Code im abapGit-Format erscheint zusätzlich lesbar
-als **ABAP-Objekte** (je Objekt alle Teile auf einer Seite, mit Eckdaten).
+Stand importieren (mit Zusammenfassung, was im ZIP war); ABAP-Code im
+abapGit-Format erscheint zusätzlich lesbar als **ABAP-Objekte**: ein
+aufklappbarer Paketbaum mit Paketnamen nach der Ordnerlogik von abapGit und
+Objektzahlen, je Objekt alle Teile auf einer Seite mit Eckdaten,
+CDS-Basisinfo und Übersetzungen. KI-Assistenten lesen Paketbaum, Objektlisten
+und ganze Objekte über eigene MCP-Werkzeuge.
 
 **Transfer zwischen Geräten.** Dateien und Texte werden abgelegt und
 erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
