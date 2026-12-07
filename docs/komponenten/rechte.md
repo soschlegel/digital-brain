@@ -37,6 +37,22 @@ Git-HTTP, WebSocket und Suche fragen hier.
    Einträgen; API-Key nach seinem Transfer-Recht (`canUseTransfer`,
    `transferAccessOf`; `requireTransferAccess` in `db.ts`): ablegen ab
    `SEND`, lesen nur `READ_SEND`, verlängern/löschen/übernehmen nie.
+7. **Archiviertes Projekt** (`Project.archivedAt`, Kontextfeld `archived`):
+   Für **jeden** Akteur — Web-Sitzung, API-Key, Git — ist die wirksame
+   Rolle an Inhalten des Projekts und aller seiner Topics höchstens
+   `VIEWER`, unabhängig von Eigentum, Admin-Rolle, Mitgliedschaft und Scope
+   (`archiveCap` in `effectiveProjectRole`/`effectiveTopicRole`). Lesen,
+   Suchen und Exportieren bleiben. Verwaltung (`canManageProject`,
+   `canManageTopic`) bleibt bestehen, erlaubt aber nur noch Ansehen
+   (Mitglieder, Einstellungen), Wiederherstellen und Löschen
+   (`archiveAllows(ctx, action)` mit `ManageAction` = `change` | `view` |
+   `lifecycle`). Mitglieder ändern ist gesperrt: Wer umstellen will, stellt
+   erst wieder her — so bleibt der eingefrorene Stand samt Zugriffen
+   nachvollziehbar. Archivieren und Wiederherstellen (`canArchiveProject`):
+   wer das Projekt verwalten darf (Web-Sitzung, `MANAGER` nach Regel 1), in
+   privaten Projekten nur der Eigentümer; nie per API-Key. Wer schreiben
+   will und den Ort sieht, bekommt `ArchivedProjectError` (403, „Dieses
+   Projekt ist archiviert und schreibgeschützt.“, MCP-Code `[ARCHIVED]`).
 
 Festlegungen darüber hinaus:
 - Topics anlegen/löschen ist Projektverwaltung (Projekt-`MANAGER`).
@@ -69,8 +85,17 @@ Festlegungen darüber hinaus:
   Rollen, `canManage`).
 - `requireProjectView(actor, projectId)`, `requireProjectViewBySlug(actor, slug)`,
   `requireTopicView(actor, projectId, topicSlug)`.
-- `requireContentRole(actor, { projectId, topicId? }, min)` — für Inhalte.
-- `requireProjectManager(actor, projectId)`, `requireTopicManager(actor, topicId)`.
+- `requireContentRole(actor, { projectId, topicId? }, min, { changes? })` —
+  für Inhalte. Im archivierten Projekt wirft jede Anforderung über `VIEWER`
+  (und mit `changes: true` auch eine, die sonst Leserecht genügen ließe,
+  z. B. Termin in den eigenen Kalender eintragen) `ArchivedProjectError`.
+- `requireProjectManager(actor, projectId, action = "change")`,
+  `requireTopicManager(actor, topicId, action = "change")` — `view`
+  (Mitgliederliste, KI-Einstellungen ansehen) und `lifecycle` (Projekt
+  löschen) gehen auch im Archiv.
+- `requireProjectArchiver(actor, projectId)` — Archivieren/Wiederherstellen.
+- `ProjectView` trägt `archived`, `canManage` (Einstellungsseiten sichtbar),
+  `canChange` (verwalten **und** ändern; im Archiv `false`) und `canArchive`.
 - `requireMoveTarget(actor, { projectId, topicId })` — Ziel eines
   Verschiebens in ein anderes Projekt: `EDITOR` wie beim Anlegen; jeder
   Fehlschlag (unbekannt, unsichtbar, nur lesbar) → `NotFoundError`, damit
@@ -132,6 +157,39 @@ seiner eingetragenen Rolle (oder keine).
 `EDITOR`, und nie die Zeilen ab „Mitglieder“. „Jetzt sichern“ geht per
 MCP (`backup_to_github`) mit wirksamem `EDITOR`.
 
+## Archivierte Projekte (Regel 7)
+
+Jeder Schreibweg und woher die Sperre kommt. „Zentral“ heißt: Die
+Entscheidung fällt in `lib/access` (`archiveCap` über die wirksame Rolle,
+`requireContentRole`, `requireProjectManager`/`requireTopicManager`,
+`canCreateTopic`, `canConfigureGithubBackup`, `canSetProjectPrivacy`) — der
+Dienst ruft nur seine bisherige Prüfung auf. Geprüft in
+`tests/db/archive.db.test.ts` je Weg als Verwalter über Web **und** mit
+API-Key (`WRITE`).
+
+| Schreibweg | Dienst / Eingang | Sperre |
+|---|---|---|
+| Notiz anlegen, speichern, Version wiederherstellen, löschen | `lib/content/notes.ts` (Web, MCP `create_note`, `update_note`) | zentral (`requireContentRole … EDITOR`) |
+| Aufgabe abhaken, Aufgabe anlegen | `lib/tasks/service.ts` (Web, MCP `set_task_done`, `create_task`) | zentral |
+| Datei hochladen, ersetzen, umbenennen, löschen | `lib/content/files.ts`, `PUT /api/files` (MCP `upload_file`, `replace_file`) | zentral |
+| Link anlegen, ändern, löschen, neu abrufen | `lib/bookmarks/service.ts`, `fetch.ts` (MCP `create_link`, `update_link`, `refetch_link`) | zentral |
+| Grafik anlegen, speichern, umbenennen, Vorschau, löschen | `lib/diagrams/service.ts` (MCP `create_diagram`, `update_diagram`) | zentral |
+| Repo anlegen, ändern, löschen, ZIP-Import, Spiegel einrichten/„Jetzt abholen“ | `lib/git/service.ts` | zentral (`requireRepo … EDITOR`) |
+| Git-Push über HTTP | `lib/git/http.ts` | zentral; eigene Meldung im git-Client (`ArchivedProjectError` → `denyPush`) |
+| Verschieben heraus und hinein (alle Arten, MCP `move_item`) | `lib/content/move.ts` `requireMoveTarget`, Dienste | zentral (Ursprung und Ziel `EDITOR`); MCP prüft das Ziel vorab über `Places.archived` für den eindeutigen Code |
+| Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
+| Termin eintragen (Link, .ics, Google), „Kein Termin“ | `lib/calendar/entries.ts`, `google/service.ts` | eigene Angabe nötig: Eintragen braucht sonst nur Leserecht, ändert aber die Notiz-Merker → `requireContentRole(…, "VIEWER", { changes: true })` |
+| KI-Kurzfassung löschen/neu erzeugen | `lib/llm/summary.ts` | zentral |
+| KI-Zuweisung ändern | `lib/llm/placement.ts` `setPlaceLlm` | zentral (`requireProjectManager`/`requireTopicManager`, `change`) |
+| Sicherung nach GitHub einrichten/entfernen/auslösen (MCP `backup_to_github`) | `lib/github-backup/service.ts` | zentral (`canConfigureGithubBackup`, wirksame Rolle; `requireGithubBackup…` meldet `ArchivedProjectError`) |
+| Topic anlegen (Web, MCP `create_topic`), ändern, löschen | `lib/projects/service.ts` | zentral (`canCreateTopic`, `requireTopicManager`, `requireProjectManager`) |
+| Projekt bearbeiten, Privat schalten, Mitglieder setzen/entfernen (auch Benutzerverwaltung) | `lib/projects/service.ts`, `lib/users/assignments.ts` | zentral (`change`) |
+
+Erlaubt bleiben: lesen, suchen, exportieren (ZIP), Git clone/fetch,
+anheften, ausblenden, Besuch merken; für Verwalter Mitglieder und
+Einstellungen ansehen, wiederherstellen, löschen (`deleteProject` mit
+`lifecycle`). Lese-Werkzeuge per MCP (auch `get_abap_*`) bleiben erlaubt.
+
 ## Wo geprüft wird
 
 | Eingang | Akteur entsteht in | Prüfung |
@@ -159,4 +217,7 @@ Datenbank (`ProjectMember`, `TopicMember`, `ApiKeyScope`), `lib/auth`
 (private Projekte: Listen, Lesefilter, Suche, Admin-Liste, Löschen,
 Benutzerverwaltung, KI-Endpunkt), `e2e/access.spec.ts`,
 `e2e/private-projekte.spec.ts`; Verschieben über Projektgrenzen (Ursprung,
-Ziel, Viewer, privat, Key-Scopes) `tests/db/move-cross.db.test.ts`.
+Ziel, Viewer, privat, Key-Scopes) `tests/db/move-cross.db.test.ts`;
+archivierte Projekte (Regel 7: jeder Schreibweg je Akteur, Git-Push, MCP,
+Hintergrundjobs, Wiederherstellen) `tests/db/archive.db.test.ts`,
+`e2e/archiv.spec.ts`.

@@ -107,6 +107,7 @@ Weil ein Recht für ein Projekt für alle seine Topics gilt, kann die KI im neue
 - **Nicht in Repos schreiben.** Repos kann sie nur lesen.
 - **Nichts überschreiben, ohne es zu merken.** Wurde eine Notiz inzwischen geändert, bricht der Assistent ab, statt deine Änderung zu überschreiben.
 - **Nichts sehen, was du nicht siehst** und nichts außerhalb des Zugriffs, den du dem Key gegeben hast.
+- **Nichts in archivierten Projekten ändern.** Ein [archiviertes Projekt](03-projekte-und-topics.md#archivieren) ist auch für Assistenten nur lesbar, selbst mit **Schreiben** am Key. Die Projektliste des Assistenten kennzeichnet es; versucht er trotzdem zu schreiben, bekommt er eine klare Absage.
 
 Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Links haben keine Versionen, ihre Änderungen stehen aber im Protokoll der App. Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
 

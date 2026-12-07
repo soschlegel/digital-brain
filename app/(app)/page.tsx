@@ -21,6 +21,7 @@ import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE, targetVal
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
 import { TodaySummary } from "@/components/reminders/today-summary";
+import { loadWritableChoices } from "@/lib/places/choices";
 import { todayOverview } from "@/lib/reminders/today";
 import { listOverviewTasks } from "@/lib/tasks/service";
 
@@ -58,7 +59,7 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string }> }) {
   const actor = await requirePageActor();
   const now = new Date();
-  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail] = await Promise.all([
+  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail, places] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
     listNoteTargets(actor),
@@ -67,6 +68,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     listOverviewTasks(actor, 8),
     todayOverview(actor, now),
     mailInboxNavState(actor),
+    loadWritableChoices(actor, "colon"),
   ]);
   // Posteingang-Kachel nur mit eingeschaltetem und verbundenem Postfach; die Zahl nur aus dem Zwischenspeicher.
   const inbox = mail.enabled && mail.connected;
@@ -160,6 +162,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                   key={focusQuickNote ? "fokus" : "normal"}
                   action={quickNoteAction}
                   targets={targets.map((t) => ({ value: t.value, label: t.label }))}
+                  places={places}
                   defaultTarget={defaultTarget}
                   autoFocus={focusQuickNote}
                   collapsible

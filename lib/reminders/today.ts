@@ -9,6 +9,7 @@
  */
 import type { Actor } from "@/lib/access";
 import { addDays, formatIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
+import { quietProjectIds } from "@/lib/navigation/hidden";
 import { listTasks, type TaskItem } from "@/lib/tasks/service";
 
 import { relevance } from "./plan";
@@ -18,8 +19,10 @@ import { editorPlaceKeys, placeKeyOf } from "./tasks";
 export type TodayOverview = { today: TaskItem[]; overdue: TaskItem[]; next: TaskItem | null; appBadge: boolean };
 
 async function relevantOpenTasks(actor: Actor, opts: { dueBefore?: string; ignoreMute: boolean }) {
+  // Ausgeblendete und archivierte Projekte gehören nicht zu „Heute“ (lib/navigation/hidden.ts).
+  const quiet = [...(await quietProjectIds(actor.userId))];
   const [items, prefs, editor] = await Promise.all([
-    listTasks(actor, { status: "open", limit: 1000, ...(opts.dueBefore ? { dueBefore: opts.dueBefore } : {}) }),
+    listTasks(actor, { status: "open", limit: 1000, excludeProjectIds: quiet, ...(opts.dueBefore ? { dueBefore: opts.dueBefore } : {}) }),
     getReminderPrefs(actor.userId),
     editorPlaceKeys(actor),
   ]);

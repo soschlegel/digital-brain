@@ -13,6 +13,7 @@
 import { Prisma } from "@prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, requireContentRole, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
@@ -34,8 +35,12 @@ export type NoteTreeProject = {
   topics: NoteTreeTopic[];
   /** Summe aller lesbaren Notizen des Projekts (für den eingeklappten Eintrag). */
   total: number;
-  /** Darf Topics anlegen („+ Topic“). */
+  /** Darf Topics anlegen („+ Topic“; nie in archivierten Projekten). */
   canManage: boolean;
+  /** Von der Person ausgeblendet: im Baum hinter „Ausgeblendete zeigen“. */
+  hidden: boolean;
+  /** Archiviert: Etikett, nur lesbar. */
+  archived: boolean;
 };
 
 const key = (projectId: string, topicId: string | null) => `${projectId}:${topicId ?? ""}`;
@@ -47,7 +52,8 @@ const key = (projectId: string, topicId: string | null) => `${projectId}:${topic
  */
 export async function loadNoteTree(actor: Actor): Promise<NoteTreeProject[]> {
   const views = await listVisibleProjects(actor);
-  return buildNoteTree(views, await countReadableNotes(views));
+  const [counts, hidden] = await Promise.all([countReadableNotes(views), hiddenProjectIds(actor.userId)]);
+  return buildNoteTree(views, counts, hidden);
 }
 
 /** Zahl lesbarer Notizen je Ort (Schlüssel `projectId:topicId`). */
@@ -61,7 +67,7 @@ export async function countReadableNotes(views: ProjectView[]): Promise<Map<stri
   return new Map(groups.map((g) => [key(g.projectId, g.topicId), g._count._all]));
 }
 
-export function buildNoteTree(views: ProjectView[], counts: Map<string, number>): NoteTreeProject[] {
+export function buildNoteTree(views: ProjectView[], counts: Map<string, number>, hidden: ReadonlySet<string> = new Set()): NoteTreeProject[] {
   return views.map((v) => {
     const direct = atLeast(v.role, "VIEWER") ? { count: counts.get(key(v.project.id, null)) ?? 0, canEdit: atLeast(v.role, "EDITOR") } : null;
     const topics = v.topics.map((t) => ({
@@ -81,7 +87,9 @@ export function buildNoteTree(views: ProjectView[], counts: Map<string, number>)
       direct,
       topics,
       total: (direct?.count ?? 0) + topics.reduce((s, t) => s + t.count, 0),
-      canManage: v.canManage,
+      canManage: v.canChange,
+      hidden: hidden.has(v.project.id),
+      archived: v.archived,
     };
   });
 }

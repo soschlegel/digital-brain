@@ -9,5 +9,5 @@ export default async function TopicLlmPage({ params }: { params: Promise<{ proje
   const { projectSlug, topicSlug } = await params;
   const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
   if (!canManage) notFound();
-  return <PlaceLlmPage actor={actor} projectId={view.project.id} topicId={topic.id} />;
+  return <PlaceLlmPage actor={actor} projectId={view.project.id} topicId={topic.id} archived={view.archived} />;
 }

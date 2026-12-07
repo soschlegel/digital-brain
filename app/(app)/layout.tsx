@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { LightboxHost } from "@/components/lightbox";
+import { RecentPlacesProvider } from "@/components/places/recent-places";
 import { BottomNav, type NavItem } from "@/components/nav-links";
 import { SameWindowLinks } from "@/components/pwa/same-window-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
@@ -17,7 +18,7 @@ import { getSessionState, requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
 import { cachedPendingMail } from "@/lib/mail/inbox";
 import { SIDEBAR_COLLAPSED, sidebarCookieName } from "@/lib/navigation/cookie";
-import { loadSidebar } from "@/lib/navigation/service";
+import { loadSidebar, recentPlaceKeysOf } from "@/lib/navigation/service";
 import type { SwitcherPage } from "@/lib/navigation/switcher";
 import { availableNavItems, splitBottomNav, visibleNavKeys, type NavKey } from "@/lib/preferences/nav";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/lib/preferences/service";
@@ -154,7 +155,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           />
         )}
         {/* Eine Echtzeitverbindung je Tab für alle Seiten (Transfer, Indexstatus). */}
-        <RealtimeProvider>{children}</RealtimeProvider>
+        <RealtimeProvider>
+          <RecentPlacesProvider keys={recentPlaceKeysOf(projects)}>{children}</RecentPlacesProvider>
+        </RealtimeProvider>
       </main>
       <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
       {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { setPinAction } from "@/app/(app)/navigation-actions";
+import { setHiddenAction, setPinAction } from "@/app/(app)/navigation-actions";
+import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
 import type { SidebarProject } from "@/lib/navigation/service";
 
-import { ChevronIcon, LockIcon, PinIcon, PlusIcon } from "./icons";
+import { ChevronIcon, EyeOffIcon, LockIcon, PinIcon, PlusIcon } from "./icons";
 import type { Place } from "./places";
 import { ProjectTile } from "./project-color";
 
@@ -50,6 +51,30 @@ function PinButton({ project, nameId }: { project: SidebarProject; nameId: strin
 }
 
 /**
+ * Ausblenden bzw. Einblenden (nur für mich). Wie die Nadel: Desktop beim
+ * Überfahren/Fokus, Handy immer; der Projektname hängt per
+ * `aria-describedby` am Knopf.
+ */
+function HideToggle({ project, nameId }: { project: SidebarProject; nameId: string }) {
+  const [pending, start] = useTransition();
+  const label = project.hidden ? "Einblenden" : "Ausblenden";
+  return (
+    <button
+      type="button"
+      title={project.hidden ? "Einblenden" : "Ausblenden (nur für dich)"}
+      aria-label={label}
+      aria-describedby={nameId}
+      disabled={pending}
+      onClick={() => start(async () => void (await setHiddenAction(project.id, !project.hidden)))}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      data-testid="hide-toggle"
+    >
+      <EyeOffIcon />
+    </button>
+  );
+}
+
+/**
  * Projektbaum der Seitenleiste und der Schublade am Handy: Projekte mit
  * Farbkachel, aufklappbar zu ihren (sichtbaren) Topics, Punkt bei Neuem,
  * Anheften. Das aktuelle Projekt ist anfangs aufgeklappt.
@@ -69,6 +94,8 @@ export function ProjectTree({
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const pinned = projects.filter((p) => p.pinned);
+  // Ausgeblendete und archivierte fehlen — außer man steht gerade darin (dann dezent mit Etikett).
+  const listed = projects.filter((p) => (!p.hidden && !p.archived) || current?.projectId === p.id);
   const isOpen = (p: SidebarProject) => open[p.id] ?? current?.projectId === p.id;
 
   return (
@@ -84,6 +111,7 @@ export function ProjectTree({
                   <span className="truncate" id={`${idPrefix}-pin-name-${p.id}`}>
                     {p.name}
                   </span>
+                  {p.archived && <ArchivedBadge compact />}
                   {projectNew(p) && <NewDot />}
                 </Link>
                 <PinButton project={p} nameId={`${idPrefix}-pin-name-${p.id}`} />
@@ -95,12 +123,13 @@ export function ProjectTree({
       <div className="flex flex-col gap-0.5" data-testid="sidebar-projects">
         <h2 className="section-label px-2.5 py-1">Projekte</h2>
         <ul className="flex flex-col gap-0.5">
-          {projects.map((p) => {
+          {listed.map((p) => {
             const here = current?.projectId === p.id;
             const expanded = isOpen(p);
             const listId = `${idPrefix}-topics-${p.id}`;
+            const muted = p.hidden || p.archived;
             return (
-              <li key={p.id} data-testid="sidebar-project" data-slug={p.slug}>
+              <li key={p.id} data-testid="sidebar-project" data-slug={p.slug} className={muted ? "opacity-75" : undefined}>
                 <div className="group flex items-center">
                   <Link
                     href={`/projekte/${p.slug}`}
@@ -111,6 +140,8 @@ export function ProjectTree({
                     <span className="truncate" id={`${idPrefix}-name-${p.id}`}>
                       {p.name}
                     </span>
+                    {p.archived && <ArchivedBadge compact />}
+                    {p.hidden && !p.archived && <HiddenBadge compact />}
                     {p.isPrivate && (
                       <span className="text-muted" title="Privat">
                         <LockIcon />
@@ -119,6 +150,7 @@ export function ProjectTree({
                     )}
                     {projectNew(p) && <NewDot />}
                   </Link>
+                  <HideToggle project={p} nameId={`${idPrefix}-name-${p.id}`} />
                   <PinButton project={p} nameId={`${idPrefix}-name-${p.id}`} />
                   {p.topics.length > 0 && (
                     <button

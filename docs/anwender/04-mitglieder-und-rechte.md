@@ -67,3 +67,4 @@ Nimmt dir jemand ein Recht weg, gilt das sofort: auch für die Suche, für Git u
 - **„Ben sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Im Topic ist für ihn **Kein Zugriff** eingetragen. Ändere oder entferne den Eintrag im Reiter **Mitglieder** des Topics.
 - **„Ich kann jemanden nicht zum Verwalter eines Topics machen.“** Topic-Mitglieder verwalten darf nur, wer im Topic selbst **Verwalten** hat.
 - **Rechte für einzelne Notizen oder Dateien gibt es nicht.** Lege vertrauliche Inhalte in ein eigenes Topic.
+- **„Ich kann Mitglieder nur ansehen, nicht ändern.“** Das Projekt ist [archiviert](03-projekte-und-topics.md#archivieren). Dann gilt für alle nur noch Lesen, egal welche Rolle eingetragen ist; die Rollen selbst bleiben gespeichert. Stell das Projekt wieder her, um Mitglieder zu ändern.

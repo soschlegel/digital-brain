@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { createProject, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
+import { createProject, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid, expand } from "./support/helpers";
 
 test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer sieht sie nicht", async ({ page, browser }) => {
   const project = `E2E Übersicht ${uid()}`;
@@ -21,12 +21,12 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
   const form = page.getByTestId("quick-note");
   await form.getByLabel("Text").fill(`Gedanke aus der Übersicht ${title}`);
   await form.getByLabel("Titel").fill(title);
-  await form.getByLabel("Ablegen in").selectOption({ label: project });
+  await pickPlace(form, "Ablegen in", project);
   await form.getByRole("button", { name: "Notiz anlegen" }).click();
   await expect(page.getByTestId("quick-note-done")).toContainText(`Notiz „${title}“ angelegt.`);
   // Formular geleert, Ziel bleibt
   await expect(form.getByLabel("Text")).toHaveValue("");
-  await expect(form.getByLabel("Ablegen in").locator("option:checked")).toHaveText(project);
+  await expect(form.getByTestId("quick-note-target-button")).toContainText(project);
 
   const item = page.getByTestId("recent-item").filter({ hasText: title });
   // Art als Symbol mit zugänglichem Namen, relative Zeit (genau im Tooltip),
@@ -42,7 +42,7 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
 
   // Ziel wird gemerkt (auch nach Neuladen)
   await page.goto("/");
-  await expect(page.getByTestId("quick-note").getByLabel("Ablegen in").locator("option:checked")).toHaveText(project);
+  await expect(page.getByTestId("quick-note-target-button")).toContainText(project);
 
   // Zweiter Nutzer ohne Recht: leerer Zustand, nichts Fremdes
   const other = await loggedInPage(browser, email);

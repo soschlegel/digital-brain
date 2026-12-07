@@ -82,7 +82,7 @@ Auf Android kannst du Dinge aus anderen Apps direkt an Digital Brain schicken: e
 2. Du siehst eine Seite **Geteiltes übernehmen** mit dem, was du geteilt hast. Noch ist nichts gespeichert.
 3. Wähl, wohin es soll:
    - **An Transfer schicken:** Es landet im Transfer und erscheint auf deinen anderen Geräten.
-   - **In ein Projekt oder Topic:** Wähl bei **Ablegen in** den Ort. Text wird zu einer Notiz (wenn du willst mit eigenem **Titel der Notiz**), Fotos und Dateien werden Dateien.
+   - **In ein Projekt oder Topic:** Wähl bei **Ablegen in** den Ort. Die Ortswahl öffnet sich über den ganzen Bildschirm: erst die Projekte, dann ihre Topics, oben ein großes Suchfeld (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)). Text wird zu einer Notiz (wenn du willst mit eigenem **Titel der Notiz**), Fotos und Dateien werden Dateien.
    - **Als Link speichern:** Erscheint, wenn das Geteilte genau eine Web-Adresse enthält (ohne Dateien) — auch wenn eine App Text davor setzt, wie es Shop-Apps tun (ein Satz zum Angebot, dahinter die Adresse). Wähl bei **Speichern in** den Ort. Die Adresse landet unter **Links**, der übrige Text wird die Beschreibung, der Titel kommt aus dem Geteilten (siehe [Links sammeln](05-notizen.md#links-sammeln)). Ist sie dort schon gespeichert, öffnet die App den vorhandenen Link.
    - **Verwerfen:** Du willst es doch nicht.
 

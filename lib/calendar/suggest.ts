@@ -18,6 +18,7 @@ import { getNote } from "@/lib/content/notes";
 import { findDates, findFirstDate, maskCode, type DateHit } from "@/lib/dates/parse";
 import { compareDates, parseIsoDate, parseTime, zonedDate } from "@/lib/dates/zone";
 import { prisma } from "@/lib/prisma";
+import { isProjectArchived } from "@/lib/projects/archive";
 import { lineOrigin, normalizeTaskText, parseTasks, versionLines } from "@/lib/tasks/parse";
 import { publicBaseUrl } from "@/mcp/context";
 
@@ -154,5 +155,7 @@ export async function noteDateSuggestions(actor: Actor, noteId: string, opts: { 
     const ref = lineOrigin(versions, original[i], fallback);
     for (const h of findDates(line, { reference: ref, max: 3 })) push({ ...h, text: original[i].slice(h.start, h.end) }, "text", textKey(original[i], h.text), null, original[i], ref);
   }
-  return out.slice(0, opts.max ?? 20);
+  // Archiviertes Projekt: keine neuen Vorschläge (Eintragen ist gesperrt) — nur schon Eingetragenes bleibt sichtbar.
+  const shown = (await isProjectArchived(note.projectId)) ? out.filter((o) => o.mark) : out;
+  return shown.slice(0, opts.max ?? 20);
 }

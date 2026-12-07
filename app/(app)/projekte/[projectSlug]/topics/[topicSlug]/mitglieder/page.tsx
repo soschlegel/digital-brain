@@ -30,6 +30,7 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
       setAction={setTopicMemberAction.bind(null, topic.id)}
       removeAction={(userId) => removeTopicMemberAction.bind(null, topic.id, userId)}
       ownerEmail={owner?.email ?? ""}
+      readOnly={view.archived}
       // Admins springen von hier zur Benutzerverwaltung (alle Rechte einer Person).
       ownerId={isAdmin ? view.project.ownerId : undefined}
       userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}

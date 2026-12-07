@@ -21,7 +21,7 @@ import {
   E2E_MAIL_USER,
   E2E_MAIL_USER2,
 } from "../scripts/imap-fake.mjs";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
 const ORIGIN = process.env.IMAP_FAKE_ORIGIN ?? "";
 
@@ -162,7 +162,7 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await createProject(user, project);
     await createTopic(user, "Rechnungen");
     await user.goto(detailUrl);
-    await user.getByLabel("Ziel").selectOption({ label: `${project} › Rechnungen` });
+    await pickPlace(user, "Ziel", project, "Rechnungen");
     await expect(user.getByLabel("Titel der Notiz")).toHaveValue(E2E_MAIL_SUBJECT_HTML);
     await expect(user.getByRole("checkbox", { name: /rechnung-dezember\.pdf/ })).toBeChecked();
     await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
@@ -179,7 +179,7 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await expect(user.getByTestId("mail-item").filter({ hasText: E2E_MAIL_SUBJECT_HTML }).getByTestId("mail-item-imported")).toBeVisible();
     await user.goto(detailUrl);
     await expect(user.getByTestId("mail-imported")).toContainText("Schon übernommen");
-    await user.getByLabel("Ziel").selectOption({ label: `${project} › Rechnungen` });
+    await pickPlace(user, "Ziel", project, "Rechnungen");
     await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
     await expect(user.getByTestId("mail-import-duplicate")).toContainText("schon übernommen");
 
@@ -187,7 +187,7 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await user.goto("/posteingang");
     await user.getByTestId("mail-item").filter({ hasText: E2E_MAIL_SUBJECT_WORK }).getByTestId("mail-item-subject").click();
     await expect(user.getByTestId("mail-account")).toHaveText("Arbeit");
-    await user.getByLabel("Ziel").selectOption({ label: project });
+    await pickPlace(user, "Ziel", project);
     await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
     await expect(user).toHaveURL(/\/notizen\/[a-z0-9]+$/);
     await expect(user.locator("main")).toContainText("Anbei unser Angebot.");

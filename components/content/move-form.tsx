@@ -1,8 +1,9 @@
 "use client";
 
 import { ActionForm } from "@/components/action-form";
+import { PlacePicker } from "@/components/places/place-picker";
 import type { ActionState } from "@/lib/action";
-import { moveConfirmText, moveGroups, moveOptionValue, type MoveChoiceProject, type MoveKind } from "@/lib/content/move-text";
+import { moveConfirmText, moveGroups, moveOptionValue, movePickerProjects, type MoveChoiceProject, type MoveKind } from "@/lib/content/move-text";
 
 type Props = {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
@@ -28,11 +29,13 @@ type Props = {
 };
 
 /**
- * Verschieben an jeden Ort mit Schreibrecht: natives `<select>` mit einer
- * Gruppe je Projekt (bleibt auch bei vielen Projekten bedienbar).
- * Wechselt das Projekt, fragt das Formular vorher nach, wer den Inhalt
- * danach sieht (lib/content/move-text.ts). Ohne JavaScript wird ohne
- * Rückfrage gesendet — die Rechte prüft ohnehin der Dienst.
+ * Verschieben an jeden Ort mit Schreibrecht. Auswahl über die Ortswahl
+ * (`PlacePicker`: Suche, Baum, „Zuletzt benutzt“); ohne JavaScript das
+ * bisherige native `<select>` mit einer Gruppe je Projekt — gleicher
+ * Feldname `target`, gleiche Werte. Wechselt das Projekt, fragt das
+ * Formular vorher nach, wer den Inhalt danach sieht
+ * (lib/content/move-text.ts). Ohne JavaScript wird ohne Rückfrage gesendet —
+ * die Rechte prüft ohnehin der Dienst.
  */
 export function MoveForm(props: Props) {
   const groups = moveGroups(props.projects, props.current, { includeCurrent: props.includeCurrent });
@@ -40,6 +43,26 @@ export function MoveForm(props: Props) {
   const byValue = new Map(groups.flatMap((g) => g.options.map((o) => [o.value, o] as const)));
   const names = new Map(props.projects.map((p) => [p.id, p] as const));
   const currentValue = moveOptionValue(props.current.projectId, props.current.topicId);
+  const pickerProjects = movePickerProjects(props.projects, props.current, { includeCurrent: props.includeCurrent });
+
+  const fallback = (
+    <div>
+      <label htmlFor={props.selectId} className={props.labelHidden ? "sr-only" : "label"}>
+        {props.label ?? "Ziel"}
+      </label>
+      <select id={props.selectId} name="target" className="input" defaultValue={props.includeCurrent ? currentValue : undefined} data-testid={`${props.selectId}-select`}>
+        {groups.map((g) => (
+          <optgroup key={g.projectId} label={g.label}>
+            {g.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
 
   return (
     <ActionForm
@@ -65,20 +88,16 @@ export function MoveForm(props: Props) {
       }}
     >
       {props.children}
-      <label htmlFor={props.selectId} className={props.labelHidden ? "sr-only" : "label"}>
-        {props.label ?? "Ziel"}
-      </label>
-      <select id={props.selectId} name="target" className="input" defaultValue={props.includeCurrent ? currentValue : undefined} data-testid={`${props.selectId}-select`}>
-        {groups.map((g) => (
-          <optgroup key={g.projectId} label={g.label}>
-            {g.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+      <PlacePicker
+        id={props.selectId}
+        name="target"
+        label={props.label ?? "Ziel"}
+        labelClassName={props.labelHidden ? "sr-only" : "label"}
+        projects={pickerProjects}
+        defaultValue={props.includeCurrent ? currentValue : undefined}
+        fallback={fallback}
+        testId={props.selectId}
+      />
     </ActionForm>
   );
 }

@@ -5,7 +5,11 @@ import { ProjectTile } from "@/components/shell/project-color";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 
 import { HelpLink } from "@/components/HelpLink";
+import { SearchPlaceFilter } from "@/components/search/search-place-filter";
 import { listVisibleProjects } from "@/lib/access";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
+import { demoteQuiet } from "@/lib/navigation/switcher";
+import { loadReadableChoices } from "@/lib/places/choices";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
 import { SearchAnswer } from "@/components/llm/search-answer";
@@ -21,7 +25,7 @@ import { listSources } from "@/lib/rag/sources";
 
 export const metadata: Metadata = { title: "Suche" };
 
-type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[] };
+type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[]; archiv?: string; f?: string };
 
 const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos", BOOKMARK: "Links" };
 
@@ -72,7 +76,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const actor = await requirePageActor();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
-  const projects = await listVisibleProjects(actor);
+  const [projects, choices, hidden] = await Promise.all([listVisibleProjects(actor), loadReadableChoices(actor), hiddenProjectIds(actor.userId)]);
+  // „Archiv einschließen“: Standard ja (Wissen bleibt auffindbar), Treffer aus archivierten
+  // Projekten stehen aber hinter den aktiven. Nur ein abgeschicktes Formular ohne Haken schließt aus.
+  const includeArchive = !sp.f || sp.archiv === "1";
+  const archivedIds = new Set(projects.filter((v) => v.archived).map((v) => v.project.id));
   const available = listSources().map((s) => s.type);
   const typeOptions = SOURCE_TYPES.filter((t) => available.includes(t));
   const selectedTypes = (Array.isArray(sp.typ) ? sp.typ : sp.typ ? [sp.typ] : []).filter((t): t is (typeof SOURCE_TYPES)[number] =>
@@ -92,6 +100,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         projectId,
         topicId: topicId || undefined,
         sourceTypes: selectedTypes.length ? selectedTypes : undefined,
+        excludeProjectIds: includeArchive ? undefined : [...archivedIds],
         limit: 20,
       });
     } catch (err) {
@@ -142,37 +151,54 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </button>
         </div>
         <div className="flex flex-wrap items-end gap-3 text-sm">
-          <div>
-            <label htmlFor="search-project" className="label">
-              Projekt
-            </label>
-            <select id="search-project" name="projekt" className="input" defaultValue={sp.projekt ?? ""}>
-              <option value="">Alle Projekte</option>
-              {projects.map((v) => (
-                <option key={v.project.id} value={v.project.id}>
-                  {v.project.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="search-topic" className="label">
-              Topic
-            </label>
-            <select id="search-topic" name="topic" className="input" defaultValue={sp.topic ?? ""}>
-              <option value="">Alle Topics</option>
-              {projects
-                .filter((v) => v.topics.length > 0)
-                .map((v) => (
-                  <optgroup key={v.project.id} label={v.project.name}>
-                    {v.topics.map((t) => (
-                      <option key={t.id} value={`${v.project.id}:${t.id}`}>
-                        {t.name}
+          <SearchPlaceFilter
+            projects={choices}
+            value={sp.topic ? sp.topic : sp.projekt ? `p:${sp.projekt}` : ""}
+            fallback={
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="search-project" className="label">
+                    Projekt
+                  </label>
+                  <select id="search-project" name="projekt" className="input" defaultValue={sp.projekt ?? ""}>
+                    <option value="">Alle Projekte</option>
+                    {projects.map((v) => (
+                      <option key={v.project.id} value={v.project.id}>
+                        {v.project.name}
+                        {v.archived ? " (archiviert)" : ""}
                       </option>
                     ))}
-                  </optgroup>
-                ))}
-            </select>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="search-topic" className="label">
+                    Topic
+                  </label>
+                  <select id="search-topic" name="topic" className="input" defaultValue={sp.topic ?? ""}>
+                    <option value="">Alle Topics</option>
+                    {projects
+                      .filter((v) => v.topics.length > 0)
+                      .map((v) => (
+                        <optgroup key={v.project.id} label={v.project.name}>
+                          {v.topics.map((t) => (
+                            <option key={t.id} value={`${v.project.id}:${t.id}`}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                  </select>
+                </div>
+              </div>
+            }
+          />
+          <div className="flex items-center gap-2 pb-2">
+            {/* Merker, dass das Formular abgeschickt wurde: dann zählt ein fehlender Haken als „ohne Archiv“. */}
+            <input type="hidden" name="f" value="1" />
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" name="archiv" value="1" defaultChecked={includeArchive} data-testid="search-include-archive" />
+              Archiv einschließen
+            </label>
           </div>
           <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <legend className="label">Quellart</legend>
@@ -202,8 +228,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         // kurze Zeilen mit eigenem Sprungziel. Auszüge ohne Markdown-Zeichen,
         // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
         <ol className="flex flex-col gap-3" data-testid="search-results">
-          {groupHits(hits).map(({ key, best, more }) => {
+          {demoteQuiet(groupHits(hits), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)).map(({ key, best, more }) => {
             const where = hitPlace(best);
+            const mark = archivedIds.has(best.projectId) ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
             return (
               <li key={key} className="card flex flex-col gap-1" data-testid="search-hit">
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -216,6 +243,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     {names.get(best.projectId) ?? "Projekt"}
                     {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
                   </span>
+                  {mark && (
+                    <span className="rounded-full px-1.5 text-[0.6875rem] text-muted ring-1 ring-line" data-testid="search-hit-mark">
+                      {mark}
+                    </span>
+                  )}
                 </div>
                 {where.label && (
                   <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : undefined}>

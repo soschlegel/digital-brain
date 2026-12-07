@@ -24,6 +24,21 @@ export class AccessDeniedError extends AppError {
   }
 }
 
+/** Meldung der Schreibsperre archivierter Projekte (lib/access, Regel 7). */
+export const ARCHIVED_MESSAGE = "Dieses Projekt ist archiviert und schreibgeschützt.";
+
+/**
+ * Schreibversuch in einem archivierten Projekt (403). Eigene Klasse, damit
+ * MCP einen eindeutigen Fehlercode und Git eine klare Meldung liefern kann;
+ * als AccessDeniedError behandeln alle übrigen Stellen sie wie bisher.
+ */
+export class ArchivedProjectError extends AccessDeniedError {
+  readonly code = "ARCHIVED";
+  constructor(message = ARCHIVED_MESSAGE) {
+    super(message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Nicht gefunden.") {
     super(message, 404);

@@ -6,7 +6,7 @@
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, formAlert, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu, pickPlace } from "./support/helpers";
 
 async function saveLink(page: Page, url: string, opts: { title?: string; description?: string } = {}) {
   await expand(page, "new-bookmark");
@@ -97,7 +97,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
 
   // Verschieben ins Topic (im Menü „Mehr“)
   await openMoreMenu(page);
-  await page.getByLabel("Ziel").selectOption({ label: "Topic: Lesestoff" });
+  await pickPlace(page, "Ziel", project, "Lesestoff");
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectUrl}/topics/lesestoff/links/[a-z0-9]+$`));
   const detailUrl = page.url();
@@ -111,7 +111,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
 
   // Schnellnotiz mit reiner Adresse → „Als Link speichern“
   await page.locator("#quick-note-content").fill("https://example.org/rezept/brot");
-  await page.locator("#quick-note-target").selectOption({ label: project });
+  await pickPlace(page, "Ablegen in", project);
   await page.getByRole("button", { name: "Als Link speichern" }).click();
   await expect(page.getByTestId("quick-note-done")).toContainText("example.org/rezept/brot");
   await page.locator("#quick-note-content").fill("Text mit https://example.org/x drin");
@@ -167,7 +167,7 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   await share();
   const box = page.getByTestId("share-as-link");
   await expect(box).toContainText("https://example.org/brot");
-  await box.getByLabel("Speichern in").selectOption({ label: project });
+  await pickPlace(box, "Speichern in", project);
   await expect(box.getByLabel("Titel des Links")).toHaveValue("Brotrezept");
   await box.getByRole("button", { name: "Als Link speichern" }).click();
   await expect(page).toHaveURL(/\/links\/[a-z0-9]+$/);
@@ -175,7 +175,7 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   const first = page.url();
 
   await share();
-  await page.getByTestId("share-as-link").getByLabel("Speichern in").selectOption({ label: project });
+  await pickPlace(page.getByTestId("share-as-link"), "Speichern in", project);
   await page.getByTestId("share-as-link").getByRole("button", { name: "Als Link speichern" }).click();
   await expect(page).toHaveURL(`${first}?hinweis=schon`);
   await expect(page.getByTestId("bookmark-notice")).toContainText("schon gespeichert");
@@ -195,7 +195,7 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   await page.goto(r2.headers().location);
   const box2 = page.getByTestId("share-as-link");
   await expect(box2).toContainText("https://example.org/d/08aCB");
-  await box2.getByLabel("Speichern in").selectOption({ label: project });
+  await pickPlace(box2, "Speichern in", project);
   await box2.getByRole("button", { name: "Als Link speichern" }).click();
   await expect(page).toHaveURL(/\/links\/[a-z0-9]+$/);
   await expect(page.getByTestId("bookmark-title")).toHaveText("Dieses Angebot ansehen");

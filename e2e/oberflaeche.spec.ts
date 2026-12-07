@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
+import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, pickPlace, uid } from "./support/helpers";
 
 /** Mitglied per E-Mail an Projekt (Pfad ohne Topic) oder Topic eintragen. */
 async function addMember(page: Page, url: string, email: string, role: string) {
@@ -136,7 +136,7 @@ test("Punkt „Neues“ nach Änderung durch andere Person, weg nach dem Besuch"
 
   const o = await loggedInPage(browser, email);
   await o.locator("#quick-note-content").fill("Von der anderen Person");
-  await o.locator("#quick-note-target").selectOption({ label: name });
+  await pickPlace(o, "Ablegen in", name);
   await o.getByRole("button", { name: "Notiz anlegen" }).click();
   await expect(o.getByTestId("quick-note-done")).toBeVisible();
   // Eigene Änderung: kein Punkt bei der anderen Person

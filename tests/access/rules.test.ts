@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  archiveAllows,
+  archiveCap,
   atLeast,
   canAdministrate,
+  canArchiveProject,
   canConfigureGithubBackup,
   canDeletePrivateProjectAsAdmin,
   canCreateProject,
@@ -33,11 +36,12 @@ const T1 = "t1";
 const T2 = "t2";
 const OWNER = "owner";
 
-function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean } = {}): ProjectAccessContext {
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean } = {}): ProjectAccessContext {
   return {
     projectId: P,
     ownerId: OWNER,
     isPrivate: opts.isPrivate ?? false,
+    archived: opts.archived ?? false,
     projectRole: opts.projectRole ?? null,
     topicRoles: new Map(Object.entries(opts.topics ?? {})),
     topicIds: [T1, T2],
@@ -376,5 +380,65 @@ describe("Sicherung nach GitHub", () => {
     expect(canRunGithubBackup(key([{ projectId: P, access: "READ" }], editor), c, T1)).toBe(false);
     expect(canRunGithubBackup(key([{ topicId: T2, access: "WRITE" }], editor), c, T1)).toBe(false);
     expect(canRunGithubBackup(owner, ctx(), "fremd")).toBe(false);
+  });
+});
+describe("Regel 7: archiviertes Projekt", () => {
+  const archived = (o: Parameters<typeof ctx>[0] = {}) => ctx({ ...o, archived: true });
+
+  it("Obergrenze VIEWER für jeden Akteur, unabhängig von der Rolle", () => {
+    expect(archiveCap(archived())).toBe("VIEWER");
+    expect(archiveCap(ctx())).toBe("MANAGER");
+    for (const a of [owner, admin, user("m")]) {
+      const c = archived({ projectRole: "MANAGER" });
+      expect(effectiveProjectRole(a, c)).toBe("VIEWER");
+      expect(effectiveTopicRole(a, c, T1)).toBe("VIEWER");
+      expect(effectiveContentRole(a, c, null)).toBe("VIEWER");
+    }
+    const k = key([{ projectId: P, access: "WRITE" }], owner);
+    expect(effectiveProjectRole(k, archived())).toBe("VIEWER");
+    expect(effectiveTopicRole(k, archived(), T2)).toBe("VIEWER");
+  });
+
+  it("niedrigere Rechte bleiben, wie sie sind (Lesen bleibt Lesen, kein Zugriff bleibt kein Zugriff)", () => {
+    expect(effectiveProjectRole(user(), archived({ projectRole: "VIEWER" }))).toBe("VIEWER");
+    expect(effectiveTopicRole(user(), archived({ projectRole: "EDITOR", topics: { [T1]: "NONE" } }), T1)).toBe("NONE");
+    expect(canSeeProject(user(), archived())).toBe(false);
+    expect(canSeeProject(user(), archived({ projectRole: "EDITOR" }))).toBe(true);
+    expect(visibleTopicIds(user(), archived({ projectRole: "VIEWER" }))).toEqual([T1, T2]);
+  });
+
+  it("Schreibende Regeln: Topics anlegen, Sicherung einrichten/auslösen, Privat-Schalter gesperrt", () => {
+    expect(canCreateTopic(owner, archived())).toBe(false);
+    expect(canCreateTopic({ ...key([{ projectId: P, access: "WRITE" }], owner), topicCreate: true } as Actor, archived())).toBe(false);
+    expect(canConfigureGithubBackup(owner, archived(), null)).toBe(false);
+    expect(canRunGithubBackup(owner, archived(), null)).toBe(false);
+    expect(canSetProjectPrivacy(owner, archived())).toBe(false);
+    expect(canSetProjectPrivacy(owner, ctx())).toBe(true);
+  });
+
+  it("Verwaltung: nur ansehen, wiederherstellen/löschen — ändern gesperrt", () => {
+    expect(archiveAllows(archived(), "change")).toBe(false);
+    expect(archiveAllows(archived(), "view")).toBe(true);
+    expect(archiveAllows(archived(), "lifecycle")).toBe(true);
+    expect(archiveAllows(ctx(), "change")).toBe(true);
+    // Verwaltungsrecht selbst bleibt (Einstellungsseiten sichtbar).
+    expect(canManageProject(owner, archived())).toBe(true);
+  });
+
+  it("Wer archivieren darf: Verwaltende über Web; privat nur der Eigentümer; nie per Key", () => {
+    expect(canArchiveProject(owner, ctx())).toBe(true);
+    expect(canArchiveProject(user("m"), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canArchiveProject(user("e"), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    expect(canArchiveProject(admin, ctx())).toBe(true);
+    expect(canArchiveProject(admin, ctx({ isPrivate: true }))).toBe(false);
+    expect(canArchiveProject(user("m"), ctx({ isPrivate: true, projectRole: "MANAGER" }))).toBe(false);
+    expect(canArchiveProject(owner, ctx({ isPrivate: true }))).toBe(true);
+    expect(canArchiveProject(key([{ projectId: P, access: "WRITE" }], owner), ctx())).toBe(false);
+    // Wiederherstellen gilt dieselbe Regel.
+    expect(canArchiveProject(owner, archived())).toBe(true);
+  });
+
+  it("memberContentRole folgt der Obergrenze (keine Erinnerungen als Bearbeiter)", () => {
+    expect(memberContentRole(owner, archived(), null)).toBe("VIEWER");
   });
 });

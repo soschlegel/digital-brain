@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { ArchivedBadge } from "@/components/archived-badge";
+import { ArchivedNotice } from "@/components/places/archived-notice";
 import { RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { PlaceSections } from "@/components/shell/place-sections";
@@ -34,6 +36,7 @@ export default async function TopicLayout({
             <ProjectTile color={projectColorOf(view.project)} size="dot" />
             {view.project.name}
           </Link>
+          {view.archived && <ArchivedBadge className="ml-2" />}
           {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -43,6 +46,7 @@ export default async function TopicLayout({
           <RoleTag role={role} testId="topic-role" />
         </div>
       </div>
+      {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}
       <div className="flex flex-col gap-4 xl:flex-row xl:gap-8">
         <PlaceSections content={sections.content} settings={sections.settings} />
         <div className="min-w-0 flex-1">{children}</div>

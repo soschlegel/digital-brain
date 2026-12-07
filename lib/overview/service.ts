@@ -17,6 +17,7 @@ import { createNote } from "@/lib/content/notes";
 import { titleFromText } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
 import { repoHref } from "@/lib/git/links";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 
@@ -84,9 +85,13 @@ export async function listRecentChanges(
 ): Promise<RecentItem[]> {
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 15)), RECENT_MAX);
   const readable = await readableWhere(actor, opts.place ? { projectId: opts.place.projectId } : {});
+  // Über alle Orte: ohne die Projekte, die die Person ausgeblendet hat (am Ort selbst zählt das nicht).
+  const hidden = opts.place ? [] : [...(await hiddenProjectIds(actor.userId))];
   const where = opts.place
     ? { AND: [readable, { projectId: opts.place.projectId, ...(opts.place.topicId !== undefined ? { topicId: opts.place.topicId } : {}) }] }
-    : readable;
+    : hidden.length
+      ? { AND: [readable, { projectId: { notIn: hidden } }] }
+      : readable;
 
   const [notes, files, diagrams, repos, bookmarks] = await Promise.all([
     prisma.note.findMany({

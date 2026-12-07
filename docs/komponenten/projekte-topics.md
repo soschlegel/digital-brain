@@ -142,12 +142,14 @@ nicht (mögliche Folge).
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
 - **Oberfläche** (`components/content/move-form.tsx`, Texte
-  `lib/content/move-text.ts`): natives `<select>` mit `<optgroup>` je
-  Projekt, aktuelles Projekt zuerst (Beschriftungen „Projekt (ohne Topic)“,
-  „Topic: …“), andere Projekte mit Projektnamen in jeder Option („B ›
-  Topic“, „B (ohne Topic)“); der aktuelle Ort fehlt (bei Dateien bleibt er
-  wählbar, um nur den Ordner zu ändern). Orte aus `listWritablePlaces`
-  (`lib/access`). Wechselt das Projekt, fragt das Formular vorher, wer den
+  `lib/content/move-text.ts`): Ortswahl `PlacePicker`
+  ([oberflaeche.md](oberflaeche.md#ortswahl)) mit Suche, „Zuletzt benutzt“
+  und Baum; aktuelles Projekt zuerst, der aktuelle Ort fehlt (bei Dateien
+  bleibt er wählbar, um nur den Ordner zu ändern), Daten aus
+  `movePickerProjects`. Ohne JavaScript das bisherige native `<select>` mit
+  `<optgroup>` je Projekt („Projekt (ohne Topic)“, „Topic: …“, „B ›
+  Topic“) — gleicher Feldname `target`, gleiche Werte. Orte aus
+  `listWritablePlaces` (`lib/access`; archivierte Projekte nie). Wechselt das Projekt, fragt das Formular vorher, wer den
   Inhalt danach sieht, nennt bei Notizen die Verweise auf Inhalte des alten
   Projekts und bei Repos die neue Clone-Adresse. Danach landet man auf dem
   Inhalt am neuen Ort (Grafiken jetzt ebenfalls auf der Detailseite).
@@ -182,6 +184,66 @@ Suche, MCP, Git, WebSocket, Export, direkte Adresse → 404).
 - **Grenze:** Schutz in der Anwendung, keine Verschlüsselung — Betreiber von
   Server, Sicherungen oder einem zugewiesenen KI-Endpunkt kommen technisch
   an die Daten ([sicherheit.md](sicherheit.md)).
+
+## Ausblenden
+
+Je Person (`ProjectHide`, Person + Projekt; eigene Tabelle neben
+`ProjectPin`, weil sich Anheften und Ausblenden ausschließen und so alle
+Abfragen auf `ProjectPin` unverändert bleiben). Dienst
+`lib/navigation/hidden.ts`: `setProjectHidden` (nur sichtbare Projekte,
+sonst 404; löst eine Anheftung, kein Audit), `hiddenProjectIds`,
+`quietProjectIds` (ausgeblendet ∪ archiviert). Anheften blendet wieder ein
+(`setProjectPin`). Rechte und Inhalte bleiben unberührt; für andere ändert
+sich nichts.
+
+- **Weg:** Seitenleiste und Schublade (außer man steht darin: dezent mit
+  „Ausgeblendet“), Projektliste (eingeklappter Bereich „Ausgeblendet (N)“
+  mit „Einblenden“), „Zuletzt geändert“ über alle Orte (Übersicht und
+  Notizen-Ansicht, `listRecentChanges` ohne `place`), „Heute“, offene
+  Aufgaben der Übersicht, Zähler der Navigation und Erinnerungen
+  (`listTasks({ excludeProjectIds })`), Punkt „Neues“ (`loadSidebar`), Baum
+  der Notizen-Ansicht (hinter „Ausgeblendete zeigen“, `<details>`).
+- **Bleibt erreichbar:** direkte Adresse, Volltextsuche (Kennzeichen
+  „ausgeblendet“, nachrangig), Schnellwechsler (gekennzeichnet,
+  nachrangig), Ortswahl (hinter „Alle zeigen“).
+- **Bedienung:** „Ausblenden“ im Projektkopf (`HideButton`), Auge am
+  Eintrag der Seitenleiste (`HideToggle`), „Einblenden“ in der
+  Projektliste und unter Einstellungen → Navigation („Ausgeblendete
+  Projekte“, `listHiddenProjects`, Formular ohne JavaScript).
+
+## Archivieren
+
+`Project.archivedAt`/`archivedById` (Migration
+`20261221100000_archiv_ausblenden`). Für **alle** schreibgeschützt nach
+Regel 7 in [rechte.md](rechte.md#archivierte-projekte-regel-7); dort die
+Tabelle aller Schreibwege.
+
+- **Dienst** `lib/projects/archive.ts`: `setProjectArchived` (Recht
+  `requireProjectArchiver`: Verwalter über Web, privat nur Eigentümer;
+  AuditLog `project.archive` bzw. `project.restore`; gleicher Zustand =
+  nichts), `isProjectArchived`, `archiveInfo` (wann, von wem — für den
+  Hinweis). Action `setProjectArchivedAction`, Rückfrage mit Erklärung.
+- **Oberfläche:** Etikett „Archiviert“ (`components/archived-badge.tsx`)
+  im Projekt- und Topic-Kopf, Projektliste, Seitenleiste (nur wenn man
+  darin steht oder es angeheftet hat), Notizen-Baum, Suchtreffer,
+  Schnellwechsler. Hinweis über dem Inhalt (`ArchivedNotice`) mit Weg zum
+  Wiederherstellen. Anlege-/Bearbeiten-Knöpfe fehlen (sie hängen an der
+  wirksamen Rolle bzw. `canChange`), Profil, KI-Auswertung und Mitglieder
+  zeigen statt der Formulare einen Hinweis (`ArchivedFormNotice`,
+  `MembersPanel readOnly`). Profil: Zeile „Archivieren“ bzw. „Archiviert“
+  mit „Wiederherstellen“ (Anker `#archiv`). Projektliste: eingeklappter
+  Bereich „Archiv (N)“.
+- **Hintergrundarbeit ruht** (Prüfung beim Start jedes Jobs, eingereihte
+  enden sauber): Erinnerungen und „Heute“ (`quietProjectIds`), Spiegel
+  (`runMirrorSync` überspringt, `scheduleNextMirrorSync` und
+  `ensureMirrorSchedules` planen nicht; nach dem Wiederherstellen plant
+  `git.mirror.ensure` wieder ein), Sicherung nach GitHub (`runGithubBackup`
+  → `skipped`, kein Fehler am Ziel), KI-Kurzfassungen (`runSummaryJob` →
+  `archived`, `requestSummaryAfterIndex` und Nachzieh-Lauf lassen es aus),
+  Link-Abruf (`runBookmarkFetch` → `skipped`, Nachzieh-Lauf ohne), neue
+  Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
+  Suchindex bleibt; Echtzeit-Ereignisse unverändert.
+- **Mögliche Folge:** einzelne Topics archivieren (nicht in diesem Paket).
 
 ## Regeln
 
@@ -233,7 +295,10 @@ nur das Formular und rufen die Dienste; Fehler kommen als Meldung zurück
 | `createProject` | angemeldet (Web) |
 | `updateProject`, `deleteProject`, `deleteTopic` | Projekt-Manager |
 | `createTopic` | Projekt-Manager (Web); per API-Key nur mit Schalter „Darf Topics anlegen“ und Projekt-`WRITE` (MCP `create_topic`, [rechte.md](rechte.md) Regel 5a) |
-| `setProjectPrivacy` | nur Eigentümer (Web) |
+| `setProjectPrivacy` | nur Eigentümer (Web); nicht im Archiv |
+| `setProjectArchived` (`lib/projects/archive.ts`) | Verwalter (Web), privat nur Eigentümer |
+| `deleteProject` | auch im Archiv (`lifecycle`) |
+| `listProjectMembers`, `listTopicMembers` | auch im Archiv (`view`); alle übrigen Mitglieder-/Topic-/Projektänderungen nicht |
 | `deletePrivateProjectAsAdmin` | Admin (Web), nur private Projekte, Namensbestätigung |
 | `updateTopic` | wirksame Topic-Rolle `MANAGER` |
 | `setProjectMember`, `removeProjectMember`, `listProjectMembers`, `addProjectMemberByEmail` | Projekt-Manager |
@@ -269,4 +334,7 @@ Liste nur für Admins), `tests/db/access.db.test.ts`,
 `tests/misc/preferences.test.ts`, `tests/db/preferences.db.test.ts`,
 `e2e/einstellungen.spec.ts`;
 Abschnittsleiste und Einstellungsseiten: `tests/db/note-browser.db.test.ts`
-(Zähler mit Rechten), `e2e/notizen-ansicht.spec.ts`.
+(Zähler mit Rechten), `e2e/notizen-ansicht.spec.ts`; Ausblenden und
+Archivieren: `tests/access/rules.test.ts` (Regel 7),
+`tests/db/archive.db.test.ts`, `e2e/archiv.spec.ts`; Ortswahl:
+`tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`.

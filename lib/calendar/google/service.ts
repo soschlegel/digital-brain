@@ -291,7 +291,8 @@ export async function insertGoogleEvent(actor: Actor, raw: { noteId: string; key
   const ev = calendarEventSchema.parse(raw.event);
   const note = await prisma.note.findUnique({ where: { id: z.string().min(1).max(100).parse(raw.noteId) }, select: { id: true, projectId: true, topicId: true } });
   if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  await requireContentRole(actor, note, "VIEWER");
+  // Vor dem Anlegen beim Anbieter prüfen: archivierte Projekte nehmen keine Einträge an (Regel 7).
+  await requireContentRole(actor, note, "VIEWER", { changes: true });
   const target = await calendarTargetFor(actor.userId, note);
   if (!target) throw new ValidationError("Für diesen Ort ist kein Zielkalender gewählt (Einstellungen → Kalender).");
   const url = await noteAbsoluteUrl(note);

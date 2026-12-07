@@ -210,9 +210,14 @@ function describeGitError(err: unknown, token: string | null): string {
 
 export async function runGithubBackup(targetId: string, opts: RunOptions = {}): Promise<BackupOutcome> {
   if (!isBackupTargetId(targetId)) return { result: "skipped" };
-  const target = await prisma.githubBackupTarget.findUnique({ where: { id: targetId } });
+  const target = await prisma.githubBackupTarget.findUnique({ where: { id: targetId }, include: { project: { select: { archivedAt: true } } } });
   if (!target) return { result: "skipped" };
   const log = opts.log ?? (() => undefined);
+  // Archiviertes Projekt: Sicherung ruht — ein schon eingereihter Lauf endet ohne Push und ohne Fehler am Ziel.
+  if (target.project.archivedAt) {
+    log("Projekt archiviert — Sicherung ruht.");
+    return { result: "skipped" };
+  }
   const place = { projectId: target.projectId, topicId: target.topicId };
   const ref = { owner: target.repoOwner, name: target.repoName };
   const label = repoLabel(ref);

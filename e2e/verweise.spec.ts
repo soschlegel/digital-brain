@@ -10,7 +10,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote, noteSource, noteText } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid, expand, openMoreMenu, pickPlace } from "./support/helpers";
 
 async function insertReference(page: Page, query: string, type: "NOTE" | "FILE" | "BOOKMARK" | "DIAGRAM") {
   await page.getByRole("button", { name: "Verweis einfügen" }).click();
@@ -133,7 +133,8 @@ test("„In Notiz verlinken“ kopiert den Verweis; der stabile Verweis überleb
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const tag = uid();
   await loginAsAdmin(page);
-  await createProject(page, `E2E Verweis kopieren ${tag}`);
+  const copyProject = `E2E Verweis kopieren ${tag}`;
+  await createProject(page, copyProject);
   const projectUrl = page.url();
   await createTopic(page, "Ziel");
   await page.goto(`${projectUrl}/notizen/neu`);
@@ -149,7 +150,7 @@ test("„In Notiz verlinken“ kopiert den Verweis; der stabile Verweis überleb
 
   // Verschieben ins Topic: /verweis/notiz/<id> führt an den neuen Ort.
   await openMoreMenu(page);
-  await page.locator("#move-note-target").selectOption({ label: "Topic: Ziel" });
+  await pickPlace(page, "Ziel", copyProject, "Ziel");
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect
     .poll(async () => {

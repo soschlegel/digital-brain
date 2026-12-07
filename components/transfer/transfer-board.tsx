@@ -11,13 +11,41 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PdfViewer } from "@/components/content/pdf-viewer";
+import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
+import type { ProjectColor } from "@/lib/projects/colors";
+import type { ProjectIcon } from "@/lib/projects/icons";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
 import type { DropUsage } from "@/lib/drops/service";
 import { lightboxProps } from "@/lib/lightbox";
 
-export type ImportTarget = { projectId: string; topicId: string | null; label: string };
+export type ImportTarget = {
+  projectId: string;
+  topicId: string | null;
+  label: string;
+  /** Für die Ortswahl: Name des Projekts bzw. Topics, Farbe, Symbol, „ausgeblendet“. */
+  projectName?: string;
+  topicName?: string | null;
+  color?: ProjectColor;
+  icon?: ProjectIcon | null;
+  hidden?: boolean;
+};
+
+/** Ziele als Daten der Ortswahl; Wert = Nummer des Ziels (wie im bisherigen `<select>`). */
+function importPickerProjects(targets: readonly ImportTarget[]): PickerProject[] {
+  const byProject = new Map<string, PickerProject>();
+  targets.forEach((t, i) => {
+    let p = byProject.get(t.projectId);
+    if (!p) {
+      p = { id: t.projectId, name: t.projectName ?? t.label, color: t.color ?? "graublau", icon: t.icon ?? null, hidden: Boolean(t.hidden), archived: false, direct: null, topics: [] };
+      byProject.set(t.projectId, p);
+    }
+    if (t.topicId) p.topics.push({ id: t.topicId, name: t.topicName ?? t.label, value: String(i) });
+    else p.direct = String(i);
+  });
+  return [...byProject.values()];
+}
 type ImportNotice = { kind: "note" | "file"; href: string | null; target: string; deleted: boolean };
 
 /** Markiert Ziehvorgänge aus der eigenen Liste (die Ablagefläche ignoriert sie). */
@@ -765,16 +793,28 @@ function ImportForm({
 
   return (
     <form className="flex flex-col gap-2 rounded-md border border-line p-3" onSubmit={(e) => void submit(e)} data-testid="drop-import-form">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Ziel</span>
-        <select className="input" value={target} onChange={(e) => setTarget(Number(e.target.value))} aria-label="Ziel">
-          {targets.map((t, i) => (
-            <option key={`${t.projectId}:${t.topicId ?? ""}`} value={i}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PlacePicker
+        id={`drop-target-${drop.id}`}
+        name="ziel"
+        label="Ziel"
+        labelClassName="text-sm font-medium"
+        projects={importPickerProjects(targets)}
+        value={String(target)}
+        onChange={(v) => setTarget(Number(v))}
+        testId="drop-target"
+        fallback={
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Ziel</span>
+            <select className="input" value={target} onChange={(e) => setTarget(Number(e.target.value))} aria-label="Ziel">
+              {targets.map((t, i) => (
+                <option key={`${t.projectId}:${t.topicId ?? ""}`} value={i}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+      />
       {drop.kind === "TEXT" && (
         <fieldset className="flex flex-wrap gap-3 text-sm">
           <legend className="sr-only">Übernehmen als</legend>

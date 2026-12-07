@@ -25,7 +25,7 @@ import { chromium, expect, request, test, type APIRequestContext, type Locator, 
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -308,7 +308,7 @@ flowchart LR
     await expect(b).toHaveURL(HOME_URL);
     await b.locator("#quick-note-content").fill("Kompost umsetzen, bevor der Frost kommt.");
     await b.locator("#quick-note-title").fill("Kompost im Herbst");
-    await b.locator("#quick-note-target").selectOption({ label: "Haus & Garten › Garten" });
+    await pickPlace(b, "Ablegen in", "Haus & Garten", "Garten");
     await b.getByRole("button", { name: "Notiz anlegen" }).click();
     await expect(b.getByTestId("quick-note-done")).toBeVisible();
     await ben.close();
@@ -390,6 +390,17 @@ flowchart LR
     const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
     const x = Math.max(0, panel.x - 16);
     await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 });
+  }
+  // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
+  {
+    await page.getByTestId("move-note-target-button").click();
+    await page.getByTestId("move-note-target-search").fill("gar");
+    await expect(page.getByTestId("move-note-target-tree").getByTestId("picker-place").first()).toBeVisible();
+    const button = (await page.getByTestId("move-note-target-button").boundingBox())!;
+    const panel = (await page.getByTestId("move-note-target-panel").boundingBox())!;
+    const x = Math.max(0, Math.min(button.x, panel.x) - 16);
+    await clipShot(page, "ortswahl", { x, y: Math.max(0, button.y - 36), width: Math.min(1280 - x, Math.max(button.width, panel.width) + 32), height: panel.y + panel.height - button.y + 52 });
+    await page.keyboard.press("Escape");
   }
   await page.keyboard.press("Escape");
 
@@ -590,6 +601,12 @@ flowchart LR
   await phone.goto(`${heizung}/notizen/${thermeId}`);
   await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(phone, "mobil-notiz");
+  // Ortswahl am Handy: Vollbild-Blatt, erst Projekte, dann ihre Orte.
+  await openMoreMenu(phone);
+  await phone.getByTestId("move-note-target-button").tap();
+  await expect(phone.getByTestId("move-note-target-panel")).toBeVisible();
+  await shot(phone, "mobil-ortswahl");
+  await phone.getByTestId("move-note-target-panel").getByRole("button", { name: "Schließen" }).tap();
   // Notizen am Handy: eine Ebene nach der anderen.
   await phone.getByTestId("bottom-nav").getByRole("link", { name: "Notizen" }).tap();
   await expect(phone.getByTestId("notes-column-tree")).toBeVisible();
@@ -611,4 +628,20 @@ flowchart LR
   await expect(phone.getByTestId("settings-mobile-list")).toBeVisible();
   await shot(phone, "mobil-einstellungen");
   await mobile.close();
+
+  // Archivieren und Ausblenden — am Ende, damit die übrigen Bilder alle Projekte zeigen.
+  const urlaub = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Urlaub 2027" }).getByRole("link").first().getAttribute("href");
+  await page.goto(`${urlaub}/profil`);
+  await page.getByTestId("project-archive").getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByTestId("archived-notice")).toBeVisible();
+  await page.goto(urlaub!);
+  await shot(page, "projekt-archiviert");
+  const spass = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Spaßprojekte" }).getByRole("link").first().getAttribute("href");
+  await page.goto(spass!);
+  await page.getByTestId("project-hide").click();
+  await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/projekte");
+  await page.getByTestId("project-archive-section").locator("summary").click();
+  await page.getByTestId("project-hidden-section").locator("summary").click();
+  await shot(page, "projekte-archiv", undefined, true);
 });

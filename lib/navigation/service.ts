@@ -66,6 +66,10 @@ export type SidebarProject = {
   color: ProjectColor;
   icon: ProjectIcon | null;
   isPrivate: boolean;
+  /** Von der Person ausgeblendet (lib/navigation/hidden.ts): nicht im Baum, kein Punkt. */
+  hidden: boolean;
+  /** Archiviert (für alle schreibgeschützt): nicht im Baum, außer man steht darin. */
+  archived: boolean;
   /** Letzter eigener Besuch direkt am Projekt (ms seit 1970). */
   lastVisit: number | null;
   pinned: boolean;
@@ -128,23 +132,27 @@ export async function loadSidebar(actor: Actor, opts: { order?: ProjectOrder; no
   const views = await listVisibleProjects(actor);
   if (views.length === 0) return [];
   const ids = views.map((v) => v.project.id);
-  const [pins, fresh, visits] = await Promise.all([
+  const [pins, hides, fresh, visits] = await Promise.all([
     prisma.projectPin.findMany({ where: { userId: actor.userId, projectId: { in: ids } }, select: { projectId: true } }),
+    prisma.projectHide.findMany({ where: { userId: actor.userId, projectId: { in: ids } }, select: { projectId: true } }),
     newPlaceKeys(actor, views, opts.now ?? new Date()),
     // Höchstens ein Datensatz je Person und Ort (Teilindizes) — also so viele wie Orte.
     prisma.placeVisit.findMany({ where: { userId: actor.userId, projectId: { in: ids } }, select: { projectId: true, topicId: true, visitedAt: true } }),
   ]);
   const pinned = new Set(pins.map((p) => p.projectId));
+  const hidden = new Set(hides.map((h) => h.projectId));
   const visitAt = new Map(visits.map((v) => [placeKey(v.projectId, v.topicId), v.visitedAt.getTime()]));
   const out = views.map((v) => {
+    // Ausgeblendet oder archiviert: nie ein Punkt „Neues“ (die Person will davon nichts hören bzw. dort ändert sich nichts).
+    const quiet = hidden.has(v.project.id) || v.archived;
     const topics = v.topics.map((t) => ({
       id: t.id,
       slug: t.slug,
       name: t.name,
-      hasNew: fresh.has(placeKey(v.project.id, t.id)),
+      hasNew: !quiet && fresh.has(placeKey(v.project.id, t.id)),
       lastVisit: visitAt.get(placeKey(v.project.id, t.id)) ?? null,
     }));
-    const ownNew = fresh.has(placeKey(v.project.id, null));
+    const ownNew = !quiet && fresh.has(placeKey(v.project.id, null));
     return {
       id: v.project.id,
       slug: v.project.slug,
@@ -152,8 +160,10 @@ export async function loadSidebar(actor: Actor, opts: { order?: ProjectOrder; no
       color: projectColorOf(v.project),
       icon: projectIconOf(v.project),
       isPrivate: v.project.isPrivate,
+      hidden: hidden.has(v.project.id),
+      archived: v.archived,
       lastVisit: visitAt.get(placeKey(v.project.id, null)) ?? null,
-      pinned: pinned.has(v.project.id),
+      pinned: pinned.has(v.project.id) && !hidden.has(v.project.id),
       ownNew,
       hasNew: ownNew || topics.some((t) => t.hasNew),
       topics,
@@ -162,7 +172,23 @@ export async function loadSidebar(actor: Actor, opts: { order?: ProjectOrder; no
   return opts.order === "zuletzt" ? sortByRecentUse(out) : out;
 }
 
-/** Zuletzt benutzt zuerst: jüngster Besuch am Projekt oder in einem Topic; Gleichstand/nie besucht → bisherige Reihenfolge. */
+/**
+ * Zuletzt besuchte Orte (Schlüssel `projektId/topicId`, jüngster zuerst) aus
+ * den Daten der Leiste — „Zuletzt benutzt“ der Ortswahl.
+ */
+export function recentPlaceKeysOf(projects: readonly SidebarProject[], limit = 12): string[] {
+  const all: Array<{ key: string; at: number }> = [];
+  for (const p of projects) {
+    if (p.lastVisit) all.push({ key: `${p.id}/`, at: p.lastVisit });
+    for (const t of p.topics) if (t.lastVisit) all.push({ key: `${p.id}/${t.id}`, at: t.lastVisit });
+  }
+  return all
+    .sort((a, b) => b.at - a.at)
+    .slice(0, limit)
+    .map((x) => x.key);
+}
+
+/** Zuletzt benutzt zuerst:jüngster Besuch am Projekt oder in einem Topic; Gleichstand/nie besucht → bisherige Reihenfolge. */
 export function sortByRecentUse<T extends { lastVisit: number | null; topics: Array<{ lastVisit: number | null }> }>(projects: T[]): T[] {
   const last = (p: T) => Math.max(p.lastVisit ?? 0, ...p.topics.map((t) => t.lastVisit ?? 0));
   return projects
@@ -180,6 +206,19 @@ export async function listPinnedProjects(actor: Actor): Promise<Array<{ id: stri
   return views
     .filter((v) => pinned.has(v.project.id))
     .map((v) => ({ id: v.project.id, slug: v.project.slug, name: v.project.name, color: projectColorOf(v.project), icon: projectIconOf(v.project) }));
+}
+
+/** Ausgeblendete, sichtbare Projekte der Person (Einstellungen → Navigation, „Einblenden“). */
+export async function listHiddenProjects(
+  actor: Actor,
+): Promise<Array<{ id: string; slug: string; name: string; color: ProjectColor; icon: ProjectIcon | null; archived: boolean }>> {
+  const views = await listVisibleProjects(actor);
+  if (views.length === 0) return [];
+  const hides = await prisma.projectHide.findMany({ where: { userId: actor.userId, projectId: { in: views.map((v) => v.project.id) } }, select: { projectId: true } });
+  const hidden = new Set(hides.map((h) => h.projectId));
+  return views
+    .filter((v) => hidden.has(v.project.id))
+    .map((v) => ({ id: v.project.id, slug: v.project.slug, name: v.project.name, color: projectColorOf(v.project), icon: projectIconOf(v.project), archived: v.archived }));
 }
 
 /**
@@ -205,11 +244,17 @@ export async function recordVisit(actor: Actor, target: { projectId: string; top
   }
 }
 
-/** Projekt anheften bzw. lösen (nur sichtbare Projekte; rein persönlich, kein Audit). */
+/**
+ * Projekt anheften bzw. lösen (nur sichtbare Projekte; rein persönlich, kein
+ * Audit). Anheften blendet ein ausgeblendetes Projekt wieder ein.
+ */
 export async function setProjectPin(actor: Actor, projectId: string, pinned: boolean): Promise<void> {
   await requireProjectView(actor, projectId);
   if (pinned) {
-    await prisma.projectPin.upsert({ where: { userId_projectId: { userId: actor.userId, projectId } }, create: { userId: actor.userId, projectId }, update: {} });
+    await prisma.$transaction([
+      prisma.projectPin.upsert({ where: { userId_projectId: { userId: actor.userId, projectId } }, create: { userId: actor.userId, projectId }, update: {} }),
+      prisma.projectHide.deleteMany({ where: { userId: actor.userId, projectId } }),
+    ]);
   } else {
     await prisma.projectPin.deleteMany({ where: { userId: actor.userId, projectId } });
   }

@@ -9,5 +9,5 @@ export default async function ProjectLlmPage({ params }: { params: Promise<{ pro
   const { projectSlug } = await params;
   const { actor, view } = await loadProject(projectSlug);
   if (!view.canManage) notFound();
-  return <PlaceLlmPage actor={actor} projectId={view.project.id} />;
+  return <PlaceLlmPage actor={actor} projectId={view.project.id} archived={view.archived} />;
 }

@@ -18,6 +18,12 @@
  *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
  *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
  *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
+ *  7. Archiviertes Projekt: Für JEDEN Akteur (Web-Sitzung, API-Key, Git) ist
+ *     die wirksame Rolle an Inhalten höchstens VIEWER — lesen, suchen,
+ *     exportieren bleibt, jede Änderung ist gesperrt. Verwaltung nur noch
+ *     ansehen (Mitglieder), wiederherstellen und löschen (`archiveAllows`).
+ *     Archivieren/wiederherstellen darf, wer das Projekt verwalten darf; in
+ *     privaten Projekten nur der Eigentümer (`canArchiveProject`).
  */
 import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
@@ -94,14 +100,53 @@ export function keyTopicCap(actor: Actor, projectId: string, topicId: string): M
   return cap;
 }
 
-/** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5). */
-export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): MemberRole {
-  return minRole(userProjectRole(actor, ctx), keyProjectCap(actor, ctx.projectId));
+/**
+ * Regel 7: Obergrenze eines archivierten Projekts — höchstens VIEWER, für
+ * jeden Akteur. Weil alle Schreibwege (Dienste, MCP, Git-Push, Listen der
+ * Schreibziele) über die wirksame Rolle entscheiden, folgt die Sperre aus
+ * dieser einen Stelle.
+ */
+export function archiveCap(ctx: Pick<ProjectAccessContext, "archived">): MemberRole {
+  return ctx.archived ? "VIEWER" : "MANAGER";
 }
 
-/** Wirksame Rolle an einem Topic (Regeln 1, 2, 5). */
+/** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5, 7). */
+export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): MemberRole {
+  return minRole(minRole(userProjectRole(actor, ctx), keyProjectCap(actor, ctx.projectId)), archiveCap(ctx));
+}
+
+/** Wirksame Rolle an einem Topic (Regeln 1, 2, 5, 7). */
 export function effectiveTopicRole(actor: Actor, ctx: ProjectAccessContext, topicId: string): MemberRole {
-  return minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId));
+  return minRole(minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId)), archiveCap(ctx));
+}
+
+/**
+ * Was Verwaltende tun wollen (Regel 7): `change` ändert Projekt, Topics,
+ * Mitglieder oder Einstellungen; `view` sieht nur an (Mitgliederliste);
+ * `lifecycle` ist Wiederherstellen bzw. Löschen des ganzen Projekts.
+ */
+export type ManageAction = "change" | "view" | "lifecycle";
+
+/**
+ * Regel 7 für die Verwaltung: In einem archivierten Projekt bleibt nur
+ * Ansehen, Wiederherstellen und Löschen. Mitglieder ändern ist gesperrt — wer
+ * etwas umstellen will, stellt das Projekt erst wieder her; so bleibt der
+ * eingefrorene Stand samt Zugriffen nachvollziehbar.
+ */
+export function archiveAllows(ctx: Pick<ProjectAccessContext, "archived">, action: ManageAction): boolean {
+  return !ctx.archived || action !== "change";
+}
+
+/**
+ * Archivieren und Wiederherstellen (Regel 7): wer das Projekt verwalten darf
+ * (Web-Sitzung, MANAGER nach Regel 1 — Admin also nur in nicht privaten
+ * Projekten); in einem PRIVATEN Projekt nur der Eigentümer, wie beim
+ * Privat-Schalter.
+ */
+export function canArchiveProject(actor: Actor, ctx: ProjectAccessContext): boolean {
+  if (actor.kind !== "session") return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  return userProjectRole(actor, ctx) === "MANAGER";
 }
 
 /** Wirksame Rolle für einen Inhalt mit optionalem Topic. */
@@ -160,6 +205,7 @@ export function canManageTopic(actor: Actor, ctx: ProjectAccessContext, topicId:
  * bleibt über Keys gesperrt.
  */
 export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean {
+  if (ctx.archived) return false;
   if (userProjectRole(actor, ctx) !== "MANAGER") return false;
   if (actor.kind === "session") return true;
   return actor.topicCreate === true && keyProjectCap(actor, ctx.projectId) === "EDITOR";
@@ -199,8 +245,8 @@ export function canDeleteUser(actor: Actor, targetUserId: string): boolean {
  * Web-Sitzung. Kein Manager — sonst könnte ein Mitglied Admins Einblick
  * geben oder nehmen —, kein Admin, kein API-Key.
  */
-export function canSetProjectPrivacy(actor: Actor, ctx: Pick<ProjectAccessContext, "ownerId">): boolean {
-  return actor.kind === "session" && actor.userId === ctx.ownerId;
+export function canSetProjectPrivacy(actor: Actor, ctx: Pick<ProjectAccessContext, "ownerId" | "archived">): boolean {
+  return !ctx.archived && actor.kind === "session" && actor.userId === ctx.ownerId;
 }
 
 /**
@@ -246,6 +292,7 @@ export function canExportContent(actor: Actor): boolean {
  */
 export function canConfigureGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
   if (actor.kind !== "session") return false;
+  if (ctx.archived) return false;
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
   const role = topicId ? userTopicRole(actor, ctx, topicId) : userProjectRole(actor, ctx);

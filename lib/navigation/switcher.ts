@@ -74,6 +74,19 @@ export function recentPlaces<P extends ProjectLike>(projects: P[], limit = LOCAL
   return all.sort((a, b) => b.at - a.at).slice(0, limit);
 }
 
+/**
+ * Ausgeblendete und archivierte Projekte nachrangig (stabil, sonst gleiche
+ * Reihenfolge): Sie bleiben erreichbar, drängen sich aber nicht vor.
+ */
+export function demoteQuiet<T>(list: T[], quiet: (item: T) => boolean): T[] {
+  return [...list.filter((x) => !quiet(x)), ...list.filter(quiet)];
+}
+
+/** Kennzeichen hinter dem Ort: „archiviert“ vor „ausgeblendet“. */
+export function quietLabel(p: { archived?: boolean; hidden?: boolean }): string | null {
+  return p.archived ? "archiviert" : p.hidden ? "ausgeblendet" : null;
+}
+
 /** `%`, `_` und `\` sind in LIKE besonders — für die Titelsuche als Text behandeln. */
 export function likeEscape(q: string): string {
   return q.replace(/[\\%_]/g, (c) => `\\${c}`);

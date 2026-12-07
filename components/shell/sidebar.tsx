@@ -182,7 +182,10 @@ export function Sidebar({
       <div className={`-mx-1 min-h-0 flex-1 overflow-y-auto px-1 ${collapsed ? "w-full" : ""}`}>
         {collapsed ? (
           <nav aria-label="Projekte" className="flex flex-col items-center gap-1.5">
-            {projects.map((p) => {
+            {projects
+              // Wie im Baum: ausgeblendete und archivierte nur, wenn man gerade darin ist.
+              .filter((p) => (!p.hidden && !p.archived) || p.pinned || current?.projectId === p.id)
+              .map((p) => {
               const here = current?.projectId === p.id;
               return (
                 <Link
@@ -195,7 +198,10 @@ export function Sidebar({
                   data-slug={p.slug}
                 >
                   <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />
-                  <span className="sr-only">{p.name}</span>
+                  <span className="sr-only">
+                    {p.name}
+                    {p.archived ? " (archiviert)" : p.hidden ? " (ausgeblendet)" : ""}
+                  </span>
                   {projectNew(p) && (
                     <span className="absolute -right-0.5 -top-0.5">
                       <NewDot />

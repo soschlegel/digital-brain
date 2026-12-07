@@ -15,6 +15,7 @@ import { MAIL_MAX_BYTES } from "@/lib/mail/imap";
 import { isMailInboxEnabled } from "@/lib/mail/settings";
 import { defaultNoteTitle, formatAddress, formatBytes, formatMailDate, type MailAddress } from "@/lib/mail/text";
 import { QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
+import { loadWritableChoices } from "@/lib/places/choices";
 
 import { importMailAction } from "../actions";
 
@@ -67,7 +68,7 @@ export default async function MailPage({ params }: { params: Promise<{ ref: stri
     );
   }
 
-  const places = await listWritablePlaces(actor);
+  const [places, pickerPlaces] = await Promise.all([listWritablePlaces(actor), loadWritableChoices(actor, "colon")]);
   const targets = places.flatMap((p) => p.places.map((pl) => ({ value: targetValue(p.id, pl.topicId), label: pl.topicName ? `${p.name} › ${pl.topicName}` : p.name })));
   const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
@@ -154,6 +155,7 @@ export default async function MailPage({ params }: { params: Promise<{ ref: stri
               <MailImportForm
                 action={importMailAction.bind(null, ref)}
                 targets={targets}
+                places={pickerPlaces}
                 defaultTarget={defaultTarget}
                 defaultTitle={defaultNoteTitle(subject, date)}
                 attachments={mail.message.attachments.map((a) => ({ index: a.index, name: a.name, sizeLabel: formatBytes(a.size), inline: a.inline }))}

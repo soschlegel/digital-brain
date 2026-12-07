@@ -68,4 +68,8 @@ export const LockIcon = svg(
 );
 export const DownloadIcon = svg(<path d="M12 4v11m0 0-4-4m4 4 4-4M5 19.5h14" />);
 export const CloudIcon = svg(<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5a4.5 4.5 0 0 0 1 9zM12 11v5m0-5-2 2m2-2 2 2" />);
-export const TrashIcon = svg(<path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 12.5h9l1-12.5M9.5 7V4.5h5V7" />);
+/** Durchgestrichenes Auge: ausblenden (nur für mich). */
+export const EyeOffIcon = svg(<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.8-1.2 2.3-2.7 3.6M6.4 7.6C4.6 8.8 3.4 10.6 3 12c.5 1.5 4 6 9 6a9 9 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" />, 16);
+/** Archivkasten: archiviert (für alle schreibgeschützt). */
+export const ArchiveIcon = svg(<path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4" />, 16);
+export const TrashIcon =svg(<path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 12.5h9l1-12.5M9.5 7V4.5h5V7" />);
