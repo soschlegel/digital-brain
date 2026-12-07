@@ -7,6 +7,56 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.7 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten ([#92](https://github.com/soschlegel/digital-brain/pull/92))
+
+- **Neu: Paketbaum.** Die Ansicht **ABAP-Objekte** zeigt die Pakete jetzt
+  als aufklappbaren Baum wie im SAP-System, mit Beschreibung und der Zahl
+  der Objekte direkt im Paket und mit allen Unterpaketen. Die Paketnamen
+  bildet die App aus den Ordnern nach der Ordnerlogik von abapGit (FULL,
+  PREFIX, MIXED). Den Namen des obersten Pakets kennt das Repo nicht; er
+  steht als **(Wurzelpaket)**, abgeleitete Namen darunter beginnen mit „…“.
+  Oben stehen Startordner, Ordnerlogik und Hauptsprache.
+- **Filtern über alle Ebenen:** Das Feld **Filtern** findet Objekte und
+  Pakete auch tief im Baum und klappt den Weg dorthin auf.
+- **Objektseite:** Oben steht der Weg durch die Pakete; **im Paket …**
+  führt zurück in den Baum, genau an diese Stelle. Neu sind die Abschnitte
+  **Übersetzungen** (je Sprache eine Tabelle mit Original und Übersetzung)
+  und **Basisinfo** bei CDS-Views (genutzte Datenquellen und Assoziationen).
+- **ZIP-Import mit Zusammenfassung:** Nach dem Import steht oben im Repo,
+  was im ZIP war, zum Beispiel „240 Dateien in 18 Ordnern übernommen · 18
+  Pakete, 96 Objekte“. Fehlt ein Unterpaket, sieht man so sofort, dass es
+  schon im ZIP fehlte.
+- **KI-Assistenten** lesen ABAP-Repos jetzt gezielt: Paketbaum, Objektlisten
+  nach Paket, Art oder Name und ein ganzes Objekt mit allen Teilen in einem
+  Schritt. Repos bleiben für Assistenten schreibgeschützt.
+- **Neu: Links zu den Anbietern.** Unter **Einstellungen → Posteingang →
+  Anleitungen** führt je Anbieter ein Link direkt zur Seite für das
+  App-Passwort bzw. zur Anleitung des Anbieters.
+
+## 2026-12-08.6 — Schublade am Handy mit allen Bereichen ([#91](https://github.com/soschlegel/digital-brain/pull/91))
+
+- **Geändert: Die Schublade am Handy zeigt nicht mehr nur Projekte.** Oben
+  stehen jetzt dieselben Bereiche wie in der Seitenleiste am Desktop
+  (Übersicht, Heute, Notizen, Posteingang, Projekte, Transfer, Suche, mit
+  Zählern), darunter wie bisher die Projekte. Deine Auswahl unter
+  **Einstellungen → Navigation** gilt auch dort.
+
+## 2026-12-08.5 — Anleitungen zum Aufklappen ([#90](https://github.com/soschlegel/digital-brain/pull/90))
+
+- **Geändert: Ausführliche Anleitungen sind zugeklappt.** Unter
+  **Einstellungen → Posteingang** stehen die Anleitungen jetzt je Anbieter
+  als aufklappbare Einträge (Gmail mit Server und Port), und in der
+  **Administration** sind die langen Erläuterungen zu Betreiber-Angaben,
+  KI-Connector und Google Kalender eingeklappt. Die Formulare stehen dadurch
+  weiter oben.
+
+## 2026-12-08.4 — Posteingang: Übernehmen bei langen Labelnamen ([#89](https://github.com/soschlegel/digital-brain/pull/89))
+
+- **Behoben: „Als Notiz übernehmen“ scheiterte mit einer englischen
+  Fehlermeldung** („Too big: expected string …“), wenn der Ordner bzw. das
+  Label der E-Mail einen längeren Namen hatte. Die Übernahme funktioniert
+  jetzt unabhängig von der Länge des Labelnamens.
+
 ## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler ([#88](https://github.com/soschlegel/digital-brain/pull/88))
 
 - **Neu: Schnellwechsler.** Strg+K (am Mac ⌘K), die Taste `/` oder ein

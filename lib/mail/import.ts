@@ -24,11 +24,14 @@ import { numberedName } from "@/lib/share/service";
 
 import { requireMailInbox, type MailDeps } from "./account";
 import { getInboxMessageWithContent, importsFor, type ImportedInfo } from "./inbox";
+import { MAIL_REF_MAX } from "./folders";
 import { MAIL_ATTACHMENTS_MAX } from "./parse";
 import { buildMailNoteMarkdown, defaultNoteTitle, formatBytes, MAIL_ATTACHMENT_FOLDER } from "./text";
 
 export const mailImportInput = z.object({
-  ref: z.string().trim().min(1).max(40),
+  // Kennung = <Postfach-Id>.<Ordner als base64url>.<UIDVALIDITY>-<UID> (lib/mail/folders.ts):
+  // mit langen Ordner-/Labelnamen weit über 40 Zeichen — Obergrenze wie parseMailRef.
+  ref: z.string().trim().min(1).max(MAIL_REF_MAX, "Die Kennung der E-Mail ist ungültig. Bitte den Posteingang neu laden."),
   target: z.string().trim().min(1, "Bitte ein Ziel wählen.").max(210),
   title: z.string().trim().max(200, "Titel ist zu lang (höchstens 200 Zeichen).").default(""),
   attachments: z

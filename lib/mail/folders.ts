@@ -95,6 +95,9 @@ export function folderLabel(path: string, delimiter: string | null): string {
  * Postfach und Ordner und zusammen mit UIDVALIDITY). Die Postfach-Id prüft
  * der Dienst gegen die eigenen Postfächer.
  */
+/** Größte Länge einer Mail-Kennung, passend zum Muster in `parseMailRef` (100 + 700 + 20 + 10 + Trennzeichen). */
+export const MAIL_REF_MAX = 840;
+
 export function mailRef(accountId: string, folder: string, uidValidity: string, uid: number): string {
   return `${accountId}.${Buffer.from(folder, "utf8").toString("base64url")}.${uidValidity}-${uid}`;
 }

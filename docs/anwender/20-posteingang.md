@@ -31,12 +31,15 @@ Unter **Deine Postfächer** steht jedes Postfach als Zeile: Bezeichnung, Benutze
 
 ### App-Passwort
 
+Dieselben Hinweise stehen auf der Seite **Einstellungen → Posteingang** unter **Anleitungen**, je Anbieter zum Aufklappen.
+
 Viele Anbieter lassen eine fremde App nicht mit deinem normalen Passwort herein. Dann brauchst du ein **App-Passwort**: ein eigenes Passwort nur für diese Verbindung, das du beim Anbieter jederzeit wieder löschen kannst. Du legst es in den Sicherheits-Einstellungen deines Mailkontos an, meist erst, wenn dort die Zwei-Faktor-Anmeldung eingeschaltet ist. Außerdem muss IMAP im Konto erlaubt sein.
 
 Manche Anbieter lassen IMAP nur noch mit ihrer eigenen Anmeldung zu und nehmen gar kein Passwort mehr an. Solche Postfächer lassen sich hier nicht verbinden. Den Servernamen und den Port nennt die Hilfe deines Anbieters.
 
 ### Gmail
 
+- Server `imap.gmail.com`, Port `993`, Benutzername ist deine vollständige Adresse.
 - Ein App-Passwort gibt es bei Google erst, wenn im Google-Konto die **Bestätigung in zwei Schritten** eingeschaltet ist.
 - In Gmail sind **Labels** die Ordner. Ein Label erscheint aber nur, wenn in den Gmail-Einstellungen unter **Labels** bei ihm **In IMAP anzeigen** gesetzt ist.
 - Verschachtelte Labels wie „Brain/Rechnungen“ erscheinen eingerückt unter „Brain“.

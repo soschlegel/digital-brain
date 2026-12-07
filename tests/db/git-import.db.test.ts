@@ -7,11 +7,11 @@
 import { describe, expect, it } from "vitest";
 
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
-import { getAbapObject, getAbapOverview, isAbapRepo } from "@/lib/git/abap/service";
+import { findAbapObjectKey, getAbapObject, getAbapOverview, getRepoContentSummary, isAbapRepo } from "@/lib/git/abap/service";
 import { createRepo, getRepoLog, getRepoTree, importRepoZip } from "@/lib/git/service";
 import { prisma } from "@/lib/prisma";
 
-import { demoAbapProject, zipFiles } from "../support/abap";
+import { deepAbapProject, demoAbapProject, zipFiles } from "../support/abap";
 import { makeZip } from "../support/fixtures";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -83,6 +83,50 @@ describe.skipIf(!hasTestDb)("ZIP-Import und ABAP-Ansicht", () => {
     // Gleicher Inhalt → kein neuer Commit.
     const same = await importRepoZip(actor, { repoId: first.repo.id, fileName: "demo-2.zip" }, zip2);
     expect(same).toMatchObject({ changed: false, commit: second.commit });
+  });
+
+  it("tiefe Struktur (5 Ebenen, Namensraum-Ordner) mit FULL und PREFIX: Import vollständig, Baum, Zusammenfassung, Objektseite", async () => {
+    const { user: owner, actor } = await makeUser();
+    const project = await makeProject(owner.id);
+    for (const logic of ["PREFIX", "FULL"] as const) {
+      const files = deepAbapProject(logic);
+      const r = await importRepoZip(actor, { projectId: project.id, name: `Tief ${logic}`, fileName: `tief-${logic}.zip` }, await zipFiles(files, { rootFolder: "export" }));
+      expect(r.files).toBe(Object.keys(files).length);
+
+      // Zusammenfassung: genau, was im ZIP war.
+      const summary = (await getRepoContentSummary(actor, r.repo.id, r.commit))!;
+      expect(summary).toMatchObject({ files: 20, folders: 6, maxDepth: 6, abap: { packages: 6, objects: 6 } });
+
+      const overview = (await getAbapOverview(actor, r.repo.id))!;
+      expect(overview.settings).toMatchObject({ folderLogic: logic, startingFolder: "src" });
+      expect(overview.packages.map((p) => p.name)).toEqual(
+        logic === "FULL"
+          ? ["(Wurzelpaket)", "ZDEMO_CORE", "ZDEMO_CORE_MODEL", "/ZDEMO/DB", "/ZDEMO/TAB", "ZDEMO_ALT"]
+          : ["(Wurzelpaket)", "…_CORE", "…_CORE_MODEL", "…_CORE_MODEL_DB", "…_CORE_MODEL_DB_TAB", "…_CORE_MODEL_DB_TAB_ALT"],
+      );
+      expect(overview.packages.map((p) => [p.depth, p.direct, p.total])).toEqual([
+        [0, 1, 6],
+        [1, 2, 5],
+        [2, 1, 3],
+        [3, 0, 2],
+        [4, 1, 2],
+        [5, 1, 1],
+      ]);
+      expect(overview.packages[3].description).toBeNull();
+      const deepest = overview.packages[5].groups[0].objects[0];
+      expect(deepest).toMatchObject({ name: "ZCL_ZDEMO_TIEF", description: "Ganz unten in Ebene fünf" });
+      const obj = await getAbapObject(actor, r.repo.id, { key: deepest.key });
+      expect(obj.packagePath.map((c) => c.name)).toEqual(overview.packages.map((p) => p.name));
+      expect(await findAbapObjectKey(actor, r.repo.id, { type: "CLAS", name: "/zdemo/cl_helfer" })).toMatch(/#zdemo#cl_helfer\.clas$/);
+
+      // Übersetzung und Basisinfo als eigene, gelesene Teile.
+      const kern = await getAbapObject(actor, r.repo.id, { key: `${overview.packages[1].folder}/zcl_zdemo_kern.clas` });
+      const tr = kern.sections.find((s) => s.kind === "i18n")!;
+      expect(tr.translation).toMatchObject({ ok: true, language: "de", entries: [{ original: "Hello", translation: "Hallo" }, { original: "Two lines" }] });
+      const cds = await getAbapObject(actor, r.repo.id, { key: `${overview.packages[2].folder}/zi_zdemo_auftrag.ddls` });
+      expect(cds.sections.map((s) => s.title)).toEqual(["CDS-Quelltext", "Basisinfo", "Metadaten (XML)"]);
+      expect(cds.sections[1].baseinfo).toMatchObject({ ok: true, lists: [{ key: "FROM", items: ["ZDEMO_AUFTRAG"] }, { key: "ASSOCIATED", items: ["ZI_ZDEMO_KUNDE"] }, {}, {}, {}] });
+    }
   });
 
   it("Spiegel abgelehnt, kaputtes ZIP räumt das neue Repo weg, Eingaben geprüft", async () => {

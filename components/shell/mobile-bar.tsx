@@ -10,6 +10,7 @@ import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTree } from "./project-tree";
 import { openQuickSwitcherFromLink } from "./quick-switcher";
+import { NavRows, type ShellNavItem } from "./sidebar";
 
 /**
  * Kopfzeile am Handy (unter Tablet-Breite): links der Knopf für den
@@ -18,7 +19,7 @@ import { openQuickSwitcherFromLink } from "./quick-switcher";
  * Escape schließt, Tippen daneben ebenfalls; danach geht der Fokus an den
  * Knopf zurück.
  */
-export function MobileBar({ projects }: { projects: SidebarProject[] }) {
+export function MobileBar({ projects, items }: { projects: SidebarProject[]; items: ShellNavItem[] }) {
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -72,7 +73,7 @@ export function MobileBar({ projects }: { projects: SidebarProject[] }) {
       <dialog
         ref={dialog}
         id="projekt-schublade"
-        aria-label="Projekte"
+        aria-label="Navigation"
         aria-modal="true"
         onClose={() => {
           setOpen(false);
@@ -87,12 +88,18 @@ export function MobileBar({ projects }: { projects: SidebarProject[] }) {
       >
         <div className="flex h-full flex-col gap-2 overflow-y-auto border-r border-line bg-sidebar px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex items-center justify-between gap-2 pl-2.5">
-            <span className="font-semibold">Projekte</span>
+            <span className="font-semibold">Navigation</span>
             <button type="button" onClick={() => dialog.current?.close()} className="flex min-h-11 items-center gap-1.5 rounded-lg bg-surface-2 px-3 text-sm" data-testid="drawer-close">
               <CloseIcon size={16} />
               Schließen
             </button>
           </div>
+          {/* Dieselben Bereiche wie in der Seitenleiste am Desktop — die Leiste unten zeigt nur die ersten davon. */}
+          {open && (
+            <nav aria-label="Bereiche" className="flex flex-col gap-0.5 [&>a]:min-h-11" data-testid="drawer-nav">
+              <NavRows items={items} pathname={pathname} />
+            </nav>
+          )}
           {/* Nur geöffnet im DOM: Sonst stünde jeder Eintrag doppelt (Leiste und Schublade). */}
           {open && <ProjectTree projects={projects} current={current} projectNew={projectNew} topicNew={topicNew} idPrefix="schublade" />}
         </div>

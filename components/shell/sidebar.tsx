@@ -66,6 +66,24 @@ function Counts({ it }: { it: ShellNavItem }) {
 const NAV_ROW =
   "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
 
+/** Hauptpunkte als Zeilen mit Symbol und Zähler — breite Seitenleiste und Handy-Schublade. */
+export function NavRows({ items, pathname }: { items: ShellNavItem[]; pathname: string }) {
+  return (
+    <>
+      {items.map((it) => {
+        const Icon = ICON[it.icon];
+        return (
+          <Link key={it.href} href={it.href} aria-current={itemIsCurrent(pathname, it) ? "page" : undefined} className={NAV_ROW}>
+            <Icon size={18} className="text-muted" />
+            <span>{it.label}</span>
+            <Counts it={it} />
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * Seitenleiste ab Tablet-Breite (docs/komponenten/oberflaeche.md): Logo,
  * Suche, Hauptpunkte, Projektbaum, Konto. Einklappbar zu einer schmalen

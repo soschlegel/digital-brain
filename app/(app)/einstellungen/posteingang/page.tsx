@@ -7,6 +7,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { MailAccountForm } from "@/components/mail/mail-account-form";
 import { MailFolderChoices } from "@/components/mail/mail-folder-choices";
+import { Guide } from "@/components/ui/guide";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
 import { listMailAccounts, listMailFolders, MAIL_ACCOUNTS_MAX, type MailAccountView } from "@/lib/mail/account";
@@ -178,26 +179,67 @@ export default async function MailSettingsPage({ searchParams }: { searchParams:
       )}
 
       <section className="card flex flex-col gap-2 text-sm" data-testid="mail-app-password-help">
-        <h2 className="font-semibold">App-Passwort</h2>
-        <p>
-          Viele Anbieter lassen sich per IMAP nur mit einem <strong>App-Passwort</strong> verbinden (ein eigenes Passwort nur für diese App, jederzeit
-          widerrufbar). Es entsteht in den Sicherheits-Einstellungen deines Mailkontos, meist erst, wenn dort die Zwei-Faktor-Anmeldung eingeschaltet
-          ist. IMAP muss im Konto erlaubt sein.
-        </p>
-        <ul className="list-disc pl-5">
-          <li>
-            Gmail: Ein App-Passwort gibt es erst, wenn im Google-Konto die Bestätigung in zwei Schritten eingeschaltet ist. Labels erscheinen als
-            Ordner — aber nur, wenn beim Label in den Gmail-Einstellungen („Labels“) „In IMAP anzeigen“ gesetzt ist.
-          </li>
-          <li>GMX und Web.de: IMAP zuerst in den Einstellungen des Postfachs freischalten.</li>
-          <li>iCloud: ein „app-spezifisches Passwort“ im Apple-Account anlegen.</li>
-          <li>Outlook und andere: Ob und wie IMAP mit Passwort geht, steht in der Hilfe des Anbieters.</li>
-        </ul>
-        <p>Den Servernamen (meist „imap.“ und die Domain des Anbieters) und den Port (meist 993) nennt die Hilfe deines Anbieters.</p>
-        <p className="muted">
-          Manche Anbieter lassen IMAP nur noch mit ihrer eigenen Anmeldung (OAuth) zu und nehmen gar kein Passwort mehr an — solche Postfächer lassen
-          sich hier nicht verbinden. Die Angaben oben können sich beim Anbieter ändern; maßgeblich ist dessen Hilfe.
-        </p>
+        <h2 className="font-semibold">Anleitungen</h2>
+        <Guide title="App-Passwort: was ist das?" testId="mail-guide-general">
+          <p>
+            Viele Anbieter lassen sich per IMAP nur mit einem <strong>App-Passwort</strong> verbinden (ein eigenes Passwort nur für diese App, jederzeit
+            widerrufbar). Es entsteht in den Sicherheits-Einstellungen deines Mailkontos, meist erst, wenn dort die Zwei-Faktor-Anmeldung eingeschaltet
+            ist. IMAP muss im Konto erlaubt sein.
+          </p>
+          <p>Den Servernamen (meist „imap.“ und die Domain des Anbieters) und den Port (meist 993) nennt die Hilfe deines Anbieters.</p>
+          <p className="muted">
+            Manche Anbieter lassen IMAP nur noch mit ihrer eigenen Anmeldung (OAuth) zu und nehmen gar kein Passwort mehr an — solche Postfächer lassen
+            sich hier nicht verbinden. Die Angaben können sich beim Anbieter ändern; maßgeblich ist dessen Hilfe.
+          </p>
+        </Guide>
+        <Guide title="Gmail" testId="mail-guide-gmail">
+          <p>
+            Server <code>imap.gmail.com</code>, Port <code>993</code>, Benutzername ist deine vollständige Adresse. Als Passwort ein App-Passwort: Das
+            gibt es erst, wenn im Google-Konto die Bestätigung in zwei Schritten eingeschaltet ist.
+          </p>
+          <p>
+            Labels erscheinen als Ordner — aber nur, wenn beim Label in den Gmail-Einstellungen („Labels“) „In IMAP anzeigen“ gesetzt ist. Verschachtelte
+            Labels stehen als „Label/Unterlabel“ in der Ordnerliste.
+          </p>
+          <p>
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              App-Passwort bei Google anlegen
+            </a> ·{" "}
+            <a href="https://support.google.com/accounts/answer/185833" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Hilfe von Google dazu
+            </a>
+          </p>
+        </Guide>
+        <Guide title="GMX und Web.de" testId="mail-guide-gmx">
+          <p>IMAP zuerst in den Einstellungen des Postfachs freischalten.</p>
+          <p>
+            <a href="https://hilfe.gmx.net/pop-imap/einschalten.html" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Anleitung von GMX
+            </a> ·{" "}
+            <a href="https://hilfe.web.de/pop-imap/einschalten.html" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Anleitung von Web.de
+            </a>
+          </p>
+        </Guide>
+        <Guide title="iCloud" testId="mail-guide-icloud">
+          <p>Ein „app-spezifisches Passwort“ im Apple-Account anlegen.</p>
+          <p>
+            <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Apple-Account öffnen
+            </a> ·{" "}
+            <a href="https://support.apple.com/de-de/102654" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Hilfe von Apple dazu
+            </a>
+          </p>
+        </Guide>
+        <Guide title="Outlook und andere" testId="mail-guide-other">
+          <p>Ob und wie IMAP mit Passwort geht, steht in der Hilfe des Anbieters.</p>
+          <p>
+            <a href="https://account.microsoft.com/security" target="_blank" rel="noopener noreferrer" className="link" data-new-tab>
+              Sicherheitseinstellungen des Microsoft-Kontos
+            </a>
+          </p>
+        </Guide>
       </section>
     </div>
   );

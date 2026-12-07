@@ -133,7 +133,8 @@ die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
 (`schnellwechsler`), Einstellungen → Navigation hell und dunkel
 (`einstellungen-navigation`, `-dunkel`), Darstellung
 (`einstellungen-darstellung`) und am Handy die Liste der Einstellungen
-(`mobil-einstellungen`). Vor jedem Bild
+(`mobil-einstellungen`), außerdem den ABAP-Paketbaum (`abap-paketbaum`, ein
+erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
