@@ -59,7 +59,7 @@ type RowProps = {
   href?: string;
   /** Graue Unterzeile. */
   sub?: ReactNode;
-  /** Unterzeile enthält eigene Links (liegen dann über dem Link der ganzen Zeile). */
+  /** Unterzeile enthält eigene Links: Diese brauchen `relative z-10`, damit sie über dem Link der ganzen Zeile liegen. */
   subLinks?: boolean;
   /** Rechts: Aktion oder Meta (Zeit, Zähler). */
   aside?: ReactNode;
@@ -85,7 +85,7 @@ export function Row({ icon, title, href, sub, subLinks = false, aside, below, cl
           ) : (
             <span className={`min-w-0 text-[0.9375rem] font-medium ${titleClassName}`}>{title}</span>
           )}
-          {sub && <div className={`min-w-0 text-[0.8125rem] text-muted ${subLinks ? "relative z-10 w-fit max-w-full" : ""}`}>{sub}</div>}
+          {sub && <div className={`min-w-0 text-[0.8125rem] text-muted ${subLinks ? "[&_a]:relative [&_a]:z-10" : ""}`}>{sub}</div>}
         </div>
         {aside && <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2 text-[0.8125rem] text-muted">{aside}</div>}
       </div>

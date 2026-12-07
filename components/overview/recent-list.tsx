@@ -44,6 +44,7 @@ export function RecentList({ items, now, selfId }: { items: RecentItem[]; now: D
           <Row
             key={`${it.kind}:${it.id}`}
             testId="recent-item"
+            className="sm:pr-28"
             data={{ "data-kind": it.kind }}
             href={it.href}
             icon={
@@ -73,9 +74,10 @@ export function RecentList({ items, now, selfId }: { items: RecentItem[]; now: D
                   · {it.action}
                   {it.who && it.whoId !== selfId ? ` von ${it.who}` : ""}{" "}
                 </span>
+                {/* Schmal in der Unterzeile (wie im Entwurf am Handy), breit rechts in der Zeile. */}
+                <span className="whitespace-nowrap max-sm:before:content-['·_'] sm:absolute sm:right-4 sm:top-1/2 sm:-translate-y-1/2">{when}</span>
               </span>
             }
-            aside={<span className="whitespace-nowrap">{when}</span>}
           />
         );
       })}

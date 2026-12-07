@@ -131,7 +131,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               <RecentList items={recent} now={now} selfId={actor.userId} />
             </Section>
             {/* Schmal zuerst und als eine Zeile, die beim Antippen aufklappt. */}
-            <section className="order-first flex flex-col gap-3 rounded-xl border-line max-sm:contents sm:card lg:order-none" id="schnellnotiz">
+            <section className="card order-first flex flex-col gap-3 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 lg:order-none" id="schnellnotiz">
               <h2 className="text-base font-semibold max-sm:sr-only">Schnellnotiz</h2>
               {targets.length === 0 ? (
                 <p className="muted">Du hast nirgends Schreibrecht — Notizen lassen sich nur in Projekten mit Recht „Bearbeiten“ anlegen.</p>

@@ -191,7 +191,7 @@ export function Sidebar({
             <Link key={it.href} href={it.href} aria-current={cur ? "page" : undefined} title={it.label} className={`${NAV_ROW} relative h-10 w-10 justify-center !px-0`}>
               <Icon />
               <span className="sr-only">{it.label}</span>
-              {(it.badge || it.count) && <span aria-hidden="true" className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ${it.badge ? "bg-danger" : "bg-accent-500"}`} />}
+              {it.badge || it.count ? <span aria-hidden="true" className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ${it.badge ? "bg-danger" : "bg-accent-500"}`} /> : null}
               {it.badge ? <span className="sr-only">{` (${it.badgeLabel ?? it.badge})`}</span> : null}
             </Link>
           ) : (
