@@ -7,6 +7,14 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.6 — Schublade am Handy mit allen Bereichen ([#91](https://github.com/soschlegel/digital-brain/pull/91))
+
+- **Geändert: Die Schublade am Handy zeigt nicht mehr nur Projekte.** Oben
+  stehen jetzt dieselben Bereiche wie in der Seitenleiste am Desktop
+  (Übersicht, Heute, Notizen, Posteingang, Projekte, Transfer, Suche, mit
+  Zählern), darunter wie bisher die Projekte. Deine Auswahl unter
+  **Einstellungen → Navigation** gilt auch dort.
+
 ## 2026-12-08.5 — Anleitungen zum Aufklappen ([#90](https://github.com/soschlegel/digital-brain/pull/90))
 
 - **Geändert: Ausführliche Anleitungen sind zugeklappt.** Unter
