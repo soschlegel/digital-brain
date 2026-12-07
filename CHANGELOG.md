@@ -7,6 +7,15 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.5 — Anleitungen zum Aufklappen ([#90](https://github.com/soschlegel/digital-brain/pull/90))
+
+- **Geändert: Ausführliche Anleitungen sind zugeklappt.** Unter
+  **Einstellungen → Posteingang** stehen die Anleitungen jetzt je Anbieter
+  als aufklappbare Einträge (Gmail mit Server und Port), und in der
+  **Administration** sind die langen Erläuterungen zu Betreiber-Angaben,
+  KI-Connector und Google Kalender eingeklappt. Die Formulare stehen dadurch
+  weiter oben.
+
 ## 2026-12-08.4 — Posteingang: Übernehmen bei langen Labelnamen ([#89](https://github.com/soschlegel/digital-brain/pull/89))
 
 - **Behoben: „Als Notiz übernehmen“ scheiterte mit einer englischen
