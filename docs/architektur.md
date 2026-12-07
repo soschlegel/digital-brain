@@ -28,6 +28,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
+| Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer ein Postfach, **nur lesend**; bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -230,6 +231,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   projects/     Projekte, Topics, Mitglieder (Dienste)
   export/       Export als ZIP (Plan, sichere Namen, Verweise, Einträge, Archiv als Stream)
   github-backup/ Sicherung nach GitHub (Ziel, Prüfung über die API, Lauf mit git)
+  mail/         Posteingang: IMAP (imapflow), Mail zerlegen (mailparser), Ordner, Übernahme als Notiz
   users/        Nutzerverwaltung (Admin)
 mcp/            MCP-Server und Werkzeuge
 worker/         Worker-Prozess (handlers/<bereich>.ts je Bereich)
@@ -329,6 +331,11 @@ nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische
   einrichtende Person, Status `NEVER` | `OK` | `FAILED`, letzter Lauf mit
   Commit, Fehler und ausgelassenen Dateien;
   [komponenten/github-sicherung.md](komponenten/github-sicherung.md)).
+- **MailAccount** (je Nutzer höchstens eins: Host, Port, Benutzer, Passwort
+  verschlüsselt, gewählte Ordner als JSON, Prüfwert des Postfachs),
+  **MailImport** (Zuordnung „übernommen → Notiz“ nur als Prüfwerte, Kaskade mit
+  der Notiz); Mail-Inhalte liegen nie in der Datenbank
+  ([komponenten/posteingang.md](komponenten/posteingang.md)).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -498,6 +505,17 @@ auslösen ab `EDITOR` per Knopf oder MCP (`backup_to_github`), entprellt über
 den Job `github.backup` im Worker. Kein Zeitplan, kein Rückweg, keine
 anderen Anbieter. Details:
 [komponenten/github-sicherung.md](komponenten/github-sicherung.md).
+
+### Posteingang
+Ist er eingeschaltet, verbindet jede Person unter Einstellungen ihr Postfach
+(IMAP, nur TLS: 993 oder STARTTLS-Pflicht auf 143, nur öffentliche Server —
+dieselbe SSRF-Prüfung wie der Link-Abruf, Verbindung zur geprüften Adresse)
+und wählt Ordner bzw. Labels. Liste und Mail holt der **Server live** beim
+Aufruf (harte Zeitlimits, Liste höchstens 5 Minuten im Arbeitsspeicher; der
+Worker ist nicht beteiligt), nur per `EXAMINE`/`BODY.PEEK`. Mails erscheinen
+nur als Text. „Übernehmen“ legt über `createFile`/`createNote` eine Notiz und
+Dateien am gewählten Ort an. Nur Web-Sitzung, nur das eigene Postfach. Details:
+[komponenten/posteingang.md](komponenten/posteingang.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint

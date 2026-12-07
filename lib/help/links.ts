@@ -41,6 +41,10 @@ export const HELP_LINKS = {
   kiOrt: "/hilfe/ki-auswertung#ki-fuer-einen-ort-einschalten",
   kiAntwort: "/hilfe/ki-auswertung#antworten-in-der-suche",
   kiKurzfassung: "/hilfe/ki-auswertung#kurzfassung-und-stichworte",
+  posteingang: "/hilfe/posteingang",
+  posteingangVerbinden: "/hilfe/posteingang#postfach-verbinden",
+  posteingangUebernehmen: "/hilfe/posteingang#mail-uebernehmen",
+  posteingangAdmin: "/hilfe/fuer-admins#posteingang",
 } as const;
 
 export type HelpLinkKey = keyof typeof HELP_LINKS;
