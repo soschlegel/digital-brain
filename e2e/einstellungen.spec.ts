@@ -78,13 +78,15 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   expect((await user.goto("/transfer"))?.status()).toBe(200);
   await expect(user.getByTestId("transfer-dropzone")).toBeVisible();
 
-  // Handy: untere Leiste ohne Transfer, dafür rückt Projekte nach; Hilfe unter „Mehr“.
+  // Handy: untere Leiste mit drei Punkten und „Neu“; Projekte und Hilfe unter „Mehr“, Transfer nirgends.
   await user.setViewportSize({ width: 390, height: 844 });
   await user.goto("/");
   const bar = user.getByTestId("bottom-nav");
-  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche", "Projekte"]);
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
   await bar.getByText("Mehr").click();
   await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Hilfe" })).toHaveCount(1);
+  await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Projekte" })).toHaveCount(1);
+  await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" })).toHaveCount(0);
   await user.setViewportSize({ width: 1280, height: 800 });
 
   // Wieder einschalten.

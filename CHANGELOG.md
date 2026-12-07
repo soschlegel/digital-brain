@@ -9,6 +9,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
 ## 2026-12-09.1 — Projekte ausblenden und archivieren, neue Ortswahl ([#94](https://github.com/soschlegel/digital-brain/pull/94))
 
+- **Geändert: Die Leiste unten am Handy hat wieder fünf Einträge.** Drei
+  Bereiche, **Neu** genau in der Mitte und **Mehr**. **Transfer** steht jetzt
+  unter **Mehr** und in der Schublade oben links.
 - **Neu: Projekte für dich ausblenden.** Ein Projekt, das dich gerade nicht
   betrifft, nimmst du mit **Ausblenden** (im Projektkopf oder am Auge in
   der Seitenleiste) aus Seitenleiste, „Zuletzt geändert“, **Heute** und

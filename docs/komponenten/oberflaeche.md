@@ -219,7 +219,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   `app/(app)/einstellungen/preferences-actions.ts`, danach
   `revalidatePath("/", "layout")`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
-  `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (4) Punkte nach
+  `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
   Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
   vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im

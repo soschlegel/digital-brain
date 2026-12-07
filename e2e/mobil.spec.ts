@@ -57,13 +57,15 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Notizen", "Suche", "Transfer"]) {
+  for (const label of ["Übersicht", "Notizen", "Neu", "Suche"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
-  await bar.getByRole("link", { name: "Transfer" }).tap();
+  // Fünf Einträge, „Neu“ in der Mitte; Transfer steht unter „Mehr“ (und in der Schublade).
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  await bar.getByText("Mehr").tap();
+  await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" }).tap();
   await expect(page).toHaveURL(/\/transfer$/);
-  await expect(bar.getByRole("link", { name: "Transfer" })).toHaveAttribute("aria-current", "page");
   await bar.getByText("Mehr").tap();
   await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Einstellungen" }).tap();
   await expect(page).toHaveURL(/\/einstellungen/);

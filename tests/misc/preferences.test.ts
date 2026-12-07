@@ -30,8 +30,8 @@ describe("Navigation selbst bestimmen", () => {
     expect(NAV_ITEMS.filter((i) => i.fixed).map((i) => i.key)).toEqual(["uebersicht"]);
   });
 
-  it("Untere Leiste: höchstens vier, Rest unter „Mehr“, „Heute“ nie unten", () => {
-    expect(splitBottomNav(visibleNavKeys(none, { inbox: true }))).toEqual({ bar: ["uebersicht", "notizen", "suche", "transfer"], more: ["projekte", "posteingang"] });
+  it("Untere Leiste: höchstens drei, Rest unter „Mehr“, „Heute“ nie unten", () => {
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "posteingang"] });
     const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false }));
     expect(noNotes.bar).toEqual(["uebersicht", "transfer", "projekte"]);
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);
