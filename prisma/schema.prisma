@@ -86,8 +86,10 @@ model User {
   githubBackups       GithubBackupTarget[]
   // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
   projectPins         ProjectPin[]
+  projectHides        ProjectHide[]
   placeVisits         PlaceVisit[]
   preferences         UserPreference?
+  archivedProjects    Project[]           @relation("ProjectArchivedBy")
   // Posteingang (lib/mail)
   mailAccounts        MailAccount[]
   mailImports         MailImport[]
@@ -196,6 +198,10 @@ model Project {
   color       String?
   /// Symbol aus fester Auswahl (lib/projects/icons.ts); null = Farbkachel ohne Symbol.
   icon        String?
+  /// Archiviert: für alle schreibgeschützt, Hintergrundarbeit ruht (lib/access, Regel 7). null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?     @relation("ProjectArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -212,6 +218,7 @@ model Project {
   llmAssignments  LlmAssignment[]
   githubBackups   GithubBackupTarget[]
   pins            ProjectPin[]
+  hides           ProjectHide[]
   visits          PlaceVisit[]
 
   @@index([ownerId])
@@ -1151,6 +1158,22 @@ model GithubBackupTarget {
 
 /// Von einer Person in der Seitenleiste angeheftetes Projekt.
 model ProjectPin {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+}
+
+/// Für eine Person ausgeblendetes Projekt (lib/navigation/hidden.ts): fehlt in
+/// ihren Listen, „Heute“, „Neues“ und Erinnerungen — Rechte und Inhalte
+/// bleiben unberührt. Eigene Tabelle neben ProjectPin statt eines Zustandsfelds
+/// dort: Anheften und Ausblenden schließen sich aus, und so bleiben alle
+/// Abfragen auf ProjectPin unverändert.
+model ProjectHide {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   projectId String

@@ -19,7 +19,7 @@ Notizen ist nicht eigens begrenzt.
 
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
-  (`BottomNav` in `components/nav-links.tsx`): höchstens vier der
+  (`BottomNav` in `components/nav-links.tsx`): höchstens drei der
   eingeschalteten Hauptpunkte ([oberflaeche.md](oberflaeche.md#navigation-selbst-bestimmen),
   Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Posteingang,
   Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,

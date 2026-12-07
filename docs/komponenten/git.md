@@ -407,3 +407,13 @@ Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
 git-Client, Lese-/fremder/falscher Key, Spiegel inkl. Prune, Fehler ohne
 Token, SSRF im Worker), `e2e/git.spec.ts` (UI + echter git-Client gegen den
 Produktionsserver, Spiegel über die E2E-Freigabe, Suche).
+
+## Archivierte Projekte
+
+Clone/Fetch bleiben, Push über HTTP lehnt `lib/git/http.ts` mit der Meldung
+„Dieses Projekt ist archiviert und schreibgeschützt.“ ab (Entscheidung in
+`requireContentRole … EDITOR`, lib/access Regel 7). ZIP-Import, Repo
+anlegen/ändern/löschen, Spiegel einrichten und „Jetzt abholen“ sind
+gesperrt. Spiegel ruhen: `runMirrorSync` überspringt, `scheduleNextMirrorSync`
+und `ensureMirrorSchedules` planen nicht; nach dem Wiederherstellen plant
+`git.mirror.ensure` wieder ein. Tests: `tests/db/archive.db.test.ts`.

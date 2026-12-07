@@ -12,7 +12,7 @@ import path from "node:path";
 import { devices, expect, request as apiRequest, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, sections, uid } from "./support/helpers";
+import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, pickPlace, sections, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({
@@ -57,13 +57,15 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Notizen", "Suche", "Transfer"]) {
+  for (const label of ["Übersicht", "Notizen", "Neu", "Suche"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
-  await bar.getByRole("link", { name: "Transfer" }).tap();
+  // Fünf Einträge, „Neu“ in der Mitte; Transfer steht unter „Mehr“ (und in der Schublade).
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  await bar.getByText("Mehr").tap();
+  await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" }).tap();
   await expect(page).toHaveURL(/\/transfer$/);
-  await expect(bar.getByRole("link", { name: "Transfer" })).toHaveAttribute("aria-current", "page");
   await bar.getByText("Mehr").tap();
   await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Einstellungen" }).tap();
   await expect(page).toHaveURL(/\/einstellungen/);
@@ -243,7 +245,7 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
   // Als Notiz in ein Projekt; Ziel wird gemerkt
   const r2 = await page.request.post("/api/teilen", { multipart: shareForm({ title: "", text: "Idee für später", url: "" }), maxRedirects: 0 });
   await page.goto(r2.headers().location);
-  await page.locator("#share-target").selectOption({ label: name });
+  await pickPlace(page, "Ablegen in", name);
   await page.getByRole("button", { name: "Als Notiz ablegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Idee für später");
 

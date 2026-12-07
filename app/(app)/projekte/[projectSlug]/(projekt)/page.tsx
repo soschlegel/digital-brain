@@ -23,7 +23,8 @@ export default async function ProjectOverviewPage({
 }) {
   const { projectSlug } = await params;
   const { actor, view } = await loadProject(projectSlug);
-  const { project, topics, canManage } = view;
+  // Archiviert: kein „+ Topic“ (Regel 7) — der Hinweis steht im Layout.
+  const { project, topics, canChange: canManage } = view;
   // „+ Topic“ aus der Notizen-Ansicht führt mit ?neu=topic hierher: Formular gleich offen.
   const openNewTopic = (await searchParams).neu === "topic";
 

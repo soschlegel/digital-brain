@@ -16,6 +16,7 @@ import { buildNoteTree, countReadableNotes, listNotesAt, listReadableNotes, type
 import { notesBrowserHref, parseNoteBrowserParams } from "@/lib/content/note-browser-url";
 import { getNote } from "@/lib/content/notes";
 import { NotFoundError } from "@/lib/errors";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
 
 import { projectContentCtx, topicContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 
@@ -37,7 +38,8 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
   const now = new Date();
 
   const views = await listVisibleProjects(actor);
-  const tree = buildNoteTree(views, await countReadableNotes(views));
+  const [counts, hidden] = await Promise.all([countReadableNotes(views), hiddenProjectIds(actor.userId)]);
+  const tree = buildNoteTree(views, counts, hidden);
 
   let place: Place | null = null;
   if (state.ort) {
@@ -64,7 +66,11 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
 
   const list = place
     ? await listNotesAt(actor, { projectId: place.project.id, topicId: place.topic?.id ?? null }, { sort: state.sort, limit: state.anzahl })
-    : await listReadableNotes(views, { sort: state.sort, limit: state.anzahl });
+    : // „Zuletzt geändert“ über alle Orte: ohne selbst ausgeblendete Projekte (wie auf der Übersicht).
+      await listReadableNotes(
+        views.filter((v) => !hidden.has(v.project.id)),
+        { sort: state.sort, limit: state.anzahl },
+      );
 
   const level = state.notiz ? "note" : place ? "list" : "tree";
   const placeName = place ? (place.topic?.name ?? place.project.name) : null;

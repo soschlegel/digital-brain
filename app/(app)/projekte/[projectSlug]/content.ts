@@ -1,8 +1,9 @@
 import type { MemberRole, Project, Topic } from "@prisma/client";
 
-import { atLeast, listWritablePlaces, type Actor } from "@/lib/access";
+import { atLeast, type Actor } from "@/lib/access";
 import type { ContentPlace } from "@/lib/content/links";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
+import { listMoveChoices } from "@/lib/places/choices";
 
 import { loadProjectContent, loadTopicContent } from "./load";
 
@@ -29,9 +30,7 @@ export type ContentCtx = {
 function lazyMoveChoices(actor: Actor): ContentCtx["moveChoices"] {
   let cached: Promise<MoveChoiceProject[]> | null = null;
   return () =>
-    (cached ??= listWritablePlaces(actor).then((list) =>
-      list.map((p) => ({ id: p.id, name: p.name, slug: p.slug, places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName })) })),
-    ));
+    (cached ??= listMoveChoices(actor));
 }
 
 export async function projectContentCtx(projectSlug: string): Promise<ContentCtx> {

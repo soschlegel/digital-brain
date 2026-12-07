@@ -102,7 +102,7 @@ Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem
 
 ![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
 
-Auf dem Handy stehen bis zu vier Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Notizen**, **Suche**, **Transfer**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+Auf dem Handy stehen bis zu drei Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Notizen**, **Suche**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
 
 Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 

@@ -92,6 +92,19 @@ Export oder über MCP. Löschen können sie es nach Eintippen des Namens. Der
 Schutz gilt in der Anwendung; es ist keine Verschlüsselung gegenüber dem
 Betreiber des Servers.
 
+**Ausblenden und Archivieren.** Jede Person kann Projekte für sich
+ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
+über Suche und Adresse erreichbar). Verwalter archivieren abgeschlossene
+Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
+lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
+KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
+
+**Ortswahl.** Projekt und Topic wählt man überall (Verschieben,
+Schnellnotiz, Teilen-Ziel, Übernahme, Suchfilter) mit derselben Auswahl:
+Suchfeld über Projekte und Topics, „Zuletzt benutzt“, aufklappbarer Baum,
+Tastaturbedienung, am Handy als Vollbild mit Ebenen; ohne JavaScript bleibt
+das native Auswahlfeld.
+
 **Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
 Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
 *Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen, Einladungen ohne

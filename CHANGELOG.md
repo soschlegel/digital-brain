@@ -7,6 +7,37 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-09.1 — Projekte ausblenden und archivieren, neue Ortswahl ([#94](https://github.com/soschlegel/digital-brain/pull/94))
+
+- **Geändert: Die Leiste unten am Handy hat wieder fünf Einträge.** Drei
+  Bereiche, **Neu** genau in der Mitte und **Mehr**. **Transfer** steht jetzt
+  unter **Mehr** und in der Schublade oben links.
+- **Neu: Projekte für dich ausblenden.** Ein Projekt, das dich gerade nicht
+  betrifft, nimmst du mit **Ausblenden** (im Projektkopf oder am Auge in
+  der Seitenleiste) aus Seitenleiste, „Zuletzt geändert“, **Heute** und
+  deinen Erinnerungen. Für alle anderen ändert sich nichts. In der Liste
+  **Projekte** steht es unten unter **Ausgeblendet**, unter **Einstellungen
+  → Navigation** holst du es mit **Einblenden** zurück. Suche und
+  Schnellwechsler finden es weiter, gekennzeichnet.
+- **Neu: Projekte archivieren.** Abgeschlossene Projekte frierst du unter
+  **Einstellungen → Profil** mit **Archivieren** ein. Danach sind sie für
+  alle nur noch lesbar, auch über KI-Assistenten und Git: lesen, suchen und
+  exportieren geht, anlegen, ändern, verschieben und abhaken nicht.
+  Erinnerungen, Spiegel, die Sicherung nach GitHub und KI-Kurzfassungen
+  ruhen. Archivierte Projekte stehen in der Liste **Projekte** unter
+  **Archiv** und tragen überall das Etikett **Archiviert**; in der Suche
+  stehen sie hinten (Filter **Archiv einschließen**). **Wiederherstellen**
+  geht jederzeit an derselben Stelle.
+- **Neu: Ortswahl mit Suche und Baum.** Wo du ein Projekt oder Topic
+  wählst — Verschieben, Schnellnotiz, Teilen vom Handy, Übernahme aus
+  Posteingang und Transfer, Filter der Suche —, öffnet sich jetzt eine
+  Auswahl mit Suchfeld (Projekte und Topics), **Zuletzt benutzt** und
+  aufklappbaren Projekten, vollständig mit der Tastatur bedienbar. Am Handy
+  über den ganzen Bildschirm, erst Projekte, dann ihre Topics.
+- Für den Betrieb: Eine Migration ergänzt zwei Spalten am Projekt und eine
+  Tabelle für ausgeblendete Projekte; bestehende Projekte bleiben aktiv.
+  Keine neue Variable.
+
 ## 2026-12-08.8 — Schublade am Handy bleibt bildschirmhoch ([#93](https://github.com/soschlegel/digital-brain/pull/93))
 
 - **Behoben: Die Schublade am Handy rutschte beim Scrollen nach oben weg.**

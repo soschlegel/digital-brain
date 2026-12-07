@@ -78,7 +78,8 @@ export function toggleNav(prefs: NavPrefs, key: NavKey, on: boolean): { navHidde
 }
 
 /** Höchstzahl der Punkte in der unteren Leiste am Handy (dazu „Neu“ und „Mehr“). */
-export const BOTTOM_MAX = 4;
+// Drei Hauptpunkte + „Neu“ in der Mitte + „Mehr“ = fünf Einträge; mit vier Punkten wären es sechs und „Neu“ säße nicht mehr mittig.
+export const BOTTOM_MAX = 3;
 
 /**
  * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die

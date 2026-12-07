@@ -219,7 +219,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   `app/(app)/einstellungen/preferences-actions.ts`, danach
   `revalidatePath("/", "layout")`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
-  `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (4) Punkte nach
+  `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
   Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
   vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
@@ -294,6 +294,64 @@ wenig. Zähler an Notizen (am Ort) und Aufgaben (offen, wie der Reiter) aus
 `placeCounts` (`lib/content/place-counts.ts`, zwei `COUNT`); sichtbar als
 Ziffer, für Screenreader als Beschreibung (`aria-describedby`), damit der
 Name des Links „Notizen“ bleibt. Details: [projekte-topics.md](projekte-topics.md#seiten).
+
+## Ortswahl
+
+`components/places/place-picker.tsx` (`PlacePicker`), reine Hilfen in
+`lib/places/picker.ts`, Daten vom Server in `lib/places/choices.ts`. EINE
+Komponente für jede Wahl von Projekt/Topic:
+
+| Einsatz | Feld | Daten |
+|---|---|---|
+| Verschieben (Notiz, Datei, Link, Grafik, Repo; `MoveForm`) | `target` = `projektId\|topicId` | `listMoveChoices` → `movePickerProjects` |
+| Schnellnotiz „Ablegen in“ | `target` = `projektId[:topicId]` | `loadWritableChoices(…, "colon")` |
+| Teilen-Ziel (`/teilen/[id]`, „Speichern in“, „Ablegen in“) | `target` | wie Schnellnotiz |
+| Übernahme aus dem Posteingang | `target` | wie Schnellnotiz |
+| Übernahme aus Transfer | Index des Ziels (JSON-Abruf) | Ziele der Seite |
+| Filter der Suche „Ort“ | `projekt` und `topic` wie bisher (`renderFields`) | `loadReadableChoices` |
+
+Bewusst nicht: Repo anlegen und ZIP-Import (Ort ist der aktuelle, keine
+Auswahl), Zielkalender und Scopes von API-Keys (je Ort eine Einstellung,
+keine Ortswahl).
+
+- **Verhalten:** Knopf mit Farbkachel und „Projekt › Topic“; öffnet ein
+  Feld mit Suchfeld (Projekte UND Topics, auch „Projekt Topic“, Umlaute
+  egal, Treffer mit `<mark>`), „Zuletzt benutzt“ (zuletzt besuchte Orte aus
+  `PlaceVisit`, einmal im App-Layout über `RecentPlacesProvider`) und Baum
+  (Projekte aufklappbar zu „Direkt am Projekt“ und Topics; Projekte ohne
+  Topics direkt wählbar). Ausgeblendete Projekte erst nach „Alle zeigen“,
+  archivierte als Ziel nie (fehlen in `listWritablePlaces`), im Filter
+  wählbar mit Etikett. Höchstens `ROW_LIMIT` Zeilen, darüber ein Hinweis.
+- **Tastatur** (Combobox nach ARIA Authoring Practices): Fokus im Suchfeld
+  (`role="combobox"`, `aria-activedescendant` auf `role="treeitem"` im
+  `role="tree"`), Pfeile hoch/runter, rechts/links auf- und zuklappen bzw.
+  Ebene wechseln, Enter wählt, Escape schließt; danach Fokus auf dem Knopf.
+  Am Knopf öffnen Pfeil runter und Tippen. Name des Knopfs = Beschriftung +
+  gewählter Ort (`aria-labelledby`). Gerollt wird nur nach Tastatur (sonst
+  verschöbe sich die Liste unter der Maus).
+- **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
+  Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit
+  „Alle Projekte“ zurück.
+- **Ohne JavaScript:** Server-HTML und erstes Rendern zeigen das bisherige
+  native `<select>` (`fallback`); erst nach der Hydration
+  (`useSyncExternalStore`) ersetzt die Komponente es und schreibt in ein
+  verstecktes Feld mit gleichem Namen und Wert. Formulare und Actions der
+  Aufrufer sind unverändert; die Rückfrage beim Projektwechsel liest wie
+  bisher `FormData`.
+- **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
+  E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
+
+## Ausblenden und Archiv in Leiste und Schnellwechsler
+
+Der Projektbaum (Leiste, Schublade, schmale Leiste) lässt ausgeblendete und
+archivierte Projekte weg, außer man steht gerade darin (dann blass mit
+Etikett); angeheftete archivierte bleiben mit Etikett. Am Eintrag neben der
+Nadel das Auge „Ausblenden“/„Einblenden“ (`HideToggle`). Kein Punkt
+„Neues“ für ausgeblendete oder archivierte Projekte. Der Schnellwechsler
+kennzeichnet sie („ausgeblendet“, „archiviert“) und stellt sie nach hinten
+(`demoteQuiet`), auch Inhaltstreffer (`QuickHit.mark`). Einstellungen →
+Navigation listet „Ausgeblendete Projekte“ mit „Einblenden“. Details:
+[projekte-topics.md](projekte-topics.md#ausblenden).
 
 ## Rechte
 

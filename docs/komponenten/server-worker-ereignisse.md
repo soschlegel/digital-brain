@@ -208,3 +208,12 @@ Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
 Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen).
+
+## Archivierte Projekte
+
+Jobs mit Bezug zu einem Projekt prüfen beim Start, ob es archiviert ist,
+und enden dann sauber ohne Arbeit: `git.mirror.sync`, `github.backup`,
+`llm.summary`, `bookmark.fetch`; die Planer (`git.mirror.ensure`,
+Nachzieh-Läufe von Kurzfassungen und Link-Abruf) lassen archivierte
+Projekte aus, `reminders.run` ebenso. Der Suchindex bleibt; Echtzeit-
+Ereignisse unverändert.

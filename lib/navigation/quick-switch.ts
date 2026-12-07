@@ -19,7 +19,8 @@ import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 
-import { likeEscape } from "./switcher";
+import { hiddenProjectIds } from "./hidden";
+import { demoteQuiet, likeEscape } from "./switcher";
 
 export const QUICK_TYPES = ["NOTE", "FILE", "BOOKMARK", "DIAGRAM", "REPO"] as const;
 export type QuickType = (typeof QUICK_TYPES)[number];
@@ -33,6 +34,8 @@ export type QuickHit = {
   href: string;
   color: ProjectColor;
   icon: ProjectIcon | null;
+  /** „archiviert“ bzw. „ausgeblendet“ (nur für mich) — Treffer stehen dann hinten. */
+  mark: string | null;
 };
 
 export const quickSwitchInput = z.object({
@@ -42,11 +45,15 @@ export const quickSwitchInput = z.object({
 /** Treffer je Art; insgesamt also höchstens 5 × PER_TYPE. */
 export const PER_TYPE = 4;
 
-const PLACE = { project: { select: { slug: true, name: true, color: true, icon: true, id: true } }, topic: { select: { slug: true, name: true } } } as const;
+const PLACE = { project: { select: { slug: true, name: true, color: true, icon: true, id: true, archivedAt: true } }, topic: { select: { slug: true, name: true } } } as const;
 
-type Placed = { id: string; project: { id: string; slug: string; name: string; color: string | null; icon: string | null }; topic: { slug: string; name: string } | null };
+type Placed = {
+  id: string;
+  project: { id: string; slug: string; name: string; color: string | null; icon: string | null; archivedAt: Date | null };
+  topic: { slug: string; name: string } | null;
+};
 
-function hit(type: QuickType, r: Placed, title: string, href: string): QuickHit {
+function hit(type: QuickType, r: Placed, title: string, href: string, hidden: ReadonlySet<string>): QuickHit {
   return {
     type,
     id: r.id,
@@ -55,13 +62,14 @@ function hit(type: QuickType, r: Placed, title: string, href: string): QuickHit 
     href,
     color: projectColorOf(r.project),
     icon: projectIconOf(r.project),
+    mark: r.project.archivedAt ? "archiviert" : hidden.has(r.project.id) ? "ausgeblendet" : null,
   };
 }
 
 export async function quickSwitchSearch(actor: Actor, raw: unknown): Promise<QuickHit[]> {
   if (actor.kind !== "session") throw new AccessDeniedError();
   const { q } = quickSwitchInput.parse(raw);
-  const readable = await readableWhere(actor);
+  const [readable, hidden] = await Promise.all([readableWhere(actor), hiddenProjectIds(actor.userId)]);
   // Prisma setzt `contains` als ILIKE '%…%' um und maskiert % und _ selbst nicht.
   const like = (field: string) => ({ [field]: { contains: likeEscape(q), mode: "insensitive" as const } });
   const base = (field: string) => ({ AND: [readable, like(field)] });
@@ -75,11 +83,13 @@ export async function quickSwitchSearch(actor: Actor, raw: unknown): Promise<Qui
     prisma.diagram.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
     prisma.repo.findMany({ where: base("name"), orderBy: order, take: PER_TYPE, select: { id: true, name: true, slug: true, ...PLACE } }),
   ]);
-  return [
-    ...notes.map((r) => hit("NOTE", r, r.title, noteHref(placeOf(r), r.id))),
-    ...files.map((r) => hit("FILE", r, r.name, fileHref(placeOf(r), r.id))),
-    ...bookmarks.map((r) => hit("BOOKMARK", r, r.title || "(ohne Titel)", bookmarkHref(placeOf(r), r.id))),
-    ...diagrams.map((r) => hit("DIAGRAM", r, r.title, diagramHref(placeOf(r), r.id))),
-    ...repos.map((r) => hit("REPO", r, r.name, `${contentBase(placeOf(r))}/repos/${encodeURIComponent(r.slug)}`)),
+  const all = [
+    ...notes.map((r) => hit("NOTE", r, r.title, noteHref(placeOf(r), r.id), hidden)),
+    ...files.map((r) => hit("FILE", r, r.name, fileHref(placeOf(r), r.id), hidden)),
+    ...bookmarks.map((r) => hit("BOOKMARK", r, r.title || "(ohne Titel)", bookmarkHref(placeOf(r), r.id), hidden)),
+    ...diagrams.map((r) => hit("DIAGRAM", r, r.title, diagramHref(placeOf(r), r.id), hidden)),
+    ...repos.map((r) => hit("REPO", r, r.name, `${contentBase(placeOf(r))}/repos/${encodeURIComponent(r.slug)}`, hidden)),
   ];
+  // Ausgeblendete und archivierte Orte nachrangig (gekennzeichnet).
+  return demoteQuiet(all, (h) => h.mark !== null);
 }

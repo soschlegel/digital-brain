@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
 /** Transfer-Seite öffnen und warten, bis der Echtzeitkanal steht. */
 async function openTransfer(page: Page) {
@@ -121,7 +121,7 @@ test("Transfer zwischen zwei Geräten desselben Nutzers; anderer Nutzer sieht ni
   const textInA = item(a, `Hallo von A ${id}`);
   await textInA.getByRole("button", { name: "In Projekt übernehmen" }).click();
   const form = textInA.getByTestId("drop-import-form");
-  await form.getByLabel("Ziel").selectOption({ label: `${project} / Eingang` });
+  await pickPlace(form, "Ziel", project, "Eingang");
   await form.getByLabel("Titel (optional)").fill(`Notiz aus Transfer ${id}`);
   await form.getByLabel("danach aus Transfer entfernen").check();
   await form.getByRole("button", { name: "Übernehmen" }).click();
@@ -134,7 +134,7 @@ test("Transfer zwischen zwei Geräten desselben Nutzers; anderer Nutzer sieht ni
 
   const fileInA = item(a, fileName);
   await fileInA.getByRole("button", { name: "In Projekt übernehmen" }).click();
-  await fileInA.getByLabel("Ziel").selectOption({ label: `${project} / Eingang` });
+  await pickPlace(fileInA, "Ziel", project, "Eingang");
   await fileInA.getByTestId("drop-import-form").getByRole("button", { name: "Übernehmen" }).click();
   await expect(notice).toContainText("Übernommen als Datei");
   // Ohne „danach entfernen“ bleibt der Eintrag.

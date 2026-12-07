@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, sections, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, pickPlace, sections, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
 async function expectIndexState(page: Page, state: string) {
@@ -61,7 +61,7 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
 
   // In das Topic verschieben → neue Adresse unter dem Topic
   await openMoreMenu(page);
-  await page.getByLabel("Ziel").selectOption({ label: "Topic: Ablage" });
+  await pickPlace(page, "Ziel", project, "Ablage");
   await page.getByRole("button", { name: "Verschieben" }).click();
   await expect(page).toHaveURL(/\/topics\/ablage\/notizen\//);
   await expect(page.getByTestId("note-title")).toHaveText("Meine erste Notiz");

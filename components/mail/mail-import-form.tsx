@@ -5,10 +5,13 @@ import { startTransition, useActionState, useState } from "react";
 
 import type { MailImportState } from "@/app/(app)/posteingang/actions";
 import { SubmitButton } from "@/components/action-form";
+import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 
 type Props = {
   action: (state: MailImportState, form: FormData) => Promise<MailImportState>;
   targets: Array<{ value: string; label: string }>;
+  /** Dieselben Ziele für die Ortswahl. */
+  places: PickerProject[];
   defaultTarget: string;
   defaultTitle: string;
   attachments: Array<{ index: number; name: string; sizeLabel: string; inline: boolean }>;
@@ -23,7 +26,7 @@ function formatAt(iso: string): string {
  * Mail schon übernommen, kommt zuerst der Hinweis mit Link zur Notiz —
  * „Trotzdem erneut übernehmen“ legt ausdrücklich eine weitere an.
  */
-export function MailImportForm({ action, targets, defaultTarget, defaultTitle, attachments }: Props) {
+export function MailImportForm({ action, targets, places, defaultTarget, defaultTitle, attachments }: Props) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const [stale, setStale] = useState(false);
   const showError = !!state.error && !stale;
@@ -44,18 +47,30 @@ export function MailImportForm({ action, targets, defaultTarget, defaultTitle, a
         startTransition(() => formAction(data));
       }}
     >
-      <div>
-        <label htmlFor="mail-import-target" className="label">
-          Ziel
-        </label>
-        <select id="mail-import-target" name="target" className="input" defaultValue={defaultTarget} required>
-          {targets.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <PlacePicker
+        id="mail-import-target"
+        name="target"
+        label="Ziel"
+        projects={places}
+        defaultValue={defaultTarget}
+        // Neues Ziel = Meldung von vorher gilt nicht mehr (wie onChange des Formulars).
+        onChange={() => setStale(true)}
+        testId="mail-import-target"
+        fallback={
+          <div>
+            <label htmlFor="mail-import-target" className="label">
+              Ziel
+            </label>
+            <select id="mail-import-target" name="target" className="input" defaultValue={defaultTarget} required>
+              {targets.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+      />
       <div>
         <label htmlFor="mail-import-title" className="label">
           Titel der Notiz

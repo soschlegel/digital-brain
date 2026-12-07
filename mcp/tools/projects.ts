@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { keyMayCreateTopics } from "@/lib/access";
 import { contentBase } from "@/lib/content/links";
-import { AccessDeniedError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError } from "@/lib/errors";
 import { createTopic } from "@/lib/projects/service";
 import { checkRate } from "@/lib/rate-limit";
 import { SLUG_MAX } from "@/lib/slug";
@@ -52,7 +52,7 @@ export const projectTools: ToolGroup = {
         for (const p of list) {
           const link = absoluteUrl(ctx, contentBase({ projectSlug: p.slug }));
           lines.push(
-            `- Project "${p.name}" (id ${p.id}, slug ${p.slug}) — content directly at project: ${accessWord(p.role)} — ${link}`,
+            `- Project "${p.name}" (id ${p.id}, slug ${p.slug})${p.archived ? " — ARCHIVED (read-only for everyone)" : ""} — content directly at project: ${accessWord(p.role)} — ${link}`,
           );
           if (p.description) lines.push(`  description: ${dataBlock(ctx, `project ${p.slug}`, p.description)}`);
           for (const t of p.topics) {
@@ -70,6 +70,7 @@ export const projectTools: ToolGroup = {
               name: p.name,
               description: p.description,
               access: accessWord(p.role),
+              archived: p.archived,
               url: absoluteUrl(ctx, contentBase({ projectSlug: p.slug })),
               topics: p.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, access: accessWord(t.role) })),
             })),
@@ -122,7 +123,7 @@ export const projectTools: ToolGroup = {
             data: { id: topic.id, slug: topic.slug, name: topic.name, projectId: project.id, projectSlug: project.slug, url },
           });
         } catch (err) {
-          if (err instanceof AccessDeniedError) return errorResult(TOPIC_DENIED);
+          if (err instanceof AccessDeniedError && !(err instanceof ArchivedProjectError)) return errorResult(TOPIC_DENIED);
           return errorResult(toolErrorText(err, ctx.label));
         }
       },

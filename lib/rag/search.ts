@@ -25,6 +25,8 @@ export const searchInput = z.object({
   projectId: z.string().min(1).optional(),
   topicId: z.string().min(1).optional(),
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
+  /** Diese Projekte auslassen (Filter „Archiv einschließen“ aus). */
+  excludeProjectIds: z.array(z.string().min(1).max(100)).max(10_000).optional(),
   limit: z.number().int().min(1).max(50).default(10),
 });
 export type SearchInput = z.input<typeof searchInput>;
@@ -117,6 +119,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   ];
   if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
   if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
+  if (input.excludeProjectIds?.length) conditions.push(Prisma.sql`NOT ("projectId" = ANY(${input.excludeProjectIds}::text[]))`);
   const where = Prisma.join(conditions, " AND ");
 
   const tokens = queryTokens(input.query);

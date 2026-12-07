@@ -16,6 +16,7 @@ import { noteHref, type ContentPlace } from "@/lib/content/links";
 import { createNote, getNote, saveNote } from "@/lib/content/notes";
 import { parseIsoDate } from "@/lib/dates/zone";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { quietProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
@@ -57,6 +58,8 @@ export const listTasksInput = z.object({
     .refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT.")
     .optional(),
   noteId: id.optional(),
+  /** Diese Projekte auslassen (ausgeblendete und archivierte für „Heute“ und Erinnerungen). */
+  excludeProjectIds: z.array(id).max(10_000).optional(),
   limit: z.number().int().min(1).max(1000).default(500),
 });
 export type ListTasksInput = z.input<typeof listTasksInput>;
@@ -86,6 +89,7 @@ export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise
       ...(input.projectId ? [{ projectId: input.projectId }] : []),
       ...(input.projectId && input.topicId !== undefined ? [{ topicId: input.topicId }] : []),
       ...(input.noteId ? [{ id: input.noteId }] : []),
+      ...(input.excludeProjectIds?.length ? [{ projectId: { notIn: input.excludeProjectIds } }] : []),
     ],
   };
   const where: Prisma.TaskWhereInput = {
@@ -149,7 +153,9 @@ export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise
 
 /** Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben. */
 export async function listOverviewTasks(actor: Actor, limit = 8): Promise<TaskItem[]> {
-  const all = await listTasks(actor, { status: "open", limit: 300 });
+  // Wie „Heute“: nichts aus ausgeblendeten oder archivierten Projekten.
+  const excludeProjectIds = [...(await quietProjectIds(actor.userId))];
+  const all = await listTasks(actor, { status: "open", limit: 300, excludeProjectIds });
   const mine = all.filter((t) => t.mine);
   const rest = all.filter((t) => !t.mine);
   return [...mine, ...rest].slice(0, limit);

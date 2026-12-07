@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
+import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openMoreMenu, pickPlace, uid } from "./support/helpers";
 
 /** Nimmt die nächste Rückfrage an und liefert ihren Text. */
 function nextDialog(page: Page): Promise<string> {
@@ -48,11 +48,12 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByTestId("note-title")).toHaveText(`Umzugsplan ${id}`);
 
-  // Auswahl gruppiert nach Projekt; Projektwechsel mit Rückfrage.
+  // Ortswahl: aktuelles Projekt zuerst (ohne den aktuellen Ort); Projektwechsel mit Rückfrage.
   await openMoreMenu(page);
-  const select = page.locator("#move-note-target");
-  await expect(select.locator(`optgroup[label="${nameA} (dieses Projekt)"] option`)).toHaveText(["Topic: Archiv"]);
-  await select.selectOption({ label: `${nameB} › Ziel` });
+  await page.getByTestId("move-note-target-button").click();
+  await expect(page.getByTestId("move-note-target-tree").getByTestId("picker-project").first()).toHaveAttribute("data-name", nameA);
+  await page.keyboard.press("Escape");
+  await pickPlace(page, "Ziel", nameB, "Ziel");
   const question = nextDialog(page);
   await page.getByRole("button", { name: "Verschieben" }).click();
   const text = await question;
@@ -74,7 +75,7 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
   await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
   await page.goto("/suche");
   await page.getByRole("searchbox", { name: "Suchanfrage" }).fill("Umzugskisten Keller Fahrradständer");
-  await page.getByLabel("Projekt", { exact: true }).selectOption({ label: nameB });
+  await pickPlace(page, "Ort", nameB);
   await page.getByRole("button", { name: "Suchen" }).click();
   await expect(page.getByTestId("search-hit").first().getByTestId("search-hit-title")).toHaveText(`Umzugsplan ${id}`);
 
@@ -91,8 +92,11 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
   await other.getByRole("button", { name: "Anlegen" }).click();
   await expect(other.getByTestId("note-title")).toHaveText(`Eigene ${id}`);
   await openMoreMenu(other);
-  const options = other.locator("#move-note-target option");
-  await expect(options).toHaveText(["Topic: Archiv"]);
+  // Nur Orte mit Schreibrecht: B fehlt, in A nur das Topic.
+  await other.getByTestId("move-note-target-button").click();
+  await other.getByTestId("move-note-target-search").fill(id);
+  await expect(other.getByTestId("move-note-target-tree").getByTestId("picker-place")).toHaveCount(1);
+  await expect(other.getByTestId("move-note-target-tree").getByTestId("picker-place")).toHaveAttribute("data-label", `${nameA} › Archiv`);
   await other.context().close();
 });
 
@@ -111,7 +115,7 @@ test("Datei in ein anderes Projekt verschieben", async ({ page }) => {
   await expect(page.getByTestId("file-title")).toHaveText("vertrag.txt");
 
   await openMoreMenu(page);
-  await page.getByLabel("Ort").selectOption({ label: `${nameB} (ohne Topic)` });
+  await pickPlace(page, "Ort", nameB);
   const question = nextDialog(page);
   await page.getByRole("button", { name: "Verschieben" }).click();
   expect(await question).toContain(`Datei „vertrag.txt“ nach „${nameB}“ verschieben?`);

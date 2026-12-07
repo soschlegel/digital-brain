@@ -14,6 +14,6 @@ export default async function ProjectProfilePage({ params }: { params: Promise<{
   if (!view.canManage) notFound();
   const repoCount = await countReadableProjectRepos(actor, view.project.id);
   return (
-    <ProjectProfile project={view.project} color={projectColorOf(view.project)} repoCount={repoCount} showPrivacy={canSetProjectPrivacy(actor, view.ctx)} />
+    <ProjectProfile project={view.project} color={projectColorOf(view.project)} repoCount={repoCount} showPrivacy={canSetProjectPrivacy(actor, view.ctx)} archived={view.archived} canArchive={view.canArchive} />
   );
 }

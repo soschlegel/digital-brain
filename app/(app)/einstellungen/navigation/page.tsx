@@ -7,11 +7,12 @@ import { ProjectTile } from "@/components/shell/project-color";
 import { Row, RowList, Section } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
-import { listPinnedProjects } from "@/lib/navigation/service";
+import { listHiddenProjects, listPinnedProjects } from "@/lib/navigation/service";
 import { availableNavItems, BOTTOM_MAX, isNavOn } from "@/lib/preferences/nav";
 import { getPreferences } from "@/lib/preferences/service";
 import { PROJECT_ORDER_LABEL, PROJECT_ORDERS } from "@/lib/preferences/theme";
 
+import { setHiddenFormAction } from "../../navigation-actions";
 import { setProjectOrderAction, toggleNavAction, unpinAction } from "../preferences-actions";
 
 export const metadata: Metadata = { title: "Navigation" };
@@ -23,7 +24,7 @@ export const metadata: Metadata = { title: "Navigation" };
  */
 export default async function NavigationSettingsPage() {
   const actor = await requirePageActor();
-  const [prefs, mail, pinned] = await Promise.all([getPreferences(actor.userId), mailInboxNavState(actor), listPinnedProjects(actor)]);
+  const [prefs, mail, pinned, hidden] = await Promise.all([getPreferences(actor.userId), mailInboxNavState(actor), listPinnedProjects(actor), listHiddenProjects(actor)]);
   const items = availableNavItems({ inbox: mail.enabled && mail.connected });
 
   return (
@@ -69,6 +70,40 @@ export default async function NavigationSettingsPage() {
                         Lösen
                       </button>
                       <span id={`pin-${p.id}`} className="sr-only">
+                        {p.name}
+                      </span>
+                    </form>
+                  }
+                />
+              ))}
+            </RowList>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium" id="ausgeblendete-projekte">
+            Ausgeblendete Projekte
+          </h3>
+          {hidden.length === 0 ? (
+            <p className="text-sm text-muted" data-testid="nav-hidden-empty">
+              Nichts ausgeblendet. „Ausblenden“ im Projektkopf oder am Eintrag der Seitenleiste nimmt ein Projekt nur für dich aus Seitenleiste, Listen, „Heute“
+              und Erinnerungen — alle anderen sehen es wie bisher.
+            </p>
+          ) : (
+            <RowList testId="nav-hidden">
+              {hidden.map((p) => (
+                <Row
+                  key={p.id}
+                  icon={<ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="lg" />}
+                  title={p.name}
+                  href={`/projekte/${p.slug}`}
+                  aside={
+                    <form action={setHiddenFormAction}>
+                      <input type="hidden" name="projectId" value={p.id} />
+                      <input type="hidden" name="hidden" value="0" />
+                      <button type="submit" className="btn" aria-describedby={`hide-${p.id}`}>
+                        Einblenden
+                      </button>
+                      <span id={`hide-${p.id}`} className="sr-only">
                         {p.name}
                       </span>
                     </form>

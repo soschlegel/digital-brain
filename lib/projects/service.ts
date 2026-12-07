@@ -123,7 +123,8 @@ export async function updateProject(actor: Actor, projectId: string, raw: Update
 
 /** Löscht das Projekt samt allen Inhalten (Kaskade). Nur Projekt-Manager über Web. */
 export async function deleteProject(actor: Actor, projectId: string) {
-  const view = await requireProjectManager(actor, projectId);
+  // Löschen bleibt auch im archivierten Projekt möglich (Regel 7, `lifecycle`).
+  const view = await requireProjectManager(actor, projectId, "lifecycle");
   await prisma.$transaction(async (tx) => {
     await tx.project.delete({ where: { id: projectId } });
     await audit(
@@ -323,7 +324,8 @@ export async function removeTopicMember(actor: Actor, topicId: string, userId: s
 
 /** Mitglieder eines Projekts (für die Verwaltungsseite; nur Manager). */
 export async function listProjectMembers(actor: Actor, projectId: string) {
-  await requireProjectManager(actor, projectId);
+  // Ansehen bleibt im archivierten Projekt erlaubt (Regel 7).
+  await requireProjectManager(actor, projectId, "view");
   return prisma.projectMember.findMany({
     where: { projectId },
     orderBy: { user: { email: "asc" } },
@@ -332,7 +334,7 @@ export async function listProjectMembers(actor: Actor, projectId: string) {
 }
 
 export async function listTopicMembers(actor: Actor, topicId: string) {
-  await requireTopicManager(actor, topicId);
+  await requireTopicManager(actor, topicId, "view");
   return prisma.topicMember.findMany({
     where: { topicId },
     orderBy: { user: { email: "asc" } },

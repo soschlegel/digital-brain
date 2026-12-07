@@ -19,7 +19,7 @@ import { countNoteReferencesInto } from "@/lib/content/move";
 import { getNote, moveNote } from "@/lib/content/notes";
 import { listReferencingNotes } from "@/lib/content/references";
 import { getDiagram, moveDiagram } from "@/lib/diagrams/service";
-import { NotFoundError, ValidationError } from "@/lib/errors";
+import { ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
 import { gitUrlPath, repoHref } from "@/lib/git/links";
 import { getRepo, moveRepo } from "@/lib/git/service";
 import { checkRate } from "@/lib/rate-limit";
@@ -103,6 +103,8 @@ export const moveTools: ToolGroup = {
           const places = await ctx.places();
           const project = places.project(a.target_project);
           const topic = a.target_topic ? places.topic(project, a.target_topic) : null;
+          // Archiviertes (sichtbares) Ziel: eindeutiger Code statt „nicht gefunden“ (Regel 7).
+          if (project.archived) throw new ArchivedProjectError();
           // Ziel ohne Schreibrecht: wie unbekannt (kein Hinweis, dass es den Ort gibt).
           if (!atLeast(topic ? topic.role : project.role, "EDITOR")) throw new NotFoundError("Ziel nicht gefunden.");
           const to: Place = { projectId: project.id, topicId: topic?.id ?? null };

@@ -173,3 +173,10 @@ existiert.
 - `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
+
+## Bilder zu Archiv und Ortswahl
+
+`ortswahl.png`, `mobil-ortswahl.png`, `projekte-archiv.png`,
+`projekt-archiviert.png` entstehen im Doku-Lauf (`e2e-doku/screenshots.spec.ts`);
+Archivieren und Ausblenden laufen dort am Ende, damit die übrigen Bilder
+alle Projekte zeigen. Kontextlinks `ausblenden`, `archivieren`, `ortswahl`.
