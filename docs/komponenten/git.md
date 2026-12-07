@@ -18,7 +18,7 @@ Browser und Indexierung für die Suche.
 | `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
 | `cleanup.ts` | verwaiste Bare-Repos (nach Löschen von Projekt/Topic) entfernen |
 | `zip-import.ts` | ZIP für den Import lesen und prüfen (yauzl, Grenzen, Pfade) |
-| `abap/` | ABAP-Ansicht: `files.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge der Teile), `xml.ts` (schlanker, sicherer XML-Leser), `metadata.ts` (Eckdaten), `service.ts` (Dienste mit Akteur) — `files`/`xml`/`metadata` rein |
+| `abap/` | ABAP-Ansicht: `files.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge der Teile, Ordnerstatistik), `xml.ts` (schlanker, sicherer XML-Leser), `metadata.ts` (Eckdaten), `packages.ts` (`.abapgit.xml`, Ordnerlogik, Paketbaum), `i18n.ts` (PO-Leser, CDS-Basisinfo), `service.ts` (Dienste mit Akteur) — alle außer `service` rein |
 
 Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
 Formulare), Routen unter `…/(projekt)/repos/…` und
@@ -76,8 +76,12 @@ listRepoAllFiles(actor, repoId, { ref? }) → { ref, commit, files: TreeEntry[] 
 readRepoFiles(actor, repoId, { ref?, paths /*≤ 5000*/, maxBytes?, skipLarger? }) → { ref, commit, files: { path, oid, size, binary, truncated, text }[] }
 // lib/git/abap/service.ts
 isAbapRepo(actor, repoId, ref?) → boolean
-getAbapOverview(actor, repoId, ref?) → { ref, commit, packages: [{ folder, description, groups: [{ type, label, objects }] }], objectCount, truncated } | null
-getAbapObject(actor, repoId, { ref?, key /*"<ordner>/<name>.<typ>"*/ }) → { …, name, typeLabel, metadata, sections }
+getAbapOverview(actor, repoId, ref?) → { ref, commit, settings /*.abapgit.xml oder null*/, hasDotAbapgit,
+  packages: [{ folder, name, nameKind, description, parent, depth, children, direct, total, groups: [{ type, label, objects }] }] /*Baumreihenfolge*/,
+  objectCount, truncated } | null
+getAbapObject(actor, repoId, { ref?, key /*"<ordner>/<name>.<typ>"*/ }) → { …, name, typeLabel, metadata, sections /*+ translation, baseinfo*/, settings, packagePath }
+findAbapObjectKey(actor, repoId, { ref?, type, name }) → key        // NotFoundError, wenn unbekannt
+getRepoContentSummary(actor, repoId, ref?) → { ref, commit, files, folders, maxDepth, abap: { packages, objects } | null } | null
 ```
 `ref` ist ein Branch-/Tag-Name oder eine Commit-Id (keine Ausdrücke wie
 `main~1`); ohne Angabe der Standard-Branch. `RepoSummary` enthält nie das
@@ -214,20 +218,58 @@ ein abapGit-Repo aussieht — `.abapgit.xml` in der Wurzel oder mindestens zwei
 Dateien `<name>.<typ>[.<teil>].<endung>` eines bekannten Typs mit
 Quelltext-Endung (`.abap`, `.asddls`, `.asdcls`, `.asbdef`, …). Ergebnis je
 Commit im Prozess zwischengespeichert (nach der Rechteprüfung).
-- **Liste:** Paket = Ordner, darin Gruppen je Typ mit lesbarer Bezeichnung
-  (Klasse, Interface, Programm, Funktionsgruppe, Tabelle/Struktur,
-  Datenelement, Domäne, Tabellentyp, CDS-View, Nachrichtenklasse, … — sonst
-  das Kürzel groß), Name groß (`#ns#` → `/NS/`, `%xx` dekodiert), dazu die
-  Kurzbeschreibung aus `<name>.<typ>.xml`. Geladen werden nur der Baum
-  (`ls-tree -r`, Namen) und die Metadaten-XML bis 64 KB je Datei in einem
-  `cat-file --batch` (höchstens 5000 Objekte mit Beschreibung). Paketname
-  ist der Ordner, die Paketbeschreibung kommt aus `package.devc.xml`.
-  Filterfeld im Browser (Name und Beschreibung).
+- **Paketnamen** (`abap/packages.ts`, Regeln nach der abapGit-Doku
+  „Repository Settings → .abapgit.xml / Folder Logic“): `.abapgit.xml` der
+  Wurzel liefert Startordner (Vorgabe `/src/`), Ordnerlogik (Vorgabe
+  `PREFIX`), Hauptsprache, Übersetzungssprachen. Der Startordner ist das
+  Wurzelpaket — dessen **Name steht nicht im Repo** (er entsteht beim
+  Verknüpfen im System); er erscheint als „(Wurzelpaket)“, außer
+  `package.devc.xml` nennt ihn ausdrücklich (`DEVCLASS`, selten).
+  `FULL`: Ordner = Paketname (`#` → `/`) — sicher. `PREFIX`: Unterpaket =
+  `<ELTERN>_<ORDNER>`, `MIXED`: `<WURZEL>_<ORDNER>` — ohne Wurzelnamen
+  **relativ** angezeigt (`…_SUB_QUX`). Ohne `.abapgit.xml`, bei unbekannter
+  Logik und außerhalb des Startordners: Ordnername („aus Ordner
+  abgeleitet“). Nichts wird geraten; einen „verdächtig unvollständigen“
+  Stand meldet die Ansicht nicht, weil das Repo kein belastbares Merkmal dafür
+  enthält (`package.devc.xml` nennt keine Unterpakete).
+- **Paketbaum:** aufklappbare Pakete (`<details>`, ohne JavaScript
+  bedienbar) aus der Ordnerhierarchie; Zwischenordner ohne eigene Objekte
+  werden Knoten. Je Paket Name mit Kennzeichnung der Namensart,
+  Beschreibung (`package.devc.xml`), Objekte direkt und inklusive
+  Unterpaketen; darin Gruppen je Typ mit lesbarer Bezeichnung (Klasse,
+  Interface, Programm, Funktionsgruppe, Tabelle/Struktur, Datenelement,
+  Domäne, Tabellentyp, CDS-View, Nachrichtenklasse, … — sonst das Kürzel
+  groß), Name groß (`#ns#` → `/NS/`, `%xx` dekodiert), Kurzbeschreibung aus
+  `<name>.<typ>.xml`. Kopfzeile mit Startordner, Ordnerlogik, Hauptsprache.
+  Offen sind anfangs nur die obersten Pakete; `?paket=<ordner>` klappt den
+  Weg bis dahin auf und springt hin. Der Filter (Browser) wirkt über alle
+  Ebenen: Objekte nach Name/Beschreibung, Pakete nach Name/Ordner/
+  Beschreibung (ein passendes Paket zeigt seinen Inhalt), Pakete mit
+  Treffern klappen auf; leeres Feld stellt den Ausgangszustand her. Am
+  Handy ist die Einrückung ab Ebene 3 minimal (keine Überbreite).
+  **Kosten:** ein `ls-tree -r` (nur Namen) und ein `cat-file --batch` für
+  `.abapgit.xml` und die Metadaten-XML bis 64 KB je Datei (höchstens 5000
+  Objekte mit Beschreibung); der Baum entsteht linear in Ordnern × Tiefe
+  und wird je Commit im Prozess zwischengespeichert. Gerendert werden alle
+  Objekte (eingeklappt) — beim abapGit-Repo selbst (≈ 1 000 Objekte) sind
+  das einige hundert KB HTML.
 - **Objektseite:** nur der Ordner des Objekts wird gelistet und nur seine
-  Dateien gelesen (je ≤ 1 MB). Abschnitte in fester Reihenfolge — Klasse:
+  Dateien gelesen (je ≤ 1 MB), dazu `.abapgit.xml` (und die Paketdatei des
+  Startordners) für die **Brotkrume** mit dem Paketpfad und den Link „im
+  Paket …“ in den Baum. Abschnitte in fester Reihenfolge — Klasse:
   Hauptteil, Lokale Definitionen/Implementierungen, Makros, Testklassen;
   Funktionsgruppe: Rahmenprogramm, TOP, UXX, Funktionsbausteine (mit
-  Kurztext aus dem XML), übrige Includes; CDS: Quelltext, Basisinformationen.
+  Kurztext aus dem XML), übrige Includes; CDS: Quelltext, **Basisinfo**
+  (`.ddls.baseinfo`: JSON, ≤ 512 KB; die Listen `FROM`, `ASSOCIATED`,
+  `BASE`, `ANNO_REF`, `SCALAR_FUNCTION` als Listen, einfache Werte als
+  Eckdaten, sonst formatiertes JSON; ungültig → Rohinhalt);
+  **Übersetzungen** (`<name>.<typ>.i18n.<sprache>.po`) je Sprache
+  aufklappbar als Tabelle Original/Übersetzung/Kontext (`msgctxt` bzw.
+  `#:`-Fundstelle, „unsicher“ bei `#, fuzzy`). PO-Leser (`abap/i18n.ts`):
+  `msgctxt`/`msgid`/`msgid_plural`/`msgstr[n]` (erste Form), mehrzeilige
+  Strings, C-Escapes; ≤ 1 MB, 50 000 Zeilen, 5 000 Einträge; fehlerhafte
+  Datei → Rohansicht mit Grund. Texte im Objekt-XML und andere Ablagen
+  bleiben XML bzw. weitere Dateien.
   XML eingeklappt am Ende; jeder Abschnitt verlinkt die Datei. Eckdaten aus
   dem XML: Beschreibung; Klasse Final/Instanziierung; Programm Art; Tabelle
   Art, Auslieferungsklasse, Felder (Schlüssel, Datenelement, Typ, Text);
@@ -260,6 +302,13 @@ Rumpfs (Datenstrom, kein Multipart, Herkunftsprüfung, Rate-Limit `upload`).
   entfernt. Autor: Name der Person, E-Mail `nutzer-<id>@digital-brain.invalid`;
   Eintragender „Digital Brain“ `import@digital-brain.invalid`. Nachricht
   Vorgabe „ZIP-Import <Dateiname>“.
+- **Zusammenfassung:** Die Antwort nennt Dateien, Ordner (alle Ebenen) und
+  bei abapGit-Repos Pakete und Objekte des neuen Stands
+  (`getRepoContentSummary`); danach öffnet die Repo-Seite mit
+  `?importiert=<commit>` und zeigt „N Dateien in M Ordnern übernommen (bis
+  T Ebenen tief) · abapGit: K Pakete, L Objekte“ — am Commit selbst gezählt,
+  die Adresse trägt keine Zahlen. So sieht man sofort, was im ZIP war
+  (fehlende Unterpakete fehlten im ZIP).
 - Danach wie nach einem Push: `lastPushedAt`, HEAD auf den Standard-Branch,
   Index-Job, Ereignis `git.pushed`; AuditLog `repo.import` (Dateiname,
   Zahl, Commit, neu angelegt, geändert) auch ohne Änderung. Scheitert der
@@ -336,12 +385,19 @@ Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
 `tests/git/markdown-links.test.ts` (Pfadauflösung, Ausbrüche, Bildsignaturen),
 `tests/git/abap.test.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge,
-XML-Leser inkl. DOCTYPE/Tiefe, Eckdaten), `tests/git/zip-import.test.ts`
+XML-Leser inkl. DOCTYPE/Tiefe, Eckdaten), `tests/git/abap-packages.test.ts`
+(`.abapgit.xml`, Ordnerlogik PREFIX/FULL/MIXED/ohne Datei, Namensräume,
+tiefe und große Bäume mit Zählung, Brotkrume, PO-Leser, Basisinfo),
+`tests/db/mcp-abap.db.test.ts` (die drei MCP-Werkzeuge: Rechte, Nicht-ABAP,
+Größe), `tests/git/zip-import.test.ts`
 (Pfade, Symlink, verschlüsselt, Grenzen, ZIP-Bombe, Wurzelordner, Commit mit
 Ersatz des Baums/Konflikt/Bombe gegen ein temporäres Bare-Repo),
 `tests/db/git-import.db.test.ts` (Rechte, neues/vorhandenes Repo, Spiegel,
-Aufräumen, Audit, ABAP-Liste und -Objekte, alter Stand), `e2e/abap.spec.ts`
-(Import im Browser, ABAP-Objekte, Objektseite, zweiter Import, Ausbruch),
+Aufräumen, Audit, ABAP-Liste und -Objekte, alter Stand, tiefe Struktur mit
+FULL und PREFIX samt Zusammenfassung), `e2e/abap.spec.ts`
+(Import im Browser mit Zusammenfassung, Paketbaum auf-/zuklappen, Zählung,
+Filter bis Ebene 5, Brotkrume, Übersetzungen, Basisinfo, Handy ohne
+Überbreite, zweiter Import, Ausbruch),
 `e2e/readme.spec.ts` (Bild geladen, Kopfzeilen, SVG und Ausbruch blockiert,
 Links in Datei- und Ordneransicht, Mermaid als Bild, Code hervorgehoben,
 eingeschleustes HTML wirkungslos), `tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
