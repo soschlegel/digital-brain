@@ -9,5 +9,5 @@ export default async function TopicProfilePage({ params }: { params: Promise<{ p
   const { projectSlug, topicSlug } = await params;
   const { view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
   if (!canManage) notFound();
-  return <TopicProfile topic={topic} canDelete={view.canManage} />;
+  return <TopicProfile topic={topic} canDelete={view.canManage} archived={view.archived} />;
 }

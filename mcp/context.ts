@@ -42,6 +42,8 @@ export type PlaceProject = {
   description: string | null;
   /** Wirksames Recht für Inhalte direkt am Projekt (NONE = nur einzelne Topics sichtbar). */
   role: MemberRole;
+  /** Archiviert (lib/access Regel 7): alles nur lesbar. */
+  archived: boolean;
   topics: PlaceTopic[];
 };
 
@@ -56,6 +58,7 @@ export class Places {
       name: v.project.name,
       description: v.project.description || null,
       role: v.role,
+      archived: v.archived,
       topics: v.topics.map((t) => ({
         id: t.id,
         slug: t.slug,

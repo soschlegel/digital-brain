@@ -14,13 +14,20 @@ import { ExportPanel } from "@/components/export/export-panel";
 import { GithubBackupSection } from "@/components/github-backup/github-backup-section";
 import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
-import { LockIcon, TrashIcon } from "@/components/shell/icons";
+import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/shell/icons";
 import { Row, RowIcon, RowList, Section } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import type { ActionState } from "@/lib/action";
 import type { HelpLinkKey } from "@/lib/help/links";
 
-import { deleteProjectAction, deleteTopicAction, setProjectPrivacyAction, updateProjectAction, updateTopicAction } from "@/app/(app)/projekte/actions";
+import {
+  deleteProjectAction,
+  deleteTopicAction,
+  setProjectArchivedAction,
+  setProjectPrivacyAction,
+  updateProjectAction,
+  updateTopicAction,
+} from "@/app/(app)/projekte/actions";
 import type { ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf } from "@/lib/projects/icons";
 
@@ -58,23 +65,96 @@ function DangerZone({ title, sub, label, confirm, action }: { title: string; sub
   );
 }
 
-/** Profil eines Projekts: Name, Kurzname, Beschreibung, Farbe, Symbol; Privat (nur Eigentümer); Löschen. */
-export function ProjectProfile({ project, color, repoCount, showPrivacy }: { project: Project; color: ProjectColor; repoCount: number; showPrivacy: boolean }) {
+/** Hinweis statt eines Formulars in archivierten Projekten (Regel 7) — nicht nur ausgegraut. */
+export function ArchivedFormNotice({ what }: { what: string }) {
+  return (
+    <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
+      {what} geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.
+    </p>
+  );
+}
+
+/** Archivieren bzw. Wiederherstellen (Regel 7) mit Rückfrage, die erklärt, was passiert. */
+function ArchiveSection({ project, archived }: { project: Project; archived: boolean }) {
+  return (
+    <Section title="Archiv" className="max-w-3xl" id="archiv">
+      <RowList>
+        <Row
+          testId="project-archive"
+          icon={
+            <RowIcon>
+              <ArchiveIcon size={18} />
+            </RowIcon>
+          }
+          title={
+            <span className="flex items-center gap-2">
+              <span>{archived ? "Archiviert" : "Archivieren"}</span>
+              <HelpLink to="archivieren" compact label="Hilfe zum Archivieren" />
+            </span>
+          }
+          sub={
+            archived
+              ? "Das Projekt ist für alle schreibgeschützt. Wiederherstellen macht es wieder bearbeitbar; Erinnerungen, Spiegel und KI laufen dann wieder."
+              : "Abgeschlossenes Projekt einfrieren: Für alle Mitglieder (auch per API-Key und Git) nur noch lesbar, Hintergrundarbeit ruht. Lässt sich jederzeit wiederherstellen."
+          }
+          aside={
+            <ActionForm
+              action={setProjectArchivedAction.bind(null, project.id, !archived)}
+              submitLabel={archived ? "Wiederherstellen" : "Archivieren"}
+              submitClassName="btn"
+              resetOnSuccess={false}
+              confirm={
+                archived
+                  ? `„${project.name}“ wiederherstellen? Danach können alle mit Schreibrecht wieder anlegen, ändern und abhaken; Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen laufen wieder.`
+                  : `„${project.name}“ archivieren? Danach ist es für ALLE Mitglieder schreibgeschützt — auch über API-Keys, MCP und Git: nichts anlegen, ändern, verschieben oder abhaken. Lesen, Suchen und Exportieren gehen weiter. Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen ruhen. Du kannst es jederzeit wiederherstellen.`
+              }
+            >
+              {null}
+            </ActionForm>
+          }
+        />
+      </RowList>
+    </Section>
+  );
+}
+
+/** Profil eines Projekts: Name, Kurzname, Beschreibung, Farbe, Symbol; Privat (nur Eigentümer); Archiv; Löschen. */
+export function ProjectProfile({
+  project,
+  color,
+  repoCount,
+  showPrivacy,
+  archived = false,
+  canArchive = false,
+}: {
+  project: Project;
+  color: ProjectColor;
+  repoCount: number;
+  showPrivacy: boolean;
+  archived?: boolean;
+  canArchive?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-7">
       <SettingsHeading title="Profil" help="projektEinstellungen" testId="settings-title" />
-      <section className="card max-w-xl">
-        <h3 className="mb-3 font-semibold">Projekt bearbeiten</h3>
-        <PlaceEditForm
-          action={updateProjectAction.bind(null, project.id)}
-          kind="Projekt"
-          idPrefix="edit-project"
-          defaults={{ name: project.name, slug: project.slug, description: project.description }}
-          repoCount={repoCount}
-          color={color}
-          icon={projectIconOf(project)}
-        />
-      </section>
+      {archived ? (
+        <ArchivedFormNotice what="Das Projekt bearbeiten" />
+      ) : (
+        <section className="card max-w-xl">
+          <h3 className="mb-3 font-semibold">Projekt bearbeiten</h3>
+          <PlaceEditForm
+            action={updateProjectAction.bind(null, project.id)}
+            kind="Projekt"
+            idPrefix="edit-project"
+            defaults={{ name: project.name, slug: project.slug, description: project.description }}
+            repoCount={repoCount}
+            color={color}
+            icon={projectIconOf(project)}
+          />
+        </section>
+      )}
+
+      {canArchive && <ArchiveSection project={project} archived={archived} />}
 
       {showPrivacy && (
         <Section title="Sichtbarkeit" className="max-w-3xl">
@@ -135,20 +215,24 @@ export function ProjectProfile({ project, color, repoCount, showPrivacy }: { pro
 }
 
 /** Profil eines Topics: Name, Kurzname, Beschreibung; Löschen nur für Projekt-Verwalter. */
-export function TopicProfile({ topic, canDelete }: { topic: Topic; canDelete: boolean }) {
+export function TopicProfile({ topic, canDelete, archived = false }: { topic: Topic; canDelete: boolean; archived?: boolean }) {
   return (
     <div className="flex flex-col gap-7">
       <SettingsHeading title="Profil" help="projektEinstellungen" testId="settings-title" />
-      <section className="card max-w-xl">
-        <h3 className="mb-3 font-semibold">Topic bearbeiten</h3>
-        <PlaceEditForm
-          action={updateTopicAction.bind(null, topic.id)}
-          kind="Topic"
-          idPrefix="edit-topic"
-          defaults={{ name: topic.name, slug: topic.slug, description: topic.description }}
-        />
-      </section>
-      {canDelete && (
+      {archived ? (
+        <ArchivedFormNotice what="Das Topic bearbeiten oder löschen" />
+      ) : (
+        <section className="card max-w-xl">
+          <h3 className="mb-3 font-semibold">Topic bearbeiten</h3>
+          <PlaceEditForm
+            action={updateTopicAction.bind(null, topic.id)}
+            kind="Topic"
+            idPrefix="edit-topic"
+            defaults={{ name: topic.name, slug: topic.slug, description: topic.description }}
+          />
+        </section>
+      )}
+      {canDelete && !archived && (
         <DangerZone
           title="Topic löschen"
           sub="Löscht das Topic mit allen Inhalten. Nicht umkehrbar."
@@ -162,7 +246,15 @@ export function TopicProfile({ topic, canDelete }: { topic: Topic; canDelete: bo
 }
 
 /** KI-Auswertung des Orts; ohne eingerichtete Endpunkte ein Hinweis statt eines leeren Formulars. */
-export async function PlaceLlmPage({ actor, projectId, topicId }: { actor: Actor; projectId: string; topicId?: string }) {
+export async function PlaceLlmPage({ actor, projectId, topicId, archived = false }: { actor: Actor; projectId: string; topicId?: string; archived?: boolean }) {
+  if (archived) {
+    return (
+      <div className="flex flex-col gap-5">
+        <SettingsHeading title="KI-Auswertung" help="kiOrt" testId="settings-title" />
+        <ArchivedFormNotice what="Die KI-Zuweisung ändern" />
+      </div>
+    );
+  }
   const settings: ReactNode = await PlaceLlmSettings({ actor, projectId, topicId });
   return (
     <div className="flex flex-col gap-5">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ArchivedBadge } from "@/components/archived-badge";
 import { ChevronIcon, LockIcon, PlusIcon, SearchIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
 import type { NoteTreeProject } from "@/lib/content/note-browser";
@@ -66,8 +67,41 @@ export function NoteTree({
         {tree.length === 0 ? (
           <p className="muted px-2.5 text-sm">Noch keine Projekte.</p>
         ) : (
-          <ul className="flex flex-col gap-0.5" data-testid="note-tree">
-            {tree.map((p) => {
+          <>
+            <TreeList projects={tree.filter((p) => !p.hidden)} current={current} openProjectId={openProjectId} sort={sort} testId="note-tree" />
+            {tree.some((p) => p.hidden) && (
+              // Ausgeblendete (nur für mich) hinter einem eigenen Schalter — ohne JavaScript per <details>; offen, wenn man gerade darin ist.
+              <details open={tree.some((p) => p.hidden && p.id === openProjectId)} className="group/hidden mt-2" data-testid="tree-hidden">
+                <summary className={`${PLACE} cursor-pointer list-none text-muted [&::-webkit-details-marker]:hidden`}>
+                  <ChevronIcon className="-ml-1 transition-transform group-open/hidden:rotate-90" />
+                  Ausgeblendete zeigen ({tree.filter((p) => p.hidden).length})
+                </summary>
+                <TreeList projects={tree.filter((p) => p.hidden)} current={current} openProjectId={openProjectId} sort={sort} testId="note-tree-hidden" />
+              </details>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TreeList({
+  projects,
+  current,
+  openProjectId,
+  sort,
+  testId,
+}: {
+  projects: NoteTreeProject[];
+  current: { projectId: string; topicId: string | null } | null;
+  openProjectId: string | null;
+  sort: NoteSort;
+  testId: string;
+}) {
+  return (
+          <ul className="flex flex-col gap-0.5" data-testid={testId}>
+            {projects.map((p) => {
               const here = current?.projectId === p.id;
               const open = openProjectId === p.id;
               const showDirect = p.direct && (p.direct.count > 0 || (here && current?.topicId === null) || p.topics.length === 0);
@@ -78,6 +112,7 @@ export function NoteTree({
                       <ChevronIcon className="-ml-1 text-muted transition-transform group-open/proj:rotate-90" />
                       <ProjectTile color={p.color} icon={p.icon} />
                       <span className="truncate">{p.name}</span>
+                      {p.archived && <ArchivedBadge compact />}
                       {p.isPrivate && (
                         <span className="text-muted" title="Privat">
                           <LockIcon size={14} />
@@ -131,8 +166,5 @@ export function NoteTree({
               );
             })}
           </ul>
-        )}
-      </div>
-    </div>
   );
 }

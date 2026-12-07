@@ -8,6 +8,7 @@
  */
 import { atLeast, listVisibleProjects, memberContentRole, type Actor } from "@/lib/access";
 import { addDays, formatIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
+import { quietProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 import { listTasks, type TaskItem } from "@/lib/tasks/service";
 
@@ -35,7 +36,9 @@ export type ReminderTask = TaskItem & PlanTask;
  */
 export async function loadReminderTasks(actor: Actor, now: Date, timeZone = DEFAULT_TIME_ZONE): Promise<ReminderTask[]> {
   const until = formatIsoDate(addDays(zonedDate(now, timeZone), 1));
-  const items = (await listTasks(actor, { status: "open", dueBefore: until, limit: 1000 })).filter((t) => t.dueDate);
+  // Keine Erinnerungen aus ausgeblendeten (Wunsch der Person) und archivierten Projekten (dort ruht alles).
+  const quiet = [...(await quietProjectIds(actor.userId))];
+  const items = (await listTasks(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter((t) => t.dueDate);
   if (items.length === 0) return [];
   const [extra, editor] = await Promise.all([
     prisma.task.findMany({ where: { id: { in: items.map((t) => t.id) } }, select: { id: true, createdAt: true, dueRef: true, assigneeIds: true } }),

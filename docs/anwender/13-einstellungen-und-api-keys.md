@@ -47,6 +47,7 @@ Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen 
 Darunter steht **Projekte in der Seitenleiste**:
 
 - **Angeheftet:** die Projekte, die du oben in der Seitenleiste angeheftet hast. Mit **Lösen** nimmst du eins wieder ab. Anheften geht mit der Nadel neben einem Projekt in der Seitenleiste oder **Anheften** im Projektkopf.
+- **Ausgeblendete Projekte:** Projekte, die du für dich ausgeblendet hast (siehe [Ausblenden](03-projekte-und-topics.md#ausblenden)). Mit **Einblenden** holst du eins zurück in Seitenleiste, Listen und „Heute“.
 - **Reihenfolge:** **Alphabetisch** oder **Zuletzt benutzt zuerst**. Bei „zuletzt benutzt“ stehen die Projekte oben, die du zuletzt geöffnet hast (auch über ein Topic oder unter **Notizen**).
 
 ## API-Keys

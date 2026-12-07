@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import type { QuickNoteState } from "@/app/(app)/overview-actions";
+import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 
 function Submit({ offerLink }: { offerLink: boolean }) {
@@ -32,12 +33,16 @@ function Submit({ offerLink }: { offerLink: boolean }) {
 export function QuickNote({
   action,
   targets,
+  places,
   defaultTarget,
   autoFocus = false,
   collapsible = false,
 }: {
   action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
+  /** Ziele für das native `<select>` (ohne JavaScript). */
   targets: Array<{ value: string; label: string }>;
+  /** Dieselben Ziele für die Ortswahl (Werte `projektId[:topicId]`). */
+  places: PickerProject[];
   defaultTarget: string;
   autoFocus?: boolean;
   /** Schmal (Handy) nur eine Zeile, die beim Antippen aufklappt; breit immer offen. */
@@ -108,18 +113,29 @@ export function QuickNote({
           </label>
           <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder="sonst erste Zeile" enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
-        <div>
-          <label htmlFor="quick-note-target" className="label">
-            Ablegen in
-          </label>
-          <select ref={selectRef} id="quick-note-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
-            {targets.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <PlacePicker
+          id="quick-note-target"
+          name="target"
+          label="Ablegen in"
+          projects={places}
+          value={target}
+          onChange={setTarget}
+          testId="quick-note-target"
+          fallback={
+            <div>
+              <label htmlFor="quick-note-target" className="label">
+                Ablegen in
+              </label>
+              <select ref={selectRef} id="quick-note-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
+                {targets.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          }
+        />
       </div>
       <div className={`flex flex-wrap items-center gap-3 ${hideWhenFolded}`}>
         <Submit offerLink={singleUrlIn(content) !== null} />

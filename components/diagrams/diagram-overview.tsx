@@ -4,9 +4,10 @@ import { CreateDisclosure } from "@/components/create-disclosure";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 
-import { listWritablePlaces, type Actor, type ProjectView } from "@/lib/access";
+import type { Actor, ProjectView } from "@/lib/access";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
 import { listDiagrams } from "@/lib/diagrams/service";
+import { listMoveChoices } from "@/lib/places/choices";
 
 import { createDiagramAction } from "./actions";
 import { CreateDiagramForm } from "./create-diagram-form";
@@ -18,7 +19,7 @@ const KIND_LABEL = { MERMAID: "Mermaid", EXCALIDRAW: "Excalidraw" } as const;
 
 /** Orte, an die der Akteur Grafiken verschieben darf (mind. EDITOR, auch andere Projekte). */
 async function moveChoices(actor: Actor): Promise<MoveChoiceProject[]> {
-  return (await listWritablePlaces(actor)).map((p) => ({ id: p.id, name: p.name, slug: p.slug, places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName })) }));
+  return listMoveChoices(actor);
 }
 
 /**

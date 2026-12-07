@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { setProjectArchived } from "@/lib/projects/archive";
 import {
   addProjectMemberByEmail,
   addTopicMemberByEmail,
@@ -44,6 +45,19 @@ export async function setProjectPrivacyAction(projectId: string, isPrivate: bool
   const res = await runAction(async () => {
     await setProjectPrivacy(await requireActor(), projectId, isPrivate);
     return { message: isPrivate ? "Das Projekt ist jetzt privat." : "Das Projekt ist nicht mehr privat." };
+  });
+  revalidatePath("/", "layout");
+  return res;
+}
+
+/**
+ * Archivieren bzw. wiederherstellen (Recht im Dienst, Rückfrage im
+ * Formular). Danach Seitenleiste, Listen und Kopf neu rendern.
+ */
+export async function setProjectArchivedAction(projectId: string, archived: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setProjectArchived(await requireActor(), projectId, archived);
+    return { message: archived ? "Das Projekt ist archiviert und für alle schreibgeschützt." : "Das Projekt ist wiederhergestellt." };
   });
   revalidatePath("/", "layout");
   return res;

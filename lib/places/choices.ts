@@ -1,0 +1,92 @@
+/**
+ * Daten der Ortswahl (`PlacePicker`) vom Server — einmal je Seite, gefiltert
+ * wird danach im Browser. Welche Orte erscheinen, entscheidet ausschließlich
+ * lib/access: Schreibziele aus `listWritablePlaces` (EDITOR; archivierte
+ * Projekte sind dort nie dabei, Regel 7), Filter aus `listVisibleProjects`
+ * (Leserecht, archivierte gekennzeichnet). „Zuletzt benutzt“ kommt aus dem
+ * App-Layout (components/places/recent-places.tsx).
+ */
+import { atLeast, listVisibleProjects, listWritablePlaces, type Actor, type WritableProject } from "@/lib/access";
+import type { MoveChoiceProject } from "@/lib/content/move-text";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
+import { prisma } from "@/lib/prisma";
+import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
+import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
+
+import { placeKey, placeValue, type PickerProject, type PlaceFormat } from "./picker";
+
+type Look = { color: ProjectColor; icon: ProjectIcon | null; hidden: boolean };
+
+/** Schreibziele samt Farbe, Symbol und „ausgeblendet“ (drei kleine Abfragen). */
+async function writableWithLooks(actor: Actor): Promise<Array<WritableProject & Look>> {
+  const [writable, hidden, meta] = await Promise.all([
+    listWritablePlaces(actor),
+    hiddenProjectIds(actor.userId),
+    // Farbe und Symbol stehen nicht in listWritablePlaces.
+    prisma.project.findMany({ select: { id: true, color: true, icon: true } }),
+  ]);
+  const looks = new Map(meta.map((m) => [m.id, m] as const));
+  return writable.map((p) => {
+    const look = looks.get(p.id) ?? { id: p.id, color: null, icon: null };
+    return { ...p, color: projectColorOf(look), icon: projectIconOf(look), hidden: hidden.has(p.id) };
+  });
+}
+
+/** Verschiebe-Ziele (`MoveForm`): alle Orte mit Schreibrecht samt Farbe, Symbol und „ausgeblendet“. */
+export async function listMoveChoices(actor: Actor): Promise<MoveChoiceProject[]> {
+  return (await writableWithLooks(actor)).map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName })),
+    color: p.color,
+    icon: p.icon,
+    hidden: p.hidden,
+  }));
+}
+
+/**
+ * Schreibziele (Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und
+ * Transfer): Orte mit EDITOR, Werte im Format des jeweiligen Formulars.
+ */
+export async function loadWritableChoices(actor: Actor, format: PlaceFormat, opts: { exclude?: { projectId: string; topicId: string | null } } = {}): Promise<PickerProject[]> {
+  const skip = opts.exclude ? placeKey(opts.exclude.projectId, opts.exclude.topicId) : null;
+  const out: PickerProject[] = [];
+  for (const p of await writableWithLooks(actor)) {
+    const places = p.places.filter((pl) => placeKey(p.id, pl.topicId) !== skip);
+    const direct = places.some((pl) => pl.topicId === null);
+    const topics = places.filter((pl) => pl.topicId !== null).map((pl) => ({ id: pl.topicId!, name: pl.topicName ?? "", value: placeValue(format, p.id, pl.topicId) }));
+    if (!direct && topics.length === 0) continue;
+    out.push({
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      icon: p.icon,
+      hidden: p.hidden,
+      // listWritablePlaces kennt keine archivierten Projekte (Regel 7) — als Ziel nie wählbar.
+      archived: false,
+      direct: direct ? placeValue(format, p.id, null) : null,
+      topics,
+    });
+  }
+  return out;
+}
+
+/**
+ * Lesbare Orte für Filter (Suche): Topics nur sichtbare. Archivierte bleiben
+ * wählbar (gekennzeichnet). `value`: `p:<projektId>` (ganzes Projekt samt
+ * sichtbarer Topics) bzw. `<projektId>:<topicId>` — wie die Felder der Suche.
+ */
+export async function loadReadableChoices(actor: Actor): Promise<PickerProject[]> {
+  const [views, hidden] = await Promise.all([listVisibleProjects(actor), hiddenProjectIds(actor.userId)]);
+  return views.map((v) => ({
+    id: v.project.id,
+    name: v.project.name,
+    color: projectColorOf(v.project),
+    icon: projectIconOf(v.project),
+    hidden: hidden.has(v.project.id),
+    archived: v.archived,
+    direct: atLeast(v.role, "VIEWER") || v.topics.length > 0 ? `p:${v.project.id}` : null,
+    topics: v.topics.map((t) => ({ id: t.id, name: t.name, value: `${v.project.id}:${t.id}` })),
+  }));
+}

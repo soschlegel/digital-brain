@@ -85,19 +85,20 @@ export type PlaceLlmSettings = {
   choices: EndpointChoice[];
 };
 
-async function requirePlaceManager(actor: Actor, place: Place): Promise<"project" | "topic"> {
+/** `view` (Einstellungen ansehen) bleibt im archivierten Projekt erlaubt, ändern nicht (Regel 7). */
+async function requirePlaceManager(actor: Actor, place: Place, action: "change" | "view" = "change"): Promise<"project" | "topic"> {
   if (place.topicId) {
-    const { topic } = await requireTopicManager(actor, place.topicId);
+    const { topic } = await requireTopicManager(actor, place.topicId, action);
     if (topic.projectId !== place.projectId) throw new NotFoundError();
     return "topic";
   }
-  await requireProjectManager(actor, place.projectId);
+  await requireProjectManager(actor, place.projectId, action);
   return "project";
 }
 
 /** Einstellungen eines Ortes für die Verwaltungsseite — nur Verwalter (MANAGER, Web-Sitzung). */
 export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<PlaceLlmSettings> {
-  const kind = await requirePlaceManager(actor, place);
+  const kind = await requirePlaceManager(actor, place, "view");
   const ownRow = await prisma.llmAssignment.findUnique({ where: { placeKey: placeKey(place) } });
   const [effective, inherited] = await Promise.all([effectiveLlm(place), kind === "topic" ? effectiveLlm({ projectId: place.projectId }) : Promise.resolve(null)]);
   const admin = canAdministrate(actor);

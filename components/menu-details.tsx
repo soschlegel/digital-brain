@@ -43,7 +43,8 @@ export function MenuDetails({
     };
     const onKey = (e: KeyboardEvent) => {
       const d = ref.current;
-      if (e.key !== "Escape" || !d?.open) return;
+      // Hat ein Feld im Menü Escape schon selbst behandelt (z. B. die Ortswahl schließt), bleibt das Menü offen.
+      if (e.key !== "Escape" || e.defaultPrevented || !d?.open) return;
       d.open = false;
       d.querySelector("summary")?.focus();
     };

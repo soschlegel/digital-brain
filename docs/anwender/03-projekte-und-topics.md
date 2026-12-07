@@ -75,7 +75,47 @@ Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines 
 
 Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
 
-Im Kopf des Projekts steht außerdem **Anheften**. Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich.
+Im Kopf des Projekts steht außerdem **Anheften**. Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
+
+## Ausblenden
+
+Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder in der Seitenleiste auf das Auge neben dem Projekt (am Computer erscheint es, wenn du mit der Maus darauf zeigst). Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+
+Ein ausgeblendetes Projekt
+
+- fehlt in der Seitenleiste (außer du stehst gerade darin, dann steht es blass mit **Ausgeblendet**),
+- steht in der Liste **Projekte** ganz unten im eingeklappten Bereich **Ausgeblendet**,
+- fehlt in „Zuletzt geändert“, unter **Heute** und bei den offenen Aufgaben der Übersicht,
+- bekommt keinen Punkt für Neues und schickt dir keine Erinnerungen,
+- steht im Baum unter **Notizen** hinter **Ausgeblendete zeigen**.
+
+Erreichbar bleibt es über seine Adresse, die [Suche](07-suchen.md) und den Schnellwechsler (dort mit dem Hinweis „ausgeblendet“ weiter unten). Ein angeheftetes Projekt verliert beim Ausblenden die Anheftung; heftest du es wieder an, ist es auch wieder eingeblendet.
+
+Wieder einblenden: im Kopf des Projekts **Ausgeblendet · Einblenden**, in der Liste **Projekte** unter **Ausgeblendet** auf **Einblenden** oder unter **Einstellungen** → **Navigation** in der Liste **Ausgeblendete Projekte**.
+
+## Archivieren
+
+Ist ein Vorhaben abgeschlossen, kannst du das Projekt **archivieren**. Es bleibt vollständig erhalten, ist dann aber für **alle** nur noch lesbar, egal welche Rolle jemand hat, auch über KI-Assistenten und Git.
+
+1. Öffne das Projekt und links unter **Einstellungen** den Punkt **Profil**.
+2. Drück in der Zeile **Archivieren** auf **Archivieren**. Die App erklärt vorher, was passiert, und fragt nach.
+
+Archivieren darf, wer das Projekt verwalten darf. Ein privates Projekt archiviert nur sein Eigentümer.
+
+Im archivierten Projekt
+
+- steht neben dem Namen **Archiviert**, oben ein Hinweis; die Knöpfe zum Anlegen und Bearbeiten sind weg,
+- geht weiter: lesen, suchen, als ZIP exportieren, anheften und ausblenden, Mitglieder ansehen,
+- geht nicht mehr: Notizen, Dateien, Links, Grafiken und Repos anlegen, ändern, verschieben oder löschen, Aufgaben abhaken, Topics anlegen oder ändern, Mitglieder ändern, Termine eintragen, Inhalte hinein oder heraus verschieben, die KI-Auswertung oder die Sicherung nach GitHub ändern,
+- ruht die Arbeit im Hintergrund: keine Erinnerungen, kein Abholen von Spiegeln, keine Sicherung nach GitHub, keine neuen KI-Kurzfassungen, kein Abruf von Webseiten.
+
+In der Liste **Projekte** stehen archivierte Projekte im eingeklappten Bereich **Archiv**, in der Seitenleiste fehlen sie (außer du stehst gerade darin). Als Ziel beim Verschieben oder für Schnellnotizen kannst du sie nicht wählen. In der [Suche](07-suchen.md) sind sie dabei, aber hinter den übrigen Treffern.
+
+**Wiederherstellen** geht an derselben Stelle (**Einstellungen** → **Profil**, Zeile **Archiviert**). Danach ist alles wieder wie vorher. Löschen kannst du ein archiviertes Projekt ebenfalls dort.
+
+![Liste „Projekte“ mit den aufgeklappten Bereichen „Archiv“ und „Ausgeblendet“](../../public/hilfe-bilder/projekte-archiv.png)
+
+![Ein archiviertes Projekt: Etikett „Archiviert“ und der Hinweis, was noch geht](../../public/hilfe-bilder/projekt-archiviert.png)
 
 ## Wie ordne ich sinnvoll?
 
@@ -111,7 +151,7 @@ Damit das nicht aus Versehen passiert, zeigt die App einen Hinweis, sobald du de
 
 Notizen, Links, Dateien, Grafiken und Repos lassen sich mit **Verschieben** an einen anderen Ort bringen: in ein anderes Topic, direkt ans Projekt oder in ein **anderes Projekt**. Bei Notizen, Links und Dateien steht **Verschieben** im Menü **Mehr** oben rechts, bei Grafiken unter **Bearbeiten** auf der Karte, bei Repos in den **Einstellungen**.
 
-Die Auswahl zeigt alle Orte, an denen du bearbeiten darfst, nach Projekten gruppiert. Das aktuelle Projekt steht oben. Orte, an denen du nur lesen darfst, fehlen. Du brauchst also das Recht **Bearbeiten** am alten **und** am neuen Ort.
+Den neuen Ort wählst du mit der Ortswahl (siehe [Ort wählen](#ort-waehlen)). Sie zeigt alle Orte, an denen du bearbeiten darfst; das aktuelle Projekt steht oben. Orte, an denen du nur lesen darfst, und archivierte Projekte fehlen. Du brauchst also das Recht **Bearbeiten** am alten **und** am neuen Ort.
 
 Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
 
@@ -122,6 +162,23 @@ Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ih
 - **Sicherung nach GitHub und KI-Auswertung** gehören zum Ort, nicht zum Inhalt. Der Inhalt erscheint ab dem nächsten Lauf in der Sicherung des neuen Orts.
 
 Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
+
+## Ort wählen
+
+Überall, wo du ein Projekt oder Topic als Ort wählst (beim Verschieben, bei der Schnellnotiz unter **Ablegen in**, beim Teilen vom Handy, beim Übernehmen aus Posteingang und Transfer und im Filter der Suche), steht ein Knopf mit dem gewählten Ort, zum Beispiel „Haus & Garten › Garten“. Ein Druck darauf öffnet die Ortswahl:
+
+- **Suchfeld:** Tipp einfach los. Gesucht wird in Projekten **und** Topics, auch beides zusammen („garten beete“). Die passenden Stellen sind markiert.
+- **Zuletzt benutzt:** oben die Orte, in denen du zuletzt warst.
+- **Baum:** darunter alle Projekte. Ein Druck auf ein Projekt klappt es auf: **Direkt am Projekt** und seine Topics.
+- **Ausgeblendete Projekte** stehen erst nach **Alle zeigen** dabei.
+
+Mit der Tastatur: Pfeil hoch und runter wandert durch die Liste, Pfeil rechts und links klappt ein Projekt auf und zu, Enter wählt, Escape schließt ohne Änderung.
+
+Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Suchfeld: erst die Projekte, nach einem Tipp auf ein Projekt seine Orte, mit **Alle Projekte** geht es zurück.
+
+![Die Ortswahl beim Verschieben: Suchfeld mit „gar“, darunter die passenden Orte](../../public/hilfe-bilder/ortswahl.png)
+
+![Die Ortswahl am Handy über den ganzen Bildschirm](../../public/hilfe-bilder/mobil-ortswahl.png)
 
 ## Exportieren
 
@@ -150,3 +207,5 @@ Denselben Inhalt kannst du auch laufend in ein privates Repository bei GitHub si
 - **„Mitglieder und Profil fehlen.“** Diese Einstellungen siehst du nur dort, wo du verwalten darfst. **Export und Sicherung** steht trotzdem da.
 - **„Wo ist das Formular zum Bearbeiten hin?“** Es stand früher auf der Übersicht. Jetzt findest du es links unter **Einstellungen** → **Profil**.
 - **„Ich finde einen Inhalt nicht mehr.“** Probier die [Suche](07-suchen.md). Sie durchsucht alle Projekte und Topics, die du lesen darfst.
+- **„Ein Projekt ist aus der Seitenleiste verschwunden.“** Wahrscheinlich hast du es ausgeblendet oder jemand hat es archiviert. Schau in der Liste **Projekte** unter **Ausgeblendet** bzw. **Archiv**.
+- **„Ich kann nichts mehr ändern, obwohl ich Verwalter bin.“** Das Projekt ist archiviert. Oben steht ein Hinweis; wiederherstellen kannst du es unter **Einstellungen** → **Profil**.

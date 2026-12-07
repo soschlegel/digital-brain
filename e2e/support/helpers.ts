@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
 
@@ -131,4 +131,28 @@ export async function createTopic(page: Page, name: string) {
   await page.locator("#new-topic-name").fill(name);
   await page.getByRole("button", { name: "Topic anlegen" }).click();
   await expect(page.getByTestId("topic-list").getByRole("link", { name, exact: true })).toBeVisible();
+}
+
+/**
+ * Ortswahl (`PlacePicker`) bedienen: Knopf des Felds mit der Beschriftung
+ * `field` öffnen, nach Topic (bzw. Projekt) suchen und den Ort
+ * „Projekt › Topic“ (ohne Topic: „Projekt“ = direkt am Projekt) wählen.
+ * Wartet, bis die Komponente das native `<select>` nach der Hydration
+ * ersetzt hat. `scope` grenzt bei mehreren gleich beschrifteten Feldern ein.
+ */
+export async function pickPlace(scope: Page | Locator, field: string, project: string, topic?: string | null) {
+  const page = "goto" in scope ? scope : scope.page();
+  const picker = scope.locator("[data-place-picker]").filter({ has: page.locator(":scope > span", { hasText: new RegExp(`^${escapeRegex(field)}$`) }) }).first();
+  const button = picker.locator(":scope > button").first();
+  await expect(button).toBeVisible();
+  await button.click();
+  const label = topic ? `${project} › ${topic}` : project;
+  await picker.getByRole("combobox").fill(topic ?? project);
+  const option = page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(label)}]`).first();
+  await option.click();
+  await expect(button).toContainText(label);
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

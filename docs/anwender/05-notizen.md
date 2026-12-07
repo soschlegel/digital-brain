@@ -186,7 +186,7 @@ Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Kno
 
 Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach. Verschieben und Löschen siehst du nur, wenn du dort bearbeiten darfst.
 
-Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Projekt, fragt die App vorher nach: Sie nennt, wer die Notiz danach sieht, und wie viele verlinkte oder eingebettete Inhalte im alten Projekt bleiben. Mehr dazu unter [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
+Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Projekt, fragt die App vorher nach: Sie nennt, wer die Notiz danach sieht, und wie viele verlinkte oder eingebettete Inhalte im alten Projekt bleiben. Den Ort wählst du mit der Ortswahl: Suchfeld, zuletzt benutzte Orte und alle Projekte zum Aufklappen (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)). Mehr dazu unter [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Findet die Suche meine Notiz?
 

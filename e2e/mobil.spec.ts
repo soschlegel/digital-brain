@@ -12,7 +12,7 @@ import path from "node:path";
 import { devices, expect, request as apiRequest, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, sections, uid } from "./support/helpers";
+import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, pickPlace, sections, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({
@@ -243,7 +243,7 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
   // Als Notiz in ein Projekt; Ziel wird gemerkt
   const r2 = await page.request.post("/api/teilen", { multipart: shareForm({ title: "", text: "Idee für später", url: "" }), maxRedirects: 0 });
   await page.goto(r2.headers().location);
-  await page.locator("#share-target").selectOption({ label: name });
+  await pickPlace(page, "Ablegen in", name);
   await page.getByRole("button", { name: "Als Notiz ablegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Idee für später");
 

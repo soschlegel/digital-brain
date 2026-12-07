@@ -231,3 +231,11 @@ Gmail), `/posteingang[?seite=&ordner=]` (Liste, Aktualisieren, Filter),
 App-Passwort-Abläufe, Label-Einstellungen, Ordnernamen, Fehlertexte und
 Grenzen kennt nur der Schein-Server nicht. STARTTLS auf Port 143 ist nur über
 die Optionen an imapflow abgesichert, nicht gegen einen Server getestet.
+
+## Ortswahl und Archiv
+
+Das Ziel der Übernahme wählt die Ortswahl `PlacePicker`
+([oberflaeche.md](oberflaeche.md#ortswahl)); Feld `target` unverändert,
+ohne JavaScript das bisherige `<select>`. Archivierte Projekte sind kein
+Ziel (`listWritablePlaces`; `importMail` lehnt über `requireContentRole`
+mit „archiviert und schreibgeschützt“ ab).

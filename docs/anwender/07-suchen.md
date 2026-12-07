@@ -61,11 +61,15 @@ Passt gar nichts, sagt die App „Keine Treffer“. Dann hilft es oft, andere W�
 
 Auf der Seite **Suche** kannst du die Treffer eingrenzen:
 
-- **Projekt:** Nur ein Projekt oder **Alle Projekte**.
-- **Topic:** Nur ein Topic oder **Alle Topics**.
+- **Ort:** **Alle Orte**, ein ganzes Projekt (samt Topics) oder ein einzelnes Topic. Gewählt wird mit der Ortswahl: tippen, und Projekte und Topics werden gefiltert (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)).
+- **Archiv einschließen:** Standard ist an. Treffer aus [archivierten Projekten](03-projekte-und-topics.md#archivieren) stehen dann hinter den übrigen und tragen den Hinweis **archiviert**. Nimm den Haken weg, wenn du nur in laufenden Projekten suchen willst.
 - **Quellart:** Haken bei **Notizen**, **Dateien**, **Grafiken**, **Repos** oder **Links**. Ohne Haken wird alles durchsucht.
 
 Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
+
+Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md#ausblenden) hast, findet die Suche weiterhin. Sie tragen den Hinweis **ausgeblendet** und stehen hinten.
+
+Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md#ausblenden) hast, findet die Suche weiterhin. Sie tragen den Hinweis **ausgeblendet** und stehen hinten.
 
 ## Was die Suche findet und was nicht
 

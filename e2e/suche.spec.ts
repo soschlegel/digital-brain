@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
 async function searchFor(page: Page, query: string, projectName?: string) {
   await page.goto("/suche");
   await page.getByRole("searchbox", { name: "Suchanfrage" }).fill(query);
-  if (projectName) await page.getByLabel("Projekt", { exact: true }).selectOption({ label: projectName });
+  if (projectName) await pickPlace(page, "Ort", projectName);
   await page.getByRole("button", { name: "Suchen" }).click();
 }
 
@@ -122,5 +122,10 @@ test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen ei
 /** Kennung eines Projekts über die Auswahl der Suchseite. */
 async function projectIdOf(page: Page, name: string) {
   await page.goto("/suche");
-  return page.getByLabel("Projekt", { exact: true }).locator("option", { hasText: name }).getAttribute("value");
+  // Wert der Ortswahl „ganzes Projekt“ ist `p:<id>`.
+  await page.getByTestId("search-place-button").click();
+  await page.getByTestId("search-place-search").fill(name);
+  const value = await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(name)}]`).first().getAttribute("data-value");
+  await page.keyboard.press("Escape");
+  return value?.replace(/^p:/, "") ?? null;
 }

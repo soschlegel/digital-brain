@@ -52,6 +52,7 @@ Erledigst du eine Aufgabe vorher, kommt keine Erinnerung. Änderst du die Fälli
 - Aufgaben mit `@Name` erinnern nur die zuständige Person.
 - Aufgaben ohne @Name erscheinen, wenn du es willst, in deiner Zusammenfassung am Morgen, aber nur aus Projekten und Topics, in denen du bearbeiten darfst. Einzelne Mitteilungen gibt es dafür nicht.
 - Du wirst nur an Aufgaben erinnert, die du gerade lesen darfst. Wird eine Notiz an einen Ort verschoben, den du nicht siehst, kommt keine Erinnerung.
+- Aus Projekten, die du [ausgeblendet](03-projekte-und-topics.md#ausblenden) hast, und aus [archivierten Projekten](03-projekte-und-topics.md#archivieren) kommen keine Erinnerungen; sie fehlen auch unter **Heute**.
 
 ## Einstellungen
 

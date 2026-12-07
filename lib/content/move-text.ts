@@ -3,6 +3,9 @@
  * Formular (components/content/move-form.tsx) und die Tests. Ohne Datenbank,
  * im Browser nutzbar.
  */
+import type { PickerProject } from "@/lib/places/picker";
+import type { ProjectColor } from "@/lib/projects/colors";
+import type { ProjectIcon } from "@/lib/projects/icons";
 
 /** Beschreibbare Orte eines Projekts (aus lib/access listWritablePlaces). */
 export type MoveChoiceProject = {
@@ -10,7 +13,34 @@ export type MoveChoiceProject = {
   name: string;
   slug: string;
   places: Array<{ topicId: string | null; topicName: string | null }>;
+  /** Für die Ortswahl (Farbkachel, Symbol, „ausgeblendet“); fehlt = Rückfall. */
+  color?: ProjectColor;
+  icon?: ProjectIcon | null;
+  hidden?: boolean;
 };
+
+/**
+ * Daten der Ortswahl (`PlacePicker`) aus den Verschiebe-Zielen: aktuelles
+ * Projekt zuerst, der aktuelle Ort fehlt (außer `includeCurrent`), Werte wie
+ * im bisherigen `<select>` (`moveOptionValue`).
+ */
+export function movePickerProjects(
+  projects: readonly MoveChoiceProject[],
+  current: { projectId: string; topicId: string | null },
+  opts: { includeCurrent?: boolean } = {},
+): PickerProject[] {
+  const ordered = [...projects.filter((p) => p.id === current.projectId), ...projects.filter((p) => p.id !== current.projectId)];
+  const out: PickerProject[] = [];
+  for (const p of ordered) {
+    const isOwn = p.id === current.projectId;
+    const keep = (topicId: string | null) => opts.includeCurrent || !isOwn || (topicId ?? null) !== (current.topicId ?? null);
+    const direct = p.places.some((pl) => pl.topicId === null && keep(null)) ? moveOptionValue(p.id, null) : null;
+    const topics = p.places.filter((pl) => pl.topicId !== null && keep(pl.topicId)).map((pl) => ({ id: pl.topicId!, name: pl.topicName ?? "", value: moveOptionValue(p.id, pl.topicId) }));
+    if (direct === null && topics.length === 0) continue;
+    out.push({ id: p.id, name: p.name, color: p.color ?? "graublau", icon: p.icon ?? null, hidden: Boolean(p.hidden) && !isOwn, archived: false, direct, topics });
+  }
+  return out;
+}
 
 export type MoveOption = { value: string; label: string; projectId: string; topicId: string | null; current: boolean };
 export type MoveGroup = { label: string; projectId: string; options: MoveOption[] };

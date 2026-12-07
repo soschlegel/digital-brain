@@ -297,3 +297,15 @@ Ein Key ohne Scope, aber mit Transfer-Recht ist gültig (kein 403).
 Migration `20261201100000_api_key_transfer_access` setzt deshalb alle
 vorhandenen Keys mit einem `WRITE`-Scope auf `SEND` (Lesen bekommt kein
 vorhandener Key).
+
+## Archivierte Projekte
+
+`list_projects` meldet je Projekt `archived` (Text: „ARCHIVED (read-only for
+everyone)“); Zugriff dort ist höchstens `read` (lib/access Regel 7). Jedes
+Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
+`replace_file`, `refetch_link`, `move_item` hinein und heraus,
+`create_topic`, `backup_to_github`) liefert dort `[ARCHIVED]`
+(`toolErrorText`, `ArchivedProjectError` vor `AccessDeniedError`);
+`move_item` prüft das Ziel vorab über `Places.archived`. Lesewerkzeuge
+(auch `get_abap_*`, `list_abap_objects`) bleiben. Die Serveranweisung
+erwähnt es in einem Satz. Tests: `tests/db/archive.db.test.ts`.

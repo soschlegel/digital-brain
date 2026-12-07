@@ -7,6 +7,9 @@ import { requirePageActor } from "@/lib/auth/session";
 import { dropTtlHours } from "@/lib/drops/config";
 import { toDropDto } from "@/lib/drops/http";
 import { getDropUsage, listDrops } from "@/lib/drops/service";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
+import { projectColorOf } from "@/lib/projects/colors";
+import { projectIconOf } from "@/lib/projects/icons";
 
 export const metadata: Metadata = { title: "Transfer" };
 export const dynamic = "force-dynamic";
@@ -17,15 +20,17 @@ export const dynamic = "force-dynamic";
  */
 export default async function TransferPage() {
   const actor = await requirePageActor();
-  const [drops, usage, projects] = await Promise.all([listDrops(actor), getDropUsage(actor), listVisibleProjects(actor)]);
+  const [drops, usage, projects, hidden] = await Promise.all([listDrops(actor), getDropUsage(actor), listVisibleProjects(actor), hiddenProjectIds(actor.userId)]);
 
-  // Ziele für „In Projekt übernehmen“: nur Orte mit Schreibrecht (EDITOR).
+  // Ziele für „In Projekt übernehmen“: nur Orte mit Schreibrecht (EDITOR; archivierte nie, Regel 7).
   const targets: ImportTarget[] = [];
   for (const v of projects) {
-    if (atLeast(v.role, "EDITOR")) targets.push({ projectId: v.project.id, topicId: null, label: v.project.name });
+    // Für die Ortswahl: Farbe, Symbol, „ausgeblendet“.
+    const look = { projectName: v.project.name, color: projectColorOf(v.project), icon: projectIconOf(v.project), hidden: hidden.has(v.project.id) };
+    if (atLeast(v.role, "EDITOR")) targets.push({ projectId: v.project.id, topicId: null, label: v.project.name, ...look });
     for (const t of v.topics) {
       if (atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR")) {
-        targets.push({ projectId: v.project.id, topicId: t.id, label: `${v.project.name} / ${t.name}` });
+        targets.push({ projectId: v.project.id, topicId: t.id, label: `${v.project.name} / ${t.name}`, topicName: t.name, ...look });
       }
     }
   }

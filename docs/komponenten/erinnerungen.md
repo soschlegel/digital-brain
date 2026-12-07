@@ -242,3 +242,11 @@ Microsoft und die Zustellung durch sie, das Aussehen der Mitteilung auf
 Android/iOS, Akku-Optimierung von Android, iOS als Home-Bildschirm-App, der
 Klick auf eine echte Mitteilung (Logik als Vitest geprüft), der App-Zähler
 am Startbildschirm.
+
+## Ausgeblendete und archivierte Projekte
+
+`loadReminderTasks`, „Heute“ (`todayOverview`, `navTaskCounts`) und die
+offenen Aufgaben der Übersicht lassen Projekte aus, die die Person
+ausgeblendet hat oder die archiviert sind (`quietProjectIds` aus
+`lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`). Tests:
+`tests/db/archive.db.test.ts`.

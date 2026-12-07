@@ -38,6 +38,12 @@ export type ProjectAccessContext = {
    * ein Admin hat nur, was ihm Eigentum oder Mitgliedschaft geben.
    */
   isPrivate: boolean;
+  /**
+   * Archiviertes Projekt (Regel 7): für Inhalte höchstens VIEWER — für alle
+   * Akteure, unabhängig von Rolle; Verwaltung nur Ansehen, Wiederherstellen,
+   * Löschen.
+   */
+  archived: boolean;
   /** Projekt-Rolle des Nutzers (ProjectMember), null = kein Mitglied. */
   projectRole: MemberRole | null;
   /** Topic-Rollen des Nutzers (TopicMember) in diesem Projekt. */

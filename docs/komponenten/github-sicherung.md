@@ -172,3 +172,10 @@ Bedeutung von `permissions.push` für fein abgestufte Tokens.
 Oberfläche: Der Abschnitt steht am Ende der Übersicht als eingeklappte Zeile
 (`<details>`, Kurzstand in der Zeile); nur ein fehlgeschlagener Lauf klappt ihn
 von selbst auf.
+
+## Archivierte Projekte
+
+Einrichten, Ändern, Entfernen und Auslösen sind gesperrt
+(`canConfigureGithubBackup`, wirksame Rolle; `requireGithubBackupConfig`/
+`…Run` melden `ArchivedProjectError`). Ein schon eingereihter Lauf endet in
+`runGithubBackup` ohne Push und ohne Fehler am Ziel (`skipped`).

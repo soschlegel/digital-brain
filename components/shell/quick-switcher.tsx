@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 
 import type { QuickHit, QuickType } from "@/lib/navigation/quick-switch";
 import type { SidebarProject } from "@/lib/navigation/service";
-import { fullTextHref, matchPages, matchProjects, matchTopics, recentPlaces, type SwitcherPage } from "@/lib/navigation/switcher";
+import { demoteQuiet, fullTextHref, matchPages, matchProjects, matchTopics, quietLabel, recentPlaces, type SwitcherPage } from "@/lib/navigation/switcher";
 
 import { SearchIcon } from "./icons";
 import { ProjectTile } from "./project-color";
@@ -127,8 +127,14 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
   const groups = useMemo<Group[]>(() => {
     const projectTile = (p: SidebarProject) => <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />;
     const placeHref = (p: SidebarProject, t: { slug: string } | null) => `/projekte/${encodeURIComponent(p.slug)}${t ? `/topics/${encodeURIComponent(t.slug)}` : ""}`;
+    // Ausgeblendet/archiviert: erreichbar, aber gekennzeichnet und nachrangig.
+    const mark = (p: SidebarProject, base: string) => {
+      const label = quietLabel(p);
+      return label ? `${base} · ${label}` : base;
+    };
+    const quiet = (p: SidebarProject) => p.hidden || p.archived;
     if (!q) {
-      const recent = recentPlaces(projects);
+      const recent = demoteQuiet(recentPlaces(projects), (r) => quiet(r.project));
       const out: Group[] = [];
       if (recent.length)
         out.push({
@@ -137,7 +143,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
             id: `zuletzt-${r.topic ? `t-${r.topic.id}` : `p-${r.project.id}`}`,
             href: placeHref(r.project, r.topic),
             label: r.topic ? r.topic.name : r.project.name,
-            sub: r.topic ? r.project.name : "Projekt",
+            sub: mark(r.project, r.topic ? r.project.name : "Projekt"),
             tile: projectTile(r.project),
             kind: r.topic ? "topic" : "project",
           })),
@@ -151,11 +157,11 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
       return out;
     }
     const out: Group[] = [];
-    const ps = matchProjects(projects, q);
-    if (ps.length) out.push({ label: "Projekte", options: ps.map((p) => ({ id: `p-${p.id}`, href: placeHref(p, null), label: p.name, sub: "Projekt", tile: projectTile(p), kind: "project" })) });
-    const ts = matchTopics(projects, q);
+    const ps = demoteQuiet(matchProjects(projects, q), quiet);
+    if (ps.length) out.push({ label: "Projekte", options: ps.map((p) => ({ id: `p-${p.id}`, href: placeHref(p, null), label: p.name, sub: mark(p, "Projekt"), tile: projectTile(p), kind: "project" })) });
+    const ts = demoteQuiet(matchTopics(projects, q), (t) => quiet(t.project));
     if (ts.length)
-      out.push({ label: "Topics", options: ts.map(({ project, topic }) => ({ id: `t-${topic.id}`, href: placeHref(project, topic), label: topic.name, sub: project.name, tile: projectTile(project), kind: "topic" })) });
+      out.push({ label: "Topics", options: ts.map(({ project, topic }) => ({ id: `t-${topic.id}`, href: placeHref(project, topic), label: topic.name, sub: mark(project, project.name), tile: projectTile(project), kind: "topic" })) });
     const pg = matchPages(pages, q);
     if (pg.length) out.push({ label: "Seiten", options: pg.map((p) => ({ id: `seite-${p.href}`, href: p.href, label: p.label, sub: p.group === "Bereiche" ? undefined : p.group, kind: "page" })) });
     const hits = remote?.q === q ? remote.items : [];
@@ -166,7 +172,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
           id: `i-${h.type}-${h.id}`,
           href: h.href,
           label: h.title,
-          sub: `${TYPE_LABEL[h.type]} · ${h.place}`,
+          sub: `${TYPE_LABEL[h.type]} · ${h.place}${h.mark ? ` · ${h.mark}` : ""}`,
           tile: <ProjectTile color={h.color} icon={h.icon} letter name={h.place} size="md" />,
           kind: "content",
         })),
