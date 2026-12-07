@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-08.3 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten
+## 2026-12-08.5 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten
 
 - **Neu: Paketbaum.** Die Ansicht **ABAP-Objekte** zeigt die Pakete jetzt
   als aufklappbaren Baum wie im SAP-System, mit Beschreibung und der Zahl
@@ -29,6 +29,13 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **KI-Assistenten** lesen ABAP-Repos jetzt gezielt: Paketbaum, Objektlisten
   nach Paket, Art oder Name und ein ganzes Objekt mit allen Teilen in einem
   Schritt. Repos bleiben für Assistenten schreibgeschützt.
+
+## 2026-12-08.4 — Posteingang: Übernehmen bei langen Labelnamen ([#89](https://github.com/soschlegel/digital-brain/pull/89))
+
+- **Behoben: „Als Notiz übernehmen“ scheiterte mit einer englischen
+  Fehlermeldung** („Too big: expected string …“), wenn der Ordner bzw. das
+  Label der E-Mail einen längeren Namen hatte. Die Übernahme funktioniert
+  jetzt unabhängig von der Länge des Labelnamens.
 
 ## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler ([#88](https://github.com/soschlegel/digital-brain/pull/88))
 
