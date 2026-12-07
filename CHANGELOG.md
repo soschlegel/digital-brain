@@ -7,6 +7,41 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-07.2 — Neue Oberfläche: Seitenleiste, Projektfarben
+
+- **Neu: Seitenleiste.** Statt der Kopfzeile steht links eine Leiste mit
+  der Suche („Suchen oder springen …“, auch mit `/` oder Strg+K), den
+  Hauptpunkten **Übersicht**, **Heute** (mit der Zahl fälliger Aufgaben),
+  **Projekte** und **Transfer**, darunter alle deine Projekte mit ihren
+  Topics zum Aufklappen. Das Konto-Menü mit Einstellungen, Hilfe und
+  Abmelden sitzt jetzt unten in der Leiste.
+- **Neu: Punkt bei Neuem.** Ein kleiner Punkt an einem Projekt oder Topic
+  zeigt, dass dort seit deinem letzten Besuch jemand anderes etwas geändert
+  hat. Öffnest du den Ort, verschwindet er.
+- **Neu: Farbe je Projekt.** Jedes Projekt hat jetzt eine Farbe, die du
+  unter **Projekt bearbeiten** aus zehn Farben wählen kannst. Sie erscheint
+  in der Seitenleiste, im Kopf des Projekts, in der Projektliste, bei
+  „Zuletzt geändert“ und in den Suchtreffern. Bestehende Projekte haben
+  schon eine.
+- **Neu: Anheften und schmale Leiste.** Wichtige Projekte heftest du oben an
+  (Nadel am Projekt oder **Anheften** im Projektkopf). Die Leiste lässt sich
+  zu einer schmalen Symbolleiste einklappen; die App merkt sich das.
+- **Übersicht neu geordnet:** Kacheln für heute Fälliges und den Transfer,
+  darunter „Zuletzt geändert“ mit Projektfarbe und Uhrzeit rechts, daneben
+  die Schnellnotiz. Die Projektkacheln sind in die Seitenleiste umgezogen.
+- **Am Handy:** Oben öffnet ein Knopf deine Projekte als Schublade, die Lupe
+  führt zur Suche. In der Leiste unten bringt dich **Neu** direkt in die
+  Schnellnotiz, die auf der Übersicht zuerst nur eine Zeile ist.
+- **Frischeres Design** im dunklen und hellen Modus mit ruhigeren Flächen,
+  klaren Listen und gut lesbaren Kontrasten. Die Übersicht eines Projekts
+  fasst Export, Sicherung nach GitHub und „Privat“ unter **Export und
+  Sicherung** zusammen, Löschen steht im **Gefahrenbereich**.
+- Für den Betrieb: Eine Migration ergänzt eine Spalte für die Projektfarbe
+  und zwei kleine Tabellen (angeheftete Projekte, letzte Besuche je Person
+  und Ort); bestehende Daten bleiben unverändert. Keine neue Variable, keine
+  neue Abhängigkeit. Installierte Apps übernehmen die neuen Farben der
+  Leisten, sobald der Browser das App-Manifest neu einliest.
+
 ## 2026-12-04.5 — Inhalte in ein anderes Projekt verschieben ([#81](https://github.com/soschlegel/digital-brain/pull/81))
 
 - **Neu: Verschieben in ein anderes Projekt.** Notizen, Links, Dateien,

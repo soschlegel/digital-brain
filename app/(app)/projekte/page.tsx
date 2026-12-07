@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
@@ -7,15 +6,20 @@ import { CreateDisclosure } from "@/components/create-disclosure";
 import { RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { ProjectFields } from "@/components/project-fields";
+import { ProjectTile } from "@/components/shell/project-color";
+import { Row, RowList } from "@/components/ui/rows";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
+import { projectColorOf } from "@/lib/projects/colors";
 
 import { createProjectAction } from "./actions";
 
 export const metadata: Metadata = { title: "Projekte" };
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ neu?: string }> }) {
   const actor = await requirePageActor();
+  // „+ Projekt“ in der Seitenleiste: Formular gleich offen.
+  const openNew = Boolean((await searchParams).neu);
   const projects = await listVisibleProjects(actor);
 
   return (
@@ -28,26 +32,29 @@ export default async function ProjectsPage() {
       {projects.length === 0 ? (
         <p className="muted">Noch keine Projekte. Lege unten das erste an.</p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3" data-testid="project-list">
+        <RowList testId="project-list" className="max-w-4xl">
           {projects.map((v) => (
-            <li key={v.project.id} className="card">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link href={`/projekte/${v.project.slug}`} className="font-medium link">
-                  {v.project.name}
-                </Link>
-                {v.project.isPrivate && <PrivateBadge />}
-              </div>
-              {v.project.description && <p className="muted mt-1 line-clamp-2">{v.project.description}</p>}
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
-                <RoleTag role={v.role} compact testId="project-card-role" />
-              </p>
-            </li>
+            <Row
+              key={v.project.id}
+              href={`/projekte/${v.project.slug}`}
+              icon={<ProjectTile color={projectColorOf(v.project)} name={v.project.name} letter size="lg" />}
+              title={v.project.name}
+              sub={
+                <span className="flex flex-col gap-1">
+                  {v.project.description && <span className="line-clamp-2">{v.project.description}</span>}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
+                    <RoleTag role={v.role} compact testId="project-card-role" />
+                  </span>
+                </span>
+              }
+              aside={v.project.isPrivate ? <PrivateBadge /> : undefined}
+            />
           ))}
-        </ul>
+        </RowList>
       )}
 
-      <CreateDisclosure label="+ Projekt" defaultOpen={projects.length === 0} testId="new-project">
+      <CreateDisclosure label="+ Projekt" defaultOpen={projects.length === 0 || openNew} testId="new-project">
         <h2 className="mb-3 font-semibold">Neues Projekt</h2>
         <ActionForm action={createProjectAction} submitLabel="Projekt anlegen">
           <ProjectFields idPrefix="new-project" kind="Projekt" />

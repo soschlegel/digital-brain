@@ -74,7 +74,7 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
   await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
   await page.goto("/suche");
   await page.getByRole("searchbox", { name: "Suchanfrage" }).fill("Umzugskisten Keller Fahrradständer");
-  await page.getByLabel("Projekt").selectOption({ label: nameB });
+  await page.getByLabel("Projekt", { exact: true }).selectOption({ label: nameB });
   await page.getByRole("button", { name: "Suchen" }).click();
   await expect(page.getByTestId("search-hit").first().getByTestId("search-hit-title")).toHaveText(`Umzugsplan ${id}`);
 

@@ -35,7 +35,7 @@ export async function createProjectAction(_s: ActionState, form: FormData): Prom
     slug = (await createProject(actor, { ...projectFields(form), isPrivate: form.get("isPrivate") === "on" })).slug;
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte");
+  revalidatePath("/", "layout");
   redirect(`/projekte/${slug}`);
 }
 
@@ -45,7 +45,7 @@ export async function setProjectPrivacyAction(projectId: string, isPrivate: bool
     await setProjectPrivacy(await requireActor(), projectId, isPrivate);
     return { message: isPrivate ? "Das Projekt ist jetzt privat." : "Das Projekt ist nicht mehr privat." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -53,10 +53,12 @@ export async function updateProjectAction(projectId: string, _s: ActionState, fo
   let slug = "";
   const res = await runAction(async () => {
     const actor = await requireActor();
-    slug = (await updateProject(actor, projectId, projectFields(form))).slug;
+    // Farbe nur, wenn das Formular sie mitschickt (Radio-Gruppe in „Projekt bearbeiten“).
+    const color = form.has("color") ? field(form, "color") : undefined;
+    slug = (await updateProject(actor, projectId, { ...projectFields(form), color })).slug;
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect(`/projekte/${slug}`);
 }
 
@@ -65,7 +67,7 @@ export async function deleteProjectAction(projectId: string, _s: ActionState): P
     await deleteProject(await requireActor(), projectId);
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect("/projekte");
 }
 
@@ -74,7 +76,7 @@ export async function createTopicAction(projectId: string, _s: ActionState, form
     await createTopic(await requireActor(), projectId, projectFields(form));
     return { message: "Topic angelegt." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -88,7 +90,7 @@ export async function updateTopicAction(topicId: string, _s: ActionState, form: 
     await updateTopic(await requireActor(), topicId, projectFields(form));
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect(await topicPath(topicId));
 }
 
@@ -98,7 +100,7 @@ export async function deleteTopicAction(topicId: string, _s: ActionState): Promi
     await deleteTopic(await requireActor(), topicId);
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect(t ? `/projekte/${t.project.slug}` : "/projekte");
 }
 
@@ -115,7 +117,7 @@ export async function setProjectMemberAction(projectId: string, _s: ActionState,
     else await setProjectMember(actor, projectId, userId, role);
     return { message: "Gespeichert." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -123,7 +125,7 @@ export async function removeProjectMemberAction(projectId: string, userId: strin
   const res = await runAction(async () => {
     await removeProjectMember(await requireActor(), projectId, userId);
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -135,7 +137,7 @@ export async function setTopicMemberAction(topicId: string, _s: ActionState, for
     else await setTopicMember(actor, topicId, userId, role);
     return { message: "Gespeichert." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -143,6 +145,6 @@ export async function removeTopicMemberAction(topicId: string, userId: string, _
   const res = await runAction(async () => {
     await removeTopicMember(await requireActor(), topicId, userId);
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }

@@ -8,11 +8,13 @@ Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel �
 
 Jeder, der angemeldet ist, darf Projekte anlegen:
 
-1. Öffne **Projekte** und drück unter der Liste auf **+ Projekt**. Das Formular **Neues Projekt** klappt auf. (Hast du noch kein Projekt, ist es schon offen.)
+1. Drück in der Seitenleiste unter deinen Projekten auf **+ Projekt** (oder öffne **Projekte** und drück unter der Liste auf **+ Projekt**). Das Formular **Neues Projekt** klappt auf. (Hast du noch kein Projekt, ist es schon offen.)
 2. Gib einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
 3. Drück auf **Projekt anlegen**.
 
 Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später als Mitglieder ein (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
+
+Neue Projekte stehen sofort in der Seitenleiste links. Dort findest du sie wieder, klappst ihre Topics auf und siehst an einem kleinen Punkt, wo seit deinem letzten Besuch jemand anderes etwas geändert hat (siehe [Wo finde ich was?](01-erste-schritte.md#wo-finde-ich-was)).
 
 Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
 
@@ -21,9 +23,9 @@ Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. 
 Normalerweise dürfen Admins der Installation in jedes Projekt hineinschauen. Soll das bei einem Projekt nicht so sein, machst du es **privat**. Ein Admin sieht dann nur noch, **dass** es das Projekt gibt: seinen Namen, wem es gehört und wann es angelegt wurde. Notizen, Dateien, Links, Grafiken, Repos, Aufgaben, Topics und Mitglieder bleiben ihm verborgen, auch in der Suche, auf der Übersicht, im Export und über KI-Assistenten.
 
 - **Beim Anlegen:** Setz im Formular **Neues Projekt** (unter **+ Projekt**) den Haken bei **Privates Projekt**.
-- **Später:** Öffne das Projekt, Reiter **Übersicht**, Abschnitt **Privat**, und drück auf **Privat schalten** oder **Nicht mehr privat**. Den Abschnitt sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
+- **Später:** Öffne das Projekt, Reiter **Übersicht**. Unter **Export und Sicherung** steht die Zeile **Privat** mit **Privat schalten** oder **Nicht mehr privat**. Die Zeile sieht nur der Eigentümer. Verwalter und Admins können das nicht ändern.
 
-Private Projekte tragen in der Liste und oben am Projekt die Marke **Privat**.
+Private Projekte tragen in der Liste und oben am Projekt die Marke **Privat**, in der Seitenleiste ein kleines Schloss.
 
 Gut zu wissen:
 
@@ -42,7 +44,7 @@ Ein Topic ist ein Unterbereich eines Projekts, zum Beispiel „Beete“ und „G
 Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 1. Öffne das Projekt, dann den Reiter **Übersicht**.
-2. Drück unter den Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
+2. Drück unter der Liste der Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
 3. Fülle es aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
 
 ![Übersicht eines Projekts mit drei Topics und dem Knopf „+ Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
@@ -55,7 +57,7 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 | Reiter | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Exportieren, Sicherung nach GitHub, Bearbeiten und Löschen |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics, Bearbeiten (mit Farbe), **Export und Sicherung**, **Gefahrenbereich** mit Löschen |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -66,7 +68,9 @@ Ein Projekt und jedes Topic haben dieselben Reiter:
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
-Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. Auf den Karten der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. Auf der Übersicht und in der Liste **Projekte** trägt jede Projektkarte ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
+Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
+
+Im Kopf des Projekts steht außerdem **Anheften**. Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich.
 
 ## Wie ordne ich sinnvoll?
 
@@ -80,7 +84,11 @@ Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
 
 ## Bearbeiten und Löschen
 
-Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen, Kurzname und Beschreibung ändern (**Speichern**). Unten steht **Projekt löschen** beziehungsweise **Topic löschen**.
+Als Verwalter kannst du auf der **Übersicht** eines Projekts oder Topics Namen, Kurzname und Beschreibung ändern (**Speichern**). Ganz unten im **Gefahrenbereich** steht **Projekt löschen** beziehungsweise **Topic löschen**.
+
+Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
+
+![Übersicht eines Projekts: Topics, Projekt bearbeiten mit Farbe, Export und Sicherung, Gefahrenbereich](../../public/hilfe-bilder/projekt-einstellungen.png)
 
 > **Vorsicht:** Löschen entfernt alle Inhalte darin und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
@@ -109,7 +117,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben als Übersicht.
 
 1. Öffne das Projekt oder Topic, Reiter **Übersicht**.
-2. Drück im Abschnitt **Exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.
+2. Drück unter **Export und Sicherung** in der Zeile **Als ZIP exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.
 3. Drück auf **Als ZIP herunterladen**. Der Browser lädt die Datei wie jeden anderen Download.
 
 Gut zu wissen:

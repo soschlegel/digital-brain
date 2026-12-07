@@ -10,6 +10,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Bereich | Datei | Stand |
 |---|---|---|
 | Übersicht (Startseite) | [uebersicht.md](uebersicht.md) | fertig |
+| Oberfläche: Seitenleiste, Design-Tokens, Zeilenmuster, Projektfarben, „Neues seit Besuch“ | [oberflaeche.md](oberflaeche.md) | Paket A fertig (Notizen-Ansicht, Projektseite, Einstellungen folgen) |
 | Anmeldung | [anmeldung.md](anmeldung.md) | fertig |
 | MFA (TOTP) | [mfa.md](mfa.md) | fertig |
 | Rechte | [rechte.md](rechte.md) | fertig |

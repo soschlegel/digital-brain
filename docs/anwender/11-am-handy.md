@@ -4,12 +4,16 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü oben rechts). Oben bleibt nur das Logo, damit der Inhalt früh beginnt. Zum Suchen tippst du unten auf **Suche** oder nutzt das Suchfeld auf der Übersicht.
+Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Neu**, **Suche**, **Transfer** und **Mehr**. **Neu** in der Mitte öffnet die Schnellnotiz auf der Übersicht, der Cursor steht gleich im Textfeld. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü unten in der Seitenleiste).
+
+Oben sitzen zwei Knöpfe: Links öffnet der Knopf mit den drei Strichen deine **Projekte** als Schublade, rechts führt die Lupe zur Suche. In der Schublade stehen deine Projekte mit ihren Farben; der Pfeil neben einem Projekt klappt seine Topics auf, ein Punkt zeigt Neues seit deinem letzten Besuch (dann trägt auch der Knopf oben einen Punkt). Tippst du auf ein Projekt oder Topic, schließt sich die Schublade und du bist dort. Zu geht sie auch mit **Schließen** oder einem Tipp daneben.
+
+![Die Projekte als Schublade am Handy](../../public/hilfe-bilder/mobil-schublade.png)
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
 - Die Reiter eines Projekts (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
-- Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
+- Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, zuerst als eine Zeile. Tippst du hinein, klappt sie mit **Ablegen in** und **Notiz anlegen** auf.
 - In einer gelesenen Notiz beginnt der Text gleich unter dem Titel. Suchindex, Verschieben und Löschen stecken im Knopf **Mehr** neben **Bearbeiten**, erkannte Termine in einer aufklappbaren Zeile.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
@@ -17,7 +21,7 @@ Weitere Anpassungen für den kleinen Bildschirm:
 - Bilder (in Notizen, Dateien, im Transfer) öffnest du mit einem Tipp groß. Mit zwei Fingern zoomst du hinein, ein Tipp daneben oder auf **×** schließt.
 - PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
 
-![Die Übersicht am Handy mit Suchfeld, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
+![Die Übersicht am Handy mit Kacheln, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
 
 ![Ein PDF im Betrachter am Handy](../../public/hilfe-bilder/mobil-pdf.png)
 

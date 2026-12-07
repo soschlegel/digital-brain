@@ -4,11 +4,11 @@ Die Suche in Digital Brain versteht, worum es geht, und nicht nur, welche Wörte
 
 ## So suchst du
 
-Tipp eine Frage oder ein paar Stichworte in ein Suchfeld und drück auf **Suchen**. Suchfelder findest du:
+Tipp eine Frage oder ein paar Stichworte in das Suchfeld der Seite **Suche** und drück auf **Suchen**. Dorthin kommst du:
 
-- in der Kopfzeile auf jeder Seite (Tastenkürzel: `/` oder Strg+K),
-- am Handy auf der Übersicht (dort hat die Kopfzeile keins),
-- auf der Seite **Suche**, die zusätzliche Filter hat.
+- über **Suchen oder springen …** oben in der Seitenleiste (das Feld ist dann gleich bereit zum Tippen),
+- von jeder Seite aus mit der Taste `/` oder mit Strg+K, solange du nicht gerade in ein Textfeld tippst,
+- am Handy über die Lupe oben rechts oder **Suche** in der Leiste unten.
 
 Beispiele:
 

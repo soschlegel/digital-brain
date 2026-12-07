@@ -24,8 +24,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // „navigate-existing“ nicht kennt, nimmt „auto“.
     launch_handler: { client_mode: ["navigate-existing", "auto"] },
     orientation: "any",
-    background_color: "#f8f8f7",
-    theme_color: "#ffffff",
+    background_color: "#f6f6f8",
+    theme_color: "#eeeff3",
     categories: ["productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

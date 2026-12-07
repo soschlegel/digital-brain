@@ -65,7 +65,7 @@ test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   await loginAsAdmin(page);
   // Nur die Hauptnavigation — die Übersicht zeigt auch Projektnamen anderer Specs.
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  await nav.getByRole("link", { name: "Suche" }).click();
+  await page.getByTestId("sidebar-search").click();
   await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeVisible();
   await nav.getByRole("link", { name: "Transfer" }).click();
   await expect(page.getByTestId("transfer-dropzone")).toBeVisible();

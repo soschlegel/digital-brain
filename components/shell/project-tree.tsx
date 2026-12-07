@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+
+import { setPinAction } from "@/app/(app)/navigation-actions";
+import type { SidebarProject } from "@/lib/navigation/service";
+
+import { ChevronIcon, LockIcon, PinIcon, PlusIcon } from "./icons";
+import type { Place } from "./places";
+import { ProjectTile } from "./project-color";
+
+const ROW = "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
+const TOUCH = "max-sm:min-h-11";
+
+/** Kleiner Punkt „Neues seit deinem letzten Besuch“ — sichtbar als Punkt, für Screenreader als Text. */
+export function NewDot() {
+  return (
+    <span className="ml-auto flex shrink-0 items-center" data-testid="new-dot">
+      <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-accent-500" />
+      <span className="sr-only"> (Neues seit deinem letzten Besuch)</span>
+    </span>
+  );
+}
+
+/**
+ * Anheften/Lösen. Name „Anheften“ bzw. „Lösen“, das Projekt hängt per
+ * `aria-describedby` am Namen im Link — so taucht der Projektname nicht in
+ * den Beschriftungen der Knöpfe auf (sonst träfen Suchen nach Feldnamen wie
+ * „Ort“ jedes Projekt, dessen Name das Wort enthält).
+ */
+function PinButton({ project, nameId }: { project: SidebarProject; nameId: string }) {
+  const [pending, start] = useTransition();
+  const label = project.pinned ? "Lösen" : "Anheften";
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-describedby={nameId}
+      aria-pressed={project.pinned}
+      disabled={pending}
+      onClick={() => start(async () => void (await setPinAction(project.id, !project.pinned)))}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 aria-pressed:text-accent-700 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      data-testid="pin-toggle"
+    >
+      <PinIcon />
+    </button>
+  );
+}
+
+/**
+ * Projektbaum der Seitenleiste und der Schublade am Handy: Projekte mit
+ * Farbkachel, aufklappbar zu ihren (sichtbaren) Topics, Punkt bei Neuem,
+ * Anheften. Das aktuelle Projekt ist anfangs aufgeklappt.
+ */
+export function ProjectTree({
+  projects,
+  current,
+  projectNew,
+  topicNew,
+  idPrefix,
+}: {
+  projects: SidebarProject[];
+  current: Place | null;
+  projectNew: (p: SidebarProject) => boolean;
+  topicNew: (t: { id: string; hasNew: boolean }) => boolean;
+  idPrefix: string;
+}) {
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const pinned = projects.filter((p) => p.pinned);
+  const isOpen = (p: SidebarProject) => open[p.id] ?? current?.projectId === p.id;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {pinned.length > 0 && (
+        <div className="flex flex-col gap-0.5" data-testid="sidebar-pinned">
+          <h2 className="section-label px-2.5 py-1">Angeheftet</h2>
+          <ul className="flex flex-col gap-0.5">
+            {pinned.map((p) => (
+              <li key={p.id} className="group flex items-center">
+                <Link href={`/projekte/${p.slug}`} className={`${ROW} ${TOUCH}`}>
+                  <ProjectTile color={p.color} />
+                  <span className="truncate" id={`${idPrefix}-pin-name-${p.id}`}>
+                    {p.name}
+                  </span>
+                  {projectNew(p) && <NewDot />}
+                </Link>
+                <PinButton project={p} nameId={`${idPrefix}-pin-name-${p.id}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-col gap-0.5" data-testid="sidebar-projects">
+        <h2 className="section-label px-2.5 py-1">Projekte</h2>
+        <ul className="flex flex-col gap-0.5">
+          {projects.map((p) => {
+            const here = current?.projectId === p.id;
+            const expanded = isOpen(p);
+            const listId = `${idPrefix}-topics-${p.id}`;
+            return (
+              <li key={p.id} data-testid="sidebar-project" data-slug={p.slug}>
+                <div className="group flex items-center">
+                  <Link
+                    href={`/projekte/${p.slug}`}
+                    aria-current={here && current?.topicId === null ? "page" : undefined}
+                    className={`${ROW} ${TOUCH} ${here && current?.topicId ? "text-ink" : ""}`}
+                  >
+                    <ProjectTile color={p.color} />
+                    <span className="truncate" id={`${idPrefix}-name-${p.id}`}>
+                      {p.name}
+                    </span>
+                    {p.isPrivate && (
+                      <span className="text-muted" title="Privat">
+                        <LockIcon />
+                        <span className="sr-only"> (privat)</span>
+                      </span>
+                    )}
+                    {projectNew(p) && <NewDot />}
+                  </Link>
+                  <PinButton project={p} nameId={`${idPrefix}-name-${p.id}`} />
+                  {p.topics.length > 0 && (
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={listId}
+                      aria-label="Topics"
+                      aria-describedby={`${idPrefix}-name-${p.id}`}
+                      onClick={() => setOpen((o) => ({ ...o, [p.id]: !expanded }))}
+                      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink ${TOUCH}`}
+                      data-testid="sidebar-expand"
+                    >
+                      <ChevronIcon className={`transition-transform ${expanded ? "rotate-90" : ""}`} />
+                    </button>
+                  )}
+                </div>
+                {p.topics.length > 0 && (
+                  <ul id={listId} hidden={!expanded} className={`mt-0.5 flex-col gap-0.5 ${expanded ? "flex" : "hidden"}`} data-testid="sidebar-topics">
+                    {p.topics.map((t) => (
+                      <li key={t.id}>
+                        <Link
+                          href={`/projekte/${p.slug}/topics/${t.slug}`}
+                          aria-current={current?.topicId === t.id ? "page" : undefined}
+                          className={`${ROW} ${TOUCH} pl-[2.6rem] text-[0.8125rem] text-muted`}
+                        >
+                          <span className="truncate">{t.name}</span>
+                          {topicNew(t) && <NewDot />}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <Link href="/projekte?neu=1" className={`${ROW} ${TOUCH} text-muted`} data-testid="sidebar-new-project">
+          <PlusIcon size={16} className="mx-0.5" />
+          <span>
+            <span className="sr-only">Neues </span>Projekt
+          </span>
+        </Link>
+      </div>
+    </div>
+  );
+}

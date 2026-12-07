@@ -40,7 +40,10 @@
   `<details>` auf, falls es zu ist — eingeklappte Anlege-Formulare
   `new-project`/`new-topic`/`new-task`/`new-bookmark`/`new-diagram`,
   `date-suggestions`; `openMoreMenu` für „Mehr“ auf Notiz/Link,
-  `openAccountMenu` und `signOut` für das Konto-Menü), `e2e/support/editor.ts` (Eingaben in den
+  `openAccountMenu` und `signOut` für das Konto-Menü unten in der
+  Seitenleiste — die Test-IDs `account-menu`, `current-user`, `nav-badge`
+  und das Navigations-Label „Hauptnavigation“ blieben beim Umbau auf die
+  Seitenleiste gleich, [oberflaeche.md](oberflaeche.md)), `e2e/support/editor.ts` (Eingaben in den
   Notiz-Editor: `fillNote`, `typeInNote`, `expectNoteText`), `e2e/support/git.ts` (git-Client mit leerer
   Konfiguration in einem Temp-Ordner). Jede Spec legt ihre Daten mit
   eindeutigen Namen selbst an.

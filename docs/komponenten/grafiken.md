@@ -43,7 +43,7 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 - **Vollbild** (beide Editoren, `components/fullscreen.tsx`, gemeinsam mit
   Notiz-Editor und PDF-Betrachter): Knopf „Vollbild“/„Vollbild beenden“
   (`aria-pressed`) vorn in der Leiste. Der Editor wird zur Überlagerung über
-  das ganze Fenster (über Kopfzeile und unterer Leiste, sichere Ränder frei,
+  das ganze Fenster (über Seitenleiste und unterer Leiste, sichere Ränder frei,
   Seite dahinter scrollt nicht); Hinweis bei Änderung von anderswo,
   Speichern, Export und Status bleiben darin. Nur die Klassen wechseln —
   Editor und Excalidraw-Szene werden nicht neu aufgebaut, Ungespeichertes

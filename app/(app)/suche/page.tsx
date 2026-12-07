@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ProjectTile } from "@/components/shell/project-color";
+import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
+
 import { HelpLink } from "@/components/HelpLink";
 import { listVisibleProjects } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
@@ -104,8 +107,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   const tokens = queryTokens(q);
   const names = new Map<string, string>();
+  const colors = new Map<string, ProjectColor>();
   for (const v of projects) {
     names.set(v.project.id, v.project.name);
+    colors.set(v.project.id, projectColorOf(v.project));
     for (const t of v.topics) names.set(t.id, t.name);
   }
 
@@ -124,6 +129,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             id="search-q"
             name="q"
             type="search"
+            // Über „Suchen oder springen …“, „/“ oder Strg+K hierher: gleich lostippen.
+            autoFocus={!q}
             className="input"
             defaultValue={q}
             placeholder="Frage oder Stichworte, z. B. „Wie war das mit der Datensicherung?“"
@@ -203,8 +210,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   <Link href={jumpHref(best)} className="link font-medium [overflow-wrap:anywhere]" data-testid="search-hit-title">
                     {best.title}
                   </Link>
-                  <span className="text-xs text-muted">
-                    {TYPE_LABEL[best.sourceType] ?? best.sourceType} · {names.get(best.projectId) ?? "Projekt"}
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    {TYPE_LABEL[best.sourceType] ?? best.sourceType} ·
+                    <ProjectTile color={colors.get(best.projectId) ?? "grau"} size="dot" />
+                    {names.get(best.projectId) ?? "Projekt"}
                     {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
                   </span>
                 </div>

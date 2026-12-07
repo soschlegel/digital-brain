@@ -18,6 +18,7 @@ import { titleFromText } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
 import { repoHref } from "@/lib/git/links";
 import { prisma } from "@/lib/prisma";
+import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 
 export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO" | "BOOKMARK";
 
@@ -37,6 +38,8 @@ export type RecentItem = {
   projectId: string;
   topicId: string | null;
   projectName: string;
+  /** Wirksame Farbe des Projekts (Punkt in der Zeile). */
+  projectColor: ProjectColor;
   topicName: string | null;
   place: ContentPlace;
 };
@@ -47,13 +50,20 @@ function whoOf(u: UserRef): { who: string | null; whoId: string | null } {
   return u ? { who: u.name ?? u.email, whoId: u.id } : { who: null, whoId: null };
 }
 
-const placeSelect = { project: { select: { slug: true, name: true } }, topic: { select: { slug: true, name: true } } } as const;
+const placeSelect = { project: { select: { slug: true, name: true, color: true } }, topic: { select: { slug: true, name: true } } } as const;
 
-type PlaceRow = { projectId: string; topicId: string | null; project: { slug: string; name: string }; topic: { slug: string; name: string } | null };
+type PlaceRow = { projectId: string; topicId: string | null; project: { slug: string; name: string; color: string | null }; topic: { slug: string; name: string } | null };
 
 function placeFields(r: PlaceRow) {
   const place: ContentPlace = { projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null };
-  return { projectId: r.projectId, topicId: r.topicId, projectName: r.project.name, topicName: r.topic?.name ?? null, place };
+  return {
+    projectId: r.projectId,
+    topicId: r.topicId,
+    projectName: r.project.name,
+    projectColor: projectColorOf({ id: r.projectId, color: r.project.color }),
+    topicName: r.topic?.name ?? null,
+    place,
+  };
 }
 
 export const RECENT_MAX = 50;

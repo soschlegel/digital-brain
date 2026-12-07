@@ -1,6 +1,7 @@
 /**
  * Übersicht (Startseite): Ziel nach der Anmeldung, „Zuletzt geändert“ nur
- * mit Leserecht, Schnellnotiz, Suchfeld in der Kopfzeile, leerer Zustand.
+ * mit Leserecht, Schnellnotiz, Kacheln, Suche aus der Seitenleiste, leerer
+ * Zustand.
  */
 import { expect, test } from "@playwright/test";
 
@@ -54,63 +55,63 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
   await other.getByRole("button", { name: "Erstes Projekt anlegen" }).click();
   await expect(other.getByTestId("project-title")).toHaveText(own);
   await other.goto("/");
-  await expect(other.getByTestId("overview-projects")).toContainText(own);
-  // Eigene Rolle als kompaktes Etikett auf der Projektkarte
-  await expect(other.getByTestId("overview-projects").getByTestId("project-card-role")).toHaveText("Rolle: Verwalten");
+  // Das neue Projekt steht in der Seitenleiste; die Projektliste zeigt die eigene Rolle.
+  await expect(other.getByTestId("sidebar").getByTestId("sidebar-projects")).toContainText(own);
   await expect(other.getByTestId("recent-empty")).toBeVisible();
+  await other.goto("/projekte");
+  await expect(other.getByTestId("project-list").getByTestId("project-card-role")).toHaveText("Rolle: Verwalten");
   await expect(other.getByText(title)).toHaveCount(0);
   await other.context().close();
 });
 
-test("Suchfeld in der Kopfzeile: „/“ und Strg+K fokussieren, Enter sucht", async ({ page }) => {
+test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K führen zur Suche", async ({ page }) => {
   await loginAsAdmin(page);
   await expect(page).toHaveURL(HOME_URL);
-  const box = page.getByTestId("header-search").getByRole("searchbox");
-  await page.locator("body").click();
-  await page.keyboard.press("/");
-  await expect(box).toBeFocused();
-  await page.getByRole("heading", { name: "Übersicht", exact: true }).click();
-  await page.keyboard.press("Control+k");
+  await page.getByTestId("sidebar-search").click();
+  await expect(page).toHaveURL(/\/suche$/);
+  const box = page.getByRole("searchbox", { name: "Suchanfrage" });
   await expect(box).toBeFocused();
   await box.fill("Datensicherung");
   await box.press("Enter");
-  await expect(page).toHaveURL(/\/suche\?q=Datensicherung$/);
-  await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toHaveValue("Datensicherung");
+  await expect(page).toHaveURL(/\/suche\?q=Datensicherung/);
+  await expect(box).toHaveValue("Datensicherung");
+
+  await page.goto("/");
+  await page.locator("body").click();
+  await page.keyboard.press("/");
+  await expect(page).toHaveURL(/\/suche$/);
+  await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeFocused();
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Übersicht", exact: true }).click();
+  await page.keyboard.press("Control+k");
+  await expect(page).toHaveURL(/\/suche$/);
 
   // „/“ in einem Eingabefeld bleibt ein Zeichen
   await page.goto("/projekte");
   await expand(page, "new-project");
   await page.locator("#new-project-name").fill("a/b");
   await expect(page.locator("#new-project-name")).toHaveValue("a/b");
-  await expect(page.getByTestId("header-search").getByRole("searchbox")).not.toBeFocused();
+  await expect(page).toHaveURL(/\/projekte$/);
 
-  // Breit kein zweites Suchfeld auf der Übersicht
-  await page.goto("/");
-  await expect(page.getByTestId("overview-search")).toBeHidden();
-
-  // Mobil: kein Feld in der Kopfzeile (unten gibt es „Suche“), dafür auf der Übersicht
+  // Mobil: keine Seitenleiste, oben der Knopf zur Suche
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/");
-  await expect(page.getByTestId("header-search")).toBeHidden();
-  await expect(page.getByTestId("overview-search").getByRole("searchbox")).toBeVisible();
+  await expect(page.getByTestId("sidebar")).toBeHidden();
+  await page.getByTestId("mobile-search").click();
+  await expect(page).toHaveURL(/\/suche$/);
 });
 
-test("Kopfzeile bleibt einzeilig bis zur Handy-Breite; Konto-Menü mit Tastatur", async ({ page }) => {
+test("Kacheln und Konto-Menü in der Seitenleiste per Tastatur", async ({ page }) => {
   await loginAsAdmin(page);
-  for (const width of [1280, 1024, 768, 640]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
-    const nav = (await page.getByRole("navigation", { name: "Hauptnavigation", exact: true }).boundingBox())!;
-    const search = (await page.getByTestId("header-search").boundingBox())!;
-    const account = (await page.getByTestId("account-menu").locator("summary").boundingBox())!;
-    // Alle in derselben Zeile (Mitten höchstens wenige Pixel auseinander) und innerhalb des Fensters
-    for (const box of [search, account]) expect(Math.abs(box.y + box.height / 2 - (nav.y + nav.height / 2)), `Breite ${width}`).toBeLessThan(6);
-    expect(account.x + account.width, `Breite ${width}`).toBeLessThanOrEqual(width);
-    const header = (await page.locator("header").boundingBox())!;
-    expect(header.height, `Breite ${width}`).toBeLessThan(70);
-  }
-  // Tastatur: Fokus auf den Knopf, Enter öffnet, Escape schließt und lässt den Fokus dort
+  await expect(page.getByTestId("tile-today")).toHaveAttribute("href", "#heute");
+  await expect(page.getByTestId("overview-drops")).toHaveAttribute("href", "/transfer");
   const summary = page.getByTestId("account-menu").locator("summary");
+  // Das Menü öffnet nach oben und bleibt im Fenster.
+  await summary.click();
+  const panel = (await page.getByTestId("account-menu").locator("summary + div").boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  // Tastatur: Fokus auf den Knopf, Enter öffnet, Escape schließt und lässt den Fokus dort
   await summary.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("account-menu")).toHaveAttribute("open", "");

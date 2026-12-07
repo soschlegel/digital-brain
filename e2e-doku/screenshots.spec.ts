@@ -273,14 +273,48 @@ flowchart LR
     await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   }
 
+  // Projektfarben und ein angeheftetes Projekt (Seitenleiste).
+  for (const [url, color] of [[projectUrl, "Grün"], ["/projekte/rezepte", "Orange"], ["/projekte/urlaub-2027", "Blau"]] as const) {
+    await page.goto(url);
+    await page.getByTestId("project-color-field").getByRole("radio", { name: color }).check({ force: true });
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByTestId("project-color-field").getByRole("radio", { name: color })).toBeChecked();
+  }
+  await page.goto(projectUrl);
+  await page.getByTestId("project-pin").click();
+  await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "true");
+
+  // Ben schreibt etwas in „Garten“ → Punkt „Neues“ in Annas Seitenleiste.
+  {
+    const ben = await browser.newContext({ baseURL, viewport: { width: 1280, height: 860 }, colorScheme: "light", locale: "de-DE", timezoneId: "Europe/Berlin" });
+    const b = await ben.newPage();
+    await devLogin(b, BEN);
+    await expect(b).toHaveURL(HOME_URL);
+    await b.locator("#quick-note-content").fill("Kompost umsetzen, bevor der Frost kommt.");
+    await b.locator("#quick-note-title").fill("Kompost im Herbst");
+    await b.locator("#quick-note-target").selectOption({ label: "Haus & Garten › Garten" });
+    await b.getByRole("button", { name: "Notiz anlegen" }).click();
+    await expect(b.getByTestId("quick-note-done")).toBeVisible();
+    await ben.close();
+  }
+
   // --- Bilder (Desktop) ---------------------------------------------------
   await page.goto("/");
   await expect(page.getByTestId("recent-item").first()).toBeVisible();
+  await expect(page.getByTestId("sidebar").getByTestId("new-dot").first()).toBeVisible();
   await shot(page, "uebersicht");
+
+  // Schmale Leiste: nur der linke Rand; danach wieder aufklappen (Cookie).
+  await page.getByTestId("sidebar-toggle").click();
+  await expect(page.getByTestId("sidebar")).toHaveAttribute("data-collapsed", "1");
+  await clipShot(page, "leiste-schmal", { x: 0, y: 0, width: 420, height: 560 });
+  await page.getByTestId("sidebar-toggle").click();
+  await expect(page.getByTestId("sidebar")).toHaveAttribute("data-collapsed", "0");
 
   await page.goto(projectUrl);
   await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
   await shot(page, "projekt-uebersicht");
+  await shot(page, "projekt-einstellungen", undefined, true);
 
   await page.goto(`${projectUrl}/aufgaben`);
   await expect(page.getByTestId("task-item").first()).toBeVisible();
@@ -301,12 +335,13 @@ flowchart LR
   }
   await page.keyboard.press("Escape");
 
-  // Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden).
+  // Konto-Menü unten in der Seitenleiste (Einstellungen, Hilfe, Verwaltung, Abmelden), öffnet nach oben.
   await openAccountMenu(page);
   {
     const panel = (await page.getByTestId("account-menu").locator("summary + div").boundingBox())!;
-    const x = Math.max(0, panel.x - 24);
-    await clipShot(page, "konto-menue", { x, y: 0, width: 1280 - x, height: panel.y + panel.height + 16 });
+    const button = (await page.getByTestId("account-menu").locator("summary").boundingBox())!;
+    const y = Math.max(0, panel.y - 24);
+    await clipShot(page, "konto-menue", { x: 0, y, width: Math.min(1280, panel.x + panel.width + 40), height: button.y + button.height + 12 - y });
   }
   await page.keyboard.press("Escape");
 
@@ -489,6 +524,11 @@ flowchart LR
   await devLogin(phone, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
   await expect(phone).toHaveURL(HOME_URL);
   await shot(phone, "mobil-uebersicht");
+  await phone.getByTestId("drawer-open").tap();
+  await expect(phone.getByTestId("drawer")).toBeVisible();
+  await phone.getByTestId("drawer").getByTestId("sidebar-project").filter({ hasText: "Haus & Garten" }).getByTestId("sidebar-expand").tap();
+  await shot(phone, "mobil-schublade");
+  await phone.keyboard.press("Escape");
   await phone.goto(`${heizung}/notizen/${thermeId}`);
   await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(phone, "mobil-notiz");

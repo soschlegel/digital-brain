@@ -46,9 +46,9 @@ was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
 - **Admin-Thema:** `ADMIN_ONLY_TOPICS` in `lib/help/content.ts`
   (`fuer-admins`). Für andere fehlt es in der Liste, und `/hilfe/fuer-admins`
   antwortet 404. Rechte über `canAdministrate(actor)` wie die Verwaltung.
-- **Navigation:** Punkt „Hilfe“ im Konto-Menü oben rechts nach
-  „Einstellungen“; am Handy steht er unter „Mehr“ (Kopfzeile und untere
-  Leiste zeigen nur die vier Hauptpunkte).
+- **Navigation:** Punkt „Hilfe“ im Konto-Menü unten in der Seitenleiste
+  nach „Einstellungen“; am Handy steht er unter „Mehr“
+  ([oberflaeche.md](oberflaeche.md)).
 
 ## Kontexthilfe
 
@@ -62,8 +62,9 @@ Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer, Private Projekte), Abschnitt „Privat“ der Projekt-Übersicht. Immer in der Kopfzeile
-des Bereichs, ohne den Rest zu verschieben.
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ der Projekt-Übersicht, Zeile „Als ZIP exportieren“. Immer
+in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
+verschieben.
 
 ## Neuigkeiten
 
@@ -108,11 +109,15 @@ Neuigkeiten. Admin-Inhalte (Thema „Für Admins“, Betreiberhinweise) nur mit
 Die Bilder unter `public/hilfe-bilder/` (Hilfe, README, Doku) entstehen
 aus der laufenden App mit erfundenen Beispieldaten: Projekt „Haus &
 Garten“ mit Topics, Notizen mit Mermaid, Code, Aufgaben und Terminen, ein
-PDF, Links, eine Grafik, Transfer-Einträge, Mitglieder Anna und Ben. Das
+PDF, Links, eine Grafik, Transfer-Einträge, Mitglieder Anna und Ben,
+Projektfarben, ein angeheftetes Projekt und eine Schnellnotiz von Ben (Punkt
+„Neues“ in Annas Seitenleiste). Das
 Skript `e2e-doku/screenshots.spec.ts` legt das Gerüst über die Oberfläche
 an (Projekt, Topics, Mitglieder, API-Key) und die Inhalte über MCP mit
 diesem Key, wartet auf den Suchindex und fotografiert Desktop (1280 × 860)
-und Handy (390 × 844, doppelte Auflösung), helles Thema. Vor jedem Bild
+und Handy (390 × 844, doppelte Auflösung, auch die Projekt-Schublade),
+helles Thema; dazu die eingeklappte Leiste (`leiste-schmal`) und die ganze
+Projekt-Übersicht (`projekt-einstellungen`). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
@@ -148,6 +153,6 @@ existiert.
 - `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
   Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
   (Überschriften im Format, eindeutig, absteigend).
-- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü, Mobil über „Mehr“),
+- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.

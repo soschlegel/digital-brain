@@ -199,7 +199,7 @@ async function createAndEdit(page: Page, title: string, content: string): Promis
   await page.getByRole("button", { name: "Anlegen" }).click();
   await expect(page.getByTestId("note-title")).toHaveText(title);
   const noteUrl = page.url();
-  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
   await expect(page.getByTestId("note-save-status")).toHaveText("Gespeichert · Version 1");
   return noteUrl;
 }
