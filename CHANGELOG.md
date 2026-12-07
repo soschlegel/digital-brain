@@ -7,6 +7,12 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.8 — Schublade am Handy bleibt bildschirmhoch ([#93](https://github.com/soschlegel/digital-brain/pull/93))
+
+- **Behoben: Die Schublade am Handy rutschte beim Scrollen nach oben weg.**
+  Bei vielen Projekten endete ihre Fläche mitten auf dem Bildschirm. Jetzt
+  scrollt nur die Liste, die Schublade bleibt über die ganze Höhe stehen.
+
 ## 2026-12-08.7 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten ([#92](https://github.com/soschlegel/digital-brain/pull/92))
 
 - **Neu: Paketbaum.** Die Ansicht **ABAP-Objekte** zeigt die Pakete jetzt

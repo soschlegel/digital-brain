@@ -221,7 +221,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-black/50 sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[min(36rem,76vh)] sm:w-[min(40rem,92vw)]"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-black/50 sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[min(36rem,76vh)] sm:w-[min(40rem,92vw)]"
       data-testid="quick-switcher"
     >
       <div className="flex h-full max-h-[inherit] flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)] sm:rounded-xl sm:border sm:border-line sm:pt-0 sm:shadow-2xl">

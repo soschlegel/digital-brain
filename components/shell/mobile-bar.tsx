@@ -83,10 +83,11 @@ export function MobileBar({ projects, items }: { projects: SidebarProject[]; ite
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none bg-transparent p-0 text-ink backdrop:bg-black/55"
+        // overflow-hidden: Der Dialog selbst darf nicht scrollen (sonst rutscht die Fläche weg) — gescrollt wird nur innen.
+        className="m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-black/55"
         data-testid="drawer"
       >
-        <div className="flex h-full flex-col gap-2 overflow-y-auto border-r border-line bg-sidebar px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="relative flex h-full flex-col gap-2 overflow-y-auto overscroll-contain border-r border-line bg-sidebar px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex items-center justify-between gap-2 pl-2.5">
             <span className="font-semibold">Navigation</span>
             <button type="button" onClick={() => dialog.current?.close()} className="flex min-h-11 items-center gap-1.5 rounded-lg bg-surface-2 px-3 text-sm" data-testid="drawer-close">
