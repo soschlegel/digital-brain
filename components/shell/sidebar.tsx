@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ComponentType } from "react";
+import { usePathname } from "next/navigation";
+import { useState, type ComponentType } from "react";
 
 import { SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED, sidebarCookieName } from "@/lib/navigation/cookie";
 import type { SidebarProject } from "@/lib/navigation/service";
 
 import { AccountMenu, isActive, type NavItem } from "../nav-links";
-import { FolderIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, SidebarIcon, TodayIcon, TransferIcon } from "./icons";
+import { FolderIcon, HelpIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, SidebarIcon, TodayIcon, TransferIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTile } from "./project-color";
 import { NewDot, ProjectTree } from "./project-tree";
+import { openQuickSwitcherFromLink } from "./quick-switcher";
 
-export type IconKey = "home" | "today" | "notes" | "folder" | "inbox" | "transfer" | "search";
+export type IconKey = "home" | "today" | "notes" | "folder" | "inbox" | "transfer" | "search" | "help";
 const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>> = {
   home: HomeIcon,
   today: TodayIcon,
@@ -22,6 +23,7 @@ const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>
   inbox: InboxIcon,
   transfer: TransferIcon,
   search: SearchIcon,
+  help: HelpIcon,
 };
 
 export type ShellNavItem = NavItem & {
@@ -34,14 +36,6 @@ export type ShellNavItem = NavItem & {
 };
 
 export type AccountProps = { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> };
-
-/** Tippt der Nutzer gerade in ein Eingabefeld? Dann gehört „/“ ihm. */
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-}
 
 export function itemIsCurrent(pathname: string, it: ShellNavItem): boolean {
   if (it.current === "never") return false;
@@ -73,34 +67,6 @@ const NAV_ROW =
   "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
 
 /**
- * „Suchen oder springen …“: führt zur Suche (dort steht das Feld im Fokus).
- * „/“ (außerhalb von Eingabefeldern) und Strg+K bzw. ⌘+K tun dasselbe. Hier
- * hängt später der Schnellwechsler (Paket C) ein.
- */
-function useSearchShortcut() {
-  const router = useRouter();
-  const pathname = usePathname();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing) return;
-      const ctrlK = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
-      const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target);
-      if (!ctrlK && !slash) return;
-      e.preventDefault();
-      const field = document.getElementById("search-q");
-      if (pathname === "/suche" && field instanceof HTMLInputElement) {
-        field.focus();
-        field.select();
-      } else {
-        router.push("/suche");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, router]);
-}
-
-/**
  * Seitenleiste ab Tablet-Breite (docs/komponenten/oberflaeche.md): Logo,
  * Suche, Hauptpunkte, Projektbaum, Konto. Einklappbar zu einer schmalen
  * Symbolleiste; der Zustand steht im Cookie und wird schon auf dem Server
@@ -122,7 +88,6 @@ export function Sidebar({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const { current, projectNew, topicNew } = useSeenPlaces(projects);
-  useSearchShortcut();
 
   function toggle() {
     const next = !collapsed;
@@ -164,13 +129,22 @@ export function Sidebar({
       </div>
 
       {collapsed ? (
-        <Link href="/suche" aria-label="Suchen oder springen …" title="Suchen ( / oder Strg K )" className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-bg text-muted hover:text-ink" data-testid="sidebar-search">
+        <Link
+          href="/suche"
+          onClick={openQuickSwitcherFromLink}
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K Meta+K /"
+          aria-label="Suchen oder springen …"
+          title="Suchen oder springen ( Strg K )"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-bg text-muted hover:text-ink" data-testid="sidebar-search">
           <SearchIcon />
         </Link>
       ) : (
         <Link
           href="/suche"
-          aria-keyshortcuts="/ Control+K Meta+K"
+          onClick={openQuickSwitcherFromLink}
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K Meta+K /"
           className="flex items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-line bg-bg px-3 py-2 text-[0.8125rem] text-muted hover:text-ink"
           data-testid="sidebar-search"
         >
@@ -220,7 +194,7 @@ export function Sidebar({
                   data-testid="sidebar-project"
                   data-slug={p.slug}
                 >
-                  <ProjectTile color={p.color} name={p.name} letter size="md" />
+                  <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />
                   <span className="sr-only">{p.name}</span>
                   {projectNew(p) && (
                     <span className="absolute -right-0.5 -top-0.5">

@@ -10,7 +10,7 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [vector]
+  extensions = [vector, pg_trgm]
 }
 
 // ---------------------------------------------------------------------------
@@ -87,6 +87,7 @@ model User {
   // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
   projectPins         ProjectPin[]
   placeVisits         PlaceVisit[]
+  preferences         UserPreference?
   // Posteingang (lib/mail)
   mailAccounts        MailAccount[]
   mailImports         MailImport[]
@@ -193,6 +194,8 @@ model Project {
   isPrivate   Boolean  @default(false)
   /// Farbe aus der festen Palette (lib/projects/colors.ts); null = aus der Id abgeleitet.
   color       String?
+  /// Symbol aus fester Auswahl (lib/projects/icons.ts); null = Farbkachel ohne Symbol.
+  icon        String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -343,6 +346,8 @@ model Note {
 
   @@index([projectId, topicId])
   @@index([updatedAt])
+  /// Titelsuche im Schnellwechsler (ILIKE '%…%', lib/navigation/quick-switch.ts).
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Note_title_trgm_idx")
 }
 
 /// Art des Ziels eines Verweises aus einer Notiz (lib/content/reference-parse.ts).
@@ -550,6 +555,7 @@ model FileEntry {
 
   @@index([projectId, topicId, folder])
   @@index([sha256])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "FileEntry_name_trgm_idx")
 }
 
 model FileVersion {
@@ -597,6 +603,7 @@ model Diagram {
   versions DiagramVersion[]
 
   @@index([projectId, topicId])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Diagram_title_trgm_idx")
 }
 
 model DiagramVersion {
@@ -653,6 +660,7 @@ model Repo {
 
   @@unique([projectId, slug])
   @@index([topicId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Repo_name_trgm_idx")
 }
 
 /// Abrufzustand der Zielseite eines Links (docs/komponenten/links.md,
@@ -721,6 +729,7 @@ model Bookmark {
   @@index([updatedAt])
   @@index([projectId, url])
   @@index([fetchState])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Bookmark_title_trgm_idx")
 }
 
 // ---------------------------------------------------------------------------
@@ -1218,4 +1227,20 @@ model MailImport {
 
   @@index([userId, mailboxKey, messageKey])
   @@index([noteId])
+}
+
+/// Persönliche Einstellungen der Oberfläche (lib/preferences). Fehlt die
+/// Zeile, gelten die Standardwerte. Werte nur aus festen Listen (zod).
+model UserPreference {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Farbschema: "system" (Standard), "hell" oder "dunkel".
+  theme        String   @default("system")
+  /// Ausgeschaltete Punkte der Navigation, die sonst sichtbar sind (lib/preferences/nav.ts).
+  navHidden    String[] @default([])
+  /// Eingeschaltete Zusatzpunkte, die sonst fehlen.
+  navShown     String[] @default([])
+  /// Reihenfolge der Projekte in der Seitenleiste: "alphabetisch" oder "zuletzt".
+  projectOrder String   @default("alphabetisch")
+  updatedAt    DateTime @updatedAt
 }

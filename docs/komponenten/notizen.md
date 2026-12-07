@@ -40,10 +40,14 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   der gewählte Ort und die gewählte Notiz. Kaputte Angaben (`ort` nicht im
   Format, `notiz` keine Id) → 404 statt still etwas anderes.
 - **Baum** (`components/notes-browser/note-tree.tsx`): Projekte als
-  `<details>` (bis acht alle offen, sonst nur das gewählte), darunter
-  „Direkt am Projekt“ (nur mit Projektrolle ≥ VIEWER) und die sichtbaren
-  Topics mit Zahl der Notizen; „+ Topic“ für Verwalter →
-  `/projekte/<slug>?neu=topic#topics` (Formular offen). Suchfeld „Alle
+  `<details>`, offen nur das gewählte (Ort aus der Adresse, ohne Ort das
+  Projekt der geöffneten Notiz; ohne JavaScript aufklappbar), darunter die
+  sichtbaren Topics mit Zahl der Notizen und „Direkt am Projekt“ (nur mit
+  Projektrolle ≥ VIEWER und nur, wenn dort Notizen liegen, die Person dort
+  steht oder das Projekt keine Topics hat); „+ Topic“ nur am offenen Projekt
+  für Verwalter → `/projekte/<slug>?neu=topic#topics` (Formular offen).
+  Symbol des Projekts auf der Farbkachel. Ein gewählter Ort zählt als
+  Besuch (`VisitTracker` liest `ort`, [oberflaeche.md](oberflaeche.md#neues-seit-deinem-letzten-besuch)). Suchfeld „Alle
   Notizen durchsuchen“ = GET-Formular auf `/suche?q=…&typ=NOTE`: die
   vorhandene Suche (Bedeutung und Wortlaut, Rechte, Auszüge) statt eines
   zweiten, schwächeren Titelfilters.

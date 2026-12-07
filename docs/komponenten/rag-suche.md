@@ -154,6 +154,50 @@ Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).
 
+## Schnellwechsler
+
+Springen statt suchen (Strg/⌘+K, `/` außerhalb von Eingabefeldern, Knopf
+„Suchen oder springen …“ in der Seitenleiste, Lupe am Handy):
+`components/shell/quick-switcher.tsx`, einmal im App-Layout.
+
+- **Bedienung:** modaler `<dialog>` (Browser hält den Fokus darin, Escape
+  schließt, Fokus zurück zum Auslöser; am Handy Vollbild). Eingabe
+  `role="combobox"` mit `aria-controls`/`aria-activedescendant`, Liste
+  `role="listbox"` mit Gruppen (`role="group"`, beschriftet) und Zeilen
+  `role="option"`/`aria-selected`. Pfeiltasten (umlaufend), Enter, Klick.
+  Leeres Feld: „Zuletzt besucht“ (eigene `PlaceVisit`, jüngste zuerst,
+  höchstens sechs) und die Bereiche.
+- **Editor hat Vorrang:** Strg+K in CodeMirror ist „Link einfügen“ (der
+  Editor ruft `preventDefault`); zusätzlich ignoriert der Schnellwechsler
+  Strg+K aus bearbeitbaren Flächen. `/` nur außerhalb von Eingabefeldern.
+- **Treffer im Browser** (`lib/navigation/switcher.ts`, rein): Projekte und
+  Topics aus den schon geladenen Daten der Seitenleiste (Topic auch über
+  „Projekt Topic“), Seiten der App (alle Bereiche — auch ausgeblendete —,
+  Neuigkeiten, alle erlaubten Einstellungs- und Verwaltungsseiten samt
+  Stichworten). Wortanfang vor Wortmitte, je Gruppe höchstens sechs.
+- **Titel vom Server:** `GET /api/schnellwechsler?q=` (ab zwei Zeichen,
+  180 ms entprellt, ältere Anfragen abgebrochen) →
+  `quickSwitchSearch` (`lib/navigation/quick-switch.ts`): zod (2–100
+  Zeichen), nur Web-Sitzung (`requireActor`; API-Key-Akteure lehnt der
+  Dienst zusätzlich ab), Ratenbegrenzung `lookup`, Filter `readableWhere`.
+  Je Art (Notiz, Datei, Link, Grafik, Repo) eine Abfrage
+  `ILIKE '%…%'` auf Titel bzw. Name, `LIMIT 4`, zuletzt geänderte zuerst;
+  `%`, `_` und `\` werden maskiert. Gestützt durch Trigramm-GIN-Indizes
+  (`pg_trgm`, Migration `20261220100000_einstellungen_navigation`). Kein
+  Einbettungsmodell, kein Volltext — die letzte Zeile „Volltextsuche nach
+  ‚…‘“ führt zu `/suche?q=…`. Kosten je Tastendruck nach dem Entprellen:
+  fünf kleine Indexabfragen plus die Rechte (`readableWhere`).
+- **Ausgabe:** Typ, Titel, Ort („Projekt › Topic“), Adresse der Seite,
+  Farbe und Symbol des Projekts. Titel sind Nutzereingaben und werden nur
+  als Text gerendert.
+- **Tests:** `tests/db/quick-switch.db.test.ts` (eigene Titel, Mitglied
+  ohne Topic-Recht, Fremde, privates Projekt auch für Admins, alle Arten,
+  Platzhalter als Text, Grenze je Art, Eingabeprüfung, API-Key abgelehnt),
+  `tests/misc/preferences.test.ts` (Treffer aus der Navigation),
+  `e2e/schnellwechsler.spec.ts` (Projekt, Topic, Seite, Notiz per Tastatur,
+  Volltextsuche, Escape mit Fokus zurück, zweite Person findet nichts, 401
+  ohne Sitzung, Editor behält Strg+K, `/`, Handy-Vollbild).
+
 **Weitere Dienste** (`lib/rag/indexing.ts`): `requestIndex`, `removeIndex`,
 `moveIndex`, `runIndexJob`, `getIndexStatuses(type, ids)`,
 `getIndexStatus(actor, type, id)` (VIEWER), `reindexSource(actor, type,

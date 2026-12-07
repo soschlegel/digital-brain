@@ -15,6 +15,7 @@ import { Prisma } from "@prisma/client";
 import { atLeast, listVisibleProjects, readableWhereOfViews, requireContentRole, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
+import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 import { markdownToPlain } from "@/lib/rag/excerpt";
 
 import type { NoteSort } from "./note-browser-url";
@@ -26,6 +27,7 @@ export type NoteTreeProject = {
   slug: string;
   name: string;
   color: ProjectColor;
+  icon: ProjectIcon | null;
   isPrivate: boolean;
   /** Notizen direkt am Projekt — null, wenn die Person dort nichts lesen darf (nur einzelne Topics). */
   direct: { count: number; canEdit: boolean } | null;
@@ -74,6 +76,7 @@ export function buildNoteTree(views: ProjectView[], counts: Map<string, number>)
       slug: v.project.slug,
       name: v.project.name,
       color: projectColorOf(v.project),
+      icon: projectIconOf(v.project),
       isPrivate: v.project.isPrivate,
       direct,
       topics,

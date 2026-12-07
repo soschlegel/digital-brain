@@ -1,0 +1,97 @@
+/**
+ * Hauptpunkte der Navigation und ihre Schalter (docs/komponenten/oberflaeche.md#navigation-selbst-bestimmen).
+ * Rein und ohne Abhängigkeiten außer zod — Layout, Einstellungsseite und
+ * Tests nutzen dieselbe Liste.
+ *
+ * Gespeichert wird nur die Abweichung vom Standard (`navHidden` für
+ * ausgeschaltete Standardpunkte, `navShown` für eingeschaltete
+ * Zusatzpunkte). So erscheinen später neue Standardpunkte auch bei Personen,
+ * die schon etwas umgestellt haben.
+ */
+import { z } from "zod";
+
+export const NAV_KEYS = ["uebersicht", "heute", "notizen", "posteingang", "projekte", "transfer", "suche", "hilfe"] as const;
+export type NavKey = (typeof NAV_KEYS)[number];
+
+export type NavItemDef = {
+  key: NavKey;
+  label: string;
+  /** Kurze Erklärung unter dem Schalter. */
+  hint: string;
+  href: string;
+  /** Standard: sichtbar. */
+  defaultOn: boolean;
+  /** Nicht abschaltbar (Startseite). */
+  fixed?: boolean;
+  /** Nur, wenn die Funktion für die Person eingeschaltet und verbunden ist. */
+  requires?: "inbox";
+};
+
+/** Reihenfolge = Reihenfolge in der Seitenleiste. */
+export const NAV_ITEMS: readonly NavItemDef[] = [
+  { key: "uebersicht", label: "Übersicht", hint: "Startseite mit Fälligem und zuletzt Geändertem", href: "/", defaultOn: true, fixed: true },
+  { key: "heute", label: "Heute", hint: "Heute fällige und überfällige Aufgaben", href: "/#heute", defaultOn: true },
+  { key: "notizen", label: "Notizen", hint: "Alle Notizen in drei Spalten", href: "/notizen", defaultOn: true },
+  { key: "posteingang", label: "Posteingang", hint: "E-Mails aus deinem Postfach übernehmen", href: "/posteingang", defaultOn: true, requires: "inbox" },
+  { key: "projekte", label: "Projekte", hint: "Liste aller Projekte", href: "/projekte", defaultOn: true },
+  { key: "transfer", label: "Transfer", hint: "Ablage zwischen deinen Geräten", href: "/transfer", defaultOn: true },
+  { key: "suche", label: "Suche", hint: "Eigener Eintrag zusätzlich zu Strg K", href: "/suche", defaultOn: true },
+  { key: "hilfe", label: "Hilfe", hint: "Anleitungen zu allen Bereichen (sonst im Konto-Menü)", href: "/hilfe", defaultOn: false },
+];
+
+export const navKeyField = z.enum(NAV_KEYS);
+
+export type NavPrefs = { navHidden: readonly string[]; navShown: readonly string[] };
+export type NavContext = { inbox: boolean };
+
+/** Steht der Punkt bei dieser Person in der Navigation (ohne Rücksicht auf Verfügbarkeit)? */
+export function isNavOn(item: NavItemDef, prefs: NavPrefs): boolean {
+  if (item.fixed) return true;
+  return item.defaultOn ? !prefs.navHidden.includes(item.key) : prefs.navShown.includes(item.key);
+}
+
+/** Punkte, die es für diese Person überhaupt gibt (Posteingang nur eingeschaltet und verbunden). */
+export function availableNavItems(ctx: NavContext): NavItemDef[] {
+  return NAV_ITEMS.filter((it) => it.requires !== "inbox" || ctx.inbox);
+}
+
+/** Sichtbare Punkte in der Reihenfolge der Seitenleiste. */
+export function visibleNavKeys(prefs: NavPrefs, ctx: NavContext): NavKey[] {
+  return availableNavItems(ctx)
+    .filter((it) => isNavOn(it, prefs))
+    .map((it) => it.key);
+}
+
+/**
+ * Neue Abweichungen nach dem Umschalten eines Punkts. Feste Punkte lassen
+ * sich nicht abschalten (Fehler statt still nichts zu tun).
+ */
+export function toggleNav(prefs: NavPrefs, key: NavKey, on: boolean): { navHidden: NavKey[]; navShown: NavKey[] } {
+  const item = NAV_ITEMS.find((it) => it.key === key)!;
+  if (item.fixed && !on) throw new Error("Dieser Punkt lässt sich nicht ausblenden.");
+  const clean = (list: readonly string[]) => list.filter((k): k is NavKey => (NAV_KEYS as readonly string[]).includes(k) && k !== key);
+  const navHidden = clean(prefs.navHidden);
+  const navShown = clean(prefs.navShown);
+  if (item.defaultOn && !on) navHidden.push(key);
+  if (!item.defaultOn && on) navShown.push(key);
+  return { navHidden, navShown };
+}
+
+/** Höchstzahl der Punkte in der unteren Leiste am Handy (dazu „Neu“ und „Mehr“). */
+export const BOTTOM_MAX = 4;
+
+/**
+ * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die
+ * Übersicht, deren Zähler am Punkt „Übersicht“ steht.
+ */
+const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "posteingang", "hilfe"];
+
+/** Untere Leiste: die ersten `BOTTOM_MAX` sichtbaren Punkte, der Rest steht unter „Mehr“. */
+export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; more: NavKey[] } {
+  const ordered = BOTTOM_ORDER.filter((k) => visible.includes(k));
+  return { bar: ordered.slice(0, BOTTOM_MAX), more: ordered.slice(BOTTOM_MAX) };
+}
+
+export function navItem(key: NavKey): NavItemDef {
+  return NAV_ITEMS.find((it) => it.key === key)!;
+}

@@ -12,7 +12,9 @@ import { Prisma } from "@prisma/client";
 import { listVisibleProjects, requireProjectView, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
 import { NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import type { ProjectOrder } from "@/lib/preferences/theme";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
+import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 
 /** Älteres zählt nie als „neu“ — hält die Abfrage klein, auch für Orte ohne Besuch. */
 export const NEW_WINDOW_DAYS = 14;
@@ -49,13 +51,23 @@ export const CONTENT_ACTIONS = [
   "repo.delete",
 ] as const;
 
-export type SidebarTopic = { id: string; slug: string; name: string; hasNew: boolean };
+export type SidebarTopic = {
+  id: string;
+  slug: string;
+  name: string;
+  hasNew: boolean;
+  /** Letzter eigener Besuch (ms seit 1970) — „Zuletzt besucht“ im Schnellwechsler. */
+  lastVisit: number | null;
+};
 export type SidebarProject = {
   id: string;
   slug: string;
   name: string;
   color: ProjectColor;
+  icon: ProjectIcon | null;
   isPrivate: boolean;
+  /** Letzter eigener Besuch direkt am Projekt (ms seit 1970). */
+  lastVisit: number | null;
   pinned: boolean;
   /** Neues direkt am Projekt (Inhalte ohne Topic). */
   ownNew: boolean;
@@ -105,30 +117,69 @@ export async function newPlaceKeys(actor: Actor, views: ProjectView[], now = new
   return new Set(rows.map((r) => placeKey(r.projectId, r.topicId)));
 }
 
-/** Daten der Seitenleiste: sichtbare Projekte samt Topics, Farbe, angeheftet, Punkt „neu“. */
-export async function loadSidebar(actor: Actor, now = new Date()): Promise<SidebarProject[]> {
+/**
+ * Daten der Seitenleiste: sichtbare Projekte samt Topics, Farbe, Symbol,
+ * angeheftet, Punkt „neu“ und letzter eigener Besuch. Reihenfolge nach der
+ * Wahl der Person (`order`): alphabetisch (wie `listVisibleProjects`) oder
+ * zuletzt benutzt zuerst (jüngster Besuch am Projekt oder einem seiner
+ * Topics; nie Besuchte danach alphabetisch).
+ */
+export async function loadSidebar(actor: Actor, opts: { order?: ProjectOrder; now?: Date } = {}): Promise<SidebarProject[]> {
   const views = await listVisibleProjects(actor);
   if (views.length === 0) return [];
-  const [pins, fresh] = await Promise.all([
-    prisma.projectPin.findMany({ where: { userId: actor.userId, projectId: { in: views.map((v) => v.project.id) } }, select: { projectId: true } }),
-    newPlaceKeys(actor, views, now),
+  const ids = views.map((v) => v.project.id);
+  const [pins, fresh, visits] = await Promise.all([
+    prisma.projectPin.findMany({ where: { userId: actor.userId, projectId: { in: ids } }, select: { projectId: true } }),
+    newPlaceKeys(actor, views, opts.now ?? new Date()),
+    // Höchstens ein Datensatz je Person und Ort (Teilindizes) — also so viele wie Orte.
+    prisma.placeVisit.findMany({ where: { userId: actor.userId, projectId: { in: ids } }, select: { projectId: true, topicId: true, visitedAt: true } }),
   ]);
   const pinned = new Set(pins.map((p) => p.projectId));
-  return views.map((v) => {
-    const topics = v.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, hasNew: fresh.has(placeKey(v.project.id, t.id)) }));
+  const visitAt = new Map(visits.map((v) => [placeKey(v.projectId, v.topicId), v.visitedAt.getTime()]));
+  const out = views.map((v) => {
+    const topics = v.topics.map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      name: t.name,
+      hasNew: fresh.has(placeKey(v.project.id, t.id)),
+      lastVisit: visitAt.get(placeKey(v.project.id, t.id)) ?? null,
+    }));
     const ownNew = fresh.has(placeKey(v.project.id, null));
     return {
       id: v.project.id,
       slug: v.project.slug,
       name: v.project.name,
       color: projectColorOf(v.project),
+      icon: projectIconOf(v.project),
       isPrivate: v.project.isPrivate,
+      lastVisit: visitAt.get(placeKey(v.project.id, null)) ?? null,
       pinned: pinned.has(v.project.id),
       ownNew,
       hasNew: ownNew || topics.some((t) => t.hasNew),
       topics,
     };
   });
+  return opts.order === "zuletzt" ? sortByRecentUse(out) : out;
+}
+
+/** Zuletzt benutzt zuerst: jüngster Besuch am Projekt oder in einem Topic; Gleichstand/nie besucht → bisherige Reihenfolge. */
+export function sortByRecentUse<T extends { lastVisit: number | null; topics: Array<{ lastVisit: number | null }> }>(projects: T[]): T[] {
+  const last = (p: T) => Math.max(p.lastVisit ?? 0, ...p.topics.map((t) => t.lastVisit ?? 0));
+  return projects
+    .map((p, i) => ({ p, i, at: last(p) }))
+    .sort((a, b) => b.at - a.at || a.i - b.i)
+    .map((x) => x.p);
+}
+
+/** Angeheftete, sichtbare Projekte der Person (Einstellungen → Navigation). */
+export async function listPinnedProjects(actor: Actor): Promise<Array<{ id: string; slug: string; name: string; color: ProjectColor; icon: ProjectIcon | null }>> {
+  const views = await listVisibleProjects(actor);
+  if (views.length === 0) return [];
+  const pins = await prisma.projectPin.findMany({ where: { userId: actor.userId, projectId: { in: views.map((v) => v.project.id) } }, select: { projectId: true } });
+  const pinned = new Set(pins.map((p) => p.projectId));
+  return views
+    .filter((v) => pinned.has(v.project.id))
+    .map((v) => ({ id: v.project.id, slug: v.project.slug, name: v.project.name, color: projectColorOf(v.project), icon: projectIconOf(v.project) }));
 }
 
 /**

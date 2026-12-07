@@ -115,7 +115,7 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
 
   // Ohne Einschalten auch kein Reiter „Kalender“ in den Einstellungen
   await page.goto("/einstellungen/api-keys");
-  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
 });
 
 test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Topic, eintragen, trennen @pflicht", async ({ page }) => {
@@ -134,7 +134,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
 
   // Verbinden: eigener OAuth-Ablauf (Schein-Server stimmt sofort zu)
   await page.goto("/einstellungen/api-keys");
-  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" }).click();
+  await page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true }).click();
   await expect(page).toHaveURL(/\/einstellungen\/kalender$/);
   await page.getByTestId("calendar-connect").click();
   await expect(page).toHaveURL(/\/einstellungen\/kalender\?verbunden=1$/);
@@ -186,7 +186,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   await page.getByTestId("calendar-settings").getByRole("button", { name: "Ausschalten" }).click();
   await expect(page.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
   await page.goto("/einstellungen/api-keys");
-  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
 });
 
 test.describe("Mobil", () => {

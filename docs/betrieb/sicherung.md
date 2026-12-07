@@ -111,7 +111,8 @@ derselben Version holen, z. B. nach `/volume1/restore/digitalbrain/`.
 docker stop digitalbrain-worker-1 digitalbrain-app-1
 
 # 2. Datenbank leeren und Dump einspielen. Der Dump legt auch die
-#    Erweiterung "vector" wieder an (der Datenbank-Benutzer des Stacks darf das).
+#    Erweiterungen "vector" und "pg_trgm" wieder an (der Datenbank-Benutzer
+#    des Stacks darf das).
 docker exec digitalbrain-db-1 psql -U digitalbrain -d postgres \
   -c 'DROP DATABASE digitalbrain WITH (FORCE);' -c 'CREATE DATABASE digitalbrain;'
 gunzip -c /volume1/restore/digitalbrain/db_2026-11-28_030000.sql.gz \
