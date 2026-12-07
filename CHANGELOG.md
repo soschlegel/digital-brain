@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-09.4 — Leiste unten bleibt auch auf der Suche ([#97](https://github.com/soschlegel/digital-brain/pull/97))
+
+- **Behoben: Am Handy fehlte die Leiste unten auf der Seite Suche** und
+  überall, wo ein Eingabefeld den Fokus hatte, ohne dass die Tastatur offen
+  war. Die Leiste verschwindet jetzt nur noch, solange die Bildschirmtastatur
+  wirklich zu sehen ist.
+
 ## 2026-12-09.1 — Projekte ausblenden und archivieren, neue Ortswahl ([#94](https://github.com/soschlegel/digital-brain/pull/94))
 
 - **Geändert: Die Leiste unten am Handy hat wieder fünf Einträge.** Drei
