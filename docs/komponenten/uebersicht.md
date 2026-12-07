@@ -12,8 +12,11 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Texte; Link `#heute`, `tile-today`) und **Transfer** (Zahl der eigenen,
   nicht abgelaufenen Einträge aus `getDropUsage`, neuester mit Gerät und
   relativer Zeit aus `latestDrop`; Link `/transfer`, `overview-drops`).
-  Schmal nur Zahl und Kurzwort. Platz für eine dritte Kachel (Posteingang),
-  sobald es ihn gibt.
+  Dazwischen **Posteingang** (`tile-inbox`), nur wenn eingeschaltet und
+  verbunden: Zahl der noch nicht übernommenen Mails aus dem Zwischenspeicher
+  der Liste (`cachedPendingMail`), sonst „Öffnen“ — beim Seitenaufruf wird
+  nie IMAP gefragt ([posteingang.md](posteingang.md)). Schmal nur Zahl und
+  Kurzwort.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`, Zeilenmuster
   `Row`): die jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in
   eigene Repos über alle lesbaren Orte — Art als Kachel mit Kurzzeichen

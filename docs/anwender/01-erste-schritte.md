@@ -45,6 +45,7 @@ Ein Beispiel, wie das zusammenspielt:
 Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Oben stehen Kacheln, darunter das Neueste:
 
 - **Heute fällig:** Wie viele Aufgaben heute fällig oder überfällig sind, mit den ersten davon. Ein Klick springt zu **Heute** weiter unten.
+- **Posteingang:** Nur wenn dein Postfach verbunden ist: wie viele Mails du noch nicht übernommen hast (siehe [Posteingang](20-posteingang.md)).
 - **Transfer:** Wie viele Einträge in deinem Transfer liegen und von welchem Gerät der neueste kam (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Links zeigt ein Kästchen die Art: **N** für Notiz, **L** für Link, **G** für Grafik, **R** für Repo, bei Dateien die Endung wie **PDF**. Darunter steht der Ort mit einem Farbpunkt des Projekts, rechts, wann es war, zum Beispiel „vor 2 Std.“ oder „gestern“, ab einer Woche das Datum. Die genaue Uhrzeit siehst du, wenn du mit der Maus darauf zeigst. Hat jemand anderes etwas geändert, steht sein Name dabei; deine eigenen Änderungen stehen ohne Namen.
 - **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)).
@@ -72,6 +73,7 @@ Links steht auf jeder Seite die **Seitenleiste**. Ganz oben die Hauptpunkte:
 |---|---|
 | **Übersicht** | Startseite mit Schnellnotiz und Neuestem |
 | **Heute** | Springt zu den heute fälligen Aufgaben auf der Übersicht. Die graue Zahl zählt heute fällige und überfällige Aufgaben, eine rote Zahl die überfälligen. |
+| **Posteingang** | Nur mit verbundenem Postfach: deine Mails zum Übernehmen als Notiz |
 | **Projekte** | Liste aller deiner Projekte, zum Anlegen und Ordnen |
 | **Transfer** | Dinge zwischen deinen Geräten weitergeben |
 

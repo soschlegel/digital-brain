@@ -27,6 +27,7 @@ bei ihren Bereichen:
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
 | Sicherung nach GitHub: nur feste GitHub-Hosts, nur private Repos, Token verschlüsselt und nie in URL oder Meldungen | [unten](#sicherung-nach-github), [github-sicherung.md](github-sicherung.md) |
+| Posteingang: nur lesend, nur TLS (993/STARTTLS-Pflicht auf 143), nur öffentliche Mailserver (SSRF-Schutz wie beim Link-Abruf), Passwort verschlüsselt, Mail nur als Text, kein MCP | [unten](#posteingang-imap), [posteingang.md](posteingang.md) |
 | Server und Worker nie als root | [betrieb.md](betrieb.md) |
 
 ## Seiten (`proxy.ts`, `lib/csp.ts`)
@@ -212,6 +213,28 @@ Test-Ausnahmen (`GITHUB_BACKUP_TEST_API_URL` nur `http://127.0.0.1:<port>`,
 `GITHUB_BACKUP_TEST_GIT_ROOT` nur absoluter Ordner) wirken nur mit einer
 `_e2e`/`_test`-Datenbank. Wer GitHub vertraut, vertraut dort auch dem
 Betreiber: Private Repos sind für GitHub lesbar.
+
+## Posteingang (IMAP)
+
+Ist der Posteingang eingeschaltet ([posteingang.md](posteingang.md)), verbindet
+sich der **Server** (nicht der Worker) mit einem Mailserver, den ein Nutzer
+eingetragen hat — wieder eine Lage für SSRF, dazu fremde, nicht
+vertrauenswürdige Inhalte.
+
+| Maßnahme | Wirkung |
+|---|---|
+| Host nur Name/IP, Ports nur 993 (TLS) und 143 (STARTTLS Pflicht), Zertifikat gegen den Hostnamen, mindestens TLS 1.2 | keine Klartext-Anmeldung, kein Ansprechen anderer Dienste über Sonderports |
+| `resolvePublicHost` (wie der Link-Abruf): jede Adresse öffentlich, interne Namen gesperrt; Verbindung zur geprüften IP, SNI = Hostname | kein Zugriff aufs interne Netz, kein DNS-Rebinding |
+| Ratenbegrenzung „Prüfen“ 5 in 10 min je Nutzer, Abrufe 60 in 5 min; höchstens 2 Sitzungen je Nutzer | die Instanz taugt nicht zum Durchprobieren fremder Passwörter |
+| Zeitlimits je Schritt und 30 s je Sitzung, danach hart geschlossen; Größen begrenzt | keine hängenden Anfragen, keine Speicherflut |
+| nur `EXAMINE` und `BODY.PEEK` | die App ändert am Postfach nichts |
+| Passwort verschlüsselt (secret-box, Zweck `mail.imap`), nie an den Browser, ins Log (Logger der Bibliothek aus) oder AuditLog; bei neuem Host/Benutzer neu einzugeben | weder Datenbankauszug noch Sitzungsdiebstahl leitet das Passwort an einen fremden Server |
+| nur Web-Sitzung, nur das eigene Postfach; kein MCP | weder Admins noch KI-Assistenten lesen fremde Post |
+| HTML nie als HTML: Text-Teil bzw. HTML → Text, Bilder nie geladen, Links nur http/https/mailto mit `noopener noreferrer nofollow`; in übernommenen Notizen Markdown-Bilder entschärft | keine Tracking-Pixel, kein eingeschleustes HTML; CSP unverändert |
+| Kopfzeilen und Dateinamen bereinigt (Steuer- und Richtungszeichen, Pfade, Längen) | keine gefälschten Namen, kein Pfad aus der Mail |
+
+Test-Ausnahme `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` nur mit
+`_e2e`/`_test`-Datenbank und nur `127.0.0.1`.
 
 ## Private Projekte und ihre Grenze
 

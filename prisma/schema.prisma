@@ -87,6 +87,9 @@ model User {
   // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
   projectPins         ProjectPin[]
   placeVisits         PlaceVisit[]
+  // Posteingang (lib/mail)
+  mailAccount         MailAccount?
+  mailImports         MailImport[]
 }
 
 model Account {
@@ -335,6 +338,8 @@ model Note {
   taskState       NoteTaskState?
   /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
   calendarEntries CalendarEntry[]
+  /// Aus dem Posteingang übernommen (lib/mail/import.ts).
+  mailImports     MailImport[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
@@ -1164,4 +1169,44 @@ model PlaceVisit {
   @@index([userId])
   @@index([projectId])
   @@index([topicId])
+}
+
+/// Posteingang (lib/mail): EIN IMAP-Postfach je Nutzer, nur lesend. Das
+/// Passwort liegt verschlüsselt (secret-box, Zweck `mail.imap`) und geht nie
+/// an den Browser. Mail-Inhalte werden hier NICHT gespeichert.
+model MailAccount {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Hostname des IMAP-Servers (klein, ohne Schema/Port; lib/mail/target.ts).
+  host          String
+  port          Int
+  username      String
+  passwordEnc   String
+  /// Gewählte Ordner bzw. Gmail-Labels (höchstens 10) als JSON-Liste aus
+  /// { path, delimiter, subfolders } — lib/mail/folders.ts. Leer = noch keine Wahl.
+  folders       Json      @default("[]")
+  /// SHA-256 aus Host und Benutzername: Kennung des Postfachs für MailImport,
+  /// übersteht „Verbindung entfernen“ und neu verbinden.
+  mailboxKey    String
+  lastCheckedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+/// Zuordnung „Mail übernommen → Notiz“ (Erkennen doppelter Übernahmen). Nur
+/// Prüfwerte: Message-ID als SHA-256, kein Betreff, kein Absender.
+model MailImport {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mailboxKey String
+  /// SHA-256 der Message-ID (ohne <>), ersatzweise aus Ordner, UIDVALIDITY und UID.
+  messageKey String
+  noteId     String
+  note       Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, mailboxKey, messageKey])
+  @@index([noteId])
 }

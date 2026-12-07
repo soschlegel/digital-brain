@@ -167,6 +167,17 @@ erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
 kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
 nach 24 Stunden (einstellbar).
 
+**Posteingang: E-Mails übernehmen (optional).** Hat ein Admin es
+eingeschaltet, verbindet jede Person ihr eigenes Postfach per IMAP mit
+(App-)Passwort, nur lesend, und wählt bis zu zehn Ordner bzw. Gmail-Labels
+(auch mit Unterordnern). Die App zeigt deren Mails — dieselbe Mail in mehreren
+Labels nur einmal —, HTML-Mails nur als Text und ohne Bilder. Auf Wunsch wird
+eine Mail zur Notiz am gewählten Ort, jeder gewählte Anhang zu einer Datei
+daneben; doppelte Übernahmen erkennt sie. Die App verschickt, löscht,
+verschiebt und markiert im Postfach nichts; das Passwort liegt verschlüsselt,
+Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
+Postfächer nicht.
+
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen

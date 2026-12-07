@@ -15,6 +15,8 @@ import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { Section } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
 import { getDropUsage, latestDrop } from "@/lib/drops/service";
+import { mailInboxNavState } from "@/lib/mail/account";
+import { cachedPendingMail } from "@/lib/mail/inbox";
 import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
@@ -49,14 +51,14 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
 
 /**
  * Startseite nach der Anmeldung (docs/komponenten/uebersicht.md): Kacheln
- * (heute fällig, Transfer), zuletzt Geändertes (nur Lesbares, gefiltert in
+ * (heute fällig, Posteingang falls verbunden, Transfer), zuletzt Geändertes (nur Lesbares, gefiltert in
  * lib/overview über lib/access), Schnellnotiz, Aufgaben. Neue Nutzer ohne
  * Projekt sehen stattdessen den Einstieg „Erstes Projekt anlegen“.
  */
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string }> }) {
   const actor = await requirePageActor();
   const now = new Date();
-  const [projects, recent, targets, drops, lastDrop, openTasks, today] = await Promise.all([
+  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
     listNoteTargets(actor),
@@ -64,7 +66,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     latestDrop(actor),
     listOverviewTasks(actor, 8),
     todayOverview(actor, now),
+    mailInboxNavState(actor),
   ]);
+  // Posteingang-Kachel nur mit eingeschaltetem und verbundenem Postfach; die Zahl nur aus dem Zwischenspeicher.
+  const inbox = mail.enabled && mail.connected;
+  const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
   const editable = new Set(targets.map((t) => t.value));
   // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
   const dueRows = [...today.overdue, ...today.today];
@@ -90,7 +96,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
       <InstallHint />
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3.5" data-testid="overview-tiles">
+      <div className={`grid gap-2 sm:gap-3.5 ${inbox ? "grid-cols-3" : "grid-cols-2"}`} data-testid="overview-tiles">
         <Tile
           href="#heute"
           label="Heute fällig"
@@ -99,6 +105,20 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           detail={due === 0 ? "Nichts fällig" : dueRows.slice(0, 2).map((t) => t.text).join(" · ")}
           testId="tile-today"
         />
+        {inbox && (
+          <Tile
+            href="/posteingang"
+            label="Posteingang"
+            value={pendingMail ? (pendingMail.count === 1 ? "1 Mail" : `${pendingMail.count} Mails`) : "Öffnen"}
+            short={pendingMail ? `${pendingMail.count} Mails` : "→ Posteingang"}
+            detail={
+              pendingMail
+                ? `noch nicht übernommen${pendingMail.folders.length ? ` · ${pendingMail.folders.join(", ")}` : ""}`
+                : "Mails aus deinen gewählten Ordnern"
+            }
+            testId="tile-inbox"
+          />
+        )}
         <Tile
           href="/transfer"
           label="Transfer"

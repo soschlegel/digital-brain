@@ -11,6 +11,8 @@ import { Sidebar, type ShellNavItem } from "@/components/shell/sidebar";
 import { VisitTracker } from "@/components/shell/visit-tracker";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
+import { mailInboxNavState } from "@/lib/mail/account";
+import { cachedPendingMail } from "@/lib/mail/inbox";
 import { SIDEBAR_COLLAPSED, sidebarCookieName } from "@/lib/navigation/cookie";
 import { loadSidebar } from "@/lib/navigation/service";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
@@ -38,17 +40,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSessionState();
   const jar = await cookies();
   // Zähler und Baum dürfen keine Seite verhindern — im Fehlerfall leer.
-  const [tasks, projects] = await Promise.all([
+  const [tasks, projects, mail] = await Promise.all([
     navTaskCounts(actor).catch(() => ({ dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false })),
     loadSidebar(actor).catch((err: unknown) => {
       console.error("[seitenleiste]", err);
       return [];
     }),
+    // Posteingang nur, wenn ein Admin ihn eingeschaltet und die Person ihr Postfach verbunden hat.
+    mailInboxNavState(actor),
   ]);
   const due = tasks.dueToday + tasks.overdueAll;
+  const inbox = mail.enabled && mail.connected;
+  // Zähler nur aus dem Zwischenspeicher der Liste (nie IMAP beim Seitenaufruf).
+  const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
 
   // Seitenleiste: „Heute“ springt zur Zusammenfassung auf der Übersicht.
-  // „Notizen“ (Paket B) und „Posteingang“ kommen hier dazu, sobald es sie gibt.
+  // „Notizen“ kommt mit Paket B dazu.
   const sideItems: ShellNavItem[] = [
     { href: "/", label: "Übersicht", icon: "home", current: "exact" },
     {
@@ -61,6 +68,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       badge: tasks.overdue,
       badgeLabel: `${tasks.overdue} überfällig`,
     },
+    ...(inbox
+      ? [
+          {
+            href: "/posteingang",
+            label: "Posteingang",
+            icon: "inbox" as const,
+            count: pendingMail?.count,
+            countLabel: pendingMail ? `${pendingMail.count} noch nicht übernommen` : undefined,
+          },
+        ]
+      : []),
     { href: "/projekte", label: "Projekte", icon: "folder", current: "exact" },
     { href: "/transfer", label: "Transfer", icon: "transfer" },
   ];
@@ -88,6 +106,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const releases = releaseNotes();
   const cookieName = seenCookieName(actor.userId);
   const whatsNew = releasesSince(releases, jar.get(cookieName)?.value);
+  // Am Handy steht der Posteingang unter „Mehr“ (die Leiste unten hat keinen Platz mehr).
+  const moreItems: NavItem[] = inbox ? [{ href: "/posteingang", label: "Posteingang" }, ...accountItems] : accountItems;
   const collapsed = jar.get(sidebarCookieName(actor.userId))?.value === SIDEBAR_COLLAPSED;
 
   return (
@@ -116,7 +136,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Eine Echtzeitverbindung je Tab für alle Seiten (Transfer, Indexstatus). */}
         <RealtimeProvider>{children}</RealtimeProvider>
       </main>
-      <BottomNav items={bottomItems} more={accountItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
+      <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
       <VisitTracker projects={projects} />
       <AppBadge count={tasks.overdue} enabled={tasks.appBadge} />
       {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}

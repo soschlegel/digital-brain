@@ -147,11 +147,11 @@ test("Punkt „Neues“ nach Änderung durch andere Person, weg nach dem Besuch"
   const dot = sidebarProject(page, slug).getByTestId("new-dot");
   await expect(dot).toBeVisible();
   await expect(dot).toContainText("Neues seit deinem letzten Besuch");
-  // Der Besuch wird per Server Action gespeichert — auf sie warten, bevor neu geladen wird.
-  const visit = page.waitForRequest((r) => r.method() === "POST" && Boolean(r.headers()["next-action"]));
+  // Der Besuch wird über /api/besuch gespeichert — auf die Antwort warten, bevor neu geladen wird.
+  const visit = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/besuch"));
   await sidebarProject(page, slug).getByRole("link", { name: new RegExp(name) }).click();
   await expect(page.getByTestId("project-title")).toHaveText(name);
-  await (await visit).response();
+  expect((await (await visit).response())?.status()).toBe(204);
   // Beim Öffnen sofort weg, nach dem Neuladen (Besuch gespeichert) ebenso.
   await expect(dot).toHaveCount(0);
   await page.goto("/");

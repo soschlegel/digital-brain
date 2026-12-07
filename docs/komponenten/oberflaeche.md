@@ -34,8 +34,12 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   rote Zahl (`nav-badge`) = überfällige ohne stumme Orte (wie bisher, auch
   fürs App-Symbol). Beides aus `navTaskCounts` (`lib/reminders/today.ts`)
   mit **einer** Aufgabenabfrage.
-- **Notizen** (Paket B) und **Posteingang** fehlen bewusst, bis es die
-  Seiten gibt — keine toten Punkte. „Projekte“ führt zur Projektliste.
+- **Posteingang** (nach „Heute“) nur, wenn eingeschaltet und verbunden
+  ([posteingang.md](posteingang.md)); Zahl der noch nicht übernommenen Mails
+  nur aus dem Zwischenspeicher (`cachedPendingMail`, kein IMAP beim
+  Seitenaufruf). Am Handy steht er unter „Mehr“. **Notizen** (Paket B)
+  fehlt bewusst, bis es die Seite gibt — keine toten Punkte. „Projekte“
+  führt zur Projektliste.
 - **Projektbaum** (`components/shell/project-tree.tsx`, auch in der
   Schublade): Projekte mit Farbkachel und Schloss bei „privat“, Knopf mit
   `aria-expanded`/`aria-controls` klappt die sichtbaren Topics auf; das
@@ -67,9 +71,12 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   (`… WHERE "topicId" IS NULL` bzw. `IS NOT NULL`, wie bei `ApiKeyScope`);
   `recordVisit` schreibt per `INSERT … ON CONFLICT` und überschreibt nie
   einen jüngeren Zeitpunkt. Gespeichert wird **im Browser** ausgelöst
-  (`components/shell/visit-tracker.tsx` → Server Action
-  `recordVisitAction`), sobald die Adresse einen Ort zeigt — auch beim
-  Wechsel der Reiter. Nicht beim Rendern: Next.js lädt verlinkte Seiten im
+  (`components/shell/visit-tracker.tsx` → `POST /api/besuch`, JSON mit
+  Herkunftsprüfung wie die übrigen schreibenden Route-Handler, Antwort 204),
+  sobald die Adresse einen Ort zeigt — auch beim Wechsel der Reiter. Ein
+  Route-Handler statt einer Server Action, weil Next.js die Actions eines
+  Tabs nacheinander abarbeitet und die Meldung sonst Aktionen der Person
+  aufhielte. Nicht beim Rendern: Next.js lädt verlinkte Seiten im
   Voraus, ein Rendern wäre noch kein Besuch.
 - **Neu** ist ein Ort, wenn das AuditLog dort nach dem Besuch eine
   Inhaltsänderung (`CONTENT_ACTIONS` in `lib/navigation/service.ts`:

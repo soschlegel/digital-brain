@@ -152,6 +152,25 @@ lehnt die App ohnehin selbst ab.
 | Statt des Artikels steht ein Cookie-Banner oder eine Anmeldeseite im Text | Die Seite zeigt ohne Cookies bzw. Anmeldung nur das. | Kein Fehler; der Abruf schickt bewusst keine Cookies und keine Zugangsdaten. |
 | Nach dem Einschalten dauert es lange, bis alle alten Links abgerufen sind | Der Bestand wird gedrosselt eingereiht (ein Link alle 3 Sekunden, je Host mit Abstand). | Abwarten; die Seiten aktualisieren sich von selbst. |
 
+## Posteingang (E-Mail per IMAP)
+
+Mit **Verwaltung → Administration → Posteingang** eingeschaltet, verbindet
+sich der **Server** (Dienst `app`, nicht der Worker) beim Öffnen des
+Posteingangs mit dem Mailserver, den eine Person eingetragen hat — nur über
+TLS auf Port **993** oder **143** (STARTTLS), nur zu öffentlichen Adressen
+([Beschreibung](../komponenten/posteingang.md)). Wer den App-Container
+ausgehend beschränkt, erlaubt ihm dafür 993/143 und DNS. Keine neue Variable.
+Fehlermeldungen stehen direkt in der App (Einstellungen → Posteingang), nicht
+im Log; Passwörter erscheinen nirgends.
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| „Anmeldung abgelehnt“ | Falsches Passwort, oder der Anbieter verlangt ein App-Passwort bzw. lässt IMAP mit Passwort gar nicht zu. | App-Passwort anlegen, IMAP beim Anbieter freischalten ([Hilfe](../anwender/20-posteingang.md#app-passwort)). |
+| „Zeitlimit“ oder „nicht erreichbar“ bei jedem Postfach | Der App-Container erreicht 993/143 nicht. | Firewall/Docker-Netz für 993/143 und DNS öffnen. |
+| „Dieser Server ist nicht erlaubt“ | Gewollt: Mailserver im eigenen Netz oder mit privater DNS-Antwort werden nie angesprochen. | Kein Fehler — nur öffentliche Mailserver. |
+| „Zertifikat … ungültig“ | Selbst ausgestelltes oder abgelaufenes Zertifikat, falscher Name. | Den offiziellen Servernamen des Anbieters verwenden. |
+| „Das gespeicherte Passwort lässt sich nicht mehr lesen“ | `AUTH_SECRET` wurde geändert. | Passwort unter Einstellungen → Posteingang neu eingeben. |
+
 ## Sicherung nach GitHub
 
 Ist an einem Projekt oder Topic eine **Sicherung nach GitHub** eingerichtet

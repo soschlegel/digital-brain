@@ -80,6 +80,17 @@ Worker, den Ordner als `GITHUB_FAKE_GIT_ROOT` an Playwright (dort legt die
 Spec Bare-Repos an). Kein Test spricht github.com an
 ([github-sicherung.md](github-sicherung.md#tests-ohne-github)).
 
+**IMAP-Schein-Server** (`scripts/imap-fake.mjs`): TLS mit einem beim Start
+erzeugten, selbst ausgestellten Zertifikat (eigene kleine DER-Kodierung, kein
+Zusatzpaket), versteht die Befehle, die imapflow für den Posteingang schickt
+(LOGIN, LIST/LSUB mit `\Noselect` und verschachtelten Ordnern, EXAMINE, FETCH
+mit PEEK), lehnt alles Ändernde ab und vermerkt es (`writes`, `seenCount`).
+Vitest startet ihn im Test (`tests/mail/imap.test.ts`, `tests/db/mail.db.test.ts`)
+und gibt die Test-Ausnahme direkt mit; `scripts/e2e.mjs` startet ihn mit festen
+Testdaten (`e2eMailboxes`: „Brain“, „Brain/Rechnungen“ mit derselben Mail,
+`[Gmail]`) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
+Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenbank.
+
 ## Befehle auf einen Blick
 
 | Befehl | Was läuft | Braucht |
