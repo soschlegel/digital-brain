@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler
+## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler ([#87](https://github.com/soschlegel/digital-brain/pull/87))
 
 - **Neu: Schnellwechsler.** Strg+K (am Mac ⌘K), die Taste `/` oder ein
   Klick auf **Suchen oder springen …** öffnen ein Feld, mit dem du per
