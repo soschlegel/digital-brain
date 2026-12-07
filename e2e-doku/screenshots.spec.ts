@@ -22,6 +22,7 @@ import path from "node:path";
 
 import { chromium, expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
+import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
@@ -431,6 +432,17 @@ flowchart LR
   await expect(page.getByTestId("mcp-connect")).toBeVisible();
   await shot(page, "api-keys");
   await shot(page, "ki-verbinden", page.getByTestId("mcp-connect"));
+
+  // ABAP-Ansicht: erfundenes abapGit-Projekt mit tiefer Paketstruktur, per ZIP-Import über die Oberfläche.
+  await page.goto(`${projectUrl}/repos`);
+  const zipForm = page.getByTestId("zip-import");
+  await zipForm.locator("summary").click();
+  await zipForm.getByLabel("ZIP-Datei").setInputFiles({ name: "zdemo-haustechnik.zip", mimeType: "application/zip", buffer: await zipFiles(deepAbapProject("FULL")) });
+  await zipForm.getByRole("button", { name: "ZIP importieren" }).click();
+  await expect(page.getByTestId("import-summary")).toBeVisible();
+  await page.goto(`${projectUrl}/repos/zdemo-haustechnik/abap?paket=${encodeURIComponent("src/zdemo_core/zdemo_core_model")}`);
+  await expect(page.getByTestId("abap-objects")).toBeVisible();
+  await shot(page, "abap-paketbaum");
 
   // Erinnerungen: Push auf diesem Gerät eingeschaltet. Eigener Browser in der
   // vollen Chromium-Fassung (die Headless-Shell verweigert Mitteilungen immer),

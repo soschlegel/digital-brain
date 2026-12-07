@@ -7,6 +7,29 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.3 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten
+
+- **Neu: Paketbaum.** Die Ansicht **ABAP-Objekte** zeigt die Pakete jetzt
+  als aufklappbaren Baum wie im SAP-System, mit Beschreibung und der Zahl
+  der Objekte direkt im Paket und mit allen Unterpaketen. Die Paketnamen
+  bildet die App aus den Ordnern nach der Ordnerlogik von abapGit (FULL,
+  PREFIX, MIXED). Den Namen des obersten Pakets kennt das Repo nicht; er
+  steht als **(Wurzelpaket)**, abgeleitete Namen darunter beginnen mit „…“.
+  Oben stehen Startordner, Ordnerlogik und Hauptsprache.
+- **Filtern über alle Ebenen:** Das Feld **Filtern** findet Objekte und
+  Pakete auch tief im Baum und klappt den Weg dorthin auf.
+- **Objektseite:** Oben steht der Weg durch die Pakete; **im Paket …**
+  führt zurück in den Baum, genau an diese Stelle. Neu sind die Abschnitte
+  **Übersetzungen** (je Sprache eine Tabelle mit Original und Übersetzung)
+  und **Basisinfo** bei CDS-Views (genutzte Datenquellen und Assoziationen).
+- **ZIP-Import mit Zusammenfassung:** Nach dem Import steht oben im Repo,
+  was im ZIP war, zum Beispiel „240 Dateien in 18 Ordnern übernommen · 18
+  Pakete, 96 Objekte“. Fehlt ein Unterpaket, sieht man so sofort, dass es
+  schon im ZIP fehlte.
+- **KI-Assistenten** lesen ABAP-Repos jetzt gezielt: Paketbaum, Objektlisten
+  nach Paket, Art oder Name und ein ganzes Objekt mit allen Teilen in einem
+  Schritt. Repos bleiben für Assistenten schreibgeschützt.
+
 ## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert ([#85](https://github.com/soschlegel/digital-brain/pull/85))
 
 - **Neu: Notizen auf einen Blick.** Der Punkt **Notizen** in der

@@ -124,7 +124,8 @@ Profil ganz (`projekt-einstellungen`) und Export und Sicherung
 (`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
 (`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
 Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
-`-liste`, `-notiz`). Vor jedem Bild
+`-liste`, `-notiz`), dazu den ABAP-Paketbaum (`abap-paketbaum`, ein
+erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse

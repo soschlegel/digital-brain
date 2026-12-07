@@ -39,4 +39,4 @@ export {
   type UpdateRepoInput,
 } from "./service";
 export type { ChangedFile, CommitDiff, CommitInfo, FilePatch, GitRef, TreeEntry } from "./repo-git";
-export { gitUrlPath, repoCommitHref, repoFileHref, repoHref, repoLogHref, repoSettingsHref, repoTreeHref, reposHref } from "./links";
+export { gitUrlPath, repoAbapHref, repoAbapPackageHref, repoCommitHref, repoFileHref, repoHref, repoLogHref, repoSettingsHref, repoTreeHref, reposHref } from "./links";
