@@ -264,6 +264,18 @@ export function canRunGithubBackup(actor: Actor, ctx: ProjectAccessContext, topi
 }
 
 /**
+ * Posteingang (lib/mail): das EIGENE IMAP-Postfach verbinden, lesen und Mails
+ * daraus übernehmen — nur über die Web-Sitzung. API-Keys (MCP) bekommen
+ * keinen Zugriff: Ein Postfach enthält fremde Post, die nie automatisch
+ * zu einem Assistenten fließen soll. Ein fremdes Postfach gibt es in keiner
+ * Rolle, auch nicht für Admins — die Dienste lesen immer nur das Konto des
+ * Akteurs selbst. Übernommene Notizen sind danach normale Inhalte.
+ */
+export function canUseMailInbox(actor: Actor): boolean {
+  return actor.kind === "session";
+}
+
+/**
  * Darf der Akteur seine EIGENE Transfer-Ablage so nutzen? (Wem ein Eintrag
  * gehört, prüft der Dienst.) Ablegen (`send`) ab SEND, Lesen (`read`, auch
  * Inhalt) nur READ_SEND. Verlängern, Löschen und Übernehmen (`manage`) nur

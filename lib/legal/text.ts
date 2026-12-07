@@ -24,6 +24,8 @@ export type LegalContext = {
   linkFetch: boolean;
   /** Eingerichtete, eingeschaltete KI-Endpunkte nach Art (lib/llm/endpoints.ts, llmLegalState) — ohne Namen. */
   llm?: { local: boolean; external: boolean };
+  /** Posteingang (E-Mail per IMAP) ist eingeschaltet (lib/mail/settings.ts). */
+  mailInbox?: boolean;
 };
 
 /** Empfänger „KI-Auswertung“ — nur, wenn Endpunkte eingerichtet sind; Namen der Endpunkte werden nicht genannt. */
@@ -47,7 +49,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "29.11.2026, Fassung 4";
+export const LEGAL_VERSION = "07.12.2026, Fassung 5";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -103,12 +105,19 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         // Fester Bestandteil: Jede Person kann Push selbst einschalten — kein Schalter des Betreibers.
         "Push-Dienst deines Browsers (zum Beispiel Google, Mozilla, Apple, Microsoft): Nur wenn du unter „Einstellungen → Erinnerungen“ Push auf einem Gerät einschaltest, schickt der Server Erinnerungen an Aufgaben über den Push-Dienst, den dein Browser vorgibt. Der Dienst erhält die Geräteadresse, die dein Browser dafür angelegt hat, und die Mitteilung verschlüsselt — den lesbaren Inhalt nicht. Er sieht die IP-Adresse des Servers und den Zeitpunkt. Gespeichert werden in der App die Geräteadresse samt Schlüssel, eine grobe Gerätebezeichnung (zum Beispiel „Android · Chrome“), deine Einstellungen und welche Erinnerungen schon gesendet wurden. Mit „Ausschalten“ oder „Entfernen“ wird die Geräteadresse gelöscht.",
         ...llmRecipients(ctx.llm),
+        ...(ctx.mailInbox
+          ? [
+              "Dein E-Mail-Anbieter (nur, wenn du unter „Einstellungen → Posteingang“ ein Postfach verbindest): Der Server meldet sich mit den von dir eingegebenen Zugangsdaten verschlüsselt (TLS) beim angegebenen Mailserver an und liest die Mails der von dir gewählten Ordner. Der Anbieter sieht dabei die IP-Adresse des Servers und den Zeitpunkt. Die App verschickt, löscht, verschiebt und markiert dort nichts.",
+            ]
+          : []),
         ...(linkFetch
           ? [
               "Zielseiten gespeicherter Links: Der Betreiber hat den Abruf eingeschaltet. Speicherst du einen Link (oder änderst seine Adresse oder wählst „Neu abrufen“), ruft der Server diese eine Seite ab, um ihren Text durchsuchbar zu machen. Der Betreiber der Zielseite sieht dabei die IP-Adresse des Servers, den Zeitpunkt und die abgerufene Adresse. Von dir wird nichts mitgeschickt — kein Cookie, keine Anmeldung, kein Name, kein Hinweis auf dein Konto. Weitere Seiten oder eingebettete Inhalte lädt der Server nicht.",
               "Ansonsten bleiben alle Daten auf dem Server des Betreibers. Darüber hinaus lädt die App nichts aus dem Internet nach.",
             ]
-          : ["Ansonsten bleiben alle Daten auf dem Server des Betreibers. Die App selbst lädt nichts aus dem Internet nach und ruft keine gespeicherten Links ab."]),
+          : ctx.mailInbox
+            ? ["Ansonsten bleiben alle Daten auf dem Server des Betreibers. Darüber hinaus lädt die App nichts aus dem Internet nach und ruft keine gespeicherten Links ab."]
+            : ["Ansonsten bleiben alle Daten auf dem Server des Betreibers. Die App selbst lädt nichts aus dem Internet nach und ruft keine gespeicherten Links ab."]),
       ],
     },
   ];
@@ -126,6 +135,21 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
       ],
       after: [
         "Die über Google-Schnittstellen erhaltenen Daten werden ausschließlich für diese Funktionen verwendet. Sie werden nicht an Dritte weitergegeben, nicht für Werbung genutzt und nicht zum Trainieren von KI-Modellen verwendet. Die Nutzung entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).",
+      ],
+    });
+  }
+
+  if (ctx.mailInbox) {
+    sections.push({
+      title: "Posteingang (E-Mail)",
+      paragraphs: [
+        "Der Betreiber hat den Posteingang eingeschaltet. Jede Person kann ihr eigenes Postfach per IMAP verbinden; niemand sonst — auch kein Admin — kann es in der App sehen.",
+      ],
+      items: [
+        "Gespeichert werden Server, Port, Benutzername, die gewählten Ordner und das Passwort bzw. App-Passwort. Das Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt. „Verbindung entfernen“ löscht diese Angaben.",
+        "Mails werden beim Aufruf vom Mailserver gelesen und nur angezeigt. Absender, Betreff und Datum der Liste hält der Server dafür höchstens wenige Minuten im Arbeitsspeicher, nicht in der Datenbank.",
+        "Erst wenn du eine Mail ausdrücklich übernimmst, entsteht daraus eine Notiz (mit Absender, Empfängern, Datum und Text) und je gewähltem Anhang eine Datei — mit denselben Rechten und derselben Speicherdauer wie jede andere Notiz am gewählten Ort. Damit eine Mail nicht versehentlich doppelt übernommen wird, merkt sich die App einen Prüfwert ihrer Kennung (Message-ID) und die entstandene Notiz.",
+        "Inhalte der Mails werden nicht an Dritte weitergegeben. Was für Notizen gilt (Suchindex, Termin-Erkennung, gegebenenfalls KI-Auswertung am Ort), gilt auch für übernommene Mails.",
       ],
     });
   }

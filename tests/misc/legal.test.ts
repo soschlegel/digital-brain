@@ -80,4 +80,21 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
       expect(text).toContain("verschlüsselt — den lesbaren Inhalt nicht");
       expect(text).toContain("Geräteadresse");
     }
-  });});
+  });
+
+  it("Posteingang: nur eingeschaltet genannt — Empfänger Mailanbieter, eigener Abschnitt zu Speicherung und Löschung", () => {
+    expect(privacySections(base).some((s) => s.title === "Posteingang (E-Mail)")).toBe(false);
+    expect(flat(privacySections(base))).not.toContain("E-Mail-Anbieter");
+    const an = privacySections({ ...base, mailInbox: true });
+    const empf = flat([an.find((s) => s.title === "Empfänger")!]);
+    expect(empf).toContain("Dein E-Mail-Anbieter");
+    expect(empf).toContain("IP-Adresse des Servers");
+    expect(empf).toContain("verschickt, löscht, verschiebt und markiert dort nichts");
+    expect(empf).not.toContain("Die App selbst lädt nichts aus dem Internet nach");
+    const p = flat([an.find((s) => s.title === "Posteingang (E-Mail)")!]);
+    expect(p).toContain("verschlüsselt in der Datenbank");
+    expect(p).toContain("auch kein Admin");
+    expect(p).toContain("nicht in der Datenbank");
+    expect(p).toContain("„Verbindung entfernen“ löscht");
+  });
+});

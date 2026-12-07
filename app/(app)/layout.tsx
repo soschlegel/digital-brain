@@ -10,6 +10,7 @@ import { AppBadge } from "@/components/reminders/app-badge";
 import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
+import { mailInboxNavState } from "@/lib/mail/account";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
 import { overdueCount } from "@/lib/reminders/today";
@@ -47,7 +48,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Seltener gebraucht: oben im Konto-Menü, schmal unter „Mehr“. Die
   // Benutzerverwaltung steht direkt darin (sonst nur über den Reiter der
   // Verwaltung erreichbar). Nur Admins — die Seiten prüfen selbst.
+  // Posteingang nur, wenn ein Admin ihn eingeschaltet und die Person ihr Postfach verbunden hat.
+  const mail = await mailInboxNavState(actor);
   const accountItems: NavItem[] = [
+    ...(mail.enabled && mail.connected ? [{ href: "/posteingang", label: "Posteingang" }] : []),
     { href: "/einstellungen", label: "Einstellungen" },
     { href: "/hilfe", label: "Hilfe" },
     // Führt zu Einstellungen → App; in der installierten App ausgeblendet.

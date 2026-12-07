@@ -64,6 +64,27 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 - Update-Hinweis: Worker und Bibliothek müssen dieselbe Version haben; die
   Route prüft das über die Adresse. pdf.js 6 enthält kein `eval` mehr.
 
+## Neu 2026-12-07: `imapflow` und `mailparser` (Posteingang)
+
+- `imapflow` 2.12 (MIT) ist der IMAP-Client des Posteingangs
+  (`lib/mail/imap.ts`), `mailparser` 3.15 (MIT) zerlegt Mails (MIME,
+  Zeichensätze, kodierte Kopfzeilen, Anhänge; `lib/mail/parse.ts`). Beide vom
+  Autor von Nodemailer/EmailEngine, laufend gepflegt (Releases im November
+  bzw. Dezember 2026), eigene Typen. Transitiv u. a. `pino` (Logger von
+  imapflow — in der App abgeschaltet), `socks` (Proxy, ungenutzt), `libmime`,
+  `libqp`, `libbase64`, `iconv-lite`, `encoding-japanese`, `nodemailer`
+  (MIT-0), `html-to-text`/`selderee` (in der App abgeschaltet), `linkify-it`,
+  `tlds`, `he`, `@zone-eu/mailsplit` (MIT oder EUPL — genutzt unter MIT). Alle
+  Lizenzen MIT/MIT-0/BSD und damit passend zu PolyForm Noncommercial. Keine
+  Installationsskripte (`allowScripts` unverändert). `npm audit`: keine neuen
+  Funde (die beiden vorhandenen, `cross-spawn` und `minimatch`, betreffen nur
+  Werkzeuge).
+- Warum kein eigener IMAP-Client: Literale, Zeichensätze, Modified-UTF-7,
+  STARTTLS-Fallen (Injektion vor dem Handshake) — imapflow behandelt das
+  geprüft. Die App nutzt nur Anmeldung, `LIST`, `EXAMINE` und `FETCH` mit PEEK.
+- Nur Server (Web-Prozess); zur Laufzeit aus `node_modules` geladen
+  (`scripts/build-server.mjs` bündelt Pakete nicht).
+
 ## Neu 2026-11-29: `htmlparser2` (Abruf von Link-Zielseiten, Issue #52)
 
 - `htmlparser2` ^12.0.0 (MIT, Projekt `fb55`) liest das HTML abgerufener
