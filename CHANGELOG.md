@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert
+## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert ([#85](https://github.com/soschlegel/digital-brain/pull/85))
 
 - **Neu: Notizen auf einen Blick.** Der Punkt **Notizen** in der
   Seitenleiste zeigt alle Notizen, die du lesen darfst, in drei Spalten:
