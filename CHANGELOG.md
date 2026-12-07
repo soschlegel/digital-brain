@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-07.4 — Neue Oberfläche: Seitenleiste, Projektfarben
+## 2026-12-07.4 — Neue Oberfläche: Seitenleiste, Projektfarben ([#84](https://github.com/soschlegel/digital-brain/pull/84))
 
 - **Neu: Seitenleiste.** Statt der Kopfzeile steht links eine Leiste mit
   der Suche („Suchen oder springen …“, auch mit `/` oder Strg+K), den
