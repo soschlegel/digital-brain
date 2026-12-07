@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-07.3 — Posteingang: mehrere Postfächer
+## 2026-12-07.3 — Posteingang: mehrere Postfächer ([#83](https://github.com/soschlegel/digital-brain/pull/83))
 
 - **Neu: bis zu fünf Postfächer.** Unter **Einstellungen → Posteingang**
   verbindest du mit **+ Postfach** weitere Postfächer, etwa „Privat“ und
