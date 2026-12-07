@@ -1,0 +1,69 @@
+/**
+ * Kurzer Zwischenspeicher der Kopfzeilen im Arbeitsspeicher des
+ * Server-Prozesses — bewusst NICHT in der Datenbank: Mail-Inhalte sollen nie
+ * dauerhaft liegen, und nach einem Neustart ist er einfach leer.
+ *
+ * Je Nutzer ein Eintrag (die zusammengeführte Liste aller gewählten Ordner),
+ * höchstens CACHE_TTL_MS alt und nur gültig für denselben Stand der
+ * Verbindung (`fingerprint`: Konto-Id und Änderungszeit). „Aktualisieren“,
+ * Speichern und „Verbindung entfernen“ leeren ihn. Er enthält nur, was die
+ * Liste zeigt (Absender, Betreff, Datum, Größe, Ordner) — nie Text oder Anhänge.
+ */
+import type { MailAddress } from "./text";
+
+export const CACHE_TTL_MS = 5 * 60_000;
+const MAX_USERS = 500;
+
+/** Eine Mail der Liste; dieselbe Mail (gleiche Message-ID) in mehreren Ordnern nur einmal. */
+export type MailListItem = {
+  /** Kennung zum Öffnen (lib/mail/folders.ts, mailRef) — aus dem ersten Ordner. */
+  ref: string;
+  subject: string;
+  from: MailAddress[];
+  date: Date | null;
+  size: number;
+  hasAttachments: boolean;
+  /** Prüfwert für „schon übernommen“ (lib/mail/text.ts, messageKeyOf). */
+  messageKey: string;
+  /** Alle gewählten Ordner/Labels, in denen die Mail liegt. */
+  folders: string[];
+};
+
+export type CachedInbox = {
+  items: MailListItem[];
+  /** Abgefragte Ordner mit Trennzeichen (für Anzeige und Filter). */
+  folders: Array<{ path: string; delimiter: string | null; total: number }>;
+  /** Gewählte, aber nicht (mehr) vorhandene Ordner. */
+  missing: string[];
+  /** Wegen der Obergrenze ausgelassene Ordner. */
+  capped: number;
+  /** Ältere Mails wurden je Ordner nicht mehr geholt. */
+  truncated: boolean;
+};
+
+type Entry = { fingerprint: string; at: number; value: CachedInbox };
+
+const entries = new Map<string, Entry>();
+
+export function getCachedInbox(userId: string, fingerprint: string, now = Date.now()): { value: CachedInbox; at: Date } | null {
+  const e = entries.get(userId);
+  if (!e || e.fingerprint !== fingerprint || now - e.at > CACHE_TTL_MS) return null;
+  return { value: e.value, at: new Date(e.at) };
+}
+
+export function setCachedInbox(userId: string, fingerprint: string, value: CachedInbox, now = Date.now()): void {
+  if (!entries.has(userId) && entries.size >= MAX_USERS) {
+    const oldest = [...entries.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) entries.delete(oldest[0]);
+  }
+  entries.set(userId, { fingerprint, at: now, value });
+}
+
+export function clearMailCache(userId: string): void {
+  entries.delete(userId);
+}
+
+/** Nur für Tests. */
+export function resetMailCache(): void {
+  entries.clear();
+}

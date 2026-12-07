@@ -133,16 +133,30 @@ export async function checkTarget(raw: string | URL, opts: Pick<SafeFetchOptions
 
   // Der WHATWG-Parser entfernt Standard-Ports; steht einer da, ist es ein anderer.
   if (url.port) throw new PageFetchError("blocked", `Nur der Standard-Port wird abgerufen (nicht ${url.port}).`);
+  return { url, addresses: await resolvePublicHost(host, opts.lookup) };
+}
+
+/**
+ * Löst einen Host auf und verlangt, dass JEDE Adresse öffentlich ist — die
+ * gemeinsame SSRF-Prüfung für alles, was der Server an eine von Nutzern
+ * genannte Adresse schickt (Link-Abruf, IMAP-Posteingang in lib/mail). Wirft
+ * `PageFetchError` (`blocked` bei interner Adresse/internem Namen, `failed`
+ * bei DNS-Fehlern). Die Aufrufer verbinden danach nur mit genau diesen
+ * Adressen (kein zweites DNS, kein Rebinding).
+ */
+export async function resolvePublicHost(rawHost: string, lookup?: LookupFn): Promise<Array<{ address: string; family: number }>> {
+  const host = bareHost(rawHost);
+  if (!host) throw new PageFetchError("blocked", "Adresse ohne Host.");
   if (isIP(host)) {
     if (!isPublicAddress(host)) throw new PageFetchError("blocked", "Interne Adressen werden nicht abgerufen.");
-    return { url, addresses: [{ address: host, family: isIP(host) }] };
+    return [{ address: host, family: isIP(host) }];
   }
   if (INTERNAL_NAME.test(host) || !host.replace(/\.$/, "").includes(".")) {
     throw new PageFetchError("blocked", "Interne Adressen werden nicht abgerufen.");
   }
   let addrs: Array<{ address: string; family: number }>;
   try {
-    addrs = await (opts.lookup ?? defaultLookup)(host);
+    addrs = await (lookup ?? defaultLookup)(host);
   } catch {
     throw new PageFetchError("failed", `Host ${host} lässt sich nicht auflösen.`, true);
   }
@@ -153,8 +167,7 @@ export async function checkTarget(raw: string | URL, opts: Pick<SafeFetchOptions
     if (!isPublicAddress(a.address)) throw new PageFetchError("blocked", "Der Host zeigt auf eine interne Adresse — nicht abgerufen.");
   }
   const seen = new Set<string>();
-  const addresses = addrs.filter((a) => (seen.has(a.address) ? false : (seen.add(a.address), true))).map((a) => ({ address: a.address, family: isIP(a.address) }));
-  return { url, addresses };
+  return addrs.filter((a) => (seen.has(a.address) ? false : (seen.add(a.address), true))).map((a) => ({ address: a.address, family: isIP(a.address) }));
 }
 
 /** `lookup` für den Request: liefert nur die geprüften Adressen (kein zweites DNS). */

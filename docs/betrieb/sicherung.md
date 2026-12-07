@@ -153,6 +153,9 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
   ```
 - **Git-Spiegel mit Token:** jeder Abruf scheitert (Fehlermeldung am Repo);
   Token in den Repo-Einstellungen neu eintragen.
+- **Posteingang:** Die IMAP-Passwörter (`mail.imap`) sind nicht mehr lesbar;
+  die App meldet das im Posteingang. Jede Person gibt ihr Passwort unter
+  „Einstellungen → Posteingang“ neu ein.
 - **Push-Erinnerungen:** Der private VAPID-Schlüssel (`push.vapid`) ist
   unlesbar. Die App legt beim nächsten Bedarf ein neues Schlüsselpaar an und
   löscht alle Push-Abos; jede Person schaltet unter **Einstellungen →

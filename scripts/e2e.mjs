@@ -23,6 +23,7 @@ import pg from "pg";
 
 import { startGithubFake } from "./github-fake.mjs";
 import { startGoogleFake } from "./google-calendar-fake.mjs";
+import { E2E_MAIL_PASSWORD, E2E_MAIL_USER, E2E_NOSELECT, e2eMailboxes, startImapFake } from "./imap-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
 import { startPushFake } from "./push-fake.mjs";
 import { startLlmFake } from "./llm-fake.mjs";
@@ -157,6 +158,13 @@ mkdirSync(githubRemotes, { recursive: true });
 serverEnv.GITHUB_BACKUP_TEST_API_URL = githubFake.url;
 serverEnv.GITHUB_BACKUP_TEST_GIT_ROOT = githubRemotes;
 log(`GitHub-Schein-API auf ${githubFake.url}, Ziel-Repos unter ${githubRemotes}`);
+// Schein-IMAP-Server für den Posteingang (TLS mit eigenem Zertifikat): genau
+// dieser Ursprung und dieses Zertifikat sind freigegeben, nur mit dieser
+// *_e2e-Datenbank (lib/mail/target.ts).
+const imapFake = await startImapFake({ users: { [E2E_MAIL_USER]: { password: E2E_MAIL_PASSWORD, mailboxes: e2eMailboxes() } }, noselect: E2E_NOSELECT });
+serverEnv.MAIL_IMAP_TEST_ORIGIN = imapFake.origin;
+serverEnv.MAIL_IMAP_TEST_CA = imapFake.ca;
+log(`IMAP-Schein-Server auf ${imapFake.origin}`);
 mkdirSync(serverEnv.DATA_DIR, { recursive: true });
 // Die Datenbank ist frisch, ihre Kennung also neu: Die Kennungsdatei des
 // letzten Laufs passt nicht mehr (Aufräumen bliebe gesperrt) — der Ordner
@@ -213,6 +221,7 @@ function stopServer() {
   void pushFake.close();
   void llmFake.close();
   void githubFake.close();
+  void imapFake.close();
 }
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
@@ -249,7 +258,7 @@ const pw = await new Promise((resolve) => {
   const child = spawn(node, [bin("@playwright/test/cli.js"), "test", ...pwArgs], {
     stdio: "inherit",
     cwd: root,
-    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, PUSH_FAKE_URL: pushFake.url, LLM_FAKE_URL: llmFake.url, GITHUB_FAKE_GIT_ROOT: githubRemotes },
+    env: { ...process.env, E2E_PORT: PORT, E2E_ADMIN_EMAIL: ADMIN, GOOGLE_FAKE_URL: googleFake.url, LINK_TARGET_URL: linkFake.url, PUSH_FAKE_URL: pushFake.url, LLM_FAKE_URL: llmFake.url, GITHUB_FAKE_GIT_ROOT: githubRemotes, IMAP_FAKE_ORIGIN: imapFake.origin },
   });
   child.on("exit", (code) => resolve({ status: code ?? 1 }));
 });

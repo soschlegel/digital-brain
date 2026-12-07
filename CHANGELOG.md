@@ -7,6 +7,35 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-07.1 — Posteingang: E-Mails übernehmen
+
+- **Neu: Posteingang.** Verbinde unter **Einstellungen → Posteingang** dein
+  E-Mail-Postfach (IMAP mit Passwort bzw. App-Passwort) und wähle bis zu
+  zehn Ordner — bei Gmail sind das deine Labels, auch verschachtelte, auf
+  Wunsch samt Unterordnern. Unter **Posteingang** im Konto-Menü (am Handy
+  unter **Mehr**) siehst du deren Mails, die neuesten zuerst, mit dem
+  Ordner bzw. Label jeder Mail und einem Filter. Liegt eine Mail in mehreren
+  Labels, steht sie nur einmal da.
+- **Mails als Notiz übernehmen.** Eine Mail wird auf Knopfdruck zur Notiz in
+  einem Projekt oder Topic deiner Wahl, mit Von, An, Datum und Betreff oben.
+  Gewählte Anhänge kommen als Dateien daneben und sind in der Notiz
+  verlinkt. Danach wird die Notiz durchsuchbar, Termine werden erkannt, wie
+  bei jeder Notiz. Hast du eine Mail schon übernommen, sagt die App das und
+  zeigt dir die Notiz.
+- **Nur lesend und vorsichtig.** Die App verschickt, löscht, verschiebt und
+  markiert in deinem Postfach nichts. HTML-Mails zeigt sie nur als Text,
+  Bilder und Zählpixel lädt sie nie. Dein Passwort liegt verschlüsselt und
+  wird nie wieder angezeigt; Mails selbst speichert die App erst, wenn du sie
+  übernimmst. Admins und KI-Assistenten sehen dein Postfach nicht.
+- Die Hilfe hat ein neues Thema **Posteingang** mit Tipps zu App-Passwörtern
+  und Gmail-Labels. Manche Anbieter lassen IMAP mit Passwort gar nicht mehr
+  zu; solche Postfächer lassen sich nicht verbinden.
+- Für den Betrieb: Der Posteingang ist zuerst ausgeschaltet; ein Admin
+  schaltet ihn unter Verwaltung → Administration ein. Die Datenschutzerklärung
+  nennt ihn dann (neue Fassung). Das Update ergänzt zwei Tabellen in der
+  Datenbank; vorhandene Daten bleiben unberührt. Keine neue Variable. Der
+  App-Container braucht ausgehend die Ports 993 bzw. 143 zu den Mailservern.
+
 ## 2026-12-04.5 — Inhalte in ein anderes Projekt verschieben ([#81](https://github.com/soschlegel/digital-brain/pull/81))
 
 - **Neu: Verschieben in ein anderes Projekt.** Notizen, Links, Dateien,

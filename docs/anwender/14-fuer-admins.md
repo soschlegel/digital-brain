@@ -135,6 +135,19 @@ Was du wissen solltest, bevor du einschaltest:
 
 Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 
+## Posteingang
+
+Im Reiter **Administration**, Abschnitt **Posteingang (E-Mail per IMAP)**, schaltest du mit **Einschalten** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person ihr eigenes Postfach verbinden und Mails als Notiz übernehmen.
+
+Was du wissen solltest, bevor du einschaltest:
+
+- Der Server verbindet sich dafür mit den Mailservern, die die Leute eintragen. Nur verschlüsselt, nur über die Ports 993 und 143 und nie mit Adressen im eigenen Netz.
+- Die Passwörter liegen verschlüsselt in der Datenbank. Mails selbst speichert die App nicht, nur was jemand ausdrücklich übernimmt.
+- Du als Admin siehst fremde Postfächer nicht, auch nicht in der Verwaltung.
+- Die Datenschutzerklärung nennt den Posteingang, solange er eingeschaltet ist.
+
+Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte Verbindungen bleiben erhalten, werden aber nicht mehr benutzt.
+
 ## KI-Endpunkte
 
 Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten und Inhalte zusammenfassen können (siehe [KI-Auswertung](18-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.
