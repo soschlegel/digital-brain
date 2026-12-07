@@ -22,6 +22,7 @@ import type { HelpLinkKey } from "@/lib/help/links";
 
 import { deleteProjectAction, deleteTopicAction, setProjectPrivacyAction, updateProjectAction, updateTopicAction } from "@/app/(app)/projekte/actions";
 import type { ProjectColor } from "@/lib/projects/colors";
+import { projectIconOf } from "@/lib/projects/icons";
 
 export function SettingsHeading({ title, help, testId }: { title: string; help?: HelpLinkKey; testId?: string }) {
   return (
@@ -57,7 +58,7 @@ function DangerZone({ title, sub, label, confirm, action }: { title: string; sub
   );
 }
 
-/** Profil eines Projekts: Name, Kurzname, Beschreibung, Farbe; Privat (nur Eigentümer); Löschen. */
+/** Profil eines Projekts: Name, Kurzname, Beschreibung, Farbe, Symbol; Privat (nur Eigentümer); Löschen. */
 export function ProjectProfile({ project, color, repoCount, showPrivacy }: { project: Project; color: ProjectColor; repoCount: number; showPrivacy: boolean }) {
   return (
     <div className="flex flex-col gap-7">
@@ -71,6 +72,7 @@ export function ProjectProfile({ project, color, repoCount, showPrivacy }: { pro
           defaults={{ name: project.name, slug: project.slug, description: project.description }}
           repoCount={repoCount}
           color={color}
+          icon={projectIconOf(project)}
         />
       </section>
 

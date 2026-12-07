@@ -191,6 +191,54 @@ test("Projektseite: Abschnittsleiste, Einstellungen auf Unterseiten, alte Adress
   await user.context().close();
 });
 
+test("Baum: nur das gewählte Projekt offen, „Direkt am Projekt“ nur mit Notizen, „+ Topic“ nur dort; Öffnen eines Orts zählt als Besuch", async ({ page, browser }) => {
+  acceptDialogs(page);
+  const email = `baumleser-${uid()}@example.test`;
+  const a = `E2E Baum A ${uid()}`;
+  const b = `E2E Baum B ${uid()}`;
+  await loginAsAdmin(page);
+  await inviteUser(page, email);
+  await createProject(page, b);
+  const slugB = page.url().split("/projekte/")[1];
+  await createProject(page, a);
+  const urlA = page.url();
+  const slugA = urlA.split("/projekte/")[1];
+  await createTopic(page, "Eins");
+  await addMember(page, `${urlA}/mitglieder`, email, "VIEWER");
+  const user = await loggedInPage(browser, email);
+  await createNoteAt(page, `${urlA}/topics/eins`, "Neu von Anna", "Etwas Neues.");
+
+  // Ohne Ort: alles zu. Mit Ort: nur dieses Projekt offen.
+  await page.goto("/notizen");
+  const details = (slug: string) => page.getByTestId("note-tree").locator(`[data-slug="${slug}"] details`);
+  await expect(details(slugA)).not.toHaveAttribute("open", "");
+  await page.goto(`/notizen?ort=${slugA}/eins`);
+  await expect(details(slugA)).toHaveAttribute("open", "");
+  await expect(details(slugB)).not.toHaveAttribute("open", "");
+  // „Direkt am Projekt“ fehlt (dort liegt nichts), „+ Topic“ nur am gewählten Projekt.
+  await expect(treePlace(page, slugA)).toHaveCount(0);
+  await expect(page.getByTestId("tree-new-topic")).toHaveCount(1);
+  await expect(details(slugA).getByTestId("tree-new-topic")).toBeVisible();
+  // Projekt ohne Topics: „Direkt am Projekt“ bleibt (sonst gäbe es dort keinen Ort).
+  await details(slugB).locator("summary").click();
+  await expect(treePlace(page, slugB)).toBeVisible();
+  // Wer dort steht, sieht den Eintrag auch ohne Notizen.
+  await page.goto(`/notizen?ort=${slugA}`);
+  await expect(treePlace(page, slugA)).toHaveAttribute("aria-current", "page");
+
+  // Zweite Person: Punkt „Neues“ am Projekt; Öffnen in /notizen nimmt ihn weg — auch nach Neuladen.
+  await user.goto("/");
+  const row = user.getByTestId("sidebar").getByTestId("sidebar-projects").getByTestId("sidebar-project").filter({ hasText: a });
+  await expect(row.getByTestId("new-dot").first()).toBeVisible();
+  await user.goto(`/notizen?ort=${slugA}/eins`);
+  await expect(row.getByTestId("new-dot")).toHaveCount(0);
+  await expect.poll(async () => {
+    await user.reload();
+    return row.getByTestId("new-dot").count();
+  }).toBe(0);
+  await user.context().close();
+});
+
 test.describe("Handy", () => {
   const pixel = devices["Pixel 7"];
   test.use({ viewport: { width: 390, height: 844 }, userAgent: pixel.userAgent, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

@@ -9,6 +9,7 @@ import { isProjectPinned } from "@/lib/navigation/service";
 import { placeCounts } from "@/lib/content/place-counts";
 import { placeSections } from "@/lib/projects/sections";
 import { projectColorOf } from "@/lib/projects/colors";
+import { projectIconOf } from "@/lib/projects/icons";
 
 import { loadProject } from "../load";
 
@@ -27,7 +28,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
           </Link>
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <ProjectTile color={projectColorOf(view.project)} size="lg" />
+          <ProjectTile color={projectColorOf(view.project)} icon={projectIconOf(view.project)} size="lg" />
           <h1 className="text-xl font-semibold sm:text-[1.375rem]" data-testid="project-title">
             {view.project.name}
           </h1>

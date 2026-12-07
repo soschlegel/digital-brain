@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { SidebarProject } from "@/lib/navigation/service";
 
@@ -11,11 +11,20 @@ export type Place = { projectId: string; topicId: string | null };
 export function placeFromPath(pathname: string, projects: SidebarProject[]): Place | null {
   const m = /^\/projekte\/([^/]+)(?:\/topics\/([^/]+))?/.exec(pathname);
   if (!m) return null;
-  const slug = safeDecode(m[1]);
+  return placeOf(safeDecode(m[1]), m[2] ? safeDecode(m[2]) : null, projects);
+}
+
+/** Ort aus dem Parameter `ort` der Notizen-Ansicht (`<projekt>` bzw. `<projekt>/<topic>`). */
+export function placeFromNotesOrt(ort: string, projects: SidebarProject[]): Place | null {
+  const [p, t, ...rest] = ort.split("/");
+  if (!p || rest.length > 0) return null;
+  return placeOf(p, t ?? null, projects);
+}
+
+function placeOf(slug: string, topicSlug: string | null, projects: SidebarProject[]): Place | null {
   const project = projects.find((p) => p.slug === slug);
   if (!project) return null;
-  if (!m[2]) return { projectId: project.id, topicId: null };
-  const topicSlug = safeDecode(m[2]);
+  if (!topicSlug) return { projectId: project.id, topicId: null };
   const topic = project.topics.find((t) => t.slug === topicSlug);
   return topic ? { projectId: project.id, topicId: topic.id } : null;
 }
@@ -29,6 +38,13 @@ function safeDecode(s: string): string {
 }
 
 export const placeKey = (p: Place) => (p.topicId ? `t:${p.topicId}` : `p:${p.projectId}`);
+
+const SEEN_EVENT = "db:ort-gesehen";
+
+/** Meldet einen geöffneten Ort an Leiste und Schublade (z. B. aus der Notizen-Ansicht). */
+export function markPlaceSeen(place: Place) {
+  window.dispatchEvent(new CustomEvent<string>(SEEN_EVENT, { detail: placeKey(place) }));
+}
 
 /**
  * Punkt „Neues“ ohne Neuladen aktuell halten: Die Leiste kommt aus dem
@@ -44,6 +60,15 @@ export function useSeenPlaces(projects: SidebarProject[]) {
   let keys = seen.source === projects ? seen.keys : new Set<string>();
   if (current && !keys.has(placeKey(current))) keys = new Set([...keys, placeKey(current)]);
   if (seen.source !== projects || keys !== seen.keys) setSeen({ source: projects, keys });
+
+  useEffect(() => {
+    const onSeen = (e: Event) => {
+      const key = (e as CustomEvent<string>).detail;
+      setSeen((s) => (s.keys.has(key) ? s : { source: s.source, keys: new Set([...s.keys, key]) }));
+    };
+    window.addEventListener(SEEN_EVENT, onSeen);
+    return () => window.removeEventListener(SEEN_EVENT, onSeen);
+  }, []);
 
   const topicNew = (t: { id: string; hasNew: boolean }) => t.hasNew && !keys.has(`t:${t.id}`);
   const projectNew = (p: SidebarProject) => (p.ownNew && !keys.has(`p:${p.id}`)) || p.topics.some(topicNew);

@@ -7,6 +7,45 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler
+
+- **Neu: Schnellwechsler.** Strg+K (am Mac ⌘K), die Taste `/` oder ein
+  Klick auf **Suchen oder springen …** öffnen ein Feld, mit dem du per
+  Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
+  Notizen, Dateien, Links, Grafiken und Repos nach ihrem Titel springst. Ohne
+  Eingabe stehen dort die zuletzt besuchten Orte, die letzte Zeile startet
+  die Volltextsuche. Am Handy öffnet ihn die Lupe oben rechts. Im
+  Notiz-Editor fügt Strg+K weiter einen Link ein.
+- **Einstellungen neu gegliedert:** Links steht eine Leiste mit den Gruppen
+  **Persönlich**, **Verbindungen** und — für Admins — **Instanz** samt
+  Verwaltung. Oben findet **Einstellung suchen** Bereiche auch über
+  Stichworte wie „Passwort“. Am Handy kommt erst die Liste, dann die Seite.
+  Alle bisherigen Adressen und Lesezeichen gelten weiter.
+- **Navigation nach deinem Geschmack:** Unter **Einstellungen →
+  Navigation** schaltest du Punkte der Seitenleiste ab oder dazu (neu
+  wählbar: **Suche** und **Hilfe**). Das wirkt auch auf die Leiste unten am
+  Handy; was dort keinen Platz hat, steht unter **Mehr**. Angeheftete
+  Projekte löst du hier, und die Projekte stehen auf Wunsch „zuletzt benutzt
+  zuerst“.
+- **Hell oder dunkel:** Unter **Einstellungen → Darstellung** wählst du
+  **Hell**, **Dunkel** oder **Wie das System** — für dich auf allen Geräten,
+  ohne Flackern beim Laden.
+- **Symbol je Projekt:** Neben der Farbe kann ein Projekt ein Symbol
+  bekommen (Haus, Garten, Arbeit, Reise und rund 20 weitere), sichtbar in
+  der Seitenleiste, im Projektkopf, in Listen, unter **Notizen** und im
+  Schnellwechsler.
+- **Notizen aufgeräumt:** Im Baum ist nur noch das gewählte Projekt
+  aufgeklappt, „Direkt am Projekt“ steht nur, wo dort Notizen liegen, und
+  „+ Topic“ nur beim gewählten Projekt. Einen Ort unter **Notizen** zu
+  öffnen, nimmt jetzt auch den Punkt „Neues“ weg.
+- Für den Betrieb: Eine Migration (neue Tabelle für persönliche
+  Einstellungen, Spalte für das Projektsymbol, Postgres-Erweiterung
+  `pg_trgm` mit Indizes für die Titelsuche). `pg_trgm` steckt im Image
+  `pgvector/pgvector:pg17`; die Migration legt sie beim Update selbst an,
+  wie schon `vector` — mit dem Datenbank-Benutzer des Stacks, ohne
+  Handarbeit. Sicherungen enthalten sie. Keine neue Variable, keine neue
+  Abhängigkeit.
+
 ## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert ([#85](https://github.com/soschlegel/digital-brain/pull/85))
 
 - **Neu: Notizen auf einen Blick.** Der Punkt **Notizen** in der

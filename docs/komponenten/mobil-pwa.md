@@ -19,16 +19,22 @@ Notizen ist nicht eigens begrenzt.
 
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
-  (`BottomNav` in `components/nav-links.tsx`): Übersicht (roter Zähler
-  überfälliger Aufgaben), Notizen (Ansicht `/notizen`, schmal eine Ebene
-  nach der anderen, [notizen.md](notizen.md#notizen-ansicht); ersetzt
-  „Projekte“ — die Projekte stehen in der Schublade oben), **Neu** (Mitte, führt zu
-  `/?schnellnotiz=1`: Schnellnotiz mit Fokus), Suche, Transfer, „Mehr“
-  (Einstellungen, Hilfe, für Admins Verwaltung und Benutzerverwaltung,
-  Abmelden; `details/summary`, geht auch ohne JavaScript). Oben eine
+  (`BottomNav` in `components/nav-links.tsx`): höchstens vier der
+  eingeschalteten Hauptpunkte ([oberflaeche.md](oberflaeche.md#navigation-selbst-bestimmen),
+  Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Posteingang,
+  Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,
+  Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
+  [notizen.md](notizen.md#notizen-ansicht)), Suche, Transfer), **Neu**
+  (Mitte, führt zu `/?schnellnotiz=1`: Schnellnotiz mit Fokus), „Mehr“
+  (zuerst die Hauptpunkte ohne Platz unten, dann Einstellungen, Hilfe, für
+  Admins Verwaltung und Benutzerverwaltung, Abmelden; `details/summary`,
+  geht auch ohne JavaScript). Oben eine
   schmale **Leiste** (`components/shell/mobile-bar.tsx`, klebt oben):
-  Knopf „Projekte öffnen“ (Punkt, wenn irgendwo Neues ist), Logo, Lupe zur
-  Suche. Der Knopf öffnet den **Projektbaum als Schublade**: ein modaler
+  Knopf „Projekte öffnen“ (Punkt, wenn irgendwo Neues ist), Logo, Lupe —
+  öffnet den Schnellwechsler als Vollbild ([rag-suche.md](rag-suche.md#schnellwechsler);
+  ohne JavaScript ein Link auf `/suche`). Einstellungen zeigen schmal
+  erst die gruppierte Liste, dann die Seite mit „← Einstellungen“
+  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet den **Projektbaum als Schublade**: ein modaler
   `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
   `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
   schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt

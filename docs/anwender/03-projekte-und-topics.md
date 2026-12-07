@@ -64,7 +64,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 | **Dateien** | Hochgeladene Dateien, siehe [Dateien](06-dateien.md) |
 | **Grafiken** | Diagramme und Zeichnungen, siehe [Grafiken](08-grafiken.md) |
 | **Repos** | Quellcode, siehe [Repos und Git](09-repos-und-git.md) |
-| **Profil** (Einstellungen) | Name, Kurzname, Beschreibung, beim Projekt die Farbe und **Privat**, ganz unten Löschen. Nur für Verwalter |
+| **Profil** (Einstellungen) | Name, Kurzname, Beschreibung, beim Projekt Farbe, Symbol und **Privat**, ganz unten Löschen. Nur für Verwalter |
 | **Mitglieder** (Einstellungen) | Wer mitarbeiten darf, nur für Verwalter |
 | **KI-Auswertung** (Einstellungen) | Welches Sprachmodell hier arbeiten darf, nur für Verwalter, siehe [KI-Auswertung](18-ki-auswertung.md) |
 | **Export und Sicherung** (Einstellungen) | Als ZIP herunterladen und die Sicherung nach GitHub, für alle, die hier etwas sehen |
@@ -91,9 +91,15 @@ Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
 
 Als Verwalter findest du links unter **Einstellungen** den Punkt **Profil**. Dort änderst du Namen, Kurzname und Beschreibung eines Projekts oder Topics (**Speichern**). Danach bleibst du auf dem Profil. Ganz unten im **Gefahrenbereich** steht **Projekt löschen** beziehungsweise **Topic löschen**. Ein Topic löschen darf nur, wer das ganze Projekt verwaltet.
 
+### Farbe und Symbol
+
 Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe, die in deiner Installation gerade am seltensten vorkommt — so sehen die ersten Projekte gleich verschieden aus; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
 
-![Einstellungen → Profil eines Projekts: Projekt bearbeiten mit Farbe, Sichtbarkeit und Gefahrenbereich, links die Abschnittsleiste](../../public/hilfe-bilder/projekt-einstellungen.png)
+Zusätzlich kannst du dem Projekt ein **Symbol** geben, zum Beispiel ein Haus, einen Koffer für die Arbeit oder ein Flugzeug für eine Reise. Unter **Projekt bearbeiten**, **Symbol** wählst du eines aus rund zwei Dutzend Symbolen (jedes hat einen Namen, den du beim Zeigen mit der Maus siehst) oder **Kein Symbol** und drückst **Speichern**. Das Symbol steht dann auf dem farbigen Kästchen: in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte**, im Baum unter **Notizen** und im Schnellwechsler. Ohne Symbol bleibt es beim Kästchen, in der schmalen Leiste und der Projektliste mit dem Anfangsbuchstaben. Wie die Farbe gilt das Symbol für alle.
+
+![Die Symbolwahl unter „Projekt bearbeiten“: „Kein Symbol“ und die Symbole zur Auswahl](../../public/hilfe-bilder/projekt-symbol.png)
+
+![Einstellungen → Profil eines Projekts: Projekt bearbeiten mit Farbe, Symbol, Sichtbarkeit und Gefahrenbereich, links die Abschnittsleiste](../../public/hilfe-bilder/projekt-einstellungen.png)
 
 > **Vorsicht:** Löschen entfernt alle Inhalte darin und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 

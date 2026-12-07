@@ -69,14 +69,15 @@ test("Suche, Transfer und Einstellungen sind erreichbar", async ({ page }) => {
   await loginAsAdmin(page);
   // Nur die Hauptnavigation — die Übersicht zeigt auch Projektnamen anderer Specs.
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  await page.getByTestId("sidebar-search").click();
+  await nav.getByRole("link", { name: "Suche" }).click();
   await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeVisible();
   await nav.getByRole("link", { name: "Transfer" }).click();
   await expect(page.getByTestId("transfer-dropzone")).toBeVisible();
   // Einstellungen stehen im Konto-Menü.
   await openAccountMenu(page);
   await page.getByTestId("account-menu").getByRole("link", { name: "Einstellungen" }).click();
-  await expect(page).toHaveURL(/\/einstellungen\/api-keys$/);
+  await expect(page).toHaveURL(/\/einstellungen$/);
+  await expect(page.getByRole("heading", { name: "Profil", level: 1 })).toBeVisible();
   const health = await page.request.get("/api/health");
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: "ok", db: "ok" });

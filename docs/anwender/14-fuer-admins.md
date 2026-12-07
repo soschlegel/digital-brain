@@ -1,15 +1,18 @@
 # Für Admins
 
-Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Konto-Menü oben rechts stehen dafür die Punkte **Verwaltung** und **Benutzerverwaltung**, am Handy unter **Mehr**. So erreichst du die Liste der Nutzer mit einem Klick.
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Konto-Menü unten in der Seitenleiste stehen dafür die Punkte **Verwaltung** und **Benutzerverwaltung**, am Handy unter **Mehr**. So erreichst du die Liste der Nutzer mit einem Klick.
 
 Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (siehe [Private Projekte](#private-projekte)). Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
-Die **Verwaltung** hat oben vier Reiter:
+Die **Verwaltung** steht in derselben Leiste wie deine persönlichen Einstellungen, in der Gruppe **Instanz (Admin)** (siehe [Aufbau der Einstellungen](13-einstellungen-und-api-keys.md#aufbau-der-einstellungen)). Die Adressen sind dieselben geblieben (`/verwaltung`, `/verwaltung/benutzer` …). Die Gruppe hat fünf Einträge — im Folgenden heißen sie wie bisher Reiter:
 
-- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diesen Reiter siehst du zuerst.
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diese Seite öffnet **Verwaltung** im Konto-Menü.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
 - **KI-Endpunkte:** Sprachmodelle für die KI-Auswertung (siehe [KI-Endpunkte](#ki-endpunkte)).
 - **Private Projekte:** Projekte, in die du nicht hineinsehen darfst, nur mit Name und Eigentümer.
+- **Betreiber und Rechtliches:** springt auf der Seite **Administration** zum Abschnitt **Betreiber** (siehe [Betreiber für Datenschutz und Nutzungsbedingungen](#betreiber-fuer-datenschutz-und-nutzungsbedingungen)).
+
+Mit **Einstellung suchen** findest du auch hier schnell hin, zum Beispiel mit „einladen“ oder „Impressum“. Nicht-Admins sehen die Gruppe **Instanz** nicht.
 
 ![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
 

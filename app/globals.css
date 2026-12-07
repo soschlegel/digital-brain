@@ -21,8 +21,10 @@
   color-scheme: light;
 }
 
+/* Dunkel: nach dem System, außer die Person hat „Hell“ gewählt
+   (data-theme an <html>, lib/preferences/theme.ts) … */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="hell"]) {
     --bg: 19 20 24;
     --sidebar: 26 28 34;
     --surface: 31 33 40;
@@ -38,6 +40,24 @@
     --danger: 240 138 138;
     color-scheme: dark;
   }
+}
+
+/* … oder fest „Dunkel“. Dieselben Werte wie oben (tests/misc/project-colors.test.ts prüft das). */
+:root[data-theme="dunkel"] {
+  --bg: 19 20 24;
+  --sidebar: 26 28 34;
+  --surface: 31 33 40;
+  --surface-2: 42 45 58;
+  --line: 44 47 56;
+  --ink: 232 233 238;
+  --muted: 154 159 174;
+  --accent-50: 42 43 74;
+  --accent-100: 52 54 90;
+  --accent-500: 124 124 240;
+  --accent-600: 91 91 214;
+  --accent-700: 165 166 248;
+  --danger: 240 138 138;
+  color-scheme: dark;
 }
 
 html {
@@ -100,9 +120,12 @@ body {
 /* Codeblöcke in Notizen (components/content/code-block.tsx): shiki setzt die
    hellen Farben inline, die dunklen als Variable --shiki-dark. */
 @media (prefers-color-scheme: dark) {
-  .md-code span[style] {
+  :root:not([data-theme="hell"]) .md-code span[style] {
     color: var(--shiki-dark) !important;
   }
+}
+:root[data-theme="dunkel"] .md-code span[style] {
+  color: var(--shiki-dark) !important;
 }
 
 /* PDF-Betrachter (components/content/pdf-viewer.tsx): Textebene von pdf.js

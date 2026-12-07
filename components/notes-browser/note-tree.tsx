@@ -21,20 +21,24 @@ function Count({ n }: { n: number }) {
 /**
  * Erste Spalte der Notizen-Ansicht: Suchfeld, Projekte (aufklappbar, ohne
  * JavaScript über `<details>`) mit „Direkt am Projekt“ und den sichtbaren
- * Topics samt Zahl der lesbaren Notizen; „+ Topic“, wo die Person verwalten
- * darf. Die Einträge sind Links — der Zustand steht in der Adresse.
+ * Topics samt Zahl der lesbaren Notizen. Aufgeklappt ist nur das gewählte
+ * Projekt (aus der Adresse); „Direkt am Projekt“ steht nur, wo dort Notizen
+ * liegen, die Person gerade dort ist oder es keine Topics gibt; „+ Topic“
+ * nur am gewählten Projekt, wenn die Person verwalten darf. Die Einträge
+ * sind Links — der Zustand steht in der Adresse.
  */
 export function NoteTree({
   tree,
   current,
+  openProjectId = current?.projectId ?? null,
   sort,
 }: {
   tree: NoteTreeProject[];
   current: { projectId: string; topicId: string | null } | null;
+  /** Aufgeklappt (Standard: Projekt des gewählten Orts; ohne Ort das der geöffneten Notiz). */
+  openProjectId?: string | null;
   sort: NoteSort;
 }) {
-  // Wenige Projekte: alle offen (wie im Entwurf); viele: nur das gewählte.
-  const openAll = tree.length <= 8;
   return (
     <div className="flex flex-col gap-3">
       {/* Durchsucht wird mit der vorhandenen Suche (Bedeutung und Wortlaut, nur Lesbares), eingeschränkt auf Notizen. */}
@@ -65,12 +69,14 @@ export function NoteTree({
           <ul className="flex flex-col gap-0.5" data-testid="note-tree">
             {tree.map((p) => {
               const here = current?.projectId === p.id;
+              const open = openProjectId === p.id;
+              const showDirect = p.direct && (p.direct.count > 0 || (here && current?.topicId === null) || p.topics.length === 0);
               return (
                 <li key={p.id} data-testid="tree-project" data-slug={p.slug}>
-                  <details open={openAll || here} className="group/proj">
+                  <details open={open} className="group/proj">
                     <summary className={`${PLACE} cursor-pointer list-none font-semibold text-ink [&::-webkit-details-marker]:hidden`}>
                       <ChevronIcon className="-ml-1 text-muted transition-transform group-open/proj:rotate-90" />
-                      <ProjectTile color={p.color} />
+                      <ProjectTile color={p.color} icon={p.icon} />
                       <span className="truncate">{p.name}</span>
                       {p.isPrivate && (
                         <span className="text-muted" title="Privat">
@@ -81,7 +87,7 @@ export function NoteTree({
                       <Count n={p.total} />
                     </summary>
                     <ul className="mt-0.5 flex flex-col gap-0.5 pl-6">
-                      {p.direct && (
+                      {showDirect && p.direct && (
                         <li>
                           <Link
                             href={notesBrowserHref({ ort: { projectSlug: p.slug, topicSlug: null }, sort })}
@@ -109,7 +115,7 @@ export function NoteTree({
                           </Link>
                         </li>
                       ))}
-                      {p.canManage && (
+                      {p.canManage && open && (
                         <li>
                           <Link href={`/projekte/${encodeURIComponent(p.slug)}?neu=topic#topics`} className={`${PLACE} text-muted`} data-testid="tree-new-topic">
                             <PlusIcon size={14} />

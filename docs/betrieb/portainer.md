@@ -9,7 +9,7 @@ Der Stack besteht nur aus dauerhaft laufenden Diensten:
 
 | Dienst | Image | Aufgabe |
 |---|---|---|
-| `db` | `pgvector/pgvector:pg17` | Datenbank (Postgres mit pgvector), kein Port nach außen |
+| `db` | `pgvector/pgvector:pg17` | Datenbank (Postgres mit pgvector; die Erweiterungen `vector` und `pg_trgm` — beide im Image — legen die Migrationen mit dem Stack-Benutzer `POSTGRES_USER` an, der im Postgres-Image Superuser ist), kein Port nach außen |
 | `backup` | `pgvector/pgvector:pg17` | Datenbank-Dumps beim Start, regelmäßig und vor Migrationen |
 | `app` | `ghcr.io/soschlegel/digital-brain` | Weboberfläche, API, MCP, Git über HTTPS, WebSocket |
 | `worker` | dasselbe Image | Indexieren für die Suche, Spiegel abholen, Aufräumen |
