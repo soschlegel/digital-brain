@@ -22,6 +22,7 @@ import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from
 import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
 import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
+import { projectIconField } from "@/lib/projects/icons";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -42,8 +43,12 @@ export type ProjectInput = z.input<typeof projectInput>;
 export const topicInput = projectInput;
 export type TopicInput = ProjectInput;
 
-/** Projekt bearbeiten: zusätzlich die Farbe (nur Namen der Palette; fehlt = unverändert, leer = Standard). */
-export const updateProjectInput = projectInput.extend({ color: projectColorField.optional() });
+/**
+ * Projekt bearbeiten: zusätzlich Farbe (nur Namen der Palette; fehlt =
+ * unverändert, leer = Standard) und Symbol (nur Schlüssel der festen Liste;
+ * fehlt = unverändert, leer/„keins“ = kein Symbol).
+ */
+export const updateProjectInput = projectInput.extend({ color: projectColorField.optional(), icon: projectIconField.optional() });
 export type UpdateProjectInput = z.input<typeof updateProjectInput>;
 
 /** Anlegen: zusätzlich „privat“ (Admins sehen dann keine Inhalte). */
@@ -104,6 +109,7 @@ export async function updateProject(actor: Actor, projectId: string, raw: Update
           description: input.description,
           ...(input.slug ? { slug: input.slug } : {}),
           ...(input.color !== undefined ? { color: input.color } : {}),
+          ...(input.icon !== undefined ? { icon: input.icon } : {}),
         },
       });
       await audit({ actor, action: "project.update", entityType: "Project", entityId: projectId, projectId, details: input }, tx);

@@ -31,14 +31,27 @@ Alle Bilder zeigen erfundene Beispieldaten. Weitere stehen in der
 
 ## Was es kann
 
-**Seitenleiste mit Projektbaum.** Links stehen Suche (auch mit `/` oder
-Strg+K), die Hauptpunkte mit dem Zähler fälliger Aufgaben, alle sichtbaren
-Projekte mit ihren Topics und unten das Konto-Menü. Jedes Projekt hat eine
-Farbe aus einer festen Palette; ein Punkt zeigt, wo seit dem letzten Besuch
-jemand anderes etwas geändert hat. Projekte lassen sich anheften, die Leiste
-lässt sich zu einer Symbolleiste einklappen. Helles und dunkles Design folgen
-dem System. Am Handy öffnet ein Knopf den Projektbaum als Schublade, unten
-bleibt die Leiste mit den Hauptpunkten und „Neu“ für die Schnellnotiz.
+**Seitenleiste mit Projektbaum.** Links stehen „Suchen oder springen …“,
+die Hauptpunkte mit dem Zähler fälliger Aufgaben, alle sichtbaren
+Projekte mit ihren Topics und unten das Konto-Menü. Welche Hauptpunkte
+erscheinen und ob Projekte alphabetisch oder zuletzt benutzt zuerst stehen,
+bestimmt jede Person selbst. Jedes Projekt hat eine Farbe aus einer festen
+Palette und auf Wunsch ein Symbol; ein Punkt zeigt, wo seit dem letzten
+Besuch jemand anderes etwas geändert hat. Projekte lassen sich anheften, die
+Leiste lässt sich zu einer Symbolleiste einklappen. Hell, dunkel oder wie
+das System — je Person, ohne Flackern beim Laden. Am Handy öffnet ein Knopf
+den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu vier
+Hauptpunkten und „Neu“ für die Schnellnotiz.
+
+**Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
+Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
+Notizen, Dateien, Links, Grafiken und Repos nach Titel — nur, was man lesen
+darf; die letzte Zeile startet die Volltextsuche.
+
+**Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
+(Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
+Darstellung, Navigation, Erinnerungen, Sicherheit, API-Keys, Posteingang,
+Kalender, App und der Verwaltung; am Handy erst die Liste, dann die Seite.
 
 **Notizen in drei Spalten.** Eine eigene Ansicht zeigt alle lesbaren
 Notizen: links Projekte und Topics mit der Zahl der Notizen, in der Mitte
@@ -59,7 +72,7 @@ offenen Aufgaben.
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
 Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,
 Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) und Einstellungen
-(Profil mit Farbe und Privat, Mitglieder, KI-Auswertung, Export und
+(Profil mit Farbe, Symbol und Privat, Mitglieder, KI-Auswertung, Export und
 Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Links, Dateien, Grafiken
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,

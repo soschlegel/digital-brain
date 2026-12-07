@@ -285,6 +285,22 @@ flowchart LR
   await page.getByTestId("project-pin").click();
   await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "true");
 
+  // Symbole je Projekt (Fotos bleibt ohne — dort steht der Anfangsbuchstabe).
+  for (const [name, icon] of [
+    ["Haus & Garten", "Haus"],
+    ["Rezepte", "Küche"],
+    ["Urlaub 2027", "Reise"],
+    ["Familie", "Familie"],
+    ["Arbeit", "Arbeit"],
+    ["Spaßprojekte", "Spiele"],
+  ] as const) {
+    const href = await page.getByTestId("sidebar").getByTestId("sidebar-projects").getByTestId("sidebar-project").filter({ hasText: name }).getByRole("link").first().getAttribute("href");
+    await page.goto(`${href}/profil`);
+    await page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true }).check({ force: true });
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true })).toBeChecked();
+  }
+
   // Ben schreibt etwas in „Garten“ → Punkt „Neues“ in Annas Seitenleiste.
   {
     const ben = await browser.newContext({ baseURL, viewport: { width: 1280, height: 860 }, colorScheme: "light", locale: "de-DE", timezoneId: "Europe/Berlin" });
@@ -319,6 +335,31 @@ flowchart LR
   await page.goto(`${projectUrl}/profil`);
   await expect(page.getByTestId("settings-title")).toHaveText("Profil");
   await shot(page, "projekt-einstellungen", undefined, true);
+  await shot(page, "projekt-symbol", page.getByTestId("project-icon-field"));
+
+  // Seitenleiste mit Farben und Symbolen (nur der linke Rand).
+  await clipShot(page, "seitenleiste-symbole", { x: 0, y: 0, width: 300, height: 860 });
+
+  // Schnellwechsler (Strg+K) mit Projekten, Topics und Titeltreffern.
+  await page.goto("/");
+  await page.locator("main h1").first().click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Suchen oder springen" }).fill("garten");
+  await expect(page.getByRole("group", { name: "Inhalte" })).toBeVisible();
+  await shot(page, "schnellwechsler");
+  await page.keyboard.press("Escape");
+
+  // Einstellungen: gruppierte Leiste, Navigation mit Schaltern (hell und dunkel).
+  await page.goto("/einstellungen/navigation");
+  await expect(page.getByRole("switch", { name: "Transfer" })).toBeVisible();
+  await shot(page, "einstellungen-navigation", undefined, true);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Transfer" })).toBeVisible();
+  await shot(page, "einstellungen-navigation-dunkel", undefined, true);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/einstellungen/darstellung");
+  await shot(page, "einstellungen-darstellung");
   await page.goto(`${projectUrl}/sicherung`);
   await expect(page.getByTestId("github-backup")).toBeVisible();
   await shot(page, "projekt-sicherung");
@@ -565,6 +606,8 @@ flowchart LR
   await phone.getByTestId("bottom-nav").getByRole("link", { name: "Notizen" }).tap();
   await expect(phone.getByTestId("notes-column-tree")).toBeVisible();
   await shot(phone, "mobil-notizen-baum");
+  // Ohne gewählten Ort sind alle Projekte zugeklappt.
+  await phone.getByTestId("note-tree").locator(`[data-slug="${project}"] summary`).tap();
   await phone.getByTestId("note-tree").locator(`[data-testid=tree-place][data-ort="${project}/garten"]`).tap();
   await expect(phone.getByTestId("notes-column-list")).toBeVisible();
   await shot(phone, "mobil-notizen-liste");
@@ -575,5 +618,9 @@ flowchart LR
   await phone.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
   await expect(phone.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
   await shot(phone, "mobil-pdf");
+  // Einstellungen am Handy: erst die gruppierte Liste.
+  await phone.goto("/einstellungen");
+  await expect(phone.getByTestId("settings-mobile-list")).toBeVisible();
+  await shot(phone, "mobil-einstellungen");
   await mobile.close();
 });

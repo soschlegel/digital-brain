@@ -35,12 +35,23 @@ const projectColorVars = plugin(({ addBase }) => {
         ];
       }),
     );
-  addBase({ ":root": vars("light"), "@media (prefers-color-scheme: dark)": { ":root": vars("dark") } });
+  addBase({
+    ":root": vars("light"),
+    "@media (prefers-color-scheme: dark)": { ':root:not([data-theme="hell"])': vars("dark") },
+    ':root[data-theme="dunkel"]': vars("dark"),
+  });
 });
 
 export default {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
-  darkMode: "media",
+  /**
+   * Dunkel nach dem System, außer die Person hat fest „Hell“ gewählt, oder
+   * fest „Dunkel“ (Attribut data-theme an <html>, lib/preferences/theme.ts).
+   */
+  darkMode: [
+    "variant",
+    ['@media (prefers-color-scheme: dark) { &:not(:where([data-theme="hell"], [data-theme="hell"] *)) }', '&:where([data-theme="dunkel"], [data-theme="dunkel"] *)'],
+  ],
   theme: {
     extend: {
       colors: {

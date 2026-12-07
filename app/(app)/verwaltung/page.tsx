@@ -70,7 +70,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section className="card flex max-w-xl flex-col gap-3" data-testid="operator-settings">
+      <section id="betreiber" className="card flex max-w-xl scroll-mt-6 flex-col gap-3" data-testid="operator-settings">
         <h2 className="font-semibold">Betreiber (Datenschutz und Nutzungsbedingungen)</h2>
         <p className="text-sm muted">
           Die Seiten{" "}

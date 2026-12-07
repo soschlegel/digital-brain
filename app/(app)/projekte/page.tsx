@@ -11,6 +11,7 @@ import { Row, RowList } from "@/components/ui/rows";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { projectColorOf } from "@/lib/projects/colors";
+import { projectIconOf } from "@/lib/projects/icons";
 
 import { createProjectAction } from "./actions";
 
@@ -37,7 +38,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <Row
               key={v.project.id}
               href={`/projekte/${v.project.slug}`}
-              icon={<ProjectTile color={projectColorOf(v.project)} name={v.project.name} letter size="lg" />}
+              icon={<ProjectTile color={projectColorOf(v.project)} icon={projectIconOf(v.project)} name={v.project.name} letter size="lg" />}
               title={v.project.name}
               sub={
                 <span className="flex flex-col gap-1">

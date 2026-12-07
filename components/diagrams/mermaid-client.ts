@@ -14,8 +14,16 @@ let initializedTheme: "dark" | "default" | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 let counter = 0;
 
+/**
+ * Dunkles Design aktiv? Feste Wahl der Person (data-theme an <html>,
+ * lib/preferences/theme.ts) vor der Einstellung des Systems.
+ */
 export function prefersDark(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  if (typeof window === "undefined") return false;
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen === "dunkel") return true;
+  if (chosen === "hell") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 async function getMermaid(): Promise<MermaidApi> {
@@ -38,15 +46,20 @@ async function getMermaid(): Promise<MermaidApi> {
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-/** Aktuelles Farbschema des Systems (hell/dunkel), reagiert auf Wechsel. */
+/** Aktuelles Farbschema (feste Wahl bzw. System), reagiert auf Wechsel beider. */
 export function useColorScheme(): "light" | "dark" {
   return useSyncExternalStore(
     (cb) => {
       const mq = window.matchMedia(DARK_QUERY);
       mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
+      const obs = new MutationObserver(cb);
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      return () => {
+        mq.removeEventListener("change", cb);
+        obs.disconnect();
+      };
     },
-    () => (window.matchMedia(DARK_QUERY).matches ? "dark" : "light"),
+    () => (prefersDark() ? "dark" : "light"),
     () => "light",
   );
 }

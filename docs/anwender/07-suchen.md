@@ -2,13 +2,36 @@
 
 Die Suche in Digital Brain versteht, worum es geht, und nicht nur, welche Wörter da stehen. Du kannst eine Frage so stellen, wie du sie einem Menschen stellen würdest.
 
+## Schnellwechsler
+
+Weißt du, wohin du willst, ist der **Schnellwechsler** der kürzeste Weg. Du öffnest ihn
+
+- mit Strg+K (am Mac ⌘K) von jeder Seite aus,
+- mit der Taste `/`, solange du nicht gerade in ein Textfeld tippst,
+- mit einem Klick auf **Suchen oder springen …** oben in der Seitenleiste,
+- am Handy mit der Lupe oben rechts. Dort füllt er den ganzen Bildschirm.
+
+Im Notiz-Editor gehört Strg+K dem Editor: Dort fügt die Tastenkombination wie gewohnt einen Link ein.
+
+Ist das Feld leer, stehen dort die Orte, die du **zuletzt besucht** hast, und die Bereiche der App. Sobald du tippst, zeigt er passende
+
+- **Projekte** und **Topics** (auch „Garten Beete“ findet das Topic Beete im Projekt Garten),
+- **Seiten** der App, auch Einstellungen wie „Passwort“ für **Sicherheit (MFA)** und Bereiche, die du in deiner Seitenleiste ausgeblendet hast,
+- **Inhalte**: Notizen, Dateien, Links, Grafiken und Repos, deren Titel die Buchstaben enthält, jeweils die zuletzt geänderten zuerst.
+
+Mit den Pfeiltasten wählst du eine Zeile, Enter öffnet sie, Esc schließt den Schnellwechsler. Die letzte Zeile heißt immer **Volltextsuche nach „…“** und führt zur Seite **Suche** mit deinen Wörtern. Auch hier gilt: Du siehst nur, was du lesen darfst.
+
+![Der Schnellwechsler mit der Eingabe „garten“: Projekte, Topics und Inhalte, unten die Volltextsuche](../../public/hilfe-bilder/schnellwechsler.png)
+
+> **Gut zu wissen:** Der Schnellwechsler sucht nur in Namen und Titeln. Was in einer Notiz oder einem PDF steht, findet die Volltextsuche.
+
 ## So suchst du
 
 Tipp eine Frage oder ein paar Stichworte in das Suchfeld der Seite **Suche** und drück auf **Suchen**. Dorthin kommst du:
 
-- über **Suchen oder springen …** oben in der Seitenleiste (das Feld ist dann gleich bereit zum Tippen),
-- von jeder Seite aus mit der Taste `/` oder mit Strg+K, solange du nicht gerade in ein Textfeld tippst,
-- am Handy über die Lupe oben rechts oder **Suche** in der Leiste unten.
+- über **Suche** in der Seitenleiste bzw. am Handy in der Leiste unten,
+- über die letzte Zeile des Schnellwechslers (**Volltextsuche nach „…“**),
+- unter **Notizen** über das Feld **Alle Notizen durchsuchen** (dann nur in Notizen).
 
 Beispiele:
 

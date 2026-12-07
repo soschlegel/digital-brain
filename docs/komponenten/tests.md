@@ -43,6 +43,10 @@
   `<details>` auf, falls es zu ist — eingeklappte Anlege-Formulare
   `new-project`/`new-topic`/`new-task`/`new-bookmark`/`new-diagram`,
   `date-suggestions`; `openMoreMenu` für „Mehr“ auf Notiz/Link,
+  `settingsNav` für die Leiste der Einstellungen und Verwaltung (`nav`
+  „Einstellungen“), `freshUser` (neue Person einladen und in eigenem
+  Kontext anmelden — für Specs, die persönliche Einstellungen ändern; der
+  geteilte Admin bleibt beim Standard),
   `openAccountMenu` und `signOut` für das Konto-Menü unten in der
   Seitenleiste — die Test-IDs `account-menu`, `current-user`, `nav-badge`
   und das Navigations-Label „Hauptnavigation“ blieben beim Umbau auf die

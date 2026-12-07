@@ -47,8 +47,12 @@
   color: rgb(var(--muted));
   background: rgb(var(--accent-50));
 }
+/* Dunkel nach System bzw. fester Wahl (data-theme, lib/preferences/theme.ts). */
 @media (prefers-color-scheme: dark) {
-  .git-code span[style] {
+  :root:not([data-theme="hell"]) .git-code span[style] {
     color: var(--shiki-dark) !important;
   }
+}
+:root[data-theme="dunkel"] .git-code span[style] {
+  color: var(--shiki-dark) !important;
 }

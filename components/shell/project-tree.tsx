@@ -80,7 +80,7 @@ export function ProjectTree({
             {pinned.map((p) => (
               <li key={p.id} className="group flex items-center">
                 <Link href={`/projekte/${p.slug}`} className={`${ROW} ${TOUCH}`}>
-                  <ProjectTile color={p.color} />
+                  <ProjectTile color={p.color} icon={p.icon} />
                   <span className="truncate" id={`${idPrefix}-pin-name-${p.id}`}>
                     {p.name}
                   </span>
@@ -107,7 +107,7 @@ export function ProjectTree({
                     aria-current={here && current?.topicId === null ? "page" : undefined}
                     className={`${ROW} ${TOUCH} ${here && current?.topicId ? "text-ink" : ""}`}
                   >
-                    <ProjectTile color={p.color} />
+                    <ProjectTile color={p.color} icon={p.icon} />
                     <span className="truncate" id={`${idPrefix}-name-${p.id}`}>
                       {p.name}
                     </span>

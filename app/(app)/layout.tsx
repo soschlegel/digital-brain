@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 
 import { LightboxHost } from "@/components/lightbox";
 import { BottomNav, type NavItem } from "@/components/nav-links";
@@ -7,7 +8,9 @@ import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { AppBadge } from "@/components/reminders/app-badge";
 import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
 import { MobileBar } from "@/components/shell/mobile-bar";
+import { QuickSwitcher } from "@/components/shell/quick-switcher";
 import { Sidebar, type ShellNavItem } from "@/components/shell/sidebar";
+import { ThemeSync } from "@/components/shell/theme-sync";
 import { VisitTracker } from "@/components/shell/visit-tracker";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
@@ -15,6 +18,10 @@ import { mailInboxNavState } from "@/lib/mail/account";
 import { cachedPendingMail } from "@/lib/mail/inbox";
 import { SIDEBAR_COLLAPSED, sidebarCookieName } from "@/lib/navigation/cookie";
 import { loadSidebar } from "@/lib/navigation/service";
+import type { SwitcherPage } from "@/lib/navigation/switcher";
+import { availableNavItems, splitBottomNav, visibleNavKeys, type NavKey } from "@/lib/preferences/nav";
+import { DEFAULT_PREFERENCES, getPreferences } from "@/lib/preferences/service";
+import { loadSettingsEntries } from "@/lib/preferences/settings-load";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
 import { navTaskCounts } from "@/lib/reminders/today";
@@ -39,25 +46,30 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const actor = await requirePageActor();
   const session = await getSessionState();
   const jar = await cookies();
+  // Persönliche Einstellungen (Navigation, Reihenfolge, Farbschema); im Fehlerfall Standard.
+  const prefs = await getPreferences(actor.userId).catch(() => DEFAULT_PREFERENCES);
   // Zähler und Baum dürfen keine Seite verhindern — im Fehlerfall leer.
-  const [tasks, projects, mail] = await Promise.all([
+  const [tasks, projects, mail, settings] = await Promise.all([
     navTaskCounts(actor).catch(() => ({ dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false })),
-    loadSidebar(actor).catch((err: unknown) => {
+    loadSidebar(actor, { order: prefs.projectOrder }).catch((err: unknown) => {
       console.error("[seitenleiste]", err);
       return [];
     }),
     // Posteingang nur, wenn ein Admin ihn eingeschaltet und die Person ihr Postfach verbunden hat.
     mailInboxNavState(actor),
+    loadSettingsEntries(actor).catch(() => []),
   ]);
   const due = tasks.dueToday + tasks.overdueAll;
   const inbox = mail.enabled && mail.connected;
+  const visible = visibleNavKeys(prefs, { inbox });
   // Zähler nur aus dem Zwischenspeicher der Liste (nie IMAP beim Seitenaufruf).
-  const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
+  const pendingMail = inbox && visible.includes("posteingang") ? await cachedPendingMail(actor).catch(() => null) : null;
 
-  // Seitenleiste: „Heute“ springt zur Zusammenfassung auf der Übersicht.
-  const sideItems: ShellNavItem[] = [
-    { href: "/", label: "Übersicht", icon: "home", current: "exact" },
-    {
+  // Seitenleiste: die eingeschalteten Hauptpunkte (Einstellungen → Navigation).
+  // „Heute“ springt zur Zusammenfassung auf der Übersicht.
+  const SIDE: Record<NavKey, ShellNavItem> = {
+    uebersicht: { href: "/", label: "Übersicht", icon: "home", current: "exact" },
+    heute: {
       href: "/#heute",
       label: "Heute",
       icon: "today",
@@ -67,29 +79,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       badge: tasks.overdue,
       badgeLabel: `${tasks.overdue} überfällig`,
     },
-    { href: "/notizen", label: "Notizen", icon: "notes" },
-    ...(inbox
-      ? [
-          {
-            href: "/posteingang",
-            label: "Posteingang",
-            icon: "inbox" as const,
-            count: pendingMail?.count,
-            countLabel: pendingMail ? `${pendingMail.count} noch nicht übernommen` : undefined,
-          },
-        ]
-      : []),
-    { href: "/projekte", label: "Projekte", icon: "folder", current: "exact" },
-    { href: "/transfer", label: "Transfer", icon: "transfer" },
-  ];
-  // Am Handy unten vier Hauptpunkte; der Zähler steht an „Übersicht“ (dort ist „Heute“).
-  // „Notizen“ statt „Projekte“: Projekte bleiben über die Schublade oben erreichbar.
-  const bottomItems: NavItem[] = [
-    { href: "/", label: "Übersicht", badge: tasks.overdue, badgeLabel: `${tasks.overdue} überfällig` },
-    { href: "/notizen", label: "Notizen" },
-    { href: "/suche", label: "Suche" },
-    { href: "/transfer", label: "Transfer" },
-  ];
+    notizen: { href: "/notizen", label: "Notizen", icon: "notes" },
+    posteingang: {
+      href: "/posteingang",
+      label: "Posteingang",
+      icon: "inbox",
+      count: pendingMail?.count,
+      countLabel: pendingMail ? `${pendingMail.count} noch nicht übernommen` : undefined,
+    },
+    projekte: { href: "/projekte", label: "Projekte", icon: "folder", current: "exact" },
+    transfer: { href: "/transfer", label: "Transfer", icon: "transfer" },
+    suche: { href: "/suche", label: "Suche", icon: "search" },
+    hilfe: { href: "/hilfe", label: "Hilfe", icon: "help" },
+  };
+  const sideItems = visible.map((k) => SIDE[k]);
+  // Am Handy unten höchstens vier Hauptpunkte, der Rest unter „Mehr“
+  // (lib/preferences/nav.ts); der Zähler „überfällig“ steht an „Übersicht“
+  // (dort ist „Heute“). Projekte bleiben zusätzlich über die Schublade oben erreichbar.
+  const bottom = splitBottomNav(visible);
+  const toBottom = (k: NavKey): NavItem =>
+    k === "uebersicht" ? { href: "/", label: "Übersicht", badge: tasks.overdue, badgeLabel: `${tasks.overdue} überfällig` } : { href: SIDE[k].href, label: SIDE[k].label };
+  const bottomItems = bottom.bar.map(toBottom);
   // Seltener gebraucht: im Konto-Menü, schmal unter „Mehr“. Die
   // Benutzerverwaltung steht direkt darin (sonst nur über den Reiter der
   // Verwaltung erreichbar). Nur Admins — die Seiten prüfen selbst.
@@ -107,9 +117,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const releases = releaseNotes();
   const cookieName = seenCookieName(actor.userId);
   const whatsNew = releasesSince(releases, jar.get(cookieName)?.value);
-  // Am Handy steht der Posteingang unter „Mehr“ (die Leiste unten hat keinen Platz mehr).
-  const moreItems: NavItem[] = inbox ? [{ href: "/posteingang", label: "Posteingang" }, ...accountItems] : accountItems;
+  // Am Handy: Hauptpunkte, die unten keinen Platz haben, stehen unter „Mehr“ vor dem Konto-Menü.
+  const overflow = bottom.more.map(toBottom);
+  const moreItems: NavItem[] = [...overflow, ...accountItems.filter((a) => !overflow.some((o) => o.href === a.href))];
   const collapsed = jar.get(sidebarCookieName(actor.userId))?.value === SIDEBAR_COLLAPSED;
+
+  // Schnellwechsler: alle Seiten der App, auch ausgeblendete Bereiche, dazu die Einstellungen.
+  const switcherPages: SwitcherPage[] = [
+    ...availableNavItems({ inbox }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint] })),
+    { label: "Neuigkeiten", href: "/neuigkeiten", group: "Bereiche", keywords: ["Was ist neu", "Änderungen", "Release"] },
+    { label: "Einstellungen", href: "/einstellungen", group: "Einstellungen", keywords: ["Konto", "Profil"] },
+    ...settings.map((e) => ({ label: e.label, href: e.href, group: e.group === "instanz" ? ("Verwaltung" as const) : ("Einstellungen" as const), keywords: e.keywords })),
+  ];
 
   return (
     <div className="flex min-h-screen flex-col sm:flex-row">
@@ -138,7 +157,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <RealtimeProvider>{children}</RealtimeProvider>
       </main>
       <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
-      <VisitTracker projects={projects} />
+      {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}
+      <Suspense fallback={null}>
+        <VisitTracker projects={projects} />
+      </Suspense>
+      <QuickSwitcher projects={projects} pages={switcherPages} />
+      <ThemeSync theme={prefs.theme} />
       <AppBadge count={tasks.overdue} enabled={tasks.appBadge} />
       {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}
       <LightboxHost />
