@@ -15,7 +15,7 @@ Projekt und optional an einem Topic.
 | `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
 | `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5) | Lesen; „+ Topic“ nur Manager |
 | `/projekte/<slug>/<abschnitt>` | Inhalt: Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
-| `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
+| `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe, Symbol), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
 | `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
 | `/projekte/<slug>/ki` | Einstellungen → **KI-Auswertung** (`PlaceLlmSettings`, [llm.md](llm.md); ohne Endpunkte ein Hinweis) | nur Manager |
 | `/projekte/<slug>/sicherung` | Einstellungen → **Export und Sicherung**: ZIP-Export, Sicherung nach GitHub | alle, die das Projekt sehen (GitHub ab Leserecht am Projekt) |
@@ -68,7 +68,10 @@ das Projekt. Seiten laden über
   Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`); am
   Projekt zusätzlich die **Farbe** (Radio-Gruppe, nur Namen der Palette,
   `updateProjectInput` mit `projectColorField`; fehlt das Feld, bleibt die
-  Farbe — [oberflaeche.md](oberflaeche.md#projektfarben)). Ein
+  Farbe — [oberflaeche.md](oberflaeche.md#projektfarben)) und das
+  **Symbol** (Radio-Gruppe mit „Kein Symbol“, nur Schlüssel der festen
+  Liste, `projectIconField`; fehlt das Feld, bleibt es —
+  [oberflaeche.md](oberflaeche.md#projektsymbole)). Ein
   geänderter Projekt-Kurzname ändert alle Adressen darunter, auch die
   Clone-URL von Repos (`/git/<projekt>/<repo>.git`); ein Topic-Kurzname nur
   die Seitenadressen des Topics (er steht nicht in Clone-URLs). Verweise
@@ -262,6 +265,8 @@ Liste nur für Admins), `tests/db/access.db.test.ts`,
 `e2e/mitglieder.spec.ts`, `e2e/access.spec.ts`, `e2e/auth.spec.ts`
 (Einladen/Sperren); Rechte je Nutzer: `tests/db/user-assignments.db.test.ts`,
 `e2e/benutzerverwaltung.spec.ts`; Farbe und Anheften:
-`tests/db/navigation.db.test.ts`, `e2e/oberflaeche.spec.ts`;
+`tests/db/navigation.db.test.ts`, `e2e/oberflaeche.spec.ts`; Symbol:
+`tests/misc/preferences.test.ts`, `tests/db/preferences.db.test.ts`,
+`e2e/einstellungen.spec.ts`;
 Abschnittsleiste und Einstellungsseiten: `tests/db/note-browser.db.test.ts`
 (Zähler mit Rechten), `e2e/notizen-ansicht.spec.ts`.

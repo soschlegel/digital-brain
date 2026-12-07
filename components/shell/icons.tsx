@@ -34,7 +34,13 @@ export const TransferIcon = svg(<path d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V
 export const InboxIcon = svg(<path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19zM3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5" />);
 /** Notizblatt mit Zeilen (Notizen-Ansicht). */
 export const NotesIcon = svg(<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM14.5 3.5v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />);
-export const PlusIcon = svg(<path d="M12 5v14M5 12h14" />);
+export const HelpIcon = svg(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 16.8v.01" />
+  </>,
+);
+export const PlusIcon =svg(<path d="M12 5v14M5 12h14" />);
 export const MoreIcon = svg(
   <>
     <circle cx="5" cy="12" r="1.3" fill="currentColor" />

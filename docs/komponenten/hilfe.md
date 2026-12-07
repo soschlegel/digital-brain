@@ -48,7 +48,9 @@ was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
   antwortet 404. Rechte über `canAdministrate(actor)` wie die Verwaltung.
 - **Navigation:** Punkt „Hilfe“ im Konto-Menü unten in der Seitenleiste
   nach „Einstellungen“; am Handy steht er unter „Mehr“
-  ([oberflaeche.md](oberflaeche.md)).
+  ([oberflaeche.md](oberflaeche.md)). Wer will, schaltet „Hilfe“ unter
+  Einstellungen → Navigation als Hauptpunkt dazu; im Schnellwechsler ist
+  sie immer erreichbar.
 
 ## Kontexthilfe
 
@@ -64,7 +66,8 @@ Eingebaut an: Übersicht, Projekte, Notizen-Ansicht (`/notizen` → Abschnitt
 eines Orts, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
-Handy“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
+Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
+Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
 Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“. Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
@@ -124,7 +127,13 @@ Profil ganz (`projekt-einstellungen`) und Export und Sicherung
 (`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
 (`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
 Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
-`-liste`, `-notiz`). Vor jedem Bild
+`-liste`, `-notiz`). Dazu (Paket C) Projektsymbole für sechs Projekte,
+die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
+(`seitenleiste-symbole`), der Schnellwechsler mit „garten“
+(`schnellwechsler`), Einstellungen → Navigation hell und dunkel
+(`einstellungen-navigation`, `-dunkel`), Darstellung
+(`einstellungen-darstellung`) und am Handy die Liste der Einstellungen
+(`mobil-einstellungen`). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse

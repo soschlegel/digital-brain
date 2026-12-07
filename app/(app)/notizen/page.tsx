@@ -49,6 +49,7 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
 
   // Gewählte Notiz: Rechte prüft der Notiz-Dienst (VIEWER am Ort der Notiz, sonst „nicht gefunden“).
   let noteCtx: Awaited<ReturnType<typeof projectContentCtx>> | null = null;
+  let noteProjectId: string | null = null;
   if (state.notiz) {
     const found = await getNote(actor, state.notiz).catch((err: unknown) => {
       if (err instanceof NotFoundError) notFound();
@@ -57,6 +58,7 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
     const project = tree.find((p) => p.id === found.projectId);
     const topic = found.topicId ? project?.topics.find((t) => t.id === found.topicId) : null;
     if (!project || (found.topicId && !topic)) notFound();
+    noteProjectId = project.id;
     noteCtx = topic ? await topicContentCtx(project.slug, topic.slug) : await projectContentCtx(project.slug);
   }
 
@@ -111,7 +113,14 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
 
       <NotesColumns
         level={level}
-        tree={<NoteTree tree={tree} current={place ? { projectId: place.project.id, topicId: place.topic?.id ?? null } : null} sort={state.sort} />}
+        tree={
+          <NoteTree
+            tree={tree}
+            current={place ? { projectId: place.project.id, topicId: place.topic?.id ?? null } : null}
+            openProjectId={place?.project.id ?? noteProjectId}
+            sort={state.sort}
+          />
+        }
         list={
           <NoteList
             state={state}

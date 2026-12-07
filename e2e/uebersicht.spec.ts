@@ -64,10 +64,16 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
   await other.context().close();
 });
 
-test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K führen zur Suche", async ({ page }) => {
+test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K öffnen den Schnellwechsler, „Suche“ führt zur Suche", async ({ page }) => {
   await loginAsAdmin(page);
   await expect(page).toHaveURL(HOME_URL);
+  const switcher = page.getByTestId("quick-switcher");
   await page.getByTestId("sidebar-search").click();
+  await expect(switcher).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(switcher).toBeHidden();
+
+  await page.getByRole("navigation", { name: "Hauptnavigation", exact: true }).getByRole("link", { name: "Suche" }).click();
   await expect(page).toHaveURL(/\/suche$/);
   const box = page.getByRole("searchbox", { name: "Suchanfrage" });
   await expect(box).toBeFocused();
@@ -77,14 +83,13 @@ test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K führen zur Suche",
   await expect(box).toHaveValue("Datensicherung");
 
   await page.goto("/");
-  await page.locator("body").click();
-  await page.keyboard.press("/");
-  await expect(page).toHaveURL(/\/suche$/);
-  await expect(page.getByRole("searchbox", { name: "Suchanfrage" })).toBeFocused();
-  await page.goto("/");
   await page.getByRole("heading", { name: "Übersicht", exact: true }).click();
+  await page.keyboard.press("/");
+  await expect(switcher).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
-  await expect(page).toHaveURL(/\/suche$/);
+  await expect(switcher).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // „/“ in einem Eingabefeld bleibt ein Zeichen
   await page.goto("/projekte");
@@ -98,7 +103,7 @@ test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K führen zur Suche",
   await page.goto("/");
   await expect(page.getByTestId("sidebar")).toBeHidden();
   await page.getByTestId("mobile-search").click();
-  await expect(page).toHaveURL(/\/suche$/);
+  await expect(switcher).toBeVisible();
 });
 
 test("Kacheln und Konto-Menü in der Seitenleiste per Tastatur", async ({ page }) => {

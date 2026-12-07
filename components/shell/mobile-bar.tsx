@@ -9,6 +9,7 @@ import type { SidebarProject } from "@/lib/navigation/service";
 import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTree } from "./project-tree";
+import { openQuickSwitcherFromLink } from "./quick-switcher";
 
 /**
  * Kopfzeile am Handy (unter Tablet-Breite): links der Knopf für den
@@ -56,12 +57,17 @@ export function MobileBar({ projects }: { projects: SidebarProject[] }) {
         <img src="/icons/icon.svg" alt="" width={24} height={24} className="h-6 w-6 rounded-md" />
         <span className="truncate">Digital Brain</span>
       </Link>
-      {pathname !== "/suche" && (
-        <Link href="/suche" className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-ink" data-testid="mobile-search">
-          <SearchIcon />
-          <span className="sr-only">Suche öffnen</span>
-        </Link>
-      )}
+      {/* Lupe: öffnet den Schnellwechsler als Vollbild; ohne JavaScript führt sie zur Suche. */}
+      <Link
+        href="/suche"
+        onClick={openQuickSwitcherFromLink}
+        aria-haspopup="dialog"
+        className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-ink"
+        data-testid="mobile-search"
+      >
+        <SearchIcon />
+        <span className="sr-only">Suchen oder springen</span>
+      </Link>
 
       <dialog
         ref={dialog}

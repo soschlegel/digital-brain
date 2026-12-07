@@ -55,7 +55,9 @@ export async function updateProjectAction(projectId: string, _s: ActionState, fo
     const actor = await requireActor();
     // Farbe nur, wenn das Formular sie mitschickt (Radio-Gruppe in „Projekt bearbeiten“).
     const color = form.has("color") ? field(form, "color") : undefined;
-    slug = (await updateProject(actor, projectId, { ...projectFields(form), color })).slug;
+    // Ebenso das Symbol (Radio-Gruppe „Symbol“; „keins“ = keins).
+    const icon = form.has("icon") ? field(form, "icon") : undefined;
+    slug = (await updateProject(actor, projectId, { ...projectFields(form), color, icon })).slug;
   });
   if (!res.ok) return res;
   revalidatePath("/", "layout");

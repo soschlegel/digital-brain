@@ -63,7 +63,7 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 ## Suchen
 
-Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet die Suche, das Feld ist gleich bereit zum Tippen. Schneller geht es mit der Taste `/` oder mit Strg+K, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe oder unten auf **Suche**. Mehr dazu unter [Suchen](07-suchen.md).
+Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile startet die Volltextsuche. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; **Suche** unten führt direkt zur Suchseite. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
 
 ## Wo finde ich was?
 
@@ -77,18 +77,23 @@ Links steht auf jeder Seite die **Seitenleiste**. Ganz oben die Hauptpunkte:
 | **Posteingang** | Nur mit verbundenem Postfach: deine Mails zum Übernehmen als Notiz |
 | **Projekte** | Liste aller deiner Projekte, zum Anlegen und Ordnen |
 | **Transfer** | Dinge zwischen deinen Geräten weitergeben |
+| **Suche** | Die Suchseite mit Filtern |
 
-Darunter folgen **deine Projekte**, jedes mit einem farbigen Kästchen. Der Pfeil rechts neben einem Projekt klappt seine Topics auf; das Projekt, in dem du gerade bist, ist schon aufgeklappt und hervorgehoben. **+ Projekt** legt ein neues an.
+Welche dieser Punkte in deiner Seitenleiste stehen, bestimmst du selbst unter **Einstellungen**, **Navigation**. Dort kannst du auch **Hilfe** als eigenen Punkt dazunehmen. Was du ausblendest, bleibt über den Schnellwechsler und seine Adresse erreichbar (siehe [Navigation](13-einstellungen-und-api-keys.md#navigation)).
 
-- **Punkt „Neues“:** Ein kleiner farbiger Punkt neben einem Projekt oder Topic heißt: Seit deinem letzten Besuch hat dort jemand anderes etwas angelegt, geändert, verschoben oder gelöscht. Öffnest du den Ort, verschwindet der Punkt. Deine eigenen Änderungen lösen ihn nie aus. Älteres als zwei Wochen zählt nicht mehr als neu.
+Darunter folgen **deine Projekte**, jedes mit einem farbigen Kästchen, auf Wunsch mit einem Symbol (siehe [Farbe und Symbol](03-projekte-und-topics.md#farbe-und-symbol)). Der Pfeil rechts neben einem Projekt klappt seine Topics auf; das Projekt, in dem du gerade bist, ist schon aufgeklappt und hervorgehoben. **+ Projekt** legt ein neues an. Ob die Projekte nach Namen oder zuletzt benutzt zuerst stehen, stellst du ebenfalls unter **Navigation** ein.
+
+![Die Seitenleiste mit angeheftetem Projekt, Projekten mit Farben und Symbolen](../../public/hilfe-bilder/seitenleiste-symbole.png)
+
+- **Punkt „Neues“:** Ein kleiner farbiger Punkt neben einem Projekt oder Topic heißt: Seit deinem letzten Besuch hat dort jemand anderes etwas angelegt, geändert, verschoben oder gelöscht. Öffnest du den Ort, auch unter **Notizen**, verschwindet der Punkt. Deine eigenen Änderungen lösen ihn nie aus. Älteres als zwei Wochen zählt nicht mehr als neu.
 - **Anheften:** Fährst du mit der Maus über ein Projekt, erscheint eine Nadel. Ein Klick heftet das Projekt an; es steht dann zusätzlich oben unter **Angeheftet**. Dasselbe geht mit **Anheften** im Kopf des Projekts. Ein zweiter Klick löst es wieder. Was du anheftest, gilt nur für dich.
-- **Schmale Leiste:** Der Knopf oben neben dem Logo klappt die Seitenleiste zu einer schmalen Symbolleiste ein. Die Projekte stehen dann als farbige Kästchen mit Anfangsbuchstaben da. Die App merkt sich deine Wahl in diesem Browser.
+- **Schmale Leiste:** Der Knopf oben neben dem Logo klappt die Seitenleiste zu einer schmalen Symbolleiste ein. Die Projekte stehen dann als farbige Kästchen mit ihrem Symbol oder Anfangsbuchstaben da. Die App merkt sich deine Wahl in diesem Browser.
 
 Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem Anfangsbuchstaben und deinem Namen. Ein Klick öffnet es nach oben, Esc oder ein Klick daneben schließt es wieder. Darin stehen:
 
 | Punkt | Wofür |
 |---|---|
-| **Einstellungen** | API-Keys, Sicherheit (Zwei-Faktor-Anmeldung) und Erinnerungen |
+| **Einstellungen** | Profil, Darstellung (hell oder dunkel), Navigation, Erinnerungen, Sicherheit, API-Keys und mehr (siehe [Einstellungen](13-einstellungen-und-api-keys.md)) |
 | **Hilfe** | Diese Seiten |
 | **Verwaltung** und **Benutzerverwaltung** | Nur für Admins |
 | **Abmelden** | Sitzung auf diesem Gerät beenden |
@@ -97,7 +102,7 @@ Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem
 
 ![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
 
-Auf dem Handy stehen die Hauptpunkte in einer Leiste unten (mit **Notizen**), die Projekte öffnest du mit dem Knopf oben links. Was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+Auf dem Handy stehen bis zu vier Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Notizen**, **Suche**, **Transfer**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
 
 Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 
@@ -109,8 +114,8 @@ Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt d
 2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
 3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
 4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
-5. Warte einen Moment und such über **Suchen oder springen …** nach einem Wort aus der Notiz.
-6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit** die Zwei-Faktor-Anmeldung ein.
+5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **Volltextsuche nach …**.
+6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (MFA)** die Zwei-Faktor-Anmeldung ein.
 
 ## Was ist neu?
 

@@ -7,7 +7,7 @@
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, uid, USERS_URL } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, settingsNav, uid, USERS_URL } from "./support/helpers";
 
 /** Seite für diese Person unsichtbar (Next zeigt „Nicht gefunden“). */
 async function expectHidden(page: Page, url: string) {
@@ -287,7 +287,10 @@ test.describe("am Handy", () => {
     await expect(page.getByRole("heading", { name: "Administration", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Administration");
 
-    await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Benutzerverwaltung" }).click();
+    // Am Handy: zurück zur gruppierten Liste der Einstellungen, dort „Benutzerverwaltung“.
+    await page.getByTestId("settings-back").click();
+    await expect(page).toHaveURL(/\/einstellungen$/);
+    await settingsNav(page).getByRole("link", { name: "Benutzerverwaltung" }).click();
     await expect(page).toHaveURL(/\/verwaltung\/benutzer$/);
     await expect(page.getByRole("heading", { name: "Benutzerverwaltung", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Benutzerverwaltung");

@@ -92,6 +92,22 @@ export async function openSettings(page: Page, label: keyof typeof SETTINGS_PATH
   await expect(page).toHaveURL(new RegExp(`/${SETTINGS_PATH[label]}$`));
 }
 
+/**
+ * Leiste der persönlichen Einstellungen und der Verwaltung (gruppiert,
+ * docs/komponenten/oberflaeche.md#einstellungen). Je Breite ist genau eine
+ * Form sichtbar: Leiste ab 1024 px, darunter eine Zeile bzw. am Handy die
+ * Liste auf /einstellungen.
+ */
+export const settingsNav = (page: Page) => page.getByRole("navigation", { name: "Einstellungen" });
+
+/** Neue Person einladen und in einem eigenen Browser-Kontext anmelden (persönliche Einstellungen bleiben dort). */
+export async function freshUser(page: Page, browser: Browser, prefix: string): Promise<{ email: string; user: Page }> {
+  const email = `${prefix}-${uid()}@example.test`;
+  await loginAsAdmin(page);
+  await inviteUser(page, email);
+  return { email, user: await loggedInPage(browser, email) };
+}
+
 /** Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden). */
 export const openAccountMenu = (page: Page) => expand(page, "account-menu");
 
