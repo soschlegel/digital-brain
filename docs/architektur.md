@@ -28,7 +28,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
-| Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer ein Postfach, **nur lesend**; bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
+| Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -331,8 +331,8 @@ nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische
   einrichtende Person, Status `NEVER` | `OK` | `FAILED`, letzter Lauf mit
   Commit, Fehler und ausgelassenen Dateien;
   [komponenten/github-sicherung.md](komponenten/github-sicherung.md)).
-- **MailAccount** (je Nutzer höchstens eins: Host, Port, Benutzer, Passwort
-  verschlüsselt, gewählte Ordner als JSON, Prüfwert des Postfachs),
+- **MailAccount** (je Nutzer bis zu 5, je Postfach eindeutig: Bezeichnung, Host, Port, Benutzer, Passwort
+  verschlüsselt, gewählte Ordner als JSON, Prüfwert des Postfachs, letzter Fehler),
   **MailImport** (Zuordnung „übernommen → Notiz“ nur als Prüfwerte, Kaskade mit
   der Notiz); Mail-Inhalte liegen nie in der Datenbank
   ([komponenten/posteingang.md](komponenten/posteingang.md)).
@@ -507,14 +507,16 @@ anderen Anbieter. Details:
 [komponenten/github-sicherung.md](komponenten/github-sicherung.md).
 
 ### Posteingang
-Ist er eingeschaltet, verbindet jede Person unter Einstellungen ihr Postfach
+Ist er eingeschaltet, verbindet jede Person unter Einstellungen bis zu 5 Postfächer
 (IMAP, nur TLS: 993 oder STARTTLS-Pflicht auf 143, nur öffentliche Server —
 dieselbe SSRF-Prüfung wie der Link-Abruf, Verbindung zur geprüften Adresse)
 und wählt Ordner bzw. Labels. Liste und Mail holt der **Server live** beim
 Aufruf (harte Zeitlimits, Liste höchstens 5 Minuten im Arbeitsspeicher; der
 Worker ist nicht beteiligt), nur per `EXAMINE`/`BODY.PEEK`. Mails erscheinen
 nur als Text. „Übernehmen“ legt über `createFile`/`createNote` eine Notiz und
-Dateien am gewählten Ort an. Nur Web-Sitzung, nur das eigene Postfach. Details:
+Dateien am gewählten Ort an. Alle Postfächer stehen in einer Liste; jedes wird parallel
+und für sich abgerufen, ein nicht erreichbares blockiert die anderen nicht. Nur
+Web-Sitzung, nur eigene Postfächer. Details:
 [komponenten/posteingang.md](komponenten/posteingang.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)

@@ -95,6 +95,8 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(p).toContain("verschlüsselt in der Datenbank");
     expect(p).toContain("auch kein Admin");
     expect(p).toContain("nicht in der Datenbank");
-    expect(p).toContain("„Verbindung entfernen“ löscht");
+    expect(p).toContain("„Entfernen“ löscht diese Angaben des Postfachs");
+    expect(p).toContain("bis zu fünf eigene Postfächer");
+    expect(p).toContain("Bezeichnung");
   });
 });

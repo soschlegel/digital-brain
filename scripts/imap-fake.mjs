@@ -172,6 +172,17 @@ export function e2eMailboxes() {
   };
 }
 
+/** Zweites Postfach für den E2E-Lauf (mehrere Postfächer je Person). */
+export const E2E_MAIL_USER2 = "arbeit@example.test";
+export const E2E_MAIL_PASSWORD2 = "app-passwort-arbeit";
+export const E2E_MAIL_SUBJECT_WORK = "Angebot Fenstertausch";
+export function e2eMailboxes2() {
+  return {
+    INBOX: [],
+    Brain: [buildMail({ subject: E2E_MAIL_SUBJECT_WORK, from: "Fensterbau Beispiel <angebot@example.org>", text: "Anbei unser Angebot.", date: new Date("2026-12-03T08:00:00Z") })],
+  };
+}
+
 /** Ordner ohne Inhalt (wie `[Gmail]`), im LIST als \Noselect. */
 export const E2E_NOSELECT = ["[Gmail]"];
 

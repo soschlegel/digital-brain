@@ -137,7 +137,7 @@ Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text
 
 ## Posteingang
 
-Im Reiter **Administration**, Abschnitt **Posteingang (E-Mail per IMAP)**, schaltest du mit **Einschalten** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person ihr eigenes Postfach verbinden und Mails als Notiz übernehmen.
+Im Reiter **Administration**, Abschnitt **Posteingang (E-Mail per IMAP)**, schaltest du mit **Einschalten** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person bis zu fünf eigene Postfächer verbinden und Mails als Notiz übernehmen.
 
 Was du wissen solltest, bevor du einschaltest:
 

@@ -11,8 +11,11 @@
  *   Frist für die ganze Sitzung (Standard 30 s). Danach wird die Verbindung
  *   hart geschlossen — eine Web-Anfrage hängt nie länger. Der Worker ist nicht
  *   beteiligt (Issue #60: lange blockierende Jobs).
- * - **Gleichzeitig** höchstens 2 Sitzungen je Nutzer und 8 im Prozess; mehr
- *   wird sofort abgelehnt („busy“), nicht gestaut.
+ * - **Gleichzeitig** höchstens 6 Sitzungen je Nutzer (die Liste fragt bis zu
+ *   5 Postfächer parallel ab, eine bleibt für Mail öffnen/Übernehmen) und 16
+ *   im Prozess; mehr wird sofort abgelehnt („busy“), nicht gestaut. Mehr
+ *   Sitzungen erleichtern kein Passwort-Raten: Anmeldungen mit neuen
+ *   Zugangsdaten begrenzt `mailCheck` je Nutzer.
  * - **Größen:** einzelne Literale und Antworten begrenzt (Speicher).
  * - **Kein Protokoll:** Der Logger der Bibliothek ist aus — sonst landeten
  *   Befehle mit Benutzername im Log.
@@ -31,8 +34,8 @@ export const IMAP_SOCKET_TIMEOUT_MS = 20_000;
 export const IMAP_SESSION_DEADLINE_MS = 30_000;
 /** Größte Mail, die geholt wird (Quelle samt Anhängen). */
 export const MAIL_MAX_BYTES = 25 * 1024 * 1024;
-const MAX_SESSIONS_PER_USER = 2;
-const MAX_SESSIONS_TOTAL = 8;
+const MAX_SESSIONS_PER_USER = 6;
+const MAX_SESSIONS_TOTAL = 16;
 
 export type ImapCredentials = { host: string; port: number; username: string; password: string };
 
