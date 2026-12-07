@@ -37,8 +37,10 @@ export default async function MailPage({ params }: { params: Promise<{ ref: stri
   const actor = await requirePageActor();
   if (!(await isMailInboxEnabled())) notFound();
   const { ref } = await params;
-  if (!parseMailRef(ref)) notFound();
-  if (!(await getMailAccount(actor))) notFound();
+  const parsed = parseMailRef(ref);
+  if (!parsed) notFound();
+  // Nur ein eigenes Postfach — fremde oder unbekannte Ids sind „nicht gefunden“.
+  if (!(await getMailAccount(actor, parsed.accountId).catch(() => null))) notFound();
 
   let mail: InboxMessage | null = null;
   let error: string | null = null;
@@ -101,6 +103,10 @@ export default async function MailPage({ params }: { params: Promise<{ ref: stri
           {mail.message && <Addresses label="Antwort an" list={mail.message.replyTo} />}
           <dt className="text-muted">Datum</dt>
           <dd>{formatMailDate(date) || "—"}</dd>
+          <dt className="text-muted">Postfach</dt>
+          <dd className="[overflow-wrap:anywhere]" data-testid="mail-account">
+            {mail.accountLabel}
+          </dd>
           <dt className="text-muted">Ordner</dt>
           <dd className="[overflow-wrap:anywhere]" data-testid="mail-folder">
             {mail.folderLabel}

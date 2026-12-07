@@ -160,8 +160,8 @@ kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
 nach 24 Stunden (einstellbar).
 
 **Posteingang: E-Mails übernehmen (optional).** Hat ein Admin es
-eingeschaltet, verbindet jede Person ihr eigenes Postfach per IMAP mit
-(App-)Passwort, nur lesend, und wählt bis zu zehn Ordner bzw. Gmail-Labels
+eingeschaltet, verbindet jede Person bis zu fünf eigene Postfächer per IMAP mit
+(App-)Passwort, nur lesend, und wählt je Postfach bis zu zehn Ordner bzw. Gmail-Labels
 (auch mit Unterordnern). Die App zeigt deren Mails — dieselbe Mail in mehreren
 Labels nur einmal —, HTML-Mails nur als Text und ohne Bilder. Auf Wunsch wird
 eine Mail zur Notiz am gewählten Ort, jeder gewählte Anhang zu einer Datei

@@ -190,12 +190,14 @@ describe("Ordner", () => {
     expect(parseFolderSpecs(null)).toEqual([]);
   });
 
-  it("Kennung einer Mail mit Ordner, Rundweg und Ablehnung", () => {
-    const ref = mailRef("Brain/Bücher", "4711", 12);
-    expect(parseMailRef(ref)).toEqual({ folder: "Brain/Bücher", uidValidity: "4711", uid: 12 });
+  it("Kennung einer Mail mit Postfach und Ordner, Rundweg und Ablehnung", () => {
+    const ref = mailRef("cmabc123", "Brain/Bücher", "4711", 12);
+    expect(parseMailRef(ref)).toEqual({ accountId: "cmabc123", folder: "Brain/Bücher", uidValidity: "4711", uid: 12 });
     expect(parseMailRef("abc")).toBeNull();
-    expect(parseMailRef(`${Buffer.from("a\u0000b").toString("base64url")}.1-1`)).toBeNull();
-    expect(parseMailRef(`${Buffer.from("A").toString("base64url")}.1-0`)).toBeNull();
+    expect(parseMailRef(`${Buffer.from("Brain").toString("base64url")}.1-1`)).toBeNull();
+    expect(parseMailRef(`x.${Buffer.from("a\u0000b").toString("base64url")}.1-1`)).toBeNull();
+    expect(parseMailRef(`x.${Buffer.from("A").toString("base64url")}.1-0`)).toBeNull();
+    expect(parseMailRef(`x-y.${Buffer.from("A").toString("base64url")}.1-1`)).toBeNull();
     expect(folderLabel("Brain/Rechnungen", "/")).toBe("Brain › Rechnungen");
   });
 });
