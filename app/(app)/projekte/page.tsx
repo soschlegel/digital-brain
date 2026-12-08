@@ -45,7 +45,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               {v.project.description && <span className="line-clamp-2">{v.project.description}</span>}
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
-                <RoleTag role={v.role} compact testId="project-card-role" />
+                <RoleTag role={v.role} compact archivedManager={v.archived && v.canManage} testId="project-card-role" />
               </span>
             </span>
           }

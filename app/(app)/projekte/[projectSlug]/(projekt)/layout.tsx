@@ -38,7 +38,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
           </h1>
           {view.archived && <ArchivedBadge />}
           {view.project.isPrivate && <PrivateBadge />}
-          <RoleTag role={view.role} testId="project-role" />
+          <RoleTag role={view.role} archivedManager={view.archived && view.canManage} testId="project-role" />
           <PinButton projectId={view.project.id} pinned={pinned} />
           <HideButton projectId={view.project.id} hidden={hidden} />
         </div>

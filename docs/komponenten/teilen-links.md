@@ -154,6 +154,13 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach Adresse **einmal** mit „Kopieren“ und (wo der
   Browser es kann) „Teilen …“; darunter die aktiven Links mit Widerrufen.
+- **Ausgeschaltet:** Admins (`canAdministrate`, Prüfung in
+  `showPublicSharingOffHint`, `lib/shares/settings.ts`) sehen an Notiz und
+  Link, die sie bearbeiten dürfen, an derselben Stelle im Menü „Mehr“ den
+  dezenten Hinweis „Öffentlich teilen ist ausgeschaltet“ mit Link auf
+  `/verwaltung#oeffentliche-links` (Anker am Abschnitt der Administration),
+  denn sonst fände man die Einstellung nicht. Alle anderen sehen weiterhin
+  nichts. Reine Anzeige, keine eigene Rechtelogik.
 - Etikett **„Öffentlich geteilt · bis …“** unter dem Titel (für Leser;
   für Berechtigte ein Link auf die Teilen-Seite).
 - **Einstellungen → Geteilte Links** (`/einstellungen/geteilte-links`, nur

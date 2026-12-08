@@ -28,7 +28,11 @@ Projekt und optional an einem Topic.
 Punkt in der Brotkrume), Name, ggf. „Privat“, am Projekt „Anheften“
 ([oberflaeche.md](oberflaeche.md)), daneben das Etikett
 „Deine Rolle: …“ (`components/role-tag.tsx`, Bezeichnungen aus
-`MEMBER_ROLE_LABEL`; Projektrolle `NONE` = „nur einzelne Topics“). Auf den
+`MEMBER_ROLE_LABEL`; Projektrolle `NONE` = „nur einzelne Topics“). Für
+Verwalter eines **archivierten** Projekts (wirksame Rolle auf Lesen gedeckelt,
+Regel 7) steht „Verwalten (archiviert)“ (`archivedManager`; Projektkopf,
+Topic-Kopf, Projektliste) — nur Anzeige, damit klar ist, dass Wiederherstellen
+und Löschen erlaubt sind. Auf den
 Topic-Zeilen steht es nur, wenn die Topic-Rolle von der Projektrolle
 abweicht. Die Zeilen unter `/projekte` tragen
 die kompakte Form (`compact`: „Rolle: Verwalten“, `NONE` = „einzelne

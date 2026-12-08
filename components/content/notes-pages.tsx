@@ -26,7 +26,8 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
+import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
 import { serverCodeRenderer } from "./code-block-server";
@@ -129,6 +130,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
   const shareBadge = await publicShareBadge(ctx.actor, "NOTE", note.id);
   const openShares = note.canEdit && shareBadge ? await countOpenPublicShares("NOTE", note.id) : 0;
+  const shareOffHint = !shareBadge && note.canEdit && (await showPublicSharingOffHint(ctx.actor));
   return (
     <article className="flex flex-col gap-3 sm:gap-4">
       {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
@@ -167,6 +169,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                 </MoreMenuSection>
               )}
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
+              <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen.</p>

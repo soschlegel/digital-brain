@@ -2,6 +2,8 @@
 
 Eine Notiz oder einen gespeicherten Link kannst du Menschen ohne Konto zeigen: Du erzeugst eine Adresse, und wer sie hat, kann den Inhalt lesen — nur lesen, immer im aktuellen Stand, auf Wunsch mit Passwort und Ablaufdatum. Die Funktion gibt es nur, wenn ein Admin sie eingeschaltet hat.
 
+Solange sie ausgeschaltet ist, sehen nur Admins im Menü **Mehr** den Hinweis **Öffentlich teilen ist ausgeschaltet** mit einem Link zur Einstellung. Alle anderen sehen nichts davon.
+
 ## Was du wissen solltest
 
 > **Gut zu wissen:** Jeder mit dem Link kann den aktuellen Inhalt lesen — auch spätere Änderungen und die Bilder und Anhänge, die in der Notiz stecken. Gib den Link nur weiter, wo das in Ordnung ist.

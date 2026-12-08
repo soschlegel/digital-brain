@@ -7,6 +7,25 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-11.2 — Kleine Korrekturen
+
+- **Besser lesbar auf breiten Bildschirmen.** Text in Notizen läuft nicht
+  mehr über die ganze Fensterbreite, sondern bricht nach etwa 75 Zeichen um.
+  Tabellen, Code und Bilder bleiben so breit wie bisher. Auch die Dateiliste
+  und die Aufgaben auf der Übersicht ziehen sich auf sehr breiten Schirmen
+  nicht mehr auseinander.
+- **Hinweis, wenn „Öffentlich teilen“ ausgeschaltet ist.** Admins sehen im
+  Menü **Mehr** einer Notiz oder eines Links jetzt „Öffentlich teilen ist
+  ausgeschaltet“ mit einem Link zur Einstellung in der Administration. Alle
+  anderen sehen weiterhin nichts davon.
+- **Klareres Rollen-Etikett im Archiv.** Wer ein archiviertes Projekt
+  verwaltet, sieht dort **Verwalten (archiviert)** statt nur „Lesen“: Ändern
+  geht nicht, Wiederherstellen und Löschen schon. Die Rechte bleiben, wie sie
+  waren.
+- **Aktuelle Bilder in der Hilfe.** Die Abbildungen in der Hilfe zeigen jetzt
+  die heutige Oberfläche (Seitenleiste, Vollbild-Knopf, dreispaltige
+  Notizen).
+
 ## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen

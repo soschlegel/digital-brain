@@ -34,7 +34,8 @@ import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
+import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkTranscriptPanel } from "./transcript-panel";
@@ -159,6 +160,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const moveChoices = b.canEdit ? await ctx.moveChoices() : [];
   const shareBadge = await publicShareBadge(ctx.actor, "BOOKMARK", b.id);
   const openShares = b.canEdit && shareBadge ? await countOpenPublicShares("BOOKMARK", b.id) : 0;
+  const shareOffHint = !shareBadge && b.canEdit && (await showPublicSharingOffHint(ctx.actor));
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <div className="min-w-0">
@@ -184,6 +186,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                 </MoreMenuSection>
               )}
               <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
+              <PublicShareOffHint show={shareOffHint} />
               {b.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>

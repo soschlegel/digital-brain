@@ -15,7 +15,7 @@ import { MermaidBlock } from "./mermaid-block";
  * Rohes HTML wird nicht übernommen (react-markdown ignoriert es ohne
  * rehype-raw) und rehype-sanitize entfernt zusätzlich gefährliche
  * Attribute/URLs (javascript: usw.). Gestaltung über Tailwind-Klassen je
- * Element, damit keine globale CSS-Datei nötig ist.
+ * Element, damit keine globale CSS-Datei nötig ist. Absätze, Listen und\n * Zitate sind auf etwa 75 Zeichen Zeilenlänge begrenzt (Lesbarkeit auf breiten\n * Schirmen); Tabellen, Code, Bilder und Diagramme bleiben voll breit.
  */
 const components: Components = {
   h1: ({ node: _n, ...p }) => <h1 className="mb-3 mt-6 text-2xl font-semibold first:mt-0" {...p} />,
@@ -24,7 +24,7 @@ const components: Components = {
   h4: ({ node: _n, ...p }) => <h4 className="mb-2 mt-4 font-semibold first:mt-0" {...p} />,
   h5: ({ node: _n, ...p }) => <h5 className="mb-2 mt-3 font-semibold first:mt-0" {...p} />,
   h6: ({ node: _n, ...p }) => <h6 className="mb-2 mt-3 text-sm font-semibold first:mt-0" {...p} />,
-  p: ({ node: _n, ...p }) => <p className="my-3 leading-relaxed first:mt-0 last:mb-0" {...p} />,
+  p: ({ node: _n, ...p }) => <p className="my-3 max-w-[75ch] leading-relaxed first:mt-0 last:mb-0" {...p} />,
   a: ({ node: _n, href, ...p }) =>
     !href ? (
       // Link ohne (zulässiges) Ziel, z. B. ein abgelehnter relativer Pfad: nur Text.
@@ -34,10 +34,10 @@ const components: Components = {
     ) : (
       <a className="link" rel="noopener noreferrer nofollow" target="_blank" href={href} {...p} />
     ),
-  ul: ({ node: _n, ...p }) => <ul className="my-3 list-disc pl-6" {...p} />,
-  ol: ({ node: _n, ...p }) => <ol className="my-3 list-decimal pl-6" {...p} />,
+  ul: ({ node: _n, ...p }) => <ul className="my-3 max-w-[75ch] list-disc pl-6" {...p} />,
+  ol: ({ node: _n, ...p }) => <ol className="my-3 max-w-[75ch] list-decimal pl-6" {...p} />,
   li: ({ node: _n, ...p }) => <li className="my-1" {...p} />,
-  blockquote: ({ node: _n, ...p }) => <blockquote className="my-3 border-l-4 border-line pl-3 text-muted" {...p} />,
+  blockquote: ({ node: _n, ...p }) => <blockquote className="my-3 max-w-[75ch] border-l-4 border-line pl-3 text-muted" {...p} />,
   hr: () => <hr className="my-4 border-line" />,
   pre: ({ node: _n, ...p }) => <pre className="my-3 overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm" {...p} />,
   code: ({ node: _n, className, ...p }) => (
