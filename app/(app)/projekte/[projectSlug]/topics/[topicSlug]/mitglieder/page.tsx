@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { MembersPanel } from "@/components/members-panel";
+import { PlacePublicShares } from "@/components/shares/place-shares";
 import { canAdministrate } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { listMemberCandidates, listTopicMembers, TOPIC_MEMBER_ROLES } from "@/lib/projects/service";
@@ -21,6 +22,7 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
   ]);
 
   return (
+    <div className="flex flex-col gap-8">
     <MembersPanel
       title="Topic-Mitglieder"
       hint="Eine Topic-Rolle ersetzt hier die Projekt-Rolle — auch nach unten. „Kein Zugriff“ blendet das Topic für Projektmitglieder aus. Wer nur hier Mitglied ist, sieht vom Projekt nur den Namen und dieses Topic."
@@ -35,5 +37,7 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
       ownerId={isAdmin ? view.project.ownerId : undefined}
       userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}
     />
+    <PlacePublicShares actor={actor} projectId={view.project.id} topicId={topic.id} />
+    </div>
   );
 }

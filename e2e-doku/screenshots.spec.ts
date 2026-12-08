@@ -262,7 +262,7 @@ flowchart LR
 | Vorlauftemperatur | höchstens 55 °C |
 `;
   const thermeId = idOf(await callTool(api, key, "create_note", { project, topic: "heizung", title: "Wartung Gastherme", content: thermeNote }));
-  await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE });
+  const plantId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE }));
   await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE });
   await callTool(api, key, "create_note", { project, topic: "kueche", title: "Ideen für die neue Küche", content: "- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n" });
   await callTool(api, key, "send_to_devices", { text: "Einkaufsliste Baumarkt: Tropfschlauch 25 m, Kabelbinder, Blumenerde 3 Sack" });
@@ -640,6 +640,28 @@ flowchart LR
   await expect(phone.getByTestId("settings-mobile-list")).toBeVisible();
   await shot(phone, "mobil-einstellungen");
   await mobile.close();
+
+  // Öffentlich teilen: Funktion kurz einschalten, Link anlegen, Seite ohne Anmeldung.
+  {
+    await page.goto("/verwaltung");
+    await page.getByTestId("public-share-settings").getByRole("button", { name: "Einschalten" }).click();
+    await expect(page.getByTestId("public-share-settings-status")).toContainText("Eingeschaltet");
+    await page.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
+    await openMoreMenu(page);
+    await page.getByTestId("public-share-open").click();
+    await page.getByRole("button", { name: "Link anlegen" }).click();
+    const shareUrl = (await page.getByTestId("share-url").textContent())!;
+    await shot(page, "teilen-dialog");
+    const outside = await chromium.launch();
+    const visitor = await (await outside.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+    await visitor.goto(new URL(shareUrl).pathname.replace(/^/, new URL(page.url()).origin));
+    await expect(visitor.getByTestId("public-share-title")).toBeVisible();
+    await shot(visitor, "teilen-oeffentlich");
+    await outside.close();
+    await page.goto("/verwaltung");
+    await page.getByTestId("public-share-settings").getByRole("button", { name: "Ausschalten" }).click();
+    await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
+  }
 
   // Archivieren und Ausblenden — am Ende, damit die übrigen Bilder alle Projekte zeigen.
   const urlaub = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Urlaub 2027" }).getByRole("link").first().getAttribute("href");

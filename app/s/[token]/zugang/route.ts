@@ -41,6 +41,9 @@ function back(token: string, hint?: "falsch" | "warten", cookie?: string): Respo
 function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true;
+  // Wegen `Referrer-Policy: no-referrer` schickt der Browser beim Absenden
+  // `Origin: null` — dann entscheidet Sec-Fetch-Site (setzt der Browser selbst).
+  if (origin === "null") return req.headers.get("sec-fetch-site") === "same-origin";
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   try {
     return Boolean(host) && new URL(origin).host === host;

@@ -33,6 +33,8 @@ import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { getIndexStatuses } from "@/lib/rag/indexing";
+import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
+import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { CreateDisclosure } from "@/components/create-disclosure";
@@ -154,6 +156,8 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
   const moveChoices = b.canEdit ? await ctx.moveChoices() : [];
+  const shareBadge = await publicShareBadge(ctx.actor, "BOOKMARK", b.id);
+  const openShares = b.canEdit && shareBadge ? await countOpenPublicShares("BOOKMARK", b.id) : 0;
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <div className="min-w-0">
@@ -174,9 +178,11 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                     projects={moveChoices}
                     selectId="move-bookmark-target"
                     labelHidden
+                    publicShares={openShares}
                   />
                 </MoreMenuSection>
               )}
+              <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
               {b.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>
@@ -195,6 +201,9 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           gespeichert {formatDateTime(b.createdAt)} von {who(b.createdBy)}
           {b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}
         </p>
+        <div className="mt-1 empty:hidden">
+          <PublicShareBadge badge={shareBadge} kind="BOOKMARK" id={b.id} />
+        </div>
       </div>
       {notice && (
         <p role="status" className="card text-sm" data-testid="bookmark-notice">

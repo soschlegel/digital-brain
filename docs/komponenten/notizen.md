@@ -22,6 +22,11 @@ durchsuchbar.
   tragen Anker `abschnitt-…` (`lib/content/heading-anchor.ts`, Option
   `headingIds` der Markdown-Komponente) — Sprungziele der Suche. Dieselbe
   Kopfzeile mit „Mehr“ hat die Seite eines Links ([links.md](links.md)).
+  **Öffentlich teilen** (nur bei eingeschalteter Funktion): Abschnitt im
+  Menü „Mehr“ → `/oeffentlich-teilen/notiz/<id>`, Etikett „Öffentlich geteilt
+  · bis …“ unter dem Stand für alle Leser; Verschieben beendet öffentliche
+  Links (die Rückfrage nennt das, auch innerhalb des Projekts), Löschen
+  ebenso ([teilen-links.md](teilen-links.md)).
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
   „Diese Version wiederherstellen“.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.

@@ -28,7 +28,7 @@ export type SettingsEntry = {
   anchor?: boolean;
 };
 
-export type SettingsContext = { calendar: boolean; mail: boolean; admin: boolean };
+export type SettingsContext = { calendar: boolean; mail: boolean; admin: boolean; /** Öffentliche Teilen-Links eingeschaltet (lib/shares/settings.ts). */ shares?: boolean };
 
 export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
   const out: SettingsEntry[] = [
@@ -50,6 +50,9 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
     },
     { group: "verbindungen", href: "/einstellungen/api-keys", label: "API-Keys", keywords: ["Schlüssel", "Token", "MCP", "KI", "Claude", "Assistent", "Connector", "Git", "Zugang"] },
   ];
+  if (ctx.shares) {
+    out.push({ group: "verbindungen", href: "/einstellungen/geteilte-links", label: "Geteilte Links", keywords: ["öffentlich", "teilen", "Freigabe", "widerrufen", "Passwort", "Link"] });
+  }
   if (ctx.mail) out.push({ group: "verbindungen", href: "/einstellungen/posteingang", label: "Posteingang (E-Mail)", keywords: ["Mail", "IMAP", "Postfach", "Ordner", "Gmail"] });
   if (ctx.calendar) out.push({ group: "verbindungen", href: "/einstellungen/kalender", label: "Kalender", keywords: ["Google", "Termine", "Zielkalender"] });
   out.push({ group: "verbindungen", href: "/einstellungen/app", label: "App installieren", keywords: ["PWA", "Handy", "Startbildschirm", "installieren", "Desktop"] });
@@ -60,7 +63,7 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
         href: "/verwaltung",
         label: "Administration",
         exact: true,
-        keywords: ["Instanz", "MFA-Pflicht", "Connector", "Kalender", "Links abrufen", "Posteingang", "Verwaltung"],
+        keywords: ["Instanz", "MFA-Pflicht", "Connector", "Kalender", "Links abrufen", "Posteingang", "Verwaltung", "öffentlich teilen"],
       },
       { group: "instanz", href: "/verwaltung/benutzer", label: "Benutzerverwaltung", keywords: ["Nutzer", "Benutzer", "einladen", "sperren", "Rolle", "Rechte", "Admin"] },
       { group: "instanz", href: "/verwaltung/ki", label: "KI-Endpunkte", keywords: ["LLM", "Modell", "Ollama", "OpenAI", "Anthropic", "Endpunkt"] },

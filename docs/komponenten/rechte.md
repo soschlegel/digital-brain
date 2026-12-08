@@ -53,6 +53,20 @@ Git-HTTP, WebSocket und Suche fragen hier.
    privaten Projekten nur der Eigentümer; nie per API-Key. Wer schreiben
    will und den Ort sieht, bekommt `ArchivedProjectError` (403, „Dieses
    Projekt ist archiviert und schreibgeschützt.“, MCP-Code `[ARCHIVED]`).
+8. **Öffentliche Teilen-Links** ([teilen-links.md](teilen-links.md)):
+   - **Anlegen** (`canSharePublicly`, `requirePublicShareCreator`): nur über
+     die Web-Sitzung, Instanz-Schalter an, Projekt nicht archiviert, wirksame
+     Rolle am Ort mindestens `EDITOR` — in einem privaten Projekt **nur der
+     Eigentümer** (kein Manager, kein Admin). Nie per API-Key oder MCP.
+   - **Beim Abruf** (`publicShareCreatorEntitled`, `publicShareStillEntitled`):
+     Der Link gilt nur, solange sein Ersteller ihn jetzt noch anlegen dürfte —
+     Archivieren ausgenommen (bestehende Links laufen weiter); gesperrt oder
+     gelöscht nie. Der öffentliche Abruf selbst hat keinen Akteur und kein
+     `readableWhere`; er lädt nur das eine Objekt (`lib/shares/public.ts`).
+   - **Verwalten** (`canManagePublicShare`, `filterManageablePublicShares`,
+     `requirePublicShareManager`): der Ersteller, solange er den Ort lesen
+     darf, und wer den Ort verwaltet (`MANAGER`). Nur Web-Sitzung; auch im
+     Archiv (Widerrufen verringert, was öffentlich ist).
 
 Festlegungen darüber hinaus:
 - Topics anlegen/löschen ist Projektverwaltung (Projekt-`MANAGER`).
@@ -150,6 +164,8 @@ seiner eingetragenen Rolle (oder keine).
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
+| Notiz bzw. Link öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
+| Öffentliche Links eines Orts ansehen und widerrufen (eigene immer) | — | eigene | ja | ja |
 | Projekt privat schalten / wieder öffnen | — | — | nur Eigentümer | — |
 | Privates Projekt ohne Einblick sehen (Name, Eigentümer, Datum) und löschen | — | — | — | ja (auch privat) |
 
@@ -184,6 +200,7 @@ API-Key (`WRITE`).
 | Sicherung nach GitHub einrichten/entfernen/auslösen (MCP `backup_to_github`) | `lib/github-backup/service.ts` | zentral (`canConfigureGithubBackup`, wirksame Rolle; `requireGithubBackup…` meldet `ArchivedProjectError`) |
 | Topic anlegen (Web, MCP `create_topic`), ändern, löschen | `lib/projects/service.ts` | zentral (`canCreateTopic`, `requireTopicManager`, `requireProjectManager`) |
 | Projekt bearbeiten, Privat schalten, Mitglieder setzen/entfernen (auch Benutzerverwaltung) | `lib/projects/service.ts`, `lib/users/assignments.ts` | zentral (`change`) |
+| Öffentlichen Link anlegen | `lib/shares/service.ts` | zentral (`canSharePublicly` → `ArchivedProjectError`); bestehende Links laufen weiter, Widerrufen bleibt erlaubt |
 
 Erlaubt bleiben: lesen, suchen, exportieren (ZIP), Git clone/fetch,
 anheften, ausblenden, Besuch merken; für Verwalter Mitglieder und
@@ -220,4 +237,4 @@ Benutzerverwaltung, KI-Endpunkt), `e2e/access.spec.ts`,
 Ziel, Viewer, privat, Key-Scopes) `tests/db/move-cross.db.test.ts`;
 archivierte Projekte (Regel 7: jeder Schreibweg je Akteur, Git-Push, MCP,
 Hintergrundjobs, Wiederherstellen) `tests/db/archive.db.test.ts`,
-`e2e/archiv.spec.ts`.
+`e2e/archiv.spec.ts`; öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`.

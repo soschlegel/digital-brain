@@ -31,7 +31,7 @@ export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, 
   }, [state.seq, state.ok]);
 
   const url = state.ok && state.secret ? `${baseUrl ?? window.location.origin}${state.secret}` : null;
-  const minDate = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
+  const [minDate] = useState(() => new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10));
 
   return (
     <div className="flex flex-col gap-4">
