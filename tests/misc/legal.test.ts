@@ -38,6 +38,16 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(text).toContain("IP-Adresse des Servers");
     expect(text).toContain("den Zeitpunkt");
     expect(text).toContain("kein Cookie, keine Anmeldung");
+    expect(flat([aus!])).not.toContain("YouTube-Untertitel");
+  });
+
+  it("YouTube-Untertitel: nur mit Schalter, nennt Google, Server-Adresse und Video-Adresse, kein Video-Download", () => {
+    const text = flat([privacySections({ ...base, linkFetch: true }).find((s) => s.title === "Empfänger")!]);
+    expect(text).toContain("YouTube-Untertitel");
+    expect(text).toContain("YouTube (Google)");
+    expect(text).toContain("mit der Video-Adresse");
+    expect(text).toContain("von der Adresse des Servers aus");
+    expect(text).toContain("Das Video selbst wird nicht geladen");
   });
 
   it("KI-Auswertung: nur mit eingerichteten Endpunkten, lokal und fremd unterschieden, ohne Namen der Endpunkte", () => {
@@ -124,6 +134,6 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(s).toContain("Adresse selbst speichert die App nicht");
     expect(s).toContain("30 Tage");
     expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
-    expect(LEGAL_VERSION).toContain("Fassung 8");
+    expect(LEGAL_VERSION).toContain("Fassung 9");
   });
 });

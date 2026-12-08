@@ -7,6 +7,25 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-10.1 — YouTube-Untertitel als Transkript
+
+- **Neu: Transkript für YouTube-Links.** Ist ein gespeicherter Link ein
+  YouTube-Video, holt **Transkript von YouTube holen** auf der Seite des
+  Links die Untertitel, die das Video schon hat — auch automatisch erzeugte.
+  Das Video selbst wird nicht geladen. Vorgabe sind deutsche Untertitel des
+  Kanals, sonst die in der Sprache des Videos; unter **Sprache** lässt sich
+  jede andere Spur wählen.
+- Der Text steht in Absätzen mit Zeitmarken. Ein Klick öffnet das Video bei
+  YouTube in einem neuen Tab genau an dieser Stelle. Dazu **Kopieren** und
+  **Als Notiz übernehmen**.
+- Die Suche findet Videos über das Gesagte und zeigt „Transkript bei 1:23“;
+  der Treffer führt zum Link und hebt den Absatz hervor. KI-Assistenten lesen
+  das Transkript mit `get_link`.
+- Klappt es nicht, sagt der Abschnitt warum: keine Untertitel, YouTube hat
+  abgelehnt, Video nicht abrufbar. Voraussetzung ist, dass ein Admin
+  **Links abrufen** eingeschaltet hat. Die Datenschutzerklärung nennt den
+  Abruf bei YouTube.
+
 ## 2026-12-09.6 — Audio und Video transkribieren ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Audio und Video abspielen.** Sprachnachrichten (auch `.opus` aus

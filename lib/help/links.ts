@@ -31,6 +31,7 @@ export const HELP_LINKS = {
   dateien: "/hilfe/dateien",
   transkript: "/hilfe/audio-und-video",
   transkriptOrt: "/hilfe/audio-und-video#automatisch-transkribieren",
+  linkTranskript: "/hilfe/audio-und-video#untertitel-von-youtube",
   transkriptAdmin: "/hilfe/fuer-admins#transkription-auf-diesem-server",
   suche: "/hilfe/suchen#filter",
   grafiken: "/hilfe/grafiken",

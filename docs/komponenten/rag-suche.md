@@ -61,7 +61,12 @@ höchstens 80 Zeilen, bevorzugt an Leerzeilen, 4 Zeilen Überlappung,
 einer Audio-/Videodatei (Format `transcript`, [transkription.md](transkription.md)):
 Abschnitte zu ~1200 Zeichen zusammengefasst, `metadata.time` = Beginn in
 Sekunden; die Datei-Quelle hängt im Treffer `#t=<s>` an den Link
-(`describeChunk`), die Position heißt „Transkript bei m:ss“. Eingebettet
+(`describeChunk`), die Position heißt „Transkript bei m:ss“. Ein Link mit
+YouTube-Transkript liefert neben seinem Markdown-Dokument die Abschnitte im
+Feld `transcript` von `LoadedSource`; `runIndexJob` hängt deren Chunks
+(`chunkTranscript`, mit `time`) hinten an, die Link-Quelle setzt im Treffer
+ebenfalls `#t=<s>` ([links.md](links.md#youtube-untertitel)). Die
+Kurzfassung bekommt den Transkript-Text mit. Eingebettet
 wird `passage: <Titel > Überschriften>\n<Inhalt>`; gespeichert wird nur
 der Inhalt (Volltext und Ausschnitt).
 

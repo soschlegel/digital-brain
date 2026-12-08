@@ -29,7 +29,7 @@ import { NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";
 
-import { chunkDocument, passageText, type TextChunk } from "./chunk";
+import { chunkDocument, chunkTranscript, passageText, type TextChunk } from "./chunk";
 import { embedPassages, toVectorLiteral } from "./embedder";
 import { getSource, type SourceType } from "./sources";
 
@@ -141,6 +141,7 @@ export async function runIndexJob(sourceType: SourceType, sourceId: string, opts
       unsupported = loaded.unsupported;
     } else {
       const chunks = chunkDocument(loaded.document);
+      if (loaded.transcript?.length) chunks.push(...chunkTranscript(loaded.transcript));
       // Automatisch erzeugte Kurzfassung (lib/llm) als eigener, gekennzeichneter Abschnitt.
       const summary = await summaryChunkText(sourceType, sourceId);
       if (summary) chunks.push({ content: summary, heading: [SUMMARY_HEADING] });
