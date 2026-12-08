@@ -102,10 +102,14 @@ test("YouTube-Untertitel: holen, Sprache wählen, Zeitmarken, Suche, Notiz, Fehl
       )
       .toBeGreaterThan(0);
     const hit = page.getByTestId("search-hit").filter({ hasText: name }).first();
-    await expect(hit).toContainText("Transkript bei 1:23");
+    // Die Fundstelle ist der Beginn des Index-Abschnitts, in dem das Wort steht —
+    // bei diesem kurzen Transkript ein einziger Abschnitt ab 0:00, nicht die
+    // einzelne Untertitelzeile bei 1:23.
+    await expect(hit).toContainText("Transkript bei 0:00");
+    await expect(hit).toContainText("Pfirsichblütenhonig");
     await hit.getByTestId("search-hit-title").click();
-    await expect(page).toHaveURL(/\/links\/[^/#]+#t=83$/);
-    await expect(page.getByTestId("bookmark-transcript").locator('[data-current="true"]')).toContainText("Pfirsichblütenhonig");
+    await expect(page).toHaveURL(/\/links\/[^/#]+#t=0$/);
+    await expect(page.getByTestId("bookmark-transcript").getByTestId("transcript-text")).toContainText("Pfirsichblütenhonig");
 
     // Mobil: kein waagerechtes Scrollen
     await page.setViewportSize({ width: 375, height: 800 });
