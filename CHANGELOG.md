@@ -22,6 +22,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   verwaltet, sieht dort **Verwalten (archiviert)** statt nur „Lesen“: Ändern
   geht nicht, Wiederherstellen und Löschen schon. Die Rechte bleiben, wie sie
   waren.
+- **Aktuelle Bilder in der Hilfe.** Die Abbildungen in der Hilfe zeigen jetzt
+  die heutige Oberfläche (Seitenleiste, Vollbild-Knopf, dreispaltige
+  Notizen).
 
 ## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
