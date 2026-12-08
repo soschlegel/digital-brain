@@ -227,7 +227,10 @@ eingeschaltet, verbindet jede Person bis zu fünf eigene Postfächer per IMAP mi
 (auch mit Unterordnern). Die App zeigt deren Mails — dieselbe Mail in mehreren
 Labels nur einmal —, HTML-Mails nur als Text und ohne Bilder. Auf Wunsch wird
 eine Mail zur Notiz am gewählten Ort, jeder gewählte Anhang zu einer Datei
-daneben; doppelte Übernahmen erkennt sie. Die App verschickt, löscht,
+daneben; doppelte Übernahmen erkennt sie. Antworten fasst sie zu einem
+Verlauf zusammen, der als EINE Notiz übernommen wird (zitierte Wiederholungen
+weggelassen, mehrfach mitgeschickte Anhänge nur einmal); neue Mails lassen sich
+später an diese Notiz anhängen. Die App verschickt, löscht,
 verschiebt und markiert im Postfach nichts; das Passwort liegt verschlüsselt,
 Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
 Postfächer nicht.

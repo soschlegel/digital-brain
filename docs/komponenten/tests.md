@@ -106,7 +106,8 @@ mit PEEK), lehnt alles Ändernde ab und vermerkt es (`writes`, `seenCount`).
 Vitest startet ihn im Test (`tests/mail/imap.test.ts`, `tests/db/mail.db.test.ts`)
 und gibt die Test-Ausnahme direkt mit; `scripts/e2e.mjs` startet ihn mit festen
 Testdaten (`e2eMailboxes`: „Brain“, „Brain/Rechnungen“ mit derselben Mail,
-`[Gmail]`; dazu ein zweites Konto `e2eMailboxes2` für mehrere Postfächer) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
+`[Gmail]`; dazu ein zweites Konto `e2eMailboxes2` für mehrere Postfächer, darin
+ein Verlauf aus drei Mails mit wiederholter PDF aus `buildThreadMails`) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
 Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenbank.
 
 ## Befehle auf einen Blick

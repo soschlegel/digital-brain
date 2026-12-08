@@ -7,7 +7,9 @@
  * höchstens CACHE_TTL_MS alt und nur gültig für denselben Stand der
  * Verbindung (`fingerprint`: Konto-Id und Änderungszeit). „Aktualisieren“,
  * Speichern und „Verbindung entfernen“ leeren ihn. Er enthält nur, was die
- * Liste zeigt (Absender, Betreff, Datum, Größe, Ordner) — nie Text oder Anhänge.
+ * Liste zeigt (Absender, Betreff, Datum, Größe, Ordner) und was die
+ * Verlaufsbildung braucht (Message-ID, In-Reply-To/References, Adressen der
+ * Teilnehmer) — nie Text oder Anhänge.
  */
 import type { MailAddress } from "./text";
 
@@ -27,6 +29,16 @@ export type MailListItem = {
   messageKey: string;
   /** Alle gewählten Ordner/Labels, in denen die Mail liegt. */
   folders: string[];
+  /**
+   * Nur für die Verlaufsbildung (lib/mail/thread.ts), nur hier im Speicher:
+   * Message-ID, Verweise (begrenzt), Adressen der Teilnehmer (klein,
+   * begrenzt) und die Verlaufs-Kennung des Servers, falls er eine liefert.
+   */
+  messageId: string | null;
+  inReplyTo: string | null;
+  references: string[];
+  participants: string[];
+  threadHint: string | null;
 };
 
 export type CachedInbox = {

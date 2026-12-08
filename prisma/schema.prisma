@@ -1346,6 +1346,8 @@ model UserPreference {
   navShown     String[] @default([])
   /// Reihenfolge der Projekte in der Seitenleiste: "alphabetisch" oder "zuletzt".
   projectOrder String   @default("alphabetisch")
+  /// Posteingang: E-Mail-Verläufe als ein Eintrag zeigen (Standard an).
+  mailThreads  Boolean  @default(true)
   updatedAt    DateTime @updatedAt
 }
 

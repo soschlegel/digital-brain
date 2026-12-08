@@ -71,6 +71,19 @@ export async function setNavItem(actor: Actor, rawKey: unknown, rawOn: unknown):
   return save(actor.userId, toggleNav(current, key, on));
 }
 
+/** Posteingang: Verläufe zusammenfassen (Standard an). Bewusst nicht in `Preferences` — nur der Posteingang braucht es. */
+export async function getMailThreads(userId: string): Promise<boolean> {
+  const row = await prisma.userPreference.findUnique({ where: { userId }, select: { mailThreads: true } });
+  return row?.mailThreads ?? true;
+}
+
+export async function setMailThreads(actor: Actor, rawOn: unknown): Promise<boolean> {
+  requireWeb(actor);
+  const mailThreads = onField.parse(rawOn);
+  await prisma.userPreference.upsert({ where: { userId: actor.userId }, create: { userId: actor.userId, mailThreads }, update: { mailThreads } });
+  return mailThreads;
+}
+
 /** Eigene Angaben fürs Profil (Name und E-Mail kommen vom Anmeldeanbieter). */
 export async function getOwnProfile(actor: Actor) {
   requireWeb(actor);
