@@ -35,6 +35,9 @@ async function createShare(page: Page, password?: string): Promise<string> {
   await page.getByRole("button", { name: "Link anlegen" }).click();
   const url = (await page.getByTestId("share-url").textContent()) ?? "";
   expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+  // Formular danach frisch: Vorgabe wieder 7 Tage, Passwort leer.
+  await expect(page.locator("#share-validity")).toHaveValue("7");
+  await expect(page.locator("#share-password-new")).toHaveValue("");
   return url;
 }
 

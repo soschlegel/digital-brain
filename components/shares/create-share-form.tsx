@@ -24,7 +24,6 @@ export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, 
 
   useEffect(() => {
     if (state.ok) {
-      ref.current?.reset();
       setValidity("7");
       setCopied(false);
     }
@@ -62,7 +61,8 @@ export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, 
         </div>
       )}
 
-      <form ref={ref} action={formAction} className="flex flex-col gap-3" data-testid="share-create-form">
+      {/* Neuer Schlüssel nach jedem Anlegen: Formular frisch (Passwort leer, Vorgabe 7 Tage). */}
+      <form key={state.ok ? state.seq : 0} ref={ref} action={formAction} className="flex flex-col gap-3" data-testid="share-create-form">
         <div>
           <label className="label" htmlFor="share-validity">
             Gültig

@@ -178,7 +178,8 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
         { params: Promise.resolve({ token }) },
       );
     // Fremde Herkunft (auch „Origin: null“ von einer fremden Seite) → 403.
-    for (const headers of [{ origin: "https://evil.example" }, { origin: "null", "sec-fetch-site": "cross-site" }]) {
+    const foreign: Array<Record<string, string>> = [{ origin: "https://evil.example" }, { origin: "null", "sec-fetch-site": "cross-site" }];
+    for (const headers of foreign) {
       const res = await passwordPost(
         new Request(`http://localhost/s/${ta}/zugang`, { method: "POST", body: new URLSearchParams({ password: "passwort-a1" }), headers: { "content-type": "application/x-www-form-urlencoded", ...headers } }),
         { params: Promise.resolve({ token: ta }) },
