@@ -7,6 +7,12 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-10.4 — Abhängigkeiten aktualisiert
+
+- Für den Betrieb: Zwei Hinweise von `npm audit` in Entwicklungswerkzeugen
+  (`cross-spawn`, `minimatch`) sind durch aktualisierte Versionen behoben.
+  Für Anwender ändert sich nichts.
+
 ## 2026-12-10.3 — Neuigkeiten ohne Sternchen
 
 - **Behoben: In „Neuigkeiten“ standen Sternchen im Text.** Hervorhebungen
