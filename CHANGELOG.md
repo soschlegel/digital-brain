@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-10.5 — KI-Assistenten können in Repos committen
+## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen
   Haken **Darf in Repos schreiben (Commits)** erlaubt einem verbundenen
@@ -25,18 +25,18 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - Der Haken ist bei allen vorhandenen Keys aus. Setzen kannst du ihn unter
   **Einstellungen**, **API-Keys**, **Bearbeiten**.
 
-## 2026-12-10.4 — Abhängigkeiten aktualisiert
+## 2026-12-10.4 — Abhängigkeiten aktualisiert ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - Für den Betrieb: Zwei Hinweise von `npm audit` in Entwicklungswerkzeugen
   (`cross-spawn`, `minimatch`) sind durch aktualisierte Versionen behoben.
   Für Anwender ändert sich nichts.
 
-## 2026-12-10.3 — Neuigkeiten ohne Sternchen
+## 2026-12-10.3 — Neuigkeiten ohne Sternchen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Behoben: In „Neuigkeiten“ standen Sternchen im Text.** Hervorhebungen
   erscheinen jetzt fett, wie sie gemeint sind.
 
-## 2026-12-10.2 — Posteingang: E-Mail-Verläufe als ein Eintrag
+## 2026-12-10.2 — Posteingang: E-Mail-Verläufe als ein Eintrag ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Verläufe.** Antworten und Weiterleitungen zu einer Mail stehen im
   Posteingang als **ein Eintrag** mit Betreff, Absendern, Datum der jüngsten
@@ -58,7 +58,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Betrieb:** Eine Datenbank-Migration läuft beim Update von selbst
   (eine neue Spalte für die persönliche Einstellung). Keine neuen Variablen.
 
-## 2026-12-10.1 — YouTube-Untertitel als Transkript
+## 2026-12-10.1 — YouTube-Untertitel als Transkript ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Transkript für YouTube-Links.** Ist ein gespeicherter Link ein
   YouTube-Video, holt **Transkript von YouTube holen** auf der Seite des
