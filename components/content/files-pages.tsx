@@ -125,7 +125,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
           {folder ? "Dieser Ordner ist leer — hochgeladene Dateien landen hier." : "Noch keine Dateien."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
           {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. */}
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">

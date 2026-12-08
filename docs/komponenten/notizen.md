@@ -224,7 +224,12 @@ rehype-sanitize. Rohes HTML wird nie übernommen; externe Links öffnen in
 neuem Tab mit `rel="noopener noreferrer nofollow"`, interne (`/…`) im selben.
 Optional löst ein `resolveUrl` Adressen auf (genutzt für relative Pfade in
 Repo-Markdown, siehe [git.md](git.md)); was er ablehnt, wird zu Text bzw.
-zum Alternativtext.
+zum Alternativtext. **Lesebreite:** Absätze, Listen und Zitate sind auf etwa
+75 Zeichen (`max-w-[75ch]`) begrenzt, damit Text auf breiten Schirmen lesbar
+bleibt; Tabellen, Code, Bilder und Diagramme bleiben voll breit. Das gilt
+überall, wo die Komponente rendert (Notiz, Editor-Vorschau, öffentliche
+Teilen-Seite, Hilfe). Ähnlich begrenzt: die Dateiliste (`max-w-5xl`) und der
+Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`).
 
 Für Notizen (Ansicht, Versionen, Editor-Vorschau), das README und
 Markdown-Dateien der Repo-Ansicht sowie die Vorschau von Markdown-Dateien

@@ -7,6 +7,14 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-11.2 — Kleine Korrekturen
+
+- **Besser lesbar auf breiten Bildschirmen.** Text in Notizen läuft nicht
+  mehr über die ganze Fensterbreite, sondern bricht nach etwa 75 Zeichen um.
+  Tabellen, Code und Bilder bleiben so breit wie bisher. Auch die Dateiliste
+  und die Aufgaben auf der Übersicht ziehen sich auf sehr breiten Schirmen
+  nicht mehr auseinander.
+
 ## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen
