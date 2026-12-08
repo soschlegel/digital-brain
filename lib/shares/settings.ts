@@ -37,3 +37,14 @@ export async function setPublicSharingEnabled(actor: Actor, enabled: boolean): P
     return before !== enabled;
   });
 }
+
+/**
+ * Soll der Hinweis „Öffentlich teilen ist ausgeschaltet“ erscheinen? Nur für
+ * Administratoren (Entscheidung `canAdministrate`), solange der Schalter aus
+ * ist: Sie finden die Einstellung sonst nicht, weil die Funktion unsichtbar
+ * ist. Alle anderen sehen weiterhin nichts.
+ */
+export async function showPublicSharingOffHint(actor: Actor, db: Db = prisma): Promise<boolean> {
+  if (!canAdministrate(actor)) return false;
+  return !(await isPublicSharingEnabled(db));
+}

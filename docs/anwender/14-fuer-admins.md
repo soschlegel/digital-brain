@@ -153,7 +153,7 @@ Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte 
 
 ## Öffentliche Links
 
-Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für alle unsichtbar.
+Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz oder eines Links dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
 
 Was du wissen solltest, bevor du einschaltest:
 
