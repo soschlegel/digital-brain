@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-09.6 — Audio und Video transkribieren
+## 2026-12-09.6 — Audio und Video transkribieren ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Audio und Video abspielen.** Sprachnachrichten (auch `.opus` aus
   WhatsApp), Besprechungen und Videos spielt ein Player direkt auf der Seite
