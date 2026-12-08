@@ -1,0 +1,200 @@
+# Erstauswertung ohne KI und Texterkennung
+
+**Zweck (Issues #60, #61):** Jede Datei mit Text und jeder abgerufene Link
+bekommt eine Erstauswertung, die ohne Sprachmodell auskommt und immer
+verfügbar ist: Kurzauszug und Stichworte, Eckdaten, erkannte Termine,
+Geldbeträge und IBANs. Gescannte PDFs und Fotos liest vorher eine lokale
+Texterkennung. Ein LLM ([llm.md](llm.md)) ergänzt das; sein Ergebnis hat
+Vorrang, das regelbasierte bleibt Rückfall. Notizen bekommen keine
+Erstauswertung (eigener Text; Termine dort: [kalender.md](kalender.md)).
+
+## Ablauf
+
+```mermaid
+sequenceDiagram
+  participant W as Worker rag.index
+  participant X as Textauszug (Rechen-Thread)
+  participant I as lib/insights
+  participant O as ocr.run (Bahn für lange Läufe)
+  W->>X: Datei laden (PDF/DOCX im Thread, lib/compute)
+  X-->>W: Text, Eckdaten, „Scan“ + leere Seiten
+  W->>I: onLoaded: analysieren, speichern (SourceInsight, SourceSummary RULES)
+  I-->>O: Scan ohne erkannten Text → Job einreihen
+  W->>W: zerlegen, Abschnitt „Automatische Kurzfassung“, einbetten
+  O->>O: pdftoppm je Seite → tesseract (nice 19, 1 Thread)
+  O-->>W: FileOcr speichern → requestIndex (nur bei neuem Text)
+```
+
+1. **Im Index-Lauf** (`runIndexJob`, Option `onLoaded`, gesetzt vom Handler
+   `rag.index` in `worker/handlers/rag.ts`): `insightHook`
+   (`lib/insights/hook.ts`) wertet die frisch geladene Quelle aus — VOR dem
+   Abschnitt „Automatische Kurzfassung“, damit ein neuer Kurzauszug in
+   DIESEM Lauf in den Index geht (kein zweiter Index-Lauf). Gleicher Text,
+   gleiche Eckdaten, gleicher Regelstand (`sourceHash`, `RULES_VERSION`) →
+   nichts geschrieben. Fehler der Auswertung lassen die Indexierung nicht
+   scheitern.
+2. **Speichern** (`lib/insights/service.ts`): Kurzauszug und Stichworte als
+   `SourceSummary` mit `origin: "RULES"` (Anzeige, Suchindex und MCP wie die
+   KI-Kurzfassung; Vorrang nur in `preferredSummary`). Eckdaten, Termine,
+   Beträge, IBANs in `SourceInsight`.
+3. **Texterkennung:** meldet der Auszug „Scan“ (PDF ohne Textebene bzw.
+   ≥ 80 % Seiten mit weniger als 25 Zeichen; Rasterbild), reiht der Hook
+   `ocr.run` ein — nur wenn eingeschaltet, Tesseract (und für PDFs
+   pdftoppm) vorhanden und für diesen Inhalt (SHA-256) noch kein Ergebnis da
+   ist. Der Lauf speichert `FileOcr` und stellt nur bei gefundenem Text
+   `rag.index` ein; `fileSource.load` setzt den Text in die leeren Seiten
+   (vorhandene Textebene geht vor, `mergeOcr`).
+4. **Bestand** (`lib/insights/backfill.ts`): Beim Start des Workers prüft
+   `ensureInsightBackfill`, ob `InstanceSetting insights.rulesVersion` zum
+   Code passt; sonst `insight.backfill`. Der reiht bis zu 100 Quellen ohne
+   aktuelle Auswertung als `insight.analyze` mit Abstand
+   `INSIGHT_BACKFILL_SPACING_SECONDS` (Standard 15 s) ein und stellt sich
+   danach erneut ein; ohne Kandidaten merkt er sich den Regelstand.
+   `insight.analyze` lädt die Quelle (Textauszug im Thread), wertet aus und
+   speichert, stößt aber **keine Neuindizierung** an (NAS: ~2,5 s je
+   Einbettungs-Abschnitt). Der Kurzauszug erscheint sofort auf der
+   Detailseite, im Suchindex erst beim nächsten Index-Lauf der Quelle. Neu
+   indexiert wird nur, wo die Texterkennung wirklich neuen Text liefert.
+   Scheiternde Einzeljobs (FAILED) werden nicht erneut eingereiht.
+   Einschalten der Texterkennung reiht die bekannten Scans ohne Ergebnis
+   ein (`insight.backfill` mit `ocrOnly`, gleicher Abstand).
+
+## Regeln (`lib/insights/analyze.ts`, rein, getestet)
+
+- Ausgewertet werden höchstens 150 000 Zeichen vom Anfang (Laufzeit gemessen
+  unter 1,5 s für 1,5 Mio. Zeichen Eingabe, typisch wenige ms), Termine aus
+  höchstens 3000 Zeilen.
+- **Kurzauszug:** die ersten (höchstens 80 betrachteten) ganzen Sätze, die
+  nach Inhalt aussehen — 40 bis 400 Zeichen, mindestens 6 Wörter, ≥ 70 %
+  Buchstaben, höchstens 40 % Großbuchstaben, Satzanfang groß, Satzende mit
+  Punkt, keine Adressen/Links, keine Rahmentexte (Cookies, Anmeldung,
+  Newsletter …). Überschriften, Listen, Tabellenzeilen sind eigene Blöcke;
+  Zeilen eines Absatzes werden verbunden (Silbentrennung am Zeilenende
+  aufgelöst). Höchstens drei Sätze bzw. rund 450 Zeichen.
+- **Stichworte:** Häufigkeit ohne Funktionswörter (Deutsch, Englisch),
+  gewichtet nach Länge, Großschreibung mitten im Satz und Vorkommen im
+  Titel; ähnliche Formen (gemeinsamer Anfang ≥ 5, ≤ 3 Zeichen Unterschied)
+  zusammen; höchstens 6, bei längeren Texten nur Wörter mit ≥ 2 Vorkommen.
+- **Sprache:** Deutsch/Englisch nach Funktionswörtern (Verhältnis 1,5),
+  sonst keine Angabe; eine Angabe des Dokuments bzw. der Seite geht vor.
+- **Lesedauer:** Wörter / 200, mindestens 1 Minute.
+- **Beträge:** Zahl mit Währung davor oder dahinter (€, EUR, Euro, $, USD,
+  £, GBP, CHF), deutsche und englische Schreibweise, gleiche Beträge
+  einmal, höchstens 20.
+- **IBAN:** Länderlänge aus fester Tabelle (Europa) und Prüfziffer
+  (ISO 13616, mod 97); Vierergruppen mit einzelnen Leerzeichen erlaubt.
+- **Termine:** `findDates` aus `lib/dates` je Zeile (lange Zeilen
+  satzweise), aber **nur ausdrückliche Daten** („12.01.“, „2027-01-12“,
+  „15. Dezember“) — „morgen“ oder „Freitag“ in einem Dokument haben keinen
+  sicheren Bezug. Bezug für Daten ohne Jahr: Erstelldatum des PDFs bzw.
+  Veröffentlichung/Abruf des Links, sonst Hochladen. Schlüssel
+  `text:<16 hex>` wie bei Notizen. Höchstens 10.
+
+## Eckdaten
+
+| Quelle | Herkunft |
+|---|---|
+| PDF | pdf.js-Metadaten im Auszug (`DocumentMeta`: Titel, Autor, Seiten, Erstell-/Änderungsdatum, Sprache; Längen begrenzt, Steuerzeichen entfernt) |
+| Link | beim Abruf (`lib/bookmarks/page-text.ts`): `og:site_name`/`application-name`, Veröffentlichung aus `article:published_time`, `datePublished` (Meta oder JSON-LD), `citation_publication_date`, `dc.date`, `<time datetime>` im Artikel (nur ISO-Datum 1990–2200), `<html lang>` (geprüftes Muster), Autor (keine Adressen). Gespeichert in `Bookmark.contentMeta`; PDF-Ziele mit ihren PDF-Metadaten. Ohne Angabe: Host als Website. |
+
+Alles ist fremder Text: nur als Text anzeigen, nie als HTML.
+
+## Texterkennung (`lib/ocr`)
+
+**Technik-Entscheidung:** Tesseract 5 als Programm im Image (Debian-Paket)
+mit den kleinen Sprachdaten `deu`/`eng` aus Debian, pdftoppm (poppler) zum
+Rastern. Begründung: Auf der schwachen NAS-CPU ist natives Tesseract
+deutlich schneller als eine WASM-Fassung (tesseract.js), es braucht kein
+Laden von Sprachdaten zur Laufzeit und läuft wie die Transkription als
+Kindprozess mit niedriger Priorität — der Worker bleibt frei. Eine
+JS-Lösung bräuchte zum Rastern von PDFs zusätzlich ein Canvas (native
+Abhängigkeit). Große Modelle (z. B. `tessdata_best`) kämen nach `DATA_DIR`;
+sie sind nicht vorgesehen.
+
+- **Sicherheit** wie `lib/transcription/tools.ts` (dessen `runTool` genutzt
+  wird): nur `spawn` mit fester Argumentliste, Eingabe nur geprüfte Pfade
+  unter `DATA_DIR` (`assertDataPath`: Blob bzw. Arbeitsordner
+  `DATA_DIR/texterkennung/<id>-<zufall>`, danach gelöscht), minimale
+  Umgebung (plus `OMP_THREAD_LIMIT=1`, `TESSDATA_PREFIX`), nice 19,
+  Ausgabe begrenzt (2 MB).
+- **Grenzen:** `OCR_MAX_PAGES` (20) Seiten je Datei, `OCR_TIMEOUT_SECONDS`
+  (900) je Datei, 180 s je Seite und Schritt, 200 dpi Graustufen; Bilder bis
+  20 MB (PNG, JPEG, TIFF, WebP, BMP, GIF; kein SVG). Was nach dem Zeitlimit
+  fehlt, bleibt ohne Text (Meldung am Ergebnis).
+- **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
+  `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
+  Handler frischt die Sperre minütlich auf.
+- **Ergebnis** `FileOcr` je Datei (Kaskade mit der Datei): SHA-256 des
+  Inhalts, `DONE`/`FAILED`, Seiten `{page, text}`, Meldung, Dauer. Text mit
+  weniger als 20 Buchstaben gilt als „nichts erkannt“ (Foto ohne Schrift).
+  Neue Version = anderer SHA-256 = neue Erkennung.
+- **Schalter** `InstanceSetting ocr.enabled` (Standard **an**; läuft lokal),
+  Administration „Texterkennung für Scans und Fotos“ mit Zustand der
+  Programme. Aus = kein neuer Lauf, ein eingereihter endet ohne Arbeit.
+
+## Termine an Dateien und Links
+
+Wie bei Notizen ([kalender.md](kalender.md)): Bestätigungsdialog
+(`CalendarDialog`), Google-Link/.ics oder direkt eintragen. Der Dialog
+kennt einen **Gegenstand** (`subject`): Notiz-Id bzw. `file:<id>` /
+`bookmark:<id>` (`lib/calendar/source-entries.ts`, `parseSubject` mit zod;
+Ids enthalten nie einen Doppelpunkt). Merker in `SourceCalendarEntry`
+(eindeutig je Quelle und Schlüssel, ohne Fremdschlüssel, `removeIndex`
+räumt ab). Direkt eintragen: `insertGoogleEventForSource`.
+
+## Datenmodell (Migration `20261227100000_erstauswertung`, rein ergänzend)
+
+`SourceInsight` (Quelle, `rulesVersion`, `sourceHash`, `facts`, `dates`,
+`amounts`, `ibans`, `analyzedAt`), `SourceCalendarEntry`, `FileOcr` +
+Enum `OcrState`, `Bookmark.contentMeta`.
+
+## Rechte
+
+| Aktion | Wer |
+|---|---|
+| Erstauswertung, Termine, Stand der Texterkennung sehen | Leserecht am Ort der Quelle (`requireContentRole … VIEWER`) |
+| Termin eintragen (eigener Kalender) | Leserecht; nicht in archivierten Projekten |
+| „Kein Termin“ | `EDITOR` |
+| Texterkennung ein/aus | Admin, nur Web-Sitzung (`canAdministrate`), AuditLog `settings.ocr` |
+
+Kein MCP-Werkzeug für Eckdaten; der Kurzauszug erscheint über `get_file`/
+`get_link` wie die KI-Kurzfassung (Kennzeichnung „rule-based“).
+
+## Oberfläche
+
+Detailseite von Datei und Link: Abschnitt **Kurzfassung** (Hinweis
+„regelbasiert, ohne KI“) und darunter **Erstauswertung**
+(`components/insights/insight-panel.tsx`): Eckdaten, Stand der
+Texterkennung (lädt sich während des Laufs neu), Beträge und IBANs
+hervorgehoben (`<mark>`), aufklappbare Zeile „n Termine erkannt“.
+
+## Worker nicht blockieren (Issue #60)
+
+`lib/compute/host.ts`: Textauszug aus PDF/DOCX je Aufruf in einem frischen
+Worker-Thread mit Zeitlimit (180 s) und Speichergrenze (1 GB), Einbetten in
+einem dauerhaften Thread; eingeschaltet nur im Worker-Prozess
+(`configureComputeThreads`), Bündel `dist/compute-thread.js`. Nachweis:
+`tests/db/worker-responsive.db.test.ts` — während ein 300-Seiten-PDF
+indexiert wird (~590 Abschnitte, echtes Modell), kommen Probe-Jobs binnen
+höchstens 3 s dran (gemessen: 30 Proben, längste Wartezeit 103 ms). Die
+Texterkennung läuft ohnehin in Kindprozessen.
+
+## Tests
+
+- `tests/insights/analyze.test.ts`: Sätze, Kurzauszug, Stichworte, Sprache,
+  Beträge, IBAN-Prüfziffer, Termine, Laufzeit bei sehr langem Text.
+- `tests/insights/pure.test.ts`: Eckdaten der Zielseite, Argumente und
+  Bereinigung der Texterkennung, Zusammenführen mit der Textebene,
+  Gegenstand im Kalender-Dialog.
+- `tests/db/insights.db.test.ts`: Speicherung im Index-Lauf (Auszug im
+  selben Lauf im Index), Vorrang LLM, Link-Eckdaten, Rechte und Merker der
+  Termine, Aufräumen, Bestandslauf ohne Neuindizierung, Texterkennung mit
+  Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet.
+- `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
+- `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
+  Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
+  mit Schein-Programmen → Text auffindbar; Schalter in der Administration.
+
+**Nicht geprüft:** echtes Tesseract/pdftoppm (lokal unter Windows nicht
+vorhanden; im Image nach dem nächsten Bau von Hand prüfen), Erkennungsgüte
+und Laufzeit auf dem NAS.

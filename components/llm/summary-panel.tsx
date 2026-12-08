@@ -1,8 +1,9 @@
 /**
  * Automatisch erzeugte Kurzfassung und Stichworte einer Quelle (Notiz,
  * Datei, Link) auf deren Detailseite. Der Text stammt von einem Sprachmodell
- * und wird deshalb nur als schlichter Text gezeigt (kein Markdown, kein
- * HTML), deutlich als „automatisch erzeugt“ gekennzeichnet. Stichworte
+ * oder aus der Erstauswertung ohne KI (lib/insights; KI hat Vorrang) und wird
+ * deshalb nur als schlichter Text gezeigt (kein Markdown, kein HTML),
+ * deutlich als „automatisch erzeugt“ bzw. „regelbasiert“ gekennzeichnet. Stichworte
  * führen zur Suche. Löschen und Neu erzeugen ab Bearbeitungsrecht.
  */
 import Link from "next/link";
@@ -23,9 +24,9 @@ export async function SourceSummaryPanel({ actor, sourceType, sourceId }: { acto
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">Kurzfassung</h2>
         <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="llm-summary-badge">
-          {s.origin === "RULES" ? "automatisch erzeugt, ohne KI" : "automatisch erzeugt"}
+          {s.origin === "RULES" ? "regelbasiert, ohne KI" : "automatisch erzeugt"}
         </span>
-        <HelpLink to="kiKurzfassung" compact label="Was ist die automatische Kurzfassung?" className="ml-auto" />
+        <HelpLink to={s.origin === "RULES" ? "erstauswertung" : "kiKurzfassung"} compact label="Was ist die automatische Kurzfassung?" className="ml-auto" />
       </div>
       {s.summary ? (
         <>
@@ -44,7 +45,7 @@ export async function SourceSummaryPanel({ actor, sourceType, sourceId }: { acto
             </ul>
           )}
           <p className="text-xs text-muted" data-testid="llm-summary-origin">
-            {s.origin === "RULES" ? "Regelbasiert aus dem Text gewonnen" : `Erzeugt von ${s.endpointName ?? "unbekannt"}${s.model ? ` (Modell ${s.model})` : ""}`}, {formatDateTime(s.generatedAt)}. Kann Fehler enthalten.
+            {s.origin === "RULES" ? "Regelbasiert aus dem Text gewonnen: erste aussagekräftige Sätze und häufige Begriffe" : `Erzeugt von ${s.endpointName ?? "unbekannt"}${s.model ? ` (Modell ${s.model})` : ""}`}, {formatDateTime(s.generatedAt)}. Kann Fehler enthalten.
           </p>
         </>
       ) : s.pending ? (

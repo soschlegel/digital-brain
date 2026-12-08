@@ -38,7 +38,7 @@ export type DocumentMeta = {
 
 export type ExtractResult =
   /** `scan` bei ok: Textebene nur auf wenigen Seiten — die Texterkennung kann den Rest ergänzen. */
-  | { ok: true; document: ExtractedDocument; truncated: boolean; meta?: DocumentMeta; scan?: boolean }
+  | { ok: true; document: ExtractedDocument; truncated: boolean; meta?: DocumentMeta; scan?: boolean; emptyPages?: number[] }
   /** `scan`: kein (nennenswerter) Text, aber ein Kandidat für die Texterkennung (PDF ohne Textebene, Bild). */
   | { ok: false; reason: string; scan?: boolean; meta?: DocumentMeta };
 
@@ -134,7 +134,6 @@ export async function extractFromBuffer(buf: Buffer, meta: { name: string; mimeT
 /** Länge fremder Metadaten-Texte begrenzen, Steuer- und Richtungszeichen entfernen. */
 export function cleanMetaText(v: unknown, max = 300): string | undefined {
   if (typeof v !== "string") return undefined;
-  // eslint-disable-next-line no-control-regex
   const s = v.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, " ").replace(/\s+/g, " ").trim();
   if (!s) return undefined;
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
@@ -194,7 +193,8 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
   if (pages.every((p) => !p.trim())) return { ok: false, reason: "PDF enthält keinen Text (gescannt?).", scan: true, meta };
   // Meist leere Seiten (z. B. Scan mit einzelnen Textseiten): Die vorhandene
   // Textebene wird indexiert, die Texterkennung darf die leeren Seiten ergänzen.
-  const sparse = pages.length >= 2 && pages.filter((p) => p.replace(/\s+/g, "").length < SCAN_CHARS_PER_PAGE).length >= pages.length * 0.8;
+  const emptyPages = pages.flatMap((p, i) => (p.replace(/\s+/g, "").length < SCAN_CHARS_PER_PAGE ? [i + 1] : []));
+  const sparse = pages.length >= 2 && emptyPages.length >= pages.length * 0.8;
   let total = 0;
   let truncated = false;
   const kept: string[] = [];
@@ -206,7 +206,7 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
     kept.push(p);
     total += p.length;
   }
-  return { ok: true, document: { format: "pages", pages: kept }, truncated, meta, ...(sparse ? { scan: true } : {}) };
+  return { ok: true, document: { format: "pages", pages: kept }, truncated, meta, ...(sparse ? { scan: true, emptyPages } : {}) };
 }
 
 async function extractDocx(buf: Buffer): Promise<ExtractResult> {

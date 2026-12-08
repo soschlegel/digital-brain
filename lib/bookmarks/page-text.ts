@@ -16,6 +16,7 @@
  */
 import { Parser } from "htmlparser2";
 
+import type { DocumentMeta } from "@/lib/rag/extract";
 import { extractDocument } from "@/lib/rag/extract-safe";
 
 import type { FetchContentType } from "./fetch-http";
@@ -30,7 +31,12 @@ export type PageText = {
   description: string | null;
   text: string;
   truncated: boolean;
+  /** Eckdaten für die Erstauswertung (lib/insights): fremde Angaben, gekürzt. */
+  meta?: PageMeta;
 };
+
+/** Website-Name, Veröffentlichung (ISO), Sprache, Autor; bei PDF dessen Metadaten. */
+export type PageMeta = { siteName?: string; published?: string; language?: string; author?: string; pdf?: DocumentMeta };
 
 export type PageExtract = { ok: true; page: PageText } | { ok: false; reason: string };
 
@@ -225,6 +231,8 @@ export function htmlToPageText(html: string): PageText {
   let title = "";
   let titleDone = false;
   const meta: Record<string, string> = {};
+  let htmlLang = "";
+  let timeDatetime = "";
   const all: string[] = [];
   const main: string[] = [];
   let mainChars = 0;
@@ -243,9 +251,11 @@ export function htmlToPageText(html: string): PageText {
       onopentag(name, attrs) {
         if (name === "title" && !titleDone) inTitle = true;
         if (name === "meta") {
-          const key = (attrs.name ?? attrs.property ?? "").toLowerCase();
-          if (["description", "og:description", "twitter:description", "og:title"].includes(key) && attrs.content && !meta[key]) meta[key] = attrs.content;
+          const key = (attrs.name ?? attrs.property ?? attrs.itemprop ?? "").toLowerCase();
+          if (META_KEYS.has(key) && attrs.content && !meta[key]) meta[key] = attrs.content;
         }
+        if (name === "html" && attrs.lang && !htmlLang) htmlLang = attrs.lang;
+        if (name === "time" && attrs.datetime && inArticleOrMain > 0 && !timeDatetime) timeDatetime = attrs.datetime;
         const role = (attrs.role ?? "").toLowerCase();
         const hidden = "hidden" in attrs || attrs["aria-hidden"] === "true" || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(attrs.style ?? "");
         // <header> nur außerhalb von <main>/<article> überspringen: dort steht
@@ -299,12 +309,53 @@ export function htmlToPageText(html: string): PageText {
 
   const chosen = mainChars >= MAIN_MIN_CHARS ? main : all;
   const capped = capText(tidy(chosen.join("")));
+  // Veröffentlichung: Meta-Angaben, sonst JSON-LD (Skripte liest der Parser nicht), sonst <time> im Artikel.
+  const ld = /"datePublished"\s*:\s*"([^"]{8,40})"/.exec(html)?.[1];
+  const published = isoDate(meta["article:published_time"] ?? meta.datepublished ?? meta["citation_publication_date"] ?? meta["dc.date"] ?? meta["dcterms.date"] ?? meta.date ?? ld ?? timeDatetime);
+  const siteName = oneLine(meta["og:site_name"] ?? meta["application-name"] ?? null, 200);
+  // article:author ist oft eine Adresse (Profilseite) — nur Namen übernehmen.
+  const author = oneLine(meta.author ?? meta["article:author"] ?? null, 200);
+  const lang = htmlLang.trim();
+  const pageMeta: PageMeta = {
+    ...(siteName ? { siteName } : {}),
+    ...(published ? { published } : {}),
+    ...(/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(lang) ? { language: lang.slice(0, 20) } : {}),
+    ...(author && !/^https?:/i.test(author) ? { author } : {}),
+  };
   return {
     title: oneLine(title, PAGE_TITLE_MAX) ?? oneLine(meta["og:title"] ?? null, PAGE_TITLE_MAX),
     description: oneLine(meta.description ?? meta["og:description"] ?? meta["twitter:description"] ?? null, PAGE_DESCRIPTION_MAX),
     text: capped.text,
     truncated: capped.truncated,
+    ...(Object.keys(pageMeta).length ? { meta: pageMeta } : {}),
   };
+}
+
+const META_KEYS = new Set([
+  "description",
+  "og:description",
+  "twitter:description",
+  "og:title",
+  "og:site_name",
+  "application-name",
+  "article:published_time",
+  "datepublished",
+  "citation_publication_date",
+  "dc.date",
+  "dcterms.date",
+  "date",
+  "author",
+  "article:author",
+]);
+
+/** Datum aus fremder Angabe → ISO (nur plausible Jahre); Unsinn = undefined. */
+export function isoDate(v: string | undefined): string | undefined {
+  if (!v) return undefined;
+  const s = v.trim().slice(0, 40);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return undefined;
+  const d = new Date(s);
+  const y = d.getUTCFullYear();
+  return Number.isNaN(d.getTime()) || y < 1990 || y > 2200 ? undefined : d.toISOString();
 }
 
 // ---------------------------------------------------------------------------
@@ -320,7 +371,7 @@ export async function extractPage(body: Buffer, contentType: FetchContentType, c
     const raw = doc.format === "pages" ? doc.pages.join("\n\n") : doc.format === "transcript" ? doc.segments.map((s) => s.text).join(" ") : doc.text;
     const capped = capText(tidy(raw));
     if (!capped.text) return { ok: false, reason: "PDF enthält keinen Text." };
-    return { ok: true, page: { title: null, description: null, text: capped.text, truncated: capped.truncated || res.truncated } };
+    return { ok: true, page: { title: null, description: null, text: capped.text, truncated: capped.truncated || res.truncated, ...(res.meta ? { meta: { pdf: res.meta } } : {}) } };
   }
   const isHtml = contentType !== "text/plain";
   const { text } = decodeBody(body, charset, isHtml);

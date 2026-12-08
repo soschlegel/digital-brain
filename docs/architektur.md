@@ -30,6 +30,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
 | Öffentliche Teilen-Links | Notizen und gespeicherte Links über `/s/<token>` an Dritte ohne Konto zeigen (Issue #96): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Anlegen darf, wer bearbeiten darf (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). |
+| Erstauswertung | Dateien und Links bekommen ohne Sprachmodell immer eine Erstauswertung (Issue #61): Kurzauszug und Stichworte (als „regelbasiert“, KI-Kurzfassung hat Vorrang), Eckdaten, Termine (nur ausdrückliche Daten, Bestätigung wie bei Notizen), Beträge, IBANs. Gescannte PDFs und Fotos liest Tesseract lokal im Image (Deutsch/Englisch, kleine Sprachdaten), abschaltbar in der Administration, Grenzen für Seiten und Laufzeit. Bestand gedrosselt, ohne Neuindizierung. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -224,6 +225,9 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   git/          Repos, Smart-HTTP, Spiegel, Anzeige
   rag/          Extraktion, Chunking, Embedding, Suche
   llm/          KI-Endpunkte, Zuweisung je Ort, Client, Antworten, Kurzfassungen
+  insights/     Erstauswertung ohne KI (Regeln, Speicherung, Bestand, Anzeige)
+  ocr/          Texterkennung (tesseract/pdftoppm als Kindprozesse)
+  compute/      Rechen-Threads des Workers (Textauszug, Einbetten; Issue #60)
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
   share/        Teilen-Ziel: multipart-Leser, kurzlebige Zwischenablage
@@ -252,7 +256,8 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 `files/` (Uploads, nach Inhalts-Hash), `repos/` (Bare-Repos `<id>.git`),
 `drops/` (Transfer), `teilen/` (Geteiltes bis zur Bestätigung, höchstens
 30 Minuten), `github-sicherung/` (Arbeitsordner der Sicherung nach GitHub,
-nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische Dateien
+nur während eines Laufs gefüllt), `texterkennung/` (Seitenbilder während
+einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
 (Icons, Offline-Seite) liegen unter `public/` im Image.
 
 ## Datenmodell (Überblick)
@@ -329,6 +334,11 @@ nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische
   je Endpunkt, Tag, Funktion), **SourceSummary** (Kurzfassung und
   Stichworte je Quelle und Herkunft `LLM` | `RULES`, LLM hat Vorrang)
   ([komponenten/llm.md](komponenten/llm.md)).
+- **SourceInsight** (Erstauswertung je Datei bzw. Link: Regelstand, Hash,
+  Eckdaten, Termine, Beträge, IBANs), **SourceCalendarEntry** (Merker der
+  Terminvorschläge an Dateien und Links), **FileOcr** (erkannter Text je
+  Datei und Inhalt, Kaskade), `Bookmark.contentMeta` (Eckdaten der
+  Zielseite) ([komponenten/erstauswertung.md](komponenten/erstauswertung.md)).
 - **GithubBackupTarget** (je Projekt bzw. Topic höchstens eins über
   `placeKey`: Repo-Besitzer und -Name, Branch, Token verschlüsselt,
   einrichtende Person, Status `NEVER` | `OK` | `FAILED`, letzter Lauf mit
@@ -595,6 +605,15 @@ sequenceDiagram
   E-->>U: Antwort als Datenstrom, Quellen [n]
   Note over W,E: Nach der Indexierung: Ort prüfen → Endpunkt erreichbar?<br/>nein: Job zurückstellen · ja: Text senden, JSON lesen,<br/>Kurzfassung speichern, neu indexieren
 ```
+
+### Erstauswertung ohne KI
+Im Index-Lauf des Workers wertet `lib/insights` jede Datei mit Text und
+jeden abgerufenen Link regelbasiert aus (vor dem Einbetten, damit der
+Kurzauszug im selben Lauf in den Index geht) und reiht bei Scans die
+Texterkennung (`lib/ocr`, Bahn für lange Läufe, Kindprozesse mit nice 19)
+ein; erkannter Text führt zu genau einer Neuindizierung. Textauszug und
+Einbetten laufen im Worker in eigenen Threads (Issue #60). Details:
+[komponenten/erstauswertung.md](komponenten/erstauswertung.md).
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen

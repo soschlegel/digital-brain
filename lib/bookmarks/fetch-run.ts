@@ -16,7 +16,7 @@
  * `FETCH_JOB_ATTEMPTS` Versuche. Endgültige Ergebnisse (abgerufen,
  * fehlgeschlagen, blockiert, nicht unterstützt) beenden den Job.
  */
-import type { Bookmark, BookmarkFetchState } from "@prisma/client";
+import { Prisma, type Bookmark, type BookmarkFetchState } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -25,7 +25,7 @@ import { publish } from "@/lib/realtime/events";
 
 import { PageFetchError, safeFetch, testAllowedOrigins, type SafeFetchOptions } from "./fetch-http";
 import { isBookmarkFetchEnabled } from "./fetch-settings";
-import { extractPage } from "./page-text";
+import { extractPage, type PageMeta } from "./page-text";
 import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX } from "./service";
 import { bookmarkHost, titleFromUrl } from "./url";
 
@@ -102,6 +102,8 @@ type Result = {
   title: string | null;
   description: string | null;
   text: string | null;
+  /** Eckdaten der Seite für die Erstauswertung (lib/insights). */
+  meta: PageMeta | null;
 };
 
 function short(s: string): string {
@@ -134,6 +136,7 @@ async function save(bookmarkId: string, fetchedUrl: string, r: Result): Promise<
         contentTitle: ok ? r.title : null,
         contentDescription: ok ? r.description : null,
         contentText: ok ? r.text : null,
+        contentMeta: ok && r.meta ? (r.meta as Prisma.InputJsonObject) : Prisma.DbNull,
         // Kein Bearbeiten durch eine Person: Änderungszeit bleibt.
         updatedAt: current.updatedAt,
         ...(filled ? { title, description, version: current.version + 1 } : {}),
@@ -201,8 +204,9 @@ export async function runBookmarkFetch(
           title: page.page.title,
           description: page.page.description,
           text: page.page.text || null,
+          meta: page.page.meta ?? null,
         }
-      : { state: "UNSUPPORTED", message: page.reason, finalUrl: res.finalUrl, contentType: res.contentType, title: null, description: null, text: null };
+      : { state: "UNSUPPORTED", message: page.reason, finalUrl: res.finalUrl, contentType: res.contentType, title: null, description: null, text: null, meta: null };
   } catch (err) {
     const e = err instanceof PageFetchError ? err : new PageFetchError("failed", "Abruf fehlgeschlagen.", true);
     if (!(err instanceof PageFetchError)) opts.log?.(`unerwarteter Fehler: ${String(err)}`);
@@ -218,6 +222,7 @@ export async function runBookmarkFetch(
       title: null,
       description: null,
       text: null,
+      meta: null,
     };
   }
   const saved = await save(bookmarkId, url, result);

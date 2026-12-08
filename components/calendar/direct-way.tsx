@@ -11,7 +11,8 @@ import { calendarTargetFor, getGoogleConnection } from "@/lib/calendar/google/se
 
 import type { DirectWay } from "./calendar-dialog";
 
-export type DirectWayFactory = (noteId: string, key: string) => DirectWay;
+/** `subject`: Notiz-Id bzw. `file:<id>`/`bookmark:<id>`. */
+export type DirectWayFactory = (subject: string, key: string) => DirectWay;
 
 const SETTINGS = "/einstellungen/kalender";
 
@@ -21,5 +22,5 @@ export async function directWayFor(actor: Actor, place: { projectId: string; top
   if (!conn || conn.status !== "CONNECTED") return () => ({ state: "not-connected", settingsHref: SETTINGS });
   const target = await calendarTargetFor(actor.userId, place);
   if (!target) return () => ({ state: "no-target", settingsHref: SETTINGS });
-  return (noteId, key) => ({ state: "ready", calendarName: target.calendarName, action: insertGoogleEventAction.bind(null, noteId, key) });
+  return (subject, key) => ({ state: "ready", calendarName: target.calendarName, action: insertGoogleEventAction.bind(null, subject, key) });
 }

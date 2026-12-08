@@ -7,6 +7,7 @@ import "../lib/load-env";
 
 import { computeThreadScript, configureComputeThreads, stopEmbedThread } from "../lib/compute/host";
 import { ensureReferenceBackfill } from "../lib/content/references";
+import { ensureInsightBackfill } from "../lib/insights/backfill";
 import { positiveIntFromEnv } from "../lib/env-number";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
@@ -29,9 +30,9 @@ const worker = startWorker({
   pollMs,
 });
 
-// Eigene Bahn für Transkriptionen: lange Läufe (Minuten bis Stunden) belegen
-// keinen Platz der allgemeinen Bahn; Index, Erinnerungen, Spiegel laufen weiter.
-// Standard: höchstens EINE Transkription gleichzeitig.
+// Eigene Bahn für lange Läufe (Transkription, Texterkennung): Minuten bis
+// Stunden belegen keinen Platz der allgemeinen Bahn; Index, Erinnerungen,
+// Spiegel laufen weiter. Standard: höchstens EIN solcher Lauf gleichzeitig.
 const transcriptionWorker = startWorker({
   handlers: transcriptionLaneHandlers,
   concurrency: transcriptionConcurrency(),
@@ -49,6 +50,14 @@ void ensureReferenceBackfill()
     if (queued) console.log("[worker] Verweise aus Notizen werden nachgezogen (Job eingestellt).");
   })
   .catch((err) => console.error("[worker] Verweise nachziehen nicht einplanbar:", err));
+
+// Erstauswertung ohne KI (lib/insights): Bestand gedrosselt nachziehen, wenn
+// sich der Regelstand geändert hat (beim ersten Start nach dem Update).
+void ensureInsightBackfill()
+  .then((queued) => {
+    if (queued) console.log("[worker] Erstauswertung des Bestands wird nachgezogen (gedrosselt).");
+  })
+  .catch((err) => console.error("[worker] Erstauswertung nachziehen nicht einplanbar:", err));
 
 let stopping = false;
 async function shutdown(signal: string) {

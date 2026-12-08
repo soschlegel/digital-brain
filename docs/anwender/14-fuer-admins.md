@@ -204,6 +204,17 @@ Ohne KI-Endpunkt kann der Server selbst transkribieren. Der Abschnitt **Transkri
 
 Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Andere Hintergrundarbeit wie Suchindex und Erinnerungen läuft weiter, wird aber langsamer, solange transkribiert wird. Modelle musst du nicht sichern: **Löschen** gibt Platz frei, **Modell laden** holt sie jederzeit neu. Mehr für den Betrieb (Speicher, Variablen): `docs/betrieb/transkription.md`.
 
+## Texterkennung
+
+Gescannte PDFs ohne Textebene und Fotos liest der Server selbst (Programm Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den Server). Der Text kommt in die Suche und in die [Erstauswertung](23-erstauswertung.md#texterkennung). Der Abschnitt **Texterkennung für Scans und Fotos** in der **Administration** ist zunächst **eingeschaltet** und zeigt, ob die nötigen Programme auf dem Server vorhanden sind.
+
+- **Ausschalten** stoppt neue Läufe sofort. Schon erkannter Text bleibt.
+- **Einschalten** liest danach auch die schon vorhandenen Scans, nach und nach.
+
+Es läuft immer nur eine Datei zugleich, mit niedriger Priorität, auf derselben Warteschlange wie die Transkription. Je Datei liest die App höchstens 20 Seiten und arbeitet höchstens 15 Minuten. Beide Grenzen lassen sich für den Betrieb ändern: `docs/betrieb/variablen.md`.
+
+Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen.
+
 ## Private Projekte
 
 Der Eigentümer eines Projekts kann es **privat** schalten (siehe [Private Projekte](03-projekte-und-topics.md#private-projekte)). Dann hast du als Admin dort keine Rechte mehr. Du siehst es nicht in **Projekte**, nicht auf der Übersicht, nicht in der Suche und nicht über KI-Assistenten. Rufst du die Adresse direkt auf, meldet die App „Nicht gefunden“. Trägt dich jemand als Mitglied ein, hast du genau diese Rolle.

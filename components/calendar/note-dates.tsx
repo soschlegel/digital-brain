@@ -69,7 +69,7 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
                 </span>
               )}
               <CalendarDialog
-                noteId={note.id}
+                subject={note.id}
                 suggestionKey={s.key}
                 initial={dialogEvent(s, url)}
                 direct={direct(note.id, s.key)}
@@ -77,7 +77,7 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
                 buttonLabel={s.mark ? "Erneut" : "In den Kalender"}
                 buttonClassName={s.mark ? "link text-xs" : "btn"}
               />
-              {!s.mark && note.canEdit && <DismissButton noteId={note.id} suggestionKey={s.key} />}
+              {!s.mark && note.canEdit && <DismissButton subject={note.id} suggestionKey={s.key} />}
             </span>
           </li>
         ))}

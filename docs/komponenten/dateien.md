@@ -151,6 +151,12 @@ Audit-Aktionen: `file.create`, `file.replace`, `file.rename`, `file.move`,
 `file.updated` (neue Version, umbenannt), `file.moved` (bei Ortswechsel alter
 und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 
+**Erstauswertung und Texterkennung:** Auf der Detailseite stehen unter der
+Kurzfassung (regelbasiert, KI hat Vorrang) Eckdaten, Beträge, IBANs und
+erkannte Termine; gescannte PDFs und Fotos liest Tesseract
+([erstauswertung.md](erstauswertung.md)). `FileOcr` hängt per Kaskade an
+der Datei.
+
 **Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB).
 Reverse-Proxy-Limit entsprechend setzen.
 

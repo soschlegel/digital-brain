@@ -25,6 +25,8 @@ Oben in der gelesenen Notiz steht dann eine schmale Zeile wie **2 Termine erkann
 
 Ist es kein Termin, drück auf **Kein Termin**. Dann blendet die App den Hinweis für alle aus, die die Notiz sehen. Das darf, wer die Notiz bearbeiten darf.
 
+Dasselbe gibt es für PDFs, andere Dateien mit Text und abgerufene Links: Dort steht die Zeile im Abschnitt **Erstauswertung**. Aus Dokumenten übernimmt die App nur ausdrückliche Daten wie „12.01.“, nicht „morgen“ (siehe [Erstauswertung](23-erstauswertung.md#termine-betraege-und-ibans)).
+
 ## Termin bestätigen
 
 **In den Kalender** öffnet ein kleines Fenster. Dort kannst du alles ändern: **Titel**, **Datum**, **Uhrzeit** oder **Ganztägig**, **Dauer** und **Beschreibung**. In der Beschreibung steht schon ein Auszug aus der Notiz und ein Link zurück zur Notiz. Dann wählst du einen Weg:

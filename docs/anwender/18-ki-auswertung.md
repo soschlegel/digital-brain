@@ -44,6 +44,7 @@ Auf der Seite einer Notiz, Datei oder eines Links steht der Abschnitt **Kurzfass
 - Mit Bearbeitungsrecht kannst du sie **Neu erzeugen** oder **Kurzfassung löschen**. Gelöscht bleibt sie weg, bis sich der Text deutlich ändert.
 - Wird die KI für den Ort ausgeschaltet, bleiben vorhandene Kurzfassungen stehen. Neue entstehen nicht.
 - Sehr große Dateien und Dateien ohne Text (zum Beispiel Bilder) bekommen keine Kurzfassung.
+- Dateien und Links haben außerdem immer einen Kurzauszug **ohne KI** (Hinweis **regelbasiert, ohne KI**, siehe [Erstauswertung](23-erstauswertung.md)). Die Kurzfassung des Modells geht ihm vor; löschst du sie, erscheint wieder der regelbasierte Auszug.
 
 ## Transkription
 

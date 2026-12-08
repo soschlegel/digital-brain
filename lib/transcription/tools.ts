@@ -175,10 +175,12 @@ export type RunToolOptions = {
  */
 export function childEnv(env: Record<string, string | undefined> = process.env): Record<string, string> {
   const keep = ["PATH", "Path", "PATHEXT", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "LANG", "LC_ALL", "TZ"];
+  // Texterkennung (lib/ocr): Threads begrenzen, Sprachdaten finden.
+  keep.push("OMP_THREAD_LIMIT", "TESSDATA_PREFIX");
   const out: Record<string, string> = {};
   for (const k of keep) if (env[k] !== undefined) out[k] = env[k]!;
   if (isTestDatabase(env.DATABASE_URL)) {
-    for (const [k, v] of Object.entries(env)) if (k.startsWith("TRANSCRIBE_TEST_") && v !== undefined) out[k] = v;
+    for (const [k, v] of Object.entries(env)) if ((k.startsWith("TRANSCRIBE_TEST_") || k.startsWith("OCR_TEST_")) && v !== undefined) out[k] = v;
   }
   return out;
 }

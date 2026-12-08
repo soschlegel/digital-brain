@@ -15,6 +15,7 @@ import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma";
 
 import { recordCalendarEntry } from "../entries";
+import { recordSourceCalendarEntry, requireSourceCalendarRight, sourceAbsoluteUrl, type CalendarSourceType } from "../source-entries";
 import { calendarEventSchema, eventApiTimes, type CalendarEventInput } from "../event";
 import { noteAbsoluteUrl, SUGGESTION_KEY_RE } from "../suggest";
 
@@ -305,5 +306,30 @@ export async function insertGoogleEvent(actor: Actor, raw: { noteId: string; key
     }),
   );
   await recordCalendarEntry(actor, { noteId: note.id, key, way: "GOOGLE", event: ev, eventUrl: created.htmlLink, externalId: created.id, calendarId: target.calendarId });
+  return { eventUrl: created.htmlLink, calendarName: target.calendarName };
+}
+
+/** Wie `insertGoogleEvent`, für Terminvorschläge an Dateien und Links (Erstauswertung). */
+export async function insertGoogleEventForSource(
+  actor: Actor,
+  raw: { sourceType: CalendarSourceType; sourceId: string; key: string; event: CalendarEventInput },
+): Promise<{ eventUrl: string | null; calendarName: string }> {
+  requireSession(actor);
+  const client = await requireAvailable();
+  const key = z.string().regex(SUGGESTION_KEY_RE).parse(raw.key);
+  const ev = calendarEventSchema.parse(raw.event);
+  const place = await requireSourceCalendarRight(actor, raw.sourceType, raw.sourceId, "GOOGLE");
+  const target = await calendarTargetFor(actor.userId, place);
+  if (!target) throw new ValidationError("Für diesen Ort ist kein Zielkalender gewählt (Einstellungen → Kalender).");
+  const url = await sourceAbsoluteUrl(raw.sourceType, raw.sourceId);
+  const created = await withToken(client, actor.userId, (t) =>
+    client.insertEvent(t, target.calendarId, {
+      summary: ev.title,
+      description: ev.description || undefined,
+      ...eventApiTimes(ev),
+      ...(/^https?:\/\//.test(url) ? { source: { title: "Digital Brain", url } } : {}),
+    }),
+  );
+  await recordSourceCalendarEntry(actor, { sourceType: raw.sourceType, sourceId: raw.sourceId, key, way: "GOOGLE", event: ev, eventUrl: created.htmlLink, externalId: created.id, calendarId: target.calendarId });
   return { eventUrl: created.htmlLink, calendarName: target.calendarName };
 }
