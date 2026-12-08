@@ -25,3 +25,6 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 /e2e/.auth/
+
+# Logdatei langer Läufe der KI-Agenten (AGENTS.md)
+.agent-run.log
