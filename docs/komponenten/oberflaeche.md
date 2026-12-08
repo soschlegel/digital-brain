@@ -27,7 +27,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   [rag-suche.md](rag-suche.md#schnellwechsler); ohne JavaScript ein Link auf
   `/suche`), Hauptpunkte (`nav` „Hauptnavigation“, je Person einstellbar,
   [unten](#navigation-selbst-bestimmen); Standard: Übersicht, Heute,
-  Notizen, Posteingang, Projekte, Transfer, Suche), Projektbaum
+  Aufgaben, Notizen, Posteingang, Projekte, Transfer, Suche), Projektbaum
   (`nav` „Projekte“), unten das Konto-Menü (`AccountMenu` mit
   `placement="up"`: Einstellungen, Hilfe, App installieren, für Admins
   Verwaltung und Benutzerverwaltung, Abmelden).
@@ -36,6 +36,10 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   rote Zahl (`nav-badge`) = überfällige ohne stumme Orte (wie bisher, auch
   fürs App-Symbol). Beides aus `navTaskCounts` (`lib/reminders/today.ts`)
   mit **einer** Aufgabenabfrage.
+- **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
+  ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
+  unter „Mehr“ und in der Schublade (`NavRows`), die untere Leiste bleibt
+  bei drei Punkten.
 - **Posteingang** (nach „Heute“) nur, wenn eingeschaltet und verbunden
   ([posteingang.md](posteingang.md)); Zahl der noch nicht übernommenen Mails
   nur aus dem Zwischenspeicher (`cachedPendingMail`, kein IMAP beim
@@ -221,7 +225,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
-  Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
+  Aufgaben, Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
   vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
   Schnellwechsler erreichbar.
 

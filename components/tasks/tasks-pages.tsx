@@ -10,6 +10,7 @@ import { createTaskAction } from "@/app/(app)/projekte/task-actions";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { LockIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
@@ -37,6 +38,8 @@ export function TaskRow({
   showPlace,
   now,
   extra,
+  flat = false,
+  lock = null,
 }: {
   t: TaskItem;
   canEdit: boolean;
@@ -44,12 +47,23 @@ export function TaskRow({
   showPlace: boolean | "full";
   now: Date;
   extra?: React.ReactNode;
+  /** Als Zeile einer Liste mit Trennlinien (RowList) statt als eigene Karte. */
+  flat?: boolean;
+  /** Grund der Sperre, sichtbar neben dem Text (Sammelseite). */
+  lock?: "archived" | "readonly" | null;
 }) {
   const group = taskGroupOf(t, now);
   const due = dueLabel(t, now);
+  const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
   return (
-    <li className="flex min-w-0 items-start gap-2 rounded-lg border border-line bg-surface px-4 py-3" data-testid="task-item" data-task-id={t.id} data-group={group}>
-      <TaskCheckbox taskId={t.id} checked={t.done} disabled={!canEdit} label={`Erledigt: ${t.text}`} />
+    <li
+      className={`flex min-w-0 items-start gap-2 px-4 py-3 ${flat ? "" : "rounded-lg border border-line bg-surface"}`}
+      data-testid="task-item"
+      data-task-id={t.id}
+      data-group={group}
+      data-locked={lock ?? undefined}
+    >
+      <TaskCheckbox taskId={t.id} checked={t.done} disabled={!canEdit} label={`Erledigt: ${t.text}`} title={lockText ?? undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`} data-testid="task-text">
           {t.text}
@@ -62,6 +76,12 @@ export function TaskRow({
             </span>
           )}
           {t.assignees.length > 0 && <span data-testid="task-assignees">@ {t.assignees.map((a) => a.name).join(", ")}</span>}
+          {lockText && (
+            <span className="inline-flex items-center gap-1" data-testid="task-lock">
+              <LockIcon />
+              {lockText}
+            </span>
+          )}
           <Link href={t.href} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="task-note-link">
             {showPlace === "full"
               ? `${t.projectName}${t.topicName ? ` › ${t.topicName}` : ""} · ${t.noteTitle}`

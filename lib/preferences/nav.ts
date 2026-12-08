@@ -10,7 +10,7 @@
  */
 import { z } from "zod";
 
-export const NAV_KEYS = ["uebersicht", "heute", "notizen", "posteingang", "projekte", "transfer", "suche", "hilfe"] as const;
+export const NAV_KEYS = ["uebersicht", "heute", "aufgaben", "notizen", "posteingang", "projekte", "transfer", "suche", "hilfe"] as const;
 export type NavKey = (typeof NAV_KEYS)[number];
 
 export type NavItemDef = {
@@ -31,6 +31,7 @@ export type NavItemDef = {
 export const NAV_ITEMS: readonly NavItemDef[] = [
   { key: "uebersicht", label: "Übersicht", hint: "Startseite mit Fälligem und zuletzt Geändertem", href: "/", defaultOn: true, fixed: true },
   { key: "heute", label: "Heute", hint: "Heute fällige und überfällige Aufgaben", href: "/#heute", defaultOn: true },
+  { key: "aufgaben", label: "Aufgaben", hint: "Alle Aufgaben aus allen Projekten, mit Filtern", href: "/aufgaben", defaultOn: true },
   { key: "notizen", label: "Notizen", hint: "Alle Notizen in drei Spalten", href: "/notizen", defaultOn: true },
   { key: "posteingang", label: "Posteingang", hint: "E-Mails aus deinem Postfach übernehmen", href: "/posteingang", defaultOn: true, requires: "inbox" },
   { key: "projekte", label: "Projekte", hint: "Liste aller Projekte", href: "/projekte", defaultOn: true },
@@ -85,7 +86,7 @@ export const BOTTOM_MAX = 3;
  * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die
  * Übersicht, deren Zähler am Punkt „Übersicht“ steht.
  */
-const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "posteingang", "hilfe"];
+const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "aufgaben", "posteingang", "hilfe"];
 
 /** Untere Leiste: die ersten `BOTTOM_MAX` sichtbaren Punkte, der Rest steht unter „Mehr“. */
 export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; more: NavKey[] } {

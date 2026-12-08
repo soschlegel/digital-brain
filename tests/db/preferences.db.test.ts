@@ -29,7 +29,7 @@ describe.skipIf(!hasTestDb)("Persönliche Einstellungen der Oberfläche", () => 
     let p = await getPreferences(actor.userId);
     expect(p.navHidden).toEqual(["transfer"]);
     expect(p.navShown).toEqual(["hilfe"]);
-    expect(visibleNavKeys(p, { inbox: false })).toEqual(["uebersicht", "heute", "notizen", "projekte", "suche", "hilfe"]);
+    expect(visibleNavKeys(p, { inbox: false })).toEqual(["uebersicht", "heute", "aufgaben", "notizen", "projekte", "suche", "hilfe"]);
     await setNavItem(actor, "transfer", "1");
     p = await getPreferences(actor.userId);
     expect(p.navHidden).toEqual([]);

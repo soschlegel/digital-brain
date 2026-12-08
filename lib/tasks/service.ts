@@ -72,6 +72,52 @@ function iso(d: Date | null): string | null {
   return d ? d.toISOString().slice(0, 10) : null;
 }
 
+/** Was eine Aufgabenzeile aus Notiz, Projekt und Topic braucht (auch für die Sammelseite). */
+export const TASK_ROW_INCLUDE = {
+  note: {
+    select: {
+      id: true,
+      title: true,
+      projectId: true,
+      topicId: true,
+      project: { select: { slug: true, name: true } },
+      topic: { select: { slug: true, name: true } },
+    },
+  },
+} as const satisfies Prisma.TaskInclude;
+
+type TaskRowWithNote = Prisma.TaskGetPayload<{ include: typeof TASK_ROW_INCLUDE }>;
+
+/** Index-Zeilen → Anzeige (Namen der Zuständigen in einer Abfrage). Reihenfolge bleibt. */
+export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promise<TaskItem[]> {
+  const userIds = [...new Set(rows.flatMap((r) => r.assigneeIds))];
+  const users = userIds.length ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } }) : [];
+  const names = new Map(users.map((u) => [u.id, u.name ?? u.email.split("@")[0]]));
+  return rows.map((r): TaskItem => {
+    const place: ContentPlace = { projectSlug: r.note.project.slug, topicSlug: r.note.topic?.slug ?? null };
+    return {
+      id: r.id,
+      noteId: r.noteId,
+      noteTitle: r.note.title,
+      text: r.text,
+      done: r.done,
+      dueDate: iso(r.dueDate),
+      dueTime: r.dueTime,
+      dueText: r.dueText,
+      mentions: r.mentions,
+      assignees: r.assigneeIds.filter((u) => names.has(u)).map((u) => ({ id: u, name: names.get(u)! })),
+      mine: r.assigneeIds.includes(actor.userId),
+      line: r.line,
+      projectId: r.note.projectId,
+      topicId: r.note.topicId,
+      projectName: r.note.project.name,
+      topicName: r.note.topic?.name ?? null,
+      place,
+      href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
+    };
+  });
+}
+
 /**
  * Aufgaben an lesbaren Orten. Sortiert: offene vor erledigten, fällige
  * zuerst (Datum, Uhrzeit), ohne Datum danach; innerhalb gleicher Fälligkeit
@@ -102,45 +148,9 @@ export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise
     where,
     orderBy: [{ done: "asc" }, { dueDate: { sort: "asc", nulls: "last" } }, { dueTime: { sort: "asc", nulls: "last" } }, { noteId: "asc" }, { position: "asc" }],
     take: input.limit,
-    include: {
-      note: {
-        select: {
-          id: true,
-          title: true,
-          projectId: true,
-          topicId: true,
-          project: { select: { slug: true, name: true } },
-          topic: { select: { slug: true, name: true } },
-        },
-      },
-    },
+    include: TASK_ROW_INCLUDE,
   });
-  const userIds = [...new Set(rows.flatMap((r) => r.assigneeIds))];
-  const users = userIds.length ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } }) : [];
-  const names = new Map(users.map((u) => [u.id, u.name ?? u.email.split("@")[0]]));
-  const items = rows.map((r): TaskItem => {
-    const place: ContentPlace = { projectSlug: r.note.project.slug, topicSlug: r.note.topic?.slug ?? null };
-    return {
-      id: r.id,
-      noteId: r.noteId,
-      noteTitle: r.note.title,
-      text: r.text,
-      done: r.done,
-      dueDate: iso(r.dueDate),
-      dueTime: r.dueTime,
-      dueText: r.dueText,
-      mentions: r.mentions,
-      assignees: r.assigneeIds.filter((u) => names.has(u)).map((u) => ({ id: u, name: names.get(u)! })),
-      mine: r.assigneeIds.includes(actor.userId),
-      line: r.line,
-      projectId: r.note.projectId,
-      topicId: r.note.topicId,
-      projectName: r.note.project.name,
-      topicName: r.note.topic?.name ?? null,
-      place,
-      href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
-    };
-  });
+  const items = await toTaskItems(actor, rows);
   // Innerhalb gleicher Fälligkeit „meine“ zuerst (stabile Sortierung).
   return items
     .map((t, i) => ({ t, i }))
