@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { readableScope, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { formatClock } from "@/lib/transcription/format";
 
 import { embedQuery, toVectorLiteral } from "./embedder";
 import { makeSnippet, queryTokens, toTsQuery } from "./query";
@@ -25,6 +26,8 @@ export const searchInput = z.object({
   projectId: z.string().min(1).optional(),
   topicId: z.string().min(1).optional(),
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
+  /** Diese Projekte auslassen (Filter „Archiv einschließen“ aus). */
+  excludeProjectIds: z.array(z.string().min(1).max(100)).max(10_000).optional(),
   limit: z.number().int().min(1).max(50).default(10),
 });
 export type SearchInput = z.input<typeof searchInput>;
@@ -50,6 +53,8 @@ export type SearchHit = {
     lineStart?: number;
     lineEnd?: number;
     page?: number;
+    /** Stelle im Transkript einer Audio-/Videodatei (Sekunden). */
+    time?: number;
   };
   /** RRF-Score (höher = besser) und Ränge in den Einzellisten. */
   score: number;
@@ -117,6 +122,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   ];
   if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
   if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
+  if (input.excludeProjectIds?.length) conditions.push(Prisma.sql`NOT ("projectId" = ANY(${input.excludeProjectIds}::text[]))`);
   const where = Prisma.join(conditions, " AND ");
 
   const tokens = queryTokens(input.query);
@@ -202,6 +208,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
         ...(Array.isArray(meta.heading) ? { heading: meta.heading.map(String) } : {}),
         ...(typeof meta.lineStart === "number" ? { lineStart: meta.lineStart, lineEnd: typeof meta.lineEnd === "number" ? meta.lineEnd : meta.lineStart } : {}),
         ...(typeof meta.page === "number" ? { page: meta.page } : {}),
+        ...(typeof meta.time === "number" ? { time: meta.time } : {}),
       },
       score,
       vectorRank: ranks[0],
@@ -216,6 +223,7 @@ export function formatPosition(p: SearchHit["position"]): string | null {
   const parts: string[] = [];
   if (p.heading?.length) parts.push(p.heading.join(" › "));
   if (p.page !== undefined) parts.push(`Seite ${p.page}`);
+  if (p.time !== undefined) parts.push(`Transkript bei ${formatClock(p.time)}`);
   if (p.lineStart !== undefined) parts.push(p.lineEnd && p.lineEnd !== p.lineStart ? `Zeilen ${p.lineStart}–${p.lineEnd}` : `Zeile ${p.lineStart}`);
   return parts.length ? parts.join(" · ") : null;
 }

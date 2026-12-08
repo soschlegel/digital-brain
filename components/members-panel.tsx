@@ -28,6 +28,8 @@ export function MembersPanel(props: {
   ownerId?: string;
   /** Nur für Admins: Detailseite eines Nutzers in der Benutzerverwaltung. */
   userHref?: (userId: string) => string;
+  /** Archiviertes Projekt (Regel 7): nur ansehen, keine Formulare. */
+  readOnly?: boolean;
 }) {
   const memberIds = new Set(props.members.map((m) => m.user.id));
   const free = props.candidates?.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail) ?? null;
@@ -68,31 +70,44 @@ export function MembersPanel(props: {
                     m.user.email
                   )}
                 </span>
-                <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex items-center gap-2" resetOnSuccess={false}>
-                  <input type="hidden" name="userId" value={m.user.id} />
-                  <select name="role" defaultValue={m.role} className="input w-auto" aria-label={`Rolle von ${m.user.email}`}>
-                    {props.roles.map((r) => (
-                      <option key={r} value={r}>
-                        {MEMBER_ROLE_LABEL[r]}
-                      </option>
-                    ))}
-                  </select>
-                </ActionForm>
-                <ActionForm
-                  action={props.removeAction(m.user.id)}
-                  submitLabel="Entfernen"
-                  submitClassName="btn-danger"
-                  className="flex items-center gap-2"
-                  confirm={`${m.user.email} entfernen?`}
-                >
-                  {null}
-                </ActionForm>
+                {props.readOnly ? (
+                  <span className="text-sm text-muted" data-testid="member-role">
+                    {MEMBER_ROLE_LABEL[m.role]}
+                  </span>
+                ) : (
+                  <>
+                    <ActionForm action={props.setAction} submitLabel="Ändern" submitClassName="btn" className="flex flex-wrap items-center gap-2" resetOnSuccess={false} requireChange>
+                      <input type="hidden" name="userId" value={m.user.id} />
+                      <select name="role" defaultValue={m.role} className="input w-auto" aria-label={`Rolle von ${m.user.email}`}>
+                        {props.roles.map((r) => (
+                          <option key={r} value={r}>
+                            {MEMBER_ROLE_LABEL[r]}
+                          </option>
+                        ))}
+                      </select>
+                    </ActionForm>
+                    <ActionForm
+                      action={props.removeAction(m.user.id)}
+                      submitLabel="Entfernen"
+                      submitClassName="btn-danger"
+                      className="flex items-center gap-2"
+                      confirm={`${m.user.email} entfernen?`}
+                    >
+                      {null}
+                    </ActionForm>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
       </section>
 
+      {props.readOnly ? (
+        <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
+          Mitglieder ändern geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.
+        </p>
+      ) : (
       <section className="card max-w-xl">
         <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
         {free && free.length === 0 ? (
@@ -136,6 +151,7 @@ export function MembersPanel(props: {
           </ActionForm>
         )}
       </section>
+      )}
     </div>
   );
 }

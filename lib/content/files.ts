@@ -20,8 +20,10 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
+import { autoTranscribe } from "@/lib/transcription/service";
 
 import { publishFileMoved } from "./events";
+import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "./move";
 
 import { guessMimeType } from "./mime";
 import { normalizeFileName, normalizeFolder } from "./names";
@@ -85,12 +87,12 @@ function auditBase(f: Pick<FileEntry, "id" | "projectId" | "topicId">) {
   return { entityType: "FileEntry", entityId: f.id, projectId: f.projectId, topicId: f.topicId };
 }
 
-async function assertNameFree(db: Db, place: { projectId: string; topicId: string | null; folder: string }, name: string, exceptId?: string) {
+async function assertNameFree(db: Db, place: { projectId: string; topicId: string | null; folder: string }, name: string, exceptId?: string, message?: string) {
   const clash = await db.fileEntry.findFirst({
     where: { projectId: place.projectId, topicId: place.topicId, folder: place.folder, name, ...(exceptId ? { id: { not: exceptId } } : {}) },
     select: { id: true },
   });
-  if (clash) throw new ConflictError(`„${name}“ gibt es in diesem Ordner schon.`);
+  if (clash) throw new ConflictError(message ?? `„${name}“ gibt es in diesem Ordner schon.`);
 }
 
 /**
@@ -168,6 +170,8 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
     throw err;
   }
   await requestIndex("FILE", file.id);
+  // Automatik je Ort (Upload, Teilen-Ziel, Posteingang, MCP — alle kommen hier vorbei).
+  await autoTranscribe(file.id);
   return file;
 }
 
@@ -230,6 +234,8 @@ export async function replaceFile(
     throw err;
   }
   await requestIndex("FILE", file.id);
+  // Neue Version: eigenes Transkript, wenn der Ort automatisch transkribiert.
+  await autoTranscribe(file.id);
   return updated;
 }
 
@@ -251,30 +257,50 @@ export async function renameFile(actor: Actor, fileId: string, newName: string):
 
 /**
  * Verschiebt in einen anderen Ordner und/oder ein anderes Topic desselben
- * Projekts (`topicId: null` = direkt ans Projekt, fehlend = unverändert).
- * Braucht EDITOR am alten und am neuen Ort.
+ * Projekts (`topicId: null` = direkt ans Projekt, fehlend = unverändert)
+ * oder — mit `projectId` — in ein anderes Projekt (lib/content/move.ts).
+ * Braucht EDITOR am alten und am neuen Ort. Gibt es den Namen im Zielordner
+ * schon, wird abgelehnt (nichts umbenannt). Der Inhalt liegt nach Hash in
+ * der Ablage, nicht nach Ort — Versionen und Ablage bleiben unberührt.
  */
-export async function moveFile(actor: Actor, fileId: string, target: { folder?: string; topicId?: string | null }): Promise<FileEntry> {
+export async function moveFile(
+  actor: Actor,
+  fileId: string,
+  target: { folder?: string; topicId?: string | null; projectId?: string | null },
+  opts: { baseVersion?: number } = {},
+): Promise<FileEntry> {
   const { file } = await requireFile(actor, fileId, "EDITOR");
+  const from = { projectId: file.projectId, topicId: file.topicId };
   const folder = target.folder === undefined ? file.folder : normalizeFolder(target.folder);
-  const topicId = target.topicId === undefined ? file.topicId : target.topicId ? id.parse(target.topicId) : null;
-  if (folder === file.folder && topicId === file.topicId) return file;
-  if (topicId !== file.topicId) {
-    if (topicId) {
-      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-      if (!t || t.projectId !== file.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  let to: { projectId: string; topicId: string | null };
+  if (crossesProject(from, { projectId: target.projectId, topicId: target.topicId ?? null })) {
+    to = await resolveCrossProjectTarget(actor, { projectId: target.projectId, topicId: target.topicId ?? null });
+  } else {
+    const topicId = target.topicId === undefined ? file.topicId : target.topicId ? id.parse(target.topicId) : null;
+    if (folder === file.folder && topicId === file.topicId) return file;
+    if (topicId !== file.topicId) {
+      if (topicId) {
+        const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+        if (!t || t.projectId !== file.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+      }
+      await requireContentRole(actor, { projectId: file.projectId, topicId }, "EDITOR");
     }
-    await requireContentRole(actor, { projectId: file.projectId, topicId }, "EDITOR");
+    to = { projectId: file.projectId, topicId };
   }
+  const placeChanged = to.projectId !== from.projectId || to.topicId !== from.topicId;
   const moved = await prisma.$transaction(async (tx) => {
-    await assertNameFree(tx, { projectId: file.projectId, topicId, folder }, file.name, file.id);
-    const f = await tx.fileEntry.update({ where: { id: file.id }, data: { folder, topicId } });
-    if (topicId !== file.topicId) await moveIndex("FILE", file.id, { projectId: f.projectId, topicId }, tx);
-    await audit(
-      { actor, action: "file.move", ...auditBase(f), details: { fromFolder: file.folder, toFolder: folder, fromTopicId: file.topicId, toTopicId: topicId } },
+    await lockAtPlace(tx, "file", file.id, from, opts);
+    await assertNameFree(
       tx,
+      { ...to, folder },
+      file.name,
+      file.id,
+      placeChanged ? `„${file.name}“ gibt es am Ziel in diesem Ordner schon. Bitte die Datei vorher umbenennen oder einen anderen Ordner wählen.` : undefined,
     );
-    await publishFileMoved(file.id, file, f, tx);
+    const f = await tx.fileEntry.update({ where: { id: file.id }, data: { folder, projectId: to.projectId, topicId: to.topicId } });
+    if (placeChanged) await moveIndex("FILE", file.id, to, tx);
+    await audit({ actor, action: "file.move", ...auditBase(f), details: moveDetails(from, to, { fromFolder: file.folder, toFolder: folder }) }, tx);
+    await publishFileMoved(file.id, from, f, tx);
     return f;
   });
   await requestIndex("FILE", file.id);

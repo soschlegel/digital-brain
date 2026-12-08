@@ -1,16 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  archiveAllows,
+  archiveCap,
   atLeast,
   canAdministrate,
+  canArchiveProject,
+  canCommitToRepo,
+  canConfigureGithubBackup,
+  canDeletePrivateProjectAsAdmin,
   canCreateProject,
+  canCreateTopic,
   canManageProject,
   canManageTopic,
+  canOverseePrivateProjects,
+  canRunGithubBackup,
   canSeeProject,
+  canSetProjectPrivacy,
   canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
+  memberContentRole,
+  keyMayCommitToRepos,
+  keyMayCreateTopics,
   keyTopicCap,
   maxRole,
   minRole,
@@ -25,10 +38,12 @@ const T1 = "t1";
 const T2 = "t2";
 const OWNER = "owner";
 
-function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole> } = {}): ProjectAccessContext {
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean } = {}): ProjectAccessContext {
   return {
     projectId: P,
     ownerId: OWNER,
+    isPrivate: opts.isPrivate ?? false,
+    archived: opts.archived ?? false,
     projectRole: opts.projectRole ?? null,
     topicRoles: new Map(Object.entries(opts.topics ?? {})),
     topicIds: [T1, T2],
@@ -225,5 +240,263 @@ describe("Transfer-Ablage (eigenes Key-Recht, unabhängig von Scopes)", () => {
     expect(canUseTransfer(withTransfer("READ_SEND"), "send")).toBe(true);
     expect(canUseTransfer(withTransfer("READ_SEND"), "manage")).toBe(false);
     expect(transferAccessOf(admin)).toBe("READ_SEND");
+  });
+});
+
+describe("Topics anlegen (enge Ausnahme von Regel 5)", () => {
+  const withSwitch = (scopes: KeyScope[], base: Actor = user(), on = true): Actor => ({
+    ...(key(scopes, base) as Extract<Actor, { kind: "apiKey" }>),
+    topicCreate: on,
+  });
+  it("Web: Projekt-Manager; Key: Schalter + Projekt-WRITE + Verwaltungsrecht des Nutzers", () => {
+    expect(canCreateTopic(user(), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canCreateTopic(user(), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    const write: KeyScope[] = [{ projectId: P, access: "WRITE" }];
+    expect(canCreateTopic(withSwitch(write), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canCreateTopic(withSwitch(write, owner), ctx())).toBe(true);
+    // ohne Schalter, nur READ, nur Topic-Scope, Nutzer nur Editor → nein
+    expect(canCreateTopic(withSwitch(write, user(), false), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(key(write), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch([{ projectId: P, access: "READ" }]), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch([{ topicId: T1, access: "WRITE" }]), ctx({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canCreateTopic(withSwitch(write), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    // Admin: in offenen Projekten ja, in privaten nicht (Regel 1)
+    expect(canCreateTopic(withSwitch(write, admin), ctx())).toBe(true);
+    expect(canCreateTopic(withSwitch(write, admin), ctx({ isPrivate: true }))).toBe(false);
+    // Werkzeugliste
+    expect(keyMayCreateTopics(withSwitch(write))).toBe(true);
+    expect(keyMayCreateTopics(withSwitch([{ topicId: T1, access: "WRITE" }]))).toBe(false);
+    expect(keyMayCreateTopics(key(write))).toBe(false);
+  });
+});
+
+describe("Regel 5b: Commit in ein Repo per Key (enge Ausnahme)", () => {
+  const withRepoWrite = (scopes: KeyScope[], base: Actor = user(), on = true): Actor => ({
+    ...(key(scopes, base) as Extract<Actor, { kind: "apiKey" }>),
+    repoWrite: on,
+  });
+  const hosted = (topicId: string | null = null) => ({ kind: "HOSTED" as const, topicId });
+  const mirror = (topicId: string | null = null) => ({ kind: "MIRROR" as const, topicId });
+
+  it("Web-Sitzung: wie Push — EDITOR am Ort, nur HOSTED", () => {
+    expect(canCommitToRepo(user(), ctx({ projectRole: "EDITOR" }), hosted())).toBe(true);
+    expect(canCommitToRepo(user(), ctx({ projectRole: "VIEWER" }), hosted())).toBe(false);
+    expect(canCommitToRepo(user(), ctx({ projectRole: "EDITOR" }), mirror())).toBe(false);
+    expect(canCommitToRepo(owner, ctx(), hosted(T1))).toBe(true);
+  });
+
+  it("Key: Schalter + wirksam EDITOR + HOSTED + nicht archiviert — alles zugleich", () => {
+    const write: KeyScope[] = [{ projectId: P, access: "WRITE" }];
+    const editor = ctx({ projectRole: "EDITOR" });
+    expect(canCommitToRepo(withRepoWrite(write), editor, hosted())).toBe(true);
+    // ohne Schalter (auch nicht gesetzt) → nein, obwohl Push per Git-HTTP ginge
+    expect(canCommitToRepo(withRepoWrite(write, user(), false), editor, hosted())).toBe(false);
+    expect(canCommitToRepo(key(write), editor, hosted())).toBe(false);
+    // Schalter, aber nur READ-Scope → nein
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "READ" }]), editor, hosted())).toBe(false);
+    // Schalter + WRITE-Scope, Nutzer nur VIEWER → nein
+    expect(canCommitToRepo(withRepoWrite(write), ctx({ projectRole: "VIEWER" }), hosted())).toBe(false);
+    // Spiegel → nein
+    expect(canCommitToRepo(withRepoWrite(write), editor, mirror())).toBe(false);
+    // archiviert → nein, auch für den Eigentümer
+    expect(canCommitToRepo(withRepoWrite(write, owner), ctx({ archived: true }), hosted())).toBe(false);
+  });
+
+  it("Topic-Scope deckt Repos im Topic, nicht am Projekt; Projekt-Scope deckt alle Topics", () => {
+    const topicWrite = withRepoWrite([{ topicId: T1, access: "WRITE" }]);
+    const editor = ctx({ projectRole: "EDITOR" });
+    expect(canCommitToRepo(topicWrite, editor, hosted(T1))).toBe(true);
+    expect(canCommitToRepo(topicWrite, editor, hosted(T2))).toBe(false);
+    expect(canCommitToRepo(topicWrite, editor, hosted(null))).toBe(false);
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), editor, hosted(T2))).toBe(true);
+    // Topic-Rolle NONE schlägt die Projekt-Rolle (Regel 2)
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), ctx({ projectRole: "EDITOR", topics: { [T1]: "NONE" } }), hosted(T1))).toBe(false);
+    // fremdes Topic
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), editor, hosted("fremd"))).toBe(false);
+    // privates Projekt: Admin ohne Mitgliedschaft nicht
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }], admin), ctx({ isPrivate: true }), hosted())).toBe(false);
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }], admin), ctx(), hosted())).toBe(true);
+  });
+
+  it("Werkzeugliste: Schalter und irgendein WRITE-Scope", () => {
+    expect(keyMayCommitToRepos(withRepoWrite([{ topicId: T1, access: "WRITE" }]))).toBe(true);
+    expect(keyMayCommitToRepos(withRepoWrite([{ projectId: P, access: "READ" }]))).toBe(false);
+    expect(keyMayCommitToRepos(key([{ projectId: P, access: "WRITE" }]))).toBe(false);
+    expect(keyMayCommitToRepos(user())).toBe(true);
+  });
+});
+
+describe("Private Projekte: Admin ohne Sonderrechte", () => {
+  const priv = (opts: Parameters<typeof ctx>[0] = {}) => ctx({ ...opts, isPrivate: true });
+
+  it("Admin ohne Mitgliedschaft sieht nichts — weder Projekt noch Topics", () => {
+    const c = priv();
+    expect(effectiveProjectRole(admin, c)).toBe("NONE");
+    expect(effectiveTopicRole(admin, c, T1)).toBe("NONE");
+    expect(visibleTopicIds(admin, c)).toEqual([]);
+    expect(canSeeProject(admin, c)).toBe(false);
+    expect(canManageProject(admin, c)).toBe(false);
+    expect(canManageTopic(admin, c, T1)).toBe(false);
+  });
+
+  it("nicht privates Projekt: Admin wie bisher überall MANAGER", () => {
+    expect(effectiveProjectRole(admin, ctx())).toBe("MANAGER");
+    expect(canSeeProject(admin, ctx())).toBe(true);
+  });
+
+  it("Admin als Mitglied: genau seine eingetragene Rolle", () => {
+    const c = priv({ projectRole: "VIEWER" });
+    expect(effectiveProjectRole(admin, c)).toBe("VIEWER");
+    expect(effectiveTopicRole(admin, c, T1)).toBe("VIEWER");
+    expect(canManageProject(admin, c)).toBe(false);
+    expect(canSeeProject(admin, c)).toBe(true);
+  });
+
+  it("Admin mit Topic-Rollen: nur diese Topics, Topic-NONE gilt auch für ihn", () => {
+    const onlyTopic = priv({ topics: { [T2]: "EDITOR" } });
+    expect(visibleTopicIds(admin, onlyTopic)).toEqual([T2]);
+    expect(effectiveProjectRole(admin, onlyTopic)).toBe("NONE");
+    expect(effectiveTopicRole(admin, onlyTopic, T2)).toBe("EDITOR");
+    const blocked = priv({ projectRole: "MANAGER", topics: { [T1]: "NONE" } });
+    expect(effectiveTopicRole(admin, blocked, T1)).toBe("NONE");
+    expect(canManageProject(admin, blocked)).toBe(true);
+  });
+
+  it("Admin als Eigentümer: überall MANAGER", () => {
+    const adminOwner: Actor = { kind: "session", userId: OWNER, userRole: "ADMIN" };
+    const c = priv({ topics: { [T1]: "NONE" } });
+    expect(effectiveProjectRole(adminOwner, c)).toBe("MANAGER");
+    expect(effectiveTopicRole(adminOwner, c, T1)).toBe("MANAGER");
+  });
+
+  it("Eigentümer und gewöhnliche Mitglieder unverändert", () => {
+    expect(effectiveProjectRole(owner, priv())).toBe("MANAGER");
+    expect(effectiveTopicRole(user(), priv({ projectRole: "EDITOR" }), T1)).toBe("EDITOR");
+    expect(canSeeProject(user(), priv())).toBe(false);
+  });
+
+  it("API-Key eines Admins: ohne Mitgliedschaft nichts, trotz Scope", () => {
+    const k = key([{ projectId: P, access: "WRITE" }], admin);
+    expect(effectiveProjectRole(k, priv())).toBe("NONE");
+    expect(canSeeProject(k, priv())).toBe(false);
+    expect(effectiveProjectRole(k, priv({ projectRole: "MANAGER" }))).toBe("EDITOR");
+  });
+
+  it("memberContentRole bleibt: Admin zählt ohnehin als Nutzer", () => {
+    expect(memberContentRole(admin, priv(), null)).toBe("NONE");
+    expect(memberContentRole(admin, priv({ projectRole: "EDITOR" }), null)).toBe("EDITOR");
+  });
+
+  it("Privat schalten: nur der Eigentümer über Web — kein Manager, kein Admin, kein Key", () => {
+    expect(canSetProjectPrivacy(owner, ctx())).toBe(true);
+    expect(canSetProjectPrivacy(owner, priv())).toBe(true);
+    expect(canSetProjectPrivacy(user(), priv({ projectRole: "MANAGER" }))).toBe(false);
+    expect(canSetProjectPrivacy(admin, ctx())).toBe(false);
+    expect(canSetProjectPrivacy(key([{ projectId: P, access: "WRITE" }], owner), priv())).toBe(false);
+  });
+
+  it("Admin darf private Projekte auflisten und ohne Einblick löschen — nur private, nur über Web", () => {
+    expect(canOverseePrivateProjects(admin)).toBe(true);
+    expect(canOverseePrivateProjects(user())).toBe(false);
+    expect(canOverseePrivateProjects(key([], admin))).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(admin, priv())).toBe(true);
+    expect(canDeletePrivateProjectAsAdmin(admin, ctx())).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(owner, priv())).toBe(false);
+    expect(canDeletePrivateProjectAsAdmin(key([], admin), priv())).toBe(false);
+  });
+});
+
+describe("Sicherung nach GitHub", () => {
+  it("einrichten: Verwalter des Ortes über Web, Topic nach Regel 2", () => {
+    expect(canConfigureGithubBackup(owner, ctx(), null)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "MANAGER" }), null)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "EDITOR" }), null)).toBe(false);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "EDITOR", topics: { [T1]: "MANAGER" } }), T1)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ projectRole: "MANAGER", topics: { [T1]: "VIEWER" } }), T1)).toBe(false);
+    expect(canConfigureGithubBackup(admin, ctx(), T2)).toBe(true);
+    expect(canConfigureGithubBackup(owner, ctx(), "fremd")).toBe(false);
+  });
+
+  it("einrichten: nie über einen API-Key, auch nicht mit WRITE-Scope des Eigentümers", () => {
+    expect(canConfigureGithubBackup(key([{ projectId: P, access: "WRITE" }], owner), ctx(), null)).toBe(false);
+  });
+
+  it("einrichten im privaten Projekt: nur der Eigentümer — kein Manager, kein Admin", () => {
+    expect(canConfigureGithubBackup(owner, ctx({ isPrivate: true }), T1)).toBe(true);
+    expect(canConfigureGithubBackup(user(), ctx({ isPrivate: true, projectRole: "MANAGER" }), null)).toBe(false);
+    expect(canConfigureGithubBackup(user(), ctx({ isPrivate: true, topics: { [T1]: "MANAGER" } }), T1)).toBe(false);
+    expect(canConfigureGithubBackup(admin, ctx({ isPrivate: true }), null)).toBe(false);
+  });
+
+  it("auslösen: ab EDITOR, per Key nur mit WRITE-Scope", () => {
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "EDITOR" }), null)).toBe(true);
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "VIEWER" }), null)).toBe(false);
+    expect(canRunGithubBackup(user(), ctx({ projectRole: "VIEWER", topics: { [T1]: "EDITOR" } }), T1)).toBe(true);
+    const editor = user("e");
+    const c = ctx({ projectRole: "EDITOR" });
+    expect(canRunGithubBackup(key([{ projectId: P, access: "WRITE" }], editor), c, T1)).toBe(true);
+    expect(canRunGithubBackup(key([{ projectId: P, access: "READ" }], editor), c, T1)).toBe(false);
+    expect(canRunGithubBackup(key([{ topicId: T2, access: "WRITE" }], editor), c, T1)).toBe(false);
+    expect(canRunGithubBackup(owner, ctx(), "fremd")).toBe(false);
+  });
+});
+describe("Regel 7: archiviertes Projekt", () => {
+  const archived = (o: Parameters<typeof ctx>[0] = {}) => ctx({ ...o, archived: true });
+
+  it("Obergrenze VIEWER für jeden Akteur, unabhängig von der Rolle", () => {
+    expect(archiveCap(archived())).toBe("VIEWER");
+    expect(archiveCap(ctx())).toBe("MANAGER");
+    for (const a of [owner, admin, user("m")]) {
+      const c = archived({ projectRole: "MANAGER" });
+      expect(effectiveProjectRole(a, c)).toBe("VIEWER");
+      expect(effectiveTopicRole(a, c, T1)).toBe("VIEWER");
+      expect(effectiveContentRole(a, c, null)).toBe("VIEWER");
+    }
+    const k = key([{ projectId: P, access: "WRITE" }], owner);
+    expect(effectiveProjectRole(k, archived())).toBe("VIEWER");
+    expect(effectiveTopicRole(k, archived(), T2)).toBe("VIEWER");
+  });
+
+  it("niedrigere Rechte bleiben, wie sie sind (Lesen bleibt Lesen, kein Zugriff bleibt kein Zugriff)", () => {
+    expect(effectiveProjectRole(user(), archived({ projectRole: "VIEWER" }))).toBe("VIEWER");
+    expect(effectiveTopicRole(user(), archived({ projectRole: "EDITOR", topics: { [T1]: "NONE" } }), T1)).toBe("NONE");
+    expect(canSeeProject(user(), archived())).toBe(false);
+    expect(canSeeProject(user(), archived({ projectRole: "EDITOR" }))).toBe(true);
+    expect(visibleTopicIds(user(), archived({ projectRole: "VIEWER" }))).toEqual([T1, T2]);
+  });
+
+  it("Schreibende Regeln: Topics anlegen, Sicherung einrichten/auslösen, Privat-Schalter gesperrt", () => {
+    expect(canCreateTopic(owner, archived())).toBe(false);
+    expect(canCreateTopic({ ...key([{ projectId: P, access: "WRITE" }], owner), topicCreate: true } as Actor, archived())).toBe(false);
+    expect(canConfigureGithubBackup(owner, archived(), null)).toBe(false);
+    expect(canRunGithubBackup(owner, archived(), null)).toBe(false);
+    expect(canSetProjectPrivacy(owner, archived())).toBe(false);
+    expect(canSetProjectPrivacy(owner, ctx())).toBe(true);
+  });
+
+  it("Verwaltung: nur ansehen, wiederherstellen/löschen — ändern gesperrt", () => {
+    expect(archiveAllows(archived(), "change")).toBe(false);
+    expect(archiveAllows(archived(), "view")).toBe(true);
+    expect(archiveAllows(archived(), "lifecycle")).toBe(true);
+    expect(archiveAllows(ctx(), "change")).toBe(true);
+    // Verwaltungsrecht selbst bleibt (Einstellungsseiten sichtbar).
+    expect(canManageProject(owner, archived())).toBe(true);
+  });
+
+  it("Wer archivieren darf: Verwaltende über Web; privat nur der Eigentümer; nie per Key", () => {
+    expect(canArchiveProject(owner, ctx())).toBe(true);
+    expect(canArchiveProject(user("m"), ctx({ projectRole: "MANAGER" }))).toBe(true);
+    expect(canArchiveProject(user("e"), ctx({ projectRole: "EDITOR" }))).toBe(false);
+    expect(canArchiveProject(admin, ctx())).toBe(true);
+    expect(canArchiveProject(admin, ctx({ isPrivate: true }))).toBe(false);
+    expect(canArchiveProject(user("m"), ctx({ isPrivate: true, projectRole: "MANAGER" }))).toBe(false);
+    expect(canArchiveProject(owner, ctx({ isPrivate: true }))).toBe(true);
+    expect(canArchiveProject(key([{ projectId: P, access: "WRITE" }], owner), ctx())).toBe(false);
+    // Wiederherstellen gilt dieselbe Regel.
+    expect(canArchiveProject(owner, archived())).toBe(true);
+  });
+
+  it("memberContentRole folgt der Obergrenze (keine Erinnerungen als Bearbeiter)", () => {
+    expect(memberContentRole(owner, archived(), null)).toBe("VIEWER");
   });
 });

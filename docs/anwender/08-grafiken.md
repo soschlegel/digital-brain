@@ -12,11 +12,11 @@ Unter **Grafiken** legst du Diagramme und Zeichnungen ab. Es gibt zwei Arten: Me
 ## Eine Grafik anlegen
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Grafiken**.
-2. Gib im Feld **Neue Grafik** einen Titel ein und wähl die Art.
+2. Drück auf **+ Grafik** (gibt es noch keine Grafik, ist das Formular **Neue Grafik** schon offen). Gib einen Titel ein und wähl die Art.
 3. Bei Mermaid wählst du eine **Vorlage**: **Ablauf**, **Sequenz**, **ER-Diagramm**, **Mindmap**, **Gantt** oder **Zustände**. Sie ist ein Startpunkt, den du anpasst.
 4. Drück auf **Grafik anlegen**.
 
-In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick öffnet sie. Unter **Bearbeiten** auf der Karte kannst du sie **Umbenennen**, **Verschieben** oder **Löschen**.
+In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick öffnet sie. Unter **Bearbeiten** auf der Karte kannst du sie **Umbenennen**, **Verschieben** oder **Löschen**. Verschieben geht in ein anderes Topic, ans Projekt oder in ein anderes Projekt; alle Versionen ziehen mit, und danach öffnet sich die Grafik am neuen Ort. Beim Wechsel des Projekts fragt die App vorher nach, siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Mermaid
 
@@ -43,11 +43,15 @@ Für andere Arten (Sequenz, Gantt, Mindmap …) nimm am besten eine **Vorlage** 
 
 Steckt ein Fehler im Text, steht darüber **Syntaxfehler** mit einer Erklärung. Darunter siehst du weiter die letzte gültige Vorschau. Am Handy stehen Text und Bild untereinander.
 
+Mit dem Umschalter **Quelltext / Geteilt / Vorschau** über dem Editor zeigst du nur den Text, beides oder nur das Bild. Bei **Vorschau** nutzt das Diagramm die ganze Breite; zusammen mit **Vollbild** füllt es das ganze Fenster.
+
 Über **Vorlage einfügen …** kannst du jederzeit eine andere Vorlage laden. Ist schon Text da, fragt die App vorher nach, bevor sie ihn ersetzt.
 
 Wichtig: Mermaid speichert **nicht** von selbst. Drück auf **Speichern** (oder Strg+S). Verlässt du die Seite mit ungespeicherten Änderungen, warnt dich der Browser.
 
 Mit **Export SVG** und **Export PNG** lädst du das Bild auf dein Gerät. SVG bleibt bei jeder Größe scharf, PNG ist ein normales Bild.
+
+Für große Diagramme gibt es **Vollbild** (siehe [Vollbild](#vollbild)).
 
 Mermaid-Diagramme kannst du auch direkt in Notizen schreiben (siehe [Notizen](05-notizen.md#diagramme-im-text)).
 
@@ -57,7 +61,16 @@ Excalidraw ist eine Zeichenfläche mit Formen, Pfeilen, Text und Freihand. Die W
 
 Excalidraw speichert von selbst, etwa zwei Sekunden nach deiner letzten Änderung. Der Stand steht neben den Knöpfen, zum Beispiel **Gespeichert (Version 3)**. Mit **Speichern** legst du bewusst eine feste Version an. **Export PNG** und **Export SVG** liefern die Zeichnung als Bild.
 
-Am Handy hilft dir **Vollbild**: Die Zeichenfläche füllt dann die ganze Seite. **Vollbild beenden** bringt dich zurück.
+## Vollbild
+
+Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Seitenleiste und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.
+
+**Speichern**, **Export SVG**, **Export PNG** und der Stand bleiben oben sichtbar. Beim Umschalten geht nichts verloren, auch nichts Ungespeichertes.
+
+So kommst du zurück:
+
+- Knopf **Vollbild beenden**.
+- Taste Esc. Bei Excalidraw beendet Esc zuerst, was du gerade tust: Es schließt einen Text ab, schließt ein Menü oder stellt das Werkzeug zurück auf die Auswahl. Ist nichts mehr offen, beendet das nächste Esc das Vollbild.
 
 ## Versionen
 
@@ -79,5 +92,5 @@ Ein kleines Mermaid-Diagramm kannst du auch direkt in die Notiz schreiben (siehe
 
 - **„Meine Mermaid-Änderung ist weg.“** Mermaid speichert nicht von selbst. Drück auf **Speichern**, bevor du die Seite verlässt.
 - **„Syntaxfehler, aber ich sehe den Fehler nicht.“** Häufig fehlt ein Leerzeichen um `-->`, oder ein Text enthält Klammern. Setz solche Texte in Anführungszeichen: `A["Wartung (jährlich)"]`.
-- **„Die Zeichnung ist am Handy zu klein.“** Nimm **Vollbild**.
+- **„Die Zeichnung ist zu klein“ oder „Das Diagramm passt nicht hin.“** Nimm **Vollbild**.
 - **„Ich habe etwas Falsches gespeichert.“** Unter **Versionen** holst du jeden früheren Stand zurück.

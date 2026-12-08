@@ -25,9 +25,11 @@ import { positiveNumberFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, JobDeferredError } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
+import { isProjectArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
 import { getSource } from "@/lib/rag/sources";
 import type { ExtractedDocument } from "@/lib/rag/extract";
+import { transcriptText } from "@/lib/transcription/format";
 
 import { DEFER_REASON_UNAVAILABLE, markEndpointFailure, markEndpointOk, recordUsage, release, tryAcquire, unavailableUntil } from "./availability";
 import { createLlmClient, type LlmClientDeps } from "./client";
@@ -112,6 +114,7 @@ export async function requestSummaryAfterIndex(sourceType: ChunkSourceType, sour
   if (!isSummarySource(sourceType)) return false;
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) return false;
+  if (await isProjectArchived(scope.projectId)) return false;
   if (!endpointFor(await effectiveLlm(scope), "summaries")) return false;
   const row = await prisma.sourceSummary.findUnique({ where: llmKey(sourceType, sourceId), select: { attemptSourceAt: true } });
   if (row?.attemptSourceAt && row.attemptSourceAt.getTime() === scope.updatedAt.getTime()) return false;
@@ -121,10 +124,12 @@ export async function requestSummaryAfterIndex(sourceType: ChunkSourceType, sour
 
 /** Text einer Quelle für die Zusammenfassung (Seiten eines PDFs aneinander). */
 export function documentText(doc: ExtractedDocument): string {
-  return doc.format === "pages" ? doc.pages.join("\n\n") : doc.text;
+  if (doc.format === "pages") return doc.pages.join("\n\n");
+  if (doc.format === "transcript") return transcriptText(doc.segments);
+  return doc.text;
 }
 
-export type SummaryOutcome = "saved" | "unchanged" | "no-endpoint" | "gone" | "unsupported" | "discarded" | "failed" | "moved";
+export type SummaryOutcome = "saved" | "unchanged" | "no-endpoint" | "gone" | "unsupported" | "discarded" | "failed" | "moved" | "archived";
 
 export type SummaryRunOptions = { signal?: AbortSignal; log?: (m: string) => void; now?: Date } & LlmClientDeps;
 
@@ -144,6 +149,8 @@ export async function runSummaryJob(payload: { sourceType: SummarySourceType; so
   const provider = getSource(sourceType);
   const scope = await provider.scope(sourceId);
   if (!scope) return "gone";
+  // Archiviertes Projekt: Hintergrundarbeit ruht — auch ein schon eingereihter Job endet hier sauber.
+  if (await isProjectArchived(scope.projectId)) return "archived";
   const ep = endpointFor(await effectiveLlm(scope), "summaries");
   if (!ep) return "no-endpoint";
   const endpoint = await prisma.llmEndpoint.findUnique({ where: { id: ep.id } });
@@ -169,7 +176,8 @@ export async function runSummaryJob(payload: { sourceType: SummarySourceType; so
     await writeAttempt(sourceType, sourceId, null, loaded.updatedAt, `Kein Text: ${loaded.unsupported}`);
     return "unsupported";
   }
-  const text = documentText(loaded.document).trim();
+  // Ein mitgeliefertes Transkript (YouTube-Untertitel am Link) gehört zum Inhalt.
+  const text = [documentText(loaded.document), loaded.transcript?.length ? transcriptText(loaded.transcript) : ""].join("\n\n").trim();
   if (text.length < 40) {
     await writeAttempt(sourceType, sourceId, printOf(text), loaded.updatedAt, "Zu wenig Text für eine Kurzfassung.");
     return "unsupported";
@@ -282,7 +290,8 @@ const TABLE: Record<SummarySourceType, Prisma.Sql> = {
  * je Lauf; danach stellt sich der Lauf nach dem letzten Job erneut ein).
  */
 export async function runSummaryBackfill(now = new Date()): Promise<number> {
-  const rows = await prisma.llmAssignment.findMany({ include: { endpoint: { select: { enabled: true } } } });
+  // Zuweisungen in archivierten Projekten zählen nicht (Hintergrundarbeit ruht dort).
+  const rows = await prisma.llmAssignment.findMany({ where: { project: { archivedAt: null } }, include: { endpoint: { select: { enabled: true } } } });
   const eligible = (r: (typeof rows)[number]) => Boolean(r.endpointId && r.endpoint?.enabled && r.summaries);
   const projects = rows.filter((r) => !r.topicId && eligible(r)).map((r) => r.projectId);
   const topics = rows.filter((r) => r.topicId && eligible(r)).map((r) => r.topicId!);

@@ -5,36 +5,77 @@ Ablage schicken und am PC weiterverwenden — und unterwegs suchen und
 nachlesen. Die App lässt sich auf den Home-Bildschirm installieren und
 erscheint unter Android im Teilen-Menü.
 
+## Seitenbreite (App-Rahmen)
+`app/(app)/layout.tsx` begrenzt die Breite des Inhalts **nicht** auf einen
+festen Wert: Der Inhalt wächst dynamisch mit dem Fenster (Wunsch des
+Eigentümers, breite Monitore auszunutzen); ab `sm` steht links die
+Seitenleiste ([oberflaeche.md](oberflaeche.md)). Der Seitenrand wächst mit
+— 3 % der Fensterbreite, mindestens 1rem bzw. der sichere Bereich
+(`env(safe-area-inset-*)`, `PAGE_GUTTER`); am Handy bleibt es dadurch bei
+1rem. Kachel-Listen (Übersicht, Projekte, Topics) füllen die
+Breite mit so vielen Spalten, wie passen (`auto-fill`); schmale
+Formular-Karten (`max-w-xl` usw.) behalten ihre Breite. Fließtext von
+Notizen ist nicht eigens begrenzt.
+
 ## Bedienung auf schmalen Bildschirmen
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
-  (`BottomNav` in `components/nav-links.tsx`): Übersicht, Projekte, Suche,
-  Transfer, „Mehr“ (Einstellungen, Hilfe, für Admins Verwaltung und
-  Benutzerverwaltung, Abmelden; `details/summary`,
-  geht auch ohne JavaScript). Die Kopfzeile zeigt dann nur Logo und
-  Suchfeld. Ab 640 px bleibt die bisherige Kopfzeilen-Navigation. Ist eine
-  Eingabe fokussiert (Bildschirmtastatur offen), wird die Leiste
-  ausgeblendet.
-- **Sichere Bereiche:** `viewport-fit=cover`; Kopfzeile, Inhalt, untere
-  Leiste und Vollbild-Editoren halten `env(safe-area-inset-*)` frei.
+  (`BottomNav` in `components/nav-links.tsx`): höchstens drei der
+  eingeschalteten Hauptpunkte ([oberflaeche.md](oberflaeche.md#navigation-selbst-bestimmen),
+  Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Posteingang,
+  Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,
+  Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
+  [notizen.md](notizen.md#notizen-ansicht)), Suche, Transfer), **Neu**
+  (Mitte, führt zu `/?schnellnotiz=1`: Schnellnotiz mit Fokus), „Mehr“
+  (zuerst die Hauptpunkte ohne Platz unten, dann Einstellungen, Hilfe, für
+  Admins Verwaltung und Benutzerverwaltung, Abmelden; `details/summary`,
+  geht auch ohne JavaScript). Oben eine
+  schmale **Leiste** (`components/shell/mobile-bar.tsx`, klebt oben):
+  Knopf „Projekte öffnen“ (Punkt, wenn irgendwo Neues ist), Logo, Lupe —
+  öffnet den Schnellwechsler als Vollbild ([rag-suche.md](rag-suche.md#schnellwechsler);
+  ohne JavaScript ein Link auf `/suche`). Einstellungen zeigen schmal
+  erst die gruppierte Liste, dann die Seite mit „← Einstellungen“
+  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum): ein modaler
+  `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
+  `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
+  schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt
+  ebenfalls. Ab 640 px die **Seitenleiste** mit dem **Konto-Menü** unten
+  (`AccountMenu`) mit denselben Zielen wie „Mehr“
+  ([oberflaeche.md](oberflaeche.md)). Beide Menüs nutzen
+  `components/menu-details.tsx` bzw. `details/summary` (Escape schließt und
+  gibt den Fokus an den Knopf zurück, Klick daneben und Navigieren
+  schließen, `aria-expanded` am Knopf). Ist eine Eingabe fokussiert
+  (Bildschirmtastatur offen), wird die untere Leiste ausgeblendet.
+- **Sichere Bereiche:** `viewport-fit=cover`; obere Leiste, Schublade,
+  Seitenleiste, Inhalt, untere Leiste und Vollbild-Editoren halten
+  `env(safe-area-inset-*)` frei.
   Android verkleinert das Layout bei offener Tastatur
   (`interactive-widget=resizes-content`).
 - **Touch-Regeln** (`app/globals.css`, gelten bei `pointer: coarse` oder
   unter 640 px): Eingaben mit 16 px (iOS zoomt sonst beim Fokus), Knöpfe
   und Eingaben mindestens 44 px hoch. `.hide-on-touch`/`.show-on-touch`
   blenden Bedienelemente je Zeigerart (z. B. Ziehgriff bzw. Kamera-Knopf).
-- **Reiter** der Projekt-/Topic-Seiten waagerecht wischbar; der aktive
-  Reiter wird ins Bild geholt.
+- **Abschnitte** der Projekt-/Topic-Seiten als waagerecht wischbare
+  Reiterzeile (unter `xl`); Einstellungen hinter dem Reiter
+  „Einstellungen“ mit zweiter Zeile ([oberflaeche.md](oberflaeche.md#abschnittsleiste-von-projekt-und-topic)).
+  Der aktive Reiter wird ins Bild geholt.
+- **Bilder groß** (`components/lightbox.tsx`, siehe [notizen.md](notizen.md#bild-vollbild)):
+  Tippen öffnet, Pinch-Zoom des Browsers bleibt (kein `touch-action: none`).
 - **Listen:** Dateiliste schmal einspaltig (Größe, Version, Datum, Index
   als Zeile unter dem Namen); Versionen einer Datei als Liste.
   Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
   Code-/Diff-Ansichten scrollen innerhalb ihres Kastens.
 - **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
-  Mermaid-Editor untereinander; Excalidraw mit Knopf „Vollbild“.
+  Mermaid-Editor untereinander; Notiz-, Mermaid- und Excalidraw-Editor mit
+  Knopf „Vollbild“ (`components/fullscreen.tsx`: Überlagerung über
+  Leisten und Navigation, sichere Ränder frei; Mermaid im Vollbild
+  schmal je zur Hälfte Quelltext und Vorschau).
 - **Formulare:** passende `inputmode`, `autocomplete`, `autocapitalize`,
   `enterkeyhint` (Suche, Login, MFA-Code `numeric`/`one-time-code`,
   Kurznamen, Branches, URLs).
-- **Übersicht:** Schnellnotiz schmal ganz oben; `/?schnellnotiz=1`
-  (Verknüpfung der App) setzt den Fokus ins Textfeld.
+- **Übersicht:** Kacheln kompakt (Zahl und Kurzwort), Schnellnotiz schmal
+  vor der Liste als eine Zeile, die beim Antippen aufklappt;
+  `/?schnellnotiz=1` (Verknüpfung der App, Knopf „Neu“) setzt den Fokus ins
+  Textfeld.
 - **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
   Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
   Permissions-Policy `camera=()` bleibt) und „Einfügen“ (Zwischenablage per
@@ -42,19 +83,62 @@ erscheint unter Android im Teilen-Menü.
 
 ## Installierbar
 - **Manifest** `app/manifest.ts` → `/manifest.webmanifest`: Name,
-  Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben, Icons
+  Kurzname, `display: standalone`, `start_url`/`scope` `/`, Farben
+  (`theme_color` = Leistenfarbe des hellen Designs `#eeeff3`,
+  `background_color` = Seitenhintergrund `#f6f6f8`), Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
-  Schnellnotiz, Teilen-Ziel (unten).
+  Schnellnotiz, Teilen-Ziel (unten), `id` `/`.
+- **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
+  Chromium öffnet bei einem Link in den Scope der installierten App (aus
+  Mail, Chat, Mitteilung; Desktop ab Chrome 139 „navigation capturing“)
+  standardmäßig ein **neues** App-Fenster. Mit `navigate-existing` wird das
+  zuletzt benutzte App-Fenster nach vorn geholt und navigiert; Browser ohne
+  Unterstützung nehmen `auto`. Quellen:
+  [MDN launch_handler](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/launch_handler),
+  [Chrome: Navigation management into installed PWAs](https://developer.chrome.com/docs/capabilities/pwa-navigation-management).
+  Ob ein Link überhaupt in der App landet, entscheidet das System (Android
+  „Unterstützte Links öffnen“, Chrome-App-Einstellungen am Desktop; iOS nie)
+  — beschrieben in der Anwender-Hilfe „Am Handy“. `handle_links` ist nicht
+  gesetzt (nur ein früher Vorschlag, in Chromium nicht ausgeliefert).
+  Nicht automatisch prüfbar: ob das Teilen-Ziel (POST) unter
+  `navigate-existing` im vorhandenen Fenster landet; die Spezifikation
+  behandelt POST-Starts nicht eigens.
+- **Links innerhalb der App** (`components/pwa/same-window-links.tsx`, im
+  App-Layout): `target="_blank"` auf eine Adresse **derselben Herkunft**
+  (z. B. eine absolute Adresse der Instanz in einer Notiz, einem Link oder
+  Transfer-Text) öffnete in der installierten App ein zweites Fenster. Ein
+  Klick-Handler (Ereignisdelegation) navigiert solche Links im selben
+  Fenster (Seiten per Router, `/api/…` als Seitenaufruf). Ausgenommen:
+  fremde Herkunft, `download`, `data-new-tab` (ausdrücklich neuer Tab: „Im
+  Browser öffnen“ beim PDF, „Original öffnen“ im Bild-Vollbild),
+  Strg/Umschalt/Mittelklick. Die Herkunft kennt verlässlich nur der Browser
+  (hinter dem Proxy), deshalb kein Umschreiben beim Rendern; im DOM tragen
+  solche Links weiter `target="_blank"`. Feste interne Links mit
+  `target="_blank"` (Datenschutz/Nutzungsbedingungen in der Administration)
+  sind entfernt. Formulare mit `target` und `window.open` gibt es nicht.
 - **Icons:** Quellen `public/icons/icon.svg` (abgerundet) und
   `maskable.svg` (randlos, Motiv in der sicheren Zone); PNGs erzeugt
   `node scripts/icons.mjs` (nutzt `sharp`, das Next.js ohnehin mitbringt —
   keine eigene Abhängigkeit). Apple-Touch-Icon 180 px,
-  `apple-mobile-web-app-*`, `theme-color` hell/dunkel (Root-Layout).
+  `apple-mobile-web-app-*`, `theme-color` hell/dunkel in der Farbe der
+  Leisten (`--sidebar`: `#eeeff3` bzw. `#1a1c22`, Root-Layout). Die
+  Offline-Seite nutzt dieselben Töne.
 - **Hinweis** `components/pwa/install-hint.tsx` auf der Übersicht: wo der
   Browser `beforeinstallprompt` liefert (Chromium) ein Knopf
   „Installieren“, auf iOS die Anleitung „Teilen → Zum Home-Bildschirm“.
   „Nicht mehr zeigen“ merkt sich der Browser (`localStorage`); in der
   installierten App erscheint er nie.
+- **Einstellungen → App** (`/einstellungen/app`,
+  `components/pwa/install-app.tsx`): dauerhaft erreichbar. Mit gespeichertem
+  `beforeinstallprompt` ein Knopf „App installieren“ (Dialog des Browsers,
+  das Angebot gilt einmal), sonst die Anleitung für die erkannte Plattform
+  (Android-Browsermenü, iOS „Teilen → Zum Home-Bildschirm“, Desktop
+  Adressleisten-Symbol), die übrigen unter „Andere Geräte“; im
+  Anzeigemodus `standalone` „Bereits installiert“. Gemeinsamer Stand in
+  `components/pwa/install-state.ts` (`useInstallMode`, `promptInstall`);
+  das Ereignis fängt weiterhin `PwaRegister` im Root-Layout früh ab.
+  Menüeintrag „App installieren“ (Konto-Menü, „Mehr“) mit
+  `hideWhenInstalled` — in der installierten App ausgeblendet.
 
 ## Service Worker (`/sw.js`, `lib/pwa/service-worker.ts`)
 Klein und von Hand (kein Workbox). Die App ist angemeldet und
@@ -83,9 +167,12 @@ datenführend, deshalb:
 - **Push-Mitteilungen** (Erinnerungen, [erinnerungen.md](erinnerungen.md)):
   `push` zeigt die Mitteilung (Titel, Text, Tag, Icon; kaputte Nutzlast →
   neutrale Mitteilung), `notificationclick` holt ein offenes Fenster der App
-  nach vorn und navigiert, sonst öffnet es eines — Ziele nur als interne Pfade.
+  nach vorn (fokussiertes zuerst, dann sichtbares) und navigiert es; ein
+  nicht gesteuertes Fenster (dort scheitert `navigate`) bekommt die
+  Nachricht `db-navigate` und navigiert selbst (`SameWindowLinks`). Nur
+  ohne offenes Fenster `openWindow`. Ziele nur als interne Pfade.
   Am Caching ändert das nichts. `SW_REVISION` im Quelltext erhöhen, wenn
-  sich das Verhalten des Workers ändert (2 = Push).
+  sich das Verhalten des Workers ändert (2 = Push, 3 = Fenster-Wiederverwendung).
 - **App-Zähler:** `navigator.setAppBadge` mit der Zahl überfälliger Aufgaben,
   nur wo vorhanden und nur, wenn die Person es eingeschaltet hat
   (`components/reminders/app-badge.tsx`).
@@ -196,8 +283,22 @@ Editor; Manifest/Icons/sw.js ohne Anmeldung, Worker steuert die Seite,
 Offline-Seite, nach dem Abmelden nur statische Dateien im Cache;
 Teilen-Ziel ohne Sitzung speichert nichts, mit Sitzung erst nach
 Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
-Notiz, zu groß und zu viele Dateien abgelehnt).
+Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
+Kopf-Suchfeld, Text auf dem ersten Bildschirm, Menü „Mehr“ im Fenster).
+
+`e2e/bilder-app.spec.ts`: Manifest mit `launch_handler`; Einstellungen →
+App (Anleitung, nachgebildetes `beforeinstallprompt`, nachgebildetes
+`standalone`); Links: relative ohne `target`, externe mit `target="_blank"`,
+absolute Adresse der eigenen Instanz öffnet kein neues Fenster.
+`tests/misc/pwa.test.ts`: `launch_handler`, Mitteilungsklick bevorzugt
+das fokussierte Fenster, ungesteuertes Fenster per Nachricht.
 
 **Nicht automatisch prüfbar:** echte Geräte, iOS Safari, eine wirklich
-installierte App und das Teilen aus dem Android-Teilen-Menü, echte
-Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).
+installierte App (Fensterwiederverwendung durch `launch_handler`, Links aus
+anderen Apps, Teilen-Ziel unter `navigate-existing`) und das Teilen aus dem
+Android-Teilen-Menü, echte Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).
+
+Untere Leiste und Tastatur: Die Leiste blendet sich aus, solange die
+Bildschirmtastatur offen ist — erkannt über `visualViewport`
+(`components/shell/keyboard-watch.tsx`, `data-tastatur` am `<html>`), nicht
+über den Fokus eines Feldes.

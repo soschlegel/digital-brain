@@ -7,6 +7,7 @@
  * Wer die Zuweisung ändern darf, entscheidet lib/access (Verwalter des
  * Ortes über die Web-Sitzung).
  */
+import type { TranscriptionMode } from "@prisma/client";
 import { z } from "zod";
 
 import { canAdministrate, requireProjectManager, requireTopicManager, type Actor } from "@/lib/access";
@@ -18,7 +19,7 @@ import { placeKey, resolveEffective, type AssignmentRow, type EffectiveLlm, type
 
 export type Place = { projectId: string; topicId?: string | null };
 
-const endpointSelect = { id: true, name: true, provider: true, location: true, model: true, enabled: true, supportsVision: true } as const;
+const endpointSelect = { id: true, name: true, provider: true, location: true, model: true, enabled: true, supportsVision: true, supportsTranscription: true } as const;
 
 async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, EndpointInfo>> {
   const list = [...new Set(ids)];
@@ -27,8 +28,10 @@ async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, E
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-const rowOf = (r: { endpointId: string | null; answers: boolean; summaries: boolean } | undefined | null): AssignmentRow | null =>
-  r ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries } : null;
+const rowOf = (r: AssignmentRow | undefined | null): AssignmentRow | null =>
+  r
+    ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries, transcribe: r.transcribe, transcriptionMode: r.transcriptionMode, autoTranscribe: r.autoTranscribe }
+    : null;
 
 /**
  * Wirksame KI-Einstellung für viele Orte auf einmal (z. B. die Treffer einer
@@ -41,7 +44,7 @@ export async function effectiveLlmMany(places: readonly Place[], db: Db = prisma
   if (projectIds.length === 0) return new Map();
   const rows = await db.llmAssignment.findMany({
     where: { OR: [{ placeKey: { in: projectIds.map((id) => `project:${id}`) } }, { placeKey: { in: topicIds.map((id) => `topic:${id}`) } }] },
-    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true },
+    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true, transcribe: true, transcriptionMode: true, autoTranscribe: true },
   });
   const byKey = new Map(rows.map((r) => [r.placeKey, r]));
   const topics = topicIds.length ? await db.topic.findMany({ where: { id: { in: topicIds } }, select: { id: true, projectId: true } }) : [];
@@ -77,7 +80,7 @@ export type EndpointChoice = EndpointInfo & { selectable: boolean };
 export type PlaceLlmSettings = {
   kind: "project" | "topic";
   /** Eigene Zeile: null = keine (Topic erbt, Projekt = keine KI). */
-  own: { endpointId: string | null; answers: boolean; summaries: boolean } | null;
+  own: { endpointId: string | null; answers: boolean; summaries: boolean; transcribe: boolean; transcriptionMode: TranscriptionMode; autoTranscribe: boolean } | null;
   effective: EffectiveLlm;
   /** Nur Topic: was das Projekt vorgibt (für „vom Projekt erben“). */
   inherited: EffectiveLlm | null;
@@ -85,19 +88,20 @@ export type PlaceLlmSettings = {
   choices: EndpointChoice[];
 };
 
-async function requirePlaceManager(actor: Actor, place: Place): Promise<"project" | "topic"> {
+/** `view` (Einstellungen ansehen) bleibt im archivierten Projekt erlaubt, ändern nicht (Regel 7). */
+async function requirePlaceManager(actor: Actor, place: Place, action: "change" | "view" = "change"): Promise<"project" | "topic"> {
   if (place.topicId) {
-    const { topic } = await requireTopicManager(actor, place.topicId);
+    const { topic } = await requireTopicManager(actor, place.topicId, action);
     if (topic.projectId !== place.projectId) throw new NotFoundError();
     return "topic";
   }
-  await requireProjectManager(actor, place.projectId);
+  await requireProjectManager(actor, place.projectId, action);
   return "project";
 }
 
 /** Einstellungen eines Ortes für die Verwaltungsseite — nur Verwalter (MANAGER, Web-Sitzung). */
 export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<PlaceLlmSettings> {
-  const kind = await requirePlaceManager(actor, place);
+  const kind = await requirePlaceManager(actor, place, "view");
   const ownRow = await prisma.llmAssignment.findUnique({ where: { placeKey: placeKey(place) } });
   const [effective, inherited] = await Promise.all([effectiveLlm(place), kind === "topic" ? effectiveLlm({ projectId: place.projectId }) : Promise.resolve(null)]);
   const admin = canAdministrate(actor);
@@ -108,7 +112,16 @@ export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<P
   });
   return {
     kind,
-    own: ownRow ? { endpointId: ownRow.endpointId, answers: ownRow.answers, summaries: ownRow.summaries } : null,
+    own: ownRow
+      ? {
+          endpointId: ownRow.endpointId,
+          answers: ownRow.answers,
+          summaries: ownRow.summaries,
+          transcribe: ownRow.transcribe,
+          transcriptionMode: ownRow.transcriptionMode,
+          autoTranscribe: ownRow.autoTranscribe,
+        }
+      : null,
     effective,
     inherited,
     choices: rows,
@@ -120,6 +133,11 @@ export const placeLlmInput = z.object({
   mode: z.string().trim().min(1, "Bitte eine Auswahl treffen.").max(100),
   answers: z.boolean(),
   summaries: z.boolean(),
+  /** Transkription über den Endpunkt (nur wirksam, wenn er die Fähigkeit hat). */
+  transcribe: z.boolean().default(false),
+  /** Weg der Transkription und Automatik — gelten auch ohne Endpunkt (Weg über den Server). */
+  transcriptionMode: z.enum(["ENDPOINT_THEN_LOCAL", "ENDPOINT_ONLY", "LOCAL_ONLY"]).default("ENDPOINT_THEN_LOCAL"),
+  autoTranscribe: z.boolean().default(false),
 });
 
 /**
@@ -129,7 +147,7 @@ export const placeLlmInput = z.object({
  * Zusammenfassung im Hintergrund möglich ist (dann stellt der Aufrufer den
  * Nachzieh-Lauf ein).
  */
-export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean }> {
+export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean; autoTranscribe: boolean }> {
   const input = placeLlmInput.parse(raw);
   const kind = await requirePlaceManager(actor, place);
   const key = placeKey(place);
@@ -147,7 +165,15 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
     if (input.mode === "inherit") {
       await tx.llmAssignment.deleteMany({ where: { placeKey: key } });
     } else {
-      const data = { endpointId, answers: endpointId ? input.answers : false, summaries: endpointId ? input.summaries : false, updatedById: actor.userId };
+      const data = {
+        endpointId,
+        answers: endpointId ? input.answers : false,
+        summaries: endpointId ? input.summaries : false,
+        transcribe: endpointId ? input.transcribe : false,
+        transcriptionMode: input.transcriptionMode,
+        autoTranscribe: input.autoTranscribe,
+        updatedById: actor.userId,
+      };
       await tx.llmAssignment.upsert({
         where: { placeKey: key },
         create: { placeKey: key, projectId: place.projectId, topicId: place.topicId ?? null, ...data },
@@ -162,11 +188,19 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
         entityId: place.topicId ?? place.projectId,
         projectId: place.projectId,
         topicId: place.topicId ?? null,
-        details: { mode: input.mode === "inherit" || input.mode === "none" ? input.mode : "endpoint", endpointId, answers: input.answers, summaries: input.summaries },
+        details: {
+          mode: input.mode === "inherit" || input.mode === "none" ? input.mode : "endpoint",
+          endpointId,
+          answers: input.answers,
+          summaries: input.summaries,
+          transcribe: input.transcribe,
+          transcriptionMode: input.transcriptionMode,
+          autoTranscribe: input.autoTranscribe,
+        },
       },
       tx,
     );
   });
   const eff = await effectiveLlm(place);
-  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries) };
+  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries), autoTranscribe: eff.transcription.auto };
 }

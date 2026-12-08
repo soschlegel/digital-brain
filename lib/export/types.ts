@@ -1,0 +1,114 @@
+/** Typen des Exports (Plan → Archiv). Beschreibung: docs/komponenten/export.md. */
+
+export type ExportNote = {
+  id: string;
+  title: string;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+  author: string | null;
+  editor: string | null;
+  /** Pfad im ZIP. */
+  path: string;
+};
+
+export type ExportFile = {
+  id: string;
+  name: string;
+  folder: string;
+  size: number;
+  sha256: string;
+  updatedAt: Date;
+  path: string;
+};
+
+export type ExportDiagram = {
+  id: string;
+  title: string;
+  kind: "MERMAID" | "EXCALIDRAW";
+  version: number;
+  updatedAt: Date;
+  path: string;
+  /** Pfad der gespeicherten Vorschau (PNG), falls vorhanden. */
+  previewPath: string | null;
+};
+
+export type ExportBookmark = {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+  createdAt: Date;
+  updatedAt: Date;
+  author: string | null;
+};
+
+export type ExportTask = {
+  noteId: string;
+  text: string;
+  done: boolean;
+  dueDate: Date | null;
+  dueTime: string | null;
+  mentions: string[];
+};
+
+export type ExportRepo = {
+  name: string;
+  slug: string;
+  kind: "HOSTED" | "MIRROR";
+  description: string;
+  defaultBranch: string;
+  cloneUrl: string;
+  /** Nur Spiegel: Quelle. */
+  remoteUrl: string | null;
+};
+
+/** Ein Ort im Archiv: das Projekt selbst oder ein Topic. */
+export type ExportPlace = {
+  topicId: string | null;
+  name: string;
+  slug: string;
+  description: string;
+  /** Ordner im ZIP ("" = Wurzel). */
+  dir: string;
+  notes: ExportNote[];
+  files: ExportFile[];
+  diagrams: ExportDiagram[];
+  bookmarks: ExportBookmark[];
+  tasks: ExportTask[];
+  repos: ExportRepo[];
+  /** Pfade der festen Dateien dieses Orts (nur wenn es Inhalte gibt). */
+  linksMd: string | null;
+  linksJson: string | null;
+  tasksMd: string | null;
+  reposMd: string | null;
+};
+
+export type ExportCounts = {
+  notes: number;
+  files: number;
+  bookmarks: number;
+  diagrams: number;
+  tasks: number;
+  repos: number;
+  topics: number;
+};
+
+export type ExportPlan = {
+  scope: "project" | "topic";
+  project: { id: string; slug: string; name: string };
+  topic: { id: string; slug: string; name: string } | null;
+  createdAt: Date;
+  /** Download-Dateiname, z. B. digital-brain-haus-2026-11-29.zip. */
+  fileName: string;
+  places: ExportPlace[];
+  counts: ExportCounts;
+  /** Geschätzte Größe der Inhalte vor dem Komprimieren (Bytes). */
+  estimatedBytes: number;
+  /** Zahl der Einträge im ZIP. */
+  entries: number;
+  /** Projekt-Wurzel ausgelassen (nur Topic-Rechte). */
+  rootOmitted: boolean;
+  /** Herkünfte der App für absolute Verweise (AUTH_URL/PUBLIC_URL). */
+  origins: string[];
+};

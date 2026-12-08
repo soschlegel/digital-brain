@@ -31,6 +31,10 @@ export const createApiKeyInput = z
     scopes: z.array(apiKeyScopeInput).max(200),
     /** Recht an der Transfer-Ablage, unabhängig von den Scopes (Standard: aus). */
     transferAccess: transferAccessInput.default("NONE"),
+    /** Darf per MCP Topics anlegen (enge Ausnahme von Regel 5, Standard: aus). */
+    topicCreate: z.boolean().default(false),
+    /** Darf per MCP in Repos committen (enge Ausnahme von Regel 5, 5b; Standard: aus). */
+    repoWrite: z.boolean().default(false),
   })
   .refine((v) => v.scopes.length > 0 || v.transferAccess !== "NONE", {
     message: EMPTY_KEY_MESSAGE,
@@ -97,11 +101,13 @@ export async function createApiKey(actor: Actor, raw: CreateApiKeyInput): Promis
         hash: key.hash,
         expiresAt: input.expiresAt,
         transferAccess: input.transferAccess,
+        topicCreate: input.topicCreate,
+        repoWrite: input.repoWrite,
         scopes: { create: scopeRows(scopes) },
       },
     });
     await audit(
-      { actor, action: "apikey.create", entityType: "ApiKey", entityId: row.id, details: { name: input.name, prefix: key.prefix, scopes, transferAccess: input.transferAccess } },
+      { actor, action: "apikey.create", entityType: "ApiKey", entityId: row.id, details: { name: input.name, prefix: key.prefix, scopes, transferAccess: input.transferAccess, topicCreate: input.topicCreate, repoWrite: input.repoWrite } },
       tx,
     );
     return row;
@@ -118,6 +124,8 @@ const KEY_SELECT = {
   revokedAt: true,
   createdAt: true,
   transferAccess: true,
+  topicCreate: true,
+  repoWrite: true,
   scopes: {
     orderBy: { id: "asc" },
     select: {
@@ -170,6 +178,26 @@ export async function getApiKey(actor: Actor, keyId: string): Promise<ApiKeyView
   return (await withAvailability(actor, [row]))[0];
 }
 
+export type OwnKeyInfo = ApiKeyView & { user: { name: string | null; email: string; role: string } };
+
+/**
+ * Auskunft über den Key, mit dem ein API-Key-Akteur gerade handelt (MCP
+ * `get_key_info`): bei jedem Aufruf frisch aus der Datenbank — ein in der
+ * Web-Oberfläche geänderter Name gilt also sofort. Nur der EIGENE Key
+ * (`actor.apiKeyId`), nie Hash oder Klartext. Web-Sitzung: nicht anwendbar.
+ */
+export async function getOwnApiKeyInfo(actor: Actor): Promise<OwnKeyInfo> {
+  if (actor.kind !== "apiKey") throw new ValidationError("Nur mit einem API-Key abrufbar.");
+  const row = await prisma.apiKey.findFirst({
+    where: { id: actor.apiKeyId, userId: actor.userId },
+    select: { ...KEY_SELECT, user: { select: { name: true, email: true, role: true } } },
+  });
+  if (!row) throw new NotFoundError("Key nicht gefunden.");
+  const { user, ...key } = row;
+  const [view] = await withAvailability(actor, [key]);
+  return { ...view, user };
+}
+
 export const updateApiKeyInput = z.object({
   name: z.string().trim().min(1, "Name fehlt.").max(100).optional(),
   /** undefined = unverändert, null = läuft nicht ab. */
@@ -177,11 +205,20 @@ export const updateApiKeyInput = z.object({
   /** Ersetzt die Scopes als Ganzes; undefined = unverändert. */
   scopes: z.array(apiKeyScopeInput).max(200).optional(),
   transferAccess: transferAccessInput.optional(),
+  topicCreate: z.boolean().optional(),
+  repoWrite: z.boolean().optional(),
 });
 
 export type UpdateApiKeyInput = z.input<typeof updateApiKeyInput>;
 
-type KeySnapshot = { name: string; expiresAt: string | null; transferAccess: string; scopes: Array<{ projectId?: string; topicId?: string; access: string }> };
+type KeySnapshot = {
+  name: string;
+  expiresAt: string | null;
+  transferAccess: string;
+  topicCreate: boolean;
+  repoWrite: boolean;
+  scopes: Array<{ projectId?: string; topicId?: string; access: string }>;
+};
 
 function scopeKey(s: { projectId?: string | null; topicId?: string | null; access: string }): string {
   return s.projectId ? `p:${s.projectId}:${s.access}` : `t:${s.topicId}:${s.access}`;
@@ -189,11 +226,11 @@ function scopeKey(s: { projectId?: string | null; topicId?: string | null; acces
 
 function sameSnapshot(a: KeySnapshot, b: KeySnapshot): boolean {
   const scopes = (x: KeySnapshot) => x.scopes.map(scopeKey).sort().join("|");
-  return a.name === b.name && a.expiresAt === b.expiresAt && a.transferAccess === b.transferAccess && scopes(a) === scopes(b);
+  return a.name === b.name && a.expiresAt === b.expiresAt && a.transferAccess === b.transferAccess && a.topicCreate === b.topicCreate && a.repoWrite === b.repoWrite && scopes(a) === scopes(b);
 }
 
 /**
- * Ändert Name, Ablauf, Scopes und Transfer-Recht eines eigenen Keys. Das
+ * Ändert Name, Ablauf, Scopes, Transfer-Recht, Topic- und Repo-Schalter eines eigenen Keys. Das
  * Geheimnis (Präfix, Hash) bleibt gleich; Programme mit dem Key merken die
  * Änderung beim nächsten Aufruf (actorFromApiKey liest bei jedem Aufruf neu).
  *
@@ -220,6 +257,8 @@ export async function updateApiKey(actor: Actor, keyId: string, raw: UpdateApiKe
     name: key.name,
     expiresAt: key.expiresAt?.toISOString() ?? null,
     transferAccess: key.transferAccess,
+    topicCreate: key.topicCreate,
+    repoWrite: key.repoWrite,
     scopes: key.scopes.map((s) => (s.projectId ? { projectId: s.projectId, access: s.access } : { topicId: s.topicId ?? undefined, access: s.access })),
   };
   const expiresAt = input.expiresAt === undefined ? key.expiresAt : input.expiresAt;
@@ -227,6 +266,8 @@ export async function updateApiKey(actor: Actor, keyId: string, raw: UpdateApiKe
     name: input.name ?? key.name,
     expiresAt: expiresAt?.toISOString() ?? null,
     transferAccess: input.transferAccess ?? key.transferAccess,
+    topicCreate: input.topicCreate ?? key.topicCreate,
+    repoWrite: input.repoWrite ?? key.repoWrite,
     scopes: scopes ? scopes.map((s) => (s.projectId ? { projectId: s.projectId, access: s.access } : { topicId: s.topicId, access: s.access })) : before.scopes,
   };
   if (after.scopes.length === 0 && after.transferAccess === "NONE") throw new ValidationError(EMPTY_KEY_MESSAGE);
@@ -239,7 +280,7 @@ export async function updateApiKey(actor: Actor, keyId: string, raw: UpdateApiKe
     // Bedingt auf „nicht widerrufen“: ein gleichzeitiger Widerruf gewinnt.
     const updated = await tx.apiKey.updateMany({
       where: { id: keyId, userId: actor.userId, revokedAt: null },
-      data: { name: after.name, expiresAt, transferAccess: input.transferAccess ?? key.transferAccess },
+      data: { name: after.name, expiresAt, transferAccess: input.transferAccess ?? key.transferAccess, topicCreate: after.topicCreate, repoWrite: after.repoWrite },
     });
     if (updated.count !== 1) throw new ValidationError("Ein widerrufener Key lässt sich nicht mehr bearbeiten.");
     if (scopes) {
@@ -295,7 +336,7 @@ export async function actorFromApiKey(token: string | null | undefined, now = ne
     if (s.topicId) return [{ topicId: s.topicId, access: s.access }];
     return [];
   });
-  return { kind: "apiKey", userId: key.user.id, userRole: key.user.role, apiKeyId: key.id, scopes, transfer: key.transferAccess };
+  return { kind: "apiKey", userId: key.user.id, userRole: key.user.role, apiKeyId: key.id, scopes, transfer: key.transferAccess, topicCreate: key.topicCreate, repoWrite: key.repoWrite };
 }
 
 /** Liest den Key aus `Authorization: Bearer <key>`. */

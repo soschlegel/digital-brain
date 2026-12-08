@@ -16,17 +16,35 @@ export type UserRow = {
   node: React.ReactNode;
 };
 
-const STATUSES = Object.keys(USER_STATUS_LABEL) as UserStatus[];
+/** Gesperrte stehen in einer eigenen Sektion, der Statusfilter kennt sie deshalb nicht. */
+const STATUSES = (Object.keys(USER_STATUS_LABEL) as UserStatus[]).filter((s) => s !== "BLOCKED");
+
+function Rows({ rows, testId }: { rows: UserRow[]; testId: string }) {
+  return (
+    <ul className="flex flex-col divide-y divide-line" data-testid={testId}>
+      {rows.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center gap-3 py-2" data-testid={`user-${r.email}`}>
+          {r.node}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Nutzerliste mit Suche (Name/E-Mail) und Filter nach Status — clientseitig,
  * die Liste kommt vollständig vom Server (Admins only, überschaubar groß).
+ * Gesperrte Nutzer stehen darunter in einer eingeklappten Sektion
+ * (`<details>`, geht auch ohne JavaScript); die Suche gilt auch dort.
  */
 export function UserList({ rows }: { rows: UserRow[] }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<UserStatus | "">("");
-  const visible = rows.filter((r) => matchesUserFilter(r, query, status));
-  const filtered = visible.length !== rows.length;
+  const main = rows.filter((r) => r.status !== "BLOCKED");
+  const blocked = rows.filter((r) => r.status === "BLOCKED");
+  const visible = main.filter((r) => matchesUserFilter(r, query, status));
+  const visibleBlocked = blocked.filter((r) => matchesUserFilter(r, query, ""));
+  const filtered = visible.length !== main.length;
 
   return (
     <>
@@ -62,20 +80,23 @@ export function UserList({ rows }: { rows: UserRow[] }) {
         </div>
       </div>
       <p className="text-xs text-muted" role="status" data-testid="user-filter-count">
-        {filtered ? `${visible.length} von ${rows.length} Nutzern` : `${rows.length} Nutzer`}
+        {filtered ? `${visible.length} von ${main.length} Nutzern` : `${main.length} Nutzer`}
       </p>
       {visible.length === 0 ? (
         <p className="muted" data-testid="user-filter-empty">
           Keine Nutzer passen zum Filter.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line" data-testid="user-list">
-          {visible.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-3 py-2" data-testid={`user-${r.email}`}>
-              {r.node}
-            </li>
-          ))}
-        </ul>
+        <Rows rows={visible} testId="user-list" />
+      )}
+      {blocked.length > 0 && (
+        <details className="rounded-md border border-line px-3 py-2" data-testid="blocked-users">
+          <summary className="cursor-pointer text-sm font-medium">
+            Gesperrte Nutzer ({visibleBlocked.length === blocked.length ? blocked.length : `${visibleBlocked.length} von ${blocked.length}`})
+          </summary>
+          <p className="mt-1 text-xs text-muted">Gesperrte können sich nicht anmelden; ihre API-Keys greifen nicht. Entsperren stellt den Zugang wieder her.</p>
+          {visibleBlocked.length > 0 && <Rows rows={visibleBlocked} testId="blocked-user-list" />}
+        </details>
       )}
     </>
   );

@@ -13,8 +13,8 @@ Welches Modell das ist, legt ein Admin fest. Es kann ein Rechner im eigenen Netz
 
 Das darf, wer ein Projekt oder Topic verwaltet (Rolle **Verwalten**).
 
-1. Öffne die **Übersicht** des Projekts oder Topics.
-2. Im Abschnitt **KI-Auswertung** wählst du unter **KI-Endpunkt** ein Modell. Topics können auch **Vom Projekt erben** oder **Keine KI-Auswertung** wählen.
+1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **KI-Auswertung**.
+2. Dort wählst du unter **KI-Endpunkt** ein Modell. Topics können auch **Vom Projekt erben** oder **Keine KI-Auswertung** wählen.
 3. Hake an, was dort laufen soll: **Fragen beantworten (Suche)** und **Zusammenfassen und Verschlagworten**.
 4. **Speichern**.
 
@@ -44,6 +44,14 @@ Auf der Seite einer Notiz, Datei oder eines Links steht der Abschnitt **Kurzfass
 - Mit Bearbeitungsrecht kannst du sie **Neu erzeugen** oder **Kurzfassung löschen**. Gelöscht bleibt sie weg, bis sich der Text deutlich ändert.
 - Wird die KI für den Ort ausgeschaltet, bleiben vorhandene Kurzfassungen stehen. Neue entstehen nicht.
 - Sehr große Dateien und Dateien ohne Text (zum Beispiel Bilder) bekommen keine Kurzfassung.
+
+## Transkription
+
+Kann ein Endpunkt auch Sprache in Text umwandeln (der Admin hat bei ihm **Kann transkribieren** angehakt), erscheint in den Einstellungen des Ortes zusätzlich **Audio und Video transkribieren**. Dann schickt die App die Tonspur von Audio- und Videodateien dieses Ortes dorthin, sobald jemand **Transkribieren** drückt oder die Automatik greift. Ohne diesen Haken geht keine Aufnahme an den Endpunkt. Darunter legst du den **Weg** fest und ob neue Aufnahmen **automatisch** transkribiert werden. Alles Weitere steht unter [Audio und Video](22-audio-und-video.md).
+
+Hat ein Admin die Transkription auf dem Server eingeschaltet, siehst du diese Einstellungen auch ohne KI-Endpunkt. Dann verlässt die Aufnahme den Server nicht.
+
+Ein fertiges Transkript ist Text wie jeder andere: Ist am Ort auch **Zusammenfassen und Verschlagworten** an, entsteht daraus eine Kurzfassung.
 
 ## Wenn das Modell nicht erreichbar ist
 

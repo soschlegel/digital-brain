@@ -15,11 +15,13 @@ Es gibt drei Rollen. Sie bauen aufeinander auf: Wer bearbeiten darf, darf auch l
 Dazu kommen zwei besondere Fälle:
 
 - **Eigentümer:** Wer ein Projekt anlegt, hat darin immer alle Rechte.
-- **Admins:** Admins der Installation haben überall alle Rechte.
+- **Admins:** Admins der Installation haben überall alle Rechte — außer in [privaten Projekten](03-projekte-und-topics.md#private-projekte). Dort zählt ein Admin wie jeder andere: Er sieht nur, was ihm eine eingetragene Rolle erlaubt.
+
+**Verschieben in ein anderes Projekt** braucht **Bearbeiten** an beiden Orten: dort, wo der Inhalt liegt, und dort, wohin er soll. Danach gelten für ihn die Rechte am neuen Ort — die Mitglieder des alten Projekts sehen ihn nicht mehr, die des neuen schon. Siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Mitglied hinzufügen
 
-Das geht im Reiter **Mitglieder** eines Projekts oder Topics. Den Reiter siehst du nur, wenn du dort verwalten darfst.
+Das geht links unter **Einstellungen** → **Mitglieder** eines Projekts oder Topics (schmal hinter dem Reiter **Einstellungen**). Den Punkt siehst du nur, wenn du dort verwalten darfst.
 
 1. Gib bei **E-Mail-Adresse** genau die Adresse ein, mit der die Person eingeladen wurde.
 2. Wähle die **Rolle**.
@@ -29,9 +31,9 @@ Die Person muss schon in Digital Brain eingeladen sein. Neue Leute lädt ein Adm
 
 Admins sehen statt des Adressfelds eine Auswahl **Nutzer** mit allen eingeladenen Personen.
 
-In der Liste kannst du eine Rolle ändern (Rolle wählen, dann **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
+In der Liste kannst du eine Rolle ändern (Rolle wählen, dann erscheint **Ändern**) oder jemanden mit **Entfernen** herausnehmen. Oben steht der **Eigentümer** des Projekts; er hat immer alle Rechte.
 
-![Reiter „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
+![Einstellungen → „Mitglieder“ eines Projekts mit Eigentümerin, einem Mitglied und dem Formular „Mitglied hinzufügen“](../../public/hilfe-bilder/mitglieder.png)
 
 ## Die Projekt-Rolle gilt auch für neue Topics
 
@@ -65,3 +67,4 @@ Nimmt dir jemand ein Recht weg, gilt das sofort: auch für die Suche, für Git u
 - **„Ben sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Im Topic ist für ihn **Kein Zugriff** eingetragen. Ändere oder entferne den Eintrag im Reiter **Mitglieder** des Topics.
 - **„Ich kann jemanden nicht zum Verwalter eines Topics machen.“** Topic-Mitglieder verwalten darf nur, wer im Topic selbst **Verwalten** hat.
 - **Rechte für einzelne Notizen oder Dateien gibt es nicht.** Lege vertrauliche Inhalte in ein eigenes Topic.
+- **„Ich kann Mitglieder nur ansehen, nicht ändern.“** Das Projekt ist [archiviert](03-projekte-und-topics.md#archivieren). Dann gilt für alle nur noch Lesen, egal welche Rolle eingetragen ist; die Rollen selbst bleiben gespeichert. Stell das Projekt wieder her, um Mitglieder zu ändern.

@@ -3,7 +3,9 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
+import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
+import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
 import { rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
@@ -48,17 +50,31 @@ const components: Components = {
   ),
   th: ({ node: _n, ...p }) => <th className="border border-line bg-bg px-2 py-1 text-left font-semibold" {...p} />,
   td: ({ node: _n, ...p }) => <td className="border border-line px-2 py-1 align-top" {...p} />,
-  img: ({ node: _n, alt, src, ...p }) =>
-    !src ? (
+  img: ({ node: _n, alt, src, ...p }) => {
+    if (!src) {
       // Bild ohne (zulässige) Quelle — z. B. SVG im Repo: nur der Alternativtext.
-      <span className="text-muted" data-testid="markdown-image-blocked">
-        [{alt || "Bild"}]
-      </span>
-    ) : (
+      return (
+        <span className="text-muted" data-testid="markdown-image-blocked">
+          [{alt || "Bild"}]
+        </span>
+      );
+    }
+    // Von rehypeLightboxImages markiert (Bild nicht in einem Link): per Klick groß.
+    const zoom = (p as Record<string, unknown>)[LIGHTBOX_ATTR] !== undefined;
+    return (
       // Bilder aus Notizen: keine Größenoptimierung möglich (beliebige Quellen).
       // eslint-disable-next-line @next/next/no-img-element
-      <img alt={alt ?? ""} src={src} className="my-2 max-w-full" loading="lazy" referrerPolicy="no-referrer" {...p} />
-    ),
+      <img
+        alt={alt ?? ""}
+        src={src}
+        className={zoom ? "my-2 max-w-full cursor-zoom-in" : "my-2 max-w-full"}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        {...p}
+        {...(zoom ? lightboxProps() : {})}
+      />
+    );
+  },
   input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
 };
 
@@ -114,6 +130,45 @@ function rehypeSourceLines() {
   };
 }
 
+/**
+ * Bilder, die nicht in einem Link stehen, für die Vollbild-Ansicht markieren
+ * (`data-lightbox`, components/lightbox.tsx). Steht ein Bild in einem Link,
+ * hat der Link Vorrang. Läuft NACH rehype-sanitize (das data-Attribute sonst
+ * entfernte) und setzt nur dieses eine, leere Attribut.
+ */
+function rehypeLightboxImages() {
+  return (tree: HastNode) => {
+    const visit = (node: HastNode, inLink: boolean) => {
+      if (node.type === "element" && node.tagName === "img" && !inLink) node.properties = { ...node.properties, dataLightbox: "" };
+      const link = inLink || (node.type === "element" && node.tagName === "a");
+      node.children?.forEach((c) => visit(c, link));
+    };
+    visit(tree, false);
+  };
+}
+
+/**
+ * Überschriften mit `id` (headingAnchor) versehen, damit Suchtreffer einen
+ * Abschnitt direkt anspringen. Läuft NACH rehype-sanitize (das ids sonst mit
+ * `user-content-` versähe); doppelte Überschriften bekommen `-2`, `-3` …
+ */
+function rehypeHeadingIds() {
+  return (tree: HastNode) => {
+    const seen = new Map<string, number>();
+    const visit = (node: HastNode) => {
+      if (node.type === "element" && node.tagName && /^h[1-6]$/.test(node.tagName)) {
+        const base = headingAnchor(hastText(node));
+        const n = (seen.get(base) ?? 0) + 1;
+        seen.set(base, n);
+        node.properties = { ...node.properties, id: n === 1 ? base : `${base}-${n}` };
+        return;
+      }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
 export type MarkdownProps = {
   children: string;
   className?: string;
@@ -130,6 +185,8 @@ export type MarkdownProps = {
   renderCode?: (code: string, lang: string | null) => ReactNode;
   /** Aufgaben-Checkboxen selbst darstellen (gelesene Notiz, markdown-tasks.tsx). */
   taskBox?: TaskBoxRenderer;
+  /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
+  headingIds?: boolean;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -169,7 +226,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, headingIds }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -181,7 +238,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : [])]}
+        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
         components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox)}
         urlTransform={urlTransform}
       >

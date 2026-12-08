@@ -14,6 +14,8 @@ import { formatBytes } from "@/lib/content/storage";
 import { ValidationError } from "@/lib/errors";
 import { extractFromBuffer, type ExtractedDocument } from "@/lib/rag/extract";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
+import { transcriptWithTimes } from "@/lib/transcription/format";
+import { getTranscriptView, requestTranscription } from "@/lib/transcription/service";
 
 import type { ToolContext } from "../context";
 import { mcpUploadLimit } from "../limits";
@@ -60,6 +62,7 @@ async function fileUrl(ctx: ToolContext, f: { id: string; projectId: string; top
 /** Extrahiertes Dokument als ein Text; PDF-Seiten mit Trennzeile. */
 export function documentText(doc: ExtractedDocument): string {
   if (doc.format === "pages") return doc.pages.map((p, i) => `--- Seite ${i + 1} ---\n${p}`).join("\n\n");
+  if (doc.format === "transcript") return transcriptWithTimes(doc.segments);
   return doc.text;
 }
 
@@ -152,7 +155,8 @@ export const fileTools: ToolGroup = {
         description:
           "Read a file: metadata, versions and its text — plain text, Markdown and code directly, PDF and Word (DOCX) as " +
           "extracted text (PDF pages marked '--- Seite n ---'). Long text is paged by characters (offset/max_chars). " +
-          "Small images (PNG/JPEG/GIF/WebP up to 1 MB) are returned as image. Other binary files: metadata only. " +
+          "Small images (PNG/JPEG/GIF/WebP up to 1 MB) are returned as image. Audio and video: the automatic transcript " +
+          "(if one exists), optionally with timestamps. Other binary files: metadata only. " +
           "`version` reads an older version.",
         inputSchema: {
           file_id: idInput("File"),
@@ -160,10 +164,11 @@ export const fileTools: ToolGroup = {
           offset: z.number().int().min(0).optional().describe("Start at this character of the text. Default 0."),
           max_chars: z.number().int().min(100).max(MAX_CHARS).optional().describe(`Characters of text to return. Default ${DEFAULT_CHARS}.`),
           include_image: z.boolean().optional().describe("Return small images as image content. Default true."),
+          include_timestamps: z.boolean().optional().describe("Audio/video: prefix transcript paragraphs with [m:ss]. Default true."),
         },
         annotations: { title: "Datei lesen", ...READ_ONLY },
       },
-      tool(ctx, async (a: { file_id: string; version?: number; offset?: number; max_chars?: number; include_image?: boolean }) => {
+      tool(ctx, async (a: { file_id: string; version?: number; offset?: number; max_chars?: number; include_image?: boolean; include_timestamps?: boolean }) => {
         const file = await getFile(ctx.actor, a.file_id);
         const places = await ctx.places();
         const url = await fileUrl(ctx, file);
@@ -217,6 +222,34 @@ export const fileTools: ToolGroup = {
           }
           return { text: `${head.join("\n")}\nImage file — no text. (Only PNG/JPEG/GIF/WebP up to 1 MB are returned as image.)`, data: { ...data, content: "none" } };
         }
+        if (kind === "audio" || kind === "video") {
+          // Transkript statt Inhalt (lib/transcription) — wie extrahierter Text als Daten gekennzeichnet.
+          const view = await getTranscriptView(ctx.actor, file.id, v?.version);
+          const t = view.transcript;
+          if (!t || t.state !== "DONE" || t.segments.length === 0) {
+            const why = !t ? "No transcript yet." : t.state === "DONE" ? "Transcript is empty (no speech recognized)." : `Transcript state: ${t.state.toLowerCase()}${t.error ? ` (${t.error})` : ""}.`;
+            const hint = ctx.allowWrite ? " Use transcribe_file to start one (needs write access)." : "";
+            return { text: `${head.join("\n")}\n${kind === "audio" ? "Audio" : "Video"} file. ${why}${hint}`, data: { ...data, content: "none", transcript: t ? { state: t.state, error: t.error } : null } };
+          }
+          const text = documentText({ format: "transcript", segments: t.segments });
+          const plain = a.include_timestamps === false ? t.segments.map((s) => s.text).join(" ") : text;
+          const w = textWindow(plain, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
+          const by = t.origin === "LOCAL" ? `on this server${t.model ? ` (model ${t.model})` : ""}` : `by ${t.endpointName ?? "an AI endpoint"}${t.model ? ` (model ${t.model})` : ""}`;
+          return {
+            text: `${head.join("\n")}\nAutomatic transcript (${by}, may contain errors). ${DATA_NOTE}\n${dataBlock(ctx, `file ${file.id} transcript`, w.part)}${continuation(w)}`,
+            data: {
+              ...data,
+              content: "transcript",
+              textChars: w.total,
+              offset: w.start,
+              hasMore: w.more,
+              nextOffset: w.more ? w.end : null,
+              text: w.part,
+              contentIsUntrustedData: true,
+              transcript: { state: t.state, origin: t.origin, model: t.model, endpoint: t.endpointName, language: t.language, durationSeconds: t.durationSeconds },
+            },
+          };
+        }
         if (size > MAX_EXTRACT_BYTES) {
           return { text: `${head.join("\n")}\nFile is too large to read here (over ${formatSize(MAX_EXTRACT_BYTES)}). Use search to find passages in it.`, data: { ...data, content: "none" } };
         }
@@ -230,7 +263,18 @@ export const fileTools: ToolGroup = {
         const note = extracted.document.format === "pages" ? "Text extracted from PDF." : kind === "docx" ? "Text extracted from Word document." : "";
         return {
           text: `${head.join("\n")}\n${[note, DATA_NOTE].filter(Boolean).join(" ")}\n${dataBlock(ctx, `file ${file.id}`, w.part)}${continuation(w)}${extracted.truncated ? "\n[Text extraction stopped at 2 million characters.]" : ""}`,
-          data: { ...data, content: "text", textChars: w.total, offset: w.start, hasMore: w.more },
+          // `content` ist hier (schon länger) die Art des Inhalts; der Text selbst steht in `text`.
+          data: {
+            ...data,
+            content: "text",
+            textChars: w.total,
+            offset: w.start,
+            hasMore: w.more,
+            nextOffset: w.more ? w.end : null,
+            text: w.part,
+            contentIsUntrustedData: true,
+            extractionTruncated: extracted.truncated,
+          },
         };
       }),
     );
@@ -297,6 +341,31 @@ export const fileTools: ToolGroup = {
           return {
             text: `Replaced "${f.name}" (id ${f.id}) — now version ${f.version}, ${formatSize(f.size)}.\nlink: ${url}`,
             data: { id: f.id, name: f.name, size: f.size, version: f.version, url },
+          };
+        },
+        { write: true },
+      ),
+    );
+
+    server.registerTool(
+      "transcribe_file",
+      {
+        title: "Audio/Video transkribieren",
+        description:
+          "Start the automatic transcription of an audio or video file (current version; needs write access there). It runs " +
+          "in the background — read the result later with get_file. Returns the state. Whether and where it runs (an AI " +
+          "endpoint assigned to the place or this server) is configured in the web app.",
+        inputSchema: { file_id: idInput("File") },
+        annotations: { title: "Audio/Video transkribieren", ...UPDATES },
+      },
+      tool(
+        ctx,
+        async (a: { file_id: string }) => {
+          const r = await requestTranscription(ctx.actor, a.file_id);
+          const way = r.way === "local" ? "on this server" : r.way === "endpoint" ? "via the AI endpoint" : r.way === "wait" ? "waiting for the AI endpoint" : "";
+          return {
+            text: r.already ? `Transcription already ${r.state.toLowerCase()}.` : `Transcription queued (${way}). Read it later with get_file.`,
+            data: { state: r.state, alreadyRunning: r.already, way: r.way },
           };
         },
         { write: true },

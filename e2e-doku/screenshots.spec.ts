@@ -22,10 +22,11 @@ import path from "node:path";
 
 import { chromium, expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
+import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -71,6 +72,14 @@ async function shot(page: Page, name: string, target?: Locator, fullPage = false
   const opts = { path: file, animations: "disabled" as const, caret: "hide" as const };
   if (target) await target.screenshot(opts);
   else await page.screenshot({ ...opts, fullPage });
+}
+
+/** Ausschnitt der Seite (z. B. ein offenes Menü samt Knopf) speichern. */
+async function clipShot(page: Page, name: string, clip: { x: number; y: number; width: number; height: number }) {
+  if (ONLY.size > 0 && !ONLY.has(name)) return;
+  await settle(page);
+  await maskOrigin(page);
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), clip, animations: "disabled", caret: "hide" });
 }
 
 let rpcId = 0;
@@ -144,6 +153,7 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
   await inviteUser(page, BEN);
   await inviteUser(page, "clara@example.org");
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill("Haus & Garten");
   await page.locator("#new-project-description").fill("Alles rund um Haus, Garten und Haustechnik.");
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
@@ -154,6 +164,8 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
   await createTopic(page, "Küche");
   await createProject(page, "Rezepte");
   await createProject(page, "Urlaub 2027");
+  // Mehr Projekte, damit die Seitenleiste zeigt, wie sich die Farben verteilen.
+  for (const name of ["Familie", "Arbeit", "Spaßprojekte", "Fotos"]) await createProject(page, name);
 
   // Ben liest im Projekt mit.
   await page.goto(`${projectUrl}/mitglieder`);
@@ -250,7 +262,7 @@ flowchart LR
 | Vorlauftemperatur | höchstens 55 °C |
 `;
   const thermeId = idOf(await callTool(api, key, "create_note", { project, topic: "heizung", title: "Wartung Gastherme", content: thermeNote }));
-  await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE });
+  const plantId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE }));
   await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE });
   await callTool(api, key, "create_note", { project, topic: "kueche", title: "Ideen für die neue Küche", content: "- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n" });
   await callTool(api, key, "send_to_devices", { text: "Einkaufsliste Baumarkt: Tropfschlauch 25 m, Kabelbinder, Blumenerde 3 Sack" });
@@ -264,14 +276,104 @@ flowchart LR
     await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   }
 
+  // Farben verteilt die App selbst (seltenste zuerst); eine von Hand gewählt.
+  await page.goto("/projekte/fotos/profil");
+  await page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" }).check({ force: true });
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" })).toBeChecked();
+  await page.goto(projectUrl);
+  await page.getByTestId("project-pin").click();
+  await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "true");
+
+  // Symbole je Projekt (Fotos bleibt ohne — dort steht der Anfangsbuchstabe).
+  for (const [name, icon] of [
+    ["Haus & Garten", "Haus"],
+    ["Rezepte", "Küche"],
+    ["Urlaub 2027", "Reise"],
+    ["Familie", "Familie"],
+    ["Arbeit", "Arbeit"],
+    ["Spaßprojekte", "Spiele"],
+  ] as const) {
+    const href = await page.getByTestId("sidebar").getByTestId("sidebar-projects").getByTestId("sidebar-project").filter({ hasText: name }).getByRole("link").first().getAttribute("href");
+    await page.goto(`${href}/profil`);
+    await page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true }).check({ force: true });
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true })).toBeChecked();
+  }
+
+  // Ben schreibt etwas in „Garten“ → Punkt „Neues“ in Annas Seitenleiste.
+  {
+    const ben = await browser.newContext({ baseURL, viewport: { width: 1280, height: 860 }, colorScheme: "light", locale: "de-DE", timezoneId: "Europe/Berlin" });
+    const b = await ben.newPage();
+    await devLogin(b, BEN);
+    await expect(b).toHaveURL(HOME_URL);
+    await b.locator("#quick-note-content").fill("Kompost umsetzen, bevor der Frost kommt.");
+    await b.locator("#quick-note-title").fill("Kompost im Herbst");
+    await pickPlace(b, "Ablegen in", "Haus & Garten", "Garten");
+    await b.getByRole("button", { name: "Notiz anlegen" }).click();
+    await expect(b.getByTestId("quick-note-done")).toBeVisible();
+    await ben.close();
+  }
+
   // --- Bilder (Desktop) ---------------------------------------------------
   await page.goto("/");
   await expect(page.getByTestId("recent-item").first()).toBeVisible();
+  await expect(page.getByTestId("sidebar").getByTestId("new-dot").first()).toBeVisible();
   await shot(page, "uebersicht");
+
+  // Schmale Leiste: nur der linke Rand; danach wieder aufklappen (Cookie).
+  await page.getByTestId("sidebar-toggle").click();
+  await expect(page.getByTestId("sidebar")).toHaveAttribute("data-collapsed", "1");
+  await clipShot(page, "leiste-schmal", { x: 0, y: 0, width: 420, height: 560 });
+  await page.getByTestId("sidebar-toggle").click();
+  await expect(page.getByTestId("sidebar")).toHaveAttribute("data-collapsed", "0");
 
   await page.goto(projectUrl);
   await expect(page.getByTestId("project-title")).toHaveText("Haus & Garten");
   await shot(page, "projekt-uebersicht");
+  // Einstellungen auf eigenen Unterseiten (Abschnittsleiste links).
+  await page.goto(`${projectUrl}/profil`);
+  await expect(page.getByTestId("settings-title")).toHaveText("Profil");
+  await shot(page, "projekt-einstellungen", undefined, true);
+  await shot(page, "projekt-symbol", page.getByTestId("project-icon-field"));
+
+  // Seitenleiste mit Farben und Symbolen (nur der linke Rand).
+  await clipShot(page, "seitenleiste-symbole", { x: 0, y: 0, width: 300, height: 860 });
+
+  // Schnellwechsler (Strg+K) mit Projekten, Topics und Titeltreffern.
+  await page.goto("/");
+  await page.locator("main h1").first().click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Suchen oder springen" }).fill("garten");
+  await expect(page.getByRole("group", { name: "Inhalte" })).toBeVisible();
+  await shot(page, "schnellwechsler");
+  await page.keyboard.press("Escape");
+
+  // Einstellungen: gruppierte Leiste, Navigation mit Schaltern (hell und dunkel).
+  await page.goto("/einstellungen/navigation");
+  await expect(page.getByRole("switch", { name: "Transfer" })).toBeVisible();
+  await shot(page, "einstellungen-navigation", undefined, true);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Transfer" })).toBeVisible();
+  await shot(page, "einstellungen-navigation-dunkel", undefined, true);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/einstellungen/darstellung");
+  await shot(page, "einstellungen-darstellung");
+  await page.goto(`${projectUrl}/sicherung`);
+  await expect(page.getByTestId("github-backup")).toBeVisible();
+  await shot(page, "projekt-sicherung");
+
+  // Notizen in drei Spalten: Baum, Notizen im Topic Heizung, die Notiz.
+  await page.goto(`/notizen?ort=${project}/heizung&notiz=${thermeId}`);
+  await expect(page.getByTestId("note-title")).toHaveText("Wartung Gastherme");
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(page, "notizen-spalten");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await shot(page, "notizen-spalten-dunkel");
+  await page.emulateMedia({ colorScheme: "light" });
 
   await page.goto(`${projectUrl}/aufgaben`);
   await expect(page.getByTestId("task-item").first()).toBeVisible();
@@ -282,11 +384,43 @@ flowchart LR
   await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(page, "notiz-ansicht", undefined, true);
 
-  // Terminvorschlag oben in der Notiz und das Fenster „Termin eintragen“.
+  // Menü „Mehr“ (Suchindex, Verschieben, Löschen) mit dem Knopf darüber.
+  await openMoreMenu(page);
+  {
+    const button = (await page.getByTestId("content-more").locator("summary").boundingBox())!;
+    const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
+    const x = Math.max(0, panel.x - 16);
+    await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 });
+  }
+  // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
+  {
+    await page.getByTestId("move-note-target-button").click();
+    await page.getByTestId("move-note-target-search").fill("gar");
+    await expect(page.getByTestId("move-note-target-tree").getByTestId("picker-place").first()).toBeVisible();
+    const button = (await page.getByTestId("move-note-target-button").boundingBox())!;
+    const panel = (await page.getByTestId("move-note-target-panel").boundingBox())!;
+    const x = Math.max(0, Math.min(button.x, panel.x) - 16);
+    await clipShot(page, "ortswahl", { x, y: Math.max(0, button.y - 36), width: Math.min(1280 - x, Math.max(button.width, panel.width) + 32), height: panel.y + panel.height - button.y + 52 });
+    await page.keyboard.press("Escape");
+  }
+  await page.keyboard.press("Escape");
+
+  // Konto-Menü unten in der Seitenleiste (Einstellungen, Hilfe, Verwaltung, Abmelden), öffnet nach oben.
+  await openAccountMenu(page);
+  {
+    const panel = (await page.getByTestId("account-menu").locator("summary + div").boundingBox())!;
+    const button = (await page.getByTestId("account-menu").locator("summary").boundingBox())!;
+    const y = Math.max(0, panel.y - 24);
+    await clipShot(page, "konto-menue", { x: 0, y, width: Math.min(1280, panel.x + panel.width + 40), height: button.y + button.height + 12 - y });
+  }
+  await page.keyboard.press("Escape");
+
+  // Terminvorschläge oben in der Notiz (aufgeklappt) und das Fenster „Termin eintragen“.
+  await expand(page, "date-suggestions");
   await expect(page.getByTestId("date-suggestion").first()).toBeVisible();
   {
     // Bereich der Hinweise mit etwas Rand (der Knopf „Kein Termin“ steht ganz rechts).
-    const box = (await page.getByTestId("date-suggestion").first().locator("xpath=..").boundingBox())!;
+    const box = (await page.getByTestId("date-suggestions").boundingBox())!;
     await settle(page);
     await maskOrigin(page);
     await page.screenshot({
@@ -351,6 +485,17 @@ flowchart LR
   await shot(page, "api-keys");
   await shot(page, "ki-verbinden", page.getByTestId("mcp-connect"));
 
+  // ABAP-Ansicht: erfundenes abapGit-Projekt mit tiefer Paketstruktur, per ZIP-Import über die Oberfläche.
+  await page.goto(`${projectUrl}/repos`);
+  const zipForm = page.getByTestId("zip-import");
+  await zipForm.locator("summary").click();
+  await zipForm.getByLabel("ZIP-Datei").setInputFiles({ name: "zdemo-haustechnik.zip", mimeType: "application/zip", buffer: await zipFiles(deepAbapProject("FULL")) });
+  await zipForm.getByRole("button", { name: "ZIP importieren" }).click();
+  await expect(page.getByTestId("import-summary")).toBeVisible();
+  await page.goto(`${projectUrl}/repos/zdemo-haustechnik/abap?paket=${encodeURIComponent("src/zdemo_core/zdemo_core_model")}`);
+  await expect(page.getByTestId("abap-objects")).toBeVisible();
+  await shot(page, "abap-paketbaum");
+
   // Erinnerungen: Push auf diesem Gerät eingeschaltet. Eigener Browser in der
   // vollen Chromium-Fassung (die Headless-Shell verweigert Mitteilungen immer),
   // das Abo kommt vom Schein-Push-Dienst (e2e/support/push.ts).
@@ -385,7 +530,12 @@ flowchart LR
 
   await page.goto("/verwaltung/benutzer");
   await expect(page.getByTestId(`user-${BEN}`)).toBeVisible();
-  await shot(page, "benutzerverwaltung");
+  // Eine gesperrte Person, damit die eingeklappte Zeile „Gesperrte Nutzer“ im Bild ist.
+  await inviteUser(page, "dora@example.org");
+  await page.getByTestId("user-dora@example.org").getByRole("button", { name: "Sperren" }).click();
+  await expect(page.getByTestId("blocked-users")).toBeVisible();
+  await expand(page, "blocked-users");
+  await shot(page, "benutzerverwaltung", undefined, true);
 
   // Ben soll die Küche nicht sehen: Abweichung auf seiner Detailseite.
   await page.getByTestId(`user-${BEN}`).getByTestId("user-detail-link").click();
@@ -410,7 +560,7 @@ flowchart LR
     const box = page.getByTestId("llm-new");
     await box.getByLabel("Name").fill("Arbeitsrechner (Ollama)");
     await box.getByLabel("Adresse").fill(`${fake}/ok/v1`);
-    await box.getByLabel("Modell").fill("llama3.2");
+    await box.getByLabel("Modell", { exact: true }).fill("llama3.2");
     await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
     const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
     await card.getByRole("button", { name: "Verbindung testen" }).click();
@@ -419,7 +569,7 @@ flowchart LR
     await maskFake();
     await shot(page, "ki-endpunkte", card);
 
-    await page.goto(`${projectUrl}/topics/heizung`);
+    await page.goto(`${projectUrl}/topics/heizung/ki`);
     const settings = page.getByTestId("llm-place-settings");
     await settings.getByTestId("llm-place-mode").selectOption({ label: "Arbeitsrechner (Ollama) — im eigenen Netz" });
     await settings.getByRole("button", { name: "Speichern" }).click();
@@ -455,12 +605,77 @@ flowchart LR
   await devLogin(phone, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
   await expect(phone).toHaveURL(HOME_URL);
   await shot(phone, "mobil-uebersicht");
+  await phone.getByTestId("drawer-open").tap();
+  await expect(phone.getByTestId("drawer")).toBeVisible();
+  await phone.getByTestId("drawer").getByTestId("sidebar-project").filter({ hasText: "Haus & Garten" }).getByTestId("sidebar-expand").tap();
+  await shot(phone, "mobil-schublade");
+  await phone.keyboard.press("Escape");
   await phone.goto(`${heizung}/notizen/${thermeId}`);
   await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(phone, "mobil-notiz");
+  // Ortswahl am Handy: Vollbild-Blatt, erst Projekte, dann ihre Orte.
+  await openMoreMenu(phone);
+  await phone.getByTestId("move-note-target-button").tap();
+  await expect(phone.getByTestId("move-note-target-panel")).toBeVisible();
+  await shot(phone, "mobil-ortswahl");
+  await phone.getByTestId("move-note-target-panel").getByRole("button", { name: "Schließen" }).tap();
+  // Notizen am Handy: eine Ebene nach der anderen.
+  await phone.getByTestId("bottom-nav").getByRole("link", { name: "Notizen" }).tap();
+  await expect(phone.getByTestId("notes-column-tree")).toBeVisible();
+  await shot(phone, "mobil-notizen-baum");
+  // Ohne gewählten Ort sind alle Projekte zugeklappt.
+  await phone.getByTestId("note-tree").locator(`[data-slug="${project}"] summary`).tap();
+  await phone.getByTestId("note-tree").locator(`[data-testid=tree-place][data-ort="${project}/garten"]`).tap();
+  await expect(phone.getByTestId("notes-column-list")).toBeVisible();
+  await shot(phone, "mobil-notizen-liste");
+  await phone.getByTestId("note-browser-item").filter({ hasText: "Pflanzplan Hochbeet" }).tap();
+  await expect(phone.getByTestId("note-title")).toHaveText("Pflanzplan Hochbeet");
+  await shot(phone, "mobil-notizen-notiz");
   await phone.goto(`${heizung}/dateien`);
   await phone.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
   await expect(phone.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
   await shot(phone, "mobil-pdf");
+  // Einstellungen am Handy: erst die gruppierte Liste.
+  await phone.goto("/einstellungen");
+  await expect(phone.getByTestId("settings-mobile-list")).toBeVisible();
+  await shot(phone, "mobil-einstellungen");
   await mobile.close();
+
+  // Öffentlich teilen: Funktion kurz einschalten, Link anlegen, Seite ohne Anmeldung.
+  {
+    await page.goto("/verwaltung");
+    await page.getByTestId("public-share-settings").getByRole("button", { name: "Einschalten" }).click();
+    await expect(page.getByTestId("public-share-settings-status")).toContainText("Eingeschaltet");
+    await page.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
+    await openMoreMenu(page);
+    await page.getByTestId("public-share-open").click();
+    await page.getByRole("button", { name: "Link anlegen" }).click();
+    const shareUrl = (await page.getByTestId("share-url").textContent())!;
+    await shot(page, "teilen-dialog");
+    const outside = await chromium.launch();
+    const visitor = await (await outside.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+    await visitor.goto(new URL(shareUrl).pathname.replace(/^/, new URL(page.url()).origin));
+    await expect(visitor.getByTestId("public-share-title")).toBeVisible();
+    await shot(visitor, "teilen-oeffentlich");
+    await outside.close();
+    await page.goto("/verwaltung");
+    await page.getByTestId("public-share-settings").getByRole("button", { name: "Ausschalten" }).click();
+    await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
+  }
+
+  // Archivieren und Ausblenden — am Ende, damit die übrigen Bilder alle Projekte zeigen.
+  const urlaub = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Urlaub 2027" }).getByRole("link").first().getAttribute("href");
+  await page.goto(`${urlaub}/profil`);
+  await page.getByTestId("project-archive").getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByTestId("archived-notice")).toBeVisible();
+  await page.goto(urlaub!);
+  await shot(page, "projekt-archiviert");
+  const spass = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Spaßprojekte" }).getByRole("link").first().getAttribute("href");
+  await page.goto(spass!);
+  await page.getByTestId("project-hide").click();
+  await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/projekte");
+  await page.getByTestId("project-archive-section").locator("summary").click();
+  await page.getByTestId("project-hidden-section").locator("summary").click();
+  await shot(page, "projekte-archiv", undefined, true);
 });

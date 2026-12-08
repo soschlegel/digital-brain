@@ -8,7 +8,10 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
   Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau;
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
-  (an ein anderes Topic des Projekts oder ans Projekt), löschen.
+  (an ein anderes Topic, ans Projekt oder in ein anderes Projekt —
+  [projekte-topics.md](projekte-topics.md#verschieben); Versionen und
+  Vorschaubild wandern mit, danach öffnet sich die Grafik am neuen Ort),
+  löschen.
 - `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste.
   `?version=N` zeigt eine ältere Version (nur lesen, „Wiederherstellen“).
   Liegt die Grafik inzwischen an einem anderen Ort, wird umgeleitet.
@@ -37,6 +40,22 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   aus `node_modules/@excalidraw/excalidraw/dist/prod/fonts`, gesetzt über
   `window.EXCALIDRAW_ASSET_PATH`) — kein CDN, offline lauffähig. Die
   UI-Schrift (Assistant) bündelt Next aus dem Paket-CSS.
+- **Vollbild** (beide Editoren, `components/fullscreen.tsx`, gemeinsam mit
+  Notiz-Editor und PDF-Betrachter): Knopf „Vollbild“/„Vollbild beenden“
+  (`aria-pressed`) vorn in der Leiste. Der Editor wird zur Überlagerung über
+  das ganze Fenster (über Seitenleiste und unterer Leiste, sichere Ränder frei,
+  Seite dahinter scrollt nicht); Hinweis bei Änderung von anderswo,
+  Speichern, Export und Status bleiben darin. Nur die Klassen wechseln —
+  Editor und Excalidraw-Szene werden nicht neu aufgebaut, Ungespeichertes
+  bleibt. Mermaid: Quelltext und Vorschau nebeneinander in voller Resthöhe
+  (schmal untereinander je zur Hälfte). **Esc:** Mermaid beendet sofort.
+  Excalidraw behandelt Esc selbst und hält die Taste immer an; deshalb
+  entscheidet der Editor in der Capture-Phase anhand des Zustands vor der
+  Taste: Läuft eine Eingabe (Text, neues Element, Linie, Zuschneiden), ist
+  ein Menü/Popup/Dialog/Kontextmenü offen oder ein anderes Werkzeug als
+  „Auswahl“ aktiv, oder steht der Fokus in einem Textfeld, gehört Esc der
+  Zeichnung; sonst beendet es das Vollbild. Eine bloße Auswahl zählt nicht
+  (Esc hebt sie in Excalidraw nicht auf).
 - **Vorschau in der Übersicht:** Mermaid wird im Browser gerendert (als
   `<img>`); Excalidraw zeigt ein PNG, das der Browser beim Speichern erzeugt
   (max. 480 px Kante). Der Server prüft es (PNG-Signatur, IHDR, ≤ 300 KB,
@@ -188,4 +207,11 @@ Konflikt nach dem Ersetzen, Audit),
 Wiederherstellen; Excalidraw zeichnen, speichern, neu laden, Export,
 automatische Stände zusammengefasst und durch Speichern festgesetzt,
 Vorschau-Route, keine Anfragen an fremde Hosts, Schriften lokal; VIEWER
-nur lesen, Server lehnt Speichern und fremde Herkunft ab).
+nur lesen, Server lehnt Speichern und fremde Herkunft ab),
+`e2e/vollbild.spec.ts` (Mermaid und Excalidraw: Vollbild deckt das Fenster
+auch am Handy, Inhalt bleibt beim Umschalten, Esc-Regeln, Speichern im
+Vollbild).
+
+Mermaid-Editor, Ansicht: Umschalter Quelltext / Geteilt / Vorschau
+(`mermaid-view`); bei „Vorschau“ füllt das Bild die Fläche, im Vollbild das
+ganze Fenster. Der Zustand ist nur im Browser, nicht gespeichert.

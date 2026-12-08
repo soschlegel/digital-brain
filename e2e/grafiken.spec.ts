@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
 
 /** Legt über die Übersicht eine Grafik an und landet im Editor; liefert dessen Adresse. */
 async function createDiagram(page: Page, title: string, kind: "MERMAID" | "EXCALIDRAW", template?: string): Promise<string> {
   await page.getByRole("link", { name: "Grafiken", exact: true }).click();
+  await expand(page, "new-diagram");
   await page.locator("#new-diagram-title").fill(title);
   await page.locator("#new-diagram-kind").selectOption(kind);
   if (template) await page.locator("#new-diagram-template").selectOption({ label: template });
@@ -47,6 +48,17 @@ test("Mermaid: anlegen, ändern, Vorschau, Syntaxfehler, Version wiederherstelle
   await expect(page.getByTestId("mermaid-preview")).toBeVisible();
   expect(await previewSvg(page)).toMatch(/<svg[\s\S]*Start/);
   await expect(page.getByTestId("save-status")).toHaveText("Gespeichert (Version 1)");
+
+  // Ansicht: nur Quelltext, nur Vorschau, beides
+  const viewSwitch = page.getByTestId("mermaid-view");
+  await viewSwitch.getByRole("button", { name: "Vorschau" }).click();
+  await expect(page.getByTestId("mermaid-source")).toBeHidden();
+  await expect(page.getByTestId("mermaid-preview")).toBeVisible();
+  await viewSwitch.getByRole("button", { name: "Quelltext" }).click();
+  await expect(page.getByTestId("mermaid-source")).toBeVisible();
+  await expect(page.getByTestId("mermaid-preview")).toBeHidden();
+  await viewSwitch.getByRole("button", { name: "Geteilt" }).click();
+  await expect(page.getByTestId("mermaid-preview")).toBeVisible();
 
   // Ändern → Vorschau folgt
   const source = page.getByTestId("mermaid-source");

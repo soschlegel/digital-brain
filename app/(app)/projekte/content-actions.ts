@@ -8,6 +8,7 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { deleteFile, moveFile, renameFile } from "@/lib/content/files";
 import { fileHref, noteHref } from "@/lib/content/links";
+import { parseMoveTargetField } from "@/lib/content/move";
 // Bearbeiten speichert der Editor über PUT /api/notizen/<id> (automatisch und explizit).
 import { createNote, deleteNote, moveNote, restoreNoteVersion } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
@@ -30,12 +31,18 @@ async function filePath(fileId: string): Promise<string> {
 
 /** Gebundene Rücksprungadresse nur innerhalb der App (kein offener Redirect). */
 function safeReturn(path: string): string {
-  return /^\/projekte\/[^/\\]/.test(path) ? path : "/projekte";
+  // Erlaubt: Seiten unter /projekte/… und die Notizen-Ansicht /notizen[?…].
+  return /^\/projekte\/[^/\\]/.test(path) || /^\/notizen(?:$|\?)/.test(path) ? path : "/projekte";
 }
 
-function optionalTopic(form: FormData, name = "topicId"): string | null {
-  const v = field(form, name);
-  return v ? v : null;
+/**
+ * Ziel aus der Auswahl `target` (`<projektId>|<topicId>`, MoveForm); ältere
+ * Formulare ohne JavaScript-Stand schicken noch `topicId` (gleiches Projekt).
+ */
+function moveTargetOf(form: FormData): { projectId?: string; topicId: string | null } {
+  const target = field(form, "target");
+  if (target) return parseMoveTargetField(target);
+  return { topicId: field(form, "topicId") || null };
 }
 
 // ---------------------------------------------------------------------------
@@ -69,7 +76,7 @@ export async function deleteNoteAction(noteId: string, listPath: string, _s: Act
 
 export async function moveNoteAction(noteId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    await moveNote(await requireActor(), noteId, { topicId: optionalTopic(form) });
+    await moveNote(await requireActor(), noteId, moveTargetOf(form));
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
@@ -100,7 +107,7 @@ export async function renameFileAction(fileId: string, _s: ActionState, form: Fo
 
 export async function moveFileAction(fileId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    await moveFile(await requireActor(), fileId, { folder: field(form, "folder"), topicId: optionalTopic(form) });
+    await moveFile(await requireActor(), fileId, { folder: field(form, "folder"), ...moveTargetOf(form) });
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");

@@ -9,12 +9,86 @@ durchsuchbar.
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
   (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
   ein einfaches Textfeld.
-- `…/notizen/<id>` — Ansicht, Indexstatus mit „Neu indexieren“,
-  Verschieben (Ziel: andere Orte desselben Projekts mit EDITOR-Recht),
-  Löschen.
+- `…/notizen/<id>` — Ansicht, Inhalt zuerst: oben eine Zeile mit
+  „← Notizen“ und den Knöpfen „Bearbeiten“, „Versionen“, „Mehr“
+  (`components/content/more-menu.tsx`, Aufklappmenü auf `<details>`:
+  Indexstatus mit „Neu indexieren“, Verschieben — Ziel: alle Orte mit
+  EDITOR-Recht, auch in anderen Projekten; beim Projektwechsel Rückfrage
+  mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
+  ([projekte-topics.md](projekte-topics.md#verschieben)) —, Löschen mit Rückfrage), darunter
+  Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  kleines Abzeichen neben den Knöpfen (`IndexHint`). Erkannte Termine
+  als eine aufklappbare Zeile ([kalender.md](kalender.md)). Überschriften
+  tragen Anker `abschnitt-…` (`lib/content/heading-anchor.ts`, Option
+  `headingIds` der Markdown-Komponente) — Sprungziele der Suche. Dieselbe
+  Kopfzeile mit „Mehr“ hat die Seite eines Links ([links.md](links.md)).
+  **Öffentlich teilen** (nur bei eingeschalteter Funktion): Abschnitt im
+  Menü „Mehr“ → `/oeffentlich-teilen/notiz/<id>`, Etikett „Öffentlich geteilt
+  · bis …“ unter dem Stand für alle Leser; Verschieben beendet öffentliche
+  Links (die Rückfrage nennt das, auch innerhalb des Projekts), Löschen
+  ebenso ([teilen-links.md](teilen-links.md)).
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
   „Diese Version wiederherstellen“.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.
+
+## Notizen-Ansicht
+
+`/notizen` (`app/(app)/notizen/page.tsx`, Punkt „Notizen“ der Seitenleiste
+und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
+
+- **Adresse trägt den Zustand** (`lib/content/note-browser-url.ts`, rein):
+  `?ort=<projekt>` (Notizen direkt am Projekt) bzw. `?ort=<projekt>/<topic>`,
+  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&anzahl=100`
+  („Mehr laden“, Schritte zu 50, höchstens 500). Alles sind Links bzw. ein
+  GET-Formular — Zurück/Vor, Neuladen und geteilte Links funktionieren, die
+  Seite geht ohne JavaScript. Server-Komponente; geladen werden nur der Baum,
+  der gewählte Ort und die gewählte Notiz. Kaputte Angaben (`ort` nicht im
+  Format, `notiz` keine Id) → 404 statt still etwas anderes.
+- **Baum** (`components/notes-browser/note-tree.tsx`): Projekte als
+  `<details>`, offen nur das gewählte (Ort aus der Adresse, ohne Ort das
+  Projekt der geöffneten Notiz; ohne JavaScript aufklappbar), darunter die
+  sichtbaren Topics mit Zahl der Notizen und „Direkt am Projekt“ (nur mit
+  Projektrolle ≥ VIEWER und nur, wenn dort Notizen liegen, die Person dort
+  steht oder das Projekt keine Topics hat); „+ Topic“ nur am offenen Projekt
+  für Verwalter → `/projekte/<slug>?neu=topic#topics` (Formular offen).
+  Symbol des Projekts auf der Farbkachel. Ein gewählter Ort zählt als
+  Besuch (`VisitTracker` liest `ort`, [oberflaeche.md](oberflaeche.md#neues-seit-deinem-letzten-besuch)). Suchfeld „Alle
+  Notizen durchsuchen“ = GET-Formular auf `/suche?q=…&typ=NOTE`: die
+  vorhandene Suche (Bedeutung und Wortlaut, Rechte, Auszüge) statt eines
+  zweiten, schwächeren Titelfilters.
+- **Liste** (`note-list.tsx`): Titel, zwei Zeilen Auszug, relative Zeit,
+  offene Aufgaben, Anhänge (Verweise der Notiz auf Dateien), Sortierung,
+  „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), „Mehr
+  laden“. Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
+  Ortsangabe.
+- **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
+  `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
+  Löschen zurück in die Liste; `safeReturn` der Server Actions lässt
+  `/notizen[?…]` zu). „Bearbeiten“ und „Versionen“ führen auf die
+  vorhandenen Seiten unter `/projekte/…`.
+- **Breiten** (`components/notes-browser/columns.tsx`): unter `md` nur die
+  tiefste Ebene (Baum → Liste → Notiz) mit Zurück-Knopf oben; `md` bis `xl`
+  Liste und Notiz, der Baum über „Projekte und Topics zeigen“ (einziger
+  Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
+  Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
+  Scrollleiste).
+- **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
+  stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
+  laden neu.
+- **Kosten** (`lib/content/note-browser.ts`): Baum = `listVisibleProjects`
+  (zwei Abfragen) + **eine** `groupBy (projectId, topicId)` über `Note` mit
+  dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
+  Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
+  `LIMIT anzahl+1`, dazu je eine `groupBy` für offene Aufgaben und
+  Datei-Verweise der angezeigten Notizen. Auszug: `markdownToPlain` aus
+  `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
+- **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
+  eines Orts über `requireContentRole`, Liste aller Orte mit den Listen aus
+  `scopeOfViews`, Notiz über `getNote` (unsichtbar → 404, auch per
+  direkter Adresse und wenn `ort` und `notiz` nicht zusammenpassen).
+- Die Notizseiten unter `/projekte/…/notizen` bleiben unverändert.
+
+![Notizen-Ansicht im dunklen Design: Baum mit Zählern, Liste des Topics, Notiz](../../public/hilfe-bilder/notizen-spalten-dunkel.png)
 
 **Editor** (`components/content/note-editor.tsx`, Bausteine in
 `components/content/editor/`):
@@ -56,8 +130,20 @@ durchsuchbar.
   dort Text mit Umschalter zur Vorschau. In „Geteilt“ scrollen Text und
   Vorschau synchron: Die Vorschau trägt an den obersten Blöcken die
   Quellzeile (`data-line`, gesetzt nach rehype-sanitize), dazwischen wird
-  interpoliert. **Vollbild** als Überlagerung über die Seite. Darunter Wort-
-  und Zeichenzahl.
+  interpoliert. Darunter Wort- und Zeichenzahl.
+- **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
+  PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
+  Seitenleiste und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt
+  nicht). Sie umfasst Hinweise (Änderung von anderswo, abgebrochene
+  Uploads), Titel, Werkzeugleiste, Text und Vorschau in voller Resthöhe,
+  Status und die Knöpfe (Speichern/Schließen bzw. Anlegen/Abbrechen) — alles
+  bleibt erreichbar. Umschalten wechselt nur Klassen; CodeMirror wird nicht
+  neu aufgebaut (Text, Undo, Cursor bleiben). **Esc:** außerhalb des
+  Textfelds beendet es das Vollbild, sofern kein Dialog die Taste behandelt
+  (`preventDefault`, z. B. der Verweis-Dialog). Im Textfeld gehört ein
+  einzelnes Esc weiter dem Tastatur-Ausweg (Esc, dann Tab) bzw. der offenen
+  `@`-Liste; erst ein zweites Esc innerhalb von 1 s beendet das Vollbild.
+  Knopf mit `aria-pressed`, im Vollbild `aria-keyshortcuts="Escape"`.
 
 **Bilder, Dateien und Verweise** (`editor/attachments.ts`,
 `editor/reference-picker.tsx`):
@@ -199,6 +285,27 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
+## Bild-Vollbild
+
+`components/lightbox.tsx` (`LightboxHost`, einmal im App-Layout) zeigt ein
+Bild per Klick, Enter oder Leertaste als Überlagerung: dunkler Grund, Bild
+füllt die Fläche (`object-contain`), oben „Original öffnen“ (neuer Tab, nicht
+bei `data:`/`blob:`) und „×“. Schließen per Escape (vor anderen
+Esc-Behandlungen, z. B. Editor-Vollbild), Knopf oder Klick neben das
+sichtbare Bild; Fokus bleibt in der Überlagerung (Tab kreist) und kehrt zum
+Bild zurück. `role="dialog"`, `aria-modal`, Name aus dem Alternativtext.
+Kein `touch-action: none` — Pinch-Zoom bleibt beim Browser.
+
+Teilnahme über das Attribut `data-lightbox` (`lightboxProps` in
+`lib/lightbox.ts`, ohne "use client", damit Server-Komponenten es setzen
+können); der Host hört per Ereignisdelegation, deshalb kein Client-Code je
+Bild und kein Inline-Skript (CSP). In Markdown (Notiz, Editor-Vorschau,
+Markdown-Dateien, Hilfe) markiert `rehypeLightboxImages` nach
+rehype-sanitize nur Bilder, die **nicht** in einem Link stehen — sonst hat
+der Link Vorrang; markierte Bilder bekommen `cursor-zoom-in` und
+`tabIndex=0`. Außerdem: Bildvorschau einer Datei, Bilder im Transfer und auf
+der Teilen-Seite. Tests: `e2e/bilder-app.spec.ts`.
+
 **Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
 `20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
@@ -213,6 +320,13 @@ Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
 (Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),
+`tests/db/note-browser.db.test.ts` (Baum zählt nur Lesbares: gesperrtes
+Topic, nur einzelne Topics, privat; Liste mit Auszug, Aufgaben, Sortierung,
+Seiten, gesperrter Ort → nicht gefunden; Zähler der Abschnittsleiste),
+`tests/content/note-browser-url.test.ts` (Adresse lesen und schreiben,
+kaputte Angaben, Auszug), `e2e/notizen-ansicht.spec.ts` (Baum mit Zählern,
+Ort → Liste → Notiz, Neuladen, Sortierung, Zurück, zweiter Nutzer ohne
+Recht auch per direkter Adresse, Handy-Ebenen),
 `e2e/notiz-editor.spec.ts` (Werkzeugleiste und Kürzel, Listen, Esc+Tab,
 Ansichten samt Merken und Schmal, Vollbild, synchrones Scrollen, keine
 fremden Hosts; automatisch speichern → neu laden → eine zusammengefasste
@@ -223,5 +337,7 @@ im Anhang-Ordner; verwaister Upload-Platzhalter entfernt und gemeldet;
 Notiz-Verweis über den Dialog „Verweis einfügen“; Mermaid-Diagramm und
 Fehlermeldung, Codeblock hervorgehoben in Vorschau und gerenderter Notiz,
 eingeschleustes HTML im Diagramm wirkungslos; Hervorhebungs-Route nur
-angemeldet und gleiche Herkunft). Eingaben in den Editor in E2E-Specs über
+angemeldet und gleiche Herkunft), `e2e/vollbild.spec.ts` (Vollbild deckt
+das Fenster, Textfeld wird höher, Esc-Regeln mit Tastatur-Ausweg, Anlegen
+und Speichern im Vollbild, Inhalt bleibt). Eingaben in den Editor in E2E-Specs über
 `e2e/support/editor.ts` (`fillNote`, `typeInNote`, `expectNoteText`).

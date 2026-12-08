@@ -1,46 +1,19 @@
-import { ActionForm } from "@/components/action-form";
-import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
-import { PlaceEditForm } from "@/components/place-edit-form";
+import { PlaceActivity } from "@/components/places/place-overview";
 
-import { deleteTopicAction, updateTopicAction } from "../../../actions";
 import { loadTopic } from "../../load";
 
+/**
+ * Übersicht eines Topics — nur Inhalt: Beschreibung, zuletzt Geändertes und
+ * offene Aufgaben. Einstellungen auf eigenen Unterseiten (Abschnittsleiste).
+ */
 export default async function TopicOverviewPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
   const { projectSlug, topicSlug } = await params;
-  const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
+  const { actor, view, topic } = await loadTopic(projectSlug, topicSlug);
 
   return (
-    <div className="flex flex-col gap-6">
-      {topic.description ? <p className="whitespace-pre-line">{topic.description}</p> : <p className="muted">Keine Beschreibung.</p>}
-
-      {canManage && (
-        <section className="card max-w-xl">
-          <h2 className="mb-3 font-semibold">Topic bearbeiten</h2>
-          <PlaceEditForm
-            action={updateTopicAction.bind(null, topic.id)}
-            kind="Topic"
-            idPrefix="edit-topic"
-            defaults={{ name: topic.name, slug: topic.slug, description: topic.description }}
-          />
-        </section>
-      )}
-
-      {canManage && <PlaceLlmSettings actor={actor} projectId={view.project.id} topicId={topic.id} />}
-
-      {view.canManage && (
-        <section className="card max-w-xl border-danger/30">
-          <h2 className="mb-1 font-semibold">Topic löschen</h2>
-          <p className="muted mb-3">Löscht das Topic mit allen Inhalten. Nicht umkehrbar.</p>
-          <ActionForm
-            action={deleteTopicAction.bind(null, topic.id)}
-            submitLabel="Topic löschen"
-            submitClassName="btn-danger"
-            confirm={`Topic „${topic.name}“ mit allen Inhalten wirklich löschen?`}
-          >
-            {null}
-          </ActionForm>
-        </section>
-      )}
+    <div className="flex flex-col gap-7">
+      {topic.description ? <p className="max-w-3xl whitespace-pre-line">{topic.description}</p> : <p className="muted">Keine Beschreibung.</p>}
+      <PlaceActivity actor={actor} projectId={view.project.id} topicId={topic.id} tasksHref={`/projekte/${view.project.slug}/topics/${topic.slug}/aufgaben`} />
     </div>
   );
 }

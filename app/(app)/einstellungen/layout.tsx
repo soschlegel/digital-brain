@@ -1,20 +1,9 @@
-import { Tabs } from "@/components/nav-links";
-import { googleCalendarAvailability } from "@/lib/calendar/google/config";
+import { SettingsShell } from "@/components/settings/settings-shell";
+import { requirePageActor } from "@/lib/auth/session";
+import { loadSettingsEntries } from "@/lib/preferences/settings-load";
 
+/** Persönliche Einstellungen: gruppierte Leiste (docs/komponenten/oberflaeche.md#einstellungen). */
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  // „Kalender“ erst, wenn Google eingerichtet und in der Verwaltung eingeschaltet ist.
-  const calendar = (await googleCalendarAvailability()).available;
-  return (
-    <div className="flex flex-col gap-6">
-      <Tabs
-        items={[
-          { href: "/einstellungen/api-keys", label: "API-Keys" },
-          { href: "/einstellungen/sicherheit", label: "Sicherheit" },
-          { href: "/einstellungen/erinnerungen", label: "Erinnerungen" },
-          ...(calendar ? [{ href: "/einstellungen/kalender", label: "Kalender" }] : []),
-        ]}
-      />
-      {children}
-    </div>
-  );
+  const actor = await requirePageActor();
+  return <SettingsShell entries={await loadSettingsEntries(actor)}>{children}</SettingsShell>;
 }

@@ -1,0 +1,397 @@
+# Oberfläche: Seitenleiste, Design-Tokens, Zeilenmuster, Projektfarben
+
+**Zweck:** Ein gemeinsames Grundgerüst für alle angemeldeten Seiten —
+Seitenleiste mit Projektbaum statt Kopfzeile, ein Farbsystem für helles und
+dunkles Design, ein einheitliches Zeilenmuster für Listen und eine Farbe je
+Projekt, an der man Orte wiedererkennt. Vorlage war ein vom Eigentümer
+abgenommener Entwurf (Paket A der neuen Oberfläche; Paket B baut Notizen
+und Projektseite um, Paket C Einstellungen, Navigation nach Wahl,
+Farbschema, Schnellwechsler und Symbole).
+
+## App-Rahmen
+
+`app/(app)/layout.tsx` lädt einmal je Seitenaufruf die Daten der Leiste
+(`loadSidebar`, `navTaskCounts`) und rendert:
+
+| Breite | Oben | Links | Unten |
+|---|---|---|---|
+| ab `sm` (640 px) | — | **Seitenleiste** `components/shell/sidebar.tsx` | — |
+| darunter | **Leiste** `components/shell/mobile-bar.tsx` (Schublade, Logo, Suche) | — | `BottomNav` ([mobil-pwa.md](mobil-pwa.md)) |
+
+Davor eine Sprungmarke **„Zum Inhalt“** (`#inhalt`, erstes fokussierbares
+Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
+
+## Seitenleiste
+
+- **Aufbau:** Logo, „Suchen oder springen …“ (öffnet den Schnellwechsler,
+  [rag-suche.md](rag-suche.md#schnellwechsler); ohne JavaScript ein Link auf
+  `/suche`), Hauptpunkte (`nav` „Hauptnavigation“, je Person einstellbar,
+  [unten](#navigation-selbst-bestimmen); Standard: Übersicht, Heute,
+  Notizen, Posteingang, Projekte, Transfer, Suche), Projektbaum
+  (`nav` „Projekte“), unten das Konto-Menü (`AccountMenu` mit
+  `placement="up"`: Einstellungen, Hilfe, App installieren, für Admins
+  Verwaltung und Benutzerverwaltung, Abmelden).
+- **Heute:** springt nach `/#heute`. Graue Zahl = heute fällige plus
+  überfällige Aufgaben (wie „Heute“ auf der Übersicht, auch stumme Orte),
+  rote Zahl (`nav-badge`) = überfällige ohne stumme Orte (wie bisher, auch
+  fürs App-Symbol). Beides aus `navTaskCounts` (`lib/reminders/today.ts`)
+  mit **einer** Aufgabenabfrage.
+- **Posteingang** (nach „Heute“) nur, wenn eingeschaltet und verbunden
+  ([posteingang.md](posteingang.md)); Zahl der noch nicht übernommenen Mails
+  nur aus dem Zwischenspeicher (`cachedPendingMail`, kein IMAP beim
+  Seitenaufruf). Am Handy steht er unter „Mehr“. **Notizen** führt zur
+  Notizen-Ansicht in drei Spalten (`/notizen`,
+  [notizen.md](notizen.md#notizen-ansicht)), am Handy steht der Punkt in
+  der unteren Leiste statt „Projekte“ (Projekte über die Schublade).
+  „Projekte“ führt zur Projektliste.
+- **Projektbaum** (`components/shell/project-tree.tsx`, auch in der
+  Schublade): Projekte mit Farbkachel (mit Symbol, falls gewählt) und
+  Schloss bei „privat“, Reihenfolge nach Wahl der Person (alphabetisch oder
+  zuletzt benutzt zuerst, `loadSidebar({ order })`: jüngster eigener
+  `PlaceVisit` am Projekt oder einem seiner Topics), Knopf mit
+  `aria-expanded`/`aria-controls` klappt die sichtbaren Topics auf; das
+  aktuelle Projekt startet aufgeklappt. `aria-current="page"` trägt genau
+  der aktuelle Ort (Projekt bzw. Topic, aus der Adresse
+  `/projekte/<slug>[/topics/<topic>]`, `components/shell/places.ts`).
+  Gruppe **Angeheftet** über den Projekten, wenn es angeheftete gibt;
+  **+ Projekt** → `/projekte?neu=1` (Formular offen).
+- **Anheften:** Nadel am Eintrag (Desktop beim Überfahren/Fokus, Handy
+  immer) und „Anheften“ im Projektkopf (`components/shell/pin-button.tsx`).
+  Server Action `setPinAction` → `setProjectPin` (nur sichtbare Projekte,
+  rein persönlich, kein Audit), danach `revalidatePath("/", "layout")`.
+- **Einklappen:** Knopf neben dem Logo (`aria-expanded`, `aria-controls`).
+  Schmal (4,25 rem) nur Symbole mit `title` und unsichtbarem Namen,
+  Projekte als Farbkachel mit Anfangsbuchstaben. Der Zustand steht im
+  Cookie `db_leiste_<userId>` (`schmal`/`breit`, ein Jahr, `SameSite=Lax`,
+  nicht `HttpOnly`, weil der Browser es setzt; `lib/navigation/cookie.ts`).
+  Das Layout liest es beim Rendern — die Leiste steht schon im ersten HTML
+  richtig, kein Springen und keine Hydration-Abweichung. Je Person und
+  Browser, ohne Datenbankfeld.
+- **Aktualität:** Das App-Layout rendert beim Navigieren nicht neu. Aktionen,
+  die den Baum ändern (Projekt/Topic anlegen, umbenennen, löschen,
+  Mitglieder, Privat), rufen `revalidatePath("/", "layout")`.
+
+## „Neues seit deinem letzten Besuch“
+
+- **Besuch:** `PlaceVisit` (Person, Projekt, Topic oder `null` = Projekt
+  selbst, `visitedAt`). Eindeutig je Person und Ort über zwei Teilindizes
+  (`… WHERE "topicId" IS NULL` bzw. `IS NOT NULL`, wie bei `ApiKeyScope`);
+  `recordVisit` schreibt per `INSERT … ON CONFLICT` und überschreibt nie
+  einen jüngeren Zeitpunkt. Gespeichert wird **im Browser** ausgelöst
+  (`components/shell/visit-tracker.tsx` → `POST /api/besuch`, JSON mit
+  Herkunftsprüfung wie die übrigen schreibenden Route-Handler, Antwort 204),
+  sobald die Adresse einen Ort zeigt — auch beim Wechsel der Reiter. Ein
+  Route-Handler statt einer Server Action, weil Next.js die Actions eines
+  Tabs nacheinander abarbeitet und die Meldung sonst Aktionen der Person
+  aufhielte. Nicht beim Rendern: Next.js lädt verlinkte Seiten im
+  Voraus, ein Rendern wäre noch kein Besuch. Auch ein in der
+  Notizen-Ansicht gewählter Ort zählt (`/notizen?ort=…`, `VisitTracker`
+  liest den Parameter; deshalb in `<Suspense>`); Leiste und Schublade
+  erfahren davon über ein Fenster-Ereignis (`markPlaceSeen`), weil sie nur
+  den Pfad kennen.
+- **Neu** ist ein Ort, wenn das AuditLog dort nach dem Besuch eine
+  Inhaltsänderung (`CONTENT_ACTIONS` in `lib/navigation/service.ts`:
+  anlegen, speichern, wiederherstellen, umbenennen, verschieben, löschen
+  von Notizen, Dateien, Grafiken, Links; Repo anlegen, importieren,
+  pushen, verschieben, löschen) durch **eine andere Person** hat (eigene
+  Änderungen, auch per eigenem API-Key, und solche des Systems zählen
+  nicht). Ohne gespeicherten Besuch und überhaupt gilt nur, was jünger als
+  `NEW_WINDOW_DAYS` (14) Tage ist.
+- **Kosten:** eine SQL-Abfrage für die ganze Leiste (`newPlaceKeys`):
+  AuditLog (Index `projectId, createdAt`, Fenster 14 Tage) links verbunden
+  mit den eigenen Besuchen, gruppiert nach Ort. Dazu eine Abfrage für die
+  angehefteten Projekte; die sichtbaren Projekte (`listVisibleProjects`)
+  lädt die Leiste ohnehin.
+- **Rechte:** Die Abfrage filtert mit denselben Listen wie `readableWhere`
+  (`scopeOfViews` in `lib/access`) direkt in SQL: Inhalte am Projekt nur
+  mit Projektrolle ≥ VIEWER, Topics nur, wenn sichtbar. Für Unsichtbares
+  entsteht nie ein Punkt.
+- **Anzeige:** Punkt am Topic; am Projekt, wenn direkt am Projekt oder in
+  einem sichtbaren Topic Neues ist. Der Punkt ist ein Bild für Sehende plus
+  Text „(Neues seit deinem letzten Besuch)“ für Screenreader
+  (`data-testid="new-dot"`). Orte, die in diesem Tab geöffnet wurden,
+  gelten bis zu neuen Daten vom Server als gesehen (`useSeenPlaces`) — so
+  verschwindet der Punkt sofort beim Öffnen.
+
+## Projektfarben
+
+- `Project.color` (Text, `null` = Rückfall). Gültig sind nur die Namen
+  aus `PROJECT_COLORS` (`lib/projects/palette.ts`, in dieser Reihenfolge:
+  gruen, blau, orange, violett, tuerkis, pink, gelb, rot, indigo,
+  graublau). Die Reihenfolge ist Absicht: Benachbarte Farben liegen in Ton
+  und Helligkeit weit auseinander, ähnliche Töne (Orange/Rot,
+  Violett/Indigo) sind klar getrennt — der Test prüft den Farbabstand
+  (CIE76 ≥ 20 für jedes Paar, ≥ 45 für Nachbarn). Eingaben prüft
+  `projectColorField` (zod, `lib/projects/colors.ts`); freies CSS oder
+  Hex-Werte werden abgelehnt. Unbekannte Werte aus der Datenbank fallen auf
+  den Rückfall zurück.
+- **Verteilt statt gehasht:** Die Migration gibt bestehenden Projekten
+  reihum eine Farbe in der Reihenfolge des Anlegens
+  (`row_number() OVER (ORDER BY "createdAt") % 10`). Neue Projekte bekommen
+  in `createProject` die in der Instanz am seltensten genutzte Farbe, bei
+  Gleichstand die frühere in der Palette (`leastUsedColor`). Nur wo keine
+  Farbe gespeichert ist (Rückfall), gilt `defaultProjectColor(id)`
+  (FNV-1a der Id, stabil).
+- **Wählen:** „Projekt bearbeiten“ (`PlaceEditForm` mit `color`,
+  `components/shell/color-field.tsx`): echte Radio-Gruppe, Name jeder Farbe
+  als Label, Pfeiltasten. Nur Verwalter (wie das übrige Formular). Topics
+  haben keine eigene Farbe.
+- **Sichtbar:** Seitenleiste und Schublade, Projektkopf, Brotkrume des
+  Topics, Projektliste, „Zuletzt geändert“, Suchtreffer. Immer neben dem
+  Namen (`ProjectTile` ist `aria-hidden`) — Farbe ist nie das einzige
+  Merkmal.
+- **Darstellung ohne Inline-Stile:** Tailwind-Klassen `bg-pc-<name>` und
+  `text-pc-<name>-fg` (Buchstabe), ausgeschrieben in
+  `components/shell/project-color.tsx`. Die Werte erzeugt ein kleines
+  Plugin in `tailwind.config.ts` als CSS-Variablen je Farbschema aus der
+  Palette; der hellere Ton gilt im dunklen Design. `palette.ts` hat keine
+  Importe, weil die Tailwind-Konfiguration sie liest.
+
+## Projektsymbole
+
+- `Project.icon` (Text, `null` = kein Symbol). Gültig sind nur die
+  Schlüssel aus `PROJECT_ICONS` (`lib/projects/icons.ts`, 24 Stück: Haus,
+  Garten, Arbeit, Code, Buch, Schule, Herz, Gesundheit, Familie, Haustier,
+  Küche, Werkzeug, Auto, Fahrrad, Reise, Welt, Geld, Kamera, Musik, Sport,
+  Spiele, Idee, Stern, Termine). Eingaben prüft `projectIconField` (zod;
+  leer oder „keins“ = kein Symbol), nie freies SVG oder eine Adresse;
+  Unbekanntes aus der Datenbank gilt als „kein Symbol“ (`projectIconOf`).
+- **Formen:** eigene Strich-SVGs im 24er-Raster
+  (`components/shell/project-icons.tsx`), Farbe `currentColor` — auf der
+  Kachel also die Textfarbe der Projektfarbe (Kontrast wie beim Buchstaben).
+- **Wählen:** „Projekt bearbeiten“ (`components/shell/icon-field.tsx`):
+  Radio-Gruppe „Symbol“ mit „Kein Symbol“ zuerst, Name jedes Symbols als
+  Label und `title`. Nur Verwalter (`updateProject`, Audit wie die Farbe).
+- **Sichtbar:** `ProjectTile` mit `icon` zeigt das Symbol statt des
+  Anfangsbuchstabens — Seitenleiste (breit und schmal), Schublade,
+  Projektkopf, Projektliste, Baum der Notizen-Ansicht, Schnellwechsler. Im
+  Punkt (`size="dot"`, Unterzeilen) nie: zu klein zum Erkennen.
+
+## Einstellungen
+
+`components/settings/settings-shell.tsx` rahmt `/einstellungen/**` und
+`/verwaltung/**` (beide Layouts); die Einträge kommen aus
+`lib/preferences/settings-entries.ts` (rein) über `loadSettingsEntries`:
+
+| Gruppe | Einträge |
+|---|---|
+| Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (MFA) |
+| Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren |
+| Instanz (Admin) | nur `canAdministrate`: Administration (`/verwaltung`, nur exakt aktuell), Benutzerverwaltung, KI-Endpunkte, Private Projekte, Betreiber und Rechtliches (`/verwaltung#betreiber`, Anker, nie aktuell) |
+
+- **Adressen bleiben:** Nichts ist umgezogen; neu sind nur `/einstellungen`
+  (bisher Weiterleitung auf API-Keys, jetzt Startseite: ab Tablet das
+  Profil, am Handy nur die Liste), `/einstellungen/profil`,
+  `/einstellungen/darstellung`, `/einstellungen/navigation`. Die Reiterzeilen
+  („Bereiche“) beider Layouts sind entfallen; die Leiste heißt
+  `nav` „Einstellungen“.
+- **Breiten:** ab `lg` die Leiste links (sticky), `md`–`lg` eine wischbare
+  Zeile über der Seite (wie die Abschnittsleiste der Projektseite), darunter
+  auf `/einstellungen` erst die Liste, auf Unterseiten „← Einstellungen“
+  (wie die Ebenen der Notizen-Ansicht). Je Breite ist genau eine Form
+  sichtbar, alles im Server-HTML richtig (Pfad bekannt).
+- **Einstellung suchen:** filtert die Einträge im Browser nach Bezeichnung
+  und festen Stichworten je Eintrag (klein, Umlaute ausgeschrieben, jedes
+  Wort muss vorkommen; `filterSettings`). Ohne JavaScript bleibt die volle
+  Liste.
+- **Profil:** Name, E-Mail, Rolle, Anlagedatum, MFA-Stand — nur Zeilen,
+  Name und E-Mail kommen vom Anmeldeanbieter.
+- **Formulare** der bestehenden Seiten sind unverändert (keine
+  Logikänderung); neue Seiten nutzen das Zeilenmuster.
+
+## Navigation selbst bestimmen
+
+- **Liste** `lib/preferences/nav.ts` (rein): Übersicht (fest), Heute,
+  Notizen, Posteingang (nur eingeschaltet und verbunden), Projekte,
+  Transfer, Suche — Standard an —, Hilfe — Standard aus. Eine Seite
+  „Aufgaben über alle Projekte“ gibt es nicht; deshalb kein solcher Punkt.
+- **Gespeichert** in `UserPreference` (je Person, Zeile fehlt = Standard):
+  `navHidden` (ausgeschaltete Standardpunkte) und `navShown`
+  (eingeschaltete Zusatzpunkte) — nur Abweichungen, damit spätere neue
+  Standardpunkte auch bei Personen erscheinen, die schon umgestellt haben.
+  Unbekannte Schlüssel fallen beim Lesen weg. Dienst
+  `lib/preferences/service.ts` (zod, nur Web-Sitzung, kein Audit).
+- **Einstellungen → Navigation:** je Punkt eine Zeile mit Schalter (Knopf
+  `role="switch"`, `aria-checked`, Erklärung per `aria-describedby`, eigenes
+  Formular je Schalter — auch ohne JavaScript; Übersicht gesperrt). Darunter
+  „Projekte in der Seitenleiste“: Angeheftete mit „Lösen“ und die
+  Reihenfolge (Radio-Gruppe, speichert bei Wahl). Actions in
+  `app/(app)/einstellungen/preferences-actions.ts`, danach
+  `revalidatePath("/", "layout")`.
+- **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
+  `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
+  `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
+  Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
+  vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
+  Schnellwechsler erreichbar.
+
+## Farbschema
+
+- **Wahl je Person** unter Einstellungen → Darstellung: „Wie das System“
+  (Standard), „Hell“, „Dunkel“ (`UserPreference.theme`,
+  `lib/preferences/theme.ts`).
+- **Ohne Flackern:** Die Action setzt zusätzlich das Cookie `db_design`
+  (ein Jahr, `SameSite=Lax`, nicht `HttpOnly`). Das Wurzel-Layout liest es
+  und setzt `data-theme="hell|dunkel"` schon im ersten HTML an `<html>`
+  (ohne Wahl kein Attribut). Kein Inline-Skript, CSP unverändert. Stimmt
+  das Cookie nicht mit der Datenbank (anderes Gerät, andere Person im selben
+  Browser), gleicht `ThemeSync` (`components/shell/theme-sync.tsx`) es nach
+  dem Laden einmal an.
+- **CSS:** Dunkle Werte gelten in `@media (prefers-color-scheme: dark)` für
+  `:root:not([data-theme="hell"])` und fest für `:root[data-theme="dunkel"]`
+  — dieselben Werte zweimal (Test vergleicht). Tailwind `darkMode` ist eine
+  Variante mit denselben beiden Bedingungen, die Projektfarben-Variablen
+  (Plugin) ebenso. Mermaid (`prefersDark`/`useColorScheme`) und Codeblöcke
+  (shiki, `git.css`) beachten die Wahl.
+
+## Design-Tokens
+
+CSS-Variablen in `app/globals.css`, benannt in `tailwind.config.ts`.
+Flächenstufen von hinten nach vorn: `bg` (Seite) → `sidebar` (Leisten) →
+`surface` (Karten, Zeilenlisten) → `surface-2` (Kacheln, Hover, Auswahl);
+dazu `line`, `ink`, `muted`, `accent-50…700`, `danger`. Dunkel nach dem
+Entwurf (Seite #131418, Leiste #1a1c22, Fläche #1f2128), hell im selben
+System. Welches gilt, entscheidet die Wahl der Person bzw. das System
+([Farbschema](#farbschema)).
+
+- **Kontrast:** `ink`, `muted`, `accent-700` (Links) und `danger` erreichen
+  auf `bg`, `sidebar`, `surface`, `surface-2` und `accent-50` mindestens
+  4,5:1, Weiß auf `accent-600` (Hauptknopf) ebenso; Projektfarben auf den
+  Flächen mindestens 3:1, ihr Buchstabe 4,5:1 — geprüft in
+  `tests/misc/project-colors.test.ts` (liest `globals.css`).
+- **Klassen:** `.card` (Fläche, hell mit feiner Linie, dunkel ohne),
+  `.btn`, `.btn-primary`, `.btn-danger`, `.input`, `.link` (jetzt
+  `accent-700`), `.section-label` (Abschnittsüberschrift klein, gesperrt,
+  Großbuchstaben).
+- **Schrift:** System-Schriften (Inter, falls installiert). Keine
+  Webfont: kein Abruf fremder Server, keine CSP-Änderung.
+
+## Zeilenmuster
+
+`components/ui/rows.tsx`: `RowList` (Fläche mit Trennlinien), `Row`
+(Symbolkachel, Titel, graue Unterzeile, rechts Aktion/Meta; mit `href` ist
+die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
+mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
+`Section` (kleine Überschrift + Inhalt). Eingesetzt in „Zuletzt
+geändert“, Projektliste, Topic-Liste, „Zuletzt geändert“ und „Offene
+Aufgaben“ der Projekt- und Topic-Übersicht und den Einstellungsseiten
+(„Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
+„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen).
+
+## Abschnittsleiste von Projekt und Topic
+
+`components/shell/place-sections.tsx` (Einträge aus `lib/projects/sections.ts`,
+rein): ab `xl` (1280 px) eine Leiste links neben dem Inhalt mit den Gruppen
+**Inhalt** (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos)
+und **Einstellungen** (Profil, Mitglieder, KI-Auswertung — nur Verwalter;
+Export und Sicherung — alle, die den Ort sehen). Darunter statt der Leiste
+eine wischbare Reiterzeile: Inhalt, ganz rechts **Einstellungen** (führt zur
+ersten erlaubten Einstellungsseite); auf einer Einstellungsseite folgt eine
+zweite Zeile (`nav` „Einstellungen“) mit deren Unterseiten. Beide Formen
+heißen „Bereiche“, sichtbar ist je Breite genau eine. `xl` statt `lg`, weil
+die Seitenleiste ausgeklappt 16 rem braucht — darunter bliebe dem Inhalt zu
+wenig. Zähler an Notizen (am Ort) und Aufgaben (offen, wie der Reiter) aus
+`placeCounts` (`lib/content/place-counts.ts`, zwei `COUNT`); sichtbar als
+Ziffer, für Screenreader als Beschreibung (`aria-describedby`), damit der
+Name des Links „Notizen“ bleibt. Details: [projekte-topics.md](projekte-topics.md#seiten).
+
+## Ortswahl
+
+`components/places/place-picker.tsx` (`PlacePicker`), reine Hilfen in
+`lib/places/picker.ts`, Daten vom Server in `lib/places/choices.ts`. EINE
+Komponente für jede Wahl von Projekt/Topic:
+
+| Einsatz | Feld | Daten |
+|---|---|---|
+| Verschieben (Notiz, Datei, Link, Grafik, Repo; `MoveForm`) | `target` = `projektId\|topicId` | `listMoveChoices` → `movePickerProjects` |
+| Schnellnotiz „Ablegen in“ | `target` = `projektId[:topicId]` | `loadWritableChoices(…, "colon")` |
+| Teilen-Ziel (`/teilen/[id]`, „Speichern in“, „Ablegen in“) | `target` | wie Schnellnotiz |
+| Übernahme aus dem Posteingang | `target` | wie Schnellnotiz |
+| Übernahme aus Transfer | Index des Ziels (JSON-Abruf) | Ziele der Seite |
+| Filter der Suche „Ort“ | `projekt` und `topic` wie bisher (`renderFields`) | `loadReadableChoices` |
+
+Bewusst nicht: Repo anlegen und ZIP-Import (Ort ist der aktuelle, keine
+Auswahl), Zielkalender und Scopes von API-Keys (je Ort eine Einstellung,
+keine Ortswahl).
+
+- **Verhalten:** Knopf mit Farbkachel und „Projekt › Topic“; öffnet ein
+  Feld mit Suchfeld (Projekte UND Topics, auch „Projekt Topic“, Umlaute
+  egal, Treffer mit `<mark>`), „Zuletzt benutzt“ (zuletzt besuchte Orte aus
+  `PlaceVisit`, einmal im App-Layout über `RecentPlacesProvider`) und Baum
+  (Projekte aufklappbar zu „Direkt am Projekt“ und Topics; Projekte ohne
+  Topics direkt wählbar). Ausgeblendete Projekte erst nach „Alle zeigen“,
+  archivierte als Ziel nie (fehlen in `listWritablePlaces`), im Filter
+  wählbar mit Etikett. Höchstens `ROW_LIMIT` Zeilen, darüber ein Hinweis.
+- **Tastatur** (Combobox nach ARIA Authoring Practices): Fokus im Suchfeld
+  (`role="combobox"`, `aria-activedescendant` auf `role="treeitem"` im
+  `role="tree"`), Pfeile hoch/runter, rechts/links auf- und zuklappen bzw.
+  Ebene wechseln, Enter wählt, Escape schließt; danach Fokus auf dem Knopf.
+  Am Knopf öffnen Pfeil runter und Tippen. Name des Knopfs = Beschriftung +
+  gewählter Ort (`aria-labelledby`). Gerollt wird nur nach Tastatur (sonst
+  verschöbe sich die Liste unter der Maus).
+- **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
+  Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit
+  „Alle Projekte“ zurück.
+- **Ohne JavaScript:** Server-HTML und erstes Rendern zeigen das bisherige
+  native `<select>` (`fallback`); erst nach der Hydration
+  (`useSyncExternalStore`) ersetzt die Komponente es und schreibt in ein
+  verstecktes Feld mit gleichem Namen und Wert. Formulare und Actions der
+  Aufrufer sind unverändert; die Rückfrage beim Projektwechsel liest wie
+  bisher `FormData`.
+- **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
+  E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
+
+## Ausblenden und Archiv in Leiste und Schnellwechsler
+
+Der Projektbaum (Leiste, Schublade, schmale Leiste) lässt ausgeblendete und
+archivierte Projekte weg, außer man steht gerade darin (dann blass mit
+Etikett); angeheftete archivierte bleiben mit Etikett. Am Eintrag neben der
+Nadel das Auge „Ausblenden“/„Einblenden“ (`HideToggle`). Kein Punkt
+„Neues“ für ausgeblendete oder archivierte Projekte. Der Schnellwechsler
+kennzeichnet sie („ausgeblendet“, „archiviert“) und stellt sie nach hinten
+(`demoteQuiet`), auch Inhaltstreffer (`QuickHit.mark`). Einstellungen →
+Navigation listet „Ausgeblendete Projekte“ mit „Einblenden“. Details:
+[projekte-topics.md](projekte-topics.md#ausblenden).
+
+## Rechte
+
+Ausschließlich `lib/access`: Baum aus `listVisibleProjects`, „Neues“ über
+`scopeOfViews`, Besuch und Anheften nur nach `requireProjectView` (sonst
+„nicht gefunden“), Farbe und Symbol über `updateProject`
+(`requireProjectManager`). Die Gruppe „Instanz“ nur mit `canAdministrate`
+(die Seiten prüfen zusätzlich `requireAdminPage`). Persönliche
+Einstellungen gehören der Person selbst (nur Web-Sitzung, API-Keys werden
+abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
+
+## Tests
+
+- `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
+  Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben.
+- `tests/db/navigation.db.test.ts`: Punkt nur für Änderungen anderer,
+  weg nach Besuch, wieder da nach neuer Änderung, nie für gesperrte Topics
+  oder Fremde, reine Topic-Mitglieder ohne Projekt-Punkt, Fenster ohne
+  Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
+  überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
+- `tests/misc/preferences.test.ts`: Navigation (Standard, Abweichungen,
+  Übersicht fest, untere Leiste), Einstellungsleiste (Gruppen nach Recht,
+  Suche mit Stichworten, aktueller Eintrag), Farbschema (Cookie, gleiche
+  Werte für System- und festes Dunkel), Symbole (Liste, Eingabe, Formen),
+  Treffer des Schnellwechslers aus der Navigation.
+- `tests/db/preferences.db.test.ts`: Standardwerte, Validierung,
+  je Person, nur Web-Sitzung, Reihenfolge „zuletzt benutzt“, Symbol nur aus
+  der Liste.
+- `e2e/einstellungen.spec.ts`: Leiste (Gruppen, Suche, Instanz nur für
+  Admins, alte Adressen, Handy-Liste mit Zurück), Navigation-Schalter
+  (Leiste und Handy-Leiste, nach Neuladen, Seite erreichbar, Reihenfolge,
+  Lösen), Farbschema (Attribut im Server-HTML, anderes Gerät, System),
+  Symbol wählen.
+- `e2e/notizen-ansicht.spec.ts`: Notizen-Ansicht und Abschnittsleiste
+  ([notizen.md](notizen.md#notizen-ansicht)); Baum nur mit gewähltem
+  Projekt offen, Besuch über `/notizen?ort=…`.
+- `e2e/oberflaeche.spec.ts`: Leiste zeigt nur Erlaubtes (zweite Person,
+  fremdes Projekt, gesperrtes Topic), Aufklappen und `aria-current`,
+  Einklappen bleibt nach Neuladen (schon im Server-HTML), Sprungmarke,
+  Farbe wählen → Leiste und Kopf, Anheften/Lösen, Punkt nach Änderung
+  durch andere Person und weg nach Besuch, Schublade am Handy (öffnen,
+  Fokus darin, Escape, Tippen daneben, Navigation), „Neu“ → Schnellnotiz.
+  CSP-Verstöße lassen jeden E2E-Lauf scheitern ([tests.md](tests.md)).

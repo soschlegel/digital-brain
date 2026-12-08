@@ -94,7 +94,7 @@ export async function setBookmarkFetch(actor: Actor, enabled: boolean): Promise<
  */
 export async function runBookmarkFetchBackfill(now = new Date()): Promise<number> {
   if (!(await isBookmarkFetchEnabled())) return 0;
-  const rows = await prisma.bookmark.findMany({ where: { fetchState: "NEVER" }, select: { id: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: BACKFILL_BATCH });
+  const rows = await prisma.bookmark.findMany({ where: { fetchState: "NEVER", project: { archivedAt: null } }, select: { id: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: BACKFILL_BATCH });
   for (const [i, r] of rows.entries()) {
     await requestBookmarkFetch(r.id, { runAt: new Date(now.getTime() + i * BACKFILL_SPACING_MS) });
   }

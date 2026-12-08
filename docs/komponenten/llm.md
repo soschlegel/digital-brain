@@ -73,6 +73,16 @@ AuditLog: `llm.endpoint.create|update|delete|test` (ohne Schlüssel, nur
 „gesetzt/neu/entfernt“), `llm.assignment`, `llm.summary.delete`,
 `llm.summary.request`.
 
+**Private Projekte** ([projekte-topics.md](projekte-topics.md#private-projekte)):
+Ein Admin ohne Mitgliedschaft verwaltet dort keine Orte, wählt also auch
+keinen Endpunkt. Ändert er beim Bearbeiten **Adresse oder Schnittstelle**
+eines Endpunkts, setzt `updateEndpoint` alle Zuweisungen in privaten
+Projekten, die ihn nutzen, auf „keins“ (wie beim Löschen) — sonst könnte er
+den Endpunkt auf einen eigenen Server umbiegen und private Inhalte über
+Kurzfassungen abgreifen. Rückgabe und Meldung nennen nur die Zahl
+(`privatePlacesReset`, auch im AuditLog), nie Projekt- oder Topic-Namen.
+`deleteEndpoint` und `listEndpoints` liefern ohnehin nur Zahlen.
+
 ## Client (`lib/llm/client.ts`)
 
 Ohne SDK, nur `fetch`. Einheitlich `complete`, `stream`, `test`.
@@ -271,3 +281,25 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
 Betrieb: [../betrieb/lokales-llm.md](../betrieb/lokales-llm.md),
 Claude als fremder Dienst:
 [../betrieb/zugangsdaten.md](../betrieb/zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api).
+
+## Funktion C: Transkription (Audio und Video)
+
+Eigene Beschreibung: [transkription.md](transkription.md). Hier nur die
+Andockstellen: `LlmEndpoint.supportsTranscription`, `transcriptionModel`,
+`transcriptionMaxMb` (nur `OPENAI_COMPATIBLE`, sonst lehnt `endpointInput`
+ab); Funktion `transcribe` in `LLM_FEATURES` (wirkt nur, wenn der
+Endpunkt die Fähigkeit hat, `resolveEffective`); `EffectiveLlm.transcription`
+(`mode`, `auto`) vererbt sich wie der Rest der Zeile und gilt auch ohne
+Endpunkt (Weg über den Server). `deleteEndpoint` und ein neues Ziel in
+`updateEndpoint` setzen `transcribe` mit zurück. Verbrauch unter
+`feature: "transcribe"`, wartende `transcription.run` werden bei
+`markEndpointOk` wie Kurzfassungen fällig gestellt. Die Kurzfassung einer
+Audio-/Videodatei entsteht aus ihrem Transkript.
+
+## Archivierte Projekte
+
+KI-Kurzfassungen ruhen: `runSummaryJob` endet mit `archived`,
+`requestSummaryAfterIndex` stellt nichts ein, der Nachzieh-Lauf lässt
+Zuweisungen in archivierten Projekten aus. KI-Zuweisung ändern ist
+gesperrt (`setPlaceLlm` → `requireProjectManager … change`); die Seite
+„KI-Auswertung“ zeigt einen Hinweis. Antworten in der Suche bleiben.

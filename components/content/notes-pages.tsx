@@ -20,14 +20,20 @@ import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { noteTaskBox } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
+import { countNoteReferencesInto } from "@/lib/content/move";
+import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
+import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
+import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
 import { serverCodeRenderer } from "./code-block-server";
-import { IndexBadge, IndexPanel } from "./index-status";
+import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
+import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
+import { MoveForm } from "./move-form";
 import { NoteEditor } from "./note-editor";
 import { orNotFound, samePlace } from "./not-found";
 import { UsedIn } from "./used-in";
@@ -109,44 +115,92 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
   );
 }
 
-export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: string }) {
+/**
+ * Ansicht einer Notiz. In der Notizen-Ansicht (`/notizen`, dritte Spalte)
+ * steht der Rücksprung im Kopf der Seite (`backHref: null`), und nach dem
+ * Löschen geht es zurück in deren Liste (`listHref`).
+ */
+export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
   const note = await loadNoteHere(ctx, noteId);
+  const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
   const href = noteHref(ctx.place, note.id);
-  const otherTargets = ctx.moveTargets.filter((t) => t.topicId !== note.topicId);
+  const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
+  const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
+  const shareBadge = await publicShareBadge(ctx.actor, "NOTE", note.id);
+  const openShares = note.canEdit && shareBadge ? await countOpenPublicShares("NOTE", note.id) : 0;
   return (
-    <article className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm">
-            <Link href={noteHref(ctx.place)} className="link">
+    <article className="flex flex-col gap-3 sm:gap-4">
+      {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
+          beginnt: Rücksprung und Knöpfe in einer Zeile, darunter Titel und Stand. */}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {back && (
+            <Link href={back} className="link text-sm">
               ← Notizen
             </Link>
-          </p>
-          <h2 className="text-xl font-semibold" data-testid="note-title">
-            {note.title}
-          </h2>
-          <p className="text-xs text-muted" data-testid="note-meta">
-            Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {note.canEdit && (
-            <Link href={`${href}/bearbeiten`} className="btn-primary">
-              Bearbeiten
-            </Link>
           )}
-          <Link href={`${href}/versionen`} className="btn">
-            Versionen
-          </Link>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <IndexHint status={status} />
+            {note.canEdit && (
+              <Link href={`${href}/bearbeiten`} className="btn-primary">
+                Bearbeiten
+              </Link>
+            )}
+            <Link href={`${href}/versionen`} className="btn">
+              Versionen
+            </Link>
+            <ContentMoreMenu status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit}>
+              {note.canEdit && hasMoveTarget(moveChoices, note) && (
+                <MoreMenuSection title="Verschieben">
+                  <MoveForm
+                    action={moveNoteAction.bind(null, note.id)}
+                    kind="note"
+                    title={note.title}
+                    current={{ projectId: note.projectId, projectName: ctx.project.name, topicId: note.topicId }}
+                    projects={moveChoices}
+                    selectId="move-note-target"
+                    labelHidden
+                    referencesIntoCurrent={refsHere}
+                    publicShares={openShares}
+                  />
+                </MoreMenuSection>
+              )}
+              <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
+              {note.canEdit && (
+                <MoreMenuSection title="Löschen">
+                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen.</p>
+                  <ActionForm
+                    action={deleteNoteAction.bind(null, note.id, listHref ?? noteHref(ctx.place))}
+                    submitLabel="Notiz löschen"
+                    submitClassName="btn-danger"
+                    confirm={`Notiz „${note.title}“ wirklich löschen?`}
+                  >
+                    {null}
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
+            </ContentMoreMenu>
+          </div>
+        </div>
+        <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
+          {note.title}
+        </h2>
+        <p className="text-xs text-muted" data-testid="note-meta">
+          Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
+        </p>
+        <div className="empty:hidden">
+          <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
       </div>
-      <IndexPanel status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit} />
-      <SourceSummaryPanel actor={ctx.actor} sourceType="NOTE" sourceId={note.id} />
+      {/* Am Handy steht die KI-Kurzfassung unter dem Text, sonst füllte sie den ersten Bildschirm. */}
+      <div className="empty:hidden max-sm:order-1">
+        <SourceSummaryPanel actor={ctx.actor} sourceType="NOTE" sourceId={note.id} />
+      </div>
       <NoteDateSuggestions actor={ctx.actor} note={note} />
       <div className="card">
         {note.content.trim() ? (
-          <Markdown diagrams renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
+          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
             {note.content}
           </Markdown>
         ) : (
@@ -154,41 +208,9 @@ export async function NotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: strin
         )}
       </div>
 
-      <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
-
-      {note.canEdit && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {otherTargets.length > 0 && (
-            <section className="card">
-              <h3 className="mb-2 font-semibold">Verschieben</h3>
-              <ActionForm action={moveNoteAction.bind(null, note.id)} submitLabel="Verschieben" submitClassName="btn" resetOnSuccess={false}>
-                <label htmlFor="move-note-target" className="label">
-                  Ziel
-                </label>
-                <select id="move-note-target" name="topicId" className="input">
-                  {otherTargets.map((t) => (
-                    <option key={t.topicId ?? ""} value={t.topicId ?? ""}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </ActionForm>
-            </section>
-          )}
-          <section className="card">
-            <h3 className="mb-2 font-semibold">Löschen</h3>
-            <p className="muted mb-2">Löscht die Notiz mit allen Versionen.</p>
-            <ActionForm
-              action={deleteNoteAction.bind(null, note.id, noteHref(ctx.place))}
-              submitLabel="Notiz löschen"
-              submitClassName="btn-danger"
-              confirm={`Notiz „${note.title}“ wirklich löschen?`}
-            >
-              {null}
-            </ActionForm>
-          </section>
-        </div>
-      )}
+      <div className="max-sm:order-2">
+        <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
+      </div>
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
     </article>
   );

@@ -11,7 +11,9 @@ import { positiveIntFromEnv } from "../lib/env-number";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
 
-import { handlers } from "./handlers";
+import { transcriptionConcurrency } from "../lib/transcription/config";
+
+import { allHandlerTypes, handlers, transcriptionLaneHandlers } from "./handlers";
 import { startWorker } from "./runner";
 
 // Textauszug, Auswertung und Einbetten in eigenen Threads (Issue #60): Die
@@ -20,14 +22,25 @@ import { startWorker } from "./runner";
 configureComputeThreads({ script: computeThreadScript(import.meta.url) });
 
 // Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
+const pollMs = positiveIntFromEnv(process.env.WORKER_POLL_MS, 2000);
 const worker = startWorker({
   handlers,
   concurrency: positiveIntFromEnv(process.env.WORKER_CONCURRENCY, 2),
-  pollMs: positiveIntFromEnv(process.env.WORKER_POLL_MS, 2000),
+  pollMs,
+});
+
+// Eigene Bahn für Transkriptionen: lange Läufe (Minuten bis Stunden) belegen
+// keinen Platz der allgemeinen Bahn; Index, Erinnerungen, Spiegel laufen weiter.
+// Standard: höchstens EINE Transkription gleichzeitig.
+const transcriptionWorker = startWorker({
+  handlers: transcriptionLaneHandlers,
+  concurrency: transcriptionConcurrency(),
+  pollMs,
+  log: (m) => console.log(`[worker:transkription] ${m}`),
 });
 
 // Feste Wiederholungen (Aufräumen, Transfer-Ablauf, Spiegel, alte Jobs).
-const periodic = startPeriodicScheduler({ handledTypes: Object.keys(handlers) });
+const periodic = startPeriodicScheduler({ handledTypes: allHandlerTypes() });
 
 // Einmalig nach Einführung der Verweistabelle bzw. einer Parser-Änderung:
 // Verweise aller vorhandenen Notizen ermitteln (docs/komponenten/verweise.md).
@@ -48,7 +61,7 @@ async function shutdown(signal: string) {
   }, 60_000);
   force.unref();
   periodic.stop();
-  await worker.stop();
+  await Promise.all([worker.stop(), transcriptionWorker.stop()]);
   await stopEmbedThread();
   await prisma.$disconnect();
   process.exit(0);

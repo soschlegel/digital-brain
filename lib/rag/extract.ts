@@ -15,7 +15,9 @@ export type ExtractedDocument =
   | { format: "text"; text: string }
   | { format: "code"; text: string; language?: string }
   /** Seitenweise (PDF); Seite i = pages[i - 1]. */
-  | { format: "pages"; pages: string[] };
+  | { format: "pages"; pages: string[] }
+  /** Transkript einer Audio-/Videodatei: Abschnitte mit Zeitmarken in Sekunden (lib/transcription). */
+  | { format: "transcript"; segments: Array<{ start: number; end: number; text: string }> };
 
 /**
  * Eckdaten aus der Datei selbst (PDF-Metadaten). Fremde Angaben: nur als
@@ -109,6 +111,10 @@ export async function extractFromBuffer(buf: Buffer, meta: { name: string; mimeT
       return extractDocx(buf);
     case "image":
       return { ok: false, reason: "Bild ohne Textebene.", scan: true };
+    case "audio":
+    case "video":
+      // Durchsuchbar über das Transkript (lib/transcription, Datei-Quelle in lib/content/sources.ts).
+      return { ok: false, reason: "Audio und Video werden über ihr Transkript durchsuchbar." };
     case "markdown":
     case "code":
     case "text":

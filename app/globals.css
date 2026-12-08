@@ -3,35 +3,61 @@
 @tailwind utilities;
 
 :root {
-  --bg: 248 248 247;
+  /* Flächenstufen und Text (docs/komponenten/oberflaeche.md). Text erreicht
+     auf jeder Fläche mindestens 4,5:1 (tests/misc/design-tokens.test.ts). */
+  --bg: 246 246 248;
+  --sidebar: 238 239 243;
   --surface: 255 255 255;
-  --line: 226 226 222;
-  --ink: 28 28 30;
-  --muted: 107 107 112;
-  --accent-50: 238 242 255;
-  --accent-100: 224 231 255;
-  --accent-500: 99 102 241;
-  --accent-600: 79 70 229;
-  --accent-700: 67 56 202;
-  --danger: 200 40 40;
+  --surface-2: 233 234 240;
+  --line: 225 226 232;
+  --ink: 26 27 33;
+  --muted: 90 94 108;
+  --accent-50: 232 232 251;
+  --accent-100: 220 220 248;
+  --accent-500: 91 91 214;
+  --accent-600: 75 75 196;
+  --accent-700: 64 64 176;
+  --danger: 180 45 45;
   color-scheme: light;
 }
 
+/* Dunkel: nach dem System, außer die Person hat „Hell“ gewählt
+   (data-theme an <html>, lib/preferences/theme.ts) … */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: 18 18 20;
-    --surface: 28 28 31;
-    --line: 52 52 58;
-    --ink: 236 236 238;
-    --muted: 160 160 168;
-    --accent-50: 30 30 60;
-    --accent-100: 40 40 80;
-    --accent-500: 129 140 248;
-    --accent-600: 129 140 248;
-    --accent-700: 165 180 252;
-    --danger: 248 113 113;
+  :root:not([data-theme="hell"]) {
+    --bg: 19 20 24;
+    --sidebar: 26 28 34;
+    --surface: 31 33 40;
+    --surface-2: 42 45 58;
+    --line: 44 47 56;
+    --ink: 232 233 238;
+    --muted: 154 159 174;
+    --accent-50: 42 43 74;
+    --accent-100: 52 54 90;
+    --accent-500: 124 124 240;
+    --accent-600: 91 91 214;
+    --accent-700: 165 166 248;
+    --danger: 240 138 138;
     color-scheme: dark;
   }
+}
+
+/* … oder fest „Dunkel“. Dieselben Werte wie oben (tests/misc/project-colors.test.ts prüft das). */
+:root[data-theme="dunkel"] {
+  --bg: 19 20 24;
+  --sidebar: 26 28 34;
+  --surface: 31 33 40;
+  --surface-2: 42 45 58;
+  --line: 44 47 56;
+  --ink: 232 233 238;
+  --muted: 154 159 174;
+  --accent-50: 42 43 74;
+  --accent-100: 52 54 90;
+  --accent-500: 124 124 240;
+  --accent-600: 91 91 214;
+  --accent-700: 165 166 248;
+  --danger: 240 138 138;
+  color-scheme: dark;
 }
 
 html {
@@ -42,6 +68,7 @@ html {
 
 body {
   @apply bg-bg text-ink antialiased;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -72,8 +99,10 @@ body {
     padding-left: 0.875rem;
     padding-right: 0.875rem;
   }
-  /* Bildschirmtastatur offen: die untere Leiste nimmt dann nur Platz weg. */
-  body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), textarea, select, [contenteditable="true"]):focus) .bottom-nav {
+  /* Bildschirmtastatur offen: die untere Leiste nimmt dann nur Platz weg.
+     Erkannt über den sichtbaren Bereich (components/shell/keyboard-watch.tsx),
+     nicht über :focus — ein Feld kann den Fokus ohne Tastatur haben. */
+  html[data-tastatur="offen"] .bottom-nav {
     display: none;
   }
 }
@@ -93,9 +122,12 @@ body {
 /* Codeblöcke in Notizen (components/content/code-block.tsx): shiki setzt die
    hellen Farben inline, die dunklen als Variable --shiki-dark. */
 @media (prefers-color-scheme: dark) {
-  .md-code span[style] {
+  :root:not([data-theme="hell"]) .md-code span[style] {
     color: var(--shiki-dark) !important;
   }
+}
+:root[data-theme="dunkel"] .md-code span[style] {
+  color: var(--shiki-dark) !important;
 }
 
 /* PDF-Betrachter (components/content/pdf-viewer.tsx): Textebene von pdf.js
@@ -160,20 +192,39 @@ body {
 }
 
 @layer components {
+  /*
+   * Einstellungs-Karten nebeneinander statt als lange Liste: Spaltensatz mit
+   * höchstens drei Spalten, jede mindestens 26rem breit — schmal bleibt es
+   * eine Spalte. Karten werden nie umbrochen und füllen ihre Spalte (die
+   * feste Breite max-w-xl der einzelnen Karte gilt hier nicht).
+   */
+  .card-columns {
+    columns: 3 26rem;
+    column-gap: 1.5rem;
+  }
+  .card-columns > * {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+  .card-columns > .card {
+    max-width: none;
+  }
+  /* Fläche statt Rahmen: hell mit feiner Linie (sonst verschwimmt Weiß auf
+     Hellgrau), dunkel nur die Flächenstufe — wie im Entwurf. */
   .card {
-    @apply rounded-lg border border-line bg-surface p-4;
+    @apply rounded-xl border border-line bg-surface p-4 dark:border-transparent;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-bg disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-2 disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1 rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 dark:text-black;
+    @apply inline-flex items-center justify-center gap-1 rounded-lg bg-accent-600 px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-1 rounded-md border border-danger/40 px-3 py-1.5 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1 rounded-lg border border-danger/40 px-3 py-1.5 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50;
   }
   .input {
-    @apply w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500;
+    @apply w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 dark:bg-bg;
   }
   .label {
     @apply mb-1 block text-sm font-medium;
@@ -182,11 +233,15 @@ body {
     @apply text-sm text-muted;
   }
   .link {
-    @apply text-accent-600 hover:underline;
+    @apply text-accent-700 hover:underline;
+  }
+  /* Abschnittsüberschrift klein und gesperrt (Entwurf: „ZULETZT GEÄNDERT“). */
+  .section-label {
+    @apply text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted;
   }
   /* Abstand für die feste untere Leiste (nur schmal) samt sicherem Bereich. */
   .pb-bottom-nav {
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 640px) {
     .pb-bottom-nav {

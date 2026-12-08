@@ -32,6 +32,7 @@ import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -483,30 +484,47 @@ export async function renameDiagram(actor: Actor, diagramId: string, title: stri
  * Verschiebt eine Grafik innerhalb ihres Projekts an ein anderes Topic
  * (`topicId`) oder direkt ans Projekt (`null`). Mindestens EDITOR an Quelle
  * UND Ziel; ein Topic eines anderen Projekts gilt als nicht gefunden.
+ *
+ * Statt der Topic-Id auch ein Ziel `{ projectId, topicId }`: mit anderem
+ * Projekt wandert die Grafik über die Projektgrenze (lib/content/move.ts) —
+ * Versionen und Vorschaubild hängen an ihr, die Suchabschnitte wechseln in
+ * derselben Transaktion den Ort.
  */
-export async function moveDiagram(actor: Actor, diagramId: string, topicId: string | null): Promise<void> {
+export async function moveDiagram(actor: Actor, diagramId: string, target: string | null | MoveTarget, opts: { baseVersion?: number } = {}): Promise<{ projectId: string; topicId: string | null }> {
   const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
-  const target = topicId ? idSchema.parse(topicId) : null;
-  if (target === diagram.topicId) return;
-  // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404).
-  await requireContentRole(actor, { projectId: diagram.projectId, topicId: target }, "EDITOR");
+  const from = { projectId: diagram.projectId, topicId: diagram.topicId };
+  const wanted: MoveTarget = target !== null && typeof target === "object" ? target : { topicId: target };
+  let to: { projectId: string; topicId: string | null };
+  if (crossesProject(from, wanted)) {
+    to = await resolveCrossProjectTarget(actor, wanted);
+  } else {
+    const topicId = wanted.topicId ? idSchema.parse(wanted.topicId) : null;
+    if (topicId === diagram.topicId) return from;
+    // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404).
+    await requireContentRole(actor, { projectId: diagram.projectId, topicId }, "EDITOR");
+    to = { projectId: diagram.projectId, topicId };
+  }
   await prisma.$transaction(async (tx) => {
-    await tx.diagram.update({ where: { id: diagram.id }, data: { topicId: target } });
-    await publishDiagramMoved(diagram.id, diagram, { projectId: diagram.projectId, topicId: target }, tx);
+    await lockAtPlace(tx, "diagram", diagram.id, from, opts);
+    await tx.diagram.update({ where: { id: diagram.id }, data: { projectId: to.projectId, topicId: to.topicId } });
+    // Suchabschnitte in derselben Transaktion: der Rechtefilter stimmt sofort.
+    await moveIndex("DIAGRAM", diagram.id, to, tx);
+    await publishDiagramMoved(diagram.id, from, to, tx);
     await audit(
       {
         actor,
         action: "diagram.move",
         entityType: "Diagram",
         entityId: diagram.id,
-        projectId: diagram.projectId,
-        topicId: target,
-        details: { fromTopicId: diagram.topicId, toTopicId: target },
+        projectId: to.projectId,
+        topicId: to.topicId,
+        details: moveDetails(from, to),
       },
       tx,
     );
   });
-  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, projectId: diagram.projectId, topicId: target }); // Index: Ort neu (Rechtefilter)
+  await afterDiagramChange({ type: "upsert", diagramId: diagram.id, ...to }); // Index neu einstellen
+  return to;
 }
 
 /** Löscht eine Grafik samt Versionen. Mindestens EDITOR. */

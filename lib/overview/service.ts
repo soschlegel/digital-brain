@@ -17,7 +17,9 @@ import { createNote } from "@/lib/content/notes";
 import { titleFromText } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
 import { repoHref } from "@/lib/git/links";
+import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
+import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 
 export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO" | "BOOKMARK";
 
@@ -32,26 +34,37 @@ export type RecentItem = {
   action: string;
   /** Wer zuletzt geändert hat (Name oder E-Mail), falls bekannt. */
   who: string | null;
+  /** Kennung dieser Person — die Übersicht lässt eigene Änderungen ohne Namen. */
+  whoId: string | null;
   projectId: string;
   topicId: string | null;
   projectName: string;
+  /** Wirksame Farbe des Projekts (Punkt in der Zeile). */
+  projectColor: ProjectColor;
   topicName: string | null;
   place: ContentPlace;
 };
 
-type UserRef = { name: string | null; email: string } | null | undefined;
+type UserRef = { id: string; name: string | null; email: string } | null | undefined;
 
-function whoOf(u: UserRef): string | null {
-  return u ? (u.name ?? u.email) : null;
+function whoOf(u: UserRef): { who: string | null; whoId: string | null } {
+  return u ? { who: u.name ?? u.email, whoId: u.id } : { who: null, whoId: null };
 }
 
-const placeSelect = { project: { select: { slug: true, name: true } }, topic: { select: { slug: true, name: true } } } as const;
+const placeSelect = { project: { select: { slug: true, name: true, color: true } }, topic: { select: { slug: true, name: true } } } as const;
 
-type PlaceRow = { projectId: string; topicId: string | null; project: { slug: string; name: string }; topic: { slug: string; name: string } | null };
+type PlaceRow = { projectId: string; topicId: string | null; project: { slug: string; name: string; color: string | null }; topic: { slug: string; name: string } | null };
 
 function placeFields(r: PlaceRow) {
   const place: ContentPlace = { projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null };
-  return { projectId: r.projectId, topicId: r.topicId, projectName: r.project.name, topicName: r.topic?.name ?? null, place };
+  return {
+    projectId: r.projectId,
+    topicId: r.topicId,
+    projectName: r.project.name,
+    projectColor: projectColorOf({ id: r.projectId, color: r.project.color }),
+    topicName: r.topic?.name ?? null,
+    place,
+  };
 }
 
 export const RECENT_MAX = 50;
@@ -62,9 +75,23 @@ export const RECENT_MAX = 50;
  * Quellart liefert höchstens `limit` Zeilen (bereits gefiltert), danach wird
  * zusammengeführt und gekürzt.
  */
-export async function listRecentChanges(actor: Actor, opts: { limit?: number } = {}): Promise<RecentItem[]> {
+export async function listRecentChanges(
+  actor: Actor,
+  opts: {
+    limit?: number;
+    /** Nur dieser Ort (Übersicht eines Projekts bzw. Topics): `topicId` fehlt = Projekt samt sichtbaren Topics. */
+    place?: { projectId: string; topicId?: string | null };
+  } = {},
+): Promise<RecentItem[]> {
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 15)), RECENT_MAX);
-  const where = await readableWhere(actor);
+  const readable = await readableWhere(actor, opts.place ? { projectId: opts.place.projectId } : {});
+  // Über alle Orte: ohne die Projekte, die die Person ausgeblendet hat (am Ort selbst zählt das nicht).
+  const hidden = opts.place ? [] : [...(await hiddenProjectIds(actor.userId))];
+  const where = opts.place
+    ? { AND: [readable, { projectId: opts.place.projectId, ...(opts.place.topicId !== undefined ? { topicId: opts.place.topicId } : {}) }] }
+    : hidden.length
+      ? { AND: [readable, { projectId: { notIn: hidden } }] }
+      : readable;
 
   const [notes, files, diagrams, repos, bookmarks] = await Promise.all([
     prisma.note.findMany({
@@ -79,7 +106,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        updatedBy: { select: { name: true, email: true } },
+        updatedBy: { select: { id: true, name: true, email: true } },
       },
     }),
     prisma.fileEntry.findMany({
@@ -95,7 +122,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { id: true, name: true, email: true } } } },
       },
     }),
     prisma.diagram.findMany({
@@ -110,7 +137,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { name: true, email: true } } } },
+        versions: { orderBy: { version: "desc" }, take: 1, select: { author: { select: { id: true, name: true, email: true } } } },
       },
     }),
     prisma.repo.findMany({
@@ -131,19 +158,19 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         projectId: true,
         topicId: true,
         ...placeSelect,
-        updatedBy: { select: { name: true, email: true } },
+        updatedBy: { select: { id: true, name: true, email: true } },
       },
     }),
   ]);
 
   // Wer hat zuletzt gepusht? Steht nur im AuditLog (Kanal API-Key).
-  const pushers = new Map<string, string | null>();
+  const pushers = new Map<string, ReturnType<typeof whoOf>>();
   if (repos.length > 0) {
     const logs = await prisma.auditLog.findMany({
       where: { action: "repo.push", entityType: "Repo", entityId: { in: repos.map((r) => r.id) } },
       orderBy: { createdAt: "desc" },
       take: repos.length * 5,
-      select: { entityId: true, user: { select: { name: true, email: true } } },
+      select: { entityId: true, user: { select: { id: true, name: true, email: true } } },
     });
     for (const l of logs) if (!pushers.has(l.entityId)) pushers.set(l.entityId, whoOf(l.user));
   }
@@ -158,7 +185,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: noteHref(p.place, n.id),
         at: n.updatedAt,
         action: n.version === 1 ? "angelegt" : "geändert",
-        who: whoOf(n.updatedBy),
+        ...whoOf(n.updatedBy),
         ...p,
       };
     }),
@@ -171,7 +198,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: fileHref(p.place, f.id),
         at: f.updatedAt,
         action: f.version === 1 ? "hochgeladen" : "geändert",
-        who: whoOf(f.versions[0]?.author),
+        ...whoOf(f.versions[0]?.author),
         ...p,
       };
     }),
@@ -184,7 +211,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: `${contentBase(p.place)}/grafiken/${d.id}`,
         at: d.updatedAt,
         action: d.version === 1 ? "angelegt" : "geändert",
-        who: whoOf(d.versions[0]?.author),
+        ...whoOf(d.versions[0]?.author),
         ...p,
       };
     }),
@@ -197,7 +224,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: repoHref(p.place, r.slug),
         at: r.lastPushedAt!,
         action: "Push",
-        who: pushers.get(r.id) ?? null,
+        ...(pushers.get(r.id) ?? whoOf(null)),
         ...p,
       };
     }),
@@ -211,7 +238,7 @@ export async function listRecentChanges(actor: Actor, opts: { limit?: number } =
         href: bookmarkHref(p.place, b.id),
         at: b.updatedAt,
         action: b.version === 1 ? "gespeichert" : "geändert",
-        who: whoOf(b.updatedBy),
+        ...whoOf(b.updatedBy),
         ...p,
       };
     }),

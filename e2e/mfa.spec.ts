@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, loginAsAdmin, uid, expand } from "./support/helpers";
 import { completeMfaSetup, freshCode, loginWithMfa, logout } from "./support/mfa";
 
 /** Neuer Nutzer (vom Standard-Admin eingeladen) in eigenem Browser-Kontext, noch ohne MFA. */
@@ -125,6 +125,7 @@ test("halbe Sitzung erreicht keine geschützte Seite, keine Server Action und ke
       await route.continue();
     }
   });
+  await expand(full, "new-project");
   await full.locator("#new-project-name").fill(name);
   await full.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect.poll(() => cap.v !== undefined).toBe(true);

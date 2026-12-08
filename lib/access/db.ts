@@ -5,21 +5,37 @@
  */
 import type { MemberRole, Prisma, Project, Topic } from "@prisma/client";
 
-import { AccessDeniedError, NotFoundError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 
 import {
+  archiveAllows,
   atLeast,
+  canArchiveProject,
+  canCommitToRepo,
+  canCreateTopic,
   canManageProject,
+  canManagePublicShare,
   canManageTopic,
+  canSharePublicly,
+  canConfigureGithubBackup,
+  publicShareCreatorEntitled,
+  canDeletePrivateProjectAsAdmin,
+  canRunGithubBackup,
+  canExportContent,
+  canOverseePrivateProjects,
   canSeeProject,
+  canSetProjectPrivacy,
   canUseTransfer,
   effectiveContentRole,
   effectiveProjectRole,
   effectiveTopicRole,
+  roleRank,
   userProjectRole,
   userTopicRole,
   visibleTopicIds,
+  type ManageAction,
+  type RepoKindForAccess,
   type TransferAction,
 } from "./rules";
 import type { Actor, ProjectAccessContext } from "./types";
@@ -50,6 +66,8 @@ export async function loadProjectContext(
     ctx: {
       projectId,
       ownerId: project.ownerId,
+      isPrivate: project.isPrivate,
+      archived: project.archivedAt !== null,
       projectRole: members[0]?.role ?? null,
       topicRoles: new Map(topicMembers.map((m) => [m.topicId, m.role])),
       topicIds: project.topics.map((t) => t.id),
@@ -79,7 +97,18 @@ export type ProjectView = {
   role: MemberRole;
   /** Rolle je sichtbarem Topic. */
   topicRoles: Map<string, MemberRole>;
+  /**
+   * Verwaltungsrecht (Einstellungsseiten sichtbar). In einem archivierten
+   * Projekt nur noch zum Ansehen, Wiederherstellen und Löschen — ändern
+   * zeigt `canChange`.
+   */
   canManage: boolean;
+  /** Verwalten UND ändern (Regel 7: nicht in archivierten Projekten). */
+  canChange: boolean;
+  /** Archiviert (Regel 7): Inhalte für alle nur lesbar. */
+  archived: boolean;
+  /** Darf archivieren bzw. wiederherstellen (`canArchiveProject`). */
+  canArchive: boolean;
   ctx: ProjectAccessContext;
 };
 
@@ -87,12 +116,16 @@ function toView(actor: Actor, project: ProjectWithTopics, ctx: ProjectAccessCont
   const visible = new Set(visibleTopicIds(actor, ctx));
   const { topics, ...rest } = project;
   const shown = topics.filter((t) => visible.has(t.id));
+  const canManage = canManageProject(actor, ctx);
   return {
     project: rest,
     topics: shown,
     role: effectiveProjectRole(actor, ctx),
     topicRoles: new Map(shown.map((t) => [t.id, effectiveTopicRole(actor, ctx, t.id)])),
-    canManage: canManageProject(actor, ctx),
+    canManage,
+    canChange: canManage && archiveAllows(ctx, "change"),
+    archived: ctx.archived,
+    canArchive: canArchiveProject(actor, ctx),
     ctx,
   };
 }
@@ -116,17 +149,15 @@ export async function requireProjectViewBySlug(actor: Actor, slug: string): Prom
 
 /** Alle Projekte, die der Akteur sehen darf, nach Name sortiert. */
 export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> {
-  // Vorauswahl in SQL, Entscheidung in den Regeln. Admins sehen alles.
-  let where: Prisma.ProjectWhereInput = {};
-  if (actor.userRole !== "ADMIN") {
-    where = {
-      OR: [
-        { ownerId: actor.userId },
-        { members: { some: { userId: actor.userId } } },
-        { topics: { some: { members: { some: { userId: actor.userId } } } } },
-      ],
-    };
-  }
+  // Vorauswahl in SQL, Entscheidung in den Regeln. Admins sehen alle nicht
+  // privaten Projekte; private nur wie jeder andere über Eigentum/Mitgliedschaft.
+  const related: Prisma.ProjectWhereInput[] = [
+    { ownerId: actor.userId },
+    { members: { some: { userId: actor.userId } } },
+    { topics: { some: { members: { some: { userId: actor.userId } } } } },
+  ];
+  if (actor.userRole === "ADMIN") related.push({ isPrivate: false });
+  let where: Prisma.ProjectWhereInput = { OR: related };
   if (actor.kind === "apiKey") {
     const projectIds = actor.scopes.flatMap((s) => (s.projectId ? [s.projectId] : []));
     const topicIds = actor.scopes.flatMap((s) => (s.topicId ? [s.topicId] : []));
@@ -152,6 +183,8 @@ export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> 
     const ctx: ProjectAccessContext = {
       projectId: p.id,
       ownerId: p.ownerId,
+      isPrivate: p.isPrivate,
+      archived: p.archivedAt !== null,
       projectRole: members[0]?.role ?? null,
       topicRoles: new Map(p.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
       topicIds: p.topics.map((t) => t.id),
@@ -166,15 +199,17 @@ export async function requireTopicView(
   actor: Actor,
   projectId: string,
   topicSlug: string,
-): Promise<{ view: ProjectView; topic: Topic; role: MemberRole; canManage: boolean }> {
+): Promise<{ view: ProjectView; topic: Topic; role: MemberRole; canManage: boolean; canChange: boolean }> {
   const view = await requireProjectView(actor, projectId);
   const topic = view.topics.find((t) => t.slug === topicSlug);
   if (!topic) throw new NotFoundError("Topic nicht gefunden.");
+  const canManage = canManageTopic(actor, view.ctx, topic.id);
   return {
     view,
     topic,
     role: view.topicRoles.get(topic.id) ?? "NONE",
-    canManage: canManageTopic(actor, view.ctx, topic.id),
+    canManage,
+    canChange: canManage && archiveAllows(view.ctx, "change"),
   };
 }
 
@@ -184,33 +219,140 @@ export type ContentTarget = { projectId: string; topicId?: string | null };
  * Prüft das Recht an einem Inhalt (Notiz, Datei, Grafik, Repo, Suche) mit
  * optionalem Topic. Unsichtbar → NotFoundError, sichtbar aber zu wenig Recht
  * → AccessDeniedError. Liefert die wirksame Rolle.
+ *
+ * Archiviertes Projekt (Regel 7): Wer mehr als Lesen verlangt — oder mit
+ * `changes` etwas am Ort ändert, wofür sonst Leserecht genügt (Termin in den
+ * eigenen Kalender eintragen merkt das an der Notiz) —, bekommt
+ * ArchivedProjectError mit eindeutiger Meldung. Nur wer den Ort sieht,
+ * erfährt so, dass er archiviert ist.
  */
-export async function requireContentRole(actor: Actor, target: ContentTarget, min: MemberRole): Promise<MemberRole> {
+export async function requireContentRole(actor: Actor, target: ContentTarget, min: MemberRole, opts: { changes?: boolean } = {}): Promise<MemberRole> {
   const loaded = await loadProjectContext(actor, target.projectId);
   if (!loaded) throw new NotFoundError();
   if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
   const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
   if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  if (loaded.ctx.archived && (opts.changes || roleRank(min) > roleRank("VIEWER"))) throw new ArchivedProjectError();
   if (!atLeast(role, min)) throw new AccessDeniedError();
   return role;
 }
 
-/** Projektverwaltung (Mitglieder, Einstellungen, Löschen, Topics anlegen). */
-export async function requireProjectManager(actor: Actor, projectId: string): Promise<ProjectView> {
+/**
+ * Ziel eines Verschiebens in ein ANDERES Projekt: verlangt dort dasselbe
+ * Recht wie Anlegen (EDITOR, beim API-Key also WRITE-Scope). Jeder
+ * Fehlschlag — unbekannt, unsichtbar, nur lesbar, Topic gehört nicht zum
+ * Projekt — meldet einheitlich „nicht gefunden“: Ziele ohne Schreibrecht
+ * sind nicht wählbar, und eine Id soll nicht verraten, ob es den Ort gibt.
+ */
+export async function requireMoveTarget(actor: Actor, target: { projectId: string; topicId: string | null }): Promise<MemberRole> {
+  try {
+    return await requireContentRole(actor, target, "EDITOR");
+  } catch (err) {
+    // Archiviertes, aber sichtbares Ziel: eindeutige Meldung statt „nicht gefunden“ (verrät nichts Unsichtbares).
+    if (err instanceof ArchivedProjectError) throw err;
+    if (err instanceof NotFoundError || err instanceof AccessDeniedError) throw new NotFoundError("Ziel nicht gefunden.");
+    throw err;
+  }
+}
+
+/** Ein Ort, an dem der Akteur schreiben darf (Projekt direkt bzw. Topic). */
+export type WritablePlace = { topicId: string | null; topicName: string | null; topicSlug: string | null };
+
+export type WritableProject = {
+  id: string;
+  name: string;
+  slug: string;
+  isPrivate: boolean;
+  places: WritablePlace[];
+};
+
+/**
+ * Alle Orte mit mindestens EDITOR — Auswahl „Verschieben“ über
+ * Projektgrenzen. Gleiche Regeln wie überall (private Projekte, Scopes eines
+ * API-Keys); Projekte ohne beschreibbaren Ort fehlen ganz.
+ */
+export async function listWritablePlaces(actor: Actor): Promise<WritableProject[]> {
+  const out: WritableProject[] = [];
+  for (const v of await listVisibleProjects(actor)) {
+    const places: WritablePlace[] = [];
+    if (atLeast(v.role, "EDITOR")) places.push({ topicId: null, topicName: null, topicSlug: null });
+    for (const t of v.topics) {
+      if (atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR")) places.push({ topicId: t.id, topicName: t.name, topicSlug: t.slug });
+    }
+    if (places.length > 0) out.push({ id: v.project.id, name: v.project.name, slug: v.project.slug, isPrivate: v.project.isPrivate, places });
+  }
+  return out;
+}
+
+/**
+ * Projektverwaltung (Mitglieder, Einstellungen, Löschen, Topics löschen).
+ * `action` sagt, was geschehen soll (Regel 7): Standard `change` ist in
+ * einem archivierten Projekt gesperrt; `view` (Mitglieder ansehen) und
+ * `lifecycle` (Löschen) bleiben erlaubt.
+ */
+export async function requireProjectManager(actor: Actor, projectId: string, action: ManageAction = "change"): Promise<ProjectView> {
   const view = await requireProjectView(actor, projectId);
   if (!view.canManage) throw new AccessDeniedError();
+  if (!archiveAllows(view.ctx, action)) throw new ArchivedProjectError();
   return view;
 }
 
-/** Topic-Verwaltung (Umbenennen, Mitglieder). */
-export async function requireTopicManager(actor: Actor, topicId: string): Promise<{ view: ProjectView; topic: Topic }> {
+/**
+ * Commit in ein Repo über die App (Regel 5b, canCommitToRepo). Unsichtbar →
+ * NotFoundError; archiviert → ArchivedProjectError; Spiegel, fehlender
+ * Schalter am Key oder zu wenig Recht → AccessDeniedError mit Grund (der Ort
+ * ist dann ohnehin sichtbar).
+ */
+export async function requireRepoCommitter(
+  actor: Actor,
+  repo: { projectId: string; topicId: string | null; kind: RepoKindForAccess },
+): Promise<MemberRole> {
+  const loaded = await loadProjectContext(actor, repo.projectId);
+  if (!loaded) throw new NotFoundError();
+  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  if (canCommitToRepo(actor, loaded.ctx, repo)) return role;
+  if (loaded.ctx.archived) throw new ArchivedProjectError();
+  if (repo.kind !== "HOSTED") throw new AccessDeniedError("Dieses Repo ist ein Spiegel und schreibgeschützt.");
+  if (actor.kind === "apiKey" && actor.repoWrite !== true) {
+    throw new AccessDeniedError("Dieser API-Key darf nicht in Repos schreiben (Schalter „Darf in Repos schreiben“ ist aus).");
+  }
+  throw new AccessDeniedError("Kein Schreibrecht an diesem Repo.");
+}
+
+/** Topic anlegen: Web-Sitzung als Projekt-Manager oder Key nach der engen Ausnahme (rules.ts, canCreateTopic). */
+export async function requireTopicCreator(actor: Actor, projectId: string): Promise<ProjectView> {
+  const view = await requireProjectView(actor, projectId);
+  if (!canCreateTopic(actor, view.ctx)) throw view.ctx.archived ? new ArchivedProjectError() : new AccessDeniedError();
+  return view;
+}
+
+/** Topic-Verwaltung (Umbenennen, Mitglieder); `action` wie bei requireProjectManager. */
+export async function requireTopicManager(actor: Actor, topicId: string, action: ManageAction = "change"): Promise<{ view: ProjectView; topic: Topic }> {
   const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
   if (!t) throw new NotFoundError("Topic nicht gefunden.");
   const view = await requireProjectView(actor, t.projectId);
   const topic = view.topics.find((x) => x.id === topicId);
   if (!topic) throw new NotFoundError("Topic nicht gefunden.");
   if (!canManageTopic(actor, view.ctx, topicId)) throw new AccessDeniedError();
+  if (!archiveAllows(view.ctx, action)) throw new ArchivedProjectError();
   return { view, topic };
+}
+
+/**
+ * Archivieren bzw. Wiederherstellen (Regel 7, `canArchiveProject`):
+ * Verwaltende über Web, in privaten Projekten nur der Eigentümer.
+ * Unsichtbar → 404, sichtbar ohne Recht → 403.
+ */
+export async function requireProjectArchiver(actor: Actor, projectId: string): Promise<ProjectView> {
+  const view = await requireProjectView(actor, projectId);
+  if (!view.canArchive) {
+    throw new AccessDeniedError(
+      view.project.isPrivate ? "Ein privates Projekt archiviert nur der Eigentümer." : "Archivieren dürfen nur die Verwalter des Projekts.",
+    );
+  }
+  return view;
 }
 
 /**
@@ -226,6 +368,15 @@ export async function readableScope(
 ): Promise<{ projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] }> {
   let views = await listVisibleProjects(actor);
   if (opts.projectId) views = views.filter((v) => v.project.id === opts.projectId);
+  return scopeOfViews(views);
+}
+
+/**
+ * Wie `readableScope`, aber aus bereits geladenen Sichten (`listVisibleProjects`)
+ * — für Aufrufer, die die Sichten ohnehin brauchen (Seitenleiste), damit die
+ * Rechte nicht zweimal geladen werden.
+ */
+export function scopeOfViews(views: ProjectView[]): { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] } {
   const projectIds: string[] = [];
   const hiddenTopicIds: string[] = [];
   const topicIds: string[] = [];
@@ -249,7 +400,19 @@ export async function readableWhere(
   actor: Actor,
   opts: { projectId?: string } = {},
 ): Promise<{ OR: Array<Record<string, unknown>> }> {
-  const s = await readableScope(actor, opts);
+  return readableWhereOfScope(await readableScope(actor, opts));
+}
+
+/**
+ * Wie `readableWhere`, aber aus bereits geladenen Sichten
+ * (`listVisibleProjects`) — für Aufrufer, die die Sichten ohnehin brauchen
+ * (Notizen-Baum), damit die Rechte nicht zweimal geladen werden.
+ */
+export function readableWhereOfViews(views: ProjectView[]): { OR: Array<Record<string, unknown>> } {
+  return readableWhereOfScope(scopeOfViews(views));
+}
+
+function readableWhereOfScope(s: { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] }): { OR: Array<Record<string, unknown>> } {
   return {
     OR: [
       {
@@ -273,7 +436,7 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
   const userSelect = { id: true, name: true, email: true, status: true } as const;
   const project = await db.project.findUnique({
     where: { id: target.projectId },
-    select: { ownerId: true, owner: { select: userSelect }, members: { select: { role: true, user: { select: userSelect } } }, topics: { select: { id: true } } },
+    select: { ownerId: true, isPrivate: true, archivedAt: true, owner: { select: userSelect }, members: { select: { role: true, user: { select: userSelect } } }, topics: { select: { id: true } } },
   });
   if (!project) return [];
   const topicId = target.topicId ?? null;
@@ -286,6 +449,8 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
     const ctx: ProjectAccessContext = {
       projectId: target.projectId,
       ownerId: project.ownerId,
+      isPrivate: project.isPrivate,
+      archived: project.archivedAt !== null,
       projectRole: project.members.find((m) => m.user.id === u.id)?.role ?? null,
       topicRoles: new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
       topicIds: project.topics.map((t) => t.id),
@@ -323,52 +488,340 @@ export type SubjectProjectAccess = {
   topics: SubjectTopicAccess[];
 };
 
+export type UserAccessOverview = {
+  /** Projekte, die der handelnde Admin verwalten darf, mit den Rechten des Nutzers. */
+  projects: SubjectProjectAccess[];
+  /**
+   * Private Projekte, die der handelnde Admin NICHT verwalten darf und in
+   * denen der Nutzer Eigentümer ist oder etwas sieht — nur als Zahl, ohne
+   * Namen, Topics und Rollen.
+   */
+  hiddenPrivateCount: number;
+};
+
 /**
  * Rechte EINES Nutzers in allen Projekten der Instanz — für die
  * Benutzerverwaltung. Bewertet mit denselben Regeln wie jede Anfrage
  * (`userProjectRole`, `userTopicRole`, `canSeeProject`), als Web-Sitzung des
  * Nutzers, also ohne Key-Beschränkung. Wer das sehen darf (nur Admins),
  * prüft der aufrufende Dienst.
+ *
+ * Gefiltert nach dem HANDELNDEN (`viewer`): Ein privates Projekt erscheint
+ * nur, wenn der Handelnde es selbst verwalten darf (sonst verrieten Namen
+ * von Projekt und Topics und die Mitgliederstruktur etwas, und zuweisen
+ * könnte er dort ohnehin nichts); darin nur die Topics, die er selbst sieht.
+ * Sonst zählt es nur mit, falls der Nutzer dort Zugang hat.
  */
-export async function describeUserAccess(subject: { userId: string; userRole: Actor["userRole"] }): Promise<SubjectProjectAccess[]> {
+export async function describeUserAccess(
+  viewer: Actor,
+  subject: { userId: string; userRole: Actor["userRole"] },
+): Promise<UserAccessOverview> {
+  const userIds = [...new Set([subject.userId, viewer.userId])];
   const [projects, topicMembers] = await Promise.all([
     prisma.project.findMany({
       orderBy: { name: "asc" },
       include: {
         topics: { orderBy: { name: "asc" } },
-        members: { where: { userId: subject.userId }, select: { role: true } },
+        members: { where: { userId: { in: userIds } }, select: { userId: true, role: true } },
       },
     }),
-    prisma.topicMember.findMany({ where: { userId: subject.userId }, select: { topicId: true, role: true } }),
+    prisma.topicMember.findMany({ where: { userId: { in: userIds } }, select: { userId: true, topicId: true, role: true } }),
   ]);
-  const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
+  const rolesOf = (userId: string) => new Map(topicMembers.filter((m) => m.userId === userId).map((m) => [m.topicId, m.role]));
+  const subjectTopicRoles = rolesOf(subject.userId);
+  const viewerTopicRoles = rolesOf(viewer.userId);
   const who: Actor = { kind: "session", userId: subject.userId, userRole: subject.userRole };
-  return projects.map((p) => {
+  const out: SubjectProjectAccess[] = [];
+  let hiddenPrivateCount = 0;
+  for (const p of projects) {
     const { members, topics, ...project } = p;
-    const ctx: ProjectAccessContext = {
+    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext => ({
       projectId: p.id,
       ownerId: p.ownerId,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
+      isPrivate: p.isPrivate,
+      archived: p.archivedAt !== null,
+      projectRole: members.find((m) => m.userId === userId)?.role ?? null,
+      topicRoles: new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!])),
       topicIds: topics.map((t) => t.id),
-    };
-    const superior: RoleSource | null = subject.userRole === "ADMIN" ? "admin" : p.ownerId === subject.userId ? "owner" : null;
-    const effective = userProjectRole(who, ctx);
-    return {
+    });
+    const ctx = contextFor(subject.userId, subjectTopicRoles);
+    const visible = canSeeProject(who, ctx);
+    const isOwner = p.ownerId === subject.userId;
+    let shownTopics = topics;
+    if (p.isPrivate) {
+      const viewerCtx = contextFor(viewer.userId, viewerTopicRoles);
+      if (!canManageProject(viewer, viewerCtx)) {
+        if (visible || isOwner) hiddenPrivateCount++;
+        continue;
+      }
+      const viewerTopics = new Set(visibleTopicIds(viewer, viewerCtx));
+      shownTopics = topics.filter((t) => viewerTopics.has(t.id));
+    }
+    // Herkunft „Admin“ nur, wo die Admin-Rolle wirklich zählt (nicht in privaten Projekten).
+    const superior: RoleSource | null = isOwner ? "owner" : subject.userRole === "ADMIN" && !p.isPrivate ? "admin" : null;
+    out.push({
       project,
       projectRole: ctx.projectRole,
-      effective,
+      effective: userProjectRole(who, ctx),
       source: superior ?? (ctx.projectRole ? "project" : "none"),
-      isOwner: p.ownerId === subject.userId,
-      visible: canSeeProject(who, ctx),
-      topics: topics.map((topic) => {
+      isOwner,
+      visible,
+      topics: shownTopics.map((topic) => {
         const topicRole = ctx.topicRoles.get(topic.id) ?? null;
         const eff = userTopicRole(who, ctx, topic.id);
         const source: RoleSource = superior ?? (topicRole ? "topic" : ctx.projectRole ? "project" : "none");
         return { topic, topicRole, effective: eff, source };
       }),
+    });
+  }
+  return { projects: out, hiddenPrivateCount };
+}
+
+// ---------------------------------------------------------------------------
+// Private Projekte
+// ---------------------------------------------------------------------------
+
+/**
+ * Privat-Schalter eines Projekts: nur der Eigentümer über Web
+ * (`canSetProjectPrivacy`). Unsichtbar → 404, sichtbar ohne Recht → 403.
+ */
+export async function requireProjectPrivacyOwner(actor: Actor, projectId: string): Promise<ProjectView> {
+  const view = await requireProjectView(actor, projectId);
+  if (view.archived && actor.kind === "session" && actor.userId === view.project.ownerId) throw new ArchivedProjectError();
+  if (!canSetProjectPrivacy(actor, view.ctx)) throw new AccessDeniedError("Nur der Eigentümer kann ein Projekt privat schalten.");
+  return view;
+}
+
+/** Was ein Admin von einem privaten Projekt erfährt — bewusst nicht mehr. */
+export type HiddenPrivateProject = {
+  id: string;
+  name: string;
+  owner: { name: string | null; email: string };
+  createdAt: Date;
+};
+
+/**
+ * Private Projekte, die der Admin NICHT ohnehin sehen darf (kein Eigentum,
+ * keine Mitgliedschaft mit Leserecht) — nur Id, Name, Eigentümer und
+ * Anlagedatum. Keine Beschreibung, kein Kurzname (keine Adresse), keine
+ * Topics, keine Zähler, keine Mitglieder.
+ */
+export async function listHiddenPrivateProjects(actor: Actor): Promise<HiddenPrivateProject[]> {
+  if (!canOverseePrivateProjects(actor)) throw new AccessDeniedError();
+  const [rows, topicMembers] = await Promise.all([
+    prisma.project.findMany({
+      where: { isPrivate: true },
+      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        ownerId: true,
+        isPrivate: true,
+        archivedAt: true,
+        createdAt: true,
+        owner: { select: { name: true, email: true } },
+        topics: { select: { id: true } },
+        members: { where: { userId: actor.userId }, select: { role: true } },
+      },
+    }),
+    prisma.topicMember.findMany({ where: { userId: actor.userId, topic: { project: { isPrivate: true } } }, select: { topicId: true, role: true } }),
+  ]);
+  const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
+  const out: HiddenPrivateProject[] = [];
+  for (const r of rows) {
+    const ctx: ProjectAccessContext = {
+      projectId: r.id,
+      ownerId: r.ownerId,
+      isPrivate: r.isPrivate,
+      archived: r.archivedAt !== null,
+      projectRole: r.members[0]?.role ?? null,
+      topicRoles: new Map(r.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
+      topicIds: r.topics.map((t) => t.id),
     };
+    if (canSeeProject(actor, ctx)) continue;
+    out.push({ id: r.id, name: r.name, owner: { name: r.owner.name, email: r.owner.email }, createdAt: r.createdAt });
+  }
+  return out;
+}
+
+/**
+ * Löschen eines privaten Projekts durch einen Admin ohne Einblick
+ * (`canDeletePrivateProjectAsAdmin`). Nicht private oder unbekannte Projekte:
+ * NotFoundError — die gewöhnliche Löschung läuft über requireProjectManager.
+ * Liefert nur, was die Bestätigung braucht.
+ */
+export async function requirePrivateProjectAdminDelete(actor: Actor, projectId: string): Promise<{ id: string; name: string; ownerId: string }> {
+  if (!canOverseePrivateProjects(actor)) throw new AccessDeniedError();
+  const p = await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, name: true, ownerId: true, isPrivate: true } });
+  if (!p || !canDeletePrivateProjectAsAdmin(actor, p)) throw new NotFoundError("Privates Projekt nicht gefunden.");
+  return { id: p.id, name: p.name, ownerId: p.ownerId };
+}
+
+/** Export als ZIP: nur Web-Sitzung (Regel canExportContent), sonst AccessDeniedError. */
+export function requireExportAccess(actor: Actor): void {
+  if (!canExportContent(actor)) throw new AccessDeniedError("Exportieren geht nur in der Web-Oberfläche, nicht mit einem API-Key.");
+}
+
+// ---------------------------------------------------------------------------
+// Sicherung nach GitHub (lib/github-backup)
+// ---------------------------------------------------------------------------
+
+export type GithubBackupAccess = {
+  /** Wirksame Rolle am Ort (mindestens VIEWER, sonst gäbe es NotFoundError). */
+  role: MemberRole;
+  canConfigure: boolean;
+  canRun: boolean;
+  /** Projekt archiviert (Regel 7): Sicherung ruht, nichts einrichten oder auslösen. */
+  archived: boolean;
+};
+
+/**
+ * Stand der Sicherung ansehen: Leserecht am Ort (unsichtbar → 404). Liefert
+ * dazu, ob der Akteur einrichten bzw. auslösen darf (Regeln
+ * canConfigureGithubBackup, canRunGithubBackup).
+ */
+export async function requireGithubBackupView(actor: Actor, target: ContentTarget): Promise<GithubBackupAccess> {
+  const loaded = await loadProjectContext(actor, target.projectId);
+  if (!loaded) throw new NotFoundError();
+  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return {
+    role,
+    canConfigure: canConfigureGithubBackup(actor, loaded.ctx, target.topicId),
+    canRun: canRunGithubBackup(actor, loaded.ctx, target.topicId),
+    archived: loaded.ctx.archived,
+  };
+}
+
+/** Ziel einrichten/ändern/entfernen; sonst 404 (unsichtbar) bzw. 403. */
+export async function requireGithubBackupConfig(actor: Actor, target: ContentTarget): Promise<void> {
+  const access = await requireGithubBackupView(actor, target);
+  if (access.archived) throw new ArchivedProjectError();
+  if (!access.canConfigure) {
+    throw new AccessDeniedError(
+      actor.kind === "apiKey"
+        ? "Das Sicherungsziel lässt sich nur in der Web-Oberfläche einrichten."
+        : "Das Sicherungsziel richten nur Verwalter dieses Ortes ein — in privaten Projekten nur der Eigentümer.",
+    );
+  }
+}
+
+/** Sicherung auslösen: ab EDITOR (API-Key: WRITE-Scope); sonst 404 bzw. 403. */
+export async function requireGithubBackupRun(actor: Actor, target: ContentTarget): Promise<void> {
+  const access = await requireGithubBackupView(actor, target);
+  if (access.archived) throw new ArchivedProjectError();
+  if (!access.canRun) throw new AccessDeniedError("Sichern braucht Schreibrecht an diesem Ort.");
+}
+
+/**
+ * Für den Lauf im Worker: Akteur der Person, die das Ziel eingerichtet hat —
+ * als Web-Sitzung bewertet (ohne Key-Grenzen), mit ihren Rechten zum
+ * Zeitpunkt des Laufs. Fehlt sie, ist sie gesperrt oder hat sie das
+ * Verwaltungsrecht am Ort verloren: AccessDeniedError mit verständlicher
+ * Meldung — dann wird nichts gesichert. Der Umfang des Laufs folgt danach
+ * ihrem Leserecht (readableWhere im Export-Plan).
+ */
+export async function githubBackupRunActor(configuredById: string | null, target: ContentTarget): Promise<Actor> {
+  const lost = "Die Person, die das Ziel eingerichtet hat, darf es nicht mehr verwalten — bitte das Ziel neu einrichten lassen.";
+  if (!configuredById) throw new AccessDeniedError(lost);
+  const user = await prisma.user.findUnique({ where: { id: configuredById }, select: { id: true, role: true, status: true } });
+  if (!user || user.status === "BLOCKED") throw new AccessDeniedError(lost);
+  const actor: Actor = { kind: "session", userId: user.id, userRole: user.role };
+  const loaded = await loadProjectContext(actor, target.projectId);
+  if (!loaded || !canConfigureGithubBackup(actor, loaded.ctx, target.topicId)) throw new AccessDeniedError(lost);
+  return actor;
+}
+
+// ---------------------------------------------------------------------------
+// Öffentliche Teilen-Links (Regel 8, lib/shares)
+// ---------------------------------------------------------------------------
+
+export type PublicShareAccess = {
+  /** Wirksame Rolle am Ort (mindestens VIEWER, sonst NotFoundError). */
+  role: MemberRole;
+  /** Darf hier einen neuen öffentlichen Link anlegen (`canSharePublicly`). */
+  canShare: boolean;
+  archived: boolean;
+  isPrivate: boolean;
+  ctx: ProjectAccessContext;
+};
+
+/**
+ * Ort eines Inhalts für die Teilen-Funktion: Leserecht nötig (unsichtbar →
+ * 404); liefert, ob der Akteur hier teilen darf. Der Instanz-Schalter kommt
+ * vom Aufrufer (lib/shares/settings.ts — lib/access hängt von keinem
+ * Fachbereich ab).
+ */
+export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean }, db: Db = prisma): Promise<PublicShareAccess> {
+  const loaded = await loadProjectContext(actor, target.projectId, db);
+  if (!loaded) throw new NotFoundError();
+  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return {
+    role,
+    canShare: canSharePublicly(actor, loaded.ctx, target.topicId, opts),
+    archived: loaded.ctx.archived,
+    isPrivate: loaded.ctx.isPrivate,
+    ctx: loaded.ctx,
+  };
+}
+
+/** Anlegen eines öffentlichen Links; sonst 404 (unsichtbar), ArchivedProjectError bzw. 403 mit Grund. */
+export async function requirePublicShareCreator(actor: Actor, target: ContentTarget, opts: { enabled: boolean }): Promise<PublicShareAccess> {
+  if (actor.kind !== "session") throw new AccessDeniedError("Öffentliche Links lassen sich nur in der Web-Oberfläche anlegen, nicht mit einem API-Key.");
+  // Ausgeschaltet: wie „gibt es nicht“ — die Funktion ist dann unsichtbar.
+  if (!opts.enabled) throw new NotFoundError();
+  const access = await publicShareAccess(actor, target, opts);
+  if (access.archived) throw new ArchivedProjectError();
+  if (!access.canShare) {
+    throw new AccessDeniedError(
+      access.isPrivate ? "In einem privaten Projekt teilt nur der Eigentümer öffentlich." : "Öffentlich teilen darf, wer hier bearbeiten darf.",
+    );
+  }
+  return access;
+}
+
+/** Was zum Verwalten eines Links nötig ist. */
+export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
+
+/**
+ * Welche der Links darf der Akteur verwalten (ansehen mit Abrufzahlen,
+ * widerrufen)? Liefert die Teilmenge in gleicher Reihenfolge. Ein Kontext je
+ * Projekt; unbekannte Projekte fallen weg.
+ */
+export async function filterManageablePublicShares<T extends ManagedShareRef>(actor: Actor, shares: T[]): Promise<T[]> {
+  if (actor.kind !== "session" || shares.length === 0) return [];
+  const contexts = new Map<string, ProjectAccessContext | null>();
+  for (const projectId of new Set(shares.map((s) => s.projectId))) {
+    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
+  }
+  return shares.filter((s) => {
+    const ctx = contexts.get(s.projectId);
+    return ctx ? canManagePublicShare(actor, ctx, s) : false;
   });
+}
+
+/** Einen Link verwalten; sonst NotFoundError (keine Auskunft, ob es ihn gibt). */
+export async function requirePublicShareManager(actor: Actor, share: ManagedShareRef): Promise<void> {
+  const ok = await filterManageablePublicShares(actor, [share]);
+  if (ok.length === 0) throw new NotFoundError("Link nicht gefunden.");
+}
+
+/**
+ * Darf der Ersteller den Link beim Abruf noch tragen (Regel 8,
+ * `publicShareCreatorEntitled`)? Für den öffentlichen Abruf ohne Akteur
+ * (lib/shares/public.ts): bewertet den ERSTELLER mit seinen Rechten jetzt —
+ * gelöscht oder gesperrt → nein.
+ */
+export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = prisma): Promise<boolean> {
+  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: { id: true, role: true, status: true } });
+  if (!creator) return false;
+  const actor: Actor = { kind: "session", userId: creator.id, userRole: creator.role };
+  const loaded = await loadProjectContext(actor, share.projectId, db);
+  if (!loaded) return false;
+  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, loaded.ctx, share.topicId);
 }
 
 /**

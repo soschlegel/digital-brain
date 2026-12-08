@@ -1,6 +1,8 @@
 /** Adressen der Repo-Seiten (Projekt- bzw. Topic-Ebene) und der Git-Adresse. */
 import { contentBase, type ContentPlace } from "@/lib/content/links";
 
+import { packageAnchor } from "./abap/packages";
+
 export type RepoPlace = ContentPlace;
 
 export function reposHref(place: RepoPlace): string {
@@ -66,4 +68,15 @@ export function repoRawHref(repoId: string, ref: string, path: string): string {
 /** Pfad der Git-Adresse (ohne Host): `/git/<projekt>/<repo>.git`. */
 export function gitUrlPath(projectSlug: string, repoSlug: string): string {
   return `/git/${encodeURIComponent(projectSlug)}/${encodeURIComponent(repoSlug)}.git`;
+}
+
+/** Paketbaum der ABAP-Ansicht, aufgeklappt bis zum Paket (Ordner) und dorthin gesprungen. */
+export function repoAbapPackageHref(place: RepoPlace, slug: string, ref: string | null | undefined, folder: string): string {
+  return `${withQuery(`${repoHref(place, slug)}/abap`, { ref, paket: folder || "/" })}#${packageAnchor(folder)}`;
+}
+
+/** ABAP-Ansicht (abapGit): Objektliste bzw. mit `key` (`<ordner>/<name>.<typ>`) die Objektseite. */
+export function repoAbapHref(place: RepoPlace, slug: string, ref: string | null | undefined, key?: string): string {
+  const k = key ? encPath(key) : "";
+  return withQuery(k ? `${repoHref(place, slug)}/abap/${k}` : `${repoHref(place, slug)}/abap`, { ref });
 }

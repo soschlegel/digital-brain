@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
+import { LEGAL_VERSION, privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
 
 const base: LegalContext = { operator: { name: "", email: "", address: "" }, providers: ["GitHub", "Google"], googleCalendar: false, linkFetch: false };
 const flat = (s: ReturnType<typeof privacySections>) => s.flatMap((x) => [x.title, ...(x.paragraphs ?? []), ...(x.items ?? []), ...(x.after ?? [])]).join("\n");
@@ -38,6 +38,16 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(text).toContain("IP-Adresse des Servers");
     expect(text).toContain("den Zeitpunkt");
     expect(text).toContain("kein Cookie, keine Anmeldung");
+    expect(flat([aus!])).not.toContain("YouTube-Untertitel");
+  });
+
+  it("YouTube-Untertitel: nur mit Schalter, nennt Google, Server-Adresse und Video-Adresse, kein Video-Download", () => {
+    const text = flat([privacySections({ ...base, linkFetch: true }).find((s) => s.title === "Empfänger")!]);
+    expect(text).toContain("YouTube-Untertitel");
+    expect(text).toContain("YouTube (Google)");
+    expect(text).toContain("mit der Video-Adresse");
+    expect(text).toContain("von der Adresse des Servers aus");
+    expect(text).toContain("Das Video selbst wird nicht geladen");
   });
 
   it("KI-Auswertung: nur mit eingerichteten Endpunkten, lokal und fremd unterschieden, ohne Namen der Endpunkte", () => {
@@ -80,4 +90,50 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
       expect(text).toContain("verschlüsselt — den lesbaren Inhalt nicht");
       expect(text).toContain("Geräteadresse");
     }
-  });});
+  });
+
+  it("Posteingang: nur eingeschaltet genannt — Empfänger Mailanbieter, eigener Abschnitt zu Speicherung und Löschung", () => {
+    expect(privacySections(base).some((s) => s.title === "Posteingang (E-Mail)")).toBe(false);
+    expect(flat(privacySections(base))).not.toContain("E-Mail-Anbieter");
+    const an = privacySections({ ...base, mailInbox: true });
+    const empf = flat([an.find((s) => s.title === "Empfänger")!]);
+    expect(empf).toContain("Dein E-Mail-Anbieter");
+    expect(empf).toContain("IP-Adresse des Servers");
+    expect(empf).toContain("verschickt, löscht, verschiebt und markiert dort nichts");
+    expect(empf).not.toContain("Die App selbst lädt nichts aus dem Internet nach");
+    const p = flat([an.find((s) => s.title === "Posteingang (E-Mail)")!]);
+    expect(p).toContain("verschlüsselt in der Datenbank");
+    expect(p).toContain("auch kein Admin");
+    expect(p).toContain("nicht in der Datenbank");
+    expect(p).toContain("„Entfernen“ löscht diese Angaben des Postfachs");
+    expect(p).toContain("bis zu fünf eigene Postfächer");
+    expect(p).toContain("Bezeichnung");
+  });
+  it("Transkription: nur, was eingerichtet ist, ohne Namen", () => {
+    const empf = (ctx: LegalContext) => flat([privacySections(ctx).find((s) => s.title === "Empfänger")!]);
+    expect(empf(base)).not.toContain("Transkription");
+    const fremd = empf({ ...base, transcription: { local: false, external: true, server: false } });
+    expect(fremd).toContain("Transkription durch einen fremden Dienst");
+    expect(fremd).toContain("Tonspur");
+    expect(fremd).not.toContain("Transkription auf diesem Server");
+    const server = empf({ ...base, transcription: { local: false, external: false, server: true } });
+    expect(server).toContain("Transkription auf diesem Server");
+    expect(server).toContain("verlässt nichts den Server");
+    expect(server).not.toContain("KI-Auswertung");
+    expect(empf({ ...base, transcription: { local: true, external: false, server: false } })).toContain("Transkription im eigenen Netz");
+  });
+
+  it("Öffentliche Teilen-Links: nur eingeschaltet genannt — was gespeichert wird, was Abrufende hinterlassen, Ende", () => {
+    expect(privacySections(base).some((s) => s.title === "Öffentliche Teilen-Links")).toBe(false);
+    expect(flat(termsSections(base))).not.toContain("öffentlichen Link");
+    const s = flat([privacySections({ ...base, publicShares: true }).find((x) => x.title === "Öffentliche Teilen-Links")!]);
+    expect(s).toContain("ohne Konto lesen");
+    expect(s).toContain("Zeitpunkt und Zähler, keine IP-Adresse beim Link");
+    expect(s).toContain("Reverse-Proxys");
+    expect(s).toContain("höchstens zwei Stunden");
+    expect(s).toContain("Adresse selbst speichert die App nicht");
+    expect(s).toContain("30 Tage");
+    expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
+    expect(LEGAL_VERSION).toContain("Fassung 9");
+  });
+});

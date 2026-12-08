@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { MembersPanel } from "@/components/members-panel";
+import { PlacePublicShares } from "@/components/shares/place-shares";
 import { canAdministrate } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { listMemberCandidates, listProjectMembers, PROJECT_MEMBER_ROLES } from "@/lib/projects/service";
@@ -22,6 +23,7 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   const projectId = view.project.id;
 
   return (
+    <div className="flex flex-col gap-8">
     <MembersPanel
       title="Projektmitglieder"
       hint="Die Projekt-Rolle gilt für Inhalte am Projekt und für alle Topics — auch für später angelegte —, sofern dort keine eigene Topic-Rolle gesetzt ist."
@@ -31,9 +33,12 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
       setAction={setProjectMemberAction.bind(null, projectId)}
       removeAction={(userId) => removeProjectMemberAction.bind(null, projectId, userId)}
       ownerEmail={owner?.email ?? ""}
+      readOnly={view.archived}
       // Admins springen von hier zur Benutzerverwaltung (alle Rechte einer Person).
       ownerId={isAdmin ? view.project.ownerId : undefined}
       userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}
     />
+    <PlacePublicShares actor={actor} projectId={projectId} topicId={null} />
+    </div>
   );
 }

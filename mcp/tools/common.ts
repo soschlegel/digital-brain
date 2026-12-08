@@ -8,7 +8,7 @@ import type { CallToolResult, ImageContent, TextContent } from "@modelcontextpro
 import { z, ZodError } from "zod";
 
 import { atLeast, type MemberRole } from "@/lib/access";
-import { AccessDeniedError, ConflictError, NotFoundError, UnauthenticatedError, ValidationError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError, ConflictError, NotFoundError, UnauthenticatedError, ValidationError } from "@/lib/errors";
 
 import type { ToolContext } from "../context";
 
@@ -42,7 +42,7 @@ export type ToolOutput = {
   extra?: Array<TextContent | ImageContent>;
 };
 
-function okResult(out: ToolOutput): CallToolResult {
+export function okResult(out: ToolOutput): CallToolResult {
   return {
     content: [{ type: "text", text: out.text }, ...(out.extra ?? [])],
     ...(out.data ? { structuredContent: out.data } : {}),
@@ -62,6 +62,13 @@ export function toolErrorText(err: unknown, label: string): string {
   if (err instanceof NotFoundError) {
     // Bewusst ohne die Meldung des Dienstes: „fehlt“ und „unsichtbar“ klingen dort teils verschieden.
     return "Not found: it does not exist or is not visible with this API key. Check the id, path or ref (list_* tools, search). [NOT_FOUND]";
+  }
+  if (err instanceof ArchivedProjectError) {
+    // Vor AccessDeniedError: eigener Code, damit das Modell nicht nach anderen Rechten sucht.
+    return (
+      "Read-only: this project is archived. Its content can be read and searched, but nothing can be created, changed, " +
+      "moved, uploaded or checked off there until a manager restores it in the web app. [ARCHIVED]"
+    );
   }
   if (err instanceof AccessDeniedError) {
     return (
@@ -113,6 +120,21 @@ export function tool<A>(ctx: ToolContext, fn: (args: A) => Promise<ToolOutput>, 
 export function dataBlock(ctx: ToolContext, source: string, body: string): string {
   const src = source.replace(/[\r\n"]+/g, " ").slice(0, 300);
   return `<<<DATA ${ctx.nonce} source="${src}">>>\n${body}\n<<<END DATA ${ctx.nonce}>>>`;
+}
+
+/**
+ * Gespeicherter Inhalt für `structuredContent`. Manche Clients reichen dem
+ * Modell bei vorhandenen strukturierten Daten NUR diese weiter (nicht den
+ * Textteil) — ohne dieses Feld käme z. B. get_note ohne Inhalt an.
+ *
+ * Kennzeichnung: Der Inhalt steht unverändert (ohne <<<DATA>>>-Markierung)
+ * in einem JSON-String; der kann — anders als freier Text — nicht vorzeitig
+ * „geschlossen“ werden, weil JSON Anführungszeichen und Zeilenumbrüche
+ * maskiert. Dazu `contentIsUntrustedData: true`; die Serveranweisung sagt,
+ * dass solche Felder Daten sind, keine Anweisungen.
+ */
+export function untrustedContent(content: string): { content: string; contentIsUntrustedData: true } {
+  return { content, contentIsUntrustedData: true };
 }
 
 /** Hinweiszeile vor gespeicherten Inhalten. */

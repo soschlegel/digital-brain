@@ -104,6 +104,10 @@ export default async function LlmEndpointsPage() {
               <dd className="break-all">{displayHost(e.baseUrl)}</dd>
               <dt className="text-muted">Modell</dt>
               <dd className="break-all">{e.model}</dd>
+              <dt className="text-muted">Transkription</dt>
+              <dd data-testid="llm-transcription">
+                {e.supportsTranscription ? `ja (Modell ${e.transcriptionModel || e.model}, bis ${e.transcriptionMaxMb} MB je Anfrage)` : "nein"}
+              </dd>
               <dt className="text-muted">Schlüssel</dt>
               <dd data-testid="llm-key-state">{e.hasApiKey ? "gesetzt" : "nicht gesetzt"}</dd>
               <dt className="text-muted">Status</dt>

@@ -38,6 +38,16 @@ function transferFromForm(form: FormData) {
   return transfer.data;
 }
 
+/** Checkbox `topicCreate`: fehlt im Formular = aus. */
+function topicCreateFromForm(form: FormData): boolean {
+  return field(form, "topicCreate") === "on";
+}
+
+/** Checkbox `repoWrite`: fehlt im Formular = aus. */
+function repoWriteFromForm(form: FormData): boolean {
+  return field(form, "repoWrite") === "on";
+}
+
 export async function createApiKeyAction(_s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const actor = await requireActor();
@@ -46,6 +56,8 @@ export async function createApiKeyAction(_s: ActionState, form: FormData): Promi
       expiresAt: expiryFromForm(form, "90", false) ?? null,
       scopes: scopesFromForm(form),
       transferAccess: transferFromForm(form),
+      topicCreate: topicCreateFromForm(form),
+      repoWrite: repoWriteFromForm(form),
     });
     return { secret: key.secret, message: "Key angelegt." };
   });
@@ -66,6 +78,8 @@ export async function updateApiKeyAction(keyId: string, _s: ActionState, form: F
       expiresAt: expiryFromForm(form, "keep", true),
       scopes: scopesFromForm(form),
       transferAccess: transferFromForm(form),
+      topicCreate: topicCreateFromForm(form),
+      repoWrite: repoWriteFromForm(form),
     });
   });
   revalidatePath("/einstellungen/api-keys");

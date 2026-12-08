@@ -14,7 +14,7 @@ Kommt die Meldung „Diese E-Mail-Adresse ist nicht eingeladen oder gesperrt“,
 
 Wolltest du eine bestimmte Seite öffnen, bevor du angemeldet warst? Nach der Anmeldung landest du genau dort.
 
-> **Gut zu wissen:** Abmelden kannst du jederzeit oben rechts mit **Abmelden**. Auf dem Handy findest du den Knopf unter **Mehr**. Angemeldet bleibst du sonst etwa 30 Tage.
+> **Gut zu wissen:** Abmelden kannst du jederzeit über das Konto-Menü unten in der Seitenleiste (der runde Knopf mit deinem Anfangsbuchstaben) und dort **Abmelden**. Auf dem Handy findest du den Knopf unter **Mehr**. Angemeldet bleibst du sonst etwa 30 Tage.
 
 ## So hängt alles zusammen
 
@@ -42,16 +42,18 @@ Ein Beispiel, wie das zusammenspielt:
 
 ## Die Übersicht
 
-Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Sie zeigt:
+Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Oben stehen Kacheln, darunter das Neueste:
 
-- **Suchfeld:** Schreib eine Frage oder ein paar Stichworte und drück auf **Suchen**. Wie die Suche arbeitet, steht unter [Suchen](07-suchen.md).
-- **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Wer etwas geändert hat und wann, steht dabei.
+- **Heute fällig:** Wie viele Aufgaben heute fällig oder überfällig sind, mit den ersten davon. Ein Klick springt zu **Heute** weiter unten.
+- **Posteingang:** Nur wenn dein Postfach verbunden ist: wie viele Mails du noch nicht übernommen hast (siehe [Posteingang](20-posteingang.md)).
+- **Transfer:** Wie viele Einträge in deinem Transfer liegen und von welchem Gerät der neueste kam (siehe [Transfer zwischen Geräten](10-transfer.md)).
+- **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Links zeigt ein Kästchen die Art: **N** für Notiz, **L** für Link, **G** für Grafik, **R** für Repo, bei Dateien die Endung wie **PDF**. Darunter steht der Ort mit einem Farbpunkt des Projekts, rechts, wann es war, zum Beispiel „vor 2 Std.“ oder „gestern“, ab einer Woche das Datum. Die genaue Uhrzeit siehst du, wenn du mit der Maus darauf zeigst. Hat jemand anderes etwas geändert, steht sein Name dabei; deine eigenen Änderungen stehen ohne Namen.
 - **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)).
-- **Heute und offene Aufgaben:** Was heute fällig und was überfällig ist, die nächste Aufgabe und darunter die weiteren offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst (siehe [Aufgaben](15-aufgaben.md) und [Erinnerungen](17-erinnerungen.md)). Ist etwas überfällig, zeigt der Punkt **Übersicht** eine rote Zahl.
-- **Projekte:** Kacheln deiner Projekte. **Alle Projekte** zeigt die vollständige Liste.
-- **Transfer-Hinweis:** Liegt etwas für dich im Transfer, erscheint ein Hinweis mit Link. Mehr dazu unter [Transfer zwischen Geräten](10-transfer.md).
+- **Heute und offene Aufgaben:** Was heute fällig und was überfällig ist, die nächste Aufgabe und darunter die weiteren offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst (siehe [Aufgaben](15-aufgaben.md) und [Erinnerungen](17-erinnerungen.md)).
 
-![Die Übersicht mit Suchfeld, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
+![Die Übersicht mit Seitenleiste, Kacheln, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
+
+Am Handy sind die Kacheln kleiner, und die Schnellnotiz ist zuerst nur eine Zeile. Tippst du hinein, klappt sie mit **Ablegen in** und dem Knopf auf.
 
 Hast du noch kein Projekt, erscheint stattdessen ein Willkommensfeld. Dort kannst du mit **Erstes Projekt anlegen** loslegen. Wurdest du zu einem Projekt eingeladen, taucht es hier auf, sobald dich jemand als Mitglied einträgt.
 
@@ -59,34 +61,61 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 > **Tipp:** Die Schnellnotiz merkt sich, wo du zuletzt abgelegt hast. Für ein Sammel-Topic wie „Eingang“ musst du das Ziel also nur einmal wählen.
 
-## Das Suchfeld oben
+## Suchen
 
-Oben in der Kopfzeile steckt auf jeder Seite ein Suchfeld. Mit der Taste `/` oder mit Strg+K springst du direkt hinein, wenn du gerade nicht in ein Textfeld tippst.
+Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile startet die Volltextsuche. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; **Suche** unten führt direkt zur Suchseite. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
 
 ## Wo finde ich was?
+
+Links steht auf jeder Seite die **Seitenleiste**. Ganz oben die Hauptpunkte:
 
 | Punkt | Wofür |
 |---|---|
 | **Übersicht** | Startseite mit Schnellnotiz und Neuestem |
-| **Projekte** | Alle deine Projekte und ihre Topics |
-| **Suche** | Alles durchsuchen, mit Filtern |
+| **Heute** | Springt zu den heute fälligen Aufgaben auf der Übersicht. Die graue Zahl zählt heute fällige und überfällige Aufgaben, eine rote Zahl die überfälligen. |
+| **Notizen** | Alle Notizen in drei Spalten: Projekte und Topics, die Notizen eines Orts, die gewählte Notiz (siehe [Alle Notizen auf einen Blick](05-notizen.md#alle-notizen-auf-einen-blick)) |
+| **Posteingang** | Nur mit verbundenem Postfach: deine Mails zum Übernehmen als Notiz |
+| **Projekte** | Liste aller deiner Projekte, zum Anlegen und Ordnen |
 | **Transfer** | Dinge zwischen deinen Geräten weitergeben |
-| **Einstellungen** | API-Keys und Sicherheit (Zwei-Faktor-Anmeldung) |
-| **Hilfe** | Diese Seiten |
-| **Verwaltung** | Nur für Admins |
+| **Suche** | Die Suchseite mit Filtern |
 
-Auf dem Handy sind die wichtigsten Punkte in einer Leiste unten. Der Rest steckt unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+Welche dieser Punkte in deiner Seitenleiste stehen, bestimmst du selbst unter **Einstellungen**, **Navigation**. Dort kannst du auch **Hilfe** als eigenen Punkt dazunehmen. Was du ausblendest, bleibt über den Schnellwechsler und seine Adresse erreichbar (siehe [Navigation](13-einstellungen-und-api-keys.md#navigation)).
+
+Darunter folgen **deine Projekte**, jedes mit einem farbigen Kästchen, auf Wunsch mit einem Symbol (siehe [Farbe und Symbol](03-projekte-und-topics.md#farbe-und-symbol)). Der Pfeil rechts neben einem Projekt klappt seine Topics auf; das Projekt, in dem du gerade bist, ist schon aufgeklappt und hervorgehoben. **+ Projekt** legt ein neues an. Ob die Projekte nach Namen oder zuletzt benutzt zuerst stehen, stellst du ebenfalls unter **Navigation** ein.
+
+![Die Seitenleiste mit angeheftetem Projekt, Projekten mit Farben und Symbolen](../../public/hilfe-bilder/seitenleiste-symbole.png)
+
+- **Punkt „Neues“:** Ein kleiner farbiger Punkt neben einem Projekt oder Topic heißt: Seit deinem letzten Besuch hat dort jemand anderes etwas angelegt, geändert, verschoben oder gelöscht. Öffnest du den Ort, auch unter **Notizen**, verschwindet der Punkt. Deine eigenen Änderungen lösen ihn nie aus. Älteres als zwei Wochen zählt nicht mehr als neu.
+- **Anheften:** Fährst du mit der Maus über ein Projekt, erscheint eine Nadel. Ein Klick heftet das Projekt an; es steht dann zusätzlich oben unter **Angeheftet**. Dasselbe geht mit **Anheften** im Kopf des Projekts. Ein zweiter Klick löst es wieder. Was du anheftest, gilt nur für dich.
+- **Schmale Leiste:** Der Knopf oben neben dem Logo klappt die Seitenleiste zu einer schmalen Symbolleiste ein. Die Projekte stehen dann als farbige Kästchen mit ihrem Symbol oder Anfangsbuchstaben da. Die App merkt sich deine Wahl in diesem Browser.
+
+Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem Anfangsbuchstaben und deinem Namen. Ein Klick öffnet es nach oben, Esc oder ein Klick daneben schließt es wieder. Darin stehen:
+
+| Punkt | Wofür |
+|---|---|
+| **Einstellungen** | Profil, Darstellung (hell oder dunkel), Navigation, Erinnerungen, Sicherheit, API-Keys und mehr (siehe [Einstellungen](13-einstellungen-und-api-keys.md)) |
+| **Hilfe** | Diese Seiten |
+| **Verwaltung** und **Benutzerverwaltung** | Nur für Admins |
+| **Abmelden** | Sitzung auf diesem Gerät beenden |
+
+![Das geöffnete Konto-Menü unten in der Seitenleiste mit Einstellungen, Hilfe, Verwaltung und Abmelden](../../public/hilfe-bilder/konto-menue.png)
+
+![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
+
+Auf dem Handy stehen bis zu drei Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Notizen**, **Suche**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+
+Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 
 Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt direkt zur passenden Stelle dieser Hilfe.
 
 ## Erste Schritte in fünf Minuten
 
-1. Öffne **Projekte**, gib bei **Neues Projekt** einen Namen ein und drück auf **Projekt anlegen**.
-2. Leg auf der **Übersicht** des Projekts ein oder zwei Topics an.
-3. Öffne ein Topic, Reiter **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
-4. Zieh im Reiter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
-5. Warte einen Moment und such auf der **Übersicht** nach einem Wort aus der Notiz.
-6. Richte unter **Einstellungen**, **Sicherheit** die Zwei-Faktor-Anmeldung ein.
+1. Drück in der Seitenleiste auf **+ Projekt**, gib einen Namen ein und drück auf **Projekt anlegen**.
+2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
+3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
+4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
+5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **Volltextsuche nach …**.
+6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (MFA)** die Zwei-Faktor-Anmeldung ein.
 
 ## Was ist neu?
 

@@ -1,7 +1,14 @@
 import Link from "next/link";
 
-import { MEMBER_ROLE_LABEL } from "@/components/labels";
-import { Tabs } from "@/components/nav-links";
+import { ArchivedBadge } from "@/components/archived-badge";
+import { ArchivedNotice } from "@/components/places/archived-notice";
+import { RoleTag } from "@/components/role-tag";
+import { PrivateBadge } from "@/components/private-badge";
+import { PlaceSections } from "@/components/shell/place-sections";
+import { ProjectTile } from "@/components/shell/project-color";
+import { placeCounts } from "@/lib/content/place-counts";
+import { placeSections } from "@/lib/projects/sections";
+import { projectColorOf } from "@/lib/projects/colors";
 
 import { loadTopic } from "../../load";
 
@@ -14,37 +21,36 @@ export default async function TopicLayout({
 }) {
   const { projectSlug, topicSlug } = await params;
   const { view, topic, role, canManage } = await loadTopic(projectSlug, topicSlug);
-  const base = `/projekte/${view.project.slug}/topics/${topic.slug}`;
-  const tabs = [
-    { href: base, label: "Übersicht", exact: true },
-    { href: `${base}/notizen`, label: "Notizen" },
-    { href: `${base}/aufgaben`, label: "Aufgaben" },
-    { href: `${base}/links`, label: "Links" },
-    { href: `${base}/dateien`, label: "Dateien" },
-    { href: `${base}/grafiken`, label: "Grafiken" },
-    { href: `${base}/repos`, label: "Repos" },
-  ];
-  if (canManage) tabs.push({ href: `${base}/mitglieder`, label: "Mitglieder" });
+  const counts = await placeCounts(view, topic.id);
+  const sections = placeSections({ base: `/projekte/${view.project.slug}/topics/${topic.slug}`, counts, canManage });
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-sm text-muted">
+        <p className="flex flex-wrap items-center gap-x-1 text-sm text-muted">
           <Link href="/projekte" className="hover:underline">
             Projekte
           </Link>
           {" / "}
-          <Link href={`/projekte/${view.project.slug}`} className="hover:underline">
+          <Link href={`/projekte/${view.project.slug}`} className="inline-flex items-center gap-1.5 hover:underline">
+            <ProjectTile color={projectColorOf(view.project)} size="dot" />
             {view.project.name}
           </Link>
+          {view.archived && <ArchivedBadge className="ml-2" />}
+          {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
-        <h1 className="text-2xl font-semibold" data-testid="topic-title">
-          {topic.name}
-        </h1>
-        <p className="text-xs text-muted" data-testid="topic-role">{MEMBER_ROLE_LABEL[role]}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-xl font-semibold sm:text-2xl" data-testid="topic-title">
+            {topic.name}
+          </h1>
+          <RoleTag role={role} testId="topic-role" />
+        </div>
       </div>
-      <Tabs items={tabs} />
-      {children}
+      {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}
+      <div className="flex flex-col gap-4 xl:flex-row xl:gap-8">
+        <PlaceSections content={sections.content} settings={sections.settings} />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
 
@@ -63,6 +64,8 @@ function previewBlocks(preview: HTMLElement): Array<{ line: number; top: number 
 }
 
 const VIEW_LABEL: Record<EditorViewMode, string> = { text: "Text", split: "Geteilt", preview: "Vorschau" };
+/** Zwei Esc im Textfeld innerhalb dieser Zeit beenden das Vollbild. */
+const DOUBLE_ESCAPE_MS = 1000;
 
 export type NotePlace = { projectId: string; topicId: string | null };
 
@@ -140,19 +143,21 @@ function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
         onContent={setContent}
         onSave={() => form.current?.requestSubmit()}
         status={<span className="text-xs text-muted">Noch nicht angelegt — „Anlegen“ speichert die Notiz.</span>}
+        actions={
+          <>
+            <Submit label="Anlegen" />
+            <a href={cancelHref} className="btn">
+              Abbrechen
+            </a>
+            {state.error && (
+              <span role="alert" className="text-sm text-danger">
+                {state.error}
+              </span>
+            )}
+          </>
+        }
       />
       <input type="hidden" name="content" value={content} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Submit label="Anlegen" />
-        <a href={cancelHref} className="btn">
-          Abbrechen
-        </a>
-        {state.error && (
-          <span role="alert" className="text-sm text-danger">
-            {state.error}
-          </span>
-        )}
-      </div>
     </form>
   );
 }
@@ -211,9 +216,10 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
 
   const conflict = saver.status.state === "conflict";
 
-  return (
-    <div className="flex flex-col gap-3">
-      <span hidden data-testid="realtime-status" data-status={realtime} />
+  // Hinweise und Knöpfe liegen im EditorShell, damit sie auch im Vollbild
+  // sichtbar und erreichbar bleiben.
+  const notice = (
+    <>
       {orphans.removed.length > 0 && (
         <p role="status" className="rounded-md border border-line bg-surface p-2 text-sm" data-testid="note-orphan-uploads">
           {orphans.removed.length === 1 ? "Ein abgebrochener Upload" : `${orphans.removed.length} abgebrochene Uploads`} (
@@ -248,6 +254,12 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
           </div>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span hidden data-testid="realtime-status" data-status={realtime} />
       <EditorShell
         place={place}
         noteId={noteId}
@@ -258,22 +270,25 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
         onContent={setContent}
         onSave={() => void saver.saveNow()}
         status={<SaveStatusBadge status={saver.status} />}
+        notice={notice}
+        actions={
+          <>
+            <button type="button" className="btn-primary" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
+              Speichern
+            </button>
+            <button type="button" className="btn" onClick={() => void close()}>
+              Schließen
+            </button>
+            <span className="text-xs text-muted">Speichert automatisch; „Speichern“ (Strg+S) legt eine feste Version an.</span>
+          </>
+        }
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
-          Speichern
-        </button>
-        <button type="button" className="btn" onClick={() => void close()}>
-          Schließen
-        </button>
-        <span className="text-xs text-muted">Speichert automatisch; „Speichern“ (Strg+S) legt eine feste Version an.</span>
-      </div>
     </div>
   );
 }
 
 function SaveStatusBadge({ status }: { status: SaveStatus }) {
-  const tone = status.state === "conflict" || status.state === "error" ? "text-danger" : status.state === "offline" ? "text-accent-600" : "text-muted";
+  const tone = status.state === "conflict" || status.state === "error" ? "text-danger" : status.state === "offline" ? "text-accent-700" : "text-muted";
   return (
     <span role="status" className={`text-xs ${tone}`} data-testid="note-save-status" data-state={status.state}>
       {saveStatusText(status)}
@@ -324,6 +339,8 @@ function EditorShell({
   onContent,
   onSave,
   status,
+  notice,
+  actions,
 }: {
   place: NotePlace;
   noteId?: string;
@@ -334,25 +351,44 @@ function EditorShell({
   onContent: (c: string) => void;
   onSave: () => void;
   status: ReactNode;
+  /** Hinweise über dem Titel (Änderung von anderswo, abgebrochene Uploads). */
+  notice?: ReactNode;
+  /** Knöpfe unter dem Editor (Speichern/Schließen bzw. Anlegen/Abbrechen). */
+  actions: ReactNode;
 }) {
   const preview = useDeferredValue(content);
   const counts = useMemo(() => countText(preview), [preview]);
   const { mode, wide, setMode } = useEditorViewMode();
-  const [fullscreen, setFullscreen] = useState(false);
   const editor = useRef<SourceEditorHandle>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const lineCount = useRef(1);
   lineCount.current = useMemo(() => preview.split("\n").length, [preview]);
 
-  // Vollbild: Seite dahinter nicht scrollen lassen.
-  useEffect(() => {
-    if (!fullscreen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [fullscreen]);
+  // Vollbild. Im Textfeld (CodeMirror) gehört ein einzelnes Esc dem
+  // Tastatur-Ausweg (Esc, dann Tab) bzw. der offenen @-Liste; erst ein
+  // zweites Esc kurz danach beendet das Vollbild. Außerhalb des Textfelds
+  // beendet Esc es sofort, sofern niemand die Taste behandelt (Verweis-Dialog).
+  const lastEditorEscape = useRef(0);
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen({
+    onEscape: (e) => {
+      const cm = e.target instanceof Element ? e.target.closest(".cm-editor") : null;
+      if (!cm) {
+        lastEditorEscape.current = 0;
+        return undefined;
+      }
+      if (cm.querySelector(".cm-tooltip-autocomplete")) {
+        lastEditorEscape.current = 0;
+        return "keep";
+      }
+      const now = Date.now();
+      if (now - lastEditorEscape.current < DOUBLE_ESCAPE_MS) {
+        lastEditorEscape.current = 0;
+        return "exit";
+      }
+      lastEditorEscape.current = now;
+      return "keep";
+    },
+  });
 
   // --- Synchrones Scrollen (nur in der geteilten Ansicht) -------------------
   // Selbst gesetzte Scrollstände: das Echo-Ereignis der Gegenseite wird ignoriert.
@@ -448,10 +484,18 @@ function EditorShell({
   const views: EditorViewMode[] = wide ? ["text", "split", "preview"] : ["text", "preview"];
   const paneHeight = fullscreen ? "min-h-0 flex-1" : "h-[65vh] min-h-[20rem]";
 
+  // Ein Baum für beide Zustände: Im Vollbild wechseln nur die Klassen, der
+  // Editor (CodeMirror samt Undo-Verlauf) bleibt derselbe.
   return (
-    <>
-      <div>
-        <label htmlFor="note-title" className="label">
+    <div
+      className={fullscreen ? `${FULLSCREEN_OVERLAY} gap-2` : "flex flex-col gap-3"}
+      data-testid="note-editor"
+      data-view={mode}
+      data-fullscreen={fullscreen ? "1" : "0"}
+    >
+      {notice}
+      <div className={fullscreen ? "flex items-center gap-2" : ""}>
+        <label htmlFor="note-title" className={fullscreen ? "sr-only" : "label"}>
           Titel
         </label>
         <input
@@ -463,6 +507,7 @@ function EditorShell({
           required
           maxLength={200}
           autoFocus={!title}
+          placeholder={fullscreen ? "Titel" : undefined}
           onKeyDown={(e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
               e.preventDefault();
@@ -472,14 +517,7 @@ function EditorShell({
         />
       </div>
 
-      <div
-        className={fullscreen
-            ? "fixed inset-0 z-50 flex flex-col gap-2 bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]"
-            : "flex flex-col gap-2"}
-        data-testid="note-editor"
-        data-view={mode}
-        data-fullscreen={fullscreen ? "1" : "0"}
-      >
+      <div className={fullscreen ? "flex min-h-0 flex-1 flex-col gap-2" : "flex flex-col gap-2"}>
         <div className="flex flex-wrap items-center gap-2">
           <EditorToolbar onCommand={onCommand} disabled={mode === "preview"} extra={insertTools} />
           <div className="ml-auto flex items-center gap-2">
@@ -489,16 +527,20 @@ function EditorShell({
                   key={v}
                   type="button"
                   aria-pressed={mode === v}
-                  className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${mode === v ? "bg-accent-600 text-white dark:text-black" : "hover:bg-bg"}`}
+                  className={`min-h-10 rounded px-2.5 py-1 text-sm sm:min-h-0 ${mode === v ? "bg-accent-600 text-white" : "hover:bg-bg"}`}
                   onClick={() => setMode(v)}
                 >
                   {VIEW_LABEL[v]}
                 </button>
               ))}
             </div>
-            <button type="button" className="btn" aria-pressed={fullscreen} onClick={() => setFullscreen((f) => !f)}>
-              {fullscreen ? "Vollbild beenden" : "Vollbild"}
-            </button>
+            <FullscreenToggle
+              fullscreen={fullscreen}
+              onToggle={() => {
+                lastEditorEscape.current = 0;
+                toggleFullscreen();
+              }}
+            />
           </div>
         </div>
 
@@ -543,7 +585,9 @@ function EditorShell({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="text-xs text-muted" data-testid="note-counts">
             {counts.words.toLocaleString("de-DE")} {counts.words === 1 ? "Wort" : "Wörter"} · {counts.chars.toLocaleString("de-DE")} Zeichen
-            <span className="ml-2 hidden sm:inline">· Esc, dann Tab verlässt den Editor</span>
+            <span className="ml-2 hidden sm:inline">
+              · Esc, dann Tab verlässt den Editor{fullscreen ? " · Esc zweimal beendet das Vollbild" : ""}
+            </span>
           </p>
           <span className="ml-auto">{status}</span>
         </div>
@@ -566,10 +610,13 @@ function EditorShell({
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted">
+        <p className={`text-xs text-muted ${fullscreen ? "hidden" : ""}`}>
           Bilder und Dateien landen im Ordner „{ATTACHMENT_FOLDER}“ dieses Orts und bleiben dort eigenständige Dateien.
         </p>
       </div>
-    </>
+      <div className="flex flex-wrap items-center gap-3" data-testid="note-actions">
+        {actions}
+      </div>
+    </div>
   );
 }

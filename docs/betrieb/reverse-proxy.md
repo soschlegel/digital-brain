@@ -21,7 +21,8 @@ flowchart LR
 | Ziel `http://<APP_BIND>:<APP_PORT>` (ohne `https://`) | Die App lauscht nur auf HTTP. | 502 Bad Gateway. |
 | **WebSocket** auf `/api/ws` durchreichen | Transfer in Echtzeit, Live-Indexstatus, Live-Aktualisierung der Listen | Die App funktioniert weiter, Transfer zeigt „Getrennt – neuer Versuch läuft“, neue Einträge erscheinen erst nach Neuladen. |
 | **Große Anfragen** erlauben | Uploads (`/api/files`, `/api/drops`, `/api/teilen`) bis `MAX_UPLOAD_BYTES` bzw. `MAX_DROP_BYTES` (Standard 100 MB), MCP (`/api/mcp`) bis rund 15 MB, Git-Pushes (`/git/`) bis 2 GiB | Hochladen oder Teilen bricht ab, oft mit **502** statt 413, Git meldet „RPC failed“. |
-| **Lange Laufzeiten** erlauben | Große Git-Pushes und -Clones (die App erlaubt bis zu 1 Stunde), WebSocket-Verbindungen (die App pingt alle 30 s) | Abbrüche bei großen Repos; WebSocket trennt sich ständig. |
+| **Lange Laufzeiten** erlauben | Große Git-Pushes und -Clones (die App erlaubt bis zu 1 Stunde), WebSocket-Verbindungen (die App pingt alle 30 s), große Exports als ZIP (`/api/export`, entstehen beim Senden, ohne Längenangabe; die Daten fließen ununterbrochen) | Abbrüche bei großen Repos; WebSocket trennt sich ständig; ein großer Export bricht mitten im Download ab. |
+| Antworten **nicht puffern** (nginx: `proxy_buffering off` bzw. die Kopfzeile `X-Accel-Buffering: no`, die die App beim Export selbst setzt) | Export als ZIP | Der Proxy hält die Daten zurück oder schreibt sie in eine Zwischendatei; der Download startet spät. Nicht nötig, aber schneller. |
 | Den **Host** erhalten (oder `X-Forwarded-Host` setzen) | Die App prüft den `Origin` von WebSocket, Formularen und MCP gegen `PUBLIC_URL` bzw. den Host. | WebSocket und Formulare werden abgelehnt. |
 | `X-Forwarded-For` anhängen | Begrenzungen zählen je Client (zusammen mit `TRUST_PROXY`). | Alle Nutzer teilen sich einen Zähler (siehe unten). |
 | Kopfzeile `Authorization` unverändert weiterreichen | MCP und Git melden sich damit an. | 401 bei jedem Aufruf. |
@@ -109,6 +110,39 @@ oder eine Zahl. Der frühere Name `GIT_TRUST_PROXY=1` wirkt weiter.
 
 `TRUST_PROXY` beeinflusst keine Weiterleitungen und keine Adressen; dafür
 gilt allein `PUBLIC_URL`.
+
+## Öffentliche Teilen-Links (/s/)
+
+Hat ein Admin unter **Verwaltung → Administration** die öffentlichen
+Teilen-Links eingeschaltet (Standard aus), sind diese Adressen **ohne
+Anmeldung** aus dem Internet erreichbar, sobald die Instanz es ist:
+
+| Pfad | Was |
+|---|---|
+| `/s/<token>` | Seite des geteilten Inhalts (oder dieselbe 404, wenn der Link nicht gilt) |
+| `/s/<token>/zugang` | Passwortformular (POST) |
+| `/s/<token>/datei/<id>` | Bilder und Anhänge der geteilten Notiz |
+
+Der Proxy braucht dafür **keine eigene Regel** — wer die App ins Internet
+stellt, stellt auch diese Seiten hinein. Wer die App bewusst nur im eigenen
+Netz oder hinter einer zusätzlichen Anmeldung des Proxys (Basic-Auth,
+Authelia o. Ä.) betreibt, muss `/s/` dort ausnehmen, sonst erreichen Dritte
+die Links nicht — oder lässt die Funktion aus.
+
+**Zugriffslogs:** Das `<token>` in der Adresse ist das Geheimnis des Links.
+Die Zugriffslogs des Proxys enthalten die vollständige Adresse samt Token
+(die App selbst protokolliert sie nicht). Empfehlung: Zugang zu diesen Logs
+beschränken und kurz aufbewahren, oder für `/s/` den Pfad im Log kürzen —
+nginx zum Beispiel mit einer eigenen `log_format`, die statt `$request` nur
+`$request_method` und einen festen Text schreibt, Caddy mit einem
+`log`-Filter (`uri replace`). Wer ein Token in einem Log findet, das nicht
+dorthin gehört: Link in der App widerrufen und neu anlegen.
+
+**Begrenzungen** zählen je Client-Adresse (Abrufe, unbekannte Links,
+Passwortversuche) — dafür `X-Forwarded-For` anhängen und `TRUST_PROXY`
+passend setzen (siehe oben). Ohne das teilen sich alle Abrufenden einen
+Zähler, und ein einzelner Ratender sperrte die Links für alle für bis zu
+zehn Minuten.
 
 ## Caddy
 

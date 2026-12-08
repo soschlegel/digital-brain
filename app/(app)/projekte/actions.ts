@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { setProjectArchived } from "@/lib/projects/archive";
 import {
   addProjectMemberByEmail,
   addTopicMemberByEmail,
@@ -17,6 +18,7 @@ import {
   removeProjectMember,
   removeTopicMember,
   setProjectMember,
+  setProjectPrivacy,
   setTopicMember,
   updateProject,
   updateTopic,
@@ -31,22 +33,50 @@ export async function createProjectAction(_s: ActionState, form: FormData): Prom
   let slug = "";
   const res = await runAction(async () => {
     const actor = await requireActor();
-    slug = (await createProject(actor, projectFields(form))).slug;
+    slug = (await createProject(actor, { ...projectFields(form), isPrivate: form.get("isPrivate") === "on" })).slug;
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte");
+  revalidatePath("/", "layout");
   redirect(`/projekte/${slug}`);
+}
+
+/** Privat ein-/ausschalten (nur Eigentümer, Prüfung im Dienst). */
+export async function setProjectPrivacyAction(projectId: string, isPrivate: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setProjectPrivacy(await requireActor(), projectId, isPrivate);
+    return { message: isPrivate ? "Das Projekt ist jetzt privat." : "Das Projekt ist nicht mehr privat." };
+  });
+  revalidatePath("/", "layout");
+  return res;
+}
+
+/**
+ * Archivieren bzw. wiederherstellen (Recht im Dienst, Rückfrage im
+ * Formular). Danach Seitenleiste, Listen und Kopf neu rendern.
+ */
+export async function setProjectArchivedAction(projectId: string, archived: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setProjectArchived(await requireActor(), projectId, archived);
+    return { message: archived ? "Das Projekt ist archiviert und für alle schreibgeschützt." : "Das Projekt ist wiederhergestellt." };
+  });
+  revalidatePath("/", "layout");
+  return res;
 }
 
 export async function updateProjectAction(projectId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   let slug = "";
   const res = await runAction(async () => {
     const actor = await requireActor();
-    slug = (await updateProject(actor, projectId, projectFields(form))).slug;
+    // Farbe nur, wenn das Formular sie mitschickt (Radio-Gruppe in „Projekt bearbeiten“).
+    const color = form.has("color") ? field(form, "color") : undefined;
+    // Ebenso das Symbol (Radio-Gruppe „Symbol“; „keins“ = keins).
+    const icon = form.has("icon") ? field(form, "icon") : undefined;
+    slug = (await updateProject(actor, projectId, { ...projectFields(form), color, icon })).slug;
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
-  redirect(`/projekte/${slug}`);
+  revalidatePath("/", "layout");
+  // Zurück auf das Profil — unter dem neuen Kurznamen, falls er sich geändert hat.
+  redirect(`/projekte/${slug}/profil`);
 }
 
 export async function deleteProjectAction(projectId: string, _s: ActionState): Promise<ActionState> {
@@ -54,7 +84,7 @@ export async function deleteProjectAction(projectId: string, _s: ActionState): P
     await deleteProject(await requireActor(), projectId);
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect("/projekte");
 }
 
@@ -63,7 +93,7 @@ export async function createTopicAction(projectId: string, _s: ActionState, form
     await createTopic(await requireActor(), projectId, projectFields(form));
     return { message: "Topic angelegt." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -77,8 +107,8 @@ export async function updateTopicAction(topicId: string, _s: ActionState, form: 
     await updateTopic(await requireActor(), topicId, projectFields(form));
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
-  redirect(await topicPath(topicId));
+  revalidatePath("/", "layout");
+  redirect(`${await topicPath(topicId)}/profil`);
 }
 
 export async function deleteTopicAction(topicId: string, _s: ActionState): Promise<ActionState> {
@@ -87,7 +117,7 @@ export async function deleteTopicAction(topicId: string, _s: ActionState): Promi
     await deleteTopic(await requireActor(), topicId);
   });
   if (!res.ok) return res;
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   redirect(t ? `/projekte/${t.project.slug}` : "/projekte");
 }
 
@@ -104,7 +134,7 @@ export async function setProjectMemberAction(projectId: string, _s: ActionState,
     else await setProjectMember(actor, projectId, userId, role);
     return { message: "Gespeichert." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -112,7 +142,7 @@ export async function removeProjectMemberAction(projectId: string, userId: strin
   const res = await runAction(async () => {
     await removeProjectMember(await requireActor(), projectId, userId);
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -124,7 +154,7 @@ export async function setTopicMemberAction(topicId: string, _s: ActionState, for
     else await setTopicMember(actor, topicId, userId, role);
     return { message: "Gespeichert." };
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }
 
@@ -132,6 +162,6 @@ export async function removeTopicMemberAction(topicId: string, userId: string, _
   const res = await runAction(async () => {
     await removeTopicMember(await requireActor(), topicId, userId);
   });
-  revalidatePath("/projekte", "layout");
+  revalidatePath("/", "layout");
   return res;
 }

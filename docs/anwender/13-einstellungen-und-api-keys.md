@@ -1,6 +1,54 @@
 # Einstellungen und API-Keys
 
-Unter **Einstellungen** regelst du deine persönlichen Dinge. Es gibt die Reiter **API-Keys**, **Sicherheit** und **Erinnerungen** (Mitteilungen zu fälligen Aufgaben, siehe [Erinnerungen](17-erinnerungen.md)). Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, kommt **Kalender** dazu (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)).
+Unter **Einstellungen** regelst du deine persönlichen Dinge: Profil, Aussehen und Navigation, Erinnerungen, Sicherheit, API-Keys und weitere Verbindungen. Du findest sie im Konto-Menü unten in der Seitenleiste (der runde Knopf mit deinem Anfangsbuchstaben), am Handy unter **Mehr**, oder schnell mit Strg+K und „Einstellungen“.
+
+## Aufbau der Einstellungen
+
+Links steht eine Leiste mit allen Bereichen, in Gruppen:
+
+| Gruppe | Bereiche |
+|---|---|
+| **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (MFA)** |
+| **Verbindungen** | **API-Keys**, **Geteilte Links**, **Posteingang (E-Mail)** und **Kalender** (die drei nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
+| **Instanz (Admin)** | Nur für Admins: **Administration**, **Benutzerverwaltung**, **KI-Endpunkte**, **Private Projekte**, **Betreiber und Rechtliches** (siehe [Für Admins](14-fuer-admins.md)) |
+
+Ganz oben in der Leiste steht **Einstellung suchen**. Tippst du dort etwas, bleiben nur die passenden Bereiche stehen. Die Suche kennt auch Stichworte: „Passwort“ oder „Zwei-Faktor“ zeigt **Sicherheit (MFA)**, „dunkel“ zeigt **Darstellung**, „Impressum“ zeigt **Betreiber und Rechtliches**.
+
+Auf mittelgroßen Bildschirmen stehen die Bereiche als Zeile zum seitlichen Wischen über der Seite. Am Handy siehst du zuerst die Liste, nach einem Tipp die Seite; **← Einstellungen** führt zurück.
+
+![Einstellungen → Navigation: links die gruppierte Leiste mit Suchfeld, rechts die Schalter für die Seitenleiste](../../public/hilfe-bilder/einstellungen-navigation.png)
+
+Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, gibt es **Kalender** (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)). Hat ein Admin den Posteingang eingeschaltet, gibt es **Posteingang (E-Mail)**: Dort verbindest du bis zu fünf E-Mail-Postfächer und wählst je Postfach die Ordner (siehe [Postfach verbinden](20-posteingang.md#postfach-verbinden)). Unter **App installieren** installierst du Digital Brain als App (siehe [App](#app)).
+
+## Profil
+
+Hier stehen dein Name, deine E-Mail-Adresse, deine Rolle und seit wann du dabei bist. Name und E-Mail kommen von dem Konto, mit dem du dich anmeldest (GitHub oder Google), und lassen sich hier nicht ändern. Darunter siehst du, ob die Zwei-Faktor-Anmeldung eingerichtet ist. Auf großen Bildschirmen ist das Profil die erste Seite der Einstellungen.
+
+## Darstellung
+
+Unter **Farbschema** wählst du, wie die App aussieht:
+
+- **Wie das System** (Standard): hell oder dunkel, je nachdem, was dein Gerät gerade eingestellt hat,
+- **Hell**: immer hell,
+- **Dunkel**: immer dunkel.
+
+Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne JavaScript speicherst du sie mit **Speichern**.
+
+![Einstellungen → Navigation im dunklen Design](../../public/hilfe-bilder/einstellungen-navigation-dunkel.png)
+
+## Navigation
+
+Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
+
+- **Am Handy** zeigt die Leiste unten die ersten vier eingeschalteten Punkte. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
+- **Ausgeblendet heißt nicht weg:** Jede Seite bleibt über ihre Adresse und über den Schnellwechsler (Strg+K) erreichbar.
+- Die Einstellung gilt nur für dich, auf allen deinen Geräten.
+
+Darunter steht **Projekte in der Seitenleiste**:
+
+- **Angeheftet:** die Projekte, die du oben in der Seitenleiste angeheftet hast. Mit **Lösen** nimmst du eins wieder ab. Anheften geht mit der Nadel neben einem Projekt in der Seitenleiste oder **Anheften** im Projektkopf.
+- **Ausgeblendete Projekte:** Projekte, die du für dich ausgeblendet hast (siehe [Ausblenden](03-projekte-und-topics.md#ausblenden)). Mit **Einblenden** holst du eins zurück in Seitenleiste, Listen und „Heute“.
+- **Reihenfolge:** **Alphabetisch** oder **Zuletzt benutzt zuerst**. Bei „zuletzt benutzt“ stehen die Projekte oben, die du zuletzt geöffnet hast (auch über ein Topic oder unter **Notizen**).
 
 ## API-Keys
 
@@ -18,9 +66,13 @@ Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast. Zu jedem Ke
 - der Name und der Anfang des Keys (`dbk_…`). Den ganzen Key zeigt die Seite nie wieder an,
 - wann er angelegt wurde, wann er abläuft und wann er zuletzt benutzt wurde,
 - worauf er zugreifen darf, zum Beispiel „Projekt Garten: Lesen“ oder „Topic Garten / Beete: Schreiben“,
-- sein Transfer-Recht: **aus**, **ablegen** oder **lesen und ablegen**.
+- sein Transfer-Recht: **aus**, **ablegen** oder **lesen und ablegen**,
+- **Darf Topics anlegen**, wenn du ihm das erlaubt hast,
+- **Darf in Repos schreiben (Commits)**, wenn du ihm das erlaubt hast.
 
 Ein Key, der abgelaufen oder widerrufen ist, ist so markiert und funktioniert nicht mehr.
+
+Weißt du nicht mehr, welchen Key ein KI-Assistent benutzt, frag ihn einfach („Mit welchem Key arbeitest du?“). Er nennt den Namen, den der Key gerade hat, und dahinter den Anfang `dbk_…`. Über den Anfang findest du den Eintrag in der Liste, auch wenn zwei Keys gleich heißen (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#was-die-ki-darf)).
 
 ![Die Seite „API-Keys“ mit einem Key unter „Deine Keys“ und dem Formular „Neuer Key“](../../public/hilfe-bilder/api-keys.png)
 
@@ -28,7 +80,7 @@ Steht bei einem Zugriff **kein Zugriff mehr**, hast du selbst keinen Zugriff meh
 
 ### Neuen Key anlegen
 
-Die Schritte stehen unter [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#api-key-anlegen). In Kürze: Name, Laufzeit, Zugriff je Projekt oder Topic, Transfer-Recht, **Key anlegen**. Den Key siehst du nur einmal.
+Die Schritte stehen unter [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#api-key-anlegen). In Kürze: Name, Laufzeit, Zugriff je Projekt oder Topic, bei Bedarf **Darf Topics anlegen** und **Darf in Repos schreiben (Commits)**, Transfer-Recht, **Key anlegen**. Den Key siehst du nur einmal.
 
 ### Key bearbeiten
 
@@ -37,6 +89,8 @@ Mit **Bearbeiten** neben einem Key änderst du nachträglich:
 - den **Namen**,
 - die **Laufzeit**: Voreingestellt ist **Unverändert**. Du kannst sie ab heute neu setzen (30 Tage, 90 Tage, 1 Jahr) oder auf **Unbegrenzt** stellen,
 - den **Zugriff** je Projekt und Topic: **Lesen**, **Schreiben** oder **—** (kein Zugriff). Die Auswahl ist dieselbe wie beim Anlegen und zeigt den aktuellen Stand,
+- den Haken **Darf Topics anlegen**. Was er bewirkt, steht unter [Topics anlegen lassen](12-ki-assistenten-verbinden.md#topics-anlegen-lassen),
+- den Haken **Darf in Repos schreiben (Commits)**. Was er bewirkt, steht unter [In Repos schreiben lassen](12-ki-assistenten-verbinden.md#in-repos-schreiben-lassen),
 - das **Transfer-Recht**.
 
 Drück dann auf **Änderungen speichern**. Wie beim Anlegen braucht der Key mindestens einen Zugriff oder ein Transfer-Recht.
@@ -56,10 +110,18 @@ Willst du einem Key nur weniger erlauben, musst du ihn nicht widerrufen: **Bearb
 
 > **Tipp:** Leg für jedes Gerät oder Programm einen eigenen Key an, mit möglichst wenig Rechten. Geht eins verloren, sperrst du nur diesen.
 
+## Geteilte Links
+
+Hat ein Admin öffentliche Links eingeschaltet, zeigt **Geteilte Links** alle deine aktiven öffentlichen Links mit Ablauf, Passwort ja/nein und Zahl der Abrufe. **Widerrufen** beendet einen Link sofort (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md#geteilte-links-verwalten)).
+
 ## Sicherheit
 
-Hier richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungscodes oder schaltest sie ab. Alles dazu steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
+Unter **Sicherheit (MFA)** richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungscodes oder schaltest sie ab. Alles dazu steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
+
+## App
+
+Unter **App installieren** startest du die Installation als App jederzeit von Hand, auch wenn du den Hinweis auf der Übersicht weggeklickt hast. Bietet dein Browser die Installation an, öffnet **App installieren** seinen Dialog. Sonst steht dort die Anleitung für dein Gerät (Android, iPhone/iPad oder Computer), die anderen unter **Andere Geräte**. Nutzt du Digital Brain schon als App, steht dort **Bereits installiert**. Mehr unter [Als App installieren](11-am-handy.md#als-app-installieren).
 
 ## Sitzung und Abmelden
 
-Du bleibst nach der Anmeldung etwa 30 Tage angemeldet. Mit **Abmelden** beendest du die Sitzung auf diesem Gerät sofort. Am Handy findest du den Knopf unter **Mehr**.
+Du bleibst nach der Anmeldung etwa 30 Tage angemeldet. Mit **Abmelden** im Konto-Menü unten in der Seitenleiste beendest du die Sitzung auf diesem Gerät sofort. Am Handy findest du den Knopf unter **Mehr**.

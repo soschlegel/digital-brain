@@ -46,8 +46,11 @@ was sich geändert hat (`/neuigkeiten`, einmaliger Hinweis).
 - **Admin-Thema:** `ADMIN_ONLY_TOPICS` in `lib/help/content.ts`
   (`fuer-admins`). Für andere fehlt es in der Liste, und `/hilfe/fuer-admins`
   antwortet 404. Rechte über `canAdministrate(actor)` wie die Verwaltung.
-- **Navigation:** Punkt „Hilfe“ im App-Layout nach „Einstellungen“; am Handy
-  steht er unter „Mehr“ (die untere Leiste zeigt nur die ersten vier Punkte).
+- **Navigation:** Punkt „Hilfe“ im Konto-Menü unten in der Seitenleiste
+  nach „Einstellungen“; am Handy steht er unter „Mehr“
+  ([oberflaeche.md](oberflaeche.md)). Wer will, schaltet „Hilfe“ unter
+  Einstellungen → Navigation als Hauptpunkt dazu; im Schnellwechsler ist
+  sie immer erreichbar.
 
 ## Kontexthilfe
 
@@ -57,12 +60,17 @@ stehen in `lib/help/links.ts` (`HELP_LINKS`). Der zugängliche Name enthält
 bewusst keine Wörter wie „Notizen“ oder „Suche“, damit er sich nicht mit
 Navigationspunkten überschneidet (E2E-Abfragen per Rolle und Name).
 
-Eingebaut an: Übersicht, Projekte, Notizen (Liste, Neue Notiz, Bearbeiten →
+Eingebaut an: Übersicht, Projekte, Notizen-Ansicht (`/notizen` → Abschnitt
+„Alle Notizen auf einen Blick“), Profil von Projekt und Topic (→
+„Einstellungen eines Projekts“), KI-Auswertung und Export und Sicherung
+eines Orts, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
-Handy“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer). Immer in der Kopfzeile
-des Bereichs, ohne den Rest zu verschieben.
+Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
+Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Einstellungen → Geteilte Links und Liste auf der Mitglieder-Seite → „Geteilte Links verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“). Immer
+in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
+verschieben.
 
 ## Neuigkeiten
 
@@ -107,11 +115,26 @@ Neuigkeiten. Admin-Inhalte (Thema „Für Admins“, Betreiberhinweise) nur mit
 Die Bilder unter `public/hilfe-bilder/` (Hilfe, README, Doku) entstehen
 aus der laufenden App mit erfundenen Beispieldaten: Projekt „Haus &
 Garten“ mit Topics, Notizen mit Mermaid, Code, Aufgaben und Terminen, ein
-PDF, Links, eine Grafik, Transfer-Einträge, Mitglieder Anna und Ben. Das
+PDF, Links, eine Grafik, Transfer-Einträge, Mitglieder Anna und Ben,
+Projektfarben, ein angeheftetes Projekt und eine Schnellnotiz von Ben (Punkt
+„Neues“ in Annas Seitenleiste). Das
 Skript `e2e-doku/screenshots.spec.ts` legt das Gerüst über die Oberfläche
 an (Projekt, Topics, Mitglieder, API-Key) und die Inhalte über MCP mit
 diesem Key, wartet auf den Suchindex und fotografiert Desktop (1280 × 860)
-und Handy (390 × 844, doppelte Auflösung), helles Thema. Vor jedem Bild
+und Handy (390 × 844, doppelte Auflösung, auch die Projekt-Schublade),
+helles Thema; dazu die eingeklappte Leiste (`leiste-schmal`), Einstellungen →
+Profil ganz (`projekt-einstellungen`) und Export und Sicherung
+(`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
+(`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
+Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
+`-liste`, `-notiz`). Dazu (Paket C) Projektsymbole für sechs Projekte,
+die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
+(`seitenleiste-symbole`), der Schnellwechsler mit „garten“
+(`schnellwechsler`), Einstellungen → Navigation hell und dunkel
+(`einstellungen-navigation`, `-dunkel`), Darstellung
+(`einstellungen-darstellung`) und am Handy die Liste der Einstellungen
+(`mobil-einstellungen`), außerdem den ABAP-Paketbaum (`abap-paketbaum`, ein
+erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
@@ -147,6 +170,29 @@ existiert.
 - `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
   Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
   (Überschriften im Format, eindeutig, absteigend).
-- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop und Mobil über „Mehr“),
+- `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
+
+## Bilder zum öffentlichen Teilen
+
+`teilen-dialog.png` (Seite „Öffentlich teilen“ mit angelegtem Link) und
+`teilen-oeffentlich.png` (öffentliche Seite einer Notiz, ohne Anmeldung)
+entstehen im Doku-Lauf; der schaltet die Funktion dafür kurz ein und danach
+wieder aus.
+
+## Bilder zu Archiv und Ortswahl
+
+`ortswahl.png`, `mobil-ortswahl.png`, `projekte-archiv.png`,
+`projekt-archiviert.png` entstehen im Doku-Lauf (`e2e-doku/screenshots.spec.ts`);
+Archivieren und Ausblenden laufen dort am Ende, damit die übrigen Bilder
+alle Projekte zeigen. Kontextlinks `ausblenden`, `archivieren`, `ortswahl`.
+
+## Bild zur Transkription
+
+`transkript.png` (Hilfethema „Audio und Video“) entsteht mit einer eigenen
+kleinen Spec, ohne den ganzen Doku-Lauf:
+`npm run test:e2e -- --config=playwright.doku.config.ts e2e-doku/transkript.spec.ts`
+(Schein-whisper aus `scripts/media-fake/`, erfundenes Projekt
+„Gartenverein“). Kontextlinks `transkript`, `transkriptOrt`,
+`transkriptAdmin`.

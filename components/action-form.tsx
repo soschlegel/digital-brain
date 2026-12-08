@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import type { ActionState } from "@/lib/action";
@@ -18,19 +18,55 @@ type Props = {
    * Frage abhängig von den Eingaben, `null` = ohne Rückfrage absenden.
    */
   confirm?: string | ((form: HTMLFormElement) => string | null);
-  /** Meldung bei Erfolg (sonst die der Action). */
+  /** Meldung bei Erfolg (sonst die der Action, bei `resetOnSuccess={false}` notfalls „Gespeichert.“). */
   successMessage?: string;
+  /**
+   * Knopf erscheint erst, wenn eine Eingabe vom gespeicherten Stand abweicht
+   * (z. B. Rollen-Auswahl). Ohne JavaScript ist er immer da.
+   */
+  requireChange?: boolean;
 };
+
+/** Weicht irgendeine Eingabe vom Ausgangswert (`default…`) ab? */
+export function formChanged(form: HTMLFormElement): boolean {
+  for (const el of Array.from(form.elements)) {
+    if (el instanceof HTMLSelectElement) {
+      if (Array.from(el.options).some((o) => o.selected !== o.defaultSelected)) return true;
+    } else if (el instanceof HTMLInputElement) {
+      if (el.type === "hidden" || el.type === "submit" || el.type === "button" || el.type === "file") continue;
+      if (el.type === "checkbox" || el.type === "radio") {
+        if (el.checked !== el.defaultChecked) return true;
+      } else if (el.value !== el.defaultValue) return true;
+    } else if (el instanceof HTMLTextAreaElement) {
+      if (el.value !== el.defaultValue) return true;
+    }
+  }
+  return false;
+}
+
+/** Macht die aktuellen Werte zum neuen Ausgangsstand (nach erfolgreichem Speichern). */
+function commitDefaults(form: HTMLFormElement) {
+  for (const el of Array.from(form.elements)) {
+    if (el instanceof HTMLSelectElement) {
+      for (const o of Array.from(el.options)) o.defaultSelected = o.selected;
+    } else if (el instanceof HTMLInputElement) {
+      if (el.type === "checkbox" || el.type === "radio") el.defaultChecked = el.checked;
+      else if (el.type !== "file" && el.type !== "hidden") el.defaultValue = el.value;
+    } else if (el instanceof HTMLTextAreaElement) {
+      el.defaultValue = el.value;
+    }
+  }
+}
 
 /**
  * Absende-Knopf. Innerhalb eines Formulars mit `action=` reicht
  * `useFormStatus`; `ActionForm` sendet selbst ab und gibt `pending` mit.
  */
-export function SubmitButton({ label, className, pending: pendingProp }: { label: string; className?: string; pending?: boolean }) {
+export function SubmitButton({ label, className, pending: pendingProp, disabled }: { label: string; className?: string; pending?: boolean; disabled?: boolean }) {
   const { pending: formPending } = useFormStatus();
   const pending = pendingProp ?? formPending;
   return (
-    <button type="submit" className={className ?? "btn-primary"} disabled={pending}>
+    <button type="submit" className={className ?? "btn-primary"} disabled={pending || disabled}>
       {pending ? "…" : label}
     </button>
   );
@@ -49,25 +85,58 @@ export function SubmitButton({ label, className, pending: pendingProp }: { label
  * `action={formAction}` bleibt trotzdem stehen: Ohne JavaScript (bzw. vor
  * der Hydration) schickt der Browser das Formular als gewöhnliches POST an
  * die Server Action (progressive enhancement von React/Next).
+ *
+ * Rückmeldung: Bleibt das Formular nach Erfolg stehen (`resetOnSuccess={false}`)
+ * und liefert die Action keine Meldung, steht „Gespeichert.“ neben dem Knopf —
+ * sonst sähe ein erfolgreicher Klick aus, als sei nichts passiert (so geschehen
+ * beim Rollenwechsel in der Benutzerverwaltung). Die Meldung verschwindet bei
+ * der nächsten Eingabe.
  */
-export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage }: Props) {
+export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false }: Props) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const ref = useRef<HTMLFormElement>(null);
+  // null = noch nicht hydriert.
+  const [changed, setChanged] = useState<boolean | null>(null);
+  // Meldung dieses Durchlaufs ist durch eine neue Eingabe überholt.
+  const [stale, setStale] = useState(false);
 
   useEffect(() => {
-    if (state.ok && resetOnSuccess) ref.current?.reset();
-  }, [state.seq, state.ok, resetOnSuccess]);
+    if (requireChange && ref.current) setChanged(formChanged(ref.current));
+  }, [requireChange]);
+
+  useEffect(() => {
+    const form = ref.current;
+    if (!state.ok || !form) return;
+    if (resetOnSuccess) form.reset();
+    // Gespeicherte Werte werden zum neuen Ausgangsstand: React aktualisiert
+    // `defaultValue` eines <select> nach dem ersten Rendern nicht mehr, ein
+    // späteres reset() oder der Änderungsvergleich gingen sonst vom alten Wert aus.
+    else commitDefaults(form);
+    if (requireChange) setChanged(formChanged(form));
+  }, [state.seq, state.ok, resetOnSuccess, requireChange]);
+
+  const okMessage = successMessage ?? state.message ?? (resetOnSuccess ? undefined : "Gespeichert.");
+  // Nicht während des Absendens: Sonst stünde beim zweiten Speichern sofort
+  // wieder die Meldung des ersten da, bevor der Server geantwortet hat.
+  const showOk = state.ok && !!okMessage && !stale && !pending;
+  const showError = !!state.error && !stale && !pending;
 
   return (
     <form
       ref={ref}
       action={formAction}
       className={className ?? "flex flex-col gap-3"}
+      onChange={(e) => {
+        setStale(true);
+        if (requireChange) setChanged(formChanged(e.currentTarget));
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
+        if (requireChange && !formChanged(e.currentTarget)) return;
         const question = typeof confirm === "function" ? confirm(e.currentTarget) : confirm;
         if (question && !window.confirm(question)) return;
+        setStale(false);
         const submitter = (e.nativeEvent as SubmitEvent).submitter;
         // Wie React selbst: Werte samt gedrücktem Knopf (name/value).
         const data = new FormData(e.currentTarget, submitter instanceof HTMLElement ? submitter : null);
@@ -76,15 +145,24 @@ export function ActionForm({ action, children, submitLabel, submitClassName, cla
     >
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton label={submitLabel} className={submitClassName} pending={pending} />
-        {state.error && (
+        {/* Mit `requireChange` erscheint der Knopf erst, wenn es etwas zu speichern
+            gibt — ein dauerhaft ausgegrauter Knopf sagt niemandem etwas. Ohne
+            JavaScript bleibt er über <noscript> erreichbar. */}
+        {requireChange && changed !== true ? (
+          <noscript>
+            <SubmitButton label={submitLabel} className={submitClassName} />
+          </noscript>
+        ) : (
+          <SubmitButton label={submitLabel} className={submitClassName} pending={pending} />
+        )}
+        {showError && (
           <span role="alert" className="text-sm text-danger">
             {state.error}
           </span>
         )}
-        {state.ok && (successMessage ?? state.message) && (
+        {showOk && (
           <span role="status" className="text-sm text-muted">
-            {successMessage ?? state.message}
+            {okMessage}
           </span>
         )}
       </div>

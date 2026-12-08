@@ -7,7 +7,7 @@ kleine Gruppen, die Notizen, Dateien, Grafiken und Quellcode an einem Ort
 behalten und von beiden Seiten durchsuchen wollen. Der Betrieb erfolgt als
 Docker-Stack, zum Beispiel über Portainer.
 
-![Die Übersicht: Suche, zuletzt Geändertes, Schnellnotiz](public/hilfe-bilder/uebersicht.png)
+![Die Übersicht: Seitenleiste mit Projektbaum, Kacheln, zuletzt Geändertes, Schnellnotiz](public/hilfe-bilder/uebersicht.png)
 
 | Notiz-Editor mit Vorschau, Diagramm und Verweisen | Aufgaben aus Notizen, nach Fälligkeit |
 |---|---|
@@ -31,14 +31,53 @@ Alle Bilder zeigen erfundene Beispieldaten. Weitere stehen in der
 
 ## Was es kann
 
-**Übersicht und Schnellnotiz.** Die Startseite zeigt zuletzt geänderte
-Notizen, Links, Dateien, Grafiken und Pushes aus allem, was man lesen darf. Eine
-Schnellnotiz mit Zielauswahl, Projektkacheln und ein Hinweis auf offene
-Transfer-Einträge gehören dazu. Das Suchfeld in der Kopfzeile erreicht man
-mit `/` oder Strg+K.
+**Seitenleiste mit Projektbaum.** Links stehen „Suchen oder springen …“,
+die Hauptpunkte mit dem Zähler fälliger Aufgaben, alle sichtbaren
+Projekte mit ihren Topics und unten das Konto-Menü. Welche Hauptpunkte
+erscheinen und ob Projekte alphabetisch oder zuletzt benutzt zuerst stehen,
+bestimmt jede Person selbst. Jedes Projekt hat eine Farbe aus einer festen
+Palette und auf Wunsch ein Symbol; ein Punkt zeigt, wo seit dem letzten
+Besuch jemand anderes etwas geändert hat. Projekte lassen sich anheften, die
+Leiste lässt sich zu einer Symbolleiste einklappen. Hell, dunkel oder wie
+das System — je Person, ohne Flackern beim Laden. Am Handy öffnet ein Knopf
+den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu vier
+Hauptpunkten und „Neu“ für die Schnellnotiz.
+
+**Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
+Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
+Notizen, Dateien, Links, Grafiken und Repos nach Titel — nur, was man lesen
+darf; die letzte Zeile startet die Volltextsuche.
+
+**Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
+(Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
+Darstellung, Navigation, Erinnerungen, Sicherheit, API-Keys, Posteingang,
+Kalender, App und der Verwaltung; am Handy erst die Liste, dann die Seite.
+
+**Notizen in drei Spalten.** Eine eigene Ansicht zeigt alle lesbaren
+Notizen: links Projekte und Topics mit der Zahl der Notizen, in der Mitte
+die Notizen eines Orts mit Auszug, offenen Aufgaben und Anhängen (nach
+Änderung oder Titel sortiert), rechts die Notiz. Der Zustand steht in der
+Adresse (Zurück, Neuladen, Link weitergeben), die Seite geht auch ohne
+JavaScript; am Handy kommt eine Ebene nach der anderen.
+
+![Notizen in drei Spalten: Projekte und Topics, Notizen im Topic, die Notiz](public/hilfe-bilder/notizen-spalten.png)
+
+**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
+fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
+Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
+Projektfarbe und relativer Zeit), eine Schnellnotiz mit Zielauswahl und die
+offenen Aufgaben.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
-untergliedert werden können (eine Ebene).
+untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
+Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,
+Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) und Einstellungen
+(Profil mit Farbe, Symbol und Privat, Mitglieder, KI-Auswertung, Export und
+Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Links, Dateien, Grafiken
+und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
+beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
+Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
+sieht.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
@@ -46,23 +85,45 @@ hinzugefügt. Eine Projekt-Rolle gilt für alle Topics, auch für später
 angelegte; abweichende Topic-Rollen gehen nach oben und nach unten. Wer nur
 Rechte an einem Topic hat, sieht vom Projekt nur dieses Topic.
 
-**Verwaltung für Admins.** Zwei Bereiche: *Administration* (Zwei-Faktor-Pflicht,
-Betreiberangaben, Adresse des KI-Connectors, Google Kalender) und
-*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen; Liste mit Suche und
-Statusfilter). Je Person zeigt
+**Private Projekte.** Der Eigentümer kann ein Projekt privat schalten. Dann
+sehen selbst Admins nur, dass es das Projekt gibt (Name, Eigentümer,
+Anlagedatum) — keine Inhalte, Topics oder Mitglieder, auch nicht in Suche,
+Export oder über MCP. Löschen können sie es nach Eintippen des Namens. Der
+Schutz gilt in der Anwendung; es ist keine Verschlüsselung gegenüber dem
+Betreiber des Servers.
+
+**Ausblenden und Archivieren.** Jede Person kann Projekte für sich
+ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
+über Suche und Adresse erreichbar). Verwalter archivieren abgeschlossene
+Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
+lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
+KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
+
+**Ortswahl.** Projekt und Topic wählt man überall (Verschieben,
+Schnellnotiz, Teilen-Ziel, Übernahme, Suchfilter) mit derselben Auswahl:
+Suchfeld über Projekte und Topics, „Zuletzt benutzt“, aufklappbarer Baum,
+Tastaturbedienung, am Handy als Vollbild mit Ebenen; ohne JavaScript bleibt
+das native Auswahlfeld.
+
+**Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
+Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
+*Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen, Einladungen ohne
+Spuren löschen; Liste mit Suche und Statusfilter, Gesperrte eingeklappt), *KI-Endpunkte* und *Private Projekte* (nur Name und
+Eigentümer, löschen). Je Person zeigt
 eine Detailseite alle Projekte und Topics mit der wirksamen Rolle
 („geerbt“ oder eigene) und vergibt dort Rechte; Topic-Abweichungen lassen
 sich mit einem Klick entfernen.
 
 **Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
-Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau. Der Editor
-speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
+Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau, auf Wunsch im
+Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
 Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
 „Verwendet in“, welche Notizen darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
+Bilder öffnen per Klick bildschirmfüllend.
 
 **Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
 Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
@@ -100,18 +161,35 @@ Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
 öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
 Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
 Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
-lädt nie etwas von den Zielseiten (kein Vorschaubild).
+lädt nie etwas von den Zielseiten (kein Vorschaubild). Bei **YouTube-Videos**
+holt „Transkript von YouTube holen“ die vorhandenen Untertitel (auch
+automatisch erzeugte, Sprache wählbar) als durchsuchbaren Text mit
+Zeitmarken, die das Video bei YouTube an der Stelle öffnen — ohne das Video
+zu laden und ohne API-Schlüssel.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein
 eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
 App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 
+**Audio und Video mit Transkript.** Ein Player spielt Aufnahmen auf der
+Seite der Datei ab (mit Spulen). Auf Knopfdruck oder automatisch je
+Projekt/Topic entsteht ein Transkript mit anklickbaren Zeitmarken — über
+einen Whisper-kompatiblen KI-Endpunkt oder direkt auf dem Server mit
+whisper.cpp (Modell lädt der Admin bei Bedarf, aus dem Image ist es
+herausgehalten). Die Suche findet Aufnahmen über das Gesagte und springt
+zur Stelle; ein Transkript lässt sich als Notiz übernehmen. Lange
+Transkriptionen laufen im Worker auf einer eigenen Bahn und halten andere
+Hintergrundarbeit nicht auf. Anleitung:
+[docs/betrieb/transkription.md](docs/betrieb/transkription.md).
+
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
-Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
+Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
-keine Daten nach außen.
+keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
+zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
+Notizen direkt zum Abschnitt.
 
 **KI-Auswertung mit eigenen Sprachmodellen (optional).** Ein Admin kann
 LLM-Endpunkte einrichten — ein lokales Modell im Heimnetz (Ollama, LM Studio,
@@ -127,24 +205,67 @@ Anleitung: [docs/betrieb/lokales-llm.md](docs/betrieb/lokales-llm.md).
 
 **Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder
 PNG sowie Excalidraw zum freien Zeichnen mit automatischem Speichern und
-Export als PNG oder SVG. Beide sind versioniert.
+Export als PNG oder SVG. Beide sind versioniert und lassen sich im Vollbild
+bearbeiten.
 
 **Git.** Eigene Repositories je Projekt oder Topic, die man per HTTPS klonen
 und pushen kann, und Spiegel externer Repositories (nur lesend, regelmäßig
 und auf Knopfdruck abgeholt). Dazu gibt es Dateibaum, Syntaxhervorhebung,
 README-Anzeige, Verlauf, Diffs, Branches und Tags sowie die Suche im Code.
+Ein ZIP (z. B. ein abapGit-Export) lässt sich als neues Repo oder als neuer
+Stand importieren (mit Zusammenfassung, was im ZIP war); ABAP-Code im
+abapGit-Format erscheint zusätzlich lesbar als **ABAP-Objekte**: ein
+aufklappbarer Paketbaum mit Paketnamen nach der Ordnerlogik von abapGit und
+Objektzahlen, je Objekt alle Teile auf einer Seite mit Eckdaten,
+CDS-Basisinfo und Übersetzungen. KI-Assistenten lesen Paketbaum, Objektlisten
+und ganze Objekte über eigene MCP-Werkzeuge.
 
 **Transfer zwischen Geräten.** Dateien und Texte werden abgelegt und
 erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
 kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen
 nach 24 Stunden (einstellbar).
 
+**Posteingang: E-Mails übernehmen (optional).** Hat ein Admin es
+eingeschaltet, verbindet jede Person bis zu fünf eigene Postfächer per IMAP mit
+(App-)Passwort, nur lesend, und wählt je Postfach bis zu zehn Ordner bzw. Gmail-Labels
+(auch mit Unterordnern). Die App zeigt deren Mails — dieselbe Mail in mehreren
+Labels nur einmal —, HTML-Mails nur als Text und ohne Bilder. Auf Wunsch wird
+eine Mail zur Notiz am gewählten Ort, jeder gewählte Anhang zu einer Datei
+daneben; doppelte Übernahmen erkennt sie. Antworten fasst sie zu einem
+Verlauf zusammen, der als EINE Notiz übernommen wird (zitierte Wiederholungen
+weggelassen, mehrfach mitgeschickte Anhänge nur einmal); neue Mails lassen sich
+später an diese Notiz anhängen. Die App verschickt, löscht,
+verschiebt und markiert im Postfach nichts; das Passwort liegt verschlüsselt,
+Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
+Postfächer nicht.
+
+**Inhalte öffentlich teilen (optional).** Hat ein Admin es eingeschaltet,
+erzeugt, wer eine Notiz oder einen gespeicherten Link bearbeiten darf
+(in privaten Projekten nur der Eigentümer), eine Adresse für Menschen ohne
+Konto: nur lesend, immer der aktuelle Stand, optional mit Passwort und
+Ablauf (1, 7, 30 Tage, Datum oder unbegrenzt). Die Seite zeigt Titel und
+Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur als
+Text, und sonst nichts über die Installation. Ein Etikett „Öffentlich
+geteilt“ zeigt allen Lesern, was draußen lesbar ist; unter Einstellungen →
+Geteilte Links und für Verwalter auf der Mitglieder-Seite lassen sich Links
+jederzeit widerrufen. Verschieben, Löschen und Sperren beenden Links; per
+API-Key bzw. MCP lässt sich nichts teilen.
+
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
-muss immer der Mensch), Lesen von Repos. Der
+muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
+ausdrücklichen Wunsch, Schreibrecht an beiden Orten) und Auskunft, mit
+welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
-Verwaltung sind über MCP nicht möglich.
+Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key
+mit dem Schalter „Darf Topics anlegen“ und Schreibrecht am ganzen Projekt
+legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Ebenso
+eng: Ein Key mit dem Schalter „Darf in Repos schreiben (Commits)“ committet
+Dateien direkt in eigene Repos (nur die genannten Pfade, mit Schutz gegen
+Überschreiben paralleler Änderungen; nie in Spiegel oder Archiv). Gelesene
+Inhalte stehen im Text und in den strukturierten Daten der Antwort, beide
+als Daten gekennzeichnet.
 
 **Anmeldung.** Über GitHub oder Google, nur für eingeladene Nutzer. Der erste
 Administrator kommt aus `INITIAL_ADMIN_EMAIL`. Optional (oder auf Wunsch des
@@ -157,7 +278,8 @@ einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
 jederzeit widerrufbar. Zugriffe, Laufzeit, Name und Transfer-Recht lassen
 sich nachträglich ändern, ohne dass sich der Key selbst ändert; das wirkt
 beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
-nutzen darf (aus, ablegen, lesen und ablegen). Keys dienen für MCP und als
+nutzen darf (aus, ablegen, lesen und ablegen), ein Schalter, ob er Topics
+anlegen darf (Standard aus). Keys dienen für MCP und als
 Passwort für Git.
 
 **Live-Aktualisierung.** Listen, Detailseiten und die Übersicht laden sich
@@ -169,12 +291,30 @@ Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 **Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
 Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und
 Vorschau. Über https lässt sich die App auf den Startbildschirm legen
-(PWA); unter Android erscheint sie dann im Teilen-Menü anderer Apps
+(PWA, auch von Hand unter *Einstellungen → App*); Links aus anderen Apps
+öffnen im vorhandenen App-Fenster. Unter Android erscheint sie im Teilen-Menü anderer Apps
 (Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in
 einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
 
+**Export als ZIP.** Ein Projekt (mit allen Topics, die man lesen darf) oder
+ein Topic lässt sich als ZIP herunterladen — ohne die App nutzbar: Notizen
+als Markdown mit Kopfdaten, Dateien im Original in ihrer Ordnerstruktur,
+Links als Liste und JSON, Grafiken als Mermaid- bzw. Excalidraw-Quelltext,
+Aufgaben als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
+zeigen im ZIP auf die passende Datei. Das Archiv entsteht beim Herunterladen
+(auch sehr große Exports brauchen kaum Speicher).
+
+**Sicherung nach GitHub.** Denselben Inhalt kann ein Projekt oder Topic
+zusätzlich in ein **privates** GitHub-Repo schieben — als Commit-Verlauf,
+nur bei Änderungen, auf Knopfdruck oder per KI-Assistent, ohne Rückweg.
+Einrichten dürfen nur Verwalter (fein abgestuftes Token nur für dieses
+Repo, verschlüsselt gespeichert); vor jedem Push prüft die App über die
+GitHub-API, dass das Repo privat ist. Auf GitHub Geändertes wird nie
+überschrieben.
+
 **Datensicherung.** Ein Dienst im Stack legt Datenbank-Dumps beim Start,
-regelmäßig und vor jeder Migration an und räumt alte Dumps auf.
+regelmäßig und vor jeder Migration an und räumt alte Dumps auf. Der Export
+als ZIP ist dafür kein Ersatz.
 
 ## Architektur in Kürze
 
@@ -304,7 +444,10 @@ Header `Authorization: Bearer dbk_…`.
 
 Gut zu wissen: Ein Key mit nur *Lesen* bietet keine Schreibwerkzeuge an.
 Die Transfer-Werkzeuge (`send_to_devices`, `list_transfer`,
-`get_transfer_item`) hängen allein am Transfer-Recht des Keys. Löschen und
+`get_transfer_item`) hängen allein am Transfer-Recht des Keys. Eine
+eingerichtete Sicherung nach GitHub lässt sich mit `backup_to_github`
+auslösen (Schreib-Key), ihr Stand mit `get_github_backup_status` lesen;
+einrichten lässt sie sich nur in der Oberfläche. Löschen und
 Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
 Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
 behalten ältere Versionen, und Änderungen verlangen eine `base_version`,
@@ -381,7 +524,7 @@ Die App prüft Rechte an einer zentralen Stelle für Weboberfläche, API, MCP,
 Git und WebSocket; Unsichtbares antwortet wie nicht vorhanden. API-Keys
 werden nur als Hash gespeichert, MFA-Secrets und Git-Token verschlüsselt.
 Es gelten eine Content-Security-Policy, Begrenzungen für Anmeldung, Suche,
-Uploads und Fehlversuche sowie ein Schutz vor Zugriffen auf interne
+Uploads, Fehlversuche und öffentliche Teilen-Links (Abrufe, Passwörter) sowie ein Schutz vor Zugriffen auf interne
 Adressen bei Spiegeln. Gespeicherte Inhalte werden in MCP-Antworten als
 Daten markiert (Schutz gegen Prompt-Injection). Details:
 [docs/komponenten/sicherheit.md](docs/komponenten/sicherheit.md).
@@ -392,6 +535,9 @@ Der Betreiber sollte
   und Git-Token unlesbar,
 - MFA einschalten und für alle zur Pflicht machen,
 - `TRUST_PROXY` passend zur Zahl der vorgeschalteten Proxys setzen,
+- bei eingeschalteten öffentlichen Teilen-Links die Zugriffslogs des
+  Reverse-Proxys schützen — sie enthalten die Adressen samt Geheimnis
+  ([docs/betrieb/reverse-proxy.md](docs/betrieb/reverse-proxy.md)),
 - regelmäßig sichern: die Dumps unter `DATA_ROOT/backups`, den Ordner
   `DATA_ROOT/app` und `AUTH_SECRET`
   ([docs/betrieb/sicherung.md](docs/betrieb/sicherung.md)).

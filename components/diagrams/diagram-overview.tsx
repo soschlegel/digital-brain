@@ -1,27 +1,25 @@
 import Link from "next/link";
 
+import { CreateDisclosure } from "@/components/create-disclosure";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 
-import { atLeast, type Actor, type ProjectView } from "@/lib/access";
+import type { Actor, ProjectView } from "@/lib/access";
+import type { MoveChoiceProject } from "@/lib/content/move-text";
 import { listDiagrams } from "@/lib/diagrams/service";
+import { listMoveChoices } from "@/lib/places/choices";
 
 import { createDiagramAction } from "./actions";
 import { CreateDiagramForm } from "./create-diagram-form";
-import { DiagramCardActions, type MoveTarget } from "./diagram-card-actions";
+import { DiagramCardActions } from "./diagram-card-actions";
 import { ExcalidrawThumb } from "./excalidraw-thumb";
 import { MermaidThumb } from "./mermaid-thumb";
 
 const KIND_LABEL = { MERMAID: "Mermaid", EXCALIDRAW: "Excalidraw" } as const;
 
-/** Orte im Projekt, an die der Akteur Grafiken verschieben darf (mind. EDITOR). */
-function moveTargets(view: ProjectView): MoveTarget[] {
-  const out: MoveTarget[] = [];
-  if (atLeast(view.role, "EDITOR")) out.push({ id: null, label: "Projekt (ohne Topic)" });
-  for (const t of view.topics) {
-    if (atLeast(view.topicRoles.get(t.id) ?? "NONE", "EDITOR")) out.push({ id: t.id, label: `Topic: ${t.name}` });
-  }
-  return out;
+/** Orte, an die der Akteur Grafiken verschieben darf (mind. EDITOR, auch andere Projekte). */
+async function moveChoices(actor: Actor): Promise<MoveChoiceProject[]> {
+  return listMoveChoices(actor);
 }
 
 /**
@@ -44,7 +42,7 @@ export async function DiagramOverview({
   canEdit: boolean;
 }) {
   const diagrams = await listDiagrams(actor, { projectId: view.project.id, topicId }, { withMermaidSource: true });
-  const targets = canEdit ? moveTargets(view) : [];
+  const targets = canEdit ? await moveChoices(actor) : [];
   const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
   return (
@@ -53,10 +51,10 @@ export async function DiagramOverview({
         <HelpLink to="grafiken" />
       </div>
       {canEdit && (
-        <section className="card">
+        <CreateDisclosure label="+ Grafik" defaultOpen={diagrams.length === 0} testId="new-diagram">
           <h2 className="mb-3 text-lg font-semibold">Neue Grafik</h2>
           <CreateDiagramForm action={createDiagramAction.bind(null, { projectId: view.project.id, topicId })} />
-        </section>
+        </CreateDisclosure>
       )}
       {diagrams.length === 0 ? (
         <p className="muted" data-testid="diagram-empty">
@@ -82,7 +80,14 @@ export async function DiagramOverview({
               <p className="text-xs text-muted">
                 Version {d.version} · geändert {dateFmt.format(d.updatedAt)}
               </p>
-              {canEdit && <DiagramCardActions diagramId={d.id} title={d.title} currentTopicId={d.topicId} moveTargets={targets} />}
+              {canEdit && (
+                <DiagramCardActions
+                  diagramId={d.id}
+                  title={d.title}
+                  current={{ projectId: d.projectId, projectName: view.project.name, topicId: d.topicId }}
+                  moveChoices={targets}
+                />
+              )}
             </li>
           ))}
         </ul>

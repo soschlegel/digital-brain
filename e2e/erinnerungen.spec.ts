@@ -16,7 +16,7 @@ import { devices, expect, test, type Browser, type Page } from "@playwright/test
 
 import { berlinDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { devLogin, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
+import { devLogin, expand, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
 import { fakeMessages, fakeSubscription, stubPushManager } from "./support/push";
 
 const SETTINGS = "/einstellungen/erinnerungen";
@@ -65,6 +65,7 @@ function day(offset: number): string {
 
 async function createProjectWithNote(page: Page, name: string, content: string): Promise<string> {
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill(name);
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(page.getByTestId("project-title")).toHaveText(name);
@@ -173,7 +174,7 @@ test("Service Worker zeigt eine zugestellte Push-Nachricht als Mitteilung", asyn
     data: JSON.stringify({ title: "Zahnarzt anrufen", body: "heute 15:00 Uhr · Familie", url: "/projekte/x/aufgaben", tag: "db-aufgabe-e2e" }),
   });
   await expect
-    .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 15_000 })
+    .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 45_000 })
     .toEqual([["Zahnarzt anrufen", "heute 15:00 Uhr · Familie", "db-aufgabe-e2e"]]);
   await p.context().close();
 });

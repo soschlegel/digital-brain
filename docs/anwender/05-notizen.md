@@ -2,9 +2,25 @@
 
 Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, formatierst und später wiederfindest. Du schreibst sie in Markdown. Das ist eine einfache Art, Text auszuzeichnen, und der Editor hilft dir dabei. Gleich daneben sammelst du Links zu Webseiten (siehe [Links sammeln](#links-sammeln)).
 
+## Alle Notizen auf einen Blick
+
+**Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
+
+1. **Links** deine Projekte mit ihren Topics, daneben die Zahl der Notizen. Aufgeklappt ist nur das Projekt, in dem du gerade bist; der Pfeil vor einem Projekt klappt es zu und auf. Darin stehen die Topics und **Direkt am Projekt**, wenn dort Notizen liegen (oder das Projekt keine Topics hat). Darfst du das gewählte Projekt verwalten, steht darunter **+ Topic**. Öffnest du hier einen Ort, gilt das als Besuch: Der Punkt „Neues“ in der Seitenleiste verschwindet.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
+3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
+
+Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
+
+Was du gerade siehst, steht in der Adresse im Browser. Du kannst die Seite also neu laden, mit **Zurück** im Browser einen Schritt zurückgehen oder die Adresse jemandem schicken. Wer den Ort nicht lesen darf, bekommt „Nicht gefunden“. Ändert jemand eine Notiz, ziehen Spalten und Zahlen nach kurzer Zeit von selbst nach.
+
+Bei mittlerer Fensterbreite stehen nur die Liste und die Notiz nebeneinander. Mit **Projekte und Topics zeigen** blendest du die linke Spalte ein. Am Handy kommt eine Spalte nach der anderen, siehe [Notizen am Handy](11-am-handy.md#notizen-am-handy).
+
+![Notizen in drei Spalten: Projekte und Topics mit Zahlen, die Notizen im Topic Heizung, rechts die Notiz „Wartung Gastherme“](../../public/hilfe-bilder/notizen-spalten.png)
+
 ## Eine Notiz anlegen
 
-1. Öffne ein Projekt oder Topic und dann den Reiter **Notizen**.
+1. Öffne ein Projekt oder Topic und dann links **Notizen** (oder wähl in **Notizen** den Ort und drück **+ Notiz**).
 2. Drück auf **Neue Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
 3. Gib einen **Titel** ein und schreib los.
 4. Drück auf **Anlegen**.
@@ -39,11 +55,21 @@ Rechts über dem Text wählst du die Ansicht:
 - **Geteilt:** Text und Vorschau nebeneinander. Beim Scrollen läuft die Vorschau mit.
 - **Vorschau:** So sieht die fertige Notiz aus.
 
-Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Der Knopf **Vollbild** macht den Editor so groß wie die Seite. Unter dem Text zeigt die App Wort- und Zeichenzahl.
+Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.
+
+### Vollbild
+
+Brauchst du mehr Platz zum Schreiben, drück auf **Vollbild**. Der Editor füllt dann das ganze Fenster: Text und Vorschau reichen bis zum unteren Rand, Seitenleiste und Navigation sind verdeckt. Titel, Werkzeugleiste, Ansichten und die Knöpfe **Speichern** und **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) bleiben sichtbar. Dein Text bleibt beim Umschalten unverändert.
+
+So kommst du zurück:
+
+- Knopf **Vollbild beenden**.
+- Esc, wenn du gerade nicht im Text schreibst.
+- Im Text drückst du Esc zweimal kurz hintereinander. Ein einzelnes Esc gehört dort zum Tastatur-Ausweg (Esc, dann Tab).
 
 ### Markdown in Kürze
 
@@ -103,7 +129,13 @@ Du kannst Bilder und Dateien direkt in die Notiz legen:
 
 Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **Notizen-Anhänge** (siehe [Dateien](06-dateien.md)). In der Notiz erscheint sie als Bild oder als Link. Bilder wie Fotos und Screenshots werden eingebettet, andere Dateien wie PDFs als Link. Während des Hochladens steht ein Platzhalter im Text.
 
-Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen.
+Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen.
+
+### Bilder groß ansehen
+
+Ein Klick auf ein Bild in einer Notiz (auch in der Vorschau des Editors) zeigt es bildschirmfüllend auf dunklem Grund. Der Mauszeiger wird dabei zur Lupe. Schließen kannst du mit **Esc**, mit dem **×** oben rechts oder mit einem Klick neben das Bild. **Original öffnen** zeigt das Bild in einem neuen Tab. Am Handy tippst du das Bild an und zoomst mit zwei Fingern hinein.
+
+Ist ein Bild selbst ein Link, öffnet ein Klick den Link. Genauso funktioniert es bei Bildern unter **Dateien** und im **Transfer**.
 
 ## Verweise einfügen
 
@@ -148,11 +180,17 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Unten auf der Notiz kannst du sie in ein anderes Topic desselben Projekts **Verschieben** oder mit **Notiz löschen** entfernen. Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+
+![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+
+Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach. Verschieben und Löschen siehst du nur, wenn du dort bearbeiten darfst.
+
+Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Projekt, fragt die App vorher nach: Sie nennt, wer die Notiz danach sieht, und wie viele verlinkte oder eingebettete Inhalte im alten Projekt bleiben. Den Ort wählst du mit der Ortswahl: Suchfeld, zuletzt benutzte Orte und alle Projekte zum Aufklappen (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)). Mehr dazu unter [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
 ## Findet die Suche meine Notiz?
 
-Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Auf der Notiz steht bei **Suchindex** der Stand. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren**. Mehr dazu unter [Suchen](07-suchen.md).
+Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler**. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Tipps für gute Notizen
 
@@ -178,10 +216,11 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 ### Einen Link speichern
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Links**.
-2. Füg oben bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
-3. Drück auf **Link speichern**.
+2. Drück oben auf **+ Link**. Das Formular klappt auf (ist die Liste noch leer, ist es schon offen).
+3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
+4. Drück auf **Link speichern**.
 
-Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Das Formular siehst du nur, wenn du dort bearbeiten darfst.
+Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
 
 Erlaubt sind nur Adressen, die mit `http://` oder `https://` beginnen. Fehlt der Anfang, ergänzt die App `https://`. Adressen mit Name und Passwort darin nimmt die App nicht an. Solche Zugangsdaten gehören nicht in einen Link.
 
@@ -215,9 +254,11 @@ War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Se
 
 > **Gut zu wissen:** Der Server ruft nur diese eine Seite ab, ohne Anmeldung und ohne Cookies. Bilder, Skripte und weitere Seiten lädt er nicht. Der Betreiber der Seite sieht dabei die Adresse des Servers, aber nichts über dich. Seiten hinter einer Anmeldung liefern deshalb meist nur die Anmeldeseite.
 
+Ist der Link ein **YouTube-Video**, steht auf seiner Seite zusätzlich der Abschnitt **Transkript**. Dort holst du die Untertitel des Videos als durchsuchbaren Text. Wie das geht, steht unter [Audio und Video](22-audio-und-video.md#untertitel-von-youtube).
+
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Darunter kannst du den Link in ein anderes Topic desselben Projekts **Verschieben** oder mit **Link löschen** entfernen. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 

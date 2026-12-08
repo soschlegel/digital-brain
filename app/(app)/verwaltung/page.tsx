@@ -3,7 +3,11 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
+import { Guide } from "@/components/ui/guide";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
+import { MailInboxSettings } from "@/components/mail/mail-settings-section";
+import { PublicSharingSettings } from "@/components/shares/settings-section";
+import { LocalTranscriptionSettings } from "@/components/transcription/admin-section";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
 import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/settings/connector";
 import { getOperator, OPERATOR_ADDRESS_MAX, OPERATOR_NAME_MAX } from "@/lib/settings/operator";
@@ -45,6 +49,7 @@ export default async function AdminPage() {
         </p>
       </div>
 
+      <div className="card-columns">
       <section className="card flex max-w-xl flex-col gap-3">
         <h2 className="font-semibold">Zwei-Faktor-Anmeldung (MFA)</h2>
         <p className="text-sm" data-testid="mfa-required-status">
@@ -68,21 +73,28 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section className="card flex max-w-xl flex-col gap-3" data-testid="operator-settings">
+      <section id="betreiber" className="card flex max-w-xl scroll-mt-6 flex-col gap-3" data-testid="operator-settings">
         <h2 className="font-semibold">Betreiber (Datenschutz und Nutzungsbedingungen)</h2>
-        <p className="text-sm muted">
+        {/* Der Hinweis auf die Öffentlichkeit bleibt immer sichtbar — er gehört nicht hinter einen Klick. */}
+        <p className="text-sm">
+          <strong>Diese Angaben sind öffentlich sichtbar</strong>, auch ohne Anmeldung.
+        </p>
+        <Guide title="Erläuterung: Wo erscheinen diese Angaben?">
+          <p className="muted">
           Die Seiten{" "}
-          <a href="/datenschutz" className="link" target="_blank" rel="noopener">
+          {/* Kein target="_blank": In der installierten App öffnete das ein zweites Fenster. */}
+          <a href="/datenschutz" className="link">
             /datenschutz
           </a>{" "}
           und{" "}
-          <a href="/nutzungsbedingungen" className="link" target="_blank" rel="noopener">
+          <a href="/nutzungsbedingungen" className="link">
             /nutzungsbedingungen
           </a>{" "}
           sind ohne Anmeldung erreichbar und nennen diese Angaben. <strong>Sie sind damit öffentlich sichtbar.</strong> Ohne Angaben
           steht dort nur „die Person, die diese Instanz betreibt“. Die Texte beschreiben, was die App tut; ob sie für deine Instanz
           rechtlich ausreichen, prüfst du selbst.
         </p>
+        </Guide>
         <ActionForm action={setOperatorAction} submitLabel="Speichern" submitClassName="btn" resetOnSuccess={false}>
           <div>
             <label className="label" htmlFor="operator-name">
@@ -107,7 +119,8 @@ export default async function AdminPage() {
 
       <section className="card flex max-w-xl flex-col gap-3" data-testid="connector-settings">
         <h2 className="font-semibold">Adresse des KI-Connectors</h2>
-        <p className="text-sm muted">
+        <Guide title="Erläuterung: Wofür ist die Adresse?">
+          <p className="muted">
           Öffentliche Adresse des OAuth-Gateways vor <code>/api/mcp</code> für claude.ai, Claude Desktop und die Handy-App. Nutzer sehen
           sie unter „Einstellungen → API-Keys“. Nur <code>https://</code>. Leer = Rückfall auf <code>MCP_CONNECTOR_URL</code>
           {envConnector ? (
@@ -120,6 +133,7 @@ export default async function AdminPage() {
           )}
           .
         </p>
+        </Guide>
         <ActionForm action={setConnectorUrlAction} submitLabel="Speichern" submitClassName="btn" resetOnSuccess={false}>
           <div>
             <label className="label" htmlFor="connector-url">
@@ -141,13 +155,15 @@ export default async function AdminPage() {
 
       <section className="card flex max-w-xl flex-col gap-3" data-testid="calendar-settings">
         <h2 className="font-semibold">Google Kalender (direkt eintragen)</h2>
-        <p className="text-sm muted">
+        <Guide title="Anleitung: Was muss in Google eingerichtet sein?">
+          <p className="muted">
           Termine aus Notizen kann jede Person ohne Einrichtung über einen vorausgefüllten Google-Link oder als .ics übernehmen. Zusätzlich lässt sich
           das direkte Eintragen in einen Zielkalender je Topic einschalten — dafür braucht das Google-Cloud-Projekt die Calendar API, die
           Kalender-Berechtigungen und die Weiterleitungs-URI{" "}
           {calendar.redirectUri ? <code className="break-all">{calendar.redirectUri}</code> : <code>&lt;PUBLIC_URL&gt;/api/kalender/google/callback</code>} (Anleitung:
           docs/betrieb/zugangsdaten.md, Abschnitt 9).
         </p>
+        </Guide>
         <p className="text-sm" data-testid="calendar-settings-status">
           {!calendar.credentials
             ? "Nicht möglich: AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET sind nicht gesetzt."
@@ -169,6 +185,12 @@ export default async function AdminPage() {
 
       <BookmarkFetchSettings />
 
+      <LocalTranscriptionSettings />
+
+      <MailInboxSettings />
+
+      <PublicSharingSettings />
+      </div>
     </div>
   );
 }

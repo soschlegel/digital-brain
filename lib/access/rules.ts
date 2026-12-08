@@ -3,7 +3,8 @@
  * Datenbank, vollständig in tests/access/rules.test.ts geprüft.
  *
  * Rollen aufsteigend: NONE < VIEWER < EDITOR < MANAGER.
- *  1. ADMIN und Projekteigentümer: überall MANAGER.
+ *  1. Projekteigentümer: überall MANAGER. ADMIN ebenso, aber nur in NICHT
+ *     privaten Projekten; in privaten zählt er wie ein gewöhnlicher Nutzer.
  *  2. Topic: Topic-Rolle, falls gesetzt (auch niedriger, auch NONE), sonst
  *     Projekt-Rolle.
  *  3. Inhalte direkt am Projekt: Projekt-Rolle.
@@ -11,9 +12,27 @@
  *  5. API-Key: Minimum aus Nutzerrecht und Scope (READ → VIEWER,
  *     WRITE → EDITOR). Projekt-Scope gilt für alle Topics. Ohne Scope kein
  *     Zugriff. Verwaltung nie über Keys.
+ *  5a. Einzige Ausnahme: Topics ANLEGEN per Key — nur mit eigenem Schalter
+ *     am Key, WRITE-Scope am Projekt und Verwaltungsrecht des Nutzers
+ *     (canCreateTopic).
+ *  5b. Zweite enge Ausnahme: per MCP in ein eigenes Repo COMMITTEN — nur
+ *     mit eigenem Schalter am Key, wirksam EDITOR am Ort, HOSTED, nicht
+ *     archiviert (canCommitToRepo).
  *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
  *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
  *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
+ *  7. Archiviertes Projekt: Für JEDEN Akteur (Web-Sitzung, API-Key, Git) ist
+ *     die wirksame Rolle an Inhalten höchstens VIEWER — lesen, suchen,
+ *     exportieren bleibt, jede Änderung ist gesperrt. Verwaltung nur noch
+ *     ansehen (Mitglieder), wiederherstellen und löschen (`archiveAllows`).
+ *     Archivieren/wiederherstellen darf, wer das Projekt verwalten darf; in
+ *     privaten Projekten nur der Eigentümer (`canArchiveProject`).
+ *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link): anlegen nur über
+ *     Web-Sitzung, Instanz-Schalter an, nicht archiviert, EDITOR am Ort —
+ *     privat nur der Eigentümer (`canSharePublicly`). Beim Abruf muss der
+ *     Ersteller das noch dürfen, Archiv ausgenommen
+ *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
+ *     des Orts (`canManagePublicShare`).
  */
 import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
@@ -40,9 +59,15 @@ export function scopeCap(access: ScopeAccess): MemberRole {
   return access === "WRITE" ? "EDITOR" : "VIEWER";
 }
 
-/** Regel 1: Admin oder Eigentümer? */
-export function isSuperior(actor: Pick<Actor, "userId" | "userRole">, ctx: Pick<ProjectAccessContext, "ownerId">): boolean {
-  return actor.userRole === "ADMIN" || actor.userId === ctx.ownerId;
+/**
+ * Regel 1: Eigentümer immer; Admin nur in NICHT privaten Projekten. In einem
+ * privaten Projekt zählt ein Admin wie jeder andere Nutzer — nur Eigentum
+ * oder eingetragene Rollen geben ihm Rechte (Wunsch des Eigentümers: Inhalte
+ * privater Projekte bleiben auch Admins verborgen).
+ */
+export function isSuperior(actor: Pick<Actor, "userId" | "userRole">, ctx: Pick<ProjectAccessContext, "ownerId" | "isPrivate">): boolean {
+  if (actor.userId === ctx.ownerId) return true;
+  return actor.userRole === "ADMIN" && !ctx.isPrivate;
 }
 
 /** Recht des NUTZERS (ohne Key-Beschränkung) am Projekt bzw. an Inhalten direkt am Projekt. */
@@ -84,14 +109,53 @@ export function keyTopicCap(actor: Actor, projectId: string, topicId: string): M
   return cap;
 }
 
-/** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5). */
-export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): MemberRole {
-  return minRole(userProjectRole(actor, ctx), keyProjectCap(actor, ctx.projectId));
+/**
+ * Regel 7: Obergrenze eines archivierten Projekts — höchstens VIEWER, für
+ * jeden Akteur. Weil alle Schreibwege (Dienste, MCP, Git-Push, Listen der
+ * Schreibziele) über die wirksame Rolle entscheiden, folgt die Sperre aus
+ * dieser einen Stelle.
+ */
+export function archiveCap(ctx: Pick<ProjectAccessContext, "archived">): MemberRole {
+  return ctx.archived ? "VIEWER" : "MANAGER";
 }
 
-/** Wirksame Rolle an einem Topic (Regeln 1, 2, 5). */
+/** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5, 7). */
+export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): MemberRole {
+  return minRole(minRole(userProjectRole(actor, ctx), keyProjectCap(actor, ctx.projectId)), archiveCap(ctx));
+}
+
+/** Wirksame Rolle an einem Topic (Regeln 1, 2, 5, 7). */
 export function effectiveTopicRole(actor: Actor, ctx: ProjectAccessContext, topicId: string): MemberRole {
-  return minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId));
+  return minRole(minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId)), archiveCap(ctx));
+}
+
+/**
+ * Was Verwaltende tun wollen (Regel 7): `change` ändert Projekt, Topics,
+ * Mitglieder oder Einstellungen; `view` sieht nur an (Mitgliederliste);
+ * `lifecycle` ist Wiederherstellen bzw. Löschen des ganzen Projekts.
+ */
+export type ManageAction = "change" | "view" | "lifecycle";
+
+/**
+ * Regel 7 für die Verwaltung: In einem archivierten Projekt bleibt nur
+ * Ansehen, Wiederherstellen und Löschen. Mitglieder ändern ist gesperrt — wer
+ * etwas umstellen will, stellt das Projekt erst wieder her; so bleibt der
+ * eingefrorene Stand samt Zugriffen nachvollziehbar.
+ */
+export function archiveAllows(ctx: Pick<ProjectAccessContext, "archived">, action: ManageAction): boolean {
+  return !ctx.archived || action !== "change";
+}
+
+/**
+ * Archivieren und Wiederherstellen (Regel 7): wer das Projekt verwalten darf
+ * (Web-Sitzung, MANAGER nach Regel 1 — Admin also nur in nicht privaten
+ * Projekten); in einem PRIVATEN Projekt nur der Eigentümer, wie beim
+ * Privat-Schalter.
+ */
+export function canArchiveProject(actor: Actor, ctx: ProjectAccessContext): boolean {
+  if (actor.kind !== "session") return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  return userProjectRole(actor, ctx) === "MANAGER";
 }
 
 /** Wirksame Rolle für einen Inhalt mit optionalem Topic. */
@@ -137,9 +201,79 @@ export function canManageTopic(actor: Actor, ctx: ProjectAccessContext, topicId:
 }
 
 /**
- * Topics anlegen ist Projektverwaltung: Projekt-MANAGER (über Web).
- * Projekte anlegen darf jeder angemeldete Nutzer — nur über Web.
+ * Topics anlegen ist Projektverwaltung: Der NUTZER braucht MANAGER am
+ * Projekt (in privaten Projekten zählt ein Admin dabei nicht, Regel 1).
+ *
+ * Enge Ausnahme von Regel 5 (Wunsch des Eigentümers: Assistent legt je
+ * Thema ein Topic an): Ein API-Key darf es zusätzlich nur, wenn
+ * - sein eigener Schalter `topicCreate` an ist (Standard aus) und
+ * - er am PROJEKT einen WRITE-Scope hat — ein Scope nur auf einzelne
+ *   Topics reicht nicht. Weil ein Projekt-Scope für alle Topics gilt, darf
+ *   der Key das neue Topic danach sofort beschreiben.
+ * Alles andere (Topics umbenennen/löschen, Mitglieder, Projekte, Keys)
+ * bleibt über Keys gesperrt.
  */
+export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean {
+  if (ctx.archived) return false;
+  if (userProjectRole(actor, ctx) !== "MANAGER") return false;
+  if (actor.kind === "session") return true;
+  return actor.topicCreate === true && keyProjectCap(actor, ctx.projectId) === "EDITOR";
+}
+
+/**
+ * Kommt `canCreateTopic` für diesen Key überhaupt in Frage (Schalter an und
+ * irgendein Projekt-WRITE-Scope)? Nur für die Werkzeugliste; die eigentliche
+ * Entscheidung je Projekt trifft `canCreateTopic`.
+ */
+export function keyMayCreateTopics(actor: Actor): boolean {
+  if (actor.kind === "session") return true;
+  return actor.topicCreate === true && actor.scopes.some((s) => s.projectId !== undefined && s.access === "WRITE");
+}
+
+/** Art eines Repos, soweit für Rechte nötig (Spiegel sind immer schreibgeschützt). */
+export type RepoKindForAccess = "HOSTED" | "MIRROR";
+
+/**
+ * Regel 5b — Commit in ein Repo über die App (MCP `commit_repo_files`).
+ *
+ * Web-Sitzung: wie Push — wirksame Rolle am Ort mindestens EDITOR und ein
+ * eigenes Repo (HOSTED).
+ *
+ * Enge Ausnahme von Regel 5 für API-Keys (Wunsch des Eigentümers: ein
+ * Assistent soll erzeugten Code direkt ins Repo schreiben können statt nur
+ * als ZIP). Ein Key darf es nur, wenn ALLE gelten:
+ * - sein eigener Schalter `repoWrite` ist an (Standard aus),
+ * - die wirksame Rolle am Ort des Repos ist mindestens EDITOR — also
+ *   WRITE-Scope am Ort UND Bearbeitungsrecht des Nutzers,
+ * - das Repo ist HOSTED (kein Spiegel),
+ * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER).
+ * Ein Key OHNE Schalter darf weiterhin per Git-HTTP pushen (Regel 5): Der
+ * Schalter betrifft nur den Schreibweg über MCP, damit ein Modell, das einen
+ * gewöhnlichen Schreib-Key bedient, Repos nicht unbemerkt ändern kann.
+ */
+export function canCommitToRepo(
+  actor: Actor,
+  ctx: ProjectAccessContext,
+  repo: { kind: RepoKindForAccess; topicId: string | null | undefined },
+): boolean {
+  if (ctx.archived || repo.kind !== "HOSTED") return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  if (actor.kind === "apiKey" && actor.repoWrite !== true) return false;
+  return atLeast(effectiveContentRole(actor, ctx, repo.topicId), "EDITOR");
+}
+
+/**
+ * Kommt `canCommitToRepo` für diesen Key überhaupt in Frage (Schalter an und
+ * irgendein WRITE-Scope)? Nur für die Werkzeugliste; ob der Nutzer dort auch
+ * EDITOR ist, prüft MCP zusätzlich über die sichtbaren Orte, die eigentliche
+ * Entscheidung je Repo trifft `canCommitToRepo`.
+ */
+export function keyMayCommitToRepos(actor: Actor): boolean {
+  if (actor.kind === "session") return true;
+  return actor.repoWrite === true && actor.scopes.some((s) => s.access === "WRITE");
+}
+
+/** Projekte anlegen darf jeder angemeldete Nutzer — nur über Web. */
 export function canCreateProject(actor: Actor): boolean {
   return actor.kind === "session";
 }
@@ -149,12 +283,148 @@ export function canAdministrate(actor: Actor): boolean {
   return actor.kind === "session" && actor.userRole === "ADMIN";
 }
 
+/**
+ * Nutzer löschen: nur ADMIN über Web und nie sich selbst. Ob die Person
+ * noch nichts hinterlassen hat und nicht der letzte Admin ist, entscheidet
+ * der Dienst in seiner Transaktion (`lib/users/deletion.ts`).
+ */
+export function canDeleteUser(actor: Actor, targetUserId: string): boolean {
+  return canAdministrate(actor) && actor.userId !== targetUserId;
+}
+
+/**
+ * Projekt privat schalten (ein und aus): nur der EIGENTÜMER über die
+ * Web-Sitzung. Kein Manager — sonst könnte ein Mitglied Admins Einblick
+ * geben oder nehmen —, kein Admin, kein API-Key.
+ */
+export function canSetProjectPrivacy(actor: Actor, ctx: Pick<ProjectAccessContext, "ownerId" | "archived">): boolean {
+  return !ctx.archived && actor.kind === "session" && actor.userId === ctx.ownerId;
+}
+
+/**
+ * Private Projekte als Admin auflisten (nur Id, Name, Eigentümer,
+ * Anlagedatum) und ohne Einblick löschen: Admin über die Web-Sitzung. Der
+ * Admin soll Speicher und verwaiste Projekte aufräumen können, ohne Inhalte
+ * zu sehen.
+ */
+export function canOverseePrivateProjects(actor: Actor): boolean {
+  return canAdministrate(actor);
+}
+
+/** Löschen ohne Einblick: nur private Projekte, nur Admin über Web. */
+export function canDeletePrivateProjectAsAdmin(actor: Actor, ctx: Pick<ProjectAccessContext, "isPrivate">): boolean {
+  return ctx.isPrivate && canOverseePrivateProjects(actor);
+}
+
 /** Was mit der eigenen Transfer-Ablage geschehen soll. */
 export type TransferAction = "send" | "read" | "manage";
 
 /** Transfer-Recht des Akteurs: Web-Sitzung voll, API-Key nach seinem Recht (fehlt = NONE). */
 export function transferAccessOf(actor: Actor): TransferAccess {
   return actor.kind === "session" ? "READ_SEND" : (actor.transfer ?? "NONE");
+}
+
+/**
+ * Export eines Projekts/Topics als ZIP (lib/export): nur über die
+ * Web-Sitzung. Ein API-Key ist für einzelne Zugriffe eines Assistenten
+ * gedacht; ein Komplett-Abzug darüber wäre ein stiller Massenabfluss.
+ * Welche Inhalte hineinkommen, entscheidet trotzdem das Leserecht.
+ */
+export function canExportContent(actor: Actor): boolean {
+  return actor.kind === "session";
+}
+
+/**
+ * Sicherung nach GitHub einrichten, ändern oder entfernen (lib/github-backup):
+ * Verwaltungsrecht am Ort (wirksame Rolle MANAGER, Topic nach Regel 2) und
+ * nur über die Web-Sitzung — Ziel und Token sind über API-Keys nie
+ * erreichbar. In einem PRIVATEN Projekt nur der Eigentümer: Das Ziel lässt
+ * Inhalte die Instanz verlassen; das soll in einem privaten Projekt nur
+ * entscheiden, wem es gehört (auch kein Projekt-Manager).
+ */
+export function canConfigureGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
+  if (actor.kind !== "session") return false;
+  if (ctx.archived) return false;
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  const role = topicId ? userTopicRole(actor, ctx, topicId) : userProjectRole(actor, ctx);
+  return role === "MANAGER";
+}
+
+/**
+ * Sicherung nach GitHub auslösen (Knopf, MCP-Werkzeug `backup_to_github`):
+ * wirksame Rolle ab EDITOR am Ort — über einen API-Key also nur mit
+ * WRITE-Scope. Stößt nur den Lauf des hinterlegten Ziels an; Ziel und Token
+ * bleiben unerreichbar.
+ */
+export function canRunGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
+ * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für eine Notiz bzw.
+ * einen gespeicherten Link am Ort (Projekt bzw. Topic `topicId`). Alle
+ * Bedingungen zugleich:
+ * - nur über die Web-Sitzung (nie per API-Key/MCP: ein Assistent soll keine
+ *   Inhalte ins offene Netz stellen können),
+ * - der Instanz-Schalter ist an (`enabled`, Standard aus),
+ * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER),
+ * - wirksame Rolle am Ort mindestens EDITOR (wer ändern darf, darf auch
+ *   zeigen) — in einem PRIVATEN Projekt nur der Eigentümer: Das Projekt
+ *   verlässt damit die Instanz; das entscheidet nur, wem es gehört.
+ */
+export function canSharePublicly(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined, opts: { enabled: boolean }): boolean {
+  if (actor.kind !== "session" || !opts.enabled || ctx.archived) return false;
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
+ * Regel 8 beim ABRUF: Ein bestehender Link gilt nur, solange sein Ersteller
+ * ihn jetzt noch anlegen dürfte — mit einer Ausnahme: Archivieren beendet ihn
+ * nicht (bestehende Links laufen bis zu ihrem Ablauf weiter, neue sind nicht
+ * anlegbar). Gesperrte Ersteller (`blocked`) nie. So erlischt ein Link von
+ * selbst, wenn der Ersteller sein Recht am Ort verliert oder das Projekt
+ * privat wird und er nicht der Eigentümer ist. Bewertet als Web-Sitzung des
+ * Erstellers, ohne Key-Grenzen.
+ */
+export function publicShareCreatorEntitled(
+  creator: { userId: string; userRole: Actor["userRole"]; blocked: boolean },
+  ctx: ProjectAccessContext,
+  topicId: string | null | undefined,
+): boolean {
+  if (creator.blocked) return false;
+  const actor: Actor = { kind: "session", userId: creator.userId, userRole: creator.userRole };
+  return canSharePublicly(actor, { ...ctx, archived: false }, topicId, { enabled: true });
+}
+
+/**
+ * Regel 8 — Teilen-Links VERWALTEN (Liste mit Abrufzahlen ansehen,
+ * widerrufen): der Ersteller selbst und wer den Ort verwaltet (MANAGER nach
+ * Regel 1/2, also Admin nur in nicht privaten Projekten); nur Web-Sitzung.
+ * Gilt auch im archivierten Projekt — Widerrufen verringert, was öffentlich
+ * ist, und ist deshalb keine Änderung im Sinne von Regel 7.
+ */
+export function canManagePublicShare(actor: Actor, ctx: ProjectAccessContext, share: { createdById: string; topicId: string | null }): boolean {
+  if (actor.kind !== "session") return false;
+  if (share.topicId && !ctx.topicIds.includes(share.topicId)) return false;
+  // Der Ersteller nur, solange er den Ort noch lesen darf — sonst verriete die Liste Titel und Ort.
+  if (actor.userId === share.createdById && atLeast(effectiveContentRole(actor, ctx, share.topicId), "VIEWER")) return true;
+  return share.topicId ? canManageTopic(actor, ctx, share.topicId) : canManageProject(actor, ctx);
+}
+
+/**
+ * Posteingang (lib/mail): das EIGENE IMAP-Postfach verbinden, lesen und Mails
+ * daraus übernehmen — nur über die Web-Sitzung. API-Keys (MCP) bekommen
+ * keinen Zugriff: Ein Postfach enthält fremde Post, die nie automatisch
+ * zu einem Assistenten fließen soll. Ein fremdes Postfach gibt es in keiner
+ * Rolle, auch nicht für Admins — die Dienste lesen immer nur das Konto des
+ * Akteurs selbst. Übernommene Notizen sind danach normale Inhalte.
+ */
+export function canUseMailInbox(actor: Actor): boolean {
+  return actor.kind === "session";
 }
 
 /**

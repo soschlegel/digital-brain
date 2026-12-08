@@ -14,6 +14,9 @@ export async function setPlaceLlmAction(projectId: string, topicId: string | nul
       mode: field(form, "mode"),
       answers: form.get("answers") === "on",
       summaries: form.get("summaries") === "on",
+      transcribe: form.get("transcribe") === "on",
+      transcriptionMode: (field(form, "transcriptionMode") || "ENDPOINT_THEN_LOCAL") as "ENDPOINT_THEN_LOCAL",
+      autoTranscribe: form.get("autoTranscribe") === "on",
     });
     // Bestand nachziehen (gedrosselt); neue Inhalte laufen ohnehin nach der Indexierung.
     if (summariesActive) await requestSummaryBackfill();

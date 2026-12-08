@@ -31,7 +31,9 @@ Index, der beim Speichern abgeglichen wird.
 `dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, `mentions`,
 `assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und
 Rechte kommen über die Notiz — Verschieben und Löschen ziehen von selbst mit
-(Fremdschlüssel mit Cascade).
+(Fremdschlüssel mit Cascade). Beim Verschieben (auch in ein anderes
+Projekt) gleicht `syncNoteTasks` in derselben Transaktion neu ab: `@Name`
+wird nach den Mitgliedern des neuen Orts zugeordnet.
 
 **Stabile Kennung:** keine sichtbaren Marker im Text. Beim Abgleich bekommt
 jede neue Aufgabenzeile die Id einer bisherigen: (1) gleicher normalisierter
@@ -83,7 +85,8 @@ angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
 **Seiten:**
 - Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1]`, nach
   „Notizen“; am Handy in der wischbaren Reiterleiste): Schnelleingabe (nur
-  EDITOR), Filter Alle/Meine, Erledigte zeigen/ausblenden, Gruppen nach
+  EDITOR; eingeklappt hinter „+ Aufgabe“, offen bei leerer Liste —
+  [projekte-topics.md](projekte-topics.md)), Filter Alle/Meine, Erledigte zeigen/ausblenden, Gruppen nach
   Fälligkeit, je Aufgabe Checkbox (nur mit Schreibrecht), Fälligkeit
   (überfällig rot), Zuständige, Link zur Notiz an der Zeile
   (`#aufgabe-z<Zeile>`, Ziel hervorgehoben). Projekt-Ebene: Projekt und

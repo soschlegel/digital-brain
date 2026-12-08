@@ -10,7 +10,7 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [vector]
+  extensions = [vector, pg_trgm]
 }
 
 // ---------------------------------------------------------------------------
@@ -83,6 +83,18 @@ model User {
   pushSubscriptions   PushSubscription[]
   reminderSettings    ReminderSettings?
   remindersSent       ReminderSent[]
+  githubBackups       GithubBackupTarget[]
+  // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
+  projectPins         ProjectPin[]
+  projectHides        ProjectHide[]
+  placeVisits         PlaceVisit[]
+  preferences         UserPreference?
+  archivedProjects    Project[]           @relation("ProjectArchivedBy")
+  // Posteingang (lib/mail)
+  mailAccounts        MailAccount[]
+  mailImports         MailImport[]
+  // Öffentliche Teilen-Links (lib/shares)
+  publicShares        PublicShare[]        @relation("PublicShareCreatedBy")
 }
 
 model Account {
@@ -182,6 +194,16 @@ model Project {
   description String   @default("")
   ownerId     String
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  /// Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur, DASS es das Projekt gibt (lib/access, Regel 1).
+  isPrivate   Boolean  @default(false)
+  /// Farbe aus der festen Palette (lib/projects/colors.ts); null = aus der Id abgeleitet.
+  color       String?
+  /// Symbol aus fester Auswahl (lib/projects/icons.ts); null = Farbkachel ohne Symbol.
+  icon        String?
+  /// Archiviert: für alle schreibgeschützt, Hintergrundarbeit ruht (lib/access, Regel 7). null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?     @relation("ProjectArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -196,6 +218,11 @@ model Project {
   chunks          Chunk[]
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
+  githubBackups   GithubBackupTarget[]
+  pins            ProjectPin[]
+  hides           ProjectHide[]
+  visits          PlaceVisit[]
+  publicShares    PublicShare[]
 
   @@index([ownerId])
 }
@@ -220,6 +247,9 @@ model Topic {
   chunks          Chunk[]
   calendarTargets CalendarTarget[]
   llmAssignments  LlmAssignment[]
+  githubBackups   GithubBackupTarget[]
+  visits          PlaceVisit[]
+  publicShares    PublicShare[]
 
   @@unique([projectId, slug])
 }
@@ -268,6 +298,10 @@ model ApiKey {
   createdAt      DateTime       @default(now())
   /// Transfer-Ablage: aus, nur ablegen oder lesen und ablegen (Standard aus).
   transferAccess TransferAccess @default(NONE)
+  /// Darf per MCP Topics anlegen (enge Ausnahme von Regel 5, lib/access canCreateTopic; Standard aus).
+  topicCreate    Boolean        @default(false)
+  /// Darf per MCP in Repos committen (enge Ausnahme von Regel 5, lib/access canCommitToRepo; Standard aus).
+  repoWrite      Boolean        @default(false)
 
   scopes    ApiKeyScope[]
   auditLogs AuditLog[]
@@ -320,9 +354,15 @@ model Note {
   taskState       NoteTaskState?
   /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
   calendarEntries CalendarEntry[]
+  /// Aus dem Posteingang übernommen (lib/mail/import.ts).
+  mailImports     MailImport[]
+  /// Öffentliche Teilen-Links (lib/shares); Löschen der Notiz löscht sie mit.
+  publicShares    PublicShare[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
+  /// Titelsuche im Schnellwechsler (ILIKE '%…%', lib/navigation/quick-switch.ts).
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Note_title_trgm_idx")
 }
 
 /// Art des Ziels eines Verweises aus einer Notiz (lib/content/reference-parse.ts).
@@ -526,10 +566,12 @@ model FileEntry {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  versions FileVersion[]
+  versions    FileVersion[]
+  transcripts Transcript[]
 
   @@index([projectId, topicId, folder])
   @@index([sha256])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "FileEntry_name_trgm_idx")
 }
 
 model FileVersion {
@@ -544,6 +586,8 @@ model FileVersion {
   authorId  String?
   author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt DateTime  @default(now())
+
+  transcript Transcript?
 
   @@unique([fileId, version])
   @@index([sha256])
@@ -577,6 +621,7 @@ model Diagram {
   versions DiagramVersion[]
 
   @@index([projectId, topicId])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Diagram_title_trgm_idx")
 }
 
 model DiagramVersion {
@@ -633,6 +678,7 @@ model Repo {
 
   @@unique([projectId, slug])
   @@index([topicId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Repo_name_trgm_idx")
 }
 
 /// Abrufzustand der Zielseite eines Links (docs/komponenten/links.md,
@@ -696,11 +742,58 @@ model Bookmark {
   /// Ausgezogener Text der Zielseite (begrenzt) — geht in den Index. Fremder
   /// Text: nie als HTML anzeigen, über MCP nur in Daten-Markierungen.
   contentText        String?            @db.Text
+  /// Öffentliche Teilen-Links (lib/shares); Löschen des Links löscht sie mit.
+  publicShares       PublicShare[]
+  /// Transkript aus vorhandenen YouTube-Untertiteln (Issue #98), höchstens eins.
+  transcript         BookmarkTranscript?
 
   @@index([projectId, topicId])
   @@index([updatedAt])
   @@index([projectId, url])
   @@index([fetchState])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Bookmark_title_trgm_idx")
+}
+
+/// Art einer YouTube-Untertitelspur.
+enum BookmarkTranscriptKind {
+  /// Vom Kanal hochgeladene bzw. erstellte Untertitel.
+  MANUAL
+  /// Von YouTube automatisch erzeugt (Spracherkennung).
+  AUTO
+}
+
+/// Transkript eines Links aus den vorhandenen YouTube-Untertiteln
+/// (lib/bookmarks/youtube-*.ts, docs/komponenten/links.md). Eigene Tabelle
+/// statt `Transcript`, weil jenes fest an FileVersion hängt (Zustände für
+/// Warteschlange, Endpunkt, Fortschritt), hier aber nur ein Abruf auf
+/// Knopfdruck gespeichert wird. Fremder Text: nie als HTML anzeigen.
+model BookmarkTranscript {
+  id           String                  @id @default(cuid())
+  bookmarkId   String                  @unique
+  bookmark     Bookmark                @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  /// Video-Id beim Abruf; passt sie nicht mehr zur Adresse, gilt der Eintrag als veraltet.
+  videoId      String
+  /// Herkunft des Texts (derzeit nur „YOUTUBE“ = YouTube-Untertitel).
+  source       String                  @default("YOUTUBE")
+  /// Ganzer Text (null, solange nur ein Fehlversuch gespeichert ist).
+  text         String?                 @db.Text
+  /// [{ start, end, text }] in Sekunden.
+  segments     Json?
+  /// Sprachcode der Spur, z. B. „de“, „en-US“.
+  language     String?
+  /// Anzeigename der Spur, wie YouTube ihn liefert.
+  languageName String?
+  kind         BookmarkTranscriptKind?
+  fetchedAt    DateTime?
+  fetchedById  String?
+  /// Beim letzten Abruf angebotene Spuren [{ code, name, kind }] (für die Sprachwahl).
+  tracks       Json?
+  /// Letzter fehlgeschlagener Versuch; ein Erfolg setzt die Felder zurück.
+  errorCode    String?
+  error        String?
+  errorAt      DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
 }
 
 // ---------------------------------------------------------------------------
@@ -976,6 +1069,12 @@ model LlmEndpoint {
   failureCount    Int         @default(0)
   /// Bis dahin gilt der Endpunkt als nicht erreichbar; Hintergrund-Jobs warten.
   retryAfter      DateTime?
+  /// Fähigkeit „Transkription“ (OpenAI-kompatibel: POST …/audio/transcriptions, lib/transcription).
+  supportsTranscription Boolean @default(false)
+  /// Modellname für die Transkription; leer = `model`.
+  transcriptionModel    String?
+  /// Größte Datei je Anfrage an diesen Endpunkt (MB); längere Aufnahmen werden in Abschnitte geteilt.
+  transcriptionMaxMb    Int     @default(24)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -998,6 +1097,12 @@ model LlmAssignment {
   endpoint    LlmEndpoint? @relation(fields: [endpointId], references: [id], onDelete: Restrict)
   answers     Boolean      @default(true)
   summaries   Boolean      @default(true)
+  /// Funktion „Transkription“ über den zugewiesenen Endpunkt.
+  transcribe        Boolean           @default(false)
+  /// Welcher Weg transkribiert (Endpunkt, Server oder Endpunkt mit Rückfall auf den Server).
+  transcriptionMode TranscriptionMode @default(ENDPOINT_THEN_LOCAL)
+  /// Neue Audio-/Videodateien automatisch transkribieren.
+  autoTranscribe    Boolean           @default(false)
   updatedById String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -1019,6 +1124,64 @@ model LlmUsage {
   outputTokens Int         @default(0)
 
   @@id([endpointId, day, feature])
+}
+
+enum TranscriptionMode {
+  /// Nur über den zugewiesenen KI-Endpunkt.
+  ENDPOINT_ONLY
+  /// Nur auf diesem Server (whisper.cpp).
+  LOCAL_ONLY
+  /// Endpunkt, sonst (nicht zugewiesen oder nicht erreichbar) auf dem Server.
+  ENDPOINT_THEN_LOCAL
+}
+
+enum TranscriptState {
+  QUEUED
+  RUNNING
+  /// Wartet, bis der KI-Endpunkt erreichbar ist.
+  WAITING
+  DONE
+  FAILED
+  CANCELED
+}
+
+enum TranscriptOrigin {
+  ENDPOINT
+  LOCAL
+}
+
+/// Transkript je Datei-VERSION (lib/transcription). Eine neue Version bekommt ein eigenes.
+model Transcript {
+  id              String            @id @default(cuid())
+  fileId          String
+  file            FileEntry         @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileVersionId   String            @unique
+  fileVersion     FileVersion       @relation(fields: [fileVersionId], references: [id], onDelete: Cascade)
+  version         Int
+  state           TranscriptState
+  /// Ganzer Text.
+  text            String?           @db.Text
+  /// [{ start, end, text }] in Sekunden.
+  segments        Json?
+  language        String?
+  origin          TranscriptOrigin?
+  /// Nur ENDPOINT: Endpunkt zum Zeitpunkt der Erzeugung (kann später fehlen).
+  endpointId      String?
+  endpointName    String?
+  model           String?
+  durationSeconds Float?
+  /// Fortschritt 0–100, soweit bekannt.
+  progress        Int?
+  error           String?
+  requestedById   String?
+  requestedAt     DateTime          @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([fileId])
+  @@index([state, requestedAt])
 }
 
 /// Wer eine Kurzfassung erzeugt hat. Je Quelle höchstens eine Zeile je Herkunft.
@@ -1061,4 +1224,236 @@ model SourceSummary {
   updatedAt         DateTime        @updatedAt
 
   @@id([sourceType, sourceId, origin])
+}
+
+// ---------------------------------------------------------------------------
+// Sicherung nach GitHub (lib/github-backup, docs/komponenten/github-sicherung.md)
+// ---------------------------------------------------------------------------
+
+/// Ergebnis des letzten Laufs einer Sicherung nach GitHub.
+enum GithubBackupStatus {
+  /// Noch kein Lauf.
+  NEVER
+  /// Gesichert (neuer Commit oder unverändert, siehe lastChanged).
+  OK
+  /// Fehlgeschlagen (lastError).
+  FAILED
+}
+
+/// Sicherungsziel je Projekt bzw. Topic: höchstens eines je Ort. Nur
+/// Brain → GitHub, nur private Repos auf github.com. Das Token liegt nur
+/// verschlüsselt vor (secret-box, Zweck "github.backup") und geht nie an den
+/// Browser, ins Log oder ins AuditLog.
+model GithubBackupTarget {
+  id               String             @id @default(cuid())
+  /// "project:<id>" bzw. "topic:<id>" — genau ein Ziel je Ort.
+  placeKey         String             @unique
+  projectId        String
+  project          Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId          String?
+  topic            Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Repo auf github.com als owner/name (streng geprüft, lib/github-backup/repo.ts).
+  repoOwner        String
+  repoName         String
+  branch           String             @default("main")
+  tokenEnc         String
+  /// Wer eingerichtet bzw. zuletzt geändert hat: Umfang = was diese Person lesen darf.
+  configuredById   String?
+  configuredBy     User?              @relation(fields: [configuredById], references: [id], onDelete: SetNull)
+  status           GithubBackupStatus @default(NEVER)
+  lastRunAt        DateTime?
+  lastSuccessAt    DateTime?
+  /// Zuletzt von uns gepushter (bzw. bestätigter) Commit; weicht GitHub davon ab, bricht der Lauf ab.
+  lastCommit       String?
+  /// Letzter erfolgreicher Lauf hat einen neuen Commit erzeugt (false = keine Änderungen).
+  lastChanged      Boolean?
+  /// Fehlertext des letzten Laufs (ohne Token).
+  lastError        String?
+  /// Ausgelassene Dateien des letzten Laufs (zu groß für GitHub), höchstens 50 Pfade.
+  lastSkipped      String[]
+  lastSkippedCount Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([projectId])
+  @@index([configuredById])
+}
+
+// ---------------------------------------------------------------------------
+// Oberfläche: Seitenleiste (docs/komponenten/oberflaeche.md)
+// ---------------------------------------------------------------------------
+
+/// Von einer Person in der Seitenleiste angeheftetes Projekt.
+model ProjectPin {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+}
+
+/// Für eine Person ausgeblendetes Projekt (lib/navigation/hidden.ts): fehlt in
+/// ihren Listen, „Heute“, „Neues“ und Erinnerungen — Rechte und Inhalte
+/// bleiben unberührt. Eigene Tabelle neben ProjectPin statt eines Zustandsfelds
+/// dort: Anheften und Ausblenden schließen sich aus, und so bleiben alle
+/// Abfragen auf ProjectPin unverändert.
+model ProjectHide {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+}
+
+/// Letzter Besuch einer Person an einem Ort (Projekt bzw. Topic) — Grundlage
+/// für den Punkt „Neues seit deinem letzten Besuch“. Eindeutig je Person und
+/// Ort über zwei Teilindizes in der Migration (Prisma kennt sie nicht).
+model PlaceVisit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// null = Inhalte direkt am Projekt (Übersicht und Reiter des Projekts).
+  topicId   String?
+  topic     Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  visitedAt DateTime
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([topicId])
+}
+
+/// Posteingang (lib/mail): bis zu 5 IMAP-Postfächer je Nutzer, nur lesend.
+/// Das Passwort liegt verschlüsselt (secret-box, Zweck `mail.imap`) und geht
+/// nie an den Browser. Mail-Inhalte werden hier NICHT gespeichert.
+model MailAccount {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Bezeichnung des Postfachs („Privat“, „Arbeit“), höchstens 60 Zeichen.
+  label         String    @default("")
+  /// Hostname des IMAP-Servers (klein, ohne Schema/Port; lib/mail/target.ts).
+  host          String
+  port          Int
+  username      String
+  passwordEnc   String
+  /// Gewählte Ordner bzw. Gmail-Labels (höchstens 10) als JSON-Liste aus
+  /// { path, delimiter, subfolders } — lib/mail/folders.ts. Leer = noch keine Wahl.
+  folders       Json      @default("[]")
+  /// SHA-256 aus Host und Benutzername: Kennung des Postfachs für MailImport,
+  /// übersteht „Verbindung entfernen“ und neu verbinden.
+  mailboxKey    String
+  lastCheckedAt DateTime?
+  /// Fehler der letzten Prüfung bzw. des letzten Abrufs (fester Text, ohne
+  /// Zugangsdaten); null = in Ordnung.
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  /// Dasselbe Postfach (Host + Benutzer) nur einmal je Nutzer.
+  @@unique([userId, mailboxKey])
+  @@index([userId])
+}
+
+/// Zuordnung „Mail übernommen → Notiz“ (Erkennen doppelter Übernahmen). Nur
+/// Prüfwerte: Message-ID als SHA-256, kein Betreff, kein Absender.
+model MailImport {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mailboxKey String
+  /// SHA-256 der Message-ID (ohne <>), ersatzweise aus Ordner, UIDVALIDITY und UID.
+  messageKey String
+  noteId     String
+  note       Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, mailboxKey, messageKey])
+  @@index([noteId])
+}
+
+/// Persönliche Einstellungen der Oberfläche (lib/preferences). Fehlt die
+/// Zeile, gelten die Standardwerte. Werte nur aus festen Listen (zod).
+model UserPreference {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Farbschema: "system" (Standard), "hell" oder "dunkel".
+  theme        String   @default("system")
+  /// Ausgeschaltete Punkte der Navigation, die sonst sichtbar sind (lib/preferences/nav.ts).
+  navHidden    String[] @default([])
+  /// Eingeschaltete Zusatzpunkte, die sonst fehlen.
+  navShown     String[] @default([])
+  /// Reihenfolge der Projekte in der Seitenleiste: "alphabetisch" oder "zuletzt".
+  projectOrder String   @default("alphabetisch")
+  /// Posteingang: E-Mail-Verläufe als ein Eintrag zeigen (Standard an).
+  mailThreads  Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Öffentliche Teilen-Links (lib/shares, docs/komponenten/teilen-links.md)
+// ---------------------------------------------------------------------------
+
+/// Was ein öffentlicher Link zeigt: eine Notiz oder einen gespeicherten Link.
+enum PublicShareKind {
+  NOTE
+  BOOKMARK
+}
+
+/// Warum ein Link vorzeitig erloschen ist (Ablauf steht in `expiresAt`).
+enum PublicShareEnd {
+  /// Von Hand widerrufen (Ersteller oder Verwalter des Orts).
+  REVOKED
+  /// Inhalt verschoben — andere Leserschaft, bewusst neu zu entscheiden.
+  MOVED
+  /// Projekt privat geschaltet, Link stammte nicht vom Eigentümer.
+  PROJECT_PRIVATE
+  /// Ersteller gesperrt.
+  CREATOR_BLOCKED
+}
+
+/// Öffentlicher, nur lesender Link auf genau einen Inhalt — ohne Anmeldung
+/// unter /s/<token> erreichbar. Das Token selbst wird NIE gespeichert, nur
+/// sein SHA-256; ein Passwort nur als scrypt mit Salt. Genau eines von
+/// noteId/bookmarkId ist gesetzt und passt zu `kind` (CHECK in der Migration).
+/// Ort (projectId/topicId) = Ort des Inhalts beim Anlegen: für Rechte beim
+/// Verwalten und als Prüfung beim Abruf (anderer Ort → Link gilt nicht).
+model PublicShare {
+  id           String          @id @default(cuid())
+  kind         PublicShareKind
+  noteId       String?
+  note         Note?           @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  bookmarkId   String?
+  bookmark     Bookmark?       @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  projectId    String
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// SHA-256 (hex) des Tokens aus der Adresse.
+  tokenHash    String          @unique
+  /// scrypt mit Salt (lib/shares/token.ts); null = ohne Passwort.
+  passwordHash String?
+  /// null = unbegrenzt.
+  expiresAt    DateTime?
+  createdById  String
+  createdBy    User            @relation("PublicShareCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  /// Gesetzt = erloschen (Grund in `endReason`); wirkt sofort.
+  revokedAt    DateTime?
+  endReason    PublicShareEnd?
+  /// Letzter erfolgreicher Abruf der Seite und Zahl der Abrufe (ohne IP).
+  lastAccessAt DateTime?
+  accessCount  Int             @default(0)
+
+  @@index([noteId])
+  @@index([bookmarkId])
+  @@index([projectId, topicId])
+  @@index([createdById])
 }

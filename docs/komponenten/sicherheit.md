@@ -13,6 +13,7 @@ bei ihren Bereichen:
 | Anmeldung nur für Eingeladene, Datenbank-Sitzungen, Rückkehr-Adresse geprüft | [anmeldung.md](anmeldung.md) |
 | Zweiter Faktor (TOTP), Sperre nach Fehlversuchen, Wiederherstellungscodes gehasht | [mfa.md](mfa.md) |
 | Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
+| Private Projekte: Admins ohne Mitgliedschaft sehen nur Name, Eigentümer, Datum (Schutz in der App, keine Verschlüsselung) | [unten](#private-projekte-und-ihre-grenze), [projekte-topics.md](projekte-topics.md#private-projekte) |
 | API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
 | Geheimnisse verschlüsselt (AES-256-GCM, Schlüssel aus `AUTH_SECRET`) | `lib/crypto/secret-box.ts`, [../betrieb/sicherung.md](../betrieb/sicherung.md#auth_secret-geändert-oder-verloren) |
 | Begrenzungen (Anmeldung, Suche, Uploads, Fehlversuche bei Git und MCP), Client-Adresse nach `TRUST_PROXY` | [betrieb.md](betrieb.md#begrenzungen-und-client-adresse), [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#trust_proxy) |
@@ -23,8 +24,11 @@ bei ihren Bereichen:
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
 | KI-Endpunkte: nur Admin, Heimnetz-Adressen bewusst erlaubt, Schlüssel verschlüsselt, keine Werkzeuge fürs Modell, Ausgabe nie als HTML | [unten](#ausgehende-anfragen-an-ki-endpunkte), [llm.md](llm.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
+| Öffentliche Teilen-Links: Standard aus, Token nur als Hash, immer dieselbe 404, enger Lesepfad, Passwort mit Ratenbegrenzung, Dateien nur nach aktuellem Text, kein Referrer, `noindex` | [unten](#öffentliche-teilen-links), [teilen-links.md](teilen-links.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
+| Sicherung nach GitHub: nur feste GitHub-Hosts, nur private Repos, Token verschlüsselt und nie in URL oder Meldungen | [unten](#sicherung-nach-github), [github-sicherung.md](github-sicherung.md) |
+| Posteingang: nur lesend, nur TLS (993/STARTTLS-Pflicht auf 143), nur öffentliche Mailserver (SSRF-Schutz wie beim Link-Abruf), Passwort verschlüsselt, Mail nur als Text, kein MCP | [unten](#posteingang-imap), [posteingang.md](posteingang.md) |
 | Server und Worker nie als root | [betrieb.md](betrieb.md) |
 
 ## Seiten (`proxy.ts`, `lib/csp.ts`)
@@ -34,7 +38,10 @@ der Anfrage mit (Next.js hängt die Nonce an seine Skripte) und auf der
 Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,
 `robots.txt` und die PWA-Dateien (`/manifest.webmanifest`, `/sw.js`,
 `/offline.html`, `/icons/…`; ohne Nutzerdaten, siehe
-[mobil-pwa.md](mobil-pwa.md)). Dazu:
+[mobil-pwa.md](mobil-pwa.md)), die Rechtstexte und — eng — die Seite
+öffentlicher Teilen-Links `/s/<token>` (ein Segment; ihre Unterpfade
+`…/datei/<id>` und `…/zugang` sind Route-Handler mit eigenen Kopfzeilen und
+laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
 
 - `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
   (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
@@ -127,6 +134,15 @@ gespeicherte Adresse und **jedes** Weiterleitungsziel:
 | nur `text/html`, `application/xhtml+xml`, `text/plain`, `application/pdf` | keine Binärdaten, keine Skripte |
 | GET ohne Cookies, Referer, Anmeldung; neutraler User-Agent; eigene Verbindung je Abruf | keine Daten der Nutzer oder der Instanz nach außen |
 
+YouTube-Untertitel an Links ([links.md](links.md#youtube-untertitel)) nutzen
+denselben Weg als `safeRequest` (POST an den Player-Endpunkt, eigene
+Kopfzeilen und Inhaltstypen `application/json`, `text/xml`) — mit allen
+Prüfungen oben und zusätzlich einer **Host-Liste** nur mit
+`www.youtube.com`, die auch für jede Weiterleitung gilt; POST folgt keiner
+Weiterleitung. Abrufadressen der Spuren aus der Antwort müssen https,
+diesen Host und den Pfad `/api/timedtext` haben. Test-Ausnahme
+`YOUTUBE_TEST_ORIGIN` wie unten, nur mit Test-Datenbank.
+
 Der abgerufene Text ist **fremder Inhalt**: Die Oberfläche zeigt ihn nur als
 Textknoten (kein HTML, keine Links daraus), MCP nur in Daten-Markierungen
 mit dem Zusatz „third-party website“ und nur auf Wunsch. Steuerzeichen werden
@@ -190,3 +206,95 @@ Adressen. Stattdessen:
 
 Ein Admin, der einen fremden Dienst einträgt, sendet damit Inhalte der
 zugewiesenen Orte dorthin; die Datenschutzerklärung nennt das.
+
+## Sicherung nach GitHub
+
+Mit einem eingerichteten Ziel ([github-sicherung.md](github-sicherung.md))
+schickt der **Worker** Inhalte eines Projekts oder Topics in ein GitHub-Repo.
+
+| Maßnahme | Wirkung |
+|---|---|
+| Nur feste Hosts `api.github.com` und `github.com`, nur `https`, keine Weiterleitungen (API und git), Zeitlimits | kein Umlenken auf andere Server; die Repo-Angabe wird streng zerlegt (Besitzer/Name nach GitHub-Regeln, keine Zugangsdaten, kein Port) |
+| Vor dem Einrichten und vor **jedem** Push: Repo vorhanden, `private: true`, Schreibrecht des Tokens | kein Abfluss in ein öffentliches Repo, auch nicht, wenn es später öffentlich geschaltet wird |
+| Einrichten nur Verwalter über die Web-Sitzung (private Projekte: nur Eigentümer), AuditLog | KI-Assistenten und Bearbeiter können kein neues Ziel setzen; „Jetzt sichern“ schickt nur dorthin, wo ein Verwalter es erlaubt hat |
+| Inhalt mit den Rechten der einrichtenden Person **zum Zeitpunkt des Laufs** | wer das Verwaltungsrecht verliert, dessen Ziel sichert nichts mehr |
+| Token verschlüsselt (secret-box, Zweck `github.backup`), nie an den Browser, ins Log oder AuditLog; an git nur als Kopfzeile über die Umgebung des Aufrufs, nie in URL, Argumenten oder `.git/config`; Meldungen geschwärzt | auch ein Datenbank-Auszug ohne `AUTH_SECRET` oder eine Fehlermeldung verrät es nicht |
+| Push ohne Force; weicht der Branch vom letzten Stand ab, Abbruch | auf GitHub Geändertes wird nie überschrieben |
+| Arbeitsordner nur aus der Ziel-Id, Pfade aus Titeln gehen nur als Daten an git | kein Schreiben außerhalb von `DATA_DIR/github-sicherung` |
+
+Test-Ausnahmen (`GITHUB_BACKUP_TEST_API_URL` nur `http://127.0.0.1:<port>`,
+`GITHUB_BACKUP_TEST_GIT_ROOT` nur absoluter Ordner) wirken nur mit einer
+`_e2e`/`_test`-Datenbank. Wer GitHub vertraut, vertraut dort auch dem
+Betreiber: Private Repos sind für GitHub lesbar.
+
+## Posteingang (IMAP)
+
+Ist der Posteingang eingeschaltet ([posteingang.md](posteingang.md)), verbindet
+sich der **Server** (nicht der Worker) mit einem Mailserver, den ein Nutzer
+eingetragen hat — wieder eine Lage für SSRF, dazu fremde, nicht
+vertrauenswürdige Inhalte.
+
+| Maßnahme | Wirkung |
+|---|---|
+| Host nur Name/IP, Ports nur 993 (TLS) und 143 (STARTTLS Pflicht), Zertifikat gegen den Hostnamen, mindestens TLS 1.2 | keine Klartext-Anmeldung, kein Ansprechen anderer Dienste über Sonderports |
+| `resolvePublicHost` (wie der Link-Abruf): jede Adresse öffentlich, interne Namen gesperrt; Verbindung zur geprüften IP, SNI = Hostname | kein Zugriff aufs interne Netz, kein DNS-Rebinding |
+| Ratenbegrenzung „Prüfen“ 10 in 10 min je Nutzer (nicht je Postfach — neue Benutzernamen umgehen sie nicht), Abrufe 60 in 5 min; höchstens 6 Sitzungen je Nutzer (5 Postfächer parallel + 1) | die Instanz taugt nicht zum Durchprobieren fremder Passwörter |
+| Zeitlimits je Schritt und 30 s je Sitzung, danach hart geschlossen; Größen begrenzt | keine hängenden Anfragen, keine Speicherflut |
+| nur `EXAMINE` und `BODY.PEEK` | die App ändert am Postfach nichts |
+| Passwort verschlüsselt (secret-box, Zweck `mail.imap`), nie an den Browser, ins Log (Logger der Bibliothek aus) oder AuditLog; bei neuem Host/Benutzer neu einzugeben | weder Datenbankauszug noch Sitzungsdiebstahl leitet das Passwort an einen fremden Server |
+| nur Web-Sitzung, nur eigene Postfächer (jede Abfrage filtert auf den Nutzer, fremde Postfach-Ids sind „nicht gefunden“); kein MCP | weder Admins noch KI-Assistenten lesen fremde Post |
+| HTML nie als HTML: Text-Teil bzw. HTML → Text, Bilder nie geladen, Links nur http/https/mailto mit `noopener noreferrer nofollow`; in übernommenen Notizen Markdown-Bilder entschärft | keine Tracking-Pixel, kein eingeschleustes HTML; CSP unverändert |
+| Kopfzeilen und Dateinamen bereinigt (Steuer- und Richtungszeichen, Pfade, Längen) | keine gefälschten Namen, kein Pfad aus der Mail |
+
+Test-Ausnahme `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` nur mit
+`_e2e`/`_test`-Datenbank und nur `127.0.0.1`.
+
+## Private Projekte und ihre Grenze
+
+Private Projekte ([projekte-topics.md](projekte-topics.md#private-projekte))
+nehmen Admins die Allmacht der Instanz-Rolle (Regel 1 in
+[rechte.md](rechte.md)). Geschlossen sind die Wege, auf denen ein Admin in
+der App doch an Inhalte käme:
+
+- alle Lese- und Schreibwege über `lib/access` (Seiten, Suche, MCP, Git,
+  WebSocket, Export, Übersicht, Aufgaben, Erinnerungen, Kalender, Verweise),
+- Benutzerverwaltung: keine Namen, Topics oder Rollen privater Projekte,
+  kein Zuweisen (auch nicht an sich selbst),
+- KI-Endpunkte: Ändert ein Admin Adresse oder Schnittstelle eines
+  Endpunkts, stehen Orte in privaten Projekten danach auf „keine KI“ —
+  sonst ließe sich der Endpunkt auf einen eigenen Server umbiegen.
+- Eigentümer ändern, E-Mail-Adressen ändern (Kontoübernahme über die
+  OAuth-Verknüpfung) und Privat-Schalter sind für Admins nicht möglich.
+
+**Was bleibt (bewusst nicht gelöst):**
+
+- Wer den Server betreibt — Datenbank, Dateien unter `DATA_DIR`,
+  Sicherungen, Umgebungsvariablen wie die OAuth-Zugangsdaten —, kann die
+  Daten technisch lesen. Es gibt keine Verschlüsselung der Inhalte.
+- Wer einen KI-Endpunkt betreibt, den der Projektverwalter zuweist, bekommt
+  die Texte, die dorthin gehen.
+- Ein Admin kann Konten sperren, die Zwei-Faktor-Anmeldung zurücksetzen,
+  API-Keys anderer widerrufen und die Adresse des KI-Connectors setzen.
+  Das gibt keinen Einblick in Inhalte, wirkt aber auf die Nutzung (eine
+  falsche Connector-Adresse würde neue Einrichtungen über einen fremden
+  Server leiten).
+
+## Öffentliche Teilen-Links
+
+Erste Funktion, die Inhalte ohne Anmeldung ausliefert (Standard aus;
+Bedrohungen und Maßnahmen als Tabelle in [teilen-links.md](teilen-links.md)).
+Für die Kopfzeilen gilt:
+
+- Seite `/s/<token>`: dieselbe Seiten-CSP mit Nonce wie überall, **keine
+  Ausnahme** (Mermaid zeichnet wie in der App im Browser als Bild);
+  zusätzlich `Referrer-Policy: no-referrer` und `X-Robots-Tag: noindex,
+  nofollow` aus `next.config.mjs` (später eingetragen als der globale Wert
+  `same-origin`, deshalb gilt er), `<meta name="robots">`,
+  `<meta name="referrer">`; `Cache-Control` von Next.js mit `no-store`.
+- `/s/<token>/datei/<id>`: Rasterbilder inline mit
+  `default-src 'none'; … sandbox`, alles andere als Download
+  `application/octet-stream`; `nosniff`, `private, no-store`, `no-referrer`.
+- `/s/<token>/zugang`: nur POST, gleiche Herkunft, Weiterleitung 303 ohne
+  Inhalt.
+- Kein Service Worker auf `/s/`, kein Link zur Anmeldung, keine Inhalte
+  Dritter (externe Bilder werden nicht geladen).

@@ -16,7 +16,7 @@ import { getUser } from "@/lib/users/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
-function find<T extends { project: { id: string } }>(list: T[], projectId: string): T {
+function find<T extends { project: { id: string } }>({ projects: list }: { projects: T[] }, projectId: string): T {
   const hit = list.find((p) => p.project.id === projectId);
   expect(hit).toBeDefined();
   return hit!;

@@ -15,6 +15,11 @@
 //   500       Serverfehler
 // „Nicht erreichbar“ testet man mit einer Adresse, auf der niemand lauscht.
 //
+// Transkription (Whisper-kompatibel): POST /<modus>/v1/audio/transcriptions
+// (multipart) liefert ein festes Schein-Transkript als `verbose_json` bzw.
+// `json`; Modus `plain` lehnt `verbose_json` ab (Rückfall der App auf `json`).
+// GET /ggml-<name>.bin liefert ein Schein-Modell (Modellabruf in Tests).
+//
 // GET /__log liefert alle bisherigen Anfragen (Pfad, Kopfzeilen ohne
 // Schlüsselwert, System- und Nutzertext), POST /__reset leert die Liste —
 // damit prüfen Tests, WELCHE Inhalte an WELCHEN Endpunkt gingen.
@@ -55,10 +60,82 @@ function answerText(user) {
   return `Laut den Unterlagen: ${sentence} [1]`;
 }
 
+function readRaw(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+/** Felder eines multipart/form-data-Rumpfs (nur so viel, wie die Tests brauchen). */
+function multipartFields(buf, contentType) {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType ?? "");
+  const b = boundary ? (boundary[1] ?? boundary[2]) : null;
+  const out = { fields: {}, fileBytes: 0, fileName: null };
+  if (!b) return out;
+  const text = buf.toString("latin1");
+  for (const part of text.split(`--${b}`)) {
+    const m = /name="([^"]+)"(?:; filename="([^"]*)")?[\s\S]*?\r\n\r\n([\s\S]*)\r\n$/.exec(part);
+    if (!m) continue;
+    if (m[2] !== undefined) {
+      out.fileName = m[2];
+      out.fileBytes = m[3].length;
+    } else out.fields[m[1]] = m[3];
+  }
+  return out;
+}
+
+/** Selbst ausgedachter Text des Schein-Transkripts (Weg über den Endpunkt). */
+export const FAKE_TRANSCRIPT = [
+  { start: 0, end: 2.5, text: "Hallo, dies ist eine Testaufnahme über den Wasserkocher." },
+  { start: 2.5, end: 5.5, text: "Im zweiten Satz geht es um den Zebrastreifen vor der Schule." },
+  { start: 8, end: 9.5, text: "Danke fürs Zuhören." },
+];
+
+/** Inhalt des Schein-Modells (Modellabruf in den Tests) — Größe und SHA-256 kennt scripts/e2e.mjs. */
+export const FAKE_MODEL = Buffer.from("Schein-Whisper-Modell fuer Tests\n".repeat(64));
+
 export async function startLlmFake(port = 0) {
   const log = [];
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
+    // Schein-Modellspeicher (TRANSCRIPTION_MODEL_TEST_ORIGIN): /ggml-<name>.bin
+    if (/^\/ggml-[a-z]+\.bin$/.test(url.pathname)) {
+      res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": String(FAKE_MODEL.length) });
+      res.end(FAKE_MODEL);
+      return;
+    }
+    // Whisper-kompatibel: POST /<modus>/v1/audio/transcriptions (multipart)
+    const tm = /^\/([a-z0-9]+)\/v1\/audio\/transcriptions$/.exec(url.pathname);
+    if (tm && req.method === "POST") {
+      const mode = tm[1];
+      const raw = await readRaw(req);
+      const mp = multipartFields(raw, req.headers["content-type"]);
+      const format = mp.fields.response_format ?? "json";
+      log.push({ mode, op: "audio/transcriptions", at: Date.now(), auth: Boolean(req.headers.authorization), model: mp.fields.model ?? null, format, language: mp.fields.language ?? null, fileBytes: mp.fileBytes, fileName: mp.fileName });
+      if (mode === "500") {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { message: "kaputt" } }));
+        return;
+      }
+      if (mode === "slow") await sleep(3000);
+      if (mode === "plain" && format === "verbose_json") {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { message: "response_format verbose_json wird nicht unterstützt" } }));
+        return;
+      }
+      const text = FAKE_TRANSCRIPT.map((s) => s.text).join(" ");
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify(
+          format === "verbose_json"
+            ? { task: "transcribe", language: "german", duration: 10, text, segments: FAKE_TRANSCRIPT.map((s, id) => ({ id, seek: 0, ...s, tokens: [] })) }
+            : { text },
+        ),
+      );
+      return;
+    }
     if (url.pathname === "/__log") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(log));

@@ -7,7 +7,682 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-11-29.12 — KI-Auswertung mit eigenen LLM-Endpunkten
+## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen
+  Haken **Darf in Repos schreiben (Commits)** erlaubt einem verbundenen
+  Assistenten, Dateien direkt in ein eigenes Repo zu schreiben — als ein
+  Commit, statt sie dir als ZIP zu geben. Er legt Dateien an, ändert oder
+  löscht einzelne; alles andere im Repo bleibt unverändert. Auch ein neuer
+  Branch ist möglich.
+- **Sicher vor Überschreiben.** Der Assistent nennt den Stand, auf dem er
+  aufsetzt. Hat inzwischen jemand anderes gepusht, wird nichts geschrieben;
+  er liest dann erst neu. In Spiegel und archivierte Projekte schreibt er
+  nie, und nur dort, wo der Key **Schreiben** hat und du selbst bearbeiten
+  darfst.
+- **Nachvollziehbar.** Im Verlauf und auf der Seite des Commits steht
+  „über API-Key“ mit dem Namen des Keys; als Autor erscheinst du.
+- Der Haken ist bei allen vorhandenen Keys aus. Setzen kannst du ihn unter
+  **Einstellungen**, **API-Keys**, **Bearbeiten**.
+
+## 2026-12-10.4 — Abhängigkeiten aktualisiert ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- Für den Betrieb: Zwei Hinweise von `npm audit` in Entwicklungswerkzeugen
+  (`cross-spawn`, `minimatch`) sind durch aktualisierte Versionen behoben.
+  Für Anwender ändert sich nichts.
+
+## 2026-12-10.3 — Neuigkeiten ohne Sternchen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Behoben: In „Neuigkeiten“ standen Sternchen im Text.** Hervorhebungen
+  erscheinen jetzt fett, wie sie gemeint sind.
+
+## 2026-12-10.2 — Posteingang: E-Mail-Verläufe als ein Eintrag ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Verläufe.** Antworten und Weiterleitungen zu einer Mail stehen im
+  Posteingang als **ein Eintrag** mit Betreff, Absendern, Datum der jüngsten
+  Mail und der Zahl der Mails, auch wenn sie in verschiedenen Ordnern bzw.
+  Labels liegen. Mit **Verläufe zusammenfassen: an/aus** bekommst du auf
+  Wunsch wieder die Liste aller einzelnen Mails; die App merkt sich das.
+- **Verlauf lesen.** Die jüngste Mail steht oben, die älteren darunter zum
+  Aufklappen. Zitierter Text aus der vorigen Mail ist eingeklappt. Die
+  Anhänge aller Mails stehen gesammelt da; dieselbe Datei, die in mehreren
+  Mails steckt, nur einmal. Vermutliche Signaturbilder und Logos sind beim
+  Übernehmen zuerst abgewählt.
+- **Verlauf übernehmen.** Der ganze Verlauf wird **eine Notiz**: die Mails
+  der Reihe nach, jede mit Datum und Absender, ohne wiederholte Zitate, die
+  Anhänge je einmal als Dateien.
+- **Neue Mails nachtragen.** Kommt zu einem übernommenen Verlauf eine neue
+  Antwort, steht in der Liste **teilweise übernommen**. **Neue Mails zur
+  Notiz hinzufügen** hängt sie an die vorhandene Notiz an (als neue
+  Version); alternativ entsteht eine neue Notiz.
+- **Betrieb:** Eine Datenbank-Migration läuft beim Update von selbst
+  (eine neue Spalte für die persönliche Einstellung). Keine neuen Variablen.
+
+## 2026-12-10.1 — YouTube-Untertitel als Transkript ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Transkript für YouTube-Links.** Ist ein gespeicherter Link ein
+  YouTube-Video, holt **Transkript von YouTube holen** auf der Seite des
+  Links die Untertitel, die das Video schon hat — auch automatisch erzeugte.
+  Das Video selbst wird nicht geladen. Vorgabe sind deutsche Untertitel des
+  Kanals, sonst die in der Sprache des Videos; unter **Sprache** lässt sich
+  jede andere Spur wählen.
+- Der Text steht in Absätzen mit Zeitmarken. Ein Klick öffnet das Video bei
+  YouTube in einem neuen Tab genau an dieser Stelle. Dazu **Kopieren** und
+  **Als Notiz übernehmen**.
+- Die Suche findet Videos über das Gesagte und zeigt „Transkript bei 1:23“;
+  der Treffer führt zum Link und hebt den Absatz hervor. KI-Assistenten lesen
+  das Transkript mit `get_link`.
+- Klappt es nicht, sagt der Abschnitt warum: keine Untertitel, YouTube hat
+  abgelehnt, Video nicht abrufbar. Voraussetzung ist, dass ein Admin
+  **Links abrufen** eingeschaltet hat. Die Datenschutzerklärung nennt den
+  Abruf bei YouTube.
+
+## 2026-12-09.6 — Audio und Video transkribieren ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Audio und Video abspielen.** Sprachnachrichten (auch `.opus` aus
+  WhatsApp), Besprechungen und Videos spielt ein Player direkt auf der Seite
+  der Datei ab, mit Spulen.
+- **Neu: Transkript.** Unter dem Player schreibt **Transkribieren** mit, was
+  gesprochen wird. Der Text steht in Absätzen mit Zeitmarken; ein Klick
+  springt im Player an die Stelle. Dazu **Kopieren**, **Als Notiz
+  übernehmen** und **Abbrechen**. Die Suche findet Aufnahmen über jedes
+  gesagte Wort und springt zur Stelle; in der Dateiliste steht
+  **Transkript vorhanden**. Ist am Ort eine KI-Kurzfassung eingeschaltet,
+  entsteht sie aus dem Transkript.
+- **Neu: Automatisch transkribieren.** Verwalter schalten unter
+  **KI-Auswertung** je Projekt oder Topic ein, dass neue Aufnahmen von selbst
+  transkribiert werden — beim Hochladen, Teilen, aus dem Posteingang und
+  über KI-Assistenten — und wählen den Weg: über einen KI-Endpunkt, auf
+  diesem Server oder Endpunkt mit dem Server als Rückfall.
+- **Neu: zwei Wege.** Ein Admin kann KI-Endpunkten die Fähigkeit
+  **Transkription** geben (Whisper-kompatibel, z. B. auf einem Rechner im
+  eigenen Netz) und/oder unter **Administration → Transkription auf diesem
+  Server** die Umwandlung direkt auf dem Server einschalten. Ist ein
+  Endpunkt aus, warten Aufträge oder der Server übernimmt.
+- KI-Assistenten lesen Transkripte mit `get_file` und stoßen mit
+  `transcribe_file` eine Transkription an.
+- Datenschutzerklärung (Fassung 8): nennt die Transkription, sobald sie
+  eingerichtet ist — fremder Dienst, eigenes Netz oder dieser Server.
+- Sicherheit: Hochgeladene Aufnahmen verarbeiten ffmpeg und whisper.cpp in
+  eigenen Prozessen mit festen Argumenten, nur auf Dateien im Datenordner,
+  ohne Netz, mit Zeitlimit und niedriger Priorität. Das Modell lädt nur ein
+  Admin, von Hugging Face, mit geprüfter Prüfsumme.
+
+Für den Betrieb (Update):
+
+- Das Image wird rund 0,5 GB größer (ffmpeg aus Debian, whisper.cpp
+  v1.9.6). Die Whisper-Modelle sind nicht im Image: Erst „Modell laden“ in
+  der Administration holt sie nach `DATA_DIR/models/` (nicht sichern nötig).
+- Transkription auf dem Server ist aus, bis ein Admin sie einschaltet. Sie
+  läuft im Worker auf einer eigenen Bahn, höchstens eine zugleich; andere
+  Hintergrundarbeit läuft weiter. Der Worker braucht dafür je nach Modell
+  bis rund 0,9 GB Arbeitsspeicher mehr.
+- Migration `20261223100000_transkription` (rein ergänzend: Tabelle für
+  Transkripte, neue Felder an Endpunkten und Zuweisungen).
+- Neue optionale Variablen `TRANSCRIPTION_THREADS`,
+  `TRANSCRIPTION_CONCURRENCY`, `TRANSCRIPTION_MAX_HOURS`,
+  `TRANSCRIPTION_TIMEOUT_FACTOR`, `TRANSCRIPTION_MIN_TIMEOUT_SECONDS`,
+  `TRANSCRIPTION_QUEUE_MAX` (`docs/betrieb/transkription.md`); ein
+  Whisper-Endpunkt im Heimnetz: `docs/betrieb/whisper-endpunkt.md`.
+
+## 2026-12-09.5 — Inhalte öffentlich teilen ([#99](https://github.com/soschlegel/digital-brain/pull/99))
+
+- **Neu: Notizen und Links öffentlich teilen.** Unter **Mehr → Öffentlich
+  teilen …** erzeugst du eine Adresse, mit der auch Menschen ohne Konto den
+  Inhalt lesen können — nur lesen, immer im aktuellen Stand, auf Wunsch mit
+  **Passwort** und **Ablauf** (1, 7 oder 30 Tage, bis zu einem Datum oder
+  unbegrenzt). Die Adresse siehst du nur einmal; mit **Kopieren** bzw. am
+  Handy **Teilen …** gibst du sie weiter. Teilen darf, wer den Inhalt
+  bearbeiten darf, in privaten Projekten nur der Eigentümer.
+- Die geteilte Seite zeigt Titel und Inhalt mit eingebundenen Bildern und
+  Anhängen, aber nichts sonst: keine Projekte, keine Namen, keine anderen
+  Inhalte. Verweise auf andere Inhalte stehen dort nur als Text.
+- **Öffentlich geteilt** steht mit Ablaufdatum unter dem Titel — jeder, der
+  den Inhalt lesen darf, sieht das. Unter **Einstellungen → Geteilte Links**
+  siehst du deine Links mit Zahl der Abrufe und widerrufst sie mit einem
+  Klick; Verwalter sehen die Links ihres Orts auf der Seite **Mitglieder**.
+- Verschieben oder Löschen beendet einen Link; die Rückfrage beim
+  Verschieben sagt das vorher.
+- Die Funktion ist zunächst **aus** und erscheint erst, wenn ein Admin sie
+  unter **Verwaltung → Administration** einschaltet. Die
+  Datenschutzerklärung nennt sie dann.
+- Für den Betrieb: Eingeschaltet sind die Seiten unter `/s/…` ohne
+  Anmeldung aus dem Internet erreichbar. Die Zugriffslogs des
+  Reverse-Proxys enthalten die vollständige Adresse eines Links samt
+  Geheimnis — Zugang zu diesen Logs beschränken oder den Pfad dort kürzen
+  (docs/betrieb/reverse-proxy.md). Eine Migration legt die neue Tabelle an;
+  vorhandene Daten bleiben unberührt.
+- **Behoben: „Gespeichert.“ erschien beim wiederholten Speichern zu früh.**
+  Wer in einem Formular zweimal hintereinander speicherte (etwa eine Rolle
+  ändern und gleich wieder zurück), sah die Bestätigung schon, bevor das
+  zweite Speichern fertig war.
+
+## 2026-12-09.4 — Leiste unten bleibt auch auf der Suche ([#97](https://github.com/soschlegel/digital-brain/pull/97))
+
+- **Behoben: Am Handy fehlte die Leiste unten auf der Seite Suche** und
+  überall, wo ein Eingabefeld den Fokus hatte, ohne dass die Tastatur offen
+  war. Die Leiste verschwindet jetzt nur noch, solange die Bildschirmtastatur
+  wirklich zu sehen ist.
+
+## 2026-12-09.1 — Projekte ausblenden und archivieren, neue Ortswahl ([#94](https://github.com/soschlegel/digital-brain/pull/94))
+
+- **Geändert: Die Leiste unten am Handy hat wieder fünf Einträge.** Drei
+  Bereiche, **Neu** genau in der Mitte und **Mehr**. **Transfer** steht jetzt
+  unter **Mehr** und in der Schublade oben links.
+- **Neu: Projekte für dich ausblenden.** Ein Projekt, das dich gerade nicht
+  betrifft, nimmst du mit **Ausblenden** (im Projektkopf oder am Auge in
+  der Seitenleiste) aus Seitenleiste, „Zuletzt geändert“, **Heute** und
+  deinen Erinnerungen. Für alle anderen ändert sich nichts. In der Liste
+  **Projekte** steht es unten unter **Ausgeblendet**, unter **Einstellungen
+  → Navigation** holst du es mit **Einblenden** zurück. Suche und
+  Schnellwechsler finden es weiter, gekennzeichnet.
+- **Neu: Projekte archivieren.** Abgeschlossene Projekte frierst du unter
+  **Einstellungen → Profil** mit **Archivieren** ein. Danach sind sie für
+  alle nur noch lesbar, auch über KI-Assistenten und Git: lesen, suchen und
+  exportieren geht, anlegen, ändern, verschieben und abhaken nicht.
+  Erinnerungen, Spiegel, die Sicherung nach GitHub und KI-Kurzfassungen
+  ruhen. Archivierte Projekte stehen in der Liste **Projekte** unter
+  **Archiv** und tragen überall das Etikett **Archiviert**; in der Suche
+  stehen sie hinten (Filter **Archiv einschließen**). **Wiederherstellen**
+  geht jederzeit an derselben Stelle.
+- **Neu: Ortswahl mit Suche und Baum.** Wo du ein Projekt oder Topic
+  wählst — Verschieben, Schnellnotiz, Teilen vom Handy, Übernahme aus
+  Posteingang und Transfer, Filter der Suche —, öffnet sich jetzt eine
+  Auswahl mit Suchfeld (Projekte und Topics), **Zuletzt benutzt** und
+  aufklappbaren Projekten, vollständig mit der Tastatur bedienbar. Am Handy
+  über den ganzen Bildschirm, erst Projekte, dann ihre Topics.
+- Für den Betrieb: Eine Migration ergänzt zwei Spalten am Projekt und eine
+  Tabelle für ausgeblendete Projekte; bestehende Projekte bleiben aktiv.
+  Keine neue Variable.
+
+## 2026-12-08.8 — Schublade am Handy bleibt bildschirmhoch ([#93](https://github.com/soschlegel/digital-brain/pull/93))
+
+- **Behoben: Die Schublade am Handy rutschte beim Scrollen nach oben weg.**
+  Bei vielen Projekten endete ihre Fläche mitten auf dem Bildschirm. Jetzt
+  scrollt nur die Liste, die Schublade bleibt über die ganze Höhe stehen.
+
+## 2026-12-08.7 — ABAP: Paketbaum, Übersetzungen, Werkzeuge für Assistenten ([#92](https://github.com/soschlegel/digital-brain/pull/92))
+
+- **Neu: Paketbaum.** Die Ansicht **ABAP-Objekte** zeigt die Pakete jetzt
+  als aufklappbaren Baum wie im SAP-System, mit Beschreibung und der Zahl
+  der Objekte direkt im Paket und mit allen Unterpaketen. Die Paketnamen
+  bildet die App aus den Ordnern nach der Ordnerlogik von abapGit (FULL,
+  PREFIX, MIXED). Den Namen des obersten Pakets kennt das Repo nicht; er
+  steht als **(Wurzelpaket)**, abgeleitete Namen darunter beginnen mit „…“.
+  Oben stehen Startordner, Ordnerlogik und Hauptsprache.
+- **Filtern über alle Ebenen:** Das Feld **Filtern** findet Objekte und
+  Pakete auch tief im Baum und klappt den Weg dorthin auf.
+- **Objektseite:** Oben steht der Weg durch die Pakete; **im Paket …**
+  führt zurück in den Baum, genau an diese Stelle. Neu sind die Abschnitte
+  **Übersetzungen** (je Sprache eine Tabelle mit Original und Übersetzung)
+  und **Basisinfo** bei CDS-Views (genutzte Datenquellen und Assoziationen).
+- **ZIP-Import mit Zusammenfassung:** Nach dem Import steht oben im Repo,
+  was im ZIP war, zum Beispiel „240 Dateien in 18 Ordnern übernommen · 18
+  Pakete, 96 Objekte“. Fehlt ein Unterpaket, sieht man so sofort, dass es
+  schon im ZIP fehlte.
+- **KI-Assistenten** lesen ABAP-Repos jetzt gezielt: Paketbaum, Objektlisten
+  nach Paket, Art oder Name und ein ganzes Objekt mit allen Teilen in einem
+  Schritt. Repos bleiben für Assistenten schreibgeschützt.
+- **Neu: Links zu den Anbietern.** Unter **Einstellungen → Posteingang →
+  Anleitungen** führt je Anbieter ein Link direkt zur Seite für das
+  App-Passwort bzw. zur Anleitung des Anbieters.
+
+## 2026-12-08.6 — Schublade am Handy mit allen Bereichen ([#91](https://github.com/soschlegel/digital-brain/pull/91))
+
+- **Geändert: Die Schublade am Handy zeigt nicht mehr nur Projekte.** Oben
+  stehen jetzt dieselben Bereiche wie in der Seitenleiste am Desktop
+  (Übersicht, Heute, Notizen, Posteingang, Projekte, Transfer, Suche, mit
+  Zählern), darunter wie bisher die Projekte. Deine Auswahl unter
+  **Einstellungen → Navigation** gilt auch dort.
+
+## 2026-12-08.5 — Anleitungen zum Aufklappen ([#90](https://github.com/soschlegel/digital-brain/pull/90))
+
+- **Geändert: Ausführliche Anleitungen sind zugeklappt.** Unter
+  **Einstellungen → Posteingang** stehen die Anleitungen jetzt je Anbieter
+  als aufklappbare Einträge (Gmail mit Server und Port), und in der
+  **Administration** sind die langen Erläuterungen zu Betreiber-Angaben,
+  KI-Connector und Google Kalender eingeklappt. Die Formulare stehen dadurch
+  weiter oben.
+
+## 2026-12-08.4 — Posteingang: Übernehmen bei langen Labelnamen ([#89](https://github.com/soschlegel/digital-brain/pull/89))
+
+- **Behoben: „Als Notiz übernehmen“ scheiterte mit einer englischen
+  Fehlermeldung** („Too big: expected string …“), wenn der Ordner bzw. das
+  Label der E-Mail einen längeren Namen hatte. Die Übernahme funktioniert
+  jetzt unabhängig von der Länge des Labelnamens.
+
+## 2026-12-08.2 — Einstellungen neu, Navigation anpassbar, Schnellwechsler ([#88](https://github.com/soschlegel/digital-brain/pull/88))
+
+- **Neu: Schnellwechsler.** Strg+K (am Mac ⌘K), die Taste `/` oder ein
+  Klick auf **Suchen oder springen …** öffnen ein Feld, mit dem du per
+  Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
+  Notizen, Dateien, Links, Grafiken und Repos nach ihrem Titel springst. Ohne
+  Eingabe stehen dort die zuletzt besuchten Orte, die letzte Zeile startet
+  die Volltextsuche. Am Handy öffnet ihn die Lupe oben rechts. Im
+  Notiz-Editor fügt Strg+K weiter einen Link ein.
+- **Einstellungen neu gegliedert:** Links steht eine Leiste mit den Gruppen
+  **Persönlich**, **Verbindungen** und — für Admins — **Instanz** samt
+  Verwaltung. Oben findet **Einstellung suchen** Bereiche auch über
+  Stichworte wie „Passwort“. Am Handy kommt erst die Liste, dann die Seite.
+  Alle bisherigen Adressen und Lesezeichen gelten weiter.
+- **Navigation nach deinem Geschmack:** Unter **Einstellungen →
+  Navigation** schaltest du Punkte der Seitenleiste ab oder dazu (neu
+  wählbar: **Suche** und **Hilfe**). Das wirkt auch auf die Leiste unten am
+  Handy; was dort keinen Platz hat, steht unter **Mehr**. Angeheftete
+  Projekte löst du hier, und die Projekte stehen auf Wunsch „zuletzt benutzt
+  zuerst“.
+- **Hell oder dunkel:** Unter **Einstellungen → Darstellung** wählst du
+  **Hell**, **Dunkel** oder **Wie das System** — für dich auf allen Geräten,
+  ohne Flackern beim Laden.
+- **Symbol je Projekt:** Neben der Farbe kann ein Projekt ein Symbol
+  bekommen (Haus, Garten, Arbeit, Reise und rund 20 weitere), sichtbar in
+  der Seitenleiste, im Projektkopf, in Listen, unter **Notizen** und im
+  Schnellwechsler.
+- **Notizen aufgeräumt:** Im Baum ist nur noch das gewählte Projekt
+  aufgeklappt, „Direkt am Projekt“ steht nur, wo dort Notizen liegen, und
+  „+ Topic“ nur beim gewählten Projekt. Einen Ort unter **Notizen** zu
+  öffnen, nimmt jetzt auch den Punkt „Neues“ weg.
+- Für den Betrieb: Eine Migration (neue Tabelle für persönliche
+  Einstellungen, Spalte für das Projektsymbol, Postgres-Erweiterung
+  `pg_trgm` mit Indizes für die Titelsuche). `pg_trgm` steckt im Image
+  `pgvector/pgvector:pg17`; die Migration legt sie beim Update selbst an,
+  wie schon `vector` — mit dem Datenbank-Benutzer des Stacks, ohne
+  Handarbeit. Sicherungen enthalten sie. Keine neue Variable, keine neue
+  Abhängigkeit.
+
+## 2026-12-08.1 — Notizen in drei Spalten, Projektseite neu gegliedert ([#85](https://github.com/soschlegel/digital-brain/pull/85))
+
+- **Neu: Notizen auf einen Blick.** Der Punkt **Notizen** in der
+  Seitenleiste zeigt alle Notizen, die du lesen darfst, in drei Spalten:
+  links deine Projekte und Topics mit der Zahl der Notizen, in der Mitte die
+  Notizen des gewählten Orts mit den ersten zwei Zeilen, offenen Aufgaben
+  und Anhängen (sortiert nach „Zuletzt geändert“ oder „Titel“), rechts die
+  Notiz selbst mit Bearbeiten, Versionen und allem Gewohnten. Was du
+  gerade siehst, steht in der Adresse: Neuladen, Zurück im Browser und das
+  Weitergeben eines Links funktionieren. Ein Suchfeld durchsucht alle
+  Notizen.
+- **Am Handy:** In der Leiste unten steht jetzt **Notizen** statt
+  **Projekte** (die Projekte öffnest du weiter über den Knopf oben links).
+  Notizen kommen dort eine Ebene nach der anderen — Projekte, Notizen eines
+  Orts, Notiz — mit einem Knopf zurück oben.
+- **Projektseite neu gegliedert:** Links steht eine Leiste mit **Inhalt**
+  (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, an
+  Notizen und Aufgaben mit Zahl) und **Einstellungen** (Profil,
+  Mitglieder, KI-Auswertung, Export und Sicherung). Die Übersicht zeigt
+  nur noch Inhalt: Beschreibung, Topics, zuletzt Geändertes und offene
+  Aufgaben dieses Orts. Bearbeiten mit Farbe, Privat und Löschen findest
+  du jetzt unter **Einstellungen → Profil**, den ZIP-Export und die
+  Sicherung nach GitHub unter **Export und Sicherung**. In schmaleren
+  Fenstern und am Handy wird die Leiste zur wischbaren Zeile, die
+  Einstellungen stecken dort hinter **Einstellungen**. Für Topics gilt
+  dasselbe.
+- Bisherige Adressen von Projekten, Topics und ihren Reitern gelten weiter.
+- Für den Betrieb: Keine Migration, keine neue Variable, keine neue
+  Abhängigkeit.
+
+## 2026-12-07.4 — Neue Oberfläche: Seitenleiste, Projektfarben ([#84](https://github.com/soschlegel/digital-brain/pull/84))
+
+- **Neu: Seitenleiste.** Statt der Kopfzeile steht links eine Leiste mit
+  der Suche („Suchen oder springen …“, auch mit `/` oder Strg+K), den
+  Hauptpunkten **Übersicht**, **Heute** (mit der Zahl fälliger Aufgaben),
+  **Projekte** und **Transfer** (mit verbundenem Postfach auch
+  **Posteingang**), darunter alle deine Projekte mit ihren
+  Topics zum Aufklappen. Das Konto-Menü mit Einstellungen, Hilfe und
+  Abmelden sitzt jetzt unten in der Leiste.
+- **Neu: Punkt bei Neuem.** Ein kleiner Punkt an einem Projekt oder Topic
+  zeigt, dass dort seit deinem letzten Besuch jemand anderes etwas geändert
+  hat. Öffnest du den Ort, verschwindet er.
+- **Neu: Farbe je Projekt.** Jedes Projekt hat jetzt eine Farbe, die du
+  unter **Projekt bearbeiten** aus zehn Farben wählen kannst. Sie erscheint
+  in der Seitenleiste, im Kopf des Projekts, in der Projektliste, bei
+  „Zuletzt geändert“ und in den Suchtreffern. Bestehende und neue Projekte
+  bekommen von selbst gut unterscheidbare Farben.
+- **Neu: Anheften und schmale Leiste.** Wichtige Projekte heftest du oben an
+  (Nadel am Projekt oder **Anheften** im Projektkopf). Die Leiste lässt sich
+  zu einer schmalen Symbolleiste einklappen; die App merkt sich das.
+- **Übersicht neu geordnet:** Kacheln für heute Fälliges, den Posteingang
+  (falls verbunden) und den Transfer,
+  darunter „Zuletzt geändert“ mit Projektfarbe und Uhrzeit rechts, daneben
+  die Schnellnotiz. Die Projektkacheln sind in die Seitenleiste umgezogen.
+- **Am Handy:** Oben öffnet ein Knopf deine Projekte als Schublade, die Lupe
+  führt zur Suche. In der Leiste unten bringt dich **Neu** direkt in die
+  Schnellnotiz, die auf der Übersicht zuerst nur eine Zeile ist.
+- **Frischeres Design** im dunklen und hellen Modus mit ruhigeren Flächen,
+  klaren Listen und gut lesbaren Kontrasten. Die Übersicht eines Projekts
+  fasst Export, Sicherung nach GitHub und „Privat“ unter **Export und
+  Sicherung** zusammen, Löschen steht im **Gefahrenbereich**.
+- Für den Betrieb: Eine Migration ergänzt eine Spalte für die Projektfarbe
+  (bestehende Projekte bekommen dabei reihum eine Farbe) und zwei kleine
+  Tabellen (angeheftete Projekte, letzte Besuche je Person und Ort); sonst
+  bleiben bestehende Daten unverändert. Keine neue Variable, keine
+  neue Abhängigkeit. Installierte Apps übernehmen die neuen Farben der
+  Leisten, sobald der Browser das App-Manifest neu einliest.
+
+## 2026-12-07.3 — Posteingang: mehrere Postfächer ([#83](https://github.com/soschlegel/digital-brain/pull/83))
+
+- **Neu: bis zu fünf Postfächer.** Unter **Einstellungen → Posteingang**
+  verbindest du mit **+ Postfach** weitere Postfächer, etwa „Privat“ und
+  „Arbeit“ — jedes mit eigener Bezeichnung, eigenen Zugangsdaten und eigenen
+  Ordnern bzw. Gmail-Labels. Die Liste zeigt je Postfach, wie die letzte
+  Prüfung ausging, dazu **Bearbeiten**, **Prüfen** und **Entfernen**.
+- **Eine Liste für alle.** Der Posteingang zeigt die Mails aller Postfächer
+  zusammen, die neuesten zuerst, jede mit ihrem Postfach. Mit dem Filter
+  siehst du nur ein Postfach oder einen Ordner.
+- **Ein Postfach hängt, die anderen nicht.** Ist ein Postfach gerade nicht
+  erreichbar oder die Anmeldung klappt nicht, steht darüber eine Zeile wie
+  „Arbeit: Anmeldung abgelehnt“ — die Mails der anderen siehst du trotzdem.
+  Die Postfächer werden gleichzeitig abgefragt, das Warten dauert also nicht
+  länger als beim langsamsten.
+- Entfernen eines Postfachs lässt die anderen und deine übernommenen Notizen
+  unberührt. Übernommene Mails werden weiterhin je Postfach erkannt.
+- Für den Betrieb: Das Update ergänzt zwei Spalten in der Datenbank; ein schon
+  verbundenes Postfach bekommt den Benutzernamen als Bezeichnung. Keine neue
+  Variable. Die Datenschutzerklärung nennt jetzt mehrere Postfächer (neue
+  Fassung).
+
+## 2026-12-07.1 — Posteingang: E-Mails übernehmen ([#82](https://github.com/soschlegel/digital-brain/pull/82))
+
+- **Neu: Posteingang.** Verbinde unter **Einstellungen → Posteingang** dein
+  E-Mail-Postfach (IMAP mit Passwort bzw. App-Passwort) und wähle bis zu
+  zehn Ordner — bei Gmail sind das deine Labels, auch verschachtelte, auf
+  Wunsch samt Unterordnern. Unter **Posteingang** im Konto-Menü (am Handy
+  unter **Mehr**) siehst du deren Mails, die neuesten zuerst, mit dem
+  Ordner bzw. Label jeder Mail und einem Filter. Liegt eine Mail in mehreren
+  Labels, steht sie nur einmal da.
+- **Mails als Notiz übernehmen.** Eine Mail wird auf Knopfdruck zur Notiz in
+  einem Projekt oder Topic deiner Wahl, mit Von, An, Datum und Betreff oben.
+  Gewählte Anhänge kommen als Dateien daneben und sind in der Notiz
+  verlinkt. Danach wird die Notiz durchsuchbar, Termine werden erkannt, wie
+  bei jeder Notiz. Hast du eine Mail schon übernommen, sagt die App das und
+  zeigt dir die Notiz.
+- **Nur lesend und vorsichtig.** Die App verschickt, löscht, verschiebt und
+  markiert in deinem Postfach nichts. HTML-Mails zeigt sie nur als Text,
+  Bilder und Zählpixel lädt sie nie. Dein Passwort liegt verschlüsselt und
+  wird nie wieder angezeigt; Mails selbst speichert die App erst, wenn du sie
+  übernimmst. Admins und KI-Assistenten sehen dein Postfach nicht.
+- Die Hilfe hat ein neues Thema **Posteingang** mit Tipps zu App-Passwörtern
+  und Gmail-Labels. Manche Anbieter lassen IMAP mit Passwort gar nicht mehr
+  zu; solche Postfächer lassen sich nicht verbinden.
+- Für den Betrieb: Der Posteingang ist zuerst ausgeschaltet; ein Admin
+  schaltet ihn unter Verwaltung → Administration ein. Die Datenschutzerklärung
+  nennt ihn dann (neue Fassung). Das Update ergänzt zwei Tabellen in der
+  Datenbank; vorhandene Daten bleiben unberührt. Keine neue Variable. Der
+  App-Container braucht ausgehend die Ports 993 bzw. 143 zu den Mailservern.
+
+## 2026-12-04.5 — Inhalte in ein anderes Projekt verschieben ([#81](https://github.com/soschlegel/digital-brain/pull/81))
+
+- **Neu: Verschieben in ein anderes Projekt.** Notizen, Links, Dateien,
+  Grafiken und Repos lassen sich jetzt nicht nur in ein anderes Topic,
+  sondern auch in ein anderes Projekt verschieben — direkt ans Projekt oder
+  in eines seiner Topics. Die Auswahl zeigt alle Orte, an denen du
+  bearbeiten darfst, nach Projekten gruppiert. Du brauchst das Recht
+  **Bearbeiten** am alten und am neuen Ort.
+- **Rückfrage vor dem Projektwechsel.** Die App sagt dir vorher, wer den
+  Inhalt danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des
+  alten. Verweist eine Notiz auf Inhalte im alten Projekt (auch eingebettete
+  Bilder), nennt sie, wie viele es sind — die bleiben dort. Bei Repos nennt
+  sie die neue Clone-Adresse.
+- **Alles zieht mit.** Versionen, Aufgaben, die automatische Kurzfassung und
+  die Suche wandern mit; Verweise auf den Inhalt führen an den neuen Ort.
+  Nach dem Verschieben landest du gleich beim Inhalt am neuen Ort, auch bei
+  Grafiken.
+- **Gleiche Namen werden nicht überschrieben.** Liegt am Ziel schon eine
+  Datei mit demselben Namen im Ordner oder ein Repo mit demselben Kurznamen,
+  lehnt die App ab — benenne vorher um.
+- **Neu für KI-Assistenten: Verschieben.** Mit einem Key, der an beiden
+  Orten schreiben darf, kann ein Assistent Inhalte verschieben — gedacht nur
+  auf deine ausdrückliche Bitte.
+- **Neu für KI-Assistenten: „Mit welchem Key arbeitest du?“** Jeder
+  verbundene Assistent kann jetzt sagen, welchen API-Key er benutzt: Name
+  (so, wie er gerade heißt) und Anfang des Keys, Laufzeit, letzte Nutzung,
+  Zugriffe und für wen er handelt. Den Key selbst bekommt er nie zu sehen.
+
+## 2026-12-04.4 — Diagramm groß ansehen ([#80](https://github.com/soschlegel/digital-brain/pull/80))
+
+- **Neu: Ansicht im Mermaid-Editor umschalten.** Über dem Editor wählst du
+  **Quelltext**, **Geteilt** oder **Vorschau**. Bei **Vorschau** siehst du
+  nur das Diagramm; zusammen mit **Vollbild** füllt es das ganze Fenster.
+
+## 2026-12-04.3 — Kein ausgegrauter „Ändern“-Knopf ([#79](https://github.com/soschlegel/digital-brain/pull/79))
+
+- **Geändert: „Ändern“ erscheint erst bei Bedarf.** In der Benutzerverwaltung
+  und bei den Mitgliedern steht neben der Rollen-Auswahl kein ausgegrauter
+  Knopf mehr. **Ändern** erscheint, sobald du eine andere Rolle gewählt hast,
+  und verschwindet nach dem Speichern wieder.
+
+## 2026-12-04.2 — Aufgeräumte Datei- und Repo-Seiten ([#78](https://github.com/soschlegel/digital-brain/pull/78))
+
+- **Geändert: Die Seite einer Datei beginnt mit der Vorschau.** Oben
+  stehen nur noch die Knöpfe **Herunterladen**, **Neue Version** und
+  **Mehr** — wie bei Notizen und Links. **Neue Version** klappt das Feld
+  zum Hochladen einer neuen Fassung auf. Suchindex, **Neu indexieren**,
+  **Umbenennen**, **Verschieben** und **Datei löschen** findest du im Menü
+  **Mehr**. Wartet der Suchindex oder ist er fehlgeschlagen, steht das
+  klein neben den Knöpfen.
+- **Geändert: Der Suchindex eines Repos steht in den Einstellungen.** Die
+  Ansicht **Dateien** zeigt nur noch einen kleinen Hinweis, solange der
+  Index wartet oder fehlgeschlagen ist.
+- **Geändert: Deine Rolle auf den Projektkarten** der Übersicht und der
+  Liste **Projekte** steht jetzt als kleines Etikett, etwa **Rolle:
+  Verwalten** — passend zum Etikett im Kopf des Projekts.
+
+## 2026-12-04.1 — Nutzer löschen, Bilder groß ansehen, App-Fenster ([#77](https://github.com/soschlegel/digital-brain/pull/77))
+
+- **Behoben: „Ändern“ in der Benutzerverwaltung zeigt jetzt, dass es
+  gespeichert hat.** Die Rolle wurde schon bisher gespeichert, aber ohne
+  jede Rückmeldung. Jetzt steht **Rolle gespeichert.** neben dem Knopf, und
+  der Knopf ist erst aktiv, wenn du eine andere Rolle gewählt hast. Dasselbe
+  gilt für **Ändern** bei den Mitgliedern eines Projekts oder Topics und für
+  andere Formulare, die nach dem Speichern stehen bleiben („Gespeichert.“).
+- **Neu: Nutzer löschen.** Admins können Personen löschen, die noch nichts
+  hinterlassen haben — vor allem Einladungen, die nie angenommen wurden.
+  Wer schon Inhalte oder Spuren hat, lässt sich weiter nur sperren; die
+  Seite der Person sagt, warum.
+- **Geändert: Gesperrte Nutzer** stehen in der Benutzerverwaltung in einer
+  eigenen, eingeklappten Zeile **Gesperrte Nutzer** unter der Liste.
+- **Neu: Bilder groß ansehen.** Ein Klick auf ein Bild in einer Notiz (auch
+  in der Vorschau des Editors), bei den Dateien oder im Transfer zeigt es
+  bildschirmfüllend. **Esc**, **×** oder ein Klick daneben schließen,
+  **Original öffnen** zeigt es in einem neuen Tab.
+- **Geändert: Die installierte App öffnet Links im vorhandenen Fenster.**
+  Ein Link zu deinem Digital Brain aus einer Mail, einem Chat oder einer
+  Erinnerung holt das offene App-Fenster nach vorn, statt ein neues zu
+  öffnen (Chrome und Edge). Auch Links in Notizen, die als volle Adresse auf
+  dein Digital Brain zeigen, bleiben im selben Fenster. Was du am Gerät
+  einstellen kannst, steht in der Hilfe unter „Am Handy“.
+- **Neu: Einstellungen → App.** Dort startest du die Installation als App
+  jederzeit von Hand oder findest die Anleitung für dein Gerät. Solange die
+  App nicht installiert ist, führt **App installieren** im Konto-Menü bzw.
+  unter **Mehr** dorthin.
+- Für den Betrieb: Keine Migration, keine neue Variable. Damit bereits
+  installierte Apps die neue Fensterregel übernehmen, liest der Browser das
+  App-Manifest neu ein (geschieht von selbst nach einiger Zeit; sonst App
+  einmal neu installieren).
+
+## 2026-12-03.5 — Repos am Handy besser lesbar ([#76](https://github.com/soschlegel/digital-brain/pull/76))
+
+- **Behoben: Repo-Ansicht am Handy.** Die Reiter eines Repos (Dateien,
+  ABAP-Objekte, Verlauf, Einstellungen) brechen nicht mehr um, sondern
+  lassen sich seitlich wischen. In der Liste der ABAP-Objekte steht die
+  Beschreibung auf schmalen Bildschirmen unter dem Namen; lange Namen
+  laufen nicht mehr aus der Karte.
+
+## 2026-12-03.4 — Sicherung nach GitHub tritt zurück ([#75](https://github.com/soschlegel/digital-brain/pull/75))
+
+- **Geändert: Sicherung nach GitHub als eingeklappte Zeile.** Auf der
+  Übersicht eines Projekts oder Topics steht die Sicherung jetzt unten als
+  eine Zeile mit dem letzten Stand. Ein Klick klappt sie auf; schlägt eine
+  Sicherung fehl, öffnet sie sich von selbst.
+
+## 2026-12-03.3 — Aufgeräumte Oberfläche ([#74](https://github.com/soschlegel/digital-brain/pull/74))
+
+- **Kopfzeile in einer Zeile.** Oben stehen nur noch **Übersicht**,
+  **Projekte**, **Suche**, **Transfer** und das Suchfeld. **Einstellungen**,
+  **Hilfe**, für Admins **Verwaltung** und **Benutzerverwaltung** sowie
+  **Abmelden** findest du im neuen Konto-Menü ganz rechts (runder Knopf mit
+  deinem Anfangsbuchstaben). Am Handy bleibt alles unter **Mehr**.
+- **Notizen: der Text zuerst.** Suchindex, **Neu indexieren**,
+  **Verschieben** und **Löschen** stecken jetzt im Knopf **Mehr** neben
+  **Bearbeiten** und **Versionen**. Wartet der Index oder klappt er nicht,
+  zeigt ein kleiner Hinweis das trotzdem an. Erkannte Termine stehen in
+  einer aufklappbaren Zeile wie „2 Termine erkannt“. Bei Links ist es
+  genauso.
+- **Am Handy** hat die Kopfzeile kein Suchfeld mehr (unten gibt es
+  **Suche**, auf der Übersicht ein eigenes Feld), und eine Notiz beginnt
+  schon auf dem ersten Bildschirm.
+- **Suchtreffer besser lesbar.** Ausschnitte zeigen keine Markdown-Zeichen
+  mehr, Diagramme und Code stehen als „[Diagramm]“ bzw. „[Code]“, deine
+  Suchwörter sind hervorgehoben. Mehrere Stellen derselben Quelle stehen
+  auf einer Karte, jede mit eigenem Sprung an ihre Stelle — bei Notizen
+  direkt zum Abschnitt. Die Angaben zur Relevanz stehen unter **Details**.
+- **Anlegen auf Knopfdruck.** „Neues Projekt“, „Neues Topic“, „Neue
+  Aufgabe“, neue Links und Grafiken öffnest du mit **+ Projekt**,
+  **+ Topic**, **+ Aufgabe**, **+ Link** und **+ Grafik**. Ist die Liste
+  noch leer, ist das Formular gleich offen.
+- **Deine Rolle als Etikett.** Neben dem Namen eines Projekts oder Topics
+  steht „Deine Rolle: …“. Auf den Topic-Karten nur, wenn sie dort anders
+  ist als im Projekt.
+- **Übersicht entlastet.** „Zuletzt geändert“ zeigt die Art als Symbol und
+  die Zeit kurz („vor 2 Std.“, „gestern“; die genaue Zeit beim Darüberzeigen),
+  Namen statt E-Mail-Adressen und bei deinen eigenen Änderungen gar keinen
+  Namen. Das große Suchfeld steht nur noch am Handy auf der Übersicht.
+
+## 2026-12-03.2 — ABAP lesbar im Repo, ZIP importieren ([#73](https://github.com/soschlegel/digital-brain/pull/73))
+
+- **Neu: ZIP importieren.** Im Reiter **Repos** gibt es **ZIP importieren**:
+  Ein ZIP — etwa ein Export aus abapGit oder ein von GitHub geladenes ZIP —
+  wird zu einem neuen Repo oder zu einem neuen Stand in einem vorhandenen
+  eigenen Repo. Der neue Stand entspricht genau dem ZIP; was fehlt, fällt
+  weg und bleibt im Verlauf. Ein erneuter Export zeigt so sauber, was sich
+  geändert hat. Ein gemeinsamer Wurzelordner im ZIP wird weggelassen.
+- **Neu: ABAP-Objekte.** Repos mit ABAP-Code im abapGit-Format haben die
+  Ansicht **ABAP-Objekte**: Objekte nach Paket und Art (Klasse, Interface,
+  Programm, Funktionsgruppe, Tabelle, Datenelement, CDS-View …) mit Namen
+  und Kurzbeschreibung, mit Filter. Ein Objekt zeigt alle seine Teile auf
+  einer Seite (bei Klassen z. B. Hauptteil, lokale Teile, Testklassen),
+  dazu Eckdaten wie die Felder einer Tabelle; die XML-Dateien stehen
+  eingeklappt am Ende.
+- ABAP-Code (`.abap`) wird jetzt überall farbig hervorgehoben und in der
+  Suche als Code mit Zeilenangabe gefunden.
+- **Sicherheit:** Das ZIP wird nie auf die Platte entpackt. Abgelehnt
+  werden Pfade, die aus dem ZIP herausführen, Symlinks, ein `.git`-Ordner,
+  verschlüsselte Dateien und zu große Inhalte (höchstens 50 MB, 5 000
+  Dateien, entpackt 200 MB) — auch, wenn das ZIP falsche Größen angibt.
+  Importieren darf, wer im Projekt bzw. Topic bearbeiten darf.
+
+## 2026-12-03.1 — Topics per KI-Assistent anlegen ([#72](https://github.com/soschlegel/digital-brain/pull/72))
+
+- **Neu: Topics aus dem KI-Assistenten anlegen.** Ein API-Key hat den
+  Schalter **Darf Topics anlegen** (beim Anlegen und Bearbeiten unter
+  *Einstellungen → API-Keys*, voreingestellt aus). Ist er an, kann der
+  Assistent z. B. „im Projekt RRPS je Thema ein Topic anlegen“ und dort
+  gleich Notizen und Dateien ablegen. Das geht nur, wenn der Key beim ganzen
+  Projekt **Schreiben** darf und du das Projekt selbst verwaltest. Umbenennen
+  oder löschen kann der Assistent Topics nicht; private Projekte bleiben
+  verschlossen. Jedes Anlegen steht im Protokoll.
+- **Behoben:** Manche Assistenten (z. B. Claude Code) bekamen beim Lesen
+  einer Notiz nur die Eckdaten, nicht den Text. Notizen, Dateien, Links,
+  Grafiken, Repo-Dateien, Commits und Suchtreffer liefern ihren Inhalt jetzt
+  auch in den strukturierten Daten — weiterhin als Daten gekennzeichnet, nicht
+  als Anweisung.
+- Die Hilfe zu Repos nennt jetzt, dass Spiegel externer Repos von selbst
+  abgeholt werden (voreingestellt stündlich).
+- Für den Betrieb: Das Update ergänzt eine Spalte an den API-Keys
+  (Standard „aus“); bestehende Keys dürfen dadurch nichts Neues.
+
+## 2026-12-02.2 — Sicherung nach GitHub, Karten nebeneinander ([#71](https://github.com/soschlegel/digital-brain/pull/71))
+
+- **Neu: Sicherung nach GitHub.** Ein Projekt oder Topic lässt sich als
+  Kopie in ein **privates GitHub-Repo** schreiben — Notizen als Markdown,
+  Dateien im Original, Links, Grafiken als Quelltext, Aufgaben. Einrichten
+  auf der Übersicht des Projekts bzw. Topics im Abschnitt **Sicherung nach
+  GitHub** (Repo, Branch, Zugriffstoken); das braucht das Verwaltungsrecht,
+  bei privaten Projekten das Eigentum.
+- Gesichert wird mit **Jetzt sichern** oder auf Zuruf an den KI-Assistenten
+  („übertrage das nach GitHub“). Der Assistent kann nur die Sicherung
+  anstoßen und den Stand lesen, nie Ziel oder Token.
+- Die Sicherung geht nur in eine Richtung: Das Brain bleibt die Wahrheit, es
+  gibt keine Wiederherstellung aus GitHub. Gelöschtes verschwindet aus dem
+  aktuellen Stand und bleibt im Verlauf des Repos. Dateien über 100 MB
+  werden ausgelassen und im Repo aufgelistet.
+- **Sicherheit:** Vor jedem Lauf prüft die App, dass das Ziel **privat**
+  ist; in öffentliche Repos wird nie geschrieben. Wurde der Branch auf
+  GitHub geändert, bricht die Sicherung ab und überschreibt nichts. Das
+  Token liegt verschlüsselt vor und wird nie wieder angezeigt.
+- Die Karten auf **Administration** sowie auf der Übersicht von Projekt und
+  Topic stehen auf breiten Bildschirmen **nebeneinander** statt
+  untereinander. **Aufgaben** sind einzelne Karten in mehreren Spalten.
+- Behoben: Die **Bildvorschau** einer Datei wurde auf breiten Bildschirmen
+  in die Breite gezogen. Bilder behalten jetzt ihr Seitenverhältnis.
+- **Betrieb:** Der Worker braucht für die Sicherung ausgehenden Zugriff auf
+  `api.github.com` und `github.com` (HTTPS). Das Update ergänzt eine Tabelle
+  in der Datenbank.
+
+## 2026-12-02.1 — Private Projekte ([#70](https://github.com/soschlegel/digital-brain/pull/70))
+
+- Ein Projekt lässt sich als **privat** kennzeichnen: beim Anlegen mit dem
+  Haken **Privates Projekt** oder später in den Einstellungen des Projekts.
+  Das kann nur, wem das Projekt gehört.
+- In einem privaten Projekt sehen auch **Admins keine Inhalte**: keine
+  Notizen, Dateien, Links, Grafiken, Repos, Topics und Mitglieder — weder in
+  der Oberfläche noch in Suche, Export, Git oder über einen KI-Assistenten.
+  Wer dort ausdrücklich als Mitglied eingetragen ist, behält seine Rolle.
+- Private Projekte tragen die Marke **Privat** in der Projektliste und im
+  Kopf des Projekts.
+- **Für Admins:** Unter **Verwaltung → Private Projekte** stehen Name,
+  Eigentümer und Anlagedatum. Löschen geht dort erst, nachdem du den
+  Projektnamen eingetippt hast. In der Benutzerverwaltung erscheinen solche
+  Projekte nur noch als Zahl; Rechte lassen sich dort nicht vergeben.
+- **Sicherheit:** Der Schutz gilt in der Anwendung, es ist keine
+  Verschlüsselung. Wer den Server betreibt (Datenbank, Dateien, Sicherungen)
+  oder einen zugewiesenen KI-Endpunkt, kann technisch weiter an die Daten.
+  Ändert ein Admin Adresse oder Schnittstelle eines KI-Endpunkts, verlieren
+  private Projekte dessen Zuweisung und wählen bewusst neu.
+- **Betrieb:** Das Update ergänzt eine Spalte in der Datenbank; vorhandene
+  Projekte bleiben unverändert und nicht privat.
+
+## 2026-12-01.1 — Volle Fensterbreite und besseres Vollbild ([#65](https://github.com/soschlegel/digital-brain/pull/65))
+
+- Die Oberfläche nutzt jetzt die **ganze Fensterbreite**. Die feste
+  Obergrenze für die Seitenbreite entfällt, der Rand wächst mit dem Fenster.
+  Kacheln sowie die Listen von Projekten und Topics füllen die Zeile. Am
+  Handy bleibt alles wie bisher.
+- **PDF-Betrachter:** **↔** (An Breite anpassen) vergrößert die Seite auf
+  breiten Bildschirmen höchstens auf 200 %, damit sie nicht riesig wird.
+  **+** und **−** ändern den Zoom jetzt immer sichtbar, auch an der Grenze.
+- **Vollbild** im **Mermaid-Editor** neu: Quelltext und Vorschau reichen bis
+  zum unteren Rand (am Handy untereinander). **Speichern**, **Export SVG**
+  und **Export PNG** bleiben oben erreichbar.
+- **Vollbild** in **Excalidraw** und im **Notizeditor** verbessert:
+  - **Esc** beendet das Vollbild. In Excalidraw schließt Esc zuerst, was
+    gerade offen ist (Text, Menü, Werkzeug); im Textfeld der Notiz drückst
+    du Esc zweimal kurz hintereinander.
+  - Im Notiz-Vollbild bleiben Titel, Werkzeugleiste, **Speichern** und
+    **Schließen** (beim Anlegen **Anlegen** und **Abbrechen**) sichtbar.
+  - Das Textfeld füllt die ganze Höhe des Fensters.
+  - Beim Umschalten geht nichts verloren, auch nichts Ungespeichertes.
+
+## 2026-11-29.13 — Export als ZIP ([#64](https://github.com/soschlegel/digital-brain/pull/64))
+
+- Neu auf der **Übersicht** jedes Projekts und Topics: **Exportieren**. Nach
+  einer kurzen Übersicht (wie viele Notizen, Dateien, Links, Grafiken, wie
+  groß) lädt **Als ZIP herunterladen** alles herunter, was du dort lesen
+  darfst — beim Projekt samt allen Topics, die du lesen darfst.
+- Im ZIP: Notizen als Markdown-Dateien mit Titel, Datum und Autor im Kopf,
+  Dateien im Original in ihren Ordnern, Links als `links.md` und
+  `links.json`, Grafiken als Mermaid- bzw. Excalidraw-Datei (mit
+  Vorschaubild), Aufgaben als `aufgaben.md`, Repos mit ihrer Clone-Adresse.
+  Bilder und Verweise in Notizen zeigen im ZIP auf die passende Datei. Eine
+  `README.md` erklärt den Aufbau und was fehlt.
+- Nicht enthalten: ältere Versionen, die Git-Repositories selbst, der
+  abgerufene Text von Webseiten, Mitglieder und Rechte. Der Export ist
+  **keine Sicherung** der Instanz.
+- Für den Betrieb: Exports entstehen beim Herunterladen und können bei
+  großen Projekten lange laufen — Zeitlimits des Reverse-Proxys beachten
+  (`docs/betrieb/reverse-proxy.md`). Neue Abhängigkeit `yazl` (ZIP).
+  Keine Migration, keine neue Variable.
+
+## 2026-11-29.12 — KI-Auswertung mit eigenen LLM-Endpunkten ([#63](https://github.com/soschlegel/digital-brain/pull/63))
 
 - Neu in der **Verwaltung**: Reiter **KI-Endpunkte**. Admins richten
   Sprachmodelle ein — ein lokales Modell auf einem Rechner im eigenen Netz

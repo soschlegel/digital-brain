@@ -46,6 +46,20 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 `tailwindcss` 4 (neue Konfiguration, CSS-Umbau), `typescript` 7, `eslint`
 10, `@types/node` 26 (das Image läuft auf Node 22). Excalidraw bleibt 0.18.
 
+## Neu 2026-12-08: ffmpeg und whisper.cpp im Image (Transkription, Issue #95)
+
+Keine npm-Pakete, sondern Programme im Laufzeit-Image
+([transkription.md](transkription.md)): **ffmpeg/ffprobe** aus den
+Debian-12-Paketquellen des Basis-Images (gemessen 5.1.9; Sicherheits-
+Updates kommen mit jedem neuen Image-Bau über `apt-get`), **whisper.cpp
+v1.9.6** (MIT) aus dem Quelltext, Version fest im Dockerfile
+(`WHISPER_CPP_VERSION`). Beide verarbeiten nicht vertrauenswürdige
+Aufnahmen — deshalb nur als Kindprozess mit fester Argumentliste, ohne
+Netz (`-protocol_whitelist file`), nur Audio-/Video-Container
+(`-format_whitelist`), Zeitlimit, niedrige Priorität und ohne Geheimnisse
+in der Umgebung. whisper.cpp bei neuen Versionen anheben (Releases auf
+github.com/ggml-org/whisper.cpp); `npm audit` erfasst beide nicht.
+
 ## Neu 2026-11-29: `pdfjs-dist` (PDF-Betrachter, Issue #42)
 
 - `pdfjs-dist` ^6.5.438 (Mozilla pdf.js, Apache-2.0) — einzige neue
@@ -63,6 +77,27 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
   keine neue Kopierzeile.
 - Update-Hinweis: Worker und Bibliothek müssen dieselbe Version haben; die
   Route prüft das über die Adresse. pdf.js 6 enthält kein `eval` mehr.
+
+## Neu 2026-12-07: `imapflow` und `mailparser` (Posteingang)
+
+- `imapflow` 2.12 (MIT) ist der IMAP-Client des Posteingangs
+  (`lib/mail/imap.ts`), `mailparser` 3.15 (MIT) zerlegt Mails (MIME,
+  Zeichensätze, kodierte Kopfzeilen, Anhänge; `lib/mail/parse.ts`). Beide vom
+  Autor von Nodemailer/EmailEngine, laufend gepflegt (Releases im November
+  bzw. Dezember 2026), eigene Typen. Transitiv u. a. `pino` (Logger von
+  imapflow — in der App abgeschaltet), `socks` (Proxy, ungenutzt), `libmime`,
+  `libqp`, `libbase64`, `iconv-lite`, `encoding-japanese`, `nodemailer`
+  (MIT-0), `html-to-text`/`selderee` (in der App abgeschaltet), `linkify-it`,
+  `tlds`, `he`, `@zone-eu/mailsplit` (MIT oder EUPL — genutzt unter MIT). Alle
+  Lizenzen MIT/MIT-0/BSD und damit passend zu PolyForm Noncommercial. Keine
+  Installationsskripte (`allowScripts` unverändert). `npm audit`: keine neuen
+  Funde (die beiden vorhandenen, `cross-spawn` und `minimatch`, betreffen nur
+  Werkzeuge).
+- Warum kein eigener IMAP-Client: Literale, Zeichensätze, Modified-UTF-7,
+  STARTTLS-Fallen (Injektion vor dem Handshake) — imapflow behandelt das
+  geprüft. Die App nutzt nur Anmeldung, `LIST`, `EXAMINE` und `FETCH` mit PEEK.
+- Nur Server (Web-Prozess); zur Laufzeit aus `node_modules` geladen
+  (`scripts/build-server.mjs` bündelt Pakete nicht).
 
 ## Neu 2026-11-29: `htmlparser2` (Abruf von Link-Zielseiten, Issue #52)
 
@@ -97,6 +132,24 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 - Keine eigenen Typen (`@types/web-push` beschreibt 3.x): kleine Deklaration
   in `lib/push/web-push.d.ts`. Nur ESM; Server und Worker laden das Paket zur
   Laufzeit aus `node_modules`.
+
+## Neu 2026-11-29: `yazl` (Export als ZIP, Issue #53)
+
+- `yazl` 3.3.1 (MIT, Josh Wolfe — auch Autor von `yauzl`) erzeugt das ZIP
+  des Exports als Stream (`lib/export/archive.ts`). Eine Abhängigkeit
+  (`buffer-crc32`), keine Installationsskripte (`allowScripts` unverändert).
+  `npm audit` danach: 0 Funde.
+- Warum diese: ZIP64 automatisch (über 4 GB bzw. 65 535 Einträge), UTF-8-Namen
+  mit gesetztem Kennzeichen, je Eintrag speichern oder komprimieren (zlib als
+  Stream, blockiert nicht), Einträge erst bei Bedarf öffnen
+  (`addReadStreamLazy`). `jszip` (über `mammoth` schon da) baut das Archiv im
+  Speicher; `archiver` bringt deutlich mehr Pakete mit; `fflate` kann kein
+  ZIP64.
+- Nur für Tests (devDependencies): `yauzl` 3.4.0 (entpackt das ZIP im
+  Prozess, mit `strictFileNames` als zweiter Prüfung gegen „Zip Slip“),
+  `@types/yazl`, `@types/yauzl`.
+- CommonJS; Server lädt das Paket zur Laufzeit aus `node_modules` — das
+  `Dockerfile` bleibt unverändert.
 
 Prüfen: `npm audit` (Ziel: 0 Funde), `npm outdated` (nur die bewusst
 ausgelassenen Major-Versionen bleiben).

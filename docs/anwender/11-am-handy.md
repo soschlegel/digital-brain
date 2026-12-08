@@ -4,20 +4,39 @@ Digital Brain läuft im Browser deines Handys. Du kannst es außerdem wie eine A
 
 ## Bedienen
 
-Auf dem Handy gibt es unten eine feste Leiste mit **Übersicht**, **Projekte**, **Suche**, **Transfer** und **Mehr**. Unter **Mehr** findest du **Einstellungen**, **Hilfe**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden**. Oben bleibt nur das Logo mit dem Suchfeld.
+Auf dem Handy gibt es unten eine feste Leiste mit bis zu drei Hauptpunkten, **Neu** in der Mitte und **Mehr**. Anfangs sind das **Übersicht**, **Notizen** und **Suche**; **Transfer** und alles Weitere stehen unter **Mehr** und in der Schublade oben links. Welche Punkte es gibt, bestimmst du unter **Einstellungen**, **Navigation** (siehe [Navigation](13-einstellungen-und-api-keys.md#navigation)); blendest du einen aus, rückt der nächste nach (zum Beispiel **Projekte**). Deine Projekte erreichst du außerdem immer über die Schublade oben links. **Neu** in der Mitte öffnet die Schnellnotiz auf der Übersicht, der Cursor steht gleich im Textfeld. Unter **Mehr** findest du die Hauptpunkte, die unten keinen Platz haben (zum Beispiel **Projekte** und **Posteingang**), dann **Einstellungen**, **Hilfe**, solange die App nicht installiert ist **App installieren**, bei Admins die **Verwaltung** und direkt die **Benutzerverwaltung**, dazu **Abmelden** (am Computer steht das alles im Konto-Menü unten in der Seitenleiste).
+
+Oben sitzen zwei Knöpfe: Links öffnet der Knopf mit den drei Strichen eine Schublade: oben alle Bereiche wie am Desktop (auch **Heute** und **Posteingang**, die unten keinen Platz haben), darunter deine **Projekte**, rechts öffnet die Lupe den **Schnellwechsler** über den ganzen Bildschirm: Tippen, dann auf ein Projekt, Topic, eine Seite oder einen Titel tippen; die letzte Zeile startet die Volltextsuche (siehe [Schnellwechsler](07-suchen.md#schnellwechsler)). In der Schublade stehen deine Projekte mit ihren Farben; der Pfeil neben einem Projekt klappt seine Topics auf, ein Punkt zeigt Neues seit deinem letzten Besuch (dann trägt auch der Knopf oben einen Punkt). Tippst du auf ein Projekt oder Topic, schließt sich die Schublade und du bist dort. Zu geht sie auch mit **Schließen** oder einem Tipp daneben.
+
+![Die Projekte als Schublade am Handy](../../public/hilfe-bilder/mobil-schublade.png)
 
 Weitere Anpassungen für den kleinen Bildschirm:
 
-- Die Reiter eines Projekts (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos, Mitglieder) wischst du seitlich.
-- Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, damit du schnell etwas festhalten kannst.
+- Die Abschnitte eines Projekts (Übersicht, Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) stehen in einer Zeile, die du seitlich wischst. Ganz rechts steht **Einstellungen**; dort folgt eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung (je nachdem, was du dort darfst).
+- **Einstellungen** zeigen zuerst die Liste aller Bereiche (mit **Einstellung suchen**), nach einem Tipp die gewählte Seite. Oben führt **← Einstellungen** zurück zur Liste.
+- Die Schnellnotiz steht auf der Übersicht vor der Liste **Zuletzt geändert**, zuerst als eine Zeile. Tippst du hinein, klappt sie mit **Ablegen in** und **Notiz anlegen** auf.
+- In einer gelesenen Notiz beginnt der Text gleich unter dem Titel. Suchindex, Verschieben und Löschen stecken im Knopf **Mehr** neben **Bearbeiten**, erkannte Termine in einer aufklappbaren Zeile.
 - Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
-- Zeichnungen in Excalidraw füllen mit **Vollbild** die ganze Seite.
+- Notizen, Mermaid-Diagramme und Zeichnungen in Excalidraw füllen mit **Vollbild** den ganzen Bildschirm (siehe [Vollbild bei Notizen](05-notizen.md#vollbild) und [Vollbild bei Grafiken](08-grafiken.md#vollbild)).
+- Bilder (in Notizen, Dateien, im Transfer) öffnest du mit einem Tipp groß. Mit zwei Fingern zoomst du hinein, ein Tipp daneben oder auf **×** schließt.
 - PDFs zeigt der eingebaute Betrachter auch am Handy. Mit **Vollbild** nutzt er den ganzen Bildschirm (siehe [PDFs ansehen](06-dateien.md#pdfs-ansehen)).
 
-![Die Übersicht am Handy mit Suchfeld, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
+![Die Übersicht am Handy mit Kacheln, Schnellnotiz und der Leiste unten](../../public/hilfe-bilder/mobil-uebersicht.png)
+
+### Notizen am Handy
+
+**Notizen** in der Leiste unten zeigt eine Ebene nach der anderen: zuerst deine Projekte (ein Tipp klappt ein Projekt mit seinen Topics und der Zahl der Notizen auf), nach einem Tipp auf einen Ort die Notizen dort, dann die Notiz selbst. Oben links führt der Knopf mit dem Pfeil eine Ebene zurück (die Zurück-Taste des Handys geht auch). Mehr dazu unter [Alle Notizen auf einen Blick](05-notizen.md#alle-notizen-auf-einen-blick).
+
+![Notizen am Handy: Projekte und Topics mit der Zahl der Notizen](../../public/hilfe-bilder/mobil-notizen-baum.png)
+
+![Notizen am Handy: die Notizen eines Topics mit Auszug und dem Knopf zurück](../../public/hilfe-bilder/mobil-notizen-liste.png)
+
+![Notizen am Handy: eine geöffnete Notiz mit dem Knopf zurück zum Topic](../../public/hilfe-bilder/mobil-notizen-notiz.png)
 
 ![Ein PDF im Betrachter am Handy](../../public/hilfe-bilder/mobil-pdf.png)
+
+![Einstellungen am Handy: die gruppierte Liste mit dem Feld „Einstellung suchen“](../../public/hilfe-bilder/mobil-einstellungen.png)
 
 ## Als App installieren
 
@@ -37,7 +56,23 @@ Das geht nur, wenn die Adresse mit `https://` beginnt. Das ist bei jeder normale
 
 Möchtest du den Hinweis auf der Übersicht nicht mehr sehen, drück auf **Nicht mehr zeigen**.
 
+Jederzeit erreichbar ist die Installation unter **Einstellungen → App** (oder direkt über **App installieren** unter **Mehr** bzw. im Konto-Menü, solange die App noch nicht installiert ist). Bietet dein Browser die Installation an, startet der Knopf **App installieren** sie. Sonst steht dort die passende Anleitung für dein Gerät. Läuft Digital Brain schon als App, steht dort **Bereits installiert**.
+
+**Computer (Chrome oder Edge):** Klick in der Adressleiste rechts auf das Symbol „App installieren“ oder nutze **Einstellungen → App**. Digital Brain bekommt ein eigenes Fenster und einen Eintrag im Startmenü.
+
 > **Gut zu wissen:** Die installierte App speichert keine Inhalte auf deinem Handy. Ohne Netz erscheint eine Seite, die dir sagt, dass du offline bist. Deine Notizen und Dateien bleiben auf dem Server.
+
+## Links öffnen im App-Fenster
+
+Läuft die App schon und du tippst irgendwo auf einen Link zu deinem Digital Brain (in einer Mail, einem Chat, einer Mitteilung), holt Chrome bzw. Edge das vorhandene App-Fenster nach vorn und springt dort an die Stelle, statt jedes Mal ein neues Fenster zu öffnen. Auch innerhalb der App bleiben Links auf dein Digital Brain im selben Fenster, selbst wenn sie als volle Adresse (`https://brain.example.de/…`) in einer Notiz stehen. Nur fremde Seiten öffnen sich im Browser.
+
+Ob ein Link von außen überhaupt in der App landet statt im Browser, entscheidet das Gerät:
+
+- **Android:** In den Einstellungen des Handys unter **Apps → Digital Brain → Standardmäßig öffnen** den Schalter **Unterstützte Links öffnen** einschalten. Manche Apps (z. B. Mail-Apps mit eigenem Browser) öffnen Links trotzdem in ihrem eigenen Fenster.
+- **Windows und Mac (Chrome oder Edge):** Beim ersten Öffnen eines Links fragt der Browser oft, ob solche Links in der App öffnen sollen. Später änderst du das in der App über das Menü (⋮) → **App-Info** bzw. **App-Einstellungen** → „Unterstützte Links öffnen“. Das gibt es ab Chrome 139.
+- **iPhone und iPad:** Links aus anderen Apps öffnen immer in Safari, nicht in der App vom Home-Bildschirm.
+
+Möchtest du etwas ausdrücklich daneben haben, klick mit gedrückter Strg-Taste (Mac: Cmd) oder mit der mittleren Maustaste. Bei PDFs gibt es dafür **Im Browser öffnen**, bei Bildern im Vollbild **Original öffnen**.
 
 ## Teilen an Digital Brain (Android)
 
@@ -47,7 +82,7 @@ Auf Android kannst du Dinge aus anderen Apps direkt an Digital Brain schicken: e
 2. Du siehst eine Seite **Geteiltes übernehmen** mit dem, was du geteilt hast. Noch ist nichts gespeichert.
 3. Wähl, wohin es soll:
    - **An Transfer schicken:** Es landet im Transfer und erscheint auf deinen anderen Geräten.
-   - **In ein Projekt oder Topic:** Wähl bei **Ablegen in** den Ort. Text wird zu einer Notiz (wenn du willst mit eigenem **Titel der Notiz**), Fotos und Dateien werden Dateien.
+   - **In ein Projekt oder Topic:** Wähl bei **Ablegen in** den Ort. Die Ortswahl öffnet sich über den ganzen Bildschirm: erst die Projekte, dann ihre Topics, oben ein großes Suchfeld (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)). Text wird zu einer Notiz (wenn du willst mit eigenem **Titel der Notiz**), Fotos und Dateien werden Dateien.
    - **Als Link speichern:** Erscheint, wenn das Geteilte genau eine Web-Adresse enthält (ohne Dateien) — auch wenn eine App Text davor setzt, wie es Shop-Apps tun (ein Satz zum Angebot, dahinter die Adresse). Wähl bei **Speichern in** den Ort. Die Adresse landet unter **Links**, der übrige Text wird die Beschreibung, der Titel kommt aus dem Geteilten (siehe [Links sammeln](05-notizen.md#links-sammeln)). Ist sie dort schon gespeichert, öffnet die App den vorhandenen Link.
    - **Verwerfen:** Du willst es doch nicht.
 
@@ -77,7 +112,8 @@ Mitteilungen (Erinnerungen) gibt es auf dem iPhone und iPad nur für die App auf
 
 ## Typische Stolpersteine
 
-- **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm das Browsermenü.
+- **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm **Einstellungen → App** oder das Browsermenü.
+- **„Jeder Link öffnet ein neues Fenster.“** Prüf die Geräteeinstellung unter [Links öffnen im App-Fenster](#links-oeffnen-im-app-fenster). Hilft das nicht, deinstalliere die App einmal und installiere sie neu, damit der Browser die aktuellen App-Angaben liest.
 - **„Digital Brain fehlt im Teilen-Menü.“** Das klappt nur unter Android und nur, wenn du Digital Brain über einen Chromium-Browser (Chrome, Edge, Samsung Internet) als App installiert hast. Ein Lesezeichen genügt nicht.
 - **„Das Geteilte ist verloren gegangen.“** Du warst beim Teilen nicht angemeldet. Melde dich in der App an und teile noch einmal.
 - **„Ohne Netz geht nichts.“** Die App speichert keine Inhalte auf dem Handy. Ohne Verbindung siehst du nur eine Hinweisseite. Was du im Notiz-Editor schreibst, bleibt im Fenster stehen und wird gespeichert, sobald die Verbindung zurück ist (siehe [Automatisch speichern](05-notizen.md#automatisch-speichern)).

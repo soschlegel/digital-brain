@@ -9,7 +9,10 @@ import { z } from "zod";
 import {
   canAdministrate,
   canCreateProject,
+  requirePrivateProjectAdminDelete,
   requireProjectManager,
+  requireProjectPrivacyOwner,
+  requireTopicCreator,
   requireTopicManager,
   type Actor,
 } from "@/lib/access";
@@ -18,6 +21,9 @@ import { normalizeEmail } from "@/lib/auth/invite";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
+import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
+import { projectIconField } from "@/lib/projects/icons";
+import { endPublicSharesOnPrivacy } from "@/lib/shares/service";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -38,6 +44,18 @@ export type ProjectInput = z.input<typeof projectInput>;
 export const topicInput = projectInput;
 export type TopicInput = ProjectInput;
 
+/**
+ * Projekt bearbeiten: zusätzlich Farbe (nur Namen der Palette; fehlt =
+ * unverändert, leer = Standard) und Symbol (nur Schlüssel der festen Liste;
+ * fehlt = unverändert, leer/„keins“ = kein Symbol).
+ */
+export const updateProjectInput = projectInput.extend({ color: projectColorField.optional(), icon: projectIconField.optional() });
+export type UpdateProjectInput = z.input<typeof updateProjectInput>;
+
+/** Anlegen: zusätzlich „privat“ (Admins sehen dann keine Inhalte). */
+export const createProjectInput = projectInput.extend({ isPrivate: z.boolean().default(false), color: projectColorField.optional() });
+export type CreateProjectInput = z.input<typeof createProjectInput>;
+
 export const PROJECT_MEMBER_ROLES = ["VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
 export const TOPIC_MEMBER_ROLES = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
 
@@ -49,18 +67,27 @@ function isUniqueViolation(err: unknown): boolean {
 // Projekte
 // ---------------------------------------------------------------------------
 
-export async function createProject(actor: Actor, raw: ProjectInput) {
+export async function createProject(actor: Actor, raw: CreateProjectInput) {
   if (!canCreateProject(actor)) throw new AccessDeniedError();
-  const input = projectInput.parse(raw);
+  const input = createProjectInput.parse(raw);
   const slug =
     input.slug ?? (await uniqueSlug(input.name, async (s) => (await prisma.project.count({ where: { slug: s } })) > 0));
   try {
     return await prisma.$transaction(async (tx) => {
+      // Ohne Wahl: die in der Instanz seltenste Palettenfarbe — so unterscheiden sich Projekte von Anfang an.
+      const color = input.color ?? leastUsedColor(new Map((await tx.project.groupBy({ by: ["color"], _count: { _all: true } })).map((g) => [g.color ?? "", g._count._all])));
       const project = await tx.project.create({
-        data: { name: input.name, description: input.description, slug, ownerId: actor.userId },
+        data: { name: input.name, description: input.description, slug, ownerId: actor.userId, isPrivate: input.isPrivate, color },
       });
       await audit(
-        { actor, action: "project.create", entityType: "Project", entityId: project.id, projectId: project.id, details: { name: project.name, slug } },
+        {
+          actor,
+          action: "project.create",
+          entityType: "Project",
+          entityId: project.id,
+          projectId: project.id,
+          details: { name: project.name, slug, isPrivate: project.isPrivate },
+        },
         tx,
       );
       return project;
@@ -71,14 +98,20 @@ export async function createProject(actor: Actor, raw: ProjectInput) {
   }
 }
 
-export async function updateProject(actor: Actor, projectId: string, raw: ProjectInput) {
+export async function updateProject(actor: Actor, projectId: string, raw: UpdateProjectInput) {
   await requireProjectManager(actor, projectId);
-  const input = projectInput.parse(raw);
+  const input = updateProjectInput.parse(raw);
   try {
     return await prisma.$transaction(async (tx) => {
       const project = await tx.project.update({
         where: { id: projectId },
-        data: { name: input.name, description: input.description, ...(input.slug ? { slug: input.slug } : {}) },
+        data: {
+          name: input.name,
+          description: input.description,
+          ...(input.slug ? { slug: input.slug } : {}),
+          ...(input.color !== undefined ? { color: input.color } : {}),
+          ...(input.icon !== undefined ? { icon: input.icon } : {}),
+        },
       });
       await audit({ actor, action: "project.update", entityType: "Project", entityId: projectId, projectId, details: input }, tx);
       return project;
@@ -91,7 +124,8 @@ export async function updateProject(actor: Actor, projectId: string, raw: Projec
 
 /** Löscht das Projekt samt allen Inhalten (Kaskade). Nur Projekt-Manager über Web. */
 export async function deleteProject(actor: Actor, projectId: string) {
-  const view = await requireProjectManager(actor, projectId);
+  // Löschen bleibt auch im archivierten Projekt möglich (Regel 7, `lifecycle`).
+  const view = await requireProjectManager(actor, projectId, "lifecycle");
   await prisma.$transaction(async (tx) => {
     await tx.project.delete({ where: { id: projectId } });
     await audit(
@@ -103,12 +137,69 @@ export async function deleteProject(actor: Actor, projectId: string) {
   await requestCleanup(`project.delete:${projectId}`);
 }
 
+/**
+ * Projekt privat schalten bzw. wieder öffnen — nur der Eigentümer über Web.
+ * Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur noch, dass es das
+ * Projekt gibt (Name, Eigentümer, Anlagedatum).
+ */
+export async function setProjectPrivacy(actor: Actor, projectId: string, rawIsPrivate: boolean): Promise<{ changed: boolean }> {
+  const view = await requireProjectPrivacyOwner(actor, projectId);
+  const isPrivate = z.boolean().parse(rawIsPrivate);
+  if (view.project.isPrivate === isPrivate) return { changed: false };
+  await prisma.$transaction(async (tx) => {
+    await tx.project.update({ where: { id: projectId }, data: { isPrivate } });
+    // Privat: öffentliche Links anderer als des Eigentümers erlöschen endgültig (lib/shares).
+    if (isPrivate) await endPublicSharesOnPrivacy(tx, projectId, view.project.ownerId, actor);
+    await audit(
+      { actor, action: "project.privacy", entityType: "Project", entityId: projectId, projectId, details: { from: view.project.isPrivate, to: isPrivate } },
+      tx,
+    );
+  });
+  return { changed: true };
+}
+
+/** Bestätigung der Admin-Löschung: der exakt eingetippte Projektname. */
+export const adminDeletePrivateInput = z.object({ confirmName: z.string().max(200) });
+
+/**
+ * Ein privates Projekt als Admin löschen, ohne Einblick in die Inhalte
+ * (z. B. verwaistes Projekt, Speicherplatz). Verlangt serverseitig den exakt
+ * eingetippten Projektnamen — der Admin sieht nur den Namen, ein Versehen
+ * soll nicht reichen. Sonst wie deleteProject (Kaskade + Aufräumlauf).
+ */
+export async function deletePrivateProjectAsAdmin(actor: Actor, projectId: string, raw: z.input<typeof adminDeletePrivateInput>) {
+  const project = await requirePrivateProjectAdminDelete(actor, projectId);
+  const { confirmName } = adminDeletePrivateInput.parse(raw);
+  if (confirmName.trim() !== project.name) throw new ValidationError("Der eingegebene Name stimmt nicht mit dem Projektnamen überein.");
+  await prisma.$transaction(async (tx) => {
+    await tx.project.delete({ where: { id: projectId } });
+    await audit(
+      {
+        actor,
+        action: "project.delete",
+        entityType: "Project",
+        entityId: projectId,
+        projectId,
+        // Kennzeichen: gelöscht von einem Admin, der die Inhalte nicht sehen konnte.
+        details: { name: project.name, ownerId: project.ownerId, privateAdminDelete: true },
+      },
+      tx,
+    );
+  });
+  await requestCleanup(`project.delete:${projectId}`);
+}
+
 // ---------------------------------------------------------------------------
 // Topics
 // ---------------------------------------------------------------------------
 
+/**
+ * Topic anlegen: Projekt-Manager über Web — oder ein API-Key mit eigenem
+ * Schalter und Projekt-WRITE-Scope (MCP `create_topic`, enge Ausnahme von
+ * Regel 5; Entscheidung in lib/access `canCreateTopic`).
+ */
 export async function createTopic(actor: Actor, projectId: string, raw: TopicInput) {
-  await requireProjectManager(actor, projectId);
+  await requireTopicCreator(actor, projectId);
   const input = topicInput.parse(raw);
   const slug =
     input.slug ??
@@ -236,7 +327,8 @@ export async function removeTopicMember(actor: Actor, topicId: string, userId: s
 
 /** Mitglieder eines Projekts (für die Verwaltungsseite; nur Manager). */
 export async function listProjectMembers(actor: Actor, projectId: string) {
-  await requireProjectManager(actor, projectId);
+  // Ansehen bleibt im archivierten Projekt erlaubt (Regel 7).
+  await requireProjectManager(actor, projectId, "view");
   return prisma.projectMember.findMany({
     where: { projectId },
     orderBy: { user: { email: "asc" } },
@@ -245,7 +337,7 @@ export async function listProjectMembers(actor: Actor, projectId: string) {
 }
 
 export async function listTopicMembers(actor: Actor, topicId: string) {
-  await requireTopicManager(actor, topicId);
+  await requireTopicManager(actor, topicId, "view");
   return prisma.topicMember.findMany({
     where: { topicId },
     orderBy: { user: { email: "asc" } },

@@ -21,6 +21,10 @@ export type Actor =
       scopes: readonly KeyScope[];
       /** Recht an der eigenen Transfer-Ablage (fehlt = NONE). */
       transfer?: TransferAccess;
+      /** Darf Topics anlegen (Schalter am Key, fehlt = aus; Regel 5a in rules.ts). */
+      topicCreate?: boolean;
+      /** Darf per MCP in Repos committen (Schalter am Key, fehlt = aus; Regel 5b in rules.ts). */
+      repoWrite?: boolean;
     };
 
 /**
@@ -31,6 +35,17 @@ export type Actor =
 export type ProjectAccessContext = {
   projectId: string;
   ownerId: string;
+  /**
+   * Privates Projekt: Die Instanz-Rolle ADMIN zählt hier nicht (Regel 1) —
+   * ein Admin hat nur, was ihm Eigentum oder Mitgliedschaft geben.
+   */
+  isPrivate: boolean;
+  /**
+   * Archiviertes Projekt (Regel 7): für Inhalte höchstens VIEWER — für alle
+   * Akteure, unabhängig von Rolle; Verwaltung nur Ansehen, Wiederherstellen,
+   * Löschen.
+   */
+  archived: boolean;
   /** Projekt-Rolle des Nutzers (ProjectMember), null = kein Mitglied. */
   projectRole: MemberRole | null;
   /** Topic-Rollen des Nutzers (TopicMember) in diesem Projekt. */

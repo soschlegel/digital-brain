@@ -8,8 +8,11 @@ import type { Prisma } from "@prisma/client";
 import { extractDocument } from "@/lib/rag/extract-safe";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";
 import { prisma } from "@/lib/prisma";
+import { timeHash } from "@/lib/transcription/format";
+import { currentTranscriptSegments } from "@/lib/transcription/segments";
 
 import { fileHref, noteHref } from "./links";
+import { fileKind } from "./mime";
 import { blobExists, readBlob } from "./storage";
 
 const placeSelect = { project: { select: { slug: true } }, topic: { select: { slug: true } } } as const;
@@ -59,6 +62,15 @@ export const fileSource: SourceProvider = {
       title: f.name,
       metadata: { folder: f.folder, version: f.version, mimeType: f.mimeType } satisfies Prisma.InputJsonObject,
     };
+    // Audio/Video: durchsuchbar über das Transkript der aktuellen Version
+    // (lib/transcription) — der Inhalt selbst wird nicht gelesen.
+    const kind = fileKind(f.name, f.mimeType);
+    if (kind === "audio" || kind === "video") {
+      const segments = await currentTranscriptSegments(f.id, f.version);
+      if (!segments) return { ...base, unsupported: "Audio/Video: noch kein Transkript — „Transkribieren“ macht die Aufnahme durchsuchbar." };
+      if (segments.length === 0) return { ...base, unsupported: "Im Transkript wurde keine Sprache erkannt." };
+      return { ...base, document: { format: "transcript", segments } };
+    }
     if (f.size > MAX_INDEX_FILE_BYTES) return { ...base, unsupported: "Datei ist zu groß für die Indexierung." };
     if (!(await blobExists(f.sha256))) throw new Error("Dateiinhalt fehlt in der Ablage.");
     const result = await extractDocument(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType });
@@ -84,5 +96,9 @@ export const fileSource: SourceProvider = {
         },
       ]),
     );
+  },
+  // Treffer im Transkript springen zur Stelle im Player (#t=…, files-pages.tsx).
+  describeChunk(desc, { metadata }) {
+    return typeof metadata.time === "number" ? { title: desc.title, href: `${desc.href}${timeHash(metadata.time)}` } : { title: desc.title, href: desc.href };
   },
 };

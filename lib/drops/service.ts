@@ -175,6 +175,16 @@ export async function getDropUsage(actor: Actor): Promise<DropUsage> {
   return { ...u, maxCount: maxDropsPerUser(), maxBytes: maxDropTotalBytes(), maxFileBytes: maxDropBytes() };
 }
 
+/** Neuester eigener, nicht abgelaufener Eintrag (Kachel „Transfer“ der Übersicht) — oder null. */
+export async function latestDrop(actor: Actor, now = new Date()): Promise<{ createdAt: Date; deviceLabel: string | null } | null> {
+  requireTransferAccess(actor, "read");
+  return prisma.drop.findFirst({
+    where: { userId: actor.userId, expiresAt: { gt: now } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, deviceLabel: true },
+  });
+}
+
 export type DropContentMeta = { id: string; kind: DropKind; name: string; mimeType: string; size: number };
 
 function textFileName(d: Pick<Drop, "createdAt">): string {

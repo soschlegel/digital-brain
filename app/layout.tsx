@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 
 import { PwaRegister } from "@/components/pwa/pwa-register";
+import { THEME_COOKIE, themeAttribute, themeOf } from "@/lib/preferences/theme";
 
 import "./globals.css";
 
@@ -27,16 +29,19 @@ export const viewport: Viewport = {
   // überdecken) — Editoren und Eingaben bleiben sichtbar.
   interactiveWidget: "resizes-content",
   colorScheme: "light dark",
-  // Browser-/Statusleiste in der Farbe der Kopfzeile (--surface).
+  // Browser-/Statusleiste in der Farbe der Leisten (--sidebar, app/globals.css).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1c1f" },
+    { media: "(prefers-color-scheme: light)", color: "#eeeff3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1c22" },
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Farbschema je Person (lib/preferences/theme.ts): schon im ersten HTML,
+  // damit nichts flackert. Ohne feste Wahl entscheidet prefers-color-scheme.
+  const theme = themeAttribute(themeOf((await cookies()).get(THEME_COOKIE)?.value));
   return (
-    <html lang="de">
+    <html lang="de" data-theme={theme}>
       <body className="min-h-screen">
         {children}
         <PwaRegister />

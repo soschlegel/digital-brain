@@ -1,13 +1,18 @@
 # Für Admins
 
-Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Menü steht dafür der Punkt **Verwaltung**, am Handy unter **Mehr**. Dort steht am Handy auch **Benutzerverwaltung** als eigener Punkt, damit du die Liste der Nutzer mit einem Tipp erreichst.
+Dieses Thema siehst nur du, weil du Admin bist. Admins laden neue Leute ein, vergeben ihre Rechte in Projekten, sperren Konten und kümmern sich um die Einstellungen der ganzen Installation. Im Konto-Menü unten in der Seitenleiste stehen dafür die Punkte **Verwaltung** und **Benutzerverwaltung**, am Handy unter **Mehr**. So erreichst du die Liste der Nutzer mit einem Klick.
 
-Admins haben in allen Projekten alle Rechte. Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
+Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (siehe [Private Projekte](#private-projekte)). Wer kein Admin ist, sieht den Punkt **Verwaltung** gar nicht.
 
-Die **Verwaltung** hat oben zwei Reiter:
+Die **Verwaltung** steht in derselben Leiste wie deine persönlichen Einstellungen, in der Gruppe **Instanz (Admin)** (siehe [Aufbau der Einstellungen](13-einstellungen-und-api-keys.md#aufbau-der-einstellungen)). Die Adressen sind dieselben geblieben (`/verwaltung`, `/verwaltung/benutzer` …). Die Gruppe hat fünf Einträge — im Folgenden heißen sie wie bisher Reiter:
 
-- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diesen Reiter siehst du zuerst.
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diese Seite öffnet **Verwaltung** im Konto-Menü.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
+- **KI-Endpunkte:** Sprachmodelle für die KI-Auswertung (siehe [KI-Endpunkte](#ki-endpunkte)).
+- **Private Projekte:** Projekte, in die du nicht hineinsehen darfst, nur mit Name und Eigentümer.
+- **Betreiber und Rechtliches:** springt auf der Seite **Administration** zum Abschnitt **Betreiber** (siehe [Betreiber für Datenschutz und Nutzungsbedingungen](#betreiber-fuer-datenschutz-und-nutzungsbedingungen)).
+
+Mit **Einstellung suchen** findest du auch hier schnell hin, zum Beispiel mit „einladen“ oder „Impressum“. Nicht-Admins sehen die Gruppe **Instanz** nicht.
 
 ![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
 
@@ -15,7 +20,9 @@ Die **Verwaltung** hat oben zwei Reiter:
 
 Im Reiter **Benutzerverwaltung** siehst du alle Personen mit Rolle, Status, wann sie zuletzt angemeldet waren und ob sie die Zwei-Faktor-Anmeldung eingerichtet haben („MFA aktiv“ oder „ohne MFA“). Ein Tipp auf die E-Mail-Adresse öffnet die Seite der Person.
 
-Über der Liste kannst du suchen und filtern. Ins Feld **Nutzer suchen** tippst du einen Teil des Namens oder der E-Mail-Adresse. Mehrere Wörter müssen alle vorkommen. Bei **Status** wählst du **Eingeladen**, **Aktiv** oder **Gesperrt**. Darunter steht, wie viele Personen gerade zu sehen sind.
+Über der Liste kannst du suchen und filtern. Ins Feld **Nutzer suchen** tippst du einen Teil des Namens oder der E-Mail-Adresse. Mehrere Wörter müssen alle vorkommen. Bei **Status** wählst du **Eingeladen** oder **Aktiv**. Darunter steht, wie viele Personen gerade zu sehen sind.
+
+Gesperrte Konten stehen nicht in der Liste, sondern darunter in der eingeklappten Zeile **Gesperrte Nutzer** mit ihrer Anzahl. Ein Klick klappt sie auf; dort entsperrst du sie wieder. Die Suche gilt auch für diese Zeile.
 
 ![Der Reiter Benutzerverwaltung mit dem Formular Nutzer einladen und der Liste der Nutzer](../../public/hilfe-bilder/benutzerverwaltung.png)
 
@@ -37,11 +44,19 @@ Einladen allein gibt noch keinen Zugriff auf Projekte. Den vergibst du auf der S
 
 In der Liste und oben auf der Seite einer Person kannst du:
 
-- die **Rolle ändern** (Nutzer oder Admin) mit **Ändern**,
+- die **Rolle ändern** (Nutzer oder Admin): neue Rolle wählen, dann **Ändern**. Der Knopf erscheint erst, wenn du eine andere Rolle gewählt hast; danach steht **Rolle gespeichert.** daneben,
 - ein Konto **Sperren** und später wieder **Entsperren**. Beim Sperren endet jede laufende Sitzung der Person sofort. Gesperrte können sich nicht mehr anmelden,
 - eine **MFA zurücksetzen**, wenn jemand Handy und Wiederherstellungscodes verloren hat. Auch dabei enden alle Sitzungen. Die Person richtet die Zwei-Faktor-Anmeldung danach neu ein.
 
 Dich selbst kannst du nicht sperren, und der letzte aktive Admin lässt sich weder sperren noch zum Nutzer machen. So sperrst du dich nie versehentlich aus.
+
+### Nutzer löschen
+
+Hast du dich bei einer Einladung vertippt oder jemanden eingeladen, der nie gekommen ist, kannst du die Person **Löschen**. Die App fragt vorher nach. Mitgelöscht werden ihre Mitgliedschaften in Projekten und Topics, API-Keys, Sitzungen und persönlichen Einstellungen.
+
+Löschen geht nur, solange die Person **noch nichts hinterlassen** hat: keine Notizen, Versionen, Dateien, Links, Grafiken, Repos, Transfer-Einträge oder Termine, kein eigenes Projekt, keine zugewiesenen Aufgaben, keine geänderten KI-Einstellungen oder Sicherungen, keine eingeladenen Personen und keine Einträge im Protokoll (dazu zählen auch das Einrichten der Zwei-Faktor-Anmeldung oder ein angelegter API-Key; eine bloße Anmeldung zählt nicht). Sonst verlören Inhalte und Protokoll ihren Urheber. Für solche Personen fehlt der Knopf; auf ihrer Seite steht, warum, zum Beispiel „Hat bereits Inhalte oder Spuren – nur sperren möglich.“ Dann sperrst du das Konto stattdessen.
+
+Dich selbst und den letzten aktiven Admin kannst du nicht löschen. Das Löschen steht im Protokoll.
 
 ## Rechte in Projekten und Topics
 
@@ -76,8 +91,9 @@ Stellst du die **Rolle im Projekt** auf **Kein Zugriff**, bleiben eigene Topic-R
 ### Eigentümer und Admins
 
 - Wer ein Projekt angelegt hat, ist dort **Eigentümer** und hat immer alle Rechte, in jedem Topic. Bei diesem Projekt gibt es deshalb nichts auszuwählen.
-- Admins haben überall **Verwalten**. Was du bei einem Admin einträgst, gilt erst, wenn du seine Rolle wieder auf **Nutzer** stellst. Ein Hinweis oben auf der Seite erinnert daran.
+- Admins haben überall **Verwalten**, außer in privaten Projekten. Was du bei einem Admin einträgst, gilt erst, wenn du seine Rolle wieder auf **Nutzer** stellst. Ein Hinweis oben auf der Seite erinnert daran.
 - Gesperrten Personen kannst du Rechte nur wegnehmen, nicht neu geben.
+- **Private Projekte** stehen hier nur, wenn du sie selbst verwalten darfst. Alle anderen fehlen in der Liste. Hat die Person dort Zugang, steht oben nur ihre Zahl, zum Beispiel „Dazu kommt 1 privates Projekt“. Rollen darin vergeben Eigentümer und Verwalter des Projekts, nicht du.
 
 Auf dem Reiter **Mitglieder** eines Projekts oder Topics ist jede E-Mail-Adresse für dich ein Link auf die Seite der Person.
 
@@ -122,6 +138,32 @@ Was du wissen solltest, bevor du einschaltest:
 
 Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 
+## Posteingang
+
+Im Reiter **Administration**, Abschnitt **Posteingang (E-Mail per IMAP)**, schaltest du mit **Einschalten** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person bis zu fünf eigene Postfächer verbinden und Mails als Notiz übernehmen.
+
+Was du wissen solltest, bevor du einschaltest:
+
+- Der Server verbindet sich dafür mit den Mailservern, die die Leute eintragen. Nur verschlüsselt, nur über die Ports 993 und 143 und nie mit Adressen im eigenen Netz.
+- Die Passwörter liegen verschlüsselt in der Datenbank. Mails selbst speichert die App nicht, nur was jemand ausdrücklich übernimmt.
+- Du als Admin siehst fremde Postfächer nicht, auch nicht in der Verwaltung.
+- Die Datenschutzerklärung nennt den Posteingang, solange er eingeschaltet ist.
+
+Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte Verbindungen bleiben erhalten, werden aber nicht mehr benutzt.
+
+## Öffentliche Links
+
+Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für alle unsichtbar.
+
+Was du wissen solltest, bevor du einschaltest:
+
+- Teilen darf, wer den Inhalt bearbeiten darf. In privaten Projekten nur der Eigentümer — auch du als Admin nicht. KI-Assistenten (API-Keys) können nie teilen.
+- Die Seiten unter `/s/…` sind aus dem Internet erreichbar, sobald deine Installation es ist. Steht vor der App eine zusätzliche Anmeldung des Reverse-Proxys, musst du `/s/` dort ausnehmen.
+- Die Zugriffslogs deines Reverse-Proxys enthalten die vollständige Adresse eines Links — und damit sein Geheimnis. Schütze diese Logs oder kürze dort den Pfad (Betriebsdoku, Abschnitt Reverse-Proxy).
+- Die Datenschutzerklärung nennt die Funktion, solange sie eingeschaltet ist.
+
+Mit **Ausschalten** liefern sofort **alle** vorhandenen Links „Nicht gefunden“. Sie bleiben aber gespeichert: Schaltest du wieder ein, gelten sie wieder, sofern sie nicht abgelaufen oder widerrufen sind. Einzelne Links beendet man mit **Widerrufen**.
+
 ## KI-Endpunkte
 
 Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten und Inhalte zusammenfassen können (siehe [KI-Auswertung](18-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.
@@ -140,7 +182,45 @@ Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fe
 
 > **Gut zu wissen:** Ist der Rechner mit dem Modell aus, läuft die App normal weiter. Kurzfassungen werden nachgeholt, sobald er wieder antwortet. **Endpunkt löschen** stellt alle Orte, die ihn nutzen, auf „keine KI-Auswertung“. Kein Topic fällt dabei still auf das Modell seines Projekts zurück.
 
+Änderst du beim **Bearbeiten** die **Adresse** oder die **Schnittstelle** eines Endpunkts, stehen alle Orte in privaten Projekten, die ihn nutzen, danach auf „keine KI-Auswertung“. Sonst könnten Inhalte privater Projekte unbemerkt an einen anderen Server gehen. Die Meldung nach dem Speichern nennt nur die Zahl. Die Verwalter dort wählen den Endpunkt bei Bedarf neu.
+
 Schritt für Schritt für einen Windows-Rechner mit Ollama oder LM Studio: `docs/betrieb/lokales-llm.md`, für Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11.
+
+Soll ein Endpunkt auch **transkribieren** (Audio und Video in Text, siehe [Audio und Video](22-audio-und-video.md)), hake beim Anlegen oder **Bearbeiten** unter **Transkription (Audio und Video)** an: **Kann transkribieren**. Das geht nur mit **OpenAI-kompatibel** (Schnittstelle `/v1/audio/transcriptions`, zum Beispiel speaches, LocalAI oder der Server von whisper.cpp). Unter **Modell für Transkription** steht der Name des Sprach-Modells (leer = das Modell oben), unter **Größte Datei (MB)** die Grenze des Dienstes. Längere Aufnahmen teilt die App in Abschnitte. Anleitung für einen Rechner im eigenen Netz: `docs/betrieb/whisper-endpunkt.md`.
+
+## Transkription auf diesem Server
+
+Ohne KI-Endpunkt kann der Server selbst transkribieren. Der Abschnitt **Transkription auf diesem Server** in der **Administration** ist zunächst aus.
+
+1. Hake **Transkription auf diesem Server einschalten** an, wähle die **Modellgröße** und die **Sprache der Aufnahmen** und **Speichern**.
+2. Drücke bei der gewählten Größe **Modell laden**. Die App holt die Modelldatei einmalig aus dem offiziellen Speicher des whisper.cpp-Projekts bei Hugging Face und prüft ihre Prüfsumme. Der Fortschritt steht in der Liste.
+3. Steht oben **Bereit**, können Verwalter in ihren Projekten und Topics unter **KI-Auswertung** den Weg wählen und die Automatik einschalten.
+
+| Größe | Datei | Einordnung (Richtwert) |
+|---|---|---|
+| tiny | 75 MB | am schnellsten, mehr Fehler |
+| base | 141 MB | guter Mittelweg (Vorgabe) |
+| small | 465 MB | genauer, auf einer NAS-CPU oft langsamer als die Aufnahme lang ist |
+
+Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Andere Hintergrundarbeit wie Suchindex und Erinnerungen läuft weiter, wird aber langsamer, solange transkribiert wird. Modelle musst du nicht sichern: **Löschen** gibt Platz frei, **Modell laden** holt sie jederzeit neu. Mehr für den Betrieb (Speicher, Variablen): `docs/betrieb/transkription.md`.
+
+## Private Projekte
+
+Der Eigentümer eines Projekts kann es **privat** schalten (siehe [Private Projekte](03-projekte-und-topics.md#private-projekte)). Dann hast du als Admin dort keine Rechte mehr. Du siehst es nicht in **Projekte**, nicht auf der Übersicht, nicht in der Suche und nicht über KI-Assistenten. Rufst du die Adresse direkt auf, meldet die App „Nicht gefunden“. Trägt dich jemand als Mitglied ein, hast du genau diese Rolle.
+
+Im Reiter **Private Projekte** der Verwaltung stehen alle privaten Projekte, in die du nicht hineinsehen darfst, nur mit **Name**, **Eigentümer** und Anlagedatum. Mehr erfährst du nicht: keine Beschreibung, keine Topics, keine Mitglieder, keine Inhalte, keine Größe.
+
+Ein solches Projekt kannst du trotzdem löschen, etwa wenn der Eigentümer nicht mehr mitmacht:
+
+1. Tipp beim Projekt auf **Löschen …**.
+2. Tipp den Namen des Projekts genau so ein, wie er dasteht.
+3. Drück auf **Endgültig löschen** und bestätige die Rückfrage.
+
+> **Vorsicht:** Das löscht alle Inhalte unwiderruflich, und du kannst sie vorher nicht ansehen. Sprich im Zweifel zuerst mit dem Eigentümer. Das Protokoll der App vermerkt, dass ein Admin ohne Einblick gelöscht hat.
+
+Privat schalten oder wieder öffnen kann nur der Eigentümer, du nicht. Auch über die Benutzerverwaltung kannst du dich oder andere dort nicht eintragen.
+
+> **Ehrliche Grenze:** Der Schutz gilt in der App. Wer den Server betreibt, also Zugriff auf Datenbank, Datenordner oder Sicherungen hat, kann die Daten technisch weiterhin lesen. Das Gleiche gilt für den Betreiber eines KI-Endpunkts, den der Eigentümer seinem Projekt zuweist. Sag das deinen Nutzern ehrlich.
 
 ## Checkliste für eine neue Installation
 

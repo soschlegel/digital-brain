@@ -28,7 +28,7 @@ import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { positiveIntFromEnv, positiveNumberFromEnv } from "@/lib/env-number";
 import { actorFromApiKey } from "@/lib/auth/api-keys";
-import { AccessDeniedError, NotFoundError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
@@ -177,6 +177,8 @@ export const handleGitHttp: GitHttpHandler = async (req, res) => {
     try {
       await requireContentRole(actor, { projectId: repo.projectId, topicId: repo.topicId }, "EDITOR");
     } catch (err) {
+      // Archiviertes Projekt (lib/access Regel 7): klare Meldung im git-Client.
+      if (err instanceof ArchivedProjectError) return denyPush(res, route, err.message);
       if (err instanceof AccessDeniedError || err instanceof NotFoundError) {
         return denyPush(res, route, "Kein Schreibrecht: Push braucht einen API-Key mit WRITE-Zugriff und mindestens die Rolle Bearbeiten.");
       }

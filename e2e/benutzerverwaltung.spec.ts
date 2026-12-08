@@ -2,11 +2,12 @@
  * Benutzerverwaltung (docs/komponenten/benutzerverwaltung.md): Rechte je
  * Nutzer auf der Detailseite, Vererbung der Projekt-Rolle auf neue Topics,
  * Topic-Abweichung und „Topic-Abweichungen entfernen“, kein Zugang für
- * Nicht-Admins, Darstellung am Handy.
+ * Nicht-Admins, Darstellung am Handy; Rolle ändern mit Rückmeldung,
+ * Löschen ohne Spuren, gesperrte Nutzer in eigener Sektion.
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, uid, USERS_URL } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, settingsNav, uid, USERS_URL } from "./support/helpers";
 
 /** Seite für diese Person unsichtbar (Next zeigt „Nicht gefunden“). */
 async function expectHidden(page: Page, url: string) {
@@ -138,18 +139,27 @@ test("Nutzerliste: Suche nach Name/E-Mail und Filter nach Status", async ({ page
   await page.getByRole("button", { name: "Einladen" }).click();
   await expect(page.getByText(`${blocked} eingeladen.`)).toBeVisible();
   await page.getByTestId(`user-${blocked}`).getByRole("button", { name: "Sperren" }).click();
-  await expect(page.getByTestId(`user-${blocked}`)).toContainText("Gesperrt ·");
+  // Gesperrte wandern in die eingeklappte Sektion unter der Liste.
+  const blockedSection = page.getByTestId("blocked-users");
+  await expect(blockedSection).toBeVisible();
+  await expect(blockedSection).not.toHaveAttribute("open", "");
+  await expect(page.getByTestId("user-list").getByTestId(`user-${blocked}`)).toHaveCount(0);
+  await expand(page, "blocked-users");
+  await expect(blockedSection.getByTestId(`user-${blocked}`)).toContainText("Gesperrt ·");
 
   const search = page.getByLabel("Nutzer suchen");
   const status = page.getByLabel("Status", { exact: true });
   const rows = page.getByTestId("user-list").locator("li");
+  const blockedRows = page.getByTestId("blocked-user-list").locator("li");
 
-  // Nach Teil der E-Mail: beide; nach Name: nur der Gesperrte
+  // Nach Teil der E-Mail: oben der Eingeladene, unten der Gesperrte; nach Name: nur der Gesperrte
   await search.fill(id);
-  await expect(rows).toHaveCount(2);
-  await search.fill(`gesperrt ${id}`);
   await expect(rows).toHaveCount(1);
-  await expect(page.getByTestId(`user-${blocked}`)).toBeVisible();
+  await expect(blockedRows).toHaveCount(1);
+  await search.fill(`gesperrt ${id}`);
+  await expect(page.getByTestId("user-filter-empty")).toBeVisible();
+  await expect(blockedRows).toHaveCount(1);
+  await expect(blockedSection.locator("summary")).toHaveText(/Gesperrte Nutzer \(1( von \d+)?\)/);
 
   // Status „Eingeladen“ zusammen mit der Suche: nur der Eingeladene
   await search.fill(id);
@@ -157,12 +167,99 @@ test("Nutzerliste: Suche nach Name/E-Mail und Filter nach Status", async ({ page
   await expect(rows).toHaveCount(1);
   await expect(page.getByTestId(`user-${invited}`)).toBeVisible();
   await expect(page.getByTestId("user-filter-count")).toContainText("1 von");
+  // „Gesperrt“ steht nicht mehr im Statusfilter (eigene Sektion).
+  await expect(status.locator("option")).toHaveText(["Alle", "Eingeladen", "Aktiv"]);
 
   await search.fill(`gibt-es-nicht-${id}`);
   await expect(page.getByTestId("user-filter-empty")).toBeVisible();
   await search.fill("");
   await status.selectOption("");
-  await expect(page.getByTestId(`user-${blocked}`)).toBeVisible();
+
+  // Entsperren aus der Sektion: wieder in der Hauptliste.
+  await blockedSection.getByTestId(`user-${blocked}`).getByRole("button", { name: "Entsperren" }).click();
+  await expect(page.getByTestId("user-list").getByTestId(`user-${blocked}`)).toBeVisible();
+});
+
+test("Rolle ändern: Knopf erst nach Änderung sichtbar, sichtbare Rückmeldung", async ({ page }) => {
+  const email = `rolle-${uid()}@example.test`;
+  await loginAsAdmin(page);
+  await inviteUser(page, email);
+  const row = page.getByTestId(`user-${email}`);
+  const button = row.getByRole("button", { name: "Ändern" });
+  await expect(button).toBeHidden();
+  await row.getByLabel(`Rolle von ${email}`).selectOption("ADMIN");
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
+  await expect(row).toContainText("Admin · Eingeladen", { timeout: 20_000 });
+  await expect(button).toBeHidden();
+  // Nach einer neuen Auswahl verschwindet die alte Meldung.
+  await row.getByLabel(`Rolle von ${email}`).selectOption("USER");
+  await expect(row.getByRole("status")).toHaveCount(0);
+  await button.click();
+  await expect(row.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
+  await page.reload();
+  await expect(page.getByTestId(`user-${email}`)).toContainText("Nutzer · Eingeladen");
+
+  // Auf der Detailseite genauso.
+  await page.getByTestId(`user-${email}`).getByTestId("user-detail-link").click();
+  await expect(page.getByTestId("user-detail-title")).toHaveText(email);
+  const sec = page.getByTestId(`user-${email}`);
+  await sec.getByLabel(`Rolle von ${email}`).selectOption("ADMIN");
+  await sec.getByRole("button", { name: "Ändern" }).click();
+  await expect(sec.getByRole("status")).toHaveText("Rolle gespeichert.", { timeout: 20_000 });
+  await expect(sec.getByTestId("user-role")).toHaveText("Admin");
+  await sec.getByLabel(`Rolle von ${email}`).selectOption("USER");
+  await sec.getByRole("button", { name: "Ändern" }).click();
+  await expect(sec.getByTestId("user-role")).toHaveText("Nutzer");
+});
+
+test("Löschen: eingeladener Nutzer ja, Nutzer mit Spuren und man selbst nicht", async ({ page, browser }) => {
+  const id = uid();
+  const fresh = `loeschen-${id}@example.test`;
+  const fresh2 = `loeschen-detail-${id}@example.test`;
+  const used = `benutzt-${id}@example.test`;
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  await inviteUser(page, fresh);
+  await inviteUser(page, fresh2);
+  await inviteUser(page, used);
+
+  // „used“ meldet sich an und legt ein Projekt an — damit hat er Spuren.
+  const user = await loggedInPage(browser, used);
+  await createProject(user, `Spuren ${id}`);
+  await user.context().close();
+
+  // Aus der Liste löschen (nach Rückfrage).
+  await page.goto(USERS_URL);
+  await page.getByTestId(`user-${fresh}`).getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByTestId(`user-${fresh}`)).toHaveCount(0);
+
+  // Nutzer mit Inhalten: kein Knopf, auf der Detailseite die Begründung.
+  await expect(page.getByTestId(`user-${used}`).getByRole("button", { name: "Löschen" })).toHaveCount(0);
+  await page.getByTestId(`user-${used}`).getByTestId("user-detail-link").click();
+  await expect(page.getByTestId("user-detail-title")).toHaveText(used);
+  await expect(page.getByTestId("user-delete-blocked")).toContainText("nur sperren möglich");
+  await expect(page.getByTestId("user-delete-blocked")).toContainText("Projekte als Eigentümer: 1");
+
+  // Sich selbst: kein Knopf.
+  await page.goto(USERS_URL);
+  await expect(page.getByTestId(`user-${ADMIN_EMAIL}`).getByRole("button", { name: "Löschen" })).toHaveCount(0);
+
+  // Von der Detailseite: danach zurück zur Liste mit Hinweis.
+  await page.getByTestId(`user-${fresh2}`).getByTestId("user-detail-link").click();
+  await expect(page.getByTestId("user-detail-title")).toHaveText(fresh2);
+  await page.getByTestId(`user-${fresh2}`).getByRole("button", { name: "Löschen" }).click();
+  await expect(page).toHaveURL(/\/verwaltung\/benutzer\?geloescht=1$/);
+  await expect(page.getByTestId("user-deleted-note")).toBeVisible();
+  await expect(page.getByTestId(`user-${fresh2}`)).toHaveCount(0);
+
+  // Gelöschte Einladung: Anmeldung geht nicht mehr.
+  const gone = await browser.newContext();
+  const gonePage = await gone.newPage();
+  await devLogin(gonePage, fresh);
+  await expect(gonePage).toHaveURL(/error=AccessDenied/);
+  await gone.close();
 });
 
 test.describe("am Handy", () => {
@@ -190,7 +287,10 @@ test.describe("am Handy", () => {
     await expect(page.getByRole("heading", { name: "Administration", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Administration");
 
-    await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Benutzerverwaltung" }).click();
+    // Am Handy: zurück zur gruppierten Liste der Einstellungen, dort „Benutzerverwaltung“.
+    await page.getByTestId("settings-back").click();
+    await expect(page).toHaveURL(/\/einstellungen$/);
+    await settingsNav(page).getByRole("link", { name: "Benutzerverwaltung" }).click();
     await expect(page).toHaveURL(/\/verwaltung\/benutzer$/);
     await expect(page.getByRole("heading", { name: "Benutzerverwaltung", level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "Benutzerverwaltung");

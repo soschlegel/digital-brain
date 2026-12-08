@@ -15,10 +15,41 @@ Ein Repo (Repository) ist ein Ordner mit Quellcode oder Dokumenten, dessen Ände
 2. Klapp **Neues Repo** auf. Den Punkt siehst du nur, wenn du dort bearbeiten darfst.
 3. Wähl die **Art**: **Eigenes Repo (clone/push)** oder **Spiegel eines externen Repos (nur lesen)**.
 4. Gib den **Namen** ein. Der **Kurzname** wird Teil der Git-Adresse. Lässt du ihn leer, bildet die App ihn aus dem Namen.
-5. Bei einem Spiegel brauchst du zusätzlich die **Quell-URL** (nur `https://`). Ist die Quelle privat, trägst du ein **Zugriffstoken** ein. Es wird verschlüsselt gespeichert. Mit **Abholen** wählst du, wie oft die App nachschaut: nur von Hand, alle 15 Minuten, stündlich, alle 6 Stunden oder täglich.
+5. Bei einem Spiegel brauchst du zusätzlich die **Quell-URL** (nur `https://`). Ist die Quelle privat, trägst du ein **Zugriffstoken** ein. Es wird verschlüsselt gespeichert. Mit **Abholen** wählst du, wie oft die App nachschaut: nur von Hand, alle 15 Minuten, stündlich, alle 6 Stunden oder täglich. Voreingestellt ist stündlich. Die App holt dann von selbst ab, auch wenn niemand das Repo öffnet.
 6. Drück auf **Repo anlegen**.
 
 Bei einem Spiegel kannst du jederzeit auf **Jetzt abholen** drücken, um sofort den neuesten Stand zu holen.
+
+## Ein ZIP importieren
+
+Ohne Git geht es auch: Du lädst ein ZIP hoch, und die App macht daraus einen Commit. Das passt zum Beispiel für einen Export aus abapGit (im SAP-System „Export ZIP“) oder für ein von GitHub heruntergeladenes ZIP.
+
+1. Öffne den Reiter **Repos** und klapp **ZIP importieren** auf. Den Punkt siehst du nur, wenn du dort bearbeiten darfst.
+2. Wähl das **Ziel**:
+   - **Neues Repo:** Die App legt ein eigenes Repo an. Den **Namen des Repos** schlägt sie aus dem Dateinamen vor.
+   - **Neuer Stand in vorhandenem Repo:** Wähl eines deiner eigenen Repos. Spiegel gehen nicht.
+3. Wähl die **ZIP-Datei**. Die **Commit-Nachricht** lautet „ZIP-Import“ und der Dateiname. Du kannst sie ändern.
+4. Drück auf **ZIP importieren**. Danach öffnet sich das Repo.
+
+Oben im Repo steht dann eine kurze Zusammenfassung, zum Beispiel „ZIP importiert: 240 Dateien in 18 Ordnern übernommen (bis 5 Ebenen tief) · abapGit: 18 Pakete, 96 Objekte“. So siehst du sofort, was im ZIP war. Fehlt dir ein Paket, war es nicht im ZIP: Prüf den Export im SAP-System, zum Beispiel ob dort alle Unterpakete enthalten sind.
+
+Gut zu wissen:
+
+- Der Import landet im **Standard-Branch**. Der neue Stand besteht **genau** aus dem Inhalt des ZIPs. Was im ZIP fehlt, fällt im neuen Stand weg und bleibt im **Verlauf** erhalten. Importierst du nach einer Änderung im SAP-System einen neuen Export, zeigt der Commit also genau, was sich geändert hat.
+- Liegt alles im ZIP in einem gemeinsamen Ordner (wie bei ZIPs von GitHub), lässt die App diesen Ordner weg.
+- Ist der Inhalt gleich wie im Repo, entsteht kein neuer Commit.
+- Grenzen: höchstens 50 MB groß, 5 000 Dateien und entpackt 200 MB, je Datei 50 MB.
+- Die App lehnt ZIPs mit verschlüsselten Dateien, Verknüpfungen (Symlinks), einem Ordner `.git` oder Pfaden ab, die aus dem ZIP herausführen. Die Meldung nennt die betroffene Datei.
+- Als Autor steht dein Name im Commit, mit einer neutralen Adresse statt deiner E-Mail.
+
+## Ein KI-Assistent schreibt ins Repo
+
+Ein KI-Assistent kann Dateien auch direkt in ein eigenes Repo committen, statt sie dir als ZIP zu geben. Dafür braucht sein API-Key den Haken **Darf in Repos schreiben (Commits)** und das Recht **Schreiben** am Ort des Repos (siehe [In Repos schreiben lassen](12-ki-assistenten-verbinden.md#in-repos-schreiben-lassen)).
+
+- Anders als beim ZIP-Import ändert so ein Commit nur die Dateien, die der Assistent nennt. Alles andere im Repo bleibt.
+- Der Commit erscheint im **Verlauf** wie jeder andere. Als Autor steht dein Name, dahinter „über API-Key“ und der Name des Keys. Auf der Seite des Commits steht derselbe Hinweis.
+- Hat jemand das Repo inzwischen geändert, schreibt der Assistent nichts und liest erst den neuen Stand.
+- In Spiegel und archivierte Projekte schreibt er nie.
 
 ## Klonen: Die Clone-Adresse
 
@@ -41,14 +72,46 @@ Ein leeres Repo zeigt dir die Befehle, mit denen du ein vorhandenes Projekt hoch
 
 ## Das Repo im Browser ansehen
 
-Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**.
+Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**. Bei ABAP-Code im abapGit-Format kommt **ABAP-Objekte** dazu.
 
 - **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
 - **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
 - **Stand:** Über das Auswahlfeld wechselst du zwischen Branches und Tags, also Zweigen und markierten Ständen.
-- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch in ein anderes Topic verschieben. Die Clone-Adresse bleibt dabei gleich. Außerdem gibt es **Index neu aufbauen** und **Repo löschen**.
+- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch verschieben. Innerhalb des Projekts (anderes Topic oder direkt ans Projekt) bleibt die Clone-Adresse gleich. In ein anderes Projekt ändert sie sich, weil der Kurzname des Projekts darin steht: Die Rückfrage nennt die neue Adresse, und wer geklont hat, passt sie in seiner Kopie an. Der Kurzname des Repos muss im Zielprojekt frei sein. Auch Spiegel lassen sich verschieben; Quelle, Token und Intervall ziehen mit. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (liest den Standard-Branch ganz neu ein) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
 
 > **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
+
+## ABAP-Objekte
+
+abapGit legt ABAP-Code aus einem SAP-System in viele einzelne Dateien ab: Je Objekt gibt es mehrere Dateien mit langen Namen und dazu technische XML-Dateien. Erkennt die App so ein Repo (Datei `.abapgit.xml` oder Dateien nach dem Muster von abapGit), erscheint die Ansicht **ABAP-Objekte**.
+
+- **Eckdaten des Repos:** Oben stehen **Startordner**, **Ordnerlogik** und **Hauptsprache** aus der Datei `.abapgit.xml`.
+- **Paketbaum:** Die Pakete stehen als Baum wie im SAP-System. Ein Klick auf ein Paket klappt es auf oder zu. Je Paket siehst du die Beschreibung und die Zahl der Objekte, **direkt** im Paket und **gesamt** mit allen Unterpaketen. Pakete ohne eigene Objekte, aber mit Unterpaketen, erscheinen auch. Im Paket sind die Objekte nach Art geordnet, zum Beispiel Klasse, Interface, Programm, Funktionsgruppe, Tabelle, Datenelement, Domäne, CDS-View oder Nachrichtenklasse. Der Name steht in Großbuchstaben wie im SAP-System, daneben die Kurzbeschreibung.
+- **Filtern:** Das Feld **Filtern** sucht in allen Ebenen nach Objekten und Paketen und klappt die Pakete mit Treffern auf. Leerst du das Feld, ist der Baum wieder wie vorher.
+- **Objektseite:** Ein Klick auf ein Objekt zeigt alle seine Teile auf einer Seite, mit Hervorhebung des Codes. Bei einer Klasse zum Beispiel **Hauptteil**, **Lokale Definitionen**, **Lokale Implementierungen**, **Makros** und **Testklassen**, bei einer Funktionsgruppe die Funktionsbausteine und Includes. Oben steht der Weg durch die Pakete. **im Paket …** führt zurück in den Baum, genau zu diesem Paket.
+- **Eckdaten:** Oben stehen Beschreibung und, soweit vorhanden, wichtige Angaben. Bei Tabellen und Strukturen sind das die Felder mit Typ, bei Datenelementen und Domänen Typ und Länge, bei Nachrichtenklassen die Nachrichten.
+- **Basisinfo:** Bei CDS-Views zeigt die App, welche Datenquellen und Assoziationen die View nutzt.
+- **Übersetzungen:** Hat ein Objekt übersetzte Texte (Dateien mit der Endung `.po`), stehen sie je Sprache eingeklappt in einer Tabelle mit Original und Übersetzung. Kann die App eine Datei nicht lesen, zeigt sie den Inhalt unverändert.
+- Die XML-Dateien stehen eingeklappt am Ende. Jeder Abschnitt hat einen Link auf die Datei in der normalen Ansicht **Dateien**.
+- Über **Stand** siehst du die Objekte auch für andere Branches, Tags oder Commits.
+
+![Paketbaum eines abapGit-Repos](../../public/hilfe-bilder/abap-paketbaum.png)
+
+### Wie die App die Paketnamen bildet
+
+abapGit speichert Pakete als Ordner. Wie aus dem Ordner der Paketname wird, legt die **Ordnerlogik** fest:
+
+| Ordnerlogik | So heißt ein Unterpaket |
+|---|---|
+| **FULL** | Der Ordnername ist der ganze Paketname. Die App zeigt ihn genau. |
+| **PREFIX** | Name des übergeordneten Pakets, ein Unterstrich und der Ordnername. |
+| **MIXED** | Name des obersten Pakets, ein Unterstrich und der Ordnername. |
+
+Der Name des obersten Pakets steht nicht im Repo. Er entsteht erst, wenn jemand das Repo im SAP-System mit einem Paket verknüpft. Die App zeigt es deshalb als **(Wurzelpaket)**. Bei PREFIX und MIXED steht **…** für seinen Namen, zum Beispiel **…_KERN_MODELL**. Fehlt die Datei `.abapgit.xml`, zeigt die App die Ordnernamen.
+
+Seltene Objektarten zeigt die App mit ihrem Kürzel (zum Beispiel `SICF`) und ihren Dateien, ohne besondere Aufbereitung.
+
+KI-Assistenten können die ABAP-Objekte ebenfalls lesen: den Paketbaum, Objektlisten und ganze Objekte auf einmal. Siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md).
 
 ## Suche im Code
 

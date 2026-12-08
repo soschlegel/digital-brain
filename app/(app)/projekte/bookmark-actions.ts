@@ -7,7 +7,11 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { createBookmark, deleteBookmark, DuplicateBookmarkError, moveBookmark, updateBookmark } from "@/lib/bookmarks/service";
+import { bookmarkTranscriptToNote, fetchBookmarkTranscript } from "@/lib/bookmarks/transcript";
 import { bookmarkHref } from "@/lib/content/links";
+import { parseMoveTargetField } from "@/lib/content/move";
+import { referenceHref } from "@/lib/content/reference-parse";
+import { ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -78,10 +82,36 @@ export async function refetchBookmarkAction(bookmarkId: string, _s: ActionState)
   return res;
 }
 
+/**
+ * „Transkript von YouTube holen“ (EDITOR, Schalter „Links abrufen“ an).
+ * Feld `track` = gewählte Spur, leer = Vorgabe. Ein gescheiterter Abruf ist
+ * gespeichert und erscheint zusätzlich als Fehlermeldung am Knopf.
+ */
+export async function fetchBookmarkTranscriptAction(bookmarkId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const r = await fetchBookmarkTranscript(await requireActor(), bookmarkId, { trackId: field(form, "track") || null });
+    if (!r.ok) throw new ValidationError(r.message);
+    return { message: `Transkript geholt (${r.language}${r.kind === "AUTO" ? ", automatisch erzeugt" : ""}).` };
+  });
+  revalidatePath("/projekte", "layout");
+  return res;
+}
+
+/** „Als Notiz übernehmen“: Notiz am Ort des Links anlegen und öffnen. */
+export async function bookmarkTranscriptToNoteAction(bookmarkId: string, _s: ActionState): Promise<ActionState> {
+  let target: string | null = null;
+  const res = await runAction(async () => {
+    const note = await bookmarkTranscriptToNote(await requireActor(), bookmarkId);
+    target = referenceHref({ type: "NOTE", id: note.noteId });
+  });
+  if (target) redirect(target);
+  return res;
+}
+
 export async function moveBookmarkAction(bookmarkId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    const topicId = field(form, "topicId");
-    await moveBookmark(await requireActor(), bookmarkId, { topicId: topicId || null });
+    const target = field(form, "target");
+    await moveBookmark(await requireActor(), bookmarkId, target ? parseMoveTargetField(target) : { topicId: field(form, "topicId") || null });
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");

@@ -13,7 +13,9 @@ die Ziele zu.
 **Seiten** (Projekt- und Topic-Ebene gleich, Bausteine in
 `components/bookmarks/`, Routen nur dünne Hüllen):
 - `…/links[?q=]` — Reiter **Links** direkt nach „Notizen“. Oben das
-  **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR): Adresse genügt
+  **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR), eingeklappt hinter
+  „+ Link“ (`components/create-disclosure.tsx`; offen, solange die Liste
+  ohne Filter leer ist): Adresse genügt
   (`inputmode="url"`, Text-Eingabe statt `type="url"`, damit
   `example.org/x` ohne Schema durchgeht), Titel und Beschreibung aufklappbar.
   Ist die Adresse am Ort schon gespeichert, erscheint ein Hinweis mit Link
@@ -26,12 +28,22 @@ die Ziele zu.
   etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
-  (`fetch-panel.tsx`, siehe unten), Indexstatus mit „Neu indexieren“,
-  **Bearbeiten** (Adresse, Titel — leer = aus der Adresse —, Beschreibung;
-  `baseVersion` als verstecktes Feld), **Verschieben**, **Link löschen**.
+  (`fetch-panel.tsx`, siehe unten), **Bearbeiten** (Adresse, Titel — leer
+  = aus der Adresse —, Beschreibung; `baseVersion` als verstecktes Feld).
+  Indexstatus mit „Neu indexieren“, **Verschieben** und **Link löschen**
+  stehen im Menü **Mehr** oben rechts (wie bei Notizen, `more-menu.tsx`).
+  Verschieben geht auch in ein anderes Projekt (`moveBookmark` mit
+  `projectId`, [projekte-topics.md](projekte-topics.md#verschieben));
+  abgerufener Seitentext steht in der Zeile und wandert mit, dieselbe
+  Adresse am Ziel ist erlaubt.
   `hinweis=schon` (nur dieser feste Wert) zeigt „war hier schon gespeichert“
   (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
 - Kontexthilfe: `HelpLink to="links"` → `/hilfe/notizen#links-sammeln`.
+- **Öffentlich teilen** (nur bei eingeschalteter Funktion): wie bei Notizen
+  im Menü „Mehr“ → `/oeffentlich-teilen/link/<id>`, Etikett unter dem Stand.
+  Die öffentliche Seite zeigt nur Titel, Adresse (ohne Referrer) und
+  Beschreibung — **keinen** abgerufenen Seitentext: Er ist fremder Inhalt,
+  den der Ersteller nicht geprüft hat ([teilen-links.md](teilen-links.md)).
 
 **Darstellung und Sicherheit:** Externe Adressen öffnen mit
 `target="_blank" rel="noopener noreferrer"`; der Host steht immer sichtbar
@@ -246,6 +258,118 @@ mit `include_page_text` (Fenster `page_offset`/`page_max_chars`, höchstens
 `refetch_link` ist ein Schreibwerkzeug (EDITOR am Ort wie „Neu abrufen“):
 Ein Abruf ist eine Wirkung nach außen, aber keine neue Fähigkeit —
 `create_link` löst ihn ebenso aus. Details: [mcp.md](mcp.md).
+
+## YouTube-Untertitel
+
+**Zweck** (Issue #98): Ist ein Link ein YouTube-Video, holt „Transkript von
+YouTube holen“ die **vorhandenen** Untertitel (auch automatisch erzeugte)
+als Transkript mit Zeitmarken. Entscheidung des Eigentümers: nur Untertitel
+— kein Download der Mediendatei, keine Tonspur, kein Whisper.
+
+**Erkennen** (`lib/bookmarks/youtube.ts`, rein, auch im Browser):
+`youtubeVideoId` akzeptiert `youtube.com`/`www.`/`m.` mit `/watch?v=`
+(genau ein `v`), `/shorts/`, `/embed/`, `/live/`, `/v/`; `youtu.be/<id>`;
+`music.youtube.com` nur mit `/watch?v=`; `youtube-nocookie.com/embed/`.
+Id genau 11 Zeichen `[A-Za-z0-9_-]`; keine Sonderports, keine
+Zugangsdaten. `youtubeTimeUrl(id, s)` = `…/watch?v=<id>&t=<s>s`.
+
+**Abruf** (`lib/bookmarks/youtube-fetch.ts`, nur Server, synchron in der
+Anfrage — zwei kleine Anfragen, je höchstens 15 s):
+1. `POST https://www.youtube.com/youtubei/v1/player` mit dem Kontext des
+   Clients **ANDROID_VR** (Angaben aus yt-dlp, `YOUTUBE_CLIENT`) →
+   Abspielbarkeit und Spurliste (`captionTracks`: Adresse, Sprache,
+   `kind: asr` = automatisch erzeugt, `vssId`).
+2. `GET` der gewählten Spur (`/api/timedtext`, `fmt=json3`; `tlang` wird
+   entfernt — nie eine Übersetzung).
+
+Warum dieser Weg (Stand 12/2026): Die Spur-Adressen des Web-Clients
+(Watch-Seite) verlangen inzwischen ein PO-Token (`exp=xpe`) und liefern
+ohne es eine leere Antwort; die Watch-Seite landet in der EU oft auf der
+Zustimmungsseite. Laut PO-Token-Übersicht von yt-dlp braucht `android_vr`
+weder für Player noch für Untertitel ein Token. Einmal von Hand geprüft
+(08.12.2026, privater Anschluss): Player 200 mit sechs Spuren, Untertitel
+als json3 200. **Keine offizielle Schnittstelle:** YouTube ändert Clients,
+sperrt Rechenzentrums-Adressen („Sign in to confirm you're not a bot“) und
+kann ein Token einführen — das endet als „abgelehnt“ mit Meldung; dann
+`YOUTUBE_CLIENT` nachziehen.
+
+Netz über `safeRequest` (`fetch-http.ts`): alle SSRF-Prüfungen, Host-Liste
+nur `www.youtube.com` (auch für Weiterleitungen; eine Umleitung zur
+Zustimmungs- oder Anmeldeseite bricht ab), POST ohne Weiterleitung, 3 MB
+(Player) bzw. 8 MB (Untertitel), nur JSON/XML, keine Cookies, keine
+Anmeldung, kein API-Schlüssel. Test-Ausnahme `YOUTUBE_TEST_ORIGIN` (nur
+mit `_test`/`_e2e`-Datenbank).
+
+**Antworten lesen** (`youtube-captions.ts`, rein, zod): Player-Antwort →
+Spuren bzw. „keine Untertitel“ (spielbar, ohne Spuren), „nicht abrufbar“
+(privat, gelöscht, Anmeldung/Alter), „abgelehnt“ (Bot-Erkennung, fremdes
+Video, Unsinn). Untertitel: json3, XML Format 3 (`<p t d>`), altes XML
+(`<text start dur>`); Entities (auch doppelt kodiert), Steuerzeichen raus,
+`normalizeSegments` aus der Transkription. Leere Antwort mit 200 (so lehnt
+YouTube token-pflichtige Abrufe ab) → abgelehnt.
+
+**Spurwahl** (`chooseTrack`): manuell Deutsch → manuell in der
+Originalsprache (= Sprache der automatisch erzeugten Spur) → automatisch
+erzeugte → erste manuelle. Die Oberfläche bietet nach dem ersten Abruf alle
+Spuren an (gespeichert in `tracks`).
+
+**Fehlerarten** (`YOUTUBE_ERROR_TEXT`): `NO_CAPTIONS` „Dieses Video hat
+keine Untertitel.“, `REJECTED` „YouTube hat den Abruf abgelehnt – später
+erneut versuchen.“ (429/403/401, Bot, Umleitung, HTML statt Daten, leere
+Antwort), `UNAVAILABLE`, `TRACK_MISSING`, `FAILED` (Netz, Zeitlimit).
+Schalter aus → `ValidationError` „Links abrufen ist ausgeschaltet …“, kein
+Video → „Dieser Link ist kein YouTube-Video.“
+
+**Ablage:** eigene Tabelle `BookmarkTranscript` (Migration
+`20261224100000_link_transkript`, rein ergänzend; höchstens eine Zeile je
+Link, Kaskade): `videoId`, `source` „YOUTUBE“, Text, Abschnitte
+`[{start,end,text}]`, Sprache und Name der Spur, Art `MANUAL | AUTO`,
+abgerufen am/von, angebotene Spuren, letzter Fehler. Bewusst **nicht**
+`Transcript` verallgemeinert: Das hängt fest an `FileVersion` und trägt
+Warteschlange, Endpunkt und Fortschritt — für einen Abruf auf Knopfdruck
+unnötig, und die gerade fertige Datei-Transkription bleibt unberührt.
+Erneutes Holen ersetzt (Rückfrage in der Oberfläche); ein Fehlversuch lässt
+ein vorhandenes Transkript stehen und merkt sich nur den Fehler. Neue
+Adresse mit anderem (oder keinem) Video löscht die Zeile
+(`updateBookmark`); gilt nur, solange `videoId` zur Adresse passt.
+Verschieben: zieht mit; Löschen: Kaskade.
+
+**Dienste** (`lib/bookmarks/transcript.ts`):
+
+| Funktion | Recht | Hinweis |
+|---|---|---|
+| `getBookmarkTranscript(actor, id)` | VIEWER | Video-Id, Transkript, Fehler, Spuren, `canFetch`/`canWrite` (EDITOR, nicht archiviert), Schalter |
+| `fetchBookmarkTranscript(actor, id, { trackId? })` | EDITOR, nicht archiviert (Regel 7) | Schalter an, YouTube-Video, Anfragegrenze `youtubeTranscript` (10 je 10 min je Nutzer bzw. Key); Audit `bookmark.transcript_fetch` (auch Fehlversuche, mit Code), Ereignis `bookmark.fetched`, nach Erfolg `requestIndex` |
+| `bookmarkTranscriptToNote(actor, id)` | EDITOR (über `createNote`) | Notiz „Transkript: Titel des Links“ am Ort, `transcriptNoteMarkdown` mit Verweis auf den Link und Herkunftszeile |
+
+**Suche:** Die Link-Quelle liefert die Abschnitte im Feld `transcript`;
+Chunks mit `time`, Treffer „Transkript bei m:ss“ mit `…/links/<id>#t=<s>`.
+Als Stand gilt zusätzlich `BookmarkTranscript.fetchedAt` (der Abruf setzt
+`updatedAt` des Links nicht). Die Kurzfassung bekommt den Text mit.
+
+**Oberfläche:** `BookmarkTranscriptPanel` (`transcript-panel.tsx`) auf der
+Detailseite, nur bei YouTube-Videos: Knopf „Transkript von YouTube holen“
+bzw. „Erneut von YouTube holen“ (mit Rückfrage), Sprachwahl, Fehler,
+Hinweis bei ausgeschaltetem Schalter bzw. Archiv, `TranscriptText` mit
+`youtubeVideoId` — Zeitmarken sind externe Links (`target="_blank"
+rel="noopener noreferrer"`), **kein** eingebetteter Player, CSP
+unverändert; `#t=…` hebt den passenden Absatz hervor. Herkunftszeile
+„Text aus den YouTube-Untertiteln …“, bei automatisch erzeugten mit
+Warnung. Kontexthilfe `linkTranskript`.
+
+**Öffentlich teilen:** `lib/shares/public.ts` liest vom Link nur Titel,
+Adresse und Beschreibung — das Transkript erscheint dort nicht.
+
+**MCP:** `get_link` liefert das Transkript (siehe [mcp.md](mcp.md)); ein
+Werkzeug zum Holen gibt es nicht (nur in der Web-Oberfläche).
+
+**Tests:** `tests/misc/youtube.test.ts` (Video-Id, Zeitmarken, Spurwahl,
+Player-Antwort, Spur-Adresse, json3/XML, Ablauf mit Schein-Abruf, Host-Liste
+von `safeRequest`), `tests/db/youtube-transcript.db.test.ts` (Erfolg,
+Sprachwahl, keine Untertitel, abgelehnt, Schalter aus, kein Video, Rechte,
+Anfragegrenze, Archiv, neue Adresse, Index mit Zeitmarke, Notiz, MCP
+`get_link`), `e2e/youtube-transkript.spec.ts` (`@pflicht`, Schein-YouTube
+`scripts/youtube-fake.mjs`).
 
 **Tests:** `tests/misc/bookmark-url.test.ts` (Normalisieren, ohne Schema,
 gefährliche Schemata, Zugangsdaten, Steuerzeichen, Länge, Titel, „nur eine

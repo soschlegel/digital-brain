@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, inviteUser, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, signOut, uid } from "./support/helpers";
 
 test("ohne Anmeldung geht es zur Anmeldeseite", async ({ page }) => {
   await page.goto("/projekte");
@@ -10,8 +10,13 @@ test("ohne Anmeldung geht es zur Anmeldeseite", async ({ page }) => {
 test("eingeladener Admin kann sich an- und abmelden", async ({ page }) => {
   await loginAsAdmin(page);
   await expect(page.getByTestId("current-user")).toHaveText(ADMIN_EMAIL);
-  await expect(page.getByRole("link", { name: "Verwaltung" })).toBeVisible();
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  // Verwaltung und Abmelden stehen im Konto-Menü (Escape schließt es wieder).
+  await openAccountMenu(page);
+  await expect(page.getByTestId("account-menu").getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("account-menu")).not.toHaveAttribute("open", "");
+  await expect(page.getByTestId("account-menu").locator("summary")).toBeFocused();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/projekte");
   await expect(page).toHaveURL(/\/login/);
@@ -37,6 +42,7 @@ test("Admin lädt ein, Eingeladener kommt hinein, Gesperrter nicht mehr", async 
   await devLogin(userPage, email);
   await expect(userPage).toHaveURL(HOME_URL);
   // Normale Nutzer sehen keine Verwaltung.
+  await openAccountMenu(userPage);
   await expect(userPage.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
   await userPage.goto("/verwaltung");
   await expect(userPage).toHaveURL(HOME_URL);

@@ -17,6 +17,9 @@ Browser und Indexierung für die Suche.
 | `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
 | `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
 | `cleanup.ts` | verwaiste Bare-Repos (nach Löschen von Projekt/Topic) entfernen |
+| `zip-import.ts` | ZIP für den Import lesen und prüfen (yauzl, Grenzen, Pfade); `checkRepoPath` prüft auch die Pfade von `commit_repo_files` |
+| `commit-plan.ts` | Commit einzelner Dateien (MCP): Pfade, Grenzen, base64, Abgleich mit dem bestehenden Baum, Trailer (rein) |
+| `abap/` | ABAP-Ansicht: `files.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge der Teile, Ordnerstatistik), `xml.ts` (schlanker, sicherer XML-Leser), `metadata.ts` (Eckdaten), `packages.ts` (`.abapgit.xml`, Ordnerlogik, Paketbaum), `i18n.ts` (PO-Leser, CDS-Basisinfo), `service.ts` (Dienste mit Akteur) — alle außer `service` rein |
 
 Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
 Formulare), Routen unter `…/(projekt)/repos/…` und
@@ -32,7 +35,9 @@ Commit, clone/fetch) braucht `VIEWER`, alles Ändernde (anlegen, umbenennen,
 Einstellungen, löschen, „Jetzt abholen“, Index neu, **push**) `EDITOR` — wie
 bei Notizen (Löschen ist Inhaltsänderung). API-Keys wirken über ihre Scopes
 (`READ` → clone, `WRITE` → push). Unsichtbares antwortet 404 — auch über
-Git-HTTP („repository not found“).
+Git-HTTP („repository not found“). Committen über MCP (`commit_repo_files`)
+braucht zusätzlich den Schalter `repoWrite` am Key ([rechte.md](rechte.md),
+Regel 5b; siehe „Commit über MCP“).
 
 ## Dienste (Signaturen, für UI und MCP)
 Alle in `lib/git/service.ts` (Sammelexport `@/lib/git`). `actor` ist immer
@@ -52,6 +57,10 @@ moveRepo(actor, repoId, { topicId: string | null }) → RepoDetail   // EDITOR a
 deleteRepo(actor, repoId) → void            // Datensatz, Chunks, Verzeichnis
 syncMirrorNow(actor, repoId) → void         // Abruf einstellen
 rebuildRepoIndex(actor, repoId) → void      // Index vollständig neu
+importRepoZip(actor, { repoId } | { projectId, topicId?, name, slug? } & { fileName, message? }, inhalt, limits?)
+  → { repo, commit, changed, created, files, strippedRoot }   // siehe „ZIP-Import“
+commitRepoFiles(actor, repoId, { branch?, baseCommit?, createBranch? = false, message, files?: { path, content, encoding? = "utf8"|"base64", executable? }[], delete?: string[] })
+  → { repo, branch, commit, previousCommit, changed, createdBranch, written, deleted }   // Regel 5b, siehe „Commit über MCP“
 ```
 Lesend (VIEWER):
 ```ts
@@ -68,6 +77,17 @@ getRepoLog(actor, repoId, { ref?, path?, page? = 1, limit? = 30 (≤ 100) })
 getRepoCommit(actor, repoId, rev, { maxFiles? = 300, maxPatchBytes? = 2 MB })
   → { commit: CommitInfo, diff: { files: ChangedFile[], patches: FilePatch[], truncated } }
 readRepoFileRaw(actor, repoId, { ref?, path, maxBytes }) → { path, data: Buffer, size, truncated, binary }
+listRepoAllFiles(actor, repoId, { ref? }) → { ref, commit, files: TreeEntry[] /*nur Blobs, ≤ 50 000*/, truncated } | null
+readRepoFiles(actor, repoId, { ref?, paths /*≤ 5000*/, maxBytes?, skipLarger? }) → { ref, commit, files: { path, oid, size, binary, truncated, text }[] }
+repoCommitOrigins(actor, repoId, oids) → Map<oid, { keyName }>   // Commits über API-Key (AuditLog repo.commit), für Verlauf/Commit-Seite
+// lib/git/abap/service.ts
+isAbapRepo(actor, repoId, ref?) → boolean
+getAbapOverview(actor, repoId, ref?) → { ref, commit, settings /*.abapgit.xml oder null*/, hasDotAbapgit,
+  packages: [{ folder, name, nameKind, description, parent, depth, children, direct, total, groups: [{ type, label, objects }] }] /*Baumreihenfolge*/,
+  objectCount, truncated } | null
+getAbapObject(actor, repoId, { ref?, key /*"<ordner>/<name>.<typ>"*/ }) → { …, name, typeLabel, metadata, sections /*+ translation, baseinfo*/, settings, packagePath }
+findAbapObjectKey(actor, repoId, { ref?, type, name }) → key        // NotFoundError, wenn unbekannt
+getRepoContentSummary(actor, repoId, ref?) → { ref, commit, files, folders, maxDepth, abap: { packages, objects } | null } | null
 ```
 `ref` ist ein Branch-/Tag-Name oder eine Commit-Id (keine Ausdrücke wie
 `main~1`); ohne Angabe der Standard-Branch. `RepoSummary` enthält nie das
@@ -151,7 +171,9 @@ committerName, committerDate, subject, body }`,
   während des Abrufs überwacht), `GIT_MIRROR_TIMEOUT_MS` (15 min), Abbruch
   bei < 1 KB/s über 60 s.
 - Planung: Job `git.mirror.sync` (`{ repoId }`, dedupeKey `mirror:<id>`,
-  ein Versuch). Jeder Lauf plant den nächsten (`runAt` = jetzt + Intervall);
+  ein Versuch). Spiegel werden so von selbst abgeholt, im Intervall
+  `syncIntervalMinutes` (Standard 60; leer = nur von Hand). Jeder Lauf plant
+  den nächsten (`runAt` = jetzt + Intervall);
   „Jetzt abholen“ zieht ihn vor. Fehler stehen am Repo (`lastSyncError`,
   ohne Token), der nächste Lauf folgt im Intervall. Fehlt einem Spiegel mit
   Intervall der Job (Absturz beim Einplanen), plant die Repo-Liste ihn neu
@@ -183,7 +205,9 @@ Kopieren mit Hinweis „Passwort = API-Key“, Formular „Neues Repo“). Repo-
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
 Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
 Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
-[notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“, Indexstatus.
+[notizen.md](notizen.md)), Spiegelstatus mit „Jetzt abholen“; der
+Suchindex nur als Hinweis, solange er wartet oder fehlgeschlagen ist (mit
+Link auf die Einstellungen, Seite lädt sich beim Warten selbst neu).
 Datei: shiki-Hervorhebung serverseitig (hell/dunkel; ohne Hervorhebung ab
 200 KB/5000 Zeilen), Zeilennummern als Sprungmarken, Bereich aus
 `?zeilen=` hervorgehoben, Markdown wahlweise gerendert, PDFs (bis 50 MB) im
@@ -191,7 +215,178 @@ PDF-Betrachter der App über den Rohinhalt (`/api/repos/<id>/raw`, weiterhin
 Anhang mit Sandbox — pdf.js liest nur die Bytes), andere Binärdateien nur
 Download. Verlauf (30 je Seite, optional je Pfad), Commit mit Diff je Datei,
 Einstellungen (Name, Kurzname, Beschreibung, Standard-Branch bzw. Quelle,
-Token, Intervall; Verschieben; Index neu; Löschen).
+Token, Intervall; Verschieben; Suchindex mit Status, „Neu indexieren“ und
+„Index neu aufbauen“; Löschen).
+
+**ABAP-Objekte (abapGit)** (`lib/git/abap/`, Routen `…/repos/<repo>/abap` und
+`…/abap/<ordner>/<name>.<typ>`): Reiter „ABAP-Objekte“, wenn der Stand wie
+ein abapGit-Repo aussieht — `.abapgit.xml` in der Wurzel oder mindestens zwei
+Dateien `<name>.<typ>[.<teil>].<endung>` eines bekannten Typs mit
+Quelltext-Endung (`.abap`, `.asddls`, `.asdcls`, `.asbdef`, …). Ergebnis je
+Commit im Prozess zwischengespeichert (nach der Rechteprüfung).
+- **Paketnamen** (`abap/packages.ts`, Regeln nach der abapGit-Doku
+  „Repository Settings → .abapgit.xml / Folder Logic“): `.abapgit.xml` der
+  Wurzel liefert Startordner (Vorgabe `/src/`), Ordnerlogik (Vorgabe
+  `PREFIX`), Hauptsprache, Übersetzungssprachen. Der Startordner ist das
+  Wurzelpaket — dessen **Name steht nicht im Repo** (er entsteht beim
+  Verknüpfen im System); er erscheint als „(Wurzelpaket)“, außer
+  `package.devc.xml` nennt ihn ausdrücklich (`DEVCLASS`, selten).
+  `FULL`: Ordner = Paketname (`#` → `/`) — sicher. `PREFIX`: Unterpaket =
+  `<ELTERN>_<ORDNER>`, `MIXED`: `<WURZEL>_<ORDNER>` — ohne Wurzelnamen
+  **relativ** angezeigt (`…_SUB_QUX`). Ohne `.abapgit.xml`, bei unbekannter
+  Logik und außerhalb des Startordners: Ordnername („aus Ordner
+  abgeleitet“). Nichts wird geraten; einen „verdächtig unvollständigen“
+  Stand meldet die Ansicht nicht, weil das Repo kein belastbares Merkmal dafür
+  enthält (`package.devc.xml` nennt keine Unterpakete).
+- **Paketbaum:** aufklappbare Pakete (`<details>`, ohne JavaScript
+  bedienbar) aus der Ordnerhierarchie; Zwischenordner ohne eigene Objekte
+  werden Knoten. Je Paket Name mit Kennzeichnung der Namensart,
+  Beschreibung (`package.devc.xml`), Objekte direkt und inklusive
+  Unterpaketen; darin Gruppen je Typ mit lesbarer Bezeichnung (Klasse,
+  Interface, Programm, Funktionsgruppe, Tabelle/Struktur, Datenelement,
+  Domäne, Tabellentyp, CDS-View, Nachrichtenklasse, … — sonst das Kürzel
+  groß), Name groß (`#ns#` → `/NS/`, `%xx` dekodiert), Kurzbeschreibung aus
+  `<name>.<typ>.xml`. Kopfzeile mit Startordner, Ordnerlogik, Hauptsprache.
+  Offen sind anfangs nur die obersten Pakete; `?paket=<ordner>` klappt den
+  Weg bis dahin auf und springt hin. Der Filter (Browser) wirkt über alle
+  Ebenen: Objekte nach Name/Beschreibung, Pakete nach Name/Ordner/
+  Beschreibung (ein passendes Paket zeigt seinen Inhalt), Pakete mit
+  Treffern klappen auf; leeres Feld stellt den Ausgangszustand her. Am
+  Handy ist die Einrückung ab Ebene 3 minimal (keine Überbreite).
+  **Kosten:** ein `ls-tree -r` (nur Namen) und ein `cat-file --batch` für
+  `.abapgit.xml` und die Metadaten-XML bis 64 KB je Datei (höchstens 5000
+  Objekte mit Beschreibung); der Baum entsteht linear in Ordnern × Tiefe
+  und wird je Commit im Prozess zwischengespeichert. Gerendert werden alle
+  Objekte (eingeklappt) — beim abapGit-Repo selbst (≈ 1 000 Objekte) sind
+  das einige hundert KB HTML.
+- **Objektseite:** nur der Ordner des Objekts wird gelistet und nur seine
+  Dateien gelesen (je ≤ 1 MB), dazu `.abapgit.xml` (und die Paketdatei des
+  Startordners) für die **Brotkrume** mit dem Paketpfad und den Link „im
+  Paket …“ in den Baum. Abschnitte in fester Reihenfolge — Klasse:
+  Hauptteil, Lokale Definitionen/Implementierungen, Makros, Testklassen;
+  Funktionsgruppe: Rahmenprogramm, TOP, UXX, Funktionsbausteine (mit
+  Kurztext aus dem XML), übrige Includes; CDS: Quelltext, **Basisinfo**
+  (`.ddls.baseinfo`: JSON, ≤ 512 KB; die Listen `FROM`, `ASSOCIATED`,
+  `BASE`, `ANNO_REF`, `SCALAR_FUNCTION` als Listen, einfache Werte als
+  Eckdaten, sonst formatiertes JSON; ungültig → Rohinhalt);
+  **Übersetzungen** (`<name>.<typ>.i18n.<sprache>.po`) je Sprache
+  aufklappbar als Tabelle Original/Übersetzung/Kontext (`msgctxt` bzw.
+  `#:`-Fundstelle, „unsicher“ bei `#, fuzzy`). PO-Leser (`abap/i18n.ts`):
+  `msgctxt`/`msgid`/`msgid_plural`/`msgstr[n]` (erste Form), mehrzeilige
+  Strings, C-Escapes; ≤ 1 MB, 50 000 Zeilen, 5 000 Einträge; fehlerhafte
+  Datei → Rohansicht mit Grund. Texte im Objekt-XML und andere Ablagen
+  bleiben XML bzw. weitere Dateien.
+  XML eingeklappt am Ende; jeder Abschnitt verlinkt die Datei. Eckdaten aus
+  dem XML: Beschreibung; Klasse Final/Instanziierung; Programm Art; Tabelle
+  Art, Auslieferungsklasse, Felder (Schlüssel, Datenelement, Typ, Text);
+  Datenelement/Domäne Typ und Länge, Festwerte; Tabellentyp Zeilentyp;
+  Nachrichtenklasse Nachrichten; sonst die erste Beschreibung
+  (`DESCRIPT`/`DDTEXT`/`CTEXT`/…). Funktioniert für jeden Ref/Commit.
+- **XML sicher:** eigener Leser ohne Paket (`abap/xml.ts`): `<!DOCTYPE`/
+  `<!ENTITY` werden abgelehnt, nur die fünf Standard-Entitäten und
+  Zeichenreferenzen, ≤ 1 MB, Tiefe ≤ 64, ≤ 50 000 Elemente. Kaputtes XML →
+  keine Eckdaten, die Datei bleibt sichtbar.
+- Hervorhebung: `.abap` → shiki `abap` (Endung in `lib/content/mime.ts`, gilt
+  auch für Dateien und Indexierung als Code); `.xml` → xml; CDS-Quellen
+  (`.asddls` …) ohne Hervorhebung (shiki kennt nur CAP-CDS).
+
+**ZIP-Import** (`importRepoZip`, Route `PUT /api/repos/import`, Formular
+„ZIP importieren“ im Reiter Repos): neues HOSTED-Repo aus einem ZIP oder
+neuer Commit in einem vorhandenen eigenen Repo (Spiegel abgelehnt). Rechte
+wie Repo anlegen bzw. Push (EDITOR am Ort), geprüft **vor** dem Lesen des
+Rumpfs (Datenstrom, kein Multipart, Herkunftsprüfung, Rate-Limit `upload`).
+- Der Baum des Commits ist **genau** der ZIP-Inhalt (vollständiger Ersatz:
+  ein neuer Export erscheint als sauberer Diff). Ziel ist der
+  Standard-Branch; im leeren Repo wird er angelegt. Gleicher Baum → kein
+  Commit (`changed: false`). Hat das ZIP genau einen gemeinsamen
+  Wurzelordner (GitHub-ZIP), fällt er weg. Ausführbare Dateien (Unix-Modus
+  im ZIP) werden `100755`.
+- Commit ohne Arbeitsverzeichnis: ein `git fast-import --done` bekommt
+  Blobs und Commit als Datenstrom (Pfade nur als Daten, quotiert) auf einen
+  temporären Ref; danach `update-ref` mit erwartetem Altwert (inzwischen
+  gepusht → `ConflictError`), temporärer Ref und Absturzberichte werden
+  entfernt. Autor: Name der Person, E-Mail `nutzer-<id>@digital-brain.invalid`;
+  Eintragender „Digital Brain“ `import@digital-brain.invalid`. Nachricht
+  Vorgabe „ZIP-Import <Dateiname>“.
+- **Zusammenfassung:** Die Antwort nennt Dateien, Ordner (alle Ebenen) und
+  bei abapGit-Repos Pakete und Objekte des neuen Stands
+  (`getRepoContentSummary`); danach öffnet die Repo-Seite mit
+  `?importiert=<commit>` und zeigt „N Dateien in M Ordnern übernommen (bis
+  T Ebenen tief) · abapGit: K Pakete, L Objekte“ — am Commit selbst gezählt,
+  die Adresse trägt keine Zahlen. So sieht man sofort, was im ZIP war
+  (fehlende Unterpakete fehlten im ZIP).
+- Danach wie nach einem Push: `lastPushedAt`, HEAD auf den Standard-Branch,
+  Index-Job, Ereignis `git.pushed`; AuditLog `repo.import` (Dateiname,
+  Zahl, Commit, neu angelegt, geändert) auch ohne Änderung. Scheitert der
+  Import eines neu angelegten Repos, wird es wieder entfernt.
+- **Grenzen** (`ZIP_IMPORT_LIMITS`): ZIP ≤ 50 MB (Content-Length und beim
+  Lesen gezählt), ≤ 5000 Dateien (Einträge im Verzeichnis ≤ 20 000),
+  entpackt ≤ 200 MB, je Datei ≤ 50 MB. Größen erst nach dem Verzeichnis,
+  dann beim Streamen erzwungen (yauzl `validateEntrySizes` und eigener
+  Zähler): eine ZIP-Bombe mit gefälschten Größen bricht ab, `--done` sorgt
+  dafür, dass nichts übernommen wird.
+- **Pfade/Einträge:** Namen selbst dekodiert (UTF-8-Flag, Info-ZIP-Feld,
+  sonst UTF-8 bzw. Latin-1); abgelehnt werden Backslash, Steuerzeichen,
+  absolute Pfade und Laufwerke, leere/`.`/`..`-Abschnitte, `.git` (auch
+  `.GIT`, `.git.`, `git~1`), Abschnitte > 255 Bytes, doppelte Pfade, Datei
+  und Ordner gleichen Namens, Symlinks und andere Nicht-Dateien
+  (Unix-Modus), verschlüsselte Einträge, andere Verfahren als
+  Stored/Deflate. Pfade, die git selbst ablehnt (unter Windows z. B. `"`),
+  ergeben eine Meldung mit dem Pfad. Fehlertexte nennen die Datei.
+
+## Commit über MCP
+
+`commitRepoFiles` (MCP `commit_repo_files`, [mcp.md](mcp.md)): Ein Commit,
+der **nur die genannten Pfade** ändert — `files` anlegen/ersetzen, `delete`
+entfernen; alle übrigen Dateien des Branches bleiben (anders als der
+ZIP-Import, der den Baum ersetzt). Rechte: `requireRepoCommitter`
+([rechte.md](rechte.md), Regel 5b) — Key mit Schalter `repoWrite`, wirksam
+EDITOR am Ort, HOSTED, nicht archiviert.
+- **Gleicher Weg wie der ZIP-Import:** `commitFilesAsTree` mit
+  `keepOtherFiles` — fast-import setzt mit `from <Elternteil>` auf und
+  bekommt nur `D`- und `M`-Zeilen (kein `deleteall`); der Befehlsteil
+  entsteht rein in `fastImportCommitCommands`. Modi nur `100644`/`100755`
+  (`executable` fehlt → Modus der vorhandenen Datei), keine Symlinks, keine
+  Submodule.
+- **Konflikte:** `base_commit` (Pflicht außer im leeren Repo, abgekürzt ab
+  7 Zeichen) muss die aktuelle Spitze des Branches sein; sonst
+  `ConflictError` mit der Spitze, nichts geschrieben — kein Mergen, kein
+  Rebase. Ein Push zwischen Prüfung und Schreiben scheitert an `update-ref`
+  mit erwartetem Altwert (Branch neu: „darf nicht existieren“) und meldet
+  ebenfalls die neue Spitze; ein Commit geht so nie verloren.
+- **Branches:** nur `refs/heads/<name>` (`assertRefName`: kein `HEAD`, kein
+  `refs/…`, kein führendes `-`). Ziel Standard-Branch; ein fehlender Branch
+  entsteht nur mit `create_branch: true` (auf `base_commit` bzw. dem
+  Standard-Branch) — ein Tippfehler legt so keinen Branch an. Löschen,
+  Zurücksetzen oder Force gibt es nicht. Im leeren Repo entsteht der Branch
+  mit dem ersten Commit; Standard-Branch/HEAD werden danach wie nach einem
+  Push nachgezogen.
+- **Pfade:** dieselbe Prüfung wie beim ZIP-Import (`checkRepoPath`: kein
+  `..`, nichts Absolutes, keine Laufwerke, kein Backslash, keine
+  Steuerzeichen, kein `.git` in allen Schreibweisen, Abschnitte ≤ 255 Bytes),
+  dazu Pfad ≤ 1000 Zeichen und gegen den bestehenden Baum
+  (`planCommit`): eine Datei ersetzt keinen Ordner und liegt nicht unter
+  einer Datei (fast-import würde sonst still einen ganzen Ordner
+  entfernen), keine doppelten Pfade, nichts zugleich schreiben und löschen,
+  gelöscht werden nur vorhandene Dateien (keine Ordner, keine Submodule).
+- **Grenzen** (`REPO_COMMIT_LIMITS`): 200 Dateien und 200 Löschungen je
+  Aufruf, 5 MB je Datei, 10 MB gesamt (dekodiert; base64 streng geprüft),
+  Nachricht ≤ 2000 Zeichen. Die Anfragegrenze schreibender MCP-Keys
+  (`MCP_MAX_UPLOAD_BYTES` × 4/3 + 1 MiB) trägt das.
+- **Autor/Eintragender** wie beim ZIP-Import (Name der Person,
+  `nutzer-<id>@digital-brain.invalid`; „Digital Brain“
+  `import@digital-brain.invalid`). Am Ende der Nachricht der Trailer
+  `Digital-Brain-API-Key: <Name> (<Präfix>)` — sichtbar für jeden, der klont;
+  nie das Geheimnis.
+- **Danach wie nach einem Push** (nur bei Änderung): Standard-Branch/HEAD,
+  `lastPushedAt`, Index-Job, Ereignis `git.pushed`. AuditLog `repo.commit`
+  immer (Kanal `API_KEY`, Key-Id; Branch, `previousCommit`, `commit`,
+  `changed`, `createdBranch`, Zahl geschriebener/gelöschter Dateien,
+  Key-Name und Präfix — keine Inhalte). Gleicher Inhalt → kein Commit
+  (`changed: false`), ein neuer Branch entsteht dann nicht.
+- **Anzeige:** Verlauf und Commit-Seite zeigen bei solchen Commits dezent
+  „über API-Key „<Name>““ — aus dem AuditLog (`repoCommitOrigins`), nicht
+  aus dem Trailer, den jeder per Hand schreiben könnte.
 
 **README und Markdown-Dateien: relative Pfade** (`lib/git/markdown-links.ts`,
 rein): Links und Bilder relativ zum Ordner der Markdown-Datei (`/pfad` =
@@ -207,9 +402,21 @@ Endung **und** Dateisignatur dasselbe Rasterformat ergeben (PNG, JPEG, GIF,
 WebP — nie SVG), Datei ≤ 10 MB, geht er inline mit dem Bildtyp, weiterhin
 `nosniff` und CSP-Sandbox; Rechte wie beim Download (VIEWER).
 
+**In ein anderes Projekt** (`moveRepo` mit `projectId`, gleiche Auswahl;
+Regeln in [projekte-topics.md](projekte-topics.md#verschieben)): EDITOR an
+beiden Orten; der Kurzname muss im Zielprojekt frei sein (sonst Konflikt
+„… im Zielprojekt schon vergeben“, nichts umbenannt); die Clone-Adresse
+wird `/git/<zielprojekt>/<kurzname>.git` — die Rückfrage nennt sie, die
+Einstellungen danach auch (`?verschoben=projekt`). Bare-Repo
+(`DATA_DIR/repos/<id>.git`), Spiegel-Quelle, Token und Abruf-Zeitplan
+hängen an der Repo-Id bzw. der Zeile und wandern unverändert mit; auch
+Spiegel lassen sich deshalb verschieben (wer am Ziel bearbeiten darf, kann
+dann „Jetzt abholen“ — das Token sieht er nie). AuditLog `repo.move` mit
+`fromProjectId`/`toProjectId` und Kurzname.
+
 **Verschieben** (`moveRepo`, Einstellungen → „Verschieben“): an ein anderes
-Topic desselben Projekts oder ans Projekt; Ziele sind die Orte mit
-EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
+Topic desselben Projekts, ans Projekt oder (siehe oben) in ein anderes
+Projekt; Ziele sind die Orte mit EDITOR-Recht. Braucht EDITOR an Quelle und Ziel. Die Git-Adresse
 `/git/<projekt>/<kurzname>.git` hängt nicht vom Topic ab und bleibt gleich
 (die Seite zeigt das an); der Kurzname ist je Projekt eindeutig und kann
 deshalb nicht kollidieren (geprüft wird trotzdem). In derselben Transaktion
@@ -237,6 +444,24 @@ Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 `tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
 `tests/git/markdown-links.test.ts` (Pfadauflösung, Ausbrüche, Bildsignaturen),
+`tests/git/abap.test.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge,
+XML-Leser inkl. DOCTYPE/Tiefe, Eckdaten), `tests/git/abap-packages.test.ts`
+(`.abapgit.xml`, Ordnerlogik PREFIX/FULL/MIXED/ohne Datei, Namensräume,
+tiefe und große Bäume mit Zählung, Brotkrume, PO-Leser, Basisinfo),
+`tests/db/mcp-abap.db.test.ts` (die drei MCP-Werkzeuge: Rechte, Nicht-ABAP,
+Größe), `tests/git/zip-import.test.ts`
+(Pfade, Symlink, verschlüsselt, Grenzen, ZIP-Bombe, Wurzelordner, Commit mit
+Ersatz des Baums/Konflikt/Bombe gegen ein temporäres Bare-Repo),
+`tests/git/commit-plan.test.ts` (Commit über MCP: Pfade, base64, Grenzen,
+Datei/Ordner gegen den Baum, fast-import-Strom, Ändern-Modus mit Konflikt
+und neuem Branch gegen ein Bare-Repo), `tests/db/mcp-repo-write.db.test.ts`
+(Regel 5b und das Werkzeug mit echtem git), `e2e/mcp-repo.spec.ts`,
+`tests/db/git-import.db.test.ts` (Rechte, neues/vorhandenes Repo, Spiegel,
+Aufräumen, Audit, ABAP-Liste und -Objekte, alter Stand, tiefe Struktur mit
+FULL und PREFIX samt Zusammenfassung), `e2e/abap.spec.ts`
+(Import im Browser mit Zusammenfassung, Paketbaum auf-/zuklappen, Zählung,
+Filter bis Ebene 5, Brotkrume, Übersetzungen, Basisinfo, Handy ohne
+Überbreite, zweiter Import, Ausbruch),
 `e2e/readme.spec.ts` (Bild geladen, Kopfzeilen, SVG und Ausbruch blockiert,
 Links in Datei- und Ordneransicht, Mermaid als Bild, Code hervorgehoben,
 eingeschleustes HTML wirkungslos), `tests/db/git-move.db.test.ts` (Verschieben: Rechte an Quelle/Ziel, fremdes
@@ -246,3 +471,13 @@ Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
 git-Client, Lese-/fremder/falscher Key, Spiegel inkl. Prune, Fehler ohne
 Token, SSRF im Worker), `e2e/git.spec.ts` (UI + echter git-Client gegen den
 Produktionsserver, Spiegel über die E2E-Freigabe, Suche).
+
+## Archivierte Projekte
+
+Clone/Fetch bleiben, Push über HTTP lehnt `lib/git/http.ts` mit der Meldung
+„Dieses Projekt ist archiviert und schreibgeschützt.“ ab (Entscheidung in
+`requireContentRole … EDITOR`, lib/access Regel 7). Commit über MCP, ZIP-Import, Repo
+anlegen/ändern/löschen, Spiegel einrichten und „Jetzt abholen“ sind
+gesperrt. Spiegel ruhen: `runMirrorSync` überspringt, `scheduleNextMirrorSync`
+und `ensureMirrorSchedules` planen nicht; nach dem Wiederherstellen plant
+`git.mirror.ensure` wieder ein. Tests: `tests/db/archive.db.test.ts`.

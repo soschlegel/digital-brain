@@ -58,6 +58,31 @@ mit Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab
 Start, Host-Sicherung täglich nachts). `AUTH_SECRET` und die übrigen
 Stack-Variablen getrennt aufbewahren (Passwortmanager).
 
+Ausnehmen kannst du `${DATA_ROOT}/app/models/` (Whisper-Modelle der
+Transkription, bis rund 0,5 GB je Modell — jederzeit über die
+Administration neu ladbar) und `${DATA_ROOT}/app/transkription/`
+(Arbeitsdateien laufender Transkriptionen). Transkripte selbst liegen in
+der Datenbank und sind im Dump ([transkription.md](transkription.md)).
+
+## Export ist keine Sicherung
+
+Der **Export als ZIP** (Übersicht eines Projekts oder Topics, siehe
+[../komponenten/export.md](../komponenten/export.md)) ist für Menschen
+gedacht: Notizen, Dateien, Links und Grafiken eines Orts, lesbar ohne die
+App. Er ersetzt die Sicherung **nicht** — es fehlen ältere Versionen,
+Git-Repositories, Mitglieder und Rechte, Nutzer, API-Keys, Einstellungen,
+der Suchindex und alles, was die exportierende Person nicht lesen darf.
+Zurückspielen lässt sich ein Export nicht. Für die Instanz gilt allein
+Dump + Datenordner + `AUTH_SECRET`.
+
+Dasselbe gilt für die **Sicherung nach GitHub**
+([../komponenten/github-sicherung.md](../komponenten/github-sicherung.md)):
+Sie legt denselben Inhalt wie der Export als Commit-Verlauf in einem
+privaten GitHub-Repo ab — eine zusätzliche Kopie außer Haus für einzelne
+Projekte oder Topics, ohne Rückweg in die App. Der Ordner
+`DATA_DIR/github-sicherung/` ist nur während eines Laufs gefüllt und muss
+nicht gesichert werden.
+
 ## Reihenfolge und Zusammenpassen
 
 Der Datenordner sollte vom **selben oder einem späteren** Zeitpunkt stammen
@@ -92,7 +117,8 @@ derselben Version holen, z. B. nach `/volume1/restore/digitalbrain/`.
 docker stop digitalbrain-worker-1 digitalbrain-app-1
 
 # 2. Datenbank leeren und Dump einspielen. Der Dump legt auch die
-#    Erweiterung "vector" wieder an (der Datenbank-Benutzer des Stacks darf das).
+#    Erweiterungen "vector" und "pg_trgm" wieder an (der Datenbank-Benutzer
+#    des Stacks darf das).
 docker exec digitalbrain-db-1 psql -U digitalbrain -d postgres \
   -c 'DROP DATABASE digitalbrain WITH (FORCE);' -c 'CREATE DATABASE digitalbrain;'
 gunzip -c /volume1/restore/digitalbrain/db_2026-11-28_030000.sql.gz \
@@ -134,6 +160,9 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
   ```
 - **Git-Spiegel mit Token:** jeder Abruf scheitert (Fehlermeldung am Repo);
   Token in den Repo-Einstellungen neu eintragen.
+- **Posteingang:** Die IMAP-Passwörter (`mail.imap`) sind nicht mehr lesbar;
+  die App meldet das im Posteingang. Jede Person gibt ihr Passwort unter
+  „Einstellungen → Posteingang“ neu ein.
 - **Push-Erinnerungen:** Der private VAPID-Schlüssel (`push.vapid`) ist
   unlesbar. Die App legt beim nächsten Bedarf ein neues Schlüsselpaar an und
   löscht alle Push-Abos; jede Person schaltet unter **Einstellungen →

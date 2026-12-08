@@ -10,13 +10,16 @@
  * fremden Seitentext erkennbar. Treffer verlinken immer auf den Eintrag in
  * der App, nicht direkt nach außen.
  */
-import type { Bookmark } from "@prisma/client";
+import type { Bookmark, BookmarkTranscript } from "@prisma/client";
 
 import { bookmarkHref } from "@/lib/content/links";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";
 import { prisma } from "@/lib/prisma";
+import { timeHash, type TranscriptSegment } from "@/lib/transcription/format";
+import { segmentsFromJson } from "@/lib/transcription/parse";
 
 import { bookmarkHost } from "./url";
+import { youtubeVideoId } from "./youtube";
 
 /** Überschrift des Abschnitts mit dem abgerufenen Seitentext (Chunk-`heading`). */
 export const PAGE_CONTENT_HEADING = "Seiteninhalt";
@@ -54,28 +57,52 @@ export function bookmarkIndexDocument(b: IndexFields): string {
   return `${own}\n\n# ${PAGE_CONTENT_HEADING}\n\n${neutralizeMarkdown(page.join("\n\n"))}`;
 }
 
-/** Stand des Index: Änderung durch Personen ODER neuer Abruf (der `updatedAt` bewusst nicht setzt). */
-function indexStamp(b: Pick<Bookmark, "updatedAt" | "fetchedAt">): Date {
-  return b.fetchedAt && b.fetchedAt > b.updatedAt ? b.fetchedAt : b.updatedAt;
+type StampFields = Pick<Bookmark, "updatedAt" | "fetchedAt"> & { transcript: { fetchedAt: Date | null } | null };
+
+/**
+ * Stand des Index: Änderung durch Personen, neuer Abruf der Zielseite oder
+ * neues YouTube-Transkript (alle Abrufe setzen `updatedAt` bewusst nicht).
+ */
+function indexStamp(b: StampFields): Date {
+  let at = b.updatedAt;
+  for (const d of [b.fetchedAt, b.transcript?.fetchedAt]) if (d && d > at) at = d;
+  return at;
+}
+
+/**
+ * Abschnitte des YouTube-Transkripts (lib/bookmarks/transcript.ts) — nur,
+ * wenn es zum Video der aktuellen Adresse gehört. Ohne Rechteprüfung.
+ */
+export function indexableTranscript(b: { url: string; transcript: Pick<BookmarkTranscript, "videoId" | "text" | "segments"> | null }): TranscriptSegment[] | null {
+  const t = b.transcript;
+  if (!t || t.text === null || t.videoId !== youtubeVideoId(b.url)) return null;
+  const segments = segmentsFromJson(t.segments);
+  return segments.length ? segments : null;
 }
 
 export const bookmarkSource: SourceProvider = {
   type: "BOOKMARK",
   label: "Link",
   async load(id): Promise<LoadedSource | null> {
-    const b = await prisma.bookmark.findUnique({ where: { id } });
+    const b = await prisma.bookmark.findUnique({ where: { id }, include: { transcript: true } });
     if (!b) return null;
+    const transcript = indexableTranscript(b);
     return {
       projectId: b.projectId,
       topicId: b.topicId,
       updatedAt: indexStamp(b),
       title: b.title,
-      metadata: { host: bookmarkHost(b.url), version: b.version, ...(b.contentText ? { fetched: true } : {}) },
+      metadata: { host: bookmarkHost(b.url), version: b.version, ...(b.contentText ? { fetched: true } : {}), ...(transcript ? { transcript: true } : {}) },
       document: { format: "markdown", text: bookmarkIndexDocument(b) },
+      // Transkript als eigene Chunks mit Zeitmarke („Transkript bei 1:23“).
+      ...(transcript ? { transcript } : {}),
     };
   },
   async scope(id, db) {
-    const b = await (db ?? prisma).bookmark.findUnique({ where: { id }, select: { projectId: true, topicId: true, updatedAt: true, fetchedAt: true } });
+    const b = await (db ?? prisma).bookmark.findUnique({
+      where: { id },
+      select: { projectId: true, topicId: true, updatedAt: true, fetchedAt: true, transcript: { select: { fetchedAt: true } } },
+    });
     return b ? { projectId: b.projectId, topicId: b.topicId, updatedAt: indexStamp(b) } : null;
   },
   async describe(ids) {
@@ -89,5 +116,10 @@ export const bookmarkSource: SourceProvider = {
         { title: b.title, href: bookmarkHref({ projectSlug: b.project.slug, topicSlug: b.topic?.slug }, b.id), projectId: b.projectId, topicId: b.topicId },
       ]),
     );
+  },
+  // Treffer im Transkript führen zur Stelle auf der Detailseite (#t=…); von
+  // dort öffnet die Zeitmarke das Video bei YouTube.
+  describeChunk(desc, { metadata }) {
+    return typeof metadata.time === "number" ? { title: desc.title, href: `${desc.href}${timeHash(metadata.time)}` } : { title: desc.title, href: desc.href };
   },
 };

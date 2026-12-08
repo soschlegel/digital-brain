@@ -29,7 +29,7 @@ import { NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";
 
-import { chunkDocument, passageText, type TextChunk } from "./chunk";
+import { chunkDocument, chunkTranscript, passageText, type TextChunk } from "./chunk";
 import { embedPassages, toVectorLiteral } from "./embedder";
 import { getSource, type SourceType } from "./sources";
 
@@ -141,6 +141,7 @@ export async function runIndexJob(sourceType: SourceType, sourceId: string, opts
       unsupported = loaded.unsupported;
     } else {
       const chunks = chunkDocument(loaded.document);
+      if (loaded.transcript?.length) chunks.push(...chunkTranscript(loaded.transcript));
       // Automatisch erzeugte Kurzfassung (lib/llm) als eigener, gekennzeichneter Abschnitt.
       const summary = await summaryChunkText(sourceType, sourceId);
       if (summary) chunks.push({ content: summary, heading: [SUMMARY_HEADING] });
@@ -214,6 +215,7 @@ async function insertChunks(
         ...(c.heading ? { heading: c.heading } : {}),
         ...(c.lineStart !== undefined ? { lineStart: c.lineStart, lineEnd: c.lineEnd ?? c.lineStart } : {}),
         ...(c.page !== undefined ? { page: c.page } : {}),
+        ...(c.time !== undefined ? { time: c.time } : {}),
         ...(loaded.metadata ? { source: loaded.metadata } : {}),
       };
       return Prisma.sql`(${randomUUID()}, ${sourceType}::"ChunkSourceType", ${sourceId}, ${c.heading?.join(" > ") ?? null}, ${scope.projectId}, ${scope.topicId}, ${i + j}, ${c.content}, ${JSON.stringify(metadata)}::jsonb, ${toVectorLiteral(c.vector)}::vector)`;

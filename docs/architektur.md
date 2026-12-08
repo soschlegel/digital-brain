@@ -23,9 +23,13 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Grafiken | Mermaid (Text, KI-tauglich) und Excalidraw (freies Zeichnen), beide versioniert. |
 | Transfer | Drag & Drop von Dateien/Texten, sofort auf den anderen Geräten sichtbar (WebSocket, kein P2P). |
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
+| Private Projekte | Der Eigentümer kann ein Projekt privat schalten. Dann sieht selbst ein Admin nur, DASS es das Projekt gibt (Name, Eigentümer, Anlagedatum), und kann es nach Bestätigung durch den Projektnamen löschen — alle Inhalte bleiben ihm verborgen, außer er ist ausdrücklich Mitglied. Schutz in der Anwendung, keine Verschlüsselung (Betreiber von Server und zugewiesenen KI-Endpunkten bleiben außen vor). |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
 | Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit, die App führt nur einen Index. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
+| Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
+| Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
+| Öffentliche Teilen-Links | Notizen und gespeicherte Links über `/s/<token>` an Dritte ohne Konto zeigen (Issue #96): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Anlegen darf, wer bearbeiten darf (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -223,9 +227,13 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
   share/        Teilen-Ziel: multipart-Leser, kurzlebige Zwischenablage
+  shares/       Öffentliche Teilen-Links: Token/Passwort/Cookie, Dienste, enger öffentlicher Lesepfad
   pwa/          Service Worker (Quelltext, ausgeliefert unter /sw.js)
   jobs/         Warteschlange
   projects/     Projekte, Topics, Mitglieder (Dienste)
+  export/       Export als ZIP (Plan, sichere Namen, Verweise, Einträge, Archiv als Stream)
+  github-backup/ Sicherung nach GitHub (Ziel, Prüfung über die API, Lauf mit git)
+  mail/         Posteingang: IMAP (imapflow), Mail zerlegen (mailparser), Ordner, Übernahme als Notiz
   users/        Nutzerverwaltung (Admin)
 mcp/            MCP-Server und Werkzeuge
 worker/         Worker-Prozess (handlers/<bereich>.ts je Bereich)
@@ -243,7 +251,8 @@ e2e-doku/       Screenshots für Doku und Hilfe (eigene Konfiguration)
 Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 `files/` (Uploads, nach Inhalts-Hash), `repos/` (Bare-Repos `<id>.git`),
 `drops/` (Transfer), `teilen/` (Geteiltes bis zur Bestätigung, höchstens
-30 Minuten), in Produktion daneben `postgres/`. Statische Dateien
+30 Minuten), `github-sicherung/` (Arbeitsordner der Sicherung nach GitHub,
+nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische Dateien
 (Icons, Offline-Seite) liegen unter `public/` im Image.
 
 ## Datenmodell (Überblick)
@@ -255,11 +264,13 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   `totpLastStep`, `mfaFailedAttempts`, `mfaLockedUntil`, `Session.mfaVerifiedAt`,
   **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`,
   `mcp.connectorUrl`).
-- **Project** (`slug`, `name`, `description`, `ownerId`),
+- **Project** (`slug`, `name`, `description`, `ownerId`, `isPrivate`),
   **Topic** (`projectId`, `slug`, `name`, `description`).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
-  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`) mit **ApiKeyScope**
+  `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`,
+  `topicCreate`: darf per MCP Topics anlegen, `repoWrite`: darf per MCP in
+  eigene Repos committen, beide Standard aus) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
@@ -318,6 +329,17 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
   je Endpunkt, Tag, Funktion), **SourceSummary** (Kurzfassung und
   Stichworte je Quelle und Herkunft `LLM` | `RULES`, LLM hat Vorrang)
   ([komponenten/llm.md](komponenten/llm.md)).
+- **GithubBackupTarget** (je Projekt bzw. Topic höchstens eins über
+  `placeKey`: Repo-Besitzer und -Name, Branch, Token verschlüsselt,
+  einrichtende Person, Status `NEVER` | `OK` | `FAILED`, letzter Lauf mit
+  Commit, Fehler und ausgelassenen Dateien;
+  [komponenten/github-sicherung.md](komponenten/github-sicherung.md)).
+- **MailAccount** (je Nutzer bis zu 5, je Postfach eindeutig: Bezeichnung, Host, Port, Benutzer, Passwort
+  verschlüsselt, gewählte Ordner als JSON, Prüfwert des Postfachs, letzter Fehler),
+  **MailImport** (Zuordnung „übernommen → Notiz“ nur als Prüfwerte, Kaskade mit
+  der Notiz); Mail-Inhalte liegen nie in der Datenbank
+  ([komponenten/posteingang.md](komponenten/posteingang.md)).
+- **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig — das Token selbst nie), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -325,8 +347,12 @@ Persistente Daten liegen unter **einem** Pfad `DATA_DIR`:
 Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
 ändern) < `MANAGER` (zusätzlich Mitglieder, Einstellungen, Löschen).
 
-1. `ADMIN` (Instanz) und der Eigentümer eines Projekts haben überall
-   `MANAGER`.
+1. Der Eigentümer eines Projekts hat überall `MANAGER`, ebenso `ADMIN`
+   (Instanz) — aber nur in **nicht privaten** Projekten. In einem privaten
+   Projekt zählt ein Admin wie jeder andere Nutzer (nur Eigentum oder
+   eingetragene Rolle); er sieht es nur in der Verwaltung mit Name,
+   Eigentümer und Anlagedatum und darf es dort nach Namensbestätigung
+   löschen. Privat schalten darf nur der Eigentümer.
 2. Für ein Topic gilt die **Topic-Rolle**, falls gesetzt (darf höher oder
    niedriger sein, auch `NONE`), sonst die **Projekt-Rolle**.
 3. Für Inhalte direkt am Projekt (ohne Topic) gilt die Projekt-Rolle.
@@ -340,6 +366,9 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    über Web, er wird Eigentümer). Topics anlegen/löschen ist
    Projektverwaltung; Topic bearbeiten und Topic-Mitglieder verwalten
    braucht die wirksame Topic-Rolle `MANAGER`. Unsichtbares antwortet 404.
+7. Archivierte Projekte (höchstens `VIEWER`) und 8. öffentliche
+   Teilen-Links (anlegen ab `EDITOR`, privat nur Eigentümer, nur Web): siehe
+   [komponenten/rechte.md](komponenten/rechte.md).
 
 Jede Rechteentscheidung läuft über `lib/access` — Seiten, Route-Handler,
 MCP, Git-HTTP und WebSocket fragen dort an, nie direkt die Tabellen. Auch
@@ -459,6 +488,58 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
   Größengrenze, ohne Binärdateien und `node_modules` u. ä.), dateiweise und
   inkrementell nach Blob-Id. Details und Sicherheitsregeln:
   [komponenten/git.md](komponenten/git.md).
+
+### Export als ZIP
+Projekt (mit allen lesbaren Topics) oder Topic als ZIP herunterladen, ohne
+die App nutzbar: Notizen als Markdown mit YAML-Kopf, Dateien im Original,
+Links (`links.md`/`links.json`), Grafiken als Quelltext, `aufgaben.md`,
+`repos.md` (nur Clone-Adressen), `README.md`. Interne Verweise werden über
+den Verweis-Parser auf relative Pfade im ZIP umgeschrieben. Nur Web-Sitzung
+(kein API-Key, kein MCP), ab `VIEWER`, nur Lesbares (`readableWhere`),
+AuditLog, Ratenbegrenzung. Erzeugt als Stream mit `yazl` (Einträge erst bei
+Bedarf geöffnet, Gegendruck, Abbruch schließt alles); Grenzen für Größe und
+Zahl der Einträge vor dem Start. Keine Sicherung. Details:
+[komponenten/export.md](komponenten/export.md).
+
+### Sicherung nach GitHub
+Je Projekt bzw. Topic ein Ziel: ein **privates** github.com-Repo mit Branch
+und fein abgestuftem Token (verschlüsselt). Inhalt wie der Export (dieselbe
+Eintragsliste `exportEntries`, Rechte der einrichtenden Person zum Zeitpunkt
+des Laufs), als Commit nur bei Änderungen, Push ohne Force. Vor jedem Push
+prüft die GitHub-API, dass das Repo privat ist und das Token schreiben darf.
+Einrichten nur Verwalter über die Web-Sitzung (privat: Eigentümer);
+auslösen ab `EDITOR` per Knopf oder MCP (`backup_to_github`), entprellt über
+den Job `github.backup` im Worker. Kein Zeitplan, kein Rückweg, keine
+anderen Anbieter. Details:
+[komponenten/github-sicherung.md](komponenten/github-sicherung.md).
+
+### Posteingang
+Ist er eingeschaltet, verbindet jede Person unter Einstellungen bis zu 5 Postfächer
+(IMAP, nur TLS: 993 oder STARTTLS-Pflicht auf 143, nur öffentliche Server —
+dieselbe SSRF-Prüfung wie der Link-Abruf, Verbindung zur geprüften Adresse)
+und wählt Ordner bzw. Labels. Liste und Mail holt der **Server live** beim
+Aufruf (harte Zeitlimits, Liste höchstens 5 Minuten im Arbeitsspeicher; der
+Worker ist nicht beteiligt), nur per `EXAMINE`/`BODY.PEEK`. Mails erscheinen
+nur als Text. „Übernehmen“ legt über `createFile`/`createNote` eine Notiz und
+Dateien am gewählten Ort an. Alle Postfächer stehen in einer Liste; jedes wird parallel
+und für sich abgerufen, ein nicht erreichbares blockiert die anderen nicht. Nur
+Web-Sitzung, nur eigene Postfächer. Details:
+[komponenten/posteingang.md](komponenten/posteingang.md).
+
+### Öffentliche Teilen-Links
+Wer eine Notiz bzw. einen gespeicherten Link bearbeiten darf (privat: nur
+der Eigentümer; nur Web-Sitzung; Regel 8 in `lib/access`), erzeugt eine
+Adresse `/s/<token>` (256 Bit, gespeichert nur als SHA-256, einmal
+angezeigt), optional mit Passwort (scrypt, Cookie nur für diesen Link) und
+Ablauf. Die Seite liegt außerhalb des App-Rahmens, in `PUBLIC_PATHS` nur
+dieses eine Segment; sie lädt über einen eigenen, engen Lesepfad
+(`lib/shares/public.ts`) genau das eine Objekt, interne Verweise werden Text,
+Bilder/Anhänge nur, wenn der aktuelle Text sie einbindet und sie am selben
+Ort liegen. Jeder ungültige Fall liefert dieselbe 404; Abrufe, Fehlschläge
+und Passwortversuche sind je Client begrenzt. Verschieben, Privat-Schalten
+(fremde Links), Sperren des Erstellers und Löschen beenden Links; Archiv
+nicht. `noindex`, kein Referrer, `no-store`, CSP ohne Ausnahme. Details und
+Bedrohungsmodell: [komponenten/teilen-links.md](komponenten/teilen-links.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint

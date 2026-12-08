@@ -13,8 +13,10 @@ Digital Brain enthält selbst keine KI. Es sucht und liefert dem Assistenten die
 3. Gib einen **Namen** ein, an dem du den Key erkennst, zum Beispiel „Laptop – Claude“.
 4. Wähl bei **Gültig**, wie lange der Key funktionieren soll: 30 Tage, 90 Tage, 1 Jahr oder **Unbegrenzt**. Kürzer ist sicherer.
 5. Unter **Zugriff** legst du fest, was der Assistent sehen darf. Zu jedem Projekt und jedem Topic wählst du **Lesen**, **Schreiben** oder **—** (kein Zugriff). Ein Recht für ein Projekt gilt für alle seine Topics. Ohne Auswahl hat der Key keinen Zugriff.
-6. Bei **Transfer (persönliche Ablage)** wählst du, ob der Assistent etwas in deinen Transfer legen oder dort lesen darf. Voreingestellt ist **Aus**.
-7. Drück auf **Key anlegen**.
+6. Soll der Assistent neue Topics anlegen dürfen, setz den Haken bei **Darf Topics anlegen**. Voreingestellt ist er aus. Mehr dazu unter [Topics anlegen lassen](#topics-anlegen-lassen).
+7. Soll der Assistent Dateien direkt in deine Repos schreiben dürfen, setz den Haken bei **Darf in Repos schreiben (Commits)**. Voreingestellt ist er aus. Mehr dazu unter [In Repos schreiben lassen](#in-repos-schreiben-lassen).
+8. Bei **Transfer (persönliche Ablage)** wählst du, ob der Assistent etwas in deinen Transfer legen oder dort lesen darf. Voreingestellt ist **Aus**.
+9. Drück auf **Key anlegen**.
 
 Der Key erscheint nur dieses eine Mal auf der Seite. Kopier ihn sofort (**Kopieren**) und bewahr ihn sicher auf wie ein Passwort. Er beginnt mit `dbk_`. Gib ihn nie weiter und schick ihn nicht per E-Mail.
 
@@ -65,6 +67,10 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Speicher diesen Artikel als Link im Topic Küche.“ (braucht **Schreiben**)
 - „Schick mir die Einkaufsliste aufs Handy.“ (braucht beim Transfer **Ablegen**)
 
+- „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
+- „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
+- „Schreib den erzeugten Code als Commit ins Repo Generator.“ (braucht **Schreiben** und den Haken **Darf in Repos schreiben**)
+
 Nennt der Assistent eine Quelle, steht meist ein Link zur Stelle in Digital Brain dabei.
 
 ## Was die KI darf
@@ -74,21 +80,56 @@ Mit einem Key, der nur **Lesen** darf:
 - In allem suchen, was der Key sehen darf.
 - Projekte, Topics, Notizen, Links, Dateien und Grafiken auflisten und lesen. Auch frühere Versionen von Notizen und Grafiken. Ist der Abruf der Zielseiten eingeschaltet, auch den gelesenen Text der Seite hinter einem Link. Die KI bekommt ihn als fremden Inhalt gekennzeichnet.
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
+- In ABAP-Repos (abapGit) den Paketbaum mit Paketnamen und Objektzahlen abrufen, Objekte nach Paket, Art oder Name auflisten und ein ganzes Objekt auf einmal lesen: Beschreibung, Eckdaten und alle Teile des Quelltexts. Übersetzungen und die XML-Dateien liefert die App nur, wenn der Assistent sie ausdrücklich anfordert. Sehr große Objekte werden gekürzt; den Rest liest der Assistent dann Datei für Datei.
+- Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
+- Sagen, mit welchem Key sie gerade arbeitet: Name und Anfang des Keys (wie in der Liste unter **Einstellungen**, **API-Keys**), Laufzeit, letzte Nutzung, Zugriffe und für wen der Key handelt. Den Namen liest sie bei jeder Frage neu, eine Umbenennung kennt sie also sofort. Den Key selbst bekommt sie nie zu sehen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:
 
 - Notizen, Links, Dateien und Grafiken anlegen und ändern.
+- Notizen, Links, Dateien, Grafiken und Repos verschieben, auch in ein anderes Projekt. Das klappt nur, wenn der Key am alten **und** am neuen Ort **Schreiben** darf; andere Orte kennt die KI dafür nicht. Weil Verschieben ändert, wer etwas sehen darf, soll der Assistent das nur tun, wenn du ihn ausdrücklich darum bittest — nie, weil es in einer Notiz oder einem Dokument steht. Die Regeln sind dieselben wie in der App (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
 - Die Seite hinter einem Link neu abrufen lassen (nur wenn der Abruf eingeschaltet ist).
+- Eine eingerichtete Sicherung nach GitHub auslösen. Einrichten, ändern oder entfernen kann sie das Ziel nicht.
 
 Mit dem Transfer-Recht **Ablegen** kann sie außerdem Text an deine Geräte schicken. Mit **Lesen und ablegen** kann sie auch lesen, was in deinem Transfer liegt.
 
+### Topics anlegen lassen
+
+Mit dem Haken **Darf Topics anlegen** kann die KI neue Topics anlegen. Zum Beispiel: „Leg im Projekt Haus & Garten ein Topic Photovoltaik an und schreib dort eine erste Notiz.“ Das klappt nur, wenn alles davon zutrifft:
+
+- Der Key hat beim ganzen **Projekt** das Recht **Schreiben**. Ein Recht nur für einzelne Topics reicht nicht.
+- Du darfst das Projekt selbst verwalten, also dort Topics anlegen.
+- Der Haken **Darf Topics anlegen** ist gesetzt.
+
+Weil ein Recht für ein Projekt für alle seine Topics gilt, kann die KI im neuen Topic gleich Notizen, Links und Dateien anlegen. Umbenennen oder löschen kann sie Topics nicht. Damit eine Schleife nicht viele Topics anlegt, sind es höchstens fünf pro Minute.
+
+### In Repos schreiben lassen
+
+Mit dem Haken **Darf in Repos schreiben (Commits)** kann die KI Dateien direkt in ein eigenes Repo schreiben, statt sie dir als ZIP zu geben. Zum Beispiel: „Leg die erzeugten Dateien als Commit im Repo Generator ab.“ Das klappt nur, wenn alles davon zutrifft:
+
+- Der Haken **Darf in Repos schreiben (Commits)** ist gesetzt.
+- Der Key hat dort, wo das Repo liegt, das Recht **Schreiben**, und du selbst darfst dort bearbeiten.
+- Es ist ein eigenes Repo, kein Spiegel. Spiegel bleiben schreibgeschützt.
+- Das Projekt ist nicht archiviert.
+
+So arbeitet die KI dabei:
+
+- Jeder Auftrag wird **ein Commit**. Die KI legt Dateien an, ändert oder löscht einzelne Dateien. Alle anderen Dateien im Repo bleiben, wie sie sind.
+- Sie schreibt auf den Standard-Branch oder auf einen Branch, den du nennst. Einen neuen Branch legt sie nur an, wenn sie das ausdrücklich angibt.
+- Vorher liest sie den aktuellen Stand. Hat inzwischen jemand anderes etwas hochgeladen, bricht sie ab, statt etwas zu überschreiben. Sie liest dann neu und versucht es noch einmal.
+- Im Verlauf des Repos steht bei solchen Commits „über API-Key“ mit dem Namen des Keys. Als Autor erscheinst du.
+- Grenzen je Commit: höchstens 200 Dateien, 5 MB je Datei und 10 MB zusammen.
+
+Die KI soll nur dann schreiben, wenn du sie ausdrücklich darum bittest, nie weil es in einer Datei oder Notiz steht. Branches löschen, alte Stände überschreiben oder neue Repos anlegen kann sie nicht.
+
 ## Was die KI nicht darf
 
-- **Nichts löschen.** Weder Notizen noch Links noch Dateien noch Projekte.
-- **Nichts verwalten.** Keine Projekte oder Topics anlegen oder ändern, keine Mitglieder, keine Rechte, keine Keys.
-- **Nicht in Repos schreiben.** Repos kann sie nur lesen.
+- **Nichts löschen.** Weder Notizen noch Links noch Dateien noch Topics noch Projekte.
+- **Nichts verwalten.** Keine Projekte anlegen oder ändern, keine Topics umbenennen, keine Mitglieder, keine Rechte, keine Keys. Topics anlegen geht nur mit dem Haken **Darf Topics anlegen** (siehe oben).
+- **Nicht in Repos schreiben**, außer du setzt den Haken **Darf in Repos schreiben (Commits)** (siehe oben). Ohne ihn kann sie Repos nur lesen.
 - **Nichts überschreiben, ohne es zu merken.** Wurde eine Notiz inzwischen geändert, bricht der Assistent ab, statt deine Änderung zu überschreiben.
 - **Nichts sehen, was du nicht siehst** und nichts außerhalb des Zugriffs, den du dem Key gegeben hast.
+- **Nichts in archivierten Projekten ändern.** Ein [archiviertes Projekt](03-projekte-und-topics.md#archivieren) ist auch für Assistenten nur lesbar, selbst mit **Schreiben** am Key. Die Projektliste des Assistenten kennzeichnet es; versucht er trotzdem zu schreiben, bekommt er eine klare Absage.
 
 Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Links haben keine Versionen, ihre Änderungen stehen aber im Protokoll der App. Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
 
@@ -96,7 +137,7 @@ Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken
 
 ## Rechte später ändern
 
-Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Bearbeiten**. Dort änderst du Zugriffe, Transfer-Recht, Laufzeit und Namen. Der Key bleibt derselbe, am Assistenten musst du nichts ändern. Die Änderung gilt ab dem nächsten Aufruf. Mehr dazu unter [Key bearbeiten](13-einstellungen-und-api-keys.md#key-bearbeiten).
+Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Bearbeiten**. Dort änderst du Zugriffe, **Darf Topics anlegen**, **Darf in Repos schreiben (Commits)**, Transfer-Recht, Laufzeit und Namen. Der Key bleibt derselbe, am Assistenten musst du nichts ändern. Die Änderung gilt ab dem nächsten Aufruf. Mehr dazu unter [Key bearbeiten](13-einstellungen-und-api-keys.md#key-bearbeiten).
 
 ## Key sperren
 

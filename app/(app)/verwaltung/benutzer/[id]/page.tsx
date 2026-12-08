@@ -7,7 +7,7 @@ import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components
 import { requireAdminPage } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors";
 import { getUserAssignments } from "@/lib/users/assignments";
-import { getUser } from "@/lib/users/service";
+import { getUser, getUserDeletionCheck } from "@/lib/users/service";
 
 import { resetUserTopicOverridesAction, setUserProjectRoleAction, setUserTopicRoleAction } from "../../actions";
 import { UserControls } from "../user-controls";
@@ -31,10 +31,11 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const actor = await requireAdminPage();
   const user = await loadUser(actor, id);
   const access = await getUserAssignments(actor, user.id);
+  const deletion = await getUserDeletionCheck(actor, user.id);
   const self = user.id === actor.userId;
 
   // Für den Client nur, was die Liste braucht (keine Map, keine Dates).
-  const projects: AssignmentProject[] = access.map((p) => ({
+  const projects: AssignmentProject[] = access.projects.map((p) => ({
     id: p.project.id,
     name: p.project.name,
     slug: p.project.slug,
@@ -80,9 +81,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           </dd>
         </dl>
         <div className="flex flex-wrap items-center gap-3">
-          <UserControls user={user} self={self} />
+          <UserControls user={user} self={self} deletion={deletion} onDetailPage />
         </div>
-        {self && <p className="text-xs text-muted">Dich selbst kannst du nicht sperren.</p>}
+        {self && <p className="text-xs text-muted">Dich selbst kannst du weder sperren noch löschen.</p>}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -95,8 +96,15 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         </div>
         {user.role === "ADMIN" && (
           <p className="rounded-md border border-line bg-accent-50 p-3 text-sm" data-testid="assignment-admin-note">
-            {self ? "Du bist" : "Diese Person ist"} Admin und hat deshalb in jedem Projekt und Topic <strong>Verwalten</strong>. Was du hier einträgst, gilt erst,
-            wenn die Rolle wieder <strong>Nutzer</strong> ist.
+            {self ? "Du bist" : "Diese Person ist"} Admin und hat deshalb in jedem Projekt und Topic <strong>Verwalten</strong> — außer in privaten Projekten.
+            Was du hier einträgst, gilt erst, wenn die Rolle wieder <strong>Nutzer</strong> ist (in privaten Projekten sofort).
+          </p>
+        )}
+        {access.hiddenPrivateCount > 0 && (
+          <p className="rounded-md border border-line p-3 text-sm" data-testid="assignment-private-note">
+            Dazu {access.hiddenPrivateCount === 1 ? "kommt 1 privates Projekt" : `kommen ${access.hiddenPrivateCount} private Projekte`}, in{" "}
+            {access.hiddenPrivateCount === 1 ? "dem" : "denen"} {self ? "du" : "diese Person"} Zugang {self ? "hast" : "hat"}. Private Projekte erscheinen hier
+            nicht: Ihre Inhalte, Topics und Mitglieder sieht nur, wer selbst dazugehört. Rollen dort vergeben Eigentümer und Verwalter des Projekts.
           </p>
         )}
         {user.status === "BLOCKED" && (

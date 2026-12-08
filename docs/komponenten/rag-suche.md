@@ -57,7 +57,16 @@ Zeichen, Überlappung bis 200 Zeichen (ganze Absätze/Sätze vom Ende des
 vorigen Chunks). Markdown: an Überschriften (außerhalb von Code-Blöcken),
 Überschriftenpfad in `metadata.heading`. Code: ~1000 Zeichen bzw.
 höchstens 80 Zeilen, bevorzugt an Leerzeilen, 4 Zeilen Überlappung,
-`metadata.lineStart/lineEnd`. PDF: je Seite, `metadata.page`. Eingebettet
+`metadata.lineStart/lineEnd`. PDF: je Seite, `metadata.page`. Transkript
+einer Audio-/Videodatei (Format `transcript`, [transkription.md](transkription.md)):
+Abschnitte zu ~1200 Zeichen zusammengefasst, `metadata.time` = Beginn in
+Sekunden; die Datei-Quelle hängt im Treffer `#t=<s>` an den Link
+(`describeChunk`), die Position heißt „Transkript bei m:ss“. Ein Link mit
+YouTube-Transkript liefert neben seinem Markdown-Dokument die Abschnitte im
+Feld `transcript` von `LoadedSource`; `runIndexJob` hängt deren Chunks
+(`chunkTranscript`, mit `time`) hinten an, die Link-Quelle setzt im Treffer
+ebenfalls `#t=<s>` ([links.md](links.md#youtube-untertitel)). Die
+Kurzfassung bekommt den Transkript-Text mit. Eingebettet
 wird `passage: <Titel > Überschriften>\n<Inhalt>`; gespeichert wird nur
 der Inhalt (Volltext und Ausschnitt).
 
@@ -137,10 +146,66 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
 **Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
 Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen
 „Aus dem Text der abgerufenen Zielseite“, Treffer aus der Kurzfassung „Aus der automatisch erzeugten Kurzfassung“).
+Nur die Darstellung bereitet auf (`lib/rag/excerpt.ts`, rein; API und MCP
+liefern `snippet`/`content` unverändert): je Quelle eine Karte
+(`groupHits`, Schlüssel Art + Kennung + Titel, also Repo-Dateien getrennt),
+bester Treffer oben, weitere Fundstellen als kurze Zeilen mit eigenem
+Sprungziel (Notizen: Anker der letzten Überschrift `#abschnitt-…`, Repos:
+Datei und Zeilen); Auszug aus `content` — bei Notizen, Links und
+`.md`-Dateien ohne Markdown-Zeichen (`markdownToPlain`: Überschriften,
+Listen, Aufgabenboxen, Betonung, Links, Tabellen; Codeblöcke als „[Code]“,
+Mermaid als „[Diagramm]“), dann um das erste Suchwort gekürzt; Suchwörter
+per `highlightParts` in `<mark>` (nur Textknoten, kein
+`dangerouslySetInnerHTML`); „Relevanz · Bedeutung · Wortlaut“ hinter
+„Details“.
 Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber der
 Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).
+
+## Schnellwechsler
+
+Springen statt suchen (Strg/⌘+K, `/` außerhalb von Eingabefeldern, Knopf
+„Suchen oder springen …“ in der Seitenleiste, Lupe am Handy):
+`components/shell/quick-switcher.tsx`, einmal im App-Layout.
+
+- **Bedienung:** modaler `<dialog>` (Browser hält den Fokus darin, Escape
+  schließt, Fokus zurück zum Auslöser; am Handy Vollbild). Eingabe
+  `role="combobox"` mit `aria-controls`/`aria-activedescendant`, Liste
+  `role="listbox"` mit Gruppen (`role="group"`, beschriftet) und Zeilen
+  `role="option"`/`aria-selected`. Pfeiltasten (umlaufend), Enter, Klick.
+  Leeres Feld: „Zuletzt besucht“ (eigene `PlaceVisit`, jüngste zuerst,
+  höchstens sechs) und die Bereiche.
+- **Editor hat Vorrang:** Strg+K in CodeMirror ist „Link einfügen“ (der
+  Editor ruft `preventDefault`); zusätzlich ignoriert der Schnellwechsler
+  Strg+K aus bearbeitbaren Flächen. `/` nur außerhalb von Eingabefeldern.
+- **Treffer im Browser** (`lib/navigation/switcher.ts`, rein): Projekte und
+  Topics aus den schon geladenen Daten der Seitenleiste (Topic auch über
+  „Projekt Topic“), Seiten der App (alle Bereiche — auch ausgeblendete —,
+  Neuigkeiten, alle erlaubten Einstellungs- und Verwaltungsseiten samt
+  Stichworten). Wortanfang vor Wortmitte, je Gruppe höchstens sechs.
+- **Titel vom Server:** `GET /api/schnellwechsler?q=` (ab zwei Zeichen,
+  180 ms entprellt, ältere Anfragen abgebrochen) →
+  `quickSwitchSearch` (`lib/navigation/quick-switch.ts`): zod (2–100
+  Zeichen), nur Web-Sitzung (`requireActor`; API-Key-Akteure lehnt der
+  Dienst zusätzlich ab), Ratenbegrenzung `lookup`, Filter `readableWhere`.
+  Je Art (Notiz, Datei, Link, Grafik, Repo) eine Abfrage
+  `ILIKE '%…%'` auf Titel bzw. Name, `LIMIT 4`, zuletzt geänderte zuerst;
+  `%`, `_` und `\` werden maskiert. Gestützt durch Trigramm-GIN-Indizes
+  (`pg_trgm`, Migration `20261220100000_einstellungen_navigation`). Kein
+  Einbettungsmodell, kein Volltext — die letzte Zeile „Volltextsuche nach
+  ‚…‘“ führt zu `/suche?q=…`. Kosten je Tastendruck nach dem Entprellen:
+  fünf kleine Indexabfragen plus die Rechte (`readableWhere`).
+- **Ausgabe:** Typ, Titel, Ort („Projekt › Topic“), Adresse der Seite,
+  Farbe und Symbol des Projekts. Titel sind Nutzereingaben und werden nur
+  als Text gerendert.
+- **Tests:** `tests/db/quick-switch.db.test.ts` (eigene Titel, Mitglied
+  ohne Topic-Recht, Fremde, privates Projekt auch für Admins, alle Arten,
+  Platzhalter als Text, Grenze je Art, Eingabeprüfung, API-Key abgelehnt),
+  `tests/misc/preferences.test.ts` (Treffer aus der Navigation),
+  `e2e/schnellwechsler.spec.ts` (Projekt, Topic, Seite, Notiz per Tastatur,
+  Volltextsuche, Escape mit Fokus zurück, zweite Person findet nichts, 401
+  ohne Sitzung, Editor behält Strg+K, `/`, Handy-Vollbild).
 
 **Weitere Dienste** (`lib/rag/indexing.ts`): `requestIndex`, `removeIndex`,
 `moveIndex`, `runIndexJob`, `getIndexStatuses(type, ids)`,
@@ -148,11 +213,23 @@ Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 
 **Tests:** `tests/rag/chunk-extract.test.ts`, `tests/rag/search-pure.test.ts`
-(RRF, Anfrage, Ausschnitt), `tests/db/content-rag.db.test.ts`
+(RRF, Anfrage, Ausschnitt), `tests/rag/excerpt.test.ts` (Markdown entfernen,
+Hervorheben, Bündeln, Anker), `tests/db/content-rag.db.test.ts`
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
 Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
 Anfrage liefert nichts, ohne Schwelle schon; Titel im Volltext),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
-Fragen ohne Treffer, zweiter Nutzer ohne Recht), `e2e/grafiken-suche.spec.ts`
+Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
+Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`
 (Mermaid-Grafik mit eindeutigem Begriff: nach der Indexierung gefunden,
 Treffer führt zur Grafik).
+
+## Archiv und Ausgeblendetes
+
+Filter „Ort“ der Suchseite ist die Ortswahl (`SearchPlaceFilter`, schreibt
+weiter `projekt` und `topic`). „Archiv einschließen“ (Standard an; nur ein
+abgeschicktes Formular ohne Haken schließt aus, `search({
+excludeProjectIds })`): Treffer aus archivierten und selbst ausgeblendeten
+Projekten bleiben auffindbar, sind gekennzeichnet („archiviert“,
+„ausgeblendet“) und stehen hinter den übrigen — so findet man altes Wissen,
+ohne dass es laufende Arbeit verdrängt.

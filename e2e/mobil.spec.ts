@@ -12,7 +12,7 @@ import path from "node:path";
 import { devices, expect, request as apiRequest, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, HOME_URL, inviteUser, loginAsAdmin, devLogin, uid } from "./support/helpers";
+import { createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, pickPlace, sections, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({
@@ -57,13 +57,15 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Projekte", "Suche", "Transfer"]) {
+  for (const label of ["Übersicht", "Notizen", "Neu", "Suche"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
-  await bar.getByRole("link", { name: "Transfer" }).tap();
+  // Fünf Einträge, „Neu“ in der Mitte; Transfer steht unter „Mehr“ (und in der Schublade).
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  await bar.getByText("Mehr").tap();
+  await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" }).tap();
   await expect(page).toHaveURL(/\/transfer$/);
-  await expect(bar.getByRole("link", { name: "Transfer" })).toHaveAttribute("aria-current", "page");
   await bar.getByText("Mehr").tap();
   await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Einstellungen" }).tap();
   await expect(page).toHaveURL(/\/einstellungen/);
@@ -108,7 +110,7 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   // Notiz im mobilen Editor anlegen
   await page.goto("/projekte");
   await page.getByRole("link", { name }).first().tap();
-  await page.getByRole("link", { name: "Notizen" }).first().tap();
+  await sections(page).getByRole("link", { name: "Notizen" }).tap();
   await page.getByRole("link", { name: /Neue Notiz/ }).first().tap();
   await page.locator("#note-title").fill("Unterwegs geschrieben");
   const toolbar = page.getByTestId("editor-toolbar");
@@ -120,6 +122,17 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await fillNote(page, "# Hallo vom Handy");
   await page.getByRole("button", { name: "Anlegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Unterwegs geschrieben");
+
+  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt auf dem ersten Bildschirm
+  await expect(page.getByTestId("header-search")).toBeHidden();
+  const text = (await page.getByTestId("markdown").boundingBox())!;
+  expect(text.y).toBeLessThan(740 - 200);
+  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern
+  await page.getByTestId("content-more").locator("summary").tap();
+  const panel = (await page.getByTestId("content-more").getByRole("button", { name: "Notiz löschen" }).boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(360);
+  await noHorizontalOverflow(page, "Notiz mit offenem Menü „Mehr“");
 });
 
 test("PWA: Manifest, Service Worker, Offline-Seite, nach dem Abmelden nichts Privates im Cache", async ({ page, context }) => {
@@ -232,7 +245,7 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
   // Als Notiz in ein Projekt; Ziel wird gemerkt
   const r2 = await page.request.post("/api/teilen", { multipart: shareForm({ title: "", text: "Idee für später", url: "" }), maxRedirects: 0 });
   await page.goto(r2.headers().location);
-  await page.locator("#share-target").selectOption({ label: name });
+  await pickPlace(page, "Ablegen in", name);
   await page.getByRole("button", { name: "Als Notiz ablegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Idee für später");
 

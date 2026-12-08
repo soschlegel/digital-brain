@@ -4,11 +4,12 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
 test("Repo in ein anderes Topic verschieben — Clone-URL bleibt gleich", async ({ page }) => {
   await loginAsAdmin(page);
-  await createProject(page, `E2E Repo-Umzug ${uid()}`);
+  const project = `E2E Repo-Umzug ${uid()}`;
+  await createProject(page, project);
   const projectUrl = page.url();
   await createTopic(page, "Alt");
   await createTopic(page, "Neu");
@@ -23,7 +24,7 @@ test("Repo in ein anderes Topic verschieben — Clone-URL bleibt gleich", async 
   await page.getByRole("navigation", { name: "Repo-Ansichten" }).getByRole("link", { name: "Einstellungen" }).click();
   const move = page.getByTestId("repo-move");
   await expect(move).toContainText(cloneUrl);
-  await move.getByLabel("Ziel").selectOption({ label: "Topic: Neu" });
+  await pickPlace(move, "Ziel", project, "Neu");
   await move.getByRole("button", { name: "Verschieben" }).click();
   await expect(page).toHaveURL(/\/topics\/neu\/repos\/umzugsgut\/einstellungen\?verschoben=1$/);
   await expect(page.getByTestId("repo-moved")).toContainText("Die Clone-URL bleibt gleich");

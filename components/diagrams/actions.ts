@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
+import { parseMoveTargetField } from "@/lib/content/move";
 import { createDiagram, deleteDiagram, moveDiagram, renameDiagram, restoreDiagramVersion } from "@/lib/diagrams/service";
 import { prisma } from "@/lib/prisma";
 
@@ -50,13 +51,17 @@ export async function renameDiagramAction(diagramId: string, _s: ActionState, fo
   return res;
 }
 
+/** Verschieben; danach zur Grafik am neuen Ort (auch in einem anderen Projekt). */
 export async function moveDiagramAction(diagramId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  let path = "";
   const res = await runAction(async () => {
-    await moveDiagram(await requireActor(), diagramId, field(form, "topicId") || null);
-    return { message: "Verschoben." };
+    const raw = field(form, "target");
+    const to = await moveDiagram(await requireActor(), diagramId, raw ? parseMoveTargetField(raw) : field(form, "topicId") || null);
+    path = `${await locationPath(to.projectId, to.topicId)}/${diagramId}`;
   });
+  if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
-  return res;
+  redirect(path);
 }
 
 export async function deleteDiagramAction(diagramId: string, _s: ActionState): Promise<ActionState> {

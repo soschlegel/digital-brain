@@ -14,8 +14,10 @@ import { UserList } from "./user-list";
 
 export const metadata: Metadata = { title: "Benutzerverwaltung" };
 
-export default async function UsersPage() {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ geloescht?: string }> }) {
   const actor = await requireAdminPage();
+  // Rückkehr von der Detailseite nach „Löschen“ (deren Seite gibt es nicht mehr).
+  const { geloescht } = await searchParams;
   const users = await listUsers(actor);
 
   return (
@@ -30,6 +32,12 @@ export default async function UsersPage() {
           Rechten in allen Projekten und Topics.
         </p>
       </div>
+
+      {geloescht === "1" && (
+        <p role="status" className="rounded-md border border-line bg-accent-50 p-3 text-sm" data-testid="user-deleted-note">
+          Nutzer gelöscht.
+        </p>
+      )}
 
       <section className="card max-w-xl">
         <h2 className="mb-3 font-semibold">Nutzer einladen</h2>
@@ -81,7 +89,7 @@ export default async function UsersPage() {
                     <span data-testid="user-mfa">{u.totpEnabledAt ? "MFA aktiv" : "ohne MFA"}</span>
                   </p>
                 </div>
-                <UserControls user={u} self={u.id === actor.userId} />
+                <UserControls user={u} self={u.id === actor.userId} deletion={u.deletion} />
               </>
             ),
           }))}

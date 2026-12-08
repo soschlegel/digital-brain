@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { berlinDay, shortDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, expand, loginAsAdmin, uid } from "./support/helpers";
 
 async function newNote(page: Page, base: string, title: string, content: string): Promise<string> {
   await page.goto(`${base}/notizen/neu`);
@@ -44,6 +44,11 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
   await page.reload();
   await expect(suggestion(page, "Besuch Eltern").getByTestId("date-suggestion-when")).toHaveText(shortDay(berlinDay(0)));
   await expect(suggestion(page, "Sperrmüll").getByTestId("date-suggestion-when")).toHaveText(shortDay(berlinDay(2)));
+
+  // Eine aufklappbare Zeile statt einer Karte je Termin
+  await expect(page.getByTestId("date-suggestions-summary")).toContainText("erkannt");
+  await expect(suggestion(page, "Besuch Eltern")).toBeHidden();
+  await expand(page, "date-suggestions");
 
   // Dialog: vorausgefüllt, änderbar
   await suggestion(page, "Besuch Eltern").getByTestId("calendar-open").click();
@@ -94,6 +99,7 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
   await expect(suggestion(page, "Besuch Eltern").getByTestId("date-suggestion-mark")).toContainText("Im Kalender · über den Google-Link");
 
   // Kein Termin
+  await expand(page, "date-suggestions");
   await suggestion(page, "Sperrmüll").getByTestId("date-suggestion-dismiss").click();
   await expect(suggestion(page, "Sperrmüll")).toHaveCount(0);
 
@@ -109,7 +115,7 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
 
   // Ohne Einschalten auch kein Reiter „Kalender“ in den Einstellungen
   await page.goto("/einstellungen/api-keys");
-  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
 });
 
 test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Topic, eintragen, trennen @pflicht", async ({ page }) => {
@@ -128,7 +134,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
 
   // Verbinden: eigener OAuth-Ablauf (Schein-Server stimmt sofort zu)
   await page.goto("/einstellungen/api-keys");
-  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" }).click();
+  await page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true }).click();
   await expect(page).toHaveURL(/\/einstellungen\/kalender$/);
   await page.getByTestId("calendar-connect").click();
   await expect(page).toHaveURL(/\/einstellungen\/kalender\?verbunden=1$/);
@@ -148,6 +154,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   // Eintragen aus der Notiz
   await newNote(page, `${projectUrl}/topics/familie`, "Planung", "Morgen Besuch Eltern");
   const s = suggestion(page, "Besuch Eltern");
+  await expand(page, "date-suggestions");
   await s.getByTestId("calendar-open").click();
   const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
   await dialog.getByTestId("calendar-direct").click();
@@ -160,6 +167,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
 
   // Ort ohne Zielkalender: Hinweis statt Knopf
   await newNote(page, projectUrl, "Projekt direkt", "übermorgen Zahnarzt");
+  await expand(page, "date-suggestions");
   await suggestion(page, "Zahnarzt").getByTestId("calendar-open").click();
   const d2 = page.getByTestId("calendar-dialog").filter({ visible: true });
   await expect(d2.getByTestId("calendar-direct")).toHaveCount(0);
@@ -178,7 +186,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   await page.getByTestId("calendar-settings").getByRole("button", { name: "Ausschalten" }).click();
   await expect(page.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
   await page.goto("/einstellungen/api-keys");
-  await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Kalender" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
 });
 
 test.describe("Mobil", () => {
@@ -196,6 +204,8 @@ test.describe("Mobil", () => {
     };
     await overflow("Notiz mit Vorschlägen");
     await page.screenshot({ path: test.info().outputPath("termin-mobil.png"), fullPage: true });
+    await expand(page, "date-suggestions");
+    await overflow("Notiz mit aufgeklappten Vorschlägen");
     await page.getByTestId("date-suggestion").first().getByTestId("calendar-open").tap();
     const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
     await expect(dialog).toBeVisible();

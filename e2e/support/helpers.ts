@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
 
@@ -52,16 +52,107 @@ export async function inviteUser(page: Page, email: string) {
   await expect(page.getByText(`${email} eingeladen.`)).toBeVisible();
 }
 
+/**
+ * Klappt ein `<details>` (über seine Test-ID) auf, falls es zu ist — für
+ * eingeklappte Anlege-Formulare („+ Topic“, „+ Aufgabe“ …), das Menü „Mehr“
+ * einer Notiz/eines Links und das Konto-Menü.
+ */
+export async function expand(page: Page, testId: string) {
+  const details = page.getByTestId(testId);
+  await expect(details).toHaveCount(1);
+  if ((await details.getAttribute("open")) === null) await details.locator("summary").first().click();
+  await expect(details).toHaveAttribute("open", "");
+}
+
+/** Menü „Mehr“ einer Detailseite (Suchindex, Verschieben, Löschen). */
+export const openMoreMenu = (page: Page) => expand(page, "content-more");
+
+/**
+ * Abschnitte eines Projekts bzw. Topics (Leiste links bzw. schmal die
+ * Reiterzeile; beide heißen „Bereiche“, sichtbar ist je Breite eine). Nötig,
+ * weil „Notizen“ auch in der Seitenleiste steht.
+ */
+export const sections = (page: Page) => page.getByRole("navigation", { name: "Bereiche" });
+
+const SETTINGS_PATH = { Profil: "profil", Mitglieder: "mitglieder", "KI-Auswertung": "ki", "Export und Sicherung": "sicherung" } as const;
+
+/**
+ * Einstellungsseite des aktuellen Projekts bzw. Topics über die
+ * Abschnittsleiste öffnen. Schmal stehen die Einstellungen hinter dem Reiter
+ * „Einstellungen“ (dann eine zweite Zeile mit den Unterseiten).
+ */
+export async function openSettings(page: Page, label: keyof typeof SETTINGS_PATH) {
+  const direct = sections(page).getByRole("link", { name: label, exact: true });
+  if (await direct.isVisible()) {
+    await direct.click();
+  } else {
+    await sections(page).getByRole("link", { name: "Einstellungen", exact: true }).click();
+    await page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: label, exact: true }).click();
+  }
+  await expect(page).toHaveURL(new RegExp(`/${SETTINGS_PATH[label]}$`));
+}
+
+/**
+ * Leiste der persönlichen Einstellungen und der Verwaltung (gruppiert,
+ * docs/komponenten/oberflaeche.md#einstellungen). Je Breite ist genau eine
+ * Form sichtbar: Leiste ab 1024 px, darunter eine Zeile bzw. am Handy die
+ * Liste auf /einstellungen.
+ */
+export const settingsNav = (page: Page) => page.getByRole("navigation", { name: "Einstellungen" });
+
+/** Neue Person einladen und in einem eigenen Browser-Kontext anmelden (persönliche Einstellungen bleiben dort). */
+export async function freshUser(page: Page, browser: Browser, prefix: string): Promise<{ email: string; user: Page }> {
+  const email = `${prefix}-${uid()}@example.test`;
+  await loginAsAdmin(page);
+  await inviteUser(page, email);
+  return { email, user: await loggedInPage(browser, email) };
+}
+
+/** Konto-Menü oben rechts (Einstellungen, Hilfe, Verwaltung, Abmelden). */
+export const openAccountMenu = (page: Page) => expand(page, "account-menu");
+
+/** Abmelden über das Konto-Menü (Desktop). */
+export async function signOut(page: Page) {
+  await openAccountMenu(page);
+  await page.getByTestId("account-menu").getByRole("button", { name: "Abmelden" }).click();
+}
+
 /** Legt ein Projekt an und landet auf seiner Übersicht. */
 export async function createProject(page: Page, name: string) {
   await page.goto("/projekte");
+  await expand(page, "new-project");
   await page.locator("#new-project-name").fill(name);
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
   await expect(page.getByTestId("project-title")).toHaveText(name);
 }
 
 export async function createTopic(page: Page, name: string) {
+  await expand(page, "new-topic");
   await page.locator("#new-topic-name").fill(name);
   await page.getByRole("button", { name: "Topic anlegen" }).click();
   await expect(page.getByTestId("topic-list").getByRole("link", { name, exact: true })).toBeVisible();
+}
+
+/**
+ * Ortswahl (`PlacePicker`) bedienen: Knopf des Felds mit der Beschriftung
+ * `field` öffnen, nach Topic (bzw. Projekt) suchen und den Ort
+ * „Projekt › Topic“ (ohne Topic: „Projekt“ = direkt am Projekt) wählen.
+ * Wartet, bis die Komponente das native `<select>` nach der Hydration
+ * ersetzt hat. `scope` grenzt bei mehreren gleich beschrifteten Feldern ein.
+ */
+export async function pickPlace(scope: Page | Locator, field: string, project: string, topic?: string | null) {
+  const page = "goto" in scope ? scope : scope.page();
+  const picker = scope.locator("[data-place-picker]").filter({ has: page.locator(":scope > span", { hasText: new RegExp(`^${escapeRegex(field)}$`) }) }).first();
+  const button = picker.locator(":scope > button").first();
+  await expect(button).toBeVisible();
+  await button.click();
+  const label = topic ? `${project} › ${topic}` : project;
+  await picker.getByRole("combobox").fill(topic ?? project);
+  const option = page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(label)}]`).first();
+  await option.click();
+  await expect(button).toContainText(label);
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

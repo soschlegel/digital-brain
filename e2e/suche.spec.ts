@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
 async function searchFor(page: Page, query: string, projectName?: string) {
   await page.goto("/suche");
   await page.getByRole("searchbox", { name: "Suchanfrage" }).fill(query);
-  if (projectName) await page.getByLabel("Projekt").selectOption({ label: projectName });
+  if (projectName) await pickPlace(page, "Ort", projectName);
   await page.getByRole("button", { name: "Suchen" }).click();
 }
 
@@ -41,13 +41,17 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   // Sinngemäße Fragen (andere Wörter als im Text)
   await searchFor(page, "Wann bekommt das Haustier sein Essen?", project);
   const first = page.getByTestId("search-hit").first();
-  await expect(first.getByRole("link")).toHaveText("Fütterung der Katze");
+  await expect(first.getByTestId("search-hit-title")).toHaveText("Fütterung der Katze");
   await expect(first).toContainText("Trockenfutter");
+  // Rangangaben stehen hinter „Details“
+  await expect(first.getByTestId("search-hit-details")).toBeHidden();
+  await first.getByText("Details", { exact: true }).click();
+  await expect(first.getByTestId("search-hit-details")).toContainText("Relevanz");
 
   await searchFor(page, "Wann kommt der Handwerker zur Wartung der Heizungsanlage?", project);
-  await expect(page.getByTestId("search-hit").first().getByRole("link")).toHaveText("haustechnik.txt");
+  await expect(page.getByTestId("search-hit").first().getByTestId("search-hit-title")).toHaveText("haustechnik.txt");
   // Sprung zur Quelle
-  await page.getByTestId("search-hit").first().getByRole("link").click();
+  await page.getByTestId("search-hit").first().getByTestId("search-hit-title").click();
   await expect(page.getByTestId("file-title")).toHaveText("haustechnik.txt");
 
   // Filter Quellart: nur Notizen
@@ -79,3 +83,49 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   const otherApi = await other.request.get(`/api/search?q=${encodeURIComponent("Katze Minka Trockenfutter")}`);
   expect(((await otherApi.json()) as { hits: unknown[] }).hits).toEqual([]);
 });
+
+test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen einer Notiz gebündelt mit Sprungziel", async ({ page }) => {
+  test.setTimeout(150_000);
+  await loginAsAdmin(page);
+  const project = `E2E Suche Auszug ${uid()}`;
+  await createProject(page, project);
+  const projectUrl = page.url();
+  await page.goto(`${projectUrl}/notizen/neu`);
+  await page.getByLabel("Titel").fill("Pflanzenpflege");
+  await fillNote(
+    page,
+    "# Wintergarten\n\nDer **Zitronenbaum** steht im _Wintergarten_.\n\n## Gießen\n\n- [ ] Zitronenbaum zweimal pro Woche gießen\n\n```mermaid\ngraph TD\n  Kanne-->Topf\n```\n",
+  );
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Pflanzenpflege");
+  const noteUrl = page.url();
+  await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
+
+  await page.goto(`/suche?q=${encodeURIComponent("Zitronenbaum")}&projekt=${encodeURIComponent((await projectIdOf(page, project))!)}`);
+  // Eine Karte für die Notiz, die zweite Fundstelle als kurze Zeile darin
+  const card = page.getByTestId("search-hit");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("search-hit-title")).toHaveText("Pflanzenpflege");
+  const more = card.getByTestId("search-hit-more").getByRole("link");
+  await expect(more).toHaveCount(1);
+  const text = (await card.innerText()).replace(/\s+/g, " ");
+  expect(text).not.toMatch(/\*\*|- \[ \]|graph TD|^#|_Wintergarten_/);
+  await expect(card.locator("mark").first()).toHaveText(/zitronenbaum/i);
+  // Sprungziel: Anker der Überschrift in der gelesenen Notiz
+  const href = (await more.getAttribute("href"))!;
+  expect(href).toMatch(/#abschnitt-(wintergarten|giessen)$/);
+  await more.click();
+  await expect(page).toHaveURL(`${noteUrl}${href.slice(href.indexOf("#"))}`);
+  await expect(page.locator(href.slice(href.indexOf("#")))).toBeVisible();
+});
+
+/** Kennung eines Projekts über die Auswahl der Suchseite. */
+async function projectIdOf(page: Page, name: string) {
+  await page.goto("/suche");
+  // Wert der Ortswahl „ganzes Projekt“ ist `p:<id>`.
+  await page.getByTestId("search-place-button").click();
+  await page.getByTestId("search-place-search").fill(name);
+  const value = await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(name)}]`).first().getAttribute("data-value");
+  await page.keyboard.press("Escape");
+  return value?.replace(/^p:/, "") ?? null;
+}

@@ -16,6 +16,8 @@ import { listNoteTargets, targetValue } from "@/lib/overview/service";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
 import { listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
 
+import { CreateDisclosure } from "@/components/create-disclosure";
+
 import { TaskQuickAdd } from "./quick-add";
 import { TaskCheckbox } from "./task-checkbox";
 
@@ -46,7 +48,7 @@ export function TaskRow({
   const group = taskGroupOf(t, now);
   const due = dueLabel(t, now);
   return (
-    <li className="flex min-w-0 items-start gap-2 px-4 py-3" data-testid="task-item" data-task-id={t.id} data-group={group}>
+    <li className="flex min-w-0 items-start gap-2 rounded-lg border border-line bg-surface px-4 py-3" data-testid="task-item" data-task-id={t.id} data-group={group}>
       <TaskCheckbox taskId={t.id} checked={t.done} disabled={!canEdit} label={`Erledigt: ${t.text}`} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`} data-testid="task-text">
@@ -101,7 +103,11 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
         <h2 className="text-lg font-semibold">Aufgaben</h2>
         <HelpLink to="aufgaben" />
       </div>
-      {ctx.canEdit && <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />}
+      {ctx.canEdit && (
+        <CreateDisclosure label="+ Aufgabe" defaultOpen={items.length === 0 && !mine} testId="new-task" panelClassName="mt-3">
+          <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />
+        </CreateDisclosure>
+      )}
       <nav aria-label="Aufgaben filtern" className="flex flex-wrap items-center gap-2 text-sm" data-testid="task-filter">
         <Link href={href(false, showDone)} aria-current={!mine ? "page" : undefined} className="btn aria-[current=page]:border-accent-600 aria-[current=page]:text-accent-700">
           Alle
@@ -124,7 +130,7 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
             <h3 className={`text-sm font-semibold ${g.key === "overdue" ? "text-danger" : "text-muted"}`}>
               {TASK_GROUP_LABEL[g.key]} <span className="font-normal">({g.items.length})</span>
             </h3>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="task-list">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3" data-testid="task-list">
               {g.items.map((t) => (
                 <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!ctx.topic} extra={calendar(t)} />
               ))}
