@@ -130,8 +130,12 @@ Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt 
 Topic sammelt sie nach Fälligkeit (überfällig, heute, nächste 7 Tage, später),
 mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
 `@` die Personen des Ortes vor) und Schnelleingabe; die Übersicht
-zeigt die nächsten offenen. Abhaken in der Liste oder in der gelesenen Notiz
-ändert genau diese Zeile. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
+zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
+Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
+Status, „Meine“ und Fälligkeit (in der Adresse, also teilbar), gruppiert
+nach Fälligkeit oder Projekt, seitenweise. Abhaken in der Liste oder in der
+gelesenen Notiz ändert genau diese Zeile; in archivierten Projekten und mit
+reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem

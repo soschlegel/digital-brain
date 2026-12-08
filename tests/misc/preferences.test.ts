@@ -13,7 +13,7 @@ describe("Navigation selbst bestimmen", () => {
   const none = { navHidden: [], navShown: [] };
 
   it("Standard: wie bisher plus Suche; Posteingang nur verbunden; Hilfe erst zugeschaltet", () => {
-    expect(visibleNavKeys(none, { inbox: false })).toEqual(["uebersicht", "heute", "notizen", "projekte", "transfer", "suche"]);
+    expect(visibleNavKeys(none, { inbox: false })).toEqual(["uebersicht", "heute", "aufgaben", "notizen", "projekte", "transfer", "suche"]);
     expect(visibleNavKeys(none, { inbox: true })).toContain("posteingang");
     expect(visibleNavKeys({ navHidden: [], navShown: ["hilfe"] }, { inbox: false })).toContain("hilfe");
   });
@@ -31,7 +31,8 @@ describe("Navigation selbst bestimmen", () => {
   });
 
   it("Untere Leiste: höchstens drei, Rest unter „Mehr“, „Heute“ nie unten", () => {
-    expect(splitBottomNav(visibleNavKeys(none, { inbox: true }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "posteingang"] });
+    // „Aufgaben“ steht unter „Mehr“ — die Leiste bleibt bei drei Punkten.
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "aufgaben", "posteingang"] });
     const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false }));
     expect(noNotes.bar).toEqual(["uebersicht", "transfer", "projekte"]);
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);

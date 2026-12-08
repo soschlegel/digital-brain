@@ -81,6 +81,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       badge: tasks.overdue,
       badgeLabel: `${tasks.overdue} überfällig`,
     },
+    aufgaben: { href: "/aufgaben", label: "Aufgaben", icon: "tasks", current: "exact" },
     notizen: { href: "/notizen", label: "Notizen", icon: "notes" },
     posteingang: {
       href: "/posteingang",

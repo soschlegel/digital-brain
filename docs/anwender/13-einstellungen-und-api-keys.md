@@ -38,9 +38,9 @@ Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne 
 
 ## Navigation
 
-Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
+Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Aufgaben**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
 
-- **Am Handy** zeigt die Leiste unten die ersten vier eingeschalteten Punkte. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
+- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Notizen**, **Suche**, **Transfer**, **Projekte**, **Aufgaben**. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
 - **Ausgeblendet heißt nicht weg:** Jede Seite bleibt über ihre Adresse und über den Schnellwechsler (Strg+K) erreichbar.
 - Die Einstellung gilt nur für dich, auf allen deinen Geräten.
 

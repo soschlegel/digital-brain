@@ -7,6 +7,27 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-11.3 — Alle Aufgaben auf einer Seite
+
+- **Neu: die Seite Aufgaben.** In der Seitenleiste gibt es den Punkt
+  **Aufgaben** (am Handy unter **Mehr** und in der Schublade oben links).
+  Dort stehen alle Aufgaben aus allen Projekten und Topics, die du sehen
+  darfst. Von der Übersicht kommst du mit **Alle Aufgaben** hin, auch über
+  Strg+K.
+- **Filtern und gruppieren.** Grenz die Liste nach Projekt und Topic, offen
+  oder erledigt, „Meine“ und Fälligkeit (überfällig, heute, nächste 7 Tage,
+  ohne Datum) ein und gruppiere nach Fälligkeit oder Projekt. Überfällige
+  stehen immer zuerst. Die Filter stehen in der Adresse: Du kannst eine
+  Ansicht als Lesezeichen speichern, und der Zurück-Knopf holt den vorigen
+  Filter zurück.
+- **Direkt abhaken.** Ein Tipp auf das Kästchen hakt die Aufgabe in ihrer
+  Notiz ab. Wo du nur lesen darfst oder das Projekt archiviert ist, ist das
+  Kästchen gesperrt und ein Hinweis sagt, warum.
+- **Ruhige Liste.** Projekte, die du ausgeblendet hast, und archivierte
+  Projekte lässt die Seite zuerst weg, wie die Übersicht. Mit
+  **Einbeziehen** nimmst du sie dazu. Bei sehr vielen Aufgaben zeigt die
+  Seite je 100 auf einmal.
+
 ## 2026-12-11.2 — Kleine Korrekturen
 
 - **Besser lesbar auf breiten Bildschirmen.** Text in Notizen läuft nicht

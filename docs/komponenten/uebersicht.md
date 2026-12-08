@@ -63,7 +63,9 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
   unter „Heute“ gezeigten, eigene (`@Name`) zuerst, darin fällige oben;
   Checkbox nur mit Schreibrecht, Link zur Notiz an der Zeile
-  ([aufgaben.md](aufgaben.md)).
+  ([aufgaben.md](aufgaben.md)). Rechts neben der Überschrift „Alle
+  Aufgaben →“ (`overview-all-tasks`) zur Sammelseite `/aufgaben`
+  ([aufgaben.md](aufgaben.md#sammelseite)).
 - **Zähler** am Punkt „Heute“ der Seitenleiste (grau: heute fällig und
   überfällig, rot: überfällig) bzw. am Handy an „Übersicht“ unten (rot);
   im App-Layout aus `navTaskCounts`.
