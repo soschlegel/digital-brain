@@ -61,7 +61,7 @@ describe("Rollen-Etikett", () => {
 });
 
 describe("Lesebreite der Markdown-Darstellung", () => {
-  const html = renderToStaticMarkup(createElement(Markdown, { children: "Text\n\n- Punkt\n\n1. Eins\n\n> Zitat\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode\n```" }));
+  const html = renderToStaticMarkup(createElement(Markdown, null, "Text\n\n- Punkt\n\n1. Eins\n\n> Zitat\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode\n```"));
 
   it("Absätze, Listen und Zitate sind auf 75 Zeichen begrenzt", () => {
     for (const tag of ["p", "ul", "ol", "blockquote"]) expect(html).toMatch(new RegExp(`<${tag} class="[^"]*max-w-\\[75ch\\]`));
