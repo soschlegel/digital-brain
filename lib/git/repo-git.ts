@@ -105,6 +105,14 @@ export async function resolveCommit(gitDir: GitDir, rev: string): Promise<string
   return null;
 }
 
+/** Spitze genau des Branches `refs/heads/<branch>` (kein Tag, keine Id) oder null. */
+export async function branchTip(gitDir: GitDir, branch: string): Promise<string | null> {
+  assertRefName(branch, "Branch-Name");
+  const r = await runGit(["rev-parse", "--verify", "--quiet", "--end-of-options", `refs/heads/${branch}^{commit}`], { gitDir, okCodes: [0, 1, 128] });
+  const oid = r.stdout.toString("utf8").trim();
+  return r.code === 0 && isFullObjectId(oid) ? oid : null;
+}
+
 /** Hat das Repo überhaupt einen Commit (irgendeinen Branch)? */
 export async function isEmptyRepo(gitDir: GitDir): Promise<boolean> {
   const out = await gitText(["for-each-ref", "--count=1", "--format=%(refname)", "refs/heads"], { gitDir });
@@ -450,11 +458,11 @@ export async function hasObject(gitDir: GitDir, oid: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Commit aus Dateien (ZIP-Import) — ohne Arbeitsverzeichnis
+// Commit aus Dateien (ZIP-Import, MCP commit_repo_files) — ohne Arbeitsverzeichnis
 // ---------------------------------------------------------------------------
 
 export type CommitSourceFile = {
-  /** Geprüfter Pfad im Repo (zip-import.ts). */
+  /** Geprüfter Pfad im Repo (zip-import.ts `checkRepoPath`). */
   path: string;
   /** Genaue Größe — fast-import braucht sie vorab; der Datenstrom muss sie einhalten. */
   size: number;
@@ -482,9 +490,41 @@ function quotePath(p: string): string {
 }
 
 /**
- * Schreibt einen Commit auf `refs/heads/<branch>`, dessen Baum GENAU aus
- * `files` besteht (alles andere fällt weg — ein erneuter Export erscheint
- * als sauberer Diff). Ablauf: ein `git fast-import`-Prozess bekommt Blobs
+ * Baut den Befehlsteil eines Commits für `git fast-import` nach den Blobs
+ * (Marke `:i+1` = `files[i]`). Rein, damit der Strom ohne git prüfbar ist.
+ * - Ersetzen (`keepOtherFiles` aus, ZIP-Import): `deleteall`, dann genau die
+ *   Dateien — der Baum besteht nur aus ihnen.
+ * - Ändern (`keepOtherFiles` an, MCP): auf dem Elternteil aufsetzen und nur
+ *   `D`- bzw. `M`-Zeilen für die genannten Pfade — alles andere bleibt.
+ * Modi nur 100644/100755 (keine Symlinks, keine Submodule).
+ */
+export function fastImportCommitCommands(opts: {
+  ref: string;
+  author: string;
+  committer: string;
+  message: string;
+  parent: string | null;
+  files: ReadonlyArray<{ path: string; executable: boolean }>;
+  deletes?: readonly string[];
+  keepOtherFiles?: boolean;
+}): string {
+  const message = opts.message.endsWith("\n") ? opts.message : `${opts.message}\n`;
+  const head = [`commit ${opts.ref}`, `author ${opts.author}`, `committer ${opts.committer}`, `data ${Buffer.byteLength(message, "utf8")}`];
+  const tail: string[] = [];
+  if (opts.parent) tail.push(`from ${opts.parent}`);
+  if (!opts.keepOtherFiles) tail.push("deleteall");
+  for (const d of opts.deletes ?? []) tail.push(`D ${quotePath(d)}`);
+  opts.files.forEach((f, i) => tail.push(`M ${f.executable ? "100755" : "100644"} :${i + 1} ${quotePath(f.path)}`));
+  tail.push("", "done", "");
+  return `${head.join("\n")}\n${message}${tail.join("\n")}`;
+}
+
+/**
+ * Schreibt einen Commit auf `refs/heads/<branch>`. Standard (ZIP-Import):
+ * Der Baum besteht GENAU aus `files` (alles andere fällt weg — ein erneuter
+ * Export erscheint als sauberer Diff). Mit `keepOtherFiles` (MCP) ändert der
+ * Commit nur die genannten Pfade (`files` anlegen/ersetzen, `deletes`
+ * entfernen) auf dem Stand von `parent`. Ablauf: ein `git fast-import`-Prozess bekommt Blobs
  * und Commit als Datenstrom (Pfade nur als Daten, nichts im Dateisystem),
  * schreibt auf einen temporären Ref; danach `update-ref` mit erwartetem
  * Altwert (hat jemand inzwischen gepusht → ConflictError). Mit `--done`
@@ -499,17 +539,28 @@ export async function commitFilesAsTree(
     message: string;
     author: GitIdent;
     committer: GitIdent;
-    /** Erwarteter Stand des Branches (null = Branch existiert noch nicht). */
+    /** Elternteil des neuen Commits; zugleich erwarteter Stand des Branches, außer `expectedOld` ist angegeben. */
     parent: string | null;
+    /** Erwarteter Stand des Branches (null = Branch existiert noch nicht); Standard: `parent`. */
+    expectedOld?: string | null;
+    /** Nur die genannten Pfade ändern, alle übrigen behalten (sonst: Baum ersetzen). */
+    keepOtherFiles?: boolean;
+    /** Zu entfernende Pfade (nur mit `keepOtherFiles`). */
+    deletes?: readonly string[];
+    /** Text im Reflog und Meldung, wenn der Branch inzwischen geändert wurde. */
+    reflogMessage?: string;
+    conflictMessage?: string;
     timeoutMs?: number;
   },
 ): Promise<{ commit: string; changed: boolean }> {
   assertRefName(opts.branch, "Branch-Name");
   if (opts.parent) assertCommitId(opts.parent);
+  const expectedOld = opts.expectedOld === undefined ? opts.parent : opts.expectedOld;
+  if (expectedOld) assertCommitId(expectedOld);
+  if (opts.deletes?.length && !opts.keepOtherFiles) throw new Error("deletes nur zusammen mit keepOtherFiles.");
   const tempRef = `refs/digital-brain/import/${randomBytes(8).toString("hex")}`;
   const now = Math.floor(Date.now() / 1000);
   const ident = (who: GitIdent) => `${who.name} <${who.email}> ${now} +0000`;
-  const message = opts.message.endsWith("\n") ? opts.message : `${opts.message}\n`;
 
   const child = spawnGit(["fast-import", "--quiet", "--done"], { gitDir });
   let stderr = "";
@@ -557,17 +608,18 @@ export async function commitFilesAsTree(
       for await (const chunk of stream) await write(chunk as Buffer);
       await write("\n");
     }
-    const lines = [
-      `commit ${tempRef}`,
-      `author ${ident(opts.author)}`,
-      `committer ${ident(opts.committer)}`,
-      `data ${Buffer.byteLength(message, "utf8")}`,
-    ];
-    await write(`${lines.join("\n")}\n${message}`);
-    const tail = [...(opts.parent ? [`from ${opts.parent}`] : []), "deleteall"];
-    opts.files.forEach((f, i) => tail.push(`M ${f.executable ? "100755" : "100644"} :${i + 1} ${quotePath(f.path)}`));
-    tail.push("", "done", "");
-    await write(tail.join("\n"));
+    await write(
+      fastImportCommitCommands({
+        ref: tempRef,
+        author: ident(opts.author),
+        committer: ident(opts.committer),
+        message: opts.message,
+        parent: opts.parent,
+        files: opts.files,
+        deletes: opts.deletes,
+        keepOtherFiles: opts.keepOtherFiles,
+      }),
+    );
     stdin.end();
   } catch (err) {
     kill();
@@ -594,9 +646,11 @@ export async function commitFilesAsTree(
       const trees = (await gitText(["rev-parse", `${opts.parent}^{tree}`, `${commit}^{tree}`], { gitDir })).trim().split("\n");
       if (trees.length === 2 && trees[0] === trees[1]) return { commit: opts.parent, changed: false };
     }
-    const expected = opts.parent ?? "0".repeat(commit.length);
-    const r = await runGit(["update-ref", "-m", "ZIP-Import", `refs/heads/${opts.branch}`, commit, expected], { gitDir, okCodes: [0, 1, 128] });
-    if (r.code !== 0) throw new ConflictError("Der Branch wurde während des Imports geändert — bitte erneut importieren.");
+    // Erwarteter Altwert: Hat jemand inzwischen gepusht oder committet, schlägt
+    // update-ref fehl und nichts geht verloren (kein Überschreiben).
+    const expected = expectedOld ?? "0".repeat(commit.length);
+    const r = await runGit(["update-ref", "-m", opts.reflogMessage ?? "ZIP-Import", `refs/heads/${opts.branch}`, commit, expected], { gitDir, okCodes: [0, 1, 128] });
+    if (r.code !== 0) throw new ConflictError(opts.conflictMessage ?? "Der Branch wurde während des Imports geändert — bitte erneut importieren.");
     return { commit, changed: true };
   } finally {
     await runGit(["update-ref", "-d", tempRef], { gitDir, okCodes: [0, 1, 128] }).catch(() => undefined);

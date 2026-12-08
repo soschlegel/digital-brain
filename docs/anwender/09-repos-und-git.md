@@ -42,6 +42,15 @@ Gut zu wissen:
 - Die App lehnt ZIPs mit verschlüsselten Dateien, Verknüpfungen (Symlinks), einem Ordner `.git` oder Pfaden ab, die aus dem ZIP herausführen. Die Meldung nennt die betroffene Datei.
 - Als Autor steht dein Name im Commit, mit einer neutralen Adresse statt deiner E-Mail.
 
+## Ein KI-Assistent schreibt ins Repo
+
+Ein KI-Assistent kann Dateien auch direkt in ein eigenes Repo committen, statt sie dir als ZIP zu geben. Dafür braucht sein API-Key den Haken **Darf in Repos schreiben (Commits)** und das Recht **Schreiben** am Ort des Repos (siehe [In Repos schreiben lassen](12-ki-assistenten-verbinden.md#in-repos-schreiben-lassen)).
+
+- Anders als beim ZIP-Import ändert so ein Commit nur die Dateien, die der Assistent nennt. Alles andere im Repo bleibt.
+- Der Commit erscheint im **Verlauf** wie jeder andere. Als Autor steht dein Name, dahinter „über API-Key“ und der Name des Keys. Auf der Seite des Commits steht derselbe Hinweis.
+- Hat jemand das Repo inzwischen geändert, schreibt der Assistent nichts und liest erst den neuen Stand.
+- In Spiegel und archivierte Projekte schreibt er nie.
+
 ## Klonen: Die Clone-Adresse
 
 In der Repo-Ansicht und in der Liste steht die **Clone-URL**. Das ist die Adresse für Git, zum Beispiel:

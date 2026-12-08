@@ -260,7 +260,10 @@ welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key
 mit dem Schalter „Darf Topics anlegen“ und Schreibrecht am ganzen Projekt
-legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Gelesene
+legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Ebenso
+eng: Ein Key mit dem Schalter „Darf in Repos schreiben (Commits)“ committet
+Dateien direkt in eigene Repos (nur die genannten Pfade, mit Schutz gegen
+Überschreiben paralleler Änderungen; nie in Spiegel oder Archiv). Gelesene
 Inhalte stehen im Text und in den strukturierten Daten der Antwort, beide
 als Daten gekennzeichnet.
 

@@ -6,7 +6,7 @@ import { startTransition, useActionState } from "react";
 import type { ActionState } from "@/lib/action";
 import type { TransferAccess } from "@/lib/access/types";
 
-import { ScopePicker, TopicCreateToggle, TransferSelect, type LostScope, type ScopeTarget } from "./scope-picker";
+import { RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect, type LostScope, type ScopeTarget } from "./scope-picker";
 
 /** Vorhandenen Key bearbeiten: dieselbe Auswahl wie beim Anlegen, vorausgewählt. */
 export function EditKeyForm({
@@ -19,6 +19,7 @@ export function EditKeyForm({
   lost,
   transfer,
   topicCreate,
+  repoWrite,
 }: {
   action: (s: ActionState, f: FormData) => Promise<ActionState>;
   targets: ScopeTarget[];
@@ -30,6 +31,7 @@ export function EditKeyForm({
   lost: LostScope[];
   transfer: TransferAccess;
   topicCreate: boolean;
+  repoWrite: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
 
@@ -71,6 +73,7 @@ export function EditKeyForm({
       </div>
       <ScopePicker targets={targets} selected={selected} lost={lost} />
       <TopicCreateToggle id="edit-key-topic-create" checked={topicCreate} />
+      <RepoWriteToggle id="edit-key-repo-write" checked={repoWrite} />
       <TransferSelect id="edit-key-transfer" value={transfer} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className="btn-primary" disabled={pending}>

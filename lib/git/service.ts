@@ -9,10 +9,12 @@
  *
  * Signaturen (für MCP) sind in docs/komponenten/git.md beschrieben.
  */
+import { Readable } from "node:stream";
+
 import type { Repo, RepoKind } from "@prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, requireContentRole, requireRepoCommitter, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
 import { sealSecret } from "@/lib/crypto/secret-box";
@@ -22,11 +24,13 @@ import { looksBinary } from "@/lib/rag/extract";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 
+import { checkDeletePaths, commitMessageWithTrailer, decodeCommitFiles, planCommit, REPO_COMMIT_LIMITS } from "./commit-plan";
 import { gitUrlPath } from "./links";
 import { cancelMirrorSync, ensureMirrorSchedules, mirrorSyncStates, scheduleMirrorSync, TOKEN_PURPOSE, type MirrorSyncState } from "./mirror";
 import { mirrorAllowsLocal, parseMirrorUrl } from "./mirror-url";
 import { repoGitDir } from "./paths";
 import {
+  branchTip,
   cleanIdent,
   commitDiff,
   commitFilesAsTree,
@@ -580,6 +584,228 @@ export async function importRepoZip(
   } finally {
     zip.close();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Commit einzelner Dateien (MCP commit_repo_files)
+// ---------------------------------------------------------------------------
+
+const commitPath = z.string().min(1).max(REPO_COMMIT_LIMITS.maxPathChars);
+
+export const commitFilesInput = z.object({
+  /** Ziel-Branch; Standard: Standard-Branch des Repos. */
+  branch: branch.optional(),
+  /** Commit, auf dem der Aufrufer aufsetzt (volle oder abgekürzte Id, ≥ 7 Zeichen). Pflicht, außer im leeren Repo. */
+  baseCommit: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[0-9a-f]{7,64}$/, "base_commit muss eine Commit-Id sein (mindestens 7 Hex-Zeichen).")
+    .optional(),
+  /** Branch neu anlegen (auf `baseCommit` bzw. der Spitze des Standard-Branches). */
+  createBranch: z.boolean().default(false),
+  message: z.string().trim().min(1, "Commit-Nachricht fehlt.").max(REPO_COMMIT_LIMITS.maxMessageChars, "Commit-Nachricht ist zu lang (höchstens 2000 Zeichen)."),
+  files: z
+    .array(
+      z.object({
+        path: commitPath,
+        // base64 von 5 MB ≈ 6,7 Mio. Zeichen; die eigentliche Grenze prüft decodeCommitFiles.
+        content: z.string().max(8 * 1024 * 1024, "Inhalt ist zu groß."),
+        encoding: z.enum(["utf8", "base64"]).default("utf8"),
+        executable: z.boolean().optional(),
+      }),
+    )
+    .max(REPO_COMMIT_LIMITS.maxFiles, `Höchstens ${REPO_COMMIT_LIMITS.maxFiles} Dateien je Commit.`)
+    .default([]),
+  delete: z.array(commitPath).max(REPO_COMMIT_LIMITS.maxDeletes, `Höchstens ${REPO_COMMIT_LIMITS.maxDeletes} Löschungen je Commit.`).default([]),
+});
+export type CommitFilesInput = z.input<typeof commitFilesInput>;
+
+export type CommitFilesResult = {
+  repo: RepoDetail;
+  branch: string;
+  /** Neuer Commit; ohne Änderung der bisherige Stand (bzw. die Basis). */
+  commit: string;
+  /** Stand des Branches vorher (null = Branch bzw. Repo war leer). */
+  previousCommit: string | null;
+  changed: boolean;
+  createdBranch: boolean;
+  written: string[];
+  deleted: string[];
+};
+
+/** Fehlermeldung bei veraltetem Stand — nennt die aktuelle Spitze, damit der Aufrufer neu lesen kann. */
+function staleBase(branchName: string, tip: string): ConflictError {
+  return new ConflictError(`Der Branch „${branchName}“ steht inzwischen auf ${tip} — nichts wurde geschrieben.`);
+}
+
+/**
+ * Standard-Branch und HEAD nach einem Schreiben nachziehen — wie nach einem
+ * Push (http.ts): existiert der gesetzte Standard-Branch nicht (erster Commit
+ * im leeren Repo auf einem anderen Branch), main → master → erster.
+ */
+async function settleDefaultBranch(gitDir: string, current: string): Promise<string> {
+  const branches = (await listRefs(gitDir)).filter((r) => r.kind === "branch").map((r) => r.name);
+  let defaultBranch = current;
+  if (branches.length > 0 && !branches.includes(defaultBranch)) {
+    defaultBranch = branches.find((b) => b === "main") ?? branches.find((b) => b === "master") ?? branches[0];
+  }
+  if (branches.includes(defaultBranch) && (await headBranch(gitDir)) !== defaultBranch) await setHeadBranch(gitDir, defaultBranch);
+  return defaultBranch;
+}
+
+/**
+ * Commit einzelner Dateien in ein eigenes Repo (Regel 5b in lib/access,
+ * `requireRepoCommitter`): ändert NUR die genannten Pfade auf dem Stand des
+ * Branches — alle übrigen Dateien bleiben (anders als der ZIP-Import).
+ *
+ * Konflikte: `baseCommit` muss der aktuellen Spitze des Branches
+ * entsprechen, sonst ConflictError mit der Spitze und nichts wird
+ * geschrieben (kein Mergen, kein Rebase). Ein gleichzeitiger Push zwischen
+ * Prüfung und Schreiben scheitert an `update-ref` mit erwartetem Altwert —
+ * ebenfalls ConflictError, nie ein verlorener Commit. Nur `refs/heads/*`;
+ * Branches werden nie gelöscht oder zurückgesetzt.
+ *
+ * Danach wie nach einem Push: Standard-Branch/HEAD, `lastPushedAt`,
+ * Index-Job, Ereignis `git.pushed`; AuditLog `repo.commit` (Branch, alter und
+ * neuer Commit, Zahl der Dateien — keine Inhalte), auch ohne Änderung.
+ */
+export async function commitRepoFiles(actor: Actor, repoId: string, raw: CommitFilesInput): Promise<CommitFilesResult> {
+  const input = commitFilesInput.parse(raw);
+  const found = await prisma.repo.findUnique({ where: { id: id.parse(repoId) }, select: { id: true, projectId: true, topicId: true, kind: true } });
+  if (!found) throw new NotFoundError("Repo nicht gefunden.");
+  await requireRepoCommitter(actor, found);
+
+  // Eingaben vollständig prüfen, bevor git läuft.
+  const decoded = decodeCommitFiles(input.files);
+  const deletes = checkDeletePaths(input.delete);
+  if (decoded.length === 0 && deletes.length === 0) throw new ValidationError("Nichts zu tun: weder Dateien noch Löschungen angegeben.");
+
+  const { repo } = await requireRepo(actor, found.id, "EDITOR");
+  const gitDir = repoGitDir(repo.id);
+  if (!(await repoExists(gitDir))) throw new NotFoundError("Repo nicht gefunden.");
+  const branchName = assertRefName(input.branch ?? repo.defaultBranch, "Branch-Name");
+  const empty = await isEmptyRepo(gitDir);
+  const tip = empty ? null : await branchTip(gitDir, branchName);
+
+  // Elternteil des neuen Commits bestimmen.
+  let parent: string | null;
+  let createdBranch = false;
+  if (empty) {
+    if (input.baseCommit) throw new ValidationError("Das Repo ist leer — base_commit weglassen.");
+    parent = null;
+    createdBranch = true;
+  } else if (tip) {
+    if (input.createBranch) throw new ValidationError(`Den Branch „${branchName}“ gibt es schon — create_branch weglassen und base_commit angeben.`);
+    if (!input.baseCommit) throw new ValidationError(`base_commit fehlt: aktuelle Spitze von „${branchName}“ ist ${tip}.`);
+    const base = await resolveCommit(gitDir, input.baseCommit);
+    if (base !== tip) throw staleBase(branchName, tip);
+    parent = tip;
+  } else {
+    if (!input.createBranch) {
+      throw new ValidationError(`Den Branch „${branchName}“ gibt es nicht. Zum Anlegen create_branch: true setzen (Basis: base_commit oder der Standard-Branch).`);
+    }
+    if (input.baseCommit) {
+      parent = await resolveCommit(gitDir, input.baseCommit);
+      if (!parent) throw new NotFoundError("base_commit nicht gefunden.");
+    } else {
+      parent = await branchTip(gitDir, repo.defaultBranch);
+      if (!parent) throw new ValidationError("Der Standard-Branch fehlt — base_commit angeben.");
+    }
+    createdBranch = true;
+  }
+
+  const existing = parent ? await listAllFiles(gitDir, parent) : [];
+  const plan = planCommit({ files: decoded, deletes, existing });
+
+  const user = await prisma.user.findUnique({ where: { id: actor.userId }, select: { name: true } });
+  const key = actor.kind === "apiKey" ? await prisma.apiKey.findUnique({ where: { id: actor.apiKeyId }, select: { name: true, prefix: true } }) : null;
+  const expectedOld = tip;
+  let result: { commit: string; changed: boolean };
+  try {
+    result = await commitFilesAsTree(gitDir, {
+      branch: branchName,
+      files: plan.files.map((f) => ({ path: f.path, size: f.data.length, executable: f.executable, open: async () => Readable.from([f.data]) })),
+      deletes: plan.deletes,
+      keepOtherFiles: true,
+      message: commitMessageWithTrailer(input.message, key),
+      author: cleanIdent({ name: user?.name ?? "", email: `nutzer-${actor.userId}@digital-brain.invalid` }, "Digital Brain"),
+      committer: IMPORT_COMMITTER,
+      parent,
+      expectedOld,
+      reflogMessage: key ? `commit über API-Key ${key.prefix}` : "commit über die App",
+    });
+  } catch (err) {
+    if (err instanceof ConflictError) {
+      // Zwischen Prüfung und Schreiben gepusht: aktuelle Spitze nennen.
+      const now = await branchTip(gitDir, branchName);
+      throw now ? staleBase(branchName, now) : err;
+    }
+    throw err;
+  }
+  if (!result.changed) createdBranch = false;
+
+  if (result.changed) {
+    const defaultBranch = await settleDefaultBranch(gitDir, repo.defaultBranch);
+    // Ort aus der aktualisierten Zeile: das Repo kann inzwischen verschoben worden sein.
+    const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date(), defaultBranch } });
+    await requestIndex("REPO", repo.id);
+    await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
+  }
+  await audit({
+    actor,
+    action: "repo.commit",
+    ...auditBase(repo),
+    details: {
+      branch: branchName,
+      previousCommit: tip,
+      commit: result.commit,
+      changed: result.changed,
+      createdBranch,
+      files: plan.files.length,
+      deleted: plan.deletes.length,
+      ...(key ? { keyName: key.name, keyPrefix: key.prefix } : {}),
+    },
+  });
+  return {
+    repo: await getRepo(actor, repo.id),
+    branch: branchName,
+    commit: result.commit,
+    previousCommit: tip,
+    changed: result.changed,
+    createdBranch,
+    written: plan.files.map((f) => f.path),
+    deleted: plan.deletes,
+  };
+}
+
+/**
+ * Commits, die über einen API-Key in die App geschrieben wurden (AuditLog
+ * `repo.commit`), mit dem Namen des Keys zum Zeitpunkt des Commits — für den
+ * dezenten Hinweis im Verlauf und am Commit. Aus dem AuditLog statt aus dem
+ * Trailer, weil ein Trailer auch per Hand in eine Nachricht geschrieben
+ * werden kann. Leserecht am Repo genügt (wie der Verlauf selbst).
+ */
+export async function repoCommitOrigins(actor: Actor, repoId: string, oids: readonly string[]): Promise<Map<string, { keyName: string }>> {
+  const { repo } = await requireRepo(actor, repoId, "VIEWER");
+  const wanted = [...new Set(oids.filter((o) => /^[0-9a-f]{40,64}$/.test(o)))].slice(0, 200);
+  const out = new Map<string, { keyName: string }>();
+  if (wanted.length === 0) return out;
+  const rows = await prisma.auditLog.findMany({
+    where: {
+      action: "repo.commit",
+      entityType: "Repo",
+      entityId: repo.id,
+      channel: "API_KEY",
+      OR: wanted.map((oid) => ({ details: { path: ["commit"], equals: oid } })),
+    },
+    select: { details: true },
+  });
+  for (const r of rows) {
+    const d = r.details as { commit?: unknown; changed?: unknown; keyName?: unknown } | null;
+    if (d && typeof d.commit === "string" && d.changed === true) out.set(d.commit, { keyName: typeof d.keyName === "string" ? d.keyName : "?" });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

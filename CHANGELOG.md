@@ -7,6 +7,24 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-10.5 — KI-Assistenten können in Repos committen
+
+- **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen
+  Haken **Darf in Repos schreiben (Commits)** erlaubt einem verbundenen
+  Assistenten, Dateien direkt in ein eigenes Repo zu schreiben — als ein
+  Commit, statt sie dir als ZIP zu geben. Er legt Dateien an, ändert oder
+  löscht einzelne; alles andere im Repo bleibt unverändert. Auch ein neuer
+  Branch ist möglich.
+- **Sicher vor Überschreiben.** Der Assistent nennt den Stand, auf dem er
+  aufsetzt. Hat inzwischen jemand anderes gepusht, wird nichts geschrieben;
+  er liest dann erst neu. In Spiegel und archivierte Projekte schreibt er
+  nie, und nur dort, wo der Key **Schreiben** hat und du selbst bearbeiten
+  darfst.
+- **Nachvollziehbar.** Im Verlauf und auf der Seite des Commits steht
+  „über API-Key“ mit dem Namen des Keys; als Autor erscheinst du.
+- Der Haken ist bei allen vorhandenen Keys aus. Setzen kannst du ihn unter
+  **Einstellungen**, **API-Keys**, **Bearbeiten**.
+
 ## 2026-12-10.4 — Abhängigkeiten aktualisiert
 
 - Für den Betrieb: Zwei Hinweise von `npm audit` in Entwicklungswerkzeugen
