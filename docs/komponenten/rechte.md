@@ -33,6 +33,21 @@ Git-HTTP, WebSocket und Suche fragen hier.
    Projekt verwalten darf (MANAGER nach Regel 1 — in privaten Projekten also
    kein Admin ohne Mitgliedschaft). Umbenennen, Löschen, Mitglieder,
    Projekte und Keys bleiben über Keys gesperrt.
+   **Enge Ausnahme 5b — in Repos committen per Key** (`canCommitToRepo`,
+   `requireRepoCommitter`; MCP `commit_repo_files`): Ein API-Key darf über
+   die App in ein Repo committen nur, wenn **alle** gelten: (a) der Key hat
+   den eigenen Schalter `repoWrite` (Standard aus, Migration
+   `20261226100000_api_key_repo_write`), (b) die wirksame Rolle am Ort des
+   Repos ist mindestens `EDITOR` — also `WRITE`-Scope am Ort (Projekt-Scope
+   oder Topic-Scope des Repo-Topics) **und** Bearbeitungsrecht des Nutzers,
+   (c) das Repo ist `HOSTED` (kein Spiegel), (d) das Projekt ist nicht
+   archiviert (Regel 7). Web-Sitzung: wie Push (`EDITOR`, `HOSTED`). Der
+   Schalter betrifft nur diesen Weg; `git push` mit dem Key als Passwort
+   bleibt wie bisher an Regel 5 gebunden. Das Werkzeug erscheint nur, wenn
+   der Schalter an ist und der Key irgendwo wirksam `EDITOR` hat
+   (`keyMayCommitToRepos` + `Places.anyWritable`). Fehler: unsichtbar → 404,
+   archiviert → `ArchivedProjectError`, Spiegel, fehlender Schalter oder zu
+   wenig Recht → 403 mit Grund.
 6. Transfer-Ablage (persönlich): Web-Sitzung alles mit den eigenen
    Einträgen; API-Key nach seinem Transfer-Recht (`canUseTransfer`,
    `transferAccessOf`; `requireTransferAccess` in `db.ts`): ablegen ab
@@ -156,11 +171,14 @@ seiner eingetragenen Rolle (oder keine).
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
 | Inhalt in ein anderes Projekt verschieben (Bearbeiten am alten **und** am neuen Ort) | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
+| Per KI-Assistent in ein eigenes Repo committen (nur Key mit Schalter „Darf in Repos schreiben“, Regel 5b) | — | ja | ja | ja |
 | Sicherung nach GitHub: Stand sehen / „Jetzt sichern“ | ja / — | ja / ja | ja / ja | ja / ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
 | Sicherung nach GitHub einrichten, ändern, entfernen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |
 | KI-Auswertung des Ortes einstellen (allgemein wählbare Endpunkte; [llm.md](llm.md)) | — | — | ja | ja (jeder eingeschaltete Endpunkt) |
 | Automatische Kurzfassung löschen / neu erzeugen | — | ja | ja | ja |
+| Audio/Video transkribieren, abbrechen, „Als Notiz übernehmen“ ([transkription.md](transkription.md)); Transkript lesen ab VIEWER | — | ja | ja | ja |
+| Transkription auf dem Server, Whisper-Modelle laden/löschen | — | — | — | ja |
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
@@ -191,11 +209,13 @@ API-Key (`WRITE`).
 | Link anlegen, ändern, löschen, neu abrufen | `lib/bookmarks/service.ts`, `fetch.ts` (MCP `create_link`, `update_link`, `refetch_link`) | zentral |
 | Grafik anlegen, speichern, umbenennen, Vorschau, löschen | `lib/diagrams/service.ts` (MCP `create_diagram`, `update_diagram`) | zentral |
 | Repo anlegen, ändern, löschen, ZIP-Import, Spiegel einrichten/„Jetzt abholen“ | `lib/git/service.ts` | zentral (`requireRepo … EDITOR`) |
+| Commit per MCP (`commit_repo_files`) | `lib/git/service.ts` `commitRepoFiles` | zentral (`requireRepoCommitter` → `canCommitToRepo` → `ArchivedProjectError`) |
 | Git-Push über HTTP | `lib/git/http.ts` | zentral; eigene Meldung im git-Client (`ArchivedProjectError` → `denyPush`) |
 | Verschieben heraus und hinein (alle Arten, MCP `move_item`) | `lib/content/move.ts` `requireMoveTarget`, Dienste | zentral (Ursprung und Ziel `EDITOR`); MCP prüft das Ziel vorab über `Places.archived` für den eindeutigen Code |
 | Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
 | Termin eintragen (Link, .ics, Google), „Kein Termin“ | `lib/calendar/entries.ts`, `google/service.ts` | eigene Angabe nötig: Eintragen braucht sonst nur Leserecht, ändert aber die Notiz-Merker → `requireContentRole(…, "VIEWER", { changes: true })` |
 | KI-Kurzfassung löschen/neu erzeugen | `lib/llm/summary.ts` | zentral |
+| Transkription anstoßen, abbrechen, als Notiz übernehmen (MCP `transcribe_file`) | `lib/transcription/service.ts` | zentral (`requireContentRole … EDITOR`); eingereihte Aufträge enden im Job (`isProjectArchived`), die Automatik greift nicht |
 | KI-Zuweisung ändern | `lib/llm/placement.ts` `setPlaceLlm` | zentral (`requireProjectManager`/`requireTopicManager`, `change`) |
 | Sicherung nach GitHub einrichten/entfernen/auslösen (MCP `backup_to_github`) | `lib/github-backup/service.ts` | zentral (`canConfigureGithubBackup`, wirksame Rolle; `requireGithubBackup…` meldet `ArchivedProjectError`) |
 | Topic anlegen (Web, MCP `create_topic`), ändern, löschen | `lib/projects/service.ts` | zentral (`canCreateTopic`, `requireTopicManager`, `requireProjectManager`) |
@@ -237,4 +257,6 @@ Benutzerverwaltung, KI-Endpunkt), `e2e/access.spec.ts`,
 Ziel, Viewer, privat, Key-Scopes) `tests/db/move-cross.db.test.ts`;
 archivierte Projekte (Regel 7: jeder Schreibweg je Akteur, Git-Push, MCP,
 Hintergrundjobs, Wiederherstellen) `tests/db/archive.db.test.ts`,
-`e2e/archiv.spec.ts`; öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`.
+`e2e/archiv.spec.ts`; Commit per Key (Regel 5b: Schalter, Scope, Nutzerrecht,
+Topic/Projekt, Spiegel, Archiv, fremd/privat) `tests/db/mcp-repo-write.db.test.ts`;
+öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`.

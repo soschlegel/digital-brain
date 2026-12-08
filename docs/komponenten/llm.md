@@ -282,6 +282,20 @@ Betrieb: [../betrieb/lokales-llm.md](../betrieb/lokales-llm.md),
 Claude als fremder Dienst:
 [../betrieb/zugangsdaten.md](../betrieb/zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api).
 
+## Funktion C: Transkription (Audio und Video)
+
+Eigene Beschreibung: [transkription.md](transkription.md). Hier nur die
+Andockstellen: `LlmEndpoint.supportsTranscription`, `transcriptionModel`,
+`transcriptionMaxMb` (nur `OPENAI_COMPATIBLE`, sonst lehnt `endpointInput`
+ab); Funktion `transcribe` in `LLM_FEATURES` (wirkt nur, wenn der
+Endpunkt die Fähigkeit hat, `resolveEffective`); `EffectiveLlm.transcription`
+(`mode`, `auto`) vererbt sich wie der Rest der Zeile und gilt auch ohne
+Endpunkt (Weg über den Server). `deleteEndpoint` und ein neues Ziel in
+`updateEndpoint` setzen `transcribe` mit zurück. Verbrauch unter
+`feature: "transcribe"`, wartende `transcription.run` werden bei
+`markEndpointOk` wie Kurzfassungen fällig gestellt. Die Kurzfassung einer
+Audio-/Videodatei entsteht aus ihrem Transkript.
+
 ## Archivierte Projekte
 
 KI-Kurzfassungen ruhen: `runSummaryJob` endet mit `archived`,

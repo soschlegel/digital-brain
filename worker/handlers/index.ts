@@ -14,6 +14,9 @@ import { maintenanceHandlers } from "./maintenance";
 import { ragHandlers } from "./rag";
 import { reminderHandlers } from "./reminders";
 import { systemHandlers } from "./system";
+import { transcriptionHandlers, transcriptionLaneHandlers } from "./transcription";
+
+export { transcriptionLaneHandlers };
 
 export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
   const out: Record<string, unknown> = {};
@@ -26,4 +29,12 @@ export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
   return out as JobHandlerMap;
 }
 
-export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers, llmHandlers, githubBackupHandlers);
+export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers, llmHandlers, githubBackupHandlers, transcriptionHandlers);
+
+/**
+ * Bahnen des Workers: die allgemeine (`handlers`, WORKER_CONCURRENCY) und
+ * eine eigene für lange Transkriptionen (TRANSCRIPTION_CONCURRENCY). Jede
+ * Bahn holt nur ihre Typen — eine lange Transkription hält keinen Platz der
+ * allgemeinen Bahn belegt.
+ */
+export const allHandlerTypes = (): string[] => [...Object.keys(handlers), ...Object.keys(transcriptionLaneHandlers)];

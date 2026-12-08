@@ -23,6 +23,8 @@ export type Actor =
       transfer?: TransferAccess;
       /** Darf Topics anlegen (Schalter am Key, fehlt = aus; Regel 5a in rules.ts). */
       topicCreate?: boolean;
+      /** Darf per MCP in Repos committen (Schalter am Key, fehlt = aus; Regel 5b in rules.ts). */
+      repoWrite?: boolean;
     };
 
 /**

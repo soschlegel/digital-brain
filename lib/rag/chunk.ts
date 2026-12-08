@@ -23,6 +23,8 @@ export type TextChunk = {
   lineEnd?: number;
   /** 1-basierte Seite (PDF). */
   page?: number;
+  /** Beginn in Sekunden (Transkript einer Audio-/Videodatei). */
+  time?: number;
 };
 
 export type ChunkOptions = { target: number; max: number; overlap: number };
@@ -40,7 +42,53 @@ export function chunkDocument(doc: ExtractedDocument): TextChunk[] {
       return splitText(doc.text).map((content) => ({ content }));
     case "pages":
       return doc.pages.flatMap((p, i) => splitText(p).map((content) => ({ content, page: i + 1 })));
+    case "transcript":
+      return chunkTranscript(doc.segments);
   }
+}
+
+/**
+ * Transkript: aufeinanderfolgende Abschnitte zusammenfassen, bis etwa
+ * `target` Zeichen erreicht sind. Jeder Chunk merkt sich den Beginn seines
+ * ersten Abschnitts — Treffer springen dorthin im Player. Der letzte
+ * Abschnitt eines Chunks steht zur Überlappung auch am Anfang des nächsten.
+ * Ein einzelner überlanger Abschnitt wird wie Fließtext geteilt (gleiche Zeitmarke).
+ */
+export function chunkTranscript(segments: ReadonlyArray<{ start: number; text: string }>, opts: ChunkOptions = TEXT_CHUNK): TextChunk[] {
+  const out: TextChunk[] = [];
+  let parts: Array<{ start: number; text: string }> = [];
+  let len = 0;
+  // Anzahl der Abschnitte am Anfang von `parts`, die nur zur Überlappung übernommen wurden.
+  let carried = 0;
+  const flush = () => {
+    if (parts.length > carried) {
+      out.push({ content: parts.map((p) => p.text).join(" "), time: parts[0].start });
+      const last = parts[parts.length - 1];
+      parts = last.text.length <= opts.overlap && parts.length > 1 ? [last] : [];
+    } else {
+      parts = [];
+    }
+    carried = parts.length;
+    len = parts.reduce((n, p) => n + p.text.length + 1, 0);
+  };
+  for (const seg of segments) {
+    const text = seg.text.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    if (text.length > opts.max) {
+      flush();
+      parts = [];
+      carried = 0;
+      len = 0;
+      for (const piece of splitText(text, opts)) out.push({ content: piece, time: seg.start });
+      continue;
+    }
+    if (len + text.length + 1 > opts.max || (len >= opts.target && parts.length > carried)) flush();
+    parts.push({ start: seg.start, text });
+    len += text.length + 1;
+  }
+  // Rest ausgeben, sofern er mehr als die Überlappung enthält.
+  flush();
+  return out;
 }
 
 // ---------------------------------------------------------------------------

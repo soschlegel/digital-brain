@@ -80,6 +80,12 @@ sie an den genannten Dienst durch.
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
 | `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
 | `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
+| `TRANSCRIPTION_THREADS` | worker | halbe Kernzahl | Transkription ([transkription.md](transkription.md)): Threads für whisper.cpp und ffmpeg. |
+| `TRANSCRIPTION_CONCURRENCY` | worker | `1` | Wie viele Transkriptionen gleichzeitig laufen (eigene Bahn im Worker, unabhängig von `WORKER_CONCURRENCY`). |
+| `TRANSCRIPTION_MAX_HOURS` | worker | `4` | Längste Aufnahme in Stunden; längere werden mit Meldung abgelehnt. |
+| `TRANSCRIPTION_TIMEOUT_FACTOR` / `TRANSCRIPTION_MIN_TIMEOUT_SECONDS` | worker | `6` / `600` | Zeitlimit der Transkription auf dem Server: Dauer der Aufnahme × Faktor, mindestens so viele Sekunden. |
+| `TRANSCRIPTION_QUEUE_MAX` | app, worker | `50` | Höchstens so viele offene Transkriptionen je Instanz. |
+| `WHISPER_CPP_BIN`, `FFMPEG_BIN`, `FFPROBE_BIN` | app, worker | im Image gesetzt bzw. aus `PATH` | Pfade der Programme; nur für Installationen ohne das Image (lokale Entwicklung). |
 | `RATE_LIMIT` | app | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). Jeder andere Wert, auch leer, lässt sie an. |
 | `CSP_REPORT` | app | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). Jeder andere Wert, auch leer, lässt es aus. |
 

@@ -161,15 +161,30 @@ Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
 öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
 Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
 Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
-lädt nie etwas von den Zielseiten (kein Vorschaubild).
+lädt nie etwas von den Zielseiten (kein Vorschaubild). Bei **YouTube-Videos**
+holt „Transkript von YouTube holen“ die vorhandenen Untertitel (auch
+automatisch erzeugte, Sprache wählbar) als durchsuchbaren Text mit
+Zeitmarken, die das Video bei YouTube an der Stelle öffnen — ohne das Video
+zu laden und ohne API-Schlüssel.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein
 eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
 App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 
+**Audio und Video mit Transkript.** Ein Player spielt Aufnahmen auf der
+Seite der Datei ab (mit Spulen). Auf Knopfdruck oder automatisch je
+Projekt/Topic entsteht ein Transkript mit anklickbaren Zeitmarken — über
+einen Whisper-kompatiblen KI-Endpunkt oder direkt auf dem Server mit
+whisper.cpp (Modell lädt der Admin bei Bedarf, aus dem Image ist es
+herausgehalten). Die Suche findet Aufnahmen über das Gesagte und springt
+zur Stelle; ein Transkript lässt sich als Notiz übernehmen. Lange
+Transkriptionen laufen im Worker auf einer eigenen Bahn und halten andere
+Hintergrundarbeit nicht auf. Anleitung:
+[docs/betrieb/transkription.md](docs/betrieb/transkription.md).
+
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
-Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
+Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
@@ -216,7 +231,10 @@ eingeschaltet, verbindet jede Person bis zu fünf eigene Postfächer per IMAP mi
 (auch mit Unterordnern). Die App zeigt deren Mails — dieselbe Mail in mehreren
 Labels nur einmal —, HTML-Mails nur als Text und ohne Bilder. Auf Wunsch wird
 eine Mail zur Notiz am gewählten Ort, jeder gewählte Anhang zu einer Datei
-daneben; doppelte Übernahmen erkennt sie. Die App verschickt, löscht,
+daneben; doppelte Übernahmen erkennt sie. Antworten fasst sie zu einem
+Verlauf zusammen, der als EINE Notiz übernommen wird (zitierte Wiederholungen
+weggelassen, mehrfach mitgeschickte Anhänge nur einmal); neue Mails lassen sich
+später an diese Notiz anhängen. Die App verschickt, löscht,
 verschiebt und markiert im Postfach nichts; das Passwort liegt verschlüsselt,
 Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
 Postfächer nicht.
@@ -242,7 +260,10 @@ welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key
 mit dem Schalter „Darf Topics anlegen“ und Schreibrecht am ganzen Projekt
-legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Gelesene
+legt dort neue Topics an, wenn sein Nutzer das Projekt verwaltet. Ebenso
+eng: Ein Key mit dem Schalter „Darf in Repos schreiben (Commits)“ committet
+Dateien direkt in eigene Repos (nur die genannten Pfade, mit Schutz gegen
+Überschreiben paralleler Änderungen; nie in Spiegel oder Archiv). Gelesene
 Inhalte stehen im Text und in den strukturierten Daten der Antwort, beide
 als Daten gekennzeichnet.
 

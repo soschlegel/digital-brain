@@ -110,6 +110,38 @@ export function EndpointFields({ idPrefix, current }: { idPrefix: string; curren
           <input type="checkbox" name="supportsVision" defaultChecked={current?.supportsVision ?? false} /> Versteht Bilder (für spätere Funktionen)
         </label>
       </div>
+      <fieldset className="flex flex-col gap-2 rounded-md border border-line p-3 text-sm">
+        <legend className="px-1 font-medium">Transkription (Audio und Video)</legend>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="supportsTranscription" defaultChecked={current?.supportsTranscription ?? false} className="mt-1" data-testid="llm-supports-transcription" />
+          <span>
+            Kann transkribieren — OpenAI-kompatibel über <code>…/v1/audio/transcriptions</code> (z. B. speaches, LocalAI, whisper.cpp-Server, OpenAI).
+          </span>
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label" htmlFor={id("transcriptionModel")}>
+              Modell für Transkription
+            </label>
+            <input
+              id={id("transcriptionModel")}
+              name="transcriptionModel"
+              className="input"
+              maxLength={MODEL_MAX}
+              defaultValue={current?.transcriptionModel ?? ""}
+              placeholder="leer = Modell oben, z. B. whisper-1"
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor={id("transcriptionMaxMb")}>
+              Größte Datei (MB)
+            </label>
+            <input id={id("transcriptionMaxMb")} name="transcriptionMaxMb" type="number" min={1} max={2000} className="input" defaultValue={current?.transcriptionMaxMb ?? 24} />
+          </div>
+        </div>
+        <p className="text-xs text-muted">Längere Aufnahmen werden in Abschnitte geteilt (höchstens 10 Minuten bzw. passend zur Größe) und nacheinander gesendet.</p>
+      </fieldset>
     </>
   );
 }

@@ -38,6 +38,16 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(text).toContain("IP-Adresse des Servers");
     expect(text).toContain("den Zeitpunkt");
     expect(text).toContain("kein Cookie, keine Anmeldung");
+    expect(flat([aus!])).not.toContain("YouTube-Untertitel");
+  });
+
+  it("YouTube-Untertitel: nur mit Schalter, nennt Google, Server-Adresse und Video-Adresse, kein Video-Download", () => {
+    const text = flat([privacySections({ ...base, linkFetch: true }).find((s) => s.title === "Empfänger")!]);
+    expect(text).toContain("YouTube-Untertitel");
+    expect(text).toContain("YouTube (Google)");
+    expect(text).toContain("mit der Video-Adresse");
+    expect(text).toContain("von der Adresse des Servers aus");
+    expect(text).toContain("Das Video selbst wird nicht geladen");
   });
 
   it("KI-Auswertung: nur mit eingerichteten Endpunkten, lokal und fremd unterschieden, ohne Namen der Endpunkte", () => {
@@ -99,6 +109,19 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(p).toContain("bis zu fünf eigene Postfächer");
     expect(p).toContain("Bezeichnung");
   });
+  it("Transkription: nur, was eingerichtet ist, ohne Namen", () => {
+    const empf = (ctx: LegalContext) => flat([privacySections(ctx).find((s) => s.title === "Empfänger")!]);
+    expect(empf(base)).not.toContain("Transkription");
+    const fremd = empf({ ...base, transcription: { local: false, external: true, server: false } });
+    expect(fremd).toContain("Transkription durch einen fremden Dienst");
+    expect(fremd).toContain("Tonspur");
+    expect(fremd).not.toContain("Transkription auf diesem Server");
+    const server = empf({ ...base, transcription: { local: false, external: false, server: true } });
+    expect(server).toContain("Transkription auf diesem Server");
+    expect(server).toContain("verlässt nichts den Server");
+    expect(server).not.toContain("KI-Auswertung");
+    expect(empf({ ...base, transcription: { local: true, external: false, server: false } })).toContain("Transkription im eigenen Netz");
+  });
 
   it("Öffentliche Teilen-Links: nur eingeschaltet genannt — was gespeichert wird, was Abrufende hinterlassen, Ende", () => {
     expect(privacySections(base).some((s) => s.title === "Öffentliche Teilen-Links")).toBe(false);
@@ -111,6 +134,6 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(s).toContain("Adresse selbst speichert die App nicht");
     expect(s).toContain("30 Tage");
     expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
-    expect(LEGAL_VERSION).toContain("Fassung 7");
+    expect(LEGAL_VERSION).toContain("Fassung 9");
   });
 });

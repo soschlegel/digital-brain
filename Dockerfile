@@ -24,6 +24,41 @@ ENV TRANSFORMERS_CACHE_DIR=/opt/models
 RUN node docker/fetch-model.mjs
 
 # ---------------------------------------------------------------------------
+# whisper.cpp (Transkription auf dem Server, lib/transcription) — aus dem
+# Quelltext einer festen Version (MIT-Lizenz), nur Programm und Bibliotheken
+# kommen ins Laufzeit-Image, das Modell NICHT (lädt der Admin nach DATA_DIR).
+# Die CPU des Zielrechners (NAS) ist unbekannt: GGML_NATIVE=OFF plus
+# GGML_BACKEND_DL/GGML_CPU_ALL_VARIANTS baut die CPU-Teile für mehrere
+# Befehlssatz-Stufen (SSE4.2 … AVX-512); zur Laufzeit lädt ggml die beste
+# passende. Unabhängig vom App-Code, bleibt also im Build-Cache.
+# ---------------------------------------------------------------------------
+FROM node:22-bookworm-slim AS whisper
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+ARG WHISPER_CPP_VERSION=v1.9.6
+RUN git clone --depth 1 --branch "$WHISPER_CPP_VERSION" https://github.com/ggml-org/whisper.cpp /src/whisper.cpp
+WORKDIR /src/whisper.cpp
+RUN cmake -B build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_SHARED_LIBS=ON \
+      -DGGML_NATIVE=OFF \
+      -DGGML_BACKEND_DL=ON \
+      -DGGML_CPU_ALL_VARIANTS=ON \
+      -DWHISPER_BUILD_TESTS=OFF \
+      -DWHISPER_BUILD_SERVER=OFF \
+      -DWHISPER_SDL2=OFF \
+      -DWHISPER_CURL=OFF \
+      -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+      -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+ && cmake --build build --config Release -j"$(nproc)" \
+ && mkdir -p /opt/whisper \
+ && cp build/bin/whisper-cli /opt/whisper/ \
+ && find build \( -name '*.so' -o -name '*.so.*' \) -exec cp -P {} /opt/whisper/ \; \
+ && cp LICENSE /opt/whisper/LICENSE \
+ && ls -la /opt/whisper
+
+# ---------------------------------------------------------------------------
 # Build: Next.js, gebündelter Server/Worker, danach nur Laufzeit-Pakete
 # ---------------------------------------------------------------------------
 FROM deps AS builder
@@ -61,11 +96,16 @@ RUN set -e; \
 # ---------------------------------------------------------------------------
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
+# ffmpeg (Debian-Paket): Tonspur aus Audio/Video für die Transkription.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git openssl ca-certificates \
+ && apt-get install -y --no-install-recommends git openssl ca-certificates ffmpeg \
  && rm -rf /var/lib/apt/lists/*
 
+# whisper.cpp (Stufe "whisper"); Pfad über WHISPER_CPP_BIN.
+COPY --from=whisper /opt/whisper /opt/whisper
+
 ENV NODE_ENV=production \
+    WHISPER_CPP_BIN=/opt/whisper/whisper-cli \
     NEXT_TELEMETRY_DISABLED=1 \
     PRISMA_HIDE_UPDATE_MESSAGE=1 \
     CHECKPOINT_DISABLE=1 \

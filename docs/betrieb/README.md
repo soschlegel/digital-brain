@@ -27,6 +27,8 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | Termine direkt in Google Kalender eintragen lassen | [zugangsdaten.md](zugangsdaten.md#9-google-kalender) |
 | wissen, wohin der Server für Push-Erinnerungen verbindet, oder „keine Mitteilungen“ klären | [fehlersuche.md](fehlersuche.md#erinnerungen-push-mitteilungen) |
 | ein lokales Sprachmodell (Ollama, LM Studio) als KI-Endpunkt einrichten | [lokales-llm.md](lokales-llm.md) |
+| Audio und Video auf dem Server transkribieren (Modell, Speicher, CPU) | [transkription.md](transkription.md) |
+| einen Whisper-Endpunkt auf dem Arbeitsrechner für die Transkription einrichten | [whisper-endpunkt.md](whisper-endpunkt.md) |
 | Claude (Anthropic-API) als KI-Endpunkt einrichten | [zugangsdaten.md](zugangsdaten.md#11-claude-als-ki-endpunkt-anthropic-api) |
 | wissen, wohin die „Sicherung nach GitHub“ verbindet, oder ihre Fehler klären | [fehlersuche.md](fehlersuche.md#sicherung-nach-github) |
 | ein privates GitHub-Repository spiegeln | [zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories) |
@@ -42,6 +44,8 @@ der App (Quelle: [../anwender/](../anwender/README.md)), für Entwickler
 | [reverse-proxy.md](reverse-proxy.md) | Anforderungen an den Proxy, `PUBLIC_URL`, `APP_PORT`/`APP_BIND`, `TRUST_PROXY`, Beispiele für Caddy, nginx, Synology, Traefik |
 | [zugangsdaten.md](zugangsdaten.md) | Alle Geheimnisse und Tokens: Datenbank, `AUTH_SECRET`, GitHub, Google, ghcr.io, API-Keys, Spiegel-Tokens, Notfälle |
 | [lokales-llm.md](lokales-llm.md) | Lokales Sprachmodell unter Windows (Ollama, LM Studio): installieren, im Heimnetz freigeben, Firewall, vom NAS testen, in der App eintragen |
+| [transkription.md](transkription.md) | Transkription auf dem Server: Anforderungen, Modelle, Speicherort, Variablen, Imagegröße |
+| [whisper-endpunkt.md](whisper-endpunkt.md) | Whisper-kompatiblen Endpunkt (speaches) auf einem Rechner im Heimnetz einrichten und eintragen |
 | [sicherung.md](sicherung.md) | Was der Stack sichert, was der Host sichern muss, Wiederherstellen, `AUTH_SECRET` verloren |
 | [fehlersuche.md](fehlersuche.md) | Logs, Gesundheit, Fehlerbilder mit Ursache und Abhilfe |
 | [claude-connector.md](claude-connector.md) | Claude Code, Claude Desktop, claude.ai-Connector über ein OAuth-Gateway |

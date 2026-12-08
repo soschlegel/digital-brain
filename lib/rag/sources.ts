@@ -32,7 +32,15 @@ export type LoadedSource = SourceScope & {
   /** Zusätzliche Angaben, die jeder Chunk in `metadata.source` mitträgt (klein halten). */
   metadata?: Prisma.InputJsonObject;
 } & (
-    | { document: ExtractedDocument; truncated?: boolean }
+    | {
+        document: ExtractedDocument;
+        truncated?: boolean;
+        /**
+         * Zusätzlich ein Transkript mit Zeitmarken (z. B. YouTube-Untertitel an
+         * einem Link) — eigene Chunks mit `time`, hinter denen des Dokuments.
+         */
+        transcript?: Array<{ start: number; end: number; text: string }>;
+      }
     /** Kein Textauszug möglich (z. B. Bild) — Status „nicht indexierbar“, kein Fehler. */
     | { unsupported: string }
   );

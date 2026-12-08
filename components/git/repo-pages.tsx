@@ -43,6 +43,7 @@ import {
   getRepoCommit,
   getRepoFile,
   getRepoLog,
+  repoCommitOrigins,
   getRepoTree,
   listRepoRefs,
   listRepos,
@@ -598,6 +599,8 @@ export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: Content
   const result = await orNotFound(getRepoLog(ctx.actor, repo.id, { ref: ref || null, path: path || null, page: pageNo, limit: 30 }));
   const refParam = ref || null;
   const abap = await abapFor(ctx, repo, result?.commit);
+  // Commits über einen API-Key (MCP commit_repo_files) — Herkunft aus dem AuditLog.
+  const origins = result ? await repoCommitOrigins(ctx.actor, repo.id, result.commits.map((c) => c.oid)) : new Map<string, { keyName: string }>();
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader
@@ -628,6 +631,7 @@ export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: Content
               </Link>
               <span className="text-xs text-muted">
                 {c.authorName} · {formatDateTime(c.authorDate)}
+                {origins.has(c.oid) && <span data-testid="commit-via-key"> · über API-Key „{origins.get(c.oid)!.keyName}“</span>}
               </span>
               <span className="font-mono text-xs text-muted">{shortOid(c.oid)}</span>
             </li>
@@ -663,6 +667,7 @@ export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug
   const repo = await loadRepoHere(ctx, slug);
   const { commit, diff } = await orNotFound(getRepoCommit(ctx.actor, repo.id, sha));
   const patchByPath = new Map(diff.patches.map((p) => [p.path, p]));
+  const viaKey = (await repoCommitOrigins(ctx.actor, repo.id, [commit.oid])).get(commit.oid);
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader ctx={ctx} repo={repo} active="commit" />
@@ -674,6 +679,7 @@ export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug
         <p className="text-xs text-muted">
           {commit.authorName} &lt;{commit.authorEmail}&gt; · {formatDateTime(commit.authorDate)}
           {commit.committerName !== commit.authorName ? ` · eingetragen von ${commit.committerName}` : ""}
+          {viaKey && <span data-testid="commit-via-key"> · über API-Key „{viaKey.keyName}“</span>}
         </p>
         <p className="font-mono text-xs text-muted">
           {commit.oid}

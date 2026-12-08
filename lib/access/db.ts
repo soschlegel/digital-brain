@@ -12,6 +12,7 @@ import {
   archiveAllows,
   atLeast,
   canArchiveProject,
+  canCommitToRepo,
   canCreateTopic,
   canManageProject,
   canManagePublicShare,
@@ -34,6 +35,7 @@ import {
   userTopicRole,
   visibleTopicIds,
   type ManageAction,
+  type RepoKindForAccess,
   type TransferAction,
 } from "./rules";
 import type { Actor, ProjectAccessContext } from "./types";
@@ -293,6 +295,30 @@ export async function requireProjectManager(actor: Actor, projectId: string, act
   if (!view.canManage) throw new AccessDeniedError();
   if (!archiveAllows(view.ctx, action)) throw new ArchivedProjectError();
   return view;
+}
+
+/**
+ * Commit in ein Repo über die App (Regel 5b, canCommitToRepo). Unsichtbar →
+ * NotFoundError; archiviert → ArchivedProjectError; Spiegel, fehlender
+ * Schalter am Key oder zu wenig Recht → AccessDeniedError mit Grund (der Ort
+ * ist dann ohnehin sichtbar).
+ */
+export async function requireRepoCommitter(
+  actor: Actor,
+  repo: { projectId: string; topicId: string | null; kind: RepoKindForAccess },
+): Promise<MemberRole> {
+  const loaded = await loadProjectContext(actor, repo.projectId);
+  if (!loaded) throw new NotFoundError();
+  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  if (canCommitToRepo(actor, loaded.ctx, repo)) return role;
+  if (loaded.ctx.archived) throw new ArchivedProjectError();
+  if (repo.kind !== "HOSTED") throw new AccessDeniedError("Dieses Repo ist ein Spiegel und schreibgeschützt.");
+  if (actor.kind === "apiKey" && actor.repoWrite !== true) {
+    throw new AccessDeniedError("Dieser API-Key darf nicht in Repos schreiben (Schalter „Darf in Repos schreiben“ ist aus).");
+  }
+  throw new AccessDeniedError("Kein Schreibrecht an diesem Repo.");
 }
 
 /** Topic anlegen: Web-Sitzung als Projekt-Manager oder Key nach der engen Ausnahme (rules.ts, canCreateTopic). */

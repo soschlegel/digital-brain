@@ -20,6 +20,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
+import { autoTranscribe } from "@/lib/transcription/service";
 
 import { publishFileMoved } from "./events";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "./move";
@@ -169,6 +170,8 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
     throw err;
   }
   await requestIndex("FILE", file.id);
+  // Automatik je Ort (Upload, Teilen-Ziel, Posteingang, MCP — alle kommen hier vorbei).
+  await autoTranscribe(file.id);
   return file;
 }
 
@@ -231,6 +234,8 @@ export async function replaceFile(
     throw err;
   }
   await requestIndex("FILE", file.id);
+  // Neue Version: eigenes Transkript, wenn der Ort automatisch transkribiert.
+  await autoTranscribe(file.id);
   return updated;
 }
 

@@ -21,7 +21,7 @@ Entscheidungen des Eigentümers: [docs/architektur.md](docs/architektur.md).
 
 ## Dokumentation
 
-**Zu jedem Release gehört die fortgeschriebene Doku — ohne sie kein Release:**
+**Zu jedem Paket gehört die fortgeschriebene Doku — ohne sie kein Release:**
 
 - [README.md](README.md): Funktionsüberblick für Leser des öffentlichen
   Repos (was die App kann), Einstieg, Verweise. Neue oder geänderte
@@ -54,40 +54,87 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
   eigenem Branch, eigener Datenbank (`digitalbrain_<paket>`) und eigenem
   Port. Sie pushen und mergen nicht und ändern nichts außerhalb ihres
   Worktrees.
-- Geprüft wird gezielt: `npm run typecheck`, `npm run lint`, `npm test`,
-  dazu das tatsächliche Verhalten des geänderten Bereichs (Server starten,
-  aufrufen). Berichte nennen ehrlich, was geprüft wurde und was nicht.
+- Geprüft wird nach der Tabelle unter „Prüfungen: was wann läuft“, dazu das
+  tatsächliche Verhalten des geänderten Bereichs (Server starten, aufrufen).
+  Berichte nennen ehrlich, was geprüft wurde und was nicht.
 - Berichte von Sub-Agenten sind Behauptungen: Die Hauptsitzung prüft die
   Kernaussagen nach, bevor zusammengeführt wird.
 - Integrationsbranch ist `aufbau`; nach `main` nur per Pull Request.
 
-## Releases: früh und oft
+## Prüfungen: was wann läuft
 
-- **Früh und oft ausrollen:** Jedes fertige, geprüfte Paket geht als
-  eigener Pull Request nach `main` — nicht erst, wenn alles steht.
-  Unfertige Bereiche bleiben als Platzhalter sichtbar oder ausgeblendet,
-  dürfen aber nichts Bestehendes brechen.
-- **Vor jedem Release der vollständige E2E-Lauf** (`npm run test:e2e`,
-  Playwright) auf dem zusammengeführten Stand von `aufbau`, dazu
-  Typecheck, Lint, Vitest und Build. Ohne grünen Gesamtlauf kein Release.
-- Der lokale Gesamtlauf deckt den Docker-Bau nicht ab. Kommen neue
-  Verzeichnisse oder Konfigurationsdateien auf oberster Ebene dazu oder
-  ändern sich `Dockerfile`/`.dockerignore`, vor dem Release zusätzlich
-  `docker build --target runner .` (Testcode gehört in `.dockerignore`,
-  sonst scheitert die Typprüfung im Image).
-- Jedes Paket bringt E2E-Specs für seine eigenen Abläufe mit
-  (`e2e/<bereich>.spec.ts`). Sub-Agenten lassen nur ihre eigenen Specs
-  laufen; den Gesamtlauf startet die Hauptsitzung vor dem Release.
-- **Mergen:** Die Hauptsitzung darf den Pull Request nach grünem
-  Gesamtlauf selbst nach `main` mergen (Erlaubnis des Eigentümers vom
-  28.11.2026). Sub-Agenten mergen nie. `gh` liegt unter
-  `C:\Program Files\GitHub CLI\gh.exe`.
+Umgebung: Windows, PowerShell, Docker Desktop mit WSL2-Backend.
+
+| Anlass | Was läuft |
+|---|---|
+| Während der Arbeit | nur die betroffenen Tests (`npx vitest run <pfad>`), `npm run typecheck` |
+| Vor jedem PR | `npm run typecheck`, `npm run lint`, `npx vitest run --maxWorkers=4` |
+| Nur wenn Dockerfile, native Abhängigkeiten oder Programme im Image (ffmpeg, Whisper) betroffen sind | Docker-Bau + Prüfung, dass die Programme im Image starten |
+| **Nur vor dem Ausrollen eines kompletten Releases** | E2E-Gesamtlauf |
+
+- **Keine E2E-Tests pro PR**, auch nicht „zur Sicherheit“. E2E läuft nur vor
+  einem Release, und das nur, wenn der Eigentümer es ausdrücklich sagt.
+- Nie mehrere schwere Läufe parallel (z. B. Vitest + E2E + Docker-Bau
+  gleichzeitig). Immer nacheinander.
+- Vitest immer mit `--maxWorkers=4`.
+- `npm ci` nur, wenn sich `package-lock.json` geändert hat.
+- Jedes Paket bringt weiterhin E2E-Specs für seine eigenen Abläufe mit
+  (`e2e/<bereich>.spec.ts`); sie laufen im Gesamtlauf vor dem Release.
+
+## Lange Läufe (> ca. 2 Minuten)
+
+- Im Hintergrund starten, kurz sagen, **was** läuft und **wie lange** es
+  ungefähr dauert, dann den Turn **sofort beenden**.
+- **Nicht blockierend warten**: kein `sleep`, kein Polling-Loop, kein Warten
+  auf die Task-Ausgabe mit langem Timeout. Die Fertig-Meldung des
+  Hintergrund-Tasks kommt von selbst.
+- Ausgabe fortlaufend in eine Logdatei schreiben, z. B.:
+  ```powershell
+  npm run typecheck 2>&1 | Tee-Object -FilePath .\.agent-run.log -Append
+  ```
+  **Nie** `Select-Object -Last N` über einen langen Lauf. Das puffert alles
+  bis zum Ende, und man sieht keinen Fortschritt.
+- Auf „status?“: nur die letzten ~20 Zeilen des Logs zeigen und sagen, in
+  welchem Schritt der Lauf ist. Keinen neuen Lauf starten.
+- Wenn ein Lauf hängt oder der Rechner spürbar langsam wird: Lauf abbrechen,
+  Bescheid geben, nicht einfach neu starten.
+
+## Docker
+
+- Docker-Bau nur nach den Regeln oben, nie parallel zu Tests.
+- Sprachmodelle (Whisper) kommen **nicht** ins Image.
+- Testcode gehört in `.dockerignore`, sonst scheitert die Typprüfung im Image.
+- Keine `docker system prune` / `builder prune` ohne Rückfrage.
+
+## Git, PRs und Releases
+
+- Auf `aufbau` arbeiten bzw. von dort abzweigen; PRs gegen `aufbau`.
+- PR-Beschreibung: was geändert, was geprüft (welche der Prüfungen oben),
+  was offen ist.
+- Fertige, von der Hauptsitzung nachgeprüfte Pakete darf die Hauptsitzung
+  selbst nach `aufbau` zusammenführen (löst kein Ausrollen aus; Klarstellung
+  des Eigentümers vom 08.12.2026).
+- **Nicht selbst nach `main` mergen oder ausrollen ohne ausdrückliche Freigabe** des
+  Eigentümers (Stand 08.12.2026; die frühere Erlaubnis vom 28.11.2026, nach
+  grünem Gesamtlauf selbst nach `main` zu mergen, gilt nicht mehr).
+  Sub-Agenten mergen und pushen nie.
+- Ein **Release** bündelt fertige Pakete von `aufbau` und geht als Pull
+  Request nach `main`. Vorher, auf ausdrückliche Ansage: der E2E-Gesamtlauf
+  auf dem zusammengeführten Stand. Ohne grünen Gesamtlauf kein Release.
+- `main` ist Produktion: Ein Merge baut das Image, Portainer zieht es.
+  Migrationen müssen deshalb auf vorhandenen Daten durchlaufen.
+- `gh` liegt unter `C:\Program Files\GitHub CLI\gh.exe`.
 - **GitHub Project „Digital Brain“** (github.com/users/soschlegel/projects/3)
   pflegt die Hauptsitzung: jeder Release-PR kommt als „Done“ hinein,
   bekannte Lücken und nächste Schritte als Issues („Todo“ / „In Progress“);
   erledigte Issues schließen.
-- `main` ist Produktion: Ein Merge baut das Image, Portainer zieht es.
-  Migrationen müssen deshalb auf vorhandenen Daten durchlaufen.
+
+## Kommunikation
+
+- Antworten auf Deutsch.
+- Nach Abschluss kurz: Ergebnis, was geprüft wurde, was der Eigentümer noch
+  tun muss (z. B. Einstellungen in der Administration). Keine
+  Schritt-für-Schritt-Nacherzählung.
 
 ## Lokale Umgebung (Windows)
 

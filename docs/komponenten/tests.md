@@ -68,6 +68,17 @@
   Browser-Kontext, der Worker startet also frisch und cacht keine Seiten
   ([mobil-pwa.md](mobil-pwa.md)).
 
+**Schein-Programme der Transkription** (`scripts/media-fake/`: `ffprobe.mjs`,
+`ffmpeg.mjs`, `whisper.mjs`): stehen für ffmpeg und whisper.cpp, prüfen
+die Pflicht-Argumente der App, schreiben stille WAV-Dateien bzw. ein festes
+Transkript im Format von `whisper-cli -oj`. `scripts/e2e.mjs` setzt
+`FFMPEG_BIN`/`FFPROBE_BIN`/`WHISPER_CPP_BIN` darauf, dazu
+`TRANSCRIBE_TEST_WHISPER_DELAY_MS` (8 s, damit die Spec einen anderen Job
+während der Transkription beobachten kann) und den Schein-Modellspeicher
+(`TRANSCRIPTION_MODEL_TEST_*` auf `scripts/llm-fake.mjs`). `.mjs`-Pfade
+startet die App über Node; `TRANSCRIBE_TEST_*` erreichen die Kindprozesse
+nur mit Test-Datenbank ([transkription.md](transkription.md)).
+
 **Google-Schein-Server** (`scripts/google-calendar-fake.mjs`): bildet
 OAuth (Zustimmung, Token mit PKCE-Prüfung, Erneuern, Widerruf), die
 Kalenderliste und das Anlegen von Terminen nach. Vitest startet ihn im Test
@@ -95,7 +106,8 @@ mit PEEK), lehnt alles Ändernde ab und vermerkt es (`writes`, `seenCount`).
 Vitest startet ihn im Test (`tests/mail/imap.test.ts`, `tests/db/mail.db.test.ts`)
 und gibt die Test-Ausnahme direkt mit; `scripts/e2e.mjs` startet ihn mit festen
 Testdaten (`e2eMailboxes`: „Brain“, „Brain/Rechnungen“ mit derselben Mail,
-`[Gmail]`; dazu ein zweites Konto `e2eMailboxes2` für mehrere Postfächer) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
+`[Gmail]`; dazu ein zweites Konto `e2eMailboxes2` für mehrere Postfächer, darin
+ein Verlauf aus drei Mails mit wiederholter PDF aus `buildThreadMails`) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
 Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenbank.
 
 ## Befehle auf einen Blick

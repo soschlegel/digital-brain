@@ -187,3 +187,12 @@ wieder aus.
 `projekt-archiviert.png` entstehen im Doku-Lauf (`e2e-doku/screenshots.spec.ts`);
 Archivieren und Ausblenden laufen dort am Ende, damit die übrigen Bilder
 alle Projekte zeigen. Kontextlinks `ausblenden`, `archivieren`, `ortswahl`.
+
+## Bild zur Transkription
+
+`transkript.png` (Hilfethema „Audio und Video“) entsteht mit einer eigenen
+kleinen Spec, ohne den ganzen Doku-Lauf:
+`npm run test:e2e -- --config=playwright.doku.config.ts e2e-doku/transkript.spec.ts`
+(Schein-whisper aus `scripts/media-fake/`, erfundenes Projekt
+„Gartenverein“). Kontextlinks `transkript`, `transkriptOrt`,
+`transkriptAdmin`.

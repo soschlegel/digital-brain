@@ -95,12 +95,22 @@ export const RATE_RULES = {
   // weil jede Anfrage einen (womöglich kostenpflichtigen) Endpunkt belastet.
   llmAnswer: { limit: 10, windowMs: MINUTE },
   export: { limit: 10, windowMs: 10 * MINUTE },
+  // Transkription anstoßen je Nutzer bzw. API-Key (lib/transcription): jeder
+  // Auftrag belastet die CPU des Servers oder einen Endpunkt minutenlang.
+  transcribe: { limit: 20, windowMs: 10 * MINUTE },
+  // YouTube-Untertitel an Links holen je Nutzer bzw. API-Key
+  // (lib/bookmarks/transcript.ts): jeder Klick fragt bei YouTube an — eng,
+  // damit die Server-Adresse nicht als Bot auffällt.
+  youtubeTranscript: { limit: 10, windowMs: 10 * MINUTE },
   // Topics per MCP anlegen je API-Key: ein Assistent legt einige wenige an;
   // eine Schleife soll ein Projekt nicht mit Topics fluten.
   topicCreate: { limit: 5, windowMs: MINUTE },
   // Inhalte per MCP verschieben (move_item) je API-Key: Verschieben ändert,
   // wer etwas sehen darf — eine Schleife soll nicht ganze Projekte umräumen.
   contentMove: { limit: 20, windowMs: MINUTE },
+  // Commits per MCP (commit_repo_files) je API-Key: jeder Commit stößt einen
+  // Index-Lauf an; eine Schleife soll ein Repo nicht mit Commits fluten.
+  repoCommit: { limit: 30, windowMs: MINUTE },
   // Posteingang je Nutzer (lib/mail): „Prüfen und speichern“ meldet sich mit
   // frei eingegebenen Zugangsdaten an einem fremden Server an — eng begrenzt,
   // damit niemand über diese Instanz Passwörter durchprobiert. Je NUTZER (nicht

@@ -15,6 +15,7 @@
 // Worktrees nicht kollidieren. Der Name MUSS auf _e2e oder _test enden —
 // sonst bricht das Skript ab (Schutz vor dem Löschen echter Daten).
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,8 @@ import { startGoogleFake } from "./google-calendar-fake.mjs";
 import { E2E_MAIL_PASSWORD, E2E_MAIL_PASSWORD2, E2E_MAIL_USER, E2E_MAIL_USER2, E2E_NOSELECT, e2eMailboxes, e2eMailboxes2, startImapFake } from "./imap-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
 import { startPushFake } from "./push-fake.mjs";
-import { startLlmFake } from "./llm-fake.mjs";
+import { startYoutubeFake } from "./youtube-fake.mjs";
+import { FAKE_MODEL, startLlmFake } from "./llm-fake.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
@@ -140,6 +142,11 @@ log(`Google-Schein-Server auf ${googleFake.url}`);
 const linkFake = await startLinkTargetFake();
 serverEnv.BOOKMARK_FETCH_TEST_ORIGIN = linkFake.url;
 log(`Link-Zielseiten auf ${linkFake.url}`);
+// Schein-YouTube für Untertitel an Links: ersetzt www.youtube.com, nur mit
+// dieser *_e2e-Datenbank (lib/bookmarks/youtube-fetch.ts).
+const youtubeFake = await startYoutubeFake();
+serverEnv.YOUTUBE_TEST_ORIGIN = youtubeFake.url;
+log(`YouTube (Schein) auf ${youtubeFake.url}`);
 // Schein-Push-Dienst für Erinnerungen: nur dieser Ursprung ist für Push-Abos
 // freigegeben, nur mit dieser *_e2e-Datenbank (lib/push/hosts.ts).
 const pushFake = await startPushFake();
@@ -149,6 +156,17 @@ log(`Push-Dienst (Schein) auf ${pushFake.url}`);
 // für KI-Endpunkte ohnehin erlaubt, eine Test-Ausnahme braucht es nicht.
 const llmFake = await startLlmFake();
 log(`KI-Schein-Server auf ${llmFake.url}`);
+// Transkription: Schein-Programme statt ffmpeg/ffprobe/whisper.cpp
+// (scripts/media-fake/, über die Pfad-Variablen) und ein Schein-Modellspeicher
+// auf dem KI-Schein-Server — die Modell-Ausnahme wirkt nur mit dieser *_e2e-Datenbank.
+serverEnv.FFMPEG_BIN = join(root, "scripts", "media-fake", "ffmpeg.mjs");
+serverEnv.FFPROBE_BIN = join(root, "scripts", "media-fake", "ffprobe.mjs");
+serverEnv.WHISPER_CPP_BIN = join(root, "scripts", "media-fake", "whisper.mjs");
+// Lange genug, dass e2e/transkription.spec.ts währenddessen einen anderen Job beobachten kann.
+serverEnv.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "8000";
+serverEnv.TRANSCRIPTION_MODEL_TEST_ORIGIN = llmFake.url;
+serverEnv.TRANSCRIPTION_MODEL_TEST_SHA256 = createHash("sha256").update(FAKE_MODEL).digest("hex");
+serverEnv.TRANSCRIPTION_MODEL_TEST_BYTES = String(FAKE_MODEL.length);
 // Sicherung nach GitHub: Schein-API und lokale Bare-Repos statt github.com —
 // beides wirkt nur mit dieser *_e2e-Datenbank (lib/github-backup/config.ts).
 const githubFake = await startGithubFake();
@@ -218,6 +236,7 @@ function stopServer() {
   stopChild(worker);
   void googleFake.close();
   void linkFake.close();
+  void youtubeFake.close();
   void pushFake.close();
   void llmFake.close();
   void githubFake.close();

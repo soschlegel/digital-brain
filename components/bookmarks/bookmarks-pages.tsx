@@ -37,6 +37,7 @@ import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
+import { BookmarkTranscriptPanel } from "./transcript-panel";
 import { CreateDisclosure } from "@/components/create-disclosure";
 
 import { BookmarkQuickAdd } from "./quick-add";
@@ -230,6 +231,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           <p className="muted">Keine Beschreibung.</p>
         )}
       </div>
+      <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />

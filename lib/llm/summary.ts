@@ -29,6 +29,7 @@ import { isProjectArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
 import { getSource } from "@/lib/rag/sources";
 import type { ExtractedDocument } from "@/lib/rag/extract";
+import { transcriptText } from "@/lib/transcription/format";
 
 import { DEFER_REASON_UNAVAILABLE, markEndpointFailure, markEndpointOk, recordUsage, release, tryAcquire, unavailableUntil } from "./availability";
 import { createLlmClient, type LlmClientDeps } from "./client";
@@ -123,7 +124,9 @@ export async function requestSummaryAfterIndex(sourceType: ChunkSourceType, sour
 
 /** Text einer Quelle für die Zusammenfassung (Seiten eines PDFs aneinander). */
 export function documentText(doc: ExtractedDocument): string {
-  return doc.format === "pages" ? doc.pages.join("\n\n") : doc.text;
+  if (doc.format === "pages") return doc.pages.join("\n\n");
+  if (doc.format === "transcript") return transcriptText(doc.segments);
+  return doc.text;
 }
 
 export type SummaryOutcome = "saved" | "unchanged" | "no-endpoint" | "gone" | "unsupported" | "discarded" | "failed" | "moved" | "archived";
@@ -173,7 +176,8 @@ export async function runSummaryJob(payload: { sourceType: SummarySourceType; so
     await writeAttempt(sourceType, sourceId, null, loaded.updatedAt, `Kein Text: ${loaded.unsupported}`);
     return "unsupported";
   }
-  const text = documentText(loaded.document).trim();
+  // Ein mitgeliefertes Transkript (YouTube-Untertitel am Link) gehört zum Inhalt.
+  const text = [documentText(loaded.document), loaded.transcript?.length ? transcriptText(loaded.transcript) : ""].join("\n\n").trim();
   if (text.length < 40) {
     await writeAttempt(sourceType, sourceId, printOf(text), loaded.updatedAt, "Zu wenig Text für eine Kurzfassung.");
     return "unsupported";

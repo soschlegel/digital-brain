@@ -7,6 +7,124 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen
+  Haken **Darf in Repos schreiben (Commits)** erlaubt einem verbundenen
+  Assistenten, Dateien direkt in ein eigenes Repo zu schreiben — als ein
+  Commit, statt sie dir als ZIP zu geben. Er legt Dateien an, ändert oder
+  löscht einzelne; alles andere im Repo bleibt unverändert. Auch ein neuer
+  Branch ist möglich.
+- **Sicher vor Überschreiben.** Der Assistent nennt den Stand, auf dem er
+  aufsetzt. Hat inzwischen jemand anderes gepusht, wird nichts geschrieben;
+  er liest dann erst neu. In Spiegel und archivierte Projekte schreibt er
+  nie, und nur dort, wo der Key **Schreiben** hat und du selbst bearbeiten
+  darfst.
+- **Nachvollziehbar.** Im Verlauf und auf der Seite des Commits steht
+  „über API-Key“ mit dem Namen des Keys; als Autor erscheinst du.
+- Der Haken ist bei allen vorhandenen Keys aus. Setzen kannst du ihn unter
+  **Einstellungen**, **API-Keys**, **Bearbeiten**.
+
+## 2026-12-10.4 — Abhängigkeiten aktualisiert ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- Für den Betrieb: Zwei Hinweise von `npm audit` in Entwicklungswerkzeugen
+  (`cross-spawn`, `minimatch`) sind durch aktualisierte Versionen behoben.
+  Für Anwender ändert sich nichts.
+
+## 2026-12-10.3 — Neuigkeiten ohne Sternchen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Behoben: In „Neuigkeiten“ standen Sternchen im Text.** Hervorhebungen
+  erscheinen jetzt fett, wie sie gemeint sind.
+
+## 2026-12-10.2 — Posteingang: E-Mail-Verläufe als ein Eintrag ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Verläufe.** Antworten und Weiterleitungen zu einer Mail stehen im
+  Posteingang als **ein Eintrag** mit Betreff, Absendern, Datum der jüngsten
+  Mail und der Zahl der Mails, auch wenn sie in verschiedenen Ordnern bzw.
+  Labels liegen. Mit **Verläufe zusammenfassen: an/aus** bekommst du auf
+  Wunsch wieder die Liste aller einzelnen Mails; die App merkt sich das.
+- **Verlauf lesen.** Die jüngste Mail steht oben, die älteren darunter zum
+  Aufklappen. Zitierter Text aus der vorigen Mail ist eingeklappt. Die
+  Anhänge aller Mails stehen gesammelt da; dieselbe Datei, die in mehreren
+  Mails steckt, nur einmal. Vermutliche Signaturbilder und Logos sind beim
+  Übernehmen zuerst abgewählt.
+- **Verlauf übernehmen.** Der ganze Verlauf wird **eine Notiz**: die Mails
+  der Reihe nach, jede mit Datum und Absender, ohne wiederholte Zitate, die
+  Anhänge je einmal als Dateien.
+- **Neue Mails nachtragen.** Kommt zu einem übernommenen Verlauf eine neue
+  Antwort, steht in der Liste **teilweise übernommen**. **Neue Mails zur
+  Notiz hinzufügen** hängt sie an die vorhandene Notiz an (als neue
+  Version); alternativ entsteht eine neue Notiz.
+- **Betrieb:** Eine Datenbank-Migration läuft beim Update von selbst
+  (eine neue Spalte für die persönliche Einstellung). Keine neuen Variablen.
+
+## 2026-12-10.1 — YouTube-Untertitel als Transkript ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Transkript für YouTube-Links.** Ist ein gespeicherter Link ein
+  YouTube-Video, holt **Transkript von YouTube holen** auf der Seite des
+  Links die Untertitel, die das Video schon hat — auch automatisch erzeugte.
+  Das Video selbst wird nicht geladen. Vorgabe sind deutsche Untertitel des
+  Kanals, sonst die in der Sprache des Videos; unter **Sprache** lässt sich
+  jede andere Spur wählen.
+- Der Text steht in Absätzen mit Zeitmarken. Ein Klick öffnet das Video bei
+  YouTube in einem neuen Tab genau an dieser Stelle. Dazu **Kopieren** und
+  **Als Notiz übernehmen**.
+- Die Suche findet Videos über das Gesagte und zeigt „Transkript bei 1:23“;
+  der Treffer führt zum Link und hebt den Absatz hervor. KI-Assistenten lesen
+  das Transkript mit `get_link`.
+- Klappt es nicht, sagt der Abschnitt warum: keine Untertitel, YouTube hat
+  abgelehnt, Video nicht abrufbar. Voraussetzung ist, dass ein Admin
+  **Links abrufen** eingeschaltet hat. Die Datenschutzerklärung nennt den
+  Abruf bei YouTube.
+
+## 2026-12-09.6 — Audio und Video transkribieren ([#102](https://github.com/soschlegel/digital-brain/pull/102))
+
+- **Neu: Audio und Video abspielen.** Sprachnachrichten (auch `.opus` aus
+  WhatsApp), Besprechungen und Videos spielt ein Player direkt auf der Seite
+  der Datei ab, mit Spulen.
+- **Neu: Transkript.** Unter dem Player schreibt **Transkribieren** mit, was
+  gesprochen wird. Der Text steht in Absätzen mit Zeitmarken; ein Klick
+  springt im Player an die Stelle. Dazu **Kopieren**, **Als Notiz
+  übernehmen** und **Abbrechen**. Die Suche findet Aufnahmen über jedes
+  gesagte Wort und springt zur Stelle; in der Dateiliste steht
+  **Transkript vorhanden**. Ist am Ort eine KI-Kurzfassung eingeschaltet,
+  entsteht sie aus dem Transkript.
+- **Neu: Automatisch transkribieren.** Verwalter schalten unter
+  **KI-Auswertung** je Projekt oder Topic ein, dass neue Aufnahmen von selbst
+  transkribiert werden — beim Hochladen, Teilen, aus dem Posteingang und
+  über KI-Assistenten — und wählen den Weg: über einen KI-Endpunkt, auf
+  diesem Server oder Endpunkt mit dem Server als Rückfall.
+- **Neu: zwei Wege.** Ein Admin kann KI-Endpunkten die Fähigkeit
+  **Transkription** geben (Whisper-kompatibel, z. B. auf einem Rechner im
+  eigenen Netz) und/oder unter **Administration → Transkription auf diesem
+  Server** die Umwandlung direkt auf dem Server einschalten. Ist ein
+  Endpunkt aus, warten Aufträge oder der Server übernimmt.
+- KI-Assistenten lesen Transkripte mit `get_file` und stoßen mit
+  `transcribe_file` eine Transkription an.
+- Datenschutzerklärung (Fassung 8): nennt die Transkription, sobald sie
+  eingerichtet ist — fremder Dienst, eigenes Netz oder dieser Server.
+- Sicherheit: Hochgeladene Aufnahmen verarbeiten ffmpeg und whisper.cpp in
+  eigenen Prozessen mit festen Argumenten, nur auf Dateien im Datenordner,
+  ohne Netz, mit Zeitlimit und niedriger Priorität. Das Modell lädt nur ein
+  Admin, von Hugging Face, mit geprüfter Prüfsumme.
+
+Für den Betrieb (Update):
+
+- Das Image wird rund 0,5 GB größer (ffmpeg aus Debian, whisper.cpp
+  v1.9.6). Die Whisper-Modelle sind nicht im Image: Erst „Modell laden“ in
+  der Administration holt sie nach `DATA_DIR/models/` (nicht sichern nötig).
+- Transkription auf dem Server ist aus, bis ein Admin sie einschaltet. Sie
+  läuft im Worker auf einer eigenen Bahn, höchstens eine zugleich; andere
+  Hintergrundarbeit läuft weiter. Der Worker braucht dafür je nach Modell
+  bis rund 0,9 GB Arbeitsspeicher mehr.
+- Migration `20261223100000_transkription` (rein ergänzend: Tabelle für
+  Transkripte, neue Felder an Endpunkten und Zuweisungen).
+- Neue optionale Variablen `TRANSCRIPTION_THREADS`,
+  `TRANSCRIPTION_CONCURRENCY`, `TRANSCRIPTION_MAX_HOURS`,
+  `TRANSCRIPTION_TIMEOUT_FACTOR`, `TRANSCRIPTION_MIN_TIMEOUT_SECONDS`,
+  `TRANSCRIPTION_QUEUE_MAX` (`docs/betrieb/transkription.md`); ein
+  Whisper-Endpunkt im Heimnetz: `docs/betrieb/whisper-endpunkt.md`.
+
 ## 2026-12-09.5 — Inhalte öffentlich teilen ([#99](https://github.com/soschlegel/digital-brain/pull/99))
 
 - **Neu: Notizen und Links öffentlich teilen.** Unter **Mehr → Öffentlich

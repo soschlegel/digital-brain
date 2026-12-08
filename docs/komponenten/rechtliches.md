@@ -57,6 +57,19 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   den Nutzungsbedingungen („Deine Inhalte“). Die Seite `/s/…` verlinkt die
   Datenschutzerklärung ([teilen-links.md](teilen-links.md)). Seit Fassung 7
   vom 08.12.2026.
+- **Transkription** (`transcription`, aus `transcriptionLegalState` in
+  `lib/transcription/settings.ts`: eingeschaltete OpenAI-kompatible
+  Endpunkte mit Fähigkeit nach Art, ohne Namen, und ob der Server selbst
+  transkribiert): je ein Punkt unter „Empfänger“ für fremden Dienst bzw.
+  eigenes Netz (die Tonspur geht dorthin) und für „auf diesem Server“
+  (nichts verlässt den Server; das Modell wurde einmalig von Hugging Face
+  geladen, ohne Inhalte). Ohne Einrichtung fehlt alles
+  ([transkription.md](transkription.md)). Seit Fassung 8 vom 08.12.2026.
+- **YouTube-Untertitel** (mit dem Schalter „Links abrufen“): ein Punkt unter
+  „Empfänger“ — auf Knopfdruck fragt der Server mit der Video-Adresse bei
+  YouTube (Google) die vorhandenen Untertitel ab, von der Server-Adresse aus,
+  ohne Cookie/Anmeldung, ohne das Video zu laden
+  ([links.md](links.md#youtube-untertitel)). Seit Fassung 9 vom 10.12.2026.
 - Der Abschnitt „Google Kalender“ erscheint nur, wenn das direkte Eintragen
   eingeschaltet ist. Er enthält die Zusage zur eingeschränkten Nutzung der
   über Google-Schnittstellen erhaltenen Daten (Limited Use), die Google für

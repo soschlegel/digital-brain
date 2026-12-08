@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 
 import { Parser } from "htmlparser2";
 
+import { normalizeSubject } from "./thread";
+
 export const SUBJECT_MAX = 300;
 export const HEADER_NAME_MAX = 200;
 export const ADDRESS_MAX = 320;
@@ -373,7 +375,7 @@ export type MailNoteInput = {
  * sonst schlüge sie das Empfangsdatum jeder Mail als Termin vor.
  */
 export function buildMailNoteMarkdown(m: MailNoteInput): string {
-  const list = (as: MailAddress[]) => as.map((a) => escapeMarkdownInline(formatAddress(a))).join(", ");
+  const list = addressList;
   const head: string[] = [];
   if (m.from.length) head.push(`**Von:** ${list(m.from)}`);
   if (m.to.length) head.push(`**An:** ${list(m.to)}`);
@@ -386,11 +388,89 @@ export function buildMailNoteMarkdown(m: MailNoteInput): string {
   if (head.length) out.push(head.join("  \n"), "---");
   out.push(m.text ? neutralizeMailMarkdown(m.text) : "_(Die Mail enthält keinen Text.)_");
   if (m.textTruncated) out.push(`_(Text gekürzt — die Mail war länger als ${BODY_TEXT_MAX.toLocaleString("de-DE")} Zeichen.)_`);
-  if (m.attachments.length || m.skipped?.length) {
-    const lines = m.attachments.map((a) => `- [${escapeMarkdownInline(a.name)}](/verweis/datei/${encodeURIComponent(a.fileId)}) (${formatBytes(a.size)})`);
-    for (const s of m.skipped ?? []) lines.push(`- ${escapeMarkdownInline(s.name)} — ${s.reason}`);
-    out.push("---", `**Anhänge:**\n\n${lines.join("\n")}`);
-  }
+  const block = attachmentBlock("Anhänge", m.attachments, m.skipped);
+  if (block) out.push("---", block);
+  return `${out.join("\n\n")}\n`;
+}
+
+const addressList = (as: MailAddress[]) => as.map((a) => escapeMarkdownInline(formatAddress(a))).join(", ");
+
+function attachmentBlock(title: string, attachments: MailNoteInput["attachments"], skipped: MailNoteInput["skipped"]): string | null {
+  if (!attachments.length && !skipped?.length) return null;
+  const lines = attachments.map((a) => `- [${escapeMarkdownInline(a.name)}](/verweis/datei/${encodeURIComponent(a.fileId)}) (${formatBytes(a.size)})`);
+  for (const s of skipped ?? []) lines.push(`- ${escapeMarkdownInline(s.name)} — ${s.reason}`);
+  return `**${title}:**\n\n${lines.join("\n")}`;
+}
+
+/** Eine Mail des Verlaufs für die Notiz. `quoteOmitted`: zitierter Vortext (Wiederholung einer früheren Mail) ist weggelassen. */
+export type ThreadNoteMail = {
+  from: MailAddress[];
+  to: MailAddress[];
+  cc: MailAddress[];
+  date: Date | null;
+  subject: string;
+  text: string;
+  textTruncated: boolean;
+  quoteOmitted: boolean;
+};
+
+export const QUOTE_OMITTED_NOTE = "_(Zitierter Text der vorherigen Mail ausgelassen.)_";
+
+/**
+ * Abschnitt einer Mail: Zwischenüberschrift mit Datum (Inline-Code, siehe
+ * oben) und Absender, darunter An/Kopie und — nur wenn er vom Verlauf
+ * abweicht — der Betreff, dann der Text.
+ */
+function threadMailSection(m: ThreadNoteMail, threadSubject: string): string {
+  const date = formatMailDate(m.date);
+  const sender = m.from.length ? addressList(m.from) : "(unbekannter Absender)";
+  const out = [`## ${date ? `\`${date}\` — ` : ""}${sender}`];
+  const meta: string[] = [];
+  if (m.to.length) meta.push(`**An:** ${addressList(m.to)}`);
+  if (m.cc.length) meta.push(`**Kopie:** ${addressList(m.cc)}`);
+  if (m.subject && normalizeSubject(m.subject) !== normalizeSubject(threadSubject)) meta.push(`**Betreff:** ${escapeMarkdownInline(m.subject)}`);
+  if (meta.length) out.push(meta.join("  \n"));
+  out.push(m.text ? neutralizeMailMarkdown(m.text) : "_(Die Mail enthält keinen Text.)_");
+  if (m.textTruncated) out.push(`_(Text gekürzt — die Mail war länger als ${BODY_TEXT_MAX.toLocaleString("de-DE")} Zeichen.)_`);
+  if (m.quoteOmitted) out.push(QUOTE_OMITTED_NOTE);
+  return out.join("\n\n");
+}
+
+export type ThreadNoteInput = {
+  subject: string;
+  participants: MailAddress[];
+  /** Chronologisch, älteste zuerst. */
+  mails: ThreadNoteMail[];
+  attachments: MailNoteInput["attachments"];
+  skipped?: MailNoteInput["skipped"];
+};
+
+/**
+ * Markdown einer Notiz aus einem ganzen Verlauf: Kopf (Betreff, Teilnehmer,
+ * Zeitraum, Zahl der Mails), dann je Mail ein Abschnitt (älteste zuerst),
+ * am Ende die Anhänge ohne Dubletten. Zitierter Vortext ist schon vom
+ * Aufrufer weggelassen (`quoteOmitted`); einklappbare Blöcke kann der
+ * Markdown-Baustein nicht (kein HTML), deshalb fällt er ganz weg.
+ */
+export function buildThreadNoteMarkdown(t: ThreadNoteInput): string {
+  const head: string[] = [];
+  if (t.subject) head.push(`**Betreff:** ${escapeMarkdownInline(t.subject)}`);
+  if (t.participants.length) head.push(`**Teilnehmer:** ${addressList(t.participants)}`);
+  const dates = t.mails.map((m) => formatMailDate(m.date)).filter(Boolean);
+  if (dates.length) head.push(`**Zeitraum:** \`${dates[0]}\`${dates.length > 1 ? ` – \`${dates[dates.length - 1]}\`` : ""}`);
+  head.push(`**Mails:** ${t.mails.length}`);
+  const out = [head.join("  \n"), "---", ...t.mails.map((m) => threadMailSection(m, t.subject))];
+  const block = attachmentBlock("Anhänge", t.attachments, t.skipped);
+  if (block) out.push("---", block);
+  return `${out.join("\n\n")}\n`;
+}
+
+/** Anzuhängender Teil für „Neue Mails zur Notiz hinzufügen“ (an das Ende der vorhandenen Notiz). */
+export function buildThreadAppendMarkdown(t: ThreadNoteInput & { addedAt: Date }): string {
+  const count = t.mails.length === 1 ? "1 neue Mail" : `${t.mails.length} neue Mails`;
+  const out = ["---", `**Verlauf fortgesetzt:** ${count}, hinzugefügt \`${formatMailDate(t.addedAt)}\``, ...t.mails.map((m) => threadMailSection(m, t.subject))];
+  const block = attachmentBlock("Weitere Anhänge", t.attachments, t.skipped);
+  if (block) out.push(block);
   return `${out.join("\n\n")}\n`;
 }
 

@@ -8,6 +8,9 @@
  * Ordner, Entfernen eines Postfachs lässt das andere stehen, HTML-Mail als Text ohne
  * Bild und ohne Abruf fremder Hosts, Übernahme in ein Topic mit Anhang →
  * Notiz und Datei, Mail als übernommen markiert, doppelte Übernahme erkannt;
+ * ein Verlauf aus drei Mails („Arbeit“) als EIN Eintrag, Detail mit
+ * eingeklapptem Verlauf und Zitat, Anhang ohne Dubletten, Übernahme als eine
+ * Notiz, Schalter „Verläufe zusammenfassen“;
  * Admin sieht das Postfach nicht; ausschalten.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -17,9 +20,12 @@ import {
   E2E_MAIL_PASSWORD2,
   E2E_MAIL_SUBJECT_HTML,
   E2E_MAIL_SUBJECT_TEXT,
+  E2E_MAIL_SUBJECT_THREAD,
   E2E_MAIL_SUBJECT_WORK,
   E2E_MAIL_USER,
   E2E_MAIL_USER2,
+  THREAD_ATTACHMENT_NAME,
+  THREAD_CORRECTION_NAME,
 } from "../scripts/imap-fake.mjs";
 import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
 
@@ -113,15 +119,22 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await nav.getByRole("link", { name: "Posteingang" }).click();
     await expect(user).toHaveURL(/\/posteingang$/);
 
-    // EINE Liste aus beiden Postfächern, je Mail das Postfach; die Rechnung einmal mit beiden Labels.
+    // EINE Liste aus beiden Postfächern, je Mail das Postfach; die Rechnung einmal mit beiden Labels;
+    // der Verlauf aus drei Mails („Arbeit“) als EIN Eintrag.
     const items = user.getByTestId("mail-item");
-    await expect(items).toHaveCount(3);
-    // Jetzt liegen beide Listen im Zwischenspeicher: Zahl über alle Postfächer an Punkt und Kachel.
+    await expect(items).toHaveCount(4);
+    // Jetzt liegen beide Listen im Zwischenspeicher: Zahl (Einträge) über alle Postfächer an Punkt und Kachel.
     await user.goto("/");
-    await expect(user.getByTestId("tile-inbox")).toContainText("3 Mails");
-    await expect(nav.getByRole("link", { name: /Posteingang/ }).getByTestId("nav-count")).toContainText("3");
+    await expect(user.getByTestId("tile-inbox")).toContainText("4 Mails");
+    await expect(nav.getByRole("link", { name: /Posteingang/ }).getByTestId("nav-count")).toContainText("4");
     await nav.getByRole("link", { name: /Posteingang/ }).click();
-    await expect(items).toHaveCount(3);
+    await expect(items).toHaveCount(4);
+    const threadItem = items.filter({ hasText: E2E_MAIL_SUBJECT_THREAD });
+    await expect(threadItem).toHaveCount(1);
+    await expect(threadItem.getByTestId("mail-item-count")).toHaveText("3");
+    await expect(threadItem.getByTestId("mail-item-attachments")).toBeVisible();
+    await expect(threadItem).toContainText("Hausverwaltung Beispiel, Anna Beispiel");
+    await expect(threadItem.getByTestId("mail-item-subject")).toHaveText(E2E_MAIL_SUBJECT_THREAD);
     await expect(user.getByTestId("mail-list")).not.toContainText("Nur im Posteingang");
     await expect(items.first().getByTestId("mail-item-subject")).toHaveText(E2E_MAIL_SUBJECT_WORK);
     await expect(items.first().getByTestId("mail-item-account")).toHaveText("Arbeit");
@@ -135,7 +148,7 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     // Filter nach Postfach, dann nach Ordner.
     await user.getByLabel("Filter", { exact: true }).selectOption({ label: "Arbeit — alle Ordner" });
     await user.getByRole("button", { name: "Filtern" }).click();
-    await expect(items).toHaveCount(1);
+    await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText(E2E_MAIL_SUBJECT_WORK);
     await user.getByLabel("Filter", { exact: true }).selectOption({ label: "Privat › Brain › Rechnungen (1)" });
     await user.getByRole("button", { name: "Filtern" }).click();
@@ -191,6 +204,49 @@ test("Posteingang: einschalten, verbinden, Labels wählen, Mail als Text ansehen
     await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
     await expect(user).toHaveURL(/\/notizen\/[a-z0-9]+$/);
     await expect(user.locator("main")).toContainText("Anbei unser Angebot.");
+
+    // Verlauf: jüngste Mail oben, ältere eingeklappt, Zitat eingeklappt, Anhänge ohne Dubletten.
+    await user.goto("/posteingang");
+    await user.getByTestId("mail-item").filter({ hasText: E2E_MAIL_SUBJECT_THREAD }).getByTestId("mail-item-subject").click();
+    await expect(user.getByTestId("mail-subject")).toHaveText(E2E_MAIL_SUBJECT_THREAD);
+    await expect(user.getByTestId("mail-thread-summary")).toContainText("Verlauf mit 3 Mails");
+    await expect(user.getByTestId("mail-text")).toHaveText("Die Heizkosten sind korrigiert, siehe Anhang.");
+    await expect(user.getByTestId("mail-quoted").first()).toBeVisible();
+    await expect(user.getByTestId("mail-quoted-text").first()).toBeHidden();
+    const older = user.getByTestId("mail-thread-item");
+    await expect(older).toHaveCount(2);
+    await expect(older.first()).toContainText("Hausverwaltung Beispiel");
+    await expect(user.getByTestId("mail-thread-text").first()).toBeHidden();
+    await older.first().locator("summary").click();
+    await expect(user.getByTestId("mail-thread-text").first()).toContainText("anbei die Jahresabrechnung 2025.");
+    const threadAttachments = user.getByTestId("mail-attachment");
+    await expect(threadAttachments).toHaveCount(2);
+    await expect(threadAttachments.filter({ hasText: THREAD_ATTACHMENT_NAME })).toContainText("in 3 Mails");
+    await expect(user.getByLabel("Titel der Notiz")).toHaveValue(E2E_MAIL_SUBJECT_THREAD);
+    await expect(user.getByRole("checkbox", { name: new RegExp(THREAD_ATTACHMENT_NAME.replace(/\./g, "\\.")) })).toBeChecked();
+    await pickPlace(user, "Ziel", project);
+    await user.getByRole("button", { name: "Als Notiz übernehmen" }).click();
+    await expect(user).toHaveURL(/\/notizen\/[a-z0-9]+$/);
+    const noteMain = user.locator("main");
+    await expect(noteMain).toContainText("Mails: 3");
+    await expect(noteMain).toContainText("Danke, eine Frage zu den Heizkosten.");
+    await expect(noteMain).toContainText("Zitierter Text der vorherigen Mail ausgelassen.");
+    // Die dreimal mitgeschickte PDF gibt es nur einmal.
+    await expect(noteMain.getByRole("link", { name: THREAD_ATTACHMENT_NAME })).toHaveCount(1);
+    await expect(noteMain.getByRole("link", { name: THREAD_CORRECTION_NAME })).toHaveCount(1);
+    await user.goto("/posteingang");
+    await user.getByTestId("mail-refresh").click();
+    await expect(user.getByTestId("mail-item").filter({ hasText: E2E_MAIL_SUBJECT_THREAD }).getByTestId("mail-item-imported")).toBeVisible();
+
+    // Schalter: flache Liste (6 Mails), wieder zusammengefasst (4 Einträge) — je Person gemerkt.
+    await user.getByTestId("mail-threads-toggle").click();
+    await expect(user.getByTestId("mail-threads-toggle")).toContainText("aus");
+    await expect(user.getByTestId("mail-item")).toHaveCount(6);
+    await user.reload();
+    await expect(user.getByTestId("mail-item")).toHaveCount(6);
+    await user.getByTestId("mail-threads-toggle").click();
+    await expect(user.getByTestId("mail-threads-toggle")).toContainText("an");
+    await expect(user.getByTestId("mail-item")).toHaveCount(4);
 
     // „Arbeit“ entfernen: „Privat“ bleibt, die Liste zeigt nur noch dessen Mails.
     await user.goto("/einstellungen/posteingang");

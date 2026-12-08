@@ -58,6 +58,12 @@ mit Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab
 Start, Host-Sicherung täglich nachts). `AUTH_SECRET` und die übrigen
 Stack-Variablen getrennt aufbewahren (Passwortmanager).
 
+Ausnehmen kannst du `${DATA_ROOT}/app/models/` (Whisper-Modelle der
+Transkription, bis rund 0,5 GB je Modell — jederzeit über die
+Administration neu ladbar) und `${DATA_ROOT}/app/transkription/`
+(Arbeitsdateien laufender Transkriptionen). Transkripte selbst liegen in
+der Datenbank und sind im Dump ([transkription.md](transkription.md)).
+
 ## Export ist keine Sicherung
 
 Der **Export als ZIP** (Übersicht eines Projekts oder Topics, siehe

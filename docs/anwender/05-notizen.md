@@ -254,6 +254,8 @@ War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Se
 
 > **Gut zu wissen:** Der Server ruft nur diese eine Seite ab, ohne Anmeldung und ohne Cookies. Bilder, Skripte und weitere Seiten lädt er nicht. Der Betreiber der Seite sieht dabei die Adresse des Servers, aber nichts über dich. Seiten hinter einer Anmeldung liefern deshalb meist nur die Anmeldeseite.
 
+Ist der Link ein **YouTube-Video**, steht auf seiner Seite zusätzlich der Abschnitt **Transkript**. Dort holst du die Untertitel des Videos als durchsuchbaren Text. Wie das geht, steht unter [Audio und Video](22-audio-und-video.md#untertitel-von-youtube).
+
 ### Bearbeiten, Verschieben und Löschen
 
 Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.

@@ -48,6 +48,20 @@ export const endpointInput = z.object({
   maxConcurrent: z.number().int().min(1).max(16),
   enabled: z.boolean(),
   selectable: z.boolean(),
+  /** Fähigkeit „Transkription“ (POST …/audio/transcriptions) — nur OpenAI-kompatibel. */
+  supportsTranscription: z.boolean().default(false),
+  /** Leer = `model`. */
+  transcriptionModel: z
+    .string()
+    .trim()
+    .max(MODEL_MAX)
+    .regex(/^[^\s\u0000-\u001f]*$/, "Modellname ohne Leerzeichen.")
+    .optional()
+    .transform((v) => v || null),
+  transcriptionMaxMb: z.number().int().min(1, "Größenlimit mindestens 1 MB.").max(2000).default(24),
+}).refine((v) => !v.supportsTranscription || v.provider === "OPENAI_COMPATIBLE", {
+  message: "Transkription gibt es nur bei OpenAI-kompatiblen Endpunkten.",
+  path: ["supportsTranscription"],
 });
 export type EndpointInput = z.input<typeof endpointInput>;
 
@@ -142,7 +156,7 @@ export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInpu
       ? (
           await tx.llmAssignment.updateMany({
             where: { endpointId: id, project: { isPrivate: true } },
-            data: { endpointId: null, answers: false, summaries: false, updatedById: actor.userId },
+            data: { endpointId: null, answers: false, summaries: false, transcribe: false, updatedById: actor.userId },
           })
         ).count
       : 0;
@@ -172,7 +186,7 @@ export async function deleteEndpoint(actor: Actor, id: string): Promise<{ places
   return prisma.$transaction(async (tx) => {
     const row = await tx.llmEndpoint.findUnique({ where: { id } });
     if (!row) throw new NotFoundError("KI-Endpunkt nicht gefunden.");
-    const res = await tx.llmAssignment.updateMany({ where: { endpointId: id }, data: { endpointId: null, answers: false, summaries: false, updatedById: actor.userId } });
+    const res = await tx.llmAssignment.updateMany({ where: { endpointId: id }, data: { endpointId: null, answers: false, summaries: false, transcribe: false, updatedById: actor.userId } });
     await tx.llmEndpoint.delete({ where: { id } });
     await audit({ actor, action: "llm.endpoint.delete", entityType: "LlmEndpoint", entityId: id, details: { name: row.name, places: res.count } }, tx);
     return { places: res.count };
