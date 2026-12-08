@@ -111,7 +111,10 @@ Umgebung: Windows, PowerShell, Docker Desktop mit WSL2-Backend.
 - Auf `aufbau` arbeiten bzw. von dort abzweigen; PRs gegen `aufbau`.
 - PR-Beschreibung: was geändert, was geprüft (welche der Prüfungen oben),
   was offen ist.
-- **Nicht selbst mergen oder ausrollen ohne ausdrückliche Freigabe** des
+- Fertige, von der Hauptsitzung nachgeprüfte Pakete darf die Hauptsitzung
+  selbst nach `aufbau` zusammenführen (löst kein Ausrollen aus; Klarstellung
+  des Eigentümers vom 08.12.2026).
+- **Nicht selbst nach `main` mergen oder ausrollen ohne ausdrückliche Freigabe** des
   Eigentümers (Stand 08.12.2026; die frühere Erlaubnis vom 28.11.2026, nach
   grünem Gesamtlauf selbst nach `main` zu mergen, gilt nicht mehr).
   Sub-Agenten mergen und pushen nie.
