@@ -297,3 +297,8 @@ das fokussierte Fenster, ungesteuertes Fenster per Nachricht.
 installierte App (Fensterwiederverwendung durch `launch_handler`, Links aus
 anderen Apps, Teilen-Ziel unter `navigate-existing`) und das Teilen aus dem
 Android-Teilen-Menü, echte Push-Zustellung (siehe [erinnerungen.md](erinnerungen.md)).
+
+Untere Leiste und Tastatur: Die Leiste blendet sich aus, solange die
+Bildschirmtastatur offen ist — erkannt über `visualViewport`
+(`components/shell/keyboard-watch.tsx`, `data-tastatur` am `<html>`), nicht
+über den Fokus eines Feldes.

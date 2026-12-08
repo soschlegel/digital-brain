@@ -27,3 +27,21 @@ test("Handy-Schublade: lange Liste scrollt innen, die Fläche bleibt bildschirmh
   expect(m.innerTop).toBe(0);
   expect(m.innerBottom).toBe(m.vh);
 });
+
+// Die Suche setzt den Fokus selbst ins Feld; unter Android bleibt er auch nach
+// dem Schließen der Tastatur stehen. Die Leiste darf deshalb nicht am Fokus
+// hängen, sondern nur an der wirklich offenen Tastatur.
+test("Handy: untere Leiste bleibt auf der Suche sichtbar, auch mit Fokus im Suchfeld", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto("/suche");
+  const bar = page.getByTestId("bottom-nav");
+  await expect(bar).toBeVisible();
+  await page.locator('main input[name="q"]').first().focus();
+  await expect(bar).toBeVisible();
+  // Tastatur offen (Kennzeichen am <html>) → Leiste weg; ohne Kennzeichen wieder da.
+  await page.evaluate(() => (document.documentElement.dataset.tastatur = "offen"));
+  await expect(bar).toBeHidden();
+  await page.evaluate(() => delete document.documentElement.dataset.tastatur);
+  await expect(bar).toBeVisible();
+});
