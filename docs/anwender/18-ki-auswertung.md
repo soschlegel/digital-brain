@@ -47,7 +47,7 @@ Auf der Seite einer Notiz, Datei oder eines Links steht der Abschnitt **Kurzfass
 
 ## Transkription
 
-Kann ein Endpunkt auch Sprache in Text umwandeln (der Admin hat bei ihm **Kann transkribieren** angehakt), erscheint in den Einstellungen des Ortes zusätzlich **Audio und Video transkribieren**. Dann schickt die App die Tonspur von Audio- und Videodateien dieses Ortes dorthin, sobald jemand **Transkribieren** drückt oder die Automatik greift. Ohne diesen Haken geht keine Aufnahme an den Endpunkt. Darunter legst du den **Weg** fest und ob neue Aufnahmen **automatisch** transkribiert werden. Alles Weitere steht unter [Audio und Video](21-audio-und-video.md).
+Kann ein Endpunkt auch Sprache in Text umwandeln (der Admin hat bei ihm **Kann transkribieren** angehakt), erscheint in den Einstellungen des Ortes zusätzlich **Audio und Video transkribieren**. Dann schickt die App die Tonspur von Audio- und Videodateien dieses Ortes dorthin, sobald jemand **Transkribieren** drückt oder die Automatik greift. Ohne diesen Haken geht keine Aufnahme an den Endpunkt. Darunter legst du den **Weg** fest und ob neue Aufnahmen **automatisch** transkribiert werden. Alles Weitere steht unter [Audio und Video](22-audio-und-video.md).
 
 Hat ein Admin die Transkription auf dem Server eingeschaltet, siehst du diese Einstellungen auch ohne KI-Endpunkt. Dann verlässt die Aufnahme den Server nicht.
 

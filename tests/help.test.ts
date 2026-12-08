@@ -112,6 +112,7 @@ describe("Anwender-Hilfe: Inhalte in docs/anwender/", () => {
       "ki-auswertung",
       "sicherung-nach-github",
       "posteingang",
+      "oeffentlich-teilen",
       "audio-und-video",
     ]);
     for (const t of topics) {

@@ -26,6 +26,8 @@ export type LegalContext = {
   llm?: { local: boolean; external: boolean };
   /** Posteingang (E-Mail per IMAP) ist eingeschaltet (lib/mail/settings.ts). */
   mailInbox?: boolean;
+  /** Öffentliche Teilen-Links sind eingeschaltet (lib/shares/settings.ts). */
+  publicShares?: boolean;
   /**
    * Transkription (lib/transcription): eingeschaltete Endpunkte mit der
    * Fähigkeit nach Art (ohne Namen) und ob der Server selbst transkribiert.
@@ -75,7 +77,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "08.12.2026, Fassung 7";
+export const LEGAL_VERSION = "08.12.2026, Fassung 8";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -166,6 +168,21 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
     });
   }
 
+  if (ctx.publicShares) {
+    sections.push({
+      title: "Öffentliche Teilen-Links",
+      paragraphs: [
+        "Der Betreiber hat öffentliche Teilen-Links eingeschaltet. Wer eine Notiz oder einen gespeicherten Link bearbeiten darf, kann dafür eine Adresse mit einer langen Zufallskennung erzeugen (optional mit Passwort und Ablauf). Wer diese Adresse kennt, kann den aktuellen Inhalt ohne Konto lesen — samt eingebundener Bilder und Anhänge vom selben Ort. Teile nur, was du zeigen darfst; in geteilten Notizen stehen auch Namen oder Angaben, die darin vorkommen.",
+      ],
+      items: [
+        "Gespeichert werden je Link: welcher Inhalt, wer ihn angelegt hat, wann, bis wann er gilt, ob ein Passwort gesetzt ist (nur als Prüfwert), wann er widerrufen wurde, Zeitpunkt des letzten Abrufs und die Zahl der Abrufe. Die Adresse selbst speichert die App nicht.",
+        "Wer einen geteilten Link aufruft, braucht kein Konto. Die App speichert von Abrufenden nur Zeitpunkt und Zähler, keine IP-Adresse beim Link. Die IP-Adresse wird kurzzeitig im Arbeitsspeicher genutzt, um massenhafte Abrufe und Passwortversuche zu begrenzen, und kann wie bei jedem Aufruf in den technischen Protokollen des Servers bzw. des vorgeschalteten Reverse-Proxys stehen. Nach richtigem Passwort setzt die Seite ein technisch notwendiges Cookie, das nur für diesen Link und höchstens zwei Stunden gilt.",
+        "Die Seite lädt keine Inhalte Dritter: Bilder von fremden Adressen werden nicht angezeigt, und Links nach außen öffnen ohne Herkunftsangabe (Referrer). Suchmaschinen werden gebeten, die Seiten nicht aufzunehmen.",
+        "Ein Link endet mit seinem Ablauf, mit dem Widerruf, wenn der Inhalt gelöscht oder verschoben wird oder der Betreiber die Funktion ausschaltet. Beendete Links werden 30 Tage nach ihrem Ende gelöscht.",
+      ],
+    });
+  }
+
   if (ctx.mailInbox) {
     sections.push({
       title: "Posteingang (E-Mail)",
@@ -227,6 +244,9 @@ export function termsSections(ctx: LegalContext): LegalSection[] {
         "Was du ablegst, bleibt deins. Du räumst dem Betreiber nur ein, es zu speichern, zu sichern und den Personen anzuzeigen, die im jeweiligen Projekt oder Topic berechtigt sind.",
         "Lege nur Inhalte ab, die du ablegen darfst — keine rechtswidrigen Inhalte, keine Inhalte, die Rechte anderer verletzen, keine Schadsoftware.",
         "In gemeinsamen Projekten und Topics sehen und ändern auch die anderen Berechtigten die Inhalte.",
+        ...(ctx.publicShares
+          ? ["Teilst du einen Inhalt über einen öffentlichen Link, kann ihn jeder lesen, der die Adresse hat. Du verantwortest, was du so zeigst, und widerrufst Links, die nicht mehr gebraucht werden."]
+          : []),
       ],
     },
     {

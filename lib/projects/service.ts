@@ -23,6 +23,7 @@ import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
 import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
 import { projectIconField } from "@/lib/projects/icons";
+import { endPublicSharesOnPrivacy } from "@/lib/shares/service";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -147,6 +148,8 @@ export async function setProjectPrivacy(actor: Actor, projectId: string, rawIsPr
   if (view.project.isPrivate === isPrivate) return { changed: false };
   await prisma.$transaction(async (tx) => {
     await tx.project.update({ where: { id: projectId }, data: { isPrivate } });
+    // Privat: öffentliche Links anderer als des Eigentümers erlöschen endgültig (lib/shares).
+    if (isPrivate) await endPublicSharesOnPrivacy(tx, projectId, view.project.ownerId, actor);
     await audit(
       { actor, action: "project.privacy", entityType: "Project", entityId: projectId, projectId, details: { from: view.project.isPrivate, to: isPrivate } },
       tx,

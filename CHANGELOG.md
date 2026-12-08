@@ -31,7 +31,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Endpunkt aus, warten Aufträge oder der Server übernimmt.
 - KI-Assistenten lesen Transkripte mit `get_file` und stoßen mit
   `transcribe_file` eine Transkription an.
-- Datenschutzerklärung (Fassung 7): nennt die Transkription, sobald sie
+- Datenschutzerklärung (Fassung 8): nennt die Transkription, sobald sie
   eingerichtet ist — fremder Dienst, eigenes Netz oder dieser Server.
 - Sicherheit: Hochgeladene Aufnahmen verarbeiten ffmpeg und whisper.cpp in
   eigenen Prozessen mit festen Argumenten, nur auf Dateien im Datenordner,
@@ -54,6 +54,38 @@ Für den Betrieb (Update):
   `TRANSCRIPTION_TIMEOUT_FACTOR`, `TRANSCRIPTION_MIN_TIMEOUT_SECONDS`,
   `TRANSCRIPTION_QUEUE_MAX` (`docs/betrieb/transkription.md`); ein
   Whisper-Endpunkt im Heimnetz: `docs/betrieb/whisper-endpunkt.md`.
+
+## 2026-12-09.5 — Inhalte öffentlich teilen ([#99](https://github.com/soschlegel/digital-brain/pull/99))
+
+- **Neu: Notizen und Links öffentlich teilen.** Unter **Mehr → Öffentlich
+  teilen …** erzeugst du eine Adresse, mit der auch Menschen ohne Konto den
+  Inhalt lesen können — nur lesen, immer im aktuellen Stand, auf Wunsch mit
+  **Passwort** und **Ablauf** (1, 7 oder 30 Tage, bis zu einem Datum oder
+  unbegrenzt). Die Adresse siehst du nur einmal; mit **Kopieren** bzw. am
+  Handy **Teilen …** gibst du sie weiter. Teilen darf, wer den Inhalt
+  bearbeiten darf, in privaten Projekten nur der Eigentümer.
+- Die geteilte Seite zeigt Titel und Inhalt mit eingebundenen Bildern und
+  Anhängen, aber nichts sonst: keine Projekte, keine Namen, keine anderen
+  Inhalte. Verweise auf andere Inhalte stehen dort nur als Text.
+- **Öffentlich geteilt** steht mit Ablaufdatum unter dem Titel — jeder, der
+  den Inhalt lesen darf, sieht das. Unter **Einstellungen → Geteilte Links**
+  siehst du deine Links mit Zahl der Abrufe und widerrufst sie mit einem
+  Klick; Verwalter sehen die Links ihres Orts auf der Seite **Mitglieder**.
+- Verschieben oder Löschen beendet einen Link; die Rückfrage beim
+  Verschieben sagt das vorher.
+- Die Funktion ist zunächst **aus** und erscheint erst, wenn ein Admin sie
+  unter **Verwaltung → Administration** einschaltet. Die
+  Datenschutzerklärung nennt sie dann.
+- Für den Betrieb: Eingeschaltet sind die Seiten unter `/s/…` ohne
+  Anmeldung aus dem Internet erreichbar. Die Zugriffslogs des
+  Reverse-Proxys enthalten die vollständige Adresse eines Links samt
+  Geheimnis — Zugang zu diesen Logs beschränken oder den Pfad dort kürzen
+  (docs/betrieb/reverse-proxy.md). Eine Migration legt die neue Tabelle an;
+  vorhandene Daten bleiben unberührt.
+- **Behoben: „Gespeichert.“ erschien beim wiederholten Speichern zu früh.**
+  Wer in einem Formular zweimal hintereinander speicherte (etwa eine Rolle
+  ändern und gleich wieder zurück), sah die Bestätigung schon, bevor das
+  zweite Speichern fertig war.
 
 ## 2026-12-09.4 — Leiste unten bleibt auch auf der Suche ([#97](https://github.com/soschlegel/digital-brain/pull/97))
 

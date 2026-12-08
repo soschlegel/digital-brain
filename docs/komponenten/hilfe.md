@@ -68,7 +68,7 @@ Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
 Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“. Immer
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Einstellungen → Geteilte Links und Liste auf der Mitglieder-Seite → „Geteilte Links verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“). Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
 
@@ -173,6 +173,13 @@ existiert.
 - `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
+
+## Bilder zum öffentlichen Teilen
+
+`teilen-dialog.png` (Seite „Öffentlich teilen“ mit angelegtem Link) und
+`teilen-oeffentlich.png` (öffentliche Seite einer Notiz, ohne Anmeldung)
+entstehen im Doku-Lauf; der schaltet die Funktion dafür kurz ein und danach
+wieder aus.
 
 ## Bilder zu Archiv und Ortswahl
 

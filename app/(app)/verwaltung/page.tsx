@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/action-form";
 import { Guide } from "@/components/ui/guide";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
 import { MailInboxSettings } from "@/components/mail/mail-settings-section";
+import { PublicSharingSettings } from "@/components/shares/settings-section";
 import { LocalTranscriptionSettings } from "@/components/transcription/admin-section";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
 import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/settings/connector";
@@ -187,6 +188,8 @@ export default async function AdminPage() {
       <LocalTranscriptionSettings />
 
       <MailInboxSettings />
+
+      <PublicSharingSettings />
       </div>
     </div>
   );

@@ -54,7 +54,7 @@ PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs
 
 ## Audio und Video
 
-Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab. Darunter steht der Abschnitt **Transkript**: Mit **Transkribieren** schreibt die App mit, was gesprochen wird. Danach findet die Suche die Aufnahme über jedes Wort, und Zeitmarken springen an die Stelle im Player. In der Liste steht dann **Transkript vorhanden**. Alles dazu unter [Audio und Video](21-audio-und-video.md).
+Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab. Darunter steht der Abschnitt **Transkript**: Mit **Transkribieren** schreibt die App mit, was gesprochen wird. Danach findet die Suche die Aufnahme über jedes Wort, und Zeitmarken springen an die Stelle im Player. In der Liste steht dann **Transkript vorhanden**. Alles dazu unter [Audio und Video](22-audio-und-video.md).
 
 ## Findet die Suche meine Dateien?
 

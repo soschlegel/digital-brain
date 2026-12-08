@@ -232,6 +232,18 @@ verschiebt und markiert im Postfach nichts; das Passwort liegt verschlüsselt,
 Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
 Postfächer nicht.
 
+**Inhalte öffentlich teilen (optional).** Hat ein Admin es eingeschaltet,
+erzeugt, wer eine Notiz oder einen gespeicherten Link bearbeiten darf
+(in privaten Projekten nur der Eigentümer), eine Adresse für Menschen ohne
+Konto: nur lesend, immer der aktuelle Stand, optional mit Passwort und
+Ablauf (1, 7, 30 Tage, Datum oder unbegrenzt). Die Seite zeigt Titel und
+Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur als
+Text, und sonst nichts über die Installation. Ein Etikett „Öffentlich
+geteilt“ zeigt allen Lesern, was draußen lesbar ist; unter Einstellungen →
+Geteilte Links und für Verwalter auf der Mitglieder-Seite lassen sich Links
+jederzeit widerrufen. Verschieben, Löschen und Sperren beenden Links; per
+API-Key bzw. MCP lässt sich nichts teilen.
+
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
@@ -502,7 +514,7 @@ Die App prüft Rechte an einer zentralen Stelle für Weboberfläche, API, MCP,
 Git und WebSocket; Unsichtbares antwortet wie nicht vorhanden. API-Keys
 werden nur als Hash gespeichert, MFA-Secrets und Git-Token verschlüsselt.
 Es gelten eine Content-Security-Policy, Begrenzungen für Anmeldung, Suche,
-Uploads und Fehlversuche sowie ein Schutz vor Zugriffen auf interne
+Uploads, Fehlversuche und öffentliche Teilen-Links (Abrufe, Passwörter) sowie ein Schutz vor Zugriffen auf interne
 Adressen bei Spiegeln. Gespeicherte Inhalte werden in MCP-Antworten als
 Daten markiert (Schutz gegen Prompt-Injection). Details:
 [docs/komponenten/sicherheit.md](docs/komponenten/sicherheit.md).
@@ -513,6 +525,9 @@ Der Betreiber sollte
   und Git-Token unlesbar,
 - MFA einschalten und für alle zur Pflicht machen,
 - `TRUST_PROXY` passend zur Zahl der vorgeschalteten Proxys setzen,
+- bei eingeschalteten öffentlichen Teilen-Links die Zugriffslogs des
+  Reverse-Proxys schützen — sie enthalten die Adressen samt Geheimnis
+  ([docs/betrieb/reverse-proxy.md](docs/betrieb/reverse-proxy.md)),
 - regelmäßig sichern: die Dumps unter `DATA_ROOT/backups`, den Ordner
   `DATA_ROOT/app` und `AUTH_SECRET`
   ([docs/betrieb/sicherung.md](docs/betrieb/sicherung.md)).

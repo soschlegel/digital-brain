@@ -145,3 +145,12 @@ Mermaid-Diagramme in der Doku prüft kein automatischer Test. Wer eines
 Hintergrundjobs, Ausblenden), `tests/misc/place-picker.test.ts`,
 `e2e/archiv.spec.ts`, `e2e/ortswahl.spec.ts`. Ortswahl in E2E immer über
 `pickPlace` aus `e2e/support/helpers.ts`.
+
+## Öffentliche Teilen-Links
+
+`tests/shares/shares.test.ts` (rein: Token, Passwort, Cookie, Gültigkeit,
+Adressen, Regel 8), `tests/db/public-shares.db.test.ts` (schaltet den
+Instanz-Schalter für die Datei ein und stellt ihn danach zurück; ruft die
+Passwort-Route direkt auf und rendert die öffentliche Ansicht mit
+`renderToStaticMarkup`), `e2e/teilen-link.spec.ts` (`@pflicht`: frischer
+Browser-Kontext ohne Anmeldung, Kopfzeilen, Bild, Widerruf, Schalter).

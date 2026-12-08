@@ -23,6 +23,7 @@ import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 // Aufgaben-Index (lib/tasks): je ein Aufruf in der Transaktion von Anlegen, Speichern, Verschieben.
 import { syncNoteTasks } from "@/lib/tasks/sync";
+import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
 import { publishNoteMoved } from "./events";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "./move";
@@ -289,6 +290,7 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
 export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
   const { note } = await requireNote(actor, noteId, "EDITOR");
   await prisma.$transaction(async (tx) => {
+    await auditPublicSharesOnDelete(tx, "NOTE", note.id, actor);
     await tx.note.delete({ where: { id: note.id } });
     await removeIndex("NOTE", note.id, tx);
     await audit({ actor, action: "note.delete", ...auditBase(note), details: { title: note.title } }, tx);
@@ -325,6 +327,8 @@ export async function moveNote(actor: Actor, noteId: string, target: MoveTarget,
     await lockAtPlace(tx, "note", note.id, from, opts);
     const n = await tx.note.update({ where: { id: note.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
     await moveIndex("NOTE", note.id, to, tx);
+    // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
+    await endPublicSharesOnMove(tx, "NOTE", note.id, actor);
     await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to) }, tx);
     await publishNoteMoved(note.id, from, n, tx);
     await syncNoteTasks(tx, n);

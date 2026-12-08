@@ -101,7 +101,8 @@ function inhalte(n: number): string {
 /**
  * Rückfrage beim Wechsel des Projekts: wer den Inhalt danach sieht, was am
  * alten Ort bleibt, bei Repos die neue Clone-Adresse. Innerhalb des
- * Projekts: keine Rückfrage (null).
+ * Projekts: keine Rückfrage (null) — außer es gibt öffentliche Links, die
+ * beim Verschieben erlöschen (lib/shares).
  */
 export function moveConfirmText(input: {
   kind: MoveKind;
@@ -112,8 +113,18 @@ export function moveConfirmText(input: {
   referencesIntoOld?: number;
   /** Nur Repos: neue Clone-Adresse. */
   newCloneUrl?: string;
+  /** Notizen und Links: Zahl offener öffentlicher Links (erlöschen beim Verschieben). */
+  publicShares?: number;
 }): string | null {
-  if (input.to.projectId === input.from.projectId) return null;
+  const sharesNote =
+    input.publicShares && input.publicShares > 0
+      ? input.publicShares === 1
+        ? "Der öffentliche Link erlischt dabei — wer ihn hat, sieht danach nichts mehr. Bei Bedarf danach neu teilen."
+        : `Die ${input.publicShares} öffentlichen Links erlöschen dabei — wer sie hat, sieht danach nichts mehr. Bei Bedarf danach neu teilen.`
+      : null;
+  if (input.to.projectId === input.from.projectId) {
+    return sharesNote ? `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?\n\n${sharesNote}` : null;
+  }
   const parts = [
     `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?`,
     `Danach sehen sie die Mitglieder von „${input.to.projectName}“, nicht mehr die von „${input.from.projectName}“.`,
@@ -126,5 +137,6 @@ export function moveConfirmText(input: {
   if (input.newCloneUrl) {
     parts.push(`Die Clone-Adresse ändert sich auf ${input.newCloneUrl} — wer geklont hat, muss die Adresse anpassen (git remote set-url).`);
   }
+  if (sharesNote) parts.push(sharesNote);
   return parts.join("\n\n");
 }

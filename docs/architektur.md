@@ -29,6 +29,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
+| Öffentliche Teilen-Links | Notizen und gespeicherte Links über `/s/<token>` an Dritte ohne Konto zeigen (Issue #96): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Anlegen darf, wer bearbeiten darf (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
 ## Technik
@@ -226,6 +227,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   realtime/     Ereignisbus (NOTIFY), WebSocket
   drops/        Transfer-Ablage
   share/        Teilen-Ziel: multipart-Leser, kurzlebige Zwischenablage
+  shares/       Öffentliche Teilen-Links: Token/Passwort/Cookie, Dienste, enger öffentlicher Lesepfad
   pwa/          Service Worker (Quelltext, ausgeliefert unter /sw.js)
   jobs/         Warteschlange
   projects/     Projekte, Topics, Mitglieder (Dienste)
@@ -336,6 +338,7 @@ nur während eines Laufs gefüllt), in Produktion daneben `postgres/`. Statische
   **MailImport** (Zuordnung „übernommen → Notiz“ nur als Prüfwerte, Kaskade mit
   der Notiz); Mail-Inhalte liegen nie in der Datenbank
   ([komponenten/posteingang.md](komponenten/posteingang.md)).
+- **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig — das Token selbst nie), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
 - **AuditLog** (wer, was, worauf, über Web oder API-Key).
 
 ## Rechte
@@ -362,6 +365,9 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    über Web, er wird Eigentümer). Topics anlegen/löschen ist
    Projektverwaltung; Topic bearbeiten und Topic-Mitglieder verwalten
    braucht die wirksame Topic-Rolle `MANAGER`. Unsichtbares antwortet 404.
+7. Archivierte Projekte (höchstens `VIEWER`) und 8. öffentliche
+   Teilen-Links (anlegen ab `EDITOR`, privat nur Eigentümer, nur Web): siehe
+   [komponenten/rechte.md](komponenten/rechte.md).
 
 Jede Rechteentscheidung läuft über `lib/access` — Seiten, Route-Handler,
 MCP, Git-HTTP und WebSocket fragen dort an, nie direkt die Tabellen. Auch
@@ -518,6 +524,21 @@ Dateien am gewählten Ort an. Alle Postfächer stehen in einer Liste; jedes wird
 und für sich abgerufen, ein nicht erreichbares blockiert die anderen nicht. Nur
 Web-Sitzung, nur eigene Postfächer. Details:
 [komponenten/posteingang.md](komponenten/posteingang.md).
+
+### Öffentliche Teilen-Links
+Wer eine Notiz bzw. einen gespeicherten Link bearbeiten darf (privat: nur
+der Eigentümer; nur Web-Sitzung; Regel 8 in `lib/access`), erzeugt eine
+Adresse `/s/<token>` (256 Bit, gespeichert nur als SHA-256, einmal
+angezeigt), optional mit Passwort (scrypt, Cookie nur für diesen Link) und
+Ablauf. Die Seite liegt außerhalb des App-Rahmens, in `PUBLIC_PATHS` nur
+dieses eine Segment; sie lädt über einen eigenen, engen Lesepfad
+(`lib/shares/public.ts`) genau das eine Objekt, interne Verweise werden Text,
+Bilder/Anhänge nur, wenn der aktuelle Text sie einbindet und sie am selben
+Ort liegen. Jeder ungültige Fall liefert dieselbe 404; Abrufe, Fehlschläge
+und Passwortversuche sind je Client begrenzt. Verschieben, Privat-Schalten
+(fremde Links), Sperren des Erstellers und Löschen beenden Links; Archiv
+nicht. `noindex`, kein Referrer, `no-store`, CSP ohne Ausnahme. Details und
+Bedrohungsmodell: [komponenten/teilen-links.md](komponenten/teilen-links.md).
 
 ### Transfer (Drag & Drop zwischen Geräten)
 Seite „Transfer“: Dateien oder Text ablegen bzw. einfügen → erscheint

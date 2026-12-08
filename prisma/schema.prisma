@@ -93,6 +93,8 @@ model User {
   // Posteingang (lib/mail)
   mailAccounts        MailAccount[]
   mailImports         MailImport[]
+  // Öffentliche Teilen-Links (lib/shares)
+  publicShares        PublicShare[]        @relation("PublicShareCreatedBy")
 }
 
 model Account {
@@ -220,6 +222,7 @@ model Project {
   pins            ProjectPin[]
   hides           ProjectHide[]
   visits          PlaceVisit[]
+  publicShares    PublicShare[]
 
   @@index([ownerId])
 }
@@ -246,6 +249,7 @@ model Topic {
   llmAssignments  LlmAssignment[]
   githubBackups   GithubBackupTarget[]
   visits          PlaceVisit[]
+  publicShares    PublicShare[]
 
   @@unique([projectId, slug])
 }
@@ -350,6 +354,8 @@ model Note {
   calendarEntries CalendarEntry[]
   /// Aus dem Posteingang übernommen (lib/mail/import.ts).
   mailImports     MailImport[]
+  /// Öffentliche Teilen-Links (lib/shares); Löschen der Notiz löscht sie mit.
+  publicShares    PublicShare[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
@@ -734,6 +740,8 @@ model Bookmark {
   /// Ausgezogener Text der Zielseite (begrenzt) — geht in den Index. Fremder
   /// Text: nie als HTML anzeigen, über MCP nur in Daten-Markierungen.
   contentText        String?            @db.Text
+  /// Öffentliche Teilen-Links (lib/shares); Löschen des Links löscht sie mit.
+  publicShares       PublicShare[]
 
   @@index([projectId, topicId])
   @@index([updatedAt])
@@ -1339,4 +1347,65 @@ model UserPreference {
   /// Reihenfolge der Projekte in der Seitenleiste: "alphabetisch" oder "zuletzt".
   projectOrder String   @default("alphabetisch")
   updatedAt    DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Öffentliche Teilen-Links (lib/shares, docs/komponenten/teilen-links.md)
+// ---------------------------------------------------------------------------
+
+/// Was ein öffentlicher Link zeigt: eine Notiz oder einen gespeicherten Link.
+enum PublicShareKind {
+  NOTE
+  BOOKMARK
+}
+
+/// Warum ein Link vorzeitig erloschen ist (Ablauf steht in `expiresAt`).
+enum PublicShareEnd {
+  /// Von Hand widerrufen (Ersteller oder Verwalter des Orts).
+  REVOKED
+  /// Inhalt verschoben — andere Leserschaft, bewusst neu zu entscheiden.
+  MOVED
+  /// Projekt privat geschaltet, Link stammte nicht vom Eigentümer.
+  PROJECT_PRIVATE
+  /// Ersteller gesperrt.
+  CREATOR_BLOCKED
+}
+
+/// Öffentlicher, nur lesender Link auf genau einen Inhalt — ohne Anmeldung
+/// unter /s/<token> erreichbar. Das Token selbst wird NIE gespeichert, nur
+/// sein SHA-256; ein Passwort nur als scrypt mit Salt. Genau eines von
+/// noteId/bookmarkId ist gesetzt und passt zu `kind` (CHECK in der Migration).
+/// Ort (projectId/topicId) = Ort des Inhalts beim Anlegen: für Rechte beim
+/// Verwalten und als Prüfung beim Abruf (anderer Ort → Link gilt nicht).
+model PublicShare {
+  id           String          @id @default(cuid())
+  kind         PublicShareKind
+  noteId       String?
+  note         Note?           @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  bookmarkId   String?
+  bookmark     Bookmark?       @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  projectId    String
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// SHA-256 (hex) des Tokens aus der Adresse.
+  tokenHash    String          @unique
+  /// scrypt mit Salt (lib/shares/token.ts); null = ohne Passwort.
+  passwordHash String?
+  /// null = unbegrenzt.
+  expiresAt    DateTime?
+  createdById  String
+  createdBy    User            @relation("PublicShareCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  /// Gesetzt = erloschen (Grund in `endReason`); wirkt sofort.
+  revokedAt    DateTime?
+  endReason    PublicShareEnd?
+  /// Letzter erfolgreicher Abruf der Seite und Zahl der Abrufe (ohne IP).
+  lastAccessAt DateTime?
+  accessCount  Int             @default(0)
+
+  @@index([noteId])
+  @@index([bookmarkId])
+  @@index([projectId, topicId])
+  @@index([createdById])
 }

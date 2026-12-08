@@ -58,6 +58,9 @@ export const HELP_LINKS = {
   posteingangVerbinden: "/hilfe/posteingang#postfach-verbinden",
   posteingangUebernehmen: "/hilfe/posteingang#mail-uebernehmen",
   posteingangAdmin: "/hilfe/fuer-admins#posteingang",
+  oeffentlichTeilen: "/hilfe/oeffentlich-teilen",
+  geteilteLinks: "/hilfe/oeffentlich-teilen#geteilte-links-verwalten",
+  oeffentlichTeilenAdmin: "/hilfe/fuer-admins#oeffentliche-links",
 } as const;
 
 export type HelpLinkKey = keyof typeof HELP_LINKS;

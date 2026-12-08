@@ -1,6 +1,6 @@
 /**
  * Screenshot der Datei-Seite mit Player und Transkript für die Hilfe
- * (docs/anwender/21-audio-und-video.md → public/hilfe-bilder/transkript.png).
+ * (docs/anwender/22-audio-und-video.md → public/hilfe-bilder/transkript.png).
  * Eigene kleine Spec, damit nicht der ganze Screenshot-Lauf nötig ist:
  *
  *   npm run test:e2e -- --config=playwright.doku.config.ts e2e-doku/transkript.spec.ts

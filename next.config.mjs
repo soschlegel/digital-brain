@@ -22,6 +22,16 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
+      {
+        // Öffentliche Teilen-Links (docs/komponenten/teilen-links.md): Das Token
+        // steht in der Adresse — kein Referrer an andere Seiten, nicht indexieren.
+        // Später eingetragen, deshalb gilt dieser Wert statt "same-origin".
+        source: "/s/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
     ];
   },
 };
