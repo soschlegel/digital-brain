@@ -24,6 +24,12 @@
  *     ansehen (Mitglieder), wiederherstellen und löschen (`archiveAllows`).
  *     Archivieren/wiederherstellen darf, wer das Projekt verwalten darf; in
  *     privaten Projekten nur der Eigentümer (`canArchiveProject`).
+ *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link): anlegen nur über
+ *     Web-Sitzung, Instanz-Schalter an, nicht archiviert, EDITOR am Ort —
+ *     privat nur der Eigentümer (`canSharePublicly`). Beim Abruf muss der
+ *     Ersteller das noch dürfen, Archiv ausgenommen
+ *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
+ *     des Orts (`canManagePublicShare`).
  */
 import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
@@ -308,6 +314,59 @@ export function canConfigureGithubBackup(actor: Actor, ctx: ProjectAccessContext
 export function canRunGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
   return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
+ * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für eine Notiz bzw.
+ * einen gespeicherten Link am Ort (Projekt bzw. Topic `topicId`). Alle
+ * Bedingungen zugleich:
+ * - nur über die Web-Sitzung (nie per API-Key/MCP: ein Assistent soll keine
+ *   Inhalte ins offene Netz stellen können),
+ * - der Instanz-Schalter ist an (`enabled`, Standard aus),
+ * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER),
+ * - wirksame Rolle am Ort mindestens EDITOR (wer ändern darf, darf auch
+ *   zeigen) — in einem PRIVATEN Projekt nur der Eigentümer: Das Projekt
+ *   verlässt damit die Instanz; das entscheidet nur, wem es gehört.
+ */
+export function canSharePublicly(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined, opts: { enabled: boolean }): boolean {
+  if (actor.kind !== "session" || !opts.enabled || ctx.archived) return false;
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
+ * Regel 8 beim ABRUF: Ein bestehender Link gilt nur, solange sein Ersteller
+ * ihn jetzt noch anlegen dürfte — mit einer Ausnahme: Archivieren beendet ihn
+ * nicht (bestehende Links laufen bis zu ihrem Ablauf weiter, neue sind nicht
+ * anlegbar). Gesperrte Ersteller (`blocked`) nie. So erlischt ein Link von
+ * selbst, wenn der Ersteller sein Recht am Ort verliert oder das Projekt
+ * privat wird und er nicht der Eigentümer ist. Bewertet als Web-Sitzung des
+ * Erstellers, ohne Key-Grenzen.
+ */
+export function publicShareCreatorEntitled(
+  creator: { userId: string; userRole: Actor["userRole"]; blocked: boolean },
+  ctx: ProjectAccessContext,
+  topicId: string | null | undefined,
+): boolean {
+  if (creator.blocked) return false;
+  const actor: Actor = { kind: "session", userId: creator.userId, userRole: creator.userRole };
+  return canSharePublicly(actor, { ...ctx, archived: false }, topicId, { enabled: true });
+}
+
+/**
+ * Regel 8 — Teilen-Links VERWALTEN (Liste mit Abrufzahlen ansehen,
+ * widerrufen): der Ersteller selbst und wer den Ort verwaltet (MANAGER nach
+ * Regel 1/2, also Admin nur in nicht privaten Projekten); nur Web-Sitzung.
+ * Gilt auch im archivierten Projekt — Widerrufen verringert, was öffentlich
+ * ist, und ist deshalb keine Änderung im Sinne von Regel 7.
+ */
+export function canManagePublicShare(actor: Actor, ctx: ProjectAccessContext, share: { createdById: string; topicId: string | null }): boolean {
+  if (actor.kind !== "session") return false;
+  if (share.topicId && !ctx.topicIds.includes(share.topicId)) return false;
+  // Der Ersteller nur, solange er den Ort noch lesen darf — sonst verriete die Liste Titel und Ort.
+  if (actor.userId === share.createdById && atLeast(effectiveContentRole(actor, ctx, share.topicId), "VIEWER")) return true;
+  return share.topicId ? canManageTopic(actor, ctx, share.topicId) : canManageProject(actor, ctx);
 }
 
 /**

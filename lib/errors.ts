@@ -57,6 +57,13 @@ export class ConflictError extends AppError {
   }
 }
 
+/** Zu viele Anfragen in kurzer Zeit (429). */
+export class RateLimitError extends AppError {
+  constructor(readonly retryAfter: number) {
+    super(`Zu viele Anfragen. Bitte in ${retryAfter} s erneut versuchen.`, 429);
+  }
+}
+
 export function isAppError(err: unknown): err is AppError {
   return err instanceof AppError;
 }

@@ -9,7 +9,7 @@ Links steht eine Leiste mit allen Bereichen, in Gruppen:
 | Gruppe | Bereiche |
 |---|---|
 | **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (MFA)** |
-| **Verbindungen** | **API-Keys**, **Posteingang (E-Mail)** und **Kalender** (nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
+| **Verbindungen** | **API-Keys**, **Geteilte Links**, **Posteingang (E-Mail)** und **Kalender** (die drei nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
 | **Instanz (Admin)** | Nur für Admins: **Administration**, **Benutzerverwaltung**, **KI-Endpunkte**, **Private Projekte**, **Betreiber und Rechtliches** (siehe [Für Admins](14-fuer-admins.md)) |
 
 Ganz oben in der Leiste steht **Einstellung suchen**. Tippst du dort etwas, bleiben nur die passenden Bereiche stehen. Die Suche kennt auch Stichworte: „Passwort“ oder „Zwei-Faktor“ zeigt **Sicherheit (MFA)**, „dunkel“ zeigt **Darstellung**, „Impressum“ zeigt **Betreiber und Rechtliches**.
@@ -107,6 +107,10 @@ Mit **Widerrufen** sperrst du einen Key sofort. Alle Programme, die ihn benutzen
 Willst du einem Key nur weniger erlauben, musst du ihn nicht widerrufen: **Bearbeiten** genügt.
 
 > **Tipp:** Leg für jedes Gerät oder Programm einen eigenen Key an, mit möglichst wenig Rechten. Geht eins verloren, sperrst du nur diesen.
+
+## Geteilte Links
+
+Hat ein Admin öffentliche Links eingeschaltet, zeigt **Geteilte Links** alle deine aktiven öffentlichen Links mit Ablauf, Passwort ja/nein und Zahl der Abrufe. **Widerrufen** beendet einen Link sofort (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md#geteilte-links-verwalten)).
 
 ## Sicherheit
 

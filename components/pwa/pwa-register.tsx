@@ -33,7 +33,8 @@ export function PwaRegister() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
-    if ("serviceWorker" in navigator) {
+    // Öffentliche Teilen-Links (/s/…): Besucher ohne Konto bekommen keinen Service Worker aufgedrängt.
+    if ("serviceWorker" in navigator && !window.location.pathname.startsWith("/s/")) {
       if (process.env.NODE_ENV === "production") {
         // updateViaCache "none": /sw.js nie aus dem HTTP-Cache prüfen.
         navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);

@@ -42,8 +42,13 @@ const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
  * Seiten, die ohne Sitzung erreichbar sein müssen. PWA (docs/komponenten/
  * mobil-pwa.md): Manifest, Service Worker, Offline-Seite und Icons lädt der
  * Browser ohne Cookies bzw. auch nach dem Abmelden — keine Nutzerdaten.
+ * Öffentliche Teilen-Links (docs/komponenten/teilen-links.md): genau die
+ * Seite `/s/<token>` (ein Segment, kein Unterpfad); ob der Link gilt,
+ * entscheidet die Seite selbst (immer dieselbe 404). Ihre Unterpfade
+ * `/s/<token>/datei/<id>` und `/s/<token>/zugang` sind Route-Handler mit
+ * eigenen Kopfzeilen und laufen am Proxy vorbei (matcher unten).
  */
-const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/)/;
+const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/|s\/[A-Za-z0-9_-]{1,100}$)/;
 
 function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => NextResponse): NextResponse {
   const mode = cspMode();
@@ -96,7 +101,9 @@ export function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg).*)",
+      // `s/<token>/datei/…` und `s/<token>/zugang`: öffentliche Route-Handler der
+      // Teilen-Links mit eigener CSP (Sandbox) bzw. ohne HTML — kein Seitenschutz.
+      source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg|s/[^/]+/datei/|s/[^/]+/zugang$).*)",
       // Vorabladen über next/link liefert kein HTML — keine Nonce nötig.
       missing: [
         { type: "header", key: "next-router-prefetch" },
