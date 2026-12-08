@@ -156,9 +156,10 @@ als Version).
 | `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = aus der Adresse), `description`; keine Versionen, Änderungen im AuditLog |
 | `refetch_link` | schreiben | Zielseite erneut abrufen lassen (EDITOR am Ort, wie „Neu abrufen“); nur bei eingeschaltetem Abruf, sonst `[VALIDATION]`; läuft im Hintergrund, Ergebnis über `get_link`; `openWorldHint: true`. Bewusst Schreibrecht: Der Abruf geht nach außen und ändert Zustand und Index — `create_link` löst ihn ohnehin aus |
 | `list_files` | lesen | wie Notizen, optional `folder` |
-| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten (defektes oder passwortgeschütztes PDF/DOCX: Metadaten und „No text available: <Grund>“, kein Fehler); Dateien > 25 MB nicht ausgelesen; `usedIn` (lesbare Notizen mit Verweis) |
+| `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten (defektes oder passwortgeschütztes PDF/DOCX: Metadaten und „No text available: <Grund>“, kein Fehler); Dateien > 25 MB nicht ausgelesen; Audio/Video: fertiges Transkript als Daten (`content: "transcript"`, Absätze mit `[m:ss]`, `include_timestamps: false` ohne), sonst Zustand; `usedIn` (lesbare Notizen mit Verweis) |
 | `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
 | `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre) |
+| `transcribe_file` | schreiben | Transkription einer Audio-/Videodatei anstoßen (aktuelle Version, [transkription.md](transkription.md)); liefert Zustand und Weg; Anfragegrenze `transcribe` |
 | `list_diagrams` | lesen | Mermaid/Excalidraw |
 | `get_diagram` | lesen | Mermaid-Quelltext; Excalidraw: Texte der Zeichnung, JSON mit `include_json` seitenweise; `usedIn` (lesbare Notizen mit Verweis) |
 | `list_diagram_versions` | lesen | |

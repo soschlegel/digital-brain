@@ -28,7 +28,33 @@ export type LegalContext = {
   mailInbox?: boolean;
   /** Öffentliche Teilen-Links sind eingeschaltet (lib/shares/settings.ts). */
   publicShares?: boolean;
+  /**
+   * Transkription (lib/transcription): eingeschaltete Endpunkte mit der
+   * Fähigkeit nach Art (ohne Namen) und ob der Server selbst transkribiert.
+   */
+  transcription?: { local: boolean; external: boolean; server: boolean };
 };
+
+/** Empfänger bzw. Hinweise zur Transkription — nur, was eingerichtet ist. */
+function transcriptionRecipients(t: LegalContext["transcription"]): string[] {
+  const out: string[] = [];
+  if (t?.external) {
+    out.push(
+      "Transkription durch einen fremden Dienst: Der Betreiber hat einen externen Dienst eingerichtet, der Sprache in Text umwandelt. Für Projekte und Topics, in denen diese Transkription ausdrücklich eingeschaltet ist, wird die Tonspur von Audio- und Videodateien dorthin übertragen, wenn jemand die Transkription anstößt oder der Ort neue Aufnahmen automatisch transkribiert. Es gelten zusätzlich die Bedingungen und Datenschutzbestimmungen des Anbieters. Das Transkript wird auf diesem Server gespeichert.",
+    );
+  }
+  if (t?.local) {
+    out.push(
+      "Transkription im eigenen Netz: Für Projekte und Topics, in denen sie eingeschaltet ist, wird die Tonspur von Audio- und Videodateien an einen Rechner im Netz des Betreibers gesendet und dort in Text umgewandelt; sie verlässt dabei das Netz des Betreibers nicht.",
+    );
+  }
+  if (t?.server) {
+    out.push(
+      "Transkription auf diesem Server: Audio- und Videodateien können auf dem Server selbst in Text umgewandelt werden; dabei verlässt nichts den Server. Das dafür nötige Sprachmodell hat der Betreiber einmalig vom Modell-Speicher des Projekts whisper.cpp bei Hugging Face geladen — dabei werden keine Inhalte übertragen.",
+    );
+  }
+  return out;
+}
 
 /** Empfänger „KI-Auswertung“ — nur, wenn Endpunkte eingerichtet sind; Namen der Endpunkte werden nicht genannt. */
 function llmRecipients(llm: LegalContext["llm"]): string[] {
@@ -51,7 +77,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "08.12.2026, Fassung 7";
+export const LEGAL_VERSION = "08.12.2026, Fassung 8";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -81,7 +107,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
       items: [
         `Konto: E-Mail-Adresse, Name und Profilbild, wie sie der Anmeldedienst${providers.length ? ` (${providers.join(", ")})` : ""} bei der Anmeldung übermittelt, dazu die Kennung des Kontos bei diesem Dienst. Passwörter erhält die App nicht.`,
         "Sitzungen: ein Sitzungs-Cookie, Zeitpunkt der Anmeldung und, falls eingerichtet, das Geheimnis der Zwei-Faktor-Anmeldung (verschlüsselt).",
-        "Inhalte: alles, was du selbst ablegst oder teilst — Notizen samt Versionen, Dateien, Links, Grafiken, Aufgaben, Repositories, Einträge der Transfer-Ablage. Aus den Inhalten erzeugt die App einen Suchindex; das geschieht vollständig auf diesem Server.",
+        "Inhalte: alles, was du selbst ablegst oder teilst — Notizen samt Versionen, Dateien, Links, Grafiken, Aufgaben, Repositories, Einträge der Transfer-Ablage, Transkripte von Audio- und Videodateien. Aus den Inhalten erzeugt die App einen Suchindex; das geschieht vollständig auf diesem Server.",
         "API-Keys: Name, Rechte und Zeitpunkt der letzten Nutzung; der Key selbst wird nur als Prüfwert gespeichert.",
         "Protokolle: Verwaltungs- und Sicherheitsereignisse (zum Beispiel Einladungen, Rechteänderungen, fehlgeschlagene Anmeldungen) mit Zeitpunkt und Konto; technische Server-Protokolle mit IP-Adresse zur Abwehr von Missbrauch.",
       ],
@@ -107,6 +133,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         // Fester Bestandteil: Jede Person kann Push selbst einschalten — kein Schalter des Betreibers.
         "Push-Dienst deines Browsers (zum Beispiel Google, Mozilla, Apple, Microsoft): Nur wenn du unter „Einstellungen → Erinnerungen“ Push auf einem Gerät einschaltest, schickt der Server Erinnerungen an Aufgaben über den Push-Dienst, den dein Browser vorgibt. Der Dienst erhält die Geräteadresse, die dein Browser dafür angelegt hat, und die Mitteilung verschlüsselt — den lesbaren Inhalt nicht. Er sieht die IP-Adresse des Servers und den Zeitpunkt. Gespeichert werden in der App die Geräteadresse samt Schlüssel, eine grobe Gerätebezeichnung (zum Beispiel „Android · Chrome“), deine Einstellungen und welche Erinnerungen schon gesendet wurden. Mit „Ausschalten“ oder „Entfernen“ wird die Geräteadresse gelöscht.",
         ...llmRecipients(ctx.llm),
+        ...transcriptionRecipients(ctx.transcription),
         ...(ctx.mailInbox
           ? [
               "Dein E-Mail-Anbieter bzw. deine E-Mail-Anbieter (nur, wenn du unter „Einstellungen → Posteingang“ Postfächer verbindest): Der Server meldet sich mit den von dir eingegebenen Zugangsdaten verschlüsselt (TLS) beim angegebenen Mailserver an und liest die Mails der von dir gewählten Ordner. Der Anbieter sieht dabei die IP-Adresse des Servers und den Zeitpunkt. Die App verschickt, löscht, verschiebt und markiert dort nichts.",

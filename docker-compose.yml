@@ -55,6 +55,8 @@ x-app-env: &app-env
   GIT_TRUST_PROXY: ${GIT_TRUST_PROXY:-}
   # Suche: Mindest-Ähnlichkeit für Bedeutungstreffer (leer = 0.80).
   SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-}
+  # Transkription: höchstens so viele offene Aufträge je Instanz (Standard 50).
+  TRANSCRIPTION_QUEUE_MAX: ${TRANSCRIPTION_QUEUE_MAX:-}
   # Not-Schalter der Content-Security-Policy: enforce | report-only | off.
   CSP_MODE: ${CSP_MODE:-enforce}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
@@ -225,5 +227,13 @@ services:
       GIT_MIRROR_TIMEOUT_MS: ${GIT_MIRROR_TIMEOUT_MS:-}
       # KI-Kurzfassungen: Ruhezeit nach der letzten Änderung in s (120).
       LLM_SUMMARY_DELAY_SECONDS: ${LLM_SUMMARY_DELAY_SECONDS:-}
+      # Transkription (docs/betrieb/transkription.md): Threads (halbe
+      # Kernzahl), gleichzeitige Transkriptionen (1), längste Aufnahme in h (4),
+      # Zeitlimit = Dauer × Faktor (6), mindestens s (600).
+      TRANSCRIPTION_THREADS: ${TRANSCRIPTION_THREADS:-}
+      TRANSCRIPTION_CONCURRENCY: ${TRANSCRIPTION_CONCURRENCY:-}
+      TRANSCRIPTION_MAX_HOURS: ${TRANSCRIPTION_MAX_HOURS:-}
+      TRANSCRIPTION_TIMEOUT_FACTOR: ${TRANSCRIPTION_TIMEOUT_FACTOR:-}
+      TRANSCRIPTION_MIN_TIMEOUT_SECONDS: ${TRANSCRIPTION_MIN_TIMEOUT_SECONDS:-}
     volumes:
       - ${DATA_ROOT}:/srv/data

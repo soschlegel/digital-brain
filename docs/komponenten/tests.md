@@ -68,6 +68,17 @@
   Browser-Kontext, der Worker startet also frisch und cacht keine Seiten
   ([mobil-pwa.md](mobil-pwa.md)).
 
+**Schein-Programme der Transkription** (`scripts/media-fake/`: `ffprobe.mjs`,
+`ffmpeg.mjs`, `whisper.mjs`): stehen für ffmpeg und whisper.cpp, prüfen
+die Pflicht-Argumente der App, schreiben stille WAV-Dateien bzw. ein festes
+Transkript im Format von `whisper-cli -oj`. `scripts/e2e.mjs` setzt
+`FFMPEG_BIN`/`FFPROBE_BIN`/`WHISPER_CPP_BIN` darauf, dazu
+`TRANSCRIBE_TEST_WHISPER_DELAY_MS` (8 s, damit die Spec einen anderen Job
+während der Transkription beobachten kann) und den Schein-Modellspeicher
+(`TRANSCRIPTION_MODEL_TEST_*` auf `scripts/llm-fake.mjs`). `.mjs`-Pfade
+startet die App über Node; `TRANSCRIBE_TEST_*` erreichen die Kindprozesse
+nur mit Test-Datenbank ([transkription.md](transkription.md)).
+
 **Google-Schein-Server** (`scripts/google-calendar-fake.mjs`): bildet
 OAuth (Zustimmung, Token mit PKCE-Prüfung, Erneuern, Widerruf), die
 Kalenderliste und das Anlegen von Terminen nach. Vitest startet ihn im Test

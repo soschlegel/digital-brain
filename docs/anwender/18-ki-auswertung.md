@@ -45,6 +45,14 @@ Auf der Seite einer Notiz, Datei oder eines Links steht der Abschnitt **Kurzfass
 - Wird die KI für den Ort ausgeschaltet, bleiben vorhandene Kurzfassungen stehen. Neue entstehen nicht.
 - Sehr große Dateien und Dateien ohne Text (zum Beispiel Bilder) bekommen keine Kurzfassung.
 
+## Transkription
+
+Kann ein Endpunkt auch Sprache in Text umwandeln (der Admin hat bei ihm **Kann transkribieren** angehakt), erscheint in den Einstellungen des Ortes zusätzlich **Audio und Video transkribieren**. Dann schickt die App die Tonspur von Audio- und Videodateien dieses Ortes dorthin, sobald jemand **Transkribieren** drückt oder die Automatik greift. Ohne diesen Haken geht keine Aufnahme an den Endpunkt. Darunter legst du den **Weg** fest und ob neue Aufnahmen **automatisch** transkribiert werden. Alles Weitere steht unter [Audio und Video](22-audio-und-video.md).
+
+Hat ein Admin die Transkription auf dem Server eingeschaltet, siehst du diese Einstellungen auch ohne KI-Endpunkt. Dann verlässt die Aufnahme den Server nicht.
+
+Ein fertiges Transkript ist Text wie jeder andere: Ist am Ort auch **Zusammenfassen und Verschlagworten** an, entsteht daraus eine Kurzfassung.
+
 ## Wenn das Modell nicht erreichbar ist
 
 Läuft das Modell auf einem Rechner, der gerade aus ist, meldet **Antwort erzeugen** „nicht erreichbar“. Die Treffer bleiben trotzdem da. Kurzfassungen warten („Wartet, bis der KI-Endpunkt wieder erreichbar ist“) und werden nachgeholt, sobald der Rechner wieder läuft.

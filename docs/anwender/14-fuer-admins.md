@@ -186,6 +186,24 @@ Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fe
 
 Schritt für Schritt für einen Windows-Rechner mit Ollama oder LM Studio: `docs/betrieb/lokales-llm.md`, für Claude: `docs/betrieb/zugangsdaten.md`, Abschnitt 11.
 
+Soll ein Endpunkt auch **transkribieren** (Audio und Video in Text, siehe [Audio und Video](22-audio-und-video.md)), hake beim Anlegen oder **Bearbeiten** unter **Transkription (Audio und Video)** an: **Kann transkribieren**. Das geht nur mit **OpenAI-kompatibel** (Schnittstelle `/v1/audio/transcriptions`, zum Beispiel speaches, LocalAI oder der Server von whisper.cpp). Unter **Modell für Transkription** steht der Name des Sprach-Modells (leer = das Modell oben), unter **Größte Datei (MB)** die Grenze des Dienstes. Längere Aufnahmen teilt die App in Abschnitte. Anleitung für einen Rechner im eigenen Netz: `docs/betrieb/whisper-endpunkt.md`.
+
+## Transkription auf diesem Server
+
+Ohne KI-Endpunkt kann der Server selbst transkribieren. Der Abschnitt **Transkription auf diesem Server** in der **Administration** ist zunächst aus.
+
+1. Hake **Transkription auf diesem Server einschalten** an, wähle die **Modellgröße** und die **Sprache der Aufnahmen** und **Speichern**.
+2. Drücke bei der gewählten Größe **Modell laden**. Die App holt die Modelldatei einmalig aus dem offiziellen Speicher des whisper.cpp-Projekts bei Hugging Face und prüft ihre Prüfsumme. Der Fortschritt steht in der Liste.
+3. Steht oben **Bereit**, können Verwalter in ihren Projekten und Topics unter **KI-Auswertung** den Weg wählen und die Automatik einschalten.
+
+| Größe | Datei | Einordnung (Richtwert) |
+|---|---|---|
+| tiny | 75 MB | am schnellsten, mehr Fehler |
+| base | 141 MB | guter Mittelweg (Vorgabe) |
+| small | 465 MB | genauer, auf einer NAS-CPU oft langsamer als die Aufnahme lang ist |
+
+Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Andere Hintergrundarbeit wie Suchindex und Erinnerungen läuft weiter, wird aber langsamer, solange transkribiert wird. Modelle musst du nicht sichern: **Löschen** gibt Platz frei, **Modell laden** holt sie jederzeit neu. Mehr für den Betrieb (Speicher, Variablen): `docs/betrieb/transkription.md`.
+
 ## Private Projekte
 
 Der Eigentümer eines Projekts kann es **privat** schalten (siehe [Private Projekte](03-projekte-und-topics.md#private-projekte)). Dann hast du als Admin dort keine Rechte mehr. Du siehst es nicht in **Projekte**, nicht auf der Übersicht, nicht in der Suche und nicht über KI-Assistenten. Rufst du die Adresse direkt auf, meldet die App „Nicht gefunden“. Trägt dich jemand als Mitglied ein, hast du genau diese Rolle.

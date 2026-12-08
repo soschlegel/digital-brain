@@ -214,6 +214,7 @@ async function insertChunks(
         ...(c.heading ? { heading: c.heading } : {}),
         ...(c.lineStart !== undefined ? { lineStart: c.lineStart, lineEnd: c.lineEnd ?? c.lineStart } : {}),
         ...(c.page !== undefined ? { page: c.page } : {}),
+        ...(c.time !== undefined ? { time: c.time } : {}),
         ...(loaded.metadata ? { source: loaded.metadata } : {}),
       };
       return Prisma.sql`(${randomUUID()}, ${sourceType}::"ChunkSourceType", ${sourceId}, ${c.heading?.join(" > ") ?? null}, ${scope.projectId}, ${scope.topicId}, ${i + j}, ${c.content}, ${JSON.stringify(metadata)}::jsonb, ${toVectorLiteral(c.vector)}::vector)`;

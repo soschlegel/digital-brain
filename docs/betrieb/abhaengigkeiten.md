@@ -46,6 +46,20 @@ Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 `tailwindcss` 4 (neue Konfiguration, CSS-Umbau), `typescript` 7, `eslint`
 10, `@types/node` 26 (das Image läuft auf Node 22). Excalidraw bleibt 0.18.
 
+## Neu 2026-12-08: ffmpeg und whisper.cpp im Image (Transkription, Issue #95)
+
+Keine npm-Pakete, sondern Programme im Laufzeit-Image
+([transkription.md](transkription.md)): **ffmpeg/ffprobe** aus den
+Debian-12-Paketquellen des Basis-Images (gemessen 5.1.9; Sicherheits-
+Updates kommen mit jedem neuen Image-Bau über `apt-get`), **whisper.cpp
+v1.9.6** (MIT) aus dem Quelltext, Version fest im Dockerfile
+(`WHISPER_CPP_VERSION`). Beide verarbeiten nicht vertrauenswürdige
+Aufnahmen — deshalb nur als Kindprozess mit fester Argumentliste, ohne
+Netz (`-protocol_whitelist file`), nur Audio-/Video-Container
+(`-format_whitelist`), Zeitlimit, niedrige Priorität und ohne Geheimnisse
+in der Umgebung. whisper.cpp bei neuen Versionen anheben (Releases auf
+github.com/ggml-org/whisper.cpp); `npm audit` erfasst beide nicht.
+
 ## Neu 2026-11-29: `pdfjs-dist` (PDF-Betrachter, Issue #42)
 
 - `pdfjs-dist` ^6.5.438 (Mozilla pdf.js, Apache-2.0) — einzige neue

@@ -29,7 +29,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Markdown gerendert wie Notizen, mit Mermaid-Diagrammen und hervorgehobenen
   Codeblöcken, sanitisiert), Rasterbilder als `<img>` (Klick öffnet das
   Bild-Vollbild, [notizen.md](notizen.md#bild-vollbild)), PDF im eigenen
-  Betrachter (unten), sonst keine.
+  Betrachter (unten), Audio/Video im eingebauten Player (natives
+  `<audio>`/`<video>`, Range-Anfragen) mit dem Abschnitt „Transkript“
+  darunter ([transkription.md](transkription.md)), sonst keine. In der Liste
+  steht bei fertig transkribierten Dateien „Transkript vorhanden“.
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
 ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten
@@ -91,8 +94,9 @@ false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
   mit `Range` (ein Bereich) → 206.
 - `GET /api/pdfjs/<version>/<pfad>` — Dateien von pdf.js (ohne Anmeldung).
 
-**Sichere Auslieferung:** `inline` nur für Rasterbilder (kein SVG), PDF und
-Text — Text, Markdown, Quelltext, HTML und SVG immer als
+**Sichere Auslieferung:** `inline` nur für Rasterbilder (kein SVG), PDF,
+Audio/Video (mit echtem Typ aus der Endung, z. B. `audio/mpeg`,
+`video/mp4`; Sandbox-CSP wie bei Bildern) und Text — Text, Markdown, Quelltext, HTML und SVG immer als
 `text/plain; charset=utf-8`. Alles andere `attachment` als
 `application/octet-stream`. Immer `X-Content-Type-Options: nosniff`;
 inline zusätzlich eine CSP ohne Skripte/Nachladen (`sandbox`), PDF ohne
@@ -137,6 +141,10 @@ Je Ort und Ordner ist ein Name eindeutig.
 | `deleteFile(actor, fileId)` | EDITOR | samt Versionen, Chunks, unbenutzten Inhalten |
 | `openFileContent(actor, fileId, { version?, range? })` | VIEWER | `{ meta, stream }` |
 | `readFileContent(actor, fileId, { version?, maxBytes? })` | VIEWER | `{ meta, content: Buffer, truncated }` |
+
+Nach `createFile` und `replaceFile` stößt `autoTranscribe` ggf. die
+Transkription an (Ort mit Automatik, nur Audio/Video; Fehler dort lassen
+das Hochladen nie scheitern).
 
 Audit-Aktionen: `file.create`, `file.replace`, `file.rename`, `file.move`,
 `file.delete`. Echtzeit-Ereignisse (in der Transaktion): `file.created`,

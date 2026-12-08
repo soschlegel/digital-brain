@@ -46,10 +46,13 @@ export async function markEndpointOk(endpointId: string, now = new Date()): Prom
   if (before && before.failureCount > 0) {
     // Nur Jobs, die wegen Nichterreichbarkeit warten — entprellte bleiben, wie sie sind.
     const pulled = await prisma.job.updateMany({
-      where: { type: "llm.summary", status: "PENDING", runAt: { gt: now }, lastError: { contains: DEFER_REASON_UNAVAILABLE } },
+      where: { type: { in: ["llm.summary", "transcription.run"] }, status: "PENDING", runAt: { gt: now }, lastError: { contains: DEFER_REASON_UNAVAILABLE } },
       data: { runAt: now },
     });
-    if (pulled.count > 0) await publish("job.enqueued", { jobType: "llm.summary" }).catch(() => undefined);
+    if (pulled.count > 0) {
+      await publish("job.enqueued", { jobType: "llm.summary" }).catch(() => undefined);
+      await publish("job.enqueued", { jobType: "transcription.run" }).catch(() => undefined);
+    }
   }
 }
 
@@ -82,7 +85,7 @@ export function release(endpointId: string): void {
 // Verbrauch
 // ---------------------------------------------------------------------------
 
-export type UsageFeature = "answer" | "summary" | "test";
+export type UsageFeature = "answer" | "summary" | "transcribe" | "test";
 
 function utcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

@@ -11,9 +11,17 @@
  *     gibt NIE einen Rückfall auf einen anderen Endpunkt (auch nicht auf den
  *     des Projekts).
  */
-import type { LlmLocation, LlmProvider } from "@prisma/client";
+import type { LlmLocation, LlmProvider, TranscriptionMode } from "@prisma/client";
 
-export type AssignmentRow = { endpointId: string | null; answers: boolean; summaries: boolean };
+export type AssignmentRow = {
+  endpointId: string | null;
+  answers: boolean;
+  summaries: boolean;
+  /** Fehlt bei älteren Aufrufern = aus bzw. Standard. */
+  transcribe?: boolean;
+  transcriptionMode?: TranscriptionMode;
+  autoTranscribe?: boolean;
+};
 
 export type EndpointInfo = {
   id: string;
@@ -23,12 +31,19 @@ export type EndpointInfo = {
   model: string;
   enabled: boolean;
   supportsVision: boolean;
+  /** Fähigkeit „Transkription“ (nur OpenAI-kompatible Endpunkte). */
+  supportsTranscription?: boolean;
 };
 
 /** Funktion, die an einem Ort eingeschaltet sein kann. Stufe 2 ergänzt hier weitere. */
-export type LlmFeature = "answers" | "summaries";
+export type LlmFeature = "answers" | "summaries" | "transcribe";
 
-export const LLM_FEATURES: readonly LlmFeature[] = ["answers", "summaries"];
+export const LLM_FEATURES: readonly LlmFeature[] = ["answers", "summaries", "transcribe"];
+
+/** Einstellung der Transkription am Ort — gilt auch ohne Endpunkt (Weg über den Server). */
+export type PlaceTranscription = { mode: TranscriptionMode; auto: boolean };
+
+export const DEFAULT_TRANSCRIPTION: PlaceTranscription = { mode: "ENDPOINT_THEN_LOCAL", auto: false };
 
 export type EffectiveLlm = {
   /** Wirksamer Endpunkt oder null (keine KI an diesem Ort). */
@@ -38,9 +53,11 @@ export type EffectiveLlm = {
   origin: "topic" | "project" | "default";
   /** Grund, wenn kein Endpunkt wirkt. */
   reason: "none" | "disabled" | null;
+  /** Weg und Automatik der Transkription (vererbt wie der Rest der Zeile). */
+  transcription: PlaceTranscription;
 };
 
-const OFF: Record<LlmFeature, boolean> = { answers: false, summaries: false };
+const OFF: Record<LlmFeature, boolean> = { answers: false, summaries: false, transcribe: false };
 
 /** Wirksame Zuweisung aus den Zeilen von Projekt und (optional) Topic. */
 export function resolveEffective(
@@ -50,10 +67,20 @@ export function resolveEffective(
 ): EffectiveLlm {
   const row = topic ?? project;
   const origin = topic ? "topic" : project ? "project" : "default";
-  if (!row || !row.endpointId) return { endpoint: null, features: OFF, origin, reason: "none" };
+  const transcription: PlaceTranscription = row
+    ? { mode: row.transcriptionMode ?? DEFAULT_TRANSCRIPTION.mode, auto: row.autoTranscribe ?? false }
+    : DEFAULT_TRANSCRIPTION;
+  if (!row || !row.endpointId) return { endpoint: null, features: OFF, origin, reason: "none", transcription };
   const ep = endpoints.get(row.endpointId);
-  if (!ep || !ep.enabled) return { endpoint: null, features: OFF, origin, reason: "disabled" };
-  return { endpoint: ep, features: { answers: row.answers, summaries: row.summaries }, origin, reason: null };
+  if (!ep || !ep.enabled) return { endpoint: null, features: OFF, origin, reason: "disabled", transcription };
+  return {
+    endpoint: ep,
+    // Transkription nur mit Endpunkt, der sie kann (OpenAI-kompatibel und Fähigkeit gesetzt).
+    features: { answers: row.answers, summaries: row.summaries, transcribe: Boolean(row.transcribe && ep.supportsTranscription && ep.provider === "OPENAI_COMPATIBLE") },
+    origin,
+    reason: null,
+    transcription,
+  };
 }
 
 /** Darf an diesem Ort diese Funktion laufen — und wenn ja, mit welchem Endpunkt? */
@@ -78,4 +105,5 @@ export const PROVIDER_LABEL: Record<LlmProvider, string> = {
 export const FEATURE_LABEL: Record<LlmFeature, string> = {
   answers: "Fragen beantworten (Suche)",
   summaries: "Zusammenfassen und Verschlagworten",
+  transcribe: "Audio und Video transkribieren",
 };

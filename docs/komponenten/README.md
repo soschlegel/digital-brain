@@ -31,6 +31,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |
 | Öffentliche Teilen-Links (Notiz, Link ohne Anmeldung; Bedrohungsmodell) | [teilen-links.md](teilen-links.md) | fertig |
+| Transkription von Audio und Video (Endpunkt oder whisper.cpp auf dem Server, eigene Worker-Bahn) | [transkription.md](transkription.md) | fertig (Endpunkt nur gegen Schein-Server, whisper.cpp einmal von Hand im Image geprüft) |
 | Posteingang (E-Mail per IMAP als Notiz übernehmen) | [posteingang.md](posteingang.md) | fertig (nur gegen Schein-IMAP-Server geprüft) |
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |

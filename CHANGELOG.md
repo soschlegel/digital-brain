@@ -7,6 +7,54 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-09.6 — Audio und Video transkribieren
+
+- **Neu: Audio und Video abspielen.** Sprachnachrichten (auch `.opus` aus
+  WhatsApp), Besprechungen und Videos spielt ein Player direkt auf der Seite
+  der Datei ab, mit Spulen.
+- **Neu: Transkript.** Unter dem Player schreibt **Transkribieren** mit, was
+  gesprochen wird. Der Text steht in Absätzen mit Zeitmarken; ein Klick
+  springt im Player an die Stelle. Dazu **Kopieren**, **Als Notiz
+  übernehmen** und **Abbrechen**. Die Suche findet Aufnahmen über jedes
+  gesagte Wort und springt zur Stelle; in der Dateiliste steht
+  **Transkript vorhanden**. Ist am Ort eine KI-Kurzfassung eingeschaltet,
+  entsteht sie aus dem Transkript.
+- **Neu: Automatisch transkribieren.** Verwalter schalten unter
+  **KI-Auswertung** je Projekt oder Topic ein, dass neue Aufnahmen von selbst
+  transkribiert werden — beim Hochladen, Teilen, aus dem Posteingang und
+  über KI-Assistenten — und wählen den Weg: über einen KI-Endpunkt, auf
+  diesem Server oder Endpunkt mit dem Server als Rückfall.
+- **Neu: zwei Wege.** Ein Admin kann KI-Endpunkten die Fähigkeit
+  **Transkription** geben (Whisper-kompatibel, z. B. auf einem Rechner im
+  eigenen Netz) und/oder unter **Administration → Transkription auf diesem
+  Server** die Umwandlung direkt auf dem Server einschalten. Ist ein
+  Endpunkt aus, warten Aufträge oder der Server übernimmt.
+- KI-Assistenten lesen Transkripte mit `get_file` und stoßen mit
+  `transcribe_file` eine Transkription an.
+- Datenschutzerklärung (Fassung 8): nennt die Transkription, sobald sie
+  eingerichtet ist — fremder Dienst, eigenes Netz oder dieser Server.
+- Sicherheit: Hochgeladene Aufnahmen verarbeiten ffmpeg und whisper.cpp in
+  eigenen Prozessen mit festen Argumenten, nur auf Dateien im Datenordner,
+  ohne Netz, mit Zeitlimit und niedriger Priorität. Das Modell lädt nur ein
+  Admin, von Hugging Face, mit geprüfter Prüfsumme.
+
+Für den Betrieb (Update):
+
+- Das Image wird rund 0,5 GB größer (ffmpeg aus Debian, whisper.cpp
+  v1.9.6). Die Whisper-Modelle sind nicht im Image: Erst „Modell laden“ in
+  der Administration holt sie nach `DATA_DIR/models/` (nicht sichern nötig).
+- Transkription auf dem Server ist aus, bis ein Admin sie einschaltet. Sie
+  läuft im Worker auf einer eigenen Bahn, höchstens eine zugleich; andere
+  Hintergrundarbeit läuft weiter. Der Worker braucht dafür je nach Modell
+  bis rund 0,9 GB Arbeitsspeicher mehr.
+- Migration `20261223100000_transkription` (rein ergänzend: Tabelle für
+  Transkripte, neue Felder an Endpunkten und Zuweisungen).
+- Neue optionale Variablen `TRANSCRIPTION_THREADS`,
+  `TRANSCRIPTION_CONCURRENCY`, `TRANSCRIPTION_MAX_HOURS`,
+  `TRANSCRIPTION_TIMEOUT_FACTOR`, `TRANSCRIPTION_MIN_TIMEOUT_SECONDS`,
+  `TRANSCRIPTION_QUEUE_MAX` (`docs/betrieb/transkription.md`); ein
+  Whisper-Endpunkt im Heimnetz: `docs/betrieb/whisper-endpunkt.md`.
+
 ## 2026-12-09.5 — Inhalte öffentlich teilen ([#99](https://github.com/soschlegel/digital-brain/pull/99))
 
 - **Neu: Notizen und Links öffentlich teilen.** Unter **Mehr → Öffentlich

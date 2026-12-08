@@ -28,6 +28,9 @@ function readForm(form: FormData): EndpointInput {
     maxConcurrent: num(form, "maxConcurrent"),
     enabled: form.get("enabled") === "on",
     selectable: form.get("selectable") === "on",
+    supportsTranscription: form.get("supportsTranscription") === "on",
+    transcriptionModel: field(form, "transcriptionModel"),
+    transcriptionMaxMb: field(form, "transcriptionMaxMb").trim() ? num(form, "transcriptionMaxMb") : 24,
   };
 }
 

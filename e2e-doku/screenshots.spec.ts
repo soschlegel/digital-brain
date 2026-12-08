@@ -560,7 +560,7 @@ flowchart LR
     const box = page.getByTestId("llm-new");
     await box.getByLabel("Name").fill("Arbeitsrechner (Ollama)");
     await box.getByLabel("Adresse").fill(`${fake}/ok/v1`);
-    await box.getByLabel("Modell").fill("llama3.2");
+    await box.getByLabel("Modell", { exact: true }).fill("llama3.2");
     await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
     const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
     await card.getByRole("button", { name: "Verbindung testen" }).click();

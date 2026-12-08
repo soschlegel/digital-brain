@@ -9,6 +9,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import type { Actor } from "@/lib/access";
 import { getPlaceLlmSettings } from "@/lib/llm/placement";
+import { getLocalSettings } from "@/lib/transcription/settings";
 import { FEATURE_LABEL, LOCATION_LABEL, LLM_FEATURES, type EffectiveLlm } from "@/lib/llm/rules";
 
 import { PlaceLlmFields } from "./place-llm-fields";
@@ -21,8 +22,9 @@ function describe(eff: EffectiveLlm): string {
 
 export async function PlaceLlmSettings({ actor, projectId, topicId }: { actor: Actor; projectId: string; topicId?: string }) {
   const s = await getPlaceLlmSettings(actor, { projectId, topicId });
-  // Ohne eingerichtete Endpunkte (und ohne Zuweisung) ist hier nichts zu wählen.
-  if (s.choices.length === 0 && !s.own?.endpointId) return null;
+  const local = await getLocalSettings();
+  // Ohne eingerichtete Endpunkte (und ohne Zuweisung) und ohne Transkription auf dem Server ist hier nichts zu wählen.
+  if (s.choices.length === 0 && !s.own?.endpointId && !local.enabled) return null;
   const initialMode = s.own ? (s.own.endpointId ?? "none") : s.kind === "topic" ? "inherit" : "none";
   const inheritedLabel = s.inherited ? (s.inherited.endpoint ? s.inherited.endpoint.name : "keine") : null;
   return (
@@ -44,7 +46,18 @@ export async function PlaceLlmSettings({ actor, projectId, topicId }: { actor: A
           initialAnswers={s.own?.endpointId ? s.own.answers : true}
           initialSummaries={s.own?.endpointId ? s.own.summaries : true}
           inheritedLabel={inheritedLabel}
+          transcription={{
+            localEnabled: local.enabled,
+            transcribe: s.own?.endpointId ? s.own.transcribe : false,
+            mode: s.own?.transcriptionMode ?? s.effective.transcription.mode,
+            auto: s.own ? s.own.autoTranscribe : s.effective.transcription.auto,
+          }}
         />
+        {s.effective.transcription.auto && (
+          <p className="text-xs text-muted" data-testid="llm-place-auto-note">
+            Neue Audio- und Videodateien werden hier automatisch transkribiert. <HelpLink to="transkriptOrt" compact label="Mehr zur Transkription" />
+          </p>
+        )}
       </ActionForm>
     </section>
   );

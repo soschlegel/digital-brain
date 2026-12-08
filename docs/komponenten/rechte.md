@@ -161,6 +161,8 @@ seiner eingetragenen Rolle (oder keine).
 | Sicherung nach GitHub einrichten, ändern, entfernen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |
 | KI-Auswertung des Ortes einstellen (allgemein wählbare Endpunkte; [llm.md](llm.md)) | — | — | ja | ja (jeder eingeschaltete Endpunkt) |
 | Automatische Kurzfassung löschen / neu erzeugen | — | ja | ja | ja |
+| Audio/Video transkribieren, abbrechen, „Als Notiz übernehmen“ ([transkription.md](transkription.md)); Transkript lesen ab VIEWER | — | ja | ja | ja |
+| Transkription auf dem Server, Whisper-Modelle laden/löschen | — | — | — | ja |
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
@@ -196,6 +198,7 @@ API-Key (`WRITE`).
 | Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
 | Termin eintragen (Link, .ics, Google), „Kein Termin“ | `lib/calendar/entries.ts`, `google/service.ts` | eigene Angabe nötig: Eintragen braucht sonst nur Leserecht, ändert aber die Notiz-Merker → `requireContentRole(…, "VIEWER", { changes: true })` |
 | KI-Kurzfassung löschen/neu erzeugen | `lib/llm/summary.ts` | zentral |
+| Transkription anstoßen, abbrechen, als Notiz übernehmen (MCP `transcribe_file`) | `lib/transcription/service.ts` | zentral (`requireContentRole … EDITOR`); eingereihte Aufträge enden im Job (`isProjectArchived`), die Automatik greift nicht |
 | KI-Zuweisung ändern | `lib/llm/placement.ts` `setPlaceLlm` | zentral (`requireProjectManager`/`requireTopicManager`, `change`) |
 | Sicherung nach GitHub einrichten/entfernen/auslösen (MCP `backup_to_github`) | `lib/github-backup/service.ts` | zentral (`canConfigureGithubBackup`, wirksame Rolle; `requireGithubBackup…` meldet `ArchivedProjectError`) |
 | Topic anlegen (Web, MCP `create_topic`), ändern, löschen | `lib/projects/service.ts` | zentral (`canCreateTopic`, `requireTopicManager`, `requireProjectManager`) |

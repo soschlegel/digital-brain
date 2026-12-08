@@ -317,7 +317,7 @@ export async function extractPage(body: Buffer, contentType: FetchContentType, c
     const res = await extractFromBuffer(body, { name: "seite.pdf", mimeType: "application/pdf" }).catch(() => ({ ok: false as const, reason: "PDF ließ sich nicht lesen." }));
     if (!res.ok) return { ok: false, reason: res.reason };
     const doc = res.document;
-    const raw = doc.format === "pages" ? doc.pages.join("\n\n") : doc.text;
+    const raw = doc.format === "pages" ? doc.pages.join("\n\n") : doc.format === "transcript" ? doc.segments.map((s) => s.text).join(" ") : doc.text;
     const capped = capText(tidy(raw));
     if (!capped.text) return { ok: false, reason: "PDF enthält keinen Text." };
     return { ok: true, page: { title: null, description: null, text: capped.text, truncated: capped.truncated || res.truncated } };
