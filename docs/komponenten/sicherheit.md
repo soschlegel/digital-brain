@@ -134,6 +134,15 @@ gespeicherte Adresse und **jedes** Weiterleitungsziel:
 | nur `text/html`, `application/xhtml+xml`, `text/plain`, `application/pdf` | keine Binärdaten, keine Skripte |
 | GET ohne Cookies, Referer, Anmeldung; neutraler User-Agent; eigene Verbindung je Abruf | keine Daten der Nutzer oder der Instanz nach außen |
 
+YouTube-Untertitel an Links ([links.md](links.md#youtube-untertitel)) nutzen
+denselben Weg als `safeRequest` (POST an den Player-Endpunkt, eigene
+Kopfzeilen und Inhaltstypen `application/json`, `text/xml`) — mit allen
+Prüfungen oben und zusätzlich einer **Host-Liste** nur mit
+`www.youtube.com`, die auch für jede Weiterleitung gilt; POST folgt keiner
+Weiterleitung. Abrufadressen der Spuren aus der Antwort müssen https,
+diesen Host und den Pfad `/api/timedtext` haben. Test-Ausnahme
+`YOUTUBE_TEST_ORIGIN` wie unten, nur mit Test-Datenbank.
+
 Der abgerufene Text ist **fremder Inhalt**: Die Oberfläche zeigt ihn nur als
 Textknoten (kein HTML, keine Links daraus), MCP nur in Daten-Markierungen
 mit dem Zusatz „third-party website“ und nur auf Wunsch. Steuerzeichen werden

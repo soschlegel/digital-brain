@@ -27,6 +27,7 @@ import { startGoogleFake } from "./google-calendar-fake.mjs";
 import { E2E_MAIL_PASSWORD, E2E_MAIL_PASSWORD2, E2E_MAIL_USER, E2E_MAIL_USER2, E2E_NOSELECT, e2eMailboxes, e2eMailboxes2, startImapFake } from "./imap-fake.mjs";
 import { startLinkTargetFake } from "./link-target-fake.mjs";
 import { startPushFake } from "./push-fake.mjs";
+import { startYoutubeFake } from "./youtube-fake.mjs";
 import { FAKE_MODEL, startLlmFake } from "./llm-fake.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -141,6 +142,11 @@ log(`Google-Schein-Server auf ${googleFake.url}`);
 const linkFake = await startLinkTargetFake();
 serverEnv.BOOKMARK_FETCH_TEST_ORIGIN = linkFake.url;
 log(`Link-Zielseiten auf ${linkFake.url}`);
+// Schein-YouTube für Untertitel an Links: ersetzt www.youtube.com, nur mit
+// dieser *_e2e-Datenbank (lib/bookmarks/youtube-fetch.ts).
+const youtubeFake = await startYoutubeFake();
+serverEnv.YOUTUBE_TEST_ORIGIN = youtubeFake.url;
+log(`YouTube (Schein) auf ${youtubeFake.url}`);
 // Schein-Push-Dienst für Erinnerungen: nur dieser Ursprung ist für Push-Abos
 // freigegeben, nur mit dieser *_e2e-Datenbank (lib/push/hosts.ts).
 const pushFake = await startPushFake();
@@ -230,6 +236,7 @@ function stopServer() {
   stopChild(worker);
   void googleFake.close();
   void linkFake.close();
+  void youtubeFake.close();
   void pushFake.close();
   void llmFake.close();
   void githubFake.close();

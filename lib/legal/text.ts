@@ -77,7 +77,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "08.12.2026, Fassung 8";
+export const LEGAL_VERSION = "10.12.2026, Fassung 9";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -142,6 +142,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         ...(linkFetch
           ? [
               "Zielseiten gespeicherter Links: Der Betreiber hat den Abruf eingeschaltet. Speicherst du einen Link (oder änderst seine Adresse oder wählst „Neu abrufen“), ruft der Server diese eine Seite ab, um ihren Text durchsuchbar zu machen. Der Betreiber der Zielseite sieht dabei die IP-Adresse des Servers, den Zeitpunkt und die abgerufene Adresse. Von dir wird nichts mitgeschickt — kein Cookie, keine Anmeldung, kein Name, kein Hinweis auf dein Konto. Weitere Seiten oder eingebettete Inhalte lädt der Server nicht.",
+              "YouTube-Untertitel: Wählst du bei einem gespeicherten YouTube-Video „Transkript von YouTube holen“, fragt der Server mit der Video-Adresse bei YouTube (Google) die vorhandenen Untertitel ab — von der Adresse des Servers aus, ohne Cookie, ohne Anmeldung und ohne Hinweis auf dein Konto. Das Video selbst wird nicht geladen. Google sieht dabei die IP-Adresse des Servers, den Zeitpunkt und welches Video gemeint ist.",
               "Ansonsten bleiben alle Daten auf dem Server des Betreibers. Darüber hinaus lädt die App nichts aus dem Internet nach.",
             ]
           : ctx.mailInbox

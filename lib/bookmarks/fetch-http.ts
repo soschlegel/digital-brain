@@ -57,6 +57,8 @@ export class PageFetchError extends Error {
     readonly kind: "blocked" | "unsupported" | "failed",
     message: string,
     readonly transient = false,
+    /** HTTP-Status der Gegenseite, falls die Antwort daran scheiterte. */
+    readonly status?: number,
   ) {
     super(message);
     this.name = "PageFetchError";
@@ -182,7 +184,9 @@ function pinnedLookup(addresses: ReadonlyArray<{ address: string; family: number
 
 const REDIRECT = new Set([301, 302, 303, 307, 308]);
 
-function requestOnce(target: CheckedTarget, signal: AbortSignal): Promise<IncomingMessage> {
+type RequestSpec = { method: "GET" | "POST"; body?: string; headers?: Record<string, string> };
+
+function requestOnce(target: CheckedTarget, signal: AbortSignal, spec: RequestSpec = { method: "GET" }): Promise<IncomingMessage> {
   const { url, addresses } = target;
   const mod = url.protocol === "https:" ? https : http;
   return new Promise((resolve, reject) => {
@@ -192,7 +196,7 @@ function requestOnce(target: CheckedTarget, signal: AbortSignal): Promise<Incomi
         hostname: bareHost(url.hostname),
         port: url.port || (url.protocol === "https:" ? 443 : 80),
         path: `${url.pathname}${url.search}`,
-        method: "GET",
+        method: spec.method,
         // Eigene Verbindung je Abruf: kein Wiederverwenden von Sockets über Ziele hinweg.
         agent: false,
         lookup: pinnedLookup(addresses),
@@ -202,12 +206,14 @@ function requestOnce(target: CheckedTarget, signal: AbortSignal): Promise<Incomi
           Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,application/pdf;q=0.8",
           "Accept-Language": "de,en;q=0.8",
           "Accept-Encoding": "gzip, deflate, br",
+          ...spec.headers,
+          ...(spec.body !== undefined ? { "Content-Length": String(Buffer.byteLength(spec.body)) } : {}),
         },
       },
       resolve,
     );
     req.on("error", reject);
-    req.end();
+    req.end(spec.body);
   });
 }
 
@@ -270,10 +276,10 @@ async function readLimited(res: IncomingMessage, maxBytes: number): Promise<Buff
 }
 
 function statusError(status: number): PageFetchError {
-  if (status === 429 || status === 408 || status === 425 || status >= 500) return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`, true);
-  if (status === 401 || status === 403) return new PageFetchError("failed", `Die Seite verlangt eine Anmeldung oder verweigert den Abruf (Status ${status}).`);
-  if (status === 404 || status === 410) return new PageFetchError("failed", `Die Seite gibt es nicht (mehr) (Status ${status}).`);
-  return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`);
+  if (status === 429 || status === 408 || status === 425 || status >= 500) return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`, true, status);
+  if (status === 401 || status === 403) return new PageFetchError("failed", `Die Seite verlangt eine Anmeldung oder verweigert den Abruf (Status ${status}).`, false, status);
+  if (status === 404 || status === 410) return new PageFetchError("failed", `Die Seite gibt es nicht (mehr) (Status ${status}).`, false, status);
+  return new PageFetchError("failed", `Die Seite antwortete mit Status ${status}.`, false, status);
 }
 
 function networkError(err: unknown, timedOut: boolean): PageFetchError {
@@ -295,6 +301,35 @@ function networkError(err: unknown, timedOut: boolean): PageFetchError {
  * Wirft `PageFetchError`; Abbruch über `signal` ergibt `failed`/transient.
  */
 export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Promise<SafeFetchResult> {
+  const r = await safeRequest(rawUrl, { ...opts, contentTypes: FETCH_CONTENT_TYPES });
+  return { ...r, contentType: r.contentType as FetchContentType };
+}
+
+export type SafeRequestOptions = SafeFetchOptions & {
+  /** POST nur ohne Weiterleitung (eine Weiterleitung ist dann ein Fehler). */
+  method?: "GET" | "POST";
+  body?: string;
+  /** Ersetzt bzw. ergänzt die Standard-Kopfzeilen (z. B. Accept, Content-Type). */
+  headers?: Record<string, string>;
+  /** Erlaubte Inhaltstypen (MIME ohne Parameter). */
+  contentTypes: readonly string[];
+  /**
+   * Nur diese Hosts (klein, exakt) — gilt für die Adresse und JEDES
+   * Weiterleitungsziel; zusätzlich zur SSRF-Prüfung, nicht statt ihr.
+   * Test-Ursprünge aus `allowOrigins` sind ausgenommen.
+   */
+  allowHosts?: readonly string[];
+};
+
+export type SafeRequestResult = Omit<SafeFetchResult, "contentType"> & { contentType: string };
+
+/**
+ * Wie `safeFetch`, aber mit wählbarer Methode, Kopfzeilen, Inhaltstypen und
+ * Host-Liste — für Abrufe bei genau einem bekannten Dienst (YouTube-Untertitel,
+ * ./youtube-fetch.ts). Dieselben Grenzen und dieselbe SSRF-Prüfung.
+ */
+export async function safeRequest(rawUrl: string, opts: SafeRequestOptions): Promise<SafeRequestResult> {
+  const method = opts.method ?? "GET";
   const timeoutMs = opts.timeoutMs ?? FETCH_TIMEOUT_MS;
   const maxBytes = opts.maxBytes ?? FETCH_MAX_BYTES;
   const maxRedirects = opts.maxRedirects ?? FETCH_MAX_REDIRECTS;
@@ -308,15 +343,27 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Pr
   try {
     let current: string | URL = rawUrl;
     for (let redirects = 0; ; redirects++) {
+      if (opts.allowHosts) {
+        let u: URL | null = null;
+        try {
+          u = new URL(String(current));
+        } catch {
+          // checkTarget meldet die ungültige Adresse
+        }
+        if (u && !opts.allowOrigins?.includes(u.origin) && !opts.allowHosts.includes(bareHost(u.hostname).toLowerCase())) {
+          throw new PageFetchError("blocked", `Abruf bei ${bareHost(u.hostname).slice(0, 100)} ist hier nicht vorgesehen.`);
+        }
+      }
       const target = await checkTarget(current, opts);
       signal.throwIfAborted();
-      const res = await requestOnce(target, signal);
+      const res = await requestOnce(target, signal, { method, body: opts.body, headers: opts.headers });
       const status = res.statusCode ?? 0;
       if (REDIRECT.has(status)) {
         res.resume();
         res.destroy();
         const location = res.headers.location;
         if (!location) throw new PageFetchError("failed", `Weiterleitung (Status ${status}) ohne Ziel.`);
+        if (method !== "GET") throw new PageFetchError("failed", `Unerwartete Weiterleitung (Status ${status}).`, false, status);
         if (redirects >= maxRedirects) throw new PageFetchError("failed", `Zu viele Weiterleitungen (mehr als ${maxRedirects}).`);
         try {
           current = new URL(location, target.url);
@@ -331,12 +378,12 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Pr
         throw statusError(status);
       }
       const { mime, charset } = parseContentType(res.headers["content-type"]);
-      if (!(FETCH_CONTENT_TYPES as readonly string[]).includes(mime)) {
+      if (!opts.contentTypes.includes(mime)) {
         res.destroy();
         throw new PageFetchError("unsupported", mime ? `Inhaltstyp ${mime.slice(0, 80)} wird nicht ausgewertet.` : "Die Seite nennt keinen Inhaltstyp.");
       }
       const body = await readLimited(res, maxBytes);
-      return { finalUrl: target.url.toString(), status, contentType: mime as FetchContentType, charset, body, redirects };
+      return { finalUrl: target.url.toString(), status, contentType: mime, charset, body, redirects };
     }
   } catch (err) {
     throw networkError(err, timedOut);

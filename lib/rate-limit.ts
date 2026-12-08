@@ -98,6 +98,10 @@ export const RATE_RULES = {
   // Transkription anstoßen je Nutzer bzw. API-Key (lib/transcription): jeder
   // Auftrag belastet die CPU des Servers oder einen Endpunkt minutenlang.
   transcribe: { limit: 20, windowMs: 10 * MINUTE },
+  // YouTube-Untertitel an Links holen je Nutzer bzw. API-Key
+  // (lib/bookmarks/transcript.ts): jeder Klick fragt bei YouTube an — eng,
+  // damit die Server-Adresse nicht als Bot auffällt.
+  youtubeTranscript: { limit: 10, windowMs: 10 * MINUTE },
   // Topics per MCP anlegen je API-Key: ein Assistent legt einige wenige an;
   // eine Schleife soll ein Projekt nicht mit Topics fluten.
   topicCreate: { limit: 5, windowMs: MINUTE },

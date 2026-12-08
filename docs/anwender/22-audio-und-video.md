@@ -52,10 +52,33 @@ Dort legst du unter **Weg** auch fest, wer transkribiert:
 
 > **Gut zu wissen:** Geht die Aufnahme an einen KI-Endpunkt, wird die Tonspur dorthin übertragen. Bei einem **fremden Dienst** steht das als Hinweis neben dem Knopf. Mehr dazu unter [KI-Auswertung](18-ki-auswertung.md#transkription).
 
+## Untertitel von YouTube
+
+Für ein YouTube-Video brauchst du keine Datei. Speichere die Adresse als **Link** (siehe [Links sammeln](05-notizen.md#links-sammeln)). Auf der Seite des Links steht dann der Abschnitt **Transkript**.
+
+1. Drücke **Transkript von YouTube holen**. Das darf, wer den Link bearbeiten darf.
+2. Die App holt die Untertitel, die das Video bei YouTube schon hat, auch automatisch erzeugte. Das Video selbst wird nicht geladen und nicht neu transkribiert.
+3. Der Text steht in Absätzen mit Zeitmarken da. Ein Klick auf eine **Zeitmarke** öffnet das Video bei YouTube in einem neuen Tab genau an dieser Stelle.
+
+Welche Sprache genommen wird: zuerst deutsche Untertitel des Kanals, sonst Untertitel des Kanals in der Sprache des Videos, sonst die automatisch erzeugten. Nach dem ersten Holen zeigt die Auswahl **Sprache** alle Spuren des Videos. Automatisch erzeugte sind gekennzeichnet. Wähle eine aus und drücke **Erneut von YouTube holen**. Das ersetzt das vorhandene Transkript, die App fragt vorher nach. Übersetzungen durch YouTube holt die App nicht.
+
+**Kopieren**, **Als Notiz übernehmen** und die Suche funktionieren wie bei Aufnahmen. Ein Treffer zeigt „Transkript bei 1:23“ und führt zum Link. Der passende Absatz ist dort hervorgehoben.
+
+Wenn es nicht klappt, steht der Grund im Abschnitt:
+
+| Meldung | Bedeutung |
+|---|---|
+| Dieses Video hat keine Untertitel. | Das Video hat weder eigene noch automatisch erzeugte Untertitel. |
+| YouTube hat den Abruf abgelehnt – später erneut versuchen. | YouTube hat die Anfrage des Servers nicht beantwortet, etwa weil es zu viele Anfragen von dort sieht. Ein vorhandenes Transkript bleibt stehen. |
+| Das Video ist bei YouTube nicht abrufbar. | Das Video ist privat, gelöscht, gesperrt oder nur nach Anmeldung zu sehen. |
+| Links abrufen ist ausgeschaltet | Ein Admin muss unter **Verwaltung** → **Administration** das Abrufen von Links einschalten. |
+
+> **Gut zu wissen:** Der Text kommt von YouTube. Automatisch erzeugte Untertitel enthalten oft Fehler, besonders bei Namen und Fachwörtern. Änderst du die Adresse des Links auf ein anderes Video, verfällt das Transkript.
+
 ## Archivierte Projekte
 
-In einem archivierten Projekt kannst du Transkripte lesen, kopieren und abspielen, aber nichts Neues transkribieren. Eingereihte Aufträge ruhen.
+In einem archivierten Projekt kannst du Transkripte lesen, kopieren und abspielen, aber nichts Neues transkribieren und keine Untertitel von YouTube holen. Eingereihte Aufträge ruhen.
 
 ## Mit KI-Assistenten
 
-Ein verbundener KI-Assistent liest mit `get_file` das Transkript einer Aufnahme (auf Wunsch mit Zeitmarken) und kann mit `transcribe_file` eine Transkription anstoßen, wenn sein Schlüssel dort schreiben darf.
+Ein verbundener KI-Assistent liest mit `get_file` das Transkript einer Aufnahme (auf Wunsch mit Zeitmarken) und kann mit `transcribe_file` eine Transkription anstoßen, wenn sein Schlüssel dort schreiben darf. Mit `get_link` bekommt er auch das Transkript eines YouTube-Links. Holen kann er es nicht, das geht nur in der App.

@@ -33,6 +33,7 @@ import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } f
 import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
 import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
+import { youtubeVideoId } from "./youtube";
 
 export const BOOKMARK_TITLE_MAX = 200;
 export const BOOKMARK_DESCRIPTION_MAX = 2000;
@@ -266,6 +267,8 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
           : {}),
       },
     });
+    // Anderes Video (oder kein Video mehr): das YouTube-Transkript gehörte zum alten.
+    if (urlChanged) await tx.bookmarkTranscript.deleteMany({ where: { bookmarkId, videoId: { not: youtubeVideoId(nextUrl) ?? "" } } });
     await audit(
       {
         actor,

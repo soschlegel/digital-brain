@@ -742,12 +742,56 @@ model Bookmark {
   contentText        String?            @db.Text
   /// Öffentliche Teilen-Links (lib/shares); Löschen des Links löscht sie mit.
   publicShares       PublicShare[]
+  /// Transkript aus vorhandenen YouTube-Untertiteln (Issue #98), höchstens eins.
+  transcript         BookmarkTranscript?
 
   @@index([projectId, topicId])
   @@index([updatedAt])
   @@index([projectId, url])
   @@index([fetchState])
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Bookmark_title_trgm_idx")
+}
+
+/// Art einer YouTube-Untertitelspur.
+enum BookmarkTranscriptKind {
+  /// Vom Kanal hochgeladene bzw. erstellte Untertitel.
+  MANUAL
+  /// Von YouTube automatisch erzeugt (Spracherkennung).
+  AUTO
+}
+
+/// Transkript eines Links aus den vorhandenen YouTube-Untertiteln
+/// (lib/bookmarks/youtube-*.ts, docs/komponenten/links.md). Eigene Tabelle
+/// statt `Transcript`, weil jenes fest an FileVersion hängt (Zustände für
+/// Warteschlange, Endpunkt, Fortschritt), hier aber nur ein Abruf auf
+/// Knopfdruck gespeichert wird. Fremder Text: nie als HTML anzeigen.
+model BookmarkTranscript {
+  id           String                  @id @default(cuid())
+  bookmarkId   String                  @unique
+  bookmark     Bookmark                @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  /// Video-Id beim Abruf; passt sie nicht mehr zur Adresse, gilt der Eintrag als veraltet.
+  videoId      String
+  /// Herkunft des Texts (derzeit nur „YOUTUBE“ = YouTube-Untertitel).
+  source       String                  @default("YOUTUBE")
+  /// Ganzer Text (null, solange nur ein Fehlversuch gespeichert ist).
+  text         String?                 @db.Text
+  /// [{ start, end, text }] in Sekunden.
+  segments     Json?
+  /// Sprachcode der Spur, z. B. „de“, „en-US“.
+  language     String?
+  /// Anzeigename der Spur, wie YouTube ihn liefert.
+  languageName String?
+  kind         BookmarkTranscriptKind?
+  fetchedAt    DateTime?
+  fetchedById  String?
+  /// Beim letzten Abruf angebotene Spuren [{ code, name, kind }] (für die Sprachwahl).
+  tracks       Json?
+  /// Letzter fehlgeschlagener Versuch; ein Erfolg setzt die Felder zurück.
+  errorCode    String?
+  error        String?
+  errorAt      DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
 }
 
 // ---------------------------------------------------------------------------

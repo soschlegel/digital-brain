@@ -161,7 +161,11 @@ Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
 öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
 Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
 Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
-lädt nie etwas von den Zielseiten (kein Vorschaubild).
+lädt nie etwas von den Zielseiten (kein Vorschaubild). Bei **YouTube-Videos**
+holt „Transkript von YouTube holen“ die vorhandenen Untertitel (auch
+automatisch erzeugte, Sprache wählbar) als durchsuchbaren Text mit
+Zeitmarken, die das Video bei YouTube an der Stelle öffnen — ohne das Video
+zu laden und ohne API-Schlüssel.
 
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein

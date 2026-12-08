@@ -194,6 +194,15 @@ Absatzbildung, Zeitmarken (`format.ts`, `formatClock`, `timeHash`),
 `TranscriptText` und `MediaPlayer`/`seekMedia`. Datei-spezifisch sind die
 Tabelle (Fremdschlüssel auf `FileVersion`), Dienst und Lauf.
 
+Genutzt von den **YouTube-Untertiteln an Links**
+([links.md](links.md#youtube-untertitel)): eigene Tabelle
+`BookmarkTranscript` (diese Tabelle hier bleibt unverändert), dieselben
+Abschnitte, `normalizeSegments`, `transcriptNoteMarkdown`,
+`chunkTranscript` (über das neue Feld `transcript` von `LoadedSource`).
+`TranscriptText` hat dafür `youtubeVideoId`: Zeitmarken sind dann externe
+Links zu YouTube an der Stelle statt Sprünge im Player, und `#t=…` hebt den
+passenden Absatz hervor.
+
 ## Tests
 
 - `tests/transcription/pure.test.ts`: Auswahlregel, Abschnitte und

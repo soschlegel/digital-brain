@@ -176,7 +176,8 @@ export async function runSummaryJob(payload: { sourceType: SummarySourceType; so
     await writeAttempt(sourceType, sourceId, null, loaded.updatedAt, `Kein Text: ${loaded.unsupported}`);
     return "unsupported";
   }
-  const text = documentText(loaded.document).trim();
+  // Ein mitgeliefertes Transkript (YouTube-Untertitel am Link) gehört zum Inhalt.
+  const text = [documentText(loaded.document), loaded.transcript?.length ? transcriptText(loaded.transcript) : ""].join("\n\n").trim();
   if (text.length < 40) {
     await writeAttempt(sourceType, sourceId, printOf(text), loaded.updatedAt, "Zu wenig Text für eine Kurzfassung.");
     return "unsupported";
