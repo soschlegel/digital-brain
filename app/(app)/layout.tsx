@@ -8,6 +8,7 @@ import { SameWindowLinks } from "@/components/pwa/same-window-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { AppBadge } from "@/components/reminders/app-badge";
 import { WhatsNewNotice } from "@/components/release-notes/whats-new-notice";
+import { KeyboardWatch } from "@/components/shell/keyboard-watch";
 import { MobileBar } from "@/components/shell/mobile-bar";
 import { QuickSwitcher } from "@/components/shell/quick-switcher";
 import { Sidebar, type ShellNavItem } from "@/components/shell/sidebar";
@@ -136,6 +137,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#inhalt" className="sr-only z-50 rounded-lg bg-accent-600 px-3 py-2 font-medium text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Zum Inhalt
       </a>
+      <KeyboardWatch />
       <MobileBar projects={projects} items={sideItems} />
       <Sidebar
         userId={actor.userId}
