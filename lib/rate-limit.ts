@@ -89,6 +89,9 @@ export const RATE_RULES = {
   // weil jede Anfrage einen (womöglich kostenpflichtigen) Endpunkt belastet.
   llmAnswer: { limit: 10, windowMs: MINUTE },
   export: { limit: 10, windowMs: 10 * MINUTE },
+  // Transkription anstoßen je Nutzer bzw. API-Key (lib/transcription): jeder
+  // Auftrag belastet die CPU des Servers oder einen Endpunkt minutenlang.
+  transcribe: { limit: 20, windowMs: 10 * MINUTE },
   // Topics per MCP anlegen je API-Key: ein Assistent legt einige wenige an;
   // eine Schleife soll ein Projekt nicht mit Topics fluten.
   topicCreate: { limit: 5, windowMs: MINUTE },

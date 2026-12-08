@@ -25,6 +25,9 @@ import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { MediaPlayer } from "@/components/transcription/media-player";
+import { TranscriptPanel } from "@/components/transcription/transcript-panel";
+import { transcribedFileIds } from "@/lib/transcription/service";
 
 import { AutoRefresh } from "./auto-refresh";
 import { serverCodeRenderer } from "./code-block-server";
@@ -39,6 +42,8 @@ import { UsedIn } from "./used-in";
 
 /** Vorschau liest höchstens so viel Text. */
 const PREVIEW_BYTES = 512 * 1024;
+/** Player der Detailseite — Zeitmarken des Transkripts springen darin. */
+const MEDIA_PLAYER_ID = "datei-player";
 
 function placeOf(ctx: ContentCtx) {
   return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
@@ -87,6 +92,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
     files.map((f) => f.id),
   );
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const transcribed = await transcribedFileIds(files);
   const uploadParams = new URLSearchParams({ projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), folder });
 
   return (
@@ -147,6 +153,11 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                     <Link href={fileHref(ctx.place, f.id)} className="link block truncate py-1 sm:py-0">
                       {f.name}
                     </Link>
+                    {transcribed.has(f.id) && (
+                      <span className="text-xs text-muted" title="Transkript vorhanden" data-testid="file-transcribed">
+                        Transkript vorhanden
+                      </span>
+                    )}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:hidden">
                       {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
                       <IndexBadge status={statuses.get(f.id)!} />
@@ -165,7 +176,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         </div>
       )}
       <AutoRefresh active={pending} />
-      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
+      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted", "transcript.updated"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
   );
 }
@@ -192,6 +203,9 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
   if (kind === "image") {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={file.name} className="h-auto max-h-[70vh] w-auto max-w-full cursor-zoom-in self-start rounded border border-line object-contain" data-testid="file-preview-image" {...lightboxProps()} />;
+  }
+  if (kind === "audio" || kind === "video") {
+    return <MediaPlayer id={MEDIA_PLAYER_ID} src={src} kind={kind} title={file.name} />;
   }
   if (kind === "pdf") {
     // Eigener Betrachter (pdf.js) statt <iframe>: Android-Chrome zeigt
@@ -357,6 +371,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
 
       <Preview key={previewFile.version} ctx={ctx} file={previewFile} />
 
+      <TranscriptPanel actor={ctx.actor} fileId={file.id} version={shown ? shown.version : undefined} playerId={MEDIA_PLAYER_ID} />
+
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Versionen</h3>
         {/* Liste statt Tabelle: schmal brechen die Angaben um, der Download bleibt erreichbar. */}
@@ -389,7 +405,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
 
       <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
 
-      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted"]} ids={[file.id]} />
+      <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted", "transcript.updated"]} ids={[file.id]} />
     </article>
   );
 }

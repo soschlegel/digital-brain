@@ -128,6 +128,15 @@ export async function modelOverview(): Promise<Array<{ name: WhisperModelName; p
   return Promise.all(WHISPER_MODEL_NAMES.map(async (name) => ({ name, present: await modelPresent(name), state: await getModelState(name) })));
 }
 
+/** Für die Datenschutzerklärung: Endpunkte mit Transkription nach Art (ohne Namen), Server-Weg an? */
+export async function transcriptionLegalState(): Promise<{ local: boolean; external: boolean; server: boolean }> {
+  const [rows, s] = await Promise.all([
+    prisma.llmEndpoint.groupBy({ by: ["location"], where: { enabled: true, supportsTranscription: true, provider: "OPENAI_COMPATIBLE" } }),
+    getLocalSettings(),
+  ]);
+  return { local: rows.some((r) => r.location === "LOCAL"), external: rows.some((r) => r.location === "EXTERNAL"), server: s.enabled };
+}
+
 export const LANGUAGE_LABEL: Record<TranscriptionLanguage, string> = {
   auto: "automatisch erkennen",
   de: "Deutsch",

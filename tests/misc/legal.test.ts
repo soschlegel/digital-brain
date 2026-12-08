@@ -99,4 +99,16 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(p).toContain("bis zu fünf eigene Postfächer");
     expect(p).toContain("Bezeichnung");
   });
-});
+  it("Transkription: nur, was eingerichtet ist, ohne Namen", () => {
+    const empf = (ctx: LegalContext) => flat([privacySections(ctx).find((s) => s.title === "Empfänger")!]);
+    expect(empf(base)).not.toContain("Transkription");
+    const fremd = empf({ ...base, transcription: { local: false, external: true, server: false } });
+    expect(fremd).toContain("Transkription durch einen fremden Dienst");
+    expect(fremd).toContain("Tonspur");
+    expect(fremd).not.toContain("Transkription auf diesem Server");
+    const server = empf({ ...base, transcription: { local: false, external: false, server: true } });
+    expect(server).toContain("Transkription auf diesem Server");
+    expect(server).toContain("verlässt nichts den Server");
+    expect(server).not.toContain("KI-Auswertung");
+    expect(empf({ ...base, transcription: { local: true, external: false, server: false } })).toContain("Transkription im eigenen Netz");
+  });});

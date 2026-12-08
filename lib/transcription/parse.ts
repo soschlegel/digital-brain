@@ -45,6 +45,14 @@ export function normalizeSegments(raw: ReadonlyArray<{ start: number; end: numbe
   return out.sort((a, b) => a.start - b.start);
 }
 
+const storedSegments = z.array(z.object({ start: num, end: num, text: z.string() }));
+
+/** Gespeicherte Abschnitte (JSON-Spalte) lesen; Unbrauchbares ergibt eine leere Liste. */
+export function segmentsFromJson(v: unknown): TranscriptSegment[] {
+  const r = storedSegments.safeParse(v);
+  return r.success ? r.data : [];
+}
+
 const verboseSchema = z.object({
   text: z.string().optional(),
   language: z.string().optional(),

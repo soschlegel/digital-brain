@@ -32,7 +32,7 @@ export type WhisperModel = {
   file: string;
   bytes: number;
   sha256: string;
-  /** Oberfläche: grobe Einordnung (Richtwerte, siehe docs/betrieb/transkription.md). */
+  /** Oberfläche: Einordnung; Arbeitsspeicher laut README von whisper.cpp v1.9.6 („Memory usage“). */
   label: string;
   hint: string;
 };
@@ -48,7 +48,7 @@ export const WHISPER_MODELS: Record<WhisperModelName, WhisperModel> = {
     bytes: 77_691_713,
     sha256: "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
     label: "tiny (75 MB)",
-    hint: "am schnellsten, Fehler häufiger; wenig Speicher (Richtwert unter 400 MB)",
+    hint: "am schnellsten, Fehler häufiger; rund 273 MB Arbeitsspeicher",
   },
   base: {
     name: "base",
@@ -56,7 +56,7 @@ export const WHISPER_MODELS: Record<WhisperModelName, WhisperModel> = {
     bytes: 147_951_465,
     sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
     label: "base (141 MB)",
-    hint: "guter Mittelweg; Richtwert etwa doppelt so lange wie tiny, unter 500 MB Speicher",
+    hint: "guter Mittelweg; rund 388 MB Arbeitsspeicher",
   },
   small: {
     name: "small",
@@ -64,7 +64,7 @@ export const WHISPER_MODELS: Record<WhisperModelName, WhisperModel> = {
     bytes: 487_601_967,
     sha256: "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
     label: "small (465 MB)",
-    hint: "deutlich genauer, aber auf einer NAS-CPU oft langsamer als Echtzeit; Richtwert rund 1 GB Speicher",
+    hint: "genauer, deutlich langsamer; rund 852 MB Arbeitsspeicher",
   },
 };
 

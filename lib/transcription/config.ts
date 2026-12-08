@@ -26,7 +26,9 @@ export function transcriptionThreads(env: Env = process.env): number {
  */
 export function localTimeoutMs(durationSeconds: number, env: Env = process.env): number {
   const factor = positiveNumberFromEnv(env.TRANSCRIPTION_TIMEOUT_FACTOR, 6);
-  return Math.max(10 * 60_000, Math.ceil(durationSeconds * factor * 1000));
+  // Untergrenze einstellbar (TRANSCRIPTION_MIN_TIMEOUT_SECONDS, Standard 600) — Tests setzen sie klein.
+  const min = positiveNumberFromEnv(env.TRANSCRIPTION_MIN_TIMEOUT_SECONDS, 600) * 1000;
+  return Math.max(min, Math.ceil(durationSeconds * factor * 1000));
 }
 
 /** Zeitlimit für ffmpeg (Tonspur umwandeln): großzügig, mindestens 5 Minuten. */

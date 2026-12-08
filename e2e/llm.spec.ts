@@ -29,7 +29,7 @@ async function createEndpoint(page: Page, o: { name: string; provider: "OPENAI_C
   await box.getByLabel("Name").fill(o.name);
   await box.getByLabel("Schnittstelle").selectOption(o.provider);
   await box.getByLabel("Adresse").fill(o.url);
-  await box.getByLabel("Modell").fill("fake-model");
+  await box.getByLabel("Modell", { exact: true }).fill("fake-model");
   if (o.key) await box.getByTestId("llm-api-key").fill(o.key);
   await box.getByLabel(o.external ? /Fremder Dienst/ : /Im eigenen Netz/).check();
   await box.getByRole("button", { name: "Endpunkt anlegen" }).click();

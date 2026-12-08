@@ -63,12 +63,22 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 
 ## Worker (`worker/`)
 `npm run worker` bzw. Container `worker`. Handler-Registry:
-`worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks, reminders), vereinigt
+`worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks, reminders, llm, github-backup, transcription), vereinigt
 in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
 `worker/runner.ts`: wacht per LISTEN sofort auf, sonst Abfrage alle
 `WORKER_POLL_MS`; `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
 wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
+
+**Bahnen:** `worker/index.ts` startet zwei Schleifen. Die allgemeine Bahn
+(`handlers`, `WORKER_CONCURRENCY`) holt alle Typen außer
+`transcription.run`; eine eigene Bahn (`transcriptionLaneHandlers`,
+`TRANSCRIPTION_CONCURRENCY`, Standard 1, Log-Präfix
+`[worker:transkription]`) holt nur diesen. So belegt eine stundenlange
+Transkription keinen Platz der allgemeinen Bahn ([transkription.md](transkription.md)).
+Die Arbeit läuft dort in Kindprozessen; der Job frischt `lockedAt` jede
+Minute auf. Issue #60 (große PDFs blockieren die Ereignisschleife und
+damit beide Bahnen) ist damit **nicht** gelöst — siehe transkription.md.
 
 Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
 dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
@@ -94,6 +104,10 @@ Indexierung, wenn am Ort eine KI-Auswertung eingeschaltet ist; wartet per
 `JobDeferredError`, solange der Endpunkt nicht erreichbar ist, siehe
 [llm.md](llm.md)), `llm.summary.backfill` (`{}`, Bestand gedrosselt
 einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird),
+`transcription.run` (`{ transcriptId }`, dedupeKey
+`transcription:<versions-id>`, eigene Bahn, siehe
+[transkription.md](transkription.md)), `transcription.model.download`
+(`{ model }`, Whisper-Modell laden und prüfen, nur auf Admin-Aktion),
 `github.backup` (`{ targetId }`, dedupeKey `github-backup:<ziel-id>`, ein
 Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
@@ -120,7 +134,8 @@ version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
 `bookmark.moved` / `bookmark.deleted` / `bookmark.fetched` (Abruf der
 Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`),
 `github.backup` (`{ targetId, projectId, topicId, state: queued | running |
-done, ok? }`, Sicherung nach GitHub). Verschieben an einen anderen Ort meldet je ein
+done, ok? }`, Sicherung nach GitHub), `transcript.updated` (`{ fileId,
+projectId, topicId, state }`, Zustand eines Transkripts). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
@@ -213,7 +228,8 @@ Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen).
 
 Jobs mit Bezug zu einem Projekt prüfen beim Start, ob es archiviert ist,
 und enden dann sauber ohne Arbeit: `git.mirror.sync`, `github.backup`,
-`llm.summary`, `bookmark.fetch`; die Planer (`git.mirror.ensure`,
+`llm.summary`, `bookmark.fetch`, `transcription.run` (Transkript mit
+Meldung „archiviert“); die Planer (`git.mirror.ensure`,
 Nachzieh-Läufe von Kurzfassungen und Link-Abruf) lassen archivierte
 Projekte aus, `reminders.run` ebenso. Der Suchindex bleibt; Echtzeit-
 Ereignisse unverändert.

@@ -2,12 +2,30 @@
 
 import { useState } from "react";
 
-type Choice = { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string; enabled: boolean };
+type Choice = { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string; enabled: boolean; supportsTranscription?: boolean };
+
+type Mode = "ENDPOINT_THEN_LOCAL" | "ENDPOINT_ONLY" | "LOCAL_ONLY";
+
+export type TranscriptionFieldsInit = {
+  /** Transkription auf dem Server ist in der Administration eingeschaltet. */
+  localEnabled: boolean;
+  transcribe: boolean;
+  mode: Mode;
+  auto: boolean;
+};
+
+const MODE_OPTIONS: Array<{ value: Mode; label: string }> = [
+  { value: "ENDPOINT_THEN_LOCAL", label: "KI-Endpunkt, sonst auf diesem Server" },
+  { value: "ENDPOINT_ONLY", label: "Nur über den KI-Endpunkt" },
+  { value: "LOCAL_ONLY", label: "Nur auf diesem Server" },
+];
 
 /**
  * Auswahl „KI-Auswertung“ eines Ortes: erben (nur Topic) / keine / Endpunkt,
  * dazu die Schalter der Funktionen. Ein fremder Dienst wird deutlich
  * gekennzeichnet, mit dem Hinweis, dass Inhalte dorthin gesendet werden.
+ * Darunter Weg und Automatik der Transkription — die gelten auch ohne
+ * Endpunkt (Transkription auf diesem Server).
  */
 export function PlaceLlmFields({
   idPrefix,
@@ -17,6 +35,7 @@ export function PlaceLlmFields({
   initialAnswers,
   initialSummaries,
   inheritedLabel,
+  transcription,
 }: {
   idPrefix: string;
   kind: "project" | "topic";
@@ -25,9 +44,13 @@ export function PlaceLlmFields({
   initialAnswers: boolean;
   initialSummaries: boolean;
   inheritedLabel: string | null;
+  transcription: TranscriptionFieldsInit;
 }) {
   const [mode, setMode] = useState(initialMode);
   const chosen = choices.find((c) => c.id === mode) ?? null;
+  const canTranscribeEndpoint = Boolean(chosen?.supportsTranscription);
+  // Weg und Automatik: sobald es überhaupt einen Weg gibt (Endpunkt mit der Fähigkeit oder der Server).
+  const showTranscription = mode !== "inherit" && (canTranscribeEndpoint || transcription.localEnabled);
   const placeWord = kind === "topic" ? "dieses Topics" : "dieses Projekts (und seiner Topics, die nichts anderes festlegen)";
   return (
     <>
@@ -55,12 +78,15 @@ export function PlaceLlmFields({
           {chosen.location === "EXTERNAL" ? (
             <>
               <strong>Fremder Dienst:</strong> Inhalte {placeWord} werden an „{chosen.name}“ übertragen (Modell {chosen.model}) — für Antworten die
-              passenden Ausschnitte, fürs Zusammenfassen der Text jeder Notiz, Datei und jedes Links. Dort gelten die Bedingungen des Anbieters.
+              passenden Ausschnitte, fürs Zusammenfassen der Text jeder Notiz, Datei und jedes Links
+              {chosen.supportsTranscription ? ", fürs Transkribieren die Tonspur von Audio- und Videodateien" : ""}. Dort gelten die Bedingungen des
+              Anbieters.
             </>
           ) : (
             <>
               <strong>Im eigenen Netz:</strong> Inhalte {placeWord} werden an „{chosen.name}“ (Modell {chosen.model}) gesendet und verlassen das eigene
-              Netz nicht. Ist der Rechner aus, warten Zusammenfassungen, bis er wieder erreichbar ist.
+              Netz nicht. Ist der Rechner aus, warten Zusammenfassungen{chosen.supportsTranscription ? " und Transkriptionen" : ""}, bis er wieder
+              erreichbar ist.
             </>
           )}
         </div>
@@ -74,6 +100,44 @@ export function PlaceLlmFields({
           <label className="flex items-center gap-2">
             <input type="checkbox" name="summaries" defaultChecked={initialSummaries} data-testid="llm-place-summaries" /> Zusammenfassen und Verschlagworten
             (im Hintergrund)
+          </label>
+          {canTranscribeEndpoint && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="transcribe" defaultChecked={transcription.transcribe} data-testid="llm-place-transcribe" /> Audio und Video
+              transkribieren (die Tonspur geht an den Endpunkt)
+            </label>
+          )}
+        </fieldset>
+      )}
+      {!showTranscription && (
+        // Nicht sichtbar, aber nicht verloren: gespeicherte Werte gehen unverändert mit.
+        <>
+          <input type="hidden" name="transcriptionMode" value={transcription.mode} />
+          {transcription.auto && <input type="hidden" name="autoTranscribe" value="on" />}
+        </>
+      )}
+      {showTranscription && (
+        <fieldset className="flex flex-col gap-2 text-sm" data-testid="llm-place-transcription">
+          <legend className="label">Transkription von Audio und Video</legend>
+          <div>
+            <label className="label" htmlFor={`${idPrefix}-tmode`}>
+              Weg
+            </label>
+            <select id={`${idPrefix}-tmode`} name="transcriptionMode" className="input" defaultValue={transcription.mode} data-testid="llm-place-transcription-mode">
+              {MODE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-muted">
+              Der Endpunkt wird nur genutzt, wenn er oben gewählt und „Audio und Video transkribieren“ an ist. Auf diesem Server wird nur
+              transkribiert, wenn ein Admin das eingeschaltet hat ({transcription.localEnabled ? "ist an" : "zurzeit aus"}).
+            </p>
+          </div>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="autoTranscribe" defaultChecked={transcription.auto} data-testid="llm-place-auto-transcribe" /> Neue Audio- und
+            Videodateien automatisch transkribieren
           </label>
         </fieldset>
       )}

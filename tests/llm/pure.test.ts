@@ -98,7 +98,7 @@ function hit(id: string, projectId: string, topicId: string | null, score: numbe
 }
 
 describe("Gemischte Suchtreffer (Datenschutz-Zusage)", () => {
-  const eff = (e: EndpointInfo | null, answers = true): EffectiveLlm => ({ endpoint: e, features: { answers, summaries: true }, origin: "project", reason: e ? null : "none" });
+  const eff = (e: EndpointInfo | null, answers = true): EffectiveLlm => ({ endpoint: e, features: { answers, summaries: true, transcribe: false }, origin: "project", reason: e ? null : "none", transcription: { mode: "ENDPOINT_THEN_LOCAL", auto: false } });
   const map = new Map<string, EffectiveLlm>([
     ["project:A", eff(ep("lokal"))],
     ["project:B", eff(ep("claude", { location: "EXTERNAL" }))],

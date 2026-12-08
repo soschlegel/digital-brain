@@ -56,6 +56,27 @@ export function transcriptWithTimes(segments: readonly TranscriptSegment[]): str
     .join("\n\n");
 }
 
+/**
+ * Inhalt einer Notiz aus einem Transkript („Als Notiz übernehmen“). Quelle
+ * als fertiger Markdown-Link (Datei heute, später z. B. ein Link mit
+ * Untertiteln), Herkunft als Hinweiszeile, dann die Absätze mit Zeitmarke.
+ * Höchstens `maxChars` Zeichen (Notizen haben eine Obergrenze).
+ */
+export function transcriptNoteMarkdown(opts: { sourceLink: string; originLine: string; segments: readonly TranscriptSegment[]; maxChars?: number }): string {
+  const max = opts.maxChars ?? 900_000;
+  const head = `Transkript von ${opts.sourceLink}\n\n_${opts.originLine}_\n\n`;
+  let body = "";
+  for (const p of paragraphsOf(opts.segments)) {
+    const line = `**[${formatClock(p.start)}]** ${p.text.replace(/([\\`*_[\]<>#])/g, "\\$1")}\n\n`;
+    if (head.length + body.length + line.length > max) {
+      body += "_[… gekürzt]_\n";
+      break;
+    }
+    body += line;
+  }
+  return (head + body).trimEnd() + "\n";
+}
+
 /** `#t=75` bzw. `#t=75.5` aus der Adresse (Sprung zur Stelle im Player); sonst null. */
 export function timeFromHash(hash: string): number | null {
   const m = /^#?t=(\d{1,6}(?:\.\d{1,3})?)$/.exec(hash.trim());

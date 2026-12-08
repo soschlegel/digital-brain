@@ -28,8 +28,10 @@ async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, E
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-const rowOf = (r: { endpointId: string | null; answers: boolean; summaries: boolean } | undefined | null): AssignmentRow | null =>
-  r ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries } : null;
+const rowOf = (r: AssignmentRow | undefined | null): AssignmentRow | null =>
+  r
+    ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries, transcribe: r.transcribe, transcriptionMode: r.transcriptionMode, autoTranscribe: r.autoTranscribe }
+    : null;
 
 /**
  * Wirksame KI-Einstellung für viele Orte auf einmal (z. B. die Treffer einer
@@ -131,6 +133,11 @@ export const placeLlmInput = z.object({
   mode: z.string().trim().min(1, "Bitte eine Auswahl treffen.").max(100),
   answers: z.boolean(),
   summaries: z.boolean(),
+  /** Transkription über den Endpunkt (nur wirksam, wenn er die Fähigkeit hat). */
+  transcribe: z.boolean().default(false),
+  /** Weg der Transkription und Automatik — gelten auch ohne Endpunkt (Weg über den Server). */
+  transcriptionMode: z.enum(["ENDPOINT_THEN_LOCAL", "ENDPOINT_ONLY", "LOCAL_ONLY"]).default("ENDPOINT_THEN_LOCAL"),
+  autoTranscribe: z.boolean().default(false),
 });
 
 /**
@@ -140,7 +147,7 @@ export const placeLlmInput = z.object({
  * Zusammenfassung im Hintergrund möglich ist (dann stellt der Aufrufer den
  * Nachzieh-Lauf ein).
  */
-export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean }> {
+export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean; autoTranscribe: boolean }> {
   const input = placeLlmInput.parse(raw);
   const kind = await requirePlaceManager(actor, place);
   const key = placeKey(place);
@@ -195,5 +202,5 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
     );
   });
   const eff = await effectiveLlm(place);
-  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries) };
+  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries), autoTranscribe: eff.transcription.auto };
 }

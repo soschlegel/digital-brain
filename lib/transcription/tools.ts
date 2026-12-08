@@ -80,7 +80,7 @@ export function ffprobeArgs(input: string): string[] {
  * Ausgabe (`-fs`).
  */
 export function ffmpegArgs(opts: { input: string; output: string; start?: number; duration?: number; threads: number; maxBytes: number }): string[] {
-  const seek = opts.start !== undefined && opts.start > 0 ? ["-ss", secondsArg(opts.start)] : [];
+  const seek = opts.start !== undefined && opts.start !== 0 ? ["-ss", secondsArg(opts.start)] : [];
   const len = opts.duration !== undefined ? ["-t", secondsArg(opts.duration)] : [];
   return [
     "-nostdin",
@@ -195,7 +195,7 @@ export function runTool(bin: string, args: readonly string[], opts: RunToolOptio
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new ToolError("aborted", "Abgebrochen."));
     const { command, args: argv } = commandFor(bin, args);
-    const child = spawn(command, argv, { shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: childEnv(opts.env) });
+    const child = spawn(command, argv, { shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: childEnv(opts.env) as NodeJS.ProcessEnv });
     // Niedrige Priorität: Server, Worker und Datenbank bleiben bedienbar.
     if (child.pid) {
       try {

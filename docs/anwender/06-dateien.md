@@ -24,7 +24,7 @@ Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Da
 
 In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und den Stand des Suchindex. Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
 
-- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
+- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt, Audio und Video spielt ein Player ab. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
 - **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
 - **Versionen:** Jede frühere Fassung bleibt erhalten und ist einzeln herunterladbar. Mit **Ansehen** zeigt die Vorschau eine ältere Fassung, **Zur aktuellen Version** führt zurück.
 - **Neue Version** (Knopf oben): Klappt ein Feld auf. Dort ziehst du die neue Fassung hinein oder drückst auf **Neue Fassung wählen**. Der Name bleibt, die alte Fassung wird zur früheren Version.
@@ -52,9 +52,13 @@ Ist eine Datei kein gültiges PDF oder beschädigt, sagt der Betrachter das. Bei
 
 PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs in einem Repo direkt auf der Seite der Datei.
 
+## Audio und Video
+
+Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab. Darunter steht der Abschnitt **Transkript**: Mit **Transkribieren** schreibt die App mit, was gesprochen wird. Danach findet die Suche die Aufnahme über jedes Wort, und Zeitmarken springen an die Stelle im Player. In der Liste steht dann **Transkript vorhanden**. Alles dazu unter [Audio und Video](21-audio-und-video.md).
+
 ## Findet die Suche meine Dateien?
 
-Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Das gilt auch für beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
+Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Das gilt auch für beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
 
 Der Stand steht in der Liste und auf der Datei im Menü **Mehr** bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Solange der Index wartet oder fehlgeschlagen ist, steht das zusätzlich klein neben den Knöpfen. Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
 

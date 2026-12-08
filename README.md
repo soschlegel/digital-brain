@@ -168,8 +168,19 @@ Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ei
 eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
 App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
 
+**Audio und Video mit Transkript.** Ein Player spielt Aufnahmen auf der
+Seite der Datei ab (mit Spulen). Auf Knopfdruck oder automatisch je
+Projekt/Topic entsteht ein Transkript mit anklickbaren Zeitmarken — über
+einen Whisper-kompatiblen KI-Endpunkt oder direkt auf dem Server mit
+whisper.cpp (Modell lädt der Admin bei Bedarf, aus dem Image ist es
+herausgehalten). Die Suche findet Aufnahmen über das Gesagte und springt
+zur Stelle; ein Transkript lässt sich als Notiz übernehmen. Lange
+Transkriptionen laufen im Worker auf einer eigenen Bahn und halten andere
+Hintergrundarbeit nicht auf. Anleitung:
+[docs/betrieb/transkription.md](docs/betrieb/transkription.md).
+
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
-Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
+Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
