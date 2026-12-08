@@ -34,6 +34,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Geheimnis — Zugang zu diesen Logs beschränken oder den Pfad dort kürzen
   (docs/betrieb/reverse-proxy.md). Eine Migration legt die neue Tabelle an;
   vorhandene Daten bleiben unberührt.
+- **Behoben: „Gespeichert.“ erschien beim wiederholten Speichern zu früh.**
+  Wer in einem Formular zweimal hintereinander speicherte (etwa eine Rolle
+  ändern und gleich wieder zurück), sah die Bestätigung schon, bevor das
+  zweite Speichern fertig war.
 
 ## 2026-12-09.4 — Leiste unten bleibt auch auf der Suche ([#97](https://github.com/soschlegel/digital-brain/pull/97))
 

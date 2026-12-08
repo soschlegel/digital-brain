@@ -116,8 +116,10 @@ export function ActionForm({ action, children, submitLabel, submitClassName, cla
   }, [state.seq, state.ok, resetOnSuccess, requireChange]);
 
   const okMessage = successMessage ?? state.message ?? (resetOnSuccess ? undefined : "Gespeichert.");
-  const showOk = state.ok && !!okMessage && !stale;
-  const showError = !!state.error && !stale;
+  // Nicht während des Absendens: Sonst stünde beim zweiten Speichern sofort
+  // wieder die Meldung des ersten da, bevor der Server geantwortet hat.
+  const showOk = state.ok && !!okMessage && !stale && !pending;
+  const showError = !!state.error && !stale && !pending;
 
   return (
     <form
