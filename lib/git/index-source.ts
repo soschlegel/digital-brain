@@ -32,7 +32,7 @@ import { guessMimeType } from "@/lib/content/mime";
 import { prisma, type Db } from "@/lib/prisma";
 import { chunkDocument, passageText, type TextChunk } from "@/lib/rag/chunk";
 import { embedPassages, toVectorLiteral } from "@/lib/rag/embedder";
-import { extractFromBuffer } from "@/lib/rag/extract";
+import { extractDocument } from "@/lib/rag/extract-safe";
 import type { SourceIndexOptions, SourceIndexOutcome, SourceProvider } from "@/lib/rag/sources";
 import { publish } from "@/lib/realtime/events";
 
@@ -244,7 +244,7 @@ export async function indexRepo(repoId: string, opts: SourceIndexOptions = {}): 
       const data = blobs.get(f.oid);
       if (!data) continue;
       const name = f.path.slice(f.path.lastIndexOf("/") + 1);
-      const result = await extractFromBuffer(data, { name, mimeType: guessMimeType(name) }).catch(() => null);
+      const result = await extractDocument(data, { name, mimeType: guessMimeType(name) }, { signal: opts.signal }).catch(() => null);
       if (!result || !result.ok) {
         unreadable++;
         continue;

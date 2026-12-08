@@ -13,9 +13,11 @@ import path from "node:path";
  *           Admin-Aktion geladen (lib/transcription/models.ts) — nicht sichern
  *   transkription/ Arbeitsordner je Transkription (Tonspur, Abschnitte),
  *           nur während eines Laufs, danach gelöscht
+ *   texterkennung/ Arbeitsordner je Texterkennung (Seitenbilder eines
+ *           gescannten PDFs), nur während eines Laufs, danach gelöscht
  * Pfade darunter werden nie aus Nutzereingaben gebildet, nur aus Ids/Hashes.
  */
-export type DataArea = "files" | "repos" | "drops" | "teilen" | "github-sicherung" | "models" | "transkription";
+export type DataArea = "files" | "repos" | "drops" | "teilen" | "github-sicherung" | "models" | "transkription" | "texterkennung";
 
 export function dataDir(): string {
   return path.resolve(process.env.DATA_DIR || "./data/app");

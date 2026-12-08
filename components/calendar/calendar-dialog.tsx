@@ -33,7 +33,7 @@ function label(min: number): string {
  * sich die App den Vorschlag als „Im Kalender“.
  */
 export function CalendarDialog({
-  noteId,
+  subject,
   suggestionKey,
   initial,
   direct,
@@ -41,7 +41,8 @@ export function CalendarDialog({
   buttonClassName = "btn",
   canDismiss = false,
 }: {
-  noteId: string;
+  /** Notiz-Id bzw. `file:<id>`/`bookmark:<id>` (lib/calendar/source-entries.ts). */
+  subject: string;
   suggestionKey: string;
   initial: DialogEvent;
   direct: DirectWay;
@@ -81,7 +82,7 @@ export function CalendarDialog({
   const remember = (way: "LINK" | "ICS") => {
     if (!event) return;
     start(async () => {
-      const r = await recordCalendarAction(noteId, suggestionKey, way, event);
+      const r = await recordCalendarAction(subject, suggestionKey, way, event);
       setMessage(r.ok ? { ok: true, text: way === "LINK" ? "Google Kalender geöffnet — dort speichern." : ".ics-Datei geladen." } : { ok: false, text: r.error ?? "Fehler." });
       router.refresh();
     });
@@ -215,7 +216,7 @@ export function CalendarDialog({
               data-testid="calendar-dismiss-dialog"
               onClick={() =>
                 start(async () => {
-                  await dismissCalendarAction(noteId, suggestionKey, false);
+                  await dismissCalendarAction(subject, suggestionKey, false);
                   ref.current?.close();
                   router.refresh();
                 })

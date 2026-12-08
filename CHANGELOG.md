@@ -47,6 +47,36 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   die heutige Oberfläche (Seitenleiste, Vollbild-Knopf, dreispaltige
   Notizen).
 
+## 2026-12-11.1 — Erstauswertung ohne KI und Texterkennung
+
+- **Neu: Erstauswertung von Dateien und Links, ganz ohne KI.** Auf der
+  Seite eines PDFs, einer anderen Datei mit Text oder eines abgerufenen
+  Links steht jetzt immer eine **Kurzfassung** aus den ersten
+  aussagekräftigen Sätzen mit ein paar Stichworten, gekennzeichnet als
+  **regelbasiert, ohne KI**. Ist an einem Ort eine KI eingeschaltet, geht
+  deren Kurzfassung vor.
+- **Eckdaten auf einen Blick.** Der neue Abschnitt **Erstauswertung** zeigt
+  bei PDFs Titel, Autor, Seitenzahl, Erstelldatum und Sprache, bei Links die
+  Website, das Datum der Veröffentlichung und die ungefähre Lesedauer.
+- **Termine, Beträge und IBANs.** Ausdrückliche Daten im Text („am 12.01. um
+  18 Uhr“) erscheinen als Terminvorschlag und lassen sich wie bei Notizen
+  nach Bestätigung in den Kalender übernehmen. Geldbeträge und IBANs (nur
+  mit gültiger Prüfziffer) sind farbig hervorgehoben.
+- **Neu: Texterkennung für Scans und Fotos.** Gescannte PDFs ohne Text und
+  Fotos liest die App selbst, auf Deutsch und Englisch, direkt auf dem
+  Server. Der erkannte Text ist danach durchsuchbar und fließt in die
+  Erstauswertung ein. Admins können sie in der **Administration**
+  ausschalten.
+- **Schneller im Hintergrund.** Große PDFs halten andere Arbeit des Servers
+  (Erinnerungen, Suchindex, Link-Abruf) nicht mehr auf.
+- Für den Betrieb: Das Image enthält jetzt Tesseract mit deutschen und
+  englischen Sprachdaten und pdftoppm. Nach dem Update wertet der Worker
+  einmal alle vorhandenen Dateien und Links aus — gedrosselt, eine Quelle
+  alle 15 Sekunden (`INSIGHT_BACKFILL_SPACING_SECONDS`), ohne den Suchindex
+  neu aufzubauen. Neue, optionale Variablen: `OCR_MAX_PAGES` (20),
+  `OCR_TIMEOUT_SECONDS` (900), siehe `docs/betrieb/variablen.md`. Die
+  Datenbank bekommt neue Tabellen (Migration läuft beim Start).
+
 ## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen

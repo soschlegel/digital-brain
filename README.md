@@ -187,6 +187,20 @@ Transkriptionen laufen im Worker auf einer eigenen Bahn und halten andere
 Hintergrundarbeit nicht auf. Anleitung:
 [docs/betrieb/transkription.md](docs/betrieb/transkription.md).
 
+**Erstauswertung ohne KI.** Jede Datei mit Text und jeder abgerufene Link
+bekommt — ohne Sprachmodell, also immer — einen Kurzauszug aus den ersten
+aussagekräftigen Sätzen mit kennzeichnenden Stichworten (als „regelbasiert“
+gekennzeichnet; eine KI-Kurzfassung geht vor), Eckdaten (PDF: Titel, Autor,
+Seiten, Erstelldatum, Sprache; Link: Website, Veröffentlichung, Lesedauer),
+hervorgehobene Geldbeträge und per Prüfziffer bestätigte IBANs sowie
+erkannte Termine, die sich wie bei Notizen nach Bestätigung in den Kalender
+übernehmen lassen. Gescannte PDFs und Fotos liest eine **Texterkennung**
+lokal auf dem Server (Tesseract, Deutsch und Englisch, in der Administration
+abschaltbar, mit Grenzen für Seiten und Laufzeit); ihr Text wird
+durchsuchbar. Der Bestand wird nach einem Update gedrosselt nachgezogen.
+Textauszug und Einbetten laufen im Worker in eigenen Threads, sodass große
+PDFs andere Hintergrundarbeit nicht aufhalten.
+
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der

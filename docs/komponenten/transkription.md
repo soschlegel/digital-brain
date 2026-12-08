@@ -99,11 +99,13 @@ frischen `lockedAt` jede Minute auf (sonst gälten sie nach 30 min als
 verwaist und liefen doppelt). Beim Beenden (SIGTERM) wird der Kindprozess
 beendet und der Auftrag zurück auf `QUEUED` gestellt.
 
-**Issue #60** (Worker steht bei großen PDFs): Ursache ist sehr
-wahrscheinlich, dass Textauszug (pdf.js über `unpdf`) und Zerlegen im
-Hauptthread des Workers laufen und die Ereignisschleife blockieren — dann
-holt auch die zweite Bahn nichts ab. Das ist kein kleiner Eingriff (Auszug
-in einen Worker-Thread) und gehört zu #61; hier nur dokumentiert. Die
+Dieselbe Bahn holt auch `ocr.run` (Texterkennung,
+[erstauswertung.md](erstauswertung.md)) — es läuft also höchstens ein langer
+Lauf (Transkription oder Scan) zugleich.
+
+**Issue #60** (Worker stand bei großen PDFs): gelöst mit Rechen-Threads für
+Textauszug und Einbetten (`lib/compute/host.ts`,
+[server-worker-ereignisse.md](server-worker-ereignisse.md)). Die
 Transkription selbst blockiert die Schleife nicht (geprüft:
 `tests/db/transcription.db.test.ts`, „eigene Bahn“, und E2E: Notiz wird
 während einer laufenden Transkription indexiert).

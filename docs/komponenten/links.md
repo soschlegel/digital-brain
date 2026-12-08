@@ -194,8 +194,11 @@ nicht (rohes SQL bzw. ausdrücklich gesetzt).
    `htmlparser2` — Titel, Meta-Beschreibung (auch `og:`), sichtbarer Text
    ohne Skripte, Stile, Navigation, Kopf-/Fußbereiche, Formulare und
    versteckte Elemente; mit genug Text in `<main>`/`<article>` nur dieser.
-   PDF über `extractFromBuffer` (`lib/rag/extract.ts`). Steuerzeichen (auch
-   NUL) fliegen raus; höchstens 100 000 Zeichen.
+   PDF über `extractDocument` (`lib/rag/extract-safe.ts`, im Rechen-Thread).
+   Steuerzeichen (auch NUL) fliegen raus; höchstens 100 000 Zeichen.
+   Dazu Eckdaten für die Erstauswertung in `contentMeta`: Website-Name,
+   Veröffentlichung, Sprache, Autor bzw. PDF-Metadaten
+   ([erstauswertung.md](erstauswertung.md#eckdaten)).
 4. Speichern unter Zeilensperre, nur wenn die Adresse noch dieselbe ist
    (sonst verworfen — der neue Abruf ist schon eingereiht). Titel nur
    füllen, wenn er leer oder aus der Adresse gebildet ist

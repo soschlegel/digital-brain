@@ -1,0 +1,176 @@
+/**
+ * Erstauswertung ohne KI auf der Detailseite einer Datei bzw. eines Links:
+ * Eckdaten, Stand der Texterkennung, hervorgehobene Beträge und IBANs und
+ * erkannte Termine (Eintragen nur nach Bestätigung im Dialog, wie bei
+ * Notizen). Alles stammt aus der Datei bzw. der fremden Seite und wird nur
+ * als Text gezeigt. Kurzauszug und Stichworte stehen im Abschnitt
+ * „Kurzfassung“ (SourceSummaryPanel).
+ */
+import { CalendarDialog } from "@/components/calendar/calendar-dialog";
+import { directWayFor } from "@/components/calendar/direct-way";
+import { DismissButton } from "@/components/calendar/dismiss-button";
+import { dialogEvent, markLabel, suggestionsSummary, whenLabel } from "@/components/calendar/note-dates";
+import { HelpLink } from "@/components/HelpLink";
+import { AutoRefresh } from "@/components/content/auto-refresh";
+import type { Actor } from "@/lib/access";
+import { sourceAbsoluteUrl, subjectOf } from "@/lib/calendar/source-entries";
+import type { InsightFacts } from "@/lib/insights/service";
+import { getSourceInsight, type InsightView } from "@/lib/insights/view";
+
+const MAX_DATES_SHOWN = 5;
+
+const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "Europe/Berlin" });
+const LANGUAGE: Record<string, string> = { de: "Deutsch", en: "Englisch", fr: "Französisch", es: "Spanisch", it: "Italienisch", nl: "Niederländisch" };
+
+function day(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : dateFmt.format(d);
+}
+
+/** Eckdaten als Paare „Bezeichnung: Wert“ (leere fallen weg). */
+export function factRows(f: InsightFacts): Array<[string, string]> {
+  const rows: Array<[string, string | null | undefined]> = [
+    ["Website", f.site],
+    ["Titel", f.kind === "pdf" ? f.title : undefined],
+    ["Autor", f.author],
+    ["Seiten", f.pageCount ? String(f.pageCount) : undefined],
+    ["Erstellt", day(f.created)],
+    ["Veröffentlicht", day(f.published)],
+    ["Sprache", f.language ? (LANGUAGE[f.language] ?? f.language.toUpperCase()) : undefined],
+    ["Lesedauer", f.readingMinutes ? `etwa ${f.readingMinutes} ${f.readingMinutes === 1 ? "Minute" : "Minuten"}` : undefined],
+  ];
+  return rows.filter((r): r is [string, string] => Boolean(r[1]));
+}
+
+/** Vorbelegung des Dialogs: wie bei Notizen, Rücksprung zur Datei bzw. zum Link. */
+function sourceEvent(s: Parameters<typeof dialogEvent>[0], url: string, sourceType: "FILE" | "BOOKMARK") {
+  const ev = dialogEvent(s, "");
+  const back = url ? `${sourceType === "FILE" ? "Datei" : "Link"}: ${url}` : null;
+  return { ...ev, description: [ev.description || null, back].filter(Boolean).join("\n\n") };
+}
+
+function ocrLine(v: InsightView): string | null {
+  const o = v.ocr;
+  if (!o) return v.facts.scan ? "Gescannt, ohne Textebene — noch kein erkannter Text (Texterkennung wartet, ist ausgeschaltet oder nicht verfügbar)." : null;
+  if (o.state === "PENDING") return "Texterkennung läuft …";
+  if (o.state === "FAILED") return `Texterkennung fehlgeschlagen${o.message ? `: ${o.message}` : "."}`;
+  if (!o.found) return "Texterkennung: kein Text erkannt.";
+  return `Text per Texterkennung gelesen (${o.pagesDone} ${o.pagesDone === 1 ? "Seite" : "Seiten"})${o.message ? ` — ${o.message}` : ""}.`;
+}
+
+export async function SourceInsightPanel({ actor, sourceType, sourceId }: { actor: Actor; sourceType: "FILE" | "BOOKMARK"; sourceId: string }) {
+  const v = await getSourceInsight(actor, sourceType, sourceId);
+  if (!v) return null;
+  const facts = factRows(v.facts);
+  const ocr = ocrLine(v);
+  const dates = v.dates.slice(0, MAX_DATES_SHOWN);
+  if (facts.length === 0 && !ocr && v.amounts.length === 0 && v.ibans.length === 0 && dates.length === 0) return null;
+  const subject = subjectOf(sourceType, sourceId);
+  const [url, direct] = dates.length ? await Promise.all([sourceAbsoluteUrl(sourceType, sourceId), directWayFor(actor, v.place)]) : ["", null];
+
+  return (
+    <section className="card flex flex-col gap-3" data-testid="insight-panel" aria-labelledby="insight-heading">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="insight-heading" className="font-semibold">
+          Erstauswertung
+        </h2>
+        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">ohne KI</span>
+        <HelpLink to="erstauswertung" compact label="Was zeigt die Erstauswertung?" className="ml-auto" />
+      </div>
+
+      {facts.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="insight-facts">
+          {facts.map(([k, val]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted">{k}</dt>
+              <dd className="min-w-0 [overflow-wrap:anywhere]" data-testid={`insight-fact-${k}`}>
+                {val}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {ocr && (
+        <p className="text-sm text-muted" data-testid="insight-ocr" data-state={v.ocr?.state ?? "NONE"}>
+          {ocr} <HelpLink to="texterkennung" compact label="Wie funktioniert die Texterkennung?" />
+        </p>
+      )}
+
+      {(v.amounts.length > 0 || v.ibans.length > 0) && (
+        <div className="flex flex-col gap-2 text-sm">
+          {v.amounts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="insight-amounts">
+              <span className="text-muted">Beträge:</span>
+              {v.amounts.map((a) => (
+                <mark key={`${a.currency}-${a.value}`} className="rounded bg-accent-50 px-1.5 py-0.5 font-medium text-ink" data-testid="insight-amount">
+                  {a.text}
+                </mark>
+              ))}
+            </div>
+          )}
+          {v.ibans.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="insight-ibans">
+              <span className="text-muted">IBAN:</span>
+              {v.ibans.map((i) => (
+                <mark key={i} className="rounded bg-accent-50 px-1.5 py-0.5 font-mono text-xs text-ink" data-testid="insight-iban">
+                  {i}
+                </mark>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {dates.length > 0 && (
+        <details className="group rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="insight-dates">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-ink sm:min-h-0 [&::-webkit-details-marker]:hidden" data-testid="insight-dates-summary">
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 transition-transform group-open:rotate-90">
+              <path d="m8 5 5 5-5 5" />
+            </svg>
+            <span>{suggestionsSummary(dates)}</span>
+          </summary>
+          <ul className="mt-1 flex flex-col divide-y divide-line border-t border-line">
+            {dates.map((s) => (
+              <li key={s.key} className="flex flex-col gap-1 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3" data-testid="insight-date">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="text-muted">{s.deadline ? "Frist erkannt" : "Termin erkannt"}: </span>
+                  <span className="font-medium" data-testid="insight-date-when">
+                    {whenLabel(s)}
+                  </span>
+                  {" · "}
+                  <span>{s.title}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {s.mark && (
+                    <span className="text-xs text-muted" data-testid="insight-date-mark">
+                      {s.mark.eventUrl ? (
+                        <a href={s.mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
+                          {markLabel(s.mark)} ↗
+                        </a>
+                      ) : (
+                        markLabel(s.mark)
+                      )}
+                    </span>
+                  )}
+                  <CalendarDialog
+                    subject={subject}
+                    suggestionKey={s.key}
+                    initial={sourceEvent(s, url, sourceType)}
+                    direct={direct ? direct(subject, s.key) : null}
+                    canDismiss={v.canEdit && !s.mark}
+                    buttonLabel={s.mark ? "Erneut" : "In den Kalender"}
+                    buttonClassName={s.mark ? "link text-xs" : "btn"}
+                  />
+                  {!s.mark && v.canEdit && <DismissButton subject={subject} suggestionKey={s.key} />}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <AutoRefresh active={v.ocr?.state === "PENDING"} intervalMs={5000} />
+    </section>
+  );
+}

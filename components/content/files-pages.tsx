@@ -11,6 +11,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
+import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
@@ -359,6 +360,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         </p>
       </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
+      <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
       {shown && (
         <p className="rounded-md border border-accent-500 bg-accent-50 px-3 py-2 text-sm" role="status" data-testid="file-old-version">

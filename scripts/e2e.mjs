@@ -167,6 +167,9 @@ serverEnv.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "8000";
 serverEnv.TRANSCRIPTION_MODEL_TEST_ORIGIN = llmFake.url;
 serverEnv.TRANSCRIPTION_MODEL_TEST_SHA256 = createHash("sha256").update(FAKE_MODEL).digest("hex");
 serverEnv.TRANSCRIPTION_MODEL_TEST_BYTES = String(FAKE_MODEL.length);
+// Texterkennung: Schein-Programme statt tesseract/pdftoppm (scripts/ocr-fake/).
+serverEnv.TESSERACT_BIN = join(root, "scripts", "ocr-fake", "tesseract.mjs");
+serverEnv.PDFTOPPM_BIN = join(root, "scripts", "ocr-fake", "pdftoppm.mjs");
 // Sicherung nach GitHub: Schein-API und lokale Bare-Repos statt github.com —
 // beides wirkt nur mit dieser *_e2e-Datenbank (lib/github-backup/config.ts).
 const githubFake = await startGithubFake();

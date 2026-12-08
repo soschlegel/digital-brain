@@ -58,7 +58,7 @@ Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab.
 
 ## Findet die Suche meine Dateien?
 
-Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Bilder, Archive und gescannte PDFs ohne Text lassen sich nicht durchsuchen. Das gilt auch für beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
+Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Gescannte PDFs ohne Text und Fotos liest die Texterkennung, sofern ein Admin sie nicht ausgeschaltet hat (siehe [Erstauswertung](23-erstauswertung.md#texterkennung)); bis dahin bleiben sie ohne Text. Archive lassen sich nicht durchsuchen, ebenso beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
 
 Der Stand steht in der Liste und auf der Datei im Menü **Mehr** bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Solange der Index wartet oder fehlgeschlagen ist, steht das zusätzlich klein neben den Knöpfen. Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
 

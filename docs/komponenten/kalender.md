@@ -69,6 +69,11 @@ von heute. Wie er bestimmt wird, steht bei den Aufgaben
 
 ## Terminvorschläge (`lib/calendar/suggest.ts`)
 
+Vorschläge aus Dateien und abgerufenen Links entstehen in der
+Erstauswertung (nur ausdrückliche Daten, Merker in `SourceCalendarEntry`,
+Dialog mit Gegenstand `file:<id>`/`bookmark:<id>`):
+[erstauswertung.md](erstauswertung.md#termine-an-dateien-und-links).
+
 `noteDateSuggestions(actor, noteId, { now?, max?, includeDismissed? })`
 (Leserecht über `getNote`) sucht in Titel und Text (Codeblöcke maskiert,
 höchstens 3000 Zeilen) und liefert je Treffer Tag, Uhrzeit/Ende, ganztägig,

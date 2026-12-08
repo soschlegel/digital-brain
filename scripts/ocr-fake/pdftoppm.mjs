@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// Schein-pdftoppm — NUR für Tests (PDFTOPPM_BIN=scripts/ocr-fake/pdftoppm.mjs).
+// Erwartet `-f N -l N -r DPI -gray -png -singlefile <pdf> <ausgabe>` und legt
+// `<ausgabe>.png` an. Enthält das PDF die Markierung „OCR-TEST“, steht sie
+// auch im Bild (der Schein-tesseract „erkennt“ nur dann Text).
+//   OCR_TEST_PAGES  Seitenzahl des „PDFs“ (Standard 100): darüber Fehler wie beim echten Programm
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+const args = process.argv.slice(2);
+if (args.includes("-v")) {
+  console.error("pdftoppm version 22.02.0 (Schein)");
+  process.exit(0);
+}
+const page = Number(args[args.indexOf("-f") + 1]);
+const input = args[args.length - 2];
+const outBase = args[args.length - 1];
+if (!args.includes("-singlefile") || !args.includes("-png") || !Number.isInteger(page) || !input || !outBase) {
+  console.error("Schein-pdftoppm: unerwartete Argumente");
+  process.exit(2);
+}
+if (!existsSync(input)) {
+  console.error("Schein-pdftoppm: PDF fehlt");
+  process.exit(1);
+}
+if (page > Number(process.env.OCR_TEST_PAGES ?? 100)) {
+  console.error("Wrong page range given: the first page (" + page + ") can not be after the last page.");
+  process.exit(99);
+}
+writeFileSync(`${outBase}.png`, `Seite ${page}${readFileSync(input).includes("OCR-TEST") ? " OCR-TEST" : ""}`);

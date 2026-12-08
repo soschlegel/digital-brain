@@ -22,6 +22,7 @@ import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
 import { MoveForm } from "@/components/content/move-form";
 import { UsedIn } from "@/components/content/used-in";
+import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
@@ -237,6 +238,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
+      <SourceInsightPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
 
       {b.canEdit && (

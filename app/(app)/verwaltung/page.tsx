@@ -5,6 +5,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { Guide } from "@/components/ui/guide";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
+import { OcrSettings } from "@/components/insights/ocr-settings-section";
 import { MailInboxSettings } from "@/components/mail/mail-settings-section";
 import { PublicSharingSettings } from "@/components/shares/settings-section";
 import { LocalTranscriptionSettings } from "@/components/transcription/admin-section";
@@ -184,6 +185,8 @@ export default async function AdminPage() {
       </section>
 
       <BookmarkFetchSettings />
+
+      <OcrSettings />
 
       <LocalTranscriptionSettings />
 

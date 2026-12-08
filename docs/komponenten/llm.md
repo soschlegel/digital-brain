@@ -202,8 +202,9 @@ einzeln an). Reverse-Proxy:
 ## Andockstelle: mehrere Herkünfte (regelbasiert und LLM)
 
 `SourceSummary` trägt je Quelle eine Zeile **je Herkunft** (`origin`).
-Ein späteres Paket „Erstauswertung ohne KI“ erzeugt Kurzauszug und
-Stichworte regelbasiert und dockt so an:
+Das Paket „Erstauswertung ohne KI“ ([erstauswertung.md](erstauswertung.md))
+erzeugt Kurzauszug und Stichworte regelbasiert (Dateien und Links) und dockt
+so an:
 
 1. eigene Zeile mit `origin: "RULES"` schreiben (Endpunkt-Felder leer,
    `generatedAt`, Hash-Felder nach Bedarf), danach `requestIndex(type, id)`;
@@ -215,7 +216,7 @@ Stichworte regelbasiert und dockt so an:
 LLM-Ergebnis geht in Anzeige und Index vor, das regelbasierte bleibt als
 Rückfall (sichtbar, wenn es keins gibt oder es gelöscht wurde). Löschen in
 der Oberfläche betrifft nur die LLM-Zeile. Die Anzeige kennzeichnet die
-Herkunft („automatisch erzeugt“ bzw. „automatisch erzeugt, ohne KI“).
+Herkunft („automatisch erzeugt“ bzw. „regelbasiert, ohne KI“).
 
 ## Prompt-Injection
 

@@ -57,6 +57,10 @@ x-app-env: &app-env
   SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-}
   # Transkription: höchstens so viele offene Aufträge je Instanz (Standard 50).
   TRANSCRIPTION_QUEUE_MAX: ${TRANSCRIPTION_QUEUE_MAX:-}
+  # Texterkennung (Worker liest, Administration zeigt): Seiten je Datei (20),
+  # Zeitlimit je Datei in s (900).
+  OCR_MAX_PAGES: ${OCR_MAX_PAGES:-}
+  OCR_TIMEOUT_SECONDS: ${OCR_TIMEOUT_SECONDS:-}
   # Not-Schalter der Content-Security-Policy: enforce | report-only | off.
   CSP_MODE: ${CSP_MODE:-enforce}
   # Der Dev-Login bleibt in Produktion aus (greift dort ohnehin nicht).
@@ -235,5 +239,7 @@ services:
       TRANSCRIPTION_MAX_HOURS: ${TRANSCRIPTION_MAX_HOURS:-}
       TRANSCRIPTION_TIMEOUT_FACTOR: ${TRANSCRIPTION_TIMEOUT_FACTOR:-}
       TRANSCRIPTION_MIN_TIMEOUT_SECONDS: ${TRANSCRIPTION_MIN_TIMEOUT_SECONDS:-}
+      # Erstauswertung ohne KI: Abstand der Bestandsauswertung in s (15).
+      INSIGHT_BACKFILL_SPACING_SECONDS: ${INSIGHT_BACKFILL_SPACING_SECONDS:-}
     volumes:
       - ${DATA_ROOT}:/srv/data

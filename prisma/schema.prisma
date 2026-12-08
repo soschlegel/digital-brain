@@ -56,45 +56,46 @@ model User {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
-  recoveryCodes       RecoveryCode[]
-  accounts            Account[]
-  sessions            Session[]
-  ownedProjects       Project[]
-  projectMembers      ProjectMember[]
-  topicMembers        TopicMember[]
-  apiKeys             ApiKey[]
-  drops               Drop[]
-  auditLogs           AuditLog[]
-  notesCreated        Note[]               @relation("NoteCreatedBy")
-  notesUpdated        Note[]               @relation("NoteUpdatedBy")
-  noteVersions        NoteVersion[]
-  filesCreated        FileEntry[]
-  fileVersions        FileVersion[]
-  diagramsCreated     Diagram[]
-  diagramVersions     DiagramVersion[]
-  reposCreated        Repo[]
-  bookmarksCreated    Bookmark[]           @relation("BookmarkCreatedBy")
-  bookmarksUpdated    Bookmark[]           @relation("BookmarkUpdatedBy")
-  calendarEntries     CalendarEntry[]
-  calendarConnection  CalendarConnection?
-  calendarTargets     CalendarTarget[]
-  calendarOAuthStates CalendarOAuthState[]
+  recoveryCodes         RecoveryCode[]
+  accounts              Account[]
+  sessions              Session[]
+  ownedProjects         Project[]
+  projectMembers        ProjectMember[]
+  topicMembers          TopicMember[]
+  apiKeys               ApiKey[]
+  drops                 Drop[]
+  auditLogs             AuditLog[]
+  notesCreated          Note[]                @relation("NoteCreatedBy")
+  notesUpdated          Note[]                @relation("NoteUpdatedBy")
+  noteVersions          NoteVersion[]
+  filesCreated          FileEntry[]
+  fileVersions          FileVersion[]
+  diagramsCreated       Diagram[]
+  diagramVersions       DiagramVersion[]
+  reposCreated          Repo[]
+  bookmarksCreated      Bookmark[]            @relation("BookmarkCreatedBy")
+  bookmarksUpdated      Bookmark[]            @relation("BookmarkUpdatedBy")
+  calendarEntries       CalendarEntry[]
+  sourceCalendarEntries SourceCalendarEntry[]
+  calendarConnection    CalendarConnection?
+  calendarTargets       CalendarTarget[]
+  calendarOAuthStates   CalendarOAuthState[]
   // Erinnerungen (lib/reminders, lib/push)
-  pushSubscriptions   PushSubscription[]
-  reminderSettings    ReminderSettings?
-  remindersSent       ReminderSent[]
-  githubBackups       GithubBackupTarget[]
+  pushSubscriptions     PushSubscription[]
+  reminderSettings      ReminderSettings?
+  remindersSent         ReminderSent[]
+  githubBackups         GithubBackupTarget[]
   // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
-  projectPins         ProjectPin[]
-  projectHides        ProjectHide[]
-  placeVisits         PlaceVisit[]
-  preferences         UserPreference?
-  archivedProjects    Project[]           @relation("ProjectArchivedBy")
+  projectPins           ProjectPin[]
+  projectHides          ProjectHide[]
+  placeVisits           PlaceVisit[]
+  preferences           UserPreference?
+  archivedProjects      Project[]             @relation("ProjectArchivedBy")
   // Posteingang (lib/mail)
-  mailAccounts        MailAccount[]
-  mailImports         MailImport[]
+  mailAccounts          MailAccount[]
+  mailImports           MailImport[]
   // Öffentliche Teilen-Links (lib/shares)
-  publicShares        PublicShare[]        @relation("PublicShareCreatedBy")
+  publicShares          PublicShare[]         @relation("PublicShareCreatedBy")
 }
 
 model Account {
@@ -187,25 +188,25 @@ enum TransferAccess {
 }
 
 model Project {
-  id          String   @id @default(cuid())
+  id           String    @id @default(cuid())
   /// Kurzname für Adressen (/projekte/<slug>, /git/<slug>/…), instanzweit eindeutig.
-  slug        String   @unique
-  name        String
-  description String   @default("")
-  ownerId     String
-  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  slug         String    @unique
+  name         String
+  description  String    @default("")
+  ownerId      String
+  owner        User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   /// Privat: Admins ohne Eigentum/Mitgliedschaft sehen nur, DASS es das Projekt gibt (lib/access, Regel 1).
-  isPrivate   Boolean  @default(false)
+  isPrivate    Boolean   @default(false)
   /// Farbe aus der festen Palette (lib/projects/colors.ts); null = aus der Id abgeleitet.
-  color       String?
+  color        String?
   /// Symbol aus fester Auswahl (lib/projects/icons.ts); null = Farbkachel ohne Symbol.
-  icon        String?
+  icon         String?
   /// Archiviert: für alle schreibgeschützt, Hintergrundarbeit ruht (lib/access, Regel 7). null = aktiv.
   archivedAt   DateTime?
   archivedById String?
   archivedBy   User?     @relation("ProjectArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   topics          Topic[]
   members         ProjectMember[]
@@ -568,6 +569,8 @@ model FileEntry {
 
   versions    FileVersion[]
   transcripts Transcript[]
+  /// Ergebnis der Texterkennung (lib/ocr) für den aktuellen Inhalt.
+  ocr         FileOcr?
 
   @@index([projectId, topicId, folder])
   @@index([sha256])
@@ -704,29 +707,29 @@ enum BookmarkFetchState {
 /// Modellname „Bookmark“, weil `Link` mit next/link und den Adress-Helfern
 /// in lib/content/links.ts kollidieren würde.
 model Bookmark {
-  id                 String             @id @default(cuid())
+  id                 String              @id @default(cuid())
   projectId          String
-  project            Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project            Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
   topicId            String?
-  topic              Topic?             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic              Topic?              @relation(fields: [topicId], references: [id], onDelete: Cascade)
   /// Normalisierte Adresse (nur http/https, ohne Zugangsdaten; lib/bookmarks/url.ts).
   url                String
   title              String
   /// Schlichter Text (kein Markdown), wird nie als HTML eingesetzt.
-  description        String             @default("") @db.Text
+  description        String              @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
-  version            Int                @default(1)
+  version            Int                 @default(1)
   createdById        String?
-  createdBy          User?              @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy          User?               @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById        String?
-  updatedBy          User?              @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  updatedBy          User?               @relation("BookmarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
   // --- Abruf der Zielseite (docs/komponenten/links.md, „Zielseiten abrufen“) ---
   /// Ungenutzt: Der Abruf ist instanzweit geschaltet (InstanceSetting
   /// `bookmarks.fetch.enabled`); das Feld bleibt für ein mögliches Opt-out je Link.
-  fetchEnabled       Boolean            @default(false)
-  fetchState         BookmarkFetchState @default(NEVER)
+  fetchEnabled       Boolean             @default(false)
+  fetchState         BookmarkFetchState  @default(NEVER)
   /// Zeitpunkt des letzten abgeschlossenen Abrufs (erfolgreich oder nicht).
   fetchedAt          DateTime?
   /// Kurzer Grund bei FAILED/BLOCKED/UNSUPPORTED bzw. Hinweis auf einen neuen Versuch.
@@ -741,7 +744,11 @@ model Bookmark {
   contentDescription String?
   /// Ausgezogener Text der Zielseite (begrenzt) — geht in den Index. Fremder
   /// Text: nie als HTML anzeigen, über MCP nur in Daten-Markierungen.
-  contentText        String?            @db.Text
+  contentText        String?             @db.Text
+  /// Eckdaten der Zielseite beim Abruf (Erstauswertung, lib/insights): Website-
+  /// Name, Veröffentlichungsdatum, Sprache bzw. PDF-Metadaten. Fremde Angaben,
+  /// gekürzt; nur als Text anzeigen.
+  contentMeta        Json?
   /// Öffentliche Teilen-Links (lib/shares); Löschen des Links löscht sie mit.
   publicShares       PublicShare[]
   /// Transkript aus vorhandenen YouTube-Untertiteln (Issue #98), höchstens eins.
@@ -1042,41 +1049,41 @@ enum LlmLocation {
 /// Vom Admin eingerichteter LLM-Endpunkt. Der API-Schlüssel liegt nur
 /// verschlüsselt vor (secret-box, Zweck "llm.endpoint") und geht nie an den Browser.
 model LlmEndpoint {
-  id              String      @id @default(cuid())
-  name            String      @unique
-  provider        LlmProvider
+  id                    String      @id @default(cuid())
+  name                  String      @unique
+  provider              LlmProvider
   /// http(s)-Adresse ohne Zugangsdaten, z. B. http://rechner:11434/v1
-  baseUrl         String
+  baseUrl               String
   /// Freies Textfeld — Modellnamen sind nie fest verdrahtet.
-  model           String
-  apiKeyEnc       String?
-  location        LlmLocation
+  model                 String
+  apiKeyEnc             String?
+  location              LlmLocation
   /// Fähigkeit Bildverständnis (für spätere Funktionen, Stufe 2).
-  supportsVision  Boolean     @default(false)
+  supportsVision        Boolean     @default(false)
   /// Grobe Grenze für den Prompt in Zeichen.
-  contextChars    Int         @default(24000)
-  maxOutputTokens Int         @default(1024)
-  timeoutSeconds  Int         @default(120)
+  contextChars          Int         @default(24000)
+  maxOutputTokens       Int         @default(1024)
+  timeoutSeconds        Int         @default(120)
   /// Gleichzeitige Anfragen je Prozess (Web bzw. Worker).
-  maxConcurrent   Int         @default(1)
-  enabled         Boolean     @default(true)
+  maxConcurrent         Int         @default(1)
+  enabled               Boolean     @default(true)
   /// Allgemein wählbar: Verwalter von Projekten/Topics dürfen ihn zuweisen (sonst nur Admins).
-  selectable      Boolean     @default(true)
-  lastOkAt        DateTime?
-  lastErrorAt     DateTime?
-  lastError       String?
+  selectable            Boolean     @default(true)
+  lastOkAt              DateTime?
+  lastErrorAt           DateTime?
+  lastError             String?
   /// Fehlschläge in Folge (Erreichbarkeit); bestimmt den Backoff.
-  failureCount    Int         @default(0)
+  failureCount          Int         @default(0)
   /// Bis dahin gilt der Endpunkt als nicht erreichbar; Hintergrund-Jobs warten.
-  retryAfter      DateTime?
+  retryAfter            DateTime?
   /// Fähigkeit „Transkription“ (OpenAI-kompatibel: POST …/audio/transcriptions, lib/transcription).
-  supportsTranscription Boolean @default(false)
+  supportsTranscription Boolean     @default(false)
   /// Modellname für die Transkription; leer = `model`.
   transcriptionModel    String?
   /// Größte Datei je Anfrage an diesen Endpunkt (MB); längere Aufnahmen werden in Abschnitte geteilt.
-  transcriptionMaxMb    Int     @default(24)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  transcriptionMaxMb    Int         @default(24)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
 
   assignments LlmAssignment[]
   usage       LlmUsage[]
@@ -1085,27 +1092,27 @@ model LlmEndpoint {
 /// Zuweisung je Ort. Keine Zeile: Topic erbt vom Projekt, Projekt = keine KI.
 /// `endpointId` null = ausdrücklich „keine KI-Auswertung“.
 model LlmAssignment {
-  id          String       @id @default(cuid())
+  id                String            @id @default(cuid())
   /// "project:<id>" bzw. "topic:<id>" — genau eine Zeile je Ort.
-  placeKey    String       @unique
-  projectId   String
-  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  topicId     String?
-  topic       Topic?       @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  endpointId  String?
+  placeKey          String            @unique
+  projectId         String
+  project           Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId           String?
+  topic             Topic?            @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  endpointId        String?
   /// Löschen eines Endpunkts setzt seine Zuweisungen vorher ausdrücklich auf „keins“.
-  endpoint    LlmEndpoint? @relation(fields: [endpointId], references: [id], onDelete: Restrict)
-  answers     Boolean      @default(true)
-  summaries   Boolean      @default(true)
+  endpoint          LlmEndpoint?      @relation(fields: [endpointId], references: [id], onDelete: Restrict)
+  answers           Boolean           @default(true)
+  summaries         Boolean           @default(true)
   /// Funktion „Transkription“ über den zugewiesenen Endpunkt.
   transcribe        Boolean           @default(false)
   /// Welcher Weg transkribiert (Endpunkt, Server oder Endpunkt mit Rückfall auf den Server).
   transcriptionMode TranscriptionMode @default(ENDPOINT_THEN_LOCAL)
   /// Neue Audio-/Videodateien automatisch transkribieren.
   autoTranscribe    Boolean           @default(false)
-  updatedById String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  updatedById       String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@index([endpointId])
   @@index([projectId])
@@ -1456,4 +1463,80 @@ model PublicShare {
   @@index([bookmarkId])
   @@index([projectId, topicId])
   @@index([createdById])
+}
+
+// ---------------------------------------------------------------------------
+// Erstauswertung ohne KI (lib/insights, lib/ocr; docs/komponenten/erstauswertung.md)
+// ---------------------------------------------------------------------------
+
+/// Regelbasierte Erstauswertung je Quelle (Datei, Link): Eckdaten, erkannte
+/// Termine, Beträge und IBANs. Kurzauszug und Stichworte stehen in
+/// SourceSummary (origin RULES). Ohne Fremdschlüssel wie IndexStatus;
+/// `removeIndex` löscht die Zeile mit.
+model SourceInsight {
+  sourceType   ChunkSourceType
+  sourceId     String
+  /// Stand der Regeln (lib/insights/analyze.ts, RULES_VERSION) — älter = Bestandslauf wertet neu aus.
+  rulesVersion Int
+  /// SHA-256 des ausgewerteten Textes (gleich = nichts zu tun).
+  sourceHash   String?
+  /// Eckdaten (PDF: Titel, Autor, Seiten, Erstelldatum, Sprache; Link: Website, Veröffentlichung, Lesedauer).
+  facts        Json            @default("{}")
+  /// Erkannte Termine (lib/dates) mit Schlüssel, Datum, Titelvorschlag und Auszug.
+  dates        Json            @default("[]")
+  /// Erkannte Geldbeträge (Text und Währung).
+  amounts      Json            @default("[]")
+  /// Erkannte, per Prüfziffer bestätigte IBANs (ohne Leerzeichen).
+  ibans        String[]        @default([])
+  analyzedAt   DateTime        @default(now())
+
+  @@id([sourceType, sourceId])
+}
+
+/// Merker der Terminvorschläge an Dateien und Links (wie CalendarEntry an
+/// Notizen): eingetragen (Link, .ics, Google) oder „Kein Termin“. Ohne
+/// Fremdschlüssel auf die Quelle; `removeIndex` löscht mit.
+model SourceCalendarEntry {
+  id         String          @id @default(cuid())
+  sourceType ChunkSourceType
+  sourceId   String
+  key        String
+  way        CalendarWay
+  userId     String?
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title      String
+  date       String?
+  startTime  String?
+  allDay     Boolean         @default(true)
+  eventUrl   String?
+  externalId String?
+  calendarId String?
+  createdAt  DateTime        @default(now())
+
+  @@unique([sourceType, sourceId, key])
+}
+
+enum OcrState {
+  /// Text erkannt (auch: leer — dann ohne Text)
+  DONE
+  /// Abgebrochen (Zeitlimit, Programm fehlt, kaputte Datei) — `message` sagt warum
+  FAILED
+}
+
+/// Ergebnis der Texterkennung einer gescannten Datei (lib/ocr) — gilt nur
+/// für den Inhalt mit diesem SHA-256 (neue Version = neue Erkennung).
+model FileOcr {
+  fileId     String    @id
+  file       FileEntry @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  sha256     String
+  state      OcrState
+  /// Erkannter Text je Seite (PDF) bzw. eine Seite (Bild).
+  pages      Json      @default("[]")
+  /// Seiten der Datei und davon erkannte (Grenze OCR_MAX_PAGES).
+  pageCount  Int       @default(0)
+  pagesDone  Int       @default(0)
+  message    String?
+  durationMs Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
