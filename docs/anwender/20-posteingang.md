@@ -1,6 +1,6 @@
 # Posteingang: E-Mails übernehmen
 
-Mit dem Posteingang holst du einzelne E-Mails als Notiz in ein Projekt oder Topic, samt Anhängen. Du verbindest dafür bis zu fünf eigene Postfächer (etwa „Privat“ und „Arbeit“) und wählst je Postfach einen oder mehrere Ordner (bei Gmail: Labels). Die App zeigt nur die Mails dieser Ordner und übernimmt nur, was du ausdrücklich auswählst.
+Mit dem Posteingang holst du E-Mails oder ganze E-Mail-Verläufe als Notiz in ein Projekt oder Topic, samt Anhängen. Du verbindest dafür bis zu fünf eigene Postfächer (etwa „Privat“ und „Arbeit“) und wählst je Postfach einen oder mehrere Ordner (bei Gmail: Labels). Die App zeigt nur die Mails dieser Ordner und übernimmt nur, was du ausdrücklich auswählst.
 
 ## Was du wissen solltest
 
@@ -61,13 +61,25 @@ Den **Posteingang** findest du in der Seitenleiste unter den Hauptpunkten, am Ha
 
 - Absender, Betreff, Datum, Größe und darunter das Postfach (bei mehreren) und die Ordner bzw. Labels der Mail,
 - eine Büroklammer, wenn die Mail Anhänge hat,
-- **übernommen → Notiz**, wenn du die Mail schon übernommen hast.
+- **übernommen → Notiz**, wenn du die Mail schon übernommen hast, oder **teilweise übernommen (neue Mails)**, wenn in einem übernommenen Verlauf seither neue Mails angekommen sind.
 
-Liegt dieselbe Mail in einem Postfach in mehreren gewählten Labels, steht sie nur einmal da, mit allen Labels. Mit dem Feld **Filter** und **Filtern** siehst du nur die Mails eines Postfachs oder eines Ordners. **Aktualisieren** holt die Liste neu von den Servern. Es werden je Ordner die neuesten 100 Mails gezeigt.
+Liegt dieselbe Mail in einem Postfach in mehreren gewählten Labels, steht sie nur einmal da, mit allen Labels.
+
+### Verläufe
+
+Antworten und Weiterleitungen zu einer Mail fasst die App zu **einem Eintrag** zusammen, dem Verlauf. Er zeigt den Betreff (ohne „AW:“ und „Re:“), die Absender, das Datum der jüngsten Mail und daneben die Zahl der Mails. Die Mails eines Verlaufs dürfen in verschiedenen Ordnern bzw. Labels desselben Postfachs liegen. Mails aus verschiedenen Postfächern fasst die App nie zusammen.
+
+Erkannt wird ein Verlauf an den Angaben, die Mailprogramme beim Antworten mitschicken. Fehlen sie, hilft der Betreff: Eine Mail mit „AW:“ oder „Re:“ gehört dazu, wenn der Betreff sonst gleich ist, dieselben Leute beteiligt sind und sie höchstens 30 Tage nach der vorigen Mail kam. Zwei Mails mit gleichem Betreff ohne „AW:“, etwa jeden Monat eine „Rechnung“, bleiben getrennt.
+
+Willst du alle Mails einzeln sehen, drücke **Verläufe zusammenfassen: an**. Dann steht dort „aus“, und die Liste zeigt wieder jede Mail für sich. Die App merkt sich deine Wahl. Mit dem Feld **Filter** und **Filtern** siehst du nur die Mails eines Postfachs oder eines Ordners. **Aktualisieren** holt die Liste neu von den Servern. Es werden je Ordner die neuesten 100 Mails gezeigt.
 
 Ist ein Postfach gerade nicht erreichbar oder die Anmeldung klappt nicht, steht über der Liste eine Zeile wie „Arbeit: Anmeldung abgelehnt“. Die Mails der anderen Postfächer siehst du trotzdem.
 
 Tippst du eine Mail an, siehst du Absender, Empfänger, Datum, Postfach, Ordner, den Text und die Anhänge mit ihrer Größe.
+
+Bei einem Verlauf steht die jüngste Mail oben. Darunter unter **Verlauf** die älteren Mails, die älteste zuerst, jeweils nur mit Absender und Datum. Tippe eine an, um sie aufzuklappen. Zitierten Text, den eine Antwort aus der vorigen Mail wiederholt („Am … schrieb …“), klappt die App ein: Mit **Zitierten Text anzeigen** siehst du ihn trotzdem. Bei langen Verläufen lädt die App zuerst nur die neuesten zehn Mails. **Alle Mails laden** holt die übrigen.
+
+Unter **Anhänge des Verlaufs** stehen die Anhänge aller Mails. Kam dieselbe Datei mehrmals mit, etwa weil sie bei jeder Antwort wieder angehängt war, steht sie nur einmal da, mit dem Hinweis „in 3 Mails“.
 
 > **Gut zu wissen:** Mails im HTML-Format zeigt die App nur als Text. Bilder, auch unsichtbare Zählpixel, lädt sie nie. Links bleiben klickbar und öffnen in einem neuen Tab.
 
@@ -77,11 +89,24 @@ Unter der Mail steht **Als Notiz übernehmen**:
 
 1. Wähle das **Ziel**, also ein Projekt oder Topic, in dem du schreiben darfst.
 2. Ändere bei Bedarf den **Titel der Notiz**. Vorgabe ist der Betreff.
-3. Wähle die **Anhänge**, die als Dateien mitkommen sollen. Im Text eingebettete Bilder (etwa ein Logo) sind zuerst abgewählt.
+3. Wähle die **Anhänge**, die als Dateien mitkommen sollen. Im Text eingebettete Bilder und vermutliche Signaturbilder oder Logos sind zuerst abgewählt.
 4. Drücke **Als Notiz übernehmen**.
 
 Es entsteht eine Notiz mit Von, An, Datum und Betreff oben und dem Text darunter. Jeder gewählte Anhang wird eine Datei am selben Ort, im Ordner „E-Mail-Anhänge“, und ist in der Notiz verlinkt. Danach geht es wie bei jeder Notiz weiter: Sie wird durchsuchbar, Termine im Text werden erkannt, und wo KI eingeschaltet ist, entsteht eine Kurzfassung.
 
 Hast du die Mail schon einmal übernommen, sagt die App das und verlinkt die vorhandene Notiz. Mit **Trotzdem erneut übernehmen** legst du bewusst eine weitere an.
+
+### Verlauf übernehmen
+
+Bei einem Verlauf wird der **ganze Verlauf eine Notiz**. Oben stehen Betreff, Teilnehmer, Zeitraum und die Zahl der Mails. Darunter folgen die Mails, die älteste zuerst, jede mit Datum und Absender als Zwischenüberschrift. Wiederholt eine Antwort nur den Text der vorigen Mail als Zitat, lässt die App dieses Zitat weg und vermerkt das. Zitate, die nicht aus dem Verlauf stammen, etwa eine weitergeleitete Mail, bleiben stehen. Jeder Anhang kommt nur einmal mit, auch wenn er in mehreren Mails steckte.
+
+Kommt später eine neue Antwort zu einem übernommenen Verlauf, steht in der Liste **teilweise übernommen (neue Mails)**. Öffnest du den Verlauf, hast du zwei Möglichkeiten:
+
+- **Neue Mails zur Notiz hinzufügen** hängt nur die neuen Mails und ihre neuen Anhänge unten an die vorhandene Notiz an. Die Notiz bekommt dabei eine neue Version. Hat jemand die Notiz gerade geändert, bricht die App ab. Lade dann die Seite neu und versuch es noch einmal.
+- **Als neue Notiz übernehmen** legt eine neue Notiz mit dem ganzen Verlauf an.
+
+Das gilt auch, wenn du früher eine einzelne Mail eines Verlaufs übernommen hast.
+
+Ein Verlauf wird mit höchstens 50 MB auf einmal übernommen. Mails, die nicht mehr hineinpassen oder nicht mehr im Ordner liegen, nennt die Notiz. Solche Mails kannst du über **Einzeln öffnen** für sich übernehmen.
 
 Sehr große Mails (über 25 MB) zeigt und übernimmt die App nicht. Anhänge über der Upload-Grenze deiner Installation werden ausgelassen und in der Notiz genannt.

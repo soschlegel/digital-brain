@@ -6,6 +6,7 @@
 import { simpleParser, type Attachment, type SimpleParserOptions } from "mailparser";
 
 import { addressesOf, cleanBodyText, cleanHeader, htmlToMailText, safeAttachmentName, SUBJECT_MAX, type MailAddress } from "./text";
+import { attachmentHash, parseReferenceIds } from "./thread";
 
 /** Höchstens so viele Anhänge je Mail werden gezeigt bzw. übernommen. */
 export const MAIL_ATTACHMENTS_MAX = 30;
@@ -32,10 +33,14 @@ export type MailAttachmentInfo = {
   size: number;
   /** Im Text eingebettet (z. B. Logo einer HTML-Mail). */
   inline: boolean;
+  /** Prüfwert der Bytes (Dubletten im Verlauf, Auswahl beim Übernehmen). */
+  hash: string;
 };
 
 export type ParsedMailMessage = {
   messageId: string | null;
+  inReplyTo: string | null;
+  references: string[];
   subject: string;
   from: MailAddress[];
   to: MailAddress[];
@@ -79,10 +84,13 @@ export async function parseMailSource(source: Buffer, opts: { withContent?: bool
       contentType: cleanHeader(a.contentType, 200).toLowerCase() || "application/octet-stream",
       size: a.size ?? a.content?.length ?? 0,
       inline: a.contentDisposition === "inline" || Boolean(a.related),
+      hash: attachmentHash(a.content ?? Buffer.alloc(0)),
     }),
   );
   const result: ParsedMailMessage = {
     messageId: cleanMessageId(parsed.messageId),
+    inReplyTo: parseReferenceIds(parsed.inReplyTo)[0] ?? null,
+    references: parseReferenceIds(parsed.references),
     subject: cleanHeader(parsed.subject ?? "", SUBJECT_MAX),
     from: addressesOf(parsed.from),
     to: addressesOf(parsed.to),
@@ -103,12 +111,19 @@ export type MailHeaderSummary = {
   messageId: string | null;
   subject: string;
   from: MailAddress[];
+  /** Empfänger (begrenzt) — für die Teilnehmer eines Verlaufs. */
+  to: MailAddress[];
+  cc: MailAddress[];
+  inReplyTo: string | null;
+  references: string[];
   date: Date | null;
   /** Grobe Schätzung aus dem Content-Type der Mail (multipart/mixed). */
   hasAttachments: boolean;
 };
 
-/** Nur die Kopfzeilen (Liste): Absender, Betreff, Datum, Message-ID, Anhänge-Zeichen. */
+export const EMPTY_HEADER_SUMMARY: MailHeaderSummary = { messageId: null, subject: "", from: [], to: [], cc: [], inReplyTo: null, references: [], date: null, hasAttachments: false };
+
+/** Nur die Kopfzeilen (Liste): Absender, Empfänger, Betreff, Datum, Message-ID, Verweise, Anhänge-Zeichen. */
 export async function parseMailHeaders(headers: Buffer): Promise<MailHeaderSummary> {
   // Leerzeile anhängen: mailparser erwartet das Ende des Kopfs.
   const parsed = await simpleParser(Buffer.concat([headers, Buffer.from("\r\n\r\n")]), PARSER_OPTIONS);
@@ -118,6 +133,10 @@ export async function parseMailHeaders(headers: Buffer): Promise<MailHeaderSumma
     messageId: cleanMessageId(parsed.messageId),
     subject: cleanHeader(parsed.subject ?? "", SUBJECT_MAX),
     from: addressesOf(parsed.from, 3),
+    to: addressesOf(parsed.to, 10),
+    cc: addressesOf(parsed.cc, 10),
+    inReplyTo: parseReferenceIds(parsed.inReplyTo)[0] ?? null,
+    references: parseReferenceIds(parsed.references),
     date: parsed.date && !Number.isNaN(parsed.date.getTime()) ? parsed.date : null,
     hasAttachments: /^multipart\/mixed\b/i.test(type.trim()),
   };

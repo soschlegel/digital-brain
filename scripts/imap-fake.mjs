@@ -176,10 +176,67 @@ export function e2eMailboxes() {
 export const E2E_MAIL_USER2 = "arbeit@example.test";
 export const E2E_MAIL_PASSWORD2 = "app-passwort-arbeit";
 export const E2E_MAIL_SUBJECT_WORK = "Angebot Fenstertausch";
+export const E2E_MAIL_SUBJECT_THREAD = "Jahresabrechnung 2025";
+export const THREAD_ATTACHMENT_NAME = "jahresabrechnung-2025.pdf";
+export const THREAD_CORRECTION_NAME = "heizkosten-korrektur.pdf";
+
+/**
+ * Ein Verlauf aus drei Mails (Antworten mit In-Reply-To/References und
+ * zitiertem Vortext), in dem dieselbe PDF in jeder Mail erneut mitkommt und
+ * die letzte Mail eine zweite Datei bringt — für Verlaufsbildung und
+ * Dubletten der Anhänge. `prefix` macht die Message-IDs je Test eindeutig;
+ * `me` ist die Adresse des Postfachs.
+ */
+export function buildThreadMails({ prefix = "ja", me = "postfach@example.test", subject = E2E_MAIL_SUBJECT_THREAD } = {}) {
+  const pdf = Buffer.from("%PDF-1.4\n% Schein-PDF Jahresabrechnung\n%%EOF\n");
+  const correction = Buffer.from("%PDF-1.4\n% Schein-PDF Korrektur Heizkosten\n%%EOF\n");
+  const verwaltung = "Hausverwaltung Beispiel <verwaltung@example.org>";
+  const id = (n) => `<${prefix}-${n}@example.org>`;
+  const first = buildMail({
+    subject,
+    from: verwaltung,
+    to: me,
+    messageId: id(1),
+    text: "Guten Tag,\r\n\r\nanbei die Jahresabrechnung 2025.\r\nBitte bis Monatsende prüfen.\r\n",
+    attachments: [{ filename: THREAD_ATTACHMENT_NAME, contentType: "application/pdf", content: pdf }],
+    date: new Date("2026-11-20T09:00:00Z"),
+  });
+  const reply = buildMail({
+    subject: `AW: ${subject}`,
+    from: `Anna Beispiel <${me}>`,
+    to: verwaltung,
+    messageId: id(2),
+    extraHeaders: [`In-Reply-To: ${id(1)}`, `References: ${id(1)}`],
+    text: "Danke, eine Frage zu den Heizkosten.\r\n\r\nAm 20.11.2026 um 10:00 schrieb Hausverwaltung Beispiel <verwaltung@example.org>:\r\n> Guten Tag,\r\n>\r\n> anbei die Jahresabrechnung 2025.\r\n> Bitte bis Monatsende prüfen.\r\n",
+    attachments: [{ filename: THREAD_ATTACHMENT_NAME, contentType: "application/pdf", content: pdf }],
+    date: new Date("2026-11-21T09:00:00Z"),
+  });
+  const answer = buildMail({
+    subject: `AW: AW: ${subject}`,
+    from: verwaltung,
+    to: me,
+    messageId: id(3),
+    extraHeaders: [`In-Reply-To: ${id(2)}`, `References: ${id(1)} ${id(2)}`],
+    text: "Die Heizkosten sind korrigiert, siehe Anhang.\r\n\r\nAm 21.11.2026 um 10:00 schrieb Anna Beispiel:\r\n> Danke, eine Frage zu den Heizkosten.\r\n",
+    attachments: [
+      { filename: THREAD_ATTACHMENT_NAME, contentType: "application/pdf", content: pdf },
+      { filename: THREAD_CORRECTION_NAME, contentType: "application/pdf", content: correction },
+    ],
+    date: new Date("2026-11-22T09:00:00Z"),
+  });
+  return { first, reply, answer, later: (n = 4) => buildMail({ subject: `AW: ${subject}`, from: verwaltung, to: me, messageId: id(n), extraHeaders: [`In-Reply-To: ${id(3)}`, `References: ${id(1)} ${id(2)} ${id(3)}`], text: "Nachtrag: Die Frist verlängert sich.\r\n", date: new Date("2026-11-25T09:00:00Z") }) };
+}
+
 export function e2eMailboxes2() {
+  const thread = buildThreadMails({ prefix: "e2e-ja", me: E2E_MAIL_USER2 });
   return {
     INBOX: [],
-    Brain: [buildMail({ subject: E2E_MAIL_SUBJECT_WORK, from: "Fensterbau Beispiel <angebot@example.org>", text: "Anbei unser Angebot.", date: new Date("2026-12-03T08:00:00Z") })],
+    Brain: [
+      buildMail({ subject: E2E_MAIL_SUBJECT_WORK, from: "Fensterbau Beispiel <angebot@example.org>", text: "Anbei unser Angebot.", date: new Date("2026-12-03T08:00:00Z") }),
+      thread.first,
+      thread.reply,
+      thread.answer,
+    ],
   };
 }
 
@@ -506,6 +563,13 @@ export async function startImapFake({ users = {}, uidValidity = 4711, noselect =
       const uid = nextUid++;
       acc.boxes.get(boxName).push({ uid, raw, date: new Date(), seen: false });
       return uid;
+    },
+    /** Mail wieder herausnehmen (Tests räumen hinter `addMail` auf). */
+    removeMail(name, boxName, uid) {
+      const mails = accounts.get(name)?.boxes.get(boxName);
+      if (!mails) return;
+      const i = mails.findIndex((m) => m.uid === uid);
+      if (i >= 0) mails.splice(i, 1);
     },
     /** Gelesen-Markierungen (nur zur Prüfung: die App darf keine setzen). */
     seenCount() {

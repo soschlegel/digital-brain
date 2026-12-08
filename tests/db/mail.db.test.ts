@@ -5,11 +5,14 @@
  * fehlerhaft blockiert die anderen nicht, Entfernen eines lässt die anderen
  * unberührt), Ordner/Labels, Liste mit derselben Mail in zwei Labels,
  * Übernahme aus beiden Postfächern mit Rechten, doppelte Übernahme, fremder
- * Nutzer/Admin sieht nichts, API-Key nicht. Und: Die App ändert am Postfach nichts.
+ * Nutzer/Admin sieht nichts, API-Key nicht. Verläufe: ein Eintrag über
+ * mehrere Ordner, Schalter je Person, Ansicht mit Zitaten und Anhängen ohne
+ * Dubletten, Übernahme des ganzen Verlaufs, „neue Mails hinzufügen“, frühere
+ * Einzel-Übernahme. Und: Die App ändert am Postfach nichts.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { buildMail, startImapFake } from "../../scripts/imap-fake.mjs";
+import { buildMail, buildThreadMails, E2E_MAIL_SUBJECT_THREAD, startImapFake, THREAD_ATTACHMENT_NAME, THREAD_CORRECTION_NAME } from "../../scripts/imap-fake.mjs";
 import type { Actor } from "@/lib/access";
 import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -28,8 +31,10 @@ import {
 import { resetMailCache } from "@/lib/mail/cache";
 import { MailError } from "@/lib/mail/errors";
 import { importMail } from "@/lib/mail/import";
-import { getInboxMessage, listInbox } from "@/lib/mail/inbox";
+import { getInboxMessage, getInboxThread, listInbox } from "@/lib/mail/inbox";
 import { MAIL_INBOX_ENABLED_KEY, isMailInboxEnabled, setMailInboxEnabled } from "@/lib/mail/settings";
+import { QUOTE_OMITTED_NOTE } from "@/lib/mail/text";
+import { getMailThreads, setMailThreads } from "@/lib/preferences/service";
 import { prisma } from "@/lib/prisma";
 import { resetRateLimits } from "@/lib/rate-limit";
 
@@ -50,6 +55,11 @@ const invoice = buildMail({
 });
 const invitation = buildMail({ subject: "Einladung", text: "Elternabend am Montag.", date: new Date("2026-12-01T10:00:00Z") });
 const offer = buildMail({ subject: "Angebot", text: "Unser Angebot.", date: new Date("2026-12-03T10:00:00Z") });
+// Drittes Konto mit einem Verlauf aus drei Mails über zwei Ordner (Antwort in „Brain/Gesendet“).
+const THREAD_USER = "verlauf@example.org";
+const THREAD_PASSWORD = "verlauf-passwort";
+const thread = buildThreadMails({ prefix: "db-ja", me: THREAD_USER });
+const unrelated = buildMail({ subject: "Rechnung", from: "Verwaltung <verwaltung@example.org>", to: THREAD_USER, text: "Monatsrechnung.", date: new Date("2026-11-23T09:00:00Z") });
 
 const deps = () => ({ override: { host: "127.0.0.1", port: fake.port, ca: fake.ca } });
 const input = (over: Partial<{ id: string; label: string; host: string; port: number; username: string; password: string }> = {}) => ({
@@ -81,6 +91,7 @@ describe.skipIf(!hasTestDb)("Posteingang mit Datenbank", () => {
           mailboxes: { Brain: [invitation, invoice], "Brain/Rechnungen": [invoice], Archiv: [], "[Gmail]": [], "[Gmail]/Alle Nachrichten": [invitation, invoice] },
         },
         [WORK_USER]: { password: WORK_PASSWORD, mailboxes: { Brain: [offer] } },
+        [THREAD_USER]: { password: THREAD_PASSWORD, mailboxes: { Brain: [thread.first, unrelated, thread.answer], "Brain/Gesendet": [thread.reply] } },
       },
       noselect: ["[Gmail]"],
     });
@@ -351,5 +362,165 @@ describe.skipIf(!hasTestDb)("Posteingang mit Datenbank", () => {
     for (let i = 0; i < 10; i++) await saveMailAccount(actor, input({ username: `rate${i}@example.org`, password: "falsch" }), deps()).catch(() => undefined);
     const err = await saveMailAccount(actor, input(), deps()).catch((e) => e);
     expect((err as MailError).kind).toBe("busy");
+  });
+
+  /** Nutzer mit dem Verlaufs-Postfach, „Brain“ samt Unterordnern gewählt. */
+  async function threadUser(): Promise<{ actor: Actor; id: string }> {
+    const { actor } = await makeUser();
+    const r = await saveMailAccount(actor, input({ label: "Verlauf", username: THREAD_USER, password: THREAD_PASSWORD }), deps());
+    await setMailFolders(actor, r.account.id, [{ path: "Brain", subfolders: true }], deps());
+    return { actor, id: r.account.id };
+  }
+
+  it("Verlauf: ein Eintrag über zwei Ordner; Schalter „zusammenfassen“ je Person; flache Liste wie bisher", async () => {
+    const { actor } = await threadUser();
+    expect(await getMailThreads(actor.userId)).toBe(true);
+    const page = await listInbox(actor, {}, deps());
+    expect(page.threads).toBe(true);
+    expect(page.items.map((i) => [i.subject, i.count])).toEqual([
+      ["Rechnung", 1],
+      [E2E_MAIL_SUBJECT_THREAD, 3],
+    ]);
+    expect(page.total).toBe(2);
+    expect(page.mailCount).toBe(4);
+    const t = page.items[1];
+    expect(t.folders.sort()).toEqual(["Brain", "Brain/Gesendet"]);
+    expect(t.hasAttachments).toBe(true);
+    expect(t.senders).toEqual(["Hausverwaltung Beispiel", "Anna Beispiel"]);
+    expect(t.importState).toBe("none");
+    // Filter nach dem Ordner der Antwort zeigt den ganzen Verlauf.
+    const filtered = await listInbox(actor, { account: t.accountId, folder: "Brain/Gesendet" }, deps());
+    expect(filtered.items.map((i) => i.count)).toEqual([3]);
+
+    expect(await setMailThreads(actor, false)).toBe(false);
+    const flat = await listInbox(actor, {}, deps());
+    expect(flat.threads).toBe(false);
+    expect(flat.items.map((i) => i.subject)).toEqual(["Rechnung", `AW: AW: ${E2E_MAIL_SUBJECT_THREAD}`, `AW: ${E2E_MAIL_SUBJECT_THREAD}`, E2E_MAIL_SUBJECT_THREAD]);
+    expect(flat.items.every((i) => i.count === 1)).toBe(true);
+    // Andere Person: weiter Standard „an“; API-Keys dürfen den Schalter nicht stellen.
+    const { actor: other } = await makeUser();
+    expect(await getMailThreads(other.userId)).toBe(true);
+    const keyActor: Actor = { kind: "apiKey", userId: actor.userId, userRole: "USER", apiKeyId: "k", scopes: [] };
+    await expect(setMailThreads(keyActor, true)).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(fake.writes).toEqual([]);
+  });
+
+  it("Verlauf ansehen: chronologisch, Zitate erkannt, Anhänge aller Mails ohne Dubletten; nur eigenes Postfach", async () => {
+    const { actor } = await threadUser();
+    const t = (await listInbox(actor, {}, deps())).items.find((i) => i.count === 3)!;
+    const view = await getInboxThread(actor, t.ref, {}, deps());
+    expect(view.subject).toBe(E2E_MAIL_SUBJECT_THREAD);
+    expect(view.mails.map((m) => m.state)).toEqual(["loaded", "loaded", "loaded"]);
+    expect(view.mails.map((m) => m.folder)).toEqual(["Brain", "Brain/Gesendet", "Brain"]);
+    const newest = view.mails[2];
+    expect(newest.body).toBe("Die Heizkosten sind korrigiert, siehe Anhang.");
+    expect(newest.quoted).toContain("> Danke, eine Frage zu den Heizkosten.");
+    expect(view.mails[0].quoted).toBeNull();
+    expect(view.attachments.map((a) => [a.name, a.occurrences])).toEqual([
+      [THREAD_ATTACHMENT_NAME, 3],
+      [THREAD_CORRECTION_NAME, 1],
+    ]);
+    expect(view.participants.map((p) => p.address)).toEqual(expect.arrayContaining(["verwaltung@example.org", THREAD_USER]));
+    const { actor: other } = await makeUser();
+    await expect(getInboxThread(other, t.ref, {}, deps())).rejects.toBeInstanceOf(NotFoundError);
+    expect(fake.writes).toEqual([]);
+    expect(fake.seenCount()).toBe(0);
+  });
+
+  it("Verlauf übernehmen: EINE Notiz, Anhang nur einmal; doppelt; neue Mail → „teilweise“, an die Notiz anhängen", async () => {
+    const { user: owner } = await makeUser();
+    const project = await makeProject(owner.id, ["post"]);
+    const topic = project.topics[0];
+    const { actor } = await threadUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: actor.userId, role: "EDITOR" } });
+    const target = `${project.id}:${topic.id}`;
+    const t = (await listInbox(actor, {}, deps())).items.find((i) => i.count === 3)!;
+    const view = await getInboxThread(actor, t.ref, {}, deps());
+
+    // Ohne Schreibrecht am Ziel: nichts entsteht.
+    const { user: stranger } = await makeUser();
+    const foreign = await makeProject(stranger.id);
+    await expect(importMail(actor, { ref: t.ref, target: foreign.id }, deps())).rejects.toBeInstanceOf(NotFoundError);
+
+    const r = await importMail(actor, { ref: t.ref, target, attachments: view.attachments.map((a) => a.hash) }, deps());
+    expect(r.status).toBe("imported");
+    if (r.status !== "imported") return;
+    expect(r.mails).toBe(3);
+    expect(r.fileIds).toHaveLength(2);
+    const files = await prisma.fileEntry.findMany({ where: { id: { in: r.fileIds } }, select: { name: true, folder: true } });
+    expect(files.map((f) => f.name).sort()).toEqual([THREAD_ATTACHMENT_NAME, THREAD_CORRECTION_NAME].sort());
+    expect(files.every((f) => f.folder === "E-Mail-Anhänge")).toBe(true);
+    const note = await prisma.note.findUniqueOrThrow({ where: { id: r.noteId } });
+    expect(note.title).toBe(E2E_MAIL_SUBJECT_THREAD);
+    expect(note.content).toContain("**Mails:** 3");
+    expect(note.content).toContain("**Zeitraum:** `20.11.2026, 10:00` – `22.11.2026, 10:00`");
+    expect(note.content).toContain("anbei die Jahresabrechnung 2025.");
+    expect(note.content).toContain("Danke, eine Frage zu den Heizkosten.");
+    expect(note.content).toContain(QUOTE_OMITTED_NOTE);
+    // Der Vortext steht nur einmal (in der ersten Mail), nicht als Zitat wiederholt.
+    expect(note.content.match(/Bitte bis Monatsende prüfen/g)).toHaveLength(1);
+    expect(note.content.indexOf("anbei die Jahresabrechnung")).toBeLessThan(note.content.indexOf("Die Heizkosten sind korrigiert"));
+    expect(await prisma.noteReference.count({ where: { noteId: note.id } })).toBe(2);
+    expect(await prisma.mailImport.count({ where: { userId: actor.userId, noteId: note.id } })).toBe(3);
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: "mail.import", userId: actor.userId } });
+    expect(audit.details).toMatchObject({ mails: 3, files: 2 });
+    expect(JSON.stringify(audit.details)).not.toContain("Jahresabrechnung");
+
+    expect((await listInbox(actor, { refresh: true }, deps())).items.find((i) => i.count === 3)?.importState).toBe("full");
+    expect(await importMail(actor, { ref: t.ref, target }, deps())).toEqual({ status: "duplicate", existing: [expect.objectContaining({ noteId: note.id })] });
+
+    // Eine neue Antwort kommt an: Eintrag „teilweise“, Übernahme fragt nach.
+    const uid = fake.addMail(THREAD_USER, "Brain", thread.later());
+    try {
+      const grown = (await listInbox(actor, { refresh: true }, deps())).items.find((i) => i.subject === E2E_MAIL_SUBJECT_THREAD)!;
+      expect(grown.count).toBe(4);
+      expect(grown.importState).toBe("partial");
+      expect(grown.imported?.noteId).toBe(note.id);
+      expect(await importMail(actor, { ref: grown.ref, target }, deps())).toEqual({ status: "partial", existing: [expect.objectContaining({ noteId: note.id })], newMails: 1 });
+
+      // An eine fremde bzw. unbeteiligte Notiz wird nicht angehängt.
+      const otherNote = await prisma.note.create({ data: { projectId: project.id, topicId: topic.id, title: "Andere", content: "", version: 1, createdById: owner.id, updatedById: owner.id } });
+      await expect(importMail(actor, { ref: grown.ref, mode: "append", noteId: otherNote.id }, deps())).rejects.toBeInstanceOf(ValidationError);
+
+      const added = await importMail(actor, { ref: grown.ref, mode: "append", noteId: note.id, attachments: view.attachments.map((a) => a.hash) }, deps());
+      expect(added).toMatchObject({ status: "imported", mode: "append", noteId: note.id, mails: 1, fileIds: [] });
+      const after = await prisma.note.findUniqueOrThrow({ where: { id: note.id } });
+      expect(after.version).toBe(2);
+      expect(after.content.startsWith(note.content.trimEnd())).toBe(true);
+      expect(after.content).toContain("**Verlauf fortgesetzt:** 1 neue Mail");
+      expect(after.content).toContain("Nachtrag: Die Frist verlängert sich.");
+      expect(await prisma.noteVersion.count({ where: { noteId: note.id } })).toBe(2);
+      expect(await prisma.mailImport.count({ where: { userId: actor.userId, noteId: note.id } })).toBe(4);
+      expect((await listInbox(actor, { refresh: true }, deps())).items.find((i) => i.count === 4)?.importState).toBe("full");
+      // Nichts mehr neu: Anhängen meldet „schon übernommen“.
+      expect((await importMail(actor, { ref: grown.ref, mode: "append", noteId: note.id }, deps())).status).toBe("duplicate");
+      // Ausdrücklich als neue Notiz: ganzer Verlauf noch einmal.
+      const again = await importMail(actor, { ref: grown.ref, target, again: true }, deps());
+      expect(again).toMatchObject({ status: "imported", mode: "new", mails: 4 });
+    } finally {
+      fake.removeMail(THREAD_USER, "Brain", uid);
+    }
+    expect(fake.writes).toEqual([]);
+    expect(fake.seenCount()).toBe(0);
+  });
+
+  it("früher einzeln übernommene Mail: Verlauf erscheint „teilweise übernommen“, neue Mails lassen sich anhängen", async () => {
+    const { user: owner } = await makeUser();
+    const project = await makeProject(owner.id);
+    const { actor } = await threadUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: actor.userId, role: "EDITOR" } });
+    const t = (await listInbox(actor, {}, deps())).items.find((i) => i.count === 3)!;
+    const view = await getInboxThread(actor, t.ref, {}, deps());
+    // Einzelne Mail (Kennung wie vor den Verläufen) übernehmen.
+    const single = await importMail(actor, { ref: view.mails[0].ref, target: project.id, attachments: [0] }, deps());
+    expect(single).toMatchObject({ status: "imported", mails: 1 });
+    if (single.status !== "imported") return;
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: single.noteId } })).content).toContain("**Von:** Hausverwaltung Beispiel");
+    const listed = (await listInbox(actor, { refresh: true }, deps())).items.find((i) => i.count === 3)!;
+    expect(listed.importState).toBe("partial");
+    const added = await importMail(actor, { ref: listed.ref, mode: "append", noteId: single.noteId, attachments: view.attachments.map((a) => a.hash) }, deps());
+    // Die PDF kam schon mit der ersten Mail — nur die Korrektur ist neu.
+    expect(added).toMatchObject({ status: "imported", mode: "append", mails: 2 });
+    if (added.status === "imported") expect((await prisma.fileEntry.findMany({ where: { id: { in: added.fileIds } } })).map((f) => f.name)).toEqual([THREAD_CORRECTION_NAME]);
   });
 });

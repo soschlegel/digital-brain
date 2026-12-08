@@ -12,6 +12,28 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Behoben: In „Neuigkeiten“ standen Sternchen im Text.** Hervorhebungen
   erscheinen jetzt fett, wie sie gemeint sind.
 
+## 2026-12-10.2 — Posteingang: E-Mail-Verläufe als ein Eintrag
+
+- **Neu: Verläufe.** Antworten und Weiterleitungen zu einer Mail stehen im
+  Posteingang als **ein Eintrag** mit Betreff, Absendern, Datum der jüngsten
+  Mail und der Zahl der Mails, auch wenn sie in verschiedenen Ordnern bzw.
+  Labels liegen. Mit **Verläufe zusammenfassen: an/aus** bekommst du auf
+  Wunsch wieder die Liste aller einzelnen Mails; die App merkt sich das.
+- **Verlauf lesen.** Die jüngste Mail steht oben, die älteren darunter zum
+  Aufklappen. Zitierter Text aus der vorigen Mail ist eingeklappt. Die
+  Anhänge aller Mails stehen gesammelt da; dieselbe Datei, die in mehreren
+  Mails steckt, nur einmal. Vermutliche Signaturbilder und Logos sind beim
+  Übernehmen zuerst abgewählt.
+- **Verlauf übernehmen.** Der ganze Verlauf wird **eine Notiz**: die Mails
+  der Reihe nach, jede mit Datum und Absender, ohne wiederholte Zitate, die
+  Anhänge je einmal als Dateien.
+- **Neue Mails nachtragen.** Kommt zu einem übernommenen Verlauf eine neue
+  Antwort, steht in der Liste **teilweise übernommen**. **Neue Mails zur
+  Notiz hinzufügen** hängt sie an die vorhandene Notiz an (als neue
+  Version); alternativ entsteht eine neue Notiz.
+- **Betrieb:** Eine Datenbank-Migration läuft beim Update von selbst
+  (eine neue Spalte für die persönliche Einstellung). Keine neuen Variablen.
+
 ## 2026-12-10.1 — YouTube-Untertitel als Transkript
 
 - **Neu: Transkript für YouTube-Links.** Ist ein gespeicherter Link ein

@@ -10,7 +10,13 @@ import { listInbox, type InboxPage } from "@/lib/mail/inbox";
 import { isMailInboxEnabled } from "@/lib/mail/settings";
 import { formatBytes, formatMailDate } from "@/lib/mail/text";
 
-import { refreshInboxAction } from "./actions";
+import { refreshInboxAction, setMailThreadsAction } from "./actions";
+
+/** Absender eines Verlaufs gekürzt: die ersten drei, dann „+ n“. */
+function sendersLabel(senders: string[]): string {
+  if (senders.length <= 3) return senders.join(", ");
+  return `${senders.slice(0, 3).join(", ")} + ${senders.length - 3}`;
+}
 
 export const metadata: Metadata = { title: "Posteingang" };
 
@@ -98,7 +104,11 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
         <span className="text-sm">
           {inbox ? (
             <>
-              {inbox.total === 1 ? "1 Mail" : `${inbox.total} Mails`}
+              {inbox.total === inbox.mailCount
+                ? inbox.total === 1
+                  ? "1 Mail"
+                  : `${inbox.total} Mails`
+                : `${inbox.total === 1 ? "1 Eintrag" : `${inbox.total} Einträge`} (${inbox.mailCount} Mails)`}
               {oldest && <> · Stand {oldest.toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" })}</>}
             </>
           ) : null}
@@ -108,6 +118,14 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
             Aktualisieren
           </button>
         </form>
+        {inbox && (
+          <form action={setMailThreadsAction}>
+            <input type="hidden" name="on" value={inbox.threads ? "0" : "1"} />
+            <button type="submit" className="btn" aria-pressed={inbox.threads} data-testid="mail-threads-toggle">
+              Verläufe zusammenfassen: {inbox.threads ? "an" : "aus"}
+            </button>
+          </form>
+        )}
         <Link href="/einstellungen/posteingang" className="link text-sm">
           Postfächer
         </Link>
@@ -186,12 +204,20 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
       {inbox && inbox.items.length > 0 && (
         <ul className="card flex flex-col divide-y divide-line p-0" data-testid="mail-list">
           {inbox.items.map((m) => {
-            const sender = m.from[0] ? m.from[0].name || m.from[0].address : "(unbekannt)";
+            const sender = m.count > 1 ? sendersLabel(m.senders) : m.from[0] ? m.from[0].name || m.from[0].address : "(unbekannt)";
             return (
               <li key={m.ref} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4" data-testid="mail-item">
                 <Link href={`/posteingang/${m.ref}`} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center hover:underline">
-                  <span className="truncate font-medium" data-testid="mail-item-subject">
-                    {m.subject || "(ohne Betreff)"}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium" data-testid="mail-item-subject">
+                      {m.subject || "(ohne Betreff)"}
+                    </span>
+                    {m.count > 1 && (
+                      <span className="shrink-0 rounded bg-bg px-1.5 text-xs font-medium text-ink" title={`Verlauf mit ${m.count} Mails`} data-testid="mail-item-count">
+                        {m.count}
+                        {m.omitted > 0 ? "+" : ""}
+                      </span>
+                    )}
                   </span>
                   <span className="truncate text-sm text-muted">{sender}</span>
                   <span className="truncate text-xs text-muted">
@@ -212,8 +238,12 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
                   <span>{formatMailDate(m.date)}</span>
                   <span>{formatBytes(m.size)}</span>
                   {m.imported && (
-                    <Link href={`/verweis/notiz/${encodeURIComponent(m.imported.noteId)}`} className="rounded bg-accent-50 px-1.5 py-0.5 text-accent-700 hover:underline" data-testid="mail-item-imported">
-                      übernommen → Notiz
+                    <Link
+                      href={`/verweis/notiz/${encodeURIComponent(m.imported.noteId)}`}
+                      className="rounded bg-accent-50 px-1.5 py-0.5 text-accent-700 hover:underline"
+                      data-testid={m.importState === "partial" ? "mail-item-partial" : "mail-item-imported"}
+                    >
+                      {m.importState === "partial" ? "teilweise übernommen (neue Mails)" : "übernommen → Notiz"}
                     </Link>
                   )}
                 </span>
