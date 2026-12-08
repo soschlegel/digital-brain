@@ -47,6 +47,16 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   Liste nur Minuten im Arbeitsspeicher, Übernommenes als Notiz, Prüfwert der
   Message-ID —, wer es sieht, Löschen;
   [posteingang.md](posteingang.md)). Seit Fassung 5 vom 07.12.2026.
+- **Öffentliche Teilen-Links** (`publicShares`, aus `isPublicSharingEnabled`):
+  Nur eingeschaltet ein eigener Abschnitt — was je Link gespeichert wird
+  (Inhalt, Ersteller, Zeiten, Passwort nur als Prüfwert, nie die Adresse),
+  was Abrufende hinterlassen (Zeitpunkt und Zähler, keine IP beim Link; IP nur
+  kurz für Begrenzungen und in technischen Protokollen von Server bzw.
+  Reverse-Proxy; Zugangs-Cookie höchstens zwei Stunden), keine Inhalte
+  Dritter, wann ein Link endet, Löschen 30 Tage nach Ende. Dazu ein Punkt in
+  den Nutzungsbedingungen („Deine Inhalte“). Die Seite `/s/…` verlinkt die
+  Datenschutzerklärung ([teilen-links.md](teilen-links.md)). Seit Fassung 7
+  vom 08.12.2026.
 - Der Abschnitt „Google Kalender“ erscheint nur, wenn das direkte Eintragen
   eingeschaltet ist. Er enthält die Zusage zur eingeschränkten Nutzung der
   über Google-Schnittstellen erhaltenen Daten (Limited Use), die Google für
@@ -78,7 +88,7 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
 `lib/settings/operator.ts`, `lib/auth/auth.ts` (`configuredProviders`),
 `lib/calendar/google/config.ts` (`googleCalendarAvailability`),
 `lib/bookmarks/fetch-settings.ts` (`isBookmarkFetchEnabled`),
-`lib/mail/settings.ts` (`isMailInboxEnabled`),
+`lib/mail/settings.ts` (`isMailInboxEnabled`), `lib/shares/settings.ts` (`isPublicSharingEnabled`),
 `components/legal/legal-page.tsx`. Der Schalter für den Link-Abruf
 revalidiert das ganze Layout, die Seiten zeigen den neuen Stand sofort.
 
@@ -90,6 +100,8 @@ revalidiert das ganze Layout, die Seiten zeigen den neuen Stand sofort.
   Push-Dienst des Browsers immer genannt.
   Empfänger „KI-Auswertung“ nur mit Endpunkten, lokal und fremd getrennt.
   Posteingang (Empfänger und Abschnitt) nur bei eingeschaltetem Schalter.
+  Öffentliche Teilen-Links (Abschnitt, Nutzungsbedingungen) nur eingeschaltet.
+- `e2e/teilen-link.spec.ts`: Datenschutzerklärung nennt die Teilen-Links, wenn eingeschaltet.
 - `e2e/posteingang.spec.ts`: Datenschutzerklärung nennt den Posteingang nur eingeschaltet.
 - `e2e/llm.spec.ts`: Datenschutzerklärung nennt die KI-Auswertung, solange
   Endpunkte eingerichtet sind, ohne ihre Namen.

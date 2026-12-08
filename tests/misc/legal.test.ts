@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
+import { LEGAL_VERSION, privacySections, termsSections, type LegalContext } from "@/lib/legal/text";
 
 const base: LegalContext = { operator: { name: "", email: "", address: "" }, providers: ["GitHub", "Google"], googleCalendar: false, linkFetch: false };
 const flat = (s: ReturnType<typeof privacySections>) => s.flatMap((x) => [x.title, ...(x.paragraphs ?? []), ...(x.items ?? []), ...(x.after ?? [])]).join("\n");
@@ -98,5 +98,19 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(p).toContain("„Entfernen“ löscht diese Angaben des Postfachs");
     expect(p).toContain("bis zu fünf eigene Postfächer");
     expect(p).toContain("Bezeichnung");
+  });
+
+  it("Öffentliche Teilen-Links: nur eingeschaltet genannt — was gespeichert wird, was Abrufende hinterlassen, Ende", () => {
+    expect(privacySections(base).some((s) => s.title === "Öffentliche Teilen-Links")).toBe(false);
+    expect(flat(termsSections(base))).not.toContain("öffentlichen Link");
+    const s = flat([privacySections({ ...base, publicShares: true }).find((x) => x.title === "Öffentliche Teilen-Links")!]);
+    expect(s).toContain("ohne Konto lesen");
+    expect(s).toContain("Zeitpunkt und Zähler, keine IP-Adresse beim Link");
+    expect(s).toContain("Reverse-Proxys");
+    expect(s).toContain("höchstens zwei Stunden");
+    expect(s).toContain("Adresse selbst speichert die App nicht");
+    expect(s).toContain("30 Tage");
+    expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
+    expect(LEGAL_VERSION).toContain("Fassung 7");
   });
 });

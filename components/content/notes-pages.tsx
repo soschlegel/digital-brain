@@ -25,6 +25,8 @@ import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
+import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
+import { PublicShareBadge, PublicShareMenuSection } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
 import { serverCodeRenderer } from "./code-block-server";
@@ -125,6 +127,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   const href = noteHref(ctx.place, note.id);
   const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
   const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
+  const shareBadge = await publicShareBadge(ctx.actor, "NOTE", note.id);
+  const openShares = note.canEdit && shareBadge ? await countOpenPublicShares("NOTE", note.id) : 0;
   return (
     <article className="flex flex-col gap-3 sm:gap-4">
       {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
@@ -158,9 +162,11 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                     selectId="move-note-target"
                     labelHidden
                     referencesIntoCurrent={refsHere}
+                    publicShares={openShares}
                   />
                 </MoreMenuSection>
               )}
+              <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen.</p>
@@ -183,6 +189,9 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         <p className="text-xs text-muted" data-testid="note-meta">
           Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
         </p>
+        <div className="empty:hidden">
+          <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
+        </div>
       </div>
       {/* Am Handy steht die KI-Kurzfassung unter dem Text, sonst füllte sie den ersten Bildschirm. */}
       <div className="empty:hidden max-sm:order-1">

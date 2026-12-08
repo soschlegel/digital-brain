@@ -37,6 +37,12 @@ export class RateLimiter {
     return { ok: true };
   }
 
+  /** Wäre der nächste Zugriff schon über der Grenze? Zählt nichts. */
+  exceeded(key: string, rule: RateRule, now = Date.now()): boolean {
+    const entry = this.entries.get(key);
+    return Boolean(entry && entry.resetAt > now && entry.count >= rule.limit);
+  }
+
   private prune(now: number): void {
     for (const [k, v] of this.entries) if (v.resetAt <= now) this.entries.delete(k);
     while (this.entries.size >= MAX_TRACKED) {
@@ -105,6 +111,21 @@ export const RATE_RULES = {
   // zählt einmal, egal wie viele Postfächer —, „Aktualisieren“, Ordnerliste,
   // Mail öffnen, Übernehmen) — normale Bedienung erreicht das nicht.
   mailFetch: { limit: 60, windowMs: 5 * MINUTE },
+  // Öffentliche Teilen-Links (lib/shares/public.ts), alle je Client-Adresse
+  // bzw. je Link — ohne Anmeldung gibt es keinen Nutzer:
+  // - `shareView`: Abrufe der Seite und ihrer Dateien (ein Leser mit ein paar
+  //   Bildern bleibt weit darunter),
+  // - `shareMiss`: Abrufe unbekannter/ungültiger Links — wer Tokens rät, sieht
+  //   danach für den Rest des Fensters nur noch „nicht gefunden“, auch für
+  //   gültige (kein Unterschied im Antwortverhalten),
+  // - `sharePasswordLink`/`sharePasswordClient`: falsche Passwörter je Link und
+  //   je Absender; danach Wartezeit.
+  shareView: { limit: 240, windowMs: MINUTE },
+  shareMiss: { limit: 20, windowMs: 10 * MINUTE },
+  sharePasswordLink: { limit: 10, windowMs: 15 * MINUTE },
+  sharePasswordClient: { limit: 20, windowMs: 15 * MINUTE },
+  // Neue öffentliche Links je Nutzer (Web-Sitzung).
+  shareCreate: { limit: 30, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;
@@ -115,6 +136,12 @@ const limiter = new RateLimiter();
 export function checkRate(bucket: RateBucket, key: string, now = Date.now()): RateResult {
   if (!rateLimitEnabled()) return { ok: true };
   return limiter.hit(`${bucket}:${key}`, RATE_RULES[bucket], now);
+}
+
+/** Ist die Grenze schon erreicht (ohne zu zählen)? Für „erst prüfen, nur Fehlschläge zählen“. */
+export function rateExceeded(bucket: RateBucket, key: string, now = Date.now()): boolean {
+  if (!rateLimitEnabled()) return false;
+  return limiter.exceeded(`${bucket}:${key}`, RATE_RULES[bucket], now);
 }
 
 /** 429 mit Retry-After, oder null wenn erlaubt. */

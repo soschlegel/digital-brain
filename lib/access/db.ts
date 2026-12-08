@@ -14,8 +14,11 @@ import {
   canArchiveProject,
   canCreateTopic,
   canManageProject,
+  canManagePublicShare,
   canManageTopic,
+  canSharePublicly,
   canConfigureGithubBackup,
+  publicShareCreatorEntitled,
   canDeletePrivateProjectAsAdmin,
   canRunGithubBackup,
   canExportContent,
@@ -702,6 +705,97 @@ export async function githubBackupRunActor(configuredById: string | null, target
   const loaded = await loadProjectContext(actor, target.projectId);
   if (!loaded || !canConfigureGithubBackup(actor, loaded.ctx, target.topicId)) throw new AccessDeniedError(lost);
   return actor;
+}
+
+// ---------------------------------------------------------------------------
+// Öffentliche Teilen-Links (Regel 8, lib/shares)
+// ---------------------------------------------------------------------------
+
+export type PublicShareAccess = {
+  /** Wirksame Rolle am Ort (mindestens VIEWER, sonst NotFoundError). */
+  role: MemberRole;
+  /** Darf hier einen neuen öffentlichen Link anlegen (`canSharePublicly`). */
+  canShare: boolean;
+  archived: boolean;
+  isPrivate: boolean;
+  ctx: ProjectAccessContext;
+};
+
+/**
+ * Ort eines Inhalts für die Teilen-Funktion: Leserecht nötig (unsichtbar →
+ * 404); liefert, ob der Akteur hier teilen darf. Der Instanz-Schalter kommt
+ * vom Aufrufer (lib/shares/settings.ts — lib/access hängt von keinem
+ * Fachbereich ab).
+ */
+export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean }, db: Db = prisma): Promise<PublicShareAccess> {
+  const loaded = await loadProjectContext(actor, target.projectId, db);
+  if (!loaded) throw new NotFoundError();
+  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return {
+    role,
+    canShare: canSharePublicly(actor, loaded.ctx, target.topicId, opts),
+    archived: loaded.ctx.archived,
+    isPrivate: loaded.ctx.isPrivate,
+    ctx: loaded.ctx,
+  };
+}
+
+/** Anlegen eines öffentlichen Links; sonst 404 (unsichtbar), ArchivedProjectError bzw. 403 mit Grund. */
+export async function requirePublicShareCreator(actor: Actor, target: ContentTarget, opts: { enabled: boolean }): Promise<PublicShareAccess> {
+  if (actor.kind !== "session") throw new AccessDeniedError("Öffentliche Links lassen sich nur in der Web-Oberfläche anlegen, nicht mit einem API-Key.");
+  // Ausgeschaltet: wie „gibt es nicht“ — die Funktion ist dann unsichtbar.
+  if (!opts.enabled) throw new NotFoundError();
+  const access = await publicShareAccess(actor, target, opts);
+  if (access.archived) throw new ArchivedProjectError();
+  if (!access.canShare) {
+    throw new AccessDeniedError(
+      access.isPrivate ? "In einem privaten Projekt teilt nur der Eigentümer öffentlich." : "Öffentlich teilen darf, wer hier bearbeiten darf.",
+    );
+  }
+  return access;
+}
+
+/** Was zum Verwalten eines Links nötig ist. */
+export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
+
+/**
+ * Welche der Links darf der Akteur verwalten (ansehen mit Abrufzahlen,
+ * widerrufen)? Liefert die Teilmenge in gleicher Reihenfolge. Ein Kontext je
+ * Projekt; unbekannte Projekte fallen weg.
+ */
+export async function filterManageablePublicShares<T extends ManagedShareRef>(actor: Actor, shares: T[]): Promise<T[]> {
+  if (actor.kind !== "session" || shares.length === 0) return [];
+  const contexts = new Map<string, ProjectAccessContext | null>();
+  for (const projectId of new Set(shares.map((s) => s.projectId))) {
+    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
+  }
+  return shares.filter((s) => {
+    const ctx = contexts.get(s.projectId);
+    return ctx ? canManagePublicShare(actor, ctx, s) : false;
+  });
+}
+
+/** Einen Link verwalten; sonst NotFoundError (keine Auskunft, ob es ihn gibt). */
+export async function requirePublicShareManager(actor: Actor, share: ManagedShareRef): Promise<void> {
+  const ok = await filterManageablePublicShares(actor, [share]);
+  if (ok.length === 0) throw new NotFoundError("Link nicht gefunden.");
+}
+
+/**
+ * Darf der Ersteller den Link beim Abruf noch tragen (Regel 8,
+ * `publicShareCreatorEntitled`)? Für den öffentlichen Abruf ohne Akteur
+ * (lib/shares/public.ts): bewertet den ERSTELLER mit seinen Rechten jetzt —
+ * gelöscht oder gesperrt → nein.
+ */
+export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = prisma): Promise<boolean> {
+  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: { id: true, role: true, status: true } });
+  if (!creator) return false;
+  const actor: Actor = { kind: "session", userId: creator.id, userRole: creator.role };
+  const loaded = await loadProjectContext(actor, share.projectId, db);
+  if (!loaded) return false;
+  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, loaded.ctx, share.topicId);
 }
 
 /**

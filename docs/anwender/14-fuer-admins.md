@@ -151,6 +151,19 @@ Was du wissen solltest, bevor du einschaltest:
 
 Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte Verbindungen bleiben erhalten, werden aber nicht mehr benutzt.
 
+## Öffentliche Links
+
+Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für alle unsichtbar.
+
+Was du wissen solltest, bevor du einschaltest:
+
+- Teilen darf, wer den Inhalt bearbeiten darf. In privaten Projekten nur der Eigentümer — auch du als Admin nicht. KI-Assistenten (API-Keys) können nie teilen.
+- Die Seiten unter `/s/…` sind aus dem Internet erreichbar, sobald deine Installation es ist. Steht vor der App eine zusätzliche Anmeldung des Reverse-Proxys, musst du `/s/` dort ausnehmen.
+- Die Zugriffslogs deines Reverse-Proxys enthalten die vollständige Adresse eines Links — und damit sein Geheimnis. Schütze diese Logs oder kürze dort den Pfad (Betriebsdoku, Abschnitt Reverse-Proxy).
+- Die Datenschutzerklärung nennt die Funktion, solange sie eingeschaltet ist.
+
+Mit **Ausschalten** liefern sofort **alle** vorhandenen Links „Nicht gefunden“. Sie bleiben aber gespeichert: Schaltest du wieder ein, gelten sie wieder, sofern sie nicht abgelaufen oder widerrufen sind. Einzelne Links beendet man mit **Widerrufen**.
+
 ## KI-Endpunkte
 
 Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten und Inhalte zusammenfassen können (siehe [KI-Auswertung](18-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.

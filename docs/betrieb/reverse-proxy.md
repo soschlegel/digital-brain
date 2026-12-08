@@ -111,6 +111,39 @@ oder eine Zahl. Der frühere Name `GIT_TRUST_PROXY=1` wirkt weiter.
 `TRUST_PROXY` beeinflusst keine Weiterleitungen und keine Adressen; dafür
 gilt allein `PUBLIC_URL`.
 
+## Öffentliche Teilen-Links (/s/)
+
+Hat ein Admin unter **Verwaltung → Administration** die öffentlichen
+Teilen-Links eingeschaltet (Standard aus), sind diese Adressen **ohne
+Anmeldung** aus dem Internet erreichbar, sobald die Instanz es ist:
+
+| Pfad | Was |
+|---|---|
+| `/s/<token>` | Seite des geteilten Inhalts (oder dieselbe 404, wenn der Link nicht gilt) |
+| `/s/<token>/zugang` | Passwortformular (POST) |
+| `/s/<token>/datei/<id>` | Bilder und Anhänge der geteilten Notiz |
+
+Der Proxy braucht dafür **keine eigene Regel** — wer die App ins Internet
+stellt, stellt auch diese Seiten hinein. Wer die App bewusst nur im eigenen
+Netz oder hinter einer zusätzlichen Anmeldung des Proxys (Basic-Auth,
+Authelia o. Ä.) betreibt, muss `/s/` dort ausnehmen, sonst erreichen Dritte
+die Links nicht — oder lässt die Funktion aus.
+
+**Zugriffslogs:** Das `<token>` in der Adresse ist das Geheimnis des Links.
+Die Zugriffslogs des Proxys enthalten die vollständige Adresse samt Token
+(die App selbst protokolliert sie nicht). Empfehlung: Zugang zu diesen Logs
+beschränken und kurz aufbewahren, oder für `/s/` den Pfad im Log kürzen —
+nginx zum Beispiel mit einer eigenen `log_format`, die statt `$request` nur
+`$request_method` und einen festen Text schreibt, Caddy mit einem
+`log`-Filter (`uri replace`). Wer ein Token in einem Log findet, das nicht
+dorthin gehört: Link in der App widerrufen und neu anlegen.
+
+**Begrenzungen** zählen je Client-Adresse (Abrufe, unbekannte Links,
+Passwortversuche) — dafür `X-Forwarded-For` anhängen und `TRUST_PROXY`
+passend setzen (siehe oben). Ohne das teilen sich alle Abrufenden einen
+Zähler, und ein einzelner Ratender sperrte die Links für alle für bis zu
+zehn Minuten.
+
 ## Caddy
 
 Caddy holt das Zertifikat selbst, reicht WebSocket, `Host` und

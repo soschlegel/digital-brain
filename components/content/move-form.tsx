@@ -21,6 +21,8 @@ type Props = {
   includeCurrent?: boolean;
   /** Nur Notizen: Zahl der Verweise auf Inhalte des aktuellen Projekts. */
   referencesIntoCurrent?: number;
+  /** Notizen und Links: offene öffentliche Links (erlöschen beim Verschieben, Rückfrage nennt das). */
+  publicShares?: number;
   /** Nur Repos: Kurzname und Anfang der Clone-Adresse (ohne `/git/…`). */
   repo?: { slug: string; base: string };
   className?: string;
@@ -83,6 +85,7 @@ export function MoveForm(props: Props) {
           from: { projectId: props.current.projectId, projectName: props.current.projectName },
           to: { projectId: project.id, projectName: project.name, placeLabel: topicName ? `${project.name} › ${topicName}` : project.name },
           referencesIntoOld: props.referencesIntoCurrent,
+          publicShares: props.publicShares,
           newCloneUrl: props.repo ? `${props.repo.base}/git/${project.slug}/${props.repo.slug}.git` : undefined,
         });
       }}

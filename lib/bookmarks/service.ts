@@ -26,6 +26,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
+import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
 
@@ -290,6 +291,7 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
 export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<void> {
   const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
   await prisma.$transaction(async (tx) => {
+    await auditPublicSharesOnDelete(tx, "BOOKMARK", bookmark.id, actor);
     await tx.bookmark.delete({ where: { id: bookmark.id } });
     await removeIndex("BOOKMARK", bookmark.id, tx);
     await audit({ actor, action: "bookmark.delete", ...auditBase(bookmark), details: { title: bookmark.title, url: bookmark.url } }, tx);
@@ -331,6 +333,8 @@ export async function moveBookmark(
     await lockAtPlace(tx, "bookmark", bookmark.id, from, opts);
     const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
     await moveIndex("BOOKMARK", bookmark.id, to, tx);
+    // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
+    await endPublicSharesOnMove(tx, "BOOKMARK", bookmark.id, actor);
     await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to) }, tx);
     await publishBookmarkMoved(bookmark.id, from, b, tx);
     return b;

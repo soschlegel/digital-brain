@@ -39,6 +39,11 @@ die Ziele zu.
   `hinweis=schon` (nur dieser feste Wert) zeigt „war hier schon gespeichert“
   (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
 - Kontexthilfe: `HelpLink to="links"` → `/hilfe/notizen#links-sammeln`.
+- **Öffentlich teilen** (nur bei eingeschalteter Funktion): wie bei Notizen
+  im Menü „Mehr“ → `/oeffentlich-teilen/link/<id>`, Etikett unter dem Stand.
+  Die öffentliche Seite zeigt nur Titel, Adresse (ohne Referrer) und
+  Beschreibung — **keinen** abgerufenen Seitentext: Er ist fremder Inhalt,
+  den der Ersteller nicht geprüft hat ([teilen-links.md](teilen-links.md)).
 
 **Darstellung und Sicherheit:** Externe Adressen öffnen mit
 `target="_blank" rel="noopener noreferrer"`; der Host steht immer sichtbar

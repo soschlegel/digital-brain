@@ -24,6 +24,7 @@ bei ihren Bereichen:
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
 | KI-Endpunkte: nur Admin, Heimnetz-Adressen bewusst erlaubt, Schlüssel verschlüsselt, keine Werkzeuge fürs Modell, Ausgabe nie als HTML | [unten](#ausgehende-anfragen-an-ki-endpunkte), [llm.md](llm.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
+| Öffentliche Teilen-Links: Standard aus, Token nur als Hash, immer dieselbe 404, enger Lesepfad, Passwort mit Ratenbegrenzung, Dateien nur nach aktuellem Text, kein Referrer, `noindex` | [unten](#öffentliche-teilen-links), [teilen-links.md](teilen-links.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
 | Sicherung nach GitHub: nur feste GitHub-Hosts, nur private Repos, Token verschlüsselt und nie in URL oder Meldungen | [unten](#sicherung-nach-github), [github-sicherung.md](github-sicherung.md) |
@@ -37,7 +38,10 @@ der Anfrage mit (Next.js hängt die Nonce an seine Skripte) und auf der
 Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,
 `robots.txt` und die PWA-Dateien (`/manifest.webmanifest`, `/sw.js`,
 `/offline.html`, `/icons/…`; ohne Nutzerdaten, siehe
-[mobil-pwa.md](mobil-pwa.md)). Dazu:
+[mobil-pwa.md](mobil-pwa.md)), die Rechtstexte und — eng — die Seite
+öffentlicher Teilen-Links `/s/<token>` (ein Segment; ihre Unterpfade
+`…/datei/<id>` und `…/zugang` sind Route-Handler mit eigenen Kopfzeilen und
+laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
 
 - `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
   (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
@@ -265,3 +269,23 @@ der App doch an Inhalte käme:
   Das gibt keinen Einblick in Inhalte, wirkt aber auf die Nutzung (eine
   falsche Connector-Adresse würde neue Einrichtungen über einen fremden
   Server leiten).
+
+## Öffentliche Teilen-Links
+
+Erste Funktion, die Inhalte ohne Anmeldung ausliefert (Standard aus;
+Bedrohungen und Maßnahmen als Tabelle in [teilen-links.md](teilen-links.md)).
+Für die Kopfzeilen gilt:
+
+- Seite `/s/<token>`: dieselbe Seiten-CSP mit Nonce wie überall, **keine
+  Ausnahme** (Mermaid zeichnet wie in der App im Browser als Bild);
+  zusätzlich `Referrer-Policy: no-referrer` und `X-Robots-Tag: noindex,
+  nofollow` aus `next.config.mjs` (später eingetragen als der globale Wert
+  `same-origin`, deshalb gilt er), `<meta name="robots">`,
+  `<meta name="referrer">`; `Cache-Control` von Next.js mit `no-store`.
+- `/s/<token>/datei/<id>`: Rasterbilder inline mit
+  `default-src 'none'; … sandbox`, alles andere als Download
+  `application/octet-stream`; `nosniff`, `private, no-store`, `no-referrer`.
+- `/s/<token>/zugang`: nur POST, gleiche Herkunft, Weiterleitung 303 ohne
+  Inhalt.
+- Kein Service Worker auf `/s/`, kein Link zur Anmeldung, keine Inhalte
+  Dritter (externe Bilder werden nicht geladen).
