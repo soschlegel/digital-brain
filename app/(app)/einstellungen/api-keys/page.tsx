@@ -106,6 +106,11 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
                         Darf Topics anlegen
                       </p>
                     )}
+                    {k.repoWrite && (
+                      <p className="text-xs" data-testid="api-key-repo-write">
+                        Darf in Repos schreiben (Commits)
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
                     {!k.revokedAt && (

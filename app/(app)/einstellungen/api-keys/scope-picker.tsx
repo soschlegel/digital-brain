@@ -104,6 +104,23 @@ export function TopicCreateToggle({ id, checked = false }: { id: string; checked
   );
 }
 
+/** Schalter `repoWrite` (Standard aus): Key darf per MCP in Repos committen (Regel 5b). */
+export function RepoWriteToggle({ id, checked = false }: { id: string; checked?: boolean }) {
+  return (
+    <div>
+      <label className="flex items-center gap-2 text-sm" htmlFor={id}>
+        <input id={id} type="checkbox" name="repoWrite" value="on" defaultChecked={checked} />
+        Darf in Repos schreiben (Commits)
+      </label>
+      <p className="muted mt-1 text-xs">
+        Der KI-Assistent darf Dateien direkt in eigene Repos committen — nur dort, wo oben „Schreiben“ gewählt ist und du selbst
+        bearbeiten darfst; nie in Spiegel. Ohne diesen Schalter bleiben Repos für den Assistenten schreibgeschützt (git push mit
+        dem Key als Passwort geht unabhängig davon).
+      </p>
+    </div>
+  );
+}
+
 export function TransferSelect({ id, value = "NONE" }: { id: string; value?: TransferAccess }) {
   return (
     <div>

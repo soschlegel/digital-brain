@@ -6,6 +6,7 @@ import {
   atLeast,
   canAdministrate,
   canArchiveProject,
+  canCommitToRepo,
   canConfigureGithubBackup,
   canDeletePrivateProjectAsAdmin,
   canCreateProject,
@@ -21,6 +22,7 @@ import {
   effectiveProjectRole,
   effectiveTopicRole,
   memberContentRole,
+  keyMayCommitToRepos,
   keyMayCreateTopics,
   keyTopicCap,
   maxRole,
@@ -265,6 +267,62 @@ describe("Topics anlegen (enge Ausnahme von Regel 5)", () => {
     expect(keyMayCreateTopics(withSwitch(write))).toBe(true);
     expect(keyMayCreateTopics(withSwitch([{ topicId: T1, access: "WRITE" }]))).toBe(false);
     expect(keyMayCreateTopics(key(write))).toBe(false);
+  });
+});
+
+describe("Regel 5b: Commit in ein Repo per Key (enge Ausnahme)", () => {
+  const withRepoWrite = (scopes: KeyScope[], base: Actor = user(), on = true): Actor => ({
+    ...(key(scopes, base) as Extract<Actor, { kind: "apiKey" }>),
+    repoWrite: on,
+  });
+  const hosted = (topicId: string | null = null) => ({ kind: "HOSTED" as const, topicId });
+  const mirror = (topicId: string | null = null) => ({ kind: "MIRROR" as const, topicId });
+
+  it("Web-Sitzung: wie Push — EDITOR am Ort, nur HOSTED", () => {
+    expect(canCommitToRepo(user(), ctx({ projectRole: "EDITOR" }), hosted())).toBe(true);
+    expect(canCommitToRepo(user(), ctx({ projectRole: "VIEWER" }), hosted())).toBe(false);
+    expect(canCommitToRepo(user(), ctx({ projectRole: "EDITOR" }), mirror())).toBe(false);
+    expect(canCommitToRepo(owner, ctx(), hosted(T1))).toBe(true);
+  });
+
+  it("Key: Schalter + wirksam EDITOR + HOSTED + nicht archiviert — alles zugleich", () => {
+    const write: KeyScope[] = [{ projectId: P, access: "WRITE" }];
+    const editor = ctx({ projectRole: "EDITOR" });
+    expect(canCommitToRepo(withRepoWrite(write), editor, hosted())).toBe(true);
+    // ohne Schalter (auch nicht gesetzt) → nein, obwohl Push per Git-HTTP ginge
+    expect(canCommitToRepo(withRepoWrite(write, user(), false), editor, hosted())).toBe(false);
+    expect(canCommitToRepo(key(write), editor, hosted())).toBe(false);
+    // Schalter, aber nur READ-Scope → nein
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "READ" }]), editor, hosted())).toBe(false);
+    // Schalter + WRITE-Scope, Nutzer nur VIEWER → nein
+    expect(canCommitToRepo(withRepoWrite(write), ctx({ projectRole: "VIEWER" }), hosted())).toBe(false);
+    // Spiegel → nein
+    expect(canCommitToRepo(withRepoWrite(write), editor, mirror())).toBe(false);
+    // archiviert → nein, auch für den Eigentümer
+    expect(canCommitToRepo(withRepoWrite(write, owner), ctx({ archived: true }), hosted())).toBe(false);
+  });
+
+  it("Topic-Scope deckt Repos im Topic, nicht am Projekt; Projekt-Scope deckt alle Topics", () => {
+    const topicWrite = withRepoWrite([{ topicId: T1, access: "WRITE" }]);
+    const editor = ctx({ projectRole: "EDITOR" });
+    expect(canCommitToRepo(topicWrite, editor, hosted(T1))).toBe(true);
+    expect(canCommitToRepo(topicWrite, editor, hosted(T2))).toBe(false);
+    expect(canCommitToRepo(topicWrite, editor, hosted(null))).toBe(false);
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), editor, hosted(T2))).toBe(true);
+    // Topic-Rolle NONE schlägt die Projekt-Rolle (Regel 2)
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), ctx({ projectRole: "EDITOR", topics: { [T1]: "NONE" } }), hosted(T1))).toBe(false);
+    // fremdes Topic
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }]), editor, hosted("fremd"))).toBe(false);
+    // privates Projekt: Admin ohne Mitgliedschaft nicht
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }], admin), ctx({ isPrivate: true }), hosted())).toBe(false);
+    expect(canCommitToRepo(withRepoWrite([{ projectId: P, access: "WRITE" }], admin), ctx(), hosted())).toBe(true);
+  });
+
+  it("Werkzeugliste: Schalter und irgendein WRITE-Scope", () => {
+    expect(keyMayCommitToRepos(withRepoWrite([{ topicId: T1, access: "WRITE" }]))).toBe(true);
+    expect(keyMayCommitToRepos(withRepoWrite([{ projectId: P, access: "READ" }]))).toBe(false);
+    expect(keyMayCommitToRepos(key([{ projectId: P, access: "WRITE" }]))).toBe(false);
+    expect(keyMayCommitToRepos(user())).toBe(true);
   });
 });
 

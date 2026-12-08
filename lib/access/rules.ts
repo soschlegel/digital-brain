@@ -15,6 +15,9 @@
  *  5a. Einzige Ausnahme: Topics ANLEGEN per Key — nur mit eigenem Schalter
  *     am Key, WRITE-Scope am Projekt und Verwaltungsrecht des Nutzers
  *     (canCreateTopic).
+ *  5b. Zweite enge Ausnahme: per MCP in ein eigenes Repo COMMITTEN — nur
+ *     mit eigenem Schalter am Key, wirksam EDITOR am Ort, HOSTED, nicht
+ *     archiviert (canCommitToRepo).
  *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
  *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
  *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
@@ -225,6 +228,49 @@ export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean
 export function keyMayCreateTopics(actor: Actor): boolean {
   if (actor.kind === "session") return true;
   return actor.topicCreate === true && actor.scopes.some((s) => s.projectId !== undefined && s.access === "WRITE");
+}
+
+/** Art eines Repos, soweit für Rechte nötig (Spiegel sind immer schreibgeschützt). */
+export type RepoKindForAccess = "HOSTED" | "MIRROR";
+
+/**
+ * Regel 5b — Commit in ein Repo über die App (MCP `commit_repo_files`).
+ *
+ * Web-Sitzung: wie Push — wirksame Rolle am Ort mindestens EDITOR und ein
+ * eigenes Repo (HOSTED).
+ *
+ * Enge Ausnahme von Regel 5 für API-Keys (Wunsch des Eigentümers: ein
+ * Assistent soll erzeugten Code direkt ins Repo schreiben können statt nur
+ * als ZIP). Ein Key darf es nur, wenn ALLE gelten:
+ * - sein eigener Schalter `repoWrite` ist an (Standard aus),
+ * - die wirksame Rolle am Ort des Repos ist mindestens EDITOR — also
+ *   WRITE-Scope am Ort UND Bearbeitungsrecht des Nutzers,
+ * - das Repo ist HOSTED (kein Spiegel),
+ * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER).
+ * Ein Key OHNE Schalter darf weiterhin per Git-HTTP pushen (Regel 5): Der
+ * Schalter betrifft nur den Schreibweg über MCP, damit ein Modell, das einen
+ * gewöhnlichen Schreib-Key bedient, Repos nicht unbemerkt ändern kann.
+ */
+export function canCommitToRepo(
+  actor: Actor,
+  ctx: ProjectAccessContext,
+  repo: { kind: RepoKindForAccess; topicId: string | null | undefined },
+): boolean {
+  if (ctx.archived || repo.kind !== "HOSTED") return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  if (actor.kind === "apiKey" && actor.repoWrite !== true) return false;
+  return atLeast(effectiveContentRole(actor, ctx, repo.topicId), "EDITOR");
+}
+
+/**
+ * Kommt `canCommitToRepo` für diesen Key überhaupt in Frage (Schalter an und
+ * irgendein WRITE-Scope)? Nur für die Werkzeugliste; ob der Nutzer dort auch
+ * EDITOR ist, prüft MCP zusätzlich über die sichtbaren Orte, die eigentliche
+ * Entscheidung je Repo trifft `canCommitToRepo`.
+ */
+export function keyMayCommitToRepos(actor: Actor): boolean {
+  if (actor.kind === "session") return true;
+  return actor.repoWrite === true && actor.scopes.some((s) => s.access === "WRITE");
 }
 
 /** Projekte anlegen darf jeder angemeldete Nutzer — nur über Web. */

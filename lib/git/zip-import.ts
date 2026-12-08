@@ -67,24 +67,48 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const GIT_DIR = /^(\.git[. ]*|git~\d+)$/i;
 
 /**
- * Prüft einen Eintragsnamen aus dem ZIP. Rückgabe: normierter Pfad, `null`
- * für Ordnereinträge; wirft `ValidationError` mit verständlichem Text.
+ * Wer den Pfad liefert — nur für die Fehlertexte. Dieselbe Prüfung gilt für
+ * Einträge eines ZIP-Imports und für Pfade eines Commits über MCP
+ * (`commit_repo_files`), damit beide Wege dieselben Pfade ablehnen.
  */
-export function checkZipPath(name: string): string | null {
+export type PathSource = {
+  /** Satzanfang, z. B. „Das ZIP enthält“. */
+  contains: string;
+  /** Ort für „mehrfach“/„zugleich“, z. B. „Im ZIP“. */
+  within: string;
+};
+
+export const ZIP_PATH_SOURCE: PathSource = { contains: "Das ZIP enthält", within: "Im ZIP" };
+
+/**
+ * Prüft einen Pfad für eine Datei im Repo. Rückgabe: normierter Pfad, `null`
+ * für Ordner (Name endet auf `/`); wirft `ValidationError` mit
+ * verständlichem Text. Abgelehnt: Backslash, Steuerzeichen, absolute Pfade
+ * und Laufwerke, leere/`.`/`..`-Abschnitte, `.git` (auch NTFS-Schreibweisen),
+ * zu lange Pfade bzw. Abschnitte.
+ */
+export function checkRepoPath(name: string, source: PathSource = ZIP_PATH_SOURCE): string | null {
   const shown = JSON.stringify(name.length > 120 ? `${name.slice(0, 120)}…` : name);
-  if (name.includes("\\")) throw new ValidationError(`Das ZIP enthält einen Pfad mit Backslash (${shown}) — nicht erlaubt.`);
-  if (CONTROL.test(name)) throw new ValidationError(`Das ZIP enthält einen Pfad mit Steuerzeichen (${shown}).`);
-  if (name.startsWith("/") || /^[A-Za-z]:/.test(name)) throw new ValidationError(`Das ZIP enthält einen absoluten Pfad (${shown}) — nicht erlaubt.`);
-  if (Buffer.byteLength(name, "utf8") > 4096) throw new ValidationError("Das ZIP enthält einen zu langen Pfad.");
+  const has = source.contains;
+  if (name === "") throw new ValidationError(`${has} einen leeren Pfad.`);
+  if (name.includes("\\")) throw new ValidationError(`${has} einen Pfad mit Backslash (${shown}) — nicht erlaubt.`);
+  if (CONTROL.test(name)) throw new ValidationError(`${has} einen Pfad mit Steuerzeichen (${shown}).`);
+  if (name.startsWith("/") || /^[A-Za-z]:/.test(name)) throw new ValidationError(`${has} einen absoluten Pfad (${shown}) — nicht erlaubt.`);
+  if (Buffer.byteLength(name, "utf8") > 4096) throw new ValidationError(`${has} einen zu langen Pfad.`);
   const isDir = name.endsWith("/");
   const segments = (isDir ? name.slice(0, -1) : name).split("/");
   for (const s of segments) {
-    if (s === "") throw new ValidationError(`Das ZIP enthält einen Pfad mit leerem Abschnitt (${shown}).`);
-    if (s === "." || s === "..") throw new ValidationError(`Das ZIP enthält einen Pfad mit „${s}“ (${shown}) — nicht erlaubt.`);
-    if (GIT_DIR.test(s)) throw new ValidationError(`Das ZIP enthält ein .git-Verzeichnis (${shown}) — nicht erlaubt.`);
-    if (Buffer.byteLength(s, "utf8") > 255) throw new ValidationError("Das ZIP enthält einen zu langen Datei- oder Ordnernamen.");
+    if (s === "") throw new ValidationError(`${has} einen Pfad mit leerem Abschnitt (${shown}).`);
+    if (s === "." || s === "..") throw new ValidationError(`${has} einen Pfad mit „${s}“ (${shown}) — nicht erlaubt.`);
+    if (GIT_DIR.test(s)) throw new ValidationError(`${has} ein .git-Verzeichnis (${shown}) — nicht erlaubt.`);
+    if (Buffer.byteLength(s, "utf8") > 255) throw new ValidationError(`${has} einen zu langen Datei- oder Ordnernamen.`);
   }
   return isDir ? null : segments.join("/");
+}
+
+/** Eintragsname aus dem ZIP prüfen (siehe `checkRepoPath`). */
+export function checkZipPath(name: string): string | null {
+  return checkRepoPath(name, ZIP_PATH_SOURCE);
 }
 
 /**
@@ -105,17 +129,17 @@ export function singleRootFolder(paths: readonly string[]): string | null {
 }
 
 /** Datei und gleichnamiger Ordner (`a` und `a/b`) bzw. doppelte Pfade → Fehler. */
-export function assertNoPathConflicts(paths: readonly string[]): void {
+export function assertNoPathConflicts(paths: readonly string[], source: PathSource = ZIP_PATH_SOURCE): void {
   const files = new Set<string>();
   for (const p of paths) {
-    if (files.has(p)) throw new ValidationError(`Das ZIP enthält die Datei „${p}“ mehrfach.`);
+    if (files.has(p)) throw new ValidationError(`${source.within} kommt die Datei „${p}“ mehrfach vor.`);
     files.add(p);
   }
   for (const p of paths) {
     let i = p.indexOf("/");
     while (i >= 0) {
       const prefix = p.slice(0, i);
-      if (files.has(prefix)) throw new ValidationError(`Im ZIP ist „${prefix}“ zugleich Datei und Ordner.`);
+      if (files.has(prefix)) throw new ValidationError(`${source.within} ist „${prefix}“ zugleich Datei und Ordner.`);
       i = p.indexOf("/", i + 1);
     }
   }

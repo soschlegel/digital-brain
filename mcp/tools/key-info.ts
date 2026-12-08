@@ -21,7 +21,7 @@ export const keyInfoTools: ToolGroup = {
         title: "Verwendeter API-Key",
         description:
           "Tell which Digital Brain API key this connection uses: its current name (as set in the web app) and public " +
-          "prefix, created / expires / last used, transfer access, whether it may create topics, its scopes (project or " +
+          "prefix, created / expires / last used, transfer access, whether it may create topics and commit to repos, its scopes (project or " +
           "project › topic with read/write) and the user it acts for. Read fresh on every call. Never returns the secret.",
         inputSchema: {},
         annotations: { title: "Verwendeter API-Key", ...READ_ONLY },
@@ -46,7 +46,7 @@ export const keyInfoTools: ToolGroup = {
           `acts for (role ${k.user.role}):`,
           dataBlock(ctx, "api key user", `${k.user.name ?? k.user.email} <${k.user.email}>`),
           `created: ${when(k.createdAt)} · expires: ${k.expiresAt ? when(k.expiresAt) : "never"} · last used: ${when(k.lastUsedAt)}`,
-          `transfer access: ${TRANSFER_WORD[k.transferAccess]} · may create topics: ${k.topicCreate ? "yes" : "no"}`,
+          `transfer access: ${TRANSFER_WORD[k.transferAccess]} · may create topics: ${k.topicCreate ? "yes" : "no"} · may commit to repos: ${k.repoWrite ? "yes" : "no"}`,
           `scopes:`,
           DATA_NOTE,
           dataBlock(ctx, "api key scopes", scopeText),
@@ -61,6 +61,7 @@ export const keyInfoTools: ToolGroup = {
             lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
             transferAccess: k.transferAccess,
             topicCreate: k.topicCreate,
+            repoWrite: k.repoWrite,
             scopes,
             user: { name: k.user.name, email: k.user.email, role: k.user.role },
             // Name des Keys, Projekt- und Topic-Namen stammen von Nutzern.

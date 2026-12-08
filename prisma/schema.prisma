@@ -300,6 +300,8 @@ model ApiKey {
   transferAccess TransferAccess @default(NONE)
   /// Darf per MCP Topics anlegen (enge Ausnahme von Regel 5, lib/access canCreateTopic; Standard aus).
   topicCreate    Boolean        @default(false)
+  /// Darf per MCP in Repos committen (enge Ausnahme von Regel 5, lib/access canCommitToRepo; Standard aus).
+  repoWrite      Boolean        @default(false)
 
   scopes    ApiKeyScope[]
   auditLogs AuditLog[]

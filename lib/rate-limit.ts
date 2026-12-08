@@ -108,6 +108,9 @@ export const RATE_RULES = {
   // Inhalte per MCP verschieben (move_item) je API-Key: Verschieben ändert,
   // wer etwas sehen darf — eine Schleife soll nicht ganze Projekte umräumen.
   contentMove: { limit: 20, windowMs: MINUTE },
+  // Commits per MCP (commit_repo_files) je API-Key: jeder Commit stößt einen
+  // Index-Lauf an; eine Schleife soll ein Repo nicht mit Commits fluten.
+  repoCommit: { limit: 30, windowMs: MINUTE },
   // Posteingang je Nutzer (lib/mail): „Prüfen und speichern“ meldet sich mit
   // frei eingegebenen Zugangsdaten an einem fremden Server an — eng begrenzt,
   // damit niemand über diese Instanz Passwörter durchprobiert. Je NUTZER (nicht

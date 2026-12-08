@@ -17,7 +17,8 @@ Browser und Indexierung für die Suche.
 | `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
 | `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
 | `cleanup.ts` | verwaiste Bare-Repos (nach Löschen von Projekt/Topic) entfernen |
-| `zip-import.ts` | ZIP für den Import lesen und prüfen (yauzl, Grenzen, Pfade) |
+| `zip-import.ts` | ZIP für den Import lesen und prüfen (yauzl, Grenzen, Pfade); `checkRepoPath` prüft auch die Pfade von `commit_repo_files` |
+| `commit-plan.ts` | Commit einzelner Dateien (MCP): Pfade, Grenzen, base64, Abgleich mit dem bestehenden Baum, Trailer (rein) |
 | `abap/` | ABAP-Ansicht: `files.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge der Teile, Ordnerstatistik), `xml.ts` (schlanker, sicherer XML-Leser), `metadata.ts` (Eckdaten), `packages.ts` (`.abapgit.xml`, Ordnerlogik, Paketbaum), `i18n.ts` (PO-Leser, CDS-Basisinfo), `service.ts` (Dienste mit Akteur) — alle außer `service` rein |
 
 Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
@@ -34,7 +35,9 @@ Commit, clone/fetch) braucht `VIEWER`, alles Ändernde (anlegen, umbenennen,
 Einstellungen, löschen, „Jetzt abholen“, Index neu, **push**) `EDITOR` — wie
 bei Notizen (Löschen ist Inhaltsänderung). API-Keys wirken über ihre Scopes
 (`READ` → clone, `WRITE` → push). Unsichtbares antwortet 404 — auch über
-Git-HTTP („repository not found“).
+Git-HTTP („repository not found“). Committen über MCP (`commit_repo_files`)
+braucht zusätzlich den Schalter `repoWrite` am Key ([rechte.md](rechte.md),
+Regel 5b; siehe „Commit über MCP“).
 
 ## Dienste (Signaturen, für UI und MCP)
 Alle in `lib/git/service.ts` (Sammelexport `@/lib/git`). `actor` ist immer
@@ -56,6 +59,8 @@ syncMirrorNow(actor, repoId) → void         // Abruf einstellen
 rebuildRepoIndex(actor, repoId) → void      // Index vollständig neu
 importRepoZip(actor, { repoId } | { projectId, topicId?, name, slug? } & { fileName, message? }, inhalt, limits?)
   → { repo, commit, changed, created, files, strippedRoot }   // siehe „ZIP-Import“
+commitRepoFiles(actor, repoId, { branch?, baseCommit?, createBranch? = false, message, files?: { path, content, encoding? = "utf8"|"base64", executable? }[], delete?: string[] })
+  → { repo, branch, commit, previousCommit, changed, createdBranch, written, deleted }   // Regel 5b, siehe „Commit über MCP“
 ```
 Lesend (VIEWER):
 ```ts
@@ -74,6 +79,7 @@ getRepoCommit(actor, repoId, rev, { maxFiles? = 300, maxPatchBytes? = 2 MB })
 readRepoFileRaw(actor, repoId, { ref?, path, maxBytes }) → { path, data: Buffer, size, truncated, binary }
 listRepoAllFiles(actor, repoId, { ref? }) → { ref, commit, files: TreeEntry[] /*nur Blobs, ≤ 50 000*/, truncated } | null
 readRepoFiles(actor, repoId, { ref?, paths /*≤ 5000*/, maxBytes?, skipLarger? }) → { ref, commit, files: { path, oid, size, binary, truncated, text }[] }
+repoCommitOrigins(actor, repoId, oids) → Map<oid, { keyName }>   // Commits über API-Key (AuditLog repo.commit), für Verlauf/Commit-Seite
 // lib/git/abap/service.ts
 isAbapRepo(actor, repoId, ref?) → boolean
 getAbapOverview(actor, repoId, ref?) → { ref, commit, settings /*.abapgit.xml oder null*/, hasDotAbapgit,
@@ -328,6 +334,60 @@ Rumpfs (Datenstrom, kein Multipart, Herkunftsprüfung, Rate-Limit `upload`).
   Stored/Deflate. Pfade, die git selbst ablehnt (unter Windows z. B. `"`),
   ergeben eine Meldung mit dem Pfad. Fehlertexte nennen die Datei.
 
+## Commit über MCP
+
+`commitRepoFiles` (MCP `commit_repo_files`, [mcp.md](mcp.md)): Ein Commit,
+der **nur die genannten Pfade** ändert — `files` anlegen/ersetzen, `delete`
+entfernen; alle übrigen Dateien des Branches bleiben (anders als der
+ZIP-Import, der den Baum ersetzt). Rechte: `requireRepoCommitter`
+([rechte.md](rechte.md), Regel 5b) — Key mit Schalter `repoWrite`, wirksam
+EDITOR am Ort, HOSTED, nicht archiviert.
+- **Gleicher Weg wie der ZIP-Import:** `commitFilesAsTree` mit
+  `keepOtherFiles` — fast-import setzt mit `from <Elternteil>` auf und
+  bekommt nur `D`- und `M`-Zeilen (kein `deleteall`); der Befehlsteil
+  entsteht rein in `fastImportCommitCommands`. Modi nur `100644`/`100755`
+  (`executable` fehlt → Modus der vorhandenen Datei), keine Symlinks, keine
+  Submodule.
+- **Konflikte:** `base_commit` (Pflicht außer im leeren Repo, abgekürzt ab
+  7 Zeichen) muss die aktuelle Spitze des Branches sein; sonst
+  `ConflictError` mit der Spitze, nichts geschrieben — kein Mergen, kein
+  Rebase. Ein Push zwischen Prüfung und Schreiben scheitert an `update-ref`
+  mit erwartetem Altwert (Branch neu: „darf nicht existieren“) und meldet
+  ebenfalls die neue Spitze; ein Commit geht so nie verloren.
+- **Branches:** nur `refs/heads/<name>` (`assertRefName`: kein `HEAD`, kein
+  `refs/…`, kein führendes `-`). Ziel Standard-Branch; ein fehlender Branch
+  entsteht nur mit `create_branch: true` (auf `base_commit` bzw. dem
+  Standard-Branch) — ein Tippfehler legt so keinen Branch an. Löschen,
+  Zurücksetzen oder Force gibt es nicht. Im leeren Repo entsteht der Branch
+  mit dem ersten Commit; Standard-Branch/HEAD werden danach wie nach einem
+  Push nachgezogen.
+- **Pfade:** dieselbe Prüfung wie beim ZIP-Import (`checkRepoPath`: kein
+  `..`, nichts Absolutes, keine Laufwerke, kein Backslash, keine
+  Steuerzeichen, kein `.git` in allen Schreibweisen, Abschnitte ≤ 255 Bytes),
+  dazu Pfad ≤ 1000 Zeichen und gegen den bestehenden Baum
+  (`planCommit`): eine Datei ersetzt keinen Ordner und liegt nicht unter
+  einer Datei (fast-import würde sonst still einen ganzen Ordner
+  entfernen), keine doppelten Pfade, nichts zugleich schreiben und löschen,
+  gelöscht werden nur vorhandene Dateien (keine Ordner, keine Submodule).
+- **Grenzen** (`REPO_COMMIT_LIMITS`): 200 Dateien und 200 Löschungen je
+  Aufruf, 5 MB je Datei, 10 MB gesamt (dekodiert; base64 streng geprüft),
+  Nachricht ≤ 2000 Zeichen. Die Anfragegrenze schreibender MCP-Keys
+  (`MCP_MAX_UPLOAD_BYTES` × 4/3 + 1 MiB) trägt das.
+- **Autor/Eintragender** wie beim ZIP-Import (Name der Person,
+  `nutzer-<id>@digital-brain.invalid`; „Digital Brain“
+  `import@digital-brain.invalid`). Am Ende der Nachricht der Trailer
+  `Digital-Brain-API-Key: <Name> (<Präfix>)` — sichtbar für jeden, der klont;
+  nie das Geheimnis.
+- **Danach wie nach einem Push** (nur bei Änderung): Standard-Branch/HEAD,
+  `lastPushedAt`, Index-Job, Ereignis `git.pushed`. AuditLog `repo.commit`
+  immer (Kanal `API_KEY`, Key-Id; Branch, `previousCommit`, `commit`,
+  `changed`, `createdBranch`, Zahl geschriebener/gelöschter Dateien,
+  Key-Name und Präfix — keine Inhalte). Gleicher Inhalt → kein Commit
+  (`changed: false`), ein neuer Branch entsteht dann nicht.
+- **Anzeige:** Verlauf und Commit-Seite zeigen bei solchen Commits dezent
+  „über API-Key „<Name>““ — aus dem AuditLog (`repoCommitOrigins`), nicht
+  aus dem Trailer, den jeder per Hand schreiben könnte.
+
 **README und Markdown-Dateien: relative Pfade** (`lib/git/markdown-links.ts`,
 rein): Links und Bilder relativ zum Ordner der Markdown-Datei (`/pfad` =
 Wurzel des Repos) werden aufgelöst — Links auf die Datei- bzw.
@@ -392,6 +452,10 @@ tiefe und große Bäume mit Zählung, Brotkrume, PO-Leser, Basisinfo),
 Größe), `tests/git/zip-import.test.ts`
 (Pfade, Symlink, verschlüsselt, Grenzen, ZIP-Bombe, Wurzelordner, Commit mit
 Ersatz des Baums/Konflikt/Bombe gegen ein temporäres Bare-Repo),
+`tests/git/commit-plan.test.ts` (Commit über MCP: Pfade, base64, Grenzen,
+Datei/Ordner gegen den Baum, fast-import-Strom, Ändern-Modus mit Konflikt
+und neuem Branch gegen ein Bare-Repo), `tests/db/mcp-repo-write.db.test.ts`
+(Regel 5b und das Werkzeug mit echtem git), `e2e/mcp-repo.spec.ts`,
 `tests/db/git-import.db.test.ts` (Rechte, neues/vorhandenes Repo, Spiegel,
 Aufräumen, Audit, ABAP-Liste und -Objekte, alter Stand, tiefe Struktur mit
 FULL und PREFIX samt Zusammenfassung), `e2e/abap.spec.ts`
@@ -412,7 +476,7 @@ Produktionsserver, Spiegel über die E2E-Freigabe, Suche).
 
 Clone/Fetch bleiben, Push über HTTP lehnt `lib/git/http.ts` mit der Meldung
 „Dieses Projekt ist archiviert und schreibgeschützt.“ ab (Entscheidung in
-`requireContentRole … EDITOR`, lib/access Regel 7). ZIP-Import, Repo
+`requireContentRole … EDITOR`, lib/access Regel 7). Commit über MCP, ZIP-Import, Repo
 anlegen/ändern/löschen, Spiegel einrichten und „Jetzt abholen“ sind
 gesperrt. Spiegel ruhen: `runMirrorSync` überspringt, `scheduleNextMirrorSync`
 und `ensureMirrorSchedules` planen nicht; nach dem Wiederherstellen plant
