@@ -15,7 +15,9 @@ import { MermaidBlock } from "./mermaid-block";
  * Rohes HTML wird nicht übernommen (react-markdown ignoriert es ohne
  * rehype-raw) und rehype-sanitize entfernt zusätzlich gefährliche
  * Attribute/URLs (javascript: usw.). Gestaltung über Tailwind-Klassen je
- * Element, damit keine globale CSS-Datei nötig ist. Absätze, Listen und\n * Zitate sind auf etwa 75 Zeichen Zeilenlänge begrenzt (Lesbarkeit auf breiten\n * Schirmen); Tabellen, Code, Bilder und Diagramme bleiben voll breit.
+ * Element, damit keine globale CSS-Datei nötig ist. Absätze, Listen und
+ * Zitate sind auf etwa 75 Zeichen Zeilenlänge begrenzt (Lesbarkeit auf breiten
+ * Schirmen); Tabellen, Code, Bilder und Diagramme bleiben voll breit.
  */
 const components: Components = {
   h1: ({ node: _n, ...p }) => <h1 className="mb-3 mt-6 text-2xl font-semibold first:mt-0" {...p} />,
