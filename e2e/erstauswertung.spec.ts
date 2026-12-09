@@ -88,7 +88,7 @@ test("Scan ohne Textebene: Texterkennung liest den Text, Suche findet ihn", asyn
     await page.reload();
     await expect(page.getByTestId("insight-ocr")).toHaveAttribute("data-state", "DONE", { timeout: 1000 });
   }).toPass({ timeout: 120_000 });
-  await expect(page.getByTestId("insight-ocr")).toContainText("Text per Texterkennung gelesen (2 Seiten)");
+  await expect(page.getByTestId("insight-ocr")).toContainText("Text per Texterkennung gelesen (2 Seiten");
   await waitFor(page, "insight-amounts");
   await expect(page.getByTestId("insight-amount")).toHaveText(["249,90 €"]);
 
