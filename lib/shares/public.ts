@@ -20,7 +20,7 @@
  *   Notiztext einbindet, nur vom selben Ort wie die Notiz.
  * - Kein Token und kein Passwort in Logs, Fehlermeldungen oder im AuditLog.
  */
-import type { FileEntry } from "@prisma/client";
+import type { FileEntry } from "@/lib/generated/prisma/client";
 
 import { publicShareStillEntitled } from "@/lib/access";
 import { referencesOf } from "@/lib/content/references";

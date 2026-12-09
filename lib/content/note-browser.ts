@@ -10,7 +10,7 @@
  * eines Orts prüft `requireContentRole`, die Liste aller Orte filtert mit
  * den Listen aus `scopeOfViews` direkt in SQL.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, requireContentRole, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";

@@ -4,7 +4,7 @@
  * Leserecht an der Notiz; „Kein Termin“ blendet den Vorschlag für alle aus und
  * braucht deshalb EDITOR. Beides im AuditLog.
  */
-import type { CalendarWay } from "@prisma/client";
+import type { CalendarWay } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";

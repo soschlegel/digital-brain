@@ -10,7 +10,7 @@
  * Ohne bisherigen Index (Bestand) gilt die älteste Version, seit der die
  * Zeile unverändert vorkommt.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { listPlaceMembers } from "@/lib/access";
 import { findFirstDate } from "@/lib/dates/parse";

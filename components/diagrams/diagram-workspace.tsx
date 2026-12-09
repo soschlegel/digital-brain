@@ -1,6 +1,6 @@
 "use client";
 
-import type { DiagramKind } from "@prisma/client";
+import type { DiagramKind } from "@/lib/generated/prisma/browser";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,9 +52,9 @@ export function DiagramWorkspace({
   restoredVersion: number | null;
 }) {
   const router = useRouter();
-  const [latest, setLatest] = useState(currentVersion);
+  const [savedLatest, setLatest] = useState(currentVersion);
   // Neuer Stand von anderswo (Live-Aktualisierung der Seite) → Versionsliste neu laden.
-  useEffect(() => setLatest((v) => Math.max(v, currentVersion)), [currentVersion]);
+  const latest = Math.max(savedLatest, currentVersion);
   const [versions, setVersions] = useState<VersionRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);

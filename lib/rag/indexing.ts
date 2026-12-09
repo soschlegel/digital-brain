@@ -19,7 +19,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { Prisma, type ChunkSourceType, type IndexState } from "@prisma/client";
+import { Prisma, type ChunkSourceType, type IndexState } from "@/lib/generated/prisma/client";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";

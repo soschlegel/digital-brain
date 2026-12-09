@@ -153,16 +153,39 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
     return ok;
   };
 
-  const dispatch = async (event: RealtimeEnvelope) => {
-    if (byUser.size === 0) return;
+  /** Empfänger eines Ereignisses bestimmen (Ort auflösen, Leserechte prüfen). */
+  const prepare = async (event: RealtimeEnvelope): Promise<{ targets: Connection[]; message: ServerMessage } | null> => {
+    if (byUser.size === 0) return null;
     const audience = await audienceOf(event);
-    if (!audience) return;
-    const targets = audience.userId ? [...(byUser.get(audience.userId) ?? [])] : [...all()];
+    if (!audience) return null;
+    const candidates = audience.userId ? [...(byUser.get(audience.userId) ?? [])] : [...all()];
+    const scope = audience.scope;
+    const allowed = scope ? await Promise.all(candidates.map((conn) => mayRead(conn, scope))) : candidates.map(() => true);
     const message: ServerMessage = { type: "event", event: { type: event.type, data: event.data, at: event.at } };
-    for (const conn of targets) {
-      if (audience.scope && !(await mayRead(conn, audience.scope))) continue;
-      send(conn, message);
-    }
+    return { targets: candidates.filter((_, i) => allowed[i]), message };
+  };
+
+  // Zustellung in der Reihenfolge, in der Postgres die Ereignisse meldet.
+  // Empfänger und Rechte werden je Ereignis sofort (parallel) bestimmt, die
+  // Prüfungen dauern aber unterschiedlich lange (Ort über die RAG-Registry,
+  // Cache-Treffer oder Datenbank). Ohne diese Kette überholte ein schnell
+  // geprüftes Ereignis ein langsames — z. B. „gelöscht“ vor „geändert“.
+  // Sichtbar wurde das mit dem pg-Pool von Prisma 7 (Issue #55), möglich war
+  // es schon vorher (tests/db/realtime-order.db.test.ts).
+  let delivery: Promise<void> = Promise.resolve();
+  const dispatch = (event: RealtimeEnvelope) => {
+    const prepared = prepare(event).catch((err: unknown) => {
+      log(`Empfänger für ${event.type} nicht bestimmbar: ${String(err)}`);
+      return null;
+    });
+    delivery = delivery
+      .then(async () => {
+        const ready = await prepared;
+        if (!ready) return;
+        for (const conn of ready.targets) send(conn, ready.message);
+      })
+      // Ein Fehler darf die Kette nicht für alle späteren Ereignisse anhalten.
+      .catch((err: unknown) => log(`Zustellung von ${event.type} fehlgeschlagen: ${String(err)}`));
   };
 
   const checkSessions = async () => {
@@ -195,7 +218,9 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
         for (const conn of all()) send(conn, { type: "resync" });
       };
       subscription = opts.subscribe ? opts.subscribe(onReconnect) : subscribeEvents({ onReconnect, log });
-      subscription.on("*", (event) => dispatch(event as RealtimeEnvelope));
+      subscription.on("*", (event) => {
+        dispatch(event as RealtimeEnvelope);
+      });
     }
     if (!heartbeat) {
       heartbeat = setInterval(() => {

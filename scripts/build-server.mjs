@@ -6,7 +6,13 @@ import { build } from "esbuild";
 await build({
   // compute-thread: Worker-Threads für Textauszug, Auswertung und Einbetten
   // (lib/compute/host.ts lädt es als ./compute-thread.js neben dist/worker.js).
-  entryPoints: { server: "server.ts", worker: "worker/index.ts", "compute-thread": "lib/compute/thread-entry.ts" },
+  entryPoints: {
+    server: "server.ts",
+    worker: "worker/index.ts",
+    "compute-thread": "lib/compute/thread-entry.ts",
+    // Admin beim Containerstart (docker/entrypoint.sh); braucht den Prisma-Client.
+    "seed-admin": "docker/seed-admin.ts",
+  },
   outdir: "dist",
   bundle: true,
   platform: "node",

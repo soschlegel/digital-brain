@@ -16,7 +16,7 @@
  *
  * Bewusst ohne Abhängigkeit zu lib/rag (sonst Ringabhängigkeit).
  */
-import type { ChunkSourceType, SourceSummary, SummaryOrigin } from "@prisma/client";
+import type { ChunkSourceType, SourceSummary, SummaryOrigin } from "@/lib/generated/prisma/client";
 
 import { prisma, type Db } from "@/lib/prisma";
 

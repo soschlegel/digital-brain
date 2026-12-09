@@ -16,7 +16,7 @@
  * Endpunkts (availability.ts). Wird der Ort auf „keins“ gestellt, entstehen
  * keine neuen Kurzfassungen; vorhandene bleiben.
  */
-import { Prisma, type ChunkSourceType, type SummaryOrigin } from "@prisma/client";
+import { Prisma, type ChunkSourceType, type SummaryOrigin } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";

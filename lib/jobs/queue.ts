@@ -9,7 +9,7 @@
  * - completeJob / failJob: Erfolg bzw. Fehler mit Wiederholung und Backoff.
  * - recoverStaleJobs: Jobs abgestürzter Worker wieder freigeben.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";

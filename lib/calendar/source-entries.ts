@@ -9,7 +9,7 @@
  * (unverändert), bei Dateien und Links `file:<id>` bzw. `bookmark:<id>` —
  * Ids enthalten nie einen Doppelpunkt, die Formen sind eindeutig.
  */
-import type { CalendarWay } from "@prisma/client";
+import type { CalendarWay } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";

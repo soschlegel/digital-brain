@@ -1,5 +1,5 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import type { UserRole, UserStatus } from "@prisma/client";
+import type { UserRole, UserStatus } from "@/lib/generated/prisma/client";
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import GitHub from "next-auth/providers/github";

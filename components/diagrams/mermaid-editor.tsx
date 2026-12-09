@@ -38,7 +38,9 @@ export function MermaidEditor({
   const [saved, setSaved] = useState({ content: initialContent, version });
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [rendering, setRendering] = useState(true);
+  // Für welchen Quelltext/welches Farbschema die Vorschau zuletzt fertig wurde;
+  // weicht das ab, läuft gerade eine neue Darstellung.
+  const [renderedFor, setRenderedFor] = useState<{ source: string; theme: string } | null>(null);
   const [status, setStatus] = useState<SaveStatus>(readOnly ? { state: "readonly" } : { state: "saved", version });
   const [exportError, setExportError] = useState<string | null>(null);
   const dirty = !readOnly && source !== saved.content;
@@ -47,14 +49,15 @@ export function MermaidEditor({
   // Ansicht: nur Quelltext, beides oder nur das Ergebnis (wie im Notiz-Editor).
   const [view, setView] = useState<MermaidView>("split");
 
+  const rendering = renderedFor?.source !== source || renderedFor.theme !== theme;
+
   // Vorschau entprellt neu rendern; die letzte gültige bleibt bei Fehlern stehen.
   useEffect(() => {
     let cancelled = false;
-    setRendering(true);
     const t = setTimeout(() => {
       void renderMermaid(source).then((r) => {
         if (cancelled) return;
-        setRendering(false);
+        setRenderedFor({ source, theme });
         if (r.ok) {
           setSvg(r.svg);
           setError(null);
@@ -69,10 +72,16 @@ export function MermaidEditor({
     };
   }, [source, theme]);
 
-  useEffect(() => {
-    if (readOnly) return;
-    setStatus((s) => (s.state === "saving" ? s : dirty ? { state: "dirty" } : s.state === "error" ? s : { state: "saved", version: saved.version }));
-  }, [dirty, readOnly, saved.version]);
+  // Status beim Rendern nachführen, sobald sich „ungespeichert“ oder der
+  // gespeicherte Stand ändert (statt eines zweiten Renderdurchgangs per Effekt).
+  const statusKey = `${dirty}|${readOnly}|${saved.version}`;
+  const [statusFor, setStatusFor] = useState<string | null>(null);
+  if (statusFor !== statusKey) {
+    setStatusFor(statusKey);
+    if (!readOnly) {
+      setStatus((s) => (s.state === "saving" ? s : dirty ? { state: "dirty" } : s.state === "error" ? s : { state: "saved", version: saved.version }));
+    }
+  }
 
   const savingRef = useRef(false);
   const savedVersionRef = useRef(saved.version);

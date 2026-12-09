@@ -11,7 +11,7 @@
  *     gibt NIE einen Rückfall auf einen anderen Endpunkt (auch nicht auf den
  *     des Projekts).
  */
-import type { LlmLocation, LlmProvider, TranscriptionMode } from "@prisma/client";
+import type { LlmLocation, LlmProvider, TranscriptionMode } from "@/lib/generated/prisma/client";
 
 export type AssignmentRow = {
   endpointId: string | null;

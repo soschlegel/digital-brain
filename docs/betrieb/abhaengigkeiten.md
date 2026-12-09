@@ -26,21 +26,42 @@ Ausgangslage: 18 Funde (2 low, 2 moderate, 14 high), alle transitiv.
   Turbopack (Standard), `middleware.ts` heißt `proxy.ts`. Details in
   [../komponenten/betrieb.md](../komponenten/betrieb.md) und
   [../komponenten/sicherheit.md](../komponenten/sicherheit.md).
-- **Prisma 7: geprüft und zurückgestellt — die App bleibt bei Prisma 6.**
-  Der Versuch (Treiber-Adapter `@prisma/adapter-pg`, `prisma.config.ts`,
-  `url` aus dem Schema, Generator `prisma-client-js`) lief durch Build,
-  E2E-Gesamtlauf (inkl. Auth-Adapter und gebündeltem Worker) und
-  `migrate diff` ohne Abweichung. Aber: Der Echtzeit-Test
-  `tests/db/realtime.db.test.ts` schlug in 7 von 10 Läufen fehl (Prisma 6:
-  0 von 10) — Ereignisse an den Browser kamen in anderer Reihenfolge an, weil
-  `pg` die Rechteprüfungen parallel beantwortet. Dazu kein
-  Sicherheitsgewinn (auch Prisma 7.10 bringt das gemeldete `effect` 3.20 mit;
-  beide CLI-Funde sind per `overrides` behoben), 89 zusätzliche Pakete, ein
-  neues Laufzeit-Paket, ein geänderter Verbindungsweg (Pool von `pg` statt
-  Rust-Engine) und Änderungen am Entrypoint (`db execute` kennt `--schema`
-  nicht mehr). Ein späterer Umstieg braucht ein eigenes Paket: Reihenfolge
-  im Echtzeit-Hub klären, auf den Generator `prisma-client` umstellen
-  (`prisma-client-js` ist in 7 veraltet), Entrypoint und Image anpassen.
+- **Prisma 7: umgestellt (Stand 2026-12-09, Issue #55, Prisma 7.10.1).**
+  Der erste Versuch (28.11.) war zurückgestellt worden, weil
+  `tests/db/realtime.db.test.ts` in 7 von 10 Läufen fehlschlug. Ursache
+  (belegt): Der Echtzeit-Hub bestimmte Empfänger und Rechte je Ereignis
+  für sich asynchron und stellte zu, sobald seine Prüfung fertig war — ein
+  schnell geprüftes Ereignis (Cache-Treffer, nutzerbezogen) überholte ein
+  langsames (Ort über die RAG-Registry, Datenbankabfrage). Das war schon mit
+  Prisma 6 möglich; der Pool von `pg` beantwortet parallele Abfragen nur
+  häufiger in anderer Reihenfolge. Der neue Lasttest
+  `tests/db/realtime-order.db.test.ts` (630 gemischte Ereignisse ohne
+  Rechte-Cache) schlug **auch mit Prisma 6** in 10 von 10 Läufen fehl.
+  Behoben im Hub (Zustellung in Meldereihenfolge, siehe
+  [../komponenten/server-worker-ereignisse.md](../komponenten/server-worker-ereignisse.md)):
+  danach mit Prisma 6 und 7 je 10 von 10 grün, `realtime.db.test.ts` mit
+  Prisma 7 10 von 10 (ohne die Korrektur 5 von 10).
+  Umstellung: Treiber-Adapter `@prisma/adapter-pg` (Pool wie Prisma 6:
+  2·CPU+1 Verbindungen, 10 s Wartezeit), Generator `prisma-client` mit
+  Ausgabe nach `lib/generated/prisma` (nicht eingecheckt, `prisma generate`
+  beim Build), `prisma.config.ts` statt `url` im Schema und
+  `package.json#prisma`, Entrypoint mit `--config` statt `--schema`,
+  `seed-admin` gebündelt. Schema und Migrationen unverändert;
+  `migrate deploy` auf einer Prisma-6-Datenbank ohne neue Migration,
+  `migrate diff` leer. 84 zusätzliche Pakete im Lockfile, `npm audit`:
+  0 Funde. Die `overrides` für `effect`/`deepmerge-ts` bleiben (Prisma 7.10
+  bringt weiter `effect` 3.20 mit).
+  Leistung (grob, Testdatenbank, Mittel je Aufruf, Prisma 6 → 7):
+  `findUnique` 0,75 → 0,62 ms, 50 Notizen mit Relationen 4,0 → 2,1 ms,
+  interaktive Transaktion 2,4–3,8 → 2,0 ms, Suche (Volltext + Vektor)
+  7,9 → 5,2 ms, 50 parallele Abfragen 3,4 → 1,5 ms; Vitest gesamt
+  256 → 241 s. Keine Verschlechterung gefunden.
+- **React-Compiler-Regeln** aus `eslint-plugin-react-hooks` 7
+  (`set-state-in-effect`, `refs`, `immutability`; dazu `rules-of-hooks` für
+  die E2E-Specs) sind wieder eingeschaltet (2026-12-09, Issue #55). Funde:
+  12, 26 (davon 23 Fehlalarme durch die Prop `ref` für den Git-Stand, jetzt
+  `gitRef`), 3 und 0 — alle ohne sichtbare Änderung behoben, keine
+  Ausnahme an einer Zeile nötig.
 
 Bewusst **nicht** aktualisiert (kein Sicherheitsgewinn, hohes Risiko):
 `tailwindcss` 4 (neue Konfiguration, CSS-Umbau), `typescript` 7, `eslint`

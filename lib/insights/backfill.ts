@@ -13,7 +13,7 @@
  * (`insights.rulesVersion`) nicht dem aktuellen entspricht; beim Einschalten
  * der Texterkennung der Teil „Scans erkennen“.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 import { positiveIntFromEnv } from "@/lib/env-number";
 import { enqueue } from "@/lib/jobs/queue";

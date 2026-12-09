@@ -17,7 +17,7 @@
  */
 import { createHash } from "node:crypto";
 
-import type { ChunkSourceType, Prisma } from "@prisma/client";
+import type { ChunkSourceType, Prisma } from "@/lib/generated/prisma/client";
 
 import type { PageMeta } from "@/lib/bookmarks/page-text";
 import { bookmarkHost } from "@/lib/bookmarks/url";

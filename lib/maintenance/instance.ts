@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 import { dataDir } from "@/lib/data-dir";
 import { prisma } from "@/lib/prisma";

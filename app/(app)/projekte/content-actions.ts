@@ -1,6 +1,6 @@
 "use server";
 
-import type { ChunkSourceType } from "@prisma/client";
+import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 

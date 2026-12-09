@@ -1,11 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { youtubeTimeUrl } from "@/lib/bookmarks/youtube";
 import { formatClock, paragraphsOf, timeFromHash, timeHash, transcriptText, type TranscriptSegment } from "@/lib/transcription/format";
 
 import { seekMedia } from "./media-player";
+
+/** Die Adresse wird nur beim Rendern gelesen; Sprünge darin lösen nichts aus. */
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
+function readHash(): string {
+  return window.location.hash;
+}
+
+/** Index des letzten Absatzes, der vor der Zeit (mit 0,5 s Spielraum) beginnt. */
+function paragraphAt(paragraphs: { start: number }[], t: number | null): number | null {
+  if (t === null) return null;
+  let idx = -1;
+  paragraphs.forEach((p, i) => {
+    if (p.start <= t + 0.5) idx = i;
+  });
+  return idx < 0 ? null : idx;
+}
 
 /**
  * Transkript als Absätze mit anklickbaren Zeitmarken. Ein Klick springt im
@@ -20,24 +39,18 @@ import { seekMedia } from "./media-player";
  */
 export function TranscriptText({ segments, playerId, youtubeVideoId }: { segments: TranscriptSegment[]; playerId?: string; youtubeVideoId?: string }) {
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
-  const [current, setCurrent] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const paragraphs = paragraphsOf(segments);
+  // Sprungziel `#t=…` aus der Adresse (Suchtreffer) — erst im Browser bekannt.
+  const hash = useSyncExternalStore(subscribeNothing, readHash, () => "");
+  const current = youtubeVideoId ? paragraphAt(paragraphs, timeFromHash(hash)) : null;
 
+  // Hervorgehobenen Absatz einmal in den Blick holen (der Wert steht nach der
+  // Hydration fest; die Absätze ändern sich nicht, solange die Seite steht).
   useEffect(() => {
-    if (!youtubeVideoId) return;
-    const t = timeFromHash(window.location.hash);
-    if (t === null) return;
-    let idx = -1;
-    paragraphs.forEach((p, i) => {
-      if (p.start <= t + 0.5) idx = i;
-    });
-    if (idx < 0) return;
-    setCurrent(idx);
-    box.current?.querySelector<HTMLElement>(`[data-index="${idx}"]`)?.scrollIntoView({ block: "center" });
-    // Nur beim Öffnen: Die Absätze ändern sich nicht, solange die Seite steht.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [youtubeVideoId]);
+    if (current === null) return;
+    box.current?.querySelector<HTMLElement>(`[data-index="${current}"]`)?.scrollIntoView({ block: "center" });
+  }, [current]);
 
   const copy = async () => {
     try {

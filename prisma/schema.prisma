@@ -1,15 +1,19 @@
 // Datenmodell von Digital Brain — Überblick in docs/architektur.md.
 // Veröffentlichte Migrationen nie ändern; neue sind rein ergänzend.
 
+// Prisma 7: Client als TypeScript im Projekt (lib/generated/prisma, nicht
+// eingecheckt — `prisma generate` erzeugt ihn), ohne Rust-Engine; die
+// Verbindung läuft über den Treiber-Adapter @prisma/adapter-pg (lib/prisma.ts).
+// Die Adresse der Datenbank steht in prisma.config.ts.
 generator client {
-  provider        = "prisma-client-js"
+  provider        = "prisma-client"
+  output          = "../lib/generated/prisma"
   previewFeatures = ["postgresqlExtensions"]
-  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+  moduleFormat    = "esm"
 }
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [vector, pg_trgm]
 }
 

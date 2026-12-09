@@ -13,7 +13,7 @@
  * Datenschutz: Die Aufnahme geht nur an den Endpunkt, der am Ort wirkt
  * (lib/llm/placement.ts) — nie an einen anderen.
  */
-import type { TranscriptionMode } from "@prisma/client";
+import type { TranscriptionMode } from "@/lib/generated/prisma/client";
 
 export type WayEndpoint = { id: string; name: string; location: "LOCAL" | "EXTERNAL"; available: boolean };
 export type WayLocal = { ready: boolean; reason: string | null };

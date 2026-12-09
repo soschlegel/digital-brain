@@ -59,7 +59,9 @@ esac
 AUTH_URL="${AUTH_URL%/}"
 export AUTH_URL
 
-prisma() { node /app/node_modules/prisma/build/index.js "$@" --schema /app/prisma/schema.prisma; }
+# Prisma 7: Schema, Migrationen und Datenbank-Adresse kommen aus
+# prisma.config.ts (`db execute` kennt --schema nicht mehr).
+prisma() { node /app/node_modules/prisma/build/index.js "$@" --config /app/prisma.config.ts; }
 
 # Ganze Zahl > 0 aus einer Variablen, sonst der Standard. Der Stack reicht
 # optionale Variablen als ${VAR:-} durch: leer, 0 oder Unsinn darf weder
@@ -142,7 +144,7 @@ case "$role" in
         exit 1
       fi
       if [ -n "${INITIAL_ADMIN_EMAIL:-}" ]; then
-        node /app/docker/seed-admin.mjs || { err "FEHLER: Admin konnte nicht angelegt werden."; exit 1; }
+        node /app/dist/seed-admin.js || { err "FEHLER: Admin konnte nicht angelegt werden."; exit 1; }
       fi
     fi
     mkdir -p "$DATA_DIR/files" "$DATA_DIR/repos" "$DATA_DIR/drops"

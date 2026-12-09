@@ -1,6 +1,6 @@
 "use client";
 
-import type { UserStatus } from "@prisma/client";
+import type { UserStatus } from "@/lib/generated/prisma/browser";
 import { useState } from "react";
 
 import { USER_STATUS_LABEL } from "@/components/labels";

@@ -10,7 +10,7 @@
  * fremden Seitentext erkennbar. Treffer verlinken immer auf den Eintrag in
  * der App, nicht direkt nach außen.
  */
-import type { Bookmark, BookmarkTranscript } from "@prisma/client";
+import type { Bookmark, BookmarkTranscript } from "@/lib/generated/prisma/client";
 
 import { bookmarkHref } from "@/lib/content/links";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";

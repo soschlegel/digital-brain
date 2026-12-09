@@ -5,7 +5,7 @@
  * nur http/https, keine Zugangsdaten in der Adresse, kein Query/Fragment.
  * Eingeben darf sie nur ein Admin (lib/llm/endpoints.ts).
  */
-import type { LlmProvider } from "@prisma/client";
+import type { LlmProvider } from "@/lib/generated/prisma/client";
 
 export const BASE_URL_MAX = 500;
 

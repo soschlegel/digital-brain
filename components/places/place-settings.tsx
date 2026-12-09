@@ -5,7 +5,7 @@
  * Rechte: Die Seiten unter app/ prüfen vorher (Verwalter bzw. Leserecht,
  * sonst 404); die Dienste prüfen beim Speichern erneut (lib/access).
  */
-import type { Project, Topic } from "@prisma/client";
+import type { Project, Topic } from "@/lib/generated/prisma/client";
 import type { ReactNode } from "react";
 
 import { ActionForm } from "@/components/action-form";

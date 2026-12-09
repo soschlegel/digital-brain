@@ -14,7 +14,8 @@
   oder gesperrt (`decideSignIn` in `lib/auth/invite.ts`). Dadurch legt
   Auth.js nie selbst Nutzer an.
 - Erster Admin aus `INITIAL_ADMIN_EMAIL`: `npm run db:seed` lokal,
-  `docker/seed-admin.mjs` beim Containerstart (idempotent).
+  `docker/seed-admin.ts` (gebündelt nach `dist/seed-admin.js`) beim
+  Containerstart (idempotent).
 - **Dev-Login** (`app/api/dev-login/route.ts`): nur E-Mail, legt eine echte
   DB-Sitzung an, gleiche Einladungsregeln. Nur mit `ENABLE_DEV_LOGIN=true`
   und außerhalb von Produktion; Ausnahme E2E (`E2E_PRODUCTION_DEV_LOGIN=e2e-only`

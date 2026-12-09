@@ -10,7 +10,7 @@
  */
 import { createHash } from "node:crypto";
 
-import type { CalendarWay } from "@prisma/client";
+import type { CalendarWay } from "@/lib/generated/prisma/client";
 
 import type { Actor } from "@/lib/access";
 import { noteHref } from "@/lib/content/links";

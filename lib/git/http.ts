@@ -22,7 +22,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import type { Repo } from "@prisma/client";
+import type { Repo } from "@/lib/generated/prisma/client";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";

@@ -28,3 +28,6 @@ next-env.d.ts
 
 # Logdatei langer Läufe der KI-Agenten (AGENTS.md)
 .agent-run.log
+
+# Prisma-Client (prisma generate, Prisma 7)
+/lib/generated/

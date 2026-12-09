@@ -3,7 +3,7 @@
  * offene Aufgaben (wie die Reiter sie zeigen). Zwei `COUNT`-Abfragen über
  * vorhandene Indizes; Rechte aus der bereits geladenen Sicht (lib/access).
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, readableWhereOfViews, type ProjectView } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
