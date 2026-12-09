@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-12.1 — Technische Pflege: Datenbankanbindung und Live-Aktualisierung
+## 2026-12-12.1 — Technische Pflege: Datenbankanbindung und Live-Aktualisierung ([#106](https://github.com/soschlegel/digital-brain/pull/106))
 
 - Ohne sichtbare Änderung, technische Pflege: Die Anbindung an die
   Datenbank ist auf eine neue Hauptversion umgestellt (Prisma 7). Typische
