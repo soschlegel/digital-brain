@@ -103,7 +103,7 @@ test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; a
   await page.getByTestId("move-note-target-button").click();
   await page.getByTestId("move-note-target-search").fill(c);
   // Nur Zeilen des archivierten Projekts zählen: Die Suche trifft wortweise, und das „C“ kann auch in der zufälligen Kennung eines anderen Projekts vorkommen.
-  await expect(page.getByTestId("move-note-target-tree").locator(`[data-label^="${b}"]`).first()).toBeVisible();
+  await expect(page.getByTestId("move-note-target-tree").locator(`[data-label^="${c}"]`)).toHaveCount(0);
 });
 
 test("Schnellnotiz und Teilen-Ziel schreiben in dasselbe Feld wie bisher", async ({ page }) => {
