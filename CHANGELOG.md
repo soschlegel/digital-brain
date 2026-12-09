@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-13.1 — Push-Ziel: eigene Repos zu GitHub, GitLab & Co. übertragen
+## 2026-12-13.1 — Push-Ziel: eigene Repos zu GitHub, GitLab & Co. übertragen ([#107](https://github.com/soschlegel/digital-brain/pull/107))
 
 - **Neu: Push-Ziel für eigene Repos.** In den **Einstellungen** eines eigenen
   Repos richten Verwalter (in privaten Projekten der Eigentümer) ein
