@@ -2,22 +2,32 @@ import type { MemberRole } from "@prisma/client";
 
 import { MEMBER_ROLE_LABEL } from "./labels";
 
+/** Etikett für Verwalter eines archivierten Projekts (Rolle ist dort gedeckelt). */
+export const ARCHIVED_MANAGER_LABEL = "Verwalten (archiviert)";
+
 /**
  * Eigenes Recht an einem Projekt oder Topic als Etikett („Deine Rolle:
  * Verwalten“) — als bloßes Wort las es sich wie ein Link. `NONE` am Projekt
  * heißt: Zugriff nur über einzelne Topics. `compact` für Karten in Listen
  * (Übersicht, Projektliste): „Rolle: Verwalten“, etwas schmaler.
+ *
+ * `archivedManager`: Verwalter eines archivierten Projekts. Die wirksame Rolle
+ * ist dort auf Lesen gedeckelt (lib/access, Regel 7), Wiederherstellen und
+ * Löschen bleiben aber erlaubt — das Etikett sagt es („Verwalten (archiviert)“).
+ * Nur Anzeige, die Rechte entscheidet lib/access.
  */
 export function RoleTag({
   role,
   className = "",
   testId,
   compact = false,
+  archivedManager = false,
 }: {
   role: MemberRole;
   className?: string;
   testId?: string;
   compact?: boolean;
+  archivedManager?: boolean;
 }) {
   return (
     <span
@@ -26,7 +36,9 @@ export function RoleTag({
       data-role={role}
     >
       {compact ? "Rolle:" : "Deine Rolle:"}{" "}
-      <span className="font-medium text-ink">{role === "NONE" ? (compact ? "einzelne Topics" : "nur einzelne Topics") : MEMBER_ROLE_LABEL[role]}</span>
+      <span className="font-medium text-ink">
+        {archivedManager ? ARCHIVED_MANAGER_LABEL : role === "NONE" ? (compact ? "einzelne Topics" : "nur einzelne Topics") : MEMBER_ROLE_LABEL[role]}
+      </span>
     </span>
   );
 }

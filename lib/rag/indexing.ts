@@ -31,7 +31,7 @@ import { publish } from "@/lib/realtime/events";
 
 import { chunkDocument, chunkTranscript, passageText, type TextChunk } from "./chunk";
 import { embedPassages, toVectorLiteral } from "./embedder";
-import { getSource, type SourceType } from "./sources";
+import { getSource, type LoadedSource, type SourceType } from "./sources";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
@@ -88,6 +88,12 @@ export async function removeIndex(sourceType: SourceType, sourceId: string, db: 
   await db.chunk.deleteMany({ where: { sourceType, sourceId } });
   await db.indexStatus.deleteMany({ where: { sourceType, sourceId } });
   await db.sourceSummary.deleteMany({ where: { sourceType, sourceId } });
+  // Erstauswertung und Kalender-Merker der Quelle (lib/insights) — ohne Fremdschlüssel, daher hier.
+  await db.sourceInsight.deleteMany({ where: { sourceType, sourceId } });
+  await db.sourceCalendarEntry.deleteMany({ where: { sourceType, sourceId } });
+  // KI-Vorschläge und ihre Merker (lib/llm/suggest.ts).
+  await db.llmSuggestion.deleteMany({ where: { sourceType, sourceId } });
+  await db.llmSuggestionMark.deleteMany({ where: { sourceType, sourceId } });
 }
 
 /**
@@ -118,6 +124,13 @@ export type RunIndexOptions = {
   log?: (msg: string) => void;
   /** Nur für Tests: Embeddings ersetzen. */
   embed?: (passages: string[]) => Promise<number[][]>;
+  /**
+   * Nach dem Laden, vor dem Zerlegen (Worker: Erstauswertung ohne KI und
+   * Texterkennung, lib/insights/hook.ts). Läuft vor dem Abschnitt
+   * „Automatische Kurzfassung“, damit ein neuer Kurzauszug in DIESEM Lauf in
+   * den Index geht. Fehler darin lassen die Indexierung nicht scheitern.
+   */
+  onLoaded?: (loaded: LoadedSource) => Promise<void>;
 };
 
 type PreparedChunk = TextChunk & { vector: number[] };
@@ -133,6 +146,10 @@ export async function runIndexJob(sourceType: SourceType, sourceId: string, opts
     if (!loaded) {
       await prisma.$transaction((tx) => removeIndex(sourceType, sourceId, tx));
       return { result: "gone" };
+    }
+    if (opts.onLoaded) {
+      await opts.onLoaded(loaded).catch((err) => opts.log?.(`Erstauswertung übersprungen: ${err instanceof Error ? err.message : String(err)}`));
+      opts.signal?.throwIfAborted();
     }
 
     let prepared: PreparedChunk[] = [];

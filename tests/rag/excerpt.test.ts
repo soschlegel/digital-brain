@@ -103,6 +103,16 @@ describe("groupHits", () => {
     ]);
     expect(groups).toHaveLength(2);
   });
+
+  it("Kurzfassung weicht der eigentlichen Textstelle derselben Quelle, bleibt sonst Hauptfundstelle", () => {
+    const hit = (id: string, summary: boolean, n: number) => ({ sourceType: "FILE", sourceId: id, title: id, summary, n });
+    const groups = groupHits([hit("a", true, 1), hit("b", true, 2), hit("a", true, 3), hit("a", false, 4), hit("a", false, 5)], (h) => h.summary);
+    expect(groups.map((g) => g.key)).toEqual(["FILE:a:a", "FILE:b:b"]);
+    expect(groups[0].best.n).toBe(4);
+    expect(groups[0].more.map((h) => h.n)).toEqual([1, 3, 5]);
+    // Nur die Kurzfassung trifft: sie bleibt.
+    expect(groups[1].best.n).toBe(2);
+  });
 });
 
 describe("headingAnchor", () => {

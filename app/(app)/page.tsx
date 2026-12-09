@@ -171,9 +171,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             </section>
           </div>
 
-          <section className="flex min-w-0 flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
+          {/* Auf breiten Schirmen nicht über die ganze Breite ziehen (Lesbarkeit). */}
+          <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
             <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
-            <h2 className="section-label mt-2">{todayIds.size > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="section-label">{todayIds.size > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
+              <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">
+                Alle Aufgaben →
+              </Link>
+            </div>
             {openTasks.length === 0 ? (
               <p className="muted">Keine offenen Aufgaben. Eine Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz wird zur Aufgabe.</p>
             ) : otherTasks.length === 0 ? (

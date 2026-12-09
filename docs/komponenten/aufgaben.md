@@ -20,7 +20,10 @@ Index, der beim Speichern abgeglichen wird.
   zieht alle Notizen ohne oder mit veraltetem `NoteTaskState` nach —
   idempotent, Bestand also nicht in der SQL-Migration.
 - `service.ts`: `listTasks`, `listOverviewTasks`, `setTaskDone`,
-  `createTask`, `noteTasksByLine`, `listTaskTargetNotes`.
+  `createTask`, `noteTasksByLine`, `listTaskTargetNotes`; `toTaskItems`
+  (Zeilen → Anzeige, auch für die Sammelseite).
+- `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`
+  ([unten](#sammelseite)).
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
   heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
   Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
@@ -81,6 +84,9 @@ die Versionsliste); über API-Keys immer eine feste Version. Audit
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
 Leerzeile) oder der ältesten Notiz „Aufgaben“ des Ortes; fehlt sie, wird sie
 angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
+Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
+[llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)): bei Notizen
+in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
 
 **Seiten:**
 - Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1]`, nach
@@ -96,7 +102,8 @@ angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
   rehype-sanitize setzt Sprungmarke und Quellzeile), im Editor bleibt es Text.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
-  meine zuerst, darin fällige oben, ohne die unter „Heute“).
+  meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
+  Aufgaben“ auf die Sammelseite.
 
 **Rechte:** Lesen über `readableWhere` (lib/access) direkt in der Abfrage
 über die Notiz; Topic-Rolle NONE → keine Aufgaben von dort, Topic-Liste 404.
@@ -112,4 +119,47 @@ Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
 Gruppen), `tests/tasks/markdown-tasks.test.ts`, `tests/db/tasks.db.test.ts`
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
 VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand),
-`tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`.
+`tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`;
+Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen),
+`tests/db/tasks-collection.db.test.ts` (nur Lesbares, Filter, ausgeblendet/
+archiviert, Sperren, Seiten, nach Projekt), `e2e/aufgaben-seite.spec.ts`
+(Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy).
+
+## Sammelseite
+
+`/aufgaben` (`app/(app)/aufgaben/page.tsx`, Issue #103): alle lesbaren
+Aufgaben über Projekte und Topics hinweg. Hauptpunkt „Aufgaben“ der
+Navigation (nach „Heute“, Standard an; am Handy unter „Mehr“ und in der
+Schublade — die untere Leiste bleibt bei drei Punkten), Seite im
+Schnellwechsler über `availableNavItems`.
+
+- **Filter in der Adresse** (`lib/tasks/collection-filter.ts`, rein):
+  `projekt`, `topic` (nur mit Projekt), `status=offen|erledigt|alle`,
+  `wer=meine`, `faellig=ueberfaellig|heute|woche|ohne`, `gruppe=projekt`,
+  `alle-projekte=1`, `seite`. Tolerant gelesen (Kaputtes → Standard),
+  Standardwerte fehlen in der Adresse; jede Filteränderung führt auf Seite 1,
+  ein Projektwechsel verwirft das Topic. Umschalter als Links, Projekt,
+  Topic und Fälligkeit als Auswahl (`components/tasks/filter-select.tsx`,
+  `router.push` — Zurück-Knopf stellt den vorigen Filter her).
+- **Abfrage** (`lib/tasks/collection.ts`, `listTaskCollection`): eine
+  Ladung `listVisibleProjects`, daraus Lesefilter `readableWhereOfViews` in
+  der Abfrage, Projektauswahl und Schreibrecht je Aufgabe (`canEdit` aus
+  der wirksamen Rolle; `lock` = `archived` bzw. `readonly` für die gesperrte
+  Checkbox mit Hinweis). Sortiert offen vor erledigt, Fälligkeit aufsteigend
+  (überfällige zuerst), ohne Datum zuletzt; „Nach Projekt“ zuerst nach
+  Projektname. Seiten zu 100 (`skip`/`take`, Zahl über `count`), zu hohe
+  Seite → letzte. „Nächste 7 Tage“ = heute bis heute + 7 (wie die Gruppen).
+  Bestehende Indizes genügen (`Task(done, dueDate)`, `Note(projectId,
+  topicId)`); keine Migration.
+- **Ausgeblendete und archivierte Projekte:** ohne gewähltes Projekt
+  weggelassen wie auf der Übersicht (`quietProjectIds`-Regel), Zahl und
+  „Einbeziehen“ (`alle-projekte=1`) unter den Filtern. Ein ausdrücklich
+  gewähltes Projekt erscheint immer. Archivierte sind lesbar, nicht abhakbar
+  (Regel 7; `setTaskDone` lehnt mit `ArchivedProjectError` ab).
+- **Unbekannter oder unsichtbarer Ort** in der Adresse: leere Liste mit
+  Hinweis (keine Auskunft, ob es ihn gibt), keine Fehlerseite.
+- Gruppen nach Fälligkeit (`groupTasks`) oder je Projekt, Zeilen im
+  Listenmuster (`TaskRow` mit `flat`), Ort „Projekt › Topic · Notiz“,
+  Kalender-Knöpfe wie in den übrigen Listen, Live-Aktualisierung über
+  `TASK_EVENTS`. Leerzustand erklärt Aufgaben bzw. bietet „Filter
+  zurücksetzen“.

@@ -79,13 +79,18 @@ sie an den genannten Dienst durch.
 | `GIT_MIRROR_TIMEOUT_MS` | worker | `900000` (15 Minuten) | Höchstdauer eines Spiegel-Abrufs in Millisekunden. |
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
 | `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
-| `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
+| `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen und Termin-/Aufgabenvorschläge ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
+| `LLM_VISION_MAX_PAGES` | worker | `10` | Scans und Fotos per Bildmodell eines KI-Endpunkts lesen ([../komponenten/llm.md](../komponenten/llm.md#funktion-e-scans-und-fotos-lesen)): höchstens so viele Seiten je Datei (je Seite eine Anfrage). |
 | `TRANSCRIPTION_THREADS` | worker | halbe Kernzahl | Transkription ([transkription.md](transkription.md)): Threads für whisper.cpp und ffmpeg. |
 | `TRANSCRIPTION_CONCURRENCY` | worker | `1` | Wie viele Transkriptionen gleichzeitig laufen (eigene Bahn im Worker, unabhängig von `WORKER_CONCURRENCY`). |
 | `TRANSCRIPTION_MAX_HOURS` | worker | `4` | Längste Aufnahme in Stunden; längere werden mit Meldung abgelehnt. |
 | `TRANSCRIPTION_TIMEOUT_FACTOR` / `TRANSCRIPTION_MIN_TIMEOUT_SECONDS` | worker | `6` / `600` | Zeitlimit der Transkription auf dem Server: Dauer der Aufnahme × Faktor, mindestens so viele Sekunden. |
 | `TRANSCRIPTION_QUEUE_MAX` | app, worker | `50` | Höchstens so viele offene Transkriptionen je Instanz. |
 | `WHISPER_CPP_BIN`, `FFMPEG_BIN`, `FFPROBE_BIN` | app, worker | im Image gesetzt bzw. aus `PATH` | Pfade der Programme; nur für Installationen ohne das Image (lokale Entwicklung). |
+| `OCR_MAX_PAGES` | app, worker | `20` | Texterkennung gescannter PDFs und Fotos ([../komponenten/erstauswertung.md](../komponenten/erstauswertung.md)): höchstens so viele Seiten je Datei. Ein- und ausschalten in der Administration. |
+| `OCR_TIMEOUT_SECONDS` | app, worker | `900` | Zeitlimit der Texterkennung je Datei; was bis dahin erkannt ist, bleibt. |
+| `INSIGHT_BACKFILL_SPACING_SECONDS` | worker | `15` | Erstauswertung ohne KI: Abstand der Einzelaufträge, wenn nach einem Update der Bestand ausgewertet wird. Auf schwacher CPU höher setzen. |
+| `TESSERACT_BIN`, `PDFTOPPM_BIN` | app, worker | aus `PATH` (im Image vorhanden) | Programme der Texterkennung; nur für Installationen ohne das Image. |
 | `RATE_LIMIT` | app | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). Jeder andere Wert, auch leer, lässt sie an. |
 | `CSP_REPORT` | app | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). Jeder andere Wert, auch leer, lässt es aus. |
 

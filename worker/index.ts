@@ -5,7 +5,9 @@
  */
 import "../lib/load-env";
 
+import { computeThreadScript, configureComputeThreads, stopEmbedThread } from "../lib/compute/host";
 import { ensureReferenceBackfill } from "../lib/content/references";
+import { ensureInsightBackfill } from "../lib/insights/backfill";
 import { positiveIntFromEnv } from "../lib/env-number";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
 import { prisma } from "../lib/prisma";
@@ -15,6 +17,11 @@ import { transcriptionConcurrency } from "../lib/transcription/config";
 import { allHandlerTypes, handlers, transcriptionLaneHandlers } from "./handlers";
 import { startWorker } from "./runner";
 
+// Textauszug, Auswertung und Einbetten in eigenen Threads (Issue #60): Die
+// Ereignisschleife bleibt frei, andere Jobs laufen weiter. Das Skript liegt
+// neben diesem Einstieg (dist/compute-thread.js bzw. die TS-Quelle).
+configureComputeThreads({ script: computeThreadScript(import.meta.url) });
+
 // Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
 const pollMs = positiveIntFromEnv(process.env.WORKER_POLL_MS, 2000);
 const worker = startWorker({
@@ -23,9 +30,9 @@ const worker = startWorker({
   pollMs,
 });
 
-// Eigene Bahn für Transkriptionen: lange Läufe (Minuten bis Stunden) belegen
-// keinen Platz der allgemeinen Bahn; Index, Erinnerungen, Spiegel laufen weiter.
-// Standard: höchstens EINE Transkription gleichzeitig.
+// Eigene Bahn für lange Läufe (Transkription, Texterkennung): Minuten bis
+// Stunden belegen keinen Platz der allgemeinen Bahn; Index, Erinnerungen,
+// Spiegel laufen weiter. Standard: höchstens EIN solcher Lauf gleichzeitig.
 const transcriptionWorker = startWorker({
   handlers: transcriptionLaneHandlers,
   concurrency: transcriptionConcurrency(),
@@ -44,6 +51,14 @@ void ensureReferenceBackfill()
   })
   .catch((err) => console.error("[worker] Verweise nachziehen nicht einplanbar:", err));
 
+// Erstauswertung ohne KI (lib/insights): Bestand gedrosselt nachziehen, wenn
+// sich der Regelstand geändert hat (beim ersten Start nach dem Update).
+void ensureInsightBackfill()
+  .then((queued) => {
+    if (queued) console.log("[worker] Erstauswertung des Bestands wird nachgezogen (gedrosselt).");
+  })
+  .catch((err) => console.error("[worker] Erstauswertung nachziehen nicht einplanbar:", err));
+
 let stopping = false;
 async function shutdown(signal: string) {
   if (stopping) return;
@@ -56,6 +71,7 @@ async function shutdown(signal: string) {
   force.unref();
   periodic.stop();
   await Promise.all([worker.stop(), transcriptionWorker.stop()]);
+  await stopEmbedThread();
   await prisma.$disconnect();
   process.exit(0);
 }

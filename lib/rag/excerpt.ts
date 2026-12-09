@@ -128,14 +128,32 @@ export function highlightParts(text: string, tokens: readonly string[]): Excerpt
  * Treffer derselben Quelle (gleiche Art, Kennung und Titel — Repo-Dateien
  * zählen also je Datei) zu einer Gruppe; Reihenfolge nach dem besten Treffer,
  * innerhalb der Gruppe in der gelieferten Rangfolge.
+ *
+ * `secondary` kennzeichnet abgeleitete Abschnitte (die automatische
+ * Kurzfassung): Trifft die Suche auch den eigentlichen Text der Quelle, wird
+ * dessen beste Stelle zur Hauptfundstelle — sie führt zur Seite, Zeile oder
+ * Zeitmarke, die Kurzfassung nur zur Quelle. Die Rangfolge der Gruppen bleibt.
  */
-export function groupHits<T extends { sourceType: string; sourceId: string; title: string }>(hits: readonly T[]): Array<{ key: string; best: T; more: T[] }> {
+export function groupHits<T extends { sourceType: string; sourceId: string; title: string }>(
+  hits: readonly T[],
+  secondary?: (hit: T) => boolean,
+): Array<{ key: string; best: T; more: T[] }> {
   const groups = new Map<string, { key: string; best: T; more: T[] }>();
   for (const h of hits) {
     const key = `${h.sourceType}:${h.sourceId}:${h.title}`;
     const g = groups.get(key);
     if (g) g.more.push(h);
     else groups.set(key, { key, best: h, more: [] });
+  }
+  if (secondary) {
+    for (const g of groups.values()) {
+      if (!secondary(g.best)) continue;
+      const i = g.more.findIndex((h) => !secondary(h));
+      if (i < 0) continue;
+      const [primary] = g.more.splice(i, 1);
+      g.more.unshift(g.best);
+      g.best = primary;
+    }
   }
   return [...groups.values()];
 }

@@ -43,7 +43,7 @@ export default async function TopicLayout({
           <h1 className="text-xl font-semibold sm:text-2xl" data-testid="topic-title">
             {topic.name}
           </h1>
-          <RoleTag role={role} testId="topic-role" />
+          <RoleTag role={role} archivedManager={view.archived && canManage} testId="topic-role" />
         </div>
       </div>
       {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}

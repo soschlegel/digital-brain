@@ -105,6 +105,7 @@ Archivieren darf, wer das Projekt verwalten darf. Ein privates Projekt archivier
 Im archivierten Projekt
 
 - steht neben dem Namen **Archiviert**, oben ein Hinweis; die Knöpfe zum Anlegen und Bearbeiten sind weg,
+- zeigt dein Rollen-Etikett als Verwalter **Verwalten (archiviert)**: Ändern geht nicht, Wiederherstellen und Löschen schon. Alle anderen sehen dort **Lesen**,
 - geht weiter: lesen, suchen, als ZIP exportieren, anheften und ausblenden, Mitglieder ansehen,
 - geht nicht mehr: Notizen, Dateien, Links, Grafiken und Repos anlegen, ändern, verschieben oder löschen, Aufgaben abhaken, Topics anlegen oder ändern, Mitglieder ändern, Termine eintragen, Inhalte hinein oder heraus verschieben, die KI-Auswertung oder die Sicherung nach GitHub ändern,
 - ruht die Arbeit im Hintergrund: keine Erinnerungen, kein Abholen von Spiegeln, keine Sicherung nach GitHub, keine neuen KI-Kurzfassungen, kein Abruf von Webseiten.

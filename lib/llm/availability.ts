@@ -27,6 +27,9 @@ export function backoffMs(failures: number, retryAfterHintMs: number | null = nu
 /** Text, an dem wartende Jobs erkennbar sind (lib/jobs: lastError „Zurückgestellt: …“). */
 export const DEFER_REASON_UNAVAILABLE = "LLM-Endpunkt nicht verfügbar";
 
+/** Jobs, die bei Nichterreichbarkeit warten und nach dem ersten Erfolg sofort laufen dürfen. */
+const WAITING_JOB_TYPES = ["llm.summary", "llm.suggest", "llm.vision", "transcription.run"] as const;
+
 /** Fehlschlag auf Ebene des Endpunkts vermerken; liefert den neuen Wartezeitpunkt. */
 export async function markEndpointFailure(endpointId: string, err: LlmError, now = new Date()): Promise<Date> {
   const ep = await prisma.llmEndpoint.update({
@@ -46,12 +49,11 @@ export async function markEndpointOk(endpointId: string, now = new Date()): Prom
   if (before && before.failureCount > 0) {
     // Nur Jobs, die wegen Nichterreichbarkeit warten — entprellte bleiben, wie sie sind.
     const pulled = await prisma.job.updateMany({
-      where: { type: { in: ["llm.summary", "transcription.run"] }, status: "PENDING", runAt: { gt: now }, lastError: { contains: DEFER_REASON_UNAVAILABLE } },
+      where: { type: { in: [...WAITING_JOB_TYPES] }, status: "PENDING", runAt: { gt: now }, lastError: { contains: DEFER_REASON_UNAVAILABLE } },
       data: { runAt: now },
     });
     if (pulled.count > 0) {
-      await publish("job.enqueued", { jobType: "llm.summary" }).catch(() => undefined);
-      await publish("job.enqueued", { jobType: "transcription.run" }).catch(() => undefined);
+      for (const jobType of WAITING_JOB_TYPES) await publish("job.enqueued", { jobType }).catch(() => undefined);
     }
   }
 }
@@ -85,7 +87,16 @@ export function release(endpointId: string): void {
 // Verbrauch
 // ---------------------------------------------------------------------------
 
-export type UsageFeature = "answer" | "summary" | "transcribe" | "test";
+export type UsageFeature = "answer" | "summary" | "suggest" | "vision" | "transcribe" | "test";
+
+export const USAGE_FEATURE_LABEL: Record<UsageFeature, string> = {
+  answer: "Antworten",
+  summary: "Kurzfassungen",
+  suggest: "Termine/Aufgaben",
+  vision: "Bilder lesen",
+  transcribe: "Transkription",
+  test: "Verbindungstest",
+};
 
 function utcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -111,22 +122,43 @@ export async function recordUsage(endpointId: string, feature: UsageFeature, usa
 
 export type UsageSummary = { requests: number; errors: number; inputTokens: number; outputTokens: number };
 
-/** Verbrauch je Endpunkt: heute und die letzten 30 Tage (UTC). */
-export async function usageByEndpoint(now = new Date()): Promise<Map<string, { today: UsageSummary; last30: UsageSummary }>> {
+export type EndpointUsage = {
+  today: UsageSummary;
+  last7: UsageSummary;
+  last30: UsageSummary;
+  /** Letzte 30 Tage je Funktion (nur Funktionen mit Anfragen). */
+  byFeature: Array<{ feature: string; usage: UsageSummary }>;
+};
+
+/** Verbrauch je Endpunkt: heute, 7 und 30 Tage (UTC), dazu 30 Tage je Funktion. */
+export async function usageByEndpoint(now = new Date()): Promise<Map<string, EndpointUsage>> {
   const today = utcDay(now);
   const from = new Date(today.getTime() - 29 * 86_400_000);
+  const week = new Date(today.getTime() - 6 * 86_400_000);
   const rows = await prisma.llmUsage.findMany({ where: { day: { gte: from } } });
-  const out = new Map<string, { today: UsageSummary; last30: UsageSummary }>();
+  const out = new Map<string, EndpointUsage & { features: Map<string, UsageSummary> }>();
   const zero = (): UsageSummary => ({ requests: 0, errors: 0, inputTokens: 0, outputTokens: 0 });
+  const add = (target: UsageSummary, r: UsageSummary) => {
+    target.requests += r.requests;
+    target.errors += r.errors;
+    target.inputTokens += r.inputTokens;
+    target.outputTokens += r.outputTokens;
+  };
   for (const r of rows) {
-    const e = out.get(r.endpointId) ?? { today: zero(), last30: zero() };
-    for (const target of r.day.getTime() === today.getTime() ? [e.today, e.last30] : [e.last30]) {
-      target.requests += r.requests;
-      target.errors += r.errors;
-      target.inputTokens += r.inputTokens;
-      target.outputTokens += r.outputTokens;
-    }
+    const e = out.get(r.endpointId) ?? { today: zero(), last7: zero(), last30: zero(), byFeature: [], features: new Map<string, UsageSummary>() };
+    add(e.last30, r);
+    if (r.day >= week) add(e.last7, r);
+    if (r.day.getTime() === today.getTime()) add(e.today, r);
+    const f = e.features.get(r.feature) ?? zero();
+    add(f, r);
+    e.features.set(r.feature, f);
     out.set(r.endpointId, e);
   }
-  return out;
+  const order = Object.keys(USAGE_FEATURE_LABEL);
+  return new Map(
+    [...out].map(([id, { features, ...e }]) => [
+      id,
+      { ...e, byFeature: [...features].map(([feature, usage]) => ({ feature, usage })).sort((a, b) => order.indexOf(a.feature) - order.indexOf(b.feature)) },
+    ]),
+  );
 }

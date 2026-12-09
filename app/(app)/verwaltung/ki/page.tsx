@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { EndpointFields } from "@/components/llm/endpoint-fields";
 import { requireAdminPage } from "@/lib/auth/session";
-import { unavailableUntil } from "@/lib/llm/availability";
+import { unavailableUntil, USAGE_FEATURE_LABEL, type UsageFeature, type UsageSummary } from "@/lib/llm/availability";
 import { listEndpoints, type EndpointView } from "@/lib/llm/endpoints";
 import { LOCATION_LABEL, PROVIDER_LABEL } from "@/lib/llm/rules";
 import { displayHost } from "@/lib/llm/url";
@@ -31,38 +31,72 @@ function Status({ e }: { e: EndpointView }) {
   return <span className="text-muted">noch nicht geprüft</span>;
 }
 
+function UsageRow({ label, u, testId }: { label: string; u: UsageSummary; testId?: string }) {
+  return (
+    <tr data-testid={testId}>
+      <td>{label}</td>
+      <td>{n(u.requests)}</td>
+      <td>{n(u.errors)}</td>
+      <td>
+        {n(u.inputTokens)} / {n(u.outputTokens)}
+      </td>
+    </tr>
+  );
+}
+
+const usageHead = (first: string) => (
+  <thead>
+    <tr className="text-left text-muted">
+      <th className="font-normal">{first}</th>
+      <th className="font-normal">Anfragen</th>
+      <th className="font-normal">Fehler</th>
+      <th className="font-normal">Token ein / aus (ca.)</th>
+    </tr>
+  </thead>
+);
+
 function Usage({ e }: { e: EndpointView }) {
   const u = e.usage;
-  if (!u) return <p className="text-xs text-muted">Noch kein Verbrauch.</p>;
   return (
-    <table className="w-full text-xs" data-testid="llm-usage">
-      <thead>
-        <tr className="text-left text-muted">
-          <th className="font-normal">Verbrauch</th>
-          <th className="font-normal">Anfragen</th>
-          <th className="font-normal">Fehler</th>
-          <th className="font-normal">Token ein / aus (ca.)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>heute</td>
-          <td>{n(u.today.requests)}</td>
-          <td>{n(u.today.errors)}</td>
-          <td>
-            {n(u.today.inputTokens)} / {n(u.today.outputTokens)}
-          </td>
-        </tr>
-        <tr>
-          <td>30 Tage</td>
-          <td>{n(u.last30.requests)}</td>
-          <td>{n(u.last30.errors)}</td>
-          <td>
-            {n(u.last30.inputTokens)} / {n(u.last30.outputTokens)}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div className="flex flex-col gap-2">
+      {u ? (
+        <>
+          <table className="w-full text-xs" data-testid="llm-usage">
+            {usageHead("Verbrauch")}
+            <tbody>
+              <UsageRow label="heute" u={u.today} />
+              <UsageRow label="7 Tage" u={u.last7} />
+              <UsageRow label="30 Tage" u={u.last30} />
+            </tbody>
+          </table>
+          {u.byFeature.length > 0 && (
+            <details className="text-xs">
+              <summary className="cursor-pointer text-accent-700 max-md:min-h-11">30 Tage je Funktion</summary>
+              <table className="mt-1 w-full" data-testid="llm-usage-features">
+                {usageHead("Funktion")}
+                <tbody>
+                  {u.byFeature.map((f) => (
+                    <UsageRow key={f.feature} label={USAGE_FEATURE_LABEL[f.feature as UsageFeature] ?? f.feature} u={f.usage} testId={`llm-usage-${f.feature}`} />
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-muted">Noch kein Verbrauch.</p>
+      )}
+      <p className="text-xs text-muted">
+        Token meldet der Dienst; fehlt die Angabe, ist es eine Schätzung (Zeichen / 4). <HelpLink to="kiVerbrauch" compact label="Verbrauch je Endpunkt" />
+      </p>
+      {e.location === "EXTERNAL" && (
+        <p className="rounded-md border border-danger/40 bg-danger/5 p-2 text-xs" data-testid="llm-external-note">
+          <strong>Fremder Dienst:</strong> Anfragen verursachen dort in der Regel Kosten (abgerechnet nach Token, Preise beim Anbieter), und Inhalte
+          der zugewiesenen Orte verlassen das eigene Netz — auch Seitenbilder, wenn „Scans und Fotos lesen“ an ist. Die Zahlen hier sind ein
+          Anhaltspunkt, keine Abrechnung.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -79,7 +113,8 @@ export default async function LlmEndpointsPage() {
           <HelpLink to="kiEndpunkte" />
         </div>
         <p className="muted max-w-2xl">
-          Sprachmodelle, die Fragen in der Suche beantworten und Inhalte im Hintergrund zusammenfassen können — etwa ein lokales Modell auf
+          Sprachmodelle, die Fragen in der Suche beantworten, Inhalte im Hintergrund zusammenfassen, Termine und Aufgaben vorschlagen und Scans
+          lesen können — etwa ein lokales Modell auf
           einem Rechner im eigenen Netz (Ollama, LM Studio) oder Claude als fremder Dienst. Standard ist „keine KI“: Ein Endpunkt wirkt nur an
           Projekten und Topics, denen ihn ein Verwalter ausdrücklich zuweist. Ist er nicht erreichbar, funktioniert alles andere unverändert;
           Zusammenfassungen holt der Server nach, sobald er wieder antwortet.
@@ -104,6 +139,8 @@ export default async function LlmEndpointsPage() {
               <dd className="break-all">{displayHost(e.baseUrl)}</dd>
               <dt className="text-muted">Modell</dt>
               <dd className="break-all">{e.model}</dd>
+              <dt className="text-muted">Bilder</dt>
+              <dd data-testid="llm-vision">{e.supportsVision ? "ja (Scans und Fotos lesen)" : "nein"}</dd>
               <dt className="text-muted">Transkription</dt>
               <dd data-testid="llm-transcription">
                 {e.supportsTranscription ? `ja (Modell ${e.transcriptionModel || e.model}, bis ${e.transcriptionMaxMb} MB je Anfrage)` : "nein"}

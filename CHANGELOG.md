@@ -7,6 +7,108 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-11.4 — KI schlägt Termine und Aufgaben vor und liest Scans ([#105](https://github.com/soschlegel/digital-brain/pull/105))
+
+- **Neu: Termine und Aufgaben vorschlagen.** Wo ein Verwalter unter
+  **KI-Auswertung** den neuen Haken **Termine und Aufgaben vorschlagen**
+  setzt, liest das Modell Notizen, Dateien und Links und ergänzt, was die
+  festen Regeln nicht finden: „übernächsten Dienstag“ in einem älteren Brief,
+  Fristen wie „binnen 14 Tagen“ oder Aufgaben wie „Antrag bis Freitag
+  einreichen“. Die Vorschläge stehen in derselben Zeile „… erkannt“ wie die
+  anderen Termine, gekennzeichnet als **KI-Vorschlag** und mit der
+  Textstelle als **Beleg**. Termine trägst du wie gewohnt nach Bestätigung
+  ein. Aufgaben übernimmst du mit **Als Aufgabe übernehmen** als Zeile mit
+  Kästchen: bei einer Notiz in dieselbe Notiz, bei Dateien und Links in die
+  Notiz **Aufgaben** am selben Ort. **Verwerfen** blendet einen Vorschlag
+  für alle aus. Findet das Modell denselben Tag wie die Regeln, siehst du nur
+  einen Vorschlag.
+- **Neu: Scans und Fotos mit KI lesen.** Versteht das Modell Bilder und ist
+  am Ort **Scans und Fotos lesen** an, liest es gescannte PDFs und Fotos,
+  wenn die normale Texterkennung nichts findet oder ausgeschaltet ist. Mit
+  **Mit KI lesen** stößt du das auch selbst an. Die Erstauswertung sagt, ob
+  der Text „per KI“ oder „regelbasiert ohne KI“ gelesen wurde.
+- **Verbrauch je Endpunkt genauer.** Admins sehen unter **KI-Endpunkte**
+  Anfragen und Token für heute, 7 und 30 Tage und aufgeklappt je Funktion.
+  Bei fremden Diensten steht ein Hinweis zu Kosten und Daten.
+- **Nichts geht ungefragt raus.** Die neuen Funktionen sind an Orten, die
+  schon eine KI nutzen, zunächst aus. Jede Fassung eines Textes geht nur
+  einmal an das Modell. Ist der Rechner mit dem Modell aus, wird nachgeholt.
+  Das Modell kann nichts selbst eintragen oder ändern.
+- Die Datenschutzerklärung nennt die neuen Funktionen (Fassung 10).
+- Für den Betrieb: Neue Migration (rein ergänzend, läuft beim Start). Neue
+  optionale Variable `LLM_VISION_MAX_PAGES` (Standard 10). Keine neuen
+  Programme im Image.
+
+## 2026-12-11.3 — Alle Aufgaben auf einer Seite ([#105](https://github.com/soschlegel/digital-brain/pull/105))
+
+- **Neu: die Seite Aufgaben.** In der Seitenleiste gibt es den Punkt
+  **Aufgaben** (am Handy unter **Mehr** und in der Schublade oben links).
+  Dort stehen alle Aufgaben aus allen Projekten und Topics, die du sehen
+  darfst. Von der Übersicht kommst du mit **Alle Aufgaben** hin, auch über
+  Strg+K.
+- **Filtern und gruppieren.** Grenz die Liste nach Projekt und Topic, offen
+  oder erledigt, „Meine“ und Fälligkeit (überfällig, heute, nächste 7 Tage,
+  ohne Datum) ein und gruppiere nach Fälligkeit oder Projekt. Überfällige
+  stehen immer zuerst. Die Filter stehen in der Adresse: Du kannst eine
+  Ansicht als Lesezeichen speichern, und der Zurück-Knopf holt den vorigen
+  Filter zurück.
+- **Direkt abhaken.** Ein Tipp auf das Kästchen hakt die Aufgabe in ihrer
+  Notiz ab. Wo du nur lesen darfst oder das Projekt archiviert ist, ist das
+  Kästchen gesperrt und ein Hinweis sagt, warum.
+- **Ruhige Liste.** Projekte, die du ausgeblendet hast, und archivierte
+  Projekte lässt die Seite zuerst weg, wie die Übersicht. Mit
+  **Einbeziehen** nimmst du sie dazu. Bei sehr vielen Aufgaben zeigt die
+  Seite je 100 auf einmal.
+
+## 2026-12-11.2 — Kleine Korrekturen ([#105](https://github.com/soschlegel/digital-brain/pull/105))
+
+- **Besser lesbar auf breiten Bildschirmen.** Text in Notizen läuft nicht
+  mehr über die ganze Fensterbreite, sondern bricht nach etwa 75 Zeichen um.
+  Tabellen, Code und Bilder bleiben so breit wie bisher. Auch die Dateiliste
+  und die Aufgaben auf der Übersicht ziehen sich auf sehr breiten Schirmen
+  nicht mehr auseinander.
+- **Hinweis, wenn „Öffentlich teilen“ ausgeschaltet ist.** Admins sehen im
+  Menü **Mehr** einer Notiz oder eines Links jetzt „Öffentlich teilen ist
+  ausgeschaltet“ mit einem Link zur Einstellung in der Administration. Alle
+  anderen sehen weiterhin nichts davon.
+- **Klareres Rollen-Etikett im Archiv.** Wer ein archiviertes Projekt
+  verwaltet, sieht dort **Verwalten (archiviert)** statt nur „Lesen“: Ändern
+  geht nicht, Wiederherstellen und Löschen schon. Die Rechte bleiben, wie sie
+  waren.
+- **Aktuelle Bilder in der Hilfe.** Die Abbildungen in der Hilfe zeigen jetzt
+  die heutige Oberfläche (Seitenleiste, Vollbild-Knopf, dreispaltige
+  Notizen).
+
+## 2026-12-11.1 — Erstauswertung ohne KI und Texterkennung ([#105](https://github.com/soschlegel/digital-brain/pull/105))
+
+- **Neu: Erstauswertung von Dateien und Links, ganz ohne KI.** Auf der
+  Seite eines PDFs, einer anderen Datei mit Text oder eines abgerufenen
+  Links steht jetzt immer eine **Kurzfassung** aus den ersten
+  aussagekräftigen Sätzen mit ein paar Stichworten, gekennzeichnet als
+  **regelbasiert, ohne KI**. Ist an einem Ort eine KI eingeschaltet, geht
+  deren Kurzfassung vor.
+- **Eckdaten auf einen Blick.** Der neue Abschnitt **Erstauswertung** zeigt
+  bei PDFs Titel, Autor, Seitenzahl, Erstelldatum und Sprache, bei Links die
+  Website, das Datum der Veröffentlichung und die ungefähre Lesedauer.
+- **Termine, Beträge und IBANs.** Ausdrückliche Daten im Text („am 12.01. um
+  18 Uhr“) erscheinen als Terminvorschlag und lassen sich wie bei Notizen
+  nach Bestätigung in den Kalender übernehmen. Geldbeträge und IBANs (nur
+  mit gültiger Prüfziffer) sind farbig hervorgehoben.
+- **Neu: Texterkennung für Scans und Fotos.** Gescannte PDFs ohne Text und
+  Fotos liest die App selbst, auf Deutsch und Englisch, direkt auf dem
+  Server. Der erkannte Text ist danach durchsuchbar und fließt in die
+  Erstauswertung ein. Admins können sie in der **Administration**
+  ausschalten.
+- **Schneller im Hintergrund.** Große PDFs halten andere Arbeit des Servers
+  (Erinnerungen, Suchindex, Link-Abruf) nicht mehr auf.
+- Für den Betrieb: Das Image enthält jetzt Tesseract mit deutschen und
+  englischen Sprachdaten und pdftoppm. Nach dem Update wertet der Worker
+  einmal alle vorhandenen Dateien und Links aus — gedrosselt, eine Quelle
+  alle 15 Sekunden (`INSIGHT_BACKFILL_SPACING_SECONDS`), ohne den Suchindex
+  neu aufzubauen. Neue, optionale Variablen: `OCR_MAX_PAGES` (20),
+  `OCR_TIMEOUT_SECONDS` (900), siehe `docs/betrieb/variablen.md`. Die
+  Datenbank bekommt neue Tabellen (Migration läuft beim Start).
+
 ## 2026-12-10.5 — KI-Assistenten können in Repos committen ([#102](https://github.com/soschlegel/digital-brain/pull/102))
 
 - **Neu: Repos per KI-Assistent beschreiben.** Ein API-Key mit dem neuen

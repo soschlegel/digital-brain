@@ -43,3 +43,18 @@ export function PublicShareMenuSection({ badge, kind, id }: { badge: ShareBadge 
     </MoreMenuSection>
   );
 }
+
+/** Hinweis für Admins im Menü „Mehr“, solange die Funktion instanzweit aus ist (sonst fehlt der Punkt ohne Erklärung). */
+export function PublicShareOffHint({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <MoreMenuSection title="Öffentlich teilen">
+      <p className="text-xs text-muted" data-testid="public-share-off-hint">
+        Öffentlich teilen ist ausgeschaltet.{" "}
+        <Link href="/verwaltung#oeffentliche-links" className="link">
+          Einstellung in der Administration
+        </Link>
+      </p>
+    </MoreMenuSection>
+  );
+}

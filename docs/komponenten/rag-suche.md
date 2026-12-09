@@ -51,6 +51,19 @@ passwortgeschützt.“, „PDF ist beschädigt oder kein gültiges PDF.“,
 Höchstens 2 Mio. Zeichen je Quelle (Rest abgeschnitten, Hinweis im
 Status); Dateien über 50 MB werden nicht indexiert.
 
+Im Worker laufen PDF- und DOCX-Auszug in einem eigenen Thread
+(`lib/rag/extract-safe.ts` → `lib/compute/host.ts`, Zeitlimit 180 s,
+Speichergrenze 1 GB; Zeitlimit/Speicher = „nicht indexierbar“ mit Grund),
+Issue #60. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
+das Kennzeichen „Scan“ samt Seiten ohne Textebene; daraus entstehen
+Erstauswertung und Texterkennung ([erstauswertung.md](erstauswertung.md)).
+Erkannter Text (`FileOcr`) füllt beim Laden die leeren Seiten
+(`mergeOcr` in `lib/content/sources.ts`). `runIndexJob` ruft nach dem
+Laden `opts.onLoaded` (Worker: Erstauswertung) — vor dem Abschnitt
+„Automatische Kurzfassung“, damit ein neuer Kurzauszug im selben Lauf in
+den Index geht. `removeIndex` löscht auch `SourceInsight` und
+`SourceCalendarEntry` der Quelle.
+
 ## Zerlegung (`lib/rag/chunk.ts`)
 e5-small verarbeitet ≤ 512 Tokens. Text: Ziel ~1200, höchstens 1600
 Zeichen, Überlappung bis 200 Zeichen (ganze Absätze/Sätze vom Ende des
@@ -73,7 +86,8 @@ der Inhalt (Volltext und Ausschnitt).
 ## Embedding (`lib/rag/embedder.ts`)
 `Xenova/multilingual-e5-small`, q8, 384 Dimensionen, normalisiert. Ein
 Modell je Prozess, erst beim ersten Bedarf geladen (Worker: Passagen in
-Stapeln zu 16; Web-Prozess: Anfragen mit `query: `). Lokal lädt
+Stapeln zu 4 — gemessen am schnellsten — in einem dauerhaften
+Einbett-Thread, Issue #60; Web-Prozess: Anfragen mit `query: `). Lokal lädt
 `@huggingface/transformers` das Modell einmalig nach
 `TRANSFORMERS_CACHE_DIR`; im Image ist es eingebacken.
 
@@ -149,7 +163,9 @@ Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen
 Nur die Darstellung bereitet auf (`lib/rag/excerpt.ts`, rein; API und MCP
 liefern `snippet`/`content` unverändert): je Quelle eine Karte
 (`groupHits`, Schlüssel Art + Kennung + Titel, also Repo-Dateien getrennt),
-bester Treffer oben, weitere Fundstellen als kurze Zeilen mit eigenem
+bester Treffer oben (trifft die Suche neben der Kurzfassung auch den
+eigentlichen Text, ist dessen Stelle die Hauptfundstelle, weil nur sie zur
+Seite, Zeile oder Zeitmarke führt), weitere Fundstellen als kurze Zeilen mit eigenem
 Sprungziel (Notizen: Anker der letzten Überschrift `#abschnitt-…`, Repos:
 Datei und Zeilen); Auszug aus `content` — bei Notizen, Links und
 `.md`-Dateien ohne Markdown-Zeichen (`markdownToPlain`: Überschriften,

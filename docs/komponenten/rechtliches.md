@@ -70,6 +70,12 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   YouTube (Google) die vorhandenen Untertitel ab, von der Server-Adresse aus,
   ohne Cookie/Anmeldung, ohne das Video zu laden
   ([links.md](links.md#youtube-untertitel)). Seit Fassung 9 vom 10.12.2026.
+- **KI-Auswertung Stufe 2** (im Punkt „KI-Auswertung“ unter „Empfänger“):
+  Termin- und Aufgabenvorschläge (Text der Quellen) und, nur wo
+  eingeschaltet, die Seitenbilder gescannter Dokumente und Fotos; gespeichert
+  wird gekennzeichnet, übernommen nur nach Bestätigung
+  ([llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)). Seit
+  Fassung 10 vom 11.12.2026.
 - Der Abschnitt „Google Kalender“ erscheint nur, wenn das direkte Eintragen
   eingeschaltet ist. Er enthält die Zusage zur eingeschränkten Nutzung der
   über Google-Schnittstellen erhaltenen Daten (Limited Use), die Google für

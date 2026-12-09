@@ -1,0 +1,197 @@
+/**
+ * Texterkennung gescannter PDFs und Fotos (Issue #61) — lokal mit Tesseract,
+ * ohne KI und ohne Netz.
+ *
+ * Ablauf: Die Indexierung einer Datei merkt „Scan“ (keine bzw. kaum
+ * Textebene, lib/rag/extract.ts) → `requestOcr` stellt den Job `ocr.run` ein
+ * (eigene Bahn für lange Läufe, worker/handlers/ocr.ts) → je Seite rastert
+ * `pdftoppm` das PDF in ein Graustufenbild, `tesseract` liest es (Deutsch
+ * und Englisch) → Ergebnis in `FileOcr` für genau diesen Inhalt (SHA-256) →
+ * die Datei wird neu indexiert; `fileSource.load` setzt den erkannten Text
+ * in die leeren Seiten ein.
+ *
+ * Sicherheit und Last wie bei der Transkription (lib/transcription/tools.ts):
+ * nur `spawn` mit fester Argumentliste, nur geprüfte Pfade unter DATA_DIR,
+ * minimale Umgebung, nice 19, ein Thread (OMP_THREAD_LIMIT=1), Zeitlimit je
+ * Seite und je Datei, Seitenzahl begrenzt. Was nach dem Zeitlimit fehlt,
+ * bleibt ohne Text (Meldung am Ergebnis); ein Wiederholen würde nichts ändern.
+ */
+import { randomUUID } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
+
+import { fileKind, inlineContentType } from "@/lib/content/mime";
+import { blobExists, blobPath } from "@/lib/content/storage";
+import { dataPath } from "@/lib/data-dir";
+import { enqueue } from "@/lib/jobs/queue";
+import { prisma } from "@/lib/prisma";
+import { requestIndex } from "@/lib/rag/indexing";
+import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
+
+import { OCR_DPI, OCR_IMAGE_TYPES, OCR_LANGUAGES, OCR_MAX_IMAGE_BYTES, OCR_PAGE_TIMEOUT_MS, ocrBin, ocrMaxPages, ocrTimeoutMs } from "./config";
+import type { OcrPage } from "./pages";
+import { isOcrEnabled, ocrStatus } from "./settings";
+
+declare module "@/lib/jobs/types" {
+  interface JobPayloads {
+    /** Texterkennung einer Datei (lib/ocr/run.ts). `pages`: Seiten ohne Textebene (PDF, ab 1). */
+    "ocr.run": { fileId: string; sha256: string; pages?: number[] };
+  }
+}
+
+
+export function ocrDedupeKey(fileId: string): string {
+  return `ocr:${fileId}`;
+}
+
+/** Ist die Datei grundsätzlich ein Fall für die Texterkennung (PDF oder Rasterbild)? */
+export function ocrCandidate(f: { name: string; mimeType: string; size: number }): boolean {
+  const kind = fileKind(f.name, f.mimeType);
+  if (kind === "pdf") return true;
+  if (kind !== "image") return false;
+  const type = inlineContentType(f.name, f.mimeType);
+  return Boolean(type && OCR_IMAGE_TYPES.has(type)) && f.size <= OCR_MAX_IMAGE_BYTES;
+}
+
+// ---------------------------------------------------------------------------
+// Argumente (fest, nur geprüfte Pfade)
+// ---------------------------------------------------------------------------
+
+/** pdftoppm: genau eine Seite als Graustufen-PNG `<outBase>.png`. */
+export function pdftoppmArgs(opts: { input: string; page: number; outBase: string; dpi?: number }): string[] {
+  if (!Number.isInteger(opts.page) || opts.page < 1 || opts.page > 100_000) throw new Error("Ungültige Seite.");
+  const p = String(opts.page);
+  return ["-f", p, "-l", p, "-r", String(opts.dpi ?? OCR_DPI), "-gray", "-png", "-singlefile", assertDataPath(opts.input), assertDataPath(opts.outBase)];
+}
+
+/** tesseract: Text auf die Standardausgabe, Deutsch und Englisch, automatische Seitenaufteilung. */
+export function tesseractArgs(input: string): string[] {
+  return [assertDataPath(input), "stdout", "-l", OCR_LANGUAGES, "--psm", "3"];
+}
+
+/** Erkannter Text: Steuerzeichen raus, Leerzeilen zusammen. Kaum Buchstaben (Foto ohne Schrift) = leer. */
+export function cleanOcrText(raw: string): string {
+  const t = raw.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const letters = (t.match(/\p{L}/gu) ?? []).length;
+  return letters >= 20 ? t : "";
+}
+
+// ---------------------------------------------------------------------------
+// Einreihen
+// ---------------------------------------------------------------------------
+
+/**
+ * Nach der Indexierung einer Datei ohne (genug) Textebene: Job einstellen,
+ * wenn die Erkennung an ist, Tesseract da ist und für diesen Inhalt noch
+ * kein Ergebnis vorliegt. Liefert, ob eingestellt wurde.
+ */
+export async function requestOcr(fileId: string, opts: { pages?: number[]; runAt?: Date } = {}): Promise<boolean> {
+  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { name: true, mimeType: true, size: true, sha256: true, ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } } } });
+  if (!f || f.project.archivedAt || !ocrCandidate(f)) return false;
+  if (f.ocr?.sha256 === f.sha256) return false;
+  const status = await ocrStatus();
+  if (!status.ready) return false;
+  if (fileKind(f.name, f.mimeType) === "pdf" && !status.pdftoppm) return false;
+  const pages = opts.pages?.slice(0, ocrMaxPages());
+  const job = await enqueue("ocr.run", { fileId, sha256: f.sha256, ...(pages?.length ? { pages } : {}) }, { dedupeKey: ocrDedupeKey(fileId), maxAttempts: 2, runAt: opts.runAt });
+  return !job.deduplicated;
+}
+
+// ---------------------------------------------------------------------------
+// Lauf
+// ---------------------------------------------------------------------------
+
+export type OcrOutcome = "done" | "partial" | "empty" | "failed" | "gone" | "unchanged" | "disabled" | "unavailable";
+
+export type OcrRunOptions = { signal?: AbortSignal; log?: (m: string) => void; env?: Record<string, string | undefined> };
+
+/** Zu lesende Seiten: aus der Indexierung (Seiten ohne Textebene); ohne Liste von vorn bis zur Grenze. */
+function pagesToRead(kindPdf: boolean, payloadPages: number[] | undefined, max: number): number[] {
+  if (!kindPdf) return [1];
+  const list = payloadPages?.length ? payloadPages : Array.from({ length: max }, (_, i) => i + 1);
+  return [...new Set(list.filter((p) => Number.isInteger(p) && p >= 1))].sort((a, b) => a - b).slice(0, max);
+}
+
+export async function runOcrJob(payload: { fileId: string; sha256: string; pages?: number[] }, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
+  const env = { ...(opts.env ?? process.env), OMP_THREAD_LIMIT: "1" };
+  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } } } });
+  if (!f || f.project.archivedAt) return "gone";
+  // Inhalt inzwischen ersetzt: die neue Version bringt ihren eigenen Auftrag mit.
+  if (f.sha256 !== payload.sha256 || f.ocr?.sha256 === f.sha256) return "unchanged";
+  if (!(await isOcrEnabled())) return "disabled";
+  if (!(await blobExists(f.sha256))) return "gone";
+  const isPdf = fileKind(f.name, f.mimeType) === "pdf";
+  const status = await ocrStatus();
+  if (!status.tesseract || (isPdf && !status.pdftoppm)) return "unavailable";
+
+  const max = ocrMaxPages(env);
+  const wanted = pagesToRead(isPdf, payload.pages, max);
+  const started = Date.now();
+  const deadline = started + ocrTimeoutMs(env);
+  const root = dataPath("texterkennung");
+  const work = path.join(root, `${f.id}-${randomUUID()}`);
+  await mkdir(work, { recursive: true });
+  const found: OcrPage[] = [];
+  let done = 0;
+  let stopped: string | null = null;
+  try {
+    for (const page of wanted) {
+      const left = deadline - Date.now();
+      if (left <= 1000) {
+        stopped = `Zeitlimit erreicht: ${done} von ${wanted.length} Seiten erkannt.`;
+        break;
+      }
+      const timeoutMs = Math.min(left, OCR_PAGE_TIMEOUT_MS);
+      let image = blobPath(f.sha256);
+      if (isPdf) {
+        const outBase = path.join(work, `seite-${page}`);
+        try {
+          await runTool(ocrBin("pdftoppm", env), pdftoppmArgs({ input: image, page, outBase }), { timeoutMs, signal: opts.signal, env, maxStdout: 4096 });
+        } catch (err) {
+          if (err instanceof ToolError && err.kind === "aborted") throw err;
+          // Seite hinter dem Ende (ohne Seitenliste geraten) oder kaputt: hier aufhören bzw. überspringen.
+          if (!payload.pages?.length && page > 1) break;
+          if (err instanceof ToolError && err.kind === "timeout") {
+            stopped = `Seite ${page} ließ sich nicht in der vorgesehenen Zeit lesen.`;
+            continue;
+          }
+          throw err;
+        }
+        image = `${outBase}.png`;
+      }
+      try {
+        const res = await runTool(ocrBin("tesseract", env), tesseractArgs(image), { timeoutMs, signal: opts.signal, env, maxStdout: 2 * 1024 * 1024 });
+        const text = cleanOcrText(res.stdout);
+        if (text) found.push({ page, text });
+      } catch (err) {
+        if (err instanceof ToolError && (err.kind === "aborted" || err.kind === "missing")) throw err;
+        stopped = `Seite ${page}: ${err instanceof Error ? err.message.slice(0, 200) : "Fehler"}`;
+      } finally {
+        if (isPdf) await rm(image, { force: true }).catch(() => undefined);
+      }
+      done++;
+      opts.log?.(`Seite ${page}: erkannt (${done}/${wanted.length})`);
+    }
+  } catch (err) {
+    if (err instanceof ToolError && err.kind === "aborted") throw err;
+    const message = err instanceof ToolError && err.kind === "missing" ? "Tesseract bzw. pdftoppm fehlt auf dem Server." : `Texterkennung fehlgeschlagen: ${err instanceof Error ? err.message.slice(0, 300) : String(err)}`;
+    await saveOcr(f.id, f.sha256, { state: "FAILED", pages: [], pageCount: 0, pagesDone: done, message, durationMs: Date.now() - started });
+    return "failed";
+  } finally {
+    await rm(work, { recursive: true, force: true }).catch(() => undefined);
+  }
+  const truncatedByLimit = isPdf && !payload.pages?.length && wanted.length === max && done === max;
+  const message = stopped ?? (truncatedByLimit ? `Nur die ersten ${max} Seiten wurden gelesen.` : payload.pages && payload.pages.length > wanted.length ? `Nur ${wanted.length} von ${payload.pages.length} Seiten ohne Text wurden gelesen.` : null);
+  await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: done, message, durationMs: Date.now() - started });
+  // Neuer Text → neu indexieren (nur dann: der Index des NAS ist teuer).
+  if (found.length > 0) await requestIndex("FILE", f.id);
+  return found.length === 0 ? "empty" : message ? "partial" : "done";
+}
+
+async function saveOcr(fileId: string, sha256: string, data: { state: "DONE" | "FAILED"; pages: OcrPage[]; pageCount: number; pagesDone: number; message: string | null; durationMs: number }): Promise<void> {
+  // Nur speichern, wenn der Inhalt noch derselbe ist (sonst gehört das Ergebnis zu einer alten Version).
+  const current = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { sha256: true } });
+  if (!current || current.sha256 !== sha256) return;
+  const row = { sha256, ...data };
+  await prisma.fileOcr.upsert({ where: { fileId }, create: { fileId, ...row }, update: row });
+}

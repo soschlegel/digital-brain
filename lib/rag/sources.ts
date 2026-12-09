@@ -20,9 +20,20 @@ import { fileSource, noteSource } from "@/lib/content/sources";
 import { diagramSource } from "@/lib/diagrams/source";
 import { repoSource } from "@/lib/git/index-source";
 
-import type { ExtractedDocument } from "./extract";
+import type { DocumentMeta, ExtractedDocument } from "./extract";
 
 export type SourceType = ChunkSourceType;
+
+export type ExtractInsight = {
+  /** Eckdaten aus der Datei selbst (PDF-Metadaten). */
+  meta?: DocumentMeta;
+  /** Scan: (fast) keine Textebene — Kandidat für die Texterkennung. */
+  scan?: boolean;
+  /** Seiten (ab 1), denen die Textebene fehlt — nur PDF. */
+  emptyPages?: number[];
+  /** Der Text stammt (teilweise) aus der Texterkennung. */
+  ocr?: boolean;
+};
 
 /** Wo eine Quelle hängt — danach filtert die Rechteprüfung die Chunks. */
 export type SourceScope = { projectId: string; topicId: string | null; updatedAt: Date };
@@ -31,6 +42,8 @@ export type LoadedSource = SourceScope & {
   title: string;
   /** Zusätzliche Angaben, die jeder Chunk in `metadata.source` mitträgt (klein halten). */
   metadata?: Prisma.InputJsonObject;
+  /** Angaben aus dem Textauszug für die Erstauswertung (lib/insights) und die Texterkennung (lib/ocr). */
+  insight?: ExtractInsight;
 } & (
     | {
         document: ExtractedDocument;

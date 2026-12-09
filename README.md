@@ -130,8 +130,12 @@ Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt 
 Topic sammelt sie nach Fälligkeit (überfällig, heute, nächste 7 Tage, später),
 mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
 `@` die Personen des Ortes vor) und Schnelleingabe; die Übersicht
-zeigt die nächsten offenen. Abhaken in der Liste oder in der gelesenen Notiz
-ändert genau diese Zeile. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
+zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
+Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
+Status, „Meine“ und Fälligkeit (in der Adresse, also teilbar), gruppiert
+nach Fälligkeit oder Projekt, seitenweise. Abhaken in der Liste oder in der
+gelesenen Notiz ändert genau diese Zeile; in archivierten Projekten und mit
+reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
@@ -183,6 +187,20 @@ Transkriptionen laufen im Worker auf einer eigenen Bahn und halten andere
 Hintergrundarbeit nicht auf. Anleitung:
 [docs/betrieb/transkription.md](docs/betrieb/transkription.md).
 
+**Erstauswertung ohne KI.** Jede Datei mit Text und jeder abgerufene Link
+bekommt — ohne Sprachmodell, also immer — einen Kurzauszug aus den ersten
+aussagekräftigen Sätzen mit kennzeichnenden Stichworten (als „regelbasiert“
+gekennzeichnet; eine KI-Kurzfassung geht vor), Eckdaten (PDF: Titel, Autor,
+Seiten, Erstelldatum, Sprache; Link: Website, Veröffentlichung, Lesedauer),
+hervorgehobene Geldbeträge und per Prüfziffer bestätigte IBANs sowie
+erkannte Termine, die sich wie bei Notizen nach Bestätigung in den Kalender
+übernehmen lassen. Gescannte PDFs und Fotos liest eine **Texterkennung**
+lokal auf dem Server (Tesseract, Deutsch und Englisch, in der Administration
+abschaltbar, mit Grenzen für Seiten und Laufzeit); ihr Text wird
+durchsuchbar. Der Bestand wird nach einem Update gedrosselt nachgezogen.
+Textauszug und Einbetten laufen im Worker in eigenen Threads, sodass große
+PDFs andere Hintergrundarbeit nicht aufhalten.
+
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
@@ -199,8 +217,17 @@ Sprachmodell, und Inhalte gehen nur an den Endpunkt ihres Ortes. Dann gibt
 es auf Wunsch eine ausformulierte, gestreamte **Antwort in der Suche** mit
 Quellenangaben sowie im Hintergrund eine **Kurzfassung mit Stichworten** je
 Notiz, Datei und Link (als automatisch erzeugt gekennzeichnet, auch in der
-Suche). Ist der Rechner mit dem Modell aus, läuft alles andere weiter und
-Kurzfassungen werden nachgeholt. Das Modell bekommt keine Werkzeuge.
+Suche). Wo eingeschaltet, **schlägt es Termine und Aufgaben vor**, die die
+festen Regeln nicht finden („übernächsten Dienstag“ vom Dokumentdatum aus,
+Fristen, „bis … einreichen“) — als KI-Vorschlag mit wörtlichem Beleg im
+selben Dialog wie die Regel-Termine; Aufgaben mit einem Klick als
+Checkbox-Zeile übernehmen. Ein Modell mit Bildverständnis **liest Scans und
+Fotos**, wenn die Texterkennung nichts findet oder aus ist (oder auf Wunsch
+„Mit KI lesen“). Der **Verbrauch je Endpunkt** (heute, 7, 30 Tage, je
+Funktion) steht in der Verwaltung, mit Kosten- und Datenhinweis bei fremden
+Diensten. Ist der Rechner mit dem Modell aus, läuft alles andere weiter und
+Auswertungen werden nachgeholt. Das Modell bekommt keine Werkzeuge; seine
+Ausgaben werden streng geprüft und sind immer nur Vorschläge.
 Anleitung: [docs/betrieb/lokales-llm.md](docs/betrieb/lokales-llm.md).
 
 **Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder

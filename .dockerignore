@@ -19,6 +19,8 @@ data
 
 tests
 vitest.config.ts
+# Messskript (Issue #60) nutzt Test-Hilfen aus tests/ — ohne sie scheiterte die Typprüfung im Image.
+scripts/measure-indexing.ts
 e2e
 playwright.config.ts
 e2e-doku

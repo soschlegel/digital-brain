@@ -5,20 +5,41 @@
  */
 import type { Prisma } from "@prisma/client";
 
-import { extractFromBuffer } from "@/lib/rag/extract";
+import { ocrPagesFor, type OcrPage } from "@/lib/ocr/pages";
+import { SCAN_CHARS_PER_PAGE, type ExtractedDocument, type ExtractResult } from "@/lib/rag/extract";
+import { extractDocument } from "@/lib/rag/extract-safe";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";
 import { prisma } from "@/lib/prisma";
 import { timeHash } from "@/lib/transcription/format";
 import { currentTranscriptSegments } from "@/lib/transcription/segments";
 
 import { fileHref, noteHref } from "./links";
-import { fileKind } from "./mime";
+import { fileKind, type FileKind } from "./mime";
 import { blobExists, readBlob } from "./storage";
 
 const placeSelect = { project: { select: { slug: true } }, topic: { select: { slug: true } } } as const;
 
 /** Größte Datei, die für den Textauszug gelesen wird. */
 export const MAX_INDEX_FILE_BYTES = 50 * 1024 * 1024;
+
+/**
+ * Setzt erkannten Text in die Seiten ohne Textebene ein (PDF) bzw. nimmt ihn
+ * als Text (Bild). Vorhandene Textebene geht vor.
+ */
+export function mergeOcr(result: ExtractResult, ocr: readonly OcrPage[], kind: FileKind): ExtractedDocument | null {
+  if (kind === "image") {
+    const text = ocr.map((p) => p.text).join("\n\n").trim();
+    return text ? { format: "text", text } : null;
+  }
+  const existing = result.ok && result.document.format === "pages" ? [...result.document.pages] : [];
+  const count = Math.max(existing.length, result.meta?.pageCount ?? 0, ...ocr.map((p) => p.page));
+  const pages = Array.from({ length: count }, (_, i) => existing[i] ?? "");
+  for (const p of ocr) {
+    if (p.page < 1 || p.page > count) continue;
+    if (pages[p.page - 1].replace(/\s+/g, "").length < SCAN_CHARS_PER_PAGE) pages[p.page - 1] = p.text;
+  }
+  return pages.some((p) => p.trim()) ? { format: "pages", pages } : null;
+}
 
 export const noteSource: SourceProvider = {
   type: "NOTE",
@@ -73,9 +94,15 @@ export const fileSource: SourceProvider = {
     }
     if (f.size > MAX_INDEX_FILE_BYTES) return { ...base, unsupported: "Datei ist zu groß für die Indexierung." };
     if (!(await blobExists(f.sha256))) throw new Error("Dateiinhalt fehlt in der Ablage.");
-    const result = await extractFromBuffer(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType });
-    if (!result.ok) return { ...base, unsupported: result.reason };
-    return { ...base, document: result.document, truncated: result.truncated };
+    const result = await extractDocument(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType });
+    // Scan (keine bzw. kaum Textebene): erkannten Text der Texterkennung (lib/ocr) einsetzen, falls vorhanden.
+    const ocr = result.scan ? await ocrPagesFor(f.id, f.sha256) : null;
+    const withOcr = ocr?.length ? mergeOcr(result, ocr, kind) : null;
+    if (withOcr) return { ...base, document: withOcr, truncated: result.ok ? result.truncated : false, insight: { meta: result.meta, scan: true, ocr: true } };
+    const emptyPages = result.ok ? result.emptyPages : result.meta?.pageCount ? Array.from({ length: result.meta.pageCount }, (_, i) => i + 1) : undefined;
+    const insight = { meta: result.meta, ...(result.scan ? { scan: true, emptyPages } : {}) };
+    if (!result.ok) return { ...base, unsupported: result.reason, insight };
+    return { ...base, document: result.document, truncated: result.truncated, insight };
   },
   async scope(id, db) {
     return (db ?? prisma).fileEntry.findUnique({ where: { id }, select: { projectId: true, topicId: true, updatedAt: true } });

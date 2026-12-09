@@ -97,8 +97,12 @@ RUN set -e; \
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 # ffmpeg (Debian-Paket): Tonspur aus Audio/Video für die Transkription.
+# Texterkennung (lib/ocr): tesseract mit den kleinen Sprachdaten Deutsch und
+# Englisch (Debian-Pakete, je wenige MB — große Modelle gehören nicht ins
+# Image) und pdftoppm (poppler-utils) zum Rastern gescannter PDF-Seiten.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git openssl ca-certificates ffmpeg \
+      tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng poppler-utils \
  && rm -rf /var/lib/apt/lists/*
 
 # whisper.cpp (Stufe "whisper"); Pfad über WHISPER_CPP_BIN.

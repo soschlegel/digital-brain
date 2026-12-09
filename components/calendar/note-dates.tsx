@@ -3,10 +3,16 @@
  * Besuch Eltern — In den Kalender“. Mehrere Treffer als kurze Liste
  * (höchstens 5). Schon Eingetragenes zeigt „Im Kalender“; „Kein Termin“
  * (EDITOR) blendet einen Vorschlag für alle aus.
+ *
+ * Darunter, wo am Ort eingeschaltet, die Vorschläge des KI-Endpunkts
+ * (lib/llm/suggest.ts): zusätzliche Termine (gleiche Tage zeigt nur die
+ * Regel) und Aufgaben zum Übernehmen — gekennzeichnet als „KI-Vorschlag“.
  */
+import { AiDateRow, AiFootnote, AiTaskRow } from "@/components/llm/ai-suggestions";
 import type { Actor } from "@/lib/access";
 import { noteAbsoluteUrl, noteDateSuggestions, type CalendarMark, type DateSuggestion } from "@/lib/calendar/suggest";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
+import { getAiSuggestions } from "@/lib/llm/suggest";
 
 import { CalendarDialog, type DialogEvent } from "./calendar-dialog";
 import { DismissButton } from "./dismiss-button";
@@ -30,8 +36,12 @@ export function dialogEvent(s: Pick<DateSuggestion, "title" | "date" | "allDay" 
 }
 
 export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note: { id: string; projectId: string; topicId: string | null; canEdit: boolean } }) {
-  const suggestions = (await noteDateSuggestions(actor, note.id)).slice(0, MAX_SHOWN);
-  if (suggestions.length === 0) return null;
+  // Auch ausgeblendete Regel-Vorschläge holen: Ein KI-Vorschlag für denselben Tag soll nicht wieder auftauchen.
+  const all = await noteDateSuggestions(actor, note.id, { includeDismissed: true });
+  const suggestions = all.filter((s) => s.mark?.way !== "DISMISSED").slice(0, MAX_SHOWN);
+  const ai = await getAiSuggestions(actor, "NOTE", note.id, { ruleDates: all });
+  const aiDates = ai.dates.slice(0, Math.max(0, MAX_SHOWN - suggestions.length));
+  if (suggestions.length === 0 && aiDates.length === 0 && ai.tasks.length === 0) return null;
   const [url, direct] = await Promise.all([noteAbsoluteUrl(note), directWayFor(actor, note)]);
   return (
     // Eine aufklappbare Zeile statt einer Karte je Termin: Der Notiztext steht
@@ -41,7 +51,7 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 transition-transform group-open:rotate-90">
           <path d="m8 5 5 5-5 5" />
         </svg>
-        <span>{suggestionsSummary(suggestions)}</span>
+        <span>{suggestionsSummary([...suggestions, ...aiDates], ai.tasks.length)}</span>
       </summary>
       <ul className="mt-1 flex flex-col divide-y divide-line border-t border-line">
         {suggestions.map((s) => (
@@ -69,7 +79,7 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
                 </span>
               )}
               <CalendarDialog
-                noteId={note.id}
+                subject={note.id}
                 suggestionKey={s.key}
                 initial={dialogEvent(s, url)}
                 direct={direct(note.id, s.key)}
@@ -77,23 +87,32 @@ export async function NoteDateSuggestions({ actor, note }: { actor: Actor; note:
                 buttonLabel={s.mark ? "Erneut" : "In den Kalender"}
                 buttonClassName={s.mark ? "link text-xs" : "btn"}
               />
-              {!s.mark && note.canEdit && <DismissButton noteId={note.id} suggestionKey={s.key} />}
+              {!s.mark && note.canEdit && <DismissButton subject={note.id} suggestionKey={s.key} />}
             </span>
           </li>
         ))}
+        {aiDates.map((d) => (
+          <AiDateRow key={d.key} d={d} subject={note.id} backLine={url ? `Notiz: ${url}` : null} direct={direct(note.id, d.key)} canEdit={note.canEdit && ai.canEdit} testId="date-suggestion" />
+        ))}
+        {ai.tasks.map((t) => (
+          <AiTaskRow key={t.key} t={t} sourceType="NOTE" sourceId={note.id} canEdit={ai.canEdit} />
+        ))}
       </ul>
+      <AiFootnote ai={{ ...ai, dates: aiDates }} />
     </details>
   );
 }
 
-/** „2 Termine erkannt“, „1 Termin und 1 Frist erkannt“ (+ „· alle im Kalender“). */
-export function suggestionsSummary(list: Array<Pick<DateSuggestion, "deadline"> & { mark: unknown }>): string {
+/** „2 Termine erkannt“, „1 Termin und 1 Frist erkannt“, „1 Termin, 1 Frist und 2 Aufgaben erkannt“ (+ „· alle im Kalender“). */
+export function suggestionsSummary(list: Array<Pick<DateSuggestion, "deadline"> & { mark: unknown }>, tasks = 0): string {
   const deadlines = list.filter((s) => s.deadline).length;
   const dates = list.length - deadlines;
   const parts = [
     dates > 0 ? `${dates} ${dates === 1 ? "Termin" : "Termine"}` : null,
     deadlines > 0 ? `${deadlines} ${deadlines === 1 ? "Frist" : "Fristen"}` : null,
-  ].filter(Boolean);
-  const done = list.every((s) => s.mark) ? " · alle im Kalender" : "";
-  return `${parts.join(" und ")} erkannt${done}`;
+    tasks > 0 ? `${tasks} ${tasks === 1 ? "Aufgabe" : "Aufgaben"}` : null,
+  ].filter((p): p is string => Boolean(p));
+  const joined = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} und ${parts[parts.length - 1]}` : parts.join("");
+  const done = list.length > 0 && tasks === 0 && list.every((s) => s.mark) ? " · alle im Kalender" : "";
+  return `${joined} erkannt${done}`;
 }

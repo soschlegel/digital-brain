@@ -71,14 +71,22 @@ wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
 **Bahnen:** `worker/index.ts` startet zwei Schleifen. Die allgemeine Bahn
-(`handlers`, `WORKER_CONCURRENCY`) holt alle Typen außer
-`transcription.run`; eine eigene Bahn (`transcriptionLaneHandlers`,
+(`handlers`, `WORKER_CONCURRENCY`) holt alle Typen außer den langen
+Läufen; eine eigene Bahn (`transcriptionLaneHandlers`,
 `TRANSCRIPTION_CONCURRENCY`, Standard 1, Log-Präfix
-`[worker:transkription]`) holt nur diesen. So belegt eine stundenlange
-Transkription keinen Platz der allgemeinen Bahn ([transkription.md](transkription.md)).
-Die Arbeit läuft dort in Kindprozessen; der Job frischt `lockedAt` jede
-Minute auf. Issue #60 (große PDFs blockieren die Ereignisschleife und
-damit beide Bahnen) ist damit **nicht** gelöst — siehe transkription.md.
+`[worker:transkription]`) holt nur `transcription.run` und `ocr.run`. So
+belegt eine stundenlange Transkription oder ein langer Scan keinen Platz der
+allgemeinen Bahn ([transkription.md](transkription.md),
+[erstauswertung.md](erstauswertung.md)). Die Arbeit läuft dort in
+Kindprozessen; der Job frischt `lockedAt` jede Minute auf.
+
+**Rechen-Threads (Issue #60):** Textauszug aus PDF/DOCX läuft im Worker je
+Aufruf in einem frischen Worker-Thread mit Zeitlimit und Speichergrenze,
+das Einbetten in einem dauerhaften Thread (`lib/compute/host.ts`, nur im
+Worker eingeschaltet; Bündel `dist/compute-thread.js`). Die
+Ereignisschleife bleibt frei: Während ein 300-Seiten-PDF indexiert wird,
+kommen andere Jobs binnen Millisekunden dran
+(`tests/db/worker-responsive.db.test.ts`).
 
 Job-Typen bisher: `system.noop`, `rag.index` (`{ sourceType, sourceId }`,
 dedupeKey `index:<TYPE>:<id>`, siehe [rag-suche.md](rag-suche.md)),
@@ -111,7 +119,13 @@ einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird),
 `github.backup` (`{ targetId }`, dedupeKey `github-backup:<ziel-id>`, ein
 Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
-[github-sicherung.md](github-sicherung.md)).
+[github-sicherung.md](github-sicherung.md)), `insight.analyze`
+(`{ sourceType, sourceId }`, Erstauswertung einer Datei bzw. eines Links
+ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly? }`, beim Start des
+Workers bei neuem Regelstand bzw. beim Einschalten der Texterkennung:
+Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
+dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,
+siehe [erstauswertung.md](erstauswertung.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
@@ -229,7 +243,7 @@ Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen).
 Jobs mit Bezug zu einem Projekt prüfen beim Start, ob es archiviert ist,
 und enden dann sauber ohne Arbeit: `git.mirror.sync`, `github.backup`,
 `llm.summary`, `bookmark.fetch`, `transcription.run` (Transkript mit
-Meldung „archiviert“); die Planer (`git.mirror.ensure`,
-Nachzieh-Läufe von Kurzfassungen und Link-Abruf) lassen archivierte
+Meldung „archiviert“), `ocr.run`, `insight.analyze`; die Planer (`git.mirror.ensure`,
+Nachzieh-Läufe von Kurzfassungen, Erstauswertung und Link-Abruf) lassen archivierte
 Projekte aus, `reminders.run` ebenso. Der Suchindex bleibt; Echtzeit-
 Ereignisse unverändert.

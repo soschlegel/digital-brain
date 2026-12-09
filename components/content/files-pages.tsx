@@ -11,6 +11,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
+import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
@@ -125,7 +126,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
           {folder ? "Dieser Ordner ist leer — hochgeladene Dateien landen hier." : "Noch keine Dateien."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
           {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. */}
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">
@@ -359,6 +360,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         </p>
       </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
+      <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
       {shown && (
         <p className="rounded-md border border-accent-500 bg-accent-50 px-3 py-2 text-sm" role="status" data-testid="file-old-version">

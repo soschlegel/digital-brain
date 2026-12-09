@@ -1,6 +1,6 @@
 # Aufgaben
 
-Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufen` ist eine Aufgabe. Die App sammelt sie für dich im Reiter **Aufgaben** und auf der Übersicht. Die Notiz bleibt dabei das Original: Hakst du eine Aufgabe ab, ändert sich genau diese Zeile in der Notiz.
+Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufen` ist eine Aufgabe. Die App sammelt sie für dich im Reiter **Aufgaben**, auf der Seite **Aufgaben** in der Seitenleiste und auf der Übersicht. Die Notiz bleibt dabei das Original: Hakst du eine Aufgabe ab, ändert sich genau diese Zeile in der Notiz.
 
 ## Eine Aufgabe schreiben
 
@@ -39,9 +39,29 @@ Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der A
 
 ![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit](../../public/hilfe-bilder/aufgaben.png)
 
+## Alle Aufgaben auf einer Seite
+
+Der Punkt **Aufgaben** in der Seitenleiste (am Handy unter **Mehr** oder in der Schublade oben links) zeigt alle Aufgaben aus allen Projekten und Topics, die du sehen darfst, auf einer Seite. Von der Übersicht kommst du mit **Alle Aufgaben** hin, über den Schnellwechsler (Strg+K) mit „Aufgaben“.
+
+Oben grenzt du die Liste ein:
+
+- **Offen**, **Erledigt** oder **Alle**.
+- **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
+- **Projekt** und, wenn das Projekt Topics hat, **Topic**.
+- **Fälligkeit**: **Überfällig**, **Heute**, **Nächste 7 Tage** (heute bis in einer Woche) oder **Ohne Datum**.
+- **Nach Fälligkeit** oder **Nach Projekt** gruppieren. Nach Fälligkeit stehen die Gruppen wie im Reiter **Aufgaben**, überfällige zuerst. Nach Projekt steht je Projekt eine Gruppe, darin ebenfalls die überfälligen zuerst.
+
+Die Filter stehen in der Adresse der Seite. Du kannst eine Ansicht also als Lesezeichen speichern oder weitergeben, und der Zurück-Knopf des Browsers holt den vorigen Filter zurück. Wer die Adresse öffnet, sieht trotzdem nur, was er selbst sehen darf.
+
+Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die Seite zuerst weg, wie die Übersicht. Unter den Filtern steht dann, wie viele es sind, und **Einbeziehen** nimmt sie dazu. Wählst du ein solches Projekt bei **Projekt** aus, siehst du seine Aufgaben immer.
+
+Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
+
+Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und daneben steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
+
 ## Abhaken
 
-Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
+Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
 
 Jedes Abhaken ist eine Änderung der Notiz. Hakst du mehrere Aufgaben kurz nacheinander ab, fasst die App das zu einer Version zusammen, wie beim automatischen Speichern (siehe [Versionen](05-notizen.md#versionen)). Hat jemand die Zeile inzwischen geändert oder gelöscht, hakt die App nichts ab und sagt dir das. Lade die Seite dann neu.
 
@@ -56,7 +76,7 @@ Oben im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **
 
 ## Auf der Übersicht
 
-Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die nächste Aufgabe (siehe [Heute auf der Übersicht](17-erinnerungen.md#heute-auf-der-uebersicht)). Darunter zeigt die Übersicht die nächsten offenen Aufgaben aus allen Projekten und Topics, die du sehen darfst, ohne die schon unter **Heute** genannten. Deine eigenen stehen oben, darin die fälligen zuerst.
+Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die nächste Aufgabe (siehe [Heute auf der Übersicht](17-erinnerungen.md#heute-auf-der-uebersicht)). Darunter zeigt die Übersicht die nächsten offenen Aufgaben aus allen Projekten und Topics, die du sehen darfst, ohne die schon unter **Heute** genannten. Deine eigenen stehen oben, darin die fälligen zuerst. **Alle Aufgaben** daneben führt zur [Seite mit allen Aufgaben](#alle-aufgaben-auf-einer-seite).
 
 ## Mit KI-Assistenten
 
@@ -68,4 +88,5 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit d
 - **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
-- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen**.
+- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**).
+- **„Auf der Seite Aufgaben fehlt ein Projekt.“** Ausgeblendete und archivierte Projekte stehen dort erst nach **Einbeziehen** oder wenn du das Projekt bei **Projekt** wählst.

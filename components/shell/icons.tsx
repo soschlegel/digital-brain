@@ -23,6 +23,8 @@ export const TodayIcon = svg(
     <path d="M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4" />
   </>,
 );
+/** Liste mit Häkchen (Sammelseite „Aufgaben“). */
+export const TasksIcon = svg(<path d="m4 6.5 1.5 1.5L8.5 5M4 12.5 5.5 14l3-3M4 18.5 5.5 20l3-3M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5" />);
 export const FolderIcon = svg(<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />);
 export const SearchIcon = svg(
   <>

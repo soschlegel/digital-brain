@@ -11,7 +11,7 @@ import { toggleTaskAction } from "@/app/(app)/projekte/task-actions";
  * Stand, bei einem Fehler (z. B. Zeile inzwischen geändert) wieder den alten
  * samt Meldung.
  */
-export function TaskCheckbox({ taskId, checked, disabled, label }: { taskId: string; checked: boolean; disabled?: boolean; label: string }) {
+export function TaskCheckbox({ taskId, checked, disabled, label, title }: { taskId: string; checked: boolean; disabled?: boolean; label: string; title?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
@@ -31,6 +31,7 @@ export function TaskCheckbox({ taskId, checked, disabled, label }: { taskId: str
         checked={shown}
         disabled={disabled || pending}
         aria-label={label}
+        title={title}
         data-testid="task-checkbox"
         onChange={(e) => {
           const next = e.target.checked;

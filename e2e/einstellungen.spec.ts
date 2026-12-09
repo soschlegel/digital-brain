@@ -56,7 +56,7 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   acceptDialogs(page);
   const { user } = await freshUser(page, browser, "navi");
   const main = user.getByRole("navigation", { name: "Hauptnavigation", exact: true });
-  await expect(main.getByRole("link")).toHaveText(["Übersicht", "Heute", "Notizen", "Projekte", "Transfer", "Suche"]);
+  await expect(main.getByRole("link")).toHaveText(["Übersicht", "Heute", "Aufgaben", "Notizen", "Projekte", "Transfer", "Suche"]);
 
   await user.goto("/einstellungen/navigation");
   const transfer = user.getByRole("switch", { name: "Transfer" });
@@ -69,7 +69,7 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   await expect(main.getByRole("link", { name: "Transfer" })).toHaveCount(0);
   await user.getByRole("switch", { name: "Hilfe" }).click();
   await expect(user.getByRole("switch", { name: "Hilfe" })).toHaveAttribute("aria-checked", "true");
-  await expect(main.getByRole("link")).toHaveText(["Übersicht", "Heute", "Notizen", "Projekte", "Suche", "Hilfe"]);
+  await expect(main.getByRole("link")).toHaveText(["Übersicht", "Heute", "Aufgaben", "Notizen", "Projekte", "Suche", "Hilfe"]);
 
   // Bleibt nach Neuladen (gespeichert je Person), Seite selbst erreichbar.
   await user.reload();

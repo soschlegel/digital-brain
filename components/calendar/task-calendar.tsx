@@ -50,7 +50,7 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
       <>
         {markNode}
         <CalendarDialog
-          noteId={t.noteId}
+          subject={t.noteId}
           suggestionKey={key}
           initial={ev}
           direct={directs.get(`${t.projectId}|${t.topicId ?? ""}`)!(t.noteId, key)}

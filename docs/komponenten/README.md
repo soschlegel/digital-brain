@@ -40,6 +40,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Sicherung nach GitHub (privates Repo, Knopf und MCP) | [github-sicherung.md](github-sicherung.md) | fertig (Push zu github.com nur gegen lokale Bare-Repos und Schein-API geprüft) |
 | MCP (KI-Assistenten) | [mcp.md](mcp.md) | fertig |
 | KI-Auswertung mit eigenen LLM-Endpunkten (Antworten, Kurzfassungen) | [llm.md](llm.md) | Stufe 1 fertig (nur gegen Schein-Server geprüft) |
+| Erstauswertung ohne KI (Kurzauszug, Eckdaten, Termine, Beträge) und Texterkennung; Rechen-Threads im Worker | [erstauswertung.md](erstauswertung.md) | fertig (Tesseract/pdftoppm nur mit Schein-Programmen geprüft) |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
 | Anwender-Hilfe, Kontextlinks und „Was ist neu?“, Screenshots | [hilfe.md](hilfe.md) | fertig |
 | Einstieg für Entwickler (neue Inhaltsart, MCP-Werkzeug, Quellart) | [entwickeln.md](entwickeln.md) | Anleitung |

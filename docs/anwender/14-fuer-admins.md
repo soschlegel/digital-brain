@@ -153,7 +153,7 @@ Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte 
 
 ## Öffentliche Links
 
-Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für alle unsichtbar.
+Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz oder eines Links dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
 
 Was du wissen solltest, bevor du einschaltest:
 
@@ -166,7 +166,7 @@ Mit **Ausschalten** liefern sofort **alle** vorhandenen Links „Nicht gefunden�
 
 ## KI-Endpunkte
 
-Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten und Inhalte zusammenfassen können (siehe [KI-Auswertung](18-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.
+Im Reiter **KI-Endpunkte** der Verwaltung richtest du Sprachmodelle ein, die Fragen in der Suche beantworten, Inhalte zusammenfassen, Termine und Aufgaben vorschlagen und Scans lesen können (siehe [KI-Auswertung](18-ki-auswertung.md)). Ein Endpunkt allein bewirkt noch nichts: Erst wenn ein Verwalter ihn einem Projekt oder Topic zuweist, gehen dessen Inhalte dorthin.
 
 ![Die Seite KI-Endpunkte mit einem Endpunkt im eigenen Netz](../../public/hilfe-bilder/ki-endpunkte.png)
 
@@ -177,10 +177,17 @@ Unter **Neuer KI-Endpunkt** trägst du ein:
 - **API-Schlüssel**, falls der Dienst einen braucht. Er wird verschlüsselt gespeichert und danach nur noch als „gesetzt“ angezeigt.
 - **Wo läuft der Endpunkt?** **Im eigenen Netz** oder **Fremder Dienst**. Fremde Dienste werden bei der Auswahl deutlich gekennzeichnet, und die Datenschutzerklärung nennt sie (ohne Namen).
 - Grenzen für Kontext, Antwortlänge, Zeitlimit und gleichzeitige Anfragen, dazu **Eingeschaltet** und **Allgemein wählbar**. Ist ein Endpunkt nicht allgemein wählbar, dürfen nur Admins ihn zuweisen.
+- **Versteht Bilder (Scans und Fotos lesen)**, wenn das Modell Bilder lesen kann (zum Beispiel ein Vision-Modell in Ollama oder Claude). Nur dann können Verwalter an ihren Orten **Scans und Fotos lesen** einschalten.
 
-Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fehler, nächster Versuch), von wie vielen Orten der Endpunkt genutzt wird und den Verbrauch heute und in den letzten 30 Tagen. Das ist bei kostenpflichtigen Diensten wichtig.
+Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fehler, nächster Versuch), von wie vielen Orten der Endpunkt genutzt wird und den Verbrauch.
 
-> **Gut zu wissen:** Ist der Rechner mit dem Modell aus, läuft die App normal weiter. Kurzfassungen werden nachgeholt, sobald er wieder antwortet. **Endpunkt löschen** stellt alle Orte, die ihn nutzen, auf „keine KI-Auswertung“. Kein Topic fällt dabei still auf das Modell seines Projekts zurück.
+### Verbrauch je Endpunkt
+
+Unter jedem Endpunkt stehen Anfragen, Fehler und Token (ein / aus) für **heute**, **7 Tage** und **30 Tage**. Aufgeklappt zeigt **30 Tage je Funktion**, wofür die Anfragen waren: Antworten, Kurzfassungen, Termine/Aufgaben, Bilder lesen, Transkription und Verbindungstests. Die Token meldet der Dienst selbst. Meldet er keine, schätzt die App sie (Zeichen geteilt durch 4).
+
+Bei einem **fremden Dienst** steht ein Hinweis darunter: Anfragen kosten dort in der Regel Geld, und Inhalte der zugewiesenen Orte verlassen das eigene Netz. Die Zahlen hier sind ein Anhaltspunkt, keine Abrechnung. Die genauen Kosten nennt der Anbieter.
+
+> **Gut zu wissen:** Ist der Rechner mit dem Modell aus, läuft die App normal weiter. Kurzfassungen, Vorschläge und das Lesen von Scans werden nachgeholt, sobald er wieder antwortet. **Endpunkt löschen** stellt alle Orte, die ihn nutzen, auf „keine KI-Auswertung“. Kein Topic fällt dabei still auf das Modell seines Projekts zurück.
 
 Änderst du beim **Bearbeiten** die **Adresse** oder die **Schnittstelle** eines Endpunkts, stehen alle Orte in privaten Projekten, die ihn nutzen, danach auf „keine KI-Auswertung“. Sonst könnten Inhalte privater Projekte unbemerkt an einen anderen Server gehen. Die Meldung nach dem Speichern nennt nur die Zahl. Die Verwalter dort wählen den Endpunkt bei Bedarf neu.
 
@@ -203,6 +210,18 @@ Ohne KI-Endpunkt kann der Server selbst transkribieren. Der Abschnitt **Transkri
 | small | 465 MB | genauer, auf einer NAS-CPU oft langsamer als die Aufnahme lang ist |
 
 Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Andere Hintergrundarbeit wie Suchindex und Erinnerungen läuft weiter, wird aber langsamer, solange transkribiert wird. Modelle musst du nicht sichern: **Löschen** gibt Platz frei, **Modell laden** holt sie jederzeit neu. Mehr für den Betrieb (Speicher, Variablen): `docs/betrieb/transkription.md`.
+
+## Texterkennung
+
+Gescannte PDFs ohne Textebene und Fotos liest der Server selbst (Programm Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den Server). Der Text kommt in die Suche und in die [Erstauswertung](23-erstauswertung.md#texterkennung). Der Abschnitt **Texterkennung für Scans und Fotos** in der **Administration** ist zunächst **eingeschaltet** und zeigt, ob die nötigen Programme auf dem Server vorhanden sind.
+
+- **Ausschalten** stoppt neue Läufe sofort. Schon erkannter Text bleibt.
+- **Einschalten** liest danach auch die schon vorhandenen Scans, nach und nach.
+- Ist die Texterkennung aus oder findet sie nichts, kann an Orten mit **Scans und Fotos lesen** das Bildmodell eines KI-Endpunkts einspringen (siehe [KI-Auswertung](18-ki-auswertung.md#scans-und-fotos-lesen)). Dann gehen die Seitenbilder an diesen Endpunkt.
+
+Es läuft immer nur eine Datei zugleich, mit niedriger Priorität, auf derselben Warteschlange wie die Transkription. Je Datei liest die App höchstens 20 Seiten und arbeitet höchstens 15 Minuten. Beide Grenzen lassen sich für den Betrieb ändern: `docs/betrieb/variablen.md`.
+
+Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen.
 
 ## Private Projekte
 
