@@ -77,6 +77,8 @@ sie an den genannten Dienst durch.
 | `GIT_HTTP_TIMEOUT_MS` | app | `3600000` (1 Stunde) | Höchstdauer eines Git-Aufrufs über HTTP in Millisekunden. |
 | `GIT_MIRROR_MAX_BYTES` | worker | 2 GiB | Größe in Bytes, ab der der Worker das Abholen eines Spiegels abbricht. |
 | `GIT_MIRROR_TIMEOUT_MS` | worker | `900000` (15 Minuten) | Höchstdauer eines Spiegel-Abrufs in Millisekunden. |
+| `GIT_PUSH_MIRROR_DELAY_SECONDS` | app, worker | `20` | Push-Ziel eigener Repos ([../komponenten/git.md](../komponenten/git.md#push-ziel)): so viele Sekunden nach einem Schreiben ins Repo wird übertragen; weitere Schreibvorgänge in der Zeit ergeben keinen zweiten Lauf. |
+| `GIT_PUSH_MIRROR_TIMEOUT_MS` | app, worker | `900000` (15 Minuten) | Höchstdauer eines Pushs bzw. „Stand vom Ziel holen“ beim Push-Ziel in Millisekunden. Beim Holen gilt zusätzlich die Größengrenze der Spiegel (`GIT_MIRROR_MAX_BYTES`, Standard 2 GiB). |
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
 | `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
 | `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen und Termin-/Aufgabenvorschläge ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |

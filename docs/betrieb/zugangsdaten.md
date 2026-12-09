@@ -49,10 +49,10 @@ openssl rand -base64 32
 
 Als `AUTH_SECRET` eintragen (mindestens 16 Zeichen). **Sicher aufbewahren und
 nie ändern:** Mit einem daraus abgeleiteten Schlüssel sind die TOTP-Secrets
-der Zwei-Faktor-Anmeldung und die Zugriffstokens der Git-Spiegel
-verschlüsselt. Nach einem Wechsel sind beide unlesbar — alle Nutzer müssen
-MFA neu einrichten (ein Admin setzt sie zurück), Spiegel-Tokens müssen neu
-eingetragen werden. Wiederherstellungscodes funktionieren weiter. Gehört in
+der Zwei-Faktor-Anmeldung und die Zugriffstokens der Git-Spiegel und
+Push-Ziele verschlüsselt. Nach einem Wechsel sind sie unlesbar — alle Nutzer
+müssen MFA neu einrichten (ein Admin setzt sie zurück), Spiegel- und
+Push-Ziel-Tokens müssen neu eingetragen werden. Wiederherstellungscodes funktionieren weiter. Gehört in
 jede Sicherung (siehe [sicherung.md](sicherung.md)).
 
 ## 3. Anmeldung über GitHub
@@ -183,6 +183,17 @@ In der App: Projekt oder Topic → Reiter **Repos** → **Neues Repo** →
 - Läuft das Token ab, zeigt der Spiegel einen Fehler beim Abholen — neues
   Token in den Einstellungen des Spiegels eintragen.
 - Spiegel funktionieren nur über `https://` und nur zu öffentlichen Adressen.
+
+**Token für ein Push-Ziel** (eigenes Repo überträgt an GitHub & Co., siehe
+[../komponenten/git.md](../komponenten/git.md#push-ziel)): Bei GitHub ein
+fein abgestuftes Token nur für das Ziel-Repo mit **Contents: Read and write**,
+optional **Pull requests: Read and write** (dann legt die App bei einer
+Abweichung den Pull Request selbst an), mit Ablaufdatum. Eintragen in der App
+unter Repo → **Einstellungen** → **Push-Ziel** (nur Verwalter). Gespeichert
+verschlüsselt wie das Spiegel-Token (eigener Zweck `git.push-token`), nie
+angezeigt; ein leeres Feld beim Ändern behält das bisherige. Benutzername nur
+für Server, die ihn verlangen (GitLab beliebig, z. B. `oauth2`; Gitea/Codeberg
+der eigene). Widerrufen: beim Dienst widerrufen, neues Token eintragen.
 
 ## 8. claude.ai-Connector (Gateway)
 
@@ -386,6 +397,7 @@ unlesbar — dann neu eintragen.
 | API-Key | In der App widerrufen (wirkt beim nächsten Aufruf), neuen anlegen |
 | GitHub-/Google-Client-Secret | Beim Anbieter neues Secret erzeugen, im Stack eintragen, neu deployen, altes löschen |
 | Spiegel-Token | Beim Quell-Dienst widerrufen, neues in den Einstellungen des Spiegels eintragen |
+| Token eines Push-Ziels | Beim Ziel-Dienst widerrufen, neues unter Repo → Einstellungen → Push-Ziel eintragen |
 | API-Schlüssel eines KI-Endpunkts | Beim Anbieter (z. B. Anthropic Console) widerrufen, neuen beim Endpunkt unter **Bearbeiten** eintragen |
 | Sitzung eines Nutzers | Admin sperrt den Nutzer (beendet alle Sitzungen) oder setzt dessen MFA zurück |
 | `AUTH_SECRET` | Neues setzen und neu deployen: MFA, Spiegel-Tokens und Schlüssel der KI-Endpunkte müssen neu eingerichtet werden (siehe Abschnitt 2). Bestehende Sitzungen liegen in der Datenbank — zum Beenden die betroffenen Nutzer sperren oder die Tabelle der Sitzungen leeren |

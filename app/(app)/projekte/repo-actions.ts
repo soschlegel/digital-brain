@@ -7,6 +7,7 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createRepo, deleteRepo, moveRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
 import { repoHref, repoSettingsHref } from "@/lib/git/links";
+import { forcePushToTargetNow, pullFromPushTarget, pushToTargetNow, removePushTarget, savePushTarget } from "@/lib/git/push-mirror-service";
 import { parseMoveTargetField } from "@/lib/content/move";
 import { prisma } from "@/lib/prisma";
 
@@ -109,6 +110,85 @@ export async function syncMirrorAction(repoId: string, _s: ActionState): Promise
   });
   const p = await placeOf(repoId);
   if (p) revalidatePath(repoHref(p.place, p.slug));
+  return res;
+}
+
+// ---------------------------------------------------------------------------
+// Push-Ziel (lib/git/push-mirror-service.ts — Rechte prüft der Dienst)
+// ---------------------------------------------------------------------------
+
+async function revalidateRepo(repoId: string) {
+  const p = await placeOf(repoId);
+  if (p) {
+    revalidatePath(repoHref(p.place, p.slug));
+    revalidatePath(repoSettingsHref(p.place, p.slug));
+  }
+}
+
+/** Push-Ziel einrichten oder ändern (Verwalter). Leeres Token-Feld = bisheriges Token bleibt. */
+export async function savePushTargetAction(repoId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const t = await savePushTarget(await requireActor(), repoId, {
+      url: field(form, "url"),
+      username: field(form, "username"),
+      token: field(form, "token") || undefined,
+      removeToken: form.get("removeToken") === "on",
+      enabled: form.get("enabled") === "on",
+    });
+    return { message: t.enabled ? "Gespeichert — die Übertragung ist eingereiht." : "Gespeichert (ausgeschaltet)." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+export async function removePushTargetAction(repoId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await removePushTarget(await requireActor(), repoId);
+    return { message: "Push-Ziel entfernt." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+/** „Jetzt übertragen“ (ab EDITOR). */
+export async function pushToTargetAction(repoId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await pushToTargetNow(await requireActor(), repoId);
+    return { message: "Übertragung ist eingereiht." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+/** „Stand vom Ziel holen“ (EDITOR, Web). */
+export async function pullFromTargetAction(repoId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const r = await pullFromPushTarget(await requireActor(), repoId);
+    const short = r.commit.slice(0, 8);
+    switch (r.result) {
+      case "same":
+        return { message: "Brain und Ziel stehen schon gleich." };
+      case "ahead":
+        return { message: "Das Brain ist schon weiter als das Ziel — nichts zu holen. „Jetzt übertragen“ schickt den Stand hin." };
+      case "fast-forward":
+        return { message: `Brain-Branch „${r.branch}“ auf ${short} nachgezogen.` };
+      case "branch":
+        return {
+          message: `Ziel-Stand liegt jetzt im Branch „${r.targetBranch}“ (${short}). Mit Git zusammenführen (git fetch, git merge origin/${r.targetBranch}, git push) — danach überträgt das Brain wieder direkt.`,
+        };
+    }
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+/** „Brain-Stand erzwingen“ (Verwalter, mit Rückfrage). */
+export async function forcePushTargetAction(repoId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const r = await forcePushToTargetNow(await requireActor(), repoId, { confirm: field(form, "confirm") === "ja" });
+    return { message: `Ziel überschrieben: steht jetzt auf ${r.commit.slice(0, 8)} (vorher ${r.previousRemote.slice(0, 8)}).` };
+  });
+  await revalidateRepo(repoId);
   return res;
 }
 

@@ -247,6 +247,16 @@ Objektzahlen, je Objekt alle Teile auf einer Seite mit Eckdaten,
 CDS-Basisinfo und Übersetzungen. KI-Assistenten lesen Paketbaum, Objektlisten
 und ganze Objekte über eigene MCP-Werkzeuge.
 
+**Push-Ziel.** Ein eigenes Repo kann seinen Standard-Branch nach jedem
+Schreiben an ein anderes Git-Repo per https übertragen (GitHub, GitLab,
+Gitea, Codeberg, eigener Server). Das Brain ist führend, überschreibt aber
+nie fremde Commits: Weicht das Ziel ab, landet der Brain-Stand im Branch
+`brain/<branch>` am Ziel, bei GitHub mit Pull Request. „Stand vom Ziel holen“
+zieht das Brain nach oder legt den fremden Stand als Branch `ziel/<branch>`
+ab; Verwalter können den Brain-Stand nach Rückfrage erzwingen (mit Lease auf
+den zuletzt gesehenen Ziel-Stand). Einrichten nur für Verwalter; Token
+verschlüsselt, Adressen im eigenen Netz abgelehnt.
+
 **Transfer zwischen Geräten.** Dateien und Texte werden abgelegt und
 erscheinen sofort auf allen eigenen angemeldeten Geräten. Dort kann man sie
 kopieren, herunterladen oder in ein Projekt übernehmen. Einträge verfallen

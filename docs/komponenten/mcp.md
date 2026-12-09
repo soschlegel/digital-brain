@@ -175,7 +175,7 @@ als Version).
 | `list_diagram_versions` | lesen | |
 | `create_diagram` | schreiben | Standard Mermaid (Beschreibung empfiehlt Mermaid für KI); ```` ```mermaid ```` -Zaun wird entfernt |
 | `update_diagram` | schreiben | `base_version` Pflicht; Inhalt und/oder Titel |
-| `list_repos` | lesen | eigene Repos und Spiegel |
+| `list_repos` | lesen | eigene Repos und Spiegel; bei eigenen Repos der Stand des Push-Ziels (Adresse, Status, zuletzt übertragen, Commit, Nebenzweig, Pull Request — nie das Token). Einrichten, Ändern, Erzwingen und „Stand vom Ziel holen“ gibt es per MCP bewusst nicht ([git.md](git.md#push-ziel)) |
 | `get_repo_tree` | lesen | Ordner zu Ref; an der Wurzel Branches und Tags |
 | `get_repo_file` | lesen | Zeilen mit Nummern, Standard 1–400, höchstens 3000 je Aufruf; Link mit Zeilenbereich |
 | `get_repo_log` | lesen | seitenweise, optional je Pfad |

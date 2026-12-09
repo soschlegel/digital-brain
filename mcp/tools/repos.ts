@@ -64,6 +64,15 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const refInput = z.string().min(1).max(200).optional().describe("Branch, tag or commit id. Default: the repo's default branch.");
 const pathInput = z.string().max(1000);
 
+/** Stand des Push-Ziels in Worten (für die Textausgabe von list_repos). */
+const PUSH_STATUS = {
+  NEVER: "not transferred yet",
+  OK: "up to date",
+  BEHIND: "target is ahead of the brain",
+  DIVERGED: "target diverged, brain state on side branch",
+  FAILED: "last transfer failed",
+} as const;
+
 function place(repo: Pick<RepoDetail, "projectSlug" | "topicSlug">) {
   return { projectSlug: repo.projectSlug, topicSlug: repo.topicSlug };
 }
@@ -82,7 +91,9 @@ export const repoTools: ToolGroup = {
         description:
           "List Git repositories of a project (directly at the project and in all visible topics) or of one topic: hosted " +
           "repos and read-only mirrors of external repos, with ids, default branch and links. Repos are read-only via this API " +
-          "unless the key was explicitly allowed to write to repos (then commit_repo_files is available for hosted repos).",
+          "unless the key was explicitly allowed to write to repos (then commit_repo_files is available for hosted repos). " +
+          "Hosted repos may have a push target (another Git server the brain transfers its default branch to); its status is " +
+          "listed here — setting it up or forcing a transfer is only possible in the web app.",
         inputSchema: { project: projectInput, topic: topicInput.optional() },
         annotations: { title: "Repos auflisten", ...READ_ONLY },
       },
@@ -98,7 +109,12 @@ export const repoTools: ToolGroup = {
           const url = slugs ? link(ctx, repoHref(slugs, r.slug)) : "";
           const kind = r.kind === "HOSTED" ? "hosted" : `mirror of ${r.remoteUrl ?? "?"}`;
           const last = r.kind === "HOSTED" ? `last push ${when(r.lastPushedAt)}` : `last sync ${when(r.lastSyncedAt)}${r.lastSyncError ? " (error)" : ""}`;
-          lines.push(`- "${r.name}" (id ${r.id}, slug ${r.slug}, ${kind}, default branch ${r.defaultBranch}, ${last}) — ${r.place} — ${url}`);
+          // Push-Ziel nur als Stand (lesend) — Einrichten/Erzwingen gibt es über MCP bewusst nicht.
+          const pt = r.pushTarget;
+          const push = pt
+            ? `, push target ${pt.url} (${pt.enabled ? PUSH_STATUS[pt.status] : "disabled"}${pt.lastSuccessAt ? `, last transfer ${when(pt.lastSuccessAt)}` : ""}${pt.lastPushedCommit ? ` @ ${pt.lastPushedCommit.slice(0, 10)}` : ""}${pt.pullRequestUrl ? `, pull request ${pt.pullRequestUrl}` : ""})`
+            : "";
+          lines.push(`- "${r.name}" (id ${r.id}, slug ${r.slug}, ${kind}, default branch ${r.defaultBranch}, ${last}${push}) — ${r.place} — ${url}`);
           if (r.description) lines.push(`  description: ${dataBlock(ctx, `repo ${r.id}`, r.description)}`);
           return {
             id: r.id,
@@ -111,6 +127,20 @@ export const repoTools: ToolGroup = {
             lastPushedAt: r.lastPushedAt?.toISOString() ?? null,
             lastSyncedAt: r.lastSyncedAt?.toISOString() ?? null,
             lastSyncError: Boolean(r.lastSyncError),
+            pushTarget: pt
+              ? {
+                  url: pt.url,
+                  enabled: pt.enabled,
+                  status: pt.status,
+                  branch: pt.branch,
+                  lastRunAt: pt.lastRunAt?.toISOString() ?? null,
+                  lastSuccessAt: pt.lastSuccessAt?.toISOString() ?? null,
+                  lastPushedCommit: pt.lastPushedCommit,
+                  error: pt.lastError,
+                  sideBranch: pt.sideBranch,
+                  pullRequestUrl: pt.pullRequestUrl,
+                }
+              : null,
             place: r.place,
             projectId: r.projectId,
             topicId: r.topicId,

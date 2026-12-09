@@ -10,7 +10,7 @@ Es gibt drei Rollen. Sie bauen aufeinander auf: Wer bearbeiten darf, darf auch l
 |---|---|
 | **Lesen** | Alles ansehen, durchsuchen und herunterladen. Nichts verändern. |
 | **Bearbeiten** | Zusätzlich Notizen, Dateien, Grafiken und Repos anlegen, ändern, verschieben und löschen. Auch in Repos pushen. |
-| **Verwalten** | Zusätzlich Mitglieder eintragen und Rollen ändern, Topics anlegen, Projekt oder Topic umbenennen oder löschen. |
+| **Verwalten** | Zusätzlich Mitglieder eintragen und Rollen ändern, Topics anlegen, Projekt oder Topic umbenennen oder löschen. Das [Push-Ziel](09-repos-und-git.md#push-ziel) eines Repos einrichten und den Brain-Stand dorthin erzwingen. |
 
 Dazu kommen zwei besondere Fälle:
 
