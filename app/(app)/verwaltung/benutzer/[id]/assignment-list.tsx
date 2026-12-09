@@ -1,6 +1,6 @@
 "use client";
 
-import type { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/lib/generated/prisma/browser";
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 

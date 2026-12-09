@@ -17,7 +17,7 @@
  * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
  * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
  */
-import type { Bookmark } from "@prisma/client";
+import type { Bookmark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";

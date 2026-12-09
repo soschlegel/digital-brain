@@ -34,7 +34,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
-import type { ChunkSourceType } from "@prisma/client";
+import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 
 import { removeOrphanReferences } from "@/lib/content/references";
 import { isSha256, removeUnreferencedBlobs } from "@/lib/content/storage";

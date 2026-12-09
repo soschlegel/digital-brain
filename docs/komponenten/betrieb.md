@@ -46,9 +46,19 @@ der Server zur Laufzeit), Prisma-CLI (Migrationen), Modell (130 MB).
 
 `entrypoint.sh server` (Standard): Datenordner vorbereiten, auf DB warten,
 bei anstehenden Migrationen Dump beim Dienst `backup` anfordern und
-abwarten, `prisma migrate deploy`, Admin aus `INITIAL_ADMIN_EMAIL`,
-Server. `entrypoint.sh worker` (oder `APP_ROLE=worker`): Datenordner, auf
-DB warten, Worker. Fehler → Exit 1.
+abwarten, `prisma migrate deploy`, Admin aus `INITIAL_ADMIN_EMAIL`
+(`dist/seed-admin.js`), Server. `entrypoint.sh worker` (oder
+`APP_ROLE=worker`): Datenordner, auf DB warten, Worker. Fehler → Exit 1.
+Die Prisma-CLI liest Schema, Migrationen und Datenbank-Adresse seit
+Prisma 7 aus `prisma.config.ts` (`--config`, nicht mehr `--schema`).
+
+**Prisma 7:** Der Client wird beim Build nach `lib/generated/prisma`
+erzeugt (`prisma generate`, nicht eingecheckt) und mit Next.js bzw.
+`scripts/build-server.mjs` gebündelt; Laufzeit-Pakete sind
+`@prisma/client` (Runtime) und `@prisma/adapter-pg` mit `pg`. Keine
+Rust-Engine mehr — nur die Schema-Engine der CLI (Migrationen) liegt in
+`node_modules/@prisma/engines`. Pool-Einstellungen in `lib/prisma.ts`
+(wie Prisma 6: 2·CPU+1 Verbindungen, 10 s Wartezeit).
 
 ## Stack (`docker-compose.yml`, Portainer)
 Anleitungen für den Betreiber: [../betrieb/README.md](../betrieb/README.md)

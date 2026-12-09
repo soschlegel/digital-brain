@@ -15,7 +15,7 @@
  * je höchstens 15 s) — keine Warteschlange nötig, die Antwort zeigt sofort,
  * ob es ging. Netz: ./youtube-fetch.ts.
  */
-import { Prisma, type BookmarkTranscript } from "@prisma/client";
+import { Prisma, type BookmarkTranscript } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, requireContentRole, type Actor } from "@/lib/access";

@@ -8,7 +8,7 @@
  * Sichten (lib/access, archivierte Projekte dort höchstens VIEWER). Das
  * Abhaken selbst prüft `setTaskDone` noch einmal.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, type Actor, type MemberRole, type ProjectView } from "@/lib/access";
 import { addDays, formatIsoDate, zonedDate } from "@/lib/dates/zone";

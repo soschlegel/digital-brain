@@ -9,7 +9,7 @@
  * darf. Der Plan enthält nur Metadaten (Titel, Größen, Pfade); Inhalte lädt
  * erst das Archiv (archive.ts) Stück für Stück.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, requireExportAccess, requireProjectView, type Actor } from "@/lib/access";

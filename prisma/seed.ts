@@ -1,15 +1,13 @@
 /**
  * Seed für die lokale Entwicklung: legt den ersten Admin aus
  * INITIAL_ADMIN_EMAIL an bzw. macht ihn zum Admin (idempotent).
- * Im Container übernimmt das docker/seed-admin.mjs (gleiche Logik, ohne tsx).
+ * Im Container übernimmt das docker/seed-admin.ts (gleiche Logik, gebündelt nach
+ * dist/seed-admin.js — im Image gibt es kein tsx).
  */
 import "../lib/load-env";
 
-import { PrismaClient } from "@prisma/client";
-
 import { normalizeEmail } from "../lib/auth/invite";
-
-const prisma = new PrismaClient();
+import { prisma } from "../lib/prisma";
 
 async function main() {
   const email = normalizeEmail(process.env.INITIAL_ADMIN_EMAIL);

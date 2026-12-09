@@ -21,7 +21,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { Prisma, type ChunkSourceType } from "@prisma/client";
+import { Prisma, type ChunkSourceType } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";

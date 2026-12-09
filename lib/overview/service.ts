@@ -7,7 +7,7 @@
  * Schnellnotiz legt über den Notizen-Dienst an (EDITOR am Ziel prüft dort
  * `requireContentRole`).
  */
-import type { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, listVisibleProjects, readableWhere, type Actor } from "@/lib/access";

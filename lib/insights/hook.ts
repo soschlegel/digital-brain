@@ -6,7 +6,7 @@
  * Eigene Datei, damit lib/rag nicht von lib/ocr abhängt (lib/ocr stellt
  * selbst Index-Jobs ein).
  */
-import type { ChunkSourceType } from "@prisma/client";
+import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 
 import { requestVisionIfNeeded } from "@/lib/llm/vision";
 import { requestOcr } from "@/lib/ocr/run";

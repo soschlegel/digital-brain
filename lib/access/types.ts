@@ -1,4 +1,4 @@
-import type { MemberRole, ScopeAccess, TransferAccess, UserRole } from "@prisma/client";
+import type { MemberRole, ScopeAccess, TransferAccess, UserRole } from "@/lib/generated/prisma/client";
 
 export type { MemberRole, ScopeAccess, TransferAccess, UserRole };
 

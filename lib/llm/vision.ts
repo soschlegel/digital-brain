@@ -29,7 +29,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
-import type { FileOcr, FileVision, OcrEngine } from "@prisma/client";
+import type { FileOcr, FileVision, OcrEngine } from "@/lib/generated/prisma/client";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";

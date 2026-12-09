@@ -16,7 +16,7 @@
  * `FETCH_JOB_ATTEMPTS` Versuche. Endgültige Ergebnisse (abgerufen,
  * fehlgeschlagen, blockiert, nicht unterstützt) beenden den Job.
  */
-import { Prisma, type Bookmark, type BookmarkFetchState } from "@prisma/client";
+import { Prisma, type Bookmark, type BookmarkFetchState } from "@/lib/generated/prisma/client";
 
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";

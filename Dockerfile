@@ -135,7 +135,8 @@ COPY package.json next.config.mjs CHANGELOG.md ./
 # Anwender-Hilfe (/hilfe) und Neuigkeiten (/neuigkeiten) liest die App zur Laufzeit von der Platte.
 COPY docs/anwender ./docs/anwender
 COPY prisma ./prisma
-COPY docker/seed-admin.mjs ./docker/seed-admin.mjs
+# Prisma 7: Konfiguration der CLI (Migrationen beim Start, docker/entrypoint.sh).
+COPY prisma.config.ts ./
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 # sed: falls das Skript unter Windows mit CRLF ausgecheckt wurde.
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh

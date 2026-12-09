@@ -1,5 +1,5 @@
 /** Filter der Nutzerliste (Benutzerverwaltung), rein — für die Liste und Tests. */
-import type { UserStatus } from "@prisma/client";
+import type { UserStatus } from "@/lib/generated/prisma/client";
 
 /** Suchtext einer Zeile: E-Mail und Name, klein geschrieben. */
 export function userSearchText(u: { email: string; name: string | null }): string {

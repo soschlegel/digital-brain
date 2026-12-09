@@ -17,6 +17,8 @@ const config = [
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",
+      // Prisma-Client (prisma generate)
+      "lib/generated/**",
     ],
   },
   ...nextVitals,

@@ -16,7 +16,7 @@
  *   gesteuert über InstanceSetting `noteReferences.parserVersion`),
  *   idempotent, in Stapeln.
  */
-import type { NoteReferenceTarget } from "@prisma/client";
+import type { NoteReferenceTarget } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { readableWhere, type Actor } from "@/lib/access";

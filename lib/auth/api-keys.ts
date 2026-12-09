@@ -2,7 +2,7 @@
  * API-Keys: anlegen, auflisten, bearbeiten, widerrufen und — für MCP und
  * Git-HTTP — aus einem vorgelegten Schlüssel einen Akteur machen.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, canAdministrate, effectiveProjectRole, effectiveTopicRole, listVisibleProjects, loadProjectContext } from "@/lib/access";

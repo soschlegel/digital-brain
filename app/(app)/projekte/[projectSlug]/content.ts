@@ -1,4 +1,4 @@
-import type { MemberRole, Project, Topic } from "@prisma/client";
+import type { MemberRole, Project, Topic } from "@/lib/generated/prisma/client";
 
 import { atLeast, type Actor } from "@/lib/access";
 import type { ContentPlace } from "@/lib/content/links";

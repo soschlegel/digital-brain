@@ -5,7 +5,7 @@
  * gegeben (nur „gesetzt/nicht gesetzt“) und nie protokolliert; das AuditLog
  * nennt nur, ob er gesetzt bzw. geändert wurde.
  */
-import type { LlmEndpoint } from "@prisma/client";
+import type { LlmEndpoint } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { canAdministrate, type Actor } from "@/lib/access";

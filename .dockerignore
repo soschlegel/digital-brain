@@ -32,3 +32,6 @@ coverage
 
 docker-compose*.yml
 stack.env*
+
+# Prisma-Client wird im Image neu erzeugt (prisma generate)
+lib/generated

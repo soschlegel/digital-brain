@@ -39,7 +39,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
   **Tailwind** 3. Seitenschutz und Sicherheits-Kopfzeilen in `proxy.ts`
   (bis Next.js 15 `middleware.ts`).
 - **Auth.js v5** (`next-auth`) mit Prisma-Adapter, Datenbank-Sitzungen.
-- **Prisma 6 + PostgreSQL 17 mit pgvector** (Image `pgvector/pgvector:pg17`).
+- **Prisma 7 (Treiber-Adapter `pg`) + PostgreSQL 17 mit pgvector** (Image `pgvector/pgvector:pg17`).
 - **Eigener Node-Server** (`server.ts`): startet Next und bedient zusätzlich
   WebSocket (`/api/ws`, Paket `ws`) und Git Smart-HTTP (`/git/...`).
 - **Worker** (`worker/`, gleiches Image, eigener Dienst): Texte extrahieren,

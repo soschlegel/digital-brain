@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { UserRole } from "@prisma/client";
+import type { UserRole } from "@/lib/generated/prisma/client";
 
 import type { Actor } from "@/lib/access/types";
 import { prisma } from "@/lib/prisma";

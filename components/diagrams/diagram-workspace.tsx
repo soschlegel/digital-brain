@@ -1,6 +1,6 @@
 "use client";
 
-import type { DiagramKind } from "@prisma/client";
+import type { DiagramKind } from "@/lib/generated/prisma/browser";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

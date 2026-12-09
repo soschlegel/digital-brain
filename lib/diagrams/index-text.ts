@@ -3,7 +3,7 @@
  * Rechte — die Quellen-Registry des RAG-Pakets ruft das mit dem geladenen
  * Datensatz auf.
  */
-import type { DiagramKind } from "@prisma/client";
+import type { DiagramKind } from "@/lib/generated/prisma/client";
 
 export type IndexableDiagram = { title: string; kind: DiagramKind; content: string };
 

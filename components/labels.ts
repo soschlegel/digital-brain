@@ -1,4 +1,4 @@
-import type { MemberRole, UserRole, UserStatus } from "@prisma/client";
+import type { MemberRole, UserRole, UserStatus } from "@/lib/generated/prisma/client";
 
 export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
   NONE: "Kein Zugriff",

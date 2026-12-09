@@ -12,7 +12,7 @@
  * Version mit dem alten Stand an — nichts geht verloren. Automatisch
  * gespeicherte Stände des Editors werden zusammengefasst (siehe saveNote).
  */
-import type { Note } from "@prisma/client";
+import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";

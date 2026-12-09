@@ -1,4 +1,4 @@
-import type { ChunkSourceType } from "@prisma/client";
+import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 
 import { MenuDetails } from "@/components/menu-details";
 import type { IndexStatusView } from "@/lib/rag/indexing";

@@ -3,7 +3,7 @@
  * Lädt ohne Rechteprüfung — nur der Worker und die Suche (die selbst über
  * lib/access filtert) rufen das auf.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { ocrPagesFor, type OcrPage } from "@/lib/ocr/pages";
 import { SCAN_CHARS_PER_PAGE, type ExtractedDocument, type ExtractResult } from "@/lib/rag/extract";

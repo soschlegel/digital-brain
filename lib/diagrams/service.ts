@@ -26,8 +26,8 @@
  * dadurch Lücken. Explizites Speichern, Wiederherstellen und Änderungen über
  * API-Keys legen immer eine neue Version an.
  */
-import type { DiagramKind, MemberRole } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { DiagramKind, MemberRole } from "@/lib/generated/prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";
