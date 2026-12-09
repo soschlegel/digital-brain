@@ -5,7 +5,14 @@
  * Notizen). Alles stammt aus der Datei bzw. der fremden Seite und wird nur
  * als Text gezeigt. Kurzauszug und Stichworte stehen im Abschnitt
  * „Kurzfassung“ (SourceSummaryPanel).
+ *
+ * Wo am Ort eingeschaltet, ergänzen KI-Vorschläge (lib/llm/suggest.ts) die
+ * Termine und schlagen Aufgaben vor; Scans und Fotos lassen sich mit dem
+ * Bildmodell lesen (lib/llm/vision.ts, „Mit KI lesen“).
  */
+import { readWithAiAction } from "@/app/(app)/projekte/llm-actions";
+import { ActionForm } from "@/components/action-form";
+import { AiDateRow, AiFootnote, AiTaskRow } from "@/components/llm/ai-suggestions";
 import { CalendarDialog } from "@/components/calendar/calendar-dialog";
 import { directWayFor } from "@/components/calendar/direct-way";
 import { DismissButton } from "@/components/calendar/dismiss-button";
@@ -16,6 +23,7 @@ import type { Actor } from "@/lib/access";
 import { sourceAbsoluteUrl, subjectOf } from "@/lib/calendar/source-entries";
 import type { InsightFacts } from "@/lib/insights/service";
 import { getSourceInsight, type InsightView } from "@/lib/insights/view";
+import { getAiSuggestions } from "@/lib/llm/suggest";
 
 const MAX_DATES_SHOWN = 5;
 
@@ -50,24 +58,32 @@ function sourceEvent(s: Parameters<typeof dialogEvent>[0], url: string, sourceTy
   return { ...ev, description: [ev.description || null, back].filter(Boolean).join("\n\n") };
 }
 
-function ocrLine(v: InsightView): string | null {
+export function ocrLine(v: Pick<InsightView, "ocr" | "facts" | "vision">): string | null {
   const o = v.ocr;
+  if (v.vision?.pending) return v.vision.waiting ? "Wartet, bis der KI-Endpunkt wieder erreichbar ist — dann liest das Bildmodell die Datei." : "Das Bildmodell liest die Datei …";
   if (!o) return v.facts.scan ? "Gescannt, ohne Textebene — noch kein erkannter Text (Texterkennung wartet, ist ausgeschaltet oder nicht verfügbar)." : null;
   if (o.state === "PENDING") return "Texterkennung läuft …";
+  const pages = `${o.pagesDone} ${o.pagesDone === 1 ? "Seite" : "Seiten"}`;
+  if (o.engine === "LLM" && o.found) return `Text per KI gelesen (Bildmodell ${o.endpointName ?? "unbekannt"}${o.model ? `, Modell ${o.model}` : ""}; ${pages})${o.message ? ` — ${o.message}` : ""}. Kann Lesefehler enthalten.`;
   if (o.state === "FAILED") return `Texterkennung fehlgeschlagen${o.message ? `: ${o.message}` : "."}`;
-  if (!o.found) return "Texterkennung: kein Text erkannt.";
-  return `Text per Texterkennung gelesen (${o.pagesDone} ${o.pagesDone === 1 ? "Seite" : "Seiten"})${o.message ? ` — ${o.message}` : ""}.`;
+  if (!o.found) return `Texterkennung: kein Text erkannt.${v.vision?.message ? ` Bildmodell: ${v.vision.message}` : ""}`;
+  return `Text per Texterkennung gelesen (${pages}, regelbasiert ohne KI)${o.message ? ` — ${o.message}` : ""}.`;
 }
 
 export async function SourceInsightPanel({ actor, sourceType, sourceId }: { actor: Actor; sourceType: "FILE" | "BOOKMARK"; sourceId: string }) {
-  const v = await getSourceInsight(actor, sourceType, sourceId);
+  // Auch ausgeblendete Regel-Termine holen: Ein KI-Vorschlag für denselben Tag soll nicht wieder auftauchen.
+  const v = await getSourceInsight(actor, sourceType, sourceId, { includeDismissed: true });
   if (!v) return null;
+  const ai = await getAiSuggestions(actor, sourceType, sourceId, { ruleDates: v.dates });
   const facts = factRows(v.facts);
   const ocr = ocrLine(v);
-  const dates = v.dates.slice(0, MAX_DATES_SHOWN);
-  if (facts.length === 0 && !ocr && v.amounts.length === 0 && v.ibans.length === 0 && dates.length === 0) return null;
+  const dates = v.dates.filter((d) => d.mark?.way !== "DISMISSED").slice(0, MAX_DATES_SHOWN);
+  const aiDates = ai.dates.slice(0, Math.max(0, MAX_DATES_SHOWN - dates.length));
+  const aiTasks = ai.tasks;
+  const canReadWithAi = Boolean(v.vision?.available && !v.vision.pending && v.canEdit && ai.canEdit);
+  if (facts.length === 0 && !ocr && v.amounts.length === 0 && v.ibans.length === 0 && dates.length === 0 && aiDates.length === 0 && aiTasks.length === 0 && !canReadWithAi) return null;
   const subject = subjectOf(sourceType, sourceId);
-  const [url, direct] = dates.length ? await Promise.all([sourceAbsoluteUrl(sourceType, sourceId), directWayFor(actor, v.place)]) : ["", null];
+  const [url, direct] = dates.length || aiDates.length ? await Promise.all([sourceAbsoluteUrl(sourceType, sourceId), directWayFor(actor, v.place)]) : ["", null];
 
   return (
     <section className="card flex flex-col gap-3" data-testid="insight-panel" aria-labelledby="insight-heading">
@@ -75,7 +91,10 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
         <h2 id="insight-heading" className="font-semibold">
           Erstauswertung
         </h2>
-        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">ohne KI</span>
+        {/* Mit KI-Anteilen (gelesener Text, Vorschläge) nicht mehr „ohne KI“ — die Einträge sind einzeln gekennzeichnet. */}
+        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="insight-badge">
+          {v.ocr?.engine === "LLM" || aiDates.length > 0 || aiTasks.length > 0 ? "regelbasiert, mit KI-Ergänzungen" : "ohne KI"}
+        </span>
         <HelpLink to="erstauswertung" compact label="Was zeigt die Erstauswertung?" className="ml-auto" />
       </div>
 
@@ -93,9 +112,16 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
       )}
 
       {ocr && (
-        <p className="text-sm text-muted" data-testid="insight-ocr" data-state={v.ocr?.state ?? "NONE"}>
-          {ocr} <HelpLink to="texterkennung" compact label="Wie funktioniert die Texterkennung?" />
+        <p className="text-sm text-muted" data-testid="insight-ocr" data-state={v.vision?.pending ? "PENDING" : (v.ocr?.state ?? "NONE")} data-engine={v.ocr?.engine ?? "NONE"}>
+          {ocr} <HelpLink to={v.ocr?.engine === "LLM" ? "kiBilder" : "texterkennung"} compact label="Wie funktioniert die Texterkennung?" />
         </p>
+      )}
+      {canReadWithAi && (
+        <ActionForm action={readWithAiAction.bind(null, sourceId)} submitLabel={v.ocr?.engine === "LLM" ? "Erneut mit KI lesen" : "Mit KI lesen"} submitClassName="btn self-start" resetOnSuccess={false}>
+          <p className="text-xs text-muted">
+            Das Bildmodell des KI-Endpunkts liest die Seiten neu (Seitenbilder gehen an den Endpunkt dieses Ortes). <HelpLink to="kiBilder" compact label="Scans und Fotos mit KI lesen" />
+          </p>
+        </ActionForm>
       )}
 
       {(v.amounts.length > 0 || v.ibans.length > 0) && (
@@ -123,13 +149,13 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
         </div>
       )}
 
-      {dates.length > 0 && (
+      {(dates.length > 0 || aiDates.length > 0 || aiTasks.length > 0) && (
         <details className="group rounded-lg border border-line bg-bg px-4 py-2 text-sm" aria-label="Erkannte Termine" data-testid="insight-dates">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-ink sm:min-h-0 [&::-webkit-details-marker]:hidden" data-testid="insight-dates-summary">
             <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 transition-transform group-open:rotate-90">
               <path d="m8 5 5 5-5 5" />
             </svg>
-            <span>{suggestionsSummary(dates)}</span>
+            <span>{suggestionsSummary([...dates, ...aiDates], aiTasks.length)}</span>
           </summary>
           <ul className="mt-1 flex flex-col divide-y divide-line border-t border-line">
             {dates.map((s) => (
@@ -167,10 +193,25 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
                 </span>
               </li>
             ))}
+            {aiDates.map((d) => (
+              <AiDateRow
+                key={d.key}
+                d={d}
+                subject={subject}
+                backLine={url ? `${sourceType === "FILE" ? "Datei" : "Link"}: ${url}` : null}
+                direct={direct ? direct(subject, d.key) : null}
+                canEdit={v.canEdit && ai.canEdit}
+                testId="insight-date"
+              />
+            ))}
+            {aiTasks.map((t) => (
+              <AiTaskRow key={t.key} t={t} sourceType={sourceType} sourceId={sourceId} canEdit={ai.canEdit} />
+            ))}
           </ul>
+          <AiFootnote ai={{ ...ai, dates: aiDates }} />
         </details>
       )}
-      <AutoRefresh active={v.ocr?.state === "PENDING"} intervalMs={5000} />
+      <AutoRefresh active={v.ocr?.state === "PENDING" || Boolean(v.vision?.pending)} intervalMs={5000} />
     </section>
   );
 }

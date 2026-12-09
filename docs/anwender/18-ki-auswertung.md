@@ -1,11 +1,13 @@
 # KI-Auswertung
 
-Ein Sprachmodell kann dir in ausgewählten Projekten und Topics helfen: Es formuliert in der Suche eine Antwort aus den Treffern und fasst Notizen, Dateien und Links kurz zusammen, mit ein paar Stichworten. Das geschieht nur dort, wo es ausdrücklich eingeschaltet ist. Alles andere funktioniert ohne KI genauso wie bisher.
+Ein Sprachmodell kann dir in ausgewählten Projekten und Topics helfen: Es formuliert in der Suche eine Antwort aus den Treffern, fasst Notizen, Dateien und Links kurz zusammen, schlägt Termine und Aufgaben vor und liest Scans und Fotos. Das geschieht nur dort, wo es ausdrücklich eingeschaltet ist. Alles andere funktioniert ohne KI genauso wie bisher.
 
 ## Was die KI kann
 
 - **Antworten in der Suche:** Auf Wunsch schreibt das Modell aus den besten Treffern eine kurze Antwort mit nummerierten Quellen wie [1] und [2]. Ein Klick darauf führt zur Quelle.
 - **Kurzfassung und Stichworte:** Nach dem Speichern einer Notiz, Datei oder eines Links entsteht im Hintergrund eine Kurzfassung in wenigen Sätzen und drei bis acht Stichworte. Sie helfen auch der Suche.
+- **Termine und Aufgaben vorschlagen:** Das Modell findet Termine, Fristen und Aufgaben, die die festen Regeln nicht erkennen, und schlägt sie dir vor.
+- **Scans und Fotos lesen:** Ein Modell mit Bildverständnis liest gescannte Seiten und Fotos, wenn die normale Texterkennung dort nichts findet.
 
 Welches Modell das ist, legt ein Admin fest. Es kann ein Rechner im eigenen Netz sein oder ein fremder Dienst wie Claude. Das Modell kann nichts in der App verändern: Es liefert nur Text.
 
@@ -15,7 +17,7 @@ Das darf, wer ein Projekt oder Topic verwaltet (Rolle **Verwalten**).
 
 1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **KI-Auswertung**.
 2. Dort wählst du unter **KI-Endpunkt** ein Modell. Topics können auch **Vom Projekt erben** oder **Keine KI-Auswertung** wählen.
-3. Hake an, was dort laufen soll: **Fragen beantworten (Suche)** und **Zusammenfassen und Verschlagworten**.
+3. Hake an, was dort laufen soll: **Fragen beantworten (Suche)**, **Zusammenfassen und Verschlagworten**, **Termine und Aufgaben vorschlagen** und, wenn das Modell Bilder versteht, **Scans und Fotos lesen**.
 4. **Speichern**.
 
 ![Der Abschnitt „KI-Auswertung“ eines Topics mit gewähltem Modell im eigenen Netz](../../public/hilfe-bilder/ki-ort.png)
@@ -46,6 +48,30 @@ Auf der Seite einer Notiz, Datei oder eines Links steht der Abschnitt **Kurzfass
 - Sehr große Dateien und Dateien ohne Text (zum Beispiel Bilder) bekommen keine Kurzfassung.
 - Dateien und Links haben außerdem immer einen Kurzauszug **ohne KI** (Hinweis **regelbasiert, ohne KI**, siehe [Erstauswertung](23-erstauswertung.md)). Die Kurzfassung des Modells geht ihm vor; löschst du sie, erscheint wieder der regelbasierte Auszug.
 
+## Termine und Aufgaben vorschlagen
+
+Die App erkennt Termine schon ohne KI (siehe [Termine und Kalender](16-termine-und-kalender.md) und [Erstauswertung](23-erstauswertung.md#termine-betraege-und-ibans)). Ist am Ort **Termine und Aufgaben vorschlagen** an, liest zusätzlich das Modell den Text einer Notiz, Datei oder eines Links und ergänzt, was die Regeln nicht finden: zum Beispiel „übernächsten Dienstag“ in einem älteren Brief, „binnen 14 Tagen“ oder „Antrag bis Freitag einreichen“.
+
+Die Vorschläge stehen in derselben aufklappbaren Zeile wie die anderen erkannten Termine („2 Termine und 1 Aufgabe erkannt“), jeweils mit dem Hinweis **KI-Vorschlag** und darunter der **Beleg**: die Textstelle, auf der der Vorschlag beruht.
+
+- **Termine** trägst du wie gewohnt über **In den Kalender** ein. Erst im Dialog bestätigst du Titel, Datum und Uhrzeit. **Kein Termin** blendet den Vorschlag für alle aus.
+- **Aufgaben** übernimmst du mit **Als Aufgabe übernehmen**. Bei einer Notiz kommt die Aufgabe als Zeile mit Kästchen ans Ende dieser Notiz. Bei einer Datei oder einem Link kommt sie in die Notiz **Aufgaben** am selben Ort. Gibt es die noch nicht, legt die App sie an. Nennt der Vorschlag eine Frist, steht sie als „bis TT.MM.JJJJ“ dahinter. **Verwerfen** blendet den Vorschlag für alle aus.
+- Findet das Modell denselben Tag wie die Regeln, siehst du nur einen Vorschlag, den der Regeln.
+- Relative Angaben rechnet das Modell vom Datum des Dokuments aus: bei Notizen vom letzten Speichern, bei Dateien vom Erstelldatum bzw. Hochladen, bei Links vom Veröffentlichen bzw. Abrufen.
+
+Übernehmen, Verwerfen und **Kein Termin** brauchen Bearbeitungsrecht. In archivierten Projekten gibt es nichts mehr zu übernehmen. Jede Fassung eines Textes geht nur einmal an das Modell. Erst wenn du ihn änderst, entstehen neue Vorschläge, wieder etwa zwei Minuten nach dem letzten Speichern.
+
+> **Gut zu wissen:** Die Vorschläge können falsch sein. Das Modell kann nichts selbst eintragen oder ändern. Es macht nur Vorschläge, und du entscheidest.
+
+## Scans und Fotos lesen
+
+Gescannte PDFs und Fotos liest zuerst die normale Texterkennung auf dem Server, ohne KI (siehe [Erstauswertung](23-erstauswertung.md#texterkennung)). Hat der Admin dem Modell **Versteht Bilder** gegeben und ist am Ort **Scans und Fotos lesen** an, springt das Modell ein:
+
+- **von selbst**, wenn die Texterkennung nichts oder kaum etwas gefunden hat oder auf dem Server ausgeschaltet ist, für jede Fassung einer Datei höchstens einmal,
+- **auf Wunsch** mit **Mit KI lesen** im Abschnitt **Erstauswertung** der Datei (Bearbeitungsrecht nötig).
+
+Dann gehen die Seiten als Bilder an das Modell, höchstens 10 Seiten je Datei. Fotos dürfen höchstens 5 MB groß sein. Der gelesene Text kommt in die Suche. In der Erstauswertung steht dann „Text per KI gelesen“ mit dem Modell, sonst „regelbasiert ohne KI“.
+
 ## Transkription
 
 Kann ein Endpunkt auch Sprache in Text umwandeln (der Admin hat bei ihm **Kann transkribieren** angehakt), erscheint in den Einstellungen des Ortes zusätzlich **Audio und Video transkribieren**. Dann schickt die App die Tonspur von Audio- und Videodateien dieses Ortes dorthin, sobald jemand **Transkribieren** drückt oder die Automatik greift. Ohne diesen Haken geht keine Aufnahme an den Endpunkt. Darunter legst du den **Weg** fest und ob neue Aufnahmen **automatisch** transkribiert werden. Alles Weitere steht unter [Audio und Video](22-audio-und-video.md).
@@ -56,7 +82,7 @@ Ein fertiges Transkript ist Text wie jeder andere: Ist am Ort auch **Zusammenfas
 
 ## Wenn das Modell nicht erreichbar ist
 
-Läuft das Modell auf einem Rechner, der gerade aus ist, meldet **Antwort erzeugen** „nicht erreichbar“. Die Treffer bleiben trotzdem da. Kurzfassungen warten („Wartet, bis der KI-Endpunkt wieder erreichbar ist“) und werden nachgeholt, sobald der Rechner wieder läuft.
+Läuft das Modell auf einem Rechner, der gerade aus ist, meldet **Antwort erzeugen** „nicht erreichbar“. Die Treffer bleiben trotzdem da. Kurzfassungen, Vorschläge und das Lesen von Scans warten („Wartet, bis der KI-Endpunkt wieder erreichbar ist“) und werden nachgeholt, sobald der Rechner wieder läuft.
 
 ## Typische Stolpersteine
 
@@ -66,3 +92,5 @@ Läuft das Modell auf einem Rechner, der gerade aus ist, meldet **Antwort erzeug
 | Kein Knopf **Antwort erzeugen** | Keiner der Treffer liegt an einem Ort mit eingeschaltetem „Fragen beantworten“. |
 | Ein Treffer fehlt in der Antwort | Er liegt an einem Ort ohne KI oder mit anderem Modell — siehe „nicht berücksichtigt“. |
 | „Die Antwort des Modells war unbrauchbar“ | Das Modell hat kein verwertbares Ergebnis geliefert. Später **Neu erzeugen** oder den Admin nach einem anderen Modell fragen. |
+| Keine KI-Vorschläge zu einem Termin im Text | Die Regeln haben ihn schon gefunden (dann steht er ohne **KI-Vorschlag** da), er liegt in der Vergangenheit, oder das Modell konnte die Textstelle nicht wörtlich belegen. Vorschläge ohne Beleg zeigt die App nicht. |
+| Kein Knopf **Mit KI lesen** | Am Ort ist **Scans und Fotos lesen** nicht an, das Modell versteht keine Bilder, oder die Datei ist kein Scan und kein Foto. |

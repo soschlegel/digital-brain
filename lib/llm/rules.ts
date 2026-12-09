@@ -21,6 +21,9 @@ export type AssignmentRow = {
   transcribe?: boolean;
   transcriptionMode?: TranscriptionMode;
   autoTranscribe?: boolean;
+  /** Stufe 2 — fehlen bei älteren Aufrufern = aus. */
+  suggestions?: boolean;
+  readImages?: boolean;
 };
 
 export type EndpointInfo = {
@@ -35,10 +38,10 @@ export type EndpointInfo = {
   supportsTranscription?: boolean;
 };
 
-/** Funktion, die an einem Ort eingeschaltet sein kann. Stufe 2 ergänzt hier weitere. */
-export type LlmFeature = "answers" | "summaries" | "transcribe";
+/** Funktion, die an einem Ort eingeschaltet sein kann. */
+export type LlmFeature = "answers" | "summaries" | "transcribe" | "suggestions" | "readImages";
 
-export const LLM_FEATURES: readonly LlmFeature[] = ["answers", "summaries", "transcribe"];
+export const LLM_FEATURES: readonly LlmFeature[] = ["answers", "summaries", "suggestions", "readImages", "transcribe"];
 
 /** Einstellung der Transkription am Ort — gilt auch ohne Endpunkt (Weg über den Server). */
 export type PlaceTranscription = { mode: TranscriptionMode; auto: boolean };
@@ -57,7 +60,7 @@ export type EffectiveLlm = {
   transcription: PlaceTranscription;
 };
 
-const OFF: Record<LlmFeature, boolean> = { answers: false, summaries: false, transcribe: false };
+const OFF: Record<LlmFeature, boolean> = { answers: false, summaries: false, transcribe: false, suggestions: false, readImages: false };
 
 /** Wirksame Zuweisung aus den Zeilen von Projekt und (optional) Topic. */
 export function resolveEffective(
@@ -76,7 +79,14 @@ export function resolveEffective(
   return {
     endpoint: ep,
     // Transkription nur mit Endpunkt, der sie kann (OpenAI-kompatibel und Fähigkeit gesetzt).
-    features: { answers: row.answers, summaries: row.summaries, transcribe: Boolean(row.transcribe && ep.supportsTranscription && ep.provider === "OPENAI_COMPATIBLE") },
+    features: {
+      answers: row.answers,
+      summaries: row.summaries,
+      transcribe: Boolean(row.transcribe && ep.supportsTranscription && ep.provider === "OPENAI_COMPATIBLE"),
+      suggestions: Boolean(row.suggestions),
+      // Bilder lesen nur mit Endpunkt, der die Fähigkeit „Bild“ hat.
+      readImages: Boolean(row.readImages && ep.supportsVision),
+    },
     origin,
     reason: null,
     transcription,
@@ -106,4 +116,6 @@ export const FEATURE_LABEL: Record<LlmFeature, string> = {
   answers: "Fragen beantworten (Suche)",
   summaries: "Zusammenfassen und Verschlagworten",
   transcribe: "Audio und Video transkribieren",
+  suggestions: "Termine und Aufgaben vorschlagen",
+  readImages: "Scans und Fotos lesen",
 };

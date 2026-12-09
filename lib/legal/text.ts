@@ -60,10 +60,10 @@ function transcriptionRecipients(t: LegalContext["transcription"]): string[] {
 function llmRecipients(llm: LegalContext["llm"]): string[] {
   const out: string[] = [];
   const what =
-    "für Antworten in der Suche die Frage und die passenden Ausschnitte der Treffer, für automatische Kurzfassungen der Text der Notizen, Dateien und Links";
+    "für Antworten in der Suche die Frage und die passenden Ausschnitte der Treffer, für automatische Kurzfassungen sowie Termin- und Aufgabenvorschläge der Text der Notizen, Dateien und Links, zum Lesen gescannter Dokumente und Fotos (nur wo eingeschaltet) die Seitenbilder";
   if (llm?.external) {
     out.push(
-      `KI-Auswertung durch einen fremden Dienst: Der Betreiber hat einen externen KI-Dienst (Sprachmodell eines Anbieters) eingerichtet. Inhalte der Projekte und Topics, denen dieser Dienst ausdrücklich zugewiesen ist, werden an ihn übertragen — ${what}. Für andere Orte geschieht das nicht. Es gelten zusätzlich die Bedingungen und Datenschutzbestimmungen des Anbieters. Die erzeugten Kurzfassungen werden auf diesem Server gespeichert und als automatisch erzeugt gekennzeichnet.`,
+      `KI-Auswertung durch einen fremden Dienst: Der Betreiber hat einen externen KI-Dienst (Sprachmodell eines Anbieters) eingerichtet. Inhalte der Projekte und Topics, denen dieser Dienst ausdrücklich zugewiesen ist, werden an ihn übertragen — ${what}. Für andere Orte geschieht das nicht. Es gelten zusätzlich die Bedingungen und Datenschutzbestimmungen des Anbieters. Die erzeugten Kurzfassungen, Vorschläge und gelesenen Texte werden auf diesem Server gespeichert und als automatisch erzeugt gekennzeichnet; Termine und Aufgaben werden nur nach Bestätigung übernommen.`,
     );
   }
   if (llm?.local) {
@@ -77,7 +77,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "10.12.2026, Fassung 9";
+export const LEGAL_VERSION = "11.12.2026, Fassung 10";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";

@@ -42,9 +42,14 @@ export type LlmTarget = {
   maxOutputTokens: number;
 };
 
+/** Bild für Endpunkte mit Bildverständnis (Stufe 2, lib/llm/vision.ts) — Base64 ohne Präfix. */
+export type LlmImage = { mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif"; data: string };
+
 export type LlmRequest = {
   system: string;
   user: string;
+  /** Bilder vor dem Nutzertext (nur `complete`). */
+  images?: readonly LlmImage[];
   maxTokens?: number;
   signal?: AbortSignal;
 };
@@ -149,21 +154,30 @@ export function createLlmClient(target: LlmTarget, deps: LlmClientDeps = {}) {
 
   function body(req: LlmRequest, stream: boolean): string {
     const maxTokens = req.maxTokens ?? target.maxOutputTokens;
+    const images = req.images ?? [];
     if (anthropic) {
+      // Bilder als Inhaltsblöcke vor dem Text (Messages API, source.type "base64").
+      const content = images.length
+        ? [...images.map((i) => ({ type: "image", source: { type: "base64", media_type: i.mediaType, data: i.data } })), { type: "text", text: req.user }]
+        : req.user;
       return JSON.stringify({
         model: target.model,
         max_tokens: maxTokens,
         system: req.system,
-        messages: [{ role: "user", content: req.user }],
+        messages: [{ role: "user", content }],
         ...(stream ? { stream: true } : {}),
       });
     }
+    // OpenAI-kompatibel: Bilder als data:-Adressen (`image_url`), wie Ollama und LM Studio sie annehmen.
+    const userContent = images.length
+      ? [{ type: "text", text: req.user }, ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } }))]
+      : req.user;
     return JSON.stringify({
       model: target.model,
       max_tokens: maxTokens,
       messages: [
         { role: "system", content: req.system },
-        { role: "user", content: req.user },
+        { role: "user", content: userContent },
       ],
       ...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
     });

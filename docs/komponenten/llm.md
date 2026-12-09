@@ -4,8 +4,9 @@
 Modell auf einem Rechner im Heimnetz (Ollama, LM Studio) oder Claude als
 fremder Dienst —, helfen an ausdrücklich freigegebenen Orten: **Fragen
 beantworten** in der Suche und **Zusammenfassen und Verschlagworten** im
-Hintergrund (Issue #57, Stufe 1). Stufe 2 (Termine/Aufgaben erkennen,
-Scans per Bildverständnis lesen) baut auf derselben Infrastruktur auf, siehe
+Hintergrund (Issue #57, Stufe 1), dazu in Stufe 2 **Termine und Aufgaben
+vorschlagen** (Funktion D) und **Scans und Fotos lesen** (Funktion E) auf
+derselben Infrastruktur, siehe auch
 [entwickeln.md](entwickeln.md#rezept-weitere-ki-funktion).
 
 ## Grundsätze
@@ -32,12 +33,22 @@ Scans per Bildverständnis lesen) baut auf derselben Infrastruktur auf, siehe
   (`lastOkAt`, `lastErrorAt`, `lastError`, `failureCount`, `retryAfter`).
 - **LlmAssignment** je Ort (`placeKey` = `project:<id>` bzw. `topic:<id>`,
   eindeutig): `endpointId` (null = ausdrücklich „keins“), Schalter
-  `answers`, `summaries`. Keine Zeile: Topic erbt vom Projekt, Projekt =
-  keine KI. Fremdschlüssel auf den Endpunkt mit `Restrict`: Löschen setzt
+  `answers`, `summaries`, Stufe 2 `suggestions` und `readImages`
+  (Migration `20261228100000_llm_stufe2`, Standard **aus** — bestehende
+  Zuweisungen schicken nichts Neues, bis ein Verwalter es einschaltet;
+  `readImages` wirkt nur mit `supportsVision`). Keine Zeile: Topic erbt vom
+  Projekt, Projekt = keine KI. Fremdschlüssel auf den Endpunkt mit `Restrict`: Löschen setzt
   die Zuweisungen vorher ausdrücklich auf „keins“.
 - **LlmUsage** je Endpunkt, Tag (UTC) und Funktion (`answer`, `summary`,
-  `test`): Anfragen, Fehler, Token ein/aus (vom Dienst gemeldet, sonst
-  Zeichen / 4).
+  `suggest`, `vision`, `transcribe`, `test`): Anfragen, Fehler, Token
+  ein/aus (vom Dienst gemeldet, sonst Zeichen / 4).
+- **LlmSuggestion** je Quelle (Stufe 2): geprüfte Termine und Aufgaben
+  (JSON), Dokumentdatum, Endpunkt/Modell, Hash der Fassung, letzter Versuch.
+  **LlmSuggestionMark** (TAKEN/DISMISSED) für Aufgabenvorschläge; Termine
+  nutzen die Kalender-Merker. Beide ohne Fremdschlüssel, `removeIndex` räumt
+  ab.
+- **FileOcr.engine** (`TESSERACT` | `LLM`, dazu Endpunkt-Name/Modell) und
+  **FileVision** (letzter Versuch des Bildmodells je Datei und SHA-256).
 - **SourceSummary** je Quelle und **Herkunft** (`origin`: `LLM` |
   `RULES`): Kurzfassung, Stichworte, Herkunft (bei `LLM` Endpunkt-Id, Name,
   Modell; bei `RULES` leer), Zeitpunkt, Hash/Fingerabdruck/Länge des
@@ -67,11 +78,15 @@ Funktion dort an ist. Ein Topic, das nicht zum Projekt gehört, ergibt
 | Antwort in der Suche | angemeldete Web-Sitzung; Kontext nur aus lesbaren Treffern (wie die Suche) |
 | Kurzfassung sehen | Leserecht am Ort der Quelle |
 | Kurzfassung löschen / neu erzeugen | `EDITOR` am Ort der Quelle |
+| KI-Vorschläge sehen | Leserecht am Ort der Quelle |
+| Aufgabe übernehmen / verwerfen, „Kein Termin“, „Mit KI lesen“ | `EDITOR`, nicht im archivierten Projekt (`requireContentRole … { changes: true }`) |
+| KI-Termin in den eigenen Kalender | Leserecht (wie bei den Regeln) |
 | API-Keys / MCP | keine KI-Funktion (der Assistent ist selbst ein LLM); `get_note`/`get_file`/`get_link` nennen vorhandene Kurzfassungen |
 
 AuditLog: `llm.endpoint.create|update|delete|test` (ohne Schlüssel, nur
 „gesetzt/neu/entfernt“), `llm.assignment`, `llm.summary.delete`,
-`llm.summary.request`.
+`llm.summary.request`, `llm.suggestion.take|dismiss`,
+`llm.vision.request`.
 
 **Private Projekte** ([projekte-topics.md](projekte-topics.md#private-projekte)):
 Ein Admin ohne Mitgliedschaft verwaltet dort keine Orte, wählt also auch
@@ -116,8 +131,9 @@ Ohne SDK, nur `fetch`. Einheitlich `complete`, `stream`, `test`.
 
 - Fehlschlag auf Endpunkt-Ebene: `failureCount + 1`, `retryAfter = jetzt +
   30 s · 2^(n−1)` (höchstens 30 min, mindestens Retry-After des Dienstes).
-  Erfolg: zurücksetzen und wartende Jobs (`llm.summary`, die wegen
-  Nichterreichbarkeit warten) sofort fällig stellen.
+  Erfolg: zurücksetzen und wartende Jobs (`llm.summary`, `llm.suggest`,
+  `llm.vision`, `transcription.run`, die wegen Nichterreichbarkeit warten)
+  sofort fällig stellen.
 - Hintergrund-Jobs fragen den Endpunkt vor `retryAfter` nicht an, sondern
   werfen `JobDeferredError` (`lib/jobs/queue.ts`): Der Runner stellt den Job
   zurück (PENDING, `runAt`, **Versuch zählt nicht**, `lastError`
@@ -199,6 +215,84 @@ einzeln an). Reverse-Proxy:
   nicht zusammengefasst, der Fingerabdruck nutzt höchstens 60 000 Zeichen,
   zwischen den Schritten gibt der Lauf die Ereignisschleife frei.
 
+## Gemeinsamer Ablauf der Hintergrund-Aufträge (`background.ts`)
+
+`endpointForJob(place, feature)` (Endpunkt nur über `effectiveLlm`, im
+Backoff → `JobDeferredError`) und `sendForPlace` (Platz belegen, Ort
+**unmittelbar vor dem Senden** erneut prüfen, Verbrauch, Erfolg/Backoff,
+Fehler der Anfrage als Meldung) — genutzt von Funktion D und E.
+
+## Funktion D: Termine und Aufgaben vorschlagen
+
+Code: `lib/llm/suggest.ts`, Prüfung der Ausgabe `suggest-parse.ts`.
+
+- **Auslöser** wie die Kurzfassung: nach erfolgreicher Indexierung
+  (`requestSuggestAfterIndex` im Handler `rag.index`), nur mit wirksamer
+  Funktion `suggestions`, nicht im archivierten Projekt; entprellt
+  (`llm.suggest:<TYPE>:<id>`, gleiche Ruhezeit `LLM_SUMMARY_DELAY_SECONDS`).
+- **Lauf** (`runSuggestJob`): Text der Quelle (Notiz, Datei bis 10 MB, Link,
+  Transkript) bis `contextChars`, dazu das **Dokumentdatum** als Bezug für
+  relative Angaben (Notiz: Stand der Fassung; Datei: PDF-Erstelldatum, sonst
+  Hochladen; Link: Veröffentlichung, sonst Abruf — wie
+  [erstauswertung.md](erstauswertung.md)). **Je Fassung einmal:** Hash aus
+  Text, Dokumentdatum und `SUGGEST_PROMPT_VERSION`; ist er schon versucht
+  (Ergebnis oder Meldung), geht nichts raus.
+- **Prüfung der Ausgabe** (`suggest-parse.ts`, rein): JSON tolerant finden,
+  Form mit zod; je Eintrag echtes Datum im Bereich Dokumentdatum −366 Tage
+  bis +5 Jahre, Uhrzeit `HH:MM` (sonst ganztägig), Titel ≤ 120, Aufgabe
+  3–200 Zeichen ohne spitze/eckige Klammern, Backtick, senkrechten Strich,
+  `@`, Links, `<<<`/HTML, Checkbox; der **Beleg
+  muss wörtlich im gesendeten Text stehen** (normalisiert); höchstens 10 je
+  Liste. Unbrauchbar → verworfen mit Meldung am Versuch.
+- **Anzeige** (`getAiSuggestions`, Leserecht): in der vorhandenen Zeile „…
+  erkannt“ (Notiz: `note-dates.tsx`, Datei/Link: `insight-panel.tsx`),
+  gekennzeichnet **KI-Vorschlag**, mit **Beleg** und Fußnote (Endpunkt,
+  Modell, Zeit). **Zusammenführen:** gleicher Tag wie ein Regel-Vorschlag
+  (auch ein ausgeblendeter) und gleiche bzw. fehlende Uhrzeit → nur die
+  Regel. Termine nur ab heute; Aufgaben, die in der Notiz schon stehen,
+  fallen weg; archiviert nur schon Eingetragenes.
+- **Termine**: Schlüssel `ai:<16 hex>` (`SUGGESTION_KEY_RE`), gleicher
+  Dialog, gleiche Merker (`CalendarEntry` bzw. `SourceCalendarEntry`).
+- **Aufgaben übernehmen** (`takeAiTask`, EDITOR): über `createTask`
+  (lib/tasks) als `- [ ] Text` — bei Notizen in **dieselbe Notiz**, bei
+  Dateien und Links in die Sammel-Notiz **„Aufgaben“ am selben Ort** (wie die
+  Schnelleingabe, bei Bedarf angelegt). Begründung: kein neuer Ablauf, kein
+  Auswahldialog, der Ort (und damit die Rechte) bleibt derselbe; eine Frist
+  wird als „bis TT.MM.JJJJ“ angehängt, damit die Fälligkeit der Aufgaben
+  greift. Merker `TAKEN` bzw. `DISMISSED` gilt für alle.
+- **Bestand** (`llm.suggest.backfill`, beim Einschalten am Ort): Quellen ohne
+  Lauf, im letzten Jahr geändert, ein Job je 5 s, höchstens 200 je Lauf.
+
+## Funktion E: Scans und Fotos lesen
+
+Code: `lib/llm/vision.ts`.
+
+**Zusammenspiel mit der Texterkennung:** Tesseract (lib/ocr) bleibt
+Standard — lokal, kostenlos. Das Bildmodell liest nur, wenn am Ort
+`readImages` wirkt (Endpunkt mit `supportsVision`) **und**
+
+1. von selbst (`shouldReadWithVision`, rein): Tesseract hat für diesen Inhalt
+   nichts/kaum etwas gefunden (unter 80 Buchstaben je gelesener Seite) oder
+   ist gescheitert, oder Tesseract kann gar nicht laufen (ausgeschaltet bzw.
+   nicht installiert) — je Inhalt (SHA-256, `FileVision`) höchstens einmal,
+   nie über ein KI-Ergebnis hinweg; angestoßen im Index-Lauf
+   (`insightHook`, wenn keine Texterkennung eingereiht wurde) und nach
+   `ocr.run`;
+2. oder auf Wunsch: **Mit KI lesen** (`readFileWithAi`, EDITOR) in der
+   Erstauswertung einer Scan-/Bilddatei.
+
+Lauf `llm.vision` auf der Bahn für lange Läufe: PDF-Seiten mit `pdftoppm`
+(feste Argumente, `-scale-to 1568 -gray -png`, Pfade unter DATA_DIR) in
+Bilder, je Seite eine Anfrage mit genau einem Bild (OpenAI: `image_url` als
+`data:`-Adresse; Anthropic: `image`-Block base64); Fotos (PNG/JPEG/WebP/GIF,
+höchstens 5 MB) direkt. Grenzen: `LLM_VISION_MAX_PAGES` (10), 5 MB je Bild,
+30 min je Datei, Zeitlimit des Endpunkts je Anfrage. Ausgabe nur als Text
+(`cleanVisionText`: Denkblöcke, Steuerzeichen raus, 20 000 Zeichen je Seite).
+Ergebnis in `FileOcr` mit `engine: LLM` (Seiten, die das Modell nicht las,
+behalten den Text von Tesseract), danach **genau eine** Neuindizierung. Die
+Erstauswertung zeigt „Text per KI gelesen (Bildmodell …)“ bzw. „regelbasiert
+ohne KI“.
+
 ## Andockstelle: mehrere Herkünfte (regelbasiert und LLM)
 
 `SourceSummary` trägt je Quelle eine Zeile **je Herkunft** (`origin`).
@@ -242,7 +336,10 @@ und Bilder.
   Funktionen; erscheint nur, wenn Endpunkte eingerichtet sind.
 - **Suche:** Abschnitt **Antwort** (`SearchAnswer`), Treffer aus
   Kurzfassungen heißen „Aus der automatisch erzeugten Kurzfassung“.
-- **Detailseiten** von Notiz, Datei, Link: Abschnitt **Kurzfassung**.
+- **Detailseiten** von Notiz, Datei, Link: Abschnitt **Kurzfassung**;
+  KI-Vorschläge in der Zeile „… erkannt“; bei Scans **Mit KI lesen**.
+- **Verwaltung → KI-Endpunkte**: Verbrauch heute / 7 / 30 Tage, aufklappbar
+  30 Tage je Funktion; bei fremdem Dienst ein Kosten- und Datenhinweis.
 
 ## Datenschutz
 
@@ -268,16 +365,30 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
   Entprellen, Unsinn verworfen, Prompt-Injection ohne Wirkung, Index und
   Suche, Rechte der Kurzfassung, Vorrang LLM vor RULES.
 - `tests/misc/legal.test.ts`: Empfänger KI-Auswertung.
+- `tests/llm/suggest.test.ts` (Stufe 2, rein): Lesen gültiger, unsinniger und
+  böswilliger Ausgaben, Datumsbereich, Zusammenführen mit den Regeln,
+  Entscheidung Tesseract/Bildmodell, Bilder im Rumpf beider Schnittstellen.
+- `tests/db/llm-stufe2.db.test.ts`: Datenschutz-Zusage (Vorschläge nur an den
+  Endpunkt des Ortes, „keins“/aus sendet nichts), je Fassung einmal,
+  Rechte (Leser, Bearbeiter, archiviert), Übernahme in Notiz bzw. „Aufgaben“,
+  Bestandslauf, böswillig/Unsinn, Nachlauf, Bildmodell (Foto bei
+  ausgeschalteter Texterkennung, PDF nach leerer Texterkennung, einmal je
+  Inhalt, genau eine Neuindizierung), Verbrauch je Funktion.
+- `e2e/llm-stufe2.spec.ts`: Ort einschalten, Notiz mit Frist → KI-Vorschlag
+  mit Beleg → Aufgabe übernehmen; Verbrauch je Funktion in der Verwaltung.
 - `e2e/llm.spec.ts` (`@pflicht`): anlegen und testen, Datenschutz, zuweisen
   mit Hinweis, Topic „keins“, Kurzfassung erscheint (im Topic ohne KI
   nicht, und nichts davon beim Endpunkt), Antwort gestreamt mit Quellen und
   ausgeschlossenem Treffer, nicht erreichbar → Meldung, ausgeschaltet,
   Nicht-Admin, mobil.
 - Schein-Server: `scripts/llm-fake.mjs` (Modi `ok`, `slow`, `nonsense`,
-  `401`, `429`, `500`; Protokoll unter `/__log`).
+  `evil`, `blind`, `401`, `429`, `500`; Vorschläge als JSON, Bildtext bei
+  Bildern; Protokoll unter `/__log` mit Zahl der Bilder).
 
 **Nicht geprüft:** gegen echtes Ollama, LM Studio oder die Anthropic-API
-(nur Schein-Server nach deren Doku).
+(nur Schein-Server nach deren Doku) — auch nicht Güte und Formatreue echter
+Modelle bei Vorschlägen und beim Lesen von Bildern, echtes `pdftoppm`
+mit `-scale-to`.
 
 Betrieb: [../betrieb/lokales-llm.md](../betrieb/lokales-llm.md),
 Claude als fremder Dienst:
@@ -304,3 +415,6 @@ KI-Kurzfassungen ruhen: `runSummaryJob` endet mit `archived`,
 Zuweisungen in archivierten Projekten aus. KI-Zuweisung ändern ist
 gesperrt (`setPlaceLlm` → `requireProjectManager … change`); die Seite
 „KI-Auswertung“ zeigt einen Hinweis. Antworten in der Suche bleiben.
+Stufe 2 ebenso: `runSuggestJob`/`runVisionJob` enden mit `archived`, es
+wird nichts eingereiht; Vorschläge zeigen nur schon Eingetragenes,
+Übernehmen/Verwerfen/„Mit KI lesen“ sind gesperrt.

@@ -131,6 +131,13 @@ sie sind nicht vorgesehen.
 - **Schalter** `InstanceSetting ocr.enabled` (Standard **an**; läuft lokal),
   Administration „Texterkennung für Scans und Fotos“ mit Zustand der
   Programme. Aus = kein neuer Lauf, ein eingereihter endet ohne Arbeit.
+- **Bildmodell (KI Stufe 2):** Findet Tesseract nichts/kaum etwas, scheitert
+  oder kann nicht laufen, liest an Orten mit „Scans und Fotos lesen“ das
+  Bildmodell des KI-Endpunkts die Datei (`requestVisionIfNeeded` aus
+  `insightHook` bzw. nach `ocr.run`; einmal je Inhalt; auf Wunsch „Mit KI
+  lesen“). Ergebnis in derselben Tabelle `FileOcr` mit `engine: LLM`, die
+  Erstauswertung nennt die Herkunft. Einzelheiten:
+  [llm.md](llm.md#funktion-e-scans-und-fotos-lesen).
 
 ## Termine an Dateien und Links
 

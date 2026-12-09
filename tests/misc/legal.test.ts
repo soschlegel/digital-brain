@@ -134,6 +134,6 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(s).toContain("Adresse selbst speichert die App nicht");
     expect(s).toContain("30 Tage");
     expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
-    expect(LEGAL_VERSION).toContain("Fassung 9");
+    expect(LEGAL_VERSION).toContain("Fassung 10");
   });
 });

@@ -91,6 +91,9 @@ export async function removeIndex(sourceType: SourceType, sourceId: string, db: 
   // Erstauswertung und Kalender-Merker der Quelle (lib/insights) — ohne Fremdschlüssel, daher hier.
   await db.sourceInsight.deleteMany({ where: { sourceType, sourceId } });
   await db.sourceCalendarEntry.deleteMany({ where: { sourceType, sourceId } });
+  // KI-Vorschläge und ihre Merker (lib/llm/suggest.ts).
+  await db.llmSuggestion.deleteMany({ where: { sourceType, sourceId } });
+  await db.llmSuggestionMark.deleteMany({ where: { sourceType, sourceId } });
 }
 
 /**

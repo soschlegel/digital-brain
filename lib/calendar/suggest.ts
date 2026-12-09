@@ -27,7 +27,7 @@ import { DEFAULT_DURATION_MINUTES } from "./event";
 export type CalendarMark = { way: CalendarWay; who: string | null; at: Date; eventUrl: string | null; date: string | null; startTime: string | null };
 
 export type DateSuggestion = {
-  /** Schlüssel des Merkers: `task:<id>` bzw. `text:<Hash>`. */
+  /** Schlüssel des Merkers: `task:<id>` bzw. `text:<Hash>` (KI-Vorschläge: `ai:<Hash>`, lib/llm/suggest.ts). */
   key: string;
   source: "title" | "text" | "task";
   taskId: string | null;
@@ -48,7 +48,8 @@ export type DateSuggestion = {
   mark: CalendarMark | null;
 };
 
-export const SUGGESTION_KEY_RE = /^(?:task:[a-z0-9]{1,40}|text:[0-9a-f]{16})$/;
+/** `ai:<16 hex>`: Terminvorschlag eines KI-Endpunkts (lib/llm/suggest.ts) — gleiche Merker, gleicher Dialog. */
+export const SUGGESTION_KEY_RE = /^(?:task:[a-z0-9]{1,40}|text:[0-9a-f]{16}|ai:[0-9a-f]{16})$/;
 const MAX_LINES = 3000;
 const ORIGIN_VERSIONS = 200;
 

@@ -31,7 +31,7 @@ Der Kurzauszug besteht aus den ersten ganzen Sätzen, die nach Inhalt aussehen. 
 
 ## Termine, Beträge und IBANs
 
-Steht im Text ein ausdrückliches Datum, zum Beispiel „am 12.01. um 18 Uhr“ oder „zahlbar bis 15. Dezember“, erscheint es unter **Termin erkannt** bzw. **Frist erkannt**. Mit **In den Kalender** trägst du es nach Bestätigung ein, genau wie bei Notizen (siehe [Termine und Kalender](16-termine-und-kalender.md)). **Kein Termin** blendet den Vorschlag für alle aus; das darf, wer bearbeiten darf. Angaben wie „morgen“ oder „Freitag“ übernimmt die App aus Dokumenten nicht, weil unklar ist, von welchem Tag aus sie gemeint sind.
+Steht im Text ein ausdrückliches Datum, zum Beispiel „am 12.01. um 18 Uhr“ oder „zahlbar bis 15. Dezember“, erscheint es unter **Termin erkannt** bzw. **Frist erkannt**. Mit **In den Kalender** trägst du es nach Bestätigung ein, genau wie bei Notizen (siehe [Termine und Kalender](16-termine-und-kalender.md)). **Kein Termin** blendet den Vorschlag für alle aus; das darf, wer bearbeiten darf. Angaben wie „morgen“ oder „Freitag“ übernimmt die App aus Dokumenten nicht, weil unklar ist, von welchem Tag aus sie gemeint sind. Ist am Ort ein KI-Modell mit **Termine und Aufgaben vorschlagen** eingeschaltet, ergänzt es solche Angaben und schlägt Aufgaben vor; diese Einträge tragen den Hinweis **KI-Vorschlag** (siehe [KI-Auswertung](18-ki-auswertung.md#termine-und-aufgaben-vorschlagen)).
 
 Geldbeträge mit Währung (etwa „84,50 €“ oder „EUR 1.200,00“) und IBANs hebt die App farbig hervor. Eine IBAN erscheint nur, wenn ihre Prüfziffer stimmt.
 
@@ -44,3 +44,5 @@ Ein gescanntes PDF hat oft keinen Text, nur Bilder der Seiten. Dasselbe gilt fü
 - Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“.
 
 Ob die Texterkennung eingeschaltet ist, legt ein Admin fest (siehe [Für Admins](14-fuer-admins.md#texterkennung)). Erkannter Text kann Lesefehler enthalten, besonders bei schlechten Scans oder Handschrift.
+
+Findet die Texterkennung nichts oder ist sie ausgeschaltet, kann an Orten mit **Scans und Fotos lesen** ein KI-Modell mit Bildverständnis die Datei lesen. Dann steht dort „Text per KI gelesen“ statt „regelbasiert ohne KI“, und mit Bearbeitungsrecht kannst du eine Datei mit **Mit KI lesen** auch selbst neu lesen lassen (siehe [KI-Auswertung](18-ki-auswertung.md#scans-und-fotos-lesen)).

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Choice = { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string; enabled: boolean; supportsTranscription?: boolean };
+type Choice = { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string; enabled: boolean; supportsTranscription?: boolean; supportsVision?: boolean };
 
 type Mode = "ENDPOINT_THEN_LOCAL" | "ENDPOINT_ONLY" | "LOCAL_ONLY";
 
@@ -34,6 +34,8 @@ export function PlaceLlmFields({
   initialMode,
   initialAnswers,
   initialSummaries,
+  initialSuggestions,
+  initialReadImages,
   inheritedLabel,
   transcription,
 }: {
@@ -43,12 +45,15 @@ export function PlaceLlmFields({
   initialMode: string;
   initialAnswers: boolean;
   initialSummaries: boolean;
+  initialSuggestions: boolean;
+  initialReadImages: boolean;
   inheritedLabel: string | null;
   transcription: TranscriptionFieldsInit;
 }) {
   const [mode, setMode] = useState(initialMode);
   const chosen = choices.find((c) => c.id === mode) ?? null;
   const canTranscribeEndpoint = Boolean(chosen?.supportsTranscription);
+  const canReadImages = Boolean(chosen?.supportsVision);
   // Weg und Automatik: sobald es überhaupt einen Weg gibt (Endpunkt mit der Fähigkeit oder der Server).
   const showTranscription = mode !== "inherit" && (canTranscribeEndpoint || transcription.localEnabled);
   const placeWord = kind === "topic" ? "dieses Topics" : "dieses Projekts (und seiner Topics, die nichts anderes festlegen)";
@@ -78,15 +83,16 @@ export function PlaceLlmFields({
           {chosen.location === "EXTERNAL" ? (
             <>
               <strong>Fremder Dienst:</strong> Inhalte {placeWord} werden an „{chosen.name}“ übertragen (Modell {chosen.model}) — für Antworten die
-              passenden Ausschnitte, fürs Zusammenfassen der Text jeder Notiz, Datei und jedes Links
+              passenden Ausschnitte, fürs Zusammenfassen und für Termin- und Aufgabenvorschläge der Text jeder Notiz, Datei und jedes Links
+              {chosen.supportsVision ? ", fürs Lesen von Scans und Fotos die Seitenbilder" : ""}
               {chosen.supportsTranscription ? ", fürs Transkribieren die Tonspur von Audio- und Videodateien" : ""}. Dort gelten die Bedingungen des
-              Anbieters.
+              Anbieters; jede Anfrage kann dort Kosten verursachen.
             </>
           ) : (
             <>
               <strong>Im eigenen Netz:</strong> Inhalte {placeWord} werden an „{chosen.name}“ (Modell {chosen.model}) gesendet und verlassen das eigene
-              Netz nicht. Ist der Rechner aus, warten Zusammenfassungen{chosen.supportsTranscription ? " und Transkriptionen" : ""}, bis er wieder
-              erreichbar ist.
+              Netz nicht. Ist der Rechner aus, warten Zusammenfassungen, Vorschläge{chosen.supportsTranscription ? " und Transkriptionen" : ""}, bis er
+              wieder erreichbar ist.
             </>
           )}
         </div>
@@ -101,6 +107,16 @@ export function PlaceLlmFields({
             <input type="checkbox" name="summaries" defaultChecked={initialSummaries} data-testid="llm-place-summaries" /> Zusammenfassen und Verschlagworten
             (im Hintergrund)
           </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="suggestions" defaultChecked={initialSuggestions} data-testid="llm-place-suggestions" /> Termine und Aufgaben
+            vorschlagen (im Hintergrund, nur als Vorschlag)
+          </label>
+          {canReadImages && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="readImages" defaultChecked={initialReadImages} data-testid="llm-place-read-images" /> Scans und Fotos lesen
+              (wenn die Texterkennung nichts findet oder auf Wunsch)
+            </label>
+          )}
           {canTranscribeEndpoint && (
             <label className="flex items-center gap-2">
               <input type="checkbox" name="transcribe" defaultChecked={transcription.transcribe} data-testid="llm-place-transcribe" /> Audio und Video

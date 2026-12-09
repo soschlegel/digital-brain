@@ -30,7 +30,16 @@ async function endpointMap(ids: Iterable<string>, db: Db): Promise<Map<string, E
 
 const rowOf = (r: AssignmentRow | undefined | null): AssignmentRow | null =>
   r
-    ? { endpointId: r.endpointId, answers: r.answers, summaries: r.summaries, transcribe: r.transcribe, transcriptionMode: r.transcriptionMode, autoTranscribe: r.autoTranscribe }
+    ? {
+        endpointId: r.endpointId,
+        answers: r.answers,
+        summaries: r.summaries,
+        transcribe: r.transcribe,
+        transcriptionMode: r.transcriptionMode,
+        autoTranscribe: r.autoTranscribe,
+        suggestions: r.suggestions,
+        readImages: r.readImages,
+      }
     : null;
 
 /**
@@ -44,7 +53,19 @@ export async function effectiveLlmMany(places: readonly Place[], db: Db = prisma
   if (projectIds.length === 0) return new Map();
   const rows = await db.llmAssignment.findMany({
     where: { OR: [{ placeKey: { in: projectIds.map((id) => `project:${id}`) } }, { placeKey: { in: topicIds.map((id) => `topic:${id}`) } }] },
-    select: { placeKey: true, projectId: true, topicId: true, endpointId: true, answers: true, summaries: true, transcribe: true, transcriptionMode: true, autoTranscribe: true },
+    select: {
+      placeKey: true,
+      projectId: true,
+      topicId: true,
+      endpointId: true,
+      answers: true,
+      summaries: true,
+      transcribe: true,
+      transcriptionMode: true,
+      autoTranscribe: true,
+      suggestions: true,
+      readImages: true,
+    },
   });
   const byKey = new Map(rows.map((r) => [r.placeKey, r]));
   const topics = topicIds.length ? await db.topic.findMany({ where: { id: { in: topicIds } }, select: { id: true, projectId: true } }) : [];
@@ -80,7 +101,16 @@ export type EndpointChoice = EndpointInfo & { selectable: boolean };
 export type PlaceLlmSettings = {
   kind: "project" | "topic";
   /** Eigene Zeile: null = keine (Topic erbt, Projekt = keine KI). */
-  own: { endpointId: string | null; answers: boolean; summaries: boolean; transcribe: boolean; transcriptionMode: TranscriptionMode; autoTranscribe: boolean } | null;
+  own: {
+    endpointId: string | null;
+    answers: boolean;
+    summaries: boolean;
+    transcribe: boolean;
+    transcriptionMode: TranscriptionMode;
+    autoTranscribe: boolean;
+    suggestions: boolean;
+    readImages: boolean;
+  } | null;
   effective: EffectiveLlm;
   /** Nur Topic: was das Projekt vorgibt (für „vom Projekt erben“). */
   inherited: EffectiveLlm | null;
@@ -120,6 +150,8 @@ export async function getPlaceLlmSettings(actor: Actor, place: Place): Promise<P
           transcribe: ownRow.transcribe,
           transcriptionMode: ownRow.transcriptionMode,
           autoTranscribe: ownRow.autoTranscribe,
+          suggestions: ownRow.suggestions,
+          readImages: ownRow.readImages,
         }
       : null,
     effective,
@@ -138,6 +170,9 @@ export const placeLlmInput = z.object({
   /** Weg der Transkription und Automatik — gelten auch ohne Endpunkt (Weg über den Server). */
   transcriptionMode: z.enum(["ENDPOINT_THEN_LOCAL", "ENDPOINT_ONLY", "LOCAL_ONLY"]).default("ENDPOINT_THEN_LOCAL"),
   autoTranscribe: z.boolean().default(false),
+  /** Stufe 2: Termine und Aufgaben vorschlagen; Scans und Fotos lesen (nur wirksam mit Fähigkeit „Bild“). */
+  suggestions: z.boolean().default(false),
+  readImages: z.boolean().default(false),
 });
 
 /**
@@ -147,7 +182,11 @@ export const placeLlmInput = z.object({
  * Zusammenfassung im Hintergrund möglich ist (dann stellt der Aufrufer den
  * Nachzieh-Lauf ein).
  */
-export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeof placeLlmInput>): Promise<{ summariesActive: boolean; autoTranscribe: boolean }> {
+export async function setPlaceLlm(
+  actor: Actor,
+  place: Place,
+  raw: z.input<typeof placeLlmInput>,
+): Promise<{ summariesActive: boolean; suggestionsActive: boolean; readImagesActive: boolean; autoTranscribe: boolean }> {
   const input = placeLlmInput.parse(raw);
   const kind = await requirePlaceManager(actor, place);
   const key = placeKey(place);
@@ -170,6 +209,8 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
         answers: endpointId ? input.answers : false,
         summaries: endpointId ? input.summaries : false,
         transcribe: endpointId ? input.transcribe : false,
+        suggestions: endpointId ? input.suggestions : false,
+        readImages: endpointId ? input.readImages : false,
         transcriptionMode: input.transcriptionMode,
         autoTranscribe: input.autoTranscribe,
         updatedById: actor.userId,
@@ -196,11 +237,18 @@ export async function setPlaceLlm(actor: Actor, place: Place, raw: z.input<typeo
           transcribe: input.transcribe,
           transcriptionMode: input.transcriptionMode,
           autoTranscribe: input.autoTranscribe,
+          suggestions: input.suggestions,
+          readImages: input.readImages,
         },
       },
       tx,
     );
   });
   const eff = await effectiveLlm(place);
-  return { summariesActive: Boolean(eff.endpoint && eff.features.summaries), autoTranscribe: eff.transcription.auto };
+  return {
+    summariesActive: Boolean(eff.endpoint && eff.features.summaries),
+    suggestionsActive: Boolean(eff.endpoint && eff.features.suggestions),
+    readImagesActive: Boolean(eff.endpoint && eff.features.readImages),
+    autoTranscribe: eff.transcription.auto,
+  };
 }
