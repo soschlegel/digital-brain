@@ -13,7 +13,7 @@
  *      `removeIndex(type, id, tx)`, beim Verschieben `moveIndex(…)` aufrufen
  *      (lib/rag/index.ts).
  */
-import type { ChunkSourceType, Prisma } from "@prisma/client";
+import type { ChunkSourceType, Prisma } from "@/lib/generated/prisma/client";
 
 import { bookmarkSource } from "@/lib/bookmarks/source";
 import { fileSource, noteSource } from "@/lib/content/sources";

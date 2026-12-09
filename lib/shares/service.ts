@@ -11,7 +11,7 @@
  * wenig das Passwort. Den öffentlichen Abruf (ohne Akteur) erledigt
  * lib/shares/public.ts.
  */
-import type { Prisma, PublicShareEnd, PublicShareKind } from "@prisma/client";
+import type { Prisma, PublicShareEnd, PublicShareKind } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import {

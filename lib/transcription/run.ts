@@ -25,7 +25,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { Prisma, type Transcript } from "@prisma/client";
+import { Prisma, type Transcript } from "@/lib/generated/prisma/client";
 
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";

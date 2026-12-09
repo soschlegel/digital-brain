@@ -1,4 +1,4 @@
-import type { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/lib/generated/prisma/client";
 import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";

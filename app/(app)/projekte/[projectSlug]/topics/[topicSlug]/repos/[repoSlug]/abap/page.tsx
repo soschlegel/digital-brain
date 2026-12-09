@@ -9,5 +9,5 @@ function one(v: string | string[] | undefined): string | undefined {
 export default async function TopicRepoAbapPage({ params, searchParams }: { params: Promise<{ projectSlug: string; topicSlug: string; repoSlug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await params;
   const sp = await searchParams;
-  return <RepoAbapPage ctx={await topicContentCtx(p.projectSlug, p.topicSlug)} slug={p.repoSlug} ref={one(sp.ref)} pkg={one(sp.paket)} />;
+  return <RepoAbapPage ctx={await topicContentCtx(p.projectSlug, p.topicSlug)} slug={p.repoSlug} gitRef={one(sp.ref)} pkg={one(sp.paket)} />;
 }

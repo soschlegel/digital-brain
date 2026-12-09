@@ -191,6 +191,14 @@ wenn sie `projectId`/`topicId` bzw. `userId` mitschicken. Mehrere
 App-Instanzen funktionieren prinzipiell, da jede selbst LISTEN hört. Bricht
 LISTEN ab, bekommen nach dem Wiederverbinden alle Verbindungen `resync`.
 
+**Reihenfolge:** Jede Verbindung bekommt die Ereignisse in der Reihenfolge,
+in der Postgres sie meldet (bei Transaktionen: Reihenfolge der COMMITs).
+Empfänger und Leserechte werden je Ereignis sofort und parallel bestimmt,
+zugestellt wird aber über eine Kette nacheinander — sonst überholte ein
+schnell geprüftes Ereignis (Cache-Treffer, `userId`) ein langsames (Ort
+über die RAG-Registry, Datenbankabfrage). Ein Fehler bei einem Ereignis
+hält die Kette nicht an.
+
 **Protokoll** (`lib/realtime/protocol.ts`): Server → Browser `hello`
 (`userId`, `heartbeatMs`), `event` (`{ type, data, at }`), `pong`,
 `resync`; Browser → Server nur `ping`.
@@ -236,7 +244,10 @@ Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
-Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen).
+Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
+`tests/db/realtime-order.db.test.ts` (Reihenfolge unter Last: 630 gemischte
+Ereignisse einzeln, in einer Transaktion und parallel, ohne Rechte-Cache —
+jede Verbindung sieht sie in Meldereihenfolge).
 
 ## Archivierte Projekte
 

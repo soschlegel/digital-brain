@@ -11,7 +11,7 @@
  */
 import { Readable } from "node:stream";
 
-import type { Repo, RepoKind } from "@prisma/client";
+import type { Repo, RepoKind } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, requireRepoCommitter, type Actor, type MemberRole } from "@/lib/access";

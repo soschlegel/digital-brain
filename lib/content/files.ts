@@ -10,7 +10,7 @@
  * Genutzt von Route-Handlern (Upload/Download), Server Actions und später
  * MCP bzw. Transfer (`createFile` nimmt Buffer oder Stream).
  */
-import type { FileEntry, FileVersion } from "@prisma/client";
+import type { FileEntry, FileVersion } from "@/lib/generated/prisma/client";
 import type { Readable } from "node:stream";
 import { z } from "zod";
 

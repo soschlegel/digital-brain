@@ -3,7 +3,7 @@
  * entsperren, Rolle ändern, löschen (nur ohne Spuren). Einladen legt nur den User-Datensatz an — die
  * Anmeldung per GitHub/Google verknüpft sich dann über die E-Mail.
  */
-import type { Prisma, UserRole, UserStatus } from "@prisma/client";
+import type { Prisma, UserRole, UserStatus } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { canAdministrate, canDeleteUser, type Actor } from "@/lib/access";

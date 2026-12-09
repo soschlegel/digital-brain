@@ -7,7 +7,7 @@
  * genau die Zeile im Markdown, Anlegen hängt eine Zeile an — Rechte,
  * Versionen, Audit und Ereignisse kommen von dort.
  */
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { readableWhere, requireContentRole, type Actor } from "@/lib/access";

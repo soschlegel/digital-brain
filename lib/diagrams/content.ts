@@ -8,7 +8,7 @@
  * - Excalidraw: Szene als JSON (Elemente, AppState-Auszug, eingebettete
  *   Bilder). Grob geprüft und auf bekannte AppState-Schlüssel reduziert.
  */
-import type { DiagramKind } from "@prisma/client";
+import type { DiagramKind } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { ValidationError } from "@/lib/errors";

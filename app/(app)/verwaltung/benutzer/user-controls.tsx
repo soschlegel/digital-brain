@@ -1,4 +1,4 @@
-import type { UserRole, UserStatus } from "@prisma/client";
+import type { UserRole, UserStatus } from "@/lib/generated/prisma/client";
 
 import { ActionForm } from "@/components/action-form";
 import { USER_ROLE_LABEL } from "@/components/labels";

@@ -3,7 +3,7 @@
  * lib/access und schreibt einen AuditLog-Eintrag. Wiederverwendbar für
  * Server Actions und (später) MCP.
  */
-import { Prisma, type MemberRole } from "@prisma/client";
+import { Prisma, type MemberRole } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import {

@@ -1,6 +1,6 @@
 "use server";
 
-import type { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/lib/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 

@@ -3,7 +3,7 @@
  * und entscheiden über die reinen Regeln (rules.ts). Die einzige Stelle,
  * die Mitgliedschafts-Tabellen für Rechtefragen liest.
  */
-import type { MemberRole, Prisma, Project, Topic } from "@prisma/client";
+import type { MemberRole, Prisma, Project, Topic } from "@/lib/generated/prisma/client";
 
 import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";

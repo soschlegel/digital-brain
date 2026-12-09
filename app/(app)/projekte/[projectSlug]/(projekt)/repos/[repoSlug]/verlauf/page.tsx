@@ -9,5 +9,5 @@ function one(v: string | string[] | undefined): string | undefined {
 export default async function ProjectRepoLogPage({ params, searchParams }: { params: Promise<{ projectSlug: string; repoSlug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await params;
   const sp = await searchParams;
-  return <RepoLogPage ctx={await projectContentCtx(p.projectSlug)} slug={p.repoSlug} ref={one(sp.ref)} path={one(sp.pfad)} page={one(sp.seite)} />;
+  return <RepoLogPage ctx={await projectContentCtx(p.projectSlug)} slug={p.repoSlug} gitRef={one(sp.ref)} path={one(sp.pfad)} page={one(sp.seite)} />;
 }

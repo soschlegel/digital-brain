@@ -154,12 +154,19 @@ export function PdfViewer({
   const [password, setPassword] = useState("");
 
   // --- Laden -------------------------------------------------------------
-  useEffect(() => {
-    let cancelled = false;
-    let task: import("pdfjs-dist").PDFDocumentLoadingTask | null = null;
+  // Andere Datei → Anzeige schon beim Rendern zurücksetzen (nicht erst im
+  // Effekt), damit kein Zwischenbild mit dem alten Dokument entsteht.
+  const sourceKey = `${src}|${size ?? ""}|${rangeRequests}`;
+  const [loadedFor, setLoadedFor] = useState(sourceKey);
+  if (loadedFor !== sourceKey) {
+    setLoadedFor(sourceKey);
     setState({ kind: "loading", loaded: 0, total: size ?? 0 });
     setDoc(null);
     setDims([]);
+  }
+  useEffect(() => {
+    let cancelled = false;
+    let task: import("pdfjs-dist").PDFDocumentLoadingTask | null = null;
     void (async () => {
       let pdfjs: PdfJs;
       try {

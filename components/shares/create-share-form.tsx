@@ -1,9 +1,18 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState, useSyncExternalStore } from "react";
 
 import { SubmitButton } from "@/components/action-form";
 import type { ActionState } from "@/lib/action";
+
+/** Die Fähigkeit ändert sich nicht, solange die Seite steht. */
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
+function browserCanShare(): boolean {
+  return typeof navigator.share === "function";
+}
 
 /**
  * Öffentlichen Link anlegen: Gültigkeit (Vorgabe 7 Tage), optional Passwort.
@@ -14,20 +23,20 @@ import type { ActionState } from "@/lib/action";
 export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; baseUrl: string | null }) {
   const [state, formAction] = useActionState(action, { ok: false });
   const [validity, setValidity] = useState("7");
-  const [copied, setCopied] = useState(false);
-  const [canShare, setCanShare] = useState(false);
+  // „Kopiert“ gilt nur für den Link, bei dem geklickt wurde (Kennung seq).
+  const [copiedSeq, setCopiedSeq] = useState<number | undefined>(undefined);
+  const copied = copiedSeq !== undefined && copiedSeq === state.seq;
+  // Teilen-Menü gibt es nur im Browser (Server und Hydration: ohne Knopf).
+  const canShare = useSyncExternalStore(subscribeNothing, browserCanShare, () => false);
   const ref = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
-
-  useEffect(() => {
-    if (state.ok) {
-      setValidity("7");
-      setCopied(false);
-    }
-  }, [state.seq, state.ok]);
+  // Nach jedem Anlegen gilt wieder die Vorgabe 7 Tage — schon beim Rendern
+  // nachgeführt, passend zum neu aufgebauten Formular (key).
+  const [resetFor, setResetFor] = useState(state.seq);
+  if (state.ok && state.seq !== resetFor) {
+    setResetFor(state.seq);
+    setValidity("7");
+  }
 
   const url = state.ok && state.secret ? `${baseUrl ?? window.location.origin}${state.secret}` : null;
   const [minDate] = useState(() => new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10));
@@ -46,7 +55,7 @@ export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, 
               className="btn"
               onClick={async () => {
                 await navigator.clipboard.writeText(url);
-                setCopied(true);
+                setCopiedSeq(state.seq);
               }}
             >
               {copied ? "Kopiert" : "Kopieren"}

@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { promptInstall, useInstallMode } from "./install-state";
 
 export const INSTALL_HINT_KEY = "db-installieren-hinweis";
+
+/** Der Speicher meldet keine Änderungen an; neu gelesen wird beim Rendern. */
+function subscribeNothing(): () => void {
+  return () => {};
+}
 
 function hintDismissed(): boolean {
   try {
@@ -24,8 +29,10 @@ function hintDismissed(): boolean {
  */
 export function InstallHint() {
   const mode = useInstallMode();
-  const [dismissed, setDismissed] = useState(true);
-  useEffect(() => setDismissed(hintDismissed()), []);
+  // Gemerkte Wahl erst im Browser lesen; Server und Hydration zeigen nichts.
+  const dismissedStored = useSyncExternalStore(subscribeNothing, hintDismissed, () => true);
+  const [dismissedNow, setDismissed] = useState(false);
+  const dismissed = dismissedNow || dismissedStored;
 
   const shown = mode === "prompt" || mode === "ios";
   if (!shown || dismissed) return null;

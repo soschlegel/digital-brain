@@ -1,4 +1,4 @@
-import type { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/lib/generated/prisma/client";
 
 import { MEMBER_ROLE_LABEL } from "./labels";
 

@@ -7,6 +7,21 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-12.1 — Technische Pflege: Datenbankanbindung und Live-Aktualisierung ([#106](https://github.com/soschlegel/digital-brain/pull/106))
+
+- Ohne sichtbare Änderung, technische Pflege: Die Anbindung an die
+  Datenbank ist auf eine neue Hauptversion umgestellt (Prisma 7). Typische
+  Abfragen und die Suche sind dabei etwas schneller geworden.
+- **Live-Aktualisierung zuverlässiger.** Kommen viele Änderungen kurz
+  hintereinander (z. B. beim gleichzeitigen Bearbeiten und Indexieren),
+  erreichen sie andere geöffnete Fenster jetzt immer in der richtigen
+  Reihenfolge. Vorher konnte etwa eine ältere Meldung eine neuere überholen.
+- Für den Betrieb: Keine neue Migration, keine neuen Variablen. Beim Start
+  laufen die Migrationen wie gewohnt; das Startskript ruft die
+  Datenbank-Werkzeuge intern anders auf (`prisma.config.ts`). Nach dem
+  Update einmal prüfen, dass App und Worker starten und die Anmeldung
+  funktioniert.
+
 ## 2026-12-11.4 — KI schlägt Termine und Aufgaben vor und liest Scans ([#105](https://github.com/soschlegel/digital-brain/pull/105))
 
 - **Neu: Termine und Aufgaben vorschlagen.** Wo ein Verwalter unter

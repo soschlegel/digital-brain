@@ -7,7 +7,7 @@
  * Wer die Zuweisung ändern darf, entscheidet lib/access (Verwalter des
  * Ortes über die Web-Sitzung).
  */
-import type { TranscriptionMode } from "@prisma/client";
+import type { TranscriptionMode } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { canAdministrate, requireProjectManager, requireTopicManager, type Actor } from "@/lib/access";

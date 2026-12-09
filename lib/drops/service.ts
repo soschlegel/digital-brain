@@ -20,7 +20,7 @@
 import { rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 
-import type { Drop, DropKind } from "@prisma/client";
+import type { Drop, DropKind } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { requireTransferAccess, type Actor } from "@/lib/access";

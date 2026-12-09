@@ -13,7 +13,7 @@
  * Die Arbeit selbst macht der Worker (Job `transcription.run`, ./run.ts)
  * auf einer eigenen Bahn — andere Jobs laufen währenddessen weiter.
  */
-import { Prisma, type Transcript, type TranscriptionMode } from "@prisma/client";
+import { Prisma, type Transcript, type TranscriptionMode } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, requireContentRole, type Actor } from "@/lib/access";

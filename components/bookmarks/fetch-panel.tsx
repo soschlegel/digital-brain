@@ -6,7 +6,7 @@
  * Der Seitentext ist FREMDER Inhalt: Er steht nur als Textknoten in einem
  * `<pre>` (React setzt nie HTML), Adressen daraus werden nicht verlinkt.
  */
-import type { BookmarkFetchState } from "@prisma/client";
+import type { BookmarkFetchState } from "@/lib/generated/prisma/client";
 
 import { refetchBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";

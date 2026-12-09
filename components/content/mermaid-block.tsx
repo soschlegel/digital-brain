@@ -17,15 +17,17 @@ export function MermaidBlock({ source }: { source: string }) {
   const theme = useColorScheme();
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(true);
+  // Für welchen Quelltext/welches Farbschema zuletzt fertig gerendert wurde;
+  // weicht das ab, läuft gerade eine neue Darstellung.
+  const [renderedFor, setRenderedFor] = useState<{ source: string; theme: string } | null>(null);
+  const busy = renderedFor?.source !== source || renderedFor.theme !== theme;
 
   useEffect(() => {
     let cancelled = false;
-    setBusy(true);
     const t = setTimeout(() => {
       void renderMermaid(source).then((r) => {
         if (cancelled) return;
-        setBusy(false);
+        setRenderedFor({ source, theme });
         if (r.ok) {
           setSvg(r.svg);
           setError(null);

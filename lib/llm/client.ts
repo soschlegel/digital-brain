@@ -20,7 +20,7 @@
  * Weiterleitungen werden nicht verfolgt, keine Proxy-Variablen, der
  * Schlüssel steht nur in der Kopfzeile und nie in Meldungen oder Logs.
  */
-import type { LlmProvider } from "@prisma/client";
+import type { LlmProvider } from "@/lib/generated/prisma/client";
 
 import { LlmError, type LlmErrorKind } from "./errors";
 import { SseParser } from "./sse";

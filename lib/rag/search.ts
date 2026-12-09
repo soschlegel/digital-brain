@@ -7,7 +7,7 @@
  * nicht nachträglich gefiltert. Alle Eingaben gehen als Parameter an
  * Postgres (Prisma.sql), nie als zusammengesetzter SQL-Text.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { readableScope, type Actor } from "@/lib/access";

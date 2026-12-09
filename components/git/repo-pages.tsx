@@ -392,14 +392,14 @@ async function ImportSummary({ ctx, repo, commit }: { ctx: ContentCtx; repo: Rep
   );
 }
 
-export async function RepoTreePage({ ctx, slug, path: rawPath, ref, imported }: { ctx: ContentCtx; slug: string; path?: string[]; ref?: string; imported?: string }) {
+export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported }: { ctx: ContentCtx; slug: string; path?: string[]; gitRef?: string; imported?: string }) {
   const repo = await loadRepoHere(ctx, slug);
   const path = decodePath(rawPath);
   const refs = await listRepoRefs(ctx.actor, repo.id);
-  const tree = await orNotFound(getRepoTree(ctx.actor, repo.id, { ref: ref || null, path }));
+  const tree = await orNotFound(getRepoTree(ctx.actor, repo.id, { ref: gitRef || null, path }));
   const url = `${await publicBase()}${repo.gitPath}`;
   const status = (await getIndexStatuses("REPO", [repo.id])).get(repo.id)!;
-  const refParam = ref || null;
+  const refParam = gitRef || null;
   const readme = tree ? findReadme(tree.entries) : null;
   const readmeFile = readme && tree ? await getRepoFile(ctx.actor, repo.id, { ref: tree.commit, path: readme.path, maxBytes: 512 * 1024 }).catch(() => null) : null;
   const lastCommit = tree ? (await getRepoLog(ctx.actor, repo.id, { ref: tree.commit, path: path || null, limit: 1 }))?.commits[0] : undefined;
@@ -506,21 +506,21 @@ export async function RepoFilePage({
   ctx,
   slug,
   path: rawPath,
-  ref,
+  gitRef,
   lines,
   view,
 }: {
   ctx: ContentCtx;
   slug: string;
   path: string[];
-  ref?: string;
+  gitRef?: string;
   lines?: string;
   view?: string;
 }) {
   const repo = await loadRepoHere(ctx, slug);
   const path = decodePath(rawPath);
   const refs = await listRepoRefs(ctx.actor, repo.id);
-  const refParam = ref || null;
+  const refParam = gitRef || null;
   const file = await orNotFound(
     getRepoFile(ctx.actor, repo.id, { ref: refParam, path }).catch(async (err) => {
       // Relativer Link auf einen Ordner (z. B. aus dem README) → Ordneransicht.
@@ -592,12 +592,12 @@ export async function RepoFilePage({
 // Verlauf
 // ---------------------------------------------------------------------------
 
-export async function RepoLogPage({ ctx, slug, ref, path, page }: { ctx: ContentCtx; slug: string; ref?: string; path?: string; page?: string }) {
+export async function RepoLogPage({ ctx, slug, gitRef, path, page }: { ctx: ContentCtx; slug: string; gitRef?: string; path?: string; page?: string }) {
   const repo = await loadRepoHere(ctx, slug);
   const refs = await listRepoRefs(ctx.actor, repo.id);
   const pageNo = Math.max(1, Number(page) || 1);
-  const result = await orNotFound(getRepoLog(ctx.actor, repo.id, { ref: ref || null, path: path || null, page: pageNo, limit: 30 }));
-  const refParam = ref || null;
+  const result = await orNotFound(getRepoLog(ctx.actor, repo.id, { ref: gitRef || null, path: path || null, page: pageNo, limit: 30 }));
+  const refParam = gitRef || null;
   const abap = await abapFor(ctx, repo, result?.commit);
   // Commits über einen API-Key (MCP commit_repo_files) — Herkunft aus dem AuditLog.
   const origins = result ? await repoCommitOrigins(ctx.actor, repo.id, result.commits.map((c) => c.oid)) : new Map<string, { keyName: string }>();
@@ -979,10 +979,10 @@ function AbapPackageNodeView({
   );
 }
 
-export async function RepoAbapPage({ ctx, slug, ref, pkg }: { ctx: ContentCtx; slug: string; ref?: string; pkg?: string }) {
+export async function RepoAbapPage({ ctx, slug, gitRef, pkg }: { ctx: ContentCtx; slug: string; gitRef?: string; pkg?: string }) {
   const repo = await loadRepoHere(ctx, slug);
   const refs = await listRepoRefs(ctx.actor, repo.id);
-  const refParam = ref || null;
+  const refParam = gitRef || null;
   const overview = await orNotFound(getAbapOverview(ctx.actor, repo.id, refParam));
   const packages = overview?.packages ?? [];
   const byFolder = new Map(packages.map((p) => [p.folder, p]));
@@ -1077,11 +1077,11 @@ export async function RepoAbapPage({ ctx, slug, ref, pkg }: { ctx: ContentCtx; s
   );
 }
 
-export async function RepoAbapObjectPage({ ctx, slug, path: rawPath, ref }: { ctx: ContentCtx; slug: string; path: string[]; ref?: string }) {
+export async function RepoAbapObjectPage({ ctx, slug, path: rawPath, gitRef }: { ctx: ContentCtx; slug: string; path: string[]; gitRef?: string }) {
   const repo = await loadRepoHere(ctx, slug);
   const key = decodePath(rawPath);
   const refs = await listRepoRefs(ctx.actor, repo.id);
-  const refParam = ref || null;
+  const refParam = gitRef || null;
   const obj = await orNotFound(getAbapObject(ctx.actor, repo.id, { ref: refParam, key }));
   const meta = obj.metadata;
   const sources = obj.sections.filter((s) => s.kind === "source" || s.kind === "other");

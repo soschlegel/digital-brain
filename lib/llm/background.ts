@@ -12,7 +12,7 @@
  *  - Fehler auf Ebene des Endpunkts → Backoff und zurückstellen; Fehler der
  *    einzelnen Anfrage → Meldung, kein neuer Versuch derselben Fassung.
  */
-import type { LlmEndpoint } from "@prisma/client";
+import type { LlmEndpoint } from "@/lib/generated/prisma/client";
 
 import { JobDeferredError } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";

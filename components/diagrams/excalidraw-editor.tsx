@@ -142,6 +142,10 @@ export function ExcalidrawEditor({
     return signature(api.getSceneElementsIncludingDeleted() as readonly SceneElement[], api.getAppState().viewBackgroundColor, api.getFiles());
   }, []);
 
+  // Immer die neueste save-Funktion (Timer, Tastenkürzel); vor save deklariert,
+  // weil save sich selbst über sie neu einplant.
+  const saveRef = useRef<(auto?: boolean) => Promise<void>>(async () => {});
+
   /** `auto`: aus der Zeichenpause (darf die letzte automatische Version ersetzen). */
   const save = useCallback(async (auto = false) => {
     const api = apiRef.current;
@@ -195,7 +199,6 @@ export function ExcalidrawEditor({
       saving.current = false;
     }
   }, [currentSig, diagramId, onSaved, readOnly]);
-  const saveRef = useRef(save);
   useEffect(() => {
     saveRef.current = save;
   }, [save]);

@@ -1,4 +1,4 @@
-import type { ChunkSourceType } from "@prisma/client";
+import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 
 import { reindexAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";

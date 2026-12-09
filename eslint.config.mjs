@@ -17,31 +17,21 @@ const config = [
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",
+      // Prisma-Client (prisma generate)
+      "lib/generated/**",
     ],
   },
   ...nextVitals,
   ...nextTypescript,
   {
     rules: {
-      // Neu mit eslint-plugin-react-hooks 7 (über eslint-config-next 16):
-      // Regeln für den React Compiler, den die App nicht nutzt. Sie melden
-      // bestehenden, geprüften Code (u. a. Git-„ref“-Parameter als React-Ref).
-      // Bewusst aus, damit das Next-16-Update ohne Codeänderungen bleibt;
-      // Umstellung wäre ein eigenes Paket.
-      "react-hooks/set-state-in-effect": "off",
-      "react-hooks/refs": "off",
-      "react-hooks/immutability": "off",
+      // Die Regeln für den React Compiler aus eslint-plugin-react-hooks 7
+      // (set-state-in-effect, refs, immutability, rules-of-hooks) gelten
+      // überall — Ausnahmen nur gezielt an der Zeile mit Begründung.
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },
       ],
-    },
-  },
-  {
-    // Playwright-Fixtures heißen `use(...)` und träfen sonst die Hook-Regeln.
-    files: ["e2e/**/*.ts", "playwright.config.ts"],
-    rules: {
-      "react-hooks/rules-of-hooks": "off",
     },
   },
 ];

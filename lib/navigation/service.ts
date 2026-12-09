@@ -7,7 +7,7 @@
  * „Neues“ filtert mit denselben Listen wie `readableWhere` direkt in SQL —
  * für Unsichtbares entsteht nie ein Punkt.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 import { listVisibleProjects, requireProjectView, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
 import { NotFoundError } from "@/lib/errors";
