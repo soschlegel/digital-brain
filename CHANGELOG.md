@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-11.4 — KI schlägt Termine und Aufgaben vor und liest Scans
+## 2026-12-11.4 — KI schlägt Termine und Aufgaben vor und liest Scans ([#105](https://github.com/soschlegel/digital-brain/pull/105))
 
 - **Neu: Termine und Aufgaben vorschlagen.** Wo ein Verwalter unter
   **KI-Auswertung** den neuen Haken **Termine und Aufgaben vorschlagen**
@@ -39,7 +39,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   optionale Variable `LLM_VISION_MAX_PAGES` (Standard 10). Keine neuen
   Programme im Image.
 
-## 2026-12-11.3 — Alle Aufgaben auf einer Seite
+## 2026-12-11.3 — Alle Aufgaben auf einer Seite ([#105](https://github.com/soschlegel/digital-brain/pull/105))
 
 - **Neu: die Seite Aufgaben.** In der Seitenleiste gibt es den Punkt
   **Aufgaben** (am Handy unter **Mehr** und in der Schublade oben links).
@@ -60,7 +60,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   **Einbeziehen** nimmst du sie dazu. Bei sehr vielen Aufgaben zeigt die
   Seite je 100 auf einmal.
 
-## 2026-12-11.2 — Kleine Korrekturen
+## 2026-12-11.2 — Kleine Korrekturen ([#105](https://github.com/soschlegel/digital-brain/pull/105))
 
 - **Besser lesbar auf breiten Bildschirmen.** Text in Notizen läuft nicht
   mehr über die ganze Fensterbreite, sondern bricht nach etwa 75 Zeichen um.
@@ -79,7 +79,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   die heutige Oberfläche (Seitenleiste, Vollbild-Knopf, dreispaltige
   Notizen).
 
-## 2026-12-11.1 — Erstauswertung ohne KI und Texterkennung
+## 2026-12-11.1 — Erstauswertung ohne KI und Texterkennung ([#105](https://github.com/soschlegel/digital-brain/pull/105))
 
 - **Neu: Erstauswertung von Dateien und Links, ganz ohne KI.** Auf der
   Seite eines PDFs, einer anderen Datei mit Text oder eines abgerufenen

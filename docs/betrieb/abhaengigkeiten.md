@@ -58,8 +58,9 @@ jedem neuen Image-Bau über `apt-get`. Beide lesen nicht vertrauenswürdige
 Dateien — deshalb nur als Kindprozess mit fester Argumentliste, nur Pfade
 im Datenordner, ein Thread (`OMP_THREAD_LIMIT=1`), Zeitlimit je Seite und
 Datei, niedrige Priorität und ohne Geheimnisse in der Umgebung. `npm audit`
-erfasst beide nicht. Zuwachs der Image-Größe: beim ersten Bau messen und
-hier eintragen (noch nicht gemessen).
+erfasst beide nicht. Zuwachs der Image-Größe (gemessen 09.12.2026,
+`docker build --target runner`, linux/amd64): von 2 311 915 881 auf
+2 350 816 466 Byte, also rund **+39 MB**; davon die Sprachdaten 16 MB.
 
 ## Neu 2026-12-08: ffmpeg und whisper.cpp im Image (Transkription, Issue #95)
 
