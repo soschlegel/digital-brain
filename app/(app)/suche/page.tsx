@@ -228,7 +228,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         // kurze Zeilen mit eigenem Sprungziel. Auszüge ohne Markdown-Zeichen,
         // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
         <ol className="flex flex-col gap-3" data-testid="search-results">
-          {demoteQuiet(groupHits(hits), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)).map(({ key, best, more }) => {
+          {demoteQuiet(groupHits(hits, (h) => isSummaryHeading(h.position.heading)), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)).map(({ key, best, more }) => {
             const where = hitPlace(best);
             const mark = archivedIds.has(best.projectId) ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
             return (

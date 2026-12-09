@@ -163,7 +163,9 @@ Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen
 Nur die Darstellung bereitet auf (`lib/rag/excerpt.ts`, rein; API und MCP
 liefern `snippet`/`content` unverändert): je Quelle eine Karte
 (`groupHits`, Schlüssel Art + Kennung + Titel, also Repo-Dateien getrennt),
-bester Treffer oben, weitere Fundstellen als kurze Zeilen mit eigenem
+bester Treffer oben (trifft die Suche neben der Kurzfassung auch den
+eigentlichen Text, ist dessen Stelle die Hauptfundstelle, weil nur sie zur
+Seite, Zeile oder Zeitmarke führt), weitere Fundstellen als kurze Zeilen mit eigenem
 Sprungziel (Notizen: Anker der letzten Überschrift `#abschnitt-…`, Repos:
 Datei und Zeilen); Auszug aus `content` — bei Notizen, Links und
 `.md`-Dateien ohne Markdown-Zeichen (`markdownToPlain`: Überschriften,
