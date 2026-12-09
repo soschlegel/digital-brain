@@ -11,6 +11,10 @@ Repos und Einstellungen fehlen.
 **Nicht enthalten (bewusst):** Zeitpläne (automatisches Sichern), Rückweg
 GitHub → App, andere Anbieter (GitLab, Gitea …).
 
+**Abgrenzung:** Git-Repos der App überträgt das *Push-Ziel* eines Repos
+([git.md](git.md#push-ziel)); die Sicherung betrifft nur Notizen, Dateien,
+Grafiken und Links eines Orts.
+
 ## Ziel (`GithubBackupTarget`)
 
 Je Ort **ein** Ziel (`placeKey` eindeutig: Projekt-Id bzw. `<projekt>:<topic>`,

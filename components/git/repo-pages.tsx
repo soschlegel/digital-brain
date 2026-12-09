@@ -53,10 +53,12 @@ import {
 } from "@/lib/git/service";
 import { dirOf, rasterTypeByName, resolveRepoUrl } from "@/lib/git/markdown-links";
 import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
+import { getPushTarget } from "@/lib/git/push-mirror-service";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { AbapTreeFilter, CopyField, IntervalSelect, NewRepoForm, RefSelect, ZipImportForm } from "./client";
 import { CodeView, DiffView, parseLineRange } from "./code-view";
+import { PushTargetSettings, PushTargetStatus } from "./push-target";
 
 // ---------------------------------------------------------------------------
 // Hilfen
@@ -405,6 +407,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
   const lastCommit = tree ? (await getRepoLog(ctx.actor, repo.id, { ref: tree.commit, path: path || null, limit: 1 }))?.commits[0] : undefined;
   const syncing = repo.sync?.state === "running" || repo.sync?.state === "queued";
   const abap = await abapFor(ctx, repo, tree?.commit);
+  const pushInfo = repo.kind === "HOSTED" && repo.pushTarget ? await getPushTarget(ctx.actor, repo.id) : null;
 
   return (
     <section className="flex flex-col gap-4">
@@ -420,6 +423,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
       {imported && /^[0-9a-f]{40}([0-9a-f]{24})?$/.test(imported) && !path && <ImportSummary ctx={ctx} repo={repo} commit={imported} />}
       <CloneBox repo={repo} />
       <MirrorStatus repo={repo} />
+      {pushInfo && <PushTargetStatus repoId={repo.id} info={pushInfo} />}
       {repo.kind === "MIRROR" && repo.canEdit && (
         <ActionForm action={syncMirrorAction.bind(null, repo.id)} submitLabel="Jetzt abholen" submitClassName="btn" className="inline-flex">
           {null}
@@ -492,8 +496,8 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
           )}
         </>
       )}
-      <AutoRefresh active={syncing} intervalMs={3000} />
-      <LiveRefresh types={["git.pushed", "git.synced"]} ids={[repo.id]} />
+      <AutoRefresh active={syncing || pushInfo?.target?.state === "running"} intervalMs={3000} />
+      <LiveRefresh types={["git.pushed", "git.synced", "git.push-target"]} ids={[repo.id]} />
     </section>
   );
 }
@@ -752,9 +756,11 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
   const moveChoices = await ctx.moveChoices();
   const base = await publicBase();
   const cloneUrl = `${base}${repo.gitPath}`;
+  const pushInfo = repo.kind === "HOSTED" ? await getPushTarget(ctx.actor, repo.id) : null;
   return (
     <section className="flex flex-col gap-4">
       <RepoHeader ctx={ctx} repo={repo} active="einstellungen" />
+      <LiveRefresh types={["git.push-target"]} ids={[repo.id]} />
       {saved && (
         <p role="status" className="text-sm text-muted">
           Gespeichert.
@@ -842,6 +848,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
           )}
         </ActionForm>
       </section>
+      {pushInfo && <PushTargetSettings repoId={repo.id} info={pushInfo} defaultBranch={repo.defaultBranch} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {hasMoveTarget(moveChoices, repo) && (
           <section className="card flex flex-col gap-2" data-testid="repo-move">

@@ -138,7 +138,8 @@ export function basicAuthHeader(token: string): string {
   return `Basic ${Buffer.from(pair, "utf8").toString("base64")}`;
 }
 
-async function dirSize(dir: string): Promise<number> {
+/** Größe eines Ordners in Bytes (rekursiv; Fehler zählen als 0) — Überwachung während eines Abrufs. */
+export async function dirSize(dir: string): Promise<number> {
   let total = 0;
   let entries: Array<import("node:fs").Dirent>;
   try {

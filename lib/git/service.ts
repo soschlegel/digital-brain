@@ -11,7 +11,7 @@
  */
 import { Readable } from "node:stream";
 
-import type { Repo, RepoKind } from "@/lib/generated/prisma/client";
+import type { Repo, RepoKind, RepoPushTarget } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, requireRepoCommitter, type Actor, type MemberRole } from "@/lib/access";
@@ -28,6 +28,8 @@ import { checkDeletePaths, commitMessageWithTrailer, decodeCommitFiles, planComm
 import { gitUrlPath } from "./links";
 import { cancelMirrorSync, ensureMirrorSchedules, mirrorSyncStates, scheduleMirrorSync, TOKEN_PURPOSE, type MirrorSyncState } from "./mirror";
 import { mirrorAllowsLocal, parseMirrorUrl } from "./mirror-url";
+import { cancelPushMirror, requestPushMirror } from "./push-mirror";
+import { pushTargetSummary, type PushTargetSummary } from "./push-mirror-service";
 import { repoGitDir } from "./paths";
 import {
   branchTip,
@@ -143,6 +145,8 @@ export type RepoSummary = {
   lastSyncError: string | null;
   syncIntervalMinutes: number | null;
   sync: MirrorSyncState | null;
+  /** Nur HOSTED: Stand des Push-Ziels (ohne Token, Adresse ohne Zugangsdaten); null = keins. */
+  pushTarget: PushTargetSummary | null;
   /** Pfad der Git-Adresse (ohne Host), z. B. `/git/projekt/repo.git`. */
   gitPath: string;
   createdAt: Date;
@@ -156,9 +160,9 @@ export type RepoDetail = RepoSummary & {
   topicSlug: string | null;
 };
 
-type RepoRow = Repo & { project: { slug: string }; topic: { slug: string } | null };
+type RepoRow = Repo & { project: { slug: string }; topic: { slug: string } | null; pushTarget: RepoPushTarget | null };
 
-const withPlace = { project: { select: { slug: true } }, topic: { select: { slug: true } } } as const;
+const withPlace = { project: { select: { slug: true } }, topic: { select: { slug: true } }, pushTarget: true } as const;
 
 function toSummary(r: RepoRow, sync: MirrorSyncState | null): RepoSummary {
   return {
@@ -177,6 +181,7 @@ function toSummary(r: RepoRow, sync: MirrorSyncState | null): RepoSummary {
     lastSyncError: r.lastSyncError,
     syncIntervalMinutes: r.syncIntervalMinutes,
     sync,
+    pushTarget: r.kind === "HOSTED" && r.pushTarget ? pushTargetSummary(r.pushTarget) : null,
     gitPath: gitUrlPath(r.project.slug, r.slug),
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
@@ -388,6 +393,7 @@ export async function deleteRepo(actor: Actor, repoId: string): Promise<void> {
     await audit({ actor, action: "repo.delete", ...auditBase(repo), details: { name: repo.name, slug: repo.slug, kind: repo.kind } }, tx);
   });
   await cancelMirrorSync(repo.id).catch(() => undefined);
+  await cancelPushMirror(repo.id).catch(() => undefined);
   await removeRepoDir(repoGitDir(repo.id));
   // Verzeichnisse von Repos gelöschter Projekte/Topics räumt der Worker-Job
   // "maintenance.cleanup" weg (mit Prüfung, dass DATA_DIR zu dieser Datenbank gehört).
@@ -566,6 +572,8 @@ export async function importRepoZip(
       const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date() } });
       await requestIndex("REPO", repo.id);
       await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
+      // Push-Ziel: nach der Ruhezeit übertragen (ein Fehler hier stört den Import nicht).
+      await requestPushMirror(repo.id).catch(() => undefined);
     }
     await audit({
       actor,
@@ -751,6 +759,8 @@ export async function commitRepoFiles(actor: Actor, repoId: string, raw: CommitF
     const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date(), defaultBranch } });
     await requestIndex("REPO", repo.id);
     await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
+    // Push-Ziel: übertragen wird nur der Standard-Branch; das prüft der Lauf selbst.
+    await requestPushMirror(repo.id).catch(() => undefined);
   }
   await audit({
     actor,

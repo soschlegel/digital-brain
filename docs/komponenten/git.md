@@ -14,6 +14,7 @@ Browser und Indexierung für die Suche.
 | `service.ts` | Dienste mit Akteur (Web, MCP) — Rechte über `lib/access`, AuditLog |
 | `http.ts` | Smart-HTTP-Andockstelle (`handleGitHttp`), `cgi.ts` (CGI-Antwort, pkt-line), `auth-limit.ts` (Fehlversuche) |
 | `mirror.ts`, `mirror-url.ts` | Spiegel-Job, Planung, SSRF-Schutz, Token-Behandlung |
+| `push-mirror.ts`, `push-mirror-service.ts`, `push-mirror-github.ts` | Push-Ziel eigener Repos: Lauf, Planung, Holen/Erzwingen (ohne Rechte), Dienste mit Akteur, Pull Request bei GitHub — siehe „Push-Ziel“ |
 | `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
 | `links.ts` | Seitenadressen, Git-Adresse `/git/<projekt>/<repo>.git` |
 | `cleanup.ts` | verwaiste Bare-Repos (nach Löschen von Projekt/Topic) entfernen |
@@ -37,7 +38,8 @@ bei Notizen (Löschen ist Inhaltsänderung). API-Keys wirken über ihre Scopes
 (`READ` → clone, `WRITE` → push). Unsichtbares antwortet 404 — auch über
 Git-HTTP („repository not found“). Committen über MCP (`commit_repo_files`)
 braucht zusätzlich den Schalter `repoWrite` am Key ([rechte.md](rechte.md),
-Regel 5b; siehe „Commit über MCP“).
+Regel 5b; siehe „Commit über MCP“). Das Push-Ziel hat eigene Regeln (siehe
+„Push-Ziel“): Einrichten und Erzwingen nur Verwalter.
 
 ## Dienste (Signaturen, für UI und MCP)
 Alle in `lib/git/service.ts` (Sammelexport `@/lib/git`). `actor` ist immer
@@ -181,6 +183,105 @@ committerName, committerDate, subject, body }`,
 - **Nur für E2E:** `GIT_MIRROR_ALLOW_LOCAL=e2e-only` erlaubt `file://`-Quellen
   und interne Adressen — wirkt nur, wenn zugleich der Datenbankname auf
   `_e2e`/`_test` endet (wie der Dev-Login). Im Produktivstack ohne Wirkung.
+
+## Push-Ziel
+
+Issue #104. Ein **eigenes** Repo (HOSTED) überträgt seinen Standard-Branch
+an **ein** fremdes Git-Repo per https (GitHub, GitLab, Gitea, Codeberg,
+eigene Server). Das Brain ist führend, überschreibt aber nie von selbst.
+**Abgrenzung:** Der *Spiegel* holt ein fremdes Repo herein (nur lesend,
+alle Branches/Tags); die *Sicherung nach GitHub*
+([github-sicherung.md](github-sicherung.md)) exportiert Notizen und Dateien
+eines Orts und betrifft keine Repos; das *Push-Ziel* schickt den Verlauf
+eines eigenen Repos hinaus — nur den Standard-Branch.
+
+- **Daten:** `RepoPushTarget` (1:1 zum Repo, Kaskade; Migration
+  `20261229100000_push_spiegel`): Adresse (ohne Zugangsdaten), optional
+  Benutzername, Token (`sealSecret(…, "git.push-token")`), eingeschaltet,
+  einrichtende Person, Status `NEVER`/`OK`/`BEHIND`/`DIVERGED`/`FAILED`,
+  Branch, letzter Lauf/Erfolg, übertragener Commit, **zuletzt gesehener
+  Ziel-Stand** (`lastRemoteCommit`, Grundlage der Lease), Fehler (ohne
+  Geheimnisse), Nebenzweig mit dem dort zuletzt übertragenen Commit, Hinweis,
+  Pull-Request- bzw. Anlege-Link. Neue Adresse → Stand beginnt von vorn.
+- **Adresse und Token:** dieselbe Prüfung wie beim Spiegel (`parseMirrorUrl`
+  mit `role: "target"`, `resolvePublicAddresses`, `http.curloptResolve`,
+  keine Weiterleitungen, nur `https`; E2E-Freigabe
+  `GIT_MIRROR_ALLOW_LOCAL=e2e-only` für `file://`). Token nur als
+  `http.extraHeader` (Basic, Benutzer `x-access-token` bzw. der eingetragene)
+  über `GIT_CONFIG_COUNT` an genau den Aufruf; gepusht wird mit der Adresse
+  als Argument, nie über ein benanntes Remote — `.git/config` bleibt
+  unberührt. Meldungen laufen durch `redactSecrets`.
+- **Auslöser:** nach jedem erfolgreichen Schreiben — Smart-HTTP-Push
+  (`afterPush`), `commitRepoFiles`, ZIP-Import — `requestPushMirror`: Job
+  `git.push-mirror` mit dedupeKey `push-mirror:<id>` und Ruhezeit
+  (`GIT_PUSH_MIRROR_DELAY_SECONDS`, Standard 20 s; mehrere Pushes → ein
+  Lauf). „Jetzt übertragen“ und das Speichern des Ziels ziehen den Lauf vor
+  (`manual`). Der Lauf löst zuerst seinen dedupeKey (Push währenddessen →
+  neuer Lauf). Ohne `manual` und bei gleichem, schon übertragenem Commit
+  kein Netzverkehr (Push auf einen anderen Branch).
+- **Lauf** (`runPushMirror`, Worker): Person, die eingerichtet hat, muss das
+  Ziel **jetzt** noch verwalten dürfen (`pushTargetRunActor`), sonst Fehler
+  ohne Übertragung. `ls-remote` auf `refs/heads/<branch>` und
+  `refs/heads/brain/<branch>`. Ist der Ziel-Stand unbekannt, wird er auf einen
+  vorläufigen Ref (`refs/digital-brain/ziel-holen`, sofort wieder entfernt)
+  geholt, um „nur weiter“ von „auseinandergelaufen“ zu unterscheiden.
+  - gleich → `OK`; leer oder Vorfahre → `push <commit>:refs/heads/<branch>`
+    **ohne Force** (erster Push in ein leeres Ziel geht so), `OK`;
+  - Ziel weiter (Brain-Stand ist Vorfahre) → `BEHIND`, nichts übertragen;
+  - auseinandergelaufen → `DIVERGED`: Brain-Stand auf `brain/<branch>` mit
+    `--force-with-lease` — nur, wenn der Zweig fehlt (Lease „existiert
+    nicht“), auf dem zuletzt vom Brain übertragenen Commit steht oder ein
+    Vorfahre des Brain-Stands ist. **Ein fremder Zweig dieses Namens bleibt
+    stehen** (Hinweis: dort umbenennen oder löschen). Dann bei `github.com`
+    `ensurePullRequest` (offenen `brain/<branch>` → `<branch>` wiederverwenden,
+    sonst anlegen; Titel/Text nur Repo-Name und Commit-Kürzel; 401/403/404,
+    422 oder nicht erreichbar → kein Fehler des Laufs, Hinweis „Nebenzweig
+    übertragen, Pull Request bitte selbst anlegen“ mit Vergleichs-Link).
+    GitLab (Host `gitlab.*`): Link auf einen vorbereiteten Merge Request,
+    sonst die Repo-Adresse. Keine weiteren Anbieter-APIs.
+  - Nur der Standard-Branch: genau ein Refspec, `--no-follow-tags`; andere
+    Branches und Tags am Ziel bleiben unberührt.
+  - Fehler (`describePushFailure`): Datei zu groß (GitHub 100 MB), Push zu
+    groß (2 GB/413), geschützter Branch/Regel, kein Schreibrecht, Anmeldung,
+    nicht gefunden → deutscher Text, **keine** Wiederholung; Netzfehler →
+    neuer Versuch nach 1, 5, 30 min (`schedulePushMirrorRetry`), danach
+    bleibt der Fehler stehen. Zeitlimit `GIT_PUSH_MIRROR_TIMEOUT_MS`
+    (15 min), Abbruch bei < 1 KB/s über 60 s, Abbruch beim Beenden des Workers.
+- **Stand vom Ziel holen** (`pullFromTarget`, direkt in der Server Action):
+  `ls-remote`, dann `fetch` des Ziel-Branches auf den vorläufigen Ref
+  (`fetch.fsckObjects`, Größe wie beim Spiegel überwacht). Brain-Stand ist
+  Vorfahre → `update-ref` des Standard-Branches mit erwartetem Altwert
+  (Fast-Forward), danach wie nach einem Push (HEAD, `lastPushedAt`, Index,
+  `git.pushed`) und Status `OK` — **kein** neuer Push-Lauf (keine Schleife).
+  Sonst landet der Ziel-Stand als Branch `ziel/<branch>` (gehört dem Brain,
+  wird bei jedem Holen neu gesetzt); zusammengeführt wird mit dem eigenen
+  Git-Client, nie im Brain. Danach ist der nächste Push wieder ein
+  Fast-Forward. Brain weiter → „nichts zu holen“.
+- **Brain-Stand erzwingen** (`forcePushToTarget`): nur bei `DIVERGED`/
+  `BEHIND`, `push --force-with-lease=refs/heads/<branch>:<lastRemoteCommit>`.
+  Hat sich das Ziel seit der letzten Prüfung geändert → `ConflictError`,
+  nichts überschrieben, neuer Prüflauf eingestellt.
+- **Rechte** (`lib/access`, [rechte.md](rechte.md)): Stand sehen `VIEWER`
+  (`RepoSummary.pushTarget`, ohne Token); „Jetzt übertragen“ ab `EDITOR`;
+  „Stand vom Ziel holen“ `EDITOR` nur Web-Sitzung; Einrichten, Ändern,
+  Entfernen, Erzwingen wie die Sicherung nach GitHub: Web-Sitzung, `MANAGER`
+  am Ort, privat nur der Eigentümer. Spiegel haben kein Push-Ziel.
+- **AuditLog** `repo.push_target.create`/`update` (Adresse, `tokenChanged`,
+  Benutzername gesetzt ja/nein), `delete`, `trigger`, `force` (Branch,
+  Commit, vorheriger Ziel-Stand), `pull` (Ergebnis, Branch, Commits) — nie
+  das Token. Ereignis `git.push-target { repoId, projectId, topicId }`.
+- **Oberfläche:** `components/git/push-target.tsx`: in den Einstellungen
+  Abschnitt „Push-Ziel“ (Stand, `Guide` mit GitHub-Anleitung, `ActionForm`
+  mit `requireChange`, Token-Feld leer = bisheriges, „Push-Ziel entfernen“);
+  auf der Repo-Seite dezenter Stand (Host, zuletzt übertragen, Commit-Kürzel,
+  „Ziel weicht ab“ mit Pull-Request- bzw. Anlege-Link) mit „Jetzt
+  übertragen“, „Stand vom Ziel holen“, „Brain-Stand erzwingen“ (Rückfrage)
+  je nach Recht. Server Actions in `repo-actions.ts`.
+- **MCP:** nur lesend über `list_repos` (Stand, Adresse, Commit, Pull
+  Request); kein Werkzeug zum Einrichten oder Erzwingen.
+- **Archiv:** Lauf überspringt, `requestPushMirror` plant nicht, Einrichten/
+  Holen/Übertragen gesperrt (`ArchivedProjectError`). Nach dem Wiederherstellen
+  überträgt der nächste Schreibvorgang bzw. „Jetzt übertragen“.
 
 ## Indexierung (Quellart `REPO`)
 Stand des Standard-Branches. Chunks: `sourceId` = Repo-Id, `sourcePath` =
@@ -471,6 +572,20 @@ Verlauf/Diff, inkrementeller Index, Suche mit Zeilenlink, Smart-HTTP mit
 git-Client, Lese-/fremder/falscher Key, Spiegel inkl. Prune, Fehler ohne
 Token, SSRF im Worker), `e2e/git.spec.ts` (UI + echter git-Client gegen den
 Produktionsserver, Spiegel über die E2E-Freigabe, Suche).
+Push-Ziel: `tests/git/push-mirror.test.ts` (GitHub-Erkennung, Links für
+GitHub/GitLab/sonst, Ziel-Adressen, ls-remote, Fehlertexte, Anmeldung und
+Schwärzen, Pull-Request-Text, Regeln), `tests/db/git-push-mirror.db.test.ts`
+(gegen lokale Bare-Repos: erster Push ins leere Ziel, Fast-Forward, nur
+Standard-Branch, Abweichung → `brain/<branch>` ohne Überschreiben, fremder
+Nebenzweig bleibt, Holen per Fast-Forward und als `ziel/<branch>` ohne
+Push-Schleife, Erzwingen mit Lease, Rechte für Leser/Bearbeiter/Verwalter/
+fremd/API-Key/privat/Rechteverlust, Archiv, Adress-Schutz, Token weder in
+Log, Fehler, `.git/config` noch Ausgaben, MCP `list_repos` und Auslöser
+durch `commit_repo_files`, Pull Request gegen eine Schein-API: angelegt,
+wiederverwendet, 403 → Hinweis mit Link), `e2e/push-spiegel.spec.ts`
+(Einrichten, Push per git, Abweichung, alle drei Wege, Handy). **Nicht
+automatisch geprüft:** ein echter Push zu github.com/GitLab und die
+Pull-Request-API von GitHub selbst.
 
 ## Archivierte Projekte
 
@@ -480,4 +595,4 @@ Clone/Fetch bleiben, Push über HTTP lehnt `lib/git/http.ts` mit der Meldung
 anlegen/ändern/löschen, Spiegel einrichten und „Jetzt abholen“ sind
 gesperrt. Spiegel ruhen: `runMirrorSync` überspringt, `scheduleNextMirrorSync`
 und `ensureMirrorSchedules` planen nicht; nach dem Wiederherstellen plant
-`git.mirror.ensure` wieder ein. Tests: `tests/db/archive.db.test.ts`.
+`git.mirror.ensure` wieder ein. Das Push-Ziel ruht ebenso (siehe „Push-Ziel“). Tests: `tests/db/archive.db.test.ts`.

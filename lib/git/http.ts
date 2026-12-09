@@ -37,6 +37,7 @@ import { clientAddress, FailureLimiter } from "./auth-limit";
 import { parseCgiHead, pktLine, PKT_FLUSH } from "./cgi";
 import { spawnGit, type GitConfig } from "./exec";
 import { repoGitDir, reposRoot } from "./paths";
+import { requestPushMirror } from "./push-mirror";
 import { headBranch, listRefs, repoExists, setHeadBranch } from "./repo-git";
 
 export type GitHttpHandler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
@@ -333,6 +334,8 @@ async function afterPush(repo: Repo, actor: Actor): Promise<void> {
   const updated = await prisma.repo.update({ where: { id: repo.id }, data: { lastPushedAt: new Date(), defaultBranch } });
   await requestIndex("REPO", repo.id);
   await publish("git.pushed", { repoId: repo.id, projectId: updated.projectId, topicId: updated.topicId });
+  // Push-Ziel (lib/git/push-mirror.ts): nach der Ruhezeit übertragen; ein Fehler beim Einplanen stört den Push nicht.
+  await requestPushMirror(repo.id).catch((err) => console.error("[git] Push-Ziel nicht eingeplant:", err instanceof Error ? err.message : err));
   await audit({
     actor,
     action: "repo.push",
