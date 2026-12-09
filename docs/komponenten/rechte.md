@@ -154,6 +154,22 @@ Festlegungen darüber hinaus:
   `githubBackupRunActor` — der Worker handelt mit den Rechten der
   einrichtenden Person **zum Zeitpunkt des Laufs**; gesperrt, gelöscht oder
   ohne Verwaltungsrecht → Abbruch.
+- Push-Ziel eigener Repos ([git.md](git.md#push-ziel)): Regeln
+  `canConfigurePushTarget` (Einrichten, Ändern, Entfernen, **Brain-Stand
+  erzwingen** — wie die Sicherung nach GitHub: nur Web-Sitzung, `MANAGER` am
+  Ort des Repos, in privaten Projekten nur der Eigentümer; nur HOSTED, nicht
+  im Archiv), `canRunPushTarget` („Jetzt übertragen“, ab `EDITOR`) und
+  `canPullFromPushTarget` („Stand vom Ziel holen“, `EDITOR`, nur
+  Web-Sitzung). Begründung: Anders als ein Spiegel (holt herein, `EDITOR`)
+  schickt das Ziel den Verlauf hinaus, und Erzwingen überschreibt fremde
+  Commits — das entscheidet, wer den Ort verwaltet. Holen braucht nur
+  Schreibrecht, weil es nichts überschreibt (Fast-Forward oder eigener Branch
+  `ziel/<branch>`), das Ziel ein Verwalter festgelegt hat und ein Bearbeiter
+  denselben Stand ohnehin pushen könnte; über API-Keys nicht. Helfer
+  `requirePushTargetView` (ab `VIEWER`, liefert, was der Akteur darf),
+  `requirePushTargetConfig`, `requirePushTargetRun`, `requirePushTargetPull`
+  und `pushTargetRunActor` — der Worker überträgt nur, solange die
+  einrichtende Person das Ziel noch verwalten darf.
 - `readableScope(actor, { projectId? })` (Listen für Raw-SQL) und
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
@@ -171,6 +187,8 @@ seiner eingetragenen Rolle (oder keine).
 | Notizen, Aufgaben (abhaken), Links, Dateien, Grafiken anlegen, ändern, verschieben, löschen | — | ja | ja | ja |
 | Inhalt in ein anderes Projekt verschieben (Bearbeiten am alten **und** am neuen Ort) | — | ja | ja | ja |
 | Repos anlegen, pushen | — | ja | ja | ja |
+| Push-Ziel eines Repos: Stand sehen / „Jetzt übertragen“, „Stand vom Ziel holen“ (holen nur Web) | ja / — | ja / ja | ja / ja | ja / ja |
+| Push-Ziel einrichten, ändern, entfernen, Brain-Stand erzwingen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |
 | Per KI-Assistent in ein eigenes Repo committen (nur Key mit Schalter „Darf in Repos schreiben“, Regel 5b) | — | ja | ja | ja |
 | Sicherung nach GitHub: Stand sehen / „Jetzt sichern“ | ja / — | ja / ja | ja / ja | ja / ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
@@ -210,6 +228,7 @@ API-Key (`WRITE`).
 | Grafik anlegen, speichern, umbenennen, Vorschau, löschen | `lib/diagrams/service.ts` (MCP `create_diagram`, `update_diagram`) | zentral |
 | Repo anlegen, ändern, löschen, ZIP-Import, Spiegel einrichten/„Jetzt abholen“ | `lib/git/service.ts` | zentral (`requireRepo … EDITOR`) |
 | Commit per MCP (`commit_repo_files`) | `lib/git/service.ts` `commitRepoFiles` | zentral (`requireRepoCommitter` → `canCommitToRepo` → `ArchivedProjectError`) |
+| Push-Ziel einrichten/ändern/entfernen, übertragen, Stand holen, erzwingen | `lib/git/push-mirror-service.ts` | zentral (`requirePushTarget…` → `ArchivedProjectError`); eingereihte Läufe überspringen im Worker, `requestPushMirror` plant nicht |
 | Git-Push über HTTP | `lib/git/http.ts` | zentral; eigene Meldung im git-Client (`ArchivedProjectError` → `denyPush`) |
 | Verschieben heraus und hinein (alle Arten, MCP `move_item`) | `lib/content/move.ts` `requireMoveTarget`, Dienste | zentral (Ursprung und Ziel `EDITOR`); MCP prüft das Ziel vorab über `Places.archived` für den eindeutigen Code |
 | Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
@@ -259,4 +278,7 @@ archivierte Projekte (Regel 7: jeder Schreibweg je Akteur, Git-Push, MCP,
 Hintergrundjobs, Wiederherstellen) `tests/db/archive.db.test.ts`,
 `e2e/archiv.spec.ts`; Commit per Key (Regel 5b: Schalter, Scope, Nutzerrecht,
 Topic/Projekt, Spiegel, Archiv, fremd/privat) `tests/db/mcp-repo-write.db.test.ts`;
+Push-Ziel (Regeln, Leser/Bearbeiter/Verwalter/fremd/API-Key/privat,
+Rechteverlust der einrichtenden Person, Archiv) `tests/git/push-mirror.test.ts`,
+`tests/db/git-push-mirror.db.test.ts`;
 öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`.

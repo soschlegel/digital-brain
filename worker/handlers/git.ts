@@ -1,4 +1,5 @@
 import { ensureMirrorSchedules, runMirrorSync, scheduleNextMirrorSync } from "@/lib/git/mirror";
+import { runPushMirror, schedulePushMirrorRetry } from "@/lib/git/push-mirror";
 import { prisma } from "@/lib/prisma";
 
 import type { JobHandlerMap } from "../types";
@@ -26,5 +27,17 @@ export const gitHandlers: JobHandlerMap = {
   // verloren ging, bekommen wieder einen.
   "git.mirror.ensure": async () => {
     await ensureMirrorSchedules();
+  },
+  // Push-Ziel eines eigenen Repos bedienen (lib/git/push-mirror.ts). Wie beim
+  // Spiegel zuerst den dedupeKey lösen: Ein Push während des Laufs stellt so
+  // einen neuen Lauf ein. Netzfehler → neuer Versuch mit wachsendem Abstand;
+  // Abweichung oder Ablehnung → nur Status am Ziel, keine Wiederholung.
+  "git.push-mirror": async (payload, job, ctx) => {
+    await prisma.job.update({ where: { id: job.id }, data: { dedupeKey: null } }).catch(() => undefined);
+    const out = await runPushMirror(payload.repoId, { signal: ctx.signal, log: ctx.log, manual: payload.manual });
+    if (out.result === "failed" && out.retry && !ctx.signal.aborted) {
+      const attempt = (payload.attempt ?? 0) + 1;
+      if (await schedulePushMirrorRetry(payload.repoId, attempt).catch(() => false)) ctx.log(`Push-Ziel ${payload.repoId}: neuer Versuch ${attempt} eingeplant.`);
+    }
   },
 };

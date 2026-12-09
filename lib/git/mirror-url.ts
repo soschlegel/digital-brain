@@ -27,29 +27,37 @@ export function mirrorAllowsLocal(env: NodeJS.ProcessEnv = process.env): boolean
   return env.GIT_MIRROR_ALLOW_LOCAL === "e2e-only" && isTestDatabase(env.DATABASE_URL);
 }
 
-/** Syntaktische Prüfung der Quelle; liefert die normalisierte URL. */
-export function parseMirrorUrl(raw: string, opts: { allowLocal?: boolean } = {}): URL {
+/** Syntaktische Prüfung der Quelle (Spiegel) bzw. des Ziels (Push-Ziel); liefert die normalisierte URL. */
+export function parseMirrorUrl(raw: string, opts: { allowLocal?: boolean; role?: UrlRole } = {}): URL {
+  const t = urlTexts(opts.role);
   const text = raw.trim();
-  if (!text || text.length > MAX_MIRROR_URL_LENGTH) throw new ValidationError("Quell-URL fehlt oder ist zu lang.");
+  if (!text || text.length > MAX_MIRROR_URL_LENGTH) throw new ValidationError(`${t.url} fehlt oder ist zu lang.`);
   let url: URL;
   try {
     url = new URL(text);
   } catch {
-    throw new ValidationError("Quell-URL ist ungültig.");
+    throw new ValidationError(`${t.url} ist ungültig.`);
   }
   if (opts.allowLocal && url.protocol === "file:") return url;
-  if (url.protocol !== "https:") throw new ValidationError("Nur https://-Adressen sind als Quelle erlaubt.");
+  if (url.protocol !== "https:") throw new ValidationError(`Nur https://-Adressen sind als ${t.noun} erlaubt.`);
   if (url.username || url.password) throw new ValidationError("Zugangsdaten nicht in die URL schreiben — dafür gibt es das Token-Feld.");
-  if (url.hash) throw new ValidationError("Quell-URL darf kein #Fragment enthalten.");
-  if (!url.hostname) throw new ValidationError("Quell-URL ohne Host.");
+  if (url.hash) throw new ValidationError(`${t.url} darf kein #Fragment enthalten.`);
+  if (!url.hostname) throw new ValidationError(`${t.url} ohne Host.`);
   if (!opts.allowLocal) {
     const host = bareHost(url.hostname);
-    if (isIP(host) && !isPublicAddress(host)) throw new ValidationError("Interne Adressen sind als Quelle nicht erlaubt.");
+    if (isIP(host) && !isPublicAddress(host)) throw new ValidationError(`Interne Adressen sind als ${t.noun} nicht erlaubt.`);
     if (/^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.home\.arpa)$/i.test(host)) {
-      throw new ValidationError("Interne Adressen sind als Quelle nicht erlaubt.");
+      throw new ValidationError(`Interne Adressen sind als ${t.noun} nicht erlaubt.`);
     }
   }
   return url;
+}
+
+/** Wofür die Adresse steht — nur für verständliche Meldungen (Spiegel: Quelle, Push-Ziel: Ziel). */
+export type UrlRole = "source" | "target";
+
+function urlTexts(role: UrlRole = "source"): { url: string; noun: string } {
+  return role === "target" ? { url: "Ziel-URL", noun: "Ziel" } : { url: "Quell-URL", noun: "Quelle" };
 }
 
 function bareHost(hostname: string): string {
@@ -161,7 +169,7 @@ const defaultLookup: LookupFn = (host) => lookup(host, { all: true, verbatim: tr
  * Löst den Host auf und prüft alle Adressen. Liefert sie für
  * `http.curloptResolve` (damit git genau diese Adressen nutzt).
  */
-export async function resolvePublicAddresses(hostname: string, lookupFn: LookupFn = defaultLookup): Promise<string[]> {
+export async function resolvePublicAddresses(hostname: string, lookupFn: LookupFn = defaultLookup, role: UrlRole = "source"): Promise<string[]> {
   const host = bareHost(hostname);
   let addrs: Array<{ address: string }>;
   if (isIP(host)) addrs = [{ address: host }];
@@ -174,7 +182,7 @@ export async function resolvePublicAddresses(hostname: string, lookupFn: LookupF
   }
   if (addrs.length === 0) throw new ValidationError(`Host ${host} lässt sich nicht auflösen.`);
   for (const a of addrs) {
-    if (!isPublicAddress(a.address)) throw new ValidationError("Die Quelle zeigt auf eine interne Adresse — nicht erlaubt.");
+    if (!isPublicAddress(a.address)) throw new ValidationError(`${role === "target" ? "Das Ziel" : "Die Quelle"} zeigt auf eine interne Adresse — nicht erlaubt.`);
   }
   return [...new Set(addrs.map((a) => a.address))];
 }

@@ -191,6 +191,10 @@ services:
       # Git über HTTP: größter Push in Bytes (2 GiB), Zeitlimit in ms (1 h).
       GIT_MAX_PUSH_BYTES: ${GIT_MAX_PUSH_BYTES:-}
       GIT_HTTP_TIMEOUT_MS: ${GIT_HTTP_TIMEOUT_MS:-}
+      # Push-Ziel eigener Repos: Ruhezeit nach einem Schreiben in s (20),
+      # Zeitlimit von Push und "Stand vom Ziel holen" in ms (15 min).
+      GIT_PUSH_MIRROR_DELAY_SECONDS: ${GIT_PUSH_MIRROR_DELAY_SECONDS:-}
+      GIT_PUSH_MIRROR_TIMEOUT_MS: ${GIT_PUSH_MIRROR_TIMEOUT_MS:-}
       # off = Begrenzungen aus (nur für Lasttests); log = CSP-Verstöße ins Log.
       RATE_LIMIT: ${RATE_LIMIT:-}
       CSP_REPORT: ${CSP_REPORT:-}
@@ -229,6 +233,9 @@ services:
       WORKER_POLL_MS: ${WORKER_POLL_MS:-}
       GIT_MIRROR_MAX_BYTES: ${GIT_MIRROR_MAX_BYTES:-}
       GIT_MIRROR_TIMEOUT_MS: ${GIT_MIRROR_TIMEOUT_MS:-}
+      # Push-Ziel eigener Repos (wie bei app).
+      GIT_PUSH_MIRROR_DELAY_SECONDS: ${GIT_PUSH_MIRROR_DELAY_SECONDS:-}
+      GIT_PUSH_MIRROR_TIMEOUT_MS: ${GIT_PUSH_MIRROR_TIMEOUT_MS:-}
       # KI-Kurzfassungen: Ruhezeit nach der letzten Änderung in s (120).
       LLM_SUMMARY_DELAY_SECONDS: ${LLM_SUMMARY_DELAY_SECONDS:-}
       # Transkription (docs/betrieb/transkription.md): Threads (halbe

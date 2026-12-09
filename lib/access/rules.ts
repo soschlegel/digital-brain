@@ -362,6 +362,50 @@ export function canRunGithubBackup(actor: Actor, ctx: ProjectAccessContext, topi
   return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
 }
 
+/** Repo, soweit die Regeln des Push-Ziels es brauchen. */
+export type PushTargetRepo = { kind: RepoKindForAccess; topicId: string | null | undefined };
+
+/**
+ * Push-Ziel eines eigenen Repos einrichten, ändern, entfernen und „Brain-Stand
+ * erzwingen“ (lib/git/push-mirror): wie die Sicherung nach GitHub — nur über
+ * die Web-Sitzung, Verwaltungsrecht am Ort des Repos (MANAGER), in einem
+ * PRIVATEN Projekt nur der Eigentümer. Anders als beim Spiegel (der Inhalte
+ * HEREIN holt und deshalb EDITOR genügt) verlässt hier der ganze Verlauf die
+ * Instanz Richtung eines frei wählbaren Servers; das entscheidet, wer den Ort
+ * verwaltet. Erzwingen überschreibt fremde Commits am Ziel und gehört deshalb
+ * in dieselbe Hand. Nur eigene Repos (kein Spiegel), nicht im Archiv.
+ */
+export function canConfigurePushTarget(actor: Actor, ctx: ProjectAccessContext, repo: PushTargetRepo): boolean {
+  if (repo.kind !== "HOSTED") return false;
+  if (actor.kind !== "session" || ctx.archived) return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  if (ctx.isPrivate) return actor.userId === ctx.ownerId;
+  const role = repo.topicId ? userTopicRole(actor, ctx, repo.topicId) : userProjectRole(actor, ctx);
+  return role === "MANAGER";
+}
+
+/**
+ * „Jetzt übertragen“: wirksame Rolle ab EDITOR — wer pushen darf, löst den
+ * Lauf ohnehin mit jedem Push aus. Ziel und Token bleiben unerreichbar.
+ */
+export function canRunPushTarget(actor: Actor, ctx: ProjectAccessContext, repo: PushTargetRepo): boolean {
+  if (repo.kind !== "HOSTED" || ctx.archived) return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  return atLeast(effectiveContentRole(actor, ctx, repo.topicId), "EDITOR");
+}
+
+/**
+ * „Stand vom Ziel holen“: schreibt ins Brain-Repo, also Schreibrecht (EDITOR)
+ * am Ort, nur über die Web-Sitzung. Kein Verwaltungsrecht nötig: Das Ziel hat
+ * ein Verwalter festgelegt, das Holen überschreibt nichts (nur Fast-Forward
+ * oder ein eigener Branch `ziel/<branch>`), und wer EDITOR ist, könnte
+ * denselben Stand auch selbst pushen. Über API-Keys nicht — ein Assistent soll
+ * keinen fremden Stand ins Repo ziehen (Regel 5b regelt seinen Schreibweg).
+ */
+export function canPullFromPushTarget(actor: Actor, ctx: ProjectAccessContext, repo: PushTargetRepo): boolean {
+  return actor.kind === "session" && canRunPushTarget(actor, ctx, repo);
+}
+
 /**
  * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für eine Notiz bzw.
  * einen gespeicherten Link am Ort (Projekt bzw. Topic `topicId`). Alle

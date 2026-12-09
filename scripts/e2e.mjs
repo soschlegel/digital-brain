@@ -78,6 +78,8 @@ const serverEnv = {
   CSP_REPORT: "log",
   // KI-Zusammenfassungen ohne lange Ruhezeit (lib/llm/summary.ts), damit e2e/llm.spec.ts nicht warten muss.
   LLM_SUMMARY_DELAY_SECONDS: "1",
+  // Push-Ziel ohne 20 s Ruhezeit (lib/git/push-mirror.ts), damit e2e/push-spiegel.spec.ts nicht warten muss.
+  GIT_PUSH_MIRROR_DELAY_SECONDS: "1",
 };
 
 function log(msg) {

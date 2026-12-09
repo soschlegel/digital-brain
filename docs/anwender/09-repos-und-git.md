@@ -113,6 +113,43 @@ Seltene Objektarten zeigt die App mit ihrem Kürzel (zum Beispiel `SICF`) und ih
 
 KI-Assistenten können die ABAP-Objekte ebenfalls lesen: den Paketbaum, Objektlisten und ganze Objekte auf einmal. Siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md).
 
+## Push-Ziel
+
+Ein eigenes Repo kann seinen Stand an **ein** anderes Git-Repo weitergeben, zum Beispiel auf GitHub, GitLab, Codeberg oder einem eigenen Git-Server. Das Brain bleibt dabei führend: Nach jedem Schreiben ins Repo (Push, Commit eines KI-Assistenten, ZIP-Import) überträgt es nach etwa 20 Sekunden den **Standard-Branch** dorthin. Andere Branches und Tags bleiben im Brain, und was am Ziel sonst noch liegt, bleibt unberührt.
+
+**Einrichten** (nur Verwalter des Projekts bzw. Topics, in privaten Projekten nur der Eigentümer):
+
+1. Leg am Ziel ein Repo an, am besten leer.
+2. Erzeug dort ein Zugriffstoken mit Schreibrecht. Bei GitHub ein fein abgestuftes Token nur für dieses Repo mit **Contents: Read and write**. Gibst du ihm zusätzlich **Pull requests: Read and write**, legt das Brain bei einer Abweichung den Pull Request selbst an.
+3. Öffne das Repo, dann **Einstellungen**, Abschnitt **Push-Ziel**. Trag die **Adresse des Ziel-Repos** (nur `https://`) und das **Zugriffstoken** ein. Den **Benutzernamen** brauchst du nur bei Servern, die ihn verlangen (GitLab: beliebig, zum Beispiel `oauth2`; Gitea und Codeberg: dein Benutzername).
+4. Drück auf **Push-Ziel einrichten**. Die erste Übertragung startet sofort.
+
+Das Token wird verschlüsselt gespeichert und nie wieder angezeigt. Lässt du das Feld beim Ändern leer, bleibt das bisherige. Adressen im eigenen Netz nimmt die App nicht an.
+
+Auf der Seite des Repos siehst du dann dezent, wann zuletzt übertragen wurde und welcher Commit. Mit **Jetzt übertragen** stößt du die Übertragung sofort an (dafür reicht Schreibrecht).
+
+### Wenn das Ziel abweicht
+
+Hat jemand direkt am Ziel etwas geändert, überschreibt das Brain nichts. Es zeigt **Ziel weicht ab** und legt seinen Stand am Ziel in den Branch `brain/main` (bei einem anderen Standard-Branch entsprechend). Bei GitHub legt es dazu einen Pull Request an, der `brain/main` in `main` zusammenführt. Fehlt dem Token das Recht dafür, erscheint der Link **Pull Request anlegen**. Bei GitLab führt der Link zu einem vorbereiteten Merge Request, bei anderen Servern zum Ziel-Repo.
+
+Gibt es am Ziel schon einen Branch `brain/main` mit fremden Änderungen, lässt das Brain ihn stehen und sagt es dir. Benenn ihn dort um oder lösch ihn.
+
+Drei Wege führen zurück:
+
+- **Am Ziel zusammenführen:** Pull Request bzw. Merge Request annehmen. Danach holst du den Stand ins Brain (nächster Punkt).
+- **Stand vom Ziel holen:** Ist das Ziel nur weiter als das Brain, zieht die App den Standard-Branch einfach nach. Sind beide auseinandergelaufen, legt sie den Stand des Ziels als eigenen Branch `ziel/main` ins Brain. Den führst du mit Git zusammen und pushst zurück:
+
+  ```
+  git fetch origin
+  git merge origin/ziel/main
+  git push origin main
+  ```
+
+  Danach überträgt das Brain wieder direkt. Zusammengeführt wird nie automatisch.
+- **Brain-Stand erzwingen** (nur Verwalter, mit Rückfrage): überschreibt den Branch am Ziel mit dem Stand des Brains. Änderungen, die nur am Ziel lagen, verschwinden dort aus dem Branch. Hat sich das Ziel seit der letzten Prüfung noch einmal geändert, bricht die App ab und prüft neu.
+
+> **Gut zu wissen:** Archivierte Projekte übertragen nichts. Fehlt das Netz, versucht die App es nach 1, 5 und 30 Minuten noch einmal. Lehnt das Ziel ab (zum Beispiel Datei über 100 MB bei GitHub, geschützter Branch oder fehlendes Recht), steht der Grund beim Repo.
+
 ## Suche im Code
 
 Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Quellart **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).

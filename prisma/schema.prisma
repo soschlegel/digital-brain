@@ -90,6 +90,7 @@ model User {
   reminderSettings      ReminderSettings?
   remindersSent         ReminderSent[]
   githubBackups         GithubBackupTarget[]
+  repoPushTargets       RepoPushTarget[]
   // Oberfläche (lib/navigation): angeheftete Projekte, letzte Besuche je Ort
   projectPins           ProjectPin[]
   projectHides          ProjectHide[]
@@ -685,6 +686,8 @@ model Repo {
   createdBy           User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
+  /// Nur HOSTED: optionales Push-Ziel (lib/git/push-mirror.ts).
+  pushTarget          RepoPushTarget?
 
   @@unique([projectId, slug])
   @@index([topicId])
@@ -1632,4 +1635,59 @@ model LlmSuggestionMark {
   createdAt  DateTime           @default(now())
 
   @@unique([sourceType, sourceId, key])
+}
+
+/// Zustand des Push-Ziels nach dem letzten Lauf (lib/git/push-mirror.ts).
+enum PushTargetStatus {
+  /// Noch kein Lauf.
+  NEVER
+  /// Ziel-Branch steht auf dem Brain-Stand.
+  OK
+  /// Ziel ist weiter als das Brain (Brain-Stand ist Vorfahre) — „Stand vom Ziel holen“.
+  BEHIND
+  /// Ziel und Brain sind auseinandergelaufen — Nebenzweig brain/<branch>, kein Überschreiben.
+  DIVERGED
+  /// Lauf fehlgeschlagen (Grund in lastError, ohne Geheimnisse).
+  FAILED
+}
+
+/// Push-Spiegel (Issue #104): ein eigenes Repo (HOSTED) überträgt seinen
+/// Standard-Branch an genau ein fremdes Git-Repo per https. Das Brain ist
+/// führend; weicht das Ziel ab, wird nichts überschrieben.
+model RepoPushTarget {
+  id               String           @id @default(cuid())
+  repoId           String           @unique
+  repo             Repo             @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  /// https-Adresse des Ziel-Repos, ohne Zugangsdaten (geprüft wie die Quelle eines Spiegels).
+  url              String
+  /// Für Server, die einen Benutzernamen verlangen (GitLab, Gitea …); leer = x-access-token.
+  username         String?
+  /// Token, AES-256-GCM (secret-box, Zweck "git.push-token").
+  tokenEnc         String?
+  enabled          Boolean          @default(true)
+  configuredById   String?
+  configuredBy     User?            @relation(fields: [configuredById], references: [id], onDelete: SetNull)
+  status           PushTargetStatus @default(NEVER)
+  /// Branch, der zuletzt übertragen bzw. geprüft wurde (Standard-Branch des Repos).
+  branch           String?
+  lastRunAt        DateTime?
+  /// Zeitpunkt der letzten erfolgreichen Übertragung (bzw. Bestätigung „gleich“).
+  lastSuccessAt    DateTime?
+  /// Zuletzt am Ziel-Branch übertragener Commit.
+  lastPushedCommit String?
+  /// Zuletzt gesehener Stand des Ziel-Branches (Grundlage für force-with-lease).
+  lastRemoteCommit String?
+  lastError        String?
+  /// Bei Abweichung: Nebenzweig am Ziel (brain/<branch>) und der dort zuletzt übertragene Commit.
+  sideBranch       String?
+  sideBranchCommit String?
+  /// Hinweis zur Abweichung (z. B. „Pull Request bitte selbst anlegen“, fremder Nebenzweig).
+  divergenceNote   String?
+  /// Offener Pull Request (GitHub) bzw. Adresse, die das Anlegen vorbereitet.
+  pullRequestUrl   String?
+  actionUrl        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([configuredById])
 }

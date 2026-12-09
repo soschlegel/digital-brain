@@ -82,6 +82,7 @@ Mit einem Key, der nur **Lesen** darf:
 - In Repos Dateibaum, Dateien, Verlauf und Änderungen ansehen.
 - In ABAP-Repos (abapGit) den Paketbaum mit Paketnamen und Objektzahlen abrufen, Objekte nach Paket, Art oder Name auflisten und ein ganzes Objekt auf einmal lesen: Beschreibung, Eckdaten und alle Teile des Quelltexts. Übersetzungen und die XML-Dateien liefert die App nur, wenn der Assistent sie ausdrücklich anfordert. Sehr große Objekte werden gekürzt; den Rest liest der Assistent dann Datei für Datei.
 - Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
+- Den Stand des [Push-Ziels](09-repos-und-git.md#push-ziel) eines Repos sehen (Adresse, zuletzt übertragen, Abweichung). Einrichten, ändern oder erzwingen kann sie nichts, und das Token sieht sie nie.
 - Sagen, mit welchem Key sie gerade arbeitet: Name und Anfang des Keys (wie in der Liste unter **Einstellungen**, **API-Keys**), Laufzeit, letzte Nutzung, Zugriffe und für wen der Key handelt. Den Namen liest sie bei jeder Frage neu, eine Umbenennung kennt sie also sofort. Den Key selbst bekommt sie nie zu sehen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:

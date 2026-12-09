@@ -7,6 +7,33 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-13.1 — Push-Ziel: eigene Repos zu GitHub, GitLab & Co. übertragen ([#107](https://github.com/soschlegel/digital-brain/pull/107))
+
+- **Neu: Push-Ziel für eigene Repos.** In den **Einstellungen** eines eigenen
+  Repos richten Verwalter (in privaten Projekten der Eigentümer) ein
+  **Push-Ziel** ein: ein Repo auf GitHub, GitLab, Codeberg, Gitea oder einem
+  eigenen Git-Server, erreichbar per `https://`, dazu ein Zugriffstoken. Nach
+  jedem Schreiben ins Brain (Push, Commit eines KI-Assistenten, ZIP-Import)
+  überträgt die App nach kurzer Ruhezeit den Standard-Branch dorthin; andere
+  Branches und Tags bleiben im Brain. Auf der Seite des Repos steht dezent,
+  wann zuletzt übertragen wurde; **Jetzt übertragen** stößt es sofort an.
+- **Nichts wird überschrieben.** Hat jemand am Ziel etwas geändert, zeigt das
+  Repo **Ziel weicht ab** und legt den Brain-Stand am Ziel in den Branch
+  `brain/main`. Bei GitHub legt die App dazu einen Pull Request an (wenn das
+  Token es darf, sonst gibt es einen Link zum Anlegen), bei GitLab einen
+  vorbereiteten Merge Request. **Stand vom Ziel holen** zieht das Brain nach
+  oder legt den Stand des Ziels als Branch `ziel/main` ab, den du mit Git
+  zusammenführst. Verwalter können nach Rückfrage den **Brain-Stand
+  erzwingen** — die App bricht ab, wenn sich das Ziel seit der letzten
+  Prüfung noch einmal geändert hat.
+- KI-Assistenten sehen in der Repo-Liste den Stand des Push-Ziels, können es
+  aber weder einrichten noch erzwingen. Das Token verlässt den Server nie.
+- Für den Betrieb: Eine neue, rein ergänzende Migration
+  (`20261229100000_push_spiegel`, neue Tabelle). Neue, optionale Variablen
+  `GIT_PUSH_MIRROR_DELAY_SECONDS` (Ruhezeit, Standard 20 Sekunden) und
+  `GIT_PUSH_MIRROR_TIMEOUT_MS` (Höchstdauer, Standard 15 Minuten) für App
+  und Worker. Ziele im eigenen Netz nimmt die App wie bei Spiegeln nicht an.
+
 ## 2026-12-12.1 — Technische Pflege: Datenbankanbindung und Live-Aktualisierung ([#106](https://github.com/soschlegel/digital-brain/pull/106))
 
 - Ohne sichtbare Änderung, technische Pflege: Die Anbindung an die
