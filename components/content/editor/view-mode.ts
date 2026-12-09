@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 export type EditorViewMode = "text" | "split" | "preview";
 
@@ -20,6 +20,11 @@ export function useWideScreen(): boolean {
   );
 }
 
+/** Der Speicher meldet keine Änderungen an; neu gelesen wird beim Rendern. */
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
 function readStored(): EditorViewMode | null {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
@@ -36,13 +41,12 @@ function readStored(): EditorViewMode | null {
  */
 export function useEditorViewMode(): { mode: EditorViewMode; chosen: EditorViewMode; wide: boolean; setMode: (m: EditorViewMode) => void } {
   const wide = useWideScreen();
-  const [chosen, setChosen] = useState<EditorViewMode>("split");
-  useEffect(() => {
-    const stored = readStored();
-    if (stored) setChosen(stored);
-  }, []);
+  // Gemerkte Wahl erst im Browser lesen (Server und Hydration sehen „geteilt“).
+  const stored = useSyncExternalStore(subscribeNothing, readStored, () => null);
+  const [picked, setPicked] = useState<EditorViewMode | null>(null);
+  const chosen = picked ?? stored ?? "split";
   const setMode = useCallback((m: EditorViewMode) => {
-    setChosen(m);
+    setPicked(m);
     try {
       window.localStorage.setItem(STORAGE_KEY, m);
     } catch {

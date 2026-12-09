@@ -20,14 +20,13 @@ export function NewKeyForm({
   mcpUrl?: string;
 }) {
   const [state, formAction] = useActionState(action, { ok: false });
-  const [copied, setCopied] = useState(false);
+  // „Kopiert“ gilt nur für den Key, bei dem geklickt wurde (Kennung seq).
+  const [copiedSeq, setCopiedSeq] = useState<number | undefined>(undefined);
+  const copied = copiedSeq !== undefined && copiedSeq === state.seq;
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.ok) {
-      ref.current?.reset();
-      setCopied(false);
-    }
+    if (state.ok) ref.current?.reset();
   }, [state.seq, state.ok]);
 
   return (
@@ -44,7 +43,7 @@ export function NewKeyForm({
               className="btn"
               onClick={async () => {
                 await navigator.clipboard.writeText(state.secret!);
-                setCopied(true);
+                setCopiedSeq(state.seq);
               }}
             >
               {copied ? "Kopiert" : "Kopieren"}
