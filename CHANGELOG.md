@@ -7,6 +7,38 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-11.4 — KI schlägt Termine und Aufgaben vor und liest Scans
+
+- **Neu: Termine und Aufgaben vorschlagen.** Wo ein Verwalter unter
+  **KI-Auswertung** den neuen Haken **Termine und Aufgaben vorschlagen**
+  setzt, liest das Modell Notizen, Dateien und Links und ergänzt, was die
+  festen Regeln nicht finden: „übernächsten Dienstag“ in einem älteren Brief,
+  Fristen wie „binnen 14 Tagen“ oder Aufgaben wie „Antrag bis Freitag
+  einreichen“. Die Vorschläge stehen in derselben Zeile „… erkannt“ wie die
+  anderen Termine, gekennzeichnet als **KI-Vorschlag** und mit der
+  Textstelle als **Beleg**. Termine trägst du wie gewohnt nach Bestätigung
+  ein. Aufgaben übernimmst du mit **Als Aufgabe übernehmen** als Zeile mit
+  Kästchen: bei einer Notiz in dieselbe Notiz, bei Dateien und Links in die
+  Notiz **Aufgaben** am selben Ort. **Verwerfen** blendet einen Vorschlag
+  für alle aus. Findet das Modell denselben Tag wie die Regeln, siehst du nur
+  einen Vorschlag.
+- **Neu: Scans und Fotos mit KI lesen.** Versteht das Modell Bilder und ist
+  am Ort **Scans und Fotos lesen** an, liest es gescannte PDFs und Fotos,
+  wenn die normale Texterkennung nichts findet oder ausgeschaltet ist. Mit
+  **Mit KI lesen** stößt du das auch selbst an. Die Erstauswertung sagt, ob
+  der Text „per KI“ oder „regelbasiert ohne KI“ gelesen wurde.
+- **Verbrauch je Endpunkt genauer.** Admins sehen unter **KI-Endpunkte**
+  Anfragen und Token für heute, 7 und 30 Tage und aufgeklappt je Funktion.
+  Bei fremden Diensten steht ein Hinweis zu Kosten und Daten.
+- **Nichts geht ungefragt raus.** Die neuen Funktionen sind an Orten, die
+  schon eine KI nutzen, zunächst aus. Jede Fassung eines Textes geht nur
+  einmal an das Modell. Ist der Rechner mit dem Modell aus, wird nachgeholt.
+  Das Modell kann nichts selbst eintragen oder ändern.
+- Die Datenschutzerklärung nennt die neuen Funktionen (Fassung 10).
+- Für den Betrieb: Neue Migration (rein ergänzend, läuft beim Start). Neue
+  optionale Variable `LLM_VISION_MAX_PAGES` (Standard 10). Keine neuen
+  Programme im Image.
+
 ## 2026-12-11.3 — Alle Aufgaben auf einer Seite
 
 - **Neu: die Seite Aufgaben.** In der Seitenleiste gibt es den Punkt

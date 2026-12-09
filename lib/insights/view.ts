@@ -10,7 +10,10 @@ import { z } from "zod";
 import { requireContentRole, type Actor } from "@/lib/access";
 import type { CalendarMark } from "@/lib/calendar/suggest";
 import { compareDates, parseIsoDate, parseTime, zonedDate } from "@/lib/dates/zone";
+import { fileKind } from "@/lib/content/mime";
 import { NotFoundError } from "@/lib/errors";
+import { DEFER_REASON_UNAVAILABLE } from "@/lib/llm/availability";
+import { visionAvailableFor } from "@/lib/llm/vision";
 import { prisma } from "@/lib/prisma";
 import { isProjectArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
@@ -20,7 +23,20 @@ import { storedInsight, INSIGHT_SOURCE_TYPES, type InsightFacts, type InsightSou
 
 export type SourceDateSuggestion = FoundDate & { durationMinutes: number; mark: CalendarMark | null };
 
-export type OcrView = { state: "DONE" | "FAILED" | "PENDING"; pagesDone: number; pageCount: number; message: string | null; found: boolean };
+export type OcrView = {
+  state: "DONE" | "FAILED" | "PENDING";
+  pagesDone: number;
+  pageCount: number;
+  message: string | null;
+  found: boolean;
+  /** Herkunft des Textes: Tesseract (regelbasiert) oder Bildmodell eines KI-Endpunkts. */
+  engine: "TESSERACT" | "LLM";
+  endpointName: string | null;
+  model: string | null;
+};
+
+/** Lesen mit dem Bildmodell (lib/llm/vision.ts): möglich am Ort, läuft gerade, letzte Meldung. */
+export type VisionView = { available: boolean; pending: boolean; waiting: boolean; message: string | null };
 
 export type InsightView = {
   facts: InsightFacts;
@@ -29,6 +45,7 @@ export type InsightView = {
   ibans: string[];
   dates: SourceDateSuggestion[];
   ocr: OcrView | null;
+  vision: VisionView | null;
   canEdit: boolean;
   place: { projectId: string; topicId: string | null };
 };
@@ -47,12 +64,16 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError();
   const role = await requireContentRole(actor, scope, "VIEWER");
-  const [stored, ocrRow, ocrJob] = await Promise.all([
+  const [stored, ocrRow, ocrJob, file, visionJob] = await Promise.all([
     storedInsight(sourceType, sourceId),
-    sourceType === "FILE" ? prisma.fileOcr.findUnique({ where: { fileId: sourceId }, select: { state: true, pagesDone: true, pageCount: true, message: true, pages: true, sha256: true } }) : null,
+    sourceType === "FILE"
+      ? prisma.fileOcr.findUnique({ where: { fileId: sourceId }, select: { state: true, pagesDone: true, pageCount: true, message: true, pages: true, sha256: true, engine: true, endpointName: true, model: true } })
+      : null,
     sourceType === "FILE" ? prisma.job.findFirst({ where: { type: "ocr.run", status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: sourceId } }, select: { id: true } }) : null,
+    sourceType === "FILE" ? prisma.fileEntry.findUnique({ where: { id: sourceId }, select: { name: true, mimeType: true, size: true, sha256: true, vision: { select: { sha256: true, message: true } } } }) : null,
+    sourceType === "FILE" ? prisma.job.findFirst({ where: { type: "llm.vision", status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: sourceId } }, select: { lastError: true } }) : null,
   ]);
-  if (!stored && !ocrJob) return null;
+  if (!stored && !ocrJob && !visionJob) return null;
 
   const today = zonedDate(opts.now ?? new Date());
   const archived = await isProjectArchived(scope.projectId);
@@ -72,10 +93,31 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
   }
 
   let ocr: OcrView | null = null;
-  if (ocrJob) ocr = { state: "PENDING", pagesDone: 0, pageCount: 0, message: null, found: false };
+  if (ocrJob) ocr = { state: "PENDING", pagesDone: 0, pageCount: 0, message: null, found: false, engine: "TESSERACT", endpointName: null, model: null };
   else if (ocrRow) {
-    ocr = { state: ocrRow.state, pagesDone: ocrRow.pagesDone, pageCount: ocrRow.pageCount, message: ocrRow.message, found: Array.isArray(ocrRow.pages) && ocrRow.pages.length > 0 };
+    ocr = {
+      state: ocrRow.state,
+      pagesDone: ocrRow.pagesDone,
+      pageCount: ocrRow.pageCount,
+      message: ocrRow.message,
+      found: Array.isArray(ocrRow.pages) && ocrRow.pages.length > 0,
+      engine: ocrRow.engine,
+      endpointName: ocrRow.endpointName,
+      model: ocrRow.model,
+    };
   }
+  // Bildmodell: nur bei Scans und Fotos, nur wenn am Ort eingeschaltet (lib/llm/vision.ts entscheidet über den Ort).
+  const scanLike = Boolean(stored?.facts.scan || stored?.facts.ocr || ocrRow || (file && fileKind(file.name, file.mimeType) === "image"));
+  const visionAvailable = Boolean(file && scanLike && (await visionAvailableFor(scope, file)));
+  const vision: VisionView | null =
+    visionAvailable || visionJob || file?.vision
+      ? {
+          available: visionAvailable,
+          pending: Boolean(visionJob),
+          waiting: Boolean(visionJob?.lastError?.includes(DEFER_REASON_UNAVAILABLE)),
+          message: file?.vision && file.vision.sha256 === file.sha256 ? file.vision.message : null,
+        }
+      : null;
 
   return {
     facts: stored?.facts ?? {},
@@ -83,6 +125,7 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
     ibans: (stored?.ibans ?? []).map(formatIban),
     dates,
     ocr,
+    vision,
     canEdit: role === "EDITOR" || role === "MANAGER",
     place: { projectId: scope.projectId, topicId: scope.topicId },
   };

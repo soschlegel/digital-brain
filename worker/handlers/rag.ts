@@ -1,4 +1,5 @@
 import { insightHook } from "@/lib/insights/hook";
+import { requestSuggestAfterIndex } from "@/lib/llm/suggest";
 import { requestSummaryAfterIndex } from "@/lib/llm/summary";
 import { runIndexJob } from "@/lib/rag/indexing";
 
@@ -11,8 +12,8 @@ import type { JobHandlerMap } from "../types";
  *
  * Nach dem Laden: Erstauswertung ohne KI und ggf. Texterkennung
  * (lib/insights/hook.ts). Nach erfolgreicher Indexierung: Kurzfassung
- * anstoßen, falls am Ort der Quelle eine KI-Auswertung eingeschaltet ist
- * (lib/llm/summary.ts). Ein Fehler dabei lässt die Indexierung nicht scheitern.
+ * und Termin-/Aufgabenvorschläge anstoßen, falls am Ort der Quelle die
+ * Funktion eingeschaltet ist (lib/llm/summary.ts, lib/llm/suggest.ts). Ein Fehler dabei lässt die Indexierung nicht scheitern.
  */
 export const ragHandlers: JobHandlerMap = {
   "rag.index": async (payload, job, ctx) => {
@@ -24,6 +25,7 @@ export const ragHandlers: JobHandlerMap = {
     });
     if (outcome.result === "indexed") {
       await requestSummaryAfterIndex(payload.sourceType, payload.sourceId).catch((err) => ctx.log(`Kurzfassung nicht angestoßen: ${String(err)}`));
+      await requestSuggestAfterIndex(payload.sourceType, payload.sourceId).catch((err) => ctx.log(`Vorschläge nicht angestoßen: ${String(err)}`));
     }
   },
 };

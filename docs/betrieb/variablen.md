@@ -79,7 +79,8 @@ sie an den genannten Dienst durch.
 | `GIT_MIRROR_TIMEOUT_MS` | worker | `900000` (15 Minuten) | Höchstdauer eines Spiegel-Abrufs in Millisekunden. |
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
 | `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
-| `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
+| `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen und Termin-/Aufgabenvorschläge ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
+| `LLM_VISION_MAX_PAGES` | worker | `10` | Scans und Fotos per Bildmodell eines KI-Endpunkts lesen ([../komponenten/llm.md](../komponenten/llm.md#funktion-e-scans-und-fotos-lesen)): höchstens so viele Seiten je Datei (je Seite eine Anfrage). |
 | `TRANSCRIPTION_THREADS` | worker | halbe Kernzahl | Transkription ([transkription.md](transkription.md)): Threads für whisper.cpp und ffmpeg. |
 | `TRANSCRIPTION_CONCURRENCY` | worker | `1` | Wie viele Transkriptionen gleichzeitig laufen (eigene Bahn im Worker, unabhängig von `WORKER_CONCURRENCY`). |
 | `TRANSCRIPTION_MAX_HOURS` | worker | `4` | Längste Aufnahme in Stunden; längere werden mit Meldung abgelehnt. |

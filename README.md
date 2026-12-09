@@ -217,8 +217,17 @@ Sprachmodell, und Inhalte gehen nur an den Endpunkt ihres Ortes. Dann gibt
 es auf Wunsch eine ausformulierte, gestreamte **Antwort in der Suche** mit
 Quellenangaben sowie im Hintergrund eine **Kurzfassung mit Stichworten** je
 Notiz, Datei und Link (als automatisch erzeugt gekennzeichnet, auch in der
-Suche). Ist der Rechner mit dem Modell aus, läuft alles andere weiter und
-Kurzfassungen werden nachgeholt. Das Modell bekommt keine Werkzeuge.
+Suche). Wo eingeschaltet, **schlägt es Termine und Aufgaben vor**, die die
+festen Regeln nicht finden („übernächsten Dienstag“ vom Dokumentdatum aus,
+Fristen, „bis … einreichen“) — als KI-Vorschlag mit wörtlichem Beleg im
+selben Dialog wie die Regel-Termine; Aufgaben mit einem Klick als
+Checkbox-Zeile übernehmen. Ein Modell mit Bildverständnis **liest Scans und
+Fotos**, wenn die Texterkennung nichts findet oder aus ist (oder auf Wunsch
+„Mit KI lesen“). Der **Verbrauch je Endpunkt** (heute, 7, 30 Tage, je
+Funktion) steht in der Verwaltung, mit Kosten- und Datenhinweis bei fremden
+Diensten. Ist der Rechner mit dem Modell aus, läuft alles andere weiter und
+Auswertungen werden nachgeholt. Das Modell bekommt keine Werkzeuge; seine
+Ausgaben werden streng geprüft und sind immer nur Vorschläge.
 Anleitung: [docs/betrieb/lokales-llm.md](docs/betrieb/lokales-llm.md).
 
 **Grafiken.** Mermaid mit Live-Vorschau, Vorlagen und Export als SVG oder

@@ -1,4 +1,5 @@
 import { runInsightAnalyze, runInsightBackfill } from "@/lib/insights/backfill";
+import { requestVisionIfNeeded, runVisionJob } from "@/lib/llm/vision";
 import { runOcrJob } from "@/lib/ocr/run";
 import { prisma } from "@/lib/prisma";
 
@@ -26,18 +27,38 @@ export const insightHandlers: JobHandlerMap = {
  * keinen Platz der allgemeinen Bahn. Die Arbeit machen Kindprozesse
  * (pdftoppm, tesseract) mit niedriger Priorität; der Handler wartet nur und
  * frischt die Sperre des Jobs auf.
+ *
+ * Danach entscheidet lib/llm/vision.ts, ob das Bildmodell des Ortes die
+ * Datei lesen soll (Tesseract fand kaum etwas, scheiterte oder kann nicht
+ * laufen); `llm.vision` läuft auf derselben Bahn (viele Seiten, langsame
+ * lokale Modelle).
  */
+function keepAlive(jobId: string) {
+  return setInterval(() => {
+    void prisma.job.updateMany({ where: { id: jobId, status: "RUNNING" }, data: { lockedAt: new Date() } }).catch(() => undefined);
+  }, 60_000);
+}
+
 export const ocrLaneHandlers: JobHandlerMap = {
   "ocr.run": async (payload, job, ctx) => {
     await prisma.job.update({ where: { id: job.id }, data: { dedupeKey: null } }).catch(() => undefined);
-    const keepAlive = setInterval(() => {
-      void prisma.job.updateMany({ where: { id: job.id, status: "RUNNING" }, data: { lockedAt: new Date() } }).catch(() => undefined);
-    }, 60_000);
+    const timer = keepAlive(job.id);
     try {
       const outcome = await runOcrJob(payload, { signal: ctx.signal, log: ctx.log });
       ctx.log(`Datei ${payload.fileId}: Texterkennung ${outcome}`);
+      if (outcome !== "gone" && outcome !== "unchanged" && (await requestVisionIfNeeded(payload.fileId, { pages: payload.pages }))) ctx.log(`Datei ${payload.fileId}: Bildmodell eingereiht`);
     } finally {
-      clearInterval(keepAlive);
+      clearInterval(timer);
+    }
+  },
+  "llm.vision": async (payload, job, ctx) => {
+    await prisma.job.update({ where: { id: job.id }, data: { dedupeKey: null } }).catch(() => undefined);
+    const timer = keepAlive(job.id);
+    try {
+      const outcome = await runVisionJob(payload, { signal: ctx.signal, log: ctx.log });
+      ctx.log(`Datei ${payload.fileId}: Bildmodell ${outcome}`);
+    } finally {
+      clearInterval(timer);
     }
   },
 };

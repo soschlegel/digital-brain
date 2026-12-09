@@ -84,6 +84,9 @@ die Versionsliste); über API-Keys immer eine feste Version. Audit
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
 Leerzeile) oder der ältesten Notiz „Aufgaben“ des Ortes; fehlt sie, wird sie
 angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
+Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
+[llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)): bei Notizen
+in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
 
 **Seiten:**
 - Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1]`, nach

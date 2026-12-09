@@ -27,6 +27,8 @@ Ist es kein Termin, drück auf **Kein Termin**. Dann blendet die App den Hinweis
 
 Dasselbe gibt es für PDFs, andere Dateien mit Text und abgerufene Links: Dort steht die Zeile im Abschnitt **Erstauswertung**. Aus Dokumenten übernimmt die App nur ausdrückliche Daten wie „12.01.“, nicht „morgen“ (siehe [Erstauswertung](23-erstauswertung.md#termine-betraege-und-ibans)).
 
+Ist am Ort ein KI-Modell mit **Termine und Aufgaben vorschlagen** eingeschaltet, stehen in derselben Zeile auch dessen Vorschläge, gekennzeichnet als **KI-Vorschlag** und mit der Textstelle als **Beleg**, dazu erkannte Aufgaben zum Übernehmen (siehe [KI-Auswertung](18-ki-auswertung.md#termine-und-aufgaben-vorschlagen)).
+
 ## Termin bestätigen
 
 **In den Kalender** öffnet ein kleines Fenster. Dort kannst du alles ändern: **Titel**, **Datum**, **Uhrzeit** oder **Ganztägig**, **Dauer** und **Beschreibung**. In der Beschreibung steht schon ein Auszug aus der Notiz und ein Link zurück zur Notiz. Dann wählst du einen Weg:

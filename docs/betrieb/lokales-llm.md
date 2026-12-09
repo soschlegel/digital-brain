@@ -114,15 +114,26 @@ Container selbst — immer die LAN-Adresse des Rechners eintragen.
    der Liste des Servers steht.
 5. Projekt- bzw. Topic-Verwalter wählen den Endpunkt im Abschnitt
    **KI-Auswertung** auf der Übersicht ihres Projekts bzw. Topics und
-   schalten **Fragen beantworten** und/oder **Zusammenfassen** ein. Ohne
-   diese Zuweisung nutzt kein Ort das Modell.
+   schalten **Fragen beantworten**, **Zusammenfassen** und/oder **Termine
+   und Aufgaben vorschlagen** ein. Ohne diese Zuweisung nutzt kein Ort das
+   Modell. Bestehende Zuweisungen bekommen neue Funktionen nicht von selbst:
+   Der Verwalter schaltet sie ausdrücklich ein.
+6. Versteht das Modell Bilder (ein Vision-Modell, in Ollama z. B. an der
+   Angabe „vision“ in der Modellbeschreibung erkennbar), beim Endpunkt
+   **Versteht Bilder** anhaken. Dann können Verwalter **Scans und Fotos
+   lesen** einschalten: Das Modell liest gescannte Seiten, wenn die
+   Texterkennung des Servers (Tesseract) nichts findet oder ausgeschaltet
+   ist. Die Seiten gehen dabei als Bilder (PNG, höchstens 1568 Pixel
+   Kantenlänge) an den Rechner.
 
 ## Modellgröße und Qualität
 
 - Größere Modelle antworten besser, brauchen aber mehr Arbeitsspeicher bzw.
   Grafikspeicher und sind langsamer. Ohne Grafikkarte sind kleine Modelle
   (wenige Milliarden Parameter) meist das Äußerste, was flüssig läuft.
-- Für Zusammenfassungen verlangt Digital Brain eine JSON-Antwort. Kleine
+- Für Zusammenfassungen und Termin-/Aufgabenvorschläge verlangt Digital
+  Brain eine JSON-Antwort; Vorschläge ohne wörtlichen Beleg im Text fallen
+  weg. Kleine
   Modelle halten sich nicht immer daran — unbrauchbare Antworten werden
   verworfen („Die Antwort des Modells war unbrauchbar“), nicht gespeichert.
   Kommt das oft vor, ein größeres Modell wählen.
@@ -136,10 +147,14 @@ Container selbst — immer die LAN-Adresse des Rechners eintragen.
 
 Die Seite **KI-Endpunkte** zeigt je Endpunkt Status (erreichbar, letzter
 Fehler, nächster Versuch), wie viele Orte ihn nutzen und den Verbrauch
-(Anfragen, Fehler, ungefähre Token heute und in 30 Tagen).
+(Anfragen, Fehler, ungefähre Token heute, in 7 und in 30 Tagen; aufklappbar
+30 Tage je Funktion). Bei fremden Diensten steht ein Kosten- und
+Datenhinweis darunter.
 
 ## Feinabstimmung
 
 `LLM_SUMMARY_DELAY_SECONDS` (Worker, Standard 120): Ruhezeit nach der
-letzten Änderung, bevor eine Quelle zusammengefasst wird
+letzten Änderung, bevor eine Quelle zusammengefasst bzw. auf Termine und
+Aufgaben ausgewertet wird. `LLM_VISION_MAX_PAGES` (Worker, Standard 10):
+höchstens so viele Seiten je Datei liest das Bildmodell
 ([variablen.md](variablen.md#feinabstimmung)).

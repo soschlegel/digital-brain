@@ -146,25 +146,27 @@ Die Indexierung kennt nur die Registry `lib/rag/sources.ts`
 
 ## Rezept: weitere KI-Funktion
 
-Beispiel Stufe 2 der KI-Auswertung: Termine/Aufgaben aus einer Notiz
-vorschlagen oder einen Scan per Bildverständnis lesen
-([llm.md](llm.md)). Die Infrastruktur steht; eine neue Funktion braucht:
+Beispiele: Stufe 2 der KI-Auswertung — Termine/Aufgaben vorschlagen
+(`lib/llm/suggest.ts`) und Scans per Bildverständnis lesen
+(`lib/llm/vision.ts`, [llm.md](llm.md)). Eine neue Funktion braucht:
 
 1. **Schalter je Ort:** Wert in `LlmFeature` und `LLM_FEATURES`
    (`lib/llm/rules.ts`), Spalte in `LlmAssignment` (Migration, Standard
    aus), Beschriftung in `FEATURE_LABEL`, Häkchen in
    `components/llm/place-llm-fields.tsx`, Feld in `setPlaceLlm`.
 2. **Endpunkt holen** nur über `effectiveLlm(place)` + `endpointFor(eff,
-   "<funktion>")` — nie einen Endpunkt direkt wählen. Für Bilder zusätzlich
-   `endpoint.supportsVision` prüfen (der Client braucht dafür noch einen
-   Bild-Inhaltsblock je Schnittstelle).
+   "<funktion>")` — nie einen Endpunkt direkt wählen. Bilder: Fähigkeit in
+   `resolveEffective` an `supportsVision` binden; der Client nimmt `images`
+   (`LlmRequest`, beide Schnittstellen).
 3. **Im Hintergrund:** eigener Job-Typ (Declaration Merging in
    `lib/jobs/types.ts`), Handler in `worker/handlers/llm.ts`; vor dem Aufruf
    `unavailableUntil(endpoint)` prüfen und sonst `JobDeferredError` werfen;
    `tryAcquire`/`release`; nach dem Aufruf `recordUsage`, `markEndpointOk`
    bzw. bei Fehlern der Endpunkt-Ebene `markEndpointFailure` und
-   zurückstellen (Muster: `runSummaryJob`). Ort unmittelbar vor dem Senden
-   erneut prüfen. Lange Texte begrenzen, Ereignisschleife freigeben.
+   zurückstellen (Muster: `runSummaryJob`). Kürzer: `endpointForJob` und
+   `sendForPlace` aus `lib/llm/background.ts` erledigen das samt erneuter
+   Ortsprüfung unmittelbar vor dem Senden. Lange Texte begrenzen,
+   Ereignisschleife freigeben; je Fassung nur einmal senden (Hash).
 4. **Prompt:** Inhalte nur über `dataBlock(boundary(), …)` aus
    `lib/llm/prompts.ts`; strukturierte Ausgabe tolerant lesen und bei
    Unsinn verwerfen (Muster: `summary-parse.ts`). Keine Werkzeuge; Ergebnis

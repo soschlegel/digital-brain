@@ -107,7 +107,7 @@ export function EndpointFields({ idPrefix, current }: { idPrefix: string; curren
           <input type="checkbox" name="selectable" defaultChecked={current?.selectable ?? true} /> Allgemein wählbar (Verwalter von Projekten und Topics dürfen ihn zuweisen)
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="supportsVision" defaultChecked={current?.supportsVision ?? false} /> Versteht Bilder (für spätere Funktionen)
+          <input type="checkbox" name="supportsVision" defaultChecked={current?.supportsVision ?? false} /> Versteht Bilder (Scans und Fotos lesen)
         </label>
       </div>
       <fieldset className="flex flex-col gap-2 rounded-md border border-line p-3 text-sm">

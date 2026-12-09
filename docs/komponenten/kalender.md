@@ -89,7 +89,9 @@ erledigte Aufgaben fallen weg; gleiche Termine (Tag, Zeit, Titel) einmal.
   (bis 10 Minuten zu früh — nur kurz vor Mitternacht von Belang).
 - **Schlüssel**: `task:<Task-Id>` für Aufgaben, sonst `text:<Hash>`
   (SHA-256 über normalisierte Zeile + Textstelle, 16 Hex). Ändert sich die
-  Zeile, ist es ein neuer Vorschlag.
+  Zeile, ist es ein neuer Vorschlag. KI-Vorschläge (Stufe 2) tragen
+  `ai:<Hash>` und nutzen dieselben Merker und denselben Dialog; gleiche Tage
+  zeigt nur die Regel ([llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)).
 
 **Merker** (`CalendarEntry`, Migration `20261204110000_kalender_merker`,
 rein ergänzend; `lib/calendar/entries.ts`): je Notiz und Schlüssel ein

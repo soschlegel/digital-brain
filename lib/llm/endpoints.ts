@@ -14,7 +14,7 @@ import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { markEndpointFailure, markEndpointOk, recordUsage, usageByEndpoint, type UsageSummary } from "./availability";
+import { markEndpointFailure, markEndpointOk, recordUsage, usageByEndpoint, type EndpointUsage } from "./availability";
 import { createLlmClient, type LlmClientDeps, type LlmTarget } from "./client";
 import { normalizeBaseUrl } from "./url";
 
@@ -84,7 +84,7 @@ function parse(raw: EndpointInput) {
 }
 
 /** Darstellung für die Oberfläche — ohne Schlüssel. */
-export type EndpointView = Omit<LlmEndpoint, "apiKeyEnc"> & { hasApiKey: boolean; placeCount: number; usage: { today: UsageSummary; last30: UsageSummary } | null };
+export type EndpointView = Omit<LlmEndpoint, "apiKeyEnc"> & { hasApiKey: boolean; placeCount: number; usage: EndpointUsage | null };
 
 function view(e: LlmEndpoint, placeCount: number, usage: EndpointView["usage"]): EndpointView {
   const { apiKeyEnc, ...rest } = e;
@@ -156,7 +156,7 @@ export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInpu
       ? (
           await tx.llmAssignment.updateMany({
             where: { endpointId: id, project: { isPrivate: true } },
-            data: { endpointId: null, answers: false, summaries: false, transcribe: false, updatedById: actor.userId },
+            data: { endpointId: null, answers: false, summaries: false, transcribe: false, suggestions: false, readImages: false, updatedById: actor.userId },
           })
         ).count
       : 0;
@@ -186,7 +186,7 @@ export async function deleteEndpoint(actor: Actor, id: string): Promise<{ places
   return prisma.$transaction(async (tx) => {
     const row = await tx.llmEndpoint.findUnique({ where: { id } });
     if (!row) throw new NotFoundError("KI-Endpunkt nicht gefunden.");
-    const res = await tx.llmAssignment.updateMany({ where: { endpointId: id }, data: { endpointId: null, answers: false, summaries: false, transcribe: false, updatedById: actor.userId } });
+    const res = await tx.llmAssignment.updateMany({ where: { endpointId: id }, data: { endpointId: null, answers: false, summaries: false, transcribe: false, suggestions: false, readImages: false, updatedById: actor.userId } });
     await tx.llmEndpoint.delete({ where: { id } });
     await audit({ actor, action: "llm.endpoint.delete", entityType: "LlmEndpoint", entityId: id, details: { name: row.name, places: res.count } }, tx);
     return { places: res.count };

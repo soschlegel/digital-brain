@@ -45,6 +45,8 @@ export async function PlaceLlmSettings({ actor, projectId, topicId }: { actor: A
           initialMode={initialMode}
           initialAnswers={s.own?.endpointId ? s.own.answers : true}
           initialSummaries={s.own?.endpointId ? s.own.summaries : true}
+          initialSuggestions={s.own?.endpointId ? s.own.suggestions : true}
+          initialReadImages={s.own?.endpointId ? s.own.readImages : true}
           inheritedLabel={inheritedLabel}
           transcription={{
             localEnabled: local.enabled,
