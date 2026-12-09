@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Entprellung des automatischen Speicherns nach der letzten Eingabe. */
 export const AUTOSAVE_DELAY_MS = 2000;
@@ -56,7 +56,10 @@ export function useNoteSaver({ noteId, initial, getDraft }: { noteId: string; in
   const again = useRef<null | { autosave: boolean }>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const getDraftRef = useRef(getDraft);
-  getDraftRef.current = getDraft;
+  // Nach dem Rendern, aber vor allen Effekten und Ereignissen nachführen.
+  useLayoutEffect(() => {
+    getDraftRef.current = getDraft;
+  });
 
   const isDirty = useCallback(() => {
     const d = getDraftRef.current();

@@ -28,7 +28,6 @@ const config = [
       // bestehenden, geprüften Code (u. a. Git-„ref“-Parameter als React-Ref).
       // Bewusst aus, damit das Next-16-Update ohne Codeänderungen bleibt;
       // Umstellung wäre ein eigenes Paket.
-      "react-hooks/refs": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },

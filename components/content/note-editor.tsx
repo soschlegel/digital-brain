@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useActionState, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
@@ -170,7 +170,10 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
   const draft = useRef({ title: initialTitle, content: initialContent });
-  draft.current = { title, content };
+  // Vor den Effekten nachführen: der Speicherer liest den Entwurf im Effekt unten.
+  useLayoutEffect(() => {
+    draft.current = { title, content };
+  }, [title, content]);
   const saver = useNoteSaver({ noteId, initial: { title: initialTitle, content: storedContent, version }, getDraft: () => draft.current });
   const remote = useRemoteChange(noteId, saver.savedVersion, saver.saving);
   const realtime = useRealtimeStatus();
@@ -361,8 +364,13 @@ function EditorShell({
   const { mode, wide, setMode } = useEditorViewMode();
   const editor = useRef<SourceEditorHandle>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  // Zeilenzahl für den Bildlauf-Abgleich; als Ref, damit die Scroll-Handler
+  // nicht bei jeder Eingabe neu entstehen.
   const lineCount = useRef(1);
-  lineCount.current = useMemo(() => preview.split("\n").length, [preview]);
+  const lines = useMemo(() => preview.split("\n").length, [preview]);
+  useEffect(() => {
+    lineCount.current = lines;
+  }, [lines]);
 
   // Vollbild. Im Textfeld (CodeMirror) gehört ein einzelnes Esc dem
   // Tastatur-Ausweg (Esc, dann Tab) bzw. der offenen @-Liste; erst ein
