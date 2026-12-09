@@ -29,7 +29,6 @@ const config = [
       // Bewusst aus, damit das Next-16-Update ohne Codeänderungen bleibt;
       // Umstellung wäre ein eigenes Paket.
       "react-hooks/refs": "off",
-      "react-hooks/immutability": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },

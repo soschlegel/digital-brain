@@ -63,6 +63,15 @@ export function useNoteSaver({ noteId, initial, getDraft }: { noteId: string; in
     return d.title !== saved.current.title || d.content !== saved.current.content;
   }, []);
 
+  // run und schedule rufen sich gegenseitig auf (Nachspeichern, neuer Timer):
+  // über eine Ref, damit keine Funktion vor ihrer Deklaration gebraucht wird.
+  const runRef = useRef<(opts: { autosave: boolean; keepalive?: boolean }) => Promise<boolean>>(async () => false);
+
+  const schedule = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void runRef.current({ autosave: true }), AUTOSAVE_DELAY_MS);
+  }, []);
+
   const run = useCallback(
     async (opts: { autosave: boolean; keepalive?: boolean }): Promise<boolean> => {
       if (timer.current) {
@@ -112,18 +121,14 @@ export function useNoteSaver({ noteId, initial, getDraft }: { noteId: string; in
       const next = again.current;
       again.current = null;
       // Über eine Funktion gelesen: statusRef ändert sich während des await.
-      if (next && currentState() !== "conflict") void run(next);
+      if (next && currentState() !== "conflict") void runRef.current(next);
       else if (ok && isDirty()) schedule();
       return ok;
     },
-    // schedule ist stabil (unten, nur Refs); noteId ändert sich nicht.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [noteId, isDirty],
+    [noteId, isDirty, schedule, updateStatus],
   );
-
-  const schedule = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void run({ autosave: true }), AUTOSAVE_DELAY_MS);
+  useEffect(() => {
+    runRef.current = run;
   }, [run]);
 
   /** Nach jeder Eingabe aufrufen. */
