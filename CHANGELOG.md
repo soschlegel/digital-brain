@@ -30,7 +30,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   wirkt sofort. Beim Laden von einer Adresse gilt derselbe Schutz wie beim
   Abruf gespeicherter Links (keine internen Adressen), und im Protokoll steht
   die Adresse ohne Abfrageteil.
-- **Für den Betrieb:** Der Reverse-Proxy muss für `/api/mcp/upload/…`
+- Für den Betrieb: Der Reverse-Proxy muss für `/api/mcp/upload/…`
   Anfragen bis `MAX_UPLOAD_BYTES` durchlassen. `AUTH_URL` muss die öffentliche
   Adresse der App sein, denn daraus entsteht die Upload-Adresse. Neue,
   optionale Variable `MCP_URL_UPLOAD_MAX_BYTES` (Standard 50 MB). Die
