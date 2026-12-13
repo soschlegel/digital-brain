@@ -117,6 +117,16 @@ export const RATE_RULES = {
   // je Postfach — sonst ließe sich die Grenze mit neuen Benutzernamen
   // umgehen): 10 reichen, um 5 Postfächer mit je einem Fehlversuch einzurichten.
   mailCheck: { limit: 10, windowMs: 10 * MINUTE },
+  // Dateien per MCP von einer Adresse laden (lib/content/url-upload.ts) je
+  // API-Key: jeder Aufruf geht ins Internet — eine Schleife soll die Instanz
+  // nicht zum Download-Dienst machen.
+  urlUpload: { limit: 20, windowMs: 10 * MINUTE },
+  // Upload-Tickets per MCP ausstellen (request_file_upload) je API-Key.
+  uploadTicket: { limit: 30, windowMs: MINUTE },
+  // Unbekannte/abgelaufene/benutzte Upload-Adressen je Client (PUT
+  // /api/mcp/upload/<token>, ohne Anmeldung): Wer Tokens rät, bekommt danach
+  // für den Rest des Fensters nur noch dieselbe Absage — auch für gültige.
+  uploadTicketMiss: { limit: 20, windowMs: 10 * MINUTE },
   // Abrufe der eigenen Postfächer (Liste ohne Zwischenspeicher — ein Aufruf
   // zählt einmal, egal wie viele Postfächer —, „Aktualisieren“, Ordnerliste,
   // Mail öffnen, Übernehmen) — normale Bedienung erreicht das nicht.

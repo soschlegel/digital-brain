@@ -22,7 +22,9 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   Empfänger: Sie sehen IP-Adresse des Servers, Zeitpunkt und abgerufene
   Adresse; von der Person wird nichts mitgeschickt (kein Cookie, keine
   Anmeldung, kein Name), Folgeseiten und eingebettete Inhalte werden nicht
-  geladen ([links.md](links.md#zielseiten-abrufen)).
+  geladen ([links.md](links.md#zielseiten-abrufen)). Derselbe Punkt nennt,
+  dass der Server auf Bitte eines KI-Assistenten mit eigens freigeschaltetem
+  Key eine einzelne Datei von einer Adresse lädt ([mcp.md](mcp.md#binärdateien)).
 - Push-Erinnerungen: Ein Punkt unter „Empfänger“ nennt den **Push-Dienst
   des Browsers** (zum Beispiel Google, Mozilla, Apple, Microsoft) — er erhält
   Geräteadresse und verschlüsselte Mitteilung, nicht den lesbaren Inhalt,

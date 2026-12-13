@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 
 import { atLeast, listVisibleProjects, type Actor, type MemberRole, type ProjectView } from "@/lib/access";
 import { NotFoundError } from "@/lib/errors";
+import type { UrlFetchDeps } from "@/lib/content/url-upload";
 import { envConnectorUrl } from "@/lib/settings/connector";
 import type { SearchDeps } from "@/lib/rag/search";
 
@@ -29,8 +30,16 @@ export type ToolContext = {
   nonce: string;
   /** Sichtbare Projekte und Topics (einmal je Anfrage geladen). */
   places: () => Promise<Places>;
+  /**
+   * `upload_file`/`replace_file` bieten `url` an (Regel 5c: Schalter am Key
+   * und Abruf fremder Adressen eingeschaltet — je Anfrage einmal ermittelt;
+   * der Dienst prüft bei jedem Aufruf erneut).
+   */
+  urlUploads: boolean;
   /** Nur für Tests: Embedding der Suchanfrage ersetzen. */
   searchDeps?: SearchDeps;
+  /** Nur für Tests: Abruf von Adressen (lokaler Server, DNS). */
+  urlFetch?: UrlFetchDeps;
 };
 
 export type PlaceTopic = { id: string; slug: string; name: string; description: string | null; role: MemberRole };
@@ -124,7 +133,9 @@ export function createToolContext(input: {
   allowWrite: boolean;
   baseUrl?: string | null;
   places?: Places;
+  urlUploads?: boolean;
   searchDeps?: SearchDeps;
+  urlFetch?: UrlFetchDeps;
 }): ToolContext {
   let cached: Promise<Places> | null = input.places ? Promise.resolve(input.places) : null;
   return {
@@ -134,7 +145,9 @@ export function createToolContext(input: {
     baseUrl: input.baseUrl ?? publicBaseUrl(),
     nonce: randomBytes(4).toString("hex"),
     places: () => (cached ??= loadPlaces(input.actor)),
+    urlUploads: input.urlUploads ?? false,
     searchDeps: input.searchDeps,
+    urlFetch: input.urlFetch,
   };
 }
 

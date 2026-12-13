@@ -111,6 +111,11 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
                         Darf in Repos schreiben (Commits)
                       </p>
                     )}
+                    {k.fileFromUrl && (
+                      <p className="text-xs" data-testid="api-key-file-from-url">
+                        Darf Dateien von Adressen laden
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2 sm:shrink-0">
                     {!k.revokedAt && (

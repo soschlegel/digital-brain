@@ -28,6 +28,7 @@ import { transferAccessOf } from "@/lib/access/rules";
 import { keyPrefixOf } from "@/lib/auth/api-key-format";
 import { actorFromApiKey, bearerToken } from "@/lib/auth/api-keys";
 import { clientIpFromRequest } from "@/lib/client-ip";
+import { urlUploadsAllowed, type UrlFetchDeps } from "@/lib/content/url-upload";
 import { effectiveConnectorUrl } from "@/lib/settings/connector";
 import type { SearchDeps } from "@/lib/rag/search";
 
@@ -208,6 +209,8 @@ function keyLabel(token: string | null): string {
 export type McpHandlerOptions = {
   /** Nur für Tests: Embedding der Suchanfrage ersetzen. */
   searchDeps?: SearchDeps;
+  /** Nur für Tests: Abruf von Adressen (`url` bei upload_file/replace_file). */
+  urlFetch?: UrlFetchDeps;
   env?: NodeJS.ProcessEnv;
 };
 
@@ -262,14 +265,16 @@ export async function handleMcpPost(req: Request, opts: McpHandlerOptions = {}):
   requests.hit(rateKey, now);
 
   let places;
+  let urlUploads = false;
   try {
     places = await loadPlaces(actor);
+    urlUploads = places.anyWritable() && (await urlUploadsAllowed(actor));
   } catch (err) {
     console.error(`[mcp] Rechte laden fehlgeschlagen (${label}):`, err);
     return jsonError(503, "Service unavailable.");
   }
   const allowWrite = places.anyWritable();
-  const ctx = createToolContext({ actor, label, allowWrite, baseUrl: publicBaseUrl(env), places, searchDeps: opts.searchDeps });
+  const ctx = createToolContext({ actor, label, allowWrite, baseUrl: publicBaseUrl(env), places, urlUploads, searchDeps: opts.searchDeps, urlFetch: opts.urlFetch });
   const server = createMcpServer(ctx);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

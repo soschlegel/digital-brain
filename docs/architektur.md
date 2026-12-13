@@ -275,8 +275,13 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
   `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`,
   `topicCreate`: darf per MCP Topics anlegen, `repoWrite`: darf per MCP in
-  eigene Repos committen, beide Standard aus) mit **ApiKeyScope**
+  eigene Repos committen, `fileFromUrl`: darf per MCP Dateien von
+  öffentlichen Adressen laden, alle Standard aus) mit **ApiKeyScope**
   (`projectId` *oder* `topicId`, `access`: `READ` | `WRITE`).
+- **UploadTicket** (`tokenHash` (SHA-256), `apiKeyId`, `userId`, Ziel:
+  `projectId`/`topicId`/`folder`/`name` *oder* `fileId` + `baseVersion`,
+  `expiresAt` (10 min), `usedAt`): einmalige Upload-Adresse für
+  Binärdateien per MCP ([komponenten/mcp.md](komponenten/mcp.md#binärdateien)).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
   - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
     des Editors werden zusammengefasst) + **NoteReference** (interne
@@ -620,7 +625,11 @@ Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
 lesen/anlegen/ändern (samt erkannter Termine), Aufgaben auflisten/anlegen/abhaken,
 Terminvorschläge auflisten und vorausgefüllten Kalender-Link bilden (nie selbst
 eintragen), Links auflisten/lesen/anlegen/ändern (samt abgerufenem Seitentext
-als fremdem Inhalt und „Zielseite neu abrufen“), Dateien auflisten/lesen/hochladen/ersetzen, Grafiken
+als fremdem Inhalt und „Zielseite neu abrufen“), Dateien auflisten/lesen/hochladen/ersetzen (Binärdateien ohne Umweg über das
+Modell: einmalige Upload-Adresse `request_file_upload` für `PUT` per `curl`,
+oder `url` — der Server lädt von einer öffentlichen https-Adresse, nur mit
+eingeschaltetem Zielseiten-Abruf und Key-Fähigkeit „Darf Dateien von Adressen
+laden“), Grafiken
 lesen/anlegen/ändern, Repos auflisten sowie Baum/Datei/Verlauf/Commit lesen;
 Transfer-Einträge (ablegen, lesen) nach eigenem Transfer-Recht des Keys als eigene Werkzeuggruppe (`mcp/tools/`, eine
 Datei und eine Zeile in `TOOL_GROUPS`). Schreibwerkzeuge erscheinen nur, wenn der Key

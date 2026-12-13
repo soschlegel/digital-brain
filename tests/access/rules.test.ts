@@ -9,6 +9,7 @@ import {
   canCommitToRepo,
   canConfigureGithubBackup,
   canDeletePrivateProjectAsAdmin,
+  canLoadFileFromUrl,
   canCreateProject,
   canCreateTopic,
   canManageProject,
@@ -323,6 +324,30 @@ describe("Regel 5b: Commit in ein Repo per Key (enge Ausnahme)", () => {
     expect(keyMayCommitToRepos(withRepoWrite([{ projectId: P, access: "READ" }]))).toBe(false);
     expect(keyMayCommitToRepos(key([{ projectId: P, access: "WRITE" }]))).toBe(false);
     expect(keyMayCommitToRepos(user())).toBe(true);
+  });
+});
+
+describe("Regel 5c: Datei von einer Adresse laden lassen", () => {
+  const withUrl = (scopes: KeyScope[], on = true): Actor => ({ ...(key(scopes) as Extract<Actor, { kind: "apiKey" }>), fileFromUrl: on });
+  const write: KeyScope[] = [{ topicId: T1, access: "WRITE" }];
+  const on = { pageFetchEnabled: true };
+  const off = { pageFetchEnabled: false };
+
+  it("nur mit Schalter am Key, eingeschaltetem Abruf der Instanz und WRITE-Scope", () => {
+    expect(canLoadFileFromUrl(withUrl(write), on)).toBe(true);
+    // Instanz-Schalter aus → nein, auch mit Schalter am Key
+    expect(canLoadFileFromUrl(withUrl(write), off)).toBe(false);
+    // Schalter am Key aus bzw. nicht gesetzt → nein
+    expect(canLoadFileFromUrl(withUrl(write, false), on)).toBe(false);
+    expect(canLoadFileFromUrl(key(write), on)).toBe(false);
+    // nur Lese-Scopes → nein (nichts zu speichern)
+    expect(canLoadFileFromUrl(withUrl([{ projectId: P, access: "READ" }]), on)).toBe(false);
+    expect(canLoadFileFromUrl(withUrl([]), on)).toBe(false);
+  });
+
+  it("Web-Sitzungen haben diesen Weg nicht", () => {
+    expect(canLoadFileFromUrl(user(), on)).toBe(false);
+    expect(canLoadFileFromUrl(admin, on)).toBe(false);
   });
 });
 

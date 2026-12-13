@@ -12,6 +12,7 @@
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
  *   - abgelaufene Teilen-Zwischenablagen unter teilen/ (lib/share)
  *   - erloschene bzw. abgelaufene öffentliche Teilen-Links nach 30 Tagen (lib/shares)
+ *   - abgelaufene Upload-Tickets für MCP (lib/content/upload-tickets.ts)
  *
  * Wettläufe mit laufenden Uploads:
  *   - Inhalte: Hochladen bringt die Datei unter der Advisory-Sperre ihres
@@ -37,6 +38,7 @@ import path from "node:path";
 import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 
 import { removeOrphanReferences } from "@/lib/content/references";
+import { purgeUploadTickets } from "@/lib/content/upload-tickets";
 import { isSha256, removeUnreferencedBlobs } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { removeOrphanRepoDirs } from "@/lib/git/cleanup";
@@ -94,6 +96,8 @@ export type CleanupResult =
       references: number;
       /** Öffentliche Teilen-Links, seit über 30 Tagen erloschen oder abgelaufen (lib/shares). */
       publicShares: number;
+      /** Abgelaufene Upload-Tickets (MCP request_file_upload). */
+      uploadTickets: number;
     };
 
 /**
@@ -127,7 +131,8 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const shares = await purgeShares({ now: new Date(now) });
   const references = await removeOrphanReferences(new Date(now - orphanMinAge));
   const publicShares = await purgeEndedPublicShares(new Date(now));
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares };
+  const uploadTickets = await purgeUploadTickets(new Date(now));
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, uploadTickets };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────

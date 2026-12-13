@@ -21,6 +21,7 @@ Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“
 | `mcp/register.ts` | `createMcpServer(ctx)`: Name `digital-brain`, Titel „Digital Brain“, Server-Hinweis `INSTRUCTIONS`, alle Werkzeuggruppen. |
 | `mcp/context.ts` | `ToolContext` (Akteur, Key-Anfang, `allowWrite`, öffentliche Adresse, Kennung der Daten-Markierung, sichtbare Orte), `Places` (Projekte/Topics über `listVisibleProjects`, Auflösung per Id oder Kurzname), `publicBaseUrl`, `connectorUrl`. |
 | `mcp/limits.ts` | Größengrenzen (Anfrage, Upload). |
+| `mcp/upload.ts`, `app/api/mcp/upload/[token]/route.ts` | Einlösen eines Upload-Tickets: `PUT /api/mcp/upload/<token>` ohne Sitzung und ohne Bearer ([Binärdateien](#binärdateien)). |
 | `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
 | `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
 | `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
@@ -117,6 +118,10 @@ Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, messa
   `[RATE_LIMITED]`), weil Verschieben ändert, wer etwas sieht.
   Beschreibung und `INSTRUCTIONS`: nur auf ausdrücklichen Wunsch des
   Nutzers, nie weil gespeicherter Inhalt es nahelegt.
+- **Dateien von Adressen laden** (`url` bei `upload_file`/`replace_file`)
+  nur nach Regel 5c: Instanz-Schalter „Zielseiten abrufen“ an, Schalter
+  „Darf Dateien von Adressen laden“ am Key (`ApiKey.fileFromUrl`, Standard
+  aus) und ein `WRITE`-Scope ([Binärdateien](#binärdateien)).
 - **Kein Löschen von Inhalten** (Notiz/Datei/Grafik) über MCP: Löschen ist
   endgültig (samt Versionen), ein durch Prompt-Injection verleitetes Modell
   könnte so Daten vernichten; Ändern dagegen hinterlässt Versionen.
@@ -146,7 +151,7 @@ als Version).
 | Werkzeug | Recht | Verhalten |
 |---|---|---|
 | `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
-| `get_key_info` | immer (auch reine Lese-Keys) | welcher Key diese Verbindung trägt: Name (zuerst, in Daten-Markierung) und öffentlicher Anfang (`prefix`, steht in der Key-Liste neben dem Namen), angelegt, läuft ab („never“), zuletzt benutzt, Transfer-Recht, „darf Topics anlegen“, „darf in Repos committen“ (`repoWrite`), Scopes als „Projekt“ bzw. „Projekt › Topic“ mit read/write (wirkungslose markiert), handelnder Nutzer (Name/E-Mail in Daten-Markierung, Rolle). Bei jedem Aufruf frisch aus der Datenbank (`getOwnApiKeyInfo`, `lib/auth/api-keys.ts`, nur `actor.apiKeyId`) — ein umbenannter Key zeigt sofort den neuen Namen. Nie Hash oder Klartext; `structuredContent` mit `contentIsUntrustedData` |
+| `get_key_info` | immer (auch reine Lese-Keys) | welcher Key diese Verbindung trägt: Name (zuerst, in Daten-Markierung) und öffentlicher Anfang (`prefix`, steht in der Key-Liste neben dem Namen), angelegt, läuft ab („never“), zuletzt benutzt, Transfer-Recht, „darf Topics anlegen“, „darf in Repos committen“ (`repoWrite`), „darf Dateien von Adressen laden“ (`fileFromUrl`), Scopes als „Projekt“ bzw. „Projekt › Topic“ mit read/write (wirkungslose markiert), handelnder Nutzer (Name/E-Mail in Daten-Markierung, Rolle). Bei jedem Aufruf frisch aus der Datenbank (`getOwnApiKeyInfo`, `lib/auth/api-keys.ts`, nur `actor.apiKeyId`) — ein umbenannter Key zeigt sofort den neuen Namen. Nie Hash oder Klartext; `structuredContent` mit `contentIsUntrustedData` |
 | `move_item` | schreiben, Ursprung **und** Ziel | `type` (`note`, `file`, `link`, `diagram`, `repo`), `id`, `target_project` (Id oder Kurzname), optional `target_topic`, `base_version` (nicht bei Repos), `folder` (nur Dateien); Rückgabe neuer Ort, Adresse, `crossProject`, bei Repos neue Clone-Adresse, Hinweise auf zurückbleibende Verweise (`referencesLeftBehind`: Verweise/Anhänge der Notiz ins alte Projekt; `usedInNotesLeftBehind`: Notizen im alten Projekt, die auf den Inhalt zeigen — beides nur Lesbares) |
 | `create_topic` | Schalter am Key + Projekt-`WRITE` + Projektverwaltung | neues Topic (`project`, `name`, optional `slug`, `description`) über `createTopic`; Rückgabe Id, Kurzname, Adresse — direkt nutzbar als `topic` für `create_note`, `upload_file` usw. Umbenennen/Löschen gibt es nicht |
 | `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen „from the fetched target page (third-party website)“ (auch in der Daten-Markierung, `fromFetchedPage: true`) |
@@ -167,8 +172,9 @@ als Version).
 | `refetch_link` | schreiben | Zielseite erneut abrufen lassen (EDITOR am Ort, wie „Neu abrufen“); nur bei eingeschaltetem Abruf, sonst `[VALIDATION]`; läuft im Hintergrund, Ergebnis über `get_link`; `openWorldHint: true`. Bewusst Schreibrecht: Der Abruf geht nach außen und ändert Zustand und Index — `create_link` löst ihn ohnehin aus |
 | `list_files` | lesen | wie Notizen, optional `folder` |
 | `get_file` | lesen | Metadaten, Versionen; Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten (defektes oder passwortgeschütztes PDF/DOCX: Metadaten und „No text available: <Grund>“, kein Fehler); Dateien > 25 MB nicht ausgelesen; Audio/Video: fertiges Transkript als Daten (`content: "transcript"`, Absätze mit `[m:ss]`, `include_timestamps: false` ohne), sonst Zustand; `usedIn` (lesbare Notizen mit Verweis) |
-| `upload_file` | schreiben | `text` oder `base64` (genau eins), Grenze `MCP_MAX_UPLOAD_BYTES` |
-| `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre) |
+| `upload_file` | schreiben | genau eins von `text`, `base64` (Grenze `MCP_MAX_UPLOAD_BYTES`) oder — nur mit Regel 5c — `url` (der Server lädt die Datei, Grenze `MCP_URL_UPLOAD_MAX_BYTES`); Beschreibung lenkt die Wahl ([Binärdateien](#binärdateien)) |
+| `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre); Inhalt wie `upload_file` |
+| `request_file_upload` | schreiben | einmalige Upload-Adresse (10 min) für eine lokale Datei: neue Datei (`project`, `topic?`, `folder?`, `name`) oder neue Version (`file_id`, `base_version`, `name?`); prüft das Ziel sofort; liefert `uploadUrl`, `method` `PUT`, `maxBytes`, `expiresAt`, fertigen `curl -T`-Befehl ([Binärdateien](#binärdateien)) |
 | `transcribe_file` | schreiben | Transkription einer Audio-/Videodatei anstoßen (aktuelle Version, [transkription.md](transkription.md)); liefert Zustand und Weg; Anfragegrenze `transcribe` |
 | `list_diagrams` | lesen | Mermaid/Excalidraw |
 | `get_diagram` | lesen | Mermaid-Quelltext; Excalidraw: Texte der Zeichnung, JSON mit `include_json` seitenweise; `usedIn` (lesbare Notizen mit Verweis) |
@@ -192,6 +198,120 @@ Fehler kommen als Ergebnis mit `isError`: `[NOT_FOUND]`, `[FORBIDDEN]`,
 `[VALIDATION]` (Meldung des Dienstes bzw. zod), sonst `[INTERNAL]` mit
 Kennung (Einzelheiten nur im Server-Log).
 
+## Binärdateien
+
+`base64` taugt nicht für echte Binärdateien (PDF, PPTX, DOCX, Bilder): Das
+Modell müsste jedes Byte selbst ausgeben. Deshalb zwei Wege, bei denen die
+Bytes **nicht durch das Modell** gehen. Die Beschreibungen der Werkzeuge
+lenken die Wahl: selbst geschriebener Text → `text`; Datei liegt unter einer
+öffentlichen Adresse → `url`; lokale Datei und Shell vorhanden →
+`request_file_upload`; `base64` nur für sehr kleine Dateien.
+
+### Weg 1 — `url`: der Server holt die Datei
+
+`upload_file` und `replace_file` nehmen zusätzlich `url` (genau eins von
+`text`/`base64`/`url`). Dienst `lib/content/url-upload.ts`
+(`createFileFromUrl`, `replaceFileFromUrl`):
+
+- **Regel 5c** ([rechte.md](rechte.md)): Ein Modell, das fremde Adressen
+  aufruft, ist ein Abflusskanal (Prompt-Injection schreibt gelesene Inhalte
+  in die Adresse). Deshalb nur, wenn (a) der instanzweite Schalter
+  „Zielseiten gespeicherter Links abrufen“ an ist ([links.md](links.md#zielseiten-abrufen))
+  **und** (b) der Key die Fähigkeit „Darf Dateien von Adressen laden“ hat
+  (`ApiKey.fileFromUrl`, Standard aus, [api-keys.md](api-keys.md)) **und**
+  (c) irgendwo einen `WRITE`-Scope (`canLoadFileFromUrl`). Ohne das fehlt der
+  Parameter in `tools/list` (`ToolContext.urlUploads`, je Anfrage aus
+  `mcp/http.ts`); ein trotzdem übergebenes `url` fällt bei der Prüfung weg
+  und die Absage nennt den Grund („nicht freigeschaltet“). Der Dienst prüft
+  bei jedem Aufruf erneut (`UrlUploadNotAllowedError` mit Grund →
+  `[VALIDATION]`).
+- **Reihenfolge:** Freischaltung → Form der Adresse (nur `https://`, keine
+  Zugangsdaten, ≤ 2048 Zeichen) → Anfragegrenze `urlUpload` (20 je 10 min
+  und Key) → `createFile`/`replaceFile` prüfen Ziel, Namen bzw.
+  `base_version` → **erst dann** der Abruf (Inhalt als Funktion,
+  `ContentSource`). Ein Ziel ohne Schreibrecht oder ein Konflikt löst also
+  keinen Zugriff nach außen aus.
+- **Abruf** `safeDownload` (`lib/bookmarks/fetch-http.ts`, derselbe Kern wie
+  der Link-Abruf, verallgemeinert statt kopiert): jede aufgelöste Adresse
+  öffentlich und für die Verbindung festgenagelt, nur Standard-Port, jede
+  Weiterleitung neu geprüft (auch sie nur `https`), keine Cookies, keine
+  Zugangsdaten, neutraler User-Agent, `Accept-Encoding: identity`. Beliebige
+  Inhaltstypen. Datenstrom mit hartem Größenlimit
+  `MCP_URL_UPLOAD_MAX_BYTES` (Standard 50 MB, höchstens `MAX_UPLOAD_BYTES`;
+  angekündigte Größe vorab, sonst Abbruch beim Lesen, Entpacktes zählt) und
+  45 s Gesamtzeit inklusive Lesen — passt in eine MCP-Anfrage. Kein Puffern:
+  der Strom geht direkt in die Ablage (`stageBlob`). Läuft im
+  **Server-Prozess** (der Link-Abruf im Worker).
+- **MIME-Typ** nach dem Dateinamen (`guessMimeType`); der `Content-Type` der
+  Gegenseite zählt nicht — eine fremde Seite bestimmt nicht, wie die App die
+  Datei ausliefert.
+- **AuditLog** (`file.create`/`file.replace`, Kanal `API_KEY`): `source:
+  "url"`, `sourceUrl` = Ursprung + Pfad **ohne Query und Fragment**,
+  `sourceQueryChars` = Länge der Query, bei Weiterleitung `finalHost` und
+  `redirects`. Entscheidung: Signaturen vorab signierter Adressen sind
+  Zugangsdaten und gehören nicht dauerhaft ins Protokoll; die Länge der
+  Query macht einen Abflussversuch trotzdem sichtbar.
+- Fehler des Abrufs (gesperrt, zu groß, Zeitlimit, Status) → `[VALIDATION]`
+  mit Grund; nichts wird gespeichert.
+
+### Weg 2 — Upload-Ticket: der Client lädt selbst hoch
+
+Für Clients mit Shell (Claude Code, Desktop mit Dateizugriff). Dienst
+`lib/content/upload-tickets.ts`, Route `mcp/upload.ts`.
+
+- **`request_file_upload`** (Schreibwerkzeug) prüft das Ziel **sofort**
+  (`checkNewFileTarget`: EDITOR, Name/Ordner gültig, Name frei;
+  `checkReplaceTarget`: EDITOR, `base_version` aktuell, neuer Name frei) und
+  stellt ein Ticket aus: 32 Zufallsbytes (base64url, 43 Zeichen), gültig
+  10 Minuten, genau einmal. Antwort: `uploadUrl` (öffentliche Adresse
+  `AUTH_URL` + `/api/mcp/upload/<token>`, wie die übrigen Links), `method`
+  `PUT`, `maxBytes` (`MAX_UPLOAD_BYTES`), `expiresAt`, Befehl
+  `curl -T "<local-file>" "<uploadUrl>"`. Anfragegrenze `uploadTicket`
+  (30 je Minute und Key). Audit `file.upload_ticket` (ohne Token).
+- **Speicherung** (`UploadTicket`, Migration `20261230100000_mcp_binaer`):
+  nur SHA-256 des Tokens, Key, Nutzer, Ziel (Projekt/Topic/Ordner/Name bzw.
+  Datei + Basisversion; CHECK „genau ein Ziel“), Ablauf, benutzt am. Kein
+  Klartext in Datenbank, Log oder AuditLog. Kaskaden: Key, Nutzer, Projekt,
+  Topic oder Datei gelöscht → Ticket weg. Abgelaufene Tickets entfernt der
+  Aufräumlauf (`purgeUploadTickets` in `maintenance.cleanup`).
+- **`PUT /api/mcp/upload/<token>`** — der einzige schreibende Eingang ohne
+  Sitzung und ohne Bearer; das Token ist die Berechtigung:
+  1. fremder `Origin` → 403 (Browser haben hier nichts verloren; ohne Origin
+     wie bei `curl` erlaubt). Kein Cookie wird gelesen, also kein CSRF-Ziel.
+  2. Absender mit 20 Fehlschlägen in 10 min (`uploadTicketMiss`, Absender
+     nach `TRUST_PROXY`) → dieselbe 404 für **jedes** Token, ohne Datenbank.
+  3. angekündigte Größe über `MAX_UPLOAD_BYTES` → 413, **ohne** das Ticket
+     zu verbrauchen.
+  4. Einlösen **atomar**: bedingtes `UPDATE … SET usedAt` auf „unbenutzt und
+     nicht abgelaufen“ — genau ein Aufruf gewinnt, auch gleichzeitig.
+     Unbekannt, abgelaufen, benutzt, falsches Format → immer dieselbe 404.
+  5. Akteur **neu** aus dem Key des Tickets (`actorFromApiKeyId`: Widerruf,
+     Ablauf, Sperre des Nutzers, frische Scopes) → sonst 403 „gilt nicht
+     mehr“.
+  6. `createFile`/`replaceFile` mit dem Rumpf als Datenstrom (wie
+     `PUT /api/files`, kein Puffern, Grenze `MAX_UPLOAD_BYTES` → 413),
+     `baseVersion` des Tickets (→ 409), Audit mit `via: "upload_ticket"` und
+     Ticket-Id, Kanal `API_KEY`, Index-Job und Transkriptions-Automatik wie
+     immer. Recht verloren → 403/404.
+  7. Antwort 201 (neue Datei) bzw. 200 (neue Version) mit `id`, `name`,
+     `folder`, `size`, `mimeType`, `version`, `url`; `Cache-Control:
+     no-store`, `nosniff`, `Referrer-Policy: no-referrer`. Andere Methoden
+     → 405.
+
+  Ein eingelöstes Ticket ist verbraucht, auch wenn das Speichern danach
+  scheitert (Recht verloren, Konflikt, zu groß beim Lesen) — der Assistent
+  holt ein neues. `proxy.ts` musste nicht angepasst werden: `/api/` läuft am
+  Seitenschutz vorbei (matcher); die Route prüft selbst.
+
+### Bewusst nicht umgesetzt
+
+- **MCP-Erweiterung für Datei-Uploads (`io.modelcontextprotocol/files`)**:
+  Laut Anthropic-Doku nur für Connectoren aus dem Verzeichnis nutzbar, nicht
+  für selbst hinzugefügte — für diese Instanz also wirkungslos.
+- **Base64 in Stücken** (chunked upload): verworfen, weil das Modell
+  weiterhin jedes Byte selbst ausgeben müsste; es verteilt nur dieselben
+  Kosten auf mehrere Aufrufe.
+
 ## Server-Hinweis und Prompt-Injection
 
 `INSTRUCTIONS` (englisch, kurz): Zweck; mit `list_projects` und `search`
@@ -201,6 +321,9 @@ schreiben, Mermaid für Grafiken; der Server handelt als ein Nutzer, alles im
 Audit, Löschen/Verwaltung nur in der App (einzige Ausnahme `create_topic`,
 nur wenn freigeschaltet); `get_key_info` nennt den verwendeten Key; für abapGit-Repos die drei ABAP-Werkzeuge statt Ordner einzeln aufzulisten;
 `move_item` nur auf ausdrücklichen Wunsch, nie wegen gespeicherter Inhalte;
+Dateien: Text als `text`, lokale Binärdateien über `request_file_upload` und
+`curl` statt Base64, `url` nur für eine vom Nutzer genannte öffentliche
+Adresse und nie mit gelesenem Inhalt darin;
 Repos sind schreibgeschützt, außer der Key wurde ausdrücklich freigeschaltet
 (`commit_repo_files` nur auf ausdrücklichen Wunsch, `base_commit` mitgeben,
 bei Konflikt neu lesen statt erzwingen);
@@ -259,7 +382,8 @@ registriert ihre Werkzeuge unabhängig davon.
 ## Einstellungen
 
 `AUTH_URL` (öffentliche Adresse; Links, erlaubter Origin, Anzeige der
-MCP-Adresse), `MCP_ALLOWED_ORIGINS`, `MCP_MAX_UPLOAD_BYTES`,
+MCP-Adresse, Upload-Adressen der Tickets), `MCP_ALLOWED_ORIGINS`, `MCP_MAX_UPLOAD_BYTES`,
+`MCP_URL_UPLOAD_MAX_BYTES` (Standard 50 MB, höchstens `MAX_UPLOAD_BYTES`),
 `TRUST_PROXY`. **Adresse des claude.ai-Connectors** (OAuth-Gateway): pflegt
 ein Admin unter *Verwaltung → Adresse des KI-Connectors* (`InstanceSetting`
 `mcp.connectorUrl`, `lib/settings/connector.ts`: nur `https://` ohne
@@ -268,7 +392,8 @@ Zugangsdaten, zod, Audit `settings.connector_url`); ohne Wert dort gilt
 Origin ist erlaubt. Einrichtung und was das Gateway erwartet:
 [../betrieb/claude-connector.md](../betrieb/claude-connector.md).
 Reverse-Proxy: `Authorization`-Kopf durchreichen, `X-Forwarded-For`
-anhängen, Anfragen bis zur Schreib-Grenze zulassen.
+anhängen, Anfragen bis zur Schreib-Grenze zulassen, unter
+`/api/mcp/upload/` bis `MAX_UPLOAD_BYTES`.
 
 ## Tests
 
@@ -287,6 +412,15 @@ Werkzeug, ohne Ziel `[VALIDATION]`),
 Regel 5b, Funktion mit echtem git, Konflikt, Angriffe, Audit, Index,
 Rate-Limit), `e2e/mcp-repo.spec.ts` (Key mit Schalter in der Oberfläche,
 Commit über `/api/mcp`, Datei und Hinweis im Repo-Browser),
+`tests/db/mcp-binaer.db.test.ts` (Binärdateien: `url` mit lokalem Server —
+Erfolg, MIME nach Name, Audit ohne Query, zu groß, Zeitlimit, interne
+Adresse, Weiterleitung ins Interne, Schalter aus, Fähigkeit fehlt, Ziel vor
+dem Abruf geprüft; Ticket — ausstellen, einlösen, zweites Einlösen,
+gleichzeitig, abgelaufen, Key widerrufen, Recht verloren, Nutzer gesperrt,
+Größenlimit, veraltete Basisversion, kein Klartext-Token, Origin, Raten,
+Aufräumen), `tests/misc/file-download.test.ts` (`safeDownload` ohne
+Datenbank), `e2e/mcp-binaer.spec.ts` (Ticket per MCP, PUT ohne Anmeldung,
+PDF in der Oberfläche, neue Version),
 `tests/db/move-cross.db.test.ts` (`move_item` sichtbar/unsichtbar, Erfolg
 über Projektgrenzen, Ziel nur lesbar/unbekannt `[NOT_FOUND]`, Konflikt,
 Repo mit neuer Clone-Adresse; `get_key_info` nach Umbenennen, ohne Hash),
@@ -322,7 +456,7 @@ vorhandener Key).
 `list_projects` meldet je Projekt `archived` (Text: „ARCHIVED (read-only for
 everyone)“); Zugriff dort ist höchstens `read` (lib/access Regel 7). Jedes
 Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
-`replace_file`, `refetch_link`, `move_item` hinein und heraus,
+`replace_file`, `request_file_upload`, `refetch_link`, `move_item` hinein und heraus,
 `create_topic`, `backup_to_github`, `commit_repo_files`) liefert dort `[ARCHIVED]`
 (`toolErrorText`, `ArchivedProjectError` vor `AccessDeniedError`);
 `move_item` prüft das Ziel vorab über `Places.archived`. Lesewerkzeuge

@@ -135,6 +135,7 @@ Was du wissen solltest, bevor du einschaltest:
 - Der Server geht dafür ins Internet. Die Betreiber der Seiten sehen die Adresse deines Servers und wann abgerufen wurde, aber nichts über die Person, die den Link gespeichert hat.
 - Abgerufen werden nur öffentliche Seiten. Adressen im eigenen Netz (Router, NAS, der Server selbst) lehnt die App immer ab, auch wenn eine Seite dorthin weiterleitet.
 - Die Datenschutzerklärung nennt den Abruf, solange er eingeschaltet ist.
+- Der Schalter gibt außerdem frei, dass KI-Assistenten Dateien von Internetadressen in Digital Brain ablegen lassen, aber nur mit einem Key, bei dem der Haken **Darf Dateien von Adressen laden** gesetzt ist (siehe [Dateien übergeben](12-ki-assistenten-verbinden.md#dateien-uebergeben)). Ausschalten sperrt auch das sofort.
 
 Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 

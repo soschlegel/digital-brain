@@ -18,6 +18,9 @@
  *  5b. Zweite enge Ausnahme: per MCP in ein eigenes Repo COMMITTEN — nur
  *     mit eigenem Schalter am Key, wirksam EDITOR am Ort, HOSTED, nicht
  *     archiviert (canCommitToRepo).
+ *  5c. Datei von einer Adresse laden lassen (MCP `url`) — nur mit Schalter
+ *     am Key, eingeschaltetem Abruf fremder Adressen der Instanz und
+ *     WRITE-Scope (canLoadFileFromUrl). Ziel-Rechte wie Regel 5.
  *  6. Transfer-Ablage (persönlich, an keinem Projekt): Web-Sitzung darf
  *     alles mit den eigenen Einträgen; ein API-Key nur nach seinem eigenen
  *     Transfer-Recht (NONE / SEND / READ_SEND), unabhängig von den Scopes.
@@ -271,6 +274,26 @@ export function canCommitToRepo(
 export function keyMayCommitToRepos(actor: Actor): boolean {
   if (actor.kind === "session") return true;
   return actor.repoWrite === true && actor.scopes.some((s) => s.access === "WRITE");
+}
+
+/**
+ * Regel 5c — Datei von einer Adresse laden lassen (MCP `upload_file` /
+ * `replace_file` mit `url`): Der Server holt eine fremde Adresse, die ein
+ * Modell gewählt hat. Das ist ein Abflusskanal — ein durch Prompt-Injection
+ * verleitetes Modell könnte gelesene Inhalte in die Adresse schreiben. Deshalb
+ * nur, wenn ALLE gelten:
+ * - die Instanz ruft überhaupt fremde Adressen ab (Schalter „Zielseiten
+ *   gespeicherter Links abrufen“ in der Verwaltung, `pageFetchEnabled`),
+ * - der Key hat den eigenen Schalter `fileFromUrl` (Standard aus),
+ * - der Key hat irgendwo einen WRITE-Scope (ohne Schreibrecht gibt es
+ *   nichts zu speichern).
+ * Ob am konkreten Ziel geschrieben werden darf, entscheiden wie immer die
+ * Dienste (EDITOR am Ort, Regel 5). Web-Sitzungen haben diesen Weg nicht.
+ */
+export function canLoadFileFromUrl(actor: Actor, instance: { pageFetchEnabled: boolean }): boolean {
+  if (!instance.pageFetchEnabled) return false;
+  if (actor.kind !== "apiKey") return false;
+  return actor.fileFromUrl === true && actor.scopes.some((s) => s.access === "WRITE");
 }
 
 /** Projekte anlegen darf jeder angemeldete Nutzer — nur über Web. */

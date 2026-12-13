@@ -68,7 +68,8 @@ Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast. Zu jedem Ke
 - worauf er zugreifen darf, zum Beispiel „Projekt Garten: Lesen“ oder „Topic Garten / Beete: Schreiben“,
 - sein Transfer-Recht: **aus**, **ablegen** oder **lesen und ablegen**,
 - **Darf Topics anlegen**, wenn du ihm das erlaubt hast,
-- **Darf in Repos schreiben (Commits)**, wenn du ihm das erlaubt hast.
+- **Darf in Repos schreiben (Commits)**, wenn du ihm das erlaubt hast,
+- **Darf Dateien von Adressen laden**, wenn du ihm das erlaubt hast.
 
 Ein Key, der abgelaufen oder widerrufen ist, ist so markiert und funktioniert nicht mehr.
 
@@ -80,7 +81,7 @@ Steht bei einem Zugriff **kein Zugriff mehr**, hast du selbst keinen Zugriff meh
 
 ### Neuen Key anlegen
 
-Die Schritte stehen unter [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#api-key-anlegen). In Kürze: Name, Laufzeit, Zugriff je Projekt oder Topic, bei Bedarf **Darf Topics anlegen** und **Darf in Repos schreiben (Commits)**, Transfer-Recht, **Key anlegen**. Den Key siehst du nur einmal.
+Die Schritte stehen unter [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#api-key-anlegen). In Kürze: Name, Laufzeit, Zugriff je Projekt oder Topic, bei Bedarf **Darf Topics anlegen**, **Darf in Repos schreiben (Commits)** und **Darf Dateien von Adressen laden**, Transfer-Recht, **Key anlegen**. Den Key siehst du nur einmal.
 
 ### Key bearbeiten
 
@@ -91,6 +92,7 @@ Mit **Bearbeiten** neben einem Key änderst du nachträglich:
 - den **Zugriff** je Projekt und Topic: **Lesen**, **Schreiben** oder **—** (kein Zugriff). Die Auswahl ist dieselbe wie beim Anlegen und zeigt den aktuellen Stand,
 - den Haken **Darf Topics anlegen**. Was er bewirkt, steht unter [Topics anlegen lassen](12-ki-assistenten-verbinden.md#topics-anlegen-lassen),
 - den Haken **Darf in Repos schreiben (Commits)**. Was er bewirkt, steht unter [In Repos schreiben lassen](12-ki-assistenten-verbinden.md#in-repos-schreiben-lassen),
+- den Haken **Darf Dateien von Adressen laden**. Was er bewirkt, steht unter [Dateien übergeben](12-ki-assistenten-verbinden.md#dateien-uebergeben),
 - das **Transfer-Recht**.
 
 Drück dann auf **Änderungen speichern**. Wie beim Anlegen braucht der Key mindestens einen Zugriff oder ein Transfer-Recht.
