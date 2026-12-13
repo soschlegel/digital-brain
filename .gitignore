@@ -28,6 +28,8 @@ next-env.d.ts
 
 # Logdatei langer Läufe der KI-Agenten (AGENTS.md)
 .agent-run.log
+# Bilder des Skills „ansehen“ (.claude/skills/ansehen)
+/.agent-bilder/
 
 # Prisma-Client (prisma generate, Prisma 7)
 /lib/generated/

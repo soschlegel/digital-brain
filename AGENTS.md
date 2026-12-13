@@ -18,6 +18,8 @@ Entscheidungen des Eigentümers: [docs/architektur.md](docs/architektur.md).
 - Eingaben an jeder Grenze mit `zod` prüfen.
 - Veröffentlichte Migrationen nie ändern; neue sind rein ergänzend.
 - Kommentare erklären das *Warum*, nicht das Offensichtliche.
+- Keine Formatierer über ganze Dateien. Das Repo ist nicht einheitlich
+  formatiert; nur gezielte Änderungen.
 
 ## Dokumentation
 
@@ -54,6 +56,10 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
   eigenem Branch, eigener Datenbank (`digitalbrain_<paket>`) und eigenem
   Port. Sie pushen und mergen nicht und ändern nichts außerhalb ihres
   Worktrees.
+- Einrichten, Prüfen, Ansehen und Abschließen eines Pakets laufen über die
+  Skills unter `.claude/skills/` (`paket-einrichten`, `paket-pruefen`,
+  `ansehen`, `paket-abschliessen`), nicht von Hand. Beschreibung:
+  [docs/komponenten/agenten-skills.md](docs/komponenten/agenten-skills.md).
 - Geprüft wird nach der Tabelle unter „Prüfungen: was wann läuft“, dazu das
   tatsächliche Verhalten des geänderten Bereichs (Server starten, aufrufen).
   Berichte nennen ehrlich, was geprüft wurde und was nicht.
