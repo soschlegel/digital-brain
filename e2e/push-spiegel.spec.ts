@@ -85,7 +85,7 @@ function withKey(cloneUrl: string, key: string): string {
 
 async function createKey(page: Page, projectName: string): Promise<string> {
   await page.goto("/einstellungen/api-keys");
-  await page.getByLabel("Name").fill(`Push ${uid()}`);
+  await page.getByLabel("Name", { exact: true }).fill(`Push ${uid()}`);
   await page.getByLabel(`Zugriff auf Projekt ${projectName}`).selectOption("WRITE");
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const secret = page.getByTestId("new-api-key");
