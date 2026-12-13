@@ -283,6 +283,7 @@ describe.skipIf(!hasTestDb)("Archivieren (Regel 7)", () => {
       ["create_task", { project: f.project.slug, text: "x" }],
       ["set_task_done", { task_id: f.task.id, done: true }],
       ["upload_file", { project: f.project.slug, name: "x.txt", text: "x" }],
+      ["request_file_upload", { project: f.project.slug, name: "y.pdf" }],
       ["create_link", { project: f.project.slug, url: "https://example.org/c" }],
       ["create_diagram", { project: f.project.slug, title: "d", content: "flowchart TD\n  A" }],
       ["move_item", { type: "note", id: f.note.id, target_project: f.other.slug }],

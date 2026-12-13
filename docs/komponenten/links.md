@@ -161,7 +161,10 @@ Zustand `NEVER` ein, einen je 3 s (`BACKFILL_SPACING_MS`), je Lauf höchstens
 500 und stellt sich dann selbst erneut ein. Ausschalten wirkt sofort: Der
 Worker prüft den Schalter vor jedem Abruf; wartende Jobs enden ohne Abruf
 (Zustand zurück auf `NEVER` bzw. `FETCHED`). Gespeicherter Seitentext bleibt
-erhalten und durchsuchbar. Die Datenschutzerklärung folgt dem Schalter
+erhalten und durchsuchbar. Der Schalter gibt außerdem das Laden von Dateien
+per MCP-Parameter `url` frei (nur zusammen mit der Key-Fähigkeit „Darf
+Dateien von Adressen laden“, [mcp.md](mcp.md#binärdateien)); Ausschalten
+sperrt auch diesen Weg sofort. Die Datenschutzerklärung folgt dem Schalter
 ([rechtliches.md](rechtliches.md)).
 
 **Einreihen** (`lib/bookmarks/fetch.ts`): nach dem COMMIT von Anlegen und

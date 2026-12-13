@@ -93,6 +93,9 @@ false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
 - `GET /api/files/<id>/content[?version=N][&download=1]` — Auslieferung,
   mit `Range` (ein Bereich) → 206.
 - `GET /api/pdfjs/<version>/<pfad>` — Dateien von pdf.js (ohne Anmeldung).
+- `PUT /api/mcp/upload/<token>` — Upload-Adresse eines MCP-Upload-Tickets
+  (ohne Sitzung, das einmalige Token ist die Berechtigung; Rumpf = Inhalt,
+  Grenze `MAX_UPLOAD_BYTES`), Einzelheiten in [mcp.md](mcp.md#binärdateien).
 
 **Sichere Auslieferung:** `inline` nur für Rasterbilder (kein SVG), PDF,
 Audio/Video (mit echtem Typ aus der Endung, z. B. `audio/mpeg`,
@@ -134,8 +137,9 @@ Je Ort und Ordner ist ein Name eindeutig.
 |---|---|---|
 | `listFiles(actor, { projectId, topicId?, folder? })` | VIEWER | `{ files, folders }`; ohne `folder` alle Dateien des Orts |
 | `getFile(actor, fileId)` | VIEWER | inkl. `versions`, `role`, `canEdit` |
-| `createFile(actor, { projectId, topicId?, folder?, name, mimeType?, content, maxBytes? })` | EDITOR | `content`: Buffer, Node- oder Web-Stream; Rechte vor dem Lesen |
-| `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes?, baseVersion? })` | EDITOR | neue Version; `baseVersion` veraltet → `ConflictError` (MCP) |
+| `createFile(actor, { projectId, topicId?, folder?, name, mimeType?, content, maxBytes?, auditDetails? })` | EDITOR | `content`: Buffer, Node- oder Web-Stream — oder eine Funktion, die ihn erst **nach** der Rechte- und Namensprüfung liefert (`ContentSource`; so geht der Abruf einer Adresse erst hinaus, wenn das Ziel stimmt); ein nicht gelesener Strom wird bei einer Absage geschlossen. `auditDetails`: Herkunft für den Audit-Eintrag |
+| `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes?, baseVersion?, auditDetails? })` | EDITOR | neue Version; `baseVersion` veraltet → `ConflictError` (MCP); `content` wie oben |
+| `checkNewFileTarget(actor, { projectId, topicId?, folder?, name })` / `checkReplaceTarget(actor, fileId, { baseVersion, name? })` | EDITOR | dieselben Vorabprüfungen ohne Inhalt (Upload-Tickets) |
 | `renameFile(actor, fileId, name)` | EDITOR | |
 | `moveFile(actor, fileId, { folder?, topicId? })` | EDITOR alt + neu | `topicId: null` = ans Projekt |
 | `deleteFile(actor, fileId)` | EDITOR | samt Versionen, Chunks, unbenutzten Inhalten |
@@ -147,7 +151,16 @@ Transkription an (Ort mit Automatik, nur Audio/Video; Fehler dort lassen
 das Hochladen nie scheitern).
 
 Audit-Aktionen: `file.create`, `file.replace`, `file.rename`, `file.move`,
-`file.delete`. Echtzeit-Ereignisse (in der Transaktion): `file.created`,
+`file.delete`, `file.upload_ticket` (Upload-Adresse für MCP ausgestellt).
+Über MCP hochgeladene Dateien tragen die Herkunft in den Details:
+`source: "url"` mit Adresse ohne Query ([mcp.md](mcp.md#binärdateien)) bzw.
+`via: "upload_ticket"` mit Ticket-Id.
+
+**Binärdateien per MCP** ([mcp.md](mcp.md#binärdateien)):
+`lib/content/url-upload.ts` (der Server lädt eine Datei von einer
+öffentlichen `https://`-Adresse, Regel 5c) und
+`lib/content/upload-tickets.ts` (einmalige Upload-Adresse, der Client lädt
+per `PUT` hoch). Beide speichern über `createFile`/`replaceFile`. Echtzeit-Ereignisse (in der Transaktion): `file.created`,
 `file.updated` (neue Version, umbenannt), `file.moved` (bei Ortswechsel alter
 und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 
@@ -157,11 +170,14 @@ erkannte Termine; gescannte PDFs und Fotos liest Tesseract
 ([erstauswertung.md](erstauswertung.md)). `FileOcr` hängt per Kaskade an
 der Datei.
 
-**Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB).
-Reverse-Proxy-Limit entsprechend setzen.
+**Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB, gilt
+auch für Upload-Tickets), `MCP_URL_UPLOAD_MAX_BYTES` (Laden von Adressen
+per MCP, Standard 50 MB, höchstens `MAX_UPLOAD_BYTES`).
+Reverse-Proxy-Limit entsprechend setzen (auch für `/api/mcp/upload/`).
 
 **Tests:** `tests/db/content-rag.db.test.ts` (Ablage, Versionen,
-Verweiszählung), `tests/rag/search-pure.test.ts` (Namen, Ordner,
+Verweiszählung), `tests/db/mcp-binaer.db.test.ts` (Laden von Adressen,
+Upload-Tickets), `tests/rag/search-pure.test.ts` (Namen, Ordner,
 Inline-Liste, Content-Disposition), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
 `e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung),
 `e2e/pdf.spec.ts` (Betrachter am Desktop und im Mobilprofil: Canvas-Pixel,

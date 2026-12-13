@@ -22,6 +22,7 @@ bei ihren Bereichen:
 | Git nur mit Argumentlisten, Spiegel nur `https://` zu öffentlichen Adressen | [git.md](git.md) |
 | Links: Abruf der Zielseiten nur eingeschaltet, nur öffentliche Adressen (SSRF-Schutz), Seitentext nie als HTML | [unten](#ausgehende-abrufe-von-zielseiten), [links.md](links.md#zielseiten-abrufen) |
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
+| MCP-Binärdateien: Upload-Adresse ohne Anmeldung nur mit einmaligem Token (nur Hash gespeichert, 10 min, atomar eingelöst, immer dieselbe 404, Fehlversuche begrenzt, Akteur frisch aus dem Key); Laden von Adressen nur mit Zielseiten-Schalter **und** Key-Fähigkeit, SSRF-Schutz wie beim Link-Abruf | [unten](#binärdateien-per-mcp), [mcp.md](mcp.md#binärdateien) |
 | KI-Endpunkte: nur Admin, Heimnetz-Adressen bewusst erlaubt, Schlüssel verschlüsselt, keine Werkzeuge fürs Modell, Ausgabe nie als HTML | [unten](#ausgehende-anfragen-an-ki-endpunkte), [llm.md](llm.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
 | Öffentliche Teilen-Links: Standard aus, Token nur als Hash, immer dieselbe 404, enger Lesepfad, Passwort mit Ratenbegrenzung, Dateien nur nach aktuellem Text, kein Referrer, `noindex` | [unten](#öffentliche-teilen-links), [teilen-links.md](teilen-links.md) |
@@ -163,6 +164,36 @@ Adressen `oauth2.googleapis.com` und `www.googleapis.com/calendar/v3` auf
 (Zeitlimit, keine Weiterleitungen). Die Ausnahme für den Test-Schein-Server
 (`GOOGLE_CALENDAR_TEST_BASE_URL`) wirkt nur mit einer `_e2e`/`_test`-Datenbank
 und nur für localhost.
+
+## Binärdateien per MCP
+
+**Laden von Adressen** (`url` bei `upload_file`/`replace_file`): Hier
+verbindet sich der **Server-Prozess** (nicht der Worker) mit einer Adresse,
+die ein KI-Assistent nennt. Freigabe nur, wenn der Zielseiten-Schalter an ist
+**und** der Key die Fähigkeit „Darf Dateien von Adressen laden“ hat (Regel
+5c, [rechte.md](rechte.md)) — ein Modell, das fremde Adressen aufruft, ist
+ein möglicher Abflusskanal für Gelesenes. `safeDownload` nutzt denselben
+Kern wie oben (`openSafeResponse`): alle Prüfungen der Tabelle, aber **nur
+`https://`** (auch für Weiterleitungen), beliebige Inhaltstypen,
+`Accept-Encoding: identity`, 45 s gesamt und `MCP_URL_UPLOAD_MAX_BYTES`
+(Standard 50 MB, höchstens `MAX_UPLOAD_BYTES`) entpackt, Abbruch beim Lesen.
+Der `Content-Type` der Gegenseite bestimmt nicht die Auslieferung (MIME-Typ
+nach Dateiname). Rechte, Ziel und `base_version` werden **vor** dem Abruf
+geprüft; Anfragegrenze 20 je 10 min und Key. Das AuditLog hält Ursprung und
+Pfad fest, die Query nur als Länge (Signaturen sind Zugangsdaten).
+
+**Upload-Adresse** (`PUT /api/mcp/upload/<token>`): der einzige schreibende
+Eingang ohne Sitzung und ohne Bearer. Das Token (32 Zufallsbytes) ist die
+Berechtigung: nur sein SHA-256 liegt in der Datenbank, nie im Log; gültig
+10 Minuten, genau einmal (bedingtes `UPDATE`); unbekannt, abgelaufen oder
+benutzt ergibt dieselbe 404, nach 20 Fehlschlägen in 10 min je Absender
+ohne Datenbankzugriff. Der Akteur entsteht beim Einlösen neu aus dem Key
+(Widerruf, Ablauf, gesperrter Nutzer, geänderte Scopes greifen sofort); das
+Ziel prüft `lib/access` wie bei jedem Upload. Kein Cookie wird gelesen, ein
+fremder `Origin` ergibt 403. Größe hart bei `MAX_UPLOAD_BYTES`, Antwort
+`no-store`, `nosniff`, `no-referrer`. Wer die Adresse sieht (z. B. im
+Verlauf des Assistenten), kann sie bis zum Einlösen nutzen — deshalb kurze
+Frist und Einmaligkeit.
 
 ## Push-Mitteilungen (Erinnerungen)
 

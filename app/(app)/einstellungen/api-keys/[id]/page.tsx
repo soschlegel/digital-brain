@@ -71,6 +71,7 @@ export default async function EditApiKeyPage({ params }: { params: Promise<{ id:
             transfer={key.transferAccess}
             topicCreate={key.topicCreate}
             repoWrite={key.repoWrite}
+            fileFromUrl={key.fileFromUrl}
           />
         )}
       </section>

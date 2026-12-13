@@ -59,7 +59,8 @@ entfernt.
 | `MAX_DROP_TOTAL_BYTES` | `2147483648` (2 GB) | Summe aller Transfer-Dateien je Nutzer. |
 | `MCP_CONNECTOR_URL` | leer | Öffentliche Adresse des OAuth-Gateways für den claude.ai-Connector (nur `https://`). Rückfall, wenn in der App unter **Verwaltung → Adresse des KI-Connectors** nichts eingetragen ist ([claude-connector.md](claude-connector.md)). |
 | `MCP_ALLOWED_ORIGINS` | leer | Weitere erlaubte `Origin`-Angaben für `/api/mcp`, kommagetrennt. Anfragen ohne `Origin` (Claude Code) sind immer erlaubt. |
-| `MCP_MAX_UPLOAD_BYTES` | `10485760` (10 MB) | Größte Datei je Upload über MCP, höchstens `MAX_UPLOAD_BYTES`. Anfragen an `/api/mcp` sind dann bis rund 4/3 davon plus 1 MB groß. |
+| `MCP_MAX_UPLOAD_BYTES` | `10485760` (10 MB) | Größte Datei je Upload über MCP, höchstens `MAX_UPLOAD_BYTES`. Anfragen an `/api/mcp` sind dann bis rund 4/3 davon plus 1 MB groß. Gilt nicht für die einmalige Upload-Adresse `/api/mcp/upload/…` (Grenze dort `MAX_UPLOAD_BYTES`). |
+| `MCP_URL_UPLOAD_MAX_BYTES` | `52428800` (50 MB) | Größte Datei, die der Server über den MCP-Parameter `url` von einer öffentlichen https-Adresse lädt, höchstens `MAX_UPLOAD_BYTES`. Zeitlimit fest 45 s. Wirkt nur, wenn **Zielseiten gespeicherter Links abrufen** an ist und der Key die Fähigkeit „Darf Dateien von Adressen laden“ hat. |
 | `BACKUP_KEEP_DAYS` | `30` | Dumps, die älter sind, löscht der Dienst `backup` nach jedem erfolgreichen Dump. |
 | `BACKUP_EVERY_HOURS` | `24` | Abstand der regelmäßigen Dumps, gezählt ab Start des Dienstes. `0` = nur beim Start und vor Migrationen. |
 | `BACKUP_BEFORE_MIGRATE` | `true` | Stehen Migrationen an, fordert die App vorher einen Dump an und wartet darauf. `false` = ohne Dump migrieren. |

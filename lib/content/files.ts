@@ -42,6 +42,27 @@ import {
 
 const id = z.string().min(1).max(100);
 
+/**
+ * Inhalt eines Uploads: direkt oder als Funktion, die ihn erst NACH der
+ * Rechteprüfung beschafft — so geht etwa der Abruf einer fremden Adresse
+ * (MCP `url`, ./url-upload.ts) erst hinaus, wenn das Ziel beschreibbar ist.
+ */
+export type ContentSource = BlobSource | (() => Promise<BlobSource>);
+
+async function resolveSource(content: ContentSource): Promise<BlobSource> {
+  return typeof content === "function" ? content() : content;
+}
+
+/** Ein schon geöffneter Datenstrom wird geschlossen, wenn er nicht gelesen wird (Rechte, Name). */
+function dropSource(content: ContentSource): void {
+  if (typeof content === "function" || Buffer.isBuffer(content) || content instanceof Uint8Array) return;
+  if ("destroy" in content) content.destroy();
+  else void content.cancel().catch(() => undefined);
+}
+
+/** Zusätzliche Audit-Angaben zur Herkunft eines Uploads (Adresse, Upload-Ticket). */
+export type AuditExtra = Record<string, string | number | boolean | null>;
+
 const FILE_CONFLICT = "Die Datei wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.";
 
 export type FileSummary = Pick<FileEntry, "id" | "projectId" | "topicId" | "name" | "folder" | "mimeType" | "size" | "version" | "createdAt" | "updatedAt">;
@@ -65,10 +86,12 @@ export type CreateFileInput = {
   name: string;
   /** Vom Client gemeldeter Typ — nur Rückfall, maßgeblich ist die Endung. */
   mimeType?: string | null;
-  /** Inhalt als Buffer, Node- oder Web-Stream. */
-  content: BlobSource;
+  /** Inhalt als Buffer, Node- oder Web-Stream — oder Funktion, die ihn nach der Rechteprüfung liefert. */
+  content: ContentSource;
   /** Abweichendes Größenlimit (Standard MAX_UPLOAD_BYTES). */
   maxBytes?: number;
+  /** Zusätzliche Angaben für den AuditLog-Eintrag (Herkunft, z. B. Adresse oder Upload-Ticket). */
+  auditDetails?: AuditExtra;
 };
 
 async function loadFileOr404(fileId: string, db: Db = prisma) {
@@ -135,6 +158,38 @@ export async function getFile(actor: Actor, fileId: string): Promise<FileDetail>
 }
 
 /**
+ * Vorabprüfung für eine NEUE Datei ohne Inhalt (Upload-Ticket, MCP
+ * `request_file_upload`): dieselben Prüfungen wie `createFile` vor dem Lesen
+ * — EDITOR am Ort, gültiger Name/Ordner, Name im Ordner frei. Liefert die
+ * normalisierten Werte. `createFile` prüft beim Einlösen alles erneut.
+ */
+export async function checkNewFileTarget(
+  actor: Actor,
+  input: { projectId: string; topicId?: string | null; folder?: string; name: string },
+): Promise<{ projectId: string; topicId: string | null; folder: string; name: string }> {
+  const projectId = id.parse(input.projectId);
+  const topicId = input.topicId ? id.parse(input.topicId) : null;
+  const folder = normalizeFolder(input.folder);
+  const name = normalizeFileName(input.name);
+  await requireContentRole(actor, { projectId, topicId }, "EDITOR");
+  await assertNameFree(prisma, { projectId, topicId, folder }, name);
+  return { projectId, topicId, folder, name };
+}
+
+/**
+ * Vorabprüfung für eine neue VERSION ohne Inhalt: EDITOR an der Datei,
+ * `baseVersion` aktuell (sonst ConflictError), neuer Name frei.
+ * `replaceFile` prüft beim Einlösen alles erneut (unter Zeilensperre).
+ */
+export async function checkReplaceTarget(actor: Actor, fileId: string, input: { baseVersion: number; name?: string }): Promise<{ file: FileEntry; name: string | null }> {
+  const { file } = await requireFile(actor, fileId, "EDITOR");
+  if (input.baseVersion !== file.version) throw new ConflictError(FILE_CONFLICT);
+  const name = input.name ? normalizeFileName(input.name) : null;
+  if (name && name !== file.name) await assertNameFree(prisma, file, name, file.id);
+  return { file, name };
+}
+
+/**
  * Legt eine Datei an (Version 1). Rechte werden VOR dem Lesen des Inhalts
  * geprüft; der Inhalt wird gestreamt (Größenlimit), gehasht und atomar
  * abgelegt.
@@ -144,11 +199,16 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
   const topicId = input.topicId ? id.parse(input.topicId) : null;
   const folder = normalizeFolder(input.folder);
   const name = normalizeFileName(input.name);
-  await requireContentRole(actor, { projectId, topicId }, "EDITOR");
-  await assertNameFree(prisma, { projectId, topicId, folder }, name);
+  try {
+    await requireContentRole(actor, { projectId, topicId }, "EDITOR");
+    await assertNameFree(prisma, { projectId, topicId, folder }, name);
+  } catch (err) {
+    dropSource(input.content);
+    throw err;
+  }
   const mimeType = guessMimeType(name, input.mimeType);
 
-  const staged = await stageBlob(input.content, input.maxBytes ?? maxUploadBytes());
+  const staged = await stageBlob(await resolveSource(input.content), input.maxBytes ?? maxUploadBytes());
   let file: FileEntry;
   try {
     file = await withBlob(staged, async (tx) => {
@@ -159,7 +219,7 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
       await tx.fileVersion.create({
         data: { fileId: f.id, version: 1, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
       });
-      await audit({ actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size } }, tx);
+      await audit({ actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size, ...input.auditDetails } }, tx);
       await publish("file.created", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version: f.version }, tx);
       return f;
     });
@@ -195,20 +255,29 @@ export async function replaceFile(
   actor: Actor,
   fileId: string,
   input: {
-    content: BlobSource;
+    content: ContentSource;
     name?: string;
     mimeType?: string | null;
     maxBytes?: number;
     /** Version, auf der die Änderung beruht (z. B. MCP); ist die Datei weiter → ConflictError. */
     baseVersion?: number;
+    /** Zusätzliche Angaben für den AuditLog-Eintrag (Herkunft). */
+    auditDetails?: AuditExtra;
   },
 ): Promise<FileEntry> {
-  const { file } = await requireFile(actor, fileId, "EDITOR");
-  if (input.baseVersion !== undefined && input.baseVersion !== file.version) throw new ConflictError(FILE_CONFLICT);
-  const name = input.name ? normalizeFileName(input.name) : file.name;
-  if (name !== file.name) await assertNameFree(prisma, file, name, file.id);
+  let file: FileEntry;
+  let name: string;
+  try {
+    ({ file } = await requireFile(actor, fileId, "EDITOR"));
+    if (input.baseVersion !== undefined && input.baseVersion !== file.version) throw new ConflictError(FILE_CONFLICT);
+    name = input.name ? normalizeFileName(input.name) : file.name;
+    if (name !== file.name) await assertNameFree(prisma, file, name, file.id);
+  } catch (err) {
+    dropSource(input.content);
+    throw err;
+  }
   const mimeType = guessMimeType(name, input.mimeType ?? file.mimeType);
-  const staged = await stageBlob(input.content, input.maxBytes ?? maxUploadBytes());
+  const staged = await stageBlob(await resolveSource(input.content), input.maxBytes ?? maxUploadBytes());
   let updated: FileEntry;
   try {
     updated = await withBlob(staged, async (tx) => {
@@ -223,7 +292,7 @@ export async function replaceFile(
       await tx.fileVersion.create({
         data: { fileId: file.id, version, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
       });
-      await audit({ actor, action: "file.replace", ...auditBase(f), details: { version, name, size: staged.size } }, tx);
+      await audit({ actor, action: "file.replace", ...auditBase(f), details: { version, name, size: staged.size, ...input.auditDetails } }, tx);
       await publish("file.updated", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version }, tx);
       return f;
     });

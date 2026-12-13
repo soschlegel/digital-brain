@@ -48,6 +48,11 @@ function repoWriteFromForm(form: FormData): boolean {
   return field(form, "repoWrite") === "on";
 }
 
+/** Checkbox `fileFromUrl`: fehlt im Formular = aus. */
+function fileFromUrlFromForm(form: FormData): boolean {
+  return field(form, "fileFromUrl") === "on";
+}
+
 export async function createApiKeyAction(_s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const actor = await requireActor();
@@ -58,6 +63,7 @@ export async function createApiKeyAction(_s: ActionState, form: FormData): Promi
       transferAccess: transferFromForm(form),
       topicCreate: topicCreateFromForm(form),
       repoWrite: repoWriteFromForm(form),
+      fileFromUrl: fileFromUrlFromForm(form),
     });
     return { secret: key.secret, message: "Key angelegt." };
   });
@@ -80,6 +86,7 @@ export async function updateApiKeyAction(keyId: string, _s: ActionState, form: F
       transferAccess: transferFromForm(form),
       topicCreate: topicCreateFromForm(form),
       repoWrite: repoWriteFromForm(form),
+      fileFromUrl: fileFromUrlFromForm(form),
     });
   });
   revalidatePath("/einstellungen/api-keys");
