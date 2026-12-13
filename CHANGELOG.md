@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-13.2 — KI-Assistenten legen PDFs, Bilder und Office-Dateien ab
+## 2026-12-13.2 — KI-Assistenten legen PDFs, Bilder und Office-Dateien ab ([#110](https://github.com/soschlegel/digital-brain/pull/110))
 
 - **Neu: Dateien übergeben, ohne dass sie durch das Sprachmodell gehen.**
   Bisher konnte ein KI-Assistent Dateien nur als Text oder base64 ablegen,
