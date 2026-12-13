@@ -44,6 +44,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
 | Anwender-Hilfe, Kontextlinks und „Was ist neu?“, Screenshots | [hilfe.md](hilfe.md) | fertig |
 | Einstieg für Entwickler (neue Inhaltsart, MCP-Werkzeug, Quellart) | [entwickeln.md](entwickeln.md) | Anleitung |
+| Skills für den Paket-Ablauf der KI-Agenten (einrichten, prüfen, ansehen, abschließen) | [agenten-skills.md](agenten-skills.md) | fertig |
 
 ## Andockstellen für die Fachbereiche
 
