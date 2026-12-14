@@ -20,14 +20,26 @@ export function auditData(input: AuditInput): Prisma.AuditLogUncheckedCreateInpu
   return {
     userId: a?.userId ?? null,
     apiKeyId: a?.kind === "apiKey" ? a.apiKeyId : null,
-    channel: a === null ? "SYSTEM" : a.kind === "apiKey" ? "API_KEY" : "WEB",
+    channel: a === null ? "SYSTEM" : a.kind === "apiKey" ? "API_KEY" : a.kind === "repoToken" ? "REPO_TOKEN" : "WEB",
     action: input.action,
     entityType: input.entityType,
     entityId: input.entityId,
     projectId: input.projectId ?? null,
     topicId: input.topicId ?? null,
-    details: input.details,
+    details: a?.kind === "repoToken" ? withRepoToken(input.details, a) : input.details,
   };
+}
+
+/**
+ * Handelt ein Repo-Token, steht es in jedem Eintrag (`details.repoToken`:
+ * Id, Name, Anzeige-Präfix — nie das Geheimnis). Es gibt keine eigene Spalte
+ * wie `apiKeyId`; so bleibt „über Repo-Token <Name>“ trotzdem erkennbar.
+ */
+function withRepoToken(details: Prisma.InputJsonValue | undefined, a: Extract<Actor, { kind: "repoToken" }>): Prisma.InputJsonValue {
+  const repoToken = { id: a.repoTokenId, name: a.tokenName, prefix: a.tokenPrefix };
+  if (details === undefined) return { repoToken };
+  if (typeof details === "object" && details !== null && !Array.isArray(details)) return { ...(details as Record<string, Prisma.InputJsonValue>), repoToken };
+  return { value: details, repoToken };
 }
 
 /**

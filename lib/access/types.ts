@@ -8,11 +8,34 @@ export type KeyScope =
   | { projectId?: undefined; topicId: string; access: ScopeAccess };
 
 /**
- * Wer handelt? Entweder eine Web-Sitzung oder ein API-Key (MCP, Git-HTTP).
+ * Repo-Zugriffstoken (Regel 9 in rules.ts): handelt als die Person, die es
+ * angelegt hat, aber NUR für Git über HTTPS an genau einem Repo. Eine eigene
+ * Akteur-Art statt eines API-Keys mit Sonderform, damit jede Regel, die nicht
+ * ausdrücklich danach fragt, es wie einen Fremden behandelt (wirksame Rolle
+ * überall NONE, alle „nur Web-Sitzung“-Regeln lehnen ab).
+ */
+export type RepoTokenActor = {
+  kind: "repoToken";
+  userId: string;
+  userRole: UserRole;
+  repoTokenId: string;
+  /** Das einzige Repo, für das das Token gilt. */
+  repoId: string;
+  /** READ → höchstens clone/fetch, WRITE → auch push. */
+  access: ScopeAccess;
+  /** Name und Anzeige-Präfix — nur für AuditLog und Meldungen, nie das Geheimnis. */
+  tokenName: string;
+  tokenPrefix: string;
+};
+
+/**
+ * Wer handelt? Eine Web-Sitzung, ein API-Key (MCP, Git-HTTP) oder ein
+ * Repo-Zugriffstoken (nur Git-HTTP an einem Repo).
  * Jede Rechteentscheidung bekommt einen Akteur — nie eine nackte userId.
  */
 export type Actor =
   | { kind: "session"; userId: string; userRole: UserRole }
+  | RepoTokenActor
   | {
       kind: "apiKey";
       userId: string;

@@ -4,8 +4,16 @@
 Git-HTTP, WebSocket und Suche fragen hier.
 
 **Akteur** (`Actor`, `lib/access/types.ts`): Web-Sitzung
-(`{ kind: "session", userId, userRole }`) oder API-Key
-(`{ kind: "apiKey", userId, userRole, apiKeyId, scopes }`).
+(`{ kind: "session", userId, userRole }`), API-Key
+(`{ kind: "apiKey", userId, userRole, apiKeyId, scopes }`) oder
+Repo-Zugriffstoken (`{ kind: "repoToken", userId, userRole, repoTokenId,
+repoId, access, tokenName, tokenPrefix }`, Regel 9). Das Token ist bewusst
+eine **eigene Akteur-Art** und kein API-Key mit Sonderform: Jede Regel, die
+nicht ausdrücklich nach ihm fragt, behandelt es wie einen Fremden —
+`keyProjectCap`/`keyTopicCap` liefern `NONE`, alle „nur Web-Sitzung“-Regeln
+lehnen ab, Prüfungen auf `kind === "apiKey"` (Scopes, Schalter, Transfer)
+greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
+`kind === "apiKey"` erben lassen (MCP, Upload-Tickets, Werkzeuglisten).
 
 **Regeln** (reine Funktionen, `lib/access/rules.ts`), Rollen
 `NONE < VIEWER < EDITOR < MANAGER`:
@@ -94,6 +102,26 @@ Git-HTTP, WebSocket und Suche fragen hier.
      `requirePublicShareManager`): der Ersteller, solange er den Ort lesen
      darf, und wer den Ort verwaltet (`MANAGER`). Nur Web-Sitzung; auch im
      Archiv (Widerrufen verringert, was öffentlich ist).
+9. **Repo-Zugriffstokens** ([git.md](git.md#zugriffstokens)): Akteur
+   `repoToken`, nur Git über HTTPS an **einem** Repo.
+   - **Wirksam** (`repoTokenRole`, über `gitRepoRole` und
+     `requireGitRepoRole`): Minimum aus Token-Recht (`READ`→`VIEWER`,
+     `WRITE`→`EDITOR`, Spiegel immer `VIEWER`), der Rolle des Erstellers als
+     Person am Ort des Repos (Regeln 1–4 — privat also wie für ihn selbst, ein
+     Admin gewinnt nichts) und Regel 7. Jedes andere Repo: `NONE` → 404 wie
+     unsichtbar. Bei jedem Aufruf frisch: Rolle entzogen, gesperrt,
+     archiviert wirkt sofort.
+   - **Überall sonst** `NONE` bzw. abgelehnt: keine Orte (`listVisibleProjects`
+     liefert nichts, `readableScope` leer), kein MCP (`actorFromApiKey` kennt
+     `dbr_` nicht), keine Ausnahmen 5a–5c, kein Transfer, kein Export, keine
+     Verwaltung, kein Commit über die App.
+   - **Anlegen** (`canCreateRepoToken`, `requireRepoTokenCreator`): nur
+     Web-Sitzung; Lese-Token ab `VIEWER`, Schreib-Token ab `EDITOR` (also nicht
+     im Archiv, nicht für Spiegel).
+   - **Verwalten** (`canManageRepoToken`, `canManageAllRepoTokens`,
+     `repoTokenAccess`, `filterManageableRepoTokens`): eigene Tokens, solange
+     man das Repo lesen darf; alle Tokens des Repos, wer den Ort verwaltet
+     (`MANAGER`) — Abstufung wie Regel 8. Nur Web-Sitzung, auch im Archiv.
 
 Festlegungen darüber hinaus:
 - Topics anlegen/löschen ist Projektverwaltung (Projekt-`MANAGER`).
@@ -215,6 +243,8 @@ seiner eingetragenen Rolle (oder keine).
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
 | Notiz bzw. Link öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
 | Öffentliche Links eines Orts ansehen und widerrufen (eigene immer) | — | eigene | ja | ja |
+| Zugriffstoken für ein Repo anlegen (nur Web): Lesen / Schreiben | ja / — | ja / ja | ja / ja | ja / ja |
+| Zugriffstokens eines Repos ansehen und widerrufen (eigene immer, nie Klartext) | eigene | eigene | ja | ja |
 | Projekt privat schalten / wieder öffnen | — | — | nur Eigentümer | — |
 | Privates Projekt ohne Einblick sehen (Name, Eigentümer, Datum) und löschen | — | — | — | ja (auch privat) |
 
@@ -267,7 +297,7 @@ Einstellungen ansehen, wiederherstellen, löschen (`deleteProject` mit
 | Server Actions | wie Seiten | in den Diensten (`lib/<bereich>/service.ts`) |
 | Route-Handler `/api/…` | Sitzung bzw. API-Key | in den Diensten bzw. `require…`-Helfern |
 | MCP `/api/mcp` | `actorFromApiKey` je Anfrage | Werkzeugliste nach wirksamem `EDITOR`, Ziel in den Diensten |
-| Git `/git/…` | Basic-Auth mit API-Key | Lesen ab `VIEWER`, Push ab `EDITOR` ([git.md](git.md)) |
+| Git `/git/…` | Basic-Auth mit API-Key bzw. Zugriffstoken (`dbr_…`, `actorFromRepoToken`) | `requireGitRepoRole`: Lesen ab `VIEWER`, Push ab `EDITOR`; Token nur am eigenen Repo (Regel 9, [git.md](git.md)) |
 | WebSocket `/api/ws` | Sitzungs-Cookie (volle Sitzung inkl. MFA) | Ereignisse nur an Verbindungen mit Leserecht ([server-worker-ereignisse.md](server-worker-ereignisse.md)) |
 | Suche | Sitzung bzw. API-Key | `readableScope` direkt im SQL beider Abfragen ([rag-suche.md](rag-suche.md)) |
 
@@ -294,4 +324,5 @@ Topic/Projekt, Spiegel, Archiv, fremd/privat) `tests/db/mcp-repo-write.db.test.t
 Push-Ziel (Regeln, Leser/Bearbeiter/Verwalter/fremd/API-Key/privat,
 Rechteverlust der einrichtenden Person, Archiv) `tests/git/push-mirror.test.ts`,
 `tests/db/git-push-mirror.db.test.ts`;
-öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`.
+öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`;
+Repo-Zugriffstokens (Regel 9, Ablehnung überall sonst) `tests/access/repo-tokens.test.ts`, `tests/db/repo-tokens.db.test.ts`, `e2e/repo-tokens.spec.ts`.

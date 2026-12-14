@@ -6,14 +6,17 @@
  *   git-receive-pack`, `POST git-upload-pack`, `POST git-receive-pack`.
  *   Alles andere (dumme Dateizugriffe auf objects/, HEAD …) → 404.
  * - Anmeldung: HTTP Basic, Benutzername beliebig, Passwort = API-Key
- *   (`actorFromApiKey`). Ohne oder mit falschem Key 401 mit
- *   `WWW-Authenticate: Basic`. Fehlversuche je Adresse begrenzt
- *   (auth-limit.ts). Sitzungs-Cookies zählen hier nicht (kein CSRF), MFA
- *   betrifft API-Keys nicht.
- * - Rechte über lib/access: clone/fetch braucht Leserecht (VIEWER; Key READ
- *   genügt), push Schreibrecht (EDITOR; Key WRITE) und ein eigenes Repo
- *   (HOSTED) — Spiegel lehnen Push mit klarer Meldung ab. Ein unsichtbares
- *   Repo antwortet wie ein nicht vorhandenes (404).
+ *   (`actorFromApiKey`) oder — beginnt es mit `dbr_` — Zugriffstoken genau
+ *   dieses Repos (`actorFromRepoToken`, lib/git/repo-tokens.ts). Ohne oder
+ *   mit falschem Key/Token 401 mit `WWW-Authenticate: Basic`. Fehlversuche je
+ *   Adresse begrenzt (auth-limit.ts). Sitzungs-Cookies zählen hier nicht
+ *   (kein CSRF), MFA betrifft API-Keys und Tokens nicht.
+ * - Rechte über lib/access (`requireGitRepoRole`): clone/fetch braucht
+ *   Leserecht (VIEWER; Key READ bzw. Token „Lesen“ genügt), push
+ *   Schreibrecht (EDITOR; Key WRITE bzw. Token „Schreiben“) und ein eigenes
+ *   Repo (HOSTED) — Spiegel lehnen Push mit klarer Meldung ab. Ein
+ *   unsichtbares Repo antwortet wie ein nicht vorhandenes (404), ebenso jedes
+ *   Repo außer dem eines Tokens.
  * - Ausgeführt wird `git http-backend` (CGI) per spawn; der Pfad zum Repo
  *   entsteht nur aus der Datenbank-Id. Anfrage-Body wird durchgereicht
  *   (auch gzip — http-backend entpackt selbst), Antwort gestreamt.
@@ -24,10 +27,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Repo } from "@/lib/generated/prisma/client";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireGitRepoRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { positiveIntFromEnv, positiveNumberFromEnv } from "@/lib/env-number";
 import { actorFromApiKey } from "@/lib/auth/api-keys";
+import { looksLikeRepoToken } from "@/lib/auth/repo-token-format";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -38,6 +42,7 @@ import { parseCgiHead, pktLine, PKT_FLUSH } from "./cgi";
 import { spawnGit, type GitConfig } from "./exec";
 import { repoGitDir, reposRoot } from "./paths";
 import { requestPushMirror } from "./push-mirror";
+import { actorFromRepoToken } from "./repo-tokens";
 import { headBranch, listRefs, repoExists, setHeadBranch } from "./repo-git";
 
 export type GitHttpHandler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
@@ -151,21 +156,26 @@ export const handleGitHttp: GitHttpHandler = async (req, res) => {
   if (blocked > 0) {
     return plain(res, 429, "Zu viele fehlgeschlagene Anmeldungen. Bitte später erneut versuchen.", { "Retry-After": String(Math.ceil(blocked / 1000)) });
   }
-  const key = basicPassword(req.headers.authorization);
-  if (!key) return plain(res, 401, "Anmeldung erforderlich: Benutzername beliebig, Passwort = API-Key.", { "WWW-Authenticate": REALM });
-  const actor = await actorFromApiKey(key);
+  const secret = basicPassword(req.headers.authorization);
+  if (!secret) return plain(res, 401, "Anmeldung erforderlich: Benutzername beliebig, Passwort = API-Key oder Zugriffstoken des Repos.", { "WWW-Authenticate": REALM });
+  // `dbr_…` = Repo-Zugriffstoken (Regel 9), alles andere wie bisher API-Key.
+  // Ein Token geht nie an actorFromApiKey und umgekehrt.
+  const viaToken = looksLikeRepoToken(secret);
+  const actor: Actor | null = viaToken ? await actorFromRepoToken(secret) : await actorFromApiKey(secret);
   if (!actor) {
     limiter.fail(ip);
-    return plain(res, 401, "API-Key ungültig, abgelaufen oder widerrufen.", { "WWW-Authenticate": REALM });
+    return plain(res, 401, viaToken ? "Zugriffstoken ungültig, abgelaufen oder widerrufen." : "API-Key ungültig, abgelaufen oder widerrufen.", { "WWW-Authenticate": REALM });
   }
   limiter.succeed(ip);
 
-  // Repo und Rechte (unsichtbar = nicht vorhanden)
+  // Repo und Rechte (unsichtbar = nicht vorhanden; ein Token eines anderen
+  // Repos sieht hier nichts — dieselbe 404 wie bei einem unsichtbaren Repo).
   const project = await prisma.project.findUnique({ where: { slug: route.projectSlug }, select: { id: true } });
   const repo = project ? await prisma.repo.findUnique({ where: { projectId_slug: { projectId: project.id, slug: route.repoSlug } } }) : null;
   if (!repo) return plain(res, 404, "Repository nicht gefunden.");
+  const gitRef = { id: repo.id, projectId: repo.projectId, topicId: repo.topicId, kind: repo.kind };
   try {
-    await requireContentRole(actor, { projectId: repo.projectId, topicId: repo.topicId }, "VIEWER");
+    await requireGitRepoRole(actor, gitRef, "VIEWER");
   } catch (err) {
     if (err instanceof NotFoundError || err instanceof AccessDeniedError) return plain(res, 404, "Repository nicht gefunden.");
     throw err;
@@ -176,12 +186,18 @@ export const handleGitHttp: GitHttpHandler = async (req, res) => {
       return denyPush(res, route, "Dieses Repo ist ein Spiegel und schreibgeschützt. Bitte in die Quelle pushen.");
     }
     try {
-      await requireContentRole(actor, { projectId: repo.projectId, topicId: repo.topicId }, "EDITOR");
+      await requireGitRepoRole(actor, gitRef, "EDITOR");
     } catch (err) {
       // Archiviertes Projekt (lib/access Regel 7): klare Meldung im git-Client.
       if (err instanceof ArchivedProjectError) return denyPush(res, route, err.message);
       if (err instanceof AccessDeniedError || err instanceof NotFoundError) {
-        return denyPush(res, route, "Kein Schreibrecht: Push braucht einen API-Key mit WRITE-Zugriff und mindestens die Rolle Bearbeiten.");
+        return denyPush(
+          res,
+          route,
+          viaToken
+            ? "Kein Schreibrecht: Push braucht ein Zugriffstoken mit Recht „Schreiben“ und mindestens die Rolle Bearbeiten."
+            : "Kein Schreibrecht: Push braucht einen API-Key mit WRITE-Zugriff und mindestens die Rolle Bearbeiten.",
+        );
       }
       throw err;
     }

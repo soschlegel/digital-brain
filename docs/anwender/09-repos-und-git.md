@@ -66,18 +66,45 @@ Beim Klonen fragt Git nach Zugangsdaten:
 
 Der Key braucht zum Klonen das Recht **Lesen**. Zum Pushen braucht er **Schreiben**, und du selbst brauchst im Projekt die Rolle **Bearbeiten**. Bei Spiegeln geht Pushen nie.
 
-> **Tipp:** Dein normales Passwort bei GitHub oder Google funktioniert hier nicht. Nur der API-Key.
+Statt des API-Keys geht auch ein **Zugriffstoken** nur für dieses eine Repo (nächster Abschnitt).
+
+> **Tipp:** Dein normales Passwort bei GitHub oder Google funktioniert hier nicht. Nur der API-Key oder ein Zugriffstoken.
+
+## Zugriffstokens
+
+Ein Zugriffstoken ist ein Passwort für Git, das **nur für ein Repo** gilt und **nur für Git**. Das passt, wenn du ein Repo woanders nutzen lassen willst, zum Beispiel in der Cloud-Sitzung eines KI-Assistenten, ohne einen API-Key herzugeben. Ein API-Key öffnet je nach Freigabe mehrere Projekte und den Zugang für KI-Assistenten. Ein Zugriffstoken öffnet nur dieses Repo zum Klonen und, wenn du willst, zum Pushen.
+
+**Anlegen:**
+
+1. Öffne das Repo. Klick bei der **Clone-URL** auf **Zugriffstoken nur für dieses Repo**. Du landest in den **Einstellungen** im Abschnitt **Zugriffstokens**. Darfst du im Projekt nur lesen, heißt der Reiter **Zugriffstokens** und zeigt nur diesen Abschnitt.
+2. Gib einen **Namen** ein, zum Beispiel „Cloud-Sitzung“.
+3. Wähl das **Recht**: **Lesen** (klonen und holen) oder **Schreiben** (auch pushen). **Schreiben** gibt es nur, wenn du das Repo bearbeiten darfst, und nie bei einem Spiegel.
+4. Wähl, wie lange es **gültig** ist: 1 Tag, 7 Tage, 30 Tage, 90 Tage oder 1 Jahr. Voreingestellt sind 30 Tage. Ein Token ohne Ablauf gibt es nicht.
+5. Drück auf **Token anlegen**.
+
+Das Token erscheint **nur dieses eine Mal**. Kopier es gleich. Darunter steht ein fertiger **Clone-Befehl**, in dem das Token schon steckt. Den nimmst du dort, wo Git nicht nach einem Passwort fragen kann, etwa in einer Cloud-Sitzung. Im Befehl steht das Token als `token:dbr_…@` direkt vor der Adresse des Brains.
+
+So steht das Token allerdings in der Konfiguration des Klons. Auf deinem eigenen Rechner klonst du besser mit der normalen Adresse und gibst das Token bei der Abfrage als **Passwort** ein. Der Benutzername ist beliebig.
+
+**Was ein Token darf:**
+
+- Es darf nie mehr als du selbst. Verlierst du deine Rolle im Projekt, wirst du gesperrt oder wird das Projekt archiviert, wirkt das sofort auch für das Token. Im Archiv geht nur noch Klonen.
+- Es gilt nur für dieses Repo. Bei jedem anderen Repo antwortet das Brain, als gäbe es das Repo nicht. Wird das Repo verschoben, gilt das Token am neuen Ort weiter, wenn du dort die nötige Rolle hast. Wird das Repo gelöscht, ist das Token weg.
+- Für KI-Assistenten (MCP), die Suche, Dateien oder andere Teile der App taugt es nicht.
+- Pushes mit dem Token hält das Brain in seinem internen Protokoll mit dem Namen des Tokens fest.
+
+**Liste und Widerrufen:** Im Abschnitt **Zugriffstokens** siehst du deine Tokens mit Name, Recht, Ablauf, letzter Nutzung und Zustand (**aktiv**, **abgelaufen** oder **widerrufen**). Wer das Projekt bzw. Topic verwaltet, sieht alle Tokens des Repos samt Ersteller, aber nie das Token selbst. Mit **Widerrufen** und einer Rückfrage ist ein Token sofort ungültig. Abgelaufene und widerrufene Tokens verschwinden nach 30 Tagen aus der Liste. Je Person und Repo sind höchstens 20 Tokens gleichzeitig aktiv.
 
 Ein leeres Repo zeigt dir die Befehle, mit denen du ein vorhandenes Projekt hochlädst oder neu beginnst.
 
 ## Das Repo im Browser ansehen
 
-Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen**. Bei ABAP-Code im abapGit-Format kommt **ABAP-Objekte** dazu.
+Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darfst, **Einstellungen** (sonst **Zugriffstokens**, siehe oben). Bei ABAP-Code im abapGit-Format kommt **ABAP-Objekte** dazu.
 
 - **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
 - **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
 - **Stand:** Über das Auswahlfeld wechselst du zwischen Branches und Tags, also Zweigen und markierten Ständen.
-- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall. Dort kannst du das Repo auch verschieben. Innerhalb des Projekts (anderes Topic oder direkt ans Projekt) bleibt die Clone-Adresse gleich. In ein anderes Projekt ändert sie sich, weil der Kurzname des Projekts darin steht: Die Rückfrage nennt die neue Adresse, und wer geklont hat, passt sie in seiner Kopie an. Der Kurzname des Repos muss im Zielprojekt frei sein. Auch Spiegel lassen sich verschieben; Quelle, Token und Intervall ziehen mit. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (liest den Standard-Branch ganz neu ein) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
+- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall, dazu die **Zugriffstokens**. Dort kannst du das Repo auch verschieben. Innerhalb des Projekts (anderes Topic oder direkt ans Projekt) bleibt die Clone-Adresse gleich. In ein anderes Projekt ändert sie sich, weil der Kurzname des Projekts darin steht: Die Rückfrage nennt die neue Adresse, und wer geklont hat, passt sie in seiner Kopie an. Der Kurzname des Repos muss im Zielprojekt frei sein. Auch Spiegel lassen sich verschieben; Quelle, Token und Intervall ziehen mit. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (liest den Standard-Branch ganz neu ein) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
 
 > **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
 
@@ -170,7 +197,8 @@ git push brain main
 ## Typische Stolpersteine
 
 - **„Git fragt immer wieder nach dem Passwort.“** Die Anmeldehilfe deines Systems kann den Key speichern (unter Windows der Git Credential Manager, auf dem Mac der Schlüsselbund). Gib beim ersten Mal den API-Key als Passwort ein.
-- **„Authentication failed“ beim Klonen.** Der Key ist abgelaufen, widerrufen oder hat keinen Zugriff auf dieses Projekt oder Topic. Prüf ihn unter **Einstellungen**, **API-Keys**.
+- **„Authentication failed“ beim Klonen.** Der Key ist abgelaufen, widerrufen oder hat keinen Zugriff auf dieses Projekt oder Topic. Prüf ihn unter **Einstellungen**, **API-Keys**. Bei einem Zugriffstoken: Es ist abgelaufen oder widerrufen; leg im Abschnitt **Zugriffstokens** ein neues an.
+- **„Repository not found“ mit einem Zugriffstoken.** Das Token gehört zu einem anderen Repo, oder du hast am Ort des Repos keine Rolle mehr.
 - **„Push abgelehnt“, obwohl Klonen geht.** Der Key hat nur **Lesen**, oder du hast im Projekt nur die Rolle **Lesen**. Bei einem Spiegel geht Pushen nie.
 - **„Der Spiegel ist veraltet.“** Drück auf **Jetzt abholen**. Zeigt das Repo einen Fehler beim Abholen, ist oft das Zugriffstoken abgelaufen. Trag unter **Einstellungen** ein neues ein.
 - **„Nach dem Umbenennen des Projekts klappt Git nicht mehr.“** Die Clone-Adresse enthält den Kurznamen des Projekts. Hat er sich geändert, passe die Adresse in deinem Klon an, zum Beispiel mit `git remote set-url origin https://brain.example.de/git/haus-garten/pflanzplan.git`.

@@ -42,6 +42,7 @@ import { purgeUploadTickets } from "@/lib/content/upload-tickets";
 import { isSha256, removeUnreferencedBlobs } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { removeOrphanRepoDirs } from "@/lib/git/cleanup";
+import { purgeRepoTokens } from "@/lib/git/repo-tokens";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { purgeShares } from "@/lib/share/staging";
@@ -98,6 +99,8 @@ export type CleanupResult =
       publicShares: number;
       /** Abgelaufene Upload-Tickets (MCP request_file_upload). */
       uploadTickets: number;
+      /** Repo-Zugriffstokens, seit über 30 Tagen abgelaufen oder widerrufen (lib/git/repo-tokens.ts). */
+      repoTokens: number;
     };
 
 /**
@@ -132,7 +135,8 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const references = await removeOrphanReferences(new Date(now - orphanMinAge));
   const publicShares = await purgeEndedPublicShares(new Date(now));
   const uploadTickets = await purgeUploadTickets(new Date(now));
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, uploadTickets };
+  const repoTokens = await purgeRepoTokens(new Date(now));
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, uploadTickets, repoTokens };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────
