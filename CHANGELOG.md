@@ -7,6 +7,31 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-14.2 — Zugriffstokens: ein Passwort für Git, das nur für ein Repo gilt ([#113](https://github.com/soschlegel/digital-brain/pull/113))
+
+- **Neu: Zugriffstokens je Repo.** Ein Zugriffstoken ist ein Passwort für
+  Git, das nur für ein Repo gilt und nur für Git. Das passt, wenn ein Repo
+  woanders genutzt werden soll, zum Beispiel in der Cloud-Sitzung eines
+  KI-Assistenten, ohne einen API-Key herzugeben.
+- **Anlegen:** im Repo bei der Clone-URL über **Zugriffstoken nur für dieses
+  Repo** oder in den **Einstellungen** des Repos im Abschnitt
+  **Zugriffstokens**. Du wählst Name, Recht (**Lesen** oder **Schreiben**)
+  und Gültigkeit (1 Tag bis 1 Jahr, voreingestellt 30 Tage). Das Token
+  erscheint nur einmal, zusammen mit einem fertigen Clone-Befehl.
+- **Was ein Token darf:** nie mehr als die Person, die es angelegt hat.
+  Verliert sie ihre Rolle, wird sie gesperrt oder das Projekt archiviert,
+  wirkt das sofort. Für KI-Assistenten (MCP), Suche, Dateien und alle
+  anderen Teile der App taugt es nicht. Spiegel lassen sich nur lesen.
+- **Liste und Widerrufen:** Jeder sieht seine eigenen Tokens mit Ablauf,
+  letzter Nutzung und Zustand. Wer das Projekt oder Topic verwaltet, sieht
+  alle Tokens des Repos, aber nie das Token selbst. **Widerrufen** wirkt
+  sofort. Je Person und Repo sind höchstens 20 Tokens gleichzeitig aktiv.
+- **Sicherheit:** Gespeichert wird nur ein Prüfwert des Tokens. Pushes über
+  ein Token stehen mit dessen Namen im Protokoll. Ein Token an einem anderen
+  Repo bekommt dieselbe Antwort wie bei einem Repo, das es nicht gibt.
+- Für den Betrieb: Eine neue, rein ergänzende Migration läuft beim Start.
+  Keine neuen Variablen, nichts einzustellen.
+
 ## 2026-12-14.1 — KI-Assistenten legen PDFs, Bilder und Office-Dateien ab ([#110](https://github.com/soschlegel/digital-brain/pull/110))
 
 - **Neu: Dateien übergeben, ohne dass sie durch das Sprachmodell gehen.**
