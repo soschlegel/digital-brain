@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/action-form";
 import { claudeCodeCommand, CopyBlock } from "@/components/mcp-connect";
 import type { ActionState } from "@/lib/action";
 
-import { RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect, type ScopeTarget } from "./scope-picker";
+import { FileFromUrlToggle, RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect, type ScopeTarget } from "./scope-picker";
 
 /** Neuen API-Key anlegen; zeigt den Klartext genau einmal. */
 export function NewKeyForm({
@@ -79,6 +79,7 @@ export function NewKeyForm({
         <ScopePicker targets={targets} />
         <TopicCreateToggle id="key-topic-create" />
         <RepoWriteToggle id="key-repo-write" />
+        <FileFromUrlToggle id="key-file-from-url" />
         <TransferSelect id="key-transfer" />
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label="Key anlegen" />

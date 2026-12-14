@@ -121,6 +121,23 @@ export function RepoWriteToggle({ id, checked = false }: { id: string; checked?:
   );
 }
 
+/** Schalter `fileFromUrl` (Standard aus): Key darf per MCP Dateien von Adressen laden lassen (Regel 5c). */
+export function FileFromUrlToggle({ id, checked = false }: { id: string; checked?: boolean }) {
+  return (
+    <div>
+      <label className="flex items-center gap-2 text-sm" htmlFor={id}>
+        <input id={id} type="checkbox" name="fileFromUrl" value="on" defaultChecked={checked} />
+        Darf Dateien von Adressen laden
+      </label>
+      <p className="muted mt-1 text-xs">
+        Der KI-Assistent darf eine Datei von einer öffentlichen https-Adresse direkt hier ablegen lassen — nur dort, wo oben
+        „Schreiben“ gewählt ist, und nur, wenn ein Admin „Zielseiten gespeicherter Links abrufen“ eingeschaltet hat. Der Server
+        ruft dafür eine Adresse auf, die der Assistent wählt; schalte das nur ein, wenn du es brauchst.
+      </p>
+    </div>
+  );
+}
+
 export function TransferSelect({ id, value = "NONE" }: { id: string; value?: TransferAccess }) {
   return (
     <div>

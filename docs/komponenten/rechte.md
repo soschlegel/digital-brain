@@ -48,6 +48,18 @@ Git-HTTP, WebSocket und Suche fragen hier.
    (`keyMayCommitToRepos` + `Places.anyWritable`). Fehler: unsichtbar → 404,
    archiviert → `ArchivedProjectError`, Spiegel, fehlender Schalter oder zu
    wenig Recht → 403 mit Grund.
+   **Enge Ausnahme 5c — Dateien von Adressen laden per Key**
+   (`canLoadFileFromUrl`; MCP `upload_file`/`replace_file` mit `url`): Der
+   Server ruft eine Adresse auf, die ein Modell gewählt hat — ein möglicher
+   Abflusskanal (Prompt-Injection schreibt gelesene Inhalte in die Adresse).
+   Deshalb nur, wenn **alle** gelten: (a) der Instanz-Schalter „Zielseiten
+   gespeicherter Links abrufen“ ist an (der Aufrufer reicht ihn als
+   `pageFetchEnabled` herein), (b) der Key hat den eigenen Schalter
+   `fileFromUrl` (Standard aus, Migration `20261230100000_mcp_binaer`),
+   (c) der Key hat irgendwo einen `WRITE`-Scope. Das Recht am Ziel
+   entscheidet wie immer Regel 5 im Dienst (`EDITOR`). Web-Sitzungen haben
+   diesen Weg nicht. Upload-Tickets (`request_file_upload`) brauchen keinen
+   Schalter — dort lädt der Client selbst hoch, der Server ruft nichts auf.
 6. Transfer-Ablage (persönlich): Web-Sitzung alles mit den eigenen
    Einträgen; API-Key nach seinem Transfer-Recht (`canUseTransfer`,
    `transferAccessOf`; `requireTransferAccess` in `db.ts`): ablegen ab
@@ -190,6 +202,7 @@ seiner eingetragenen Rolle (oder keine).
 | Push-Ziel eines Repos: Stand sehen / „Jetzt übertragen“, „Stand vom Ziel holen“ (holen nur Web) | ja / — | ja / ja | ja / ja | ja / ja |
 | Push-Ziel einrichten, ändern, entfernen, Brain-Stand erzwingen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |
 | Per KI-Assistent in ein eigenes Repo committen (nur Key mit Schalter „Darf in Repos schreiben“, Regel 5b) | — | ja | ja | ja |
+| Per KI-Assistent eine Datei von einer Adresse laden lassen (nur Key mit Schalter „Darf Dateien von Adressen laden“ und eingeschaltetem Abruf, Regel 5c) | — | ja | ja | ja |
 | Sicherung nach GitHub: Stand sehen / „Jetzt sichern“ | ja / — | ja / ja | ja / ja | ja / ja |
 | Mitglieder des Ortes verwalten | — | — | ja | ja |
 | Sicherung nach GitHub einrichten, ändern, entfernen (nur Web-Sitzung; privat: nur Eigentümer) | — | — | ja | ja |

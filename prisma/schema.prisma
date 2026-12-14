@@ -67,6 +67,7 @@ model User {
   projectMembers        ProjectMember[]
   topicMembers          TopicMember[]
   apiKeys               ApiKey[]
+  uploadTickets         UploadTicket[]
   drops                 Drop[]
   auditLogs             AuditLog[]
   notesCreated          Note[]                @relation("NoteCreatedBy")
@@ -230,6 +231,7 @@ model Project {
   hides           ProjectHide[]
   visits          PlaceVisit[]
   publicShares    PublicShare[]
+  uploadTickets   UploadTicket[]
 
   @@index([ownerId])
 }
@@ -257,6 +259,7 @@ model Topic {
   githubBackups   GithubBackupTarget[]
   visits          PlaceVisit[]
   publicShares    PublicShare[]
+  uploadTickets   UploadTicket[]
 
   @@unique([projectId, slug])
 }
@@ -309,9 +312,12 @@ model ApiKey {
   topicCreate    Boolean        @default(false)
   /// Darf per MCP in Repos committen (enge Ausnahme von Regel 5, lib/access canCommitToRepo; Standard aus).
   repoWrite      Boolean        @default(false)
+  /// Darf per MCP Dateien von öffentlichen Adressen laden lassen (Regel 5c, lib/access canLoadFileFromUrl; Standard aus).
+  fileFromUrl    Boolean        @default(false)
 
-  scopes    ApiKeyScope[]
-  auditLogs AuditLog[]
+  scopes        ApiKeyScope[]
+  auditLogs     AuditLog[]
+  uploadTickets UploadTicket[]
 
   @@index([userId])
 }
@@ -573,8 +579,9 @@ model FileEntry {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  versions    FileVersion[]
-  transcripts Transcript[]
+  versions      FileVersion[]
+  transcripts   Transcript[]
+  uploadTickets UploadTicket[]
   /// Ergebnis der Texterkennung (lib/ocr) für den aktuellen Inhalt.
   ocr         FileOcr?
   /// Letzter Versuch, die Datei mit dem Bildmodell eines KI-Endpunkts zu lesen (lib/llm/vision.ts).
@@ -1690,4 +1697,44 @@ model RepoPushTarget {
   updatedAt        DateTime         @updatedAt
 
   @@index([configuredById])
+}
+
+// ---------------------------------------------------------------------------
+// Upload-Tickets für MCP (request_file_upload; docs/komponenten/mcp.md)
+// ---------------------------------------------------------------------------
+
+/// Einmalige, kurzlebige Upload-Adresse für einen API-Key. Gespeichert wird
+/// nur der SHA-256 des Tokens; das Token selbst ist die Berechtigung der
+/// Route PUT /api/mcp/upload/<token>. Ziel: entweder eine neue Datei
+/// (projectId, topicId?, folder, name) oder eine neue Version (fileId,
+/// baseVersion, name?) — CHECK in der Migration.
+model UploadTicket {
+  id          String     @id @default(cuid())
+  /// SHA-256 (hex) des Tokens aus der Adresse.
+  tokenHash   String     @unique
+  apiKeyId    String
+  apiKey      ApiKey     @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  folder      String     @default("")
+  /// Neue Datei: Pflicht; neue Version: optional neuer Name.
+  name        String?
+  fileId      String?
+  file        FileEntry? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  baseVersion Int?
+  expiresAt   DateTime
+  /// Gesetzt beim Einlösen (genau einmal, atomar).
+  usedAt      DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([apiKeyId])
+  @@index([userId])
+  @@index([projectId])
+  @@index([topicId])
+  @@index([fileId])
+  @@index([expiresAt])
 }

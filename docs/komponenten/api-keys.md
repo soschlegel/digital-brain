@@ -21,12 +21,19 @@ Projekte/Topics.
   `20261226100000_api_key_repo_write`): erlaubt dem MCP-Werkzeug
   `commit_repo_files` Commits in eigene Repos — nur wo der Key wirksam
   EDITOR ist, nie in Spiegel, nie im Archiv ([rechte.md](rechte.md),
-  Regel 5b). `git push` über HTTP hängt nicht daran. Die Liste zeigt
-  Scopes, Transfer-Recht, „Darf Topics anlegen“ und „Darf in Repos
-  schreiben (Commits)“.
+  Regel 5b). `git push` über HTTP hängt nicht daran. Ebenso der Schalter
+  **„Darf Dateien von Adressen laden“** (`fileFromUrl`, Standard aus,
+  Migration `20261230100000_mcp_binaer`): erlaubt `upload_file`/
+  `replace_file` mit `url` — der Server lädt die Datei von einer
+  öffentlichen `https://`-Adresse. Wirkt nur, wenn zusätzlich der
+  Instanz-Schalter „Zielseiten gespeicherter Links abrufen“ an ist und der
+  Key irgendwo `WRITE` hat ([rechte.md](rechte.md), Regel 5c;
+  [mcp.md](mcp.md#binärdateien)). Die Liste zeigt Scopes, Transfer-Recht,
+  „Darf Topics anlegen“, „Darf in Repos schreiben (Commits)“ und „Darf
+  Dateien von Adressen laden“.
 - Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
 - **Bearbeiten** (`updateApiKey`, Seite `/einstellungen/api-keys/<id>`):
-  Name, Ablauf, Scopes, Transfer-Recht, Topic- und Repo-Schalter eines eigenen, nicht widerrufenen
+  Name, Ablauf, Scopes, Transfer-Recht, Topic-, Repo- und Adress-Schalter eines eigenen, nicht widerrufenen
   Keys. Nur der Besitzer (auch Admins nicht für fremde Keys; die dürfen nur
   widerrufen), nur per Web-Sitzung. Fremde/unbekannte Keys → wie nicht
   vorhanden. Präfix, Hash und Geheimnis ändern sich nie; der Klartext
@@ -47,7 +54,7 @@ Projekte/Topics.
     Datum wieder gültig (gewollt; Audit `reactivated: true`).
   - Ohne Änderung kein Schreiben und kein Audit-Eintrag; sonst
     `apikey.update` mit Präfix und Vorher/Nachher (Name, Ablauf,
-    Transfer-Recht, Topic- und Repo-Schalter, Scopes als Ids + Zugriff) — ohne Hash/Geheimnis.
+    Transfer-Recht, Topic-, Repo- und Adress-Schalter, Scopes als Ids + Zugriff) — ohne Hash/Geheimnis.
   - **Wirkung sofort:** Nirgends wird ein Key-Akteur über eine Anfrage
     hinaus gehalten — `actorFromApiKey` liest Key und Scopes bei jedem
     MCP- und Git-HTTP-Aufruf neu (MCP: auch Werkzeugliste und `Places` je
@@ -58,7 +65,7 @@ Projekte/Topics.
   dieselbe; die Server Actions lesen sie mit `scopesFromForm` (zod).
 - **Welcher Key?** `getOwnApiKeyInfo(actor)` liefert dem Key-Akteur seinen
   eigenen Key (nur `actor.apiKeyId`, Web-Sitzung → nicht anwendbar) frisch
-  aus der Datenbank: Name, Präfix, Zeiten, Transfer-Recht, Topic- und Repo-Schalter,
+  aus der Datenbank: Name, Präfix, Zeiten, Transfer-Recht, Topic-, Repo- und Adress-Schalter,
   Scopes mit Namen und `available`, handelnder Nutzer — nie Hash oder
   Klartext. Genutzt vom MCP-Werkzeug `get_key_info` ([mcp.md](mcp.md)). Die
   Key-Liste zeigt den Präfix (Monospace) neben dem Namen, so lässt sich die
@@ -66,6 +73,9 @@ Projekte/Topics.
 - `actorFromApiKey(token)` (`lib/auth/api-keys.ts`) prüft Format, Hash
   (konstante Zeit), Ablauf, Widerruf, Sperre des Nutzers, schreibt
   `lastUsedAt` (höchstens minütlich) und liefert einen `Actor` mit Scopes.
+  `actorFromApiKeyId(keyId)` macht dieselben Prüfungen ohne Geheimnis — nur
+  für Wege, auf denen ein anderes, an genau diesen Key gebundenes Geheimnis
+  schon geprüft ist (Upload-Ticket, [mcp.md](mcp.md#binärdateien)).
   `bearerToken(header)` liest `Authorization: Bearer …`.
 - Datenbank: CHECK „genau Projekt oder Topic“, je Key und Ziel höchstens
   ein Scope (Teilindizes).
@@ -89,6 +99,7 @@ Connectors für den Abschnitt „Mit KI-Assistenten verbinden“). Anwender-Hilf
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt),
 `tests/db/mcp-topics.db.test.ts` (Topic-Schalter, `create_topic`),
 `tests/db/mcp-repo-write.db.test.ts` (Repo-Schalter, `commit_repo_files`),
+`tests/db/mcp-binaer.db.test.ts` (Adress-Schalter, Upload-Tickets),
 `tests/db/move-cross.db.test.ts` (`get_key_info`: neuer Name sofort, kein Hash).
 
 **MCP:** Die API-Key-Seite zeigt den Abschnitt „Mit KI-Assistenten verbinden“

@@ -7,6 +7,37 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-14.1 — KI-Assistenten legen PDFs, Bilder und Office-Dateien ab ([#110](https://github.com/soschlegel/digital-brain/pull/110))
+
+- **Neu: Dateien übergeben, ohne dass sie durch das Sprachmodell gehen.**
+  Bisher konnte ein KI-Assistent Dateien nur als Text oder base64 ablegen,
+  höchstens 10 MB. Jetzt gibt es zwei weitere Wege:
+  - **Upload-Adresse:** Der Assistent fordert für eine Datei eine einmalige
+    Adresse an und schickt die Datei direkt dorthin (zum Beispiel mit
+    `curl -T`). Die Adresse gilt 10 Minuten und genau einmal; es gilt die
+    normale Upload-Größe. Das klappt mit Assistenten, die Befehle ausführen
+    können (Claude Code, Claude Desktop mit Dateizugriff).
+  - **Von einer Adresse laden:** Der Assistent nennt eine öffentliche
+    `https://`-Adresse, und das Brain lädt die Datei selbst (Standard bis
+    50 MB). Das ist für Assistenten ohne eigene Befehle gedacht, etwa
+    claude.ai.
+- **Neuer Haken am API-Key: „Darf Dateien von Adressen laden“.** Er ist
+  voreingestellt aus, auch bei bestehenden Keys. Der Weg über eine Adresse
+  geht nur, wenn dieser Haken gesetzt ist **und** ein Admin in der
+  Administration „Zielseiten gespeicherter Links abrufen“ eingeschaltet hat.
+- **Sicherheit:** Von der Upload-Adresse speichert das Brain nur einen
+  Prüfwert. Beim Einlösen prüft es Key und Rechte neu; ein widerrufener Key
+  wirkt sofort. Beim Laden von einer Adresse gilt derselbe Schutz wie beim
+  Abruf gespeicherter Links (keine internen Adressen), und im Protokoll steht
+  die Adresse ohne Abfrageteil.
+- Für den Betrieb: Der Reverse-Proxy muss für `/api/mcp/upload/…`
+  Anfragen bis `MAX_UPLOAD_BYTES` durchlassen. `AUTH_URL` muss die öffentliche
+  Adresse der App sein, denn daraus entsteht die Upload-Adresse. Neue,
+  optionale Variable `MCP_URL_UPLOAD_MAX_BYTES` (Standard 50 MB). Die
+  Migration läuft beim Start und ergänzt nur.
+- Für die Entwicklung: Skills für den Paket-Ablauf der KI-Agenten unter
+  `.claude/skills/` (keine Änderung für Anwender).
+
 ## 2026-12-13.1 — Push-Ziel: eigene Repos zu GitHub, GitLab & Co. übertragen ([#107](https://github.com/soschlegel/digital-brain/pull/107))
 
 - **Neu: Push-Ziel für eigene Repos.** In den **Einstellungen** eines eigenen

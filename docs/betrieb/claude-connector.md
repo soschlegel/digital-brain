@@ -71,6 +71,7 @@ dagegen das Gateway (unten).
 | Origin | Ohne `Origin`-Kopfzeile immer erlaubt (Server-zu-Server). Reicht das Gateway einen `Origin` weiter, muss er erlaubt sein: die eigene Adresse (`AUTH_URL`), die **Adresse des Connectors** aus der Verwaltung bzw. `MCP_CONNECTOR_URL` (deren Origin gilt automatisch) oder ein Eintrag in `MCP_ALLOWED_ORIGINS` (kommagetrennt, z. B. `https://claude.ai`). Sonst 403. |
 | Absender | Die Sperre nach Fehlversuchen (20 × 401 in 10 min → 429) zählt je Client-Adresse nach der einheitlichen Regel aus `lib/client-ip.ts`. Hinter Proxy **und** Gateway `TRUST_PROXY` auf die Zahl der Stationen setzen, die `X-Forwarded-For` anhängen (siehe unten). |
 | Größe | Anfragen bis 1 MiB, für Keys mit Schreibrecht bis `MCP_MAX_UPLOAD_BYTES` × 4/3 + 1 MiB — Gateway und Proxy müssen so große Anfragen durchlassen. |
+| Upload-Adressen | `request_file_upload` gibt eine Adresse unter der **eigenen** Adresse der App (`AUTH_URL` + `/api/mcp/upload/…`) zurück, nicht unter dem Gateway. Sie braucht einen Client mit Shell (Claude Code); claude.ai in der Cloud kann sie nicht nutzen und lädt Binärdateien nur über `url` (siehe [../komponenten/mcp.md](../komponenten/mcp.md#binärdateien)). |
 | Antwort | `Cache-Control: no-store`; 401 mit `WWW-Authenticate: Bearer realm="digital-brain"` — das Gateway sollte bei 401 die OAuth-Anmeldung neu anstoßen (Key widerrufen/abgelaufen). |
 
 ## Schritt für Schritt

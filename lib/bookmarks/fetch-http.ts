@@ -1,5 +1,8 @@
 /**
- * Abruf einer Zielseite mit SSRF-Schutz (nur im Worker).
+ * Abruf einer Zielseite mit SSRF-Schutz (im Worker). Derselbe Kern lädt als
+ * `safeDownload` auch Dateien beliebigen Typs für MCP (`url` bei
+ * `upload_file`/`replace_file`, im Server-Prozess) — dort nur `https:` und
+ * als Datenstrom mit eigenem Größen- und Zeitlimit.
  *
  * Jede Adresse — die gespeicherte und JEDES Weiterleitungsziel — wird vor
  * der Verbindung geprüft (`checkTarget`):
@@ -30,7 +33,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 import { isIP, type LookupFunction } from "node:net";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import zlib from "node:zlib";
 
 import { isTestDatabase } from "@/lib/auth/dev-login";
@@ -322,72 +325,206 @@ export type SafeRequestOptions = SafeFetchOptions & {
 };
 
 export type SafeRequestResult = Omit<SafeFetchResult, "contentType"> & { contentType: string };
-
 /**
  * Wie `safeFetch`, aber mit wählbarer Methode, Kopfzeilen, Inhaltstypen und
  * Host-Liste — für Abrufe bei genau einem bekannten Dienst (YouTube-Untertitel,
  * ./youtube-fetch.ts). Dieselben Grenzen und dieselbe SSRF-Prüfung.
  */
 export async function safeRequest(rawUrl: string, opts: SafeRequestOptions): Promise<SafeRequestResult> {
-  const method = opts.method ?? "GET";
-  const timeoutMs = opts.timeoutMs ?? FETCH_TIMEOUT_MS;
   const maxBytes = opts.maxBytes ?? FETCH_MAX_BYTES;
-  const maxRedirects = opts.maxRedirects ?? FETCH_MAX_REDIRECTS;
+  const timer = startTimeout(opts.timeoutMs ?? FETCH_TIMEOUT_MS, opts.signal);
+  try {
+    const opened = await openSafeResponse(rawUrl, opts, timer.signal);
+    const { res } = opened;
+    const { mime, charset } = parseContentType(res.headers["content-type"]);
+    if (!opts.contentTypes.includes(mime)) {
+      res.destroy();
+      throw new PageFetchError("unsupported", mime ? `Inhaltstyp ${mime.slice(0, 80)} wird nicht ausgewertet.` : "Die Seite nennt keinen Inhaltstyp.");
+    }
+    const body = await readLimited(res, maxBytes);
+    return { finalUrl: opened.finalUrl, status: opened.status, contentType: mime, charset, body, redirects: opened.redirects };
+  } catch (err) {
+    throw networkError(err, timer.timedOut());
+  } finally {
+    timer.clear();
+  }
+}
+
+/** Gesamtzeit eines Abrufs: eigener Abbruch plus optional der des Aufrufers. */
+function startTimeout(timeoutMs: number, outer?: AbortSignal): { signal: AbortSignal; timedOut: () => boolean; clear: () => void } {
   const timeout = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     timeout.abort();
   }, timeoutMs);
-  const signal = opts.signal ? AbortSignal.any([opts.signal, timeout.signal]) : timeout.signal;
-  try {
-    let current: string | URL = rawUrl;
-    for (let redirects = 0; ; redirects++) {
-      if (opts.allowHosts) {
-        let u: URL | null = null;
-        try {
-          u = new URL(String(current));
-        } catch {
-          // checkTarget meldet die ungültige Adresse
-        }
-        if (u && !opts.allowOrigins?.includes(u.origin) && !opts.allowHosts.includes(bareHost(u.hostname).toLowerCase())) {
-          throw new PageFetchError("blocked", `Abruf bei ${bareHost(u.hostname).slice(0, 100)} ist hier nicht vorgesehen.`);
-        }
-      }
-      const target = await checkTarget(current, opts);
-      signal.throwIfAborted();
-      const res = await requestOnce(target, signal, { method, body: opts.body, headers: opts.headers });
-      const status = res.statusCode ?? 0;
-      if (REDIRECT.has(status)) {
-        res.resume();
-        res.destroy();
-        const location = res.headers.location;
-        if (!location) throw new PageFetchError("failed", `Weiterleitung (Status ${status}) ohne Ziel.`);
-        if (method !== "GET") throw new PageFetchError("failed", `Unerwartete Weiterleitung (Status ${status}).`, false, status);
-        if (redirects >= maxRedirects) throw new PageFetchError("failed", `Zu viele Weiterleitungen (mehr als ${maxRedirects}).`);
-        try {
-          current = new URL(location, target.url);
-        } catch {
-          throw new PageFetchError("failed", "Weiterleitung auf eine ungültige Adresse.");
-        }
-        continue;
-      }
-      if (status < 200 || status >= 300) {
-        res.resume();
-        res.destroy();
-        throw statusError(status);
-      }
-      const { mime, charset } = parseContentType(res.headers["content-type"]);
-      if (!opts.contentTypes.includes(mime)) {
-        res.destroy();
-        throw new PageFetchError("unsupported", mime ? `Inhaltstyp ${mime.slice(0, 80)} wird nicht ausgewertet.` : "Die Seite nennt keinen Inhaltstyp.");
-      }
-      const body = await readLimited(res, maxBytes);
-      return { finalUrl: target.url.toString(), status, contentType: mime, charset, body, redirects };
+  return {
+    signal: outer ? AbortSignal.any([outer, timeout.signal]) : timeout.signal,
+    timedOut: () => timedOut,
+    clear: () => clearTimeout(timer),
+  };
+}
+
+type OpenOptions = Pick<SafeRequestOptions, "lookup" | "allowOrigins" | "maxRedirects" | "method" | "body" | "headers" | "allowHosts"> & {
+  /** Nur `https:` — auch für jedes Weiterleitungsziel (Test-Ursprünge ausgenommen). */
+  httpsOnly?: boolean;
+};
+
+/**
+ * Gemeinsamer Kern: prüft die Adresse, verbindet nur mit den geprüften
+ * Adressen, folgt Weiterleitungen einzeln (jede neu geprüft) und liefert die
+ * erste Antwort mit Status 2xx — den Körper liest der Aufrufer.
+ */
+async function openSafeResponse(
+  rawUrl: string,
+  opts: OpenOptions,
+  signal: AbortSignal,
+): Promise<{ res: IncomingMessage; finalUrl: string; status: number; redirects: number }> {
+  const method = opts.method ?? "GET";
+  const maxRedirects = opts.maxRedirects ?? FETCH_MAX_REDIRECTS;
+  let current: string | URL = rawUrl;
+  for (let redirects = 0; ; redirects++) {
+    let parsed: URL | null = null;
+    try {
+      parsed = new URL(String(current));
+    } catch {
+      // checkTarget meldet die ungültige Adresse
     }
-  } catch (err) {
-    throw networkError(err, timedOut);
-  } finally {
-    clearTimeout(timer);
+    const testOrigin = Boolean(parsed && opts.allowOrigins?.includes(parsed.origin));
+    if (opts.allowHosts && parsed && !testOrigin && !opts.allowHosts.includes(bareHost(parsed.hostname).toLowerCase())) {
+      throw new PageFetchError("blocked", `Abruf bei ${bareHost(parsed.hostname).slice(0, 100)} ist hier nicht vorgesehen.`);
+    }
+    if (opts.httpsOnly && parsed && !testOrigin && parsed.protocol !== "https:") {
+      throw new PageFetchError("blocked", redirects > 0 ? "Weiterleitung auf eine Adresse ohne https:// — nicht abgerufen." : "Nur https:// wird abgerufen.");
+    }
+    const target = await checkTarget(current, opts);
+    signal.throwIfAborted();
+    const res = await requestOnce(target, signal, { method, body: opts.body, headers: opts.headers });
+    const status = res.statusCode ?? 0;
+    if (REDIRECT.has(status)) {
+      res.resume();
+      res.destroy();
+      const location = res.headers.location;
+      if (!location) throw new PageFetchError("failed", `Weiterleitung (Status ${status}) ohne Ziel.`);
+      if (method !== "GET") throw new PageFetchError("failed", `Unerwartete Weiterleitung (Status ${status}).`, false, status);
+      if (redirects >= maxRedirects) throw new PageFetchError("failed", `Zu viele Weiterleitungen (mehr als ${maxRedirects}).`);
+      try {
+        current = new URL(location, target.url);
+      } catch {
+        throw new PageFetchError("failed", "Weiterleitung auf eine ungültige Adresse.");
+      }
+      continue;
+    }
+    if (status < 200 || status >= 300) {
+      res.resume();
+      res.destroy();
+      throw statusError(status);
+    }
+    return { res, finalUrl: target.url.toString(), status, redirects };
   }
+}
+
+export type SafeDownloadOptions = Pick<SafeFetchOptions, "lookup" | "allowOrigins" | "maxRedirects" | "signal"> & {
+  /** Gesamtzeit für Verbindung, Weiterleitungen UND das Lesen des Körpers. */
+  timeoutMs: number;
+  /** Höchstgröße des (entpackten) Körpers; darüber bricht der Datenstrom ab. */
+  maxBytes: number;
+};
+
+export type SafeDownload = {
+  /** Adresse nach allen Weiterleitungen (ohne Fragment). */
+  finalUrl: string;
+  redirects: number;
+  /** Content-Type der Gegenseite (nur als Hinweis — maßgeblich ist der Dateiname). */
+  contentType: string | null;
+  /** Angekündigte Größe, falls genannt. */
+  declaredBytes: number | null;
+  /**
+   * Der Körper als Datenstrom mit hartem Größen- und Zeitlimit. Fehler kommen
+   * als `PageFetchError`. Wer ihn nicht ausliest, muss ihn `destroy()`en
+   * (gibt Verbindung und Zeitgeber frei).
+   */
+  stream: Readable;
+};
+
+/**
+ * Lädt eine Datei beliebigen Typs von einer öffentlichen `https://`-Adresse
+ * als Datenstrom — für MCP `upload_file`/`replace_file` mit `url`
+ * (lib/content/url-upload.ts). Dieselbe SSRF-Prüfung wie der Link-Abruf
+ * (jede Adresse, jede Weiterleitung, festgenagelte Verbindung, keine
+ * Cookies, keine Zugangsdaten in der Adresse), zusätzlich nur `https:`.
+ * Kein Puffern im Speicher: Der Aufrufer streamt in die Ablage.
+ */
+export async function safeDownload(rawUrl: string, opts: SafeDownloadOptions): Promise<SafeDownload> {
+  const timer = startTimeout(opts.timeoutMs, opts.signal);
+  let opened: Awaited<ReturnType<typeof openSafeResponse>>;
+  try {
+    opened = await openSafeResponse(
+      rawUrl,
+      {
+        ...opts,
+        httpsOnly: true,
+        // Ohne Kompression: Die Datei soll so ankommen, wie sie liegt; packt die
+        // Gegenseite trotzdem, zählt das Entpackte ins Limit.
+        headers: { Accept: "*/*", "Accept-Encoding": "identity" },
+      },
+      timer.signal,
+    );
+  } catch (err) {
+    timer.clear();
+    throw networkError(err, timer.timedOut());
+  }
+  const { res } = opened;
+  const declared = Number(res.headers["content-length"]);
+  const tooLarge = () => new PageFetchError("unsupported", `Datei ist größer als ${formatLimit(opts.maxBytes)}.`);
+  if (Number.isFinite(declared) && declared > opts.maxBytes) {
+    res.destroy();
+    timer.clear();
+    throw tooLarge();
+  }
+  const found = decoderFor(res.headers["content-encoding"]);
+  if (found === "unknown") {
+    res.destroy();
+    timer.clear();
+    throw new PageFetchError("unsupported", "Unbekannte Kodierung der Antwort.");
+  }
+  const decoder = found;
+  let source: Readable = res;
+  if (decoder) {
+    res.on("error", (err) => decoder.destroy(err));
+    source = res.pipe(decoder);
+  }
+  async function* limited(): AsyncGenerator<Buffer> {
+    let total = 0;
+    try {
+      for await (const chunk of source) {
+        const buf = chunk as Buffer;
+        total += buf.length;
+        if (total > opts.maxBytes) throw tooLarge();
+        yield buf;
+      }
+    } catch (err) {
+      if (decoder && err instanceof Error && "code" in err && String(err.code).startsWith("Z_")) {
+        throw new PageFetchError("failed", "Antwort ließ sich nicht entpacken.");
+      }
+      throw networkError(err, timer.timedOut());
+    } finally {
+      // Läuft auch, wenn der Leser vorzeitig aufhört (destroy): Verbindung zu, Zeitgeber weg.
+      res.destroy();
+      if (decoder) decoder.destroy();
+      timer.clear();
+    }
+  }
+  const { mime } = parseContentType(res.headers["content-type"]);
+  return {
+    finalUrl: opened.finalUrl,
+    redirects: opened.redirects,
+    contentType: mime || null,
+    declaredBytes: Number.isFinite(declared) ? declared : null,
+    stream: Readable.from(limited(), { objectMode: false }),
+  };
+}
+
+function formatLimit(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${Math.round(bytes / 1024 / 1024)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }

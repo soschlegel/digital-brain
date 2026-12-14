@@ -304,6 +304,16 @@ Dateien direkt in eigene Repos (nur die genannten Pfade, mit Schutz gegen
 Inhalte stehen im Text und in den strukturierten Daten der Antwort, beide
 als Daten gekennzeichnet.
 
+**Binärdateien per MCP.** PDFs, Bilder oder Office-Dateien gelangen ohne
+Umweg über das Sprachmodell in die Ablage: Ein Assistent mit Shell (etwa
+Claude Code) holt sich eine einmalige Upload-Adresse (zehn Minuten gültig,
+nur für das vorab geprüfte Ziel) und lädt die Datei per `curl -T` hoch.
+Alternativ lädt der Server eine Datei selbst von einer öffentlichen
+https-Adresse — nur wenn der Admin den Abruf von Zielseiten eingeschaltet
+hat und der Key den Schalter „Darf Dateien von Adressen laden“ trägt
+(Standard aus), mit demselben Schutz gegen Zugriffe ins interne Netz wie
+beim Link-Abruf.
+
 **Anmeldung.** Über GitHub oder Google, nur für eingeladene Nutzer. Der erste
 Administrator kommt aus `INITIAL_ADMIN_EMAIL`. Optional (oder auf Wunsch des
 Admins für alle verpflichtend) gibt es eine Zwei-Faktor-Anmeldung per
@@ -315,8 +325,9 @@ einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
 jederzeit widerrufbar. Zugriffe, Laufzeit, Name und Transfer-Recht lassen
 sich nachträglich ändern, ohne dass sich der Key selbst ändert; das wirkt
 beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
-nutzen darf (aus, ablegen, lesen und ablegen), ein Schalter, ob er Topics
-anlegen darf (Standard aus). Keys dienen für MCP und als
+nutzen darf (aus, ablegen, lesen und ablegen), Schalter, ob er Topics
+anlegen, in Repos schreiben oder Dateien von Adressen laden darf (alle
+Standard aus). Keys dienen für MCP und als
 Passwort für Git.
 
 **Live-Aktualisierung.** Listen, Detailseiten und die Übersicht laden sich

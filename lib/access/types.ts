@@ -25,6 +25,8 @@ export type Actor =
       topicCreate?: boolean;
       /** Darf per MCP in Repos committen (Schalter am Key, fehlt = aus; Regel 5b in rules.ts). */
       repoWrite?: boolean;
+      /** Darf per MCP Dateien von öffentlichen Adressen laden lassen (Schalter am Key, fehlt = aus; Regel 5c in rules.ts). */
+      fileFromUrl?: boolean;
     };
 
 /**

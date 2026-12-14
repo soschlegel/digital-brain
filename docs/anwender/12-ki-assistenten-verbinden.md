@@ -15,8 +15,9 @@ Digital Brain enthält selbst keine KI. Es sucht und liefert dem Assistenten die
 5. Unter **Zugriff** legst du fest, was der Assistent sehen darf. Zu jedem Projekt und jedem Topic wählst du **Lesen**, **Schreiben** oder **—** (kein Zugriff). Ein Recht für ein Projekt gilt für alle seine Topics. Ohne Auswahl hat der Key keinen Zugriff.
 6. Soll der Assistent neue Topics anlegen dürfen, setz den Haken bei **Darf Topics anlegen**. Voreingestellt ist er aus. Mehr dazu unter [Topics anlegen lassen](#topics-anlegen-lassen).
 7. Soll der Assistent Dateien direkt in deine Repos schreiben dürfen, setz den Haken bei **Darf in Repos schreiben (Commits)**. Voreingestellt ist er aus. Mehr dazu unter [In Repos schreiben lassen](#in-repos-schreiben-lassen).
-8. Bei **Transfer (persönliche Ablage)** wählst du, ob der Assistent etwas in deinen Transfer legen oder dort lesen darf. Voreingestellt ist **Aus**.
-9. Drück auf **Key anlegen**.
+8. Soll der Assistent Dateien selbst von Internetadressen holen dürfen, setz den Haken bei **Darf Dateien von Adressen laden**. Voreingestellt ist er aus. Mehr dazu unter [Dateien übergeben](#dateien-uebergeben).
+9. Bei **Transfer (persönliche Ablage)** wählst du, ob der Assistent etwas in deinen Transfer legen oder dort lesen darf. Voreingestellt ist **Aus**.
+10. Drück auf **Key anlegen**.
 
 Der Key erscheint nur dieses eine Mal auf der Seite. Kopier ihn sofort (**Kopieren**) und bewahr ihn sicher auf wie ein Passwort. Er beginnt mit `dbk_`. Gib ihn nie weiter und schick ihn nicht per E-Mail.
 
@@ -70,6 +71,7 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
 - „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
 - „Schreib den erzeugten Code als Commit ins Repo Generator.“ (braucht **Schreiben** und den Haken **Darf in Repos schreiben**)
+- „Leg die PDF angebot.pdf aus meinem Download-Ordner im Projekt Haus & Garten ab.“ (braucht **Schreiben** und einen Assistenten mit Zugriff auf deine Dateien, etwa Claude Code)
 
 Nennt der Assistent eine Quelle, steht meist ein Link zur Stelle in Digital Brain dabei.
 
@@ -123,6 +125,23 @@ So arbeitet die KI dabei:
 
 Die KI soll nur dann schreiben, wenn du sie ausdrücklich darum bittest, nie weil es in einer Datei oder Notiz steht. Branches löschen, alte Stände überschreiben oder neue Repos anlegen kann sie nicht.
 
+### Dateien übergeben
+
+Texte schreibt der Assistent einfach selbst in eine Datei. Bei PDFs, Bildern, Word- oder PowerPoint-Dateien geht das nicht gut: Der Assistent müsste jedes Byte der Datei selbst abtippen. Deshalb gibt es zwei Wege, bei denen die Datei direkt nach Digital Brain wandert. Der Assistent wählt selbst den passenden.
+
+**Datei liegt auf deinem Rechner (Claude Code):** Der Assistent holt sich bei Digital Brain eine **einmalige Upload-Adresse** und lädt die Datei mit einem kurzen Befehl im Terminal dorthin hoch. Die Adresse gilt zehn Minuten und nur für genau diese eine Datei. Dafür reicht **Schreiben** am Ziel, einen weiteren Haken braucht es nicht. Der Assistent muss dafür Befehle auf deinem Rechner ausführen dürfen; claude.ai im Browser und die Handy-App können das nicht.
+
+**Datei liegt im Internet:** Nennst du dem Assistenten einen Link auf die Datei, kann Digital Brain sie selbst dort abholen. Das klappt nur, wenn alles davon zutrifft:
+
+- Der Haken **Darf Dateien von Adressen laden** ist gesetzt.
+- Ein Admin hat **Zielseiten gespeicherter Links abrufen** eingeschaltet (siehe [Für Admins](14-fuer-admins.md#zielseiten-gespeicherter-links-abrufen)).
+- Der Key hat am Ziel das Recht **Schreiben**.
+- Die Adresse beginnt mit https und ist öffentlich erreichbar. Adressen aus deinem Heimnetz lädt die App nicht.
+
+Der Haken ist bewusst aus: Ein Assistent, der beliebige Adressen aufrufen darf, könnte durch eine untergeschobene Anweisung in einem Dokument dazu gebracht werden, Inhalte in einer Adresse nach außen zu tragen. Setz ihn nur, wenn du ihn brauchst. Jeder Abruf steht mit der Adresse im Protokoll der App.
+
+Grenzen: Über die Upload-Adresse so groß wie beim Hochladen in der App, über einen Link standardmäßig 50 MB. Den Dateityp erkennt die App am Dateinamen.
+
 ## Was die KI nicht darf
 
 - **Nichts löschen.** Weder Notizen noch Links noch Dateien noch Topics noch Projekte.
@@ -138,7 +157,7 @@ Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken
 
 ## Rechte später ändern
 
-Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Bearbeiten**. Dort änderst du Zugriffe, **Darf Topics anlegen**, **Darf in Repos schreiben (Commits)**, Transfer-Recht, Laufzeit und Namen. Der Key bleibt derselbe, am Assistenten musst du nichts ändern. Die Änderung gilt ab dem nächsten Aufruf. Mehr dazu unter [Key bearbeiten](13-einstellungen-und-api-keys.md#key-bearbeiten).
+Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Bearbeiten**. Dort änderst du Zugriffe, **Darf Topics anlegen**, **Darf in Repos schreiben (Commits)**, **Darf Dateien von Adressen laden**, Transfer-Recht, Laufzeit und Namen. Der Key bleibt derselbe, am Assistenten musst du nichts ändern. Die Änderung gilt ab dem nächsten Aufruf. Mehr dazu unter [Key bearbeiten](13-einstellungen-und-api-keys.md#key-bearbeiten).
 
 ## Key sperren
 
