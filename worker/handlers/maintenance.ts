@@ -17,7 +17,7 @@ export const maintenanceHandlers: JobHandlerMap = {
     }
     ctx.log(
       `Anlass ${payload.reason ?? "regelmäßig"}: ${r.blobs} Inhalte, ${r.tmpFiles} temporäre Dateien, ${r.indexStatus} Indexstatus, ` +
-        `${r.chunks} Chunks, ${r.repoDirs} Repo-Verzeichnisse, ${r.dropFiles} Transfer-Dateien, ${r.shares} Teilen-Ablagen, ${r.references} verwaiste Verweise, ${r.uploadTickets} abgelaufene Upload-Tickets entfernt`,
+        `${r.chunks} Chunks, ${r.repoDirs} Repo-Verzeichnisse, ${r.dropFiles} Transfer-Dateien, ${r.shares} Teilen-Ablagen, ${r.references} verwaiste Verweise, ${r.uploadTickets} abgelaufene Upload-Tickets, ${r.repoTokens} alte Repo-Zugriffstokens entfernt`,
     );
   },
   [PURGE_JOBS_JOB]: async (_payload, _job, ctx) => {

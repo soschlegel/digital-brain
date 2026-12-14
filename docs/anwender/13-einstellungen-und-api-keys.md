@@ -55,7 +55,7 @@ Darunter steht **Projekte in der Seitenleiste**:
 Ein API-Key ist ein langer geheimer Schlüssel, mit dem ein Programm in deinem Namen auf Digital Brain zugreifen darf. Du brauchst ihn in zwei Fällen:
 
 - für einen **KI-Assistenten** (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)),
-- als **Passwort für Git**, wenn du ein Repo klonst oder pushst (siehe [Repos und Git](09-repos-und-git.md)).
+- als **Passwort für Git**, wenn du ein Repo klonst oder pushst (siehe [Repos und Git](09-repos-und-git.md)). Für ein einzelnes Repo geht dafür auch ein [Zugriffstoken](09-repos-und-git.md#zugriffstokens), das nur Git an diesem Repo darf.
 
 Ein Key kann nie mehr, als du selbst darfst. Du bestimmst bei jedem Key, auf welche Projekte und Topics er zugreifen darf und ob nur lesend oder auch schreibend.
 

@@ -1,8 +1,8 @@
 # Git (Repos, Smart-HTTP, Spiegel, Anzeige, Index)
 
 **Zweck:** Echte Git-Repos in der App — eigene Repos (clone/push über HTTPS
-mit API-Key) und schreibgeschützte Spiegel externer Repos — mit Anzeige im
-Browser und Indexierung für die Suche.
+mit API-Key oder Zugriffstoken des Repos) und schreibgeschützte Spiegel
+externer Repos — mit Anzeige im Browser und Indexierung für die Suche.
 
 ## Bausteine (`lib/git/`)
 | Datei | Aufgabe |
@@ -13,6 +13,7 @@ Browser und Indexierung für die Suche.
 | `repo-git.ts` | Git-Operationen auf einem Bare-Repo, **ohne** Rechteprüfung (nur intern) |
 | `service.ts` | Dienste mit Akteur (Web, MCP) — Rechte über `lib/access`, AuditLog |
 | `http.ts` | Smart-HTTP-Andockstelle (`handleGitHttp`), `cgi.ts` (CGI-Antwort, pkt-line), `auth-limit.ts` (Fehlversuche) |
+| `repo-tokens.ts` | Zugriffstokens je Repo: anlegen, auflisten, widerrufen, Akteur für Git-HTTP, Aufräumen — siehe „Zugriffstokens“ |
 | `mirror.ts`, `mirror-url.ts` | Spiegel-Job, Planung, SSRF-Schutz, Token-Behandlung |
 | `push-mirror.ts`, `push-mirror-service.ts`, `push-mirror-github.ts` | Push-Ziel eigener Repos: Lauf, Planung, Holen/Erzwingen (ohne Rechte), Dienste mit Akteur, Pull Request bei GitHub — siehe „Push-Ziel“ |
 | `index-source.ts` | Quellart `REPO` der Such-Registry (dateiweise, inkrementell) |
@@ -39,7 +40,10 @@ bei Notizen (Löschen ist Inhaltsänderung). API-Keys wirken über ihre Scopes
 Git-HTTP („repository not found“). Committen über MCP (`commit_repo_files`)
 braucht zusätzlich den Schalter `repoWrite` am Key ([rechte.md](rechte.md),
 Regel 5b; siehe „Commit über MCP“). Das Push-Ziel hat eigene Regeln (siehe
-„Push-Ziel“): Einrichten und Erzwingen nur Verwalter.
+„Push-Ziel“): Einrichten und Erzwingen nur Verwalter. Zugriffstokens gelten
+nur für Git an ihrem einen Repo (Regel 9, siehe „Zugriffstokens“); Git-HTTP
+fragt deshalb `requireGitRepoRole` (für API-Keys gleichbedeutend mit
+`requireContentRole` am Ort).
 
 ## Dienste (Signaturen, für UI und MCP)
 Alle in `lib/git/service.ts` (Sammelexport `@/lib/git`). `actor` ist immer
@@ -128,14 +132,16 @@ committerName, committerDate, subject, body }`,
 - Erlaubt: `GET info/refs?service=git-upload-pack|git-receive-pack`,
   `POST git-upload-pack`, `POST git-receive-pack`. Alles andere 404 (kein
   „dummes“ Protokoll; zusätzlich `http.getanyfile=false`).
-- Anmeldung HTTP Basic, Benutzername beliebig, **Passwort = API-Key**. Ohne
-  oder falsch → `401` mit `WWW-Authenticate: Basic`. Je Client-Adresse
+- Anmeldung HTTP Basic, Benutzername beliebig, **Passwort = API-Key** oder
+  — beginnt es mit `dbr_` — **Zugriffstoken dieses Repos** (siehe
+  „Zugriffstokens“). Ohne oder falsch → `401` mit `WWW-Authenticate: Basic`. Je Client-Adresse
   höchstens 10 Fehlversuche in 10 min, dann 10 min `429` — im Speicher des
   Server-Prozesses (Grenzen: je Prozess, Neustart setzt zurück; hinter einem
   Proxy nur mit `TRUST_PROXY=1` — früher `GIT_TRUST_PROXY=1`, wirkt weiter —
   die vom Proxy angehängte Adresse aus `X-Forwarded-For`, siehe
   [betrieb.md](betrieb.md#begrenzungen-und-client-adresse)).
-  Sitzungs-Cookies gelten hier nicht (kein CSRF), MFA betrifft API-Keys nicht.
+  Sitzungs-Cookies gelten hier nicht (kein CSRF), MFA betrifft API-Keys und
+  Zugriffstokens nicht.
 - Push nur bei HOSTED und `EDITOR`; sonst lehnt die Ref-Anzeige mit einem
   `ERR`-Paket ab — git zeigt „remote error: Kein Schreibrecht …“ bzw.
   „… ist ein Spiegel und schreibgeschützt“. Direkter POST → 403.
@@ -149,7 +155,76 @@ committerName, committerDate, subject, body }`,
 - Nach erfolgreichem Push (vor dem Ende der Antwort): `lastPushedAt`,
   Standard-Branch nachziehen, falls der gesetzte nicht existiert (main →
   master → erster), HEAD setzen, Index-Job, Ereignis `git.pushed`, AuditLog
-  `repo.push` (Kanal API_KEY).
+  `repo.push` (Kanal API_KEY bzw. REPO_TOKEN mit `details.repoToken`), dann
+  wie immer das Push-Ziel einplanen — mit einem Token nichts anderes als bei
+  einem gewöhnlichen Push.
+
+## Zugriffstokens
+
+Git über HTTPS an **genau einem** Repo, ohne einen API-Key herzugeben, der
+auch MCP darf (z. B. für die Cloud-Sitzung eines KI-Assistenten). Rechte:
+[rechte.md](rechte.md), Regel 9. Dienste in `lib/git/repo-tokens.ts`,
+Format rein in `lib/auth/repo-token-format.ts`.
+
+- **Daten:** `RepoToken` (Migration `20261231100000_repo_tokens`): Repo
+  (Kaskade), Ersteller `userId` (Kaskade — das Token handelt als diese
+  Person), Name, `tokenHash` (SHA-256, eindeutig), `prefix` (Anzeige),
+  `access` (`READ`/`WRITE`), `expiresAt` (Pflicht), `revokedAt`,
+  `lastUsedAt`, `createdAt`. Dazu der AuditLog-Kanal `REPO_TOKEN`.
+- **Token:** `dbr_` + 36 Zufallsbytes base64url (48 Zeichen). Anzeige-Präfix
+  `dbr_` + 8 Zeichen. Klartext nur einmal in der Antwort von
+  `createRepoToken` — nie in Datenbank, Log oder AuditLog.
+- **Dienste** (Akteur zuerst):
+  ```ts
+  createRepoToken(actor, repoId, { name, access: "READ"|"WRITE", days?: 1|7|30|90|365 = 30 })
+    → { id, secret, prefix, name, access, expiresAt }      // nur Web-Sitzung
+  listRepoTokens(actor, repoId) → { tokens: RepoTokenView[], canCreateRead, canCreateWrite, canManageAll }
+  revokeRepoToken(actor, tokenId) → void                    // nur Web-Sitzung; fremd/unbekannt → 404
+  actorFromRepoToken(secret) → RepoTokenActor | null        // für Git-HTTP
+  purgeRepoTokens(now?) → Anzahl                            // Wartungslauf
+  ```
+  Anlegen: Lese-Token ab `VIEWER`, Schreib-Token ab `EDITOR` am Ort des
+  Repos; Spiegel nur Lese-Tokens; im Archiv nur Lese-Tokens. Höchstens 20
+  aktive (nicht abgelaufene, nicht widerrufene) Tokens je Person und Repo.
+  Eingaben mit `zod`. `RepoTokenView` ohne Hash, mit Zustand
+  (`active`/`expired`/`revoked`), `own` und — bei fremden — dem Ersteller.
+- **Sehen und Widerrufen:** eigene Tokens (solange man das Repo lesen darf);
+  **alle** Tokens des Repos, wer den Ort verwaltet (`MANAGER`, Admin nur in
+  nicht privaten Projekten) — dieselbe Abstufung wie bei öffentlichen
+  Teilen-Links. Auch im Archiv (Widerrufen verringert Zugriff).
+- **Git-HTTP:** Beginnt das Basic-Passwort mit `dbr_`, läuft
+  `actorFromRepoToken` (Format, Hash, nicht abgelaufen, nicht widerrufen,
+  Person nicht gesperrt), sonst unverändert `actorFromApiKey`. Ungültig →
+  401 und Fehlversuch im Begrenzer. Danach `requireGitRepoRole`: Jedes
+  andere Repo antwortet wie ein unsichtbares (404 „Repository nicht
+  gefunden.“). Push braucht `WRITE`, `EDITOR` der Person und HOSTED; sonst
+  `ERR`-Paket („Kein Schreibrecht … Zugriffstoken …“, Spiegel, Archiv).
+  `lastUsedAt` höchstens einmal je Minute.
+- **Verschieben/Löschen:** Das Token hängt an der Repo-Id. Verschoben gilt
+  es an der neuen Adresse, bewertet mit der Rolle der Person am neuen Ort;
+  gelöscht nimmt die Kaskade die Tokens mit (danach 401).
+- **AuditLog:** `repo_token.create` (Repo, Name, Präfix, Recht, Ablauf),
+  `repo_token.revoke` (Name, Präfix, bei fremden `ownerId`) — Kanal `WEB`.
+  Push über ein Token: `repo.push` mit Kanal `REPO_TOKEN`, `userId` der
+  Person, `details.repoToken = { id, name, prefix }` (`lib/audit.ts` setzt
+  das für jeden Eintrag eines Token-Akteurs). So ist „über Repo-Token
+  <Name>“ erkennbar — wie bei „über API-Key“ aus dem AuditLog, nicht aus
+  Git. Eine Anzeige im Verlauf gibt es für Pushes nicht (auch nicht bei
+  API-Keys; der Verlauf kennzeichnet nur `commit_repo_files`).
+- **Oberfläche** (`components/git/repo-pages.tsx` `RepoTokensSection`,
+  `components/git/repo-token-form.tsx`, Actions `createRepoTokenAction`,
+  `revokeRepoTokenAction`): Abschnitt „Zugriffstokens“ in den Einstellungen
+  des Repos — Formular (Name, Recht, Gültigkeit), einmalige Anzeige des
+  Tokens mit Kopieren, Hinweis „als Passwort“ und fertigem Clone-Befehl mit
+  dem Token in der Adresse (Warnung: landet in `.git/config`); Liste mit
+  Name, Präfix, Recht, Ersteller (bei fremden), Ablauf, letzter Nutzung,
+  Zustand und „Widerrufen“ mit Rückfrage. **Wer nur lesen darf**, sieht unter
+  derselben Adresse (`…/einstellungen`) nur diesen Abschnitt; der Reiter
+  heißt dann „Zugriffstokens“. Die Clone-Box verlinkt auf `#zugriffstokens`.
+- **Aufräumen:** Der Wartungslauf (`maintenance.cleanup`) löscht Tokens, die
+  seit mehr als 30 Tagen abgelaufen oder widerrufen sind.
+- **Gehört nicht dazu:** Tokens für MCP, Dateien oder andere Bereiche; eine
+  Übersicht aller eigenen Tokens; SSH; Deploy-Keys.
 
 ## Spiegel
 - Nur `https://`-Quellen ohne Zugangsdaten in der URL. Vor jedem Abruf:
@@ -302,7 +377,7 @@ Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
 
 ## Oberfläche
 Liste je Projekt/Topic (Art, Indexstatus, letzter Push/Abruf, Clone-URL zum
-Kopieren mit Hinweis „Passwort = API-Key“, Formular „Neues Repo“). Repo-Seite:
+Kopieren mit Hinweis „Passwort = API-Key oder Zugriffstoken des Repos“, Formular „Neues Repo“). Repo-Seite:
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
 Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
 Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
@@ -530,7 +605,8 @@ danach nicht mehr. Leeres Repo zeigt `git remote add …`
 / `git push`.
 
 ## Daten
-`Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`).
+`Repo` (Schema), dazu Migration `repo_last_pushed` (`lastPushedAt`) und
+`RepoToken` (Migration `20261231100000_repo_tokens`, siehe „Zugriffstokens“).
 Löscht jemand ein Projekt oder Topic, entfernt die Kaskade die Repo-Zeilen,
 die Verzeichnisse bleiben zunächst liegen; `cleanup.ts`
 (`removeOrphanRepoDirs`) löscht `<id>.git` ohne Zeile (älter als 10 min).
@@ -542,6 +618,12 @@ projectId, topicId }` — mit Ort, damit sie Browser mit Leserecht erreichen;
 Repo-Liste, -Dateien, -Datei und -Verlauf laden sich daraufhin neu.
 
 ## Tests
+Zugriffstokens: `tests/access/repo-tokens.test.ts` (Format, Regel 9,
+Ablehnung überall sonst), `tests/db/repo-tokens.db.test.ts` (Dienste, Rechte,
+Obergrenze, Audit, echter git-Client: lesen, schreiben, falsches Repo,
+abgelaufen, widerrufen, Rolle entzogen, gesperrt, Spiegel, Archiv,
+verschoben, gelöscht, privat/Admin, Bearer an `/api/mcp`, Aufräumen),
+`e2e/repo-tokens.spec.ts` (anlegen, einmal anzeigen, clone/push, widerrufen).
 `tests/git/pure.test.ts` (Refs, Pfade, Kurznamen, URL/SSRF, Redaktion,
 CGI, Routen, Basic-Auth, Fehlversuche, Index-Auswahl, Diff, Links),
 `tests/git/markdown-links.test.ts` (Pfadauflösung, Ausbrüche, Bildsignaturen),

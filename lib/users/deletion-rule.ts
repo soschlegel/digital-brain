@@ -52,7 +52,7 @@ export function describeFootprint(fp: UserFootprint): string[] {
  * - nie sich selbst,
  * - nie den letzten aktiven Admin,
  * - nur ohne jede Spur (`UserFootprint` überall 0).
- * Mitgliedschaften, API-Keys, Sitzungen, Konten, Push-Abos und persönliche
+ * Mitgliedschaften, API-Keys, Repo-Zugriffstokens, Sitzungen, Konten, Push-Abos und persönliche
  * Einstellungen sind keine Spuren — sie gehören nur der Person und werden
  * mitgelöscht.
  */

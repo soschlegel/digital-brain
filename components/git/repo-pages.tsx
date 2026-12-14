@@ -8,7 +8,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
-import { createRepoAction, deleteRepoAction, moveRepoAction, rebuildRepoIndexAction, syncMirrorAction, updateRepoAction } from "@/app/(app)/projekte/repo-actions";
+import {
+  createRepoAction,
+  createRepoTokenAction,
+  deleteRepoAction,
+  moveRepoAction,
+  rebuildRepoIndexAction,
+  revokeRepoTokenAction,
+  syncMirrorAction,
+  updateRepoAction,
+} from "@/app/(app)/projekte/repo-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { AutoRefresh } from "@/components/content/auto-refresh";
@@ -54,11 +63,13 @@ import {
 import { dirOf, rasterTypeByName, resolveRepoUrl } from "@/lib/git/markdown-links";
 import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
 import { getPushTarget } from "@/lib/git/push-mirror-service";
+import { listRepoTokens } from "@/lib/git/repo-tokens";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { AbapTreeFilter, CopyField, IntervalSelect, NewRepoForm, RefSelect, ZipImportForm } from "./client";
 import { CodeView, DiffView, parseLineRange } from "./code-view";
 import { PushTargetSettings, PushTargetStatus } from "./push-target";
+import { NewRepoTokenForm } from "./repo-token-form";
 
 // ---------------------------------------------------------------------------
 // Hilfen
@@ -182,7 +193,8 @@ async function RepoHeader({ ctx, repo, active, refs, refName, refHref, abap }: {
   const tabs: Array<{ key: View; label: string; href: string }> = [{ key: "dateien", label: "Dateien", href: base }];
   if (abap) tabs.push({ key: "abap", label: "ABAP-Objekte", href: repoAbapHref(ctx.place, repo.slug, otherRef) });
   tabs.push({ key: "verlauf", label: "Verlauf", href: repoLogHref(ctx.place, repo.slug, otherRef) });
-  if (repo.canEdit) tabs.push({ key: "einstellungen", label: "Einstellungen", href: repoSettingsHref(ctx.place, repo.slug) });
+  // Wer nur lesen darf, sieht unter derselben Adresse nur den Abschnitt „Zugriffstokens“ (Lese-Tokens ab VIEWER).
+  tabs.push({ key: "einstellungen", label: repo.canEdit ? "Einstellungen" : "Zugriffstokens", href: repoSettingsHref(ctx.place, repo.slug) });
   const hrefs: Record<string, string> = {};
   if (refs && refHref) for (const r of [...refs.branches, ...refs.tags]) hrefs[r.name] = refHref(r.name);
   return (
@@ -222,7 +234,7 @@ async function RepoHeader({ ctx, repo, active, refs, refName, refHref, abap }: {
   );
 }
 
-async function CloneBox({ repo }: { repo: RepoSummary }) {
+async function CloneBox({ ctx, repo }: { ctx: ContentCtx; repo: RepoSummary }) {
   const url = `${await publicBase()}${repo.gitPath}`;
   return (
     <div className="flex flex-col gap-1">
@@ -232,9 +244,84 @@ async function CloneBox({ repo }: { repo: RepoSummary }) {
         <Link href="/einstellungen/api-keys" className="link">
           Einstellungen → API-Keys
         </Link>
-        ; Lesen genügt für clone/fetch, Push braucht Schreiben){repo.kind === "MIRROR" ? ". Spiegel sind schreibgeschützt." : "."}
+        ; Lesen genügt für clone/fetch, Push braucht Schreiben) oder ein{" "}
+        <Link href={`${repoSettingsHref(ctx.place, repo.slug)}#zugriffstokens`} className="link" data-testid="repo-token-link">
+          Zugriffstoken nur für dieses Repo
+        </Link>
+        {repo.kind === "MIRROR" ? ". Spiegel sind schreibgeschützt." : "."}
       </p>
     </div>
+  );
+}
+
+const TOKEN_STATE_LABEL = { active: "aktiv", expired: "abgelaufen", revoked: "widerrufen" } as const;
+
+/**
+ * Abschnitt „Zugriffstokens“ (lib/git/repo-tokens.ts, Regel 9): Formular,
+ * Liste mit Widerrufen. Jeder mit Leserecht sieht ihn (Lese-Tokens ab
+ * VIEWER); Verwalter des Orts sehen alle Tokens des Repos, sonst nur die
+ * eigenen.
+ */
+async function RepoTokensSection({ ctx, repo, cloneUrl }: { ctx: ContentCtx; repo: RepoDetail; cloneUrl: string }) {
+  const list = await listRepoTokens(ctx.actor, repo.id);
+  return (
+    <section className="card flex scroll-mt-4 flex-col gap-3" id="zugriffstokens" data-testid="repo-tokens">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Zugriffstokens</h3>
+        <HelpLink to="repoTokens" />
+      </div>
+      <p className="muted text-sm">
+        Für Git über HTTPS an genau diesem Repo — etwa für die Cloud-Sitzung eines KI-Assistenten, ohne einen API-Key herzugeben, der auch MCP darf. Ein Token
+        darf nie mehr als du selbst und läuft von selbst ab.
+      </p>
+      {list.tokens.length === 0 ? (
+        <p className="muted text-sm">{list.canManageAll ? "Noch keine Tokens für dieses Repo." : "Du hast noch keine Tokens für dieses Repo."}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line" data-testid="repo-token-list">
+          {list.tokens.map((t) => (
+            <li key={t.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start" data-testid={`repo-token-${t.name}`} data-state={t.state}>
+              <div className="min-w-0 sm:flex-1">
+                <p className="font-medium [overflow-wrap:anywhere]">
+                  {t.name} <code className="text-xs text-muted">{t.prefix}…</code>{" "}
+                  <span className={t.state === "active" ? "text-xs text-muted" : "text-xs text-danger"} data-testid="repo-token-state">
+                    {TOKEN_STATE_LABEL[t.state]}
+                  </span>
+                </p>
+                <p className="flex flex-col text-xs text-muted sm:block">
+                  <span>{t.access === "WRITE" ? "Lesen und Schreiben" : "Nur lesen"}</span>
+                  {t.creator && (
+                    <>
+                      <span className="max-sm:hidden"> · </span>
+                      <span data-testid="repo-token-creator">von {t.creator.name ?? t.creator.email}</span>
+                    </>
+                  )}
+                  <span className="max-sm:hidden"> · </span>
+                  <span>{t.state === "revoked" ? `widerrufen ${formatDateTime(t.revokedAt)}` : `läuft ab ${formatDateTime(t.expiresAt)}`}</span>
+                  <span className="max-sm:hidden"> · </span>
+                  <span>zuletzt genutzt {formatDateTime(t.lastUsedAt)}</span>
+                </p>
+              </div>
+              {t.state === "active" && (
+                <div className="flex justify-end sm:shrink-0">
+                  <ActionForm
+                    action={revokeRepoTokenAction.bind(null, repo.id, t.id)}
+                    submitLabel="Widerrufen"
+                    submitClassName="btn-danger"
+                    className="flex items-center gap-2"
+                    confirm={`Token „${t.name}“ widerrufen? Wer es benutzt, verliert sofort den Zugriff auf dieses Repo.`}
+                  >
+                    {null}
+                  </ActionForm>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.canCreateRead && (
+        <NewRepoTokenForm action={createRepoTokenAction.bind(null, repo.id)} cloneUrl={cloneUrl} canWrite={list.canCreateWrite} isMirror={repo.kind === "MIRROR"} />
+      )}
+    </section>
   );
 }
 
@@ -278,7 +365,7 @@ function EmptyRepoHelp({ url, repo }: { url: string; repo: RepoDetail }) {
       <pre className="overflow-x-auto rounded-md border border-line bg-bg p-3 text-xs">
         {`git clone ${url}\ncd ${repo.slug}\n# Dateien anlegen\ngit add .\ngit commit -m "Erster Commit"\ngit push -u origin ${branch}`}
       </pre>
-      <p className="text-xs text-muted">Bei der Passwortabfrage einen API-Key mit Schreibrecht für dieses Projekt bzw. Topic eingeben.</p>
+      <p className="text-xs text-muted">Bei der Passwortabfrage einen API-Key mit Schreibrecht für dieses Projekt bzw. Topic oder ein Zugriffstoken dieses Repos mit Recht „Schreiben“ eingeben.</p>
     </div>
   );
 }
@@ -327,7 +414,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">Clone-URLs: Benutzername beliebig, Passwort = API-Key (Einstellungen → API-Keys).</p>
+      <p className="text-xs text-muted">Clone-URLs: Benutzername beliebig, Passwort = API-Key (Einstellungen → API-Keys) oder ein Zugriffstoken des Repos (auf der Repo-Seite unter „Einstellungen“ bzw. „Zugriffstokens“).</p>
       {ctx.canEdit && (
         <details className="card" open={repos.length === 0}>
           <summary className="cursor-pointer font-semibold">Neues Repo</summary>
@@ -421,7 +508,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
         abap={abap}
       />
       {imported && /^[0-9a-f]{40}([0-9a-f]{24})?$/.test(imported) && !path && <ImportSummary ctx={ctx} repo={repo} commit={imported} />}
-      <CloneBox repo={repo} />
+      <CloneBox ctx={ctx} repo={repo} />
       <MirrorStatus repo={repo} />
       {pushInfo && <PushTargetStatus repoId={repo.id} info={pushInfo} />}
       {repo.kind === "MIRROR" && repo.canEdit && (
@@ -750,12 +837,21 @@ export async function RepoCommitPage({ ctx, slug, sha }: { ctx: ContentCtx; slug
  */
 export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: ContentCtx; slug: string; saved?: boolean; moved?: string }) {
   const repo = await loadRepoHere(ctx, slug);
-  if (!repo.canEdit) notFound();
+  const base = await publicBase();
+  const cloneUrl = `${base}${repo.gitPath}`;
+  if (!repo.canEdit) {
+    // Nur lesen: hier gibt es nichts einzustellen, aber Lese-Tokens anlegen
+    // und die eigenen verwalten (Regel 9) — dieselbe Adresse, nur dieser Abschnitt.
+    return (
+      <section className="flex flex-col gap-4">
+        <RepoHeader ctx={ctx} repo={repo} active="einstellungen" />
+        <RepoTokensSection ctx={ctx} repo={repo} cloneUrl={cloneUrl} />
+      </section>
+    );
+  }
   const refs = await listRepoRefs(ctx.actor, repo.id);
   const status = (await getIndexStatuses("REPO", [repo.id])).get(repo.id)!;
   const moveChoices = await ctx.moveChoices();
-  const base = await publicBase();
-  const cloneUrl = `${base}${repo.gitPath}`;
   const pushInfo = repo.kind === "HOSTED" ? await getPushTarget(ctx.actor, repo.id) : null;
   return (
     <section className="flex flex-col gap-4">
@@ -849,6 +945,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
         </ActionForm>
       </section>
       {pushInfo && <PushTargetSettings repoId={repo.id} info={pushInfo} defaultBranch={repo.defaultBranch} />}
+      <RepoTokensSection ctx={ctx} repo={repo} cloneUrl={cloneUrl} />
       <div className="grid gap-4 sm:grid-cols-2">
         {hasMoveTarget(moveChoices, repo) && (
           <section className="card flex flex-col gap-2" data-testid="repo-move">

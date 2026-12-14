@@ -13,6 +13,11 @@ import {
   atLeast,
   canArchiveProject,
   canCommitToRepo,
+  canCreateRepoToken,
+  canManageAllRepoTokens,
+  canManageRepoToken,
+  gitRepoRole,
+  type RepoTokenRepo,
   canCreateTopic,
   canManageProject,
   canManagePublicShare,
@@ -41,7 +46,7 @@ import {
   type RepoKindForAccess,
   type TransferAction,
 } from "./rules";
-import type { Actor, ProjectAccessContext } from "./types";
+import type { Actor, ProjectAccessContext, ScopeAccess } from "./types";
 
 type ProjectWithTopics = Project & { topics: Topic[] };
 
@@ -152,6 +157,9 @@ export async function requireProjectViewBySlug(actor: Actor, slug: string): Prom
 
 /** Alle Projekte, die der Akteur sehen darf, nach Name sortiert. */
 export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> {
+  // Repo-Token (Regel 9): sieht keine Orte — die Regeln ergäben ohnehin NONE,
+  // so wird gar nicht erst geladen.
+  if (actor.kind === "repoToken") return [];
   // Vorauswahl in SQL, Entscheidung in den Regeln. Admins sehen alle nicht
   // privaten Projekte; private nur wie jeder andere über Eigentum/Mitgliedschaft.
   const related: Prisma.ProjectWhereInput[] = [
@@ -919,4 +927,74 @@ export function requireTransferAccess(actor: Actor, action: TransferAction): voi
           : "Transfer-Einträge lassen sich nur in der Web-Oberfläche verlängern, löschen oder übernehmen.",
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Git über HTTPS und Repo-Zugriffstokens (Regel 9, lib/git/http.ts, lib/git/repo-tokens.ts)
+// ---------------------------------------------------------------------------
+
+export type GitRepoRef = RepoTokenRepo & { projectId: string };
+
+/**
+ * Recht für Git über HTTPS an einem Repo (`gitRepoRole`): für API-Keys und
+ * Sitzungen dasselbe wie `requireContentRole` am Ort, für Repo-Tokens Regel 9.
+ * Unsichtbar (auch: Token eines anderen Repos) → NotFoundError; archiviert
+ * und mehr als Lesen verlangt → ArchivedProjectError; zu wenig Recht →
+ * AccessDeniedError.
+ */
+export async function requireGitRepoRole(actor: Actor, repo: GitRepoRef, min: MemberRole): Promise<MemberRole> {
+  const loaded = await loadProjectContext(actor, repo.projectId);
+  if (!loaded) throw new NotFoundError();
+  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
+  const role = gitRepoRole(actor, loaded.ctx, repo);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  if (loaded.ctx.archived && roleRank(min) > roleRank("VIEWER")) throw new ArchivedProjectError();
+  if (!atLeast(role, min)) throw new AccessDeniedError();
+  return role;
+}
+
+export type RepoTokenAccess = {
+  /** Wirksame Rolle am Ort des Repos (mindestens VIEWER). */
+  role: MemberRole;
+  canCreateRead: boolean;
+  canCreateWrite: boolean;
+  /** Sieht und widerruft alle Tokens des Repos (Verwalter des Orts). */
+  canManageAll: boolean;
+  archived: boolean;
+  ctx: ProjectAccessContext;
+};
+
+/**
+ * Abschnitt „Zugriffstokens“ eines Repos: nur Web-Sitzung (sonst 403), Leserecht
+ * am Ort (unsichtbar → 404). Liefert, was der Akteur dort darf.
+ */
+export async function repoTokenAccess(actor: Actor, repo: GitRepoRef): Promise<RepoTokenAccess> {
+  if (actor.kind !== "session") throw new AccessDeniedError("Zugriffstokens lassen sich nur in der Web-Oberfläche verwalten.");
+  const loaded = await loadProjectContext(actor, repo.projectId);
+  if (!loaded) throw new NotFoundError();
+  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return {
+    role,
+    canCreateRead: canCreateRepoToken(actor, loaded.ctx, repo, "READ"),
+    canCreateWrite: canCreateRepoToken(actor, loaded.ctx, repo, "WRITE"),
+    canManageAll: canManageAllRepoTokens(actor, loaded.ctx, repo),
+    archived: loaded.ctx.archived,
+    ctx: loaded.ctx,
+  };
+}
+
+/** Token anlegen (`canCreateRepoToken`); sonst 404 (unsichtbar), ArchivedProjectError bzw. 403 mit Grund. */
+export async function requireRepoTokenCreator(actor: Actor, repo: GitRepoRef, access: ScopeAccess): Promise<RepoTokenAccess> {
+  const a = await repoTokenAccess(actor, repo);
+  if (access === "READ" ? a.canCreateRead : a.canCreateWrite) return a;
+  if (access === "WRITE" && repo.kind !== "HOSTED") throw new AccessDeniedError("Für Spiegel gibt es nur Lese-Tokens — ein Spiegel nimmt keinen Push an.");
+  if (access === "WRITE" && a.archived) throw new ArchivedProjectError();
+  throw new AccessDeniedError(access === "WRITE" ? "Ein Schreib-Token braucht Schreibrecht an diesem Repo." : "Kein Zugriff auf dieses Repo.");
+}
+
+/** Welche Tokens darf der Akteur sehen und widerrufen? Teilmenge in gleicher Reihenfolge. */
+export function filterManageableRepoTokens<T extends { userId: string }>(actor: Actor, access: RepoTokenAccess, repo: Pick<RepoTokenRepo, "topicId">, tokens: T[]): T[] {
+  return tokens.filter((t) => canManageRepoToken(actor, access.ctx, repo, t));
 }

@@ -247,6 +247,13 @@ Objektzahlen, je Objekt alle Teile auf einer Seite mit Eckdaten,
 CDS-Basisinfo und Übersetzungen. KI-Assistenten lesen Paketbaum, Objektlisten
 und ganze Objekte über eigene MCP-Werkzeuge.
 
+**Zugriffstokens je Repo.** Statt eines API-Keys lässt sich für ein einzelnes
+Repo ein Token anlegen, das nur Git über HTTPS an genau diesem Repo darf
+(Lesen oder Schreiben, Ablauf 1 Tag bis 1 Jahr) — etwa für die Cloud-Sitzung
+eines KI-Assistenten. Es darf nie mehr als die Person, die es angelegt hat;
+nach dem Anlegen erscheint es einmal mit fertigem Clone-Befehl, danach nur
+noch Name und Zustand. Verwalter sehen und widerrufen alle Tokens eines Repos.
+
 **Push-Ziel.** Ein eigenes Repo kann seinen Standard-Branch nach jedem
 Schreiben an ein anderes Git-Repo per https übertragen (GitHub, GitLab,
 Gitea, Codeberg, eigener Server). Das Brain ist führend, überschreibt aber
@@ -328,7 +335,8 @@ beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
 nutzen darf (aus, ablegen, lesen und ablegen), Schalter, ob er Topics
 anlegen, in Repos schreiben oder Dateien von Adressen laden darf (alle
 Standard aus). Keys dienen für MCP und als
-Passwort für Git.
+Passwort für Git (für ein einzelnes Repo geht auch ein Zugriffstoken, siehe
+oben).
 
 **Live-Aktualisierung.** Listen, Detailseiten und die Übersicht laden sich
 bei Änderungen von anderen Geräten selbst neu. Die Editoren für Notizen und

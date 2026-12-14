@@ -15,6 +15,7 @@ bei ihren Bereichen:
 | Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
 | Private Projekte: Admins ohne Mitgliedschaft sehen nur Name, Eigentümer, Datum (Schutz in der App, keine Verschlüsselung) | [unten](#private-projekte-und-ihre-grenze), [projekte-topics.md](projekte-topics.md#private-projekte) |
 | API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
+| Repo-Zugriffstokens: nur Hash, eigene Akteur-Art (überall sonst abgelehnt), nur Git an einem Repo, Minimum aus Token-Recht und Rolle der Person bei jedem Aufruf, Ablauf Pflicht (höchstens ein Jahr), fremdes Repo = dieselbe 404 wie unsichtbar, Fehlversuche begrenzt, nie als Bearer an MCP, nie im Log oder AuditLog | [git.md](git.md#zugriffstokens), [rechte.md](rechte.md) (Regel 9) |
 | Geheimnisse verschlüsselt (AES-256-GCM, Schlüssel aus `AUTH_SECRET`) | `lib/crypto/secret-box.ts`, [../betrieb/sicherung.md](../betrieb/sicherung.md#auth_secret-geändert-oder-verloren) |
 | Begrenzungen (Anmeldung, Suche, Uploads, Fehlversuche bei Git und MCP), Client-Adresse nach `TRUST_PROXY` | [betrieb.md](betrieb.md#begrenzungen-und-client-adresse), [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#trust_proxy) |
 | Markdown ohne rohes HTML, rehype-sanitize; Mermaid nur als Bild | [notizen.md](notizen.md), [grafiken.md](grafiken.md) |

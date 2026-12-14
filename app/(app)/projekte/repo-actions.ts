@@ -8,6 +8,8 @@ import { requireActor } from "@/lib/auth/session";
 import { createRepo, deleteRepo, moveRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
 import { repoHref, repoSettingsHref } from "@/lib/git/links";
 import { forcePushToTargetNow, pullFromPushTarget, pushToTargetNow, removePushTarget, savePushTarget } from "@/lib/git/push-mirror-service";
+import { createRepoToken, revokeRepoToken } from "@/lib/git/repo-tokens";
+import { REPO_TOKEN_DEFAULT_DAYS } from "@/lib/auth/repo-token-format";
 import { parseMoveTargetField } from "@/lib/content/move";
 import { prisma } from "@/lib/prisma";
 
@@ -198,5 +200,32 @@ export async function rebuildRepoIndexAction(repoId: string, _s: ActionState): P
     return { message: "Index wird neu aufgebaut." };
   });
   revalidatePath("/projekte", "layout");
+  return res;
+}
+
+// ---------------------------------------------------------------------------
+// Zugriffstokens (lib/git/repo-tokens.ts — Rechte prüft der Dienst, Regel 9)
+// ---------------------------------------------------------------------------
+
+/** Neues Token; der Klartext geht genau einmal als `secret` an das Formular zurück. */
+export async function createRepoTokenAction(repoId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const created = await createRepoToken(await requireActor(), repoId, {
+      name: field(form, "name"),
+      access: field(form, "access") === "WRITE" ? "WRITE" : "READ",
+      days: Number(field(form, "days") || REPO_TOKEN_DEFAULT_DAYS),
+    });
+    return { secret: created.secret, message: "Token angelegt." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+export async function revokeRepoTokenAction(repoId: string, tokenId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await revokeRepoToken(await requireActor(), tokenId);
+    return { message: "Widerrufen." };
+  });
+  await revalidateRepo(repoId);
   return res;
 }
