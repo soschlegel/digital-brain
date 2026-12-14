@@ -68,6 +68,7 @@ model User {
   topicMembers          TopicMember[]
   apiKeys               ApiKey[]
   uploadTickets         UploadTicket[]
+  repoTokens            RepoToken[]
   drops                 Drop[]
   auditLogs             AuditLog[]
   notesCreated          Note[]                @relation("NoteCreatedBy")
@@ -695,6 +696,8 @@ model Repo {
   updatedAt           DateTime  @updatedAt
   /// Nur HOSTED: optionales Push-Ziel (lib/git/push-mirror.ts).
   pushTarget          RepoPushTarget?
+  /// Zugriffstokens nur für dieses Repo (lib/git/repo-tokens.ts).
+  tokens              RepoToken[]
 
   @@unique([projectId, slug])
   @@index([topicId])
@@ -956,6 +959,8 @@ enum AuditChannel {
   WEB
   API_KEY
   SYSTEM
+  /// Git über ein Repo-Zugriffstoken (lib/git/repo-tokens.ts).
+  REPO_TOKEN
 }
 
 model AuditLog {
@@ -1736,5 +1741,36 @@ model UploadTicket {
   @@index([projectId])
   @@index([topicId])
   @@index([fileId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Zugriffstokens je Repo (docs/komponenten/git.md, „Zugriffstokens“)
+// ---------------------------------------------------------------------------
+
+/// Token für Git über HTTPS an GENAU einem Repo (lib/access, Regel 9). Handelt
+/// als die Person, die es angelegt hat — wirksam ist das Minimum aus `access`
+/// und ihrer Rolle am Ort des Repos zum Zeitpunkt des Aufrufs.
+model RepoToken {
+  id         String      @id @default(cuid())
+  repoId     String
+  repo       Repo        @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  /// Ersteller; das Token handelt als diese Person.
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// SHA-256 (hex) des vollständigen Tokens; der Klartext wird nie gespeichert.
+  tokenHash  String      @unique
+  /// Anfang des Tokens zur Anzeige (z. B. "dbr_AbCd1234").
+  prefix     String
+  access     ScopeAccess
+  /// Pflicht, höchstens ein Jahr nach dem Anlegen.
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@index([repoId, userId])
+  @@index([userId])
   @@index([expiresAt])
 }

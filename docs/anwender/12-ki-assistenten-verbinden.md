@@ -163,7 +163,7 @@ Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Ke
 
 Verlierst du einen Key oder brauchst ihn nicht mehr, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Widerrufen**. Programme mit diesem Key haben sofort keinen Zugriff mehr.
 
-Der Key ist auch das **Passwort für Git** (siehe [Repos und Git](09-repos-und-git.md)).
+Der Key ist auch das **Passwort für Git** (siehe [Repos und Git](09-repos-und-git.md)). Soll ein Assistent nur ein einzelnes Repo per Git klonen oder pushen, etwa in einer Cloud-Sitzung, gib ihm statt des Keys besser ein [Zugriffstoken](09-repos-und-git.md#zugriffstokens): Es gilt nur für dieses Repo und nur für Git.
 
 ## Hinweis zu fremden Inhalten
 

@@ -19,7 +19,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | RAG | Retrieval (semantisch + Volltext) bleibt die Grundlage und funktioniert immer ohne LLM. Über MCP formuliert weiterhin der KI-Client. |
 | KI-Auswertung | **Geändert (Issue #57):** früher „kein LLM in der App“. Jetzt darf die App eigene LLM-Endpunkte nutzen, die ein Admin einrichtet (OpenAI-kompatibel, z. B. Ollama/LM Studio im Heimnetz, oder Anthropic). Standard „keine KI“; je Projekt/Topic ausdrücklich zuweisen (Topic erbt, auch „keins“). Inhalte eines Ortes gehen nur an den dort wirksamen Endpunkt. Stufe 1: Antworten in der Suche (nur auf Wunsch) und Kurzfassung/Stichworte im Hintergrund. Nichts hängt vom LLM ab; das Modell bekommt keine Werkzeuge. |
 | Embeddings | Lokal im Container (`multilingual-e5-small`, 384 Dimensionen), Vektoren in Postgres/pgvector. |
-| Source-Code | Echte Git-Repos in der App (clone/push per HTTPS + API-Key) **und** Spiegel externer Repos (read-only). |
+| Source-Code | Echte Git-Repos in der App (clone/push per HTTPS + API-Key oder Zugriffstoken nur für dieses Repo) **und** Spiegel externer Repos (read-only). |
 | Grafiken | Mermaid (Text, KI-tauglich) und Excalidraw (freies Zeichnen), beide versioniert. |
 | Transfer | Drag & Drop von Dateien/Texten, sofort auf den anderen Geräten sichtbar (WebSocket, kein P2P). |
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
@@ -355,7 +355,8 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   der Notiz); Mail-Inhalte liegen nie in der Datenbank
   ([komponenten/posteingang.md](komponenten/posteingang.md)).
 - **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig — das Token selbst nie), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
-- **AuditLog** (wer, was, worauf, über Web oder API-Key).
+- **RepoToken** (Zugriffstoken je Repo: Repo, Ersteller, Name, `tokenHash` (SHA-256 — das Token selbst nie), Anzeige-Präfix, Recht `READ`/`WRITE`, `expiresAt` Pflicht, `revokedAt`, `lastUsedAt`; [komponenten/git.md](komponenten/git.md#zugriffstokens)).
+- **AuditLog** (wer, was, worauf, über Web, API-Key oder Repo-Zugriffstoken).
 
 ## Rechte
 
@@ -488,6 +489,11 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
   unter `/git/<projekt>/<repo>.git` über `git http-backend`; Basic-Auth,
   Passwort = API-Key; Lesen braucht `READ` (VIEWER), Push `WRITE` und die
   Rolle `EDITOR`. Nach einem Push: Index-Job.
+- **Zugriffstokens** je Repo (`dbr_…`, `RepoToken`): Passwort nur für Git
+  an genau diesem Repo, Recht Lesen/Schreiben, Ablauf Pflicht (höchstens ein
+  Jahr); wirksam ist das Minimum aus Token-Recht und Rolle der Person, die es
+  angelegt hat (eigene Akteur-Art, Regel 9 in `docs/komponenten/rechte.md`).
+  Anlegen und Widerrufen nur über die Web-Sitzung.
 - **Spiegel**: der Worker holt im Intervall und auf Knopfdruck per
   `fetch --prune <url>` mit Mirror-Refspecs in ein Bare-Repo (Wirkung wie
   `clone --mirror`, aber ohne gespeicherte Remote-Konfiguration); Push wird

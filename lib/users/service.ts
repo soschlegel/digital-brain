@@ -211,7 +211,7 @@ export async function setUserRole(actor: Actor, userId: string, role: UserRole) 
   });
 }
 
-/** Sperren beendet alle Sitzungen sofort, löscht die Push-Abos; API-Keys greifen nicht mehr (actorFromApiKey). */
+/** Sperren beendet alle Sitzungen sofort, löscht die Push-Abos; API-Keys und Repo-Zugriffstokens greifen nicht mehr (actorFromApiKey, actorFromRepoToken). */
 export async function setUserBlocked(actor: Actor, userId: string, blocked: boolean) {
   requireAdminActor(actor);
   const user = await prisma.user.findUnique({ where: { id: userId } });

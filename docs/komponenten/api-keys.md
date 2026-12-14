@@ -3,6 +3,12 @@
 **Zweck:** Persönliche Schlüssel für MCP und Git-HTTP, beschränkt auf
 Projekte/Topics.
 
+Abgrenzung: Für Git an **einem** Repo gibt es eigene **Zugriffstokens**
+(`dbr_…`, [git.md](git.md#zugriffstokens), Regel 9 in [rechte.md](rechte.md)):
+eigene Akteur-Art, nur Git-HTTP, nur dieses Repo, Ablauf Pflicht. Der
+API-Key-Weg für Git bleibt davon unberührt; `actorFromApiKey` kennt das
+Format `dbr_` nicht, ein Token gilt deshalb nie als Bearer an `/api/mcp`.
+
 **Verhalten**
 - Format `dbk_<12 Hex>_<43 Zeichen>`; gespeichert werden nur `prefix` und
   SHA-256 (`hash`), Klartext wird genau einmal angezeigt

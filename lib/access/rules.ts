@@ -36,6 +36,14 @@
  *     Ersteller das noch dürfen, Archiv ausgenommen
  *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
  *     des Orts (`canManagePublicShare`).
+ *  9. Repo-Zugriffstoken (Akteur `repoToken`): gilt NUR für Git über HTTPS an
+ *     genau einem Repo. Überall sonst ist seine wirksame Rolle NONE
+ *     (`keyProjectCap`/`keyTopicCap`), und jede „nur Web-Sitzung“-Regel lehnt
+ *     ab. Am eigenen Repo: Minimum aus Token-Recht (READ → VIEWER,
+ *     WRITE → EDITOR, Spiegel immer VIEWER), der Rolle des Erstellers als
+ *     Person (Regeln 1–4, privat also wie für ihn selbst) und Regel 7
+ *     (`repoTokenRole`). Anlegen nur über Web-Sitzung (`canCreateRepoToken`),
+ *     verwalten wie Regel 8 (`canManageRepoToken`).
  */
 import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
@@ -92,9 +100,14 @@ export function userTopicRole(
   return ctx.projectRole ?? "NONE";
 }
 
-/** Obergrenze eines Keys für das Projekt selbst (nur Projekt-Scopes zählen). */
+/**
+ * Obergrenze eines Keys für das Projekt selbst (nur Projekt-Scopes zählen).
+ * Web-Sitzung: keine Grenze. Repo-Token (Regel 9): NONE — es hat an Orten
+ * nichts zu suchen; sein einziger Weg ist `repoTokenRole` am eigenen Repo.
+ */
 export function keyProjectCap(actor: Actor, projectId: string): MemberRole {
-  if (actor.kind !== "apiKey") return "MANAGER";
+  if (actor.kind === "session") return "MANAGER";
+  if (actor.kind !== "apiKey") return "NONE";
   let cap: MemberRole = "NONE";
   for (const s of actor.scopes) {
     if (s.projectId === projectId) cap = maxRole(cap, scopeCap(s.access));
@@ -104,7 +117,8 @@ export function keyProjectCap(actor: Actor, projectId: string): MemberRole {
 
 /** Obergrenze eines Keys für ein Topic: Projekt-Scope oder Topic-Scope, das Höhere. */
 export function keyTopicCap(actor: Actor, projectId: string, topicId: string): MemberRole {
-  if (actor.kind !== "apiKey") return "MANAGER";
+  if (actor.kind === "session") return "MANAGER";
+  if (actor.kind !== "apiKey") return "NONE";
   let cap = keyProjectCap(actor, projectId);
   for (const s of actor.scopes) {
     if (s.topicId === topicId) cap = maxRole(cap, scopeCap(s.access));
@@ -220,6 +234,7 @@ export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean
   if (ctx.archived) return false;
   if (userProjectRole(actor, ctx) !== "MANAGER") return false;
   if (actor.kind === "session") return true;
+  if (actor.kind !== "apiKey") return false;
   return actor.topicCreate === true && keyProjectCap(actor, ctx.projectId) === "EDITOR";
 }
 
@@ -230,6 +245,7 @@ export function canCreateTopic(actor: Actor, ctx: ProjectAccessContext): boolean
  */
 export function keyMayCreateTopics(actor: Actor): boolean {
   if (actor.kind === "session") return true;
+  if (actor.kind !== "apiKey") return false;
   return actor.topicCreate === true && actor.scopes.some((s) => s.projectId !== undefined && s.access === "WRITE");
 }
 
@@ -261,6 +277,8 @@ export function canCommitToRepo(
 ): boolean {
   if (ctx.archived || repo.kind !== "HOSTED") return false;
   if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  // Repo-Token: nur Git-HTTP (Regel 9), nie der Schreibweg über die App.
+  if (actor.kind === "repoToken") return false;
   if (actor.kind === "apiKey" && actor.repoWrite !== true) return false;
   return atLeast(effectiveContentRole(actor, ctx, repo.topicId), "EDITOR");
 }
@@ -273,6 +291,7 @@ export function canCommitToRepo(
  */
 export function keyMayCommitToRepos(actor: Actor): boolean {
   if (actor.kind === "session") return true;
+  if (actor.kind !== "apiKey") return false;
   return actor.repoWrite === true && actor.scopes.some((s) => s.access === "WRITE");
 }
 
@@ -342,9 +361,11 @@ export function canDeletePrivateProjectAsAdmin(actor: Actor, ctx: Pick<ProjectAc
 /** Was mit der eigenen Transfer-Ablage geschehen soll. */
 export type TransferAction = "send" | "read" | "manage";
 
-/** Transfer-Recht des Akteurs: Web-Sitzung voll, API-Key nach seinem Recht (fehlt = NONE). */
+/** Transfer-Recht des Akteurs: Web-Sitzung voll, API-Key nach seinem Recht (fehlt = NONE), Repo-Token nie. */
 export function transferAccessOf(actor: Actor): TransferAccess {
-  return actor.kind === "session" ? "READ_SEND" : (actor.transfer ?? "NONE");
+  if (actor.kind === "session") return "READ_SEND";
+  if (actor.kind === "apiKey") return actor.transfer ?? "NONE";
+  return "NONE";
 }
 
 /**
@@ -507,4 +528,85 @@ export function canUseTransfer(actor: Actor, action: TransferAction): boolean {
   if (action === "send") return access === "SEND" || access === "READ_SEND";
   if (action === "read") return access === "READ_SEND";
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// Regel 9 — Repo-Zugriffstokens (lib/git/repo-tokens.ts)
+// ---------------------------------------------------------------------------
+
+/** Repo, soweit die Regeln der Zugriffstokens es brauchen. */
+export type RepoTokenRepo = { id: string; kind: RepoKindForAccess; topicId: string | null | undefined };
+
+/** Höchste Rolle, die ein Token-Recht an diesem Repo erlaubt: Spiegel nur lesen. */
+export function repoTokenCap(access: ScopeAccess, kind: RepoKindForAccess): MemberRole {
+  return kind === "MIRROR" ? "VIEWER" : scopeCap(access);
+}
+
+/**
+ * Regel 9 — wirksame Rolle eines Repo-Tokens an EINEM Repo (Git-HTTP).
+ * NONE für jedes andere Repo und für jeden anderen Akteur. Am eigenen Repo
+ * das Minimum aus
+ * - dem Recht des Tokens (READ → VIEWER, WRITE → EDITOR; Spiegel VIEWER),
+ * - der Rolle des Erstellers als Person am Ort des Repos (Regeln 1–4: in
+ *   privaten Projekten zählt ein Admin wie jeder andere — über ein Token
+ *   gewinnt er nichts),
+ * - Regel 7 (archiviert → höchstens VIEWER).
+ * Weil der Kontext bei jedem Aufruf frisch geladen wird, wirken entzogene
+ * Rollen, Archivieren und Verschieben des Repos sofort.
+ */
+export function repoTokenRole(actor: Actor, ctx: ProjectAccessContext, repo: RepoTokenRepo): MemberRole {
+  if (actor.kind !== "repoToken" || actor.repoId !== repo.id) return "NONE";
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return "NONE";
+  const person = { userId: actor.userId, userRole: actor.userRole };
+  const userRole = repo.topicId ? userTopicRole(person, ctx, repo.topicId) : userProjectRole(person, ctx);
+  return minRole(minRole(userRole, repoTokenCap(actor.access, repo.kind)), archiveCap(ctx));
+}
+
+/**
+ * Wirksame Rolle für Git über HTTPS (clone/fetch/push) an einem Repo: für
+ * Repo-Tokens Regel 9, für alle anderen Akteure unverändert die Rolle am Ort
+ * (Regeln 1–7; API-Keys also nach ihren Scopes).
+ */
+export function gitRepoRole(actor: Actor, ctx: ProjectAccessContext, repo: RepoTokenRepo): MemberRole {
+  if (actor.kind === "repoToken") return repoTokenRole(actor, ctx, repo);
+  return effectiveContentRole(actor, ctx, repo.topicId);
+}
+
+/**
+ * Regel 9 — Token ANLEGEN: nur über die Web-Sitzung (nie per API-Key, MCP
+ * oder Token). Lese-Token braucht wirksam VIEWER am Ort des Repos,
+ * Schreib-Token EDITOR (im Archiv also nur Lese-Tokens); für Spiegel nur
+ * Lese-Tokens. Private Projekte wie für die Person selbst.
+ */
+export function canCreateRepoToken(actor: Actor, ctx: ProjectAccessContext, repo: RepoTokenRepo, access: ScopeAccess): boolean {
+  if (actor.kind !== "session") return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  if (access === "WRITE" && repo.kind !== "HOSTED") return false;
+  return atLeast(effectiveContentRole(actor, ctx, repo.topicId), access === "WRITE" ? "EDITOR" : "VIEWER");
+}
+
+/**
+ * Regel 9 — ALLE Tokens eines Repos sehen und widerrufen (nie den Klartext,
+ * den gibt es nicht mehr): wer den Ort verwaltet (MANAGER nach Regel 1/2,
+ * Admin also nur in nicht privaten Projekten), nur Web-Sitzung — dieselbe
+ * Abstufung wie bei öffentlichen Teilen-Links (Regel 8): Bearbeiter ändern
+ * Inhalte, über fremde Zugänge entscheidet der Verwalter.
+ */
+export function canManageAllRepoTokens(actor: Actor, ctx: ProjectAccessContext, repo: Pick<RepoTokenRepo, "topicId">): boolean {
+  if (actor.kind !== "session") return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  return repo.topicId ? canManageTopic(actor, ctx, repo.topicId) : canManageProject(actor, ctx);
+}
+
+/**
+ * Regel 9 — EIN Token sehen und widerrufen: der Ersteller, solange er das
+ * Repo noch lesen darf (sonst verriete die Liste Namen am Ort), und wer
+ * `canManageAllRepoTokens` erfüllt. Nur Web-Sitzung; auch im Archiv
+ * (Widerrufen verringert Zugriff, Regel 7 sperrt das nicht).
+ */
+export function canManageRepoToken(actor: Actor, ctx: ProjectAccessContext, repo: Pick<RepoTokenRepo, "topicId">, token: { userId: string }): boolean {
+  if (actor.kind !== "session") return false;
+  if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
+  if (actor.userId === token.userId && atLeast(effectiveContentRole(actor, ctx, repo.topicId), "VIEWER")) return true;
+  return canManageAllRepoTokens(actor, ctx, repo);
 }

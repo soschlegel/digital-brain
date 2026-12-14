@@ -40,6 +40,7 @@ export const HELP_LINKS = {
   zipImport: "/hilfe/repos-und-git#ein-zip-importieren",
   abap: "/hilfe/repos-und-git#abap-objekte",
   pushZiel: "/hilfe/repos-und-git#push-ziel",
+  repoTokens: "/hilfe/repos-und-git#zugriffstokens",
   transfer: "/hilfe/transfer",
   handy: "/hilfe/am-handy",
   appInstallieren: "/hilfe/am-handy#als-app-installieren",
