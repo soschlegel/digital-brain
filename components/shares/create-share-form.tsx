@@ -1,33 +1,21 @@
 "use client";
 
-import { useActionState, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useActionState, useRef, useState } from "react";
 
 import { SubmitButton } from "@/components/action-form";
 import type { ActionState } from "@/lib/action";
 
-/** Die Fähigkeit ändert sich nicht, solange die Seite steht. */
-function subscribeNothing(): () => void {
-  return () => {};
-}
-
-function browserCanShare(): boolean {
-  return typeof navigator.share === "function";
-}
+import { ShareAddress } from "./share-address";
 
 /**
  * Öffentlichen Link anlegen: Gültigkeit (Vorgabe 7 Tage), optional Passwort.
- * Den fertigen Link zeigt das Formular GENAU EINMAL (die App speichert das
- * Token nicht) — mit „Kopieren“ und, wo der Browser es kann (Handy),
- * „Teilen …“ über das System-Teilen-Menü.
+ * Den fertigen Link zeigt das Formular mit `ShareAddress` (Kopieren, Teilen,
+ * QR-Code); später findet der Ersteller ihn unter „Freigaben“ wieder.
  */
-export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; baseUrl: string | null }) {
+export function CreateShareForm({ action, baseUrl, title }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; baseUrl: string | null; title?: string }) {
   const [state, formAction] = useActionState(action, { ok: false });
   const [validity, setValidity] = useState("7");
-  // „Kopiert“ gilt nur für den Link, bei dem geklickt wurde (Kennung seq).
-  const [copiedSeq, setCopiedSeq] = useState<number | undefined>(undefined);
-  const copied = copiedSeq !== undefined && copiedSeq === state.seq;
-  // Teilen-Menü gibt es nur im Browser (Server und Hydration: ohne Knopf).
-  const canShare = useSyncExternalStore(subscribeNothing, browserCanShare, () => false);
   const ref = useRef<HTMLFormElement>(null);
 
   // Nach jedem Anlegen gilt wieder die Vorgabe 7 Tage — schon beim Rendern
@@ -38,35 +26,23 @@ export function CreateShareForm({ action, baseUrl }: { action: (s: ActionState, 
     setValidity("7");
   }
 
-  const url = state.ok && state.secret ? `${baseUrl ?? window.location.origin}${state.secret}` : null;
+  const path = state.ok && state.secret ? state.secret : null;
   const [minDate] = useState(() => new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10));
 
   return (
     <div className="flex flex-col gap-4">
-      {url && (
+      {path && (
         <div className="rounded-md border border-accent-500 bg-accent-50 p-3" role="status" data-testid="share-created">
-          <p className="mb-2 text-sm font-medium">{state.message} Die Adresse wird nur jetzt angezeigt — bitte gleich kopieren:</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-surface px-2 py-1 text-sm" data-testid="share-url">
-              {url}
-            </code>
-            <button
-              type="button"
-              className="btn"
-              onClick={async () => {
-                await navigator.clipboard.writeText(url);
-                setCopiedSeq(state.seq);
-              }}
-            >
-              {copied ? "Kopiert" : "Kopieren"}
-            </button>
-            {canShare && (
-              <button type="button" className="btn" onClick={() => void navigator.share({ url }).catch(() => undefined)}>
-                Teilen …
-              </button>
-            )}
-          </div>
-          <p className="mt-2 text-xs text-muted">Wer diese Adresse hat, kann den Inhalt lesen. Verloren? Einfach einen neuen Link anlegen und den alten widerrufen.</p>
+          <p className="mb-2 text-sm font-medium">{state.message} Die Adresse:</p>
+          {/* Neuer Schlüssel je Link: „Kopiert“ und der offene QR-Code gehören zum alten. */}
+          <ShareAddress key={state.seq} path={path} baseUrl={baseUrl} title={title} />
+          <p className="mt-2 text-xs text-muted">
+            Wer diese Adresse hat, kann den Inhalt lesen. Du findest sie später unter{" "}
+            <Link href="/freigaben" className="link">
+              Freigaben
+            </Link>{" "}
+            wieder, solange der Link gilt.
+          </p>
         </div>
       )}
 

@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { canManagePublicShare, canSharePublicly, publicShareCreatorEntitled, type Actor, type ProjectAccessContext } from "@/lib/access";
+import { canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled, type Actor, type ProjectAccessContext } from "@/lib/access";
 import { moveConfirmText } from "@/lib/content/move-text";
+import { SHARE_QR_OPTIONS, shareQr, shareQrFileName } from "@/lib/shares/qr";
 import { publicUrlResolver } from "@/lib/shares/render";
 import {
   generateShareToken,
@@ -178,5 +179,45 @@ describe("Regel 8 (lib/access)", () => {
     expect(canManagePublicShare({ kind: "session", userId: "mgr", userRole: "USER" }, ctx("mgr"), share)).toBe(true);
     expect(canManagePublicShare(viewer, ctx("vi"), share)).toBe(false);
     expect(canManagePublicShare(key, ctx("owner"), share)).toBe(false);
+  });
+
+  it("Adresse sehen: nur der Ersteller per Web, solange er verwalten darf — Verwalter, Admin und Key nie", () => {
+    const share = { createdById: "ed", topicId: null };
+    expect(canSeePublicShareAddress(editor, ctx("ed"), share)).toBe(true);
+    // Ruht (nur noch Viewer): weiter verwaltbar, also Adresse sichtbar — die Liste zeigt „Ruht“.
+    expect(canSeePublicShareAddress(editor, ctx("ed", { projectRole: "VIEWER" }), share)).toBe(true);
+    // Kein Leserecht mehr: nicht mehr verwaltbar, keine Adresse.
+    expect(canSeePublicShareAddress(editor, ctx("ed", { projectRole: null }), share)).toBe(false);
+    expect(canSeePublicShareAddress(owner, ctx("owner"), share)).toBe(false);
+    expect(canSeePublicShareAddress({ kind: "session", userId: "mgr", userRole: "USER" }, ctx("mgr"), share)).toBe(false);
+    expect(canSeePublicShareAddress(admin, ctx("adm", { projectRole: "MANAGER" }), share)).toBe(false);
+    const edKey: Actor = { kind: "apiKey", userId: "ed", userRole: "USER", apiKeyId: "k", scopes: [{ projectId: "p", access: "WRITE" }] };
+    expect(canSeePublicShareAddress(edKey, ctx("ed"), share)).toBe(false);
+  });
+});
+
+describe("QR-Code der Adresse", () => {
+  const url = "https://brain.example.de/s/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd";
+
+  it("enthält genau die Adresse, schwarz auf weiß mit Ruhezone", async () => {
+    const QRCode = (await import("qrcode")).default;
+    const code = QRCode.create(url, { errorCorrectionLevel: SHARE_QR_OPTIONS.errorCorrectionLevel });
+    // Inhalt der Segmente = kodierte Daten.
+    const data = code.segments.map((s) => Buffer.from((s as unknown as { data: Uint8Array }).data).toString("utf8")).join("");
+    expect(data).toBe(url);
+    expect(SHARE_QR_OPTIONS.margin).toBeGreaterThanOrEqual(4);
+    expect(SHARE_QR_OPTIONS.color).toEqual({ dark: "#000000", light: "#ffffff" });
+    const qr = await shareQr(url);
+    expect(qr.pngDataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(qr.svgDataUrl).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
+    const svg = decodeURIComponent(qr.svgDataUrl.slice(qr.svgDataUrl.indexOf(",") + 1));
+    expect(svg).toContain("#ffffff");
+    // Das Token steht nicht als Text im SVG (nur als Module).
+    expect(svg).not.toContain("AbCdEf");
+  });
+
+  it("Dateiname ohne Token, aus dem Titel", () => {
+    expect(shareQrFileName("Grüße & Pläne 2026", "png")).toBe("qr-gruesse-plaene-2026.png");
+    expect(shareQrFileName(undefined, "svg")).toBe("qr-freigabe.svg");
   });
 });

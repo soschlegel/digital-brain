@@ -128,6 +128,7 @@ const ICONS: Record<string, ReactNode> = {
     </>,
   ),
   "/transfer": icon(<path d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V7m0 0-3.5 3.5M17 7l3.5 3.5" />),
+  "/freigaben": icon(<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2" />),
   "/hilfe": icon(
     <>
       <circle cx="12" cy="12" r="8.5" />

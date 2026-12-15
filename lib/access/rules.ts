@@ -35,7 +35,8 @@
  *     privat nur der Eigentümer (`canSharePublicly`). Beim Abruf muss der
  *     Ersteller das noch dürfen, Archiv ausgenommen
  *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
- *     des Orts (`canManagePublicShare`).
+ *     des Orts (`canManagePublicShare`). Adresse wieder anzeigen: nur der
+ *     Ersteller per Web, solange er verwalten darf (`canSeePublicShareAddress`).
  *  9. Repo-Zugriffstoken (Akteur `repoToken`): gilt NUR für Git über HTTPS an
  *     genau einem Repo. Überall sonst ist seine wirksame Rolle NONE
  *     (`keyProjectCap`/`keyTopicCap`), und jede „nur Web-Sitzung“-Regel lehnt
@@ -501,6 +502,20 @@ export function canManagePublicShare(actor: Actor, ctx: ProjectAccessContext, sh
   // Der Ersteller nur, solange er den Ort noch lesen darf — sonst verriete die Liste Titel und Ort.
   if (actor.userId === share.createdById && atLeast(effectiveContentRole(actor, ctx, share.topicId), "VIEWER")) return true;
   return share.topicId ? canManageTopic(actor, ctx, share.topicId) : canManageProject(actor, ctx);
+}
+
+/**
+ * Regel 8 — ADRESSE eines Teilen-Links wieder anzeigen (Entscheidung des
+ * Eigentümers vom 15.12.2026, docs/komponenten/teilen-links.md): nur der
+ * Ersteller selbst, nur in der Web-Sitzung und nur, solange er den Link
+ * verwalten darf (`canManagePublicShare`, also den Ort noch lesen kann).
+ * Verwalter und Admins sehen fremde Links ohne Adresse — sie können sie
+ * widerrufen, aber nicht selbst weitergeben. API-Keys (MCP) nie: Ein
+ * Assistent soll keine öffentlichen Adressen einsammeln können.
+ */
+export function canSeePublicShareAddress(actor: Actor, ctx: ProjectAccessContext, share: { createdById: string; topicId: string | null }): boolean {
+  if (actor.kind !== "session" || actor.userId !== share.createdById) return false;
+  return canManagePublicShare(actor, ctx, share);
 }
 
 /**

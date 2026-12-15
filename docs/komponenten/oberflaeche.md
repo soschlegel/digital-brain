@@ -27,7 +27,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   [rag-suche.md](rag-suche.md#schnellwechsler); ohne JavaScript ein Link auf
   `/suche`), Hauptpunkte (`nav` „Hauptnavigation“, je Person einstellbar,
   [unten](#navigation-selbst-bestimmen); Standard: Übersicht, Heute,
-  Aufgaben, Notizen, Posteingang, Projekte, Transfer, Suche), Projektbaum
+  Aufgaben, Notizen, Posteingang, Projekte, Transfer, Freigaben, Suche), Projektbaum
   (`nav` „Projekte“), unten das Konto-Menü (`AccountMenu` mit
   `placement="up"`: Einstellungen, Hilfe, App installieren, für Admins
   Verwaltung und Benutzerverwaltung, Abmelden).
@@ -40,6 +40,13 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
   unter „Mehr“ und in der Schublade (`NavRows`), die untere Leiste bleibt
   bei drei Punkten.
+- **Freigaben** (nach „Transfer“, Symbol `ShareLinkIcon`, Route
+  `/freigaben`) nur, wenn öffentliche Teilen-Links in der Instanz
+  eingeschaltet sind (`isPublicSharingEnabled`, `requires: "shares"`);
+  ausgeschaltet unsichtbar und 404. Eigene aktive Links mit Adresse und
+  QR-Code ([teilen-links.md](teilen-links.md#oberfläche)). Am Handy unter
+  „Mehr“ — die untere Leiste bleibt bei drei Punkten. Früher „Einstellungen
+  → Geteilte Links“; die alte Adresse leitet um.
 - **Posteingang** (nach „Heute“) nur, wenn eingeschaltet und verbunden
   ([posteingang.md](posteingang.md)); Zahl der noch nicht übernommenen Mails
   nur aus dem Zwischenspeicher (`cachedPendingMail`, kein IMAP beim
@@ -180,7 +187,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 | Gruppe | Einträge |
 |---|---|
 | Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (MFA) |
-| Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren |
+| Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren (öffentliche Links stehen seit 15.12.2026 als „Freigaben“ im Hauptmenü) |
 | Instanz (Admin) | nur `canAdministrate`: Administration (`/verwaltung`, nur exakt aktuell), Benutzerverwaltung, KI-Endpunkte, Private Projekte, Betreiber und Rechtliches (`/verwaltung#betreiber`, Anker, nie aktuell) |
 
 - **Adressen bleiben:** Nichts ist umgezogen; neu sind nur `/einstellungen`
@@ -206,8 +213,11 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 ## Navigation selbst bestimmen
 
 - **Liste** `lib/preferences/nav.ts` (rein): Übersicht (fest), Heute,
-  Notizen, Posteingang (nur eingeschaltet und verbunden), Projekte,
-  Transfer, Suche — Standard an —, Hilfe — Standard aus. Eine Seite
+  Aufgaben, Notizen, Posteingang (nur eingeschaltet und verbunden),
+  Projekte, Transfer, Freigaben (nur bei eingeschalteten öffentlichen
+  Links), Suche — Standard an —, Hilfe — Standard aus. Verfügbarkeit über
+  `requires` (`inbox`, `shares`) und `NavContext`; zusätzliche Suchwörter
+  für den Schnellwechsler über `keywords`. Eine Seite
   „Aufgaben über alle Projekte“ gibt es nicht; deshalb kein solcher Punkt.
 - **Gespeichert** in `UserPreference` (je Person, Zeile fehlt = Standard):
   `navHidden` (ausgeschaltete Standardpunkte) und `navShown`
@@ -225,7 +235,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
-  Aufgaben, Posteingang, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
+  Aufgaben, Posteingang, Freigaben, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
   vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
   Schnellwechsler erreichbar.
 
@@ -377,7 +387,8 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
   überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
 - `tests/misc/preferences.test.ts`: Navigation (Standard, Abweichungen,
-  Übersicht fest, untere Leiste), Einstellungsleiste (Gruppen nach Recht,
+  Übersicht fest, untere Leiste, „Freigaben“ nur mit Schalter und unter
+  „Mehr“, alte Suchwörter im Schnellwechsler), Einstellungsleiste (Gruppen nach Recht,
   Suche mit Stichworten, aktueller Eintrag), Farbschema (Cookie, gleiche
   Werte für System- und festes Dunkel), Symbole (Liste, Eingabe, Formen),
   Treffer des Schnellwechslers aus der Navigation.

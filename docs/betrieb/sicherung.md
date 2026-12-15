@@ -4,13 +4,16 @@ Eine vollständige Sicherung besteht aus **drei** Teilen, die zusammengehören:
 
 1. **Datenbank-Dump** — `${DATA_ROOT}/backups/db_<Datum>_<Zeit>.sql.gz`
    (Zeit in UTC). Enthält Nutzer, Projekte, Notizen, Grafiken, Metadaten der
-   Dateien, Suchindex, API-Keys (nur als Hash), MFA-Secrets und Git-Token
-   (verschlüsselt).
+   Dateien, Suchindex, API-Keys (nur als Hash), MFA-Secrets, Git-Token und
+   Adressen aktiver öffentlicher Teilen-Links (verschlüsselt).
 2. **Datenordner** — `${DATA_ROOT}/app` mit `files/` (Inhalte der Dateien,
    benannt nach SHA-256), `repos/` (Bare-Repos `<id>.git`), `drops/`
    (Transfer) und der Kennungsdatei `.digitalbrain-instance`.
 3. **`AUTH_SECRET`** aus den Stack-Variablen (Portainer). Ohne denselben
-   Wert sind MFA-Secrets und Git-Token im Dump unlesbar (siehe unten).
+   Wert sind MFA-Secrets, Git-Token und gespeicherte Teilen-Adressen im Dump
+   unlesbar (siehe unten). Umgekehrt gilt: **Dump plus `AUTH_SECRET`
+   verraten die Adressen aller aktiven öffentlichen Teilen-Links** — beides
+   getrennt und nur für Berechtigte zugänglich aufbewahren.
 
 `${DATA_ROOT}/postgres` (die Rohdateien der Datenbank) ist im laufenden
 Betrieb nur mit einem Dateisystem-Snapshot konsistent — maßgeblich sind die
@@ -167,6 +170,11 @@ verschlüsselt sind (`lib/crypto/secret-box.ts`). Mit einem anderen Wert:
   unlesbar. Die App legt beim nächsten Bedarf ein neues Schlüsselpaar an und
   löscht alle Push-Abos; jede Person schaltet unter **Einstellungen →
   Erinnerungen** Push auf ihren Geräten neu ein.
+- **Öffentliche Teilen-Links:** Die Links selbst gelten weiter (gesucht wird
+  über einen Hash). Nur die gespeicherten Adressen (`share.token`) sind nicht
+  mehr lesbar; unter **Freigaben** steht dann ein Hinweis statt der Adresse.
+  Wer eine Adresse braucht, legt am Inhalt einen neuen Link an und widerruft
+  den alten.
 - Nicht betroffen: Sitzungen (in der Datenbank), API-Keys (Hash),
   Dateien, Repos, Notizen.
 

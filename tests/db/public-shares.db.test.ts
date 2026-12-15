@@ -1,6 +1,7 @@
 /**
  * Öffentliche Teilen-Links (lib/shares, Regel 8 in lib/access) mit
- * Datenbank: Token nur als Hash, identisches „nicht gefunden“, Passwort mit
+ * Datenbank: Token als Hash und nur verschlüsselt (Adresse nur für den
+ * Ersteller), identisches „nicht gefunden“, Passwort mit
  * Ratenbegrenzung und Cookie je Link, mitgelieferte Dateien nur nach dem
  * aktuellen Notiztext, kein Verrat interner Struktur im HTML, Rechte und
  * Lebenszyklus.
@@ -15,6 +16,7 @@ import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createBookmark, deleteBookmark, moveBookmark } from "@/lib/bookmarks/service";
 import { createFile } from "@/lib/content/files";
 import { createNote, deleteNote, moveNote, saveNote } from "@/lib/content/notes";
+import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
@@ -23,11 +25,13 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { publicFilesOf, resolvePublicFile, resolvePublicView } from "@/lib/shares/public";
 import {
   createPublicShare,
+  forgetEndedShareAddresses,
   listMyPublicShares,
   listPlacePublicShares,
   publicShareBadge,
   purgeEndedPublicShares,
   revokePublicShare,
+  SHARE_TOKEN_PURPOSE,
 } from "@/lib/shares/service";
 import { isPublicSharingEnabled, setPublicSharingEnabled } from "@/lib/shares/settings";
 import { hashShareToken, SHARE_ACCESS_COOKIE, signShareAccess } from "@/lib/shares/token";
@@ -73,13 +77,19 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     expect(await prisma.auditLog.count({ where: { action: "settings.public_shares", userId: admin.user.id } })).toBeGreaterThan(0);
   });
 
-  it("Token nur als Hash gespeichert, nie im AuditLog; Passwort nur als scrypt", async () => {
+  // Seit dem 15.12.2026 liegt das Token zusätzlich verschlüsselt in der
+  // Datenbank (Adresse für den Ersteller) — Klartext weiterhin nirgends.
+  it("Token als Hash und nur verschlüsselt gespeichert, nie im Klartext oder AuditLog; Passwort nur als scrypt", async () => {
     const f = await fixture();
     const created = await shareNote(f.editor.actor, f.note.id, { password: "sehr-geheim-1" });
     const token = tokenOf(created.path);
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const row = await prisma.publicShare.findUniqueOrThrow({ where: { id: created.id } });
     expect(row.tokenHash).toBe(hashShareToken(token));
+    expect(row.tokenSealed).toMatch(/^v1\./);
+    expect(openSecret(row.tokenSealed!, SHARE_TOKEN_PURPOSE)).toBe(token);
+    // Eigener Zweck: als anderes Geheimnis nicht zu öffnen.
+    expect(() => openSecret(row.tokenSealed!, "git.token")).toThrow();
     expect(JSON.stringify(row)).not.toContain(token);
     expect(row.passwordHash).toMatch(/^scrypt\$/);
     expect(JSON.stringify(row)).not.toContain("sehr-geheim-1");
@@ -88,6 +98,62 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     expect(JSON.stringify(audits)).not.toContain(token);
     expect(JSON.stringify(audits)).not.toContain("sehr-geheim-1");
     expect(JSON.stringify(audits)).not.toContain(row.tokenHash);
+    expect(JSON.stringify(audits)).not.toContain(row.tokenSealed!);
+  });
+
+  it("Adresse: nur der Ersteller bekommt sie und sie öffnet den Link; Verwalter, Admin und API-Key nie", async () => {
+    const f = await fixture();
+    const created = await shareNote(f.editor.actor, f.note.id);
+    const mine = (await listMyPublicShares(f.editor.actor)).find((x) => x.id === created.id)!;
+    expect(mine.address).toEqual({ state: "available", path: created.path });
+    expect((await resolvePublicView(tokenOf(created.path), undefined, IP)).state).toBe("note");
+    const badgeForCreator = await publicShareBadge(f.editor.actor, "NOTE", f.note.id);
+    expect(badgeForCreator?.manageable.find((x) => x.id === created.id)?.address).toEqual({ state: "available", path: created.path });
+
+    // Projekteigentümer (Verwalter) und Admin: Link sichtbar und widerrufbar, Adresse nicht.
+    const placeForOwner = await listPlacePublicShares(f.owner.actor, { projectId: f.project.id, topicId: f.alpha.id });
+    const ownerItem = placeForOwner.find((x) => x.id === created.id)!;
+    expect(ownerItem).toBeDefined();
+    expect(ownerItem.address).toBeUndefined();
+    expect(JSON.stringify(placeForOwner)).not.toContain(tokenOf(created.path));
+    const badgeForOwner = await publicShareBadge(f.owner.actor, "NOTE", f.note.id);
+    expect(badgeForOwner?.manageable.find((x) => x.id === created.id)?.address).toBeUndefined();
+    const placeForAdmin = await listPlacePublicShares(admin.actor, { projectId: f.project.id, topicId: f.alpha.id });
+    expect(placeForAdmin.find((x) => x.id === created.id)?.address).toBeUndefined();
+    expect(JSON.stringify(placeForAdmin)).not.toContain(tokenOf(created.path));
+
+    // API-Key des Erstellers selbst: nichts.
+    const key = await createApiKey(f.editor.actor, { name: "k", expiresAt: null, scopes: [{ projectId: f.project.id, access: "WRITE" }] });
+    const keyActor = (await actorFromApiKey(key.secret))!;
+    expect(await listMyPublicShares(keyActor)).toEqual([]);
+    const badgeForKey = await publicShareBadge(keyActor, "NOTE", f.note.id);
+    expect(badgeForKey?.manageable).toEqual([]);
+    expect(JSON.stringify(badgeForKey)).not.toContain(tokenOf(created.path));
+
+    // Ruht (Ersteller nur noch Viewer): weiter verwaltbar, Adresse da, eindeutig als ruhend markiert.
+    await setProjectMember(f.owner.actor, f.project.id, f.editor.user.id, "VIEWER");
+    const dormant = (await listMyPublicShares(f.editor.actor)).find((x) => x.id === created.id)!;
+    expect(dormant).toMatchObject({ dormant: true, address: { state: "available", path: created.path } });
+    // Kein Leserecht mehr: nicht mehr verwaltbar, also weder Eintrag noch Adresse.
+    await prisma.projectMember.deleteMany({ where: { projectId: f.project.id, userId: f.editor.user.id } });
+    expect((await listMyPublicShares(f.editor.actor)).find((x) => x.id === created.id)).toBeUndefined();
+  });
+
+  it("Adresse nicht gespeichert (alter Link) oder nicht lesbar (AUTH_SECRET geändert): Hinweis statt Fehler, Link gilt weiter", async () => {
+    const f = await fixture();
+    const old = await shareNote(f.editor.actor, f.note.id);
+    const foreign = await shareNote(f.editor.actor, f.note.id);
+    await prisma.publicShare.update({ where: { id: old.id }, data: { tokenSealed: null } });
+    // Mit anderem Grundgeheimnis verschlüsselt — so sieht ein Wert nach Änderung von AUTH_SECRET aus.
+    await prisma.publicShare.update({
+      where: { id: foreign.id },
+      data: { tokenSealed: sealSecret(tokenOf(foreign.path), SHARE_TOKEN_PURPOSE, { masterSecret: "ein-ganz-anderes-geheimnis-123" }) },
+    });
+    const mine = await listMyPublicShares(f.editor.actor);
+    expect(mine.find((x) => x.id === old.id)?.address).toEqual({ state: "unknown" });
+    expect(mine.find((x) => x.id === foreign.id)?.address).toEqual({ state: "unreadable" });
+    expect((await resolvePublicView(tokenOf(old.path), undefined, IP)).state).toBe("note");
+    expect((await resolvePublicView(tokenOf(foreign.path), undefined, IP)).state).toBe("note");
   });
 
   it("Rechte: Viewer nein, Editor ja, privat nur Eigentümer, API-Key nie, archiviert nie, ausgeschaltet 404", async () => {
@@ -297,7 +363,7 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     const n2 = await createNote(f.editor.actor, { projectId: f.project.id, topicId: f.alpha.id, title: "Zwei", content: "" });
     const mv = await shareNote(f.editor.actor, n2.id);
     await moveNote(f.editor.actor, n2.id, { topicId: f.beta.id });
-    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: mv.id } })).toMatchObject({ endReason: "MOVED" });
+    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: mv.id } })).toMatchObject({ endReason: "MOVED", tokenSealed: null });
     expect(await resolvePublicView(tokenOf(mv.path), undefined, IP)).toEqual({ state: "missing" });
     // Auch ohne Dienst (Ort weicht ab): nicht mehr gültig.
     const n2share = await shareNote(f.editor.actor, n2.id);
@@ -319,7 +385,8 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     const byOwner = await shareNote(f.owner.actor, n3.id);
     await setProjectPrivacy(f.owner.actor, f.project.id, true);
     await setProjectPrivacy(f.owner.actor, f.project.id, false);
-    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: byEditor.id } })).toMatchObject({ endReason: "PROJECT_PRIVATE" });
+    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: byEditor.id } })).toMatchObject({ endReason: "PROJECT_PRIVATE", tokenSealed: null });
+    expect((await prisma.publicShare.findUniqueOrThrow({ where: { id: byOwner.id } })).tokenSealed).not.toBeNull();
     expect(await resolvePublicView(tokenOf(byEditor.path), undefined, IP)).toEqual({ state: "missing" });
     expect((await resolvePublicView(tokenOf(byOwner.path), undefined, IP)).state).toBe("note");
 
@@ -332,7 +399,7 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     const byEditor2 = await shareNote(f.editor.actor, n3.id);
     await setUserBlocked(admin.actor, f.editor.user.id, true);
     await setUserBlocked(admin.actor, f.editor.user.id, false);
-    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: byEditor2.id } })).toMatchObject({ endReason: "CREATOR_BLOCKED" });
+    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: byEditor2.id } })).toMatchObject({ endReason: "CREATOR_BLOCKED", tokenSealed: null });
     expect(await resolvePublicView(tokenOf(byEditor2.path), undefined, IP)).toEqual({ state: "missing" });
   });
 
@@ -348,8 +415,25 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     expect(badge).toMatchObject({ count: 1, canShare: false, manageable: [] });
     await expect(revokePublicShare(f.viewer.actor, s.id)).rejects.toBeInstanceOf(NotFoundError);
     await revokePublicShare(f.editor.actor, s.id);
+    expect(await prisma.publicShare.findUniqueOrThrow({ where: { id: s.id } })).toMatchObject({ endReason: "REVOKED", tokenSealed: null });
     expect((await publicShareBadge(f.viewer.actor, "NOTE", f.note.id))?.count).toBe(0);
     expect(await prisma.auditLog.count({ where: { entityId: s.id, action: "share.revoke" } })).toBe(1);
+  });
+
+  it("Aufräumen: abgelaufene vergessen ihre Adresse sofort, die Zeile bleibt 30 Tage", async () => {
+    const f = await fixture();
+    const expired = await shareNote(f.editor.actor, f.note.id);
+    const fresh = await shareNote(f.editor.actor, f.note.id);
+    await prisma.publicShare.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+    // Abgelaufen: schon vor dem Aufräumen weder in der Liste noch abrufbar.
+    expect((await listMyPublicShares(f.editor.actor)).map((x) => x.id)).not.toContain(expired.id);
+    expect(await forgetEndedShareAddresses()).toBeGreaterThanOrEqual(1);
+    const row = await prisma.publicShare.findUniqueOrThrow({ where: { id: expired.id } });
+    expect(row.tokenSealed).toBeNull();
+    expect(row.tokenHash).toBe(hashShareToken(tokenOf(expired.path)));
+    expect((await prisma.publicShare.findUniqueOrThrow({ where: { id: fresh.id } })).tokenSealed).not.toBeNull();
+    await purgeEndedPublicShares();
+    expect(await prisma.publicShare.findUnique({ where: { id: expired.id } })).not.toBeNull();
   });
 
   it("Aufräumen: erloschene und abgelaufene Einträge nach 30 Tagen", async () => {

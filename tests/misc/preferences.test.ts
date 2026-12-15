@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
-import { BOTTOM_MAX, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { availableNavItems, BOTTOM_MAX, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -13,9 +13,25 @@ describe("Navigation selbst bestimmen", () => {
   const none = { navHidden: [], navShown: [] };
 
   it("Standard: wie bisher plus Suche; Posteingang nur verbunden; Hilfe erst zugeschaltet", () => {
-    expect(visibleNavKeys(none, { inbox: false })).toEqual(["uebersicht", "heute", "aufgaben", "notizen", "projekte", "transfer", "suche"]);
-    expect(visibleNavKeys(none, { inbox: true })).toContain("posteingang");
-    expect(visibleNavKeys({ navHidden: [], navShown: ["hilfe"] }, { inbox: false })).toContain("hilfe");
+    expect(visibleNavKeys(none, { inbox: false, shares: false })).toEqual(["uebersicht", "heute", "aufgaben", "notizen", "projekte", "transfer", "suche"]);
+    expect(visibleNavKeys(none, { inbox: true, shares: false })).toContain("posteingang");
+    expect(visibleNavKeys({ navHidden: [], navShown: ["hilfe"] }, { inbox: false, shares: false })).toContain("hilfe");
+  });
+
+  it("Freigaben: nur bei eingeschalteten öffentlichen Links, Standard an, zwischen Transfer und Suche", () => {
+    expect(visibleNavKeys(none, { inbox: false, shares: true })).toEqual(["uebersicht", "heute", "aufgaben", "notizen", "projekte", "transfer", "freigaben", "suche"]);
+    expect(availableNavItems({ inbox: false, shares: false }).map((i) => i.key)).not.toContain("freigaben");
+    // Auch wer „Freigaben“ ausgeblendet hat, sieht es bei ausgeschaltetem Schalter erst recht nicht — und eingeschaltet wirkt das Ausblenden.
+    expect(visibleNavKeys({ navHidden: ["freigaben"], navShown: [] }, { inbox: false, shares: true })).not.toContain("freigaben");
+    expect(toggleNav(none, "freigaben", false)).toEqual({ navHidden: ["freigaben"], navShown: [] });
+    expect(NAV_ITEMS.find((i) => i.key === "freigaben")).toMatchObject({ href: "/freigaben", label: "Freigaben", defaultOn: true, requires: "shares" });
+  });
+
+  it("Schnellwechsler: alte Suchwörter „Geteilte Links“ führen zu Freigaben", () => {
+    const pages = availableNavItems({ inbox: false, shares: true }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint, ...(it.keywords ?? [])] }));
+    expect(matchPages(pages, "geteilte links").map((p) => p.href)).toEqual(["/freigaben"]);
+    expect(matchPages(pages, "qr").map((p) => p.href)).toEqual(["/freigaben"]);
+    expect(matchPages(pages, "freigabe").map((p) => p.href)).toContain("/freigaben");
   });
 
   it("Umschalten speichert nur Abweichungen; Übersicht bleibt", () => {
@@ -32,8 +48,13 @@ describe("Navigation selbst bestimmen", () => {
 
   it("Untere Leiste: höchstens drei, Rest unter „Mehr“, „Heute“ nie unten", () => {
     // „Aufgaben“ steht unter „Mehr“ — die Leiste bleibt bei drei Punkten.
-    expect(splitBottomNav(visibleNavKeys(none, { inbox: true }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "aufgaben", "posteingang"] });
-    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false }));
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: false }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "aufgaben", "posteingang"] });
+    // „Freigaben“ verdrängt keinen der drei Punkte, es steht unter „Mehr“.
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: true }))).toEqual({
+      bar: ["uebersicht", "notizen", "suche"],
+      more: ["transfer", "projekte", "aufgaben", "posteingang", "freigaben"],
+    });
+    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false, shares: true }));
     expect(noNotes.bar).toEqual(["uebersicht", "transfer", "projekte"]);
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);
     expect(splitBottomNav(["uebersicht", "heute"]).bar).toEqual(["uebersicht"]);
@@ -41,6 +62,12 @@ describe("Navigation selbst bestimmen", () => {
 });
 
 describe("Einstellungsleiste", () => {
+  it("„Geteilte Links“ steht nicht mehr in den Einstellungen (jetzt Hauptmenü „Freigaben“)", () => {
+    const all = settingsEntries({ calendar: true, mail: true, admin: true });
+    expect(all.map((e) => e.href)).not.toContain("/einstellungen/geteilte-links");
+    expect(all.map((e) => e.label)).not.toContain("Geteilte Links");
+  });
+
   it("Gruppen je nach Recht und eingeschalteten Funktionen", () => {
     const user = settingsEntries({ calendar: false, mail: false, admin: false });
     expect(new Set(user.map((e) => e.group))).toEqual(new Set(["persoenlich", "verbindungen"]));

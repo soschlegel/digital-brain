@@ -21,6 +21,7 @@ import {
   canCreateTopic,
   canManageProject,
   canManagePublicShare,
+  canSeePublicShareAddress,
   canManageTopic,
   canSharePublicly,
   canConfigureGithubBackup,
@@ -888,6 +889,25 @@ export async function filterManageablePublicShares<T extends ManagedShareRef>(ac
   return shares.filter((s) => {
     const ctx = contexts.get(s.projectId);
     return ctx ? canManagePublicShare(actor, ctx, s) : false;
+  });
+}
+
+/**
+ * Bei welchen Links darf der Akteur die Adresse sehen
+ * (`canSeePublicShareAddress`: nur eigene, nur Web-Sitzung, nur solange
+ * verwaltbar)? Liefert die Teilmenge in gleicher Reihenfolge.
+ */
+export async function filterPublicSharesWithVisibleAddress<T extends ManagedShareRef>(actor: Actor, shares: T[]): Promise<T[]> {
+  if (actor.kind !== "session") return [];
+  const own = shares.filter((s) => s.createdById === actor.userId);
+  if (own.length === 0) return [];
+  const contexts = new Map<string, ProjectAccessContext | null>();
+  for (const projectId of new Set(own.map((s) => s.projectId))) {
+    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
+  }
+  return own.filter((s) => {
+    const ctx = contexts.get(s.projectId);
+    return ctx ? canSeePublicShareAddress(actor, ctx, s) : false;
   });
 }
 

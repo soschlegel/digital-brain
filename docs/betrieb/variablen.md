@@ -23,7 +23,7 @@ wie „PUBLIC_URL fehlt“ ab) oder niemand kann sich anmelden.
 |---|---|---|
 | `DATA_ROOT` | Absoluter Pfad auf dem Host für **alle** Daten. Nur dieser Ordner muss existieren, die Unterordner legen die Dienste selbst an. | `/volume1/docker/digitalbrain` |
 | `POSTGRES_PASSWORD` | Passwort der Datenbank. Gilt nur innerhalb des Stacks, die Datenbank hat keinen Port nach außen. | `openssl rand -hex 32` |
-| `AUTH_SECRET` | Schlüssel für Sitzungen und für die Verschlüsselung von MFA-Secrets und Git-Tokens. **Nie ändern** und sicher aufbewahren ([zugangsdaten.md](zugangsdaten.md#2-auth_secret)). | `openssl rand -base64 32` |
+| `AUTH_SECRET` | Schlüssel für Sitzungen und für die Verschlüsselung von MFA-Secrets, Git-Tokens und gespeicherten Adressen öffentlicher Teilen-Links. **Nie ändern** und sicher aufbewahren ([zugangsdaten.md](zugangsdaten.md#2-auth_secret)). | `openssl rand -base64 32` |
 | `PUBLIC_URL` | Genau die Adresse, unter der die App im Browser erreichbar ist, **mit** `https://` und ohne Pfad. Wird im Container zu `AUTH_URL`. Daraus entstehen die OAuth-Rückrufadressen, Weiterleitungen, die Clone- und MCP-Adressen und HSTS. | `https://brain.example.de` |
 | `INITIAL_ADMIN_EMAIL` | Wird beim Start angelegt bzw. zum Admin gemacht. Beim ersten Start nötig, danach kann sie stehen bleiben. | `anna@example.org` |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | OAuth-App bei GitHub ([zugangsdaten.md](zugangsdaten.md#3-anmeldung-über-github)). | — |

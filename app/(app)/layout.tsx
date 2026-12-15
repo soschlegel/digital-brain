@@ -27,6 +27,7 @@ import { loadSettingsEntries } from "@/lib/preferences/settings-load";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
 import { navTaskCounts } from "@/lib/reminders/today";
+import { isPublicSharingEnabled } from "@/lib/shares/settings";
 
 import { signOutAction } from "./sign-out-action";
 
@@ -51,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Persönliche Einstellungen (Navigation, Reihenfolge, Farbschema); im Fehlerfall Standard.
   const prefs = await getPreferences(actor.userId).catch(() => DEFAULT_PREFERENCES);
   // Zähler und Baum dürfen keine Seite verhindern — im Fehlerfall leer.
-  const [tasks, projects, mail, settings] = await Promise.all([
+  const [tasks, projects, mail, settings, shares] = await Promise.all([
     navTaskCounts(actor).catch(() => ({ dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false })),
     loadSidebar(actor, { order: prefs.projectOrder }).catch((err: unknown) => {
       console.error("[seitenleiste]", err);
@@ -60,10 +61,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // Posteingang nur, wenn ein Admin ihn eingeschaltet und die Person ihr Postfach verbunden hat.
     mailInboxNavState(actor),
     loadSettingsEntries(actor).catch(() => []),
+    // „Freigaben“ nur bei eingeschalteten öffentlichen Links (sonst ist die Funktion unsichtbar).
+    isPublicSharingEnabled().catch(() => false),
   ]);
   const due = tasks.dueToday + tasks.overdueAll;
   const inbox = mail.enabled && mail.connected;
-  const visible = visibleNavKeys(prefs, { inbox });
+  const visible = visibleNavKeys(prefs, { inbox, shares });
   // Zähler nur aus dem Zwischenspeicher der Liste (nie IMAP beim Seitenaufruf).
   const pendingMail = inbox && visible.includes("posteingang") ? await cachedPendingMail(actor).catch(() => null) : null;
 
@@ -92,6 +95,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     },
     projekte: { href: "/projekte", label: "Projekte", icon: "folder", current: "exact" },
     transfer: { href: "/transfer", label: "Transfer", icon: "transfer" },
+    freigaben: { href: "/freigaben", label: "Freigaben", icon: "share" },
     suche: { href: "/suche", label: "Suche", icon: "search" },
     hilfe: { href: "/hilfe", label: "Hilfe", icon: "help" },
   };
@@ -127,7 +131,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Schnellwechsler: alle Seiten der App, auch ausgeblendete Bereiche, dazu die Einstellungen.
   const switcherPages: SwitcherPage[] = [
-    ...availableNavItems({ inbox }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint] })),
+    ...availableNavItems({ inbox, shares }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint, ...(it.keywords ?? [])] })),
     { label: "Neuigkeiten", href: "/neuigkeiten", group: "Bereiche", keywords: ["Was ist neu", "Änderungen", "Release"] },
     { label: "Einstellungen", href: "/einstellungen", group: "Einstellungen", keywords: ["Konto", "Profil"] },
     ...settings.map((e) => ({ label: e.label, href: e.href, group: e.group === "instanz" ? ("Verwaltung" as const) : ("Einstellungen" as const), keywords: e.keywords })),
