@@ -29,7 +29,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
-| Öffentliche Teilen-Links | Notizen und gespeicherte Links über `/s/<token>` an Dritte ohne Konto zeigen (Issue #96): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Anlegen darf, wer bearbeiten darf (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). |
+| Öffentliche Teilen-Links | Notizen und gespeicherte Links über `/s/<token>` an Dritte ohne Konto zeigen (Issue #96): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Anlegen darf, wer bearbeiten darf (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). Eigener Hauptmenüpunkt „Freigaben“: der Ersteller sieht dort seine Adressen samt QR-Code (seit 15.12.2026 verschlüsselt gespeichert). |
 | Erstauswertung | Dateien und Links bekommen ohne Sprachmodell immer eine Erstauswertung (Issue #61): Kurzauszug und Stichworte (als „regelbasiert“, KI-Kurzfassung hat Vorrang), Eckdaten, Termine (nur ausdrückliche Daten, Bestätigung wie bei Notizen), Beträge, IBANs. Gescannte PDFs und Fotos liest Tesseract lokal im Image (Deutsch/Englisch, kleine Sprachdaten), abschaltbar in der Administration, Grenzen für Seiten und Laufzeit. Bestand gedrosselt, ohne Neuindizierung. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
@@ -354,7 +354,7 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   **MailImport** (Zuordnung „übernommen → Notiz“ nur als Prüfwerte, Kaskade mit
   der Notiz); Mail-Inhalte liegen nie in der Datenbank
   ([komponenten/posteingang.md](komponenten/posteingang.md)).
-- **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig — das Token selbst nie), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
+- **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig, für den Abruf), `tokenSealed` (Token verschlüsselt, nur für die Anzeige beim Ersteller, beim Ende geleert), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
 - **RepoToken** (Zugriffstoken je Repo: Repo, Ersteller, Name, `tokenHash` (SHA-256 — das Token selbst nie), Anzeige-Präfix, Recht `READ`/`WRITE`, `expiresAt` Pflicht, `revokedAt`, `lastUsedAt`; [komponenten/git.md](komponenten/git.md#zugriffstokens)).
 - **AuditLog** (wer, was, worauf, über Web, API-Key oder Repo-Zugriffstoken).
 
@@ -550,8 +550,9 @@ Web-Sitzung, nur eigene Postfächer. Details:
 ### Öffentliche Teilen-Links
 Wer eine Notiz bzw. einen gespeicherten Link bearbeiten darf (privat: nur
 der Eigentümer; nur Web-Sitzung; Regel 8 in `lib/access`), erzeugt eine
-Adresse `/s/<token>` (256 Bit, gespeichert nur als SHA-256, einmal
-angezeigt), optional mit Passwort (scrypt, Cookie nur für diesen Link) und
+Adresse `/s/<token>` (256 Bit; abgerufen über den SHA-256, dazu
+verschlüsselt gespeichert, damit der Ersteller sie unter „Freigaben“ samt
+QR-Code wiederfindet — nur er, nur per Web), optional mit Passwort (scrypt, Cookie nur für diesen Link) und
 Ablauf. Die Seite liegt außerhalb des App-Rahmens, in `PUBLIC_PATHS` nur
 dieses eine Segment; sie lädt über einen eigenen, engen Lesepfad
 (`lib/shares/public.ts`) genau das eine Objekt, interne Verweise werden Text,

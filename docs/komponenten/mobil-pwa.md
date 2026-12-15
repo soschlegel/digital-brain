@@ -21,8 +21,8 @@ Notizen ist nicht eigens begrenzt.
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
   (`BottomNav` in `components/nav-links.tsx`): höchstens drei der
   eingeschalteten Hauptpunkte ([oberflaeche.md](oberflaeche.md#navigation-selbst-bestimmen),
-  Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Posteingang,
-  Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,
+  Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Aufgaben,
+  Posteingang, Freigaben, Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,
   Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
   [notizen.md](notizen.md#notizen-ansicht)), Suche, Transfer), **Neu**
   (Mitte, führt zu `/?schnellnotiz=1`: Schnellnotiz mit Fokus), „Mehr“

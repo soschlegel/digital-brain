@@ -102,6 +102,12 @@ greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
      `requirePublicShareManager`): der Ersteller, solange er den Ort lesen
      darf, und wer den Ort verwaltet (`MANAGER`). Nur Web-Sitzung; auch im
      Archiv (Widerrufen verringert, was öffentlich ist).
+   - **Adresse wieder anzeigen** (`canSeePublicShareAddress`,
+     `filterPublicSharesWithVisibleAddress`; seit 15.12.2026): nur der
+     **Ersteller** selbst, nur Web-Sitzung, nur solange er den Link verwalten
+     darf. Verwalter und Admins sehen fremde Links ohne Adresse (widerrufen
+     können sie trotzdem); API-Keys/MCP nie. Der Dienst gibt die Adresse
+     allen anderen gar nicht erst heraus.
 9. **Repo-Zugriffstokens** ([git.md](git.md#zugriffstokens)): Akteur
    `repoToken`, nur Git über HTTPS an **einem** Repo.
    - **Wirksam** (`repoTokenRole`, über `gitRepoRole` und

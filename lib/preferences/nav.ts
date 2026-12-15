@@ -10,7 +10,7 @@
  */
 import { z } from "zod";
 
-export const NAV_KEYS = ["uebersicht", "heute", "aufgaben", "notizen", "posteingang", "projekte", "transfer", "suche", "hilfe"] as const;
+export const NAV_KEYS = ["uebersicht", "heute", "aufgaben", "notizen", "posteingang", "projekte", "transfer", "freigaben", "suche", "hilfe"] as const;
 export type NavKey = (typeof NAV_KEYS)[number];
 
 export type NavItemDef = {
@@ -23,8 +23,13 @@ export type NavItemDef = {
   defaultOn: boolean;
   /** Nicht abschaltbar (Startseite). */
   fixed?: boolean;
-  /** Nur, wenn die Funktion für die Person eingeschaltet und verbunden ist. */
-  requires?: "inbox";
+  /**
+   * Nur, wenn die Funktion verfügbar ist: `inbox` = Posteingang eingeschaltet
+   * und verbunden, `shares` = öffentliche Teilen-Links in der Instanz an.
+   */
+  requires?: "inbox" | "shares";
+  /** Weitere Suchwörter für den Schnellwechsler (Strg K). */
+  keywords?: readonly string[];
 };
 
 /** Reihenfolge = Reihenfolge in der Seitenleiste. */
@@ -36,6 +41,16 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
   { key: "posteingang", label: "Posteingang", hint: "E-Mails aus deinem Postfach übernehmen", href: "/posteingang", defaultOn: true, requires: "inbox" },
   { key: "projekte", label: "Projekte", hint: "Liste aller Projekte", href: "/projekte", defaultOn: true },
   { key: "transfer", label: "Transfer", hint: "Ablage zwischen deinen Geräten", href: "/transfer", defaultOn: true },
+  {
+    key: "freigaben",
+    label: "Freigaben",
+    hint: "Deine öffentlichen Links mit Adresse und QR-Code",
+    href: "/freigaben",
+    defaultOn: true,
+    requires: "shares",
+    // Früher „Einstellungen → Geteilte Links“: alte Suchwörter führen weiter hierher.
+    keywords: ["Geteilte Links", "öffentlich", "teilen", "Freigabe", "widerrufen", "Passwort", "Link", "QR-Code", "Adresse"],
+  },
   { key: "suche", label: "Suche", hint: "Eigener Eintrag zusätzlich zu Strg K", href: "/suche", defaultOn: true },
   { key: "hilfe", label: "Hilfe", hint: "Anleitungen zu allen Bereichen (sonst im Konto-Menü)", href: "/hilfe", defaultOn: false },
 ];
@@ -43,7 +58,7 @@ export const NAV_ITEMS: readonly NavItemDef[] = [
 export const navKeyField = z.enum(NAV_KEYS);
 
 export type NavPrefs = { navHidden: readonly string[]; navShown: readonly string[] };
-export type NavContext = { inbox: boolean };
+export type NavContext = { inbox: boolean; /** Öffentliche Teilen-Links eingeschaltet (lib/shares/settings.ts). */ shares: boolean };
 
 /** Steht der Punkt bei dieser Person in der Navigation (ohne Rücksicht auf Verfügbarkeit)? */
 export function isNavOn(item: NavItemDef, prefs: NavPrefs): boolean {
@@ -51,9 +66,9 @@ export function isNavOn(item: NavItemDef, prefs: NavPrefs): boolean {
   return item.defaultOn ? !prefs.navHidden.includes(item.key) : prefs.navShown.includes(item.key);
 }
 
-/** Punkte, die es für diese Person überhaupt gibt (Posteingang nur eingeschaltet und verbunden). */
+/** Punkte, die es für diese Person überhaupt gibt (Posteingang nur eingeschaltet und verbunden, Freigaben nur eingeschaltet). */
 export function availableNavItems(ctx: NavContext): NavItemDef[] {
-  return NAV_ITEMS.filter((it) => it.requires !== "inbox" || ctx.inbox);
+  return NAV_ITEMS.filter((it) => !it.requires || ctx[it.requires]);
 }
 
 /** Sichtbare Punkte in der Reihenfolge der Seitenleiste. */
@@ -84,9 +99,10 @@ export const BOTTOM_MAX = 3;
 
 /**
  * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die
- * Übersicht, deren Zähler am Punkt „Übersicht“ steht.
+ * Übersicht, deren Zähler am Punkt „Übersicht“ steht. „Freigaben“ steht
+ * weit hinten — selten gebraucht, am Handy unter „Mehr“.
  */
-const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "aufgaben", "posteingang", "hilfe"];
+const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "aufgaben", "posteingang", "freigaben", "hilfe"];
 
 /** Untere Leiste: die ersten `BOTTOM_MAX` sichtbaren Punkte, der Rest steht unter „Mehr“. */
 export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; more: NavKey[] } {

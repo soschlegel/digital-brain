@@ -7,6 +7,7 @@ import { ProjectTile } from "@/components/shell/project-color";
 import { Row, RowList, Section } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
+import { isPublicSharingEnabled } from "@/lib/shares/settings";
 import { listHiddenProjects, listPinnedProjects } from "@/lib/navigation/service";
 import { availableNavItems, BOTTOM_MAX, isNavOn } from "@/lib/preferences/nav";
 import { getPreferences } from "@/lib/preferences/service";
@@ -24,8 +25,14 @@ export const metadata: Metadata = { title: "Navigation" };
  */
 export default async function NavigationSettingsPage() {
   const actor = await requirePageActor();
-  const [prefs, mail, pinned, hidden] = await Promise.all([getPreferences(actor.userId), mailInboxNavState(actor), listPinnedProjects(actor), listHiddenProjects(actor)]);
-  const items = availableNavItems({ inbox: mail.enabled && mail.connected });
+  const [prefs, mail, pinned, hidden, shares] = await Promise.all([
+    getPreferences(actor.userId),
+    mailInboxNavState(actor),
+    listPinnedProjects(actor),
+    listHiddenProjects(actor),
+    isPublicSharingEnabled().catch(() => false),
+  ]);
+  const items = availableNavItems({ inbox: mail.enabled && mail.connected, shares });
 
   return (
     <div className="flex max-w-3xl flex-col gap-7">

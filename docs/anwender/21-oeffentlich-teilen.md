@@ -26,7 +26,9 @@ Teilen darf, wer den Inhalt **bearbeiten** darf. In einem privaten Projekt darf 
 4. Wenn du willst, setze ein **Passwort** (mindestens 8 Zeichen). Gib es auf einem anderen Weg weiter als den Link.
 5. Tippe auf **Link anlegen**.
 
-Die Adresse erscheint **nur dieses eine Mal**. Tippe auf **Kopieren** — am Handy gibt es auch **Teilen …** für das Teilen-Menü des Telefons. Die App kennt die Adresse danach selbst nicht mehr. Hast du sie verloren, legst du einfach einen neuen Link an und widerrufst den alten.
+Danach erscheint die Adresse. Tippe auf **Kopieren** — am Handy gibt es auch **Teilen …** für das Teilen-Menü des Telefons. **QR-Code** klappt einen QR-Code auf, den andere mit der Handykamera abfotografieren können. Du kannst ihn **Als PNG herunterladen** (oder **Als SVG**), etwa für einen Aushang oder eine Folie.
+
+Die Adresse musst du dir nicht sofort sichern: Unter **Freigaben** findest du sie wieder, solange der Link gilt (siehe unten).
 
 ![Dialog „Öffentlich teilen“ mit Hinweis, Gültigkeit und Passwort](../../public/hilfe-bilder/teilen-dialog.png)
 
@@ -42,11 +44,17 @@ Ist ein Link abgelaufen, widerrufen oder gibt es ihn nicht, sieht man nur „Nic
 
 Unter dem Titel eines geteilten Inhalts steht **Öffentlich geteilt** mit dem Ablaufdatum (oder „ohne Ablauf“). Das sieht jede Person, die den Inhalt lesen darf — so weiß jeder, dass er draußen lesbar ist. Wer teilen oder verwalten darf, kommt über dieses Etikett zur Liste der Links.
 
-## Geteilte Links verwalten
+## Freigaben verwalten
 
-- **Einstellungen → Geteilte Links** zeigt alle deine aktiven Links: welcher Inhalt, wo er liegt, wie lange der Link gilt, ob ein Passwort gesetzt ist, wann er zuletzt abgerufen wurde und wie oft.
-- **Widerrufen** beendet einen Link sofort.
-- Wer ein Projekt oder Topic verwaltet, sieht auf der Seite **Mitglieder** auch die öffentlichen Links dieses Orts und kann sie widerrufen.
+**Freigaben** ist ein eigener Punkt im Menü, wie **Transfer** und **Suche** (am Handy unter **Mehr**). Er erscheint nur, wenn ein Admin öffentliche Links eingeschaltet hat. Früher stand diese Liste unter **Einstellungen → Geteilte Links**.
+
+- **Freigaben** zeigt alle deine aktiven Links: welcher Inhalt, wo er liegt, wie lange der Link gilt, ob ein Passwort gesetzt ist, wann er zuletzt abgerufen wurde und wie oft.
+- Bei jedem deiner Links steht die **Adresse** mit **Kopieren**, **Teilen …** und **QR-Code** — wie direkt nach dem Anlegen. Die Adresse siehst nur du, nicht die Verwalter des Projekts und auch kein Admin.
+- Steht dort **Ruht**, darfst du an diesem Ort gerade nicht mehr teilen. Wer die Adresse öffnet, sieht dann „Nicht gefunden“, bis du das Recht wieder hast.
+- Bei Links, die vor der Freigabeverwaltung angelegt wurden, kennt die App die Adresse nicht. Statt der Adresse steht dann ein Hinweis. Selten steht dort, dass die Adresse sich nicht mehr lesen lässt (der Betreiber hat einen Schlüssel des Servers geändert). In beiden Fällen gilt der Link weiter. Brauchst du die Adresse, lege am Inhalt einen neuen Link an und widerrufe den alten.
+- **Widerrufen** beendet einen Link sofort. Abgelaufene und widerrufene Links verschwinden aus der Liste, ihre Adresse vergisst die App.
+- Passwörter zeigt die App nie wieder an.
+- Wer ein Projekt oder Topic verwaltet, sieht auf der Seite **Mitglieder** auch die öffentlichen Links dieses Orts und kann sie widerrufen — die Adresse aber nur bei eigenen Links.
 
 ## Wann ein Link von selbst endet
 

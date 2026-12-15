@@ -4,11 +4,13 @@
  * Admin schaltet ein → Notiz mit Bild, internem Verweis und Mermaid teilen
  * (7 Tage, Passwort) → in frischem, NICHT angemeldetem Kontext: Kopfzeilen
  * (noindex, kein Referrer, no-store, CSP), Passwortseite, Inhalt, Bild lädt,
- * interner Verweis ist kein Link, kein App-Rahmen → Widerrufen → dieselbe 404
- * wie ein unbekannter Link; gespeicherten Link ohne Passwort teilen;
- * Schalter aus → 404. CSP-Verstöße wertet scripts/e2e.mjs aus.
+ * interner Verweis ist kein Link, kein App-Rahmen → Freigaben (Hauptmenü,
+ * alte Adresse leitet um): Adresse und QR-Code mit genau dieser Adresse →
+ * Widerrufen → dieselbe 404 wie ein unbekannter Link; gespeicherten Link
+ * ohne Passwort teilen; Schalter aus → 404, Menüpunkt weg. CSP-Verstöße
+ * wertet scripts/e2e.mjs aus.
  */
-import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { expect, test, type APIResponse, type Locator, type Page } from "@playwright/test";
 
 import { acceptDialogs, createProject, expand, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
 
@@ -33,12 +35,30 @@ async function createShare(page: Page, password?: string): Promise<string> {
   await expect(page.locator("#share-validity")).toHaveValue("7");
   if (password) await page.locator("#share-password-new").fill(password);
   await page.getByRole("button", { name: "Link anlegen" }).click();
-  const url = (await page.getByTestId("share-url").textContent()) ?? "";
+  const created = page.getByTestId("share-created");
+  const url = (await created.getByTestId("share-url").textContent()) ?? "";
   expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+  await expect(created).not.toContainText("nur jetzt");
+  await expectQr(created, url);
   // Formular danach frisch: Vorgabe wieder 7 Tage, Passwort leer.
   await expect(page.locator("#share-validity")).toHaveValue("7");
   await expect(page.locator("#share-password-new")).toHaveValue("");
   return url;
+}
+
+/** QR-Code aufklappen: lokal erzeugtes Bild der genau gleichen Adresse, PNG und SVG zum Herunterladen. */
+async function expectQr(scope: Locator, url: string) {
+  const toggle = scope.getByTestId("share-qr-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const img = scope.getByTestId("share-qr-image");
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAttribute("data-url", url);
+  await expect(img).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await expect(scope.getByTestId("share-qr-png")).toHaveAttribute("href", /^data:image\/png;base64,/);
+  await expect(scope.getByTestId("share-qr-png")).toHaveAttribute("download", /\.png$/);
+  await expect(scope.getByTestId("share-qr-svg")).toHaveAttribute("download", /\.svg$/);
 }
 
 function expectPublicHeaders(res: APIResponse) {
@@ -54,13 +74,17 @@ test("Öffentliche Teilen-Links: teilen, öffnen ohne Anmeldung, widerrufen, Sch
   acceptDialogs(page);
   await loginAsAdmin(page);
 
-  // Standard: aus — kein Menüpunkt, keine Einstellungsseite.
+  // Standard: aus — kein Menüpunkt „Freigaben“, keine Seite, auch die alte Adresse nicht.
   await page.goto("/verwaltung");
   await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
-  await expect((await page.request.get("/einstellungen/geteilte-links")).status()).toBe(404);
+  const mainNav = page.getByRole("navigation", { name: "Hauptnavigation", exact: true });
+  await expect(mainNav.getByRole("link", { name: "Freigaben" })).toHaveCount(0);
+  await expect((await page.request.get("/freigaben")).status()).toBe(404);
+  await expect((await page.request.get("/einstellungen/geteilte-links", { maxRedirects: 0 })).status()).toBe(404);
 
   try {
     await setSharing(page, true);
+    await expect(mainNav.getByRole("link", { name: "Freigaben" })).toHaveAttribute("href", "/freigaben");
     await page.goto("/datenschutz");
     await expect(page.locator("main")).toContainText("Öffentliche Teilen-Links");
 
@@ -152,11 +176,15 @@ test("Öffentliche Teilen-Links: teilen, öffnen ohne Anmeldung, widerrufen, Sch
     // Fremde Datei-Id: 404.
     expect((await anon.request.get(`${path}/datei/gibtesnicht`)).status()).toBe(404);
 
-    // Einstellungen → Geteilte Links: Abruf gezählt, widerrufen.
+    // Freigaben (alte Adresse leitet um): Adresse wieder sichtbar, QR-Code, Abruf gezählt, widerrufen.
     await page.goto("/einstellungen/geteilte-links");
+    await expect(page).toHaveURL(/\/freigaben$/);
+    await expect(page.getByRole("heading", { name: "Freigaben", level: 1 })).toBeVisible();
     const item = page.getByTestId("share-item").filter({ hasText: "Geteilte Notiz" });
     await expect(item.getByTestId("share-item-meta")).toContainText("mit Passwort");
     await expect(item.getByTestId("share-item-meta")).toContainText("1 Abruf");
+    await expect(item.getByTestId("share-url")).toHaveText(shareUrl);
+    await expectQr(item, shareUrl);
     await item.getByRole("button", { name: "Widerrufen" }).click();
     await expect(page.getByTestId("share-item").filter({ hasText: "Geteilte Notiz" })).toHaveCount(0);
     const gone = await anon.request.get(path);
@@ -179,6 +207,8 @@ test("Öffentliche Teilen-Links: teilen, öffnen ohne Anmeldung, widerrufen, Sch
     // Schalter aus → 404 (beim Wiedereinschalten gälte er wieder).
     await setSharing(page, false);
     expect((await anon.request.get(linkPath)).status()).toBe(404);
+    await expect(mainNav.getByRole("link", { name: "Freigaben" })).toHaveCount(0);
+    expect((await page.request.get("/freigaben")).status()).toBe(404);
     await setSharing(page, true);
     expect((await anon.request.get(linkPath)).status()).toBe(200);
     await anon.close();

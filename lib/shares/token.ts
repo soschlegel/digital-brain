@@ -3,8 +3,9 @@
  * rein (nur node:crypto), direkt testbar (tests/shares/token.test.ts).
  *
  * Token: 32 Zufallsbytes (256 Bit) aus `randomBytes`, base64url → genau 43
- * Zeichen. Gespeichert wird nur SHA-256 (hex); gesucht wird über diesen Hash
- * (eindeutiger Index). Ein langsamer KDF ist bei 256 Bit Zufall unnötig, ein
+ * Zeichen. Gesucht wird über SHA-256 (hex, eindeutiger Index); zusätzlich
+ * liegt eine verschlüsselte Kopie nur für die Anzeige beim Ersteller in der
+ * Datenbank (lib/shares/service.ts, `tokenSealed`), nie der Klartext. Ein langsamer KDF ist bei 256 Bit Zufall unnötig, ein
  * Vergleich in konstanter Zeit auch: Der Hash ist der Suchschlüssel, nicht
  * das Verglichene.
  *

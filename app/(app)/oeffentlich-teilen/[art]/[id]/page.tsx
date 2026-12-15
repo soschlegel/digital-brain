@@ -59,7 +59,7 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">Neuer Link</h2>
         {badge.canShare ? (
-          <CreateShareForm action={createPublicShareAction.bind(null, kind, item.id)} baseUrl={publicBaseUrl()} />
+          <CreateShareForm action={createPublicShareAction.bind(null, kind, item.id)} baseUrl={publicBaseUrl()} title={item.title} />
         ) : (
           <p className="muted" data-testid="share-not-allowed">
             Hier kannst du nicht öffentlich teilen: Das darf, wer bearbeiten darf — in privaten Projekten nur der Eigentümer, in archivierten

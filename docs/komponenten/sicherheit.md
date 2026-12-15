@@ -26,7 +26,7 @@ bei ihren Bereichen:
 | MCP-Binärdateien: Upload-Adresse ohne Anmeldung nur mit einmaligem Token (nur Hash gespeichert, 10 min, atomar eingelöst, immer dieselbe 404, Fehlversuche begrenzt, Akteur frisch aus dem Key); Laden von Adressen nur mit Zielseiten-Schalter **und** Key-Fähigkeit, SSRF-Schutz wie beim Link-Abruf | [unten](#binärdateien-per-mcp), [mcp.md](mcp.md#binärdateien) |
 | KI-Endpunkte: nur Admin, Heimnetz-Adressen bewusst erlaubt, Schlüssel verschlüsselt, keine Werkzeuge fürs Modell, Ausgabe nie als HTML | [unten](#ausgehende-anfragen-an-ki-endpunkte), [llm.md](llm.md) |
 | Teilen-Ziel: nichts Dauerhaftes vor Bestätigung | [mobil-pwa.md](mobil-pwa.md) |
-| Öffentliche Teilen-Links: Standard aus, Token nur als Hash, immer dieselbe 404, enger Lesepfad, Passwort mit Ratenbegrenzung, Dateien nur nach aktuellem Text, kein Referrer, `noindex` | [unten](#öffentliche-teilen-links), [teilen-links.md](teilen-links.md) |
+| Öffentliche Teilen-Links: Standard aus, Abruf nur über den Hash, Token sonst nur verschlüsselt und nur für den Ersteller sichtbar (Auszug plus `AUTH_SECRET` verrät aktive Links), immer dieselbe 404, enger Lesepfad, Passwort mit Ratenbegrenzung, Dateien nur nach aktuellem Text, kein Referrer, `noindex` | [unten](#öffentliche-teilen-links), [teilen-links.md](teilen-links.md) |
 | Google Kalender: eigener OAuth-Ablauf mit PKCE, nur feste Google-Hosts | [kalender.md](kalender.md) |
 | Push-Erinnerungen: nur bekannte Push-Dienste der Browser, Nutzlast Ende-zu-Ende verschlüsselt | [unten](#push-mitteilungen-erinnerungen), [erinnerungen.md](erinnerungen.md) |
 | Sicherung nach GitHub: nur feste GitHub-Hosts, nur private Repos, Token verschlüsselt und nie in URL oder Meldungen | [unten](#sicherung-nach-github), [github-sicherung.md](github-sicherung.md) |
@@ -330,3 +330,5 @@ Für die Kopfzeilen gilt:
   Inhalt.
 - Kein Service Worker auf `/s/`, kein Link zur Anmeldung, keine Inhalte
   Dritter (externe Bilder werden nicht geladen).
+- QR-Code der Adresse (Freigaben): im Browser mit dem Paket `qrcode` als
+  `data:`-Bild erzeugt — kein fremder Dienst, keine Änderung der CSP.

@@ -8,13 +8,13 @@ import { SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED, sidebarCookieName } from "@/lib/na
 import type { SidebarProject } from "@/lib/navigation/service";
 
 import { AccountMenu, isActive, type NavItem } from "../nav-links";
-import { FolderIcon, HelpIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, SidebarIcon, TasksIcon, TodayIcon, TransferIcon } from "./icons";
+import { FolderIcon, HelpIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, ShareLinkIcon, SidebarIcon, TasksIcon, TodayIcon, TransferIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTile } from "./project-color";
 import { NewDot, ProjectTree } from "./project-tree";
 import { openQuickSwitcherFromLink } from "./quick-switcher";
 
-export type IconKey = "home" | "today" | "tasks" | "notes" | "folder" | "inbox" | "transfer" | "search" | "help";
+export type IconKey = "home" | "today" | "tasks" | "notes" | "folder" | "inbox" | "transfer" | "share" | "search" | "help";
 const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>> = {
   home: HomeIcon,
   today: TodayIcon,
@@ -23,6 +23,7 @@ const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>
   folder: FolderIcon,
   inbox: InboxIcon,
   transfer: TransferIcon,
+  share: ShareLinkIcon,
   search: SearchIcon,
   help: HelpIcon,
 };

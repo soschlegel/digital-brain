@@ -2,8 +2,8 @@
  * Instanzweiter Schalter „Öffentliche Teilen-Links“ (InstanceSetting
  * `publicShares.enabled`, **Standard aus**).
  *
- * Aus: Die Funktion ist unsichtbar (kein Menüpunkt, keine Seite
- * „Geteilte Links“), anlegen geht nicht, und JEDER vorhandene Link antwortet
+ * Aus: Die Funktion ist unsichtbar (kein Punkt im Menü „Mehr“, kein
+ * Hauptmenüpunkt „Freigaben“, `/freigaben` 404), anlegen geht nicht, und JEDER vorhandene Link antwortet
  * mit derselben 404 wie ein unbekannter. Die Links bleiben gespeichert und
  * gelten nach dem Wiedereinschalten wieder (sofern nicht abgelaufen oder
  * widerrufen) — das sagt die Administration ausdrücklich.
