@@ -131,9 +131,11 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(s).toContain("Zeitpunkt und Zähler, keine IP-Adresse beim Link");
     expect(s).toContain("Reverse-Proxys");
     expect(s).toContain("höchstens zwei Stunden");
-    expect(s).toContain("Adresse selbst speichert die App nicht");
+    expect(s).toContain("Adresse speichert die App verschlüsselt");
+    expect(s).toContain("nur sie sieht sie");
+    expect(s).toContain("gespeicherte Adresse gelöscht");
     expect(s).toContain("30 Tage");
     expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
-    expect(LEGAL_VERSION).toContain("Fassung 10");
+    expect(LEGAL_VERSION).toContain("Fassung 11");
   });
 });

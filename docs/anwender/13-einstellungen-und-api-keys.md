@@ -9,7 +9,7 @@ Links steht eine Leiste mit allen Bereichen, in Gruppen:
 | Gruppe | Bereiche |
 |---|---|
 | **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (MFA)** |
-| **Verbindungen** | **API-Keys**, **Geteilte Links**, **Posteingang (E-Mail)** und **Kalender** (die drei nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
+| **Verbindungen** | **API-Keys**, **Posteingang (E-Mail)** und **Kalender** (die beiden nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
 | **Instanz (Admin)** | Nur für Admins: **Administration**, **Benutzerverwaltung**, **KI-Endpunkte**, **Private Projekte**, **Betreiber und Rechtliches** (siehe [Für Admins](14-fuer-admins.md)) |
 
 Ganz oben in der Leiste steht **Einstellung suchen**. Tippst du dort etwas, bleiben nur die passenden Bereiche stehen. Die Suche kennt auch Stichworte: „Passwort“ oder „Zwei-Faktor“ zeigt **Sicherheit (MFA)**, „dunkel“ zeigt **Darstellung**, „Impressum“ zeigt **Betreiber und Rechtliches**.
@@ -38,9 +38,9 @@ Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne 
 
 ## Navigation
 
-Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Aufgaben**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
+Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Aufgaben**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Freigaben** (wenn ein Admin öffentliche Links eingeschaltet hat), **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
 
-- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Notizen**, **Suche**, **Transfer**, **Projekte**, **Aufgaben**. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
+- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Notizen**, **Suche**, **Transfer**, **Projekte**, **Aufgaben**, **Posteingang**, **Freigaben**. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
 - **Ausgeblendet heißt nicht weg:** Jede Seite bleibt über ihre Adresse und über den Schnellwechsler (Strg+K) erreichbar.
 - Die Einstellung gilt nur für dich, auf allen deinen Geräten.
 
@@ -112,9 +112,9 @@ Willst du einem Key nur weniger erlauben, musst du ihn nicht widerrufen: **Bearb
 
 > **Tipp:** Leg für jedes Gerät oder Programm einen eigenen Key an, mit möglichst wenig Rechten. Geht eins verloren, sperrst du nur diesen.
 
-## Geteilte Links
+## Öffentliche Links
 
-Hat ein Admin öffentliche Links eingeschaltet, zeigt **Geteilte Links** alle deine aktiven öffentlichen Links mit Ablauf, Passwort ja/nein und Zahl der Abrufe. **Widerrufen** beendet einen Link sofort (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md#geteilte-links-verwalten)).
+Deine öffentlichen Links stehen nicht mehr in den Einstellungen, sondern unter dem eigenen Menüpunkt **Freigaben** — mit Adresse, QR-Code und **Widerrufen** (siehe [Freigaben verwalten](21-oeffentlich-teilen.md#freigaben-verwalten)). Mit Strg+K und „Geteilte Links“ landest du ebenfalls dort.
 
 ## Sicherheit
 

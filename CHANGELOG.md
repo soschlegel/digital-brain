@@ -7,6 +7,30 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-15.1 — Freigaben: öffentliche Links mit Adresse und QR-Code ([#115](https://github.com/soschlegel/digital-brain/pull/115))
+
+- **Neuer Menüpunkt „Freigaben“.** Deine öffentlichen Links stehen jetzt im
+  Hauptmenü zwischen **Transfer** und **Suche**, am Handy unter **Mehr**. Der
+  Punkt erscheint, wenn ein Admin öffentliche Links eingeschaltet hat, und
+  lässt sich wie die anderen ausblenden. Die bisherige Seite in den
+  Einstellungen führt dorthin.
+- **Adresse bleibt sichtbar.** Bisher zeigte die App die Adresse nur einmal.
+  Jetzt siehst du sie, solange der Link gilt, mit **Kopieren** und, wo der
+  Browser es kann, **Teilen …**.
+- **QR-Code:** zu jeder Adresse, auch direkt nach dem Anlegen, und als PNG
+  oder SVG zum Herunterladen. Er entsteht in deinem Browser, ohne fremden
+  Dienst.
+- **Ältere Links** gelten weiter, ihre Adresse kennt die App aber nicht.
+  Brauchst du sie, leg einen neuen Link an und widerrufe den alten.
+- **Sicherheit:** Die Adresse sieht nur, wer den Link angelegt hat, nicht
+  Verwalter oder Admins. Sie ist verschlüsselt gespeichert und wird gelöscht,
+  wenn der Link endet. Die Datenschutzerklärung (Fassung 11) beschreibt das.
+- Für den Betrieb: Eine neue, rein ergänzende Migration läuft beim Start.
+  Keine neuen Variablen. Datenbank-Sicherung und `AUTH_SECRET` getrennt
+  aufbewahren, denn beides zusammen verrät die aktiven Links. Wird
+  `AUTH_SECRET` geändert, gelten die Links weiter, ihre Adressen lassen sich
+  aber nicht mehr anzeigen.
+
 ## 2026-12-14.2 — Zugriffstokens: ein Passwort für Git, das nur für ein Repo gilt ([#113](https://github.com/soschlegel/digital-brain/pull/113))
 
 - **Neu: Zugriffstokens je Repo.** Ein Zugriffstoken ist ein Passwort für

@@ -77,7 +77,7 @@ function llmRecipients(llm: LegalContext["llm"]): string[] {
 export type LegalSection = { title: string; paragraphs?: string[]; items?: string[]; after?: string[] };
 
 /** Stand der Texte — bei inhaltlichen Änderungen anpassen. */
-export const LEGAL_VERSION = "11.12.2026, Fassung 10";
+export const LEGAL_VERSION = "15.12.2026, Fassung 11";
 
 function who(op: Operator): string {
   return op.name || "die Person, die diese Instanz betreibt";
@@ -176,7 +176,7 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         "Der Betreiber hat öffentliche Teilen-Links eingeschaltet. Wer eine Notiz oder einen gespeicherten Link bearbeiten darf, kann dafür eine Adresse mit einer langen Zufallskennung erzeugen (optional mit Passwort und Ablauf). Wer diese Adresse kennt, kann den aktuellen Inhalt ohne Konto lesen — samt eingebundener Bilder und Anhänge vom selben Ort. Teile nur, was du zeigen darfst; in geteilten Notizen stehen auch Namen oder Angaben, die darin vorkommen.",
       ],
       items: [
-        "Gespeichert werden je Link: welcher Inhalt, wer ihn angelegt hat, wann, bis wann er gilt, ob ein Passwort gesetzt ist (nur als Prüfwert), wann er widerrufen wurde, Zeitpunkt des letzten Abrufs und die Zahl der Abrufe. Die Adresse selbst speichert die App nicht.",
+        "Gespeichert werden je Link: welcher Inhalt, wer ihn angelegt hat, wann, bis wann er gilt, ob ein Passwort gesetzt ist (nur als Prüfwert), wann er widerrufen wurde, Zeitpunkt des letzten Abrufs und die Zahl der Abrufe. Die Adresse speichert die App verschlüsselt, damit die Person, die den Link angelegt hat, sie unter „Freigaben“ wiederfindet — nur sie sieht sie. Mit dem Widerrufen, Ablauf oder sonstigen Ende des Links wird die gespeicherte Adresse gelöscht.",
         "Wer einen geteilten Link aufruft, braucht kein Konto. Die App speichert von Abrufenden nur Zeitpunkt und Zähler, keine IP-Adresse beim Link. Die IP-Adresse wird kurzzeitig im Arbeitsspeicher genutzt, um massenhafte Abrufe und Passwortversuche zu begrenzen, und kann wie bei jedem Aufruf in den technischen Protokollen des Servers bzw. des vorgeschalteten Reverse-Proxys stehen. Nach richtigem Passwort setzt die Seite ein technisch notwendiges Cookie, das nur für diesen Link und höchstens zwei Stunden gilt.",
         "Die Seite lädt keine Inhalte Dritter: Bilder von fremden Adressen werden nicht angezeigt, und Links nach außen öffnen ohne Herkunftsangabe (Referrer). Suchmaschinen werden gebeten, die Seiten nicht aufzunehmen.",
         "Ein Link endet mit seinem Ablauf, mit dem Widerruf, wenn der Inhalt gelöscht oder verschoben wird oder der Betreiber die Funktion ausschaltet. Beendete Links werden 30 Tage nach ihrem Ende gelöscht.",

@@ -46,7 +46,7 @@ import { purgeRepoTokens } from "@/lib/git/repo-tokens";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { purgeShares } from "@/lib/share/staging";
-import { purgeEndedPublicShares } from "@/lib/shares/service";
+import { forgetEndedShareAddresses, purgeEndedPublicShares } from "@/lib/shares/service";
 
 import { checkDataDirOwnership } from "./instance";
 
@@ -97,6 +97,8 @@ export type CleanupResult =
       references: number;
       /** Öffentliche Teilen-Links, seit über 30 Tagen erloschen oder abgelaufen (lib/shares). */
       publicShares: number;
+      /** Abgelaufene bzw. beendete Teilen-Links, deren verschlüsselte Adresse geleert wurde (lib/shares). */
+      publicShareAddresses: number;
       /** Abgelaufene Upload-Tickets (MCP request_file_upload). */
       uploadTickets: number;
       /** Repo-Zugriffstokens, seit über 30 Tagen abgelaufen oder widerrufen (lib/git/repo-tokens.ts). */
@@ -133,10 +135,11 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const dropFiles = await removeOrphanDropFiles(now, orphanMinAge);
   const shares = await purgeShares({ now: new Date(now) });
   const references = await removeOrphanReferences(new Date(now - orphanMinAge));
+  const publicShareAddresses = await forgetEndedShareAddresses(new Date(now));
   const publicShares = await purgeEndedPublicShares(new Date(now));
   const uploadTickets = await purgeUploadTickets(new Date(now));
   const repoTokens = await purgeRepoTokens(new Date(now));
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, uploadTickets, repoTokens };
+  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, publicShareAddresses, uploadTickets, repoTokens };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────

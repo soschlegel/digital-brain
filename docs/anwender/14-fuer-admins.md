@@ -162,6 +162,7 @@ Was du wissen solltest, bevor du einschaltest:
 - Die Seiten unter `/s/…` sind aus dem Internet erreichbar, sobald deine Installation es ist. Steht vor der App eine zusätzliche Anmeldung des Reverse-Proxys, musst du `/s/` dort ausnehmen.
 - Die Zugriffslogs deines Reverse-Proxys enthalten die vollständige Adresse eines Links — und damit sein Geheimnis. Schütze diese Logs oder kürze dort den Pfad (Betriebsdoku, Abschnitt Reverse-Proxy).
 - Die Datenschutzerklärung nennt die Funktion, solange sie eingeschaltet ist.
+- Eingeschaltet erscheint für alle der Menüpunkt **Freigaben**. Dort sieht jede Person die Adressen **ihrer eigenen** Links. Dafür speichert die App die Adressen verschlüsselt. Den Schlüssel leitet sie aus dem Server-Geheimnis ab (Betriebsdoku, `AUTH_SECRET`). Wer eine Sicherung der Datenbank **und** dieses Geheimnis hat, kann die Adressen aller aktiven Links lesen — bewahre beides getrennt auf. Auch du als Admin siehst fremde Adressen in der App nicht.
 
 Mit **Ausschalten** liefern sofort **alle** vorhandenen Links „Nicht gefunden“. Sie bleiben aber gespeichert: Schaltest du wieder ein, gelten sie wieder, sofern sie nicht abgelaufen oder widerrufen sind. Einzelne Links beendet man mit **Widerrufen**.
 

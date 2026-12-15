@@ -5,17 +5,21 @@
  * docs/komponenten/teilen-links.md.
  *
  * Rechte ausschließlich über lib/access (Regel 8): anlegen
- * `requirePublicShareCreator`, verwalten `filterManageablePublicShares`.
- * Das Token entsteht hier, wird genau EINMAL an den Aufrufer zurückgegeben
- * und nie gespeichert, protokolliert oder ins AuditLog geschrieben — ebenso
- * wenig das Passwort. Den öffentlichen Abruf (ohne Akteur) erledigt
- * lib/shares/public.ts.
+ * `requirePublicShareCreator`, verwalten `filterManageablePublicShares`,
+ * Adresse wieder anzeigen `filterPublicSharesWithVisibleAddress`.
+ * Das Token entsteht hier. Gespeichert werden sein SHA-256 (für den Abruf)
+ * und — seit dem 15.12.2026 — eine mit `sealSecret` verschlüsselte Kopie
+ * (`tokenSealed`), damit der Ersteller die Adresse später wieder sieht.
+ * Klartext nie in Datenbank, Log oder AuditLog, ebenso wenig das Passwort.
+ * Beenden und Ablauf leeren `tokenSealed`. Den öffentlichen Abruf (ohne
+ * Akteur) erledigt lib/shares/public.ts — er kennt nur den Hash.
  */
 import type { Prisma, PublicShareEnd, PublicShareKind } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import {
   filterManageablePublicShares,
+  filterPublicSharesWithVisibleAddress,
   publicShareAccess,
   publicShareStillEntitled,
   requireProjectManager,
@@ -26,6 +30,7 @@ import {
   type ContentTarget,
 } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { openSecret, sealSecret, SecretBoxError } from "@/lib/crypto/secret-box";
 import { NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { checkRate } from "@/lib/rate-limit";
@@ -63,6 +68,14 @@ export type CreateShareInput = z.input<typeof createShareInput>;
 
 type Place = { projectId: string; topicId: string | null };
 
+/** Zweck für `sealSecret`: Ein so verschlüsseltes Token lässt sich für keinen anderen Zweck öffnen. */
+export const SHARE_TOKEN_PURPOSE = "share.token";
+
+/** Felder, die jedes Ende (Widerruf, Verschieben, …) setzt — die Adresse wird dabei sofort vergessen. */
+function endData(reason: PublicShareEnd) {
+  return { revokedAt: new Date(), endReason: reason, tokenSealed: null };
+}
+
 /** Ort und Titel des Ziels; fehlt es → NotFoundError (Rechte prüft der Aufrufer danach). */
 async function loadTarget(kind: PublicShareKind, targetId: string, db: Db = prisma): Promise<Place & { title: string }> {
   const select = { projectId: true, topicId: true, title: true } as const;
@@ -86,16 +99,16 @@ function auditBase(share: { id: string; projectId: string; topicId: string | nul
 
 export type CreatedShare = {
   id: string;
-  /** Pfad `/s/<token>` — wird nur jetzt geliefert, nirgends gespeichert. */
+  /** Pfad `/s/<token>` (gespeichert nur als Hash und verschlüsselte Kopie). */
   path: string;
   expiresAt: Date | null;
   hasPassword: boolean;
 };
 
 /**
- * Legt einen öffentlichen Link an (Regel 8). Liefert den Pfad mit Token
- * genau einmal; danach kennt ihn die App nicht mehr („neuen Link erzeugen“
- * statt „erneut anzeigen“).
+ * Legt einen öffentlichen Link an (Regel 8) und liefert den Pfad mit Token.
+ * Später sieht ihn nur noch der Ersteller in seinen Listen
+ * (`ShareListItem.address`).
  */
 export async function createPublicShare(actor: Actor, raw: CreateShareInput): Promise<CreatedShare> {
   const input = createShareInput.parse(raw);
@@ -117,6 +130,7 @@ export async function createPublicShare(actor: Actor, raw: CreateShareInput): Pr
         projectId: place.projectId,
         topicId: place.topicId,
         tokenHash: hashShareToken(token),
+        tokenSealed: sealSecret(token, SHARE_TOKEN_PURPOSE),
         passwordHash,
         expiresAt,
         createdById: actor.userId,
@@ -144,7 +158,7 @@ export async function revokePublicShare(actor: Actor, shareId: string): Promise<
   await requirePublicShareManager(actor, share);
   if (share.revokedAt) return;
   await prisma.$transaction(async (tx) => {
-    const res = await tx.publicShare.updateMany({ where: { id: share.id, revokedAt: null }, data: { revokedAt: new Date(), endReason: "REVOKED" } });
+    const res = await tx.publicShare.updateMany({ where: { id: share.id, revokedAt: null }, data: endData("REVOKED") });
     if (res.count > 0) await audit({ actor, action: "share.revoke", ...auditBase(share), details: { kind: share.kind } }, tx);
   });
 }
@@ -159,6 +173,7 @@ const LIST_SELECT = {
   projectId: true,
   topicId: true,
   passwordHash: true,
+  tokenSealed: true,
   expiresAt: true,
   createdAt: true,
   createdById: true,
@@ -172,6 +187,15 @@ const LIST_SELECT = {
 } as const satisfies Prisma.PublicShareSelect;
 
 type ListRow = Prisma.PublicShareGetPayload<{ select: typeof LIST_SELECT }>;
+
+/**
+ * Adresse eines Links in Listen — nur für den Ersteller (Regel 8,
+ * `canSeePublicShareAddress`); für alle anderen fehlt das Feld ganz.
+ * `unknown`: nie gespeichert (vor dem 15.12.2026 angelegt) oder schon
+ * vergessen; `unreadable`: nicht zu entschlüsseln (z. B. AUTH_SECRET
+ * geändert). Der Link selbst gilt in beiden Fällen weiter.
+ */
+export type ShareAddress = { state: "available"; path: string } | { state: "unknown" } | { state: "unreadable" };
 
 /** Ein offener Link für Listen — ohne Hashes. */
 export type ShareListItem = {
@@ -192,10 +216,26 @@ export type ShareListItem = {
   accessCount: number;
   /** Ruht, weil der Ersteller ihn heute nicht mehr anlegen dürfte (Regel 8) — Abruf liefert 404. */
   dormant: boolean;
+  /** Nur beim Ersteller gesetzt. */
+  address?: ShareAddress;
 };
+
+/** Adresse aus der verschlüsselten Spalte. Abgelaufene nie — die Spalte kann bis zum täglichen Aufräumen noch gefüllt sein. */
+function addressOf(r: Pick<ListRow, "tokenSealed" | "expiresAt">, now: Date): ShareAddress {
+  if (!r.tokenSealed || (r.expiresAt && r.expiresAt <= now)) return { state: "unknown" };
+  try {
+    return { state: "available", path: `/s/${openSecret(r.tokenSealed, SHARE_TOKEN_PURPOSE)}` };
+  } catch (err) {
+    if (err instanceof SecretBoxError) return { state: "unreadable" };
+    throw err;
+  }
+}
 
 async function toItems(actor: Actor, rows: ListRow[]): Promise<ShareListItem[]> {
   const out: ShareListItem[] = [];
+  // Wer die Adresse sieht, entscheidet lib/access — nicht erst die Oberfläche.
+  const withAddress = new Set((await filterPublicSharesWithVisibleAddress(actor, rows)).map((r) => r.id));
+  const now = new Date();
   for (const r of rows) {
     out.push({
       id: r.id,
@@ -214,12 +254,13 @@ async function toItems(actor: Actor, rows: ListRow[]): Promise<ShareListItem[]> 
       lastAccessAt: r.lastAccessAt,
       accessCount: r.accessCount,
       dormant: !(await publicShareStillEntitled(r)),
+      ...(withAddress.has(r.id) ? { address: addressOf(r, now) } : {}),
     });
   }
   return out;
 }
 
-/** Eigene offene Links (Einstellungen → Geteilte Links), nur an Orten, die man noch lesen darf. */
+/** Eigene offene Links (Freigaben, `/freigaben`), nur an Orten, die man noch lesen darf. */
 export async function listMyPublicShares(actor: Actor): Promise<ShareListItem[]> {
   if (actor.kind !== "session") return [];
   const rows = await prisma.publicShare.findMany({
@@ -307,7 +348,7 @@ export async function countOpenPublicShares(kind: PublicShareKind, targetId: str
 async function endShares(tx: Db, where: Prisma.PublicShareWhereInput, reason: PublicShareEnd, actor: Actor | null): Promise<number> {
   const open = await tx.publicShare.findMany({ where: { ...where, revokedAt: null }, select: { id: true, kind: true, projectId: true, topicId: true } });
   if (open.length === 0) return 0;
-  await tx.publicShare.updateMany({ where: { id: { in: open.map((s) => s.id) }, revokedAt: null }, data: { revokedAt: new Date(), endReason: reason } });
+  await tx.publicShare.updateMany({ where: { id: { in: open.map((s) => s.id) }, revokedAt: null }, data: endData(reason) });
   for (const s of open) await audit({ actor, action: "share.end", ...auditBase(s), details: { kind: s.kind, reason } }, tx);
   return open.length;
 }
@@ -346,6 +387,19 @@ export async function auditPublicSharesOnDelete(tx: Db, kind: PublicShareKind, t
 
 /** Erloschene und abgelaufene Einträge bleiben so lange zur Nachverfolgung, dann räumt `maintenance.cleanup` sie weg. */
 export const SHARE_PURGE_AFTER_MS = 30 * 24 * 60 * 60_000;
+
+/**
+ * Täglich (`maintenance.cleanup`): Abgelaufene Links vergessen ihre Adresse,
+ * auch wenn die Zeile noch 30 Tage bleibt. Erfasst vorsorglich auch beendete
+ * Zeilen, die noch eine Adresse tragen (jedes Ende setzt sonst `endData`).
+ */
+export async function forgetEndedShareAddresses(now = new Date()): Promise<number> {
+  const res = await prisma.publicShare.updateMany({
+    where: { tokenSealed: { not: null }, OR: [{ revokedAt: { not: null } }, { expiresAt: { lte: now } }] },
+    data: { tokenSealed: null },
+  });
+  return res.count;
+}
 
 export async function purgeEndedPublicShares(now = new Date(), keepMs = SHARE_PURGE_AFTER_MS): Promise<number> {
   const before = new Date(now.getTime() - keepMs);

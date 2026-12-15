@@ -51,7 +51,9 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   [posteingang.md](posteingang.md)). Seit Fassung 5 vom 07.12.2026.
 - **Öffentliche Teilen-Links** (`publicShares`, aus `isPublicSharingEnabled`):
   Nur eingeschaltet ein eigener Abschnitt — was je Link gespeichert wird
-  (Inhalt, Ersteller, Zeiten, Passwort nur als Prüfwert, nie die Adresse),
+  (Inhalt, Ersteller, Zeiten, Passwort nur als Prüfwert; die Adresse seit
+  Fassung 11 vom 15.12.2026 verschlüsselt, nur für den Ersteller sichtbar
+  und mit dem Ende des Links gelöscht),
   was Abrufende hinterlassen (Zeitpunkt und Zähler, keine IP beim Link; IP nur
   kurz für Begrenzungen und in technischen Protokollen von Server bzw.
   Reverse-Proxy; Zugangs-Cookie höchstens zwei Stunden), keine Inhalte

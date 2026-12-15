@@ -1471,6 +1471,10 @@ model PublicShare {
   topic        Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
   /// SHA-256 (hex) des Tokens aus der Adresse.
   tokenHash    String          @unique
+  /// Token verschlüsselt (lib/crypto/secret-box.ts, Zweck "share.token"),
+  /// nur damit der Ersteller die Adresse wieder sieht. null = vor dem
+  /// 15.12.2026 angelegt oder schon beendet bzw. abgelaufen (dann geleert).
+  tokenSealed  String?
   /// scrypt mit Salt (lib/shares/token.ts); null = ohne Passwort.
   passwordHash String?
   /// null = unbegrenzt.

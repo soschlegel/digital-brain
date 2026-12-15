@@ -28,7 +28,7 @@ export type SettingsEntry = {
   anchor?: boolean;
 };
 
-export type SettingsContext = { calendar: boolean; mail: boolean; admin: boolean; /** Öffentliche Teilen-Links eingeschaltet (lib/shares/settings.ts). */ shares?: boolean };
+export type SettingsContext = { calendar: boolean; mail: boolean; admin: boolean };
 
 export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
   const out: SettingsEntry[] = [
@@ -50,9 +50,6 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
     },
     { group: "verbindungen", href: "/einstellungen/api-keys", label: "API-Keys", keywords: ["Schlüssel", "Token", "MCP", "KI", "Claude", "Assistent", "Connector", "Git", "Zugang"] },
   ];
-  if (ctx.shares) {
-    out.push({ group: "verbindungen", href: "/einstellungen/geteilte-links", label: "Geteilte Links", keywords: ["öffentlich", "teilen", "Freigabe", "widerrufen", "Passwort", "Link"] });
-  }
   if (ctx.mail) out.push({ group: "verbindungen", href: "/einstellungen/posteingang", label: "Posteingang (E-Mail)", keywords: ["Mail", "IMAP", "Postfach", "Ordner", "Gmail"] });
   if (ctx.calendar) out.push({ group: "verbindungen", href: "/einstellungen/kalender", label: "Kalender", keywords: ["Google", "Termine", "Zielkalender"] });
   out.push({ group: "verbindungen", href: "/einstellungen/app", label: "App installieren", keywords: ["PWA", "Handy", "Startbildschirm", "installieren", "Desktop"] });

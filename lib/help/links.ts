@@ -70,7 +70,7 @@ export const HELP_LINKS = {
   posteingangUebernehmen: "/hilfe/posteingang#mail-uebernehmen",
   posteingangAdmin: "/hilfe/fuer-admins#posteingang",
   oeffentlichTeilen: "/hilfe/oeffentlich-teilen",
-  geteilteLinks: "/hilfe/oeffentlich-teilen#geteilte-links-verwalten",
+  freigaben: "/hilfe/oeffentlich-teilen#freigaben-verwalten",
   oeffentlichTeilenAdmin: "/hilfe/fuer-admins#oeffentliche-links",
 } as const;
 

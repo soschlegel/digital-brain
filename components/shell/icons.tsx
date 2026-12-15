@@ -32,6 +32,8 @@ export const SearchIcon = svg(
     <path d="m16 16 4.5 4.5" />
   </>,
 );
+/** Zwei verbundene Kettenglieder (Freigaben: öffentliche Links). */
+export const ShareLinkIcon = svg(<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2" />);
 export const TransferIcon = svg(<path d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V7m0 0-3.5 3.5M17 7l3.5 3.5" />);
 export const InboxIcon = svg(<path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19zM3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5" />);
 /** Notizblatt mit Zeilen (Notizen-Ansicht). */

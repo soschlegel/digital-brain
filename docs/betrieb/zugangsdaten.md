@@ -52,8 +52,12 @@ nie ändern:** Mit einem daraus abgeleiteten Schlüssel sind die TOTP-Secrets
 der Zwei-Faktor-Anmeldung und die Zugriffstokens der Git-Spiegel und
 Push-Ziele verschlüsselt. Nach einem Wechsel sind sie unlesbar — alle Nutzer
 müssen MFA neu einrichten (ein Admin setzt sie zurück), Spiegel- und
-Push-Ziel-Tokens müssen neu eingetragen werden. Wiederherstellungscodes funktionieren weiter. Gehört in
-jede Sicherung (siehe [sicherung.md](sicherung.md)).
+Push-Ziel-Tokens müssen neu eingetragen werden. Wiederherstellungscodes funktionieren weiter. Öffentliche
+Teilen-Links gelten weiter, ihre Adresse zeigt die App aber nicht mehr an
+(neuen Link anlegen, alten widerrufen). Gehört in
+jede Sicherung (siehe [sicherung.md](sicherung.md)) — getrennt vom
+Datenbank-Dump: Beides zusammen verrät auch die Adressen aktiver
+Teilen-Links.
 
 ## 3. Anmeldung über GitHub
 
@@ -400,5 +404,5 @@ unlesbar — dann neu eintragen.
 | Token eines Push-Ziels | Beim Ziel-Dienst widerrufen, neues unter Repo → Einstellungen → Push-Ziel eintragen |
 | API-Schlüssel eines KI-Endpunkts | Beim Anbieter (z. B. Anthropic Console) widerrufen, neuen beim Endpunkt unter **Bearbeiten** eintragen |
 | Sitzung eines Nutzers | Admin sperrt den Nutzer (beendet alle Sitzungen) oder setzt dessen MFA zurück |
-| `AUTH_SECRET` | Neues setzen und neu deployen: MFA, Spiegel-Tokens und Schlüssel der KI-Endpunkte müssen neu eingerichtet werden (siehe Abschnitt 2). Bestehende Sitzungen liegen in der Datenbank — zum Beenden die betroffenen Nutzer sperren oder die Tabelle der Sitzungen leeren |
+| `AUTH_SECRET` | Neues setzen und neu deployen: MFA, Spiegel-Tokens und Schlüssel der KI-Endpunkte müssen neu eingerichtet werden (siehe Abschnitt 2). Wer `AUTH_SECRET` **und** einen Datenbank-Dump hat, kennt die Adressen aller aktiven öffentlichen Teilen-Links: diese widerrufen (Freigaben bzw. Mitglieder-Seite) oder den Schalter in der Administration ausschalten. Bestehende Sitzungen liegen in der Datenbank — zum Beenden die betroffenen Nutzer sperren oder die Tabelle der Sitzungen leeren |
 | Datenbank-Passwort | In der Datenbank und im Stack ändern, neu deployen |

@@ -8,8 +8,9 @@ import { createPublicShare, revokePublicShare, type PublicShareKind } from "@/li
 
 /**
  * Server Actions der öffentlichen Teilen-Links (lib/shares). Rechte prüfen
- * die Dienste über lib/access (Regel 8). Das Token geht nur in der Antwort
- * dieser einen Action an den Browser (`secret` = Pfad /s/<token>).
+ * die Dienste über lib/access (Regel 8). Nach dem Anlegen geht der Pfad
+ * /s/<token> als `secret` an das Formular; später liefert ihn nur noch die
+ * Liste dem Ersteller (`ShareListItem.address`).
  */
 export async function createPublicShareAction(kind: PublicShareKind, targetId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {

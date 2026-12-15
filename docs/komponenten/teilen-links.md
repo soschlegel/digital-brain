@@ -17,6 +17,15 @@ Sicherheit hat Vorrang vor Komfort.
   Funktion ist unsichtbar und jeder vorhandene Link liefert 404; nach dem
   Wiedereinschalten gelten die Links wieder (sofern nicht abgelaufen oder
   widerrufen).
+- **15.12.2026 — Adressen bleiben abrufbar, eigener Menüpunkt:** Die
+  frühere Entscheidung „Token genau einmal zeigen, nur den Hash speichern“
+  ist aufgehoben. Die App speichert das Token zusätzlich **verschlüsselt**
+  und zeigt dem **Ersteller** die Adresse samt QR-Code in der
+  Freigabeverwaltung, solange der Link gilt. Die Verwaltung ist ein eigener
+  Hauptmenüpunkt **„Freigaben“** (`/freigaben`) statt „Einstellungen →
+  Geteilte Links“. Abwägung: bequemer Zugriff auf die eigenen Adressen gegen
+  das Risiko, dass ein Datenbankauszug **zusammen mit** `AUTH_SECRET` die
+  aktiven Links verrät (siehe Bedrohungen und offene Grenzen).
 
 ## Rechte (Regel 8, `lib/access`)
 
@@ -33,17 +42,34 @@ Sicherheit hat Vorrang vor Komfort.
   solange er den Ort lesen darf, und wer den Ort verwaltet (`MANAGER`, Admin
   nur in nicht privaten Projekten). Nur Web-Sitzung. Widerrufen geht auch
   im Archiv (verringert, was öffentlich ist).
+- **Adresse wieder anzeigen** (`canSeePublicShareAddress`,
+  `filterPublicSharesWithVisibleAddress`): nur der **Ersteller**, nur
+  Web-Sitzung, nur solange er den Link verwalten darf. Verwalter und Admins
+  sehen fremde Links ohne Adresse und können sie widerrufen; API-Keys/MCP
+  nie. Die Entscheidung fällt im Dienst (`ShareListItem.address` fehlt für
+  alle anderen), nicht erst in der Oberfläche.
 - Das **Etikett** „Öffentlich geteilt“ (mit Ablauf) sieht jeder, der den
   Inhalt lesen darf.
 
 ## Verhalten
 
 **Token:** 32 Bytes aus `crypto.randomBytes` (256 Bit), base64url, 43
-Zeichen. Gespeichert wird nur `tokenHash` = SHA-256 (eindeutiger Index);
-das Token zeigt die App **genau einmal** nach dem Anlegen. „Link erneut
-anzeigen“ gibt es bewusst nicht: Wer ihn verloren hat, legt einen neuen an
-und widerruft den alten — so liegt nie ein Geheimnis im Klartext in der
-Datenbank oder in Sicherungen.
+Zeichen. Gesucht wird beim Abruf nur über `tokenHash` = SHA-256
+(eindeutiger Index); der öffentliche Lesepfad kennt nichts anderes.
+Zusätzlich liegt das Token seit dem 15.12.2026 in `tokenSealed`,
+verschlüsselt mit `sealSecret` (`lib/crypto/secret-box.ts`, AES-256-GCM,
+Schlüssel per HKDF aus `AUTH_SECRET`, eigener Zweck `share.token` — als
+anderes Geheimnis nicht zu öffnen). Klartext nie in Datenbank, Log oder
+AuditLog.
+
+**Adresse in Listen** (`ShareListItem.address`, nur für den Ersteller):
+`available` mit Pfad `/s/<token>`; `unknown`, wenn die Spalte leer ist
+(Link vor dem 15.12.2026 angelegt) oder der Link abgelaufen ist; `unreadable`,
+wenn das Entschlüsseln scheitert (`SecretBoxError`, z. B. nach Änderung von
+`AUTH_SECRET`). In beiden Fehlerfällen kein Seitenfehler, sondern ein
+Hinweis — der Link gilt weiter; wer die Adresse braucht, legt einen neuen
+an und widerruft den alten. Die volle Adresse setzt die Oberfläche aus
+`publicBaseUrl()` (bzw. der Herkunft des Browsers) und dem Pfad zusammen.
 
 **Passwort (optional):** mindestens 8 Zeichen, gespeichert als scrypt
 (N = 2¹⁵, r = 8, p = 1) mit 16 Byte Salt, nie wieder angezeigt. Formular auf
@@ -108,8 +134,8 @@ ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer.
 
 | Ereignis | Wirkung |
 |---|---|
-| Widerrufen (Ersteller, Verwalter) | sofort erloschen (`REVOKED`), Audit `share.revoke` |
-| Abgelaufen | 404 ab dem Zeitpunkt |
+| Widerrufen (Ersteller, Verwalter) | sofort erloschen (`REVOKED`), gespeicherte Adresse in derselben Änderung gelöscht, Audit `share.revoke` |
+| Abgelaufen | 404 ab dem Zeitpunkt; die Adresse wird nicht mehr ausgeliefert und beim nächsten täglichen Aufräumen gelöscht |
 | Inhalt gelöscht | Zeile per Kaskade weg, vorher Audit `share.end` (`DELETED`) |
 | Inhalt verschoben (auch im Projekt) | erloschen (`MOVED`) — andere Leserschaft, neu teilen ist eine bewusste Entscheidung; die Rückfrage des Verschiebens nennt es. Zusätzlich prüft der Abruf, dass der Inhalt noch am Ort der Freigabe liegt |
 | Projekt privat geschaltet | Links anderer als des Eigentümers erlöschen **endgültig** (`PROJECT_PRIVATE`) — sonst würden sie beim Wieder-Öffnen unbemerkt wieder gültig |
@@ -118,14 +144,20 @@ ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer.
 | Ersteller gelöscht | Zeilen per Kaskade weg |
 | Ersteller verliert sein Recht am Ort | Link ruht (404), solange das so ist; Listen zeigen „Ruht“ |
 | Schalter aus | alle 404; nach dem Einschalten wieder gültig |
-| Aufräumen | `maintenance.cleanup` löscht Einträge 30 Tage nach Ende/Ablauf |
+| Aufräumen | `maintenance.cleanup` leert täglich `tokenSealed` abgelaufener (und vorsorglich beendeter) Links (`forgetEndedShareAddresses`) und löscht Einträge 30 Tage nach Ende/Ablauf |
+
+Jedes Ende über `endShares` (Verschieben, Privat-Schalten, Sperren) setzt
+wie das Widerrufen `tokenSealed` auf null — beim Löschen verschwindet die
+Zeile ohnehin.
 
 ## Bedrohungen und Gegenmaßnahmen
 
 | Bedrohung | Maßnahme | Test |
 |---|---|---|
 | Token erraten | 256 Bit Zufall; Fehlschläge je Client begrenzt, danach jeder Link 404 | `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts` („Abgrasen“) |
-| Datenbank- oder Sicherungsauszug verrät Links | nur SHA-256 gespeichert, Passwort nur scrypt, nie im AuditLog | db-Test „Token nur als Hash“ |
+| Datenbank- oder Sicherungsauszug verrät Links | Token nur als SHA-256 und **verschlüsselt** (`share.token`, Schlüssel aus `AUTH_SECRET`, das nicht in der Datenbank liegt); Passwort nur scrypt; nichts davon im AuditLog; Adresse beendeter und abgelaufener Links gelöscht. **Grenze:** Auszug **plus** `AUTH_SECRET` verrät alle aktiven Links | db-Test „Token als Hash und nur verschlüsselt“, „Aufräumen: abgelaufene vergessen ihre Adresse“ |
+| Verwalter, Admin oder KI-Assistent sammelt fremde Adressen ein | Adresse nur für den Ersteller per Web-Sitzung (`canSeePublicShareAddress`), der Dienst liefert sie sonst nicht | `shares.test.ts` („Adresse sehen“), db-Test „Adresse: nur der Ersteller“ |
+| `AUTH_SECRET` geändert | Adresse „nicht lesbar“ als Hinweis, kein Fehler; der Link gilt weiter (Abruf nur über den Hash) | db-Test „nicht lesbar“ |
 | Antwort verrät, ob ein Link existiert/abgelaufen/widerrufen ist | immer dieselbe 404-Seite, auch bei ausgeschaltetem Schalter; Passwortformular antwortet bei unbekannt und falsch gleich, gleich teure Rechnung | db-Test „immer dasselbe missing“, Passwort-Test; E2E vergleicht 404-Text |
 | Passwort durchprobieren | scrypt, Grenze je Link und je Absender, danach Wartezeit ohne Prüfung | db-Test „Passwort … Ratenbegrenzung“ |
 | Cookie eines Links für einen anderen nutzen | HMAC über Link-Id und Passwort-Hash, Pfad `/s/<token>`, 2 h | `shares.test.ts`, db-Test |
@@ -142,8 +174,14 @@ ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer.
 | Gesperrte Person hält Inhalte offen | Sperren beendet ihre Links; Abruf prüft den Ersteller | db-Test Lebenszyklus |
 | Token in Logs | App schreibt keine Adressen ins Log, Fehler der Datei-Route werden verschluckt; **Proxy-Logs** enthalten die Adresse → Hinweis in [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#öffentliche-teilen-links-s) | — (Betrieb) |
 
-**Offene Grenzen:** Das Token steht in der Adresse und damit im
-Browserverlauf der Abrufenden, in Zugriffslogs vorgeschalteter Proxys und
+**Offene Grenzen:** Wer einen Datenbankauszug (oder eine Sicherung) **und**
+`AUTH_SECRET` hat, kann die Adressen aller aktiven Links entschlüsseln — bis
+zum 15.12.2026 war das ausgeschlossen. Beides deshalb getrennt aufbewahren
+([../betrieb/sicherung.md](../betrieb/sicherung.md)); im Ernstfall Links
+widerrufen oder den Schalter ausschalten. Der Ersteller sieht seine
+Adressen in jeder seiner Web-Sitzungen, also auch auf einem fremden oder
+geteilten Rechner, auf dem er angemeldet ist. Das Token steht in der Adresse
+und damit im Browserverlauf der Abrufenden, in Zugriffslogs vorgeschalteter Proxys und
 überall, wo die Adresse weitergegeben wird. Wer den Link hat, kann den Inhalt
 kopieren — Widerrufen holt nichts zurück. Die Ratenbegrenzung lebt im
 Speicher des Server-Prozesses (nach einem Neustart leer).
@@ -152,8 +190,17 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 
 - Menü **„Mehr“** von Notiz und Link: Abschnitt „Öffentlich teilen“ →
   Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
-  Gültigkeit, Passwort; danach Adresse **einmal** mit „Kopieren“ und (wo der
-  Browser es kann) „Teilen …“; darunter die aktiven Links mit Widerrufen.
+  Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser
+  es kann) „Teilen …“ und „QR-Code“ samt Hinweis, dass sie unter
+  „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen.
+- **Gemeinsame Komponente** `components/shares/share-address.tsx`
+  (`ShareAddress`, `ShareAddressMissing`) für das Anlegen und alle Listen:
+  Adresse, „Kopieren“, „Teilen …“, „QR-Code“ (Knopf mit `aria-expanded`,
+  klappt auf). Der QR-Code entsteht erst beim Aufklappen im Browser mit dem
+  vorhandenen Paket `qrcode` (`lib/shares/qr.ts`: Fehlerkorrektur M,
+  Ruhezone 4 Module, Schwarz auf Weiß auch im Dunkelmodus) — kein fremder
+  Dienst, CSP unverändert (`img-src data:`). Download als PNG (640 px) und
+  SVG; der Dateiname enthält den Titel, nie das Token.
 - **Ausgeschaltet:** Admins (`canAdministrate`, Prüfung in
   `showPublicSharingOffHint`, `lib/shares/settings.ts`) sehen an Notiz und
   Link, die sie bearbeiten dürfen, an derselben Stelle im Menü „Mehr“ den
@@ -163,11 +210,15 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   nichts. Reine Anzeige, keine eigene Rechtelogik.
 - Etikett **„Öffentlich geteilt · bis …“** unter dem Titel (für Leser;
   für Berechtigte ein Link auf die Teilen-Seite).
-- **Einstellungen → Geteilte Links** (`/einstellungen/geteilte-links`, nur
-  eingeschaltet): eigene aktive Links mit Inhalt, Ort, Ablauf, Passwort ja/nein,
-  letztem Abruf, Abrufen, Widerrufen.
+- **Freigaben** (`/freigaben`, Hauptmenüpunkt, nur eingeschaltet — sonst
+  unsichtbar und 404): eigene aktive Links mit Inhalt, Ort, Ablauf, Passwort
+  ja/nein, letztem Abruf, Abrufen, Adresse mit QR-Code (bzw. Hinweis, wenn
+  nicht gespeichert oder nicht lesbar), „Ruht“ deutlich markiert,
+  Widerrufen. Die alte Adresse `/einstellungen/geteilte-links` leitet dorthin
+  um (ausgeschaltet 404); im Schnellwechsler führen die alten Suchwörter
+  („Geteilte Links“, „teilen“, „Freigabe“ …) zu „Freigaben“.
 - **Mitglieder-Seite** von Projekt bzw. Topic: aktive Links dieses Orts für
-  Verwalter.
+  Verwalter — die Adresse nur bei eigenen Links.
 - **Administration:** Schalter mit Erläuterung (`components/ui/guide.tsx`).
 
 ## Datenmodell
@@ -175,8 +226,9 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 `PublicShare` (`kind` `NOTE|BOOKMARK`, `noteId`/`bookmarkId` mit Kaskade und
 CHECK „genau eins“, `projectId`/`topicId` = Ort beim Anlegen, `tokenHash`
 eindeutig, `passwordHash`, `expiresAt`, `createdById` mit Kaskade,
-`createdAt`, `revokedAt`, `endReason`, `lastAccessAt`, `accessCount`).
-Migration `20261222100000_teilen_links`, rein ergänzend. Schalter:
+`tokenSealed` (verschlüsselt, nullable), `createdAt`, `revokedAt`, `endReason`,
+`lastAccessAt`, `accessCount`). Migrationen `20261222100000_teilen_links` und
+`20261231200000_teilen_adressen` (neue Spalte), rein ergänzend. Schalter:
 InstanceSetting `publicShares.enabled`.
 
 Audit-Aktionen: `share.create` (Art, Ziel, Ablauf, Passwort ja/nein),
@@ -184,7 +236,7 @@ Audit-Aktionen: `share.create` (Art, Ziel, Ablauf, Passwort ja/nein),
 
 ## Abhängigkeiten
 
-`lib/access` (Regel 8), `lib/content/reference-parse.ts`/`references.ts`
+`lib/access` (Regel 8), `lib/crypto/secret-box.ts`, Paket `qrcode`, `lib/content/reference-parse.ts`/`references.ts`
 (Verweise), `lib/content/storage.ts` (Auslieferung), `lib/rate-limit.ts`,
 `lib/client-ip.ts`, `components/content/markdown.tsx`. Eingehängt in
 `moveNote`/`deleteNote`, `moveBookmark`/`deleteBookmark`,
@@ -194,8 +246,11 @@ Werkzeug, kein Kennzeichen (nicht nötig).
 ## Tests
 
 `tests/shares/shares.test.ts` (Token, Passwort, Cookie, Gültigkeit,
-Adressen, Rückfrage, Regel 8), `tests/db/public-shares.db.test.ts` (Hash,
-Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen,
+Adressen, Rückfrage, Regel 8 samt „Adresse sehen“, Inhalt des QR-Codes),
+`tests/db/public-shares.db.test.ts` (Hash und Verschlüsselung, Adresse nur
+für den Ersteller und sie öffnet den Link, leere und unlesbare Spalte,
+Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen,
 Dateien, HTML ohne Interna, gespeicherter Link ohne Seitentext,
 Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen), `tests/misc/legal.test.ts`,
-`e2e/teilen-link.spec.ts` (`@pflicht`).
+`tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
+Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` (`@pflicht`).

@@ -290,9 +290,12 @@ Konto: nur lesend, immer der aktuelle Stand, optional mit Passwort und
 Ablauf (1, 7, 30 Tage, Datum oder unbegrenzt). Die Seite zeigt Titel und
 Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur als
 Text, und sonst nichts über die Installation. Ein Etikett „Öffentlich
-geteilt“ zeigt allen Lesern, was draußen lesbar ist; unter Einstellungen →
-Geteilte Links und für Verwalter auf der Mitglieder-Seite lassen sich Links
-jederzeit widerrufen. Verschieben, Löschen und Sperren beenden Links; per
+geteilt“ zeigt allen Lesern, was draußen lesbar ist. Der eigene Menüpunkt
+**Freigaben** zeigt jedem seine aktiven Links samt Adresse, „Kopieren“,
+„Teilen …“ und QR-Code (als PNG oder SVG herunterladbar) — die Adresse nur
+der Person, die den Link angelegt hat, gespeichert verschlüsselt. Dort und
+für Verwalter auf der Mitglieder-Seite lassen sich Links jederzeit
+widerrufen. Verschieben, Löschen und Sperren beenden Links; per
 API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
@@ -578,7 +581,8 @@ gedacht und greift in Produktion nicht. Hinweise zu den Tests:
 
 Die App prüft Rechte an einer zentralen Stelle für Weboberfläche, API, MCP,
 Git und WebSocket; Unsichtbares antwortet wie nicht vorhanden. API-Keys
-werden nur als Hash gespeichert, MFA-Secrets und Git-Token verschlüsselt.
+werden nur als Hash gespeichert, MFA-Secrets, Git-Token und Adressen
+öffentlicher Teilen-Links verschlüsselt.
 Es gelten eine Content-Security-Policy, Begrenzungen für Anmeldung, Suche,
 Uploads, Fehlversuche und öffentliche Teilen-Links (Abrufe, Passwörter) sowie ein Schutz vor Zugriffen auf interne
 Adressen bei Spiegeln. Gespeicherte Inhalte werden in MCP-Antworten als
