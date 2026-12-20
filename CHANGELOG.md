@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-20.3 — Zugriffstokens für Repos löschen ([#119](https://github.com/soschlegel/digital-brain/pull/119))
+
+- **Löschen:** Jedes Zugriffstoken eines Repos hat jetzt **Löschen**. Der
+  Eintrag verschwindet sofort aus der Liste. Ein noch gültiges Token ist
+  damit sofort ungültig; die Rückfrage sagt es dir vorher.
+- **Alle beendeten löschen:** Ein Knopf räumt abgelaufene und widerrufene
+  Tokens eines Repos auf einmal weg. Gültige Tokens bleiben dabei immer
+  stehen.
+- **Widerrufen** gibt es weiter: Es macht ein Token ungültig, lässt den
+  Eintrag aber sichtbar. Beendete Tokens, die niemand löscht, räumt die App
+  wie bisher nach 30 Tagen selbst weg.
+- **Sicherheit:** Löschen darf, wer auch widerrufen darf, also die Person,
+  die das Token angelegt hat, und Verwalter des Orts, und nur in der
+  Web-Oberfläche. Im Protokoll steht, wer welches Token gelöscht hat, nie
+  das Token selbst.
+- Für den Betrieb: Keine Migration, keine neuen Variablen.
+
 ## 2026-12-20.2 — Aufgaben: Erledigtes klappt in der Notiz ein ([#118](https://github.com/soschlegel/digital-brain/pull/118))
 
 - **Archiv in der gelesenen Notiz:** Abgehakte Aufgaben stehen nicht mehr
