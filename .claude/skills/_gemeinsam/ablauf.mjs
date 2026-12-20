@@ -1,15 +1,71 @@
 // Seiteneffekte der Agenten-Skills: Schritte ausführen und protokollieren,
-// Git, Prozesse, Datenbank. Externe Programme nur mit Argumentlisten
-// (execFile/spawn ohne Shell). Reine Logik steht in logik.mjs.
+// Git, Prozesse, Datenbank, Konfiguration laden. Externe Programme nur mit
+// Argumentlisten (execFile/spawn ohne Shell). Reine Logik steht in logik.mjs,
+// konfiguration.mjs und meldungen.mjs.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { connect } from "node:net";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { excerpt, formatDuration, parseEnv } from "./logik.mjs";
+import { KONFIG_DATEI, ersetzePlatzhalter, pruefeKonfiguration } from "./konfiguration.mjs";
+import { parseEnv, parseProcessLines } from "./logik.mjs";
+import { excerpt, formatDuration } from "./meldungen.mjs";
+
+export { samePath } from "./logik.mjs";
 
 export const WINDOWS = process.platform === "win32";
+
+/** Ordner der Skills (`.claude/skills`), in dem auch projekt.json liegt. */
+export const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** Wurzel des Checkouts, aus dem die Skills laufen (für node_modules). */
+export const SKILLS_REPO = path.resolve(SKILLS_DIR, "..", "..");
+
+/**
+ * Liest und prüft `.claude/skills/projekt.json`. Fehlt sie oder ist sie
+ * ungültig: Meldung und Exit 1 — es wird nichts geraten.
+ * @returns {import("./konfiguration.mjs").Konfiguration}
+ */
+export function ladeKonfiguration() {
+  const datei = path.join(SKILLS_DIR, KONFIG_DATEI);
+  const abbruch = (/** @type {string} */ text) => {
+    console.log(`FEHLER   ${text}`);
+    process.exit(1);
+  };
+  if (!existsSync(datei)) {
+    abbruch(`${datei} fehlt — die Skills brauchen die Projektwerte dort (Muster: projekt.beispiel.json der Skills-Vorlage, Felder im README der Vorlage).`);
+  }
+  /** @type {unknown} */
+  let roh;
+  try {
+    roh = JSON.parse(readFileSync(datei, "utf8").replace(/^﻿/, ""));
+  } catch (err) {
+    abbruch(`${datei} ist kein gültiges JSON: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  const r = pruefeKonfiguration(roh);
+  if (!r.ok) abbruch(`${datei} ist ungültig:\n${r.fehler.map((f) => `    - ${f}`).join("\n")}`);
+  return /** @type {{ konfig: import("./konfiguration.mjs").Konfiguration }} */ (r).konfig;
+}
+
+/**
+ * Befehl aus der Konfiguration: `node` (Skript relativ zur Wurzel) oder `npm`;
+ * Platzhalter wie {port} in den Argumenten werden ersetzt.
+ * @param {import("./konfiguration.mjs").Programm} prog @param {string} root
+ * @param {Parameters<typeof ersetzePlatzhalter>[1]} [werte]
+ * @returns {[string, string[]]}
+ */
+export function programm(prog, root, werte = {}) {
+  const sub = (/** @type {string[]} */ a) => a.map((x) => ersetzePlatzhalter(x, werte));
+  if (prog.node) {
+    const [skript, ...rest] = prog.node;
+    return [process.execPath, [path.join(root, ...skript.split(/[\\/]/)), ...sub(rest)]];
+  }
+  const [node, npm] = npmCommand();
+  return [node, [...npm, ...sub(prog.npm ?? [])]];
+}
+
+const LABELS = { ok: "ok     ", WARNUNG: "WARNUNG", FEHLER: "FEHLER " };
 
 /**
  * Ein Lauf: je Schritt eine Zeile auf der Konsole, alles Ausführliche ins
@@ -20,6 +76,7 @@ export class Run {
   constructor(logDir, title) {
     this.logPath = path.join(logDir, ".agent-run.log");
     this.failed = false;
+    this.warned = false;
     this.write(`\n===== ${new Date().toISOString()} ${title} =====\n`);
   }
 
@@ -32,11 +89,16 @@ export class Run {
     }
   }
 
-  /** @param {boolean} ok @param {string} label @param {number} ms @param {string} [detail] @param {string} [output] */
-  report(ok, label, ms, detail, output) {
-    const extra = detail ? `, ${detail}` : "";
-    console.log(`${ok ? "ok    " : "FEHLER"}  ${label} (${formatDuration(ms)}${extra})`);
-    if (!ok) {
+  /**
+   * @param {"ok" | "WARNUNG" | "FEHLER" | boolean} status @param {string} label @param {number | null} ms ohne Dauer: null
+   * @param {string} [detail] @param {string} [output]
+   */
+  report(status, label, ms, detail, output) {
+    const s = status === true ? "ok" : status === false ? "FEHLER" : status;
+    const parts = [ms === null ? "" : formatDuration(ms), detail ?? ""].filter(Boolean);
+    console.log(`${LABELS[s]}  ${label}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`);
+    if (s === "WARNUNG") this.warned = true;
+    if (s === "FEHLER") {
       this.failed = true;
       const lines = excerpt(output ?? "");
       if (lines.length > 0) console.log(lines.map((l) => `    | ${l}`).join("\n"));
@@ -45,11 +107,14 @@ export class Run {
   }
 
   /**
-   * Externes Programm als Schritt.
+   * Externes Programm als Schritt. `judge` bewertet Exit-Code und Ausgabe
+   * (sonst: Exit 0 = ok). Ergebnis: true, wenn nicht FEHLER.
    * @param {string} label @param {string} cmd @param {string[]} args
-   * @param {{ cwd: string, env?: NodeJS.ProcessEnv, timeoutMs?: number }} o
+   * @param {{ cwd: string, env?: NodeJS.ProcessEnv, timeoutMs?: number,
+   *   judge?: (code: number | null, output: string) => { status: "ok" | "WARNUNG" | "FEHLER", detail?: string } }} o
+   * @returns {Promise<boolean>}
    */
-  step(label, cmd, args, { cwd, env = process.env, timeoutMs = 30 * 60_000 }) {
+  step(label, cmd, args, { cwd, env = process.env, timeoutMs = 30 * 60_000, judge }) {
     this.write(`\n--- ${label}: ${[cmd, ...args].join(" ")} (in ${cwd})\n`);
     const t0 = Date.now();
     return new Promise((resolve) => {
@@ -58,7 +123,7 @@ export class Run {
       const onData = (/** @type {Buffer} */ d) => {
         const s = d.toString("utf8");
         this.write(s);
-        // Nur das Ende behalten: Für den Ausschnitt reicht es.
+        // Nur das Ende behalten: Für Ausschnitt und Zusammenfassung reicht es.
         tail = (tail + s).slice(-200_000);
       };
       child.stdout.on("data", onData);
@@ -72,15 +137,20 @@ export class Run {
       });
       child.on("close", (code) => {
         clearTimeout(timer);
-        const ok = code === 0;
-        this.report(ok, label, Date.now() - t0, ok ? undefined : `Exit ${code ?? "?"}`, tail);
-        resolve(ok);
+        const verdict = judge
+          ? judge(code, tail)
+          : code === 0
+            ? { status: /** @type {const} */ ("ok"), detail: undefined }
+            : { status: /** @type {const} */ ("FEHLER"), detail: `Exit ${code ?? "?"}` };
+        this.report(verdict.status, label, Date.now() - t0, verdict.detail, tail);
+        resolve(verdict.status !== "FEHLER");
       });
     });
   }
 
   /**
    * Schritt im eigenen Prozess. Ein Fehler (throw) wird zur FEHLER-Zeile.
+   * Gibt fn ein Objekt `{ warnung }` zurück, wird die Zeile zur WARNUNG.
    * @template T @param {string} label @param {() => Promise<T> | T} fn
    * @returns {Promise<{ ok: true, value: T } | { ok: false }>}
    */
@@ -88,19 +158,37 @@ export class Run {
     const t0 = Date.now();
     try {
       const value = await fn();
-      this.write(`--- ${label}: ok\n`);
-      this.report(true, label, Date.now() - t0);
+      const warnung = value && typeof value === "object" && "warnung" in value ? String(value.warnung) : null;
+      this.write(`--- ${label}: ${warnung ? `WARNUNG ${warnung}` : "ok"}\n`);
+      this.report(warnung ? "WARNUNG" : "ok", label, Date.now() - t0, warnung ?? undefined);
       return { ok: true, value };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.write(`--- ${label}: ${err instanceof Error && err.stack ? err.stack : msg}\n`);
-      this.report(false, label, Date.now() - t0, undefined, msg);
+      this.report("FEHLER", label, Date.now() - t0, undefined, msg);
       return { ok: false };
     }
   }
 }
 
-/** Beendet einen Prozess samt Kindprozessen (synchron, auch im exit-Handler nutzbar). @param {number | undefined} pid */
+/**
+ * Ein Schritt aus der Konfiguration (einrichten, pruefen). Mit `nurWennFehlt`
+ * nur, wenn es den Pfad im Worktree nicht gibt (sonst nur ein Log-Eintrag).
+ * Ergebnis: true, wenn nicht FEHLER.
+ * @param {Run} run @param {import("./konfiguration.mjs").Schritt} schritt
+ * @param {{ root: string, env: NodeJS.ProcessEnv, label?: string, extraArgs?: string[], werte?: Parameters<typeof ersetzePlatzhalter>[1],
+ *   judge?: (code: number | null, output: string) => { status: "ok" | "WARNUNG" | "FEHLER", detail?: string } }} o
+ */
+export async function konfigSchritt(run, schritt, { root, env, label = schritt.name, extraArgs = [], werte, judge }) {
+  if (schritt.nurWennFehlt && existsSync(path.join(root, ...schritt.nurWennFehlt.split(/[\\/]/)))) {
+    run.write(`--- ${label}: übersprungen (${schritt.nurWennFehlt} vorhanden)\n`);
+    return true;
+  }
+  const [cmd, args] = programm(schritt, root, werte);
+  return run.step(label, cmd, [...args, ...extraArgs], { cwd: root, env, judge });
+}
+
+/** Beendet einen Prozess samt Kindprozessen (synchron, auch im exit-Handler nutzbar). Nur für selbst gestartete Prozesse. @param {number | undefined} pid */
 export function killTree(pid) {
   if (!pid) return;
   if (WINDOWS) {
@@ -110,11 +198,20 @@ export function killTree(pid) {
       // Kindprozesse laufen in eigener Prozessgruppe (detached) — die ganze Gruppe beenden.
       process.kill(-pid, "SIGKILL");
     } catch {
-      try {
-        process.kill(pid, "SIGKILL");
-      } catch {
-        // schon beendet
-      }
+      killOne(pid);
+    }
+  }
+}
+
+/** Beendet genau diesen einen Prozess (ohne Kindprozesse). @param {number} pid */
+export function killOne(pid) {
+  if (WINDOWS) {
+    spawnSync("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore", windowsHide: true });
+  } else {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // schon beendet
     }
   }
 }
@@ -132,6 +229,14 @@ export function exec(cmd, args, o = {}) {
 /** @param {string[]} args @param {string} cwd */
 export async function git(args, cwd) {
   return (await exec("git", args, { cwd })).trim();
+}
+
+/** Gibt es die Referenz (z. B. refs/remotes/origin/main)? @param {string} ref @param {string} cwd */
+export async function refExists(ref, cwd) {
+  return git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], cwd).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** Wurzel des Worktrees, in dem das Skript aufgerufen wurde. @param {string} cwd */
@@ -155,15 +260,9 @@ export async function listWorktrees(mainRoot) {
     const wt = /^worktree (.+)$/m.exec(block);
     if (!wt) continue;
     const br = /^branch refs\/heads\/(.+)$/m.exec(block);
-    list.push({ path: path.resolve(wt[1]), branch: br ? br[1] : null });
+    list.push({ path: path.resolve(wt[1].trim()), branch: br ? br[1].trim() : null });
   }
   return list;
-}
-
-/** @param {string} a @param {string} b */
-export function samePath(a, b) {
-  const n = (/** @type {string} */ p) => (WINDOWS ? path.resolve(p).toLowerCase() : path.resolve(p));
-  return n(a) === n(b);
 }
 
 /** @param {string} file @returns {Record<string, string>} */
@@ -241,21 +340,34 @@ export function portInUse(port) {
   return Promise.all([probe("127.0.0.1"), probe("::1")]).then((r) => r.some(Boolean));
 }
 
+// Eine Zeile je Prozess, Felder per Tab getrennt, UTF-8, ohne Fortschrittsanzeige.
+// Kein JSON: Eine einzige kaputte Stelle (Steuerzeichen, Fortschritts-CLIXML
+// beim ersten Start) ließ in einem früheren Stand den ganzen Lauf scheitern.
+const PS_LIST = [
+  "$ProgressPreference='SilentlyContinue'",
+  "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8",
+  "Get-CimInstance Win32_Process | ForEach-Object { \"{0}`t{1}`t{2}`t{3}\" -f $_.ProcessId,$_.ParentProcessId,($_.Name -replace '[\\t\\r\\n]',' '),($_.CommandLine -replace '[\\t\\r\\n]',' ') }",
+].join("; ");
+
 /** @returns {Promise<import("./logik.mjs").ProcessInfo[]>} */
 export async function listProcesses() {
   if (WINDOWS) {
-    const out = await exec(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress"],
-      { maxBuffer: 128 * 1024 * 1024 },
-    );
-    const raw = JSON.parse(out);
-    return (Array.isArray(raw) ? raw : [raw]).map((/** @type {Record<string, unknown>} */ p) => ({
-      pid: Number(p.ProcessId),
-      ppid: Number(p.ParentProcessId),
-      name: String(p.Name ?? ""),
-      commandLine: String(p.CommandLine ?? ""),
-    }));
+    /** @type {unknown} */
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        // -EncodedCommand: keine Anführungszeichen-Regeln der Kommandozeile im Weg.
+        const encoded = Buffer.from(PS_LIST, "utf16le").toString("base64");
+        const out = await exec("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], { maxBuffer: 128 * 1024 * 1024 });
+        const list = parseProcessLines(out);
+        if (list.length > 0) return list;
+        lastError = new Error("Prozessliste leer.");
+      } catch (err) {
+        lastError = err;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
   const out = await exec("ps", ["-eo", "pid=,ppid=,args="]);
   return out

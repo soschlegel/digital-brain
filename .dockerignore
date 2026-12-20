@@ -24,6 +24,8 @@ vitest.config.ts
 .agent-bilder
 # Messskript (Issue #60) nutzt Test-Hilfen aus tests/ — ohne sie scheiterte die Typprüfung im Image.
 scripts/measure-indexing.ts
+# Legt nur für die Entwicklung ein Konto an (Skill ansehen --als nutzer).
+scripts/dev-nutzer.ts
 e2e
 playwright.config.ts
 e2e-doku
