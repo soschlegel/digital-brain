@@ -93,7 +93,9 @@ So steht das Token allerdings in der Konfiguration des Klons. Auf deinem eigenen
 - Für KI-Assistenten (MCP), die Suche, Dateien oder andere Teile der App taugt es nicht.
 - Pushes mit dem Token hält das Brain in seinem internen Protokoll mit dem Namen des Tokens fest.
 
-**Liste und Widerrufen:** Im Abschnitt **Zugriffstokens** siehst du deine Tokens mit Name, Recht, Ablauf, letzter Nutzung und Zustand (**aktiv**, **abgelaufen** oder **widerrufen**). Wer das Projekt bzw. Topic verwaltet, sieht alle Tokens des Repos samt Ersteller, aber nie das Token selbst. Mit **Widerrufen** und einer Rückfrage ist ein Token sofort ungültig. Abgelaufene und widerrufene Tokens verschwinden nach 30 Tagen aus der Liste. Je Person und Repo sind höchstens 20 Tokens gleichzeitig aktiv.
+**Liste und Widerrufen:** Im Abschnitt **Zugriffstokens** siehst du deine Tokens mit Name, Recht, Ablauf, letzter Nutzung und Zustand (**aktiv**, **abgelaufen** oder **widerrufen**). Wer das Projekt bzw. Topic verwaltet, sieht alle Tokens des Repos samt Ersteller, aber nie das Token selbst. Mit **Widerrufen** und einer Rückfrage ist ein Token sofort ungültig. Der Eintrag bleibt dann in der Liste stehen. Abgelaufene und widerrufene Tokens verschwinden nach 30 Tagen von selbst aus der Liste. Je Person und Repo sind höchstens 20 Tokens gleichzeitig aktiv.
+
+**Löschen:** Mit **Löschen** an einem Eintrag entfernst du ein Token sofort und endgültig aus der Liste, egal ob es aktiv, abgelaufen oder widerrufen ist. Ist es noch aktiv, sagt die Rückfrage dir, dass es damit sofort ungültig wird. Wer es benutzt, kommt nicht mehr an das Repo. Ein gelöschtes aktives Token zählt nicht mehr zu den 20. Mit **Alle beendeten löschen** räumst du auf einen Schlag alle abgelaufenen und widerrufenen Tokens dieses Repos weg, die du verwalten darfst. Der Knopf erscheint nur, wenn es solche gibt, und die Rückfrage nennt die Anzahl. Aktive Tokens bleiben dabei immer stehen.
 
 Ein leeres Repo zeigt dir die Befehle, mit denen du ein vorhandenes Projekt hochlädst oder neu beginnst.
 

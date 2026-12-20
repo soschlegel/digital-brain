@@ -11,7 +11,9 @@ import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import {
   createRepoAction,
   createRepoTokenAction,
+  deleteEndedRepoTokensAction,
   deleteRepoAction,
+  deleteRepoTokenAction,
   moveRepoAction,
   rebuildRepoIndexAction,
   revokeRepoTokenAction,
@@ -258,12 +260,14 @@ const TOKEN_STATE_LABEL = { active: "aktiv", expired: "abgelaufen", revoked: "wi
 
 /**
  * Abschnitt „Zugriffstokens“ (lib/git/repo-tokens.ts, Regel 9): Formular,
- * Liste mit Widerrufen. Jeder mit Leserecht sieht ihn (Lese-Tokens ab
+ * Liste mit Widerrufen (aktive) und Löschen (alle). Jeder mit Leserecht sieht ihn (Lese-Tokens ab
  * VIEWER); Verwalter des Orts sehen alle Tokens des Repos, sonst nur die
  * eigenen.
  */
 async function RepoTokensSection({ ctx, repo, cloneUrl }: { ctx: ContentCtx; repo: RepoDetail; cloneUrl: string }) {
   const list = await listRepoTokens(ctx.actor, repo.id);
+  // Nur Anzeige: was tatsächlich gelöscht wird, prüft deleteEndedRepoTokens beim Klick neu.
+  const ended = list.tokens.filter((t) => t.state !== "active").length;
   return (
     <section className="card flex scroll-mt-4 flex-col gap-3" id="zugriffstokens" data-testid="repo-tokens">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -301,22 +305,55 @@ async function RepoTokensSection({ ctx, repo, cloneUrl }: { ctx: ContentCtx; rep
                   <span>zuletzt genutzt {formatDateTime(t.lastUsedAt)}</span>
                 </p>
               </div>
-              {t.state === "active" && (
-                <div className="flex justify-end sm:shrink-0">
+              {/* Die Liste enthält nur Tokens, die die Person verwalten darf (filterManageableRepoTokens) — also an jedem Eintrag „Löschen“. */}
+              <div className="flex flex-wrap justify-end gap-2 sm:shrink-0">
+                {t.state === "active" && (
                   <ActionForm
                     action={revokeRepoTokenAction.bind(null, repo.id, t.id)}
                     submitLabel="Widerrufen"
                     submitClassName="btn-danger"
                     className="flex items-center gap-2"
-                    confirm={`Token „${t.name}“ widerrufen? Wer es benutzt, verliert sofort den Zugriff auf dieses Repo.`}
+                    confirm={`Token „${t.name}“ widerrufen? Wer es benutzt, verliert sofort den Zugriff auf dieses Repo. Der Eintrag bleibt sichtbar.`}
+                  >
+                    {null}
+                  </ActionForm>
+                )}
+                <div data-testid="repo-token-delete">
+                  <ActionForm
+                    action={deleteRepoTokenAction.bind(null, repo.id, t.id)}
+                    submitLabel="Löschen"
+                    submitClassName="btn-danger"
+                    className="flex items-center gap-2"
+                    confirm={
+                      t.state === "active"
+                        ? `Token „${t.name}“ endgültig löschen? Es ist noch aktiv und wird sofort ungültig — wer es benutzt, verliert den Zugriff auf dieses Repo.`
+                        : `Token „${t.name}“ endgültig aus der Liste löschen?`
+                    }
                   >
                     {null}
                   </ActionForm>
                 </div>
-              )}
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {ended > 0 && (
+        <div className="flex justify-end" data-testid="repo-token-delete-ended">
+          <ActionForm
+            action={deleteEndedRepoTokensAction.bind(null, repo.id)}
+            submitLabel="Alle beendeten löschen"
+            submitClassName="btn-danger"
+            className="flex items-center gap-2"
+            confirm={
+              ended === 1
+                ? "1 beendetes Token (abgelaufen oder widerrufen) endgültig löschen? Aktive Tokens bleiben."
+                : `${ended} beendete Tokens (abgelaufen oder widerrufen) endgültig löschen? Aktive Tokens bleiben.`
+            }
+          >
+            {null}
+          </ActionForm>
+        </div>
       )}
       {list.canCreateRead && (
         <NewRepoTokenForm action={createRepoTokenAction.bind(null, repo.id)} cloneUrl={cloneUrl} canWrite={list.canCreateWrite} isMirror={repo.kind === "MIRROR"} />

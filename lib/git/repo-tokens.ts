@@ -6,12 +6,13 @@
  * - Token `dbr_…` (lib/auth/repo-token-format.ts). Gespeichert wird nur der
  *   SHA-256; Klartext nur in der Antwort von `createRepoToken`, nie in
  *   Datenbank, Log oder AuditLog.
- * - Anlegen und Widerrufen nur mit Web-Sitzung. Lese-Token ab VIEWER,
+ * - Anlegen, Widerrufen und Löschen nur mit Web-Sitzung. Lese-Token ab VIEWER,
  *   Schreib-Token ab EDITOR am Ort des Repos, Spiegel nur Lese-Tokens.
  *   Ablauf Pflicht (1, 7, 30, 90, 365 Tage), höchstens 20 aktive Tokens je
  *   Person und Repo.
- * - Sehen und Widerrufen: eigene Tokens immer (solange man das Repo lesen
- *   darf), alle Tokens des Repos, wer den Ort verwaltet (MANAGER).
+ * - Sehen, Widerrufen und Löschen: eigene Tokens immer (solange man das Repo
+ *   lesen darf), alle Tokens des Repos, wer den Ort verwaltet (MANAGER).
+ *   Widerrufen lässt den Eintrag sichtbar, Löschen entfernt ihn sofort.
  * - `actorFromRepoToken` macht aus einem vorgelegten Token den Akteur für
  *   lib/git/http.ts — bei jedem Aufruf frisch (Widerruf, Ablauf, Sperre
  *   wirken sofort); die Rolle prüft lib/access bei jedem Aufruf neu.
@@ -166,12 +167,16 @@ export async function listRepoTokens(actor: Actor, repoId: string, now = new Dat
 }
 
 /**
- * Widerruft ein Token (nur Web-Sitzung): eigenes oder als Verwalter des Orts.
- * Sonst — auch bei unbekannter Id — NotFoundError, ohne Auskunft über
- * Existenz. Ein schon widerrufenes Token bleibt still unverändert.
+ * Token laden, das der Akteur verwalten (widerrufen, löschen) darf — Rechte
+ * allein über lib/access (`repoTokenAccess`, `canManageRepoToken`). Sonst —
+ * auch bei unbekannter Id — NotFoundError ohne Auskunft über Existenz;
+ * API-Key- und Token-Akteure scheitern mit AccessDeniedError.
  */
-export async function revokeRepoToken(actor: Actor, tokenId: string, now = new Date()): Promise<void> {
-  const token = await prisma.repoToken.findUnique({ where: { id: id.parse(tokenId) }, select: { id: true, repoId: true, userId: true, name: true, prefix: true, revokedAt: true } });
+async function loadManageableToken(actor: Actor, tokenId: string) {
+  const token = await prisma.repoToken.findUnique({
+    where: { id: id.parse(tokenId) },
+    select: { id: true, repoId: true, userId: true, name: true, prefix: true, revokedAt: true, expiresAt: true },
+  });
   if (!token) throw new NotFoundError("Token nicht gefunden.");
   const repo = await loadRepo(token.repoId);
   let access;
@@ -182,6 +187,16 @@ export async function revokeRepoToken(actor: Actor, tokenId: string, now = new D
     throw err;
   }
   if (filterManageableRepoTokens(actor, access, repo, [token]).length === 0) throw new NotFoundError("Token nicht gefunden.");
+  return { token, repo };
+}
+
+/**
+ * Widerruft ein Token (nur Web-Sitzung): eigenes oder als Verwalter des Orts.
+ * Sonst — auch bei unbekannter Id — NotFoundError, ohne Auskunft über
+ * Existenz. Ein schon widerrufenes Token bleibt still unverändert.
+ */
+export async function revokeRepoToken(actor: Actor, tokenId: string, now = new Date()): Promise<void> {
+  const { token, repo } = await loadManageableToken(actor, tokenId);
   if (token.revokedAt) return;
   await prisma.$transaction(async (tx) => {
     const updated = await tx.repoToken.updateMany({ where: { id: token.id, revokedAt: null }, data: { revokedAt: now } });
@@ -198,6 +213,96 @@ export async function revokeRepoToken(actor: Actor, tokenId: string, now = new D
       },
       tx,
     );
+  });
+}
+
+/**
+ * Löscht ein Token endgültig (nur Web-Sitzung) — in jedem Zustand. Rechte wie
+ * beim Widerrufen. Ein aktives Token ist damit sofort ungültig
+ * (`actorFromRepoToken` findet die Zeile nicht mehr) und gibt seinen Platz
+ * in der Obergrenze frei. Danach bleibt nur der Audit-Eintrag als Spur —
+ * ohne Hash oder Klartext.
+ */
+export async function deleteRepoToken(actor: Actor, tokenId: string, now = new Date()): Promise<void> {
+  const { token, repo } = await loadManageableToken(actor, tokenId);
+  const state = repoTokenState(token, now);
+  await prisma.$transaction(async (tx) => {
+    // deleteMany statt delete: läuft parallel ein zweites Löschen, bleibt es still.
+    const deleted = await tx.repoToken.deleteMany({ where: { id: token.id } });
+    if (deleted.count !== 1) return;
+    await audit(
+      {
+        actor,
+        action: "repo_token.delete",
+        entityType: "RepoToken",
+        entityId: token.id,
+        projectId: repo.projectId,
+        topicId: repo.topicId,
+        details: {
+          repoId: repo.id,
+          name: token.name,
+          prefix: token.prefix,
+          state,
+          wasActive: state === "active",
+          ...(token.userId !== actor.userId ? { ownerId: token.userId } : {}),
+        },
+      },
+      tx,
+    );
+  });
+}
+
+/** Beendet = widerrufen oder abgelaufen — als Datenbankbedingung zum Zeitpunkt `now`. */
+function endedWhere(now: Date) {
+  return { OR: [{ revokedAt: { not: null } }, { expiresAt: { lte: now } }] };
+}
+
+/**
+ * Sammel-Löschen: alle beendeten (abgelaufenen oder widerrufenen) Tokens
+ * EINES Repos, die der Akteur auch einzeln löschen dürfte (dieselbe
+ * Entscheidung je Token über lib/access). Aktive Tokens fasst es nie an —
+ * „beendet“ wird hier in der Abfrage geprüft, nicht aus der Oberfläche
+ * übernommen; das Löschen wiederholt die Bedingung, damit ein Token, das
+ * dazwischen nicht mehr passt, stehen bleibt. Je Token ein Audit-Eintrag wie
+ * beim Einzel-Löschen. Liefert die Anzahl.
+ */
+export async function deleteEndedRepoTokens(actor: Actor, repoId: string, now = new Date()): Promise<number> {
+  const repo = await loadRepo(repoId);
+  const access = await repoTokenAccess(actor, repo);
+  const rows = await prisma.repoToken.findMany({
+    where: { repoId: repo.id, ...endedWhere(now), ...(access.canManageAll ? {} : { userId: actor.userId }) },
+    select: { id: true, userId: true, name: true, prefix: true, revokedAt: true, expiresAt: true },
+  });
+  const targets = filterManageableRepoTokens(actor, access, repo, rows);
+  if (targets.length === 0) return 0;
+  return prisma.$transaction(async (tx) => {
+    let count = 0;
+    for (const token of targets) {
+      const deleted = await tx.repoToken.deleteMany({ where: { id: token.id, repoId: repo.id, ...endedWhere(now) } });
+      if (deleted.count !== 1) continue;
+      count++;
+      await audit(
+        {
+          actor,
+          action: "repo_token.delete",
+          entityType: "RepoToken",
+          entityId: token.id,
+          projectId: repo.projectId,
+          topicId: repo.topicId,
+          details: {
+            repoId: repo.id,
+            name: token.name,
+            prefix: token.prefix,
+            state: repoTokenState(token, now),
+            wasActive: false,
+            bulk: true,
+            ...(token.userId !== actor.userId ? { ownerId: token.userId } : {}),
+          },
+        },
+        tx,
+      );
+    }
+    return count;
   });
 }
 

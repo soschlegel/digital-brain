@@ -493,7 +493,7 @@ Titel und Mermaid-Quelltext bzw. die Texte einer Excalidraw-Zeichnung
   an genau diesem Repo, Recht Lesen/Schreiben, Ablauf Pflicht (höchstens ein
   Jahr); wirksam ist das Minimum aus Token-Recht und Rolle der Person, die es
   angelegt hat (eigene Akteur-Art, Regel 9 in `docs/komponenten/rechte.md`).
-  Anlegen und Widerrufen nur über die Web-Sitzung.
+  Anlegen, Widerrufen und Löschen nur über die Web-Sitzung.
 - **Spiegel**: der Worker holt im Intervall und auf Knopfdruck per
   `fetch --prune <url>` mit Mirror-Refspecs in ein Bare-Repo (Wirkung wie
   `clone --mirror`, aber ohne gespeicherte Remote-Konfiguration); Push wird
