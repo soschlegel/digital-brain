@@ -53,7 +53,7 @@ export function TaskArchive({ archive, children }: { archive: string; children: 
         else openArchives.delete(key);
         setOpen(now);
       }}
-      className="my-2 max-w-[75ch] text-muted"
+      className="my-2 max-w-[75ch] text-muted [li>&]:pl-6"
       data-testid="task-archive"
       data-task-archive={archive}
     >

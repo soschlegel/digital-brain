@@ -17,7 +17,7 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
     // Schlüssel = Aufgabe: Wandert eine Zeile ins Archiv, rückt die nächste auf
     // ihren Listenplatz (react-markdown zählt Schlüssel je Tag: li-0, li-1 …).
     // Ohne eigenen Schlüssel erbte sie das Kästchen samt vorläufigem Häkchen.
-    return <TaskCheckbox key={t.id} taskId={t.id}checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />;
+    return <TaskCheckbox key={t.id} taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />;
   };
   return BoxFor;
 }

@@ -10,7 +10,7 @@
  * (rehypeTaskArchive) stellt abgehakte Einträge in ein eingeklapptes Archiv
  * unter ihrer Liste.
  */
-import type { ReactNode } from "react";
+import { createElement, type ElementType, type ReactNode } from "react";
 import type { Components } from "react-markdown";
 
 import { TaskArchive } from "@/components/tasks/task-archive";
@@ -98,6 +98,15 @@ export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undef
     // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
     // sonst die Hervorhebung des Sprungziels überschriebe.
     li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${className ?? ""}`.trim()} />,
+    // GFM setzt an Aufgabenlisten `contains-task-list`; das ersetzt die Klassen
+    // der normalen Liste (kein Punkt, kein Einzug). Unterlisten brauchen den
+    // Einzug trotzdem, sonst sieht ein Unterpunkt wie ein Eintrag der Liste aus.
+    ul: ({ node: _n, className, ...p }) => {
+      if (className?.includes("contains-task-list")) return <ul {...p} className={`${className} [li>&]:pl-6`} />;
+      // Alle anderen Listen wie bisher (className nur weitergeben, wenn gesetzt:
+      // die Grundkomponente ließe sich ihre Klassen sonst von undefined überschreiben).
+      return createElement((base.ul ?? "ul") as ElementType, className ? { ...p, className } : p);
+    },
     details: ({ node: _n, children, ...p }) => {
       const archive = (p as Record<string, unknown>)[TASK_ARCHIVE_ATTR];
       if (archive === undefined) return <details {...p}>{children}</details>;
