@@ -36,4 +36,24 @@ describe("Markdown: Aufgaben-Checkboxen", () => {
     expect(html).toContain('id="aufgabe-z4"');
     expect(html).not.toContain("disabled");
   });
+
+  it("Leerzeile zwischen Einträgen (Checkbox steckt dann in einem Absatz): bleibt anklickbar", () => {
+    const seen: Array<[number, boolean]> = [];
+    const props = {
+      taskBox: (line: number, checked: boolean) => {
+        seen.push([line, checked]);
+        return createElement("button", { "data-line": line }, checked ? "x" : "o");
+      },
+    } as MarkdownProps;
+    props.children = "- [x] eins\n- [ ] zwei\n\n- [ ] drei\n  - [ ] vier\n";
+    const html = renderToStaticMarkup(createElement(Markdown, props));
+    expect(seen).toEqual([
+      [1, true],
+      [2, false],
+      [4, false],
+      [5, false],
+    ]);
+    expect(html).toContain('id="aufgabe-z4"');
+    expect(html).not.toContain("disabled");
+  });
 });

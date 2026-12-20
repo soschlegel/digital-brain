@@ -99,7 +99,9 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   alle sichtbaren Topics (Topic vor dem Notiztitel); Topic-Ebene: nur dieses.
 - Gelesene Notiz: Checkboxen anklickbar (Markdown-Prop `taskBox`,
   `components/content/markdown-tasks.tsx`: rehype-Plugin nach
-  rehype-sanitize setzt Sprungmarke und Quellzeile), im Editor bleibt es Text.
+  rehype-sanitize setzt Sprungmarke und Quellzeile; auch in Listen mit
+  Leerzeilen zwischen den Einträgen, wo die Checkbox in einem Absatz steckt),
+  im Editor bleibt es Text.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle

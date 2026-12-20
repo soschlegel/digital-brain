@@ -1,22 +1,35 @@
 ---
 name: paket-pruefen
-description: Typprüfung, Lint und Vitest im aktuellen Worktree nacheinander laufen lassen (vor PR oder Abgabe).
+description: Die Prüfschritte des Projekts (z. B. Schema, Typprüfung, Lint, Vitest) im aktuellen Worktree nacheinander laufen lassen (vor Abgabe eines Pakets).
 ---
 
 # Paket prüfen
 
-Im Worktree des Pakets aufrufen:
+Die Schritte stehen in `.claude/skills/projekt.json` unter
+`pruefen.schritte` (Felder im README der Skills-Vorlage).
+
+Im Worktree des Pakets (oder im Hauptrepo) aufrufen:
 
 ```powershell
-node .claude/skills/paket-pruefen/pruefen.mjs [--nur tests/<pfad>]
+node .claude/skills/paket-pruefen/pruefen.mjs [--nur <pfad>]
 ```
 
-Läuft streng nacheinander: `npm run typecheck`, `npm run lint`,
-`vitest run --maxWorkers=4` (mit `--nur` nur dieser Pfad unter `tests/`).
-Fehlt `lib/generated/prisma`, kommt vorher `prisma generate`. Kein E2E.
-Voller Lauf dauert mehrere Minuten — im Hintergrund starten.
+Läuft streng nacheinander alle Schritte aus `pruefen.schritte`. Ein Schritt
+mit `"abbrechen": true` (etwa die Schema-Prüfung) beendet bei `FEHLER` den
+Lauf, die weiteren Schritte laufen dann nicht. Ein Schritt mit
+`"nurWennFehlt"` läuft nur, wenn es den Pfad im Worktree nicht gibt. Der
+Schritt mit `"vitest": true` bekommt mit `--nur` nur diese Datei bzw. dieses
+Verzeichnis (relativ zum Worktree, z. B. `--nur src/server`; ist
+`pruefen.nurUnter` gesetzt, nur darunter). Kein E2E.
 
-Ausgabe: je Prüfung eine Zeile `ok`/`FEHLER` mit Dauer. Bei `FEHLER` die
-letzten ~30 relevanten Zeilen und der Pfad zu `.agent-run.log`; Exit-Code 1.
+Ausgabe: je Prüfung eine Zeile mit Dauer. Die Vitest-Zeile nennt bestandene,
+fehlgeschlagene und übersprungene Tests:
+
+- `ok` — alles grün, nichts übersprungen.
+- `WARNUNG` — grün, aber Tests übersprungen (`skip`/`todo`) oder keine
+  Zusammenfassung gefunden. Exit-Code bleibt 0; im Bericht erwähnen.
+- `FEHLER` — die letzten ~30 relevanten Zeilen und der Pfad zu
+  `.agent-run.log`; Exit-Code 1.
+
 Mehr Kontext nur gezielt aus dem Log holen (Suche nach Dateiname oder
 Fehlertext), nicht das ganze Log lesen.

@@ -7,6 +7,14 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-20.1 — Aufgaben: Kästchen wieder überall abhakbar ([#116](https://github.com/soschlegel/digital-brain/pull/116))
+
+- **Kästchen in der gelesenen Notiz:** Stand in einer Aufgabenliste eine
+  Leerzeile zwischen zwei Einträgen, waren alle Kästchen dieser Liste grau
+  und ließen sich nur im Editor ändern. Jetzt hakst du sie auch dort direkt
+  ab, ebenso eingerückte Unterpunkte.
+- Für den Betrieb: Keine Migration, keine neuen Variablen.
+
 ## 2026-12-15.1 — Freigaben: öffentliche Links mit Adresse und QR-Code ([#115](https://github.com/soschlegel/digital-brain/pull/115))
 
 - **Neuer Menüpunkt „Freigaben“.** Deine öffentlichen Links stehen jetzt im

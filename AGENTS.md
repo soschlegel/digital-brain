@@ -60,6 +60,11 @@ selben Commit fortschreiben. Beschreiben, nicht Code abschreiben.
   Skills unter `.claude/skills/` (`paket-einrichten`, `paket-pruefen`,
   `ansehen`, `paket-abschliessen`), nicht von Hand. Beschreibung:
   [docs/komponenten/agenten-skills.md](docs/komponenten/agenten-skills.md).
+  Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills“ im
+  Brain-Topic „Allgemeine Vorgaben“); Projektwerte nur in
+  `.claude/skills/projekt.json`. Änderungen an den Skripten zuerst in der
+  Vorlage, dann übernehmen; vor dem Commit einer Skill-Änderung läuft der
+  Abgleich der Vorlage und meldet „keine Abweichung“.
 - Geprüft wird nach der Tabelle unter „Prüfungen: was wann läuft“, dazu das
   tatsächliche Verhalten des geänderten Bereichs (Server starten, aufrufen).
   Berichte nennen ehrlich, was geprüft wurde und was nicht.

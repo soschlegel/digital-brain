@@ -1,0 +1,89 @@
+{
+  "beschreibung": "Projektwerte des Digital Brain für die Paket-Skills. Die Skills selbst kommen aus der Skills-Vorlage (Felder dort im README.md); hier nur Werte, nie Skriptänderungen.",
+  "praefix": "digitalbrain",
+  "integrationsbranch": "aufbau",
+  "worktreeOrdner": "{repo}-{paket}",
+  "reservierteNamen": ["e2e", "test", "main", "aufbau"],
+  "geschuetzt": {
+    "datenbanken": ["digitalbrain", "digitalbrain_e2e", "digitalbrain_test"],
+    "namensteile": []
+  },
+  "datenbank": {
+    "container": "digitalbrain-dev-db-1",
+    "hostPort": 5433,
+    "suffixe": [""]
+  },
+  "ports": {
+    "hauptrepo": 3000,
+    "erster": 3010,
+    "schritt": 10,
+    "bis": 3200,
+    "versatz": [200],
+    "variablen": ["PORT", "AUTH_URL"]
+  },
+  "env": {
+    "DATABASE_URL": "{datenbankUrl:}",
+    "PORT": "{port}",
+    "AUTH_URL": "http://localhost:{port}",
+    "ENABLE_DEV_LOGIN": "true",
+    "TEST_DATABASE_URL": "{datenbankUrl:test}",
+    "E2E_DATABASE_NAME": "{datenbank:e2e}",
+    "E2E_PORT": "{port+200}"
+  },
+  "envInAnfuehrungszeichen": true,
+  "geheimnis": {
+    "variable": "AUTH_SECRET",
+    "platzhalter": ["", "bitte-ersetzen"]
+  },
+  "prozessEnv": {
+    "PRISMA_HIDE_UPDATE_MESSAGE": "1"
+  },
+  "einrichten": {
+    "vorDatenbanken": [
+      { "name": "prisma generate", "node": ["node_modules/prisma/build/index.js", "generate"] }
+    ],
+    "jeDatenbank": {
+      "variable": "DATABASE_URL",
+      "schritte": [
+        { "name": "db:deploy", "npm": ["run", "db:deploy"] }
+      ]
+    },
+    "nachDatenbanken": [
+      { "name": "db:seed", "npm": ["run", "db:seed"] }
+    ],
+    "playwrightChromium": false
+  },
+  "pruefen": {
+    "schritte": [
+      { "name": "prisma generate", "node": ["node_modules/prisma/build/index.js", "generate"], "nurWennFehlt": "lib/generated/prisma" },
+      { "name": "typecheck", "npm": ["run", "typecheck"] },
+      { "name": "lint", "npm": ["run", "lint"] },
+      { "name": "vitest", "node": ["node_modules/vitest/vitest.mjs", "run", "--maxWorkers=4"], "vitest": true }
+    ],
+    "nurUnter": "tests"
+  },
+  "ansehen": {
+    "playwrightPaket": "@playwright/test",
+    "server": { "node": ["node_modules/tsx/dist/cli.mjs", "server.ts"] },
+    "serverEnv": { "NODE_ENV": "development", "ENABLE_DEV_LOGIN": "true" },
+    "gesundheit": "/api/health",
+    "anmeldung": {
+      "seite": "/login",
+      "knopf": "Anmelden",
+      "feld": { "beschriftung": "Dev-Login (nur lokal)", "wertAusEnv": "INITIAL_ADMIN_EMAIL" },
+      "hinweis": "Dev-Login braucht ENABLE_DEV_LOGIN=true und NODE_ENV nicht production; INITIAL_ADMIN_EMAIL muss per db:seed angelegt sein."
+    },
+    "anmeldungen": {
+      "nutzer": {
+        "seite": "/login",
+        "felder": [
+          { "beschriftung": "Dev-Login (nur lokal)", "wert": "dev-nutzer@example.com" }
+        ],
+        "knopf": "Anmelden",
+        "vorbereitung": { "node": ["node_modules/tsx/dist/cli.mjs", "scripts/dev-nutzer.ts", "dev-nutzer@example.com"] },
+        "hinweis": "Konto ohne Admin-Rechte, angelegt per scripts/dev-nutzer.ts (nur Entwicklung: ENABLE_DEV_LOGIN=true, NODE_ENV nicht production)."
+      }
+    },
+    "ausblendenCss": "nextjs-portal{display:none!important}"
+  }
+}
