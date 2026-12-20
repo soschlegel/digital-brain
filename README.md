@@ -134,7 +134,8 @@ zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
 Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
 Status, „Meine“ und Fälligkeit (in der Adresse, also teilbar), gruppiert
 nach Fälligkeit oder Projekt, seitenweise. Abhaken in der Liste oder in der
-gelesenen Notiz ändert genau diese Zeile; in archivierten Projekten und mit
+gelesenen Notiz ändert genau diese Zeile; dort stehen Erledigte eingeklappt
+unter „Erledigt (n)“ unter ihrer Liste. In archivierten Projekten und mit
 reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.
 

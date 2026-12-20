@@ -89,18 +89,21 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   // Abhaken in der gelesenen Notiz
   await page.goto(noteUrl);
   const boxes = page.getByTestId("markdown").getByTestId("task-checkbox");
+  // Erledigte stehen eingeklappt im Archiv unter der Liste (eigener Test unten).
+  const box = (text: string) => page.getByTestId("markdown").locator("li", { hasText: text }).getByTestId("task-checkbox").first();
   await expect(boxes).toHaveCount(4);
-  await expect(boxes.nth(0)).toBeChecked();
-  await boxes.nth(1).check();
-  await expect(boxes.nth(1)).toBeChecked();
+  await expect(box("Milch kaufen")).toBeChecked();
+  await box("Geschenk besorgen").check();
+  await expect(box("Geschenk besorgen")).toBeChecked();
   // Gespeichert, sobald die neue Version (Liste: v2, hier: v3) in der Kopfzeile steht.
   await expect(page.getByTestId("note-meta")).toContainText("Version 3");
   await page.reload();
-  await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).toBeChecked();
-  await page.getByTestId("markdown").getByTestId("task-checkbox").nth(1).uncheck();
+  await expect(box("Geschenk besorgen")).toBeChecked();
+  await page.getByTestId("markdown").getByTestId("task-archive-summary").click();
+  await box("Geschenk besorgen").uncheck();
   await expect(page.getByTestId("note-meta")).toContainText("Version 4");
   await page.reload();
-  await expect(page.getByTestId("markdown").getByTestId("task-checkbox").nth(1)).not.toBeChecked();
+  await expect(box("Geschenk besorgen")).not.toBeChecked();
 
   // Sprung an die Zeile
   await page.goto(`${topicUrl}/aufgaben`);
@@ -146,6 +149,61 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await stranger.goto("/");
   await expect(stranger.getByText("Tisch decken")).toHaveCount(0);
   await stranger.context().close();
+});
+
+test("Gelesene Notiz: Erledigte im Archiv unter der Liste, aufklappen, zurückholen, Sprung per Adresse", async ({ page }) => {
+  test.setTimeout(120_000);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Aufgabenarchiv ${uid()}`);
+  const projectUrl = page.url();
+  // Zeilen: 3 Milch, 4 Brot, 5 Käse, 6 Gouda, 7 Eier, 11/12 Liste ganz erledigt, 14/15 nummeriert
+  const noteUrl = await newNote(
+    page,
+    projectUrl,
+    "Einkauf",
+    "# Einkauf\n\n- [ ] Milch\n- [x] Brot\n- [ ] Käse\n  - [x] Gouda\n- [ ] Eier\n\nFrüher:\n\n- [x] Alt 1\n- [x] Alt 2\n\n1. [x] Erstens\n2. [ ] Zweitens",
+  );
+  const md = page.getByTestId("markdown");
+  const top = md.locator(":scope > ul");
+  const archive = md.locator(':scope > [data-task-archive="3"]');
+
+  // Erledigte stehen eingeklappt unter ihrer Liste, nummerierte bleiben
+  await expect(top.locator(":scope > li")).toHaveText([/Milch/, /Käse/, /Eier/]);
+  await expect(archive.locator(":scope > summary")).toHaveText("Erledigt (1)");
+  await expect(archive).not.toHaveAttribute("open");
+  await expect(md.getByText("Brot")).toBeHidden();
+  await expect(md.locator('[data-task-archive="6"] > summary')).toHaveText("Erledigt (1)");
+  await expect(md.locator(':scope > [data-task-archive="11"] > summary')).toHaveText("Erledigt (2)");
+  await expect(md.locator("ol > li")).toHaveText([/Erstens/, /Zweitens/]);
+
+  // Aufklappen; Abhaken lässt die Zeile ins Archiv wandern, das Archiv bleibt offen
+  await archive.locator(":scope > summary").click();
+  await expect(md.getByText("Brot")).toBeVisible();
+  await top.locator(":scope > li", { hasText: "Milch" }).getByTestId("task-checkbox").first().check();
+  await expect(archive.locator(":scope > summary")).toHaveText("Erledigt (2)");
+  await expect(top.locator(":scope > li")).toHaveText([/Käse/, /Eier/]);
+  await expect(archive).toHaveAttribute("open", "");
+  // Die nachrückende Zeile hat ihr eigenes Kästchen (kein geerbtes Häkchen)
+  await expect(top.locator(":scope > li", { hasText: "Käse" }).getByTestId("task-checkbox").first()).not.toBeChecked();
+
+  // Häkchen im Archiv wegnehmen → zurück in die Liste
+  await archive.locator(":scope > ul > li", { hasText: "Brot" }).getByTestId("task-checkbox").first().uncheck();
+  await expect(top.locator(":scope > li", { hasText: "Brot" })).toHaveCount(1);
+  await expect(archive.locator(":scope > summary")).toHaveText("Erledigt (1)");
+  await page.goto(`${noteUrl}/bearbeiten`);
+  expect(await noteText(page)).toContain("- [x] Milch\n- [ ] Brot\n- [ ] Käse");
+
+  // Sprung per Adresse auf eine erledigte Aufgabe klappt ihr Archiv auf
+  await page.goto(`${noteUrl}#aufgabe-z12`);
+  await expect(page.locator("#aufgabe-z12")).toBeVisible();
+  await expect(page.locator("#aufgabe-z12")).toBeInViewport();
+  await expect(md.locator(':scope > [data-task-archive="11"]')).toHaveAttribute("open", "");
+  // … auch ohne Neuladen (hashchange), hier das Unterarchiv unter „Käse“
+  await expect(page.locator("#aufgabe-z6")).toBeHidden();
+  await page.evaluate(() => {
+    location.hash = "#aufgabe-z6";
+  });
+  await expect(page.locator("#aufgabe-z6")).toBeVisible();
 });
 
 async function addMember(page: Page, projectUrl: string, label: string, email: string, role: "VIEWER" | "EDITOR") {

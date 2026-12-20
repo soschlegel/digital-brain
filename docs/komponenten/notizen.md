@@ -229,7 +229,10 @@ zum Alternativtext. **Lesebreite:** Absätze, Listen und Zitate sind auf etwa
 bleibt; Tabellen, Code, Bilder und Diagramme bleiben voll breit. Das gilt
 überall, wo die Komponente rendert (Notiz, Editor-Vorschau, öffentliche
 Teilen-Seite, Hilfe). Ähnlich begrenzt: die Dateiliste (`max-w-5xl`) und der
-Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`).
+Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`). Nur die
+gelesene Notiz (Prop `taskBox`) stellt erledigte Aufgaben in ein
+eingeklapptes Archiv „Erledigt (n)“ unter ihrer Liste
+([aufgaben.md](aufgaben.md)).
 
 Für Notizen (Ansicht, Versionen, Editor-Vorschau), das README und
 Markdown-Dateien der Repo-Ansicht sowie die Vorschau von Markdown-Dateien

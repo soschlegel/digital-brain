@@ -67,6 +67,17 @@ Jedes Abhaken ist eine Änderung der Notiz. Hakst du mehrere Aufgaben kurz nache
 
 Abhaken darf, wer die Notiz bearbeiten darf. Mit Leserecht siehst du die Aufgaben, kannst sie aber nicht abhaken.
 
+### Erledigte in der gelesenen Notiz
+
+In der gelesenen Notiz stehen abgehakte Aufgaben nicht zwischen den offenen. Sie sammeln sich eingeklappt direkt unter ihrer Liste, unter **Erledigt** mit ihrer Zahl, zum Beispiel **Erledigt (3)**. Ein Tipp darauf klappt sie auf, ein zweiter wieder zu.
+
+- Hakst du eine Aufgabe ab, wandert sie samt ihren Unterpunkten nach unten unter **Erledigt**. Nimmst du dort das Häkchen weg, kommt sie zurück in die Liste.
+- Ein aufgeklapptes **Erledigt** bleibt offen, während du weiter abhakst.
+- Führt dich ein Link zu einer erledigten Aufgabe, etwa aus dem Reiter **Aufgaben**, klappt die App **Erledigt** von selbst auf und hebt die Zeile hervor.
+- Nummerierte Listen (`1. [ ] …`) bleiben, wie sie sind. Zeilen ohne Kästchen bleiben an ihrem Platz.
+
+Das betrifft nur die Anzeige. Im Text der Notiz, im Editor und in Versionen bleibt jede Zeile, wo du sie geschrieben hast.
+
 ## Schnell eine Aufgabe anlegen
 
 Oben im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
@@ -88,5 +99,5 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit d
 - **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
-- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**).
+- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**). In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
 - **„Auf der Seite Aufgaben fehlt ein Projekt.“** Ausgeblendete und archivierte Projekte stehen dort erst nach **Einbeziehen** oder wenn du das Projekt bei **Projekt** wählst.
