@@ -20,7 +20,12 @@ export function rehypeTaskLines() {
   const visit = (node: Hast) => {
     for (const child of node.children ?? []) {
       if (child.type === "element" && child.tagName === "li" && child.position) {
-        const box = child.children?.find((c) => c.type === "element" && c.tagName === "input" && c.properties?.type === "checkbox");
+        const isBox = (c: Hast) => c.type === "element" && c.tagName === "input" && c.properties?.type === "checkbox";
+        // Steht in der Liste eine Leerzeile zwischen Einträgen, packt Markdown den
+        // Inhalt jedes Eintrags in einen Absatz: Die Checkbox ist dann dessen
+        // erstes Kind, nicht mehr ein Kind des <li>.
+        const firstElement = child.children?.find((c) => c.type === "element");
+        const box = child.children?.find(isBox) ?? (firstElement?.tagName === "p" ? firstElement.children?.find(isBox) : undefined);
         if (box) {
           const line = child.position.start.line;
           child.properties = { ...child.properties, id: `aufgabe-z${line}` };
