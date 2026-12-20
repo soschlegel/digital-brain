@@ -601,7 +601,7 @@ export function canCreateRepoToken(actor: Actor, ctx: ProjectAccessContext, repo
 }
 
 /**
- * Regel 9 — ALLE Tokens eines Repos sehen und widerrufen (nie den Klartext,
+ * Regel 9 — ALLE Tokens eines Repos sehen, widerrufen und löschen (nie den Klartext,
  * den gibt es nicht mehr): wer den Ort verwaltet (MANAGER nach Regel 1/2,
  * Admin also nur in nicht privaten Projekten), nur Web-Sitzung — dieselbe
  * Abstufung wie bei öffentlichen Teilen-Links (Regel 8): Bearbeiter ändern
@@ -614,10 +614,10 @@ export function canManageAllRepoTokens(actor: Actor, ctx: ProjectAccessContext, 
 }
 
 /**
- * Regel 9 — EIN Token sehen und widerrufen: der Ersteller, solange er das
+ * Regel 9 — EIN Token sehen, widerrufen und löschen: der Ersteller, solange er das
  * Repo noch lesen darf (sonst verriete die Liste Namen am Ort), und wer
  * `canManageAllRepoTokens` erfüllt. Nur Web-Sitzung; auch im Archiv
- * (Widerrufen verringert Zugriff, Regel 7 sperrt das nicht).
+ * (Widerrufen und Löschen verringern Zugriff, Regel 7 sperrt das nicht).
  */
 export function canManageRepoToken(actor: Actor, ctx: ProjectAccessContext, repo: Pick<RepoTokenRepo, "topicId">, token: { userId: string }): boolean {
   if (actor.kind !== "session") return false;

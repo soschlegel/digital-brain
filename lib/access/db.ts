@@ -978,7 +978,7 @@ export type RepoTokenAccess = {
   role: MemberRole;
   canCreateRead: boolean;
   canCreateWrite: boolean;
-  /** Sieht und widerruft alle Tokens des Repos (Verwalter des Orts). */
+  /** Sieht, widerruft und löscht alle Tokens des Repos (Verwalter des Orts). */
   canManageAll: boolean;
   archived: boolean;
   ctx: ProjectAccessContext;
@@ -1014,7 +1014,7 @@ export async function requireRepoTokenCreator(actor: Actor, repo: GitRepoRef, ac
   throw new AccessDeniedError(access === "WRITE" ? "Ein Schreib-Token braucht Schreibrecht an diesem Repo." : "Kein Zugriff auf dieses Repo.");
 }
 
-/** Welche Tokens darf der Akteur sehen und widerrufen? Teilmenge in gleicher Reihenfolge. */
+/** Welche Tokens darf der Akteur sehen, widerrufen und löschen? Teilmenge in gleicher Reihenfolge. */
 export function filterManageableRepoTokens<T extends { userId: string }>(actor: Actor, access: RepoTokenAccess, repo: Pick<RepoTokenRepo, "topicId">, tokens: T[]): T[] {
   return tokens.filter((t) => canManageRepoToken(actor, access.ctx, repo, t));
 }

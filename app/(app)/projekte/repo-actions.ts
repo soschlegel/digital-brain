@@ -8,7 +8,7 @@ import { requireActor } from "@/lib/auth/session";
 import { createRepo, deleteRepo, moveRepo, rebuildRepoIndex, syncMirrorNow, updateRepo, type UpdateRepoInput } from "@/lib/git/service";
 import { repoHref, repoSettingsHref } from "@/lib/git/links";
 import { forcePushToTargetNow, pullFromPushTarget, pushToTargetNow, removePushTarget, savePushTarget } from "@/lib/git/push-mirror-service";
-import { createRepoToken, revokeRepoToken } from "@/lib/git/repo-tokens";
+import { createRepoToken, deleteEndedRepoTokens, deleteRepoToken, revokeRepoToken } from "@/lib/git/repo-tokens";
 import { REPO_TOKEN_DEFAULT_DAYS } from "@/lib/auth/repo-token-format";
 import { parseMoveTargetField } from "@/lib/content/move";
 import { prisma } from "@/lib/prisma";
@@ -225,6 +225,26 @@ export async function revokeRepoTokenAction(repoId: string, tokenId: string, _s:
   const res = await runAction(async () => {
     await revokeRepoToken(await requireActor(), tokenId);
     return { message: "Widerrufen." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+/** Löscht ein Token endgültig; `repoId` dient nur dem Neuladen der Seite — die Rechte hängen am Token selbst. */
+export async function deleteRepoTokenAction(repoId: string, tokenId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteRepoToken(await requireActor(), tokenId);
+    return { message: "Gelöscht." };
+  });
+  await revalidateRepo(repoId);
+  return res;
+}
+
+/** Löscht alle beendeten Tokens des Repos, die die Person verwalten darf — was „beendet“ ist, entscheidet der Dienst. */
+export async function deleteEndedRepoTokensAction(repoId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const n = await deleteEndedRepoTokens(await requireActor(), repoId);
+    return { message: n === 1 ? "1 Token gelöscht." : `${n} Tokens gelöscht.` };
   });
   await revalidateRepo(repoId);
   return res;

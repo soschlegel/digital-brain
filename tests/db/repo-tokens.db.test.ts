@@ -1,6 +1,6 @@
 /**
  * Repo-Zugriffstokens mit Datenbank und echtem git-Client: Dienste
- * (anlegen, auflisten, widerrufen, Rechte, Obergrenze, Audit), Git-HTTP
+ * (anlegen, auflisten, widerrufen, löschen, Rechte, Obergrenze, Audit), Git-HTTP
  * (lesen, schreiben, falsches Repo, abgelaufen, widerrufen, Rolle entzogen,
  * Spiegel, Archiv, gesperrt, verschoben, gelöscht), Bearer an `/api/mcp`
  * abgelehnt, Aufräumen.
@@ -22,7 +22,7 @@ import { REMOTE_ADDR_HEADER } from "@/lib/client-ip";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
 import { handleGitHttp } from "@/lib/git/http";
 import { runMirrorSync } from "@/lib/git/mirror";
-import { actorFromRepoToken, createRepoToken, listRepoTokens, purgeRepoTokens, revokeRepoToken } from "@/lib/git/repo-tokens";
+import { actorFromRepoToken, createRepoToken, deleteEndedRepoTokens, deleteRepoToken, listRepoTokens, purgeRepoTokens, revokeRepoToken } from "@/lib/git/repo-tokens";
 import { createRepo, deleteRepo, getRepoFile, moveRepo } from "@/lib/git/service";
 import { prisma } from "@/lib/prisma";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
@@ -191,6 +191,172 @@ describe.skipIf(!hasTestDb)("Repo-Zugriffstokens", () => {
     expect(revAudit[0].details).toMatchObject({ ownerId: viewer.userId, name: "Lesen" });
     await revokeRepoToken(editor, t.id);
     expect(await actorFromRepoToken(t.secret)).toBeNull();
+  });
+
+  it("Löschen: eigene in jedem Zustand, danach ungültig; Rechte wie beim Widerrufen; Audit ohne Hash", async () => {
+    const { actor, project, repo } = await setup();
+    const { actor: viewer } = await makeUser();
+    const { actor: editor } = await makeUser();
+    const { actor: manager } = await makeUser();
+    const { actor: stranger } = await makeUser();
+    await prisma.projectMember.createMany({
+      data: [
+        { projectId: project.id, userId: viewer.userId, role: "VIEWER" },
+        { projectId: project.id, userId: editor.userId, role: "EDITOR" },
+        { projectId: project.id, userId: manager.userId, role: "MANAGER" },
+      ],
+    });
+    const other = await createRepo(actor, { kind: "HOSTED", projectId: project.id, name: "nebenan" });
+
+    // Eigenes aktives Token: gelöscht → Zeile weg, sofort ungültig (Dienst und Git-HTTP)
+    const active = await createRepoToken(viewer, repo.id, { name: "aktiv", access: "READ" });
+    expect((await refs(project.slug, repo.slug, active.secret)).status).toBe(200);
+    await deleteRepoToken(viewer, active.id);
+    expect(await prisma.repoToken.count({ where: { id: active.id } })).toBe(0);
+    expect(await actorFromRepoToken(active.secret)).toBeNull();
+    expect((await refs(project.slug, repo.slug, active.secret)).status).toBe(401);
+    const delAudit = await prisma.auditLog.findMany({ where: { action: "repo_token.delete", entityId: active.id } });
+    expect(delAudit).toHaveLength(1);
+    expect(delAudit[0].channel).toBe("WEB");
+    expect(delAudit[0].projectId).toBe(project.id);
+    expect(delAudit[0].details).toMatchObject({ repoId: repo.id, name: "aktiv", prefix: active.prefix, state: "active", wasActive: true });
+    expect(delAudit[0].details).not.toHaveProperty("ownerId");
+    expect(JSON.stringify(delAudit[0].details)).not.toContain(active.secret);
+    expect(JSON.stringify(delAudit[0].details)).not.toMatch(/[0-9a-f]{64}/);
+    // Zweites Löschen: nicht mehr da → 404
+    await expect(deleteRepoToken(viewer, active.id)).rejects.toBeInstanceOf(NotFoundError);
+
+    // Abgelaufen und widerrufen: ebenfalls löschbar, Audit nennt den Zustand
+    const expired = await createRepoToken(viewer, repo.id, { name: "abgelaufen", access: "READ" });
+    await prisma.repoToken.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    const revoked = await createRepoToken(viewer, repo.id, { name: "widerrufen", access: "READ" });
+    await revokeRepoToken(viewer, revoked.id);
+    await deleteRepoToken(viewer, expired.id);
+    await deleteRepoToken(viewer, revoked.id);
+    expect((await listRepoTokens(viewer, repo.id)).tokens).toHaveLength(0);
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { action: "repo_token.delete", entityId: expired.id } })).details).toMatchObject({ state: "expired", wasActive: false });
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { action: "repo_token.delete", entityId: revoked.id } })).details).toMatchObject({ state: "revoked", wasActive: false });
+
+    // Fremdes Token: Bearbeiter/Leser/Fremder → 404 ohne Auskunft, Token bleibt gültig
+    const foreign = await createRepoToken(editor, repo.id, { name: "fremd", access: "WRITE" });
+    await expect(deleteRepoToken(viewer, foreign.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteRepoToken(stranger, foreign.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteRepoToken(editor, "gibt-es-nicht")).rejects.toBeInstanceOf(NotFoundError);
+    // Akteure ohne Web-Sitzung: API-Key (auch mit Schreibrecht) und das Token selbst
+    const keyActor: Actor = { kind: "apiKey", userId: editor.userId, userRole: "USER", apiKeyId: "k", scopes: [{ projectId: project.id, access: "WRITE" }] };
+    await expect(deleteRepoToken(keyActor, foreign.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    const tokenActor = (await actorFromRepoToken(foreign.secret))!;
+    await expect(deleteRepoToken(tokenActor, foreign.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(await actorFromRepoToken(foreign.secret)).not.toBeNull();
+
+    // Verwalter des Orts löscht fremdes Token; Audit nennt den Eigentümer
+    await deleteRepoToken(manager, foreign.id);
+    expect(await actorFromRepoToken(foreign.secret)).toBeNull();
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { action: "repo_token.delete", entityId: foreign.id } })).details).toMatchObject({ ownerId: editor.userId, wasActive: true });
+
+    // Token eines anderen Repos am selben Ort: Bearbeiter (nicht Ersteller) nicht, Ersteller schon
+    const elsewhere = await createRepoToken(actor, other.id, { name: "nebenan", access: "READ" });
+    await expect(deleteRepoToken(editor, elsewhere.id)).rejects.toBeInstanceOf(NotFoundError);
+    await deleteRepoToken(actor, elsewhere.id);
+
+    // Rolle entzogen: eigenes Token nicht mehr verwaltbar (wie beim Widerrufen) — das Token wirkt dann ohnehin nicht
+    const lost = await createRepoToken(editor, repo.id, { name: "entzogen", access: "READ" });
+    await prisma.projectMember.delete({ where: { projectId_userId: { projectId: project.id, userId: editor.userId } } });
+    await expect(revokeRepoToken(editor, lost.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteRepoToken(editor, lost.id)).rejects.toBeInstanceOf(NotFoundError);
+    expect((await refs(project.slug, repo.slug, lost.secret)).status).toBe(404);
+    await deleteRepoToken(manager, lost.id);
+  });
+
+  it("Löschen im Archiv geht; Obergrenze: gelöschtes Token gibt den Platz frei", async () => {
+    const { actor, project, repo } = await setup();
+    for (let i = 0; i < REPO_TOKEN_MAX_ACTIVE; i++) await createRepoToken(actor, repo.id, { name: `t${i}`, access: "READ", days: 1 });
+    await expect(createRepoToken(actor, repo.id, { name: "zu viel", access: "READ" })).rejects.toBeInstanceOf(ValidationError);
+    const first = await prisma.repoToken.findFirstOrThrow({ where: { repoId: repo.id, name: "t0" } });
+    await deleteRepoToken(actor, first.id);
+    await createRepoToken(actor, repo.id, { name: "wieder frei", access: "READ" });
+
+    await prisma.project.update({ where: { id: project.id }, data: { archivedAt: new Date() } });
+    const second = await prisma.repoToken.findFirstOrThrow({ where: { repoId: repo.id, name: "t1" } });
+    await deleteRepoToken(actor, second.id);
+    expect(await prisma.repoToken.count({ where: { id: second.id } })).toBe(0);
+  });
+
+  it("Alle beendeten löschen: nur beendete, nur verwaltbare, nur dieses Repo; aktive bleiben gültig; Audit je Token", async () => {
+    const { actor, project, repo } = await setup();
+    const { actor: viewer } = await makeUser();
+    const { actor: manager } = await makeUser();
+    const { actor: stranger } = await makeUser();
+    await prisma.projectMember.createMany({
+      data: [
+        { projectId: project.id, userId: viewer.userId, role: "VIEWER" },
+        { projectId: project.id, userId: manager.userId, role: "MANAGER" },
+      ],
+    });
+    const other = await createRepo(actor, { kind: "HOSTED", projectId: project.id, name: "andere" });
+    const past = { expiresAt: new Date(Date.now() - 1000) };
+
+    // Leser: eigenes aktives, eigenes abgelaufenes, eigenes widerrufenes
+    const vActive = await createRepoToken(viewer, repo.id, { name: "v-aktiv", access: "READ" });
+    const vExpired = await createRepoToken(viewer, repo.id, { name: "v-abgelaufen", access: "READ" });
+    await prisma.repoToken.update({ where: { id: vExpired.id }, data: past });
+    const vRevoked = await createRepoToken(viewer, repo.id, { name: "v-widerrufen", access: "READ" });
+    await revokeRepoToken(viewer, vRevoked.id);
+    // Fremdes beendetes Token am selben Repo (Eigentümer) und beendetes am anderen Repo
+    const oExpired = await createRepoToken(actor, repo.id, { name: "o-abgelaufen", access: "READ" });
+    await prisma.repoToken.update({ where: { id: oExpired.id }, data: past });
+    const oActive = await createRepoToken(actor, repo.id, { name: "o-aktiv", access: "WRITE" });
+    const vOther = await createRepoToken(viewer, other.id, { name: "v-anderes", access: "READ" });
+    await revokeRepoToken(viewer, vOther.id);
+
+    // Ohne Web-Sitzung oder ohne Leserecht: wie beim Einzel-Löschen
+    const keyActor: Actor = { kind: "apiKey", userId: manager.userId, userRole: "USER", apiKeyId: "k", scopes: [{ projectId: project.id, access: "WRITE" }] };
+    await expect(deleteEndedRepoTokens(keyActor, repo.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    const tokenActor = (await actorFromRepoToken(oActive.secret))!;
+    await expect(deleteEndedRepoTokens(tokenActor, repo.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(deleteEndedRepoTokens(stranger, repo.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteEndedRepoTokens(viewer, "gibt-es-nicht")).rejects.toBeInstanceOf(NotFoundError);
+
+    // Leser löscht nur seine beendeten an diesem Repo
+    expect(await deleteEndedRepoTokens(viewer, repo.id)).toBe(2);
+    const left = (await prisma.repoToken.findMany({ where: { repoId: { in: [repo.id, other.id] } }, select: { id: true } })).map((r) => r.id).sort();
+    expect(left).toEqual([vActive.id, oExpired.id, oActive.id, vOther.id].sort());
+    expect(await actorFromRepoToken(vActive.secret)).not.toBeNull();
+    expect((await refs(project.slug, repo.slug, vActive.secret)).status).toBe(200);
+    const bulkAudit = await prisma.auditLog.findMany({ where: { action: "repo_token.delete", entityId: { in: [vExpired.id, vRevoked.id] } } });
+    expect(bulkAudit).toHaveLength(2);
+    expect(bulkAudit.every((a) => (a.details as { bulk?: boolean; wasActive?: boolean }).bulk === true && (a.details as { wasActive?: boolean }).wasActive === false)).toBe(true);
+    // Nichts mehr da → 0
+    expect(await deleteEndedRepoTokens(viewer, repo.id)).toBe(0);
+
+    // Verwalter: auch fremde beendete, aktive nie
+    expect(await deleteEndedRepoTokens(manager, repo.id)).toBe(1);
+    expect((await prisma.auditLog.findFirstOrThrow({ where: { action: "repo_token.delete", entityId: oExpired.id } })).details).toMatchObject({ ownerId: actor.userId, bulk: true });
+    expect(await actorFromRepoToken(oActive.secret)).not.toBeNull();
+    expect(await prisma.repoToken.count({ where: { id: { in: [vActive.id, oActive.id, vOther.id] } } })).toBe(3);
+
+    // „Beendet“ zum Zeitpunkt des Löschens: ein Token, das erst später abläuft, bleibt
+    const soon = await createRepoToken(viewer, repo.id, { name: "bald", access: "READ" });
+    await prisma.repoToken.update({ where: { id: soon.id }, data: { expiresAt: new Date(Date.now() + 60_000) } });
+    expect(await deleteEndedRepoTokens(viewer, repo.id)).toBe(0);
+    expect(await deleteEndedRepoTokens(viewer, repo.id, new Date(Date.now() + 120_000))).toBe(1);
+
+    // Archiv: geht weiterhin
+    await prisma.project.update({ where: { id: project.id }, data: { archivedAt: new Date() } });
+    await revokeRepoToken(viewer, vActive.id);
+    expect(await deleteEndedRepoTokens(viewer, repo.id)).toBe(1);
+  });
+
+  it("privates Projekt: Admin ohne Mitgliedschaft löscht kein Token (404)", async () => {
+    const { actor, project, repo } = await setup();
+    const t = await createRepoToken(actor, repo.id, { name: "privat", access: "READ" });
+    await prisma.project.update({ where: { id: project.id }, data: { isPrivate: true } });
+    const { actor: admin } = await makeUser("ADMIN");
+    await expect(revokeRepoToken(admin, t.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteRepoToken(admin, t.id)).rejects.toBeInstanceOf(NotFoundError);
+    await prisma.repoToken.update({ where: { id: t.id }, data: { revokedAt: new Date() } });
+    await expect(deleteEndedRepoTokens(admin, repo.id)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await prisma.repoToken.count({ where: { id: t.id } })).toBe(1);
   });
 
   it("Obergrenze aktiver Tokens je Person und Repo", async () => {

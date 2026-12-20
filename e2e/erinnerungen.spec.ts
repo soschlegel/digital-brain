@@ -168,14 +168,20 @@ test("Service Worker zeigt eine zugestellte Push-Nachricht als Mitteilung", asyn
   });
   await cdp.send("ServiceWorker.enable");
   const origin = new URL(p.url()).origin;
-  await cdp.send("ServiceWorker.deliverPushMessage", {
-    origin,
-    registrationId: await regId,
-    data: JSON.stringify({ title: "Zahnarzt anrufen", body: "heute 15:00 Uhr · Familie", url: "/projekte/x/aufgaben", tag: "db-aufgabe-e2e" }),
-  });
-  await expect
-    .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 45_000 })
-    .toEqual([["Zahnarzt anrufen", "heute 15:00 Uhr · Familie", "db-aufgabe-e2e"]]);
+  const registrationId = await regId;
+  // Im Gesamtlauf ging eine einzelne Zustellung schon verloren (Issue #117; der
+  // Browser verwirft sie, wenn der Worker gerade nicht anläuft). Deshalb erneut
+  // zustellen, bis die Mitteilung da ist — gleiche `tag`, also bleibt es bei einer.
+  await expect(async () => {
+    await cdp.send("ServiceWorker.deliverPushMessage", {
+      origin,
+      registrationId,
+      data: JSON.stringify({ title: "Zahnarzt anrufen", body: "heute 15:00 Uhr · Familie", url: "/projekte/x/aufgaben", tag: "db-aufgabe-e2e" }),
+    });
+    await expect
+      .poll(() => p.evaluate(async () => (await (await navigator.serviceWorker.getRegistration("/"))!.getNotifications()).map((n) => [n.title, n.body, n.tag])), { timeout: 8_000 })
+      .toEqual([["Zahnarzt anrufen", "heute 15:00 Uhr · Familie", "db-aufgabe-e2e"]]);
+  }).toPass({ timeout: 45_000 });
   await p.context().close();
 });
 
