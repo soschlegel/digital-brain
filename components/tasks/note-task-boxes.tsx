@@ -14,7 +14,10 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
   const BoxFor: TaskBoxRenderer = (line, checked) => {
     const t = byLine.get(line - 1);
     if (!t) return <input type="checkbox" className="mr-1 align-middle" checked={checked} disabled readOnly />;
-    return <TaskCheckbox taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />;
+    // Schlüssel = Aufgabe: Wandert eine Zeile ins Archiv, rückt die nächste auf
+    // ihren Listenplatz (react-markdown zählt Schlüssel je Tag: li-0, li-1 …).
+    // Ohne eigenen Schlüssel erbte sie das Kästchen samt vorläufigem Häkchen.
+    return <TaskCheckbox key={t.id} taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />;
   };
   return BoxFor;
 }
