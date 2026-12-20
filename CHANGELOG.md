@@ -7,6 +7,22 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-20.2 — Aufgaben: Erledigtes klappt in der Notiz ein ([#118](https://github.com/soschlegel/digital-brain/pull/118))
+
+- **Archiv in der gelesenen Notiz:** Abgehakte Aufgaben stehen nicht mehr
+  zwischen den offenen. Sie wandern eingeklappt unter ihre Liste, als
+  **Erledigt (n)**. Ein Tipp darauf klappt sie auf; nimmst du dort ein
+  Häkchen weg, steht die Aufgabe wieder in der Liste. Der Text der Notiz
+  bleibt, wie er ist: Im Editor steht jede Zeile an ihrem Platz.
+- **Unterpunkte** gehen mit ihrem abgehakten Eintrag ins Archiv und sind
+  jetzt eingerückt. Nummerierte Listen bleiben unverändert.
+- **Sprung zur Aufgabe:** Führt ein Link aus der Aufgaben-Liste oder einer
+  Erinnerung auf eine erledigte Aufgabe, klappt das Archiv von selbst auf.
+  Die angesprungene Zeile ist jetzt auch wirklich hervorgehoben.
+- **Behoben:** Nach dem Abhaken konnte das nächste Kästchen kurz fälschlich
+  als abgehakt erscheinen.
+- Für den Betrieb: Keine Migration, keine neuen Variablen.
+
 ## 2026-12-20.1 — Aufgaben: Kästchen wieder überall abhakbar ([#116](https://github.com/soschlegel/digital-brain/pull/116))
 
 - **Kästchen in der gelesenen Notiz:** Stand in einer Aufgabenliste eine
