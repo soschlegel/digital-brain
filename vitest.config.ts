@@ -26,7 +26,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    // Dazu die Tests der Agenten-Skills (aus der Skills-Vorlage, AGENTS.md).
+    include: ["tests/**/*.test.ts", ".claude/skills/**/*.test.ts"],
     exclude: ["e2e/**", "node_modules/**"],
     testTimeout: 30_000,
     hookTimeout: 60_000,
