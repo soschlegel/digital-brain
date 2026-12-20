@@ -180,6 +180,8 @@ Format rein in `lib/auth/repo-token-format.ts`.
     → { id, secret, prefix, name, access, expiresAt }      // nur Web-Sitzung
   listRepoTokens(actor, repoId) → { tokens: RepoTokenView[], canCreateRead, canCreateWrite, canManageAll }
   revokeRepoToken(actor, tokenId) → void                    // nur Web-Sitzung; fremd/unbekannt → 404
+  deleteRepoToken(actor, tokenId) → void                    // endgültig, jeder Zustand; Rechte wie Widerrufen
+  deleteEndedRepoTokens(actor, repoId) → Anzahl             // alle beendeten (abgelaufen/widerrufen) dieses Repos, die man verwalten darf
   actorFromRepoToken(secret) → RepoTokenActor | null        // für Git-HTTP
   purgeRepoTokens(now?) → Anzahl                            // Wartungslauf
   ```
@@ -188,10 +190,23 @@ Format rein in `lib/auth/repo-token-format.ts`.
   aktive (nicht abgelaufene, nicht widerrufene) Tokens je Person und Repo.
   Eingaben mit `zod`. `RepoTokenView` ohne Hash, mit Zustand
   (`active`/`expired`/`revoked`), `own` und — bei fremden — dem Ersteller.
-- **Sehen und Widerrufen:** eigene Tokens (solange man das Repo lesen darf);
+- **Sehen, Widerrufen und Löschen:** eigene Tokens (solange man das Repo lesen darf);
   **alle** Tokens des Repos, wer den Ort verwaltet (`MANAGER`, Admin nur in
   nicht privaten Projekten) — dieselbe Abstufung wie bei öffentlichen
-  Teilen-Links. Auch im Archiv (Widerrufen verringert Zugriff).
+  Teilen-Links. Auch im Archiv (beides verringert Zugriff). Unbekannt oder
+  nicht verwaltbar → 404 ohne Auskunft; API-Key und Token-Akteur → 403.
+- **Löschen** entfernt die Zeile sofort, in jedem Zustand: Ein aktives Token
+  ist damit ungültig (`actorFromRepoToken` findet nichts, Git → 401) und gibt
+  seinen Platz in der Obergrenze frei; danach ist der Audit-Eintrag die
+  einzige Spur. Widerrufen lässt den Eintrag dagegen bis zum Aufräumen
+  sichtbar. Eine Git-Anfrage, die schon läuft (ein clone), endet wie beim
+  Widerrufen noch regulär — geprüft wird je Anfrage.
+- **Alle beendeten löschen** (`deleteEndedRepoTokens`): genau ein Repo; die
+  Kandidaten sind die Tokens, die zum Zeitpunkt des Löschens in der
+  Datenbank abgelaufen oder widerrufen sind, gefiltert über dieselbe
+  Entscheidung je Token (`filterManageableRepoTokens`); das Löschen
+  wiederholt die Bedingung „beendet“. Aktive Tokens fasst es nie an. Eine
+  Transaktion, je Token ein Audit-Eintrag.
 - **Git-HTTP:** Beginnt das Basic-Passwort mit `dbr_`, läuft
   `actorFromRepoToken` (Format, Hash, nicht abgelaufen, nicht widerrufen,
   Person nicht gesperrt), sonst unverändert `actorFromApiKey`. Ungültig →
@@ -204,7 +219,10 @@ Format rein in `lib/auth/repo-token-format.ts`.
   es an der neuen Adresse, bewertet mit der Rolle der Person am neuen Ort;
   gelöscht nimmt die Kaskade die Tokens mit (danach 401).
 - **AuditLog:** `repo_token.create` (Repo, Name, Präfix, Recht, Ablauf),
-  `repo_token.revoke` (Name, Präfix, bei fremden `ownerId`) — Kanal `WEB`.
+  `repo_token.revoke` (Name, Präfix, bei fremden `ownerId`),
+  `repo_token.delete` (Repo, Name, Präfix, Zustand `state`, `wasActive`, bei
+  fremden `ownerId`, beim Sammel-Löschen `bulk: true`; nie Hash oder
+  Klartext) — Kanal `WEB`.
   Push über ein Token: `repo.push` mit Kanal `REPO_TOKEN`, `userId` der
   Person, `details.repoToken = { id, name, prefix }` (`lib/audit.ts` setzt
   das für jeden Eintrag eines Token-Akteurs). So ist „über Repo-Token
@@ -213,12 +231,16 @@ Format rein in `lib/auth/repo-token-format.ts`.
   API-Keys; der Verlauf kennzeichnet nur `commit_repo_files`).
 - **Oberfläche** (`components/git/repo-pages.tsx` `RepoTokensSection`,
   `components/git/repo-token-form.tsx`, Actions `createRepoTokenAction`,
-  `revokeRepoTokenAction`): Abschnitt „Zugriffstokens“ in den Einstellungen
+  `revokeRepoTokenAction`, `deleteRepoTokenAction`,
+  `deleteEndedRepoTokensAction`): Abschnitt „Zugriffstokens“ in den Einstellungen
   des Repos — Formular (Name, Recht, Gültigkeit), einmalige Anzeige des
   Tokens mit Kopieren, Hinweis „als Passwort“ und fertigem Clone-Befehl mit
   dem Token in der Adresse (Warnung: landet in `.git/config`); Liste mit
   Name, Präfix, Recht, Ersteller (bei fremden), Ablauf, letzter Nutzung,
-  Zustand und „Widerrufen“ mit Rückfrage. **Wer nur lesen darf**, sieht unter
+  Zustand, „Widerrufen“ (aktive) und „Löschen“ (jeder Eintrag) mit Rückfrage
+  — bei aktiven mit dem Hinweis, dass das Token sofort ungültig wird —, dazu
+  „Alle beendeten löschen“ (nur, wenn es beendete gibt; Rückfrage mit
+  Anzahl). **Wer nur lesen darf**, sieht unter
   derselben Adresse (`…/einstellungen`) nur diesen Abschnitt; der Reiter
   heißt dann „Zugriffstokens“. Die Clone-Box verlinkt auf `#zugriffstokens`.
 - **Aufräumen:** Der Wartungslauf (`maintenance.cleanup`) löscht Tokens, die

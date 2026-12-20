@@ -253,7 +253,9 @@ Repo ein Token anlegen, das nur Git über HTTPS an genau diesem Repo darf
 (Lesen oder Schreiben, Ablauf 1 Tag bis 1 Jahr) — etwa für die Cloud-Sitzung
 eines KI-Assistenten. Es darf nie mehr als die Person, die es angelegt hat;
 nach dem Anlegen erscheint es einmal mit fertigem Clone-Befehl, danach nur
-noch Name und Zustand. Verwalter sehen und widerrufen alle Tokens eines Repos.
+noch Name und Zustand. Tokens lassen sich widerrufen oder ganz löschen (auch
+alle beendeten auf einmal); Verwalter sehen und verwalten alle Tokens eines
+Repos.
 
 **Push-Ziel.** Ein eigenes Repo kann seinen Standard-Branch nach jedem
 Schreiben an ein anderes Git-Repo per https übertragen (GitHub, GitLab,

@@ -128,6 +128,8 @@ greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
      `repoTokenAccess`, `filterManageableRepoTokens`): eigene Tokens, solange
      man das Repo lesen darf; alle Tokens des Repos, wer den Ort verwaltet
      (`MANAGER`) — Abstufung wie Regel 8. Nur Web-Sitzung, auch im Archiv.
+     Gilt gleich für Sehen, Widerrufen, Löschen und „Alle beendeten löschen“
+     (das Sammel-Löschen filtert je Token mit derselben Regel).
 
 Festlegungen darüber hinaus:
 - Topics anlegen/löschen ist Projektverwaltung (Projekt-`MANAGER`).

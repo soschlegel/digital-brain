@@ -2,7 +2,9 @@
  * Zugriffstokens eines Repos: in den Repo-Einstellungen anlegen, Token und
  * Clone-Befehl einmalig sehen, mit dem Token per git klonen und pushen,
  * danach nicht mehr im Klartext sichtbar; widerrufen (Rückfrage) → git
- * scheitert. Handy ohne Überbreite.
+ * scheitert. Handy ohne Überbreite. Löschen: aktives Token sofort ungültig,
+ * Eintrag weg; widerrufenes verschwindet aus der Liste; „Alle beendeten
+ * löschen“ lässt aktive stehen.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -110,4 +112,62 @@ test("Zugriffstoken: anlegen, einmal anzeigen, klonen und pushen, widerrufen", a
   await page.reload();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("Zugriffstoken löschen: aktives sofort ungültig, Eintrag weg; widerrufenes aus der Liste entfernen", async ({ page }) => {
+  test.setTimeout(120_000);
+  acceptDialogs(page);
+  await loginAsAdmin(page);
+  const project = `E2E Token löschen ${uid()}`;
+  await createProject(page, project);
+  const projectUrl = page.url();
+
+  await page.goto(`${projectUrl}/repos`);
+  await page.getByLabel("Name", { exact: true }).fill("Loeschrepo");
+  await page.getByRole("button", { name: "Repo anlegen" }).click();
+  await expect(page.getByTestId("repo-title")).toHaveText("Loeschrepo");
+  const cloneUrl = await page.getByTestId("clone-url").inputValue();
+  await page.getByTestId("repo-token-link").click();
+  const section = page.getByTestId("repo-tokens");
+
+  async function create(name: string): Promise<string> {
+    await section.getByLabel("Name", { exact: true }).fill(name);
+    await section.getByRole("button", { name: "Token anlegen" }).click();
+    await expect(section.getByTestId(`repo-token-${name}`)).toHaveAttribute("data-state", "active");
+    const secretEl = section.getByTestId("new-repo-token");
+    await expect(secretEl).toHaveText(/^dbr_[A-Za-z0-9_-]{48}$/);
+    return (await secretEl.textContent()) ?? "";
+  }
+
+  // Aktives Token: klonen geht, nach dem Löschen nicht mehr, Eintrag weg
+  const secret = await create("Aktiv");
+  const dir = path.join(work, "loeschen");
+  expect((await git(["clone", "-q", withToken(cloneUrl, secret), dir])).code).toBe(0);
+  await section.getByTestId("repo-token-Aktiv").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByTestId("repo-token-Aktiv")).toHaveCount(0);
+  expect((await git(["fetch", "-q", "origin"], dir)).code).not.toBe(0);
+  expect((await git(["clone", "-q", withToken(cloneUrl, secret), path.join(work, "loeschen-2")])).code).not.toBe(0);
+
+  // Widerrufenes Token: bleibt nach dem Widerrufen sichtbar, Löschen entfernt es
+  await create("Alt");
+  await page.getByTestId("repo-token-Alt").getByRole("button", { name: "Widerrufen" }).click();
+  await expect(page.getByTestId("repo-token-Alt")).toHaveAttribute("data-state", "revoked");
+  await expect(page.getByTestId("repo-token-Alt").getByRole("button", { name: "Widerrufen" })).toHaveCount(0);
+  await page.getByTestId("repo-token-Alt").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByTestId("repo-token-Alt")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("repo-tokens")).toContainText("Noch keine Tokens");
+  // Ohne beendete Tokens kein Sammel-Knopf
+  await expect(page.getByTestId("repo-token-delete-ended")).toHaveCount(0);
+
+  // Alle beendeten löschen: widerrufenes weg, aktives bleibt und klont weiter
+  await create("Beendet");
+  await page.getByTestId("repo-token-Beendet").getByRole("button", { name: "Widerrufen" }).click();
+  await expect(page.getByTestId("repo-token-Beendet")).toHaveAttribute("data-state", "revoked");
+  const keep = await create("Bleibt");
+  await page.getByTestId("repo-token-delete-ended").getByRole("button", { name: "Alle beendeten löschen" }).click();
+  await expect(page.getByTestId("repo-token-Beendet")).toHaveCount(0);
+  await expect(page.getByTestId("repo-token-Bleibt")).toHaveAttribute("data-state", "active");
+  await expect(page.getByTestId("repo-token-delete-ended")).toHaveCount(0);
+  expect((await git(["clone", "-q", withToken(cloneUrl, keep), path.join(work, "bleibt")])).code).toBe(0);
 });
