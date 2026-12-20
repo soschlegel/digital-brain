@@ -164,7 +164,18 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     expect(await prisma.sourceSummary.count({ where: { sourceId: file.id, origin: "RULES" } })).toBe(1);
 
     await prisma.job.updateMany({ where: { type: "insight.analyze" }, data: { status: "DONE" } });
-    expect(await runInsightBackfill({}, now)).toBe(0);
+    // Die Testdatenbank enthält auch die Dateien und Links früherer Testdateien.
+    // Sind es mehr als ein Schub (BACKFILL_BATCH), bleibt nach dem ersten Lauf
+    // ein Rest (Issue #112: je nach Reihenfolge der Testdateien 1, 23, …).
+    // Deshalb wie der Worker Schub für Schub abarbeiten, bis nichts mehr kommt.
+    let rest = await runInsightBackfill({}, now);
+    for (let round = 0; rest > 0 && round < 50; round++) {
+      const pending = await prisma.job.findMany({ where: { type: "insight.analyze", status: "PENDING" } });
+      for (const j of pending) await runInsightAnalyze(j.payload as { sourceType: "FILE" | "BOOKMARK"; sourceId: string });
+      await prisma.job.updateMany({ where: { type: "insight.analyze" }, data: { status: "DONE" } });
+      rest = await runInsightBackfill({}, now);
+    }
+    expect(rest).toBe(0);
     expect((await prisma.instanceSetting.findUnique({ where: { key: RULES_VERSION_KEY } }))?.value).toBeGreaterThanOrEqual(1);
     delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
   });
