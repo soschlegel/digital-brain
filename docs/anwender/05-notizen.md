@@ -197,7 +197,7 @@ Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auf
 - **Ein Thema je Notiz,** mit einem Titel, der sagt, worum es geht. „Wartung Gastherme“ findest du leichter als „Heizung 2“.
 - **Zwischenüberschriften helfen der Suche.** Die App zerlegt Notizen an den Überschriften und zeigt im Treffer, unter welcher Überschrift er steht.
 - **Verweisen statt kopieren:** Liegt ein Vertrag schon als PDF unter **Dateien**, setz einen Verweis darauf, statt den Text abzutippen.
-- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Mit „bis Freitag“ oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
+- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Erledigte sammeln sich dort eingeklappt unter **Erledigt** unter ihrer Liste (siehe [Erledigte in der gelesenen Notiz](15-aufgaben.md#erledigte-in-der-gelesenen-notiz)). Mit „bis Freitag“ oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
 - **Zeitangaben** wie „Freitag 18 Uhr Kino“ erkennt die App und bietet sie oben in der Notiz als Termin an (siehe [Termine in den Kalender](16-termine-und-kalender.md)).
 - **Lange Texte** gliederst du mit Überschriften. In der Ansicht **Geteilt** läuft die Vorschau beim Scrollen mit.
 

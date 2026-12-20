@@ -101,7 +101,22 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   `components/content/markdown-tasks.tsx`: rehype-Plugin nach
   rehype-sanitize setzt Sprungmarke und Quellzeile; auch in Listen mit
   Leerzeilen zwischen den Einträgen, wo die Checkbox in einem Absatz steckt),
-  im Editor bleibt es Text.
+  im Editor bleibt es Text. **Archiv** (nur Anzeige, Text unverändert):
+  `rehypeTaskArchive` (nach `rehypeTaskLines`, erzeugt nur feste Elemente)
+  nimmt in jeder ungeordneten Liste die direkten Einträge mit Häkchen samt
+  Unterpunkten heraus und stellt sie in gleicher Reihenfolge in
+  `<details><summary>Erledigt (n)</summary>` direkt hinter die Liste
+  (eingeklappt); verschachtelte Listen je für sich, ganz erledigte Liste →
+  nur das Archiv, `ol`, Einträge ohne Checkbox und Listen ohne Erledigte
+  unverändert. Darstellung `components/tasks/task-archive.tsx` (Client):
+  Sprung `#aufgabe-z<Zeile>` beim Laden und bei `hashchange` klappt das
+  umschließende Archiv auf und scrollt hin; Auf-/Zu-Zustand je Seite und
+  Liste (`data-task-archive` = Quellzeile der Liste) nur im Speicher, damit
+  Abhaken (`router.refresh()`) es nicht zuklappt. React-Schlüssel: Kästchen
+  nach Aufgaben-Id, Archiv nach Listenzeile — react-markdown zählt
+  Schlüssel je Tag (`li-0` …), sonst erbte der nachrückende Eintrag Zustand
+  und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
+  in Editor-Vorschau, Versionen, Teilen-Seite, Dateien und Suche.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
@@ -118,7 +133,9 @@ mit Schreibrecht).
 
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
 Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
-Gruppen), `tests/tasks/markdown-tasks.test.ts`, `tests/db/tasks.db.test.ts`
+Gruppen), `tests/tasks/markdown-tasks.test.ts` (Checkboxen, Archiv:
+gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`),
+`tests/db/tasks.db.test.ts`
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
 VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand),
 `tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`;

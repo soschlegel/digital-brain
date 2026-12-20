@@ -7,7 +7,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
-import { rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
+import { rehypeTaskArchive, rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -240,7 +240,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
+        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
         components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox)}
         urlTransform={urlTransform}
       >

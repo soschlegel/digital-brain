@@ -6,26 +6,36 @@
  * Syntaxbaum) markiert jede Aufgabenzeile: das `<li>` bekommt die Sprungmarke
  * `aufgabe-z<Zeile>`, die Checkbox `data-task-line` mit der Quellzeile
  * (1-basiert). Die Darstellung der Checkbox übernimmt dann `taskBox`; ohne
- * Treffer bleibt sie wie bisher deaktiviert.
+ * Treffer bleibt sie wie bisher deaktiviert. Ein zweites Plugin
+ * (rehypeTaskArchive) stellt abgehakte Einträge in ein eingeklapptes Archiv
+ * unter ihrer Liste.
  */
 import type { ReactNode } from "react";
 import type { Components } from "react-markdown";
 
-type Hast = { type: string; tagName?: string; position?: { start: { line: number } }; properties?: Record<string, unknown>; children?: Hast[] };
+import { TaskArchive } from "@/components/tasks/task-archive";
+
+type Hast = { type: string; tagName?: string; value?: string; position?: { start: { line: number } }; properties?: Record<string, unknown>; children?: Hast[] };
 
 /** Zeile (1-basiert) und Häkchen → eigene Checkbox (z. B. zum Abhaken). */
 export type TaskBoxRenderer = (line: number, checked: boolean) => ReactNode;
+
+const isBox = (c: Hast) => c.type === "element" && c.tagName === "input" && c.properties?.type === "checkbox";
+
+/** Checkbox eines Listeneintrags, falls er eine Aufgabe ist. */
+function taskBoxOf(li: Hast): Hast | undefined {
+  // Steht in der Liste eine Leerzeile zwischen Einträgen, packt Markdown den
+  // Inhalt jedes Eintrags in einen Absatz: Die Checkbox ist dann dessen
+  // erstes Kind, nicht mehr ein Kind des <li>.
+  const firstElement = li.children?.find((c) => c.type === "element");
+  return li.children?.find(isBox) ?? (firstElement?.tagName === "p" ? firstElement.children?.find(isBox) : undefined);
+}
 
 export function rehypeTaskLines() {
   const visit = (node: Hast) => {
     for (const child of node.children ?? []) {
       if (child.type === "element" && child.tagName === "li" && child.position) {
-        const isBox = (c: Hast) => c.type === "element" && c.tagName === "input" && c.properties?.type === "checkbox";
-        // Steht in der Liste eine Leerzeile zwischen Einträgen, packt Markdown den
-        // Inhalt jedes Eintrags in einen Absatz: Die Checkbox ist dann dessen
-        // erstes Kind, nicht mehr ein Kind des <li>.
-        const firstElement = child.children?.find((c) => c.type === "element");
-        const box = child.children?.find(isBox) ?? (firstElement?.tagName === "p" ? firstElement.children?.find(isBox) : undefined);
+        const box = taskBoxOf(child);
         if (box) {
           const line = child.position.start.line;
           child.properties = { ...child.properties, id: `aufgabe-z${line}` };
@@ -38,11 +48,75 @@ export function rehypeTaskLines() {
   return (tree: Hast) => visit(tree);
 }
 
+/** Attribut am <details> des Archivs; Wert = Quellzeile der Liste (stabil beim Abhaken). */
+export const TASK_ARCHIVE_ATTR = "data-task-archive";
+
+/**
+ * Archiv erledigter Aufgaben (nur Anzeige, der Text bleibt unverändert): In
+ * jeder ungeordneten Liste wandern die direkten Einträge mit abgehakter
+ * Checkbox samt Unterpunkten in eine eigene Liste in
+ * `<details><summary>Erledigt (n)</summary>…</details>` direkt hinter der
+ * Liste. Nummerierte Listen bleiben, wie sie sind (die Nummern hätten sonst
+ * Lücken). Läuft NACH rehypeTaskLines (also nach rehype-sanitize) und erzeugt
+ * nur feste Elemente; Nutzertext wird nur umgehängt, nie neu gebildet.
+ */
+export function rehypeTaskArchive() {
+  const visit = (node: Hast) => {
+    const children = node.children;
+    if (!children) return;
+    // Erst die inneren Listen: Ein offener Eintrag behält sein Unterarchiv,
+    // ein erledigter nimmt seine Unterpunkte (samt deren Archiv) mit.
+    children.forEach(visit);
+    for (let i = 0; i < children.length; i++) {
+      const list = children[i];
+      if (list.type !== "element" || list.tagName !== "ul" || !list.children) continue;
+      const done = list.children.filter((c) => c.type === "element" && c.tagName === "li" && taskBoxOf(c)?.properties?.checked === true);
+      if (done.length === 0) continue;
+      list.children = list.children.filter((c) => !done.includes(c));
+      const archive: Hast = {
+        type: "element",
+        tagName: "details",
+        properties: { dataTaskArchive: list.position?.start.line ?? 0 },
+        children: [
+          { type: "element", tagName: "summary", properties: {}, children: [{ type: "text", value: `Erledigt (${done.length})` }] },
+          { type: "element", tagName: "ul", properties: { ...list.properties }, children: done },
+        ],
+      };
+      // Ist nichts Offenes mehr übrig, bleibt nur das Archiv (keine leere Liste).
+      const open = list.children.some((c) => c.type === "element" && c.tagName === "li");
+      if (open) children.splice(++i, 0, archive);
+      else children.splice(i, 1, archive);
+    }
+  };
+  return (tree: Hast) => visit(tree);
+}
+
 export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undefined): Components {
   if (!taskBox) return base;
   return {
     ...base,
-    li: ({ node: _n, ...p }) => <li className="my-1 scroll-mt-20 rounded target:bg-accent-50" {...p} />,
+    // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
+    // sonst die Hervorhebung des Sprungziels überschriebe.
+    li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${className ?? ""}`.trim()} />,
+    details: ({ node: _n, children, ...p }) => {
+      const archive = (p as Record<string, unknown>)[TASK_ARCHIVE_ATTR];
+      if (archive === undefined) return <details {...p}>{children}</details>;
+      // Schlüssel = Liste: Verschwindet ein Archiv, erbte sonst das nächste
+      // dessen Zustand (react-markdown zählt Schlüssel je Tag: details-0 …).
+      return (
+        <TaskArchive key={String(archive)} archive={String(archive)}>
+          {children}
+        </TaskArchive>
+      );
+    },
+    // Natives Aufklappdreieck bleibt (list-item); Höhe über Innenabstand, am Handy 44 px.
+    summary: ({ node: _n, ...p }) => (
+      <summary
+        className="cursor-pointer select-none rounded py-3 text-sm text-muted hover:text-ink sm:py-1"
+        data-testid="task-archive-summary"
+        {...p}
+      />
+    ),
     input: ({ node: _n, ...p }) => {
       const line = Number((p as Record<string, unknown>)["data-task-line"]);
       if (Number.isInteger(line) && line > 0) return <>{taskBox(line, Boolean(p.checked))}</>;
