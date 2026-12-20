@@ -102,8 +102,12 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   const mine = projects.filter({ hasText: tag });
   await expect(mine).toHaveText([`Aaa ${tag}`, `Zzz ${tag}`]);
   await user.goto("/einstellungen/navigation");
+  // Die Wahl speichert sich selbst (Server Action). Erst deren Antwort abwarten:
+  // Ein Neuladen davor bricht die Anfrage ab, und die Wahl ist nicht gespeichert.
+  const saved = user.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/einstellungen/navigation");
   await user.getByRole("radio", { name: "Zuletzt benutzt zuerst" }).check();
   await expect(user.getByRole("radio", { name: "Zuletzt benutzt zuerst" })).toBeChecked();
+  expect((await saved).ok()).toBe(true);
   await user.reload();
   await expect(user.getByRole("radio", { name: "Zuletzt benutzt zuerst" })).toBeChecked();
   await expect(mine).toHaveText([`Zzz ${tag}`, `Aaa ${tag}`]);
