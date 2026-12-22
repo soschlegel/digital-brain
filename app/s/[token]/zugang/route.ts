@@ -7,13 +7,14 @@
  * zur Seite. Falsch, unbekannter oder ungültiger Link: dieselbe Antwort
  * („?hinweis=falsch“) nach gleich teurer Rechnung — die Antwort verrät
  * nicht, ob es den Link gibt. Fehlversuche zählen je Link (über den Hash des
- * Tokens, also auch für unbekannte) und je Absender; über der Grenze
+ * Tokens, also auch für unbekannte) und je Absender — gezählt vor der
+ * Prüfung, ein Erfolg gibt seine Zählung zurück; über der Grenze
  * „?hinweis=warten“, ohne das Passwort überhaupt zu prüfen. Nie über
  * Query-Parameter, nie ins Log.
  */
 import { clientIpFromRequest } from "@/lib/client-ip";
 import { isHttpsUrl } from "@/lib/csp";
-import { checkRate, rateExceeded } from "@/lib/rate-limit";
+import { checkRate, rateExceeded, releaseRate } from "@/lib/rate-limit";
 import { findValidShare } from "@/lib/shares/public";
 import {
   burnSharePasswordTime,
@@ -68,20 +69,29 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const ip = clientIpFromRequest(req);
   const linkKey = isShareToken(token) ? hashShareToken(token) : "ungueltig";
+  // Erst zählen, dann prüfen: Zählen und Grenzprüfung geschehen ohne await
+  // dazwischen, also kommen auch gleichzeitige Anfragen nicht über die Grenze
+  // (früher zählte erst der Fehlschlag nach scrypt — ein Schwall paralleler
+  // Versuche lief komplett durch). Ein Erfolg gibt seine Zählung zurück, damit
+  // weiterhin nur Fehlversuche die Grenze aufbrauchen.
   if (rateExceeded("sharePasswordLink", linkKey) || rateExceeded("sharePasswordClient", ip)) return back(token, "warten");
+  checkRate("sharePasswordLink", linkKey);
+  checkRate("sharePasswordClient", ip);
+  const refund = () => {
+    releaseRate("sharePasswordLink", linkKey);
+    releaseRate("sharePasswordClient", ip);
+  };
 
   const share = isShareToken(token) ? await findValidShare(token) : null;
   // Ohne Passwort ist die Seite ohnehin offen — nichts zu tun.
   if (share && !share.passwordHash) {
     await burnSharePasswordTime(password);
+    refund();
     return back(token);
   }
   const ok = share?.passwordHash ? await verifySharePassword(password, share.passwordHash) : (await burnSharePasswordTime(password), false);
-  if (!share?.passwordHash || !ok) {
-    checkRate("sharePasswordLink", linkKey);
-    checkRate("sharePasswordClient", ip);
-    return back(token, "falsch");
-  }
+  if (!share?.passwordHash || !ok) return back(token, "falsch");
+  refund();
   const value = signShareAccess(share.id, share.passwordHash);
   const cookie = [
     `${SHARE_ACCESS_COOKIE}=${value}`,

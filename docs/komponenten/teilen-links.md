@@ -128,7 +128,13 @@ Link zur Datenschutzerklärung.
 min (danach ist für diese Adresse **jeder** Link 404 — Raten lohnt nicht,
 und die Antwort unterscheidet nichts), `sharePasswordLink` 10 in 15 min je
 Link, `sharePasswordClient` 20 in 15 min je Absender (danach „bitte warten“,
-ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer.
+ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer. Beim
+Passwort wird **vor** der scrypt-Prüfung gezählt (ohne await zwischen
+Grenzprüfung und Zählen), ein richtiges Passwort gibt seine Zählung zurück:
+Auch ein Schwall gleichzeitiger Versuche prüft höchstens so viele Passwörter,
+wie die Grenze erlaubt, und erfolgreiche Leser verbrauchen sie nicht. Nur
+mehr als 10 *gleichzeitig* laufende Prüfungen auf einem Link bekämen
+„bitte warten“.
 
 ## Lebenszyklus
 
@@ -249,7 +255,7 @@ Werkzeug, kein Kennzeichen (nicht nötig).
 Adressen, Rückfrage, Regel 8 samt „Adresse sehen“, Inhalt des QR-Codes),
 `tests/db/public-shares.db.test.ts` (Hash und Verschlüsselung, Adresse nur
 für den Ersteller und sie öffnet den Link, leere und unlesbare Spalte,
-Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen,
+Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen (auch gleichzeitige Fehlversuche),
 Dateien, HTML ohne Interna, gespeicherter Link ohne Seitentext,
 Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
