@@ -21,6 +21,7 @@ import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, type TagName } from "@/lib/tags/normalize";
 import { addTagsInTx, taggedIdsWhere } from "@/lib/tags/service";
+import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
 import { publish } from "@/lib/realtime/events";
 import { autoTranscribe } from "@/lib/transcription/service";
 
@@ -182,14 +183,15 @@ function withParentFolders(folders: Iterable<string>): string[] {
 export async function listFilesAtPlaces(
   actor: Actor,
   places: ListPlaces,
-  opts: { folder?: string; tags?: readonly string[] } = {},
+  opts: { folder?: string; tags?: readonly string[]; inbox?: InboxStatus } = {},
 ): Promise<PlacesPage<FileSummary> & { folders: Map<string | null, string[]> }> {
   const folders = new Map<string | null, string[]>();
   if (places.topicIds.length === 0) return { items: [], total: 0, folders };
   const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
   const folder = opts.folder === undefined ? undefined : normalizeFolder(opts.folder);
-  // Stichwort-Filter (lib/tags): Ids nur als Schnittmenge mit den lesbaren Orten oben.
-  const folderWhere = { ...(folder !== undefined ? { folder } : {}), ...((await taggedIdsWhere("FILE", opts.tags)) ?? {}) };
+  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox): Ids nur als Schnittmenge mit den lesbaren Orten oben.
+  const ids = andIds(await taggedIdsWhere("FILE", opts.tags), await inboxIdsWhere("file", places.projectId, places.topicIds, opts.inbox));
+  const folderWhere = { ...(folder !== undefined ? { folder } : {}), ...ids };
   const [counts, folderRows] = await Promise.all([
     prisma.fileEntry.groupBy({ by: ["topicId"], where: { ...where, ...folderWhere }, _count: { _all: true } }),
     folder === undefined ? prisma.fileEntry.findMany({ where, distinct: ["topicId", "folder"], select: { topicId: true, folder: true } }) : [],
@@ -489,7 +491,11 @@ export async function moveFile(
       file.id,
       nameTakenMessage(file.name, from, to),
     );
-    const f = await tx.fileEntry.update({ where: { id: file.id }, data: { folder, projectId: to.projectId, topicId: to.topicId } });
+    // Anderer Ort = einsortiert: der Gesichtet-Vermerk des Eingangs verfällt (lib/inbox); nur der Ordner = bleibt.
+    const f = await tx.fileEntry.update({
+      where: { id: file.id },
+      data: { folder, projectId: to.projectId, topicId: to.topicId, ...(placeChanged ? { inboxReviewedAt: null, inboxReviewedById: null } : {}) },
+    });
     if (placeChanged) await moveIndex("FILE", file.id, to, tx);
     await audit({ actor, action: "file.move", ...auditBase(f), details: moveDetails(from, to, { fromFolder: file.folder, toFolder: folder, ...bulkDetails(opts) }) }, tx);
     await publishFileMoved(file.id, from, f, tx);

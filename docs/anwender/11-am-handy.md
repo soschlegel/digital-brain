@@ -58,6 +58,8 @@ Du willst einen Gedanken loswerden, ohne zu überlegen, wohin er gehört? Leg un
 
 Verlierst du das Schreibrecht am Eingang oder wird das Projekt archiviert, fragt die App wieder wie früher nach dem Ort. Unter **Einstellungen → Schnelleingang** steht dann, warum.
 
+Später einsortieren: In den Listen des Eingangs tragen neue Einträge ein kleines **neu**, und **Neu** zeigt nur sie. Mit **Auswählen** markierst du mehrere als **Gesichtet** oder verschiebst sie (siehe [Eingang durchsehen](13-einstellungen-und-api-keys.md#eingang-durchsehen)).
+
 ## Als App installieren
 
 Das geht nur, wenn die Adresse mit `https://` beginnt. Das ist bei jeder normalen Installation der Fall.

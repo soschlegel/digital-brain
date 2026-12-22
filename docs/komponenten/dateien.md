@@ -52,7 +52,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   hat mit Bearbeitungsrecht den Auswahlmodus ([oberflaeche.md](oberflaeche.md#auswahlmodus): Dateien des
   aktuellen Ordners auswählen und gemeinsam an einen anderen Ort
   verschieben; der Ordner bleibt, gleicher Name am Ziel → dieser Eintrag
-  abgelehnt).
+  abgelehnt). Am Eingang: „neu“ hinter dem Namen, „Neu (n) | Alle“ —
+  „Neu“ zeigt die neuen Dateien **aller Ordner** flach mit Ordnerangabe
+  (Hilfsdateien wie Anhänge und Aufnahmen mit Notiz nie), dazu „Als
+  gesichtet markieren“ im Auswahlmodus und unter „Mehr“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
 ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten

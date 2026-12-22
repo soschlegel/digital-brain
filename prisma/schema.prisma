@@ -362,6 +362,12 @@ model Note {
   /// abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und Erinnerungen
   /// (lib/tasks). Eigenschaft der Notiz, keine Inhaltsversion.
   checklist   Boolean  @default(false)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
   createdById String?
   createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById String?
@@ -583,6 +589,12 @@ model FileEntry {
   /// SHA-256 (hex) des aktuellen Inhalts; zugleich Speicherschlüssel unter DATA_DIR/files.
   sha256      String
   version     Int      @default(1)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
   createdById String?
   createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
@@ -750,6 +762,12 @@ model Bookmark {
   description        String              @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
   version            Int                 @default(1)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
   createdById        String?
   createdBy          User?               @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById        String?

@@ -32,12 +32,14 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
+import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
 import { getMyResurface } from "@/lib/resurface/service";
 import { TagChips } from "@/components/tags/tag-chips";
 import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
+import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
 import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
@@ -76,9 +78,14 @@ function ExternalLink({ url, className, children }: { url: string; className?: s
   );
 }
 
-export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query?: string }) {
+export async function BookmarksListPage({ ctx, query, inboxNew = false }: { ctx: ContentCtx; query?: string; inboxNew?: boolean }) {
   const q = (query ?? "").trim().slice(0, 200);
-  const items = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
+  const found = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
+  // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt.
+  const inbox = await inboxSummaryAt(ctx.actor, placeOf(ctx));
+  const inboxStates = inbox ? await inboxStatesOf("link", found.map((b) => b.id)) : new Map<string, InboxStatus>();
+  const showingNew = inbox !== null && inboxNew;
+  const items = showingNew ? found.filter((b) => inboxStates.get(b.id) === "new") : found;
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "BOOKMARK",
@@ -93,7 +100,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
   const listHref = bookmarkHref(ctx.place);
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <SelectionProvider kind="link" items={items.map((b) => ({ type: "link", id: b.id, title: b.title }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
+      <SelectionProvider kind="link" items={items.map((b) => ({ type: "link", id: b.id, title: b.title }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Links</h2>
         <HelpLink to="links" />
@@ -109,6 +116,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         <label htmlFor="bookmark-filter-q" className="sr-only">
           Links filtern
         </label>
+        {showingNew && <input type="hidden" name="eingang" value="neu" />}
         <input id="bookmark-filter-q" name="q" type="search" className="input" defaultValue={q} placeholder="Titel, Beschreibung, Adresse" maxLength={200} enterKeyHint="search" />
         <button type="submit" className="btn">
           Filtern
@@ -120,9 +128,13 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         )}
       </form>
 
+      {inbox && <InboxFilter newCount={inbox.newCounts.link} showingNew={showingNew} hrefNew={`${listHref}?eingang=neu`} hrefAll={listHref} />}
+
       {items.length === 0 ? (
         <p className="muted" data-testid="bookmarks-empty">
-          {q
+          {showingNew && !q
+            ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
+            : q
             ? `Keine Links zu „${q}“.`
             : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
@@ -141,6 +153,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                   <span className="min-w-0 break-all text-xs text-muted" data-testid="bookmark-host">
                     {host}
                   </span>
+                  {inboxStates.get(b.id) === "new" && <InboxNewBadge className="self-center" />}
                 </div>
                 {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
                 {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
@@ -179,12 +192,13 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
   // Alles Weitere hängt nur am Link: gleichzeitig laden statt nacheinander.
-  const [statuses, fetchEnabled, moveChoices, share, resurface] = await Promise.all([
+  const [statuses, fetchEnabled, moveChoices, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("BOOKMARK", [b.id]),
     isBookmarkFetchEnabled(),
     b.canEdit ? ctx.moveChoices() : [],
     publicShareHeader(ctx.actor, "BOOKMARK", b.id, b.canEdit),
     getMyResurface(ctx.actor, "BOOKMARK", b.id),
+    inboxStatesOf("link", [b.id]).then((m) => m.get(b.id)),
   ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
@@ -228,6 +242,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                   />
                 </MoreMenuSection>
               )}
+              <InboxMenuSection type="link" id={b.id} state={inboxState} canEdit={b.canEdit} />
               {/* Persönlich, Leserecht genügt — auch im Archiv. */}
               <ResurfaceMenuSection type="BOOKMARK" id={b.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />

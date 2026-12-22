@@ -8,6 +8,7 @@ import { calendarTools } from "./calendar";
 import { diagramTools } from "./diagrams";
 import { fileTools } from "./files";
 import { githubBackupTools } from "./github-backup";
+import { inboxTools } from "./inbox";
 import { keyInfoTools } from "./key-info";
 import { linkTools } from "./links";
 import { moveTools } from "./move";
@@ -33,6 +34,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   calendarTools,
   linkTools,
   resurfaceTools,
+  inboxTools,
   fileTools,
   diagramTools,
   repoTools,

@@ -137,6 +137,97 @@ untergeschobener Text im eigenen Eingang, nie anderswo.
   gesperrt. CSP unverändert (`media-src 'self' blob:` gab es schon; eine
   Vorschau gibt es nicht).
 
+## Eingang durchsehen
+
+Wunsch einer Anwenderin vom 22.12.2026: „‚Im Eingang‘ und ‚einsortiert‘
+unterscheiden … dann kann ein Assistent nur Neues durchsehen, statt jedes
+Mal alles zu lesen.“ Code: `lib/inbox/service.ts`, Oberfläche
+`components/inbox/inbox-parts.tsx`, Actions
+`app/(app)/projekte/inbox-actions.ts`, MCP `mcp/tools/inbox.ts`.
+
+**Begriffe**
+
+- **Eingang** = ein Ort (Projekt direkt oder Topic), den mindestens eine
+  nicht gesperrte Person als Schnelleingang eingestellt hat
+  (`inboxPlaces`). Ob diese Person dort noch schreiben darf, entscheidet
+  nur ihr eigener Schnelleingang; für den Status zählt, dass jemand den Ort
+  als Eingang führt.
+- **Neu** = liegt im Eingang, `inboxReviewedAt` leer. **Gesichtet** =
+  Vermerk gesetzt. Der Status gehört zum **Eintrag**, nicht zur Person: Sie
+  selbst, ein Mitglied und ihr KI-Assistent sehen denselben Stand.
+- **Einsortiert** = an einen anderen Ort verschoben. Er liegt dann nicht
+  mehr im Eingang und hat keinen Status; `moveNote`, `moveBookmark`,
+  `moveFile` (nur bei Ortswechsel, nicht beim Ordnerwechsel) und damit auch
+  „Woanders ablegen“, `move_item` und `move_items` leeren den Vermerk.
+  Kommt er zurück, ist er wieder neu (er soll dann ja wieder durchgesehen
+  werden).
+- **Bestand:** Was vor der Einführung schon im Eingang lag, gilt als neu
+  (kein Backfill in der Migration) — einmal durchgehen oder „Alles
+  bisherige als gesichtet markieren“.
+
+**Datenmodell:** je zwei Spalten `inboxReviewedAt`, `inboxReviewedById` an
+`Note`, `Bookmark`, `FileEntry` (Migration
+`20270105100000_eingang_gesichtet`, rein ergänzend). Abweichend von der
+Alternative „eigene Tabelle wie SourceTag“: Die Zeile trägt ihren Ort
+schon selbst (Rechtefilter ohne zweite Ortsspalte), Löschen nimmt den
+Vermerk ohne Aufräumen mit, und Verschieben ist eine Zeile im
+vorhandenen Update — eine eigene Tabelle hätte Haken in
+`moveIndex`/`removeIndex` (lib/rag) und ein Aufräumen gebraucht.
+`inboxReviewedById` ohne Fremdschlüssel, nur zur Anzeige (Wahrheit:
+AuditLog). Der Export liest mit festen Feldlisten und enthält den Status
+**nicht** (Arbeitszustand); die GitHub-Sicherung nutzt den Export.
+
+**Grenzfälle**
+
+- **Ort wird Eingang:** Ab dann ist alles dort ohne Vermerk neu.
+  **Ist es nicht mehr** (Eingang geleert, Person gesperrt): Status
+  unsichtbar und nicht abfragbar, die Vermerke bleiben liegen und gelten
+  wieder, wenn der Ort erneut Eingang wird.
+- **Bearbeiten** lässt den Vermerk stehen (gesichtet bleibt gesichtet).
+- **Hilfsdateien** haben keinen Status, zählen nicht und lassen sich nicht
+  markieren (`NOT_IN_INBOX`): Dateien in „Notizen-Anhänge“ und
+  „E-Mail-Anhänge“ (samt Unterordnern) und Aufnahmen unter
+  „Sprachnotizen“, auf die schon eine Notiz verweist (`NoteReference`) —
+  die Notiz aus der Sprachnotiz ist der eigentliche Eintrag. Eine
+  Aufnahme, deren Notiz noch fehlt (Transkription läuft), ist kurz neu.
+- **Archiv:** Status sichtbar, Markieren gesperrt (`ArchivedProjectError`).
+- Grafiken haben keinen Status (der Schnelleingang legt keine an).
+
+**Regeln und Rechte** (alles über `lib/access`): Status lesen mit Leserecht
+am Ort; markieren (`markInbox`, höchstens 100 je Vorgang, je Eintrag für
+sich) und „wieder neu“ mit EDITOR, im Archiv gesperrt; „Alles bisherige“
+(`markAllInboxReviewed`) nur im **eigenen** Eingang mit EDITOR, nur
+Einträge, die vor dem Zeitpunkt angelegt wurden. Keine Inhaltsversion,
+`updatedAt` bleibt (Raw-SQL; Prisma setzte `@updatedAt` sonst neu). Audit
+`inbox.reviewed`, `inbox.unreviewed` (je Eintrag, `bulk: true` bei
+mehreren), `inbox.reviewAll` (ein Eintrag mit Zahlen). Einzel- und
+Sammel-Markieren schicken `note.updated`/`bookmark.updated`/`file.updated`
+mit unveränderter Version, damit offene Listen neu laden; „Alles
+bisherige“ schickt keine (bei Tausenden zu viele), die auslösende Seite
+lädt neu. Abgelehnte Einträge nennen nur Id und Grund, nie einen Titel.
+
+**Oberfläche** (nur an Orten, die Eingang sind — sonst unverändert):
+
+- Listen Notizen, Links, Dateien: dezentes Etikett „neu“ (Text, keine
+  Farbe allein) und darüber „Neu (n) | Alle“ als Links (`?eingang=neu`,
+  ohne JavaScript nutzbar, Tippflächen 44 px am Handy; Standard „Alle“).
+  Dateien: „Neu“ zeigt die neuen Dateien aller Ordner flach mit Ordner.
+- Auswahlmodus: zweite Aktion „Als gesichtet markieren“
+  ([oberflaeche.md](oberflaeche.md#auswahlmodus)).
+- Detailseiten: unter „Mehr“ Abschnitt „Eingang“ mit „Als gesichtet
+  markieren“ bzw. „Wieder als neu“ (nur mit Bearbeitungsrecht).
+- **Kein Zähler auf der Übersicht** (die Anwenderin will keine roten
+  Zahlen). In Einstellungen → Schnelleingang: „n neue Einträge im
+  Eingang: x Notizen · y Links“ mit Links auf die gefilterten Listen und
+  „Alles bisherige als gesichtet markieren“ (mit Rückfrage).
+- Nicht in der Notizen-Ansicht `/notizen` (drei Spalten) — dort fehlt
+  der Status bewusst; durchgesehen wird in den Listen des Orts.
+
+**MCP:** `list_inbox` und `mark_inbox_reviewed`, `inbox` in `list_notes`,
+`list_links`, `list_files` ([mcp.md](mcp.md)). Ein Assistent geht so vor:
+`list_inbox` (nur Neues) → lesen → auf Wunsch der Person einsortieren
+(`move_items` mit Vorschau) oder `mark_inbox_reviewed`.
+
 ## Installierte App
 
 Verknüpfungen (`app/manifest.ts`): **Neu** (`/?schnellnotiz=1`) und
@@ -153,6 +244,13 @@ aus der Sprachnotiz (`backgroundActorOf` + `createNote`). Keine neue Regel.
 
 ## Tests
 
+`tests/db/inbox.db.test.ts` (Eingang durchsehen: neu/gesichtet ohne
+Version, Audit, Bearbeiten, wieder neu; Rechte EDITOR/VIEWER/Fremde/Archiv,
+außerhalb eines Eingangs; Verschieben heraus und zurück, Ordnerwechsel,
+`moveMany`, Löschen; Ort wird/ist nicht mehr Eingang, zweite Person,
+gesperrte Person; Hilfsdateien; „Alles bisherige“; Listenfilter; Export;
+MCP mit Lese- und Schreib-Key im Topic-Scope ohne fremde Titel),
+`tests/misc/inbox-text.test.ts` (Rückmeldung des Auswahlmodus),
 `tests/db/capture.db.test.ts` (Einstellung: Rechte, API-Key, Rechteverlust,
 Archiv, gelöschtes Topic; Schnelleingabe ohne Titel mit „Wofür“;
 Rückgängig; Teilen direkt: Text, Adresse, Datei, Woanders ablegen, Rückfall
@@ -161,7 +259,9 @@ Fehlschlag, fremde Datei), `tests/misc/capture.test.ts` (Kurzformen,
 „Wofür“, Dateinamen, Notiz-Text, Permissions-Policy),
 `tests/misc/pwa.test.ts` (Verknüpfungen), `e2e/schnelleingang.spec.ts`
 (Handy-Profil: zwei Tipps, Rückgängig, ändern, Teilen direkt/Rückfall,
-Archiv; `@pflicht`: Sprachnotiz mit Schein-Mikrofon).
+Archiv; `@pflicht`: Sprachnotiz mit Schein-Mikrofon),
+`e2e/eingang-durchsehen.spec.ts` (Handy: „neu“, „Neu | Alle“, Markieren
+einzeln und per Auswahl, Einstellungen „Alles bisherige“; Desktop).
 
 **Nur auf echtem Gerät prüfbar:** ob Android-Chrome beim Teilen-Ziel
 wirklich `Sec-Fetch-Site: none` schickt (sonst greift still der Rückfall

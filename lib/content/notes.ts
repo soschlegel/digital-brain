@@ -26,6 +26,7 @@ import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
+import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
 
 import { publishNoteMoved } from "./events";
 import type { ListPlaces, PlacesPage } from "./list-places";
@@ -122,10 +123,15 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
  * Änderung zuerst (bei gleicher Zeit nach Id), sortiert und geblättert in
  * der Datenbank. Rechte wie `listNotes` je Ort (`readableWhereAtPlaces`).
  */
-export async function listNotesAtPlaces(actor: Actor, places: ListPlaces, opts: { tags?: readonly string[] } = {}): Promise<PlacesPage<NoteSummary>> {
+export async function listNotesAtPlaces(
+  actor: Actor,
+  places: ListPlaces,
+  opts: { tags?: readonly string[]; inbox?: InboxStatus } = {},
+): Promise<PlacesPage<NoteSummary>> {
   if (places.topicIds.length === 0) return { items: [], total: 0 };
-  // Stichwort-Filter (lib/tags): Ids nur als Schnittmenge mit den lesbaren Orten.
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...((await taggedIdsWhere("NOTE", opts.tags)) ?? {}) };
+  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox): Ids nur als Schnittmenge mit den lesbaren Orten.
+  const ids = andIds(await taggedIdsWhere("NOTE", opts.tags), await inboxIdsWhere("note", places.projectId, places.topicIds, opts.inbox));
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...ids };
   const [items, total] = await Promise.all([
     prisma.note.findMany({
       where,
@@ -400,7 +406,8 @@ export async function moveNote(actor: Actor, noteId: string, target: MoveTarget,
   if (!to) return note;
   const moved = await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "note", note.id, from, opts);
-    const n = await tx.note.update({ where: { id: note.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
+    // Anderer Ort = einsortiert: der Gesichtet-Vermerk des Eingangs verfällt (lib/inbox).
+    const n = await tx.note.update({ where: { id: note.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId, inboxReviewedAt: null, inboxReviewedById: null } });
     await moveIndex("NOTE", note.id, to, tx);
     // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
     await endPublicSharesOnMove(tx, "NOTE", note.id, actor);

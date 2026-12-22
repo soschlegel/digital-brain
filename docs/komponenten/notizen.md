@@ -7,7 +7,10 @@ durchsuchbar.
 `components/content/notes-pages.tsx`)
 - `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
   mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
-  (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)).
+  (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)). Ist der
+  Ort ein Eingang: Etikett „neu“, Umschalter „Neu (n) | Alle“
+  (`?eingang=neu`), im Auswahlmodus „Als gesichtet markieren“, auf der
+  Detailseite unter „Mehr“ der Abschnitt „Eingang“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
   (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
   ein einfaches Textfeld.
