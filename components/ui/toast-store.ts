@@ -8,8 +8,10 @@
  */
 
 export type ToastAction = { label: string; run: () => void | Promise<void> };
-export type Toast = { id: number; message: string; action?: ToastAction };
-export type ToastInput = { message: string; action?: ToastAction; durationMs?: number };
+/** Verweis in der Meldung („Öffnen“) — neben einer Aktion möglich. */
+export type ToastLink = { label: string; href: string };
+export type Toast = { id: number; message: string; action?: ToastAction; link?: ToastLink };
+export type ToastInput = { message: string; action?: ToastAction; link?: ToastLink; durationMs?: number };
 
 type Timers = { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
 
@@ -54,7 +56,7 @@ export function createToastStore(timers: Timers = browserTimers) {
 
   function show(input: ToastInput): number {
     const id = nextId++;
-    current = { id, message: input.message, action: input.action };
+    current = { id, message: input.message, action: input.action, link: input.link };
     duration = input.durationMs ?? TOAST_DURATION_MS;
     startTimer();
     emit();

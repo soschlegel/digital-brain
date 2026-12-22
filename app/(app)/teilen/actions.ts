@@ -11,6 +11,7 @@ import { UnauthenticatedError } from "@/lib/errors";
 import { QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { bookmarkHref, noteHref, folderHref } from "@/lib/content/links";
 import { prisma } from "@/lib/prisma";
+import { decodeCaptureRef, encodeCaptureRef, moveCaptures, type CaptureRef } from "@/lib/capture/service";
 import { shareToPlace, shareToTransfer } from "@/lib/share/service";
 import { deleteShare, loadShare, type ShareOwner } from "@/lib/share/staging";
 
@@ -71,4 +72,26 @@ export async function discardShareAction(id: string): Promise<void> {
   const state = await getSessionState();
   if (state?.gate === "ok" && (await loadShare({ userId: state.actor.userId, sessionId: state.sessionId }, id))) await deleteShare(id);
   redirect("/");
+}
+
+/**
+ * „Woanders ablegen“ nach dem direkten Sichern in den Eingang: das eben
+ * Geteilte an den gewählten Ort verschieben (Verschiebe-Dienste, EDITOR an
+ * beiden Orten). Danach zurück auf die Bestätigung mit dem neuen Ort.
+ */
+export async function moveSharedAction(encoded: string[], _s: ActionState, form: FormData): Promise<ActionState> {
+  const refs = encoded.map(decodeCaptureRef).filter((r): r is CaptureRef => r !== null);
+  const target = field(form, "target");
+  const res = await runAction(async () => {
+    const { actor } = await currentOwner();
+    await moveCaptures(actor, refs, target);
+  });
+  if (res.ok) {
+    revalidatePath("/");
+    const q = new URLSearchParams();
+    for (const r of refs) q.append("e", encodeCaptureRef(r));
+    q.set("verschoben", "1");
+    redirect(`/teilen/gesichert?${q.toString()}`);
+  }
+  return res;
 }

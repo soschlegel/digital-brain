@@ -1434,6 +1434,10 @@ model UserPreference {
   projectOrder String   @default("alphabetisch")
   /// Posteingang: E-Mail-Verläufe als ein Eintrag zeigen (Standard an).
   mailThreads  Boolean  @default(true)
+  /// Schnelleingang: fester Eingang (Projekt, mit captureTopicId ein Topic darin). Leer = keiner.
+  /// Ohne Fremdschlüssel: Gültigkeit und Recht prüft lib/capture/settings.ts bei jedem Lesen.
+  captureProjectId String?
+  captureTopicId   String?
   updatedAt    DateTime @updatedAt
 }
 

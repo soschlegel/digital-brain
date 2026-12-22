@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import { createToastStore, type ToastInput } from "./toast-store";
@@ -41,13 +42,23 @@ export function ToastHost() {
           className="pointer-events-auto flex max-w-[min(32rem,100%)] items-center gap-3 rounded-lg bg-ink px-4 py-2 text-sm text-bg shadow-lg"
           // Nur mit Aktion anhalten: Eine reine Meldung soll auch dann gehen,
           // wenn sie unter dem ruhenden Mauszeiger auftaucht.
-          onPointerEnter={toast.action ? () => store.pause(toast.id) : undefined}
-          onPointerLeave={toast.action ? () => store.resume(toast.id) : undefined}
-          onFocus={toast.action ? () => store.pause(toast.id) : undefined}
-          onBlur={toast.action ? () => store.resume(toast.id) : undefined}
+          onPointerEnter={toast.action || toast.link ? () => store.pause(toast.id) : undefined}
+          onPointerLeave={toast.action || toast.link ? () => store.resume(toast.id) : undefined}
+          onFocus={toast.action || toast.link ? () => store.pause(toast.id) : undefined}
+          onBlur={toast.action || toast.link ? () => store.resume(toast.id) : undefined}
           data-testid="toast"
         >
           <span className="min-w-0 [overflow-wrap:anywhere]">{toast.message}</span>
+          {toast.link && (
+            <Link
+              href={toast.link.href}
+              className="-my-1 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-semibold underline underline-offset-2 hover:no-underline sm:min-h-8"
+              onClick={() => store.dismiss(toast.id)}
+              data-testid="toast-link"
+            >
+              {toast.link.label}
+            </Link>
+          )}
           {toast.action && (
             <button
               type="button"

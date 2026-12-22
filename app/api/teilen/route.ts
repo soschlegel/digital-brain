@@ -16,11 +16,19 @@
  *   gelesen, und die Seite sagt nach der Anmeldung, dass das Geteilte
  *   verloren ist.
  * - Größen werden beim Lesen des Datenstroms erzwungen (Abbruch).
+ * - Ausnahme fester Eingang (Schnelleingang): Hat die Person einen Eingang
+ *   eingestellt und hat der Browser die Anfrage selbst ausgelöst
+ *   (`Sec-Fetch-Site: none`), wird gleich dort gesichert
+ *   (lib/capture/share.ts); sonst und bei jedem Fehler wie bisher die
+ *   Bestätigungsseite.
  *
  * Antwort ist immer eine Weiterleitung (303) auf eine Seite — der Aufruf
  * ist eine Navigation, kein fetch.
  */
 import { getSessionState, pathForGate } from "@/lib/auth/session";
+import { encodeCaptureRef } from "@/lib/capture/service";
+import { getCaptureInbox } from "@/lib/capture/settings";
+import { directShareAllowed, shareToInbox } from "@/lib/capture/share";
 import { isAppError } from "@/lib/errors";
 import { checkRate } from "@/lib/rate-limit";
 import { MultipartLimitError, multipartBoundary } from "@/lib/share/multipart";
@@ -60,8 +68,26 @@ export async function POST(req: Request) {
   if (Number.isFinite(declared) && declared > shareLimits().maxTotalBytes) return status("zu-gross", req);
 
   try {
-    const id = await stageShare({ userId: state.actor.userId, sessionId: state.sessionId }, req.body, boundary);
-    return id ? seeOther(`/teilen/${id}`) : status("leer");
+    const owner = { userId: state.actor.userId, sessionId: state.sessionId };
+    const id = await stageShare(owner, req.body, boundary);
+    if (!id) return status("leer");
+    // Fester Eingang (Schnelleingang): gleich dort sichern, ohne Bestätigungsseite —
+    // nur bei einer vom Browser selbst ausgelösten Anfrage (lib/capture/share.ts).
+    // Scheitert es, bleibt alles in der Zwischenablage und die Bestätigungsseite übernimmt.
+    if (directShareAllowed(req.headers.get("sec-fetch-site"))) {
+      const inbox = await getCaptureInbox(state.actor).catch(() => ({ state: "none" as const }));
+      if (inbox.state === "ok") {
+        const r = await shareToInbox(state.actor, owner, id, inbox.target);
+        if (r.ok) {
+          const q = new URLSearchParams();
+          for (const ref of r.refs) q.append("e", encodeCaptureRef(ref));
+          if (r.duplicate) q.set("schon", "1");
+          return seeOther(`/teilen/gesichert?${q.toString()}`);
+        }
+        return seeOther(`/teilen/${id}?direkt=fehler`);
+      }
+    }
+    return seeOther(`/teilen/${id}`);
   } catch (err) {
     if (err instanceof MultipartLimitError) return status("zu-gross", req);
     if (isAppError(err)) return status("ungueltig");

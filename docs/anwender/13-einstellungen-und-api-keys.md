@@ -8,7 +8,7 @@ Links steht eine Leiste mit allen Bereichen, in Gruppen:
 
 | Gruppe | Bereiche |
 |---|---|
-| **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (Zwei-Faktor)** |
+| **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Schnelleingang** (siehe [Schnelleingang](#schnelleingang)), **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (Zwei-Faktor)** |
 | **Verbindungen** | **API-Keys**, **Posteingang (E-Mail)** und **Kalender** (die beiden nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
 | **Instanz (Admin)** | Nur für Admins: **Administration**, **Benutzerverwaltung**, **KI-Endpunkte**, **Private Projekte**, **Betreiber und Rechtliches** (siehe [Für Admins](14-fuer-admins.md)) |
 
@@ -19,6 +19,14 @@ Auf mittelgroßen Bildschirmen stehen die Bereiche als Zeile zum seitlichen Wisc
 ![Einstellungen → Navigation: links die gruppierte Leiste mit Suchfeld, rechts die Schalter für die Seitenleiste](../../public/hilfe-bilder/einstellungen-navigation.png)
 
 Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, gibt es **Kalender** (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)). Hat ein Admin den Posteingang eingeschaltet, gibt es **Posteingang (E-Mail)**: Dort verbindest du bis zu fünf E-Mail-Postfächer und wählst je Postfach die Ordner (siehe [Postfach verbinden](20-posteingang.md#postfach-verbinden)). Unter **App installieren** installierst du Digital Brain als App (siehe [App](#app)).
+
+## Schnelleingang
+
+Unter **Einstellungen → Schnelleingang** legst du einen festen Ort für schnelle Gedanken fest, zum Beispiel ein Topic „Braindump“. Wähl bei **Ort** das Projekt oder Topic und drück **Als Eingang speichern**. Zur Wahl stehen nur Orte, an denen du schreiben darfst. Ab dann landen **Neu**, Geteiltes vom Handy und Sprachnotizen direkt dort, ohne Frage nach Titel oder Ort (siehe [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage)). **Keinen festen Eingang** schaltet das wieder ab.
+
+Darunter steht unter **Sprachnotizen**, ob es am Eingang ein Mikrofon gibt. Sprachnotizen brauchen eine eingerichtete Transkription. Fehlt sie, bitte deinen Admin bzw. die Verwaltung des Projekts darum (siehe [Audio und Video](22-audio-und-video.md#wenn-der-knopf-fehlt)).
+
+Darfst du am Eingang nicht mehr schreiben, wurde er gelöscht oder das Projekt archiviert, steht hier ein roter Hinweis. Bis du einen anderen Ort wählst, fragt die App wieder wie früher nach dem Ort.
 
 ## Profil
 

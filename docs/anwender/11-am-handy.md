@@ -43,6 +43,19 @@ Weitere Anpassungen für den kleinen Bildschirm:
 
 ![Einstellungen am Handy: die gruppierte Liste mit dem Feld „Einstellung suchen“](../../public/hilfe-bilder/mobil-einstellungen.png)
 
+## Schnelleingang ohne Rückfrage
+
+Du willst einen Gedanken loswerden, ohne zu überlegen, wohin er gehört? Leg unter **Einstellungen → Schnelleingang** einen festen Ort fest, zum Beispiel ein Topic „Braindump“ in deinem Projekt (siehe [Schnelleingang](13-einstellungen-und-api-keys.md#schnelleingang)). Danach gilt:
+
+- **Neu** unten in der Leiste, schreiben, **Sichern**. Das sind zwei Tipps. Einen Titel braucht es nicht, die App nimmt die erste Zeile. Unter dem Knopf steht **Landet in: …**; mit **ändern** wählst du ausnahmsweise einen anderen Ort.
+- **Wofür?** ist ein freies Feld für ein Stichwort, etwa „Weihnachten“. Es darf leer bleiben. In der Notiz steht es dann ganz oben als „Wofür: Weihnachten“, bei einem Link in der Beschreibung.
+- Nach dem Sichern erscheint unten **Gesichert in …** mit **Öffnen** und **Rückgängig**. Das Feld ist wieder leer für den nächsten Gedanken. **Rückgängig** löscht genau das eben Gesicherte, solange du es nicht bearbeitet hast.
+- **Teilen** aus einer anderen App landet ohne Zwischenseite im Eingang: eine Web-Adresse als Link (mit sprechendem Titel), Text als Notiz, Fotos und Dateien als Dateien. Danach siehst du **Gesichert in …** mit **Öffnen** und **Woanders ablegen**. Damit verschiebst du es an einen anderen Ort. Klappt das direkte Sichern einmal nicht, zeigt die App wie gewohnt die Seite **Geteiltes übernehmen**, und nichts geht verloren.
+- **Sprachnotiz:** Ist für deinen Eingang eine Transkription eingerichtet, steht neben dem Textfeld ein Mikrofon. Tipp darauf, sprich, tipp auf **Stopp**. Beim ersten Mal fragt das Handy, ob Digital Brain das Mikrofon benutzen darf. Während der Aufnahme siehst du **Aufnahme läuft** mit der Zeit. Mit **Abbrechen** verwirfst du sie. Nach 5 Minuten hält die Aufnahme von selbst an. Die Aufnahme landet als Audiodatei im Ordner „Sprachnotizen“ deines Eingangs. Kurz danach entsteht daraus eine Notiz mit dem gesprochenen Text (siehe [Audio und Video](22-audio-und-video.md#sprachnotizen)). Ohne eingerichtete Transkription gibt es kein Mikrofon.
+- Hältst du das Symbol der installierten App gedrückt, gibt es die Abkürzungen **Neu** und **Sprachnotiz**. **Sprachnotiz** startet die Aufnahme gleich.
+
+Verlierst du das Schreibrecht am Eingang oder wird das Projekt archiviert, fragt die App wieder wie früher nach dem Ort. Unter **Einstellungen → Schnelleingang** steht dann, warum.
+
 ## Als App installieren
 
 Das geht nur, wenn die Adresse mit `https://` beginnt. Das ist bei jeder normalen Installation der Fall.
@@ -84,7 +97,7 @@ Möchtest du etwas ausdrücklich daneben haben, klick mit gedrückter Strg-Taste
 Auf Android kannst du Dinge aus anderen Apps direkt an Digital Brain schicken: einen Link aus dem Browser, einen Text, ein Foto aus der Galerie, eine Datei. Das klappt, **wenn du Digital Brain als App installiert hast**.
 
 1. Tipp in der anderen App auf **Teilen** und wähl **Digital Brain**.
-2. Du siehst eine Seite **Geteiltes übernehmen** mit dem, was du geteilt hast. Noch ist nichts gespeichert.
+2. Du siehst eine Seite **Geteiltes übernehmen** mit dem, was du geteilt hast. Noch ist nichts gespeichert. (Hast du einen [Schnelleingang](#schnelleingang-ohne-rueckfrage), entfällt diese Seite: Das Geteilte ist dann gleich dort gesichert.)
 3. Wähl, wohin es soll:
    - **Als Link speichern:** Steht ganz oben, wenn du eine Web-Adresse teilst (ohne Fotos oder Dateien) — auch wenn die App einen kurzen Satz davor setzt, wie es Shop-Apps oder TikTok tun. Wähl bei **Speichern in** den Ort. Die Adresse landet unter **Links**, der übrige Text wird die Beschreibung. Das Feld **Titel des Links** kannst du leer lassen: Darunter steht, welchen Titel die App dann nimmt, zum Beispiel „reddit.com · r/Kochen · Sauerteig anfängerfragen“ (siehe [Sprechende Titel](05-notizen.md#sprechende-titel)). Danach öffnet sich der neue Link mit dem Hinweis „Als Link gespeichert“. Ist die Adresse dort schon gespeichert, öffnet die App den vorhandenen Link. Willst du doch eine Notiz, tipp auf **Als Notiz ablegen**.
    - **An Transfer schicken:** Es landet im Transfer und erscheint auf deinen anderen Geräten.
@@ -120,6 +133,7 @@ Mitteilungen (Erinnerungen) gibt es auf dem iPhone und iPad nur für die App auf
 - **„Der Knopf Installieren erscheint nicht.“** Die Adresse muss mit `https://` beginnen, und der Browser muss Installieren anbieten (Chrome, Edge, Samsung Internet unter Android; Safari auf dem iPhone über **Teilen**). Hast du **Nicht mehr zeigen** gedrückt, nimm **Einstellungen → App** oder das Browsermenü.
 - **„Jeder Link öffnet ein neues Fenster.“** Prüf die Geräteeinstellung unter [Links öffnen im App-Fenster](#links-oeffnen-im-app-fenster). Hilft das nicht, deinstalliere die App einmal und installiere sie neu, damit der Browser die aktuellen App-Angaben liest.
 - **„Digital Brain fehlt im Teilen-Menü.“** Das klappt nur unter Android und nur, wenn du Digital Brain über einen Chromium-Browser (Chrome, Edge, Samsung Internet) als App installiert hast. Ein Lesezeichen genügt nicht.
+- **„Das Mikrofon geht nicht.“** Digital Brain braucht deine Erlaubnis. Erlaube das Mikrofon in den Einstellungen des Handys bzw. des Browsers für Digital Brain und tipp noch einmal aufs Mikrofon. Fehlt der Knopf ganz, ist für deinen Eingang keine Transkription eingerichtet.
 - **„Das Geteilte ist verloren gegangen.“** Du warst beim Teilen nicht angemeldet. Melde dich in der App an und teile noch einmal.
 - **„Da ist etwas schiefgegangen.“** Diese Seite zeigt die App, wenn der Server eine Seite gerade nicht liefern konnte. Drück auf **Neu laden**; klappt das nicht, geht es mit **Zur Übersicht** weiter. Die kleine **Fehlerkennung** darunter hilft deinem Admin, den Fehler zu finden.
 - **„Ohne Netz geht nichts.“** Die App speichert keine Inhalte auf dem Handy. Ohne Verbindung siehst du nur eine Hinweisseite. Was du im Notiz-Editor schreibst, bleibt im Fenster stehen und wird gespeichert, sobald die Verbindung zurück ist (siehe [Automatisch speichern](05-notizen.md#automatisch-speichern)).

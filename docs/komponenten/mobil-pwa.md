@@ -78,7 +78,8 @@ Notizen ist nicht eigens begrenzt.
   Textfeld.
 - **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
   Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
-  Permissions-Policy `camera=()` bleibt) und „Einfügen“ (Zwischenablage per
+  Permissions-Policy `camera=()` bleibt; das Mikrofon ist seit dem
+  Schnelleingang für die eigene Herkunft frei, `microphone=(self)`) und „Einfügen“ (Zwischenablage per
   Knopf, Bilder werden hochgeladen); Knöpfe zweispaltig.
 
 ## Installierbar
@@ -87,7 +88,8 @@ Notizen ist nicht eigens begrenzt.
   (`theme_color` = Leistenfarbe des hellen Designs `#eeeff3`,
   `background_color` = Seitenhintergrund `#f6f6f8`), Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
-  Schnellnotiz, Teilen-Ziel (unten), `id` `/`.
+  Neu (`/?schnellnotiz=1`), Sprachnotiz (`/?schnellnotiz=1&sprache=1`,
+  [schnelleingang.md](schnelleingang.md)), Teilen-Ziel (unten), `id` `/`.
 - **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
   Chromium öffnet bei einem Link in den Scope der installierten App (aus
   Mail, Chat, Mitteilung; Desktop ab Chrome 139 „navigation capturing“)
@@ -214,6 +216,12 @@ Manifest: `share_target` → `POST /api/teilen`,
    Sitzung**, 30 Minuten gültig, höchstens 5 offene je Nutzer (ältere
    fallen weg). Aufgeräumt wird beim nächsten Teilen und im Wartungslauf
    (`maintenance.cleanup`).
+   **Fester Eingang** ([schnelleingang.md](schnelleingang.md#teilen-mit-eingang)):
+   Hat die Person einen gültigen Eingang und trägt die Anfrage
+   `Sec-Fetch-Site: none` (vom Browser selbst ausgelöst), wird gleich dort
+   gesichert und auf `/teilen/gesichert` geleitet („Öffnen“, „Woanders
+   ablegen“). Scheitert das, bleibt die Zwischenablage, und es geht mit
+   Hinweis weiter wie in Schritt 4.
 4. Weiterleitung (303) auf **`/teilen/<id>`**: zeigt Text/Link
    (Links nur http/https, nie HTML) und Dateien (Vorschaubild über
    `/api/teilen/<id>/<n>`, nur Rasterbilder, Sandbox-CSP, `no-store`).
@@ -257,7 +265,10 @@ aus einem eigenen Formular; Origin-Prüfung und Server-Action-Schutz greifen
 dort nicht. Ein fremdes Formular könnte denselben POST senden. Darum:
 - Der POST speichert **nichts Dauerhaftes** und löst keine Aktion aus.
   Gespeichert wird erst über eine Server Action auf der eigenen Seite
-  (Herkunftsprüfung von Next.js, Sitzung).
+  (Herkunftsprüfung von Next.js, Sitzung). Einzige Ausnahme: fester
+  Eingang **und** `Sec-Fetch-Site: none`/`same-origin` — ein fremdes
+  Formular trägt `cross-site`/`same-site` und bekommt weiter die
+  Bestätigungsseite ([schnelleingang.md](schnelleingang.md#teilen-mit-eingang)).
 - Die Zwischenablage ist an **Nutzer und Sitzung** gebunden; fremde,
   abgelaufene oder schon übernommene Kennungen sehen gleich aus
   („nicht mehr vorhanden“).
@@ -293,6 +304,7 @@ Sitzung lesbar.
 `tests/misc/share.test.ts` (multipart-Leser über Stückgrenzen, Grenzen,
 kaputte Formulare, Dateinamen; Zwischenablage: Bindung an Nutzer und
 Sitzung, Ablauf, Höchstzahl, Aufräumen; Text ohne Doppelungen),
+`e2e/schnelleingang.spec.ts` (Teilen direkt in den Eingang und Rückfall),
 `tests/misc/pwa.test.ts` (Manifest; Worker in einer nachgebildeten
 Worker-Umgebung: Navigation nie gespeichert, offline Offline-Seite,
 `/api`, `/git`, Range, POST unberührt), `e2e/mobil.spec.ts` (Pixel-Profil

@@ -37,9 +37,11 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Suche", url: "/suche", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "Transfer", url: "/transfer", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
-      { name: "Schnellnotiz", url: "/?schnellnotiz=1", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Neu", short_name: "Neu", description: "Schnelleingabe: Gedanke, Link oder Aufgabe", url: "/?schnellnotiz=1", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      // Nimmt gleich auf, wenn am Eingang Sprachnotizen gehen (sonst wie „Neu“) — docs/komponenten/schnelleingang.md.
+      { name: "Sprachnotiz", short_name: "Sprache", description: "Gedanken einsprechen", url: "/?schnellnotiz=1&sprache=1", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
     ],
-    // Teilen-Menü des Systems → POST /api/teilen (speichert erst nach Bestätigung).
+    // Teilen-Menü des Systems → POST /api/teilen (speichert erst nach Bestätigung, mit festem Eingang direkt dort).
     share_target: {
       action: "/api/teilen",
       method: "POST",

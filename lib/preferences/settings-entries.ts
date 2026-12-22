@@ -41,6 +41,12 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
       indent: true,
       keywords: ["Seitenleiste", "Menü", "Leiste", "ausblenden", "einblenden", "Angeheftet", "anheften", "Reihenfolge", "Projekte"],
     },
+    {
+      group: "persoenlich",
+      href: "/einstellungen/eingang",
+      label: "Schnelleingang",
+      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Sprachnotiz", "Mikrofon", "Aufnahme", "Inbox"],
+    },
     { group: "persoenlich", href: "/einstellungen/erinnerungen", label: "Erinnerungen", keywords: ["Benachrichtigung", "Mitteilung", "Push", "Ruhezeit", "Zusammenfassung", "App-Symbol", "Zähler"] },
     {
       group: "persoenlich",

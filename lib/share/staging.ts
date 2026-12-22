@@ -46,6 +46,8 @@ export type ShareMeta = {
   files: SharedFile[];
   /** Text schon übernommen (bei teilweisem Fehlschlag kein Doppel). */
   textDone?: boolean;
+  /** Direktes Sichern in den festen Eingang ist gescheitert (Meldung für die Bestätigungsseite, lib/capture/share.ts). */
+  directError?: string;
 };
 
 const ID_RE = /^[0-9a-f]{32}$/;

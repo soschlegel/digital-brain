@@ -26,6 +26,10 @@ Ein Klick auf eine **Zeitmarke** springt im Player an die Stelle und spielt ab. 
 
 Steht dort „Transkribieren ist hier nicht eingerichtet“, fehlt für diesen Ort noch ein Weg. Entweder hat ein Admin die Transkription auf dem Server nicht eingeschaltet, oder dem Projekt bzw. Topic ist kein KI-Endpunkt mit Transkription zugewiesen. Die Meldung sagt, was fehlt. Bei „wartet auf den KI-Endpunkt“ ist der Rechner mit dem Modell gerade aus; die Transkription läuft nach, sobald er wieder erreichbar ist.
 
+## Sprachnotizen
+
+Mit einem [Schnelleingang](11-am-handy.md#schnelleingang-ohne-rueckfrage) steht neben dem Textfeld der Schnellnotiz ein Mikrofon, wenn am Eingang eine Transkription eingerichtet ist. Du sprichst, tippst auf **Stopp**, und die Aufnahme landet als Audiodatei im Ordner „Sprachnotizen“ deines Eingangs. Die App transkribiert sie gleich. Danach entsteht von selbst eine Notiz mit dem Text; ihr Titel sind die ersten Worte, unten steht ein Verweis auf die Aufnahme. Klappt die Umwandlung nicht, entsteht trotzdem eine Notiz mit einem Hinweis, und die Aufnahme bleibt erhalten.
+
 ## Als Notiz übernehmen
 
 **Als Notiz übernehmen** legt eine neue Notiz am selben Ort an. Sie enthält das Transkript mit den Zeitmarken und einen Verweis auf die Datei. Die Notiz kannst du dann wie jede andere bearbeiten, kürzen und ergänzen. Das Transkript an der Datei bleibt unverändert.

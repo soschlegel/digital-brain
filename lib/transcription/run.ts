@@ -27,6 +27,7 @@ import path from "node:path";
 
 import { Prisma, type Transcript } from "@/lib/generated/prisma/client";
 
+import { wakeVoiceNote } from "@/lib/capture/voice-wake";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { JobDeferredError } from "@/lib/jobs/queue";
@@ -69,6 +70,9 @@ class TranscriptionFailure extends Error {}
 
 const LEFTOVER_MS = 24 * 3600_000;
 
+/** Annahme für Aufnahmen ohne Längenangabe (Obergrenze für Umwandlung und Zeitlimit des Server-Wegs). */
+const UNKNOWN_DURATION_SECONDS = 30 * 60;
+
 /** Arbeitsordner älterer, abgebrochener Läufe (Absturz) entfernen. */
 async function cleanupLeftovers(root: string): Promise<void> {
   const entries = await readdir(root).catch(() => [] as string[]);
@@ -91,7 +95,11 @@ export async function runTranscriptionJob(payload: { transcriptId: string }, opt
   if (t.state === "DONE" || t.state === "CANCELED" || t.state === "FAILED") return t.state === "DONE" ? "done" : t.state === "CANCELED" ? "canceled" : "failed";
   const file = t.file;
   const place = { projectId: file.projectId, topicId: file.topicId };
-  const notify = (state: string) => publish("transcript.updated", { fileId: file.id, ...place, state }).catch(() => undefined);
+  const notify = async (state: string) => {
+    await publish("transcript.updated", { fileId: file.id, ...place, state }).catch(() => undefined);
+    // Wartet eine Sprachnotiz der Schnelleingabe auf dieses Transkript, gleich weitermachen (lib/capture/voice.ts).
+    if (state === "DONE" || state === "FAILED") await wakeVoiceNote(file.id, t.version).catch(() => undefined);
+  };
 
   // Archiviertes Projekt (Regel 7): Hintergrundarbeit ruht.
   if (await isProjectArchived(file.projectId)) {
@@ -311,14 +319,17 @@ async function viaLocal(transcriptId: string, way: PlaceWay, input: string, dura
   const threads = transcriptionThreads();
   const wav = path.join(work, "ton.wav");
   await update(transcriptId, { progress: 0 });
-  await runTool(toolBin("ffmpeg"), ffmpegArgs({ input, output: wav, threads, maxBytes: Math.ceil((duration + 60) * 32_000 + 1024 * 1024) }), {
-    timeoutMs: ffmpegTimeoutMs(duration),
+  // Dauer unbekannt (z. B. Browser-Aufnahmen als WebM ohne Längenangabe):
+  // nicht nach 60 s abschneiden, sondern mit einer großzügigen Annahme rechnen.
+  const assumed = duration > 0 ? duration : Math.min(maxDurationSeconds(), UNKNOWN_DURATION_SECONDS);
+  await runTool(toolBin("ffmpeg"), ffmpegArgs({ input, output: wav, threads, maxBytes: Math.ceil((assumed + 60) * 32_000 + 1024 * 1024) }), {
+    timeoutMs: ffmpegTimeoutMs(assumed),
     signal,
   });
   const outBase = path.join(work, "ergebnis");
   let last = 0;
   await runTool(toolBin("whisper"), whisperArgs({ model: modelPath(way.local.model), input: wav, outBase, threads, language: way.local.language }), {
-    timeoutMs: localTimeoutMs(duration),
+    timeoutMs: localTimeoutMs(assumed),
     signal,
     onStderrLine: (line) => {
       const p = parseWhisperProgress(line);
