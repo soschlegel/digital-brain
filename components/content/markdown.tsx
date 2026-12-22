@@ -7,7 +7,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
-import { rehypeTaskArchive, rehypeTaskLines, withTaskBoxes, type TaskBoxRenderer } from "./markdown-tasks";
+import { rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -187,6 +187,8 @@ export type MarkdownProps = {
   renderCode?: (code: string, lang: string | null) => ReactNode;
   /** Aufgaben-Checkboxen selbst darstellen (gelesene Notiz, markdown-tasks.tsx). */
   taskBox?: TaskBoxRenderer;
+  /** Feld „+ Eintrag“ unter jeder Aufgabenliste (nur mit `taskBox`, nur mit Schreibrecht). */
+  taskListAdd?: TaskListAddRenderer;
   /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
   headingIds?: boolean;
 };
@@ -228,7 +230,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, headingIds }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -240,8 +242,8 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
-        components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox)}
+        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, ...(taskListAdd ? [rehypeTaskListAdd] : []), rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
+        components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox, taskListAdd)}
         urlTransform={urlTransform}
       >
         {children}

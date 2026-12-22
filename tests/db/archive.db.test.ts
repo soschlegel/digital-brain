@@ -59,7 +59,7 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { loadReminderTasks } from "@/lib/reminders/tasks";
 import { todayOverview } from "@/lib/reminders/today";
 import { search } from "@/lib/rag/search";
-import { setTaskDone } from "@/lib/tasks/service";
+import { addTaskToList, setTaskDone } from "@/lib/tasks/service";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -156,6 +156,7 @@ describe.skipIf(!hasTestDb)("Archivieren (Regel 7)", () => {
       ["Notiz löschen", (a) => deleteNote(a, f.note.id)],
       ["Notiz-Version wiederherstellen", (a) => restoreNoteVersion(a, f.note.id, 1)],
       ["Aufgabe abhaken", (a) => setTaskDone(a, f.task.id, true)],
+      ["„+ Eintrag“ in einer Liste", (a) => addTaskToList(a, { noteId: f.note.id, listLine: 1, anchor: "- [ ] Aufgabe 15.12.2030", text: "neu" })],
       ["Datei anlegen", (a) => createFile(a, { projectId: f.project.id, name: "b.txt", content: Buffer.from("b") })],
       ["Datei umbenennen", (a) => renameFile(a, f.file.id, "c.txt")],
       ["Datei löschen", (a) => deleteFile(a, f.file.id)],

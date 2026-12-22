@@ -30,6 +30,8 @@ function useHydrated(): boolean {
 }
 
 const NARROW = "(max-width: 639px)";
+/** Finger statt Maus: Fokus ins Suchfeld klappte die Bildschirmtastatur auf und verdeckte die Liste. */
+const COARSE = "(pointer: coarse)";
 function useNarrow(): boolean {
   return useSyncExternalStore(
     (cb) => {
@@ -98,7 +100,10 @@ type Props = {
  * Suchfeld (`role="combobox"`, `aria-activedescendant` auf die aktive Zeile
  * im `role="tree"`), Pfeile hoch/runter, rechts/links klappt auf/zu bzw.
  * wechselt die Ebene, Enter wählt, Escape schließt — danach Fokus zurück auf
- * den Knopf. Tippen sucht.
+ * den Knopf. Tippen sucht. Mit dem Finger (`pointer: coarse`) liegt der
+ * Fokus beim Öffnen auf dem Baum (gleiche Tasten, `aria-activedescendant`
+ * dort) statt im Suchfeld, damit die Bildschirmtastatur die Liste nicht
+ * verdeckt; sie kommt erst mit dem Tipp ins Suchfeld.
  *
  * Progressive Verbesserung: Server-HTML und erstes Rendern zeigen das
  * native `<select>`; erst nach der Hydration ersetzt die Komponente es und
@@ -120,6 +125,7 @@ export function PlacePicker(props: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const tree = useRef<HTMLDivElement>(null);
 
   const fromLayout = useRecentPlaces();
   const recent = props.recent ?? fromLayout;
@@ -166,7 +172,11 @@ export function PlacePicker(props: Props) {
     setShowHidden(Boolean(selected?.project.hidden));
     setActive(0);
     setOpen(true);
-    requestAnimationFrame(() => input.current?.focus());
+    // Mit Maus sofort tippen; mit dem Finger erst die Liste („Zuletzt benutzt“)
+    // zeigen — der Fokus liegt dann auf dem Baum (Pfeile, Enter, Escape gehen
+    // weiter), die Tastatur kommt erst mit dem Tipp ins Suchfeld.
+    const coarse = window.matchMedia(COARSE).matches;
+    requestAnimationFrame(() => (coarse ? tree.current?.focus({ preventScroll: true }) : input.current?.focus()));
   }
 
   function close(focusButton = true) {
@@ -210,7 +220,7 @@ export function PlacePicker(props: Props) {
     setActive(focusable[(pos + delta + focusable.length) % focusable.length]);
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
     const r = activeRow;
     keyScroll.current = true;
     if (e.key === "ArrowDown") {
@@ -351,7 +361,28 @@ export function PlacePicker(props: Props) {
               {narrow ? "Abbrechen" : <CloseIcon size={16} />}
             </button>
           </div>
-          <div id={treeId} role="tree" aria-label="Orte" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-1.5" data-testid={props.testId ? `${props.testId}-tree` : undefined}>
+          <div
+            ref={tree}
+            id={treeId}
+            role="tree"
+            aria-label="Orte"
+            // Nur per Skript fokussierbar (Öffnen mit dem Finger); die aktive Zeile zeigt den Fokus.
+            tabIndex={-1}
+            aria-activedescendant={activeRow ? rowId(activeRow) : undefined}
+            onKeyDown={(e) => {
+              // Tippen auf einer Hardware-Tastatur: ab ins Suchfeld und suchen.
+              if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
+                e.preventDefault();
+                setQuery((q) => q + e.key);
+                setActive(0);
+                input.current?.focus();
+                return;
+              }
+              onKeyDown(e);
+            }}
+            className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-1.5 outline-none"
+            data-testid={props.testId ? `${props.testId}-tree` : undefined}
+          >
             {rows.map((r, i) => (
               <Row
                 key={r.id}

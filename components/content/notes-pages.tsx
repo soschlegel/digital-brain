@@ -19,7 +19,7 @@ import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
-import { noteTaskBox } from "@/components/tasks/note-task-boxes";
+import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
@@ -226,7 +226,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
       </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
+          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
             {note.content}
           </Markdown>
         ) : (

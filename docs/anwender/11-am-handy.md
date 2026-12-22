@@ -19,7 +19,9 @@ Weitere Anpassungen für den kleinen Bildschirm:
 - Auf der Seite **Aufgaben** stecken die Filter hinter dem Knopf **Filter**, daneben legt **+ Aufgabe** eine neue an.
 - In einer gelesenen Notiz beginnt der Text gleich unter dem Titel. Oben stehen nur **← Notizen**, **Bearbeiten** und **Mehr**. Unter **Mehr** findest du deine Rolle, den Stand („Version 3 · geändert … von …“), **Alle Versionen**, den Suchindex, Verschieben, Teilen und Löschen. Erkannte Termine und Fristen, die Kurzfassung und **Verwendet in** stehen unter dem Text. Bei Links und Dateien ist es ähnlich: Rolle und Stand stecken unter **Mehr**. Ein Hinweis zum Suchindex erscheint oben nur, wenn etwas schiefgegangen ist.
 - Auf der Seite **Suche** stecken Ort, **Archiv einschließen** und **Art** hinter dem Knopf **Filter** (siehe [Filter](07-suchen.md#filter)).
-- Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich.
+- Im Notiz-Editor wechselst du zwischen **Text** und **Vorschau**. Die Werkzeugleiste wischst du seitlich. Ansicht, Speicherstand und **Fertig** stehen darüber und bleiben beim Scrollen oben (siehe [Drei Ansichten](05-notizen.md#drei-ansichten)).
+- Unter jeder Aufgabenliste einer Notiz steht **+ Eintrag**: Tipp hinein, schreib, Eingabetaste, und gleich den nächsten. Die Tastatur bleibt dabei offen (siehe [Mit + Eintrag in der Notiz](15-aufgaben.md#mit-eintrag-in-der-notiz)).
+- Bei **Ablegen in** und überall, wo du einen Ort wählst, zeigt die Auswahl zuerst die Liste mit **Zuletzt benutzt**, ohne dass die Tastatur aufspringt. Willst du suchen, tipp oben in das Suchfeld (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)).
 - Beim Transfer gibt es **Foto aufnehmen** und **Einfügen** (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - Notizen, Mermaid-Diagramme und Zeichnungen in Excalidraw füllen mit **Vollbild** den ganzen Bildschirm (siehe [Vollbild bei Notizen](05-notizen.md#vollbild) und [Vollbild bei Grafiken](08-grafiken.md#vollbild)).
 - Bilder (in Notizen, Dateien, im Transfer) öffnest du mit einem Tipp groß. Mit zwei Fingern zoomst du hinein, ein Tipp daneben oder auf **×** schließt.

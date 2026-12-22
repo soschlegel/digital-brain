@@ -20,6 +20,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
+import { appendToTaskList } from "./list-append";
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
 
 const id = z.string().min(1).max(100);
@@ -300,6 +301,53 @@ export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ 
   const task = tasks.find((t) => t.line === line);
   if (!task) throw new Error("Neue Aufgabe nicht im Index.");
   return { task, noteId, createdNote };
+}
+
+export const addTaskToListInput = z.object({
+  noteId: id,
+  /** Erste Zeile der Liste (1-basiert, Quellposition der gelesenen Notiz). */
+  listLine: z.number().int().min(1).max(1_000_000),
+  /** Wortlaut dieser Zeile, wie die Seite ihn kannte (`listAnchor`). */
+  anchor: z.string().min(1).max(20_000),
+  text: z
+    .string()
+    .max(TASK_TEXT_MAX * 2)
+    .refine((s) => !/[\r\n\u2028\u2029]/.test(s), "Ein Eintrag ist eine Zeile.")
+    // Steuerzeichen (außer Tab) gehören nicht in eine Zeile.
+    .refine((s) => !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(s), "Der Eintrag enthält unzulässige Zeichen."),
+});
+export type AddTaskToListInput = z.input<typeof addTaskToListInput>;
+
+/**
+ * „+ Eintrag“ in der gelesenen Notiz: hängt `- [ ] Text` ans Ende genau
+ * dieser Aufgabenliste (lib/tasks/list-append.ts). EDITOR an der Notiz,
+ * nicht im archivierten Projekt (lib/access). Gespeichert wie das Abhaken
+ * (automatische Version, mehrere Einträge kurz nacheinander werden eine);
+ * bei gleichzeitiger Änderung ein zweiter Versuch mit frischem Stand. Ist
+ * die Liste nicht mehr eindeutig zu finden → ConflictError, nichts wird
+ * geschrieben.
+ */
+export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Promise<{ noteId: string; line: number; version: number }> {
+  const input = addTaskToListInput.parse(raw);
+  const text = cleanNewTaskText(input.text);
+  if (!text) throw new ValidationError("Text des Eintrags fehlt.");
+  if (text.length > TASK_TEXT_MAX) throw new ValidationError(`Eintrag ist zu lang (höchstens ${TASK_TEXT_MAX} Zeichen).`);
+  const place = await prisma.note.findUnique({ where: { id: input.noteId }, select: { projectId: true, topicId: true } });
+  if (!place) throw new NotFoundError("Notiz nicht gefunden.");
+  await requireContentRole(actor, place, "EDITOR");
+  for (let attempt = 0; ; attempt++) {
+    const note = await prisma.note.findUnique({ where: { id: input.noteId }, select: { content: true, version: true } });
+    if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+    const next = appendToTaskList(note.content, { line: input.listLine, anchor: input.anchor }, text);
+    if (!next) throw new ConflictError("Die Liste wurde inzwischen in der Notiz geändert. Bitte neu laden und den Eintrag erneut hinzufügen.");
+    try {
+      const res = await saveNote(actor, input.noteId, { content: next.content, baseVersion: note.version, autosave: true });
+      return { noteId: input.noteId, line: next.line, version: res.note.version };
+    } catch (err) {
+      if (err instanceof ConflictError && attempt === 0) continue;
+      throw err;
+    }
+  }
 }
 
 /** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */

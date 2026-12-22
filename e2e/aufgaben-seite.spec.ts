@@ -180,10 +180,10 @@ test.describe("Mobil", () => {
     expect(target.height).toBeGreaterThanOrEqual(44);
     await task(page, `Kurz ${id}`).getByTestId("task-checkbox").tap();
     await expect(page.getByTestId("task-item")).toHaveCount(1);
-    await expect(page.getByTestId("task-undo")).toContainText(`Erledigt · Kurz ${id}`);
-    await page.getByTestId("task-undo-button").tap();
+    await expect(page.getByTestId("toast")).toContainText(`Erledigt · Kurz ${id}`);
+    await page.getByTestId("toast").getByTestId("toast-action").tap();
     await expect(page.getByTestId("task-item")).toHaveCount(2);
-    await expect(page.getByTestId("task-undo")).toHaveCount(0);
+    await expect(page.getByTestId("toast")).toHaveCount(0);
     // Tipp auf den Zeilentext hakt am Handy ebenfalls ab.
     await task(page, `Kurz ${id}`).getByTestId("task-text").tap();
     await expect(page.getByTestId("task-item")).toHaveCount(1);

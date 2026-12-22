@@ -57,6 +57,8 @@ Rechts über dem Text wählst du die Ansicht:
 
 Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
+Am Handy steht die Ansicht ganz oben, über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
+
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.
@@ -96,13 +98,13 @@ Tabellen schreibst du mit senkrechten Strichen. Am einfachsten drückst du auf *
 
 ## Automatisch speichern
 
-Du musst nicht ans Speichern denken. Beim Bearbeiten speichert der Editor von selbst, etwa zwei Sekunden nachdem du aufgehört hast zu tippen. Das passiert auch, wenn du die Seite verlässt. Neben dem Text steht der Stand:
+Du musst nicht ans Speichern denken. Beim Bearbeiten speichert der Editor von selbst, etwa zwei Sekunden nachdem du aufgehört hast zu tippen. Das passiert auch, wenn du die Seite verlässt. Über dem Text neben den Ansichten steht der Stand:
 
 - **Gespeichert · Version 3** heißt: alles ist gesichert.
 - **Nicht gespeichert** oder **Speichert …** heißt: es läuft gerade.
 - **Offline — wird gespeichert, sobald die Verbindung zurück ist** heißt: Du hast gerade kein Netz. Die Notiz bleibt im Fenster stehen und wird nachgeholt. Schließ das Fenster bis dahin nicht.
 
-Mit **Speichern** (oder Strg+S) legst du bewusst eine feste Version an. Mit **Schließen** speicherst du, was noch aussteht, und gehst zurück zur Ansicht.
+Mit **Speichern** (oder Strg+S) legst du bewusst eine feste Version an. Mit **Schließen** (am Handy **Fertig** oben) speicherst du, was noch aussteht, und gehst zurück zur Ansicht.
 
 Wolltest du die Seite verlassen und es ist noch etwas nicht gespeichert, warnt dich der Browser.
 
