@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_TASK_FILTER, hasNarrowingFilter, parseTaskFilter, taskFilterHref, taskFilterQuery } from "@/lib/tasks/collection-filter";
+import { activeFilterCount, DEFAULT_TASK_FILTER, hasNarrowingFilter, parseTaskFilter, taskFilterHref, taskFilterQuery } from "@/lib/tasks/collection-filter";
 
 describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
   it("leere Adresse = Standard, Standard ergibt leere Adresse", () => {
@@ -53,5 +53,13 @@ describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
     expect(hasNarrowingFilter({ ...DEFAULT_TASK_FILTER, mine: true })).toBe(true);
     expect(hasNarrowingFilter({ ...DEFAULT_TASK_FILTER, due: "none" })).toBe(true);
     expect(hasNarrowingFilter({ ...DEFAULT_TASK_FILTER, project: "x" })).toBe(true);
+  });
+
+  it("zählt aktive Filter für den Knopf „Filter“ am Handy (Gruppierung zählt nicht)", () => {
+    expect(activeFilterCount(DEFAULT_TASK_FILTER)).toBe(0);
+    expect(activeFilterCount({ ...DEFAULT_TASK_FILTER, group: "project", quiet: true, page: 4 })).toBe(0);
+    expect(activeFilterCount(parseTaskFilter(new URLSearchParams("projekt=haus&topic=beete&status=alle&wer=meine&faellig=heute")))).toBe(5);
+    // Topic ohne Projekt gibt es nicht.
+    expect(activeFilterCount({ ...DEFAULT_TASK_FILTER, topic: "beete" })).toBe(0);
   });
 });

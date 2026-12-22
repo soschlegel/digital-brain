@@ -17,12 +17,13 @@ import { relativeTime } from "@/lib/dates/relative";
 import { getDropUsage, latestDrop } from "@/lib/drops/service";
 import { mailInboxNavState } from "@/lib/mail/account";
 import { cachedPendingMail } from "@/lib/mail/inbox";
-import { listNoteTargets, listRecentChanges, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
+import { listNoteTargets, listRecentChanges, parseQuickKind, QUICK_NOTE_KIND_COOKIE, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
 import { TodaySummary } from "@/components/reminders/today-summary";
 import { loadWritableChoices } from "@/lib/places/choices";
 import { todayOverview } from "@/lib/reminders/today";
+import { taskDisplayText } from "@/lib/tasks/display";
 import { listOverviewTasks } from "@/lib/tasks/service";
 
 import { quickNoteAction } from "./overview-actions";
@@ -79,7 +80,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const todayIds = new Set(dueRows.map((t) => t.id));
   const otherTasks = openTasks.filter((t) => !todayIds.has(t.id));
   const calendar = await taskCalendarButtons(actor, [...today.overdue, ...today.today, ...otherTasks]);
-  const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
+  const jar = await cookies();
+  const remembered = jar.get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
+  const defaultKind = parseQuickKind(jar.get(QUICK_NOTE_KIND_COOKIE)?.value);
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
   // Verknüpfung „Schnellnotiz“ der installierten App (app/manifest.ts) und „Neu“ unten: Textfeld gleich im Fokus.
   const focusQuickNote = Boolean((await searchParams).schnellnotiz);
@@ -104,7 +107,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           label="Heute fällig"
           value={due === 1 ? "1 Aufgabe" : `${due} Aufgaben`}
           short={`${due} heute fällig`}
-          detail={due === 0 ? "Nichts fällig" : dueRows.slice(0, 2).map((t) => t.text).join(" · ")}
+          detail={due === 0 ? "Nichts fällig" : dueRows.slice(0, 2).map((t) => taskDisplayText(t)).join(" · ")}
           testId="tile-today"
         />
         {inbox && (
@@ -164,6 +167,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                   targets={targets.map((t) => ({ value: t.value, label: t.label }))}
                   places={places}
                   defaultTarget={defaultTarget}
+                  defaultKind={defaultKind}
                   autoFocus={focusQuickNote}
                   collapsible
                 />
@@ -181,7 +185,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               </Link>
             </div>
             {openTasks.length === 0 ? (
-              <p className="muted">Keine offenen Aufgaben. Eine Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz wird zur Aufgabe.</p>
+              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
             ) : otherTasks.length === 0 ? (
               <p className="muted">Keine weiteren.</p>
             ) : (

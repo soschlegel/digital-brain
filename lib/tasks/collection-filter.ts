@@ -115,6 +115,15 @@ export function hasNarrowingFilter(f: TaskCollectionFilter): boolean {
   return f.project !== null || f.mine || f.due !== "all" || f.status === "done";
 }
 
+/**
+ * Zahl der vom Standard abweichenden Filter — Anzeige am eingeklappten Knopf
+ * „Filter“ (Handy). Projekt und Topic zählen je einzeln; die Gruppierung ist
+ * kein Filter (sie blendet nichts aus), „alle Projekte einbeziehen“ auch nicht.
+ */
+export function activeFilterCount(f: TaskCollectionFilter): number {
+  return [f.project !== null, f.project !== null && f.topic !== null, f.status !== "open", f.mine, f.due !== "all"].filter(Boolean).length;
+}
+
 export const TASK_STATUS_LABEL: Record<TaskCollectionFilter["status"], string> = { open: "Offen", done: "Erledigt", all: "Alle" };
 export const TASK_DUE_LABEL: Record<TaskCollectionFilter["due"], string> = {
   all: "Jede Fälligkeit",

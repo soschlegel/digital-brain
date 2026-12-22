@@ -57,12 +57,12 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Notizen", "Neu", "Suche"]) {
+  for (const label of ["Übersicht", "Aufgaben", "Neu", "Notizen"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
-  // Fünf Einträge, „Neu“ in der Mitte; Transfer steht unter „Mehr“ (und in der Schublade).
-  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  // Fünf Einträge, „Neu“ in der Mitte; Transfer und Suche stehen unter „Mehr“ (und in der Schublade bzw. als Lupe oben).
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Aufgaben", "Neu", "Notizen"]);
   await bar.getByText("Mehr").tap();
   await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" }).tap();
   await expect(page).toHaveURL(/\/transfer$/);

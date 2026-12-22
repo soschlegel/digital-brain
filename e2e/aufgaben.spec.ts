@@ -65,8 +65,9 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await expect(page).toHaveURL(`${topicUrl}/aufgaben`);
   await expect(page.getByTestId("task-item")).toHaveCount(3);
   await expect(page.getByText("kein Task im Code")).toHaveCount(0);
-  await expect(task(page, "Milch kaufen bis morgen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(1)));
-  await expect(task(page, "Rechnung zahlen am 3.1.2099").getByTestId("task-due")).toHaveText(shortDay("2099-01-03"));
+  // Die erkannte Zeitangabe steht als Datum daneben, nicht noch einmal im Text („morgen“ veraltet sonst).
+  await expect(task(page, "Milch kaufen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(1)));
+  await expect(task(page, "Rechnung zahlen").getByTestId("task-due")).toHaveText(shortDay("2099-01-03"));
   await expect(page.getByTestId("task-group-later")).toContainText("Rechnung zahlen");
   await expect(task(page, `Geschenk besorgen @Bea${id}`).getByTestId("task-assignees")).toContainText(`Bea${id} Beispiel`);
   await expect(page.getByTestId("task-group-none")).toContainText("Geschenk besorgen");
@@ -75,13 +76,13 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = '2020-01-01' WHERE "text" = 'Rechnung zahlen am 3.1.2099' AND "noteId" = $1`, [noteUrl.split("/").pop()]));
   await page.reload();
   await expect(page.getByTestId("task-group-overdue")).toContainText("Rechnung zahlen");
-  await expect(task(page, "Rechnung zahlen am 3.1.2099").getByTestId("task-due")).toContainText("überfällig");
+  await expect(task(page, "Rechnung zahlen").getByTestId("task-due")).toContainText("überfällig");
 
   // Abhaken in der Liste → Zeile in der Notiz geändert
-  await task(page, "Milch kaufen bis morgen").getByTestId("task-checkbox").check();
-  await expect(task(page, "Milch kaufen bis morgen")).toHaveCount(0);
+  await task(page, "Milch kaufen").getByTestId("task-checkbox").check();
+  await expect(task(page, "Milch kaufen")).toHaveCount(0);
   await page.getByRole("link", { name: "Erledigte zeigen" }).click();
-  await expect(page.getByTestId("task-group-done")).toContainText("Milch kaufen bis morgen");
+  await expect(page.getByTestId("task-group-done")).toContainText("Milch kaufen");
   await expect(page.getByTestId("task-group-done")).toContainText("Brot");
   await page.goto(`${noteUrl}/bearbeiten`);
   expect(await noteText(page)).toContain("- [x] Milch kaufen bis morgen\n- [ ] Geschenk besorgen");
@@ -119,7 +120,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await page.getByLabel("Neue Aufgabe").fill("Kuchen backen bis übermorgen");
   await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(page.getByTestId("task-saved")).toContainText("neuen Notiz „Aufgaben“");
-  await expect(task(page, "Kuchen backen bis übermorgen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(2)));
+  await expect(task(page, "Kuchen backen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(2)));
   await page.getByLabel("Neue Aufgabe").fill("Tisch decken");
   await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(page.getByTestId("task-saved")).toHaveText("Aufgabe angelegt.");

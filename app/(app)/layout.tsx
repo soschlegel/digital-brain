@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LightboxHost } from "@/components/lightbox";
 import { RecentPlacesProvider } from "@/components/places/recent-places";
 import { BottomNav, type NavItem } from "@/components/nav-links";
+import { TaskUndoToast } from "@/components/tasks/task-undo";
 import { SameWindowLinks } from "@/components/pwa/same-window-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { AppBadge } from "@/components/reminders/app-badge";
@@ -100,7 +101,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     hilfe: { href: "/hilfe", label: "Hilfe", icon: "help" },
   };
   const sideItems = visible.map((k) => SIDE[k]);
-  // Am Handy unten höchstens vier Hauptpunkte, der Rest unter „Mehr“
+  // Am Handy unten höchstens drei Hauptpunkte (BOTTOM_MAX), der Rest unter „Mehr“
   // (lib/preferences/nav.ts); der Zähler „überfällig“ steht an „Übersicht“
   // (dort ist „Heute“). Projekte bleiben zusätzlich über die Schublade oben erreichbar.
   const bottom = splitBottomNav(visible);
@@ -167,6 +168,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </RealtimeProvider>
       </main>
       <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
+      {/* „Erledigt · Rückgängig“ nach dem Abhaken in Listen — außerhalb der Zeile, die danach verschwindet. */}
+      <TaskUndoToast />
       {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}
       <Suspense fallback={null}>
         <VisitTracker projects={projects} />

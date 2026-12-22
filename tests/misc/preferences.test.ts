@@ -47,15 +47,19 @@ describe("Navigation selbst bestimmen", () => {
   });
 
   it("Untere Leiste: höchstens drei, Rest unter „Mehr“, „Heute“ nie unten", () => {
-    // „Aufgaben“ steht unter „Mehr“ — die Leiste bleibt bei drei Punkten.
-    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: false }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "aufgaben", "posteingang"] });
+    // Standard: Übersicht, Aufgaben, Notizen; „Suche“ unter „Mehr“ (oben steht die Lupe).
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: false }))).toEqual({ bar: ["uebersicht", "aufgaben", "notizen"], more: ["projekte", "transfer", "suche", "posteingang"] });
     // „Freigaben“ verdrängt keinen der drei Punkte, es steht unter „Mehr“.
     expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: true }))).toEqual({
-      bar: ["uebersicht", "notizen", "suche"],
-      more: ["transfer", "projekte", "aufgaben", "posteingang", "freigaben"],
+      bar: ["uebersicht", "aufgaben", "notizen"],
+      more: ["projekte", "transfer", "suche", "posteingang", "freigaben"],
     });
-    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false, shares: true }));
-    expect(noNotes.bar).toEqual(["uebersicht", "transfer", "projekte"]);
+    // Eigene Wahl bleibt: Ausgeblendetes kommt nie in die Leiste, der nächste Punkt rückt nach.
+    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "aufgaben"], navShown: [] }, { inbox: false, shares: true }));
+    expect(noNotes.bar).toEqual(["uebersicht", "projekte", "transfer"]);
+    expect(noNotes.more).not.toContain("aufgaben");
+    // Wer früher „Suche“ ausgeblendet hatte, sieht sie auch unter „Mehr“ nicht.
+    expect(splitBottomNav(visibleNavKeys({ navHidden: ["suche"], navShown: [] }, { inbox: false, shares: false })).more).not.toContain("suche");
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);
     expect(splitBottomNav(["uebersicht", "heute"]).bar).toEqual(["uebersicht"]);
   });

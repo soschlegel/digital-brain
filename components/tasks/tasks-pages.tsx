@@ -14,13 +14,14 @@ import { LockIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
+import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
 import { listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
 
 import { CreateDisclosure } from "@/components/create-disclosure";
 
 import { TaskQuickAdd } from "./quick-add";
-import { TaskCheckbox } from "./task-checkbox";
+import { TaskCheckbox, TaskTextToggle } from "./task-checkbox";
 
 /** Ereignisse, nach denen Aufgabenlisten neu laden (Aufgaben ändern sich nur mit ihrer Notiz). */
 export const TASK_EVENTS = ["note.created", "note.updated", "note.moved", "note.deleted"] as const;
@@ -31,7 +32,13 @@ export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Dat
   return `${formatDateShort(d, zonedDate(now).y)}${t.dueTime ? ` ${t.dueTime}` : ""}`;
 }
 
-/** Zeile einer Aufgabe: Checkbox, Text, Fälligkeit, Zuständige, Notiz (an die Zeile). */
+/**
+ * Zeile einer Aufgabe: Checkbox, Text, darunter in EINER Zeile Fälligkeit,
+ * Zuständige und Ort (Notiz an der Zeile), ggf. Kalender. Am Handy kompakt:
+ * Der Ort wird gekürzt statt umzubrechen, „In den Kalender“ ist ein Symbol;
+ * die Ortszeile ist selbst 44 px hoch (ihr Innenabstand ist der untere Rand
+ * der Zeile), so bleiben alle Trefferflächen groß, ohne die Zeile zu strecken. Der Text zeigt die erkannte Zeitangabe nicht (lib/tasks/display.ts).
+ */
 export function TaskRow({
   t,
   canEdit,
@@ -40,6 +47,7 @@ export function TaskRow({
   extra,
   flat = false,
   lock = null,
+  undo = true,
 }: {
   t: TaskItem;
   canEdit: boolean;
@@ -51,43 +59,72 @@ export function TaskRow({
   flat?: boolean;
   /** Grund der Sperre, sichtbar neben dem Text (Sammelseite). */
   lock?: "archived" | "readonly" | null;
+  /** Nach dem Abhaken „Erledigt · Rückgängig“ zeigen (die Zeile verschwindet dann meist). */
+  undo?: boolean;
 }) {
   const group = taskGroupOf(t, now);
   const due = dueLabel(t, now);
   const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
+  const text = taskDisplayText(t);
+  const boxId = `aufgabe-box-${t.id}`;
+  const place =
+    showPlace === "full"
+      ? `${t.projectName}${t.topicName ? ` › ${t.topicName}` : ""} · ${t.noteTitle}`
+      : showPlace
+        ? `${t.topicName ? `${t.topicName} · ` : ""}${t.noteTitle}`
+        : t.noteTitle;
   return (
     <li
-      className={`flex min-w-0 items-start gap-2 px-4 py-3 ${flat ? "" : "rounded-lg border border-line bg-surface"}`}
+      className={`flex min-w-0 items-start gap-2 px-4 pt-3 sm:pb-3 ${flat ? "" : "rounded-lg border border-line bg-surface"}`}
       data-testid="task-item"
       data-task-id={t.id}
       data-group={group}
       data-locked={lock ?? undefined}
     >
-      <TaskCheckbox taskId={t.id} checked={t.done} disabled={!canEdit} label={`Erledigt: ${t.text}`} title={lockText ?? undefined} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`} data-testid="task-text">
-          {t.text}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <TaskCheckbox
+        taskId={t.id}
+        checked={t.done}
+        disabled={!canEdit}
+        label={`Erledigt: ${t.text}`}
+        title={lockText ?? undefined}
+        inputId={boxId}
+        undo={undo ? text : undefined}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
+        <TaskTextToggle
+          htmlFor={boxId}
+          disabled={!canEdit}
+          className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`}
+        >
+          <span data-testid="task-text" title={text !== t.text ? t.text : undefined}>
+            {text}
+          </span>
+        </TaskTextToggle>
+        <span className="flex min-w-0 items-center gap-x-3 gap-y-1 text-xs text-muted max-sm:gap-x-2 sm:flex-wrap">
           {due && (
-            <span className={group === "overdue" ? "font-semibold text-danger" : ""} data-testid="task-due">
+            <span className={`shrink-0 ${group === "overdue" ? "font-semibold text-danger" : ""}`} data-testid="task-due">
               {group === "overdue" ? "überfällig · " : ""}
               {due}
             </span>
           )}
-          {t.assignees.length > 0 && <span data-testid="task-assignees">@ {t.assignees.map((a) => a.name).join(", ")}</span>}
-          {lockText && (
-            <span className="inline-flex items-center gap-1" data-testid="task-lock">
-              <LockIcon />
-              {lockText}
+          {t.assignees.length > 0 && (
+            <span className="max-sm:max-w-[40%] max-sm:truncate" data-testid="task-assignees">
+              @ {t.assignees.map((a) => a.name).join(", ")}
             </span>
           )}
-          <Link href={t.href} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="task-note-link">
-            {showPlace === "full"
-              ? `${t.projectName}${t.topicName ? ` › ${t.topicName}` : ""} · ${t.noteTitle}`
-              : showPlace
-                ? `${t.topicName ? `${t.topicName} · ` : ""}${t.noteTitle}`
-                : t.noteTitle}
+          {lockText && (
+            <span className="inline-flex shrink-0 items-center gap-1" data-testid="task-lock" title={lockText}>
+              <LockIcon />
+              <span className="max-sm:sr-only">{lockText}</span>
+            </span>
+          )}
+          {/* Schmal: gekürzt in derselben Zeile, 44 px hoch — der Innenabstand ersetzt den unteren Rand der Zeile. */}
+          <Link
+            href={t.href}
+            className="link min-w-0 max-sm:flex-1 max-sm:truncate max-sm:py-3.5"
+            data-testid="task-note-link"
+          >
+            {place}
           </Link>
           {extra}
         </span>

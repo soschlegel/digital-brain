@@ -99,10 +99,15 @@ export const BOTTOM_MAX = 3;
 
 /**
  * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die
- * Übersicht, deren Zähler am Punkt „Übersicht“ steht. „Freigaben“ steht
- * weit hinten — selten gebraucht, am Handy unter „Mehr“.
+ * Übersicht, deren Zähler am Punkt „Übersicht“ steht. „Aufgaben“ steht vorn
+ * (Alltagsweg am Handy: Aufgabe sehen und abhaken), „Suche“ hinten — die
+ * Lupe oben öffnet den Schnellwechsler samt Volltextsuche ohnehin. Gespeichert
+ * wird nur, welche Punkte sichtbar sind (`navHidden`/`navShown`), nicht die
+ * Leiste selbst: Eine geänderte Reihenfolge gilt also ohne Migration für
+ * alle, ausgeblendete Punkte bleiben ausgeblendet. „Freigaben“ steht weit
+ * hinten — selten gebraucht, am Handy unter „Mehr“.
  */
-const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "aufgaben", "posteingang", "freigaben", "hilfe"];
+const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "aufgaben", "notizen", "projekte", "transfer", "suche", "posteingang", "freigaben", "hilfe"];
 
 /** Untere Leiste: die ersten `BOTTOM_MAX` sichtbaren Punkte, der Rest steht unter „Mehr“. */
 export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; more: NavKey[] } {
