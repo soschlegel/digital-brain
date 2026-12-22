@@ -234,7 +234,7 @@ Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den
 
 Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
 
-![Der Reiter „Links“ eines Topics mit drei gespeicherten Links](../../public/hilfe-bilder/links.png)
+![Der Reiter „Links“ eines Topics mit zwei gespeicherten Links](../../public/hilfe-bilder/links.png)
 
 Dein Browser lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol.
 

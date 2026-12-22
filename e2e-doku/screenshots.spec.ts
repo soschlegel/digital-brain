@@ -545,6 +545,8 @@ flowchart LR
   await kueche.getByLabel("Rolle im Topic Küche").selectOption("NONE");
   await kueche.getByRole("button", { name: "Speichern" }).click();
   await expect(kueche.getByTestId("topic-effective")).toHaveText("Wirksam: Kein Zugriff – eigene Topic-Rolle");
+  // Nach „Speichern“ ist die Seite gescrollt; im Ganzseitenbild stünden Leisten sonst versetzt.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, "benutzer-rechte", undefined, true);
 
   // --- KI-Auswertung (Schein-Server scripts/llm-fake.mjs, nur im E2E-Lauf) ---
@@ -631,9 +633,34 @@ flowchart LR
   await phone.getByTestId("note-browser-item").filter({ hasText: "Pflanzplan Hochbeet" }).tap();
   await expect(phone.getByTestId("note-title")).toHaveText("Pflanzplan Hochbeet");
   await shot(phone, "mobil-notizen-notiz");
+  // „+ Eintrag“ unter der Aufgabenliste: Text getippt, noch nicht hinzugefügt
+  // (die Notiz bleibt unverändert, sie erscheint später noch geteilt).
+  {
+    const add = phone.getByTestId("task-list-add");
+    await add.getByTestId("task-list-add-input").fill("Saatgut nachkaufen");
+    await expect(add.getByTestId("task-list-add-submit")).toBeVisible();
+    await phone.getByRole("heading", { name: "Zu erledigen" }).scrollIntoViewIfNeeded();
+    const top = (await phone.getByRole("heading", { name: "Zu erledigen" }).boundingBox())!;
+    const bottom = (await phone.getByTestId("task-archive-summary").boundingBox())!;
+    await clipShot(phone, "mobil-eintrag", { x: 0, y: Math.max(0, top.y - 12), width: 390, height: bottom.y + bottom.height - top.y + 24 });
+  }
+  // „Neu“ unten: Schnelleingabe, umgestellt auf „Aufgabe“.
+  await phone.getByTestId("bottom-nav").getByRole("link", { name: "Neu" }).tap();
+  await expect(phone.getByTestId("quick-note")).toBeVisible();
+  await phone.getByTestId("quick-kind").getByText("Aufgabe", { exact: true }).tap();
+  await phone.locator("#quick-note-content").fill("Schornsteinfeger anrufen morgen");
+  await pickPlace(phone, "Ablegen in", "Haus & Garten", "Heizung");
+  await expect(phone.getByRole("button", { name: "Aufgabe anlegen" })).toBeVisible();
+  await shot(phone, "mobil-neu-aufgabe");
   await phone.goto(`${heizung}/dateien`);
   await phone.getByTestId("file-row-Wartungsvertrag.pdf").getByRole("link").first().click();
   await expect(phone.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
+  // Kurzfassung und Erstauswertung stehen über dem Betrachter: Leiste des Betrachters nach oben holen.
+  await phone.getByTestId("pdf-page-indicator").evaluate((el) => {
+    el.scrollIntoView({ block: "start" });
+    // Der Kopf haftet oben (ca. 60 px); etwas Luft, damit die ganze Leiste zu sehen ist.
+    window.scrollBy(0, -110);
+  });
   await shot(phone, "mobil-pdf");
   // Einstellungen am Handy: erst die gruppierte Liste.
   await phone.goto("/einstellungen");
@@ -650,7 +677,7 @@ flowchart LR
     await openMoreMenu(page);
     await page.getByTestId("public-share-open").click();
     await page.getByRole("button", { name: "Link anlegen" }).click();
-    const shareUrl = (await page.getByTestId("share-url").textContent())!;
+    const shareUrl = (await page.getByTestId("share-created").getByTestId("share-url").textContent())!;
     await shot(page, "teilen-dialog");
     const outside = await chromium.launch();
     const visitor = await (await outside.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
