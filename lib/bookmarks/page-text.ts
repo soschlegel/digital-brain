@@ -323,7 +323,8 @@ export function htmlToPageText(html: string): PageText {
     ...(author && !/^https?:/i.test(author) ? { author } : {}),
   };
   return {
-    title: oneLine(title, PAGE_TITLE_MAX) ?? oneLine(meta["og:title"] ?? null, PAGE_TITLE_MAX),
+    // og:title vor <title>: Der Kopf-Titel trägt oft noch Seitennamen und Rubrik („… | Zeitung – Politik“).
+    title: oneLine(meta["og:title"] ?? null, PAGE_TITLE_MAX) ?? oneLine(title, PAGE_TITLE_MAX),
     description: oneLine(meta.description ?? meta["og:description"] ?? meta["twitter:description"] ?? null, PAGE_DESCRIPTION_MAX),
     text: capped.text,
     truncated: capped.truncated,

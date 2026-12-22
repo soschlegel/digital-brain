@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { cleanFilename, multipartBoundary, MultipartLimitError, parseDisposition, parseMultipart, type FileSink } from "@/lib/share/multipart";
-import { numberedName, shareLinkDescription, shareText, shareUrl } from "@/lib/share/service";
+import { isLinkShare, numberedName, shareLinkDescription, shareLinkTitleSuggestion, shareText, shareUrl } from "@/lib/share/service";
 import { fallbackName, loadShare, MAX_PENDING_SHARES, purgeShares, shareRoot, SHARE_TTL_MS, stageShare } from "@/lib/share/staging";
 
 const B = "----testgrenze123";
@@ -138,6 +138,21 @@ describe("Teilen: Text und Namen", () => {
     expect(shareLinkDescription({ title: "Artikel", text: "Artikel https://example.org/a" }, "Artikel")).toBe("");
     // Zwei Adressen: unklar, welche gemeint ist.
     expect(shareUrl({ text: "https://example.org/a und https://example.org/b", url: "", files: [] })).toBeNull();
+  });
+  it("geteilte Adresse mit kurzem Begleittext ist ein Link, langer Text oder Dateien nicht", () => {
+    const file = { key: "f0", name: "a.png", mimeType: "image/png", size: 1, done: false };
+    expect(isLinkShare({ title: "Reddit", text: "https://www.reddit.com/r/Kochen/s/AbCdEf1234", url: "", files: [] })).toBe(true);
+    expect(isLinkShare({ title: "", text: "Schau mal! https://vm.tiktok.com/ZGeAbC123/", url: "", files: [] })).toBe(true);
+    expect(isLinkShare({ title: "", text: `${"Langer eigener Text. ".repeat(40)} https://example.org/a`, url: "", files: [] })).toBe(false);
+    expect(isLinkShare({ title: "", text: "", url: "https://example.org/a", files: [file] })).toBe(false);
+    expect(isLinkShare({ title: "", text: "Nur ein Gedanke", url: "", files: [] })).toBe(false);
+  });
+  it("schlägt einen sprechenden Titel vor (App-Name zählt nicht)", () => {
+    const reddit = "https://www.reddit.com/r/Kochen/comments/1abc2de/sauerteig_anf%C3%A4ngerfragen/?share_id=x&utm_source=share";
+    expect(shareLinkTitleSuggestion({ title: "Reddit", text: reddit, url: "", files: [] })).toBe("reddit.com · r/Kochen · Sauerteig anfängerfragen");
+    expect(shareLinkTitleSuggestion({ title: "", text: "Brot ohne Kneten https://vm.tiktok.com/ZGeAbC123/", url: "", files: [] })).toBe("Brot ohne Kneten");
+    expect(shareLinkTitleSuggestion({ title: "Brotrezept", text: "", url: "https://example.org/brot", files: [] })).toBe("Brotrezept");
+    expect(shareLinkTitleSuggestion({ title: "", text: "Nur Text", url: "", files: [] })).toBeNull();
   });
   it("nummeriert Dateinamen", () => {
     expect(numberedName("foto.jpg", 2)).toBe("foto (2).jpg");

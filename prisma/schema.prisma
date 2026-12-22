@@ -735,6 +735,9 @@ model Bookmark {
   /// Normalisierte Adresse (nur http/https, ohne Zugangsdaten; lib/bookmarks/url.ts).
   url                String
   title              String
+  /// Titel wurde automatisch gewählt (lib/bookmarks/title.ts) und darf von
+  /// einem späteren Abruf verbessert werden; false = von einer Person gesetzt.
+  titleAuto          Boolean             @default(false)
   /// Schlichter Text (kein Markdown), wird nie als HTML eingesetzt.
   description        String              @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.

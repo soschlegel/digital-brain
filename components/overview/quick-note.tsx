@@ -12,18 +12,24 @@ type Kind = "notiz" | "aufgabe";
 
 function Submit({ offerLink, kind }: { offerLink: boolean; kind: Kind }) {
   const { pending } = useFormStatus();
-  return (
-    <>
-      <button type="submit" className="btn-primary" disabled={pending} data-testid="quick-note-submit">
-        {pending ? "Speichert…" : kind === "aufgabe" ? "Aufgabe anlegen" : "Notiz anlegen"}
-      </button>
-      {/* Text ist genau eine Adresse → als Link in die Sammlung statt als Notiz. */}
-      {offerLink && (
-        <button type="submit" name="as" value="link" className="btn" disabled={pending} data-testid="quick-note-as-link">
-          Als Link speichern
+  // Text ist genau eine Adresse → standardmäßig als Link in die Sammlung
+  // (Server entscheidet genauso); als Notiz nur auf ausdrücklichen Wunsch.
+  if (offerLink) {
+    return (
+      <>
+        <button type="submit" name="as" value="link" className="btn-primary" disabled={pending} data-testid="quick-note-as-link">
+          {pending ? "Speichert…" : "Als Link speichern"}
         </button>
-      )}
-    </>
+        <button type="submit" name="as" value="notiz" className="btn" disabled={pending} data-testid="quick-note-submit">
+          Als Notiz anlegen
+        </button>
+      </>
+    );
+  }
+  return (
+    <button type="submit" className="btn-primary" disabled={pending} data-testid="quick-note-submit">
+      {pending ? "Speichert…" : kind === "aufgabe" ? "Aufgabe anlegen" : "Notiz anlegen"}
+    </button>
   );
 }
 
@@ -171,7 +177,7 @@ export function QuickNote({
           <label htmlFor="quick-note-title" className="label">
             Titel <span className="font-normal text-muted">(optional)</span>
           </label>
-          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder="sonst erste Zeile" enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder={singleUrlIn(content) !== null ? "sonst automatisch" : "sonst erste Zeile"} enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <PlacePicker
           id="quick-note-target"

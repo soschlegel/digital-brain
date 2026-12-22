@@ -54,11 +54,14 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   installierten App, Knopf „Neu“ der unteren Leiste) setzt den Fokus ins
   Textfeld und klappt auf. Dasselbe Ziel-Cookie nutzt das Teilen-Ziel
   ([mobil-pwa.md](mobil-pwa.md)). Ist der Text genau eine
-  `http(s)://`-Adresse (`singleUrlIn`, im Browser geprüft), erscheint
-  zusätzlich **Als Link speichern** (`as=link`): gespeichert über
-  `createQuickBookmark` in die Links des Ziels; ist die Adresse dort schon
-  gespeichert, meldet das Formular es mit „Vorhandenen öffnen“
-  ([links.md](links.md)).
+  `http(s)://`-Adresse (`singleUrlIn`, im Browser und auf dem Server
+  geprüft), wird er **standardmäßig ein Link**: Hauptknopf **Als Link
+  speichern** (`as=link`, ebenso ohne Angabe, z. B. Strg+Enter), daneben
+  **Als Notiz anlegen** (`as=notiz`). Gespeichert über `createQuickBookmark`
+  in die Links des Ziels, Titel leer = automatisch
+  ([links.md](links.md#titelwahl)); Rückmeldung „Als Link gespeichert:
+  „…““. Ist die Adresse dort schon gespeichert, meldet das Formular es mit
+  „Vorhandenen öffnen“.
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):

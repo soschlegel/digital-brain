@@ -8,11 +8,13 @@
  * Indexierung an. Genutzt von Server Actions, Übersicht, Teilen-Ziel und MCP.
  *
  * Die Dienste selbst greifen nie auf die Zieladresse zu. Fehlt der Titel,
- * wird er aus der Adresse gebildet (Host + Pfad). Hat ein Admin den Abruf
- * der Zielseiten eingeschaltet, reihen Anlegen und Adressänderung nach dem
- * COMMIT einen Abruf im Worker ein (./fetch.ts, SSRF-Schutz in
- * ./fetch-http.ts); der kann einen automatisch gebildeten Titel bzw. eine
- * leere Beschreibung später füllen.
+ * wählt ./title.ts ihn aus dem beim Teilen mitgegebenen Titel, dem Anfang
+ * der Beschreibung oder der Adresse und merkt ihn als automatisch
+ * (`titleAuto`). Hat ein Admin den Abruf der Zielseiten eingeschaltet,
+ * reihen Anlegen und Adressänderung nach dem COMMIT einen Abruf im Worker
+ * ein (./fetch.ts, SSRF-Schutz in ./fetch-http.ts); der darf einen
+ * automatischen Titel verbessern bzw. eine leere Beschreibung füllen — nie
+ * einen von einer Person gesetzten Titel.
  *
  * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
  * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
@@ -35,6 +37,7 @@ import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
 import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
 import { youtubeVideoId } from "./youtube";
+import { chooseBookmarkTitle, isGenericTitle } from "./title";
 
 export const BOOKMARK_TITLE_MAX = 200;
 export const BOOKMARK_DESCRIPTION_MAX = 2000;
@@ -69,6 +72,11 @@ export const createBookmarkInput = z.object({
   title: title.optional(),
   description: description.default(""),
   /**
+   * Titel, den die teilende App mitgab (fremder Text, oft nur ihr Name):
+   * nur Kandidat für die automatische Titelwahl, wenn `title` leer ist.
+   */
+  sharedTitle: z.string().max(2000).optional(),
+  /**
    * Doppelte Adresse am selben Ort ist nicht verboten, wird aber erkannt:
    * ohne `allowDuplicate` → DuplicateBookmarkError mit dem vorhandenen Link.
    */
@@ -91,6 +99,55 @@ export const listBookmarksInput = z.object({
   query: z.string().trim().max(200).default(""),
   limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
 });
+
+/** og:site_name aus den gespeicherten Eckdaten der Zielseite (fremder Text). */
+export function siteNameOf(contentMeta: unknown): string | null {
+  if (!contentMeta || typeof contentMeta !== "object" || Array.isArray(contentMeta)) return null;
+  const v = (contentMeta as Record<string, unknown>).siteName;
+  return typeof v === "string" ? v : null;
+}
+
+/**
+ * Darf der Titel automatisch ersetzt werden? Ja, wenn er als automatisch
+ * gemerkt ist, leer ist oder (Bestand von vor dem Merkmal) genau dem alten
+ * Titel aus der Adresse entspricht.
+ */
+export function isAutoTitle(b: Pick<Bookmark, "title" | "url" | "titleAuto">): boolean {
+  return b.titleAuto || !b.title.trim() || b.title === titleFromUrl(b.url, BOOKMARK_TITLE_MAX);
+}
+
+type TitleBasis = Pick<Bookmark, "title" | "url" | "description" | "contentTitle" | "contentMeta" | "fetchState">;
+
+/**
+ * Automatischer Titel aus dem Gespeicherten (Seitentitel nur nach
+ * erfolgreichem Abruf, Seitenname, Beschreibung, Adresse). Ein
+ * nichtssagender bisheriger Titel („Reddit“) liefert nur noch die Marke für
+ * den Vorsatz; ein aussagekräftiger zählt hier nicht — sonst bliebe ein
+ * geleerter eigener Titel einfach stehen.
+ */
+function autoTitleFromStored(b: TitleBasis): string {
+  const siteName = siteNameOf(b.contentMeta);
+  return chooseBookmarkTitle({
+    url: b.url,
+    pageTitle: b.fetchState === "FETCHED" ? b.contentTitle : null,
+    siteName,
+    sharedTitle: isGenericTitle(b.title, b.url, siteName) ? b.title : null,
+    sharedText: b.description,
+  }).title;
+}
+
+/**
+ * Titelvorschlag für einen vorhandenen Link mit nichtssagendem Titel (auch
+ * Bestand mit altem Titel aus der Adresse) — oder null. Aussagekräftige
+ * Titel, eigene wie automatische, bekommen keinen Vorschlag; automatische
+ * verbessert ohnehin der nächste Abruf. „Übernehmen“ setzt den Titel leer,
+ * der Dienst wählt dann genau diesen Vorschlag (`autoTitleFromStored`).
+ */
+export function suggestedBookmarkTitle(b: TitleBasis): string | null {
+  if (!isGenericTitle(b.title, b.url, siteNameOf(b.contentMeta))) return null;
+  const s = autoTitleFromStored(b);
+  return s !== b.title ? s : null;
+}
 
 /** Vorhandener Link mit derselben Adresse am selben Ort. */
 export class DuplicateBookmarkError extends ConflictError {
@@ -235,7 +292,8 @@ export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Pr
         projectId: place.projectId,
         topicId: place.topicId,
         url: input.url,
-        title: input.title || titleFromUrl(input.url, BOOKMARK_TITLE_MAX),
+        title: input.title || chooseBookmarkTitle({ url: input.url, sharedTitle: input.sharedTitle, sharedText: input.description }).title,
+        titleAuto: !input.title,
         description: input.description,
         createdById: actor.userId,
         updatedById: actor.userId,
@@ -265,17 +323,36 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
       throw new ConflictError("Der Link wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
     }
     const nextUrl = input.url ?? current.url;
-    const nextTitle = input.title === undefined ? current.title : input.title || titleFromUrl(nextUrl, BOOKMARK_TITLE_MAX);
     const nextDescription = input.description ?? current.description;
-    if (nextUrl === current.url && nextTitle === current.title && nextDescription === current.description) {
+    const urlChanged = nextUrl !== current.url;
+    // Titel: leer = automatisch wählen; unverändert übernommen (das Formular
+    // schickt ihn immer mit) = Merkmal bleibt, bei neuer Adresse wird ein
+    // automatischer Titel neu gewählt; sonst ist es ein eigener Titel.
+    const auto = () =>
+      urlChanged
+        ? chooseBookmarkTitle({ url: nextUrl, sharedText: nextDescription }).title
+        : autoTitleFromStored({ ...current, description: nextDescription });
+    let nextTitle = current.title;
+    let nextTitleAuto = current.titleAuto;
+    if (input.title === "") {
+      nextTitle = auto();
+      nextTitleAuto = true;
+    } else if (input.title !== undefined && input.title !== current.title) {
+      nextTitle = input.title;
+      nextTitleAuto = false;
+    } else if (urlChanged && isAutoTitle(current)) {
+      nextTitle = auto();
+      nextTitleAuto = true;
+    }
+    if (!urlChanged && nextTitle === current.title && nextTitleAuto === current.titleAuto && nextDescription === current.description) {
       return { bookmark: current, changed: false, urlChanged: false };
     }
-    const urlChanged = nextUrl !== current.url;
     const b = await tx.bookmark.update({
       where: { id: bookmarkId },
       data: {
         url: nextUrl,
         title: nextTitle,
+        titleAuto: nextTitleAuto,
         description: nextDescription,
         version: current.version + 1,
         updatedById: actor.userId,

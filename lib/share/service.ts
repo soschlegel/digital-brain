@@ -13,6 +13,7 @@ import { createFile } from "@/lib/content/files";
 import { maxUploadBytes } from "@/lib/content/storage";
 import { createFileDrop, createTextDrop } from "@/lib/drops/service";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { chooseBookmarkTitle } from "@/lib/bookmarks/title";
 import { createQuickBookmark, createQuickNote, parseTargetValue } from "@/lib/overview/service";
 
 import { deleteShare, loadShare, openSharedFile, saveShareMeta, type ShareMeta, type ShareOwner } from "./staging";
@@ -46,6 +47,35 @@ export function shareTitle(meta: Pick<ShareMeta, "title">): string {
 export function shareUrl(meta: Pick<ShareMeta, "text" | "url" | "files">): string | null {
   if (meta.files.length > 0) return null;
   return tryNormalizeBookmarkUrl(meta.url) ?? singleUrlIn(meta.text) ?? embeddedUrlIn(meta.text)?.url ?? null;
+}
+
+/**
+ * Bis zu dieser Länge des Begleittexts gilt ein Geteiltes mit einer Adresse
+ * als „Link mit Kommentar der teilenden App“ und wird standardmäßig als
+ * Link gespeichert. Längerer Text ist eher Inhalt — dann wie bisher Notiz.
+ */
+export const LINK_SHARE_TEXT_MAX = 500;
+
+/**
+ * Soll „In ein Projekt oder Topic“ das Geteilte als Link speichern? Ja, wenn
+ * es genau eine Adresse und keine Dateien enthält und der übrige Text kurz
+ * ist (Titel/Begleitsatz der teilenden App). So landet eine geteilte
+ * Adresse nicht mehr als Notiz, die nur aus der Adresse besteht.
+ */
+export function isLinkShare(meta: Pick<ShareMeta, "title" | "text" | "url" | "files">): boolean {
+  if (!shareUrl(meta)) return false;
+  return shareLinkDescription(meta, "").length <= LINK_SHARE_TEXT_MAX;
+}
+
+/**
+ * Vorschlag für den Titel des Links (ohne Abruf der Seite): geteilter
+ * Titel, sonst Anfang des Texts, sonst lesbare Adresse — siehe
+ * lib/bookmarks/title.ts. Dasselbe wählt createBookmark bei leerem Titel.
+ */
+export function shareLinkTitleSuggestion(meta: Pick<ShareMeta, "title" | "text" | "url" | "files">): string | null {
+  const url = shareUrl(meta);
+  if (!url) return null;
+  return chooseBookmarkTitle({ url, sharedTitle: meta.title, sharedText: shareLinkDescription(meta, "") }).title;
 }
 
 /** Begleittext für die Beschreibung des Links: der geteilte Text ohne die Adresse und ohne den Titel. */
@@ -88,9 +118,11 @@ export type ShareBookmarkResult = { bookmarkId: string; projectId: string; topic
 
 /**
  * „Als Link speichern“: die geteilte Adresse als Link ins Ziel (wie bei der
- * Schnellnotiz), Titel aus dem Formular bzw. dem geteilten Titel, sonst aus
- * der Adresse. Ist sie dort schon gespeichert, wird nichts doppelt angelegt —
- * das Ergebnis zeigt dann auf den vorhandenen Link (`duplicate`).
+ * Schnellnotiz). Titel aus dem Formular; leer = automatisch gewählt aus dem
+ * geteilten Titel, dem Text bzw. der Adresse (lib/bookmarks/title.ts) und
+ * als automatisch gemerkt, damit ein späterer Abruf ihn verbessern darf.
+ * Ist die Adresse dort schon gespeichert, wird nichts doppelt angelegt — das
+ * Ergebnis zeigt dann auf den vorhandenen Link (`duplicate`).
  */
 export async function shareToBookmark(actor: Actor, owner: ShareOwner, id: string, input: { target: string; title?: string }): Promise<ShareBookmarkResult> {
   const place = parseTargetValue(input.target);
@@ -98,10 +130,17 @@ export async function shareToBookmark(actor: Actor, owner: ShareOwner, id: strin
   const meta = await requireShare(actor, owner, id);
   const url = shareUrl(meta);
   if (!url) throw new ValidationError("Das Geteilte enthält keine einzelne Web-Adresse.");
-  const title = ((input.title ?? "").trim() || shareTitle(meta)).slice(0, 200);
+  const title = (input.title ?? "").trim().slice(0, 200);
   let result: ShareBookmarkResult;
   try {
-    const b = await createQuickBookmark(actor, { target: input.target, url, title, description: shareLinkDescription(meta, title) });
+    const b = await createQuickBookmark(actor, {
+      target: input.target,
+      url,
+      title,
+      sharedTitle: meta.title,
+      // Gleicht der Text dem (eigenen oder geteilten) Titel, wäre er doppelt.
+      description: shareLinkDescription(meta, title || meta.title),
+    });
     result = { bookmarkId: b.id, projectId: b.projectId, topicId: b.topicId, title: b.title, duplicate: false };
   } catch (err) {
     if (!(err instanceof DuplicateBookmarkError)) throw err;
@@ -117,18 +156,31 @@ export function numberedName(name: string, n: number): string {
   return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
 }
 
-export type SharePlaceResult = { projectId: string; topicId: string | null; noteId: string | null; noteTitle: string | null; fileIds: string[] };
+export type SharePlaceResult = { kind: "place"; projectId: string; topicId: string | null; noteId: string | null; noteTitle: string | null; fileIds: string[] };
 
 /**
  * In ein Projekt/Topic (`target` wie bei der Schnellnotiz: „projektId“ bzw.
  * „projektId:topicId“): Text als Notiz, Dateien in den Ordner-Wurzel des
  * Orts (gleicher Name vorhanden → „name (2).ext“).
+ *
+ * `as`: „link“ = als Link speichern (shareToBookmark), „notiz“ = immer als
+ * Notiz. Ohne Angabe entscheidet `isLinkShare`: Eine geteilte Adresse mit
+ * höchstens kurzem Begleittext wird ein Link statt einer Notiz, die nur aus
+ * der Adresse besteht. Nichts geht verloren: Der Text wird die Beschreibung.
  */
-export async function shareToPlace(actor: Actor, owner: ShareOwner, id: string, input: { target: string; title?: string }): Promise<SharePlaceResult> {
+export async function shareToPlace(
+  actor: Actor,
+  owner: ShareOwner,
+  id: string,
+  input: { target: string; title?: string; as?: "link" | "notiz" },
+): Promise<SharePlaceResult | ({ kind: "link" } & ShareBookmarkResult)> {
   const place = parseTargetValue(input.target);
   if (!place) throw new ValidationError("Bitte ein Ziel wählen.");
   const meta = await requireShare(actor, owner, id);
-  const result: SharePlaceResult = { ...place, noteId: null, noteTitle: null, fileIds: [] };
+  if (input.as === "link" || (input.as !== "notiz" && isLinkShare(meta))) {
+    return { kind: "link", ...(await shareToBookmark(actor, owner, id, input)) };
+  }
+  const result: SharePlaceResult = { kind: "place", ...place, noteId: null, noteTitle: null, fileIds: [] };
   const text = shareText(meta);
   if (text && !meta.textDone) {
     const note = await createQuickNote(actor, { target: input.target, title: (input.title ?? "").trim() || shareTitle(meta), content: text });
