@@ -261,18 +261,20 @@ export function QuickNote({
         )}
       </div>
       {inboxMode && kind === "notiz" && (
-        <div className={hideWhenFolded}>
-          <label htmlFor="quick-note-wofuer" className="sr-only">
-            Wofür? (optional)
+        // Beschriftung als Vorsatz im Feld: bleibt sichtbar, wenn etwas eingetragen
+        // ist (ein Platzhalter verschwände), und kostet am Handy keine eigene Zeile.
+        <div className={`relative ${hideWhenFolded}`}>
+          <label htmlFor="quick-note-wofuer" className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-base text-muted sm:text-sm">
+            Wofür?<span className="sr-only"> (optional)</span>
           </label>
           <input
             id="quick-note-wofuer"
             name="wofuer"
-            className="input"
+            className="input !pl-[4.25rem] sm:!pl-16"
             maxLength={200}
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="Wofür? (optional)"
+            placeholder="optional, z. B. Geschenkidee"
             value={wofuer}
             onChange={(e) => setWofuer(e.target.value)}
             data-testid="quick-note-wofuer"

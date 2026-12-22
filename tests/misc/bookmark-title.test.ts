@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chooseBookmarkTitle, cleanTitleText, cutAtWord, isGenericTitle, readableUrlTitle, textLead } from "@/lib/bookmarks/title";
+import { chooseBookmarkTitle, cleanTitleText, cutAtWord, descriptionRepeatsTitle, isGenericTitle, readableUrlTitle, textLead } from "@/lib/bookmarks/title";
 import { normalizeBookmarkUrl } from "@/lib/bookmarks/url";
 
 // Adressen wie nach dem Speichern (normalisiert, Umlaute prozentkodiert).
@@ -137,5 +137,30 @@ describe("Titelwahl: Text und Sicherheit", () => {
     expect(r.title.length).toBeLessThanOrEqual(200);
     expect(cutAtWord("abc", 10)).toBe("abc");
     expect(cutAtWord("x".repeat(50), 10)).toBe(`${"x".repeat(9)}…`);
+  });
+});
+
+describe("Titelwahl: Beschreibung, die nur den Titel wiederholt (Anzeige)", () => {
+  it("Titel aus dem Text, Seite nicht abrufbar: gleicher Satz gilt als Wiederholung", () => {
+    const text = "Brot backen ohne Kneten";
+    const { title, source } = chooseBookmarkTitle({ url: TIKTOK_SHORT, sharedText: text });
+    expect(source).toBe("text");
+    expect(descriptionRepeatsTitle(text, title)).toBe(true);
+  });
+  it("Adresse im Text, Satzzeichen, Groß-/Kleinschreibung und Vorsatz „TikTok: …“ zählen nicht", () => {
+    expect(descriptionRepeatsTitle("Brot backen ohne Kneten! https://vm.tiktok.com/ZGeAbC123/", "TikTok: Brot backen ohne Kneten")).toBe(true);
+    expect(descriptionRepeatsTitle("  brot BACKEN ohne kneten ", "Brot backen ohne Kneten")).toBe(true);
+  });
+  it("längerer Text als der gekürzte Titel bleibt sichtbar (kein Informationsverlust)", () => {
+    const text = `Sauerteig ${"ansetzen und füttern ".repeat(8)}Ende`;
+    const { title } = chooseBookmarkTitle({ url: TIKTOK_SHORT, sharedText: text });
+    expect(title.endsWith("…")).toBe(true);
+    expect(descriptionRepeatsTitle(text, title)).toBe(false);
+    expect(descriptionRepeatsTitle("Erste Zeile\nZweite Zeile mit mehr", "Erste Zeile")).toBe(false);
+  });
+  it("leere Beschreibung oder nur die Adresse: keine Wiederholung", () => {
+    expect(descriptionRepeatsTitle("", "Titel")).toBe(false);
+    expect(descriptionRepeatsTitle(null, "Titel")).toBe(false);
+    expect(descriptionRepeatsTitle("https://example.org/a", "example.org · A")).toBe(false);
   });
 });

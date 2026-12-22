@@ -125,6 +125,14 @@ export function isNavActive(pathname: string, href: string): boolean {
 const NOTE_PAGE = /^\/projekte\/[^/]+(?:\/topics\/[^/]+)?\/notizen\/[^/]+/;
 
 /**
+ * Ist die Schnelleingabe über „Neu“ geöffnet (`/?schnellnotiz=1`, auch die
+ * Verknüpfungen der installierten App)? Dann gilt „Neu“ als aktuelle Seite.
+ */
+export function isQuickNewOpen(pathname: string, schnellnotiz: string | null | undefined): boolean {
+  return pathname === "/" && Boolean(schnellnotiz);
+}
+
+/**
  * Markierung der unteren Leiste: welcher Punkt der Leiste und welcher unter
  * „Mehr“ gilt als aktuelle Seite (je der genaueste, sonst null).
  *
@@ -134,7 +142,14 @@ const NOTE_PAGE = /^\/projekte\/[^/]+(?:\/topics\/[^/]+)?\/notizen\/[^/]+/;
  * deshalb dieser Punkt — und „Mehr“ bleibt unmarkiert. Listen, Dateien und
  * alles andere im Projekt bleiben bei „Projekte“.
  */
-export function bottomNavCurrent(pathname: string, bar: readonly string[], more: readonly string[]): { bar: string | null; more: string | null } {
+export function bottomNavCurrent(
+  pathname: string,
+  bar: readonly string[],
+  more: readonly string[],
+  quickNew = false,
+): { bar: string | null; more: string | null } {
+  // Schnelleingabe über „Neu“ offen: dann ist „Neu“ markiert, nicht „Übersicht“.
+  if (quickNew) return { bar: null, more: null };
   if (bar.includes("/notizen") && NOTE_PAGE.test(pathname)) return { bar: "/notizen", more: null };
   const best = (hrefs: readonly string[]) => hrefs.filter((h) => isNavActive(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
   return { bar: best(bar), more: best(more) };

@@ -258,6 +258,25 @@ export function textLead(text: string | null | undefined, max = TEXT_LEAD_MAX): 
   return null;
 }
 
+/**
+ * Wiederholt die Beschreibung nur den Titel? Fällt die Seite beim Anlegen
+ * aus, wird der Anfang des mitgeteilten Texts zum Titel (`textLead`) — der
+ * Text bleibt aber als Beschreibung stehen, und die Liste zeigte denselben
+ * Satz zweimal. Verglichen wird in der Vergleichsform ohne Adressen; der
+ * Titel darf mehr enthalten (Vorsatz „TikTok: …“). Ist die Beschreibung
+ * länger als ein gekürzter Titel, sagt sie mehr und gilt nicht als
+ * Wiederholung.
+ *
+ * Bewusst nur für die Anzeige: Gespeichert bleibt die Beschreibung, denn ein
+ * späterer Abruf ersetzt einen automatischen Titel durch den Seitentitel —
+ * eine beim Anlegen geleerte Beschreibung nähme den Text dann mit.
+ */
+export function descriptionRepeatsTitle(description: string | null | undefined, title: string | null | undefined): boolean {
+  const d = norm(cleanTitleText((description ?? "").replace(/https?:\/\/\S+/gi, " ")));
+  if (!d) return false;
+  return norm(cleanTitleText(title)).includes(d);
+}
+
 /** Abschnitte ohne Aussage im Pfad (Ordner für Beiträge, Videos, Kurzlinks …). */
 const NOISE_SEGMENTS = new Set([
   "comments",

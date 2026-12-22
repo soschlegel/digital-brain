@@ -271,6 +271,8 @@ Lässt du den Titel leer, sucht die App ihn in dieser Reihenfolge aus:
 
 Titel, die nichts sagen, überspringt sie: nur der Name der Website („Reddit“, „YouTube“), ein Werbespruch wie „TikTok - Make Your Day“ oder eine Hinweisseite wie „Just a moment…“. Hilft es, setzt sie den Namen der Website davor, etwa „TikTok: Brot backen ohne Kneten“.
 
+Wird der mitgeschickte Text zum Titel und steht darin nichts weiter, zeigt die Liste ihn nur einmal, als Titel. Unter **Bearbeiten** findest du ihn weiter als Beschreibung.
+
 Einen Titel, den du selbst eingetragen oder geändert hast, ändert die App nie. Leerst du das Feld **Titel** unter **Bearbeiten**, sucht sie wieder selbst aus.
 
 Ältere Links mit nichtssagendem Titel bleiben, wie sie sind. Auf ihrer Seite steht unter dem Titel ein **Titelvorschlag**. Mit **Übernehmen** setzt du ihn.

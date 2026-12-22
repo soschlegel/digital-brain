@@ -248,8 +248,12 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   `/projekte` gehören zu „Projekte“ (meist unter „Mehr“) — außer einer
   einzelnen Notiz (`…/notizen/<id>[/…]`): Steht „Notizen“ in der Leiste,
   ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
-  neben dem „Mehr“-Knopf der Notiz verwirrte). Tests in
-  `tests/misc/preferences.test.ts`.
+  neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
+  „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
+  Markierung und kein anderer Punkt. Den Parameter liest `BottomNav` mit
+  `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
+  dynamisch, die Markierung steht also schon im Server-HTML (kein
+  Flackern). Tests in `tests/misc/preferences.test.ts`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Aufgaben, Notizen, Projekte,

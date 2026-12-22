@@ -34,6 +34,7 @@ import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
 import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
+import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
@@ -133,7 +134,8 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                     {host}
                   </span>
                 </div>
-                {b.description && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
+                {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
+                {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
                 <TagChips tags={tags.get(b.id) ?? []} compact max={4} />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>
@@ -270,10 +272,13 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         <p className="break-all font-mono text-xs text-muted" data-testid="bookmark-url">
           {b.url}
         </p>
+        {/* Wiederholt die Beschreibung nur den Titel, steht sie nicht noch einmal da (im Bearbeiten-Formular schon). */}
         {b.description ? (
-          <p className="whitespace-pre-line break-words text-sm" data-testid="bookmark-description">
-            {b.description}
-          </p>
+          descriptionRepeatsTitle(b.description, b.title) ? null : (
+            <p className="whitespace-pre-line break-words text-sm" data-testid="bookmark-description">
+              {b.description}
+            </p>
+          )
         ) : (
           <p className="muted">Keine Beschreibung.</p>
         )}

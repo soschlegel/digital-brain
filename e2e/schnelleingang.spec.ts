@@ -75,6 +75,11 @@ test("Schnelleingang: Eingang, zwei Tipps, Wofür, Rückgängig, anderer Ort, Te
   const text = form.locator("#quick-note-content");
   await expect(text).toBeFocused();
   await expect(form.getByTestId("quick-note-inbox")).toContainText(`${project} › Braindump`);
+  // Untere Leiste: „Neu“ ist markiert, nicht „Übersicht“.
+  await expect(page.getByTestId("bottom-nav-new")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "Übersicht" })).not.toHaveAttribute("aria-current", "page");
+  // „Wofür?“ bleibt als sichtbare Beschriftung im Feld (zugänglicher Name eindeutig).
+  await expect(form.getByLabel("Wofür? (optional)")).toBeVisible();
   await expect(form.getByLabel("Titel")).toHaveCount(0);
   await expect(form.getByTestId("voice-start")).toHaveCount(0);
   await text.fill("Fahrradkeller aufräumen\nmit den Kindern");
