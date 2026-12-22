@@ -1,35 +1,37 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import Link from "next/link";
+import { z } from "zod";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
-import { QuickNote } from "@/components/overview/quick-note";
+import { CalmOverview } from "@/components/overview/calm-overview";
+import { QuickNoteBox } from "@/components/overview/quick-note-box";
+import { loadQuickNoteProps } from "@/components/overview/quick-note-props";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { RecentList } from "@/components/overview/recent-list";
 import { ResurfaceSection } from "@/components/resurface/resurface-section";
 import { ProjectFields } from "@/components/project-fields";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { listVisibleProjects } from "@/lib/access";
+import { listVisibleProjects, type Actor } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
-import { captureVoiceAvailable, getCaptureInbox } from "@/lib/capture/settings";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { Section } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
 import { getDropUsage, latestDrop } from "@/lib/drops/service";
 import { mailInboxNavState } from "@/lib/mail/account";
 import { cachedPendingMail } from "@/lib/mail/inbox";
-import { listNoteTargets, listRecentChanges, parseQuickKind, QUICK_NOTE_KIND_COOKIE, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
+import { calmToday, FIND_SHIFT_MAX, pickFind } from "@/lib/overview/calm";
+import { listRecentChanges, targetValue } from "@/lib/overview/service";
+import { startPrefsOfRender } from "@/lib/preferences/service";
+import { showCalm } from "@/lib/preferences/start-view";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
 import { TodaySummary } from "@/components/reminders/today-summary";
-import { loadWritableChoices } from "@/lib/places/choices";
 import { todayOverview } from "@/lib/reminders/today";
 import { listResurfacing } from "@/lib/resurface/service";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { listOverviewTasks } from "@/lib/tasks/service";
 
-import { quickNoteAction, startVoiceNoteAction, undoCaptureAction } from "./overview-actions";
 import { createProjectAction } from "./projekte/actions";
 
 export const metadata: Metadata = { title: "Übersicht" };
@@ -54,31 +56,88 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
   );
 }
 
+/** Ohne sichtbares Projekt: Einstieg statt Liste und Schnellnotiz (beide Startansichten). */
+function Welcome() {
+  return (
+    <section className="card flex max-w-xl flex-col gap-3" data-testid="overview-empty">
+      <h2 className="text-lg font-semibold">Willkommen!</h2>
+      <p className="muted">
+        Du hast noch kein Projekt. Ein Projekt sammelt Notizen, Aufgaben, Dateien und Links zu einem Thema, zum Beispiel „Haushalt“ oder „Urlaub“. Leg dein erstes an. Bist du zu einem Projekt
+        eingeladen worden, erscheint es hier, sobald dich jemand als Mitglied einträgt.
+      </p>
+      <ActionForm action={createProjectAction} submitLabel="Erstes Projekt anlegen">
+        <ProjectFields idPrefix="first-project" kind="Projekt" />
+      </ActionForm>
+    </section>
+  );
+}
+
+const fundParam = z.coerce.number().int().min(0).max(FIND_SHIFT_MAX).catch(0);
+
+type OverviewSearch = { schnellnotiz?: string; sprache?: string; ansicht?: string; fund?: string };
+
+/**
+ * Ruhige Startansicht (Einstellung „Ruhig“): lädt nur, was sie zeigt —
+ * Schnelleingabe, höchstens drei fällige Dinge, ein Fundstück.
+ */
+async function CalmPage({ actor, sp, similar, now }: { actor: Actor; sp: OverviewSearch; similar: boolean; now: Date }) {
+  const shift = fundParam.parse(sp.fund);
+  const [projects, quick, today, find] = await Promise.all([
+    listVisibleProjects(actor),
+    loadQuickNoteProps(actor, sp),
+    calmToday(actor, now),
+    // Ein Fehler beim Fundstück darf die Startseite nicht verhindern.
+    pickFind(actor, { now, shift }).catch((err: unknown) => {
+      console.error("[fundstueck]", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
+  return (
+    <CalmOverview
+      entries={today.entries}
+      more={today.more}
+      find={find}
+      shift={shift}
+      quick={quick}
+      similar={similar}
+      now={now}
+      dateLabel={DATE_LABEL.format(now)}
+      welcome={projects.length === 0 ? <Welcome /> : null}
+    />
+  );
+}
+
+const DATE_LABEL = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" });
+
 /**
  * Startseite nach der Anmeldung (docs/komponenten/uebersicht.md): Kacheln
  * (heute fällig, Posteingang falls verbunden, Transfer), zuletzt Geändertes (nur Lesbares, gefiltert in
  * lib/overview über lib/access), Schnellnotiz, Aufgaben. Neue Nutzer ohne
- * Projekt sehen stattdessen den Einstieg „Erstes Projekt anlegen“.
+ * Projekt sehen stattdessen den Einstieg „Erstes Projekt anlegen“. Mit der
+ * persönlichen Startansicht „Ruhig“ zeigt `/` stattdessen `CalmPage`; die
+ * volle Ansicht bleibt unter `/?ansicht=alles`.
  */
-export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string; sprache?: string }> }) {
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<OverviewSearch> }) {
   const actor = await requirePageActor();
   const now = new Date();
-  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail, places, resurfacing] = await Promise.all([
+  const sp = await searchParams;
+  const start = await startPrefsOfRender(actor.userId);
+  // Ruhig nur mit Einstellung und ohne `?ansicht=alles` (Link „Ganze Übersicht“, Lesezeichen).
+  if (showCalm(start.startView, sp.ansicht)) return <CalmPage actor={actor} sp={sp} similar={start.similarShown} now={now} />;
+  const [projects, recent, drops, lastDrop, openTasks, today, mail, resurfacing, quick] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
-    listNoteTargets(actor),
     getDropUsage(actor),
     latestDrop(actor),
     listOverviewTasks(actor, 8),
     todayOverview(actor, now),
     mailInboxNavState(actor),
-    loadWritableChoices(actor, "colon"),
     // „Wieder da“: eigene fällige Wiedervorlagen, nur lesbare Quellen; ein Fehler blendet den Abschnitt nur aus.
     listResurfacing(actor, { due: true, now, limit: 100 }).catch(() => ({ items: [], total: 0 })),
+    // Schnelleingabe: Ziele, fester Eingang (nur mit Schreibrecht), Mikrofon, Vorauswahl, Fokus.
+    loadQuickNoteProps(actor, sp),
   ]);
-  // Schnelleingang: fester Eingang (nur wenn dort noch Schreibrecht besteht) und ob Sprachnotizen dort gehen.
-  const capture = await getCaptureInbox(actor).catch(() => ({ state: "none" as const }));
-  const voice = capture.state === "ok" ? await captureVoiceAvailable(capture) : false;
+  const { targets, capture } = quick;
   // Posteingang-Kachel nur mit eingeschaltetem und verbundenem Postfach; die Zahl nur aus dem Zwischenspeicher.
   const inbox = mail.enabled && mail.connected;
   const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
@@ -88,16 +147,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const todayIds = new Set(dueRows.map((t) => t.id));
   const otherTasks = openTasks.filter((t) => !todayIds.has(t.id));
   const calendar = await taskCalendarButtons(actor, [...today.overdue, ...today.today, ...otherTasks]);
-  const jar = await cookies();
-  const remembered = jar.get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
-  const defaultKind = parseQuickKind(jar.get(QUICK_NOTE_KIND_COOKIE)?.value);
-  const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
-  // Verknüpfung „Schnellnotiz“ der installierten App (app/manifest.ts) und „Neu“ unten: Textfeld gleich im Fokus.
-  const sp = await searchParams;
-  const focusQuickNote = Boolean(sp.schnellnotiz);
-  // Verknüpfung „Sprachnotiz“: gleich aufnehmen (nur, wo es Sprachnotizen gibt).
-  const recordNow = voice && sp.sprache === "1";
-  const dateLabel = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" }).format(now);
+  const dateLabel = DATE_LABEL.format(now);
   const due = dueRows.length;
 
   return (
@@ -150,16 +200,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       </div>
 
       {projects.length === 0 ? (
-        <section className="card flex max-w-xl flex-col gap-3" data-testid="overview-empty">
-          <h2 className="text-lg font-semibold">Willkommen!</h2>
-          <p className="muted">
-            Du hast noch kein Projekt. Ein Projekt sammelt Notizen, Aufgaben, Dateien und Links zu einem Thema, zum Beispiel „Haushalt“ oder „Urlaub“. Leg dein erstes an. Bist du zu einem Projekt
-            eingeladen worden, erscheint es hier, sobald dich jemand als Mitglied einträgt.
-          </p>
-          <ActionForm action={createProjectAction} submitLabel="Erstes Projekt anlegen">
-            <ProjectFields idPrefix="first-project" kind="Projekt" />
-          </ActionForm>
-        </section>
+        <Welcome />
       ) : (
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
@@ -174,23 +215,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {/* Schmal zuerst und als eine Zeile, die beim Antippen aufklappt. */}
             <section className="card order-first flex flex-col gap-3 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 lg:order-none" id="schnellnotiz">
               <h2 className="text-base font-semibold max-sm:sr-only">{capture.state === "ok" ? "Schnelleingang" : "Schnellnotiz"}</h2>
-              {targets.length === 0 ? (
-                <p className="muted">Du hast nirgends Schreibrecht — Notizen lassen sich nur in Projekten mit Recht „Bearbeiten“ anlegen.</p>
-              ) : (
-                <QuickNote
-                  key={recordNow ? "sprache" : focusQuickNote ? "fokus" : "normal"}
-                  action={quickNoteAction}
-                  inbox={capture.state === "ok" ? { value: capture.target, label: capture.label, projectId: capture.projectId, topicId: capture.topicId } : null}
-                  undo={capture.state === "ok" ? undoCaptureAction : null}
-                  voice={voice ? { start: startVoiceNoteAction, autoStart: recordNow } : null}
-                  targets={targets.map((t) => ({ value: t.value, label: t.label }))}
-                  places={places}
-                  defaultTarget={defaultTarget}
-                  defaultKind={defaultKind}
-                  autoFocus={focusQuickNote}
-                  collapsible
-                />
-              )}
+              <QuickNoteBox q={quick} similar={start.similarShown} />
             </section>
           </div>
 

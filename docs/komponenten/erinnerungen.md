@@ -13,7 +13,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasksWithIndex` wie `listTasks` → `readableWhere`; `createdAt`, `dueRef` und Zuständige aus derselben Abfrage), Orte, an denen sie mitarbeitet (`memberContentRole`) |
 | `lib/reminders/run.ts` | ein Lauf: je Person planen, vermerken, senden (Job `reminders.run`) |
 | `lib/reminders/settings.ts` | persönliche Einstellungen, stummgeschaltete Orte |
-| `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben |
+| `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben (`navTaskCountsFor`: keine in der ruhigen Startansicht), `dueTasksToday` für die ruhige Startansicht |
 | `lib/push/hosts.ts` | erlaubte Push-Dienste (SSRF-Schutz), Test-Ausnahme |
 | `lib/push/vapid.ts` | VAPID-Schlüsselpaar der Instanz, Kontakt (`sub`) |
 | `lib/push/send.ts` | eine Mitteilung an ein Abo (Verschlüsselung über `web-push`, Versand per `fetch`) |
@@ -203,6 +203,14 @@ Zeile, nur Web-Sitzung.
   App-Layout; ein Fehler blendet ihn nur aus).
 - **App-Zähler** (`navigator.setAppBadge`, nur wo vorhanden): nur wenn
   eingeschaltet, sonst `clearAppBadge`.
+- **Ruhige Startansicht** (persönliche Einstellung „Ruhig“,
+  [uebersicht.md](uebersicht.md#ruhige-startansicht)): „Heute“ zeigt dort
+  höchstens drei Dinge (`dueTasksToday`: dieselbe Auswahl über die schmale
+  Abfrage des Zählers, mir zugewiesene vor nicht zugewiesenen, danach
+  „Wieder da“), ohne Zahlen und ohne „überfällig“ („seit gestern“). Die
+  Zähler der Navigation und der App-Zähler entfallen (`navTaskCountsFor`
+  fragt nicht, `appBadge: false` löscht ein altes Abzeichen) — unabhängig
+  von „Zähler am App-Symbol“. Mitteilungen (Push) bleiben unverändert.
 
 ## Rechte
 

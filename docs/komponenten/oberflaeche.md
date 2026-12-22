@@ -35,7 +35,13 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   überfällige Aufgaben (wie „Heute“ auf der Übersicht, auch stumme Orte),
   rote Zahl (`nav-badge`) = überfällige ohne stumme Orte (wie bisher, auch
   fürs App-Symbol). Beides aus `navTaskCounts` (`lib/reminders/today.ts`)
-  mit **einer** Aufgabenabfrage.
+  mit **einer** Aufgabenabfrage. **Ruhige Startansicht** (persönlich,
+  [uebersicht.md](uebersicht.md#ruhige-startansicht)): keine Zähler an
+  „Heute“, „Übersicht“ (unten) und „Posteingang“, kein App-Abzeichen, keine
+  Abfrage dafür; „Heute“ führt dann auf `/` (die ruhige Startseite),
+  „Übersicht“ auf `/?ansicht=alles` (ist „Heute“ ausgeblendet, bleibt
+  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“. Der
+  Punkt „Neues seit letztem Besuch“ im Projektbaum bleibt (keine Zahl).
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
   standardmäßig in der unteren Leiste (zweiter Punkt) und in der Schublade
@@ -268,7 +274,10 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 - **Wahl je Person** unter Einstellungen → Darstellung: „Wie das System“
   (Standard), „Hell“, „Dunkel“ (`UserPreference.theme`,
-  `lib/preferences/theme.ts`).
+  `lib/preferences/theme.ts`). Auf derselben Seite: **Startansicht**
+  („Übersicht (alles)“ | „Ruhig“, [uebersicht.md](uebersicht.md#ruhige-startansicht))
+  und der Schalter **Ähnliches anzeigen** (`SwitchRow` aus
+  `components/settings/nav-switch.tsx`, [aehnliches.md](aehnliches.md)).
 - **Ohne Flackern:** Die Action setzt zusätzlich das Cookie `db_design`
   (ein Jahr, `SameSite=Lax`, nicht `HttpOnly`). Das Wurzel-Layout liest es
   und setzt `data-theme="hell|dunkel"` schon im ersten HTML an `<html>`

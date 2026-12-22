@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import type { Actor } from "@/lib/access";
+import { startPrefsOfRender } from "@/lib/preferences/service";
 import { findSimilar, type SimilarItem, type SimilarSourceType } from "@/lib/rag/similar";
 
 export const SIMILAR_KIND_LABEL: Record<SimilarSourceType, string> = { NOTE: "Notiz", FILE: "Datei", BOOKMARK: "Link", DIAGRAM: "Grafik" };
@@ -22,6 +23,8 @@ function mark(item: SimilarItem): string | null {
 export async function Similar({ actor, type, id }: { actor: Actor; type: SimilarSourceType; id: string }) {
   let items: SimilarItem[];
   try {
+    // Persönlich abgeschaltet (Einstellungen → Darstellung): gar nicht erst suchen.
+    if (!(await startPrefsOfRender(actor.userId)).similarShown) return null;
     const res = await findSimilar(actor, { type, id });
     items = res.items;
   } catch (err) {

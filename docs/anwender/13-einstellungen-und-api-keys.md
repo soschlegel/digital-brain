@@ -57,6 +57,10 @@ Unter **Farbschema** wählst du, wie die App aussieht:
 
 Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne JavaScript speicherst du sie mit **Speichern**.
 
+Unter **Startansicht** wählst du, was deine Startseite zeigt: **Übersicht (alles)** (Standard) oder **Ruhig**, nur Eingabefeld, höchstens drei Dinge für heute und ein Fundstück, ohne Zahlen. Mehr dazu unter [Ruhige Startansicht](01-erste-schritte.md#ruhige-startansicht).
+
+Der Schalter **Ähnliches anzeigen** (Standard an) bestimmt, ob unter Notizen, Links, Dateien und Grafiken der Abschnitt **Ähnliches** erscheint und ob die Schnelleingabe nach dem Sichern „Ähnlich: …“ meldet (siehe [Ähnliches](07-suchen.md#aehnliches)). Ausgeschaltet sucht die App für dich gar nicht erst danach. Was dein KI-Assistent über einen API-Key abfragt, bleibt davon unberührt.
+
 ![Einstellungen → Navigation im dunklen Design](../../public/hilfe-bilder/einstellungen-navigation-dunkel.png)
 
 ## Navigation

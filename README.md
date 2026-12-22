@@ -54,7 +54,8 @@ zur Suche.
 drei sehr ähnliche Einträge, und nach dem Sichern in der Schnelleingabe
 meldet sich „Ähnlich: …“ — gegen Doppeltes, ohne Verlinken. Grundlage sind
 die schon gespeicherten Vektoren der Suche (kein Modellaufruf), nur
-Lesbares; auch per MCP (`similar_items`).
+Lesbares; auch per MCP (`similar_items`). Wer es nicht braucht, schaltet es
+unter Darstellung für sich ab.
 
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
@@ -75,6 +76,10 @@ fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
 Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
 wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
+Wem das zu viel ist, stellt für sich die **ruhige Startansicht** ein: nur
+das Eingabefeld, höchstens drei Dinge für heute und ein zufälliges
+Fundstück aus den eigenen älteren Notizen und Links — ohne Zahlen, auch
+nicht in der Navigation; die ganze Übersicht bleibt einen Klick entfernt.
 
 **Schnelleingang.** Wer einen festen Eingang je Person einstellt (etwa ein
 Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,

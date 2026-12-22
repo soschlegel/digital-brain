@@ -22,7 +22,8 @@ import { ResurfaceForm } from "./resurface-form";
 
 const VISIBLE = 5;
 
-function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
+/** Eine Zeile „Wieder da“ — auch unter „Heute“ der ruhigen Startansicht (components/overview/calm-overview.tsx). */
+export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
   const kind = it.type === "NOTE" ? "Notiz" : "Link";
   return (
     <li className="px-4 py-3" data-testid="resurface-item" data-id={it.id}>

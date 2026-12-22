@@ -6,6 +6,7 @@
  */
 export const HELP_LINKS = {
   uebersicht: "/hilfe/erste-schritte#die-uebersicht",
+  ruhigeStartansicht: "/hilfe/erste-schritte#ruhige-startansicht",
   mfa: "/hilfe/zwei-faktor-anmeldung",
   projekte: "/hilfe/projekte-und-topics",
   export: "/hilfe/projekte-und-topics#exportieren",
