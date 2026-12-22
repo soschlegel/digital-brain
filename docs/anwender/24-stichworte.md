@@ -13,6 +13,8 @@ Unter dem Titel einer Notiz (am Handy unter dem Text), unter der Beschreibung ei
 
 Am Handy öffnet sich die Tastatur erst, wenn du ins Feld tippst. So siehst du zuerst die Vorschläge.
 
+![Eine Notiz mit den Stichworten „Jahrestermine“ und „Wartung“ unter dem Titel, darunter die geöffnete Auswahl mit Feld und Vorschlägen](../../public/hilfe-bilder/notiz-stichworte.png)
+
 Mit dem **×** neben einem Etikett nimmst du das Stichwort wieder ab. Ein Stichwort zu vergeben oder zu entfernen ist keine neue Version der Notiz.
 
 Ein paar Regeln:
@@ -49,6 +51,8 @@ Notizen von früher, in denen schon `#wort` steht, bekommen ihre Stichworte beim
 ## Alles zu einem Stichwort
 
 Tipp auf ein Etikett, und du landest auf der Seite des Stichworts. Dort stehen alle Notizen, Links und Dateien damit, das zuletzt Geänderte zuerst, jeweils mit Projekt und Topic. Mit **Notizen**, **Links** und **Dateien** grenzt du die Liste ein.
+
+![Die Seite des Stichworts „Wartung“ am Handy mit einer Notiz, einem Link und einer Datei aus dem Topic Heizung](../../public/hilfe-bilder/mobil-stichwort.png)
 
 Die Übersicht **Stichworte** zeigt alle deine Stichworte mit ihrer Anzahl. Du findest sie
 

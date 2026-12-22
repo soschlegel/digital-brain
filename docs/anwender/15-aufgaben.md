@@ -41,7 +41,7 @@ Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig
 
 Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
 
-![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit](../../public/hilfe-bilder/aufgaben.png)
+![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit, darüber die Zeile „8 Einträge aus Checklisten ausgeblendet“](../../public/hilfe-bilder/aufgaben.png)
 
 ## Alle Aufgaben auf einer Seite
 
@@ -74,6 +74,8 @@ Eine Packliste, eine Einkaufsliste für den Urlaub oder ein Forschungsstand mit 
 3. Unter **Checkliste** tippst du auf **Als Checkliste führen**.
 
 Neben dem Titel steht dann **Checkliste**. Die Kästchen bleiben in der Notiz, wie sie sind: Du hakst sie dort ab, **+ Eintrag** und **Erledigt (n)** funktionieren wie immer. Sie erscheinen aber nicht mehr im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht, unter **Heute**, in den Zählern und in den Erinnerungen. Zurück geht es an derselben Stelle mit **Wieder als Aufgaben führen**. Am Text der Notiz ändert sich dabei nichts, es entsteht keine neue Version.
+
+![Eine Notiz als Checkliste: Etikett „Checkliste“ neben dem Titel, im geöffneten Menü „Mehr“ der Knopf „Wieder als Aufgaben führen“](../../public/hilfe-bilder/notiz-checkliste.png)
 
 Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz.
 
