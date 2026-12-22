@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 
 import { SubmitButton } from "@/components/action-form";
 import type { ActionState } from "@/lib/action";
@@ -17,7 +17,22 @@ import { ShareAddress } from "./share-address";
  * „Freigaben“ wieder.
  */
 export function CreateShareForm({ action, baseUrl, title }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; baseUrl: string | null; title?: string }) {
-  const [state, formAction] = useActionState(action, { ok: false });
+  // Die Liste „Aktive Links“ darunter soll dieselbe Adresse nicht noch einmal
+  // zeigen — auch nicht für einen Augenblick. Deshalb erfährt sie die neue
+  // Adresse schon, bevor die Antwort samt neuer Liste dargestellt wird: Die
+  // Meldung hier läuft als gewöhnliche Aktualisierung vor dem Übergang, der
+  // das Ergebnis und die frische Liste zeigt. (Ein Effekt nach dem Rendern
+  // kam zu spät; die Liste zeigte die volle Adresse kurz an.)
+  const announce = useCreatedShare().set;
+  const run = useCallback(
+    async (prev: ActionState, data: FormData) => {
+      const res = await action(prev, data);
+      if (res.ok && res.secret) announce(res.secret);
+      return res;
+    },
+    [action, announce],
+  );
+  const [state, formAction] = useActionState(run, { ok: false });
   const [validity, setValidity] = useState("7");
   const ref = useRef<HTMLFormElement>(null);
 
@@ -33,12 +48,6 @@ export function CreateShareForm({ action, baseUrl, title }: { action: (s: Action
   }
 
   const path = state.ok && state.secret ? state.secret : null;
-  // Die Liste „Aktive Links“ darunter soll dieselbe Adresse nicht noch einmal zeigen.
-  const created = useCreatedShare();
-  const announce = created.set;
-  useEffect(() => {
-    if (path) announce(path);
-  }, [path, announce]);
   const [minDate] = useState(() => new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10));
 
   return (

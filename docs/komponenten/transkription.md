@@ -170,7 +170,8 @@ Kurzfassung nutzt dieselbe Quelle ([llm.md](llm.md)).
   Datenschutz-Hinweis vor dem Anstoßen (Endpunkt im eigenen Netz bzw.
   fremder Dienst), Text als Absätze mit Zeitmarken (`TranscriptText`,
   springt im Player und setzt `#t=`), „Kopieren“, „Als Notiz übernehmen“,
-  Herkunft. Live über `transcript.updated`, während der Arbeit zusätzlich
+  Herkunft (`originLine`, Datum deutsch „22.12.2026“ in Berliner Zeit;
+  ebenso „abgerufen am …“ bei YouTube-Untertiteln). Live über `transcript.updated`, während der Arbeit zusätzlich
   alle 4 s.
 - Dateiliste: „Transkript vorhanden“.
 - KI-Auswertung des Ortes: Haken „Audio und Video transkribieren“ (nur bei

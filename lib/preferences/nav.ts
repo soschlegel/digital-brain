@@ -114,3 +114,28 @@ export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; mor
   const ordered = BOTTOM_ORDER.filter((k) => visible.includes(k));
   return { bar: ordered.slice(0, BOTTOM_MAX), more: ordered.slice(BOTTOM_MAX) };
 }
+
+/** Gehört die Seite `pathname` zum Navigationsziel `href`? „/“ nur genau. */
+export function isNavActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Seiten einer einzelnen Notiz in einem Projekt oder Topic (lesen, bearbeiten, Versionen, neu). */
+const NOTE_PAGE = /^\/projekte\/[^/]+(?:\/topics\/[^/]+)?\/notizen\/[^/]+/;
+
+/**
+ * Markierung der unteren Leiste: welcher Punkt der Leiste und welcher unter
+ * „Mehr“ gilt als aktuelle Seite (je der genaueste, sonst null).
+ *
+ * Seiten unter /projekte gehören zu „Projekte“, und das liegt am Handy meist
+ * unter „Mehr“. Bei einer geöffneten Notiz wirkte das markierte „Mehr“ neben
+ * dem „Mehr“-Knopf der Notiz verwirrend; steht „Notizen“ in der Leiste, gilt
+ * deshalb dieser Punkt — und „Mehr“ bleibt unmarkiert. Listen, Dateien und
+ * alles andere im Projekt bleiben bei „Projekte“.
+ */
+export function bottomNavCurrent(pathname: string, bar: readonly string[], more: readonly string[]): { bar: string | null; more: string | null } {
+  if (bar.includes("/notizen") && NOTE_PAGE.test(pathname)) return { bar: "/notizen", more: null };
+  const best = (hrefs: readonly string[]) => hrefs.filter((h) => isNavActive(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
+  return { bar: best(bar), more: best(more) };
+}

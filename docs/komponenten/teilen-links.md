@@ -216,7 +216,10 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   primary`). Die Liste darunter zeigt bei genau diesem Link nur „Gerade
   angelegt — die Adresse steht oben.“ (`CreatedShareProvider` in
   `components/shares/created-share.tsx` umschließt Formular und Liste;
-  ohne ihn — Freigaben, Mitglieder — unverändert).
+  ohne ihn — Freigaben, Mitglieder — unverändert). Das Formular meldet die
+  neue Adresse aus der Server-Action heraus, noch bevor Ergebnis und frische
+  Liste dargestellt werden — die Liste zeigt sie also auch nicht für einen
+  Augenblick (ein Effekt nach dem Rendern kam früher zu spät).
 - **Gemeinsame Komponente** `components/shares/share-address.tsx`
   (`ShareAddress`, `ShareAddressMissing`) für das Anlegen und alle Listen:
   Adresse, „Kopieren“, „Teilen …“, „QR-Code“ (Knopf mit `aria-expanded`,

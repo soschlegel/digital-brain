@@ -62,7 +62,7 @@ Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab.
 
 Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Gescannte PDFs ohne Text und Fotos liest die Texterkennung, sofern ein Admin sie nicht ausgeschaltet hat (siehe [Erstauswertung](23-erstauswertung.md#texterkennung)); bis dahin bleiben sie ohne Text. Archive lassen sich nicht durchsuchen, ebenso beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht durchsuchbar**, dazu der Grund. Das ist kein Fehler.
 
-Der Stand steht auf der Datei im Menü **Mehr** bei **Suchindex**: **wird für die Suche vorbereitet**, **durchsuchbar**, **nicht durchsuchbar** oder **Fehler**. In der Liste steht er nur, solange die Datei nicht fertig ist. Solange sie vorbereitet wird oder es nicht geklappt hat, steht das zusätzlich klein neben den Knöpfen (am Handy nur bei einem Fehler). Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
+Der Stand steht auf der Datei im Menü **Mehr** bei **Suchindex**: **wird für die Suche vorbereitet**, **durchsuchbar**, **nicht durchsuchbar** oder **Fehler**. In der Liste steht er unter dem Dateinamen, nur solange die Datei nicht fertig ist. Solange sie vorbereitet wird oder es nicht geklappt hat, steht das zusätzlich klein neben den Knöpfen (am Handy nur bei einem Fehler). Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Dateien in Notizen verwenden
 

@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
+import { formatBytes } from "@/lib/format-bytes";
 
 import {
   ATTACHMENT_FOLDER,
@@ -18,7 +19,6 @@ import {
 import { clientCodeRenderer } from "./code-block-client";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
 import { ReferencePicker } from "./editor/reference-picker";
-import { formatSize } from "./upload-client";
 import { countText, type FormatCommand } from "./editor/format";
 import { SourceEditor, type SourceEditorHandle } from "./editor/source-editor";
 import { EditorToolbar } from "./editor/toolbar";
@@ -631,7 +631,7 @@ function EditorShell({
                 ) : (
                   <>
                     <progress className="h-1.5 w-28" max={Math.max(u.size, 1)} value={u.state === "done" ? Math.max(u.size, 1) : u.loaded} />
-                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatSize(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
+                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatBytes(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
                   </>
                 )}
               </li>

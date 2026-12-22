@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
-import { availableNavItems, BOTTOM_MAX, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -62,6 +62,24 @@ describe("Navigation selbst bestimmen", () => {
     expect(splitBottomNav(visibleNavKeys({ navHidden: ["suche"], navShown: [] }, { inbox: false, shares: false })).more).not.toContain("suche");
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);
     expect(splitBottomNav(["uebersicht", "heute"]).bar).toEqual(["uebersicht"]);
+  });
+
+  it("Untere Leiste: Markierung der aktuellen Seite", () => {
+    const bar = ["/", "/aufgaben", "/notizen"];
+    const more = ["/projekte", "/transfer", "/einstellungen", "/verwaltung", "/verwaltung/benutzer"];
+    // Eine Notiz im Projekt oder Topic markiert „Notizen“, nicht „Mehr“ (Projekte).
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", bar, more)).toEqual({ bar: "/notizen", more: null });
+    expect(bottomNavCurrent("/projekte/haus/topics/keller/notizen/abc/bearbeiten", bar, more)).toEqual({ bar: "/notizen", more: null });
+    // Die Notizliste, Dateien und die Projektübersicht bleiben bei „Projekte“.
+    expect(bottomNavCurrent("/projekte/haus/notizen", bar, more)).toEqual({ bar: null, more: "/projekte" });
+    expect(bottomNavCurrent("/projekte/haus/dateien/xyz", bar, more)).toEqual({ bar: null, more: "/projekte" });
+    // Ohne „Notizen“ in der Leiste: wie bisher „Mehr“.
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/projekte"], ["/transfer"])).toEqual({ bar: "/projekte", more: null });
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/transfer"], more)).toEqual({ bar: null, more: "/projekte" });
+    // Je der genaueste Eintrag; „/“ nur genau.
+    expect(bottomNavCurrent("/verwaltung/benutzer/1", bar, more)).toEqual({ bar: null, more: "/verwaltung/benutzer" });
+    expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
+    expect(bottomNavCurrent("/notizen", bar, more)).toEqual({ bar: "/notizen", more: null });
   });
 });
 

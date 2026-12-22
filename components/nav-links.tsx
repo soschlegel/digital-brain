@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 
+import { bottomNavCurrent, isNavActive } from "@/lib/preferences/nav";
+
 import { MenuDetails } from "./menu-details";
 import { useInstallMode } from "./pwa/install-state";
 
@@ -34,10 +36,7 @@ function Badge({ n, label, className = "" }: { n?: number; label?: string; class
   );
 }
 
-export function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+export const isActive = isNavActive;
 
 /**
  * Konto-Menü unten in der Seitenleiste (ab Tablet-Breite): Initiale und
@@ -171,9 +170,14 @@ export function BottomNav({
   const pathname = usePathname();
   const more = useMenuItems(allMore);
   const details = useRef<HTMLDetailsElement>(null);
-  const moreActive = more.some((m) => isActive(pathname, m.href));
-  // Nur der genaueste Eintrag gilt als aktiv („Benutzerverwaltung“ liegt unter „Verwaltung“).
-  const moreCurrent = more.filter((m) => isActive(pathname, m.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // Je der genaueste Eintrag („Benutzerverwaltung“ liegt unter „Verwaltung“); eine Notiz markiert „Notizen“ statt „Mehr“.
+  const current = bottomNavCurrent(
+    pathname,
+    items.map((it) => it.href),
+    more.map((m) => m.href),
+  );
+  const moreActive = current.more !== null;
+  const moreCurrent = current.more;
 
   useEffect(() => {
     if (details.current) details.current.open = false;
@@ -207,7 +211,7 @@ export function BottomNav({
                 <span>Neu</span>
               </Link>
             )}
-            <Link href={it.href} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={`${BAR_ITEM} flex-1`}>
+            <Link href={it.href} aria-current={it.href === current.bar ? "page" : undefined} className={`${BAR_ITEM} flex-1`}>
               <span className="relative">
                 {ICONS[it.href]}
                 <Badge n={it.badge} label={it.badgeLabel} className="absolute -right-2.5 -top-1" />

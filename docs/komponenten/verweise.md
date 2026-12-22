@@ -33,7 +33,12 @@ Browser genutzt):
 reference-picker.tsx`, ersetzt „Notiz verlinken“): Suche über Titel bzw.
 Dateiname (Links auch über die Adresse), Filter Alles / Notizen / Dateien /
 Links / Grafiken, Treffer mit Art-Symbol, Ort und Gruppen „Hier“ (derselbe
-Ort), „Im Projekt“, „Andere Projekte“; Zeilen mindestens 44 px hoch.
+Ort), „Im Projekt“, „Andere Projekte“; Zeilen mindestens 44 px hoch. Fokus
+beim Öffnen mit der Maus im Suchfeld, mit dem Finger (`pointer: coarse`)
+auf dem Dialog selbst (`tabIndex=-1`; Esc, Tab und `aria-label` bleiben),
+damit die Bildschirmtastatur Filter und Treffer nicht verdeckt; ein
+getippter Buchstabe springt ins Suchfeld (`focusSearchOrList` wie bei der
+Ortswahl).
 Route `GET /api/verweise/suche?q=&projectId=&topicId=&noteId=&type=` (Sitzung,
 Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer;
 `lib/content/reference-search.ts`, Rechte über `readableWhere`). Der frühere

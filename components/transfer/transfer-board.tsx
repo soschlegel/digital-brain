@@ -17,6 +17,7 @@ import type { ProjectIcon } from "@/lib/projects/icons";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
+import { formatBytes } from "@/lib/format-bytes";
 import type { DropUsage } from "@/lib/drops/service";
 import { lightboxProps } from "@/lib/lightbox";
 
@@ -52,13 +53,6 @@ type ImportNotice = { kind: "note" | "file"; href: string | null; target: string
 const INTERNAL_DRAG = "application/x-digitalbrain-drop";
 
 type Upload = { key: string; name: string; size: number; loaded: number; state: "waiting" | "uploading" | "done" | "error"; error?: string };
-
-function formatSize(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`;
-}
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -269,7 +263,7 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
       const patch = (key: string, p: Partial<Upload>) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, ...p } : x)));
       for (const l of list) {
         if (l.file.size > usage.maxFileBytes) {
-          patch(l.key, { state: "error", error: `zu groß (höchstens ${formatSize(usage.maxFileBytes)})` });
+          patch(l.key, { state: "error", error: `zu groß (höchstens ${formatBytes(usage.maxFileBytes)})` });
           continue;
         }
         patch(l.key, { state: "uploading" });
@@ -460,7 +454,7 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
               Einfügen
             </button>
             <span className="col-span-2 text-xs text-muted">
-              Höchstens {formatSize(usage.maxFileBytes)} je Datei · belegt {formatSize(usage.bytes)} von {formatSize(usage.maxBytes)}, {usage.count} von{" "}
+              Höchstens {formatBytes(usage.maxFileBytes)} je Datei · belegt {formatBytes(usage.bytes)} von {formatBytes(usage.maxBytes)}, {usage.count} von{" "}
               {usage.maxCount} Einträgen
             </span>
           </div>
@@ -647,7 +641,7 @@ function DropItem({
             ) : (
               <span className="font-medium">Text</span>
             )}
-            {drop.size !== null && <span className="text-xs text-muted">{formatSize(drop.size)}</span>}
+            {drop.size !== null && <span className="text-xs text-muted">{formatBytes(drop.size)}</span>}
           </div>
           <p className="text-xs text-muted">
             <time dateTime={drop.createdAt} suppressHydrationWarning>

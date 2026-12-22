@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
+import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
 import { ChevronIcon, CloseIcon, SearchIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
 
@@ -30,8 +31,6 @@ function useHydrated(): boolean {
 }
 
 const NARROW = "(max-width: 639px)";
-/** Finger statt Maus: Fokus ins Suchfeld klappte die Bildschirmtastatur auf und verdeckte die Liste. */
-const COARSE = "(pointer: coarse)";
 function useNarrow(): boolean {
   return useSyncExternalStore(
     (cb) => {
@@ -175,8 +174,7 @@ export function PlacePicker(props: Props) {
     // Mit Maus sofort tippen; mit dem Finger erst die Liste („Zuletzt benutzt“)
     // zeigen — der Fokus liegt dann auf dem Baum (Pfeile, Enter, Escape gehen
     // weiter), die Tastatur kommt erst mit dem Tipp ins Suchfeld.
-    const coarse = window.matchMedia(COARSE).matches;
-    requestAnimationFrame(() => (coarse ? tree.current?.focus({ preventScroll: true }) : input.current?.focus()));
+    requestAnimationFrame(() => focusSearchOrList(input.current, tree.current));
   }
 
   function close(focusButton = true) {
@@ -371,9 +369,10 @@ export function PlacePicker(props: Props) {
             aria-activedescendant={activeRow ? rowId(activeRow) : undefined}
             onKeyDown={(e) => {
               // Tippen auf einer Hardware-Tastatur: ab ins Suchfeld und suchen.
-              if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
+              const typed = typedCharacter(e);
+              if (typed) {
                 e.preventDefault();
-                setQuery((q) => q + e.key);
+                setQuery((q) => q + typed);
                 setActive(0);
                 input.current?.focus();
                 return;

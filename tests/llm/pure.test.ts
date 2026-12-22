@@ -112,9 +112,9 @@ describe("Gemischte Suchtreffer (Datenschutz-Zusage)", () => {
     // Gruppe mit höchstem Gesamtrang: lokal 0.06 vs. claude 0.051
     expect(plan.group?.endpoint.id).toBe("lokal");
     expect(plan.hits.map((h) => h.chunkId)).toEqual(["1", "3"]);
-    expect(plan.sources.map((s) => [s.n, s.chunkId])).toEqual([
-      [1, "1"],
-      [2, "3"],
+    expect(plan.sources.map((s) => [s.n, s.chunkId, s.source])).toEqual([
+      [1, "1", "NOTE:1"],
+      [2, "3", "NOTE:3"],
     ]);
     const reasons = Object.fromEntries(plan.excluded.map((x) => [x.href, x.reason]));
     expect(reasons).toEqual({ "/n/2": "other-endpoint", "/n/4": "no-llm", "/n/5": "answers-off", "/n/6": "other-endpoint" });
