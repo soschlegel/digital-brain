@@ -27,6 +27,8 @@ export type QuickNoteState = ActionState & {
   placeLabel?: string;
   /** Für „Rückgängig“: was angelegt wurde (`n:<id>`, `l:<id>`), nur bei neu Angelegtem. */
   undo?: string;
+  /** Neu angelegte Notiz bzw. Link — für den Hinweis „Ähnlich: …“ (components/overview/similar-hint.tsx). */
+  created?: { type: "NOTE" | "BOOKMARK"; id: string };
 };
 
 async function placeOf(where: { projectId: string; topicId: string | null }) {
@@ -59,6 +61,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
   const asLink = kind === "notiz" && (as === "link" || (as !== "notiz" && singleUrlIn(field(form, "content")) !== null));
   let placeLabel: string | undefined;
   let undo: string | undefined;
+  let created: QuickNoteState["created"];
   const wofuer = wofuerField.parse(field(form, "wofuer"));
   const res = await runAction(async () => {
     const actor = await requireActor();
@@ -75,6 +78,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
         if (place) href = bookmarkHref(place, b.id);
         placeLabel = place?.label;
         undo = encodeCaptureRef({ kind: "link", id: b.id });
+        created = { type: "BOOKMARK", id: b.id };
         return { message: `Als Link gespeichert: „${b.title}“.` };
       } catch (err) {
         if (!(err instanceof DuplicateBookmarkError)) throw err;
@@ -93,6 +97,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     if (place) href = noteHref(place, note.id);
     placeLabel = place?.label;
     undo = encodeCaptureRef({ kind: "note", id: note.id });
+    created = { type: "NOTE", id: note.id };
     return { message: `Notiz „${note.title}“ angelegt.` };
   });
   if (res.ok) {
@@ -103,7 +108,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     revalidatePath("/projekte", "layout");
     if (kind === "aufgabe") revalidatePath("/aufgaben");
   }
-  return { ...res, href, placeLabel: res.ok ? placeLabel : undefined, undo: res.ok ? undo : undefined };
+  return { ...res, href, placeLabel: res.ok ? placeLabel : undefined, undo: res.ok ? undo : undefined, created: res.ok ? created : undefined };
 }
 
 /** „Rückgängig“ in der Meldung nach dem Sichern (nur eigenes, frisch Angelegtes — lib/capture/service.ts). */

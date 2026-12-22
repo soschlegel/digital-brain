@@ -91,6 +91,7 @@ const READ_TOOLS = [
   "list_projects",
   "get_key_info",
   "search",
+  "similar_items",
   "list_tags",
   "list_tagged",
   "list_notes",

@@ -11,6 +11,7 @@ import { PlacePicker, type PickerProject } from "@/components/places/place-picke
 import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 
+import { SimilarHint } from "./similar-hint";
 import { VoiceRecorder } from "./voice-recorder";
 
 type Kind = "notiz" | "aufgabe";
@@ -344,6 +345,8 @@ export function QuickNote({
           </span>
         )}
       </div>
+      {/* Nach dem Sichern, sobald der neue Eintrag durchsuchbar ist: „Ähnlich: … (+2)“ — gegen Doppeltes. */}
+      <SimilarHint target={state.ok && state.created ? { ...state.created, href: state.href } : null} />
       {inboxMode && inbox && (
         <p className={`-mt-1 text-xs text-muted ${hideWhenFolded}`} data-testid="quick-note-inbox">
           {atInbox ? (

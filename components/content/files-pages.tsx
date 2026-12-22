@@ -4,6 +4,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
@@ -44,6 +45,7 @@ import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
 import { orNotFound, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
+import { Similar } from "./similar";
 import { UsedIn } from "./used-in";
 
 /** Vorschau liest höchstens so viel Text. */
@@ -446,6 +448,10 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
       </section>
 
       <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
+      {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
+      <Suspense fallback={null}>
+        <Similar actor={ctx.actor} type="FILE" id={file.id} />
+      </Suspense>
 
       <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted", "transcript.updated"]} ids={[file.id]} />
     </article>

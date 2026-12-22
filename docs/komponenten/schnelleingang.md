@@ -57,6 +57,10 @@ Eingangs).
   optionalem Verweis neben der Aktion): „Gesichert in „…“ · Öffnen ·
   Rückgängig“, das Feld ist leer. Am Rechner springt der Fokus zurück ins
   Feld; mit dem Finger nicht (sonst spränge die Tastatur über die Meldung).
+- **„Ähnlich: …“**: Sobald die neue Notiz bzw. der Link indexiert ist,
+  erscheint unter dem Feld ggf. „Ähnlich: <Titel> (+2)“ — gegen Doppeltes,
+  ohne das Sichern aufzuhalten ([aehnliches.md](aehnliches.md)). Gilt auch
+  ohne Eingang.
 - **Rückgängig** (`undoCapture`): löscht genau das eben Angelegte über
   `deleteNote`/`deleteBookmark`/`deleteFile` — nur eigenes (`createdById`),
   höchstens 30 Minuten alt, Notiz/Datei nur unbearbeitet (Version 1).

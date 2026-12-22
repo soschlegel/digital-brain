@@ -50,6 +50,12 @@ Notizen, Dateien, Links, Grafiken und Repos nach Titel sowie zu Stichworten —
 nur, was man lesen darf; die letzte Zeile („In allen Inhalten suchen“) führt
 zur Suche.
 
+**Ähnliches.** Notizen, Dateien, Links und Grafiken zeigen unten bis zu
+drei sehr ähnliche Einträge, und nach dem Sichern in der Schnelleingabe
+meldet sich „Ähnlich: …“ — gegen Doppeltes, ohne Verlinken. Grundlage sind
+die schon gespeicherten Vektoren der Suche (kein Modellaufruf), nur
+Lesbares; auch per MCP (`similar_items`).
+
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
 Darstellung, Navigation, Erinnerungen, Sicherheit, API-Keys, Posteingang,

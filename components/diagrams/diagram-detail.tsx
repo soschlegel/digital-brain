@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
+import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import type { Actor } from "@/lib/access";
@@ -109,6 +111,10 @@ export async function DiagramDetail({
         restoredVersion={restoredVersion}
       />
       <UsedIn actor={actor} target={{ type: "DIAGRAM", id: diagram.id }} copy={{ markdown: referenceMarkdown({ type: "DIAGRAM", id: diagram.id, title: diagram.title }) }} />
+      {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
+      <Suspense fallback={null}>
+        <Similar actor={actor} type="DIAGRAM" id={diagram.id} />
+      </Suspense>
       {(liveView || viewing) && (
         // Ältere Version ansehen: Kopf und Versionsliste aktuell halten, Umzug/Löschen folgen.
         <LiveRefresh types={["diagram.updated", "diagram.moved", "diagram.deleted"]} ids={[diagram.id]} />

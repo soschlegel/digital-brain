@@ -59,6 +59,7 @@ export const HELP_LINKS = {
   darstellung: "/hilfe/einstellungen-und-api-keys#darstellung",
   navigation: "/hilfe/einstellungen-und-api-keys#navigation",
   schnellwechsler: "/hilfe/suchen#schnellwechsler",
+  aehnliches: "/hilfe/suchen#aehnliches",
   verwaltung: "/hilfe/fuer-admins",
   benutzerverwaltung: "/hilfe/fuer-admins#benutzerverwaltung",
   zuordnungen: "/hilfe/fuer-admins#rechte-in-projekten-und-topics",
