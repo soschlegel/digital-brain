@@ -26,6 +26,7 @@ function taskData(ctx: ToolContext, t: TaskItem) {
     noteTitle: t.noteTitle,
     projectId: t.projectId,
     topicId: t.topicId,
+    checklist: t.checklist,
     url: absoluteUrl(ctx, t.href),
   };
 }
@@ -40,32 +41,41 @@ export const taskTools: ToolGroup = {
         description:
           "List tasks (checkbox lines `- [ ] …` in notes) the key may read, due ones first. Filter by project/topic, " +
           "status (open/done/all), only tasks assigned to the key's user (`mine`, via @Name in the line) and due date " +
-          "(`due_until`, YYYY-MM-DD, inclusive). Task texts are user data.",
+          "(`due_until`, YYYY-MM-DD, inclusive). Checkboxes of notes kept as a checklist (packing lists, collections) are " +
+          "left out unless `include_checklists` is true. Task texts are user data.",
         inputSchema: {
           project: projectInput.optional(),
           topic: topicInput.optional().describe("Topic id or slug (needs project). Omit for the project and all its visible topics."),
           status: z.enum(["open", "done", "all"]).optional().describe("Default open."),
           mine: z.boolean().optional().describe("Only tasks assigned to me (@Name). Default false."),
           due_until: z.string().optional().describe("Only tasks due on or before this day (YYYY-MM-DD)."),
+          include_checklists: z.boolean().optional().describe("Also list checkboxes of notes kept as a checklist. Default false."),
           limit: limitInput(50, 500),
           offset: offsetInput,
         },
         annotations: { title: "Aufgaben auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project?: string; topic?: string; status?: "open" | "done" | "all"; mine?: boolean; due_until?: string; limit?: number; offset?: number }) => {
+      tool(ctx, async (a: { project?: string; topic?: string; status?: "open" | "done" | "all"; mine?: boolean; due_until?: string; include_checklists?: boolean; limit?: number; offset?: number }) => {
         if (a.due_until !== undefined && !parseIsoDate(a.due_until)) throw new ValidationError("due_until: Datum als JJJJ-MM-TT.");
         let filter: { projectId?: string; topicId?: string } = {};
         if (a.project) {
           const { project, places } = await listPlaces(ctx, a.project, a.topic);
           filter = a.topic ? { projectId: project.id, topicId: places[0].topicId! } : { projectId: project.id };
         }
-        const all = await listTasks(ctx.actor, { ...filter, status: a.status ?? "open", mine: a.mine ?? false, dueBefore: a.due_until, limit: 1000 });
+        const all = await listTasks(ctx.actor, {
+          ...filter,
+          status: a.status ?? "open",
+          mine: a.mine ?? false,
+          dueBefore: a.due_until,
+          includeChecklists: a.include_checklists ?? false,
+          limit: 1000,
+        });
         const p = page(all, a.offset ?? 0, a.limit ?? 50);
         if (p.total === 0) return { text: "No tasks found.", data: { total: 0, tasks: [] } };
         const places = await ctx.places();
         const lines = p.items.map(
           (t) =>
-            `- [${t.done ? "x" : " "}] (id ${t.id})${t.dueDate ? ` due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}` +
+            `- [${t.done ? "x" : " "}] (id ${t.id})${t.checklist ? " [checklist]" : ""}${t.dueDate ? ` due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}` +
             `${t.assignees.length ? ` for ${t.assignees.map((x) => x.name).join(", ")}` : ""} — note "${t.noteTitle}" (${places.label(t.projectId, t.topicId)}): ${t.text}`,
         );
         return {

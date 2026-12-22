@@ -75,7 +75,9 @@ export function NoteList({
           {items.map((n) => {
             const place = placeOf?.(n) ?? null;
             const meta = [
-              n.openTasks > 0 ? (n.openTasks === 1 ? "1 Aufgabe" : `${n.openTasks} Aufgaben`) : null,
+              // Checkliste: offene Kästchen sind keine Aufgaben (stehen nicht unter „Aufgaben“).
+              n.checklist ? `Checkliste${n.openTasks > 0 ? ` · ${n.openTasks} offen` : ""}` : null,
+              !n.checklist && n.openTasks > 0 ? (n.openTasks === 1 ? "1 Aufgabe" : `${n.openTasks} Aufgaben`) : null,
               n.attachments > 0 ? (n.attachments === 1 ? "1 Anhang" : `${n.attachments} Anhänge`) : null,
             ].filter(Boolean);
             return (

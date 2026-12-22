@@ -129,7 +129,10 @@ Abo (nie Gesperrte) plant `planReminders` rein; Zeiten in Europe/Berlin über
   lässt.
 - **Rechte zum Zeitpunkt des Sendens:** Aufgaben kommen aus `listTasks`
   (`readableWhere`); in einen Ort ohne Leserecht verschoben = keine
-  Erinnerung. Erledigte und solche ohne Datum kommen gar nicht an.
+  Erinnerung. Erledigte und solche ohne Datum kommen gar nicht an, Kästchen
+  aus Notizen, die als Checkliste geführt werden, auch nicht (Filter in
+  `listTasks`, [aufgaben.md](aufgaben.md#checklisten)) — ebenso fehlen sie in
+  „Heute“ und den Zählern.
 - **Fälligkeit geändert:** Der Schlüssel enthält die Fälligkeit — die alte
   Erinnerung entfällt, die neue gilt.
 - **Ruhezeit** je Person (Standard 22:00–07:00, über Mitternacht; gleiche

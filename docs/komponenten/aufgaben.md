@@ -18,7 +18,14 @@ Index, der beim Speichern abgeglichen wird.
 - `backfill.ts`: Worker-Job `tasks.backfill` (eingeplant in
   `lib/maintenance/periodic.ts`: beim Start sofort, dann alle 6 Stunden)
   zieht alle Notizen ohne oder mit veraltetem `NoteTaskState` nach —
-  idempotent, Bestand also nicht in der SQL-Migration.
+  idempotent, Bestand also nicht in der SQL-Migration. Danach
+  `recheckDueDates`: jede Aufgabe mit Fälligkeit wird mit ihrem gemerkten
+  Bezug (`dueRef`) neu gelesen; weicht das Ergebnis ab (geänderte Regel in
+  `lib/dates`, z. B. „geklärt (16.12.)“ früher ein Jahr später), werden nur
+  `dueDate`/`dueTime`/`dueText` angepasst bzw. samt `dueRef` geleert
+  (`updateMany` nur, wenn Text und Bezug noch dieselben sind). Notiztext,
+  Versionen und Kalender-Merker bleiben; Fälligkeiten stammen ohnehin nur aus
+  dem Text. Ohne Regeländerung ändert der Lauf nichts.
 - `service.ts`: `listTasks`, `listOpenTasksOfRender` (offene Aufgaben für
   „Heute“ und die Übersicht, je Seitendarstellung einmal), `listOverviewTasks`, `setTaskDone`,
   `createTask`, `noteTasksByLine`, `listTaskTargetNotes`; `toTaskItems`
@@ -32,7 +39,8 @@ Index, der beim Speichern abgeglichen wird.
   Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
   gezählt in Kalendertagen.
 
-**Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend):
+**Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend; dazu
+`Note.checklist`, unten):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,
 `dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, `mentions`,
 `assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und
@@ -200,8 +208,10 @@ Abhaken/Anlegen EDITOR (VIEWER: `AccessDeniedError`). API-Keys: READ liest,
 WRITE schreibt (Minimum aus Scope und Nutzerrecht).
 
 **MCP** (`mcp/tools/tasks.ts`): `list_tasks` (Ort, Status, `mine`,
-`due_until`; Texte im `dataBlock`), `create_task`, `set_task_done` (beide nur
-mit Schreibrecht).
+`due_until`, `include_checklists`; Texte im `dataBlock`, Checklisten-Einträge
+mit `[checklist]`), `create_task`, `set_task_done` (beide nur mit
+Schreibrecht). Das Merkmal der Notiz lesen und setzen `list_notes`,
+`get_note`, `create_note`, `update_note` ([mcp.md](mcp.md)).
 
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
 Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
@@ -222,11 +232,63 @@ Alltagsweg: `tests/tasks/display.test.ts` (Zeitwort ausblenden),
 Rückgängig), `tests/db/archive.db.test.ts` (archiviert),
 `tests/misc/preferences.test.ts` (untere Leiste), `e2e/aufgabenweg.spec.ts`
 (Schnelleingabe, „+ Aufgabe“, Rückgängig, Zeilentext am Handy);
-Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen),
+Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen, `checklisten`),
 `tests/db/tasks-collection.db.test.ts` (nur Lesbares, Filter, ausgeblendet/
 archiviert, Sperren, Seiten, nach Projekt), `e2e/aufgaben-seite.spec.ts`
 (Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy:
-Leiste, eingeklappte Filter, Trefferfläche, Rückgängig).
+Leiste, eingeklappte Filter, Trefferfläche, Rückgängig); Checklisten:
+`tests/db/checklist.db.test.ts` (Schalter ohne Version mit Audit, Rechte
+VIEWER/Archiv, Filter in Listen, Sammelseite, Zähler, „Heute“,
+Erinnerungen, MCP, Hinweis, Abhaken/„+ Eintrag“, Export, Nachziehen
+falscher Fälligkeiten), `e2e/checkliste.spec.ts`.
+
+## Checklisten
+
+Wunsch einer Anwenderin (Dezember 2026): Von 296 offenen „Aufgaben“ hatten
+4 ein Datum, über drei Viertel stammten aus Packlisten und einem
+Forschungsstand — die echten gingen unter. Eine Notiz lässt sich deshalb
+**als Checkliste führen** (`Note.checklist`, Migration
+`20270101100000_note_checklist`, Standard false, Bestand unverändert).
+
+- **Wirkung:** Die Kästchen bleiben im Index (`Task`) und in der Notiz
+  abhakbar („+ Eintrag“, Archiv „Erledigt (n)“, `setTaskDone`,
+  `noteTasksByLine` wie bisher). Gefiltert wird an **einer** Stelle über die
+  Relation zur Notiz: `NOT_CHECKLIST` in `lib/tasks/service.ts` — in
+  `listTasks`/`listTasksWithIndex` (Standard `includeChecklists: false`,
+  mit `noteId` immer eingeschlossen), damit in Reiter, Übersicht
+  („Offene Aufgaben“, „Heute“), Zählern der Navigation, Erinnerungen/Push
+  und MCP; dazu Sammelseite (`listTaskCollection`) und Zähler der
+  Abschnittsleiste (`placeCounts`). Kein Löschen von Tasks, Umschalten ist
+  sofort in beide Richtungen wirksam.
+- **Schalter** (`setNoteChecklist` in `lib/content/notes.ts`, Server Action
+  `setNoteChecklistAction`): unter „Mehr“ → „Checkliste“ der gelesenen
+  Notiz mit kurzer Erklärung und Hilfelink, nur mit `canEdit` (EDITOR, nicht
+  im Archiv — `requireContentRole`). Eigenschaft, keine Inhaltsversion:
+  Version und `updatedAt` bleiben (`updatedAt` ist auch Bezug der
+  Zeit-Erkennung und Sortierung), AuditLog `note.checklist`, Ereignis
+  `note.updated` mit unveränderter Version (Listen laden neu, der Editor
+  ignoriert gleiche Versionen).
+- **Etikett** „Checkliste“ (`components/tasks/checklist-badge.tsx`) neben
+  dem Titel der Notiz und in der Notizliste des Orts; in der
+  Notizen-Ansicht „Checkliste · n offen“ statt „n Aufgaben“.
+- **Reiter „Aufgaben“ und Sammelseite:** ausgeblendet, darunter „n Einträge
+  aus Checklisten ausgeblendet. Einblenden“ (`?checklisten=1`, in der
+  Adresse wie die übrigen Filter; zählt nicht als einschränkender Filter).
+  Die Zeile steht außerhalb des eingeklappten Filterbereichs, also auch am
+  Handy sichtbar. Eingeblendete Einträge tragen „(Checkliste)“ hinter dem
+  Notiztitel. Entschieden gegen einen eingeklappten Bereich „Checklisten“
+  im Reiter: Gruppen nach Fälligkeit plus ein zweiter Listentyp wären
+  uneinheitlich mit der Sammelseite; ein Umschalter ist dort wie hier
+  derselbe.
+- **Hinweis „Packliste oder Sammlung?“** (nur Sammelseite, Grundansicht
+  offener Aufgaben, Checklisten ausgeblendet): Notizen mit mindestens
+  `CHECKLIST_HINT_MIN` (15) offenen Kästchen **ohne Datum**, höchstens
+  drei, mit Link; nur lesbare Orte. Nie automatisch umgestellt. Bewusst
+  nicht in der Notiz selbst: Dort stünde er ohne Möglichkeit zum Wegklicken
+  auch bei gewollt langen Aufgabenlisten dauerhaft; auf der Sammelseite
+  erscheint er genau dort, wo die Flut auffällt.
+- **Export/GitHub-Sicherung:** YAML-Kopf `checklist: true`, in `tasks.md`
+  eigener Abschnitt ([export.md](export.md)). Es gibt keinen Import.
 
 ## Sammelseite
 

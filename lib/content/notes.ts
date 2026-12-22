@@ -43,6 +43,8 @@ export const createNoteInput = z.object({
   topicId: id.nullish(),
   title,
   content: content.default(""),
+  /** Kästchen als Checkliste führen (nicht unter „Aufgaben“), siehe `setNoteChecklist`. */
+  checklist: z.boolean().optional(),
 });
 export type CreateNoteInput = z.input<typeof createNoteInput>;
 
@@ -71,7 +73,7 @@ export const NOTE_AUTOSAVE_COALESCE_MS = 10 * 60_000;
 /** Automatische Stände stellen die Indexierung so verzögert ein (gesammelt, Suche hinkt höchstens so lange nach). */
 export const NOTE_AUTOSAVE_INDEX_DELAY_MS = 20_000;
 
-export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "createdAt" | "updatedAt">;
+export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "checklist" | "createdAt" | "updatedAt">;
 
 export type NoteDetail = Note & {
   /** Wirksame Rolle des Akteurs am Ort der Notiz. */
@@ -107,7 +109,7 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
   return prisma.note.findMany({
     where: { projectId: place.projectId, topicId: place.topicId ?? null },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
+    select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
   });
 }
 
@@ -125,7 +127,7 @@ export async function listNotesAtPlaces(actor: Actor, places: ListPlaces): Promi
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       skip: places.skip,
       take: places.take,
-      select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
+      select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
     }),
     prisma.note.count({ where }),
   ]);
@@ -203,13 +205,14 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
         title: input.title,
         content: input.content,
         version: 1,
+        checklist: input.checklist ?? false,
         createdById: actor.userId,
         updatedById: actor.userId,
       },
     });
     await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
     await syncNoteReferences(tx, n.id, n.content);
-    await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
+    await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title, ...(n.checklist ? { checklist: true } : {}) } }, tx);
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
     await syncNoteTasks(tx, n);
     return n;
@@ -307,6 +310,28 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
   });
   if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
   return result;
+}
+
+/**
+ * Notiz als Checkliste führen oder wieder nicht (EDITOR, nicht im
+ * archivierten Projekt — lib/access). Eine Eigenschaft der Notiz, kein
+ * Inhalt: keine neue Version, `updatedAt` bleibt (er ist auch Bezug der
+ * Zeit-Erkennung und Sortierung „zuletzt geändert“). Der Aufgaben-Index
+ * bleibt, wie er ist — die Listen filtern über die Notiz (lib/tasks).
+ * AuditLog `note.checklist`; `note.updated` mit unveränderter Version lässt
+ * offene Aufgabenlisten neu laden (der Editor ignoriert gleiche Versionen).
+ */
+export async function setNoteChecklist(actor: Actor, noteId: string, checklist: boolean): Promise<{ note: Note; changed: boolean }> {
+  const value = z.boolean().parse(checklist);
+  const { note } = await requireNote(actor, noteId, "EDITOR");
+  if (note.checklist === value) return { note, changed: false };
+  const updated = await prisma.$transaction(async (tx) => {
+    const n = await tx.note.update({ where: { id: note.id }, data: { checklist: value, updatedAt: note.updatedAt } });
+    await audit({ actor, action: "note.checklist", ...auditBase(n), details: { title: n.title, checklist: value } }, tx);
+    await publish("note.updated", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
+    return n;
+  });
+  return { note: updated, changed: true };
 }
 
 export async function deleteNote(actor: Actor, noteId: string): Promise<void> {

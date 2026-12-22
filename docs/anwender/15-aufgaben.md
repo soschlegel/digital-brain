@@ -22,6 +22,8 @@ In den Aufgabenlisten steht die Fälligkeit als Datum neben der Aufgabe, zum Bei
 
 Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Ein „morgen“ von vorgestern ist also gestern gewesen, und die Aufgabe steht dann unter **Überfällig**. Die App erkennt nur eindeutige Angaben. „Morgens“, „Guten Morgen“ oder Vergangenes wie „letzten Montag“ werden nicht zur Fälligkeit. „Um 3 Uhr“ ohne „nachmittags“ ist mehrdeutig, dann gilt nur der Tag.
 
+Ein Datum ohne Jahr wie „am 12.3.“ meint den nächsten 12. März. Lag der Tag beim Schreiben aber höchstens ein Vierteljahr (90 Tage) zurück, ist er vorbei: „Rechnung vom 20.12.“, am 22.12. geschrieben, bekommt keine Fälligkeit, statt im nächsten Dezember fällig zu werden. Auch nach „Stand“, „geklärt“, „erledigt“ oder „abgeschlossen“ wird ein Datum nicht zur Fälligkeit („erledigt am 3.1.“), mit „bis“ davor schon („erledigt bis Freitag“). Willst du wirklich den Tag im nächsten Jahr, schreib das Jahr dazu: „am 20.12.2027“.
+
 ### Zuständig: @Name
 
 Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Wer zuständig ist, kann sich erinnern lassen (siehe [Erinnerungen](17-erinnerungen.md)).
@@ -62,6 +64,22 @@ Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die S
 Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
 
 Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und daneben steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
+
+## Checklisten: Kästchen, die keine Aufgaben sind
+
+Eine Packliste, eine Einkaufsliste für den Urlaub oder ein Forschungsstand mit vielen Punkten hat Kästchen, ist aber keine Liste von Dingen, die anstehen. Damit solche Punkte die echten Aufgaben nicht verdecken, führst du die Notiz als **Checkliste**:
+
+1. Öffne die Notiz.
+2. Tipp oben auf **Mehr**.
+3. Unter **Checkliste** tippst du auf **Als Checkliste führen**.
+
+Neben dem Titel steht dann **Checkliste**. Die Kästchen bleiben in der Notiz, wie sie sind: Du hakst sie dort ab, **+ Eintrag** und **Erledigt (n)** funktionieren wie immer. Sie erscheinen aber nicht mehr im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht, unter **Heute**, in den Zählern und in den Erinnerungen. Zurück geht es an derselben Stelle mit **Wieder als Aufgaben führen**. Am Text der Notiz ändert sich dabei nichts, es entsteht keine neue Version.
+
+Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz.
+
+Stammen auf der Seite **Aufgaben** viele offene Kästchen ohne Datum aus einer Notiz, weist die App darauf hin: **Packliste oder Sammlung?** mit einem Link auf die Notiz. Umstellen musst du selbst, die App stellt nie von allein um.
+
+Umstellen darf, wer die Notiz bearbeiten darf. In archivierten Projekten geht es nicht.
 
 ## Abhaken
 
@@ -132,4 +150,7 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit d
 - **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**). In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
+- **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).
+- **„Eine Aufgabe fehlt in der Liste.“** Steht sie in einer Notiz mit dem Etikett **Checkliste**? Dann ist sie ausgeblendet. **Einblenden** zeigt sie.
+- **„Ein Datum von neulich wurde nicht erkannt.“** Absicht: Ein Datum ohne Jahr, das beim Schreiben höchstens 90 Tage zurücklag, gilt als vergangen. Schreib das Jahr dazu, wenn du das nächste Jahr meinst.
 - **„Auf der Seite Aufgaben fehlt ein Projekt.“** Ausgeblendete und archivierte Projekte stehen dort erst nach **Einbeziehen** oder wenn du das Projekt bei **Projekt** wählst.

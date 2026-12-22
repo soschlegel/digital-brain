@@ -36,6 +36,8 @@ export function noteDocument(note: ExportNote, content: string): string {
     `author: ${yaml(note.author)}`,
     `last_edited_by: ${yaml(note.editor)}`,
     `version: ${yaml(note.version)}`,
+    // Nur wenn gesetzt: Exporte bisheriger Notizen bleiben Byte für Byte gleich (GitHub-Sicherung ohne Scheinänderungen).
+    ...(note.checklist ? ["checklist: true"] : []),
     "---",
     "",
   ].join("\n");
@@ -74,8 +76,12 @@ function dueLabel(t: { dueDate: Date | null; dueTime: string | null }): string {
 /** Aufgabenübersicht eines Orts; Notiz-Verweise relativ zu `tasksPath`. */
 export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
   const notes = new Map(place.notes.map((n) => [n.id, n]));
-  const open = place.tasks.filter((t) => !t.done);
-  const done = place.tasks.filter((t) => t.done);
+  // Kästchen aus Checklisten sind keine Aufgaben — eigener Abschnitt am Ende, wie in der App ausgeblendet.
+  const isChecklist = (t: ExportPlace["tasks"][number]) => notes.get(t.noteId)?.checklist ?? false;
+  const tasks = place.tasks.filter((t) => !isChecklist(t));
+  const checklist = place.tasks.filter(isChecklist);
+  const open = tasks.filter((t) => !t.done);
+  const done = tasks.filter((t) => t.done);
   const line = (t: ExportPlace["tasks"][number]) => {
     const note = notes.get(t.noteId);
     const from = note ? ` · aus [${mdText(note.title)}](${relativeHref(tasksPath, note.path)})` : "";
@@ -94,6 +100,7 @@ export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
     "",
     ...(done.length ? done.map(line) : ["Keine."]),
     "",
+    ...(checklist.length ? [`## Aus Checklisten (${checklist.length})`, "", ...checklist.map(line), ""] : []),
   ].join("\n");
 }
 

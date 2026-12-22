@@ -15,8 +15,9 @@ durchsuchbar.
   Indexstatus mit „Neu indexieren“, Verschieben — Ziel: alle Orte mit
   EDITOR-Recht, auch in anderen Projekten; beim Projektwechsel Rückfrage
   mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
-  ([projekte-topics.md](projekte-topics.md#verschieben)) —, Löschen mit Rückfrage), darunter
-  Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  ([projekte-topics.md](projekte-topics.md#verschieben)) —, „Checkliste“
+  (Schalter, nur mit Schreibrecht, [aufgaben.md](aufgaben.md#checklisten)), Löschen mit Rückfrage), darunter
+  Titel (bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
   kleines Abzeichen neben den Knöpfen (`IndexHint`; am Handy nur bei
   `FAILED`). Erkannte Termine als eine aufklappbare Zeile
   ([kalender.md](kalender.md)). **Am Handy** (< 640 px) beginnt der Text
@@ -341,6 +342,10 @@ der Teilen-Seite. Tests: `e2e/bilder-app.spec.ts`.
 
 **Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
 `20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
+`Note.checklist` (Migration `20270101100000_note_checklist`, Standard false):
+Eigenschaft der Notiz, keine Inhaltsversion — `setNoteChecklist` ändert weder
+Version noch `updatedAt`, schreibt `note.checklist` ins AuditLog
+([aufgaben.md](aufgaben.md#checklisten)).
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
 Speichern in derselben Transaktion gepflegt; [verweise.md](verweise.md)).
 

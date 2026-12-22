@@ -25,6 +25,7 @@ export const HELP_LINKS = {
   links: "/hilfe/notizen#links-sammeln",
   aufgaben: "/hilfe/aufgaben",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
+  checkliste: "/hilfe/aufgaben#checklisten-kaestchen-die-keine-aufgaben-sind",
   erinnerungen: "/hilfe/erinnerungen",
   heute: "/hilfe/erinnerungen#heute-auf-der-uebersicht",
   termine: "/hilfe/termine-und-kalender",

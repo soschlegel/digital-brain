@@ -207,6 +207,46 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         </p>
       )}
 
+      {(data.checklistHidden > 0 || filter.checklists) && (
+        // Außerhalb der Filter: auch am Handy (Filter eingeklappt) sichtbar, was fehlt.
+        <p className="text-sm text-muted" data-testid="tasks-checklists">
+          {filter.checklists ? (
+            <>
+              Mit Einträgen aus Checklisten.{" "}
+              <Link href={taskFilterHref(shown, { checklists: false })} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+                Checklisten ausblenden
+              </Link>
+            </>
+          ) : (
+            <>
+              {data.checklistHidden === 1 ? "1 Eintrag aus Checklisten" : `${data.checklistHidden} Einträge aus Checklisten`} ausgeblendet.{" "}
+              <Link href={taskFilterHref(shown, { checklists: true })} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+                Einblenden
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
+      {data.checklistCandidates.length > 0 && (
+        <div className="max-w-2xl rounded-lg border border-line bg-surface px-4 py-3 text-sm" role="note" data-testid="tasks-checklist-hint">
+          <p>
+            <span className="font-medium">Packliste oder Sammlung?</span> Viele offene Kästchen ohne Datum stammen aus{" "}
+            {data.checklistCandidates.map((c, i) => (
+              <span key={c.noteId}>
+                {i > 0 && (i === data.checklistCandidates.length - 1 ? " und " : ", ")}
+                <Link href={c.href} className="link" data-testid="tasks-checklist-hint-note">
+                  {c.title}
+                </Link>{" "}
+                ({c.open})
+              </span>
+            ))}
+            . Sind das keine Aufgaben, sondern eine Checkliste, stell die Notiz unter <strong>Mehr → Checkliste</strong> um — die Kästchen bleiben dort
+            abhakbar und stehen nicht mehr hier.
+          </p>
+        </div>
+      )}
+
       {data.total === 0 ? (
         <div className="card flex max-w-xl flex-col gap-2" data-testid="tasks-empty">
           {hasNarrowingFilter(filter) ? (

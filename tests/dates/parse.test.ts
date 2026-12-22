@@ -58,7 +58,10 @@ const CASES: Array<[string, Expect, Date?]> = [
   ["12.03.2027 Vertrag", "2027-03-12"],
   ["Termin 12.3.27", "2027-03-12"],
   ["1.12. Abgabe", "2026-12-01"],
-  ["24.11. vorbei", "2027-11-24"],
+  // gestern ohne Jahr: kürzlich vergangen, nicht in einem Jahr (Wunsch „Vergangenes nicht ins nächste Jahr“)
+  ["24.11. vorbei", null],
+  ["am 1.9. Gespräch", null],
+  ["am 25.8. Treffen", "2027-08-25"],
   ["12.03.2020 alt", null],
   ["31.2. gibt es nicht", null],
   ["29.2. Schalttag", "2028-02-29"],
@@ -179,6 +182,63 @@ describe("Zeit-Erkennung: Tabelle", () => {
       if (expected.approximate !== undefined) expect(h!.approximate).toBe(expected.approximate);
     });
   }
+});
+
+describe("Zeit-Erkennung: Vergangenes ohne Jahr rollt nicht ins nächste Jahr", () => {
+  /** Mitte Dezember 2026, wie in den gemeldeten Notizen. */
+  const DEC18 = new Date("2026-12-18T10:00:00Z");
+  const DEC22 = new Date("2026-12-22T10:00:00Z");
+  const first = (text: string, ref: Date) => findFirstDate(text, { reference: ref })?.date ?? null;
+
+  it("„geklärt (16.12.)“ in der Projekt-Übersicht → kein Termin", () => {
+    expect(first("- Lieferant geklärt (16.12.)", DEC18)).toBeNull();
+    expect(findDates("## Projekt-Übersicht\n\n- Lieferant geklärt (16.12.)\n- Angebot liegt vor", { reference: DEC18 })).toEqual([]);
+    // Auch ohne das Signalwort: zwei Tage zurück ist vergangen.
+    expect(first("Lieferant (16.12.)", DEC18)).toBeNull();
+  });
+
+  it("„Stand vom 2.12.“ in Erkenntnisse → kein Termin", () => {
+    expect(first("Stand vom 2.12.", DEC22)).toBeNull();
+    expect(first("Stand: 2.12.", DEC22)).toBeNull();
+    expect(findDates("# Erkenntnisse\n\nStand vom 2.12.\n\nWir wissen jetzt mehr.", { reference: DEC22 })).toEqual([]);
+  });
+
+  it("Vergangenheits-Signale direkt davor; als Frist bleibt es erkannt", () => {
+    expect(first("erledigt am 3.1.", new Date("2026-11-25T10:00:00Z"))).toBeNull();
+    expect(first("abgeschlossen Freitag", WED)).toBeNull();
+    expect(first("erledigt bis Freitag", WED)).toBe("2026-11-27");
+    expect(first("seit 1.12. krank", DEC22)).toBeNull();
+    expect(first("war am 20.12. beim Arzt", DEC22)).toBeNull();
+  });
+
+  it("„am 12.3.“ in einer Aufgabe meint weiter den nächsten 12. März", () => {
+    expect(first("- [ ] Steuer abgeben am 12.3.", DEC22)).toBe("2027-03-12");
+    expect(first("Steuer am 12. März", DEC22)).toBe("2027-03-12");
+  });
+
+  it("Jahreswechsel: Notiz vom 28.12. mit „am 3.1.“ → nächstes Jahr", () => {
+    expect(first("am 3.1. Zahnarzt", new Date("2026-12-28T10:00:00Z"))).toBe("2027-01-03");
+  });
+
+  it("Jahreswechsel: Notiz vom 3.1. mit „Stand vom 28.12.“ → kein Termin", () => {
+    expect(first("Stand vom 28.12.", new Date("2027-01-03T10:00:00Z"))).toBeNull();
+    expect(first("28.12. Weihnachtsbesuch", new Date("2027-01-03T10:00:00Z"))).toBeNull();
+  });
+
+  it("gestern ohne Jahr ist auch in einer Aufgabenzeile keine Fälligkeit in einem Jahr", () => {
+    expect(first("- [ ] Rechnung vom 21.12. bezahlen", DEC22)).toBeNull();
+  });
+
+  it("die Grenze liegt bei 90 Tagen vor dem Bezugstag", () => {
+    // 22.12. − 90 Tage = 23.9.
+    expect(first("am 23.9.", DEC22)).toBeNull();
+    expect(first("am 22.9.", DEC22)).toBe("2027-09-22");
+  });
+
+  it("mit Jahr bleibt es wie bisher: ausdrücklich vergangen → nichts", () => {
+    expect(first("16.12.2026", DEC18)).toBeNull();
+    expect(first("16.12.2027", DEC18)).toBe("2027-12-16");
+  });
 });
 
 describe("Zeit-Erkennung: mehrere Treffer, Positionen", () => {

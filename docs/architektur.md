@@ -283,7 +283,9 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   `expiresAt` (10 min), `usedAt`): einmalige Upload-Adresse für
   Binärdateien per MCP ([komponenten/mcp.md](komponenten/mcp.md#binärdateien)).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
-  - **Note** (Markdown) + **NoteVersion** (`autosave`: automatische Stände
+  - **Note** (Markdown; `checklist`: Kästchen als Checkliste statt Aufgaben,
+    [komponenten/aufgaben.md](komponenten/aufgaben.md#checklisten)) +
+    **NoteVersion** (`autosave`: automatische Stände
     des Editors werden zusammengefasst) + **NoteReference** (interne
     Verweise des aktuellen Stands: `noteId` mit Kaskade, `targetType`
     `NOTE|FILE|BOOKMARK|DIAGRAM`, `targetId` ohne Fremdschlüssel — für
