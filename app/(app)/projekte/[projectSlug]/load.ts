@@ -42,6 +42,6 @@ export async function loadProjectContent(projectSlug: string) {
 
 /** Inhalte eines Topics: mindestens VIEWER (sonst wäre das Topic unsichtbar). */
 export async function loadTopicContent(projectSlug: string, topicSlug: string) {
-  const { actor, view, topic, role } = await loadTopic(projectSlug, topicSlug);
-  return { actor, project: view.project, topic, role, view };
+  const { actor, view, topic, role, canManage } = await loadTopic(projectSlug, topicSlug);
+  return { actor, project: view.project, topic, role, view, canManage };
 }

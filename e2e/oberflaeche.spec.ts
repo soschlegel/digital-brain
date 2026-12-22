@@ -194,6 +194,9 @@ test.describe("Handy", () => {
     // Navigation: Projekt aufklappen, Topic antippen
     await open.tap();
     const entry = drawer.getByTestId("sidebar-project").filter({ hasText: name });
+    // Kein Auge und keine Nadel am Eintrag (ein Fehltipp blendete aus); beides steht im Projektkopf.
+    await expect(entry.getByTestId("hide-toggle")).toHaveCount(0);
+    await expect(entry.getByTestId("pin-toggle")).toHaveCount(0);
     await entry.getByTestId("sidebar-expand").tap();
     await entry.getByRole("link", { name: "Unterwegs" }).tap();
     await expect(page.getByTestId("topic-title")).toHaveText("Unterwegs");
@@ -203,5 +206,21 @@ test.describe("Handy", () => {
     await page.getByTestId("bottom-nav-new").tap();
     await expect(page).toHaveURL(/\/\?schnellnotiz=1$/);
     await expect(page.locator("#quick-note-content")).toBeFocused();
+  });
+
+  test("Ausblenden im Projektkopf: Meldung mit „Rückgängig“", async ({ page }) => {
+    const name = `Ausblenden ${uid()}`;
+    await loginAsAdmin(page);
+    await createProject(page, name);
+    await page.getByTestId("project-hide").tap();
+    const toast = page.getByTestId("toast");
+    await expect(toast).toContainText(`„${name}“ ausgeblendet`);
+    await expect(page.getByTestId("toast-region")).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "true");
+    await toast.getByTestId("toast-action").tap();
+    await expect(toast).toContainText("wieder eingeblendet");
+    await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("drawer-open").tap();
+    await expect(page.getByTestId("drawer").getByTestId("sidebar-project").filter({ hasText: name })).toBeVisible();
   });
 });

@@ -17,6 +17,8 @@ export type ContentCtx = {
   project: Project;
   topic: Topic | null;
   role: MemberRole;
+  /** Verwalter eines archivierten Projekts (nur fürs Etikett der Rolle, components/role-tag.tsx). */
+  archivedManager: boolean;
   canEdit: boolean;
   place: ContentPlace;
   /**
@@ -34,12 +36,13 @@ function lazyMoveChoices(actor: Actor): ContentCtx["moveChoices"] {
 }
 
 export async function projectContentCtx(projectSlug: string): Promise<ContentCtx> {
-  const { actor, project, role } = await loadProjectContent(projectSlug);
+  const { actor, project, role, view } = await loadProjectContent(projectSlug);
   return {
     actor,
     project,
     topic: null,
     role,
+    archivedManager: view.archived && view.canManage,
     canEdit: atLeast(role, "EDITOR"),
     place: { projectSlug: project.slug },
     moveChoices: lazyMoveChoices(actor),
@@ -47,12 +50,13 @@ export async function projectContentCtx(projectSlug: string): Promise<ContentCtx
 }
 
 export async function topicContentCtx(projectSlug: string, topicSlug: string): Promise<ContentCtx> {
-  const { actor, project, topic, role } = await loadTopicContent(projectSlug, topicSlug);
+  const { actor, project, topic, role, view, canManage } = await loadTopicContent(projectSlug, topicSlug);
   return {
     actor,
     project,
     topic,
     role,
+    archivedManager: view.archived && canManage,
     canEdit: atLeast(role, "EDITOR"),
     place: { projectSlug: project.slug, topicSlug: topic.slug },
     moveChoices: lazyMoveChoices(actor),

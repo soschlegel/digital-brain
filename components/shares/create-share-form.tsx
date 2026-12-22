@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { SubmitButton } from "@/components/action-form";
 import type { ActionState } from "@/lib/action";
 
+import { useCreatedShare } from "./created-share";
 import { ShareAddress } from "./share-address";
 
 /**
  * Öffentlichen Link anlegen: Gültigkeit (Vorgabe 7 Tage), optional Passwort.
- * Den fertigen Link zeigt das Formular mit `ShareAddress` (Kopieren, Teilen,
- * QR-Code); später findet der Ersteller ihn unter „Freigaben“ wieder.
+ * Den fertigen Link zeigt das Formular hervorgehoben mit `ShareAddress`
+ * (Kopieren, Teilen, QR-Code) und klappt sich danach ein — „Weiteren Link
+ * anlegen“ öffnet es wieder. Später findet der Ersteller den Link unter
+ * „Freigaben“ wieder.
  */
 export function CreateShareForm({ action, baseUrl, title }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; baseUrl: string | null; title?: string }) {
   const [state, formAction] = useActionState(action, { ok: false });
@@ -21,12 +24,21 @@ export function CreateShareForm({ action, baseUrl, title }: { action: (s: Action
   // Nach jedem Anlegen gilt wieder die Vorgabe 7 Tage — schon beim Rendern
   // nachgeführt, passend zum neu aufgebauten Formular (key).
   const [resetFor, setResetFor] = useState(state.seq);
+  // Nach dem Anlegen eingeklappt: Die Seite zeigt dann nur die neue Adresse.
+  const [formOpen, setFormOpen] = useState(true);
   if (state.ok && state.seq !== resetFor) {
     setResetFor(state.seq);
     setValidity("7");
+    setFormOpen(false);
   }
 
   const path = state.ok && state.secret ? state.secret : null;
+  // Die Liste „Aktive Links“ darunter soll dieselbe Adresse nicht noch einmal zeigen.
+  const created = useCreatedShare();
+  const announce = created.set;
+  useEffect(() => {
+    if (path) announce(path);
+  }, [path, announce]);
   const [minDate] = useState(() => new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10));
 
   return (
@@ -35,7 +47,7 @@ export function CreateShareForm({ action, baseUrl, title }: { action: (s: Action
         <div className="rounded-md border border-accent-500 bg-accent-50 p-3" role="status" data-testid="share-created">
           <p className="mb-2 text-sm font-medium">{state.message} Die Adresse:</p>
           {/* Neuer Schlüssel je Link: „Kopiert“ und der offene QR-Code gehören zum alten. */}
-          <ShareAddress key={state.seq} path={path} baseUrl={baseUrl} title={title} />
+          <ShareAddress key={state.seq} path={path} baseUrl={baseUrl} title={title} primary />
           <p className="mt-2 text-xs text-muted">
             Wer diese Adresse hat, kann den Inhalt lesen. Du findest sie später unter{" "}
             <Link href="/freigaben" className="link">
@@ -46,8 +58,14 @@ export function CreateShareForm({ action, baseUrl, title }: { action: (s: Action
         </div>
       )}
 
+      {!formOpen && (
+        <button type="button" className="btn w-fit" onClick={() => setFormOpen(true)} data-testid="share-create-another">
+          Weiteren Link anlegen
+        </button>
+      )}
+
       {/* Neuer Schlüssel nach jedem Anlegen: Formular frisch (Passwort leer, Vorgabe 7 Tage). */}
-      <form key={state.ok ? state.seq : 0} ref={ref} action={formAction} className="flex flex-col gap-3" data-testid="share-create-form">
+      <form key={state.ok ? state.seq : 0} ref={ref} action={formAction} className={`${formOpen ? "flex" : "hidden"} flex-col gap-3`} data-testid="share-create-form">
         <div>
           <label className="label" htmlFor="share-validity">
             Gültig

@@ -115,7 +115,7 @@ Wird die Notiz währenddessen woanders geändert, zum Beispiel von einer Kollegi
 
 ## Versionen
 
-Digital Brain hebt frühere Stände deiner Notiz auf. Über den Knopf **Versionen** auf der Notiz siehst du die Liste. Mit einem Klick auf einen Eintrag siehst du den alten Text. Mit **Diese Version wiederherstellen** machst du daraus eine neue Version. Die jüngere Fassung bleibt dabei erhalten, nichts geht verloren.
+Digital Brain hebt frühere Stände deiner Notiz auf. Über den Knopf **Versionen** auf der Notiz siehst du die Liste (am Handy unter **Mehr** → **Alle Versionen**). Mit einem Klick auf einen Eintrag siehst du den alten Text. Mit **Diese Version wiederherstellen** machst du daraus eine neue Version. Die jüngere Fassung bleibt dabei erhalten, nichts geht verloren.
 
 Damit die Liste nicht überläuft, fasst die App automatische Stände zusammen: Speichert der Editor innerhalb von zehn Minuten mehrmals von selbst, entsteht daraus eine einzige Version. Sie ist in der Liste mit **automatisch** markiert. Feste Versionen, also nach **Speichern**, bleiben einzeln erhalten.
 
@@ -192,7 +192,7 @@ Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Proje
 
 ## Findet die Suche meine Notiz?
 
-Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler**. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
+Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler** (am Handy nur **Fehler**). Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Tipps für gute Notizen
 

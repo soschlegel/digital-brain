@@ -17,6 +17,7 @@ import { createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateB
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
@@ -164,8 +165,10 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
+  const savedLine = `gespeichert ${formatDateTime(b.createdAt)} von ${who(b.createdBy)}${b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}`;
   return (
-    <article className="flex min-w-0 flex-col gap-4">
+    // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf (steht unter „Mehr“).
+    <article className="flex min-w-0 flex-col gap-4" data-compact-head>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={listHref} className="link text-sm">
@@ -173,7 +176,18 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           </Link>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <IndexHint status={status} />
-            <ContentMoreMenu status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="BOOKMARK"
+              sourceId={b.id}
+              canEdit={b.canEdit}
+              details={
+                <>
+                  <RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />
+                  <p>{savedLine}</p>
+                </>
+              }
+            >
               {b.canEdit && hasMoveTarget(moveChoices, b) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -204,9 +218,8 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
           {b.title}
         </h2>
-        <p className="text-xs text-muted" data-testid="bookmark-meta">
-          gespeichert {formatDateTime(b.createdAt)} von {who(b.createdBy)}
-          {b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}
+        <p className="text-xs text-muted max-sm:hidden" data-testid="bookmark-meta">
+          {savedLine}
         </p>
         <div className="mt-1 empty:hidden">
           <PublicShareBadge badge={shareBadge} kind="BOOKMARK" id={b.id} />

@@ -36,7 +36,12 @@ und Löschen erlaubt sind. Auf den
 Topic-Zeilen steht es nur, wenn die Topic-Rolle von der Projektrolle
 abweicht. Die Zeilen unter `/projekte` tragen
 die kompakte Form (`compact`: „Rolle: Verwalten“, `NONE` = „einzelne
-Topics“). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
+Topics“). **Am Handy auf Detailseiten** (Notiz, Link, Datei, Grafik:
+Element mit `data-compact-head` unter dem Layout, Gruppe `group/place`)
+blenden Projekt- und Topic-Kopf das Rollen-Etikett und am Projekt
+Anheften/Ausblenden aus (`COMPACT_HIDE`, reines CSS über `:has`, kein
+Flackern); die Rolle steht dort unter „Mehr“ (`ContentCtx.archivedManager`
+für das Etikett). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
 stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
 `<details>`, geht ohne JavaScript); ohne vorhandene Einträge offen. Nach
 einer Fehlermeldung bleibt es offen — der Anfangszustand gilt nur beim
@@ -211,7 +216,10 @@ sich nichts.
   „ausgeblendet“, nachrangig), Schnellwechsler (gekennzeichnet,
   nachrangig), Ortswahl (hinter „Alle zeigen“).
 - **Bedienung:** „Ausblenden“ im Projektkopf (`HideButton`), Auge am
-  Eintrag der Seitenleiste (`HideToggle`), „Einblenden“ in der
+  Eintrag der Seitenleiste (`HideToggle`, nicht in der Handy-Schublade —
+  dort lag es direkt neben dem Pfeil zum Aufklappen). Nach dem Ausblenden
+  meldet `toggleProjectHidden` „‚Name‘ ausgeblendet · Rückgängig“
+  ([oberflaeche.md](oberflaeche.md#meldungen)); „Einblenden“ in der
   Projektliste und unter Einstellungen → Navigation („Ausgeblendete
   Projekte“, `listHiddenProjects`, Formular ohne JavaScript).
 

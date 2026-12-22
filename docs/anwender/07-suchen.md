@@ -67,7 +67,7 @@ Auf der Seite **Suche** kannst du die Treffer eingrenzen:
 
 Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 
-Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md#ausblenden) hast, findet die Suche weiterhin. Sie tragen den Hinweis **ausgeblendet** und stehen hinten.
+Am Handy stecken die Filter hinter dem Knopf **Filter** unter dem Suchfeld, damit die Treffer gleich darunter beginnen. Ein Tipp klappt sie auf. Hast du etwas eingegrenzt, zeigt der Knopf die Zahl der Filter, und daneben steht kurz, welche es sind (zum Beispiel „ohne Archiv · Notizen“).
 
 Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md#ausblenden) hast, findet die Suche weiterhin. Sie tragen den Hinweis **ausgeblendet** und stehen hinten.
 
@@ -93,7 +93,7 @@ Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den
 
 ## Typische Stolpersteine
 
-- **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz im Menü **Mehr** bei **Suchindex** (solange sie wartet, steht der Hinweis auch neben den Knöpfen). Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
+- **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz im Menü **Mehr** bei **Suchindex** (solange sie wartet, steht der Hinweis am Computer auch neben den Knöpfen). Steht dort **wartet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
 - **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht indexierbar**).
 - **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.
 - **„Die Webseite hinter einem Link wird nicht gefunden.“** Ohne eingeschalteten Abruf kennt die App nur Titel, Beschreibung und Adresse eines Links. Mit Abruf schau auf der Seite des Links unter **Zielseite**, ob er geklappt hat (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Wichtige Stichworte in der Beschreibung helfen immer.

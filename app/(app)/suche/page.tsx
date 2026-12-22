@@ -5,6 +5,7 @@ import { ProjectTile } from "@/components/shell/project-color";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 
 import { HelpLink } from "@/components/HelpLink";
+import { SearchFilters } from "@/components/search/search-filters";
 import { SearchPlaceFilter } from "@/components/search/search-place-filter";
 import { listVisibleProjects } from "@/lib/access";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
@@ -18,6 +19,7 @@ import { effectiveLlmMany } from "@/lib/llm/placement";
 import { endpointFor } from "@/lib/llm/rules";
 import { isSummaryHeading } from "@/lib/llm/summary-index";
 import { headingAnchor } from "@/lib/content/heading-anchor";
+import { activeSearchFilters } from "@/lib/rag/filter-summary";
 import { groupHits, highlightParts, isMarkdownSource, readableExcerpt } from "@/lib/rag/excerpt";
 import { queryTokens } from "@/lib/rag/query";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
@@ -123,6 +125,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     for (const t of v.topics) names.set(t.id, t.name);
   }
 
+  // Gesetzte Filter als Kurztext (am Handy neben dem eingeklappten Knopf „Filter“).
+  const activeFilters = activeSearchFilters({
+    project: projectId ? (names.get(projectId) ?? "Projekt") : null,
+    topic: topicId ? (names.get(topicId) ?? "Topic") : null,
+    includeArchive,
+    types: selectedTypes.map((t) => TYPE_LABEL[t] ?? t),
+  });
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -150,7 +160,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             Suchen
           </button>
         </div>
-        <div className="flex flex-wrap items-end gap-3 text-sm">
+        <SearchFilters active={activeFilters}>
           <SearchPlaceFilter
             projects={choices}
             value={sp.topic ? sp.topic : sp.projekt ? `p:${sp.projekt}` : ""}
@@ -209,7 +219,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </label>
             ))}
           </fieldset>
-        </div>
+        </SearchFilters>
       </form>
 
       {error && (

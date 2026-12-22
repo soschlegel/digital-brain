@@ -20,7 +20,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Ort, auch in ein anderes Projekt ([projekte-topics.md](projekte-topics.md#verschieben));
   gleicher Name im Zielordner → abgelehnt; die Ablage nach SHA-256 kennt
   keinen Ort, Inhalt und Versionen bleiben unberührt —, Löschen). Wartet der Index oder ist er
-  fehlgeschlagen, steht daneben der Hinweis `IndexHint`. Darunter
+  fehlgeschlagen, steht daneben der Hinweis `IndexHint` (am Handy nur bei
+  einem Fehler). Am Handy fehlt das Rollen-Etikett im Orts-Kopf
+  (`data-compact-head`), es steht unter „Mehr“; die Zeile mit Größe,
+  Version und Typ bleibt sichtbar. Darunter
   Versionen (jede herunterladbar, mit Vorschau über „Ansehen“ →
   `?version=N`, Hinweis „Du siehst Version N“ mit Weg zurück).
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei

@@ -13,6 +13,7 @@ import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
+import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
 import { fileHref, folderHref } from "@/lib/content/links";
@@ -267,7 +268,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
     : { id: file.id, name: file.name, mimeType: file.mimeType, size: file.size, version: file.version };
 
   return (
-    <article className="flex flex-col gap-4">
+    // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf (steht unter „Mehr“).
+    <article className="flex flex-col gap-4" data-compact-head>
       {/* Wie Notiz und Link: Knöpfe oben, darunter Titel und Stand, dann gleich
           die Vorschau. Umbenennen, Verschieben, Löschen und der Suchindex
           liegen im Menü „Mehr“, „Neue Version“ klappt das Hochladen auf. */}
@@ -307,7 +309,13 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </section>
               </MenuDetails>
             )}
-            <ContentMoreMenu status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="FILE"
+              sourceId={file.id}
+              canEdit={file.canEdit}
+              details={<RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />}
+            >
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">

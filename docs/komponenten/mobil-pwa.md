@@ -34,7 +34,7 @@ Notizen ist nicht eigens begrenzt.
   öffnet den Schnellwechsler als Vollbild ([rag-suche.md](rag-suche.md#schnellwechsler);
   ohne JavaScript ein Link auf `/suche`). Einstellungen zeigen schmal
   erst die gruppierte Liste, dann die Seite mit „← Einstellungen“
-  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum): ein modaler
+  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum ohne Nadel und Auge — Anheften und Ausblenden stehen im Projektkopf): ein modaler
   `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
   `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
   schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt
@@ -284,7 +284,9 @@ Offline-Seite, nach dem Abmelden nur statische Dateien im Cache;
 Teilen-Ziel ohne Sitzung speichert nichts, mit Sitzung erst nach
 Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
 Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
-Kopf-Suchfeld, Text auf dem ersten Bildschirm, Menü „Mehr“ im Fenster).
+Kopf-Suchfeld, Text in der oberen Bildschirmhälfte ohne Rollen-Etikett,
+Stand und „Versionen“ im Kopf, diese stattdessen unter „Mehr“, Menü „Mehr“
+im Fenster).
 
 `e2e/bilder-app.spec.ts`: Manifest mit `launch_handler`; Einstellungen →
 App (Anleitung, nachgebildetes `beforeinstallprompt`, nachgebildetes

@@ -73,13 +73,15 @@ Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
-Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
+Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**). Am Handy fehlt das Etikett, solange du eine einzelne Notiz, einen Link, eine Datei oder eine Grafik ansiehst, damit der Inhalt höher beginnt. Bei Notizen, Links und Dateien steht die Rolle dann unter **Mehr**.
 
-Im Kopf des Projekts steht außerdem **Anheften**. Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
+Im Kopf des Projekts steht außerdem **Anheften** (am Handy nicht, während du einen einzelnen Inhalt ansiehst). Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
 
 ## Ausblenden
 
-Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder in der Seitenleiste auf das Auge neben dem Projekt (am Computer erscheint es, wenn du mit der Maus darauf zeigst). Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf im Kopf des Projekts. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+
+Unten erscheint danach für ein paar Sekunden die Meldung **„Name“ ausgeblendet** mit **Rückgängig**. Hast du dich vertippt, holst du das Projekt damit sofort zurück.
 
 Ein ausgeblendetes Projekt
 

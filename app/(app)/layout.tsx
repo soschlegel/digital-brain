@@ -15,6 +15,7 @@ import { QuickSwitcher } from "@/components/shell/quick-switcher";
 import { Sidebar, type ShellNavItem } from "@/components/shell/sidebar";
 import { ThemeSync } from "@/components/shell/theme-sync";
 import { VisitTracker } from "@/components/shell/visit-tracker";
+import { ToastHost } from "@/components/ui/toast";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
@@ -180,6 +181,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}
       <LightboxHost />
       <SameWindowLinks />
+      {/* Kurze Meldungen mit „Rückgängig“ (components/ui/toast.tsx). */}
+      <ToastHost />
     </div>
   );
 }

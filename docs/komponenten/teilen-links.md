@@ -210,7 +210,13 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser
   es kann) „Teilen …“ und „QR-Code“ samt Hinweis, dass sie unter
-  „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen.
+  „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen. Nach dem
+  Anlegen klappt das Formular ein („Weiteren Link anlegen“ öffnet es
+  frisch), die neue Adresse steht einmal hervorgehoben (`ShareAddress
+  primary`). Die Liste darunter zeigt bei genau diesem Link nur „Gerade
+  angelegt — die Adresse steht oben.“ (`CreatedShareProvider` in
+  `components/shares/created-share.tsx` umschließt Formular und Liste;
+  ohne ihn — Freigaben, Mitglieder — unverändert).
 - **Gemeinsame Komponente** `components/shares/share-address.tsx`
   (`ShareAddress`, `ShareAddressMissing`) für das Anlegen und alle Listen:
   Adresse, „Kopieren“, „Teilen …“, „QR-Code“ (Knopf mit `aria-expanded`,
