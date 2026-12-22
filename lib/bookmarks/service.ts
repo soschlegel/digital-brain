@@ -30,6 +30,7 @@ import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
+import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
@@ -253,11 +254,16 @@ function queryFilter(q: string) {
  * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
  * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
  */
-export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string; tags?: readonly string[] } = {}): Promise<PlacesPage<BookmarkSummary>> {
+export async function listBookmarksAtPlaces(
+  actor: Actor,
+  places: ListPlaces,
+  opts: { query?: string; tags?: readonly string[]; inbox?: InboxStatus } = {},
+): Promise<PlacesPage<BookmarkSummary>> {
   const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
   if (places.topicIds.length === 0) return { items: [], total: 0 };
   // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...((await taggedIdsWhere("BOOKMARK", opts.tags)) ?? {}) };
+  const ids = andIds(await taggedIdsWhere("BOOKMARK", opts.tags), await inboxIdsWhere("link", places.projectId, places.topicIds, opts.inbox));
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...ids };
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.bookmark.count({ where }),
@@ -453,7 +459,11 @@ export async function moveBookmark(
   const to = planned;
   const moved = await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "bookmark", bookmark.id, from, opts);
-    const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
+    // Anderer Ort = einsortiert: der Gesichtet-Vermerk des Eingangs verfällt (lib/inbox).
+    const b = await tx.bookmark.update({
+      where: { id: bookmark.id },
+      data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId, inboxReviewedAt: null, inboxReviewedById: null },
+    });
     await moveIndex("BOOKMARK", bookmark.id, to, tx);
     // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
     await endPublicSharesOnMove(tx, "BOOKMARK", bookmark.id, actor);

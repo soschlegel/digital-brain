@@ -9,6 +9,7 @@ import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
+import { InboxFilter, InboxMenuSection, InboxNewBadge, wantsInboxNew } from "@/components/inbox/inbox-parts";
 import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
@@ -16,6 +17,7 @@ import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
+import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
@@ -74,7 +76,7 @@ function Breadcrumbs({ ctx, folder }: { ctx: ContentCtx; folder: string }) {
   );
 }
 
-type FolderParams = { ordner?: string | string[]; basis?: string | string[]; neu?: string | string[] };
+type FolderParams = { ordner?: string | string[]; basis?: string | string[]; neu?: string | string[]; eingang?: string | string[] };
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
@@ -95,8 +97,14 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
     if (err instanceof ValidationError) notFound();
     throw err;
   }
-  const { files, folders } = await listFiles(ctx.actor, { ...placeOf(ctx), folder });
-  const subfolders = childFolders(folders, folder);
+  // Eingang (lib/inbox): Mit „Neu“ alle neuen Dateien des Orts aus allen Ordnern (flach, Ordner dabei) —
+  // durchsehen soll man nicht ordnerweise müssen. Hilfsdateien (Anhänge, Aufnahmen mit Notiz) zählen nie.
+  const inbox = await inboxSummaryAt(ctx.actor, placeOf(ctx));
+  const showingNew = inbox !== null && wantsInboxNew(searchParams.eingang);
+  const listed = await listFiles(ctx.actor, { ...placeOf(ctx), folder: showingNew ? undefined : folder });
+  const inboxStates = inbox ? await inboxStatesOf("file", listed.files.map((f) => f.id)) : new Map<string, InboxStatus>();
+  const files = showingNew ? listed.files.filter((f) => inboxStates.get(f.id) === "new") : listed.files;
+  const subfolders = showingNew ? [] : childFolders(listed.folders, folder);
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "FILE",
@@ -113,7 +121,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
 
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
+      <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Breadcrumbs ctx={ctx} folder={folder} />
@@ -137,9 +145,13 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera />
       )}
 
+      {inbox && <InboxFilter newCount={inbox.newCounts.file} showingNew={showingNew} hrefNew={`${fileHref(ctx.place)}?eingang=neu`} hrefAll={fileHref(ctx.place)} />}
+
       {subfolders.length === 0 && files.length === 0 ? (
         <p className="muted" data-testid="files-empty">
-          {folder
+          {showingNew
+            ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
+            : folder
             ? "Dieser Ordner ist noch leer. Lade oben eine Datei hoch — erst dann bleibt der Ordner bestehen."
             : `Noch keine Dateien.${ctx.canEdit ? " Lade oben die erste hoch." : ""}`}
         </p>
@@ -173,9 +185,13 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
               {files.map((f) => (
                 <SelectableItem as="tr" key={f.id} item={{ type: "file", id: f.id, title: f.name }} testId={`file-row-${f.name}`}>
                   <td className="max-w-0 px-3 py-2 sm:max-w-xs">
-                    <Link href={fileHref(ctx.place, f.id)} className="link block truncate py-1 sm:py-0">
-                      {f.name}
-                    </Link>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Link href={fileHref(ctx.place, f.id)} className="link block min-w-0 truncate py-1 sm:py-0">
+                        {f.name}
+                      </Link>
+                      {inboxStates.get(f.id) === "new" && <InboxNewBadge />}
+                    </span>
+                    {showingNew && f.folder && <span className="block truncate text-xs text-muted" data-testid="file-folder">📁 {f.folder}</span>}
                     {transcribed.has(f.id) && (
                       <span className="text-xs text-muted" title="Transkript vorhanden" data-testid="file-transcribed">
                         Transkript vorhanden
@@ -278,7 +294,11 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const [statuses, moveChoices] = await Promise.all([getIndexStatuses("FILE", [file.id]), file.canEdit ? ctx.moveChoices() : []]);
+  const [statuses, moveChoices, inboxState] = await Promise.all([
+    getIndexStatuses("FILE", [file.id]),
+    file.canEdit ? ctx.moveChoices() : [],
+    inboxStatesOf("file", [file.id]).then((m) => m.get(file.id)),
+  ]);
   const status = statuses.get(file.id)!;
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
@@ -368,6 +388,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                   </MoveForm>
                 </MoreMenuSection>
               )}
+              <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>

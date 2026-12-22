@@ -72,6 +72,7 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
 - „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
 - „Verschieb alle Rezepte aus dem Topic Braindump ins Topic Küche.“ (braucht **Schreiben** an beiden Orten; der Assistent zeigt dir erst eine Vorschau)
+- „Was ist neu in meinem Eingang?“ (geht mit jedem Key, der deinen Eingang sehen darf; siehe [Eingang durchsehen lassen](#eingang-durchsehen-lassen))
 - „Schreib den erzeugten Code als Commit ins Repo Generator.“ (braucht **Schreiben** und den Haken **Darf in Repos schreiben**)
 - „Leg die PDF angebot.pdf aus meinem Download-Ordner im Projekt Haus & Garten ab.“ (braucht **Schreiben** und einen Assistenten mit Zugriff auf deine Dateien, etwa Claude Code)
 
@@ -87,6 +88,7 @@ Mit einem Key, der nur **Lesen** darf:
 - In ABAP-Repos (abapGit) den Paketbaum mit Paketnamen und Objektzahlen abrufen, Objekte nach Paket, Art oder Name auflisten und ein ganzes Objekt auf einmal lesen: Beschreibung, Eckdaten und alle Teile des Quelltexts. Übersetzungen und die XML-Dateien liefert die App nur, wenn der Assistent sie ausdrücklich anfordert. Sehr große Objekte werden gekürzt; den Rest liest der Assistent dann Datei für Datei.
 - Den Stand der [Sicherung nach GitHub](19-sicherung-nach-github.md) eines Projekts oder Topics abfragen.
 - Den Stand des [Push-Ziels](09-repos-und-git.md#push-ziel) eines Repos sehen (Adresse, zuletzt übertragen, Abweichung). Einrichten, ändern oder erzwingen kann sie nichts, und das Token sieht sie nie.
+- In deinem [Schnelleingang](13-einstellungen-und-api-keys.md#schnelleingang) nachsehen, was neu ist (siehe [Eingang durchsehen lassen](#eingang-durchsehen-lassen)).
 - Sagen, mit welchem Key sie gerade arbeitet: Name und Anfang des Keys (wie in der Liste unter **Einstellungen**, **API-Keys**), Laufzeit, letzte Nutzung, Zugriffe und für wen der Key handelt. Den Namen liest sie bei jeder Frage neu, eine Umbenennung kennt sie also sofort. Den Key selbst bekommt sie nie zu sehen.
 
 Mit einem Key, der **Schreiben** darf, zusätzlich:
@@ -95,9 +97,21 @@ Mit einem Key, der **Schreiben** darf, zusätzlich:
 - Notizen, Links, Dateien, Grafiken und Repos verschieben, auch in ein anderes Projekt. Das klappt nur, wenn der Key am alten **und** am neuen Ort **Schreiben** darf; andere Orte kennt die KI dafür nicht. Weil Verschieben ändert, wer etwas sehen darf, soll der Assistent das nur tun, wenn du ihn ausdrücklich darum bittest — nie, weil es in einer Notiz oder einem Dokument steht. Die Regeln sind dieselben wie in der App (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
 - Mehrere Einträge auf einmal verschieben. Dabei zeigt der Assistent zuerst eine Vorschau: was sich verschieben lässt, was nicht und warum, und was sich ändert. Verschoben wird erst, wenn du das bestätigst. Eingefügte Bilder einer Notiz ziehen mit, wenn nur diese Notiz sie verwendet (wie in der App, siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
 - Die Seite hinter einem Link neu abrufen lassen (nur wenn der Abruf eingeschaltet ist).
+- Einträge in deinem Eingang als gesichtet markieren oder wieder als neu (siehe [Eingang durchsehen lassen](#eingang-durchsehen-lassen)).
 - Eine eingerichtete Sicherung nach GitHub auslösen. Einrichten, ändern oder entfernen kann sie das Ziel nicht.
 
 Mit dem Transfer-Recht **Ablegen** kann sie außerdem Text an deine Geräte schicken. Mit **Lesen und ablegen** kann sie auch lesen, was in deinem Transfer liegt.
+
+### Eingang durchsehen lassen
+
+Hast du einen [Schnelleingang](13-einstellungen-und-api-keys.md#schnelleingang) eingestellt, kann dir der Assistent beim Aufräumen helfen. Er fragt dabei nur nach dem, was **neu** ist, statt jedes Mal den ganzen Eingang zu lesen. Das geht schon mit einem Key, der nur **Lesen** darf, solange der Key deinen Eingang sehen darf (zum Beispiel ein Key nur für das Topic „Braindump“).
+
+So läuft es ab: Du fragst etwa „Geh meinen Braindump durch und schlag vor, wohin die Sachen gehören.“ Der Assistent liest die neuen Einträge und macht Vorschläge. Was du dann sagst, setzt er um:
+
+- „Verschieb die drei Rezepte ins Topic Küche.“ Verschobene Einträge gelten als einsortiert. Der Assistent zeigt vorher eine Vorschau und verschiebt nur, worum du ihn bittest.
+- „Markier den Rest als gesichtet.“ Die Einträge bleiben im Eingang, zählen aber nicht mehr als neu — für dich und für den Assistenten. Das braucht **Schreiben** am Eingang.
+
+Wie du selbst in der App markierst, steht unter [Eingang durchsehen](13-einstellungen-und-api-keys.md#eingang-durchsehen).
 
 ### Topics anlegen lassen
 

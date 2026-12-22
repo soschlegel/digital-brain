@@ -47,6 +47,7 @@ import {
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
 import { tagsData, tagsFilterInput, tagsLine, tagsSetInput } from "./tags";
+import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
@@ -160,34 +161,34 @@ export const fileTools: ToolGroup = {
         description:
           "List files of a project (directly at the project and in all visible topics) or of one topic, sorted by folder " +
           "and name, with ids, sizes, versions, tags and links. Optional `folder` limits to one folder (e.g. 'a/b'), `tags` to " +
-          "files with all given tags. Use get_file " +
+          "files with all given tags. Files lying in an inbox carry `inbox` (new|reviewed), `inbox` filters by it (attachments " +
+          "of notes and voice recordings with their note have no inbox status). Use get_file " +
           "to read a file and search to find content inside files.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional(),
           folder: z.string().max(FOLDER_MAX).optional().describe("Only files in exactly this folder ('' = root)."),
           tags: tagsFilterInput,
+          inbox: inboxFilterInput,
           limit: limitInput(100, 500),
           offset: offsetInput,
         },
         annotations: { title: "Dateien auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; folder?: string; tags?: string[]; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 100, (q) => listFilesAtPlaces(ctx.actor, q, { folder: a.folder, tags: a.tags }));
+      tool(ctx, async (a: { project: string; topic?: string; folder?: string; tags?: string[]; inbox?: "new" | "reviewed"; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 100, (q) => listFilesAtPlaces(ctx.actor, q, { folder: a.folder, tags: a.tags, inbox: a.inbox }));
         // Ordner je Ort in Ortsreihenfolge (Map in Einfügereihenfolge der Orte).
         const folders = new Set<string>();
         for (const [topicId, list] of p.result.folders) for (const f of list) folders.add(`${p.labels.get(topicId) ?? "?"}: ${f}`);
         if (p.total === 0) return { text: "No files here.", data: { total: 0, files: [] } };
-        const tags = await tagsOfSources(
-          "FILE",
-          p.items.map((f) => f.id),
-        );
+        const ids = p.items.map((f) => f.id);
+        const [tags, inbox] = await Promise.all([tagsOfSources("FILE", ids), inboxStates("file", ids)]);
         const rows = await Promise.all(p.items.map(async (f) => ({ ...f, tags: tags.get(f.id) ?? [], url: await fileUrl(ctx, f) })));
         const lines = [`${p.total} file(s):`];
         for (const f of rows) {
           const path = f.folder ? `${f.folder}/${f.name}` : f.name;
           const t = tagsLine(f.tags);
-          lines.push(`- ${path} (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, v${f.version}, ${when(f.updatedAt)}) — ${f.place}${t ? ` — ${t}` : ""} — ${f.url}`);
+          lines.push(`- ${path} (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, v${f.version}, ${when(f.updatedAt)}${inboxWord(inbox.get(f.id))}) — ${f.place}${t ? ` — ${t}` : ""} — ${f.url}`);
         }
         if (folders.size && a.folder === undefined) lines.push(`Folders: ${[...folders].join(" · ")}`);
         return {
@@ -205,6 +206,7 @@ export const fileTools: ToolGroup = {
               version: f.version,
               updatedAt: f.updatedAt.toISOString(),
               tags: tagsData(f.tags),
+              ...(inbox.has(f.id) ? { inbox: inbox.get(f.id) } : {}),
               place: f.place,
               projectId: f.projectId,
               topicId: f.topicId,

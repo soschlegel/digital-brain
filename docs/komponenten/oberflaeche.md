@@ -397,8 +397,11 @@ keine Ortswahl).
 
 `components/content/bulk/selection.tsx` (Texte rein in
 `selection-text.ts`): Sammelaktionen in den Listen Notizen, Links,
-Dateien (Tabelle) und Grafiken (Karten) eines Orts — derzeit nur
-**Verschieben** ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
+Dateien (Tabelle) und Grafiken (Karten) eines Orts: **Verschieben**
+([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur in
+Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
+— **Als gesichtet markieren**
+([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 - `SelectionProvider` umschließt Liste und Kopf (nur mit
   Bearbeitungsrecht am Ort aktiv), `SelectableItem` ersetzt `<li>` bzw.
@@ -411,7 +414,10 @@ Dateien (Tabelle) und Grafiken (Karten) eines Orts — derzeit nur
   vorn in der Zeile, bei Karten oben links, in Tabellen eigene Zelle). Ein
   Tipp irgendwo auf die Zeile wählt aus, statt Links darin zu öffnen
   (`onClickCapture` mit `preventDefault`); gewählte Zeilen sind hinterlegt.
-- **Leiste:** Zähler („3 ausgewählt“, `aria-live`) und „Verschieben …“; am
+- **Leiste:** Zähler („3 ausgewählt“, `aria-live`), im Eingang „Als
+  gesichtet markieren“ (am Handy kurz „Gesichtet“, zugänglicher Name
+  bleibt lang; danach Meldung „3 Einträge als gesichtet markiert“, Modus
+  endet, Liste lädt neu) und „Verschieben …“; am
   Handy fest über der unteren Navigation (`bottom` = Höhe der Leiste +
   sicherer Rand, Platzhalter unter der Liste), breit `sticky` am unteren
   Rand des Inhalts (überdeckt die Seitenleiste nicht).

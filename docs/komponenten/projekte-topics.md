@@ -177,7 +177,8 @@ nicht (mögliche Folge).
 einzeln. Oberfläche: Auswahlmodus der Listen
 ([oberflaeche.md](oberflaeche.md#auswahlmodus)), Server Actions
 `app/(app)/projekte/move-many-actions.ts`; MCP: `move_items`
-([mcp.md](mcp.md)).
+([mcp.md](mcp.md)). Aus einem Eingang heraus verschoben = einsortiert: der
+Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 - **Keine zweite Rechte-Logik:** Die Prüfungen der Einzel-Dienste stecken
   in `planNoteMove`, `planFileMove`, `planBookmarkMove`, `planDiagramMove`

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { PlacePicker } from "@/components/places/place-picker";
 import { requirePageActor } from "@/lib/auth/session";
 import { captureVoiceAvailable, getCaptureInbox } from "@/lib/capture/settings";
+import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
+import { inboxSummaryAt } from "@/lib/inbox/service";
 import { loadWritableChoices } from "@/lib/places/choices";
+import { markAllInboxReviewedAction } from "@/app/(app)/projekte/inbox-actions";
 
 import { setCaptureInboxAction } from "./actions";
 
@@ -22,6 +26,9 @@ export default async function CaptureSettingsPage() {
   const actor = await requirePageActor();
   const [inbox, places] = await Promise.all([getCaptureInbox(actor), loadWritableChoices(actor, "colon")]);
   const voice = await captureVoiceAvailable(inbox);
+  const review = inbox.state === "ok" ? await inboxSummaryAt(actor, { projectId: inbox.projectId, topicId: inbox.topicId }) : null;
+  const place = inbox.state === "ok" ? { projectSlug: inbox.projectSlug, topicSlug: inbox.topicSlug } : null;
+  const newTotal = review ? review.newCounts.note + review.newCounts.link + review.newCounts.file : 0;
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -74,6 +81,54 @@ export default async function CaptureSettingsPage() {
           </ActionForm>
         )}
       </section>
+
+      {review && place && (
+        <section className="card flex flex-col gap-3 text-sm" data-testid="inbox-review">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Eingang durchsehen</h2>
+            <HelpLink to="eingangDurchsehen" />
+          </div>
+          <p>
+            Was im Eingang landet, gilt als <strong>neu</strong>, bis du oder dein KI-Assistent es als gesichtet markiert oder an einen anderen Ort verschiebt.{" "}
+            <HelpLink to="eingangKi" label="Mit KI-Assistent durchsehen" className="text-sm" />
+          </p>
+          {newTotal === 0 ? (
+            <p className="muted" data-testid="inbox-review-count">
+              Nichts Neues im Eingang.
+            </p>
+          ) : (
+            <p data-testid="inbox-review-count">
+              {newTotal === 1 ? "1 neuer Eintrag" : `${newTotal} neue Einträge`} im Eingang:{" "}
+              {(
+                [
+                  ["note", review.newCounts.note, review.newCounts.note === 1 ? "Notiz" : "Notizen", noteHref(place)],
+                  ["link", review.newCounts.link, review.newCounts.link === 1 ? "Link" : "Links", bookmarkHref(place)],
+                  ["file", review.newCounts.file, review.newCounts.file === 1 ? "Datei" : "Dateien", fileHref(place)],
+                ] as const
+              )
+                .filter(([, n]) => n > 0)
+                .map(([k, n, word, href], i) => (
+                  <span key={k}>
+                    {i > 0 && " · "}
+                    <Link href={`${href}?eingang=neu`} className="link inline-flex min-h-11 items-center sm:min-h-0">
+                      {n} {word}
+                    </Link>
+                  </span>
+                ))}
+            </p>
+          )}
+          {newTotal > 0 && (
+            <ActionForm
+              action={markAllInboxReviewedAction}
+              submitLabel="Alles bisherige als gesichtet markieren"
+              submitClassName="btn w-full sm:w-auto"
+              confirm={`${newTotal === 1 ? "Den neuen Eintrag" : `Alle ${newTotal} neuen Einträge`} als gesichtet markieren? Was danach kommt, ist wieder neu.`}
+            >
+              {null}
+            </ActionForm>
+          )}
+        </section>
+      )}
 
       <section className="card flex flex-col gap-2 text-sm" data-testid="capture-voice">
         <h2 className="font-semibold">Sprachnotizen</h2>

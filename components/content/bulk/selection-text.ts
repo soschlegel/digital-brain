@@ -4,6 +4,7 @@
  */
 import type { ToastInput } from "@/components/ui/toast-store";
 import type { MoveManyEffect, MoveManyEntry, MoveManyReport, MoveManyType } from "@/lib/content/move-many";
+import type { MarkInboxReport } from "@/lib/inbox/service";
 
 export type SelectItem = { type: MoveManyType; id: string; title: string };
 
@@ -61,4 +62,13 @@ export function splitCommonEffects(entries: MoveManyEntry[]): { common: MoveMany
   const common = moving[0].effects.filter((f) => moving.every((e) => e.effects.some((g) => g.text === f.text)));
   const texts = new Set(common.map((f) => f.text));
   return { common, effectsOf: (e) => (e.status === "move" || e.status === "moved" ? e.effects.filter((f) => !texts.has(f.text)) : e.effects) };
+}
+
+/** Rückmeldung nach „Als gesichtet markieren“ im Auswahlmodus. */
+export function inboxMarkToast(r: Pick<MarkInboxReport, "changed" | "unchanged" | "rejected">): ToastInput {
+  const n = r.changed.length;
+  const parts = [n === 0 ? "Nichts geändert" : `${eintraege(n)} als gesichtet markiert`];
+  if (r.unchanged.length) parts.push(`${r.unchanged.length} war${r.unchanged.length === 1 ? "" : "en"} es schon`);
+  if (r.rejected.length) parts.push(`${r.rejected.length} ging${r.rejected.length === 1 ? "" : "en"} nicht`);
+  return { message: parts.join(" · ") };
 }

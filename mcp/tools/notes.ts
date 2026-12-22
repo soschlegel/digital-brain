@@ -48,6 +48,7 @@ import {
 import { noteReferences, usedIn } from "./references";
 import { summaryBlock } from "./summary";
 import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
+import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
@@ -83,23 +84,21 @@ export const noteTools: ToolGroup = {
         description:
           "List Markdown notes of a project (directly at the project and in all visible topics) or of one topic, newest " +
           "change first. Returns ids, titles, versions, tags, whether the note is kept as a checklist, and links — no content " +
-          "(use get_note). `tags` filters to notes with all given tags. To find notes by content, use search; for " +
-          "everything with a tag across all projects, list_tagged.",
-        inputSchema: { project: projectInput, topic: topicInput.optional(), tags: tagsFilterInput, limit: limitInput(50, 200), offset: offsetInput },
+          "(use get_note). `tags` filters to notes with all given tags. Notes lying in an inbox carry `inbox` (new|reviewed); " +
+          "`inbox` filters by it. To find notes by content, use search; for everything with a tag across all projects, list_tagged.",
+        inputSchema: { project: projectInput, topic: topicInput.optional(), tags: tagsFilterInput, inbox: inboxFilterInput, limit: limitInput(50, 200), offset: offsetInput },
         annotations: { title: "Notizen auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; tags?: string[]; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q, { tags: a.tags }));
-        if (p.total === 0) return { text: a.tags ? "No notes with these tags here." : "No notes here.", data: { total: 0, notes: [] } };
-        const tags = await tagsOfSources(
-          "NOTE",
-          p.items.map((n) => n.id),
-        );
+      tool(ctx, async (a: { project: string; topic?: string; tags?: string[]; inbox?: "new" | "reviewed"; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q, { tags: a.tags, inbox: a.inbox }));
+        if (p.total === 0) return { text: a.tags || a.inbox ? "No matching notes here." : "No notes here.", data: { total: 0, notes: [] } };
+        const ids = p.items.map((n) => n.id);
+        const [tags, inbox] = await Promise.all([tagsOfSources("NOTE", ids), inboxStates("note", ids)]);
         const rows = await Promise.all(p.items.map(async (n) => ({ ...n, tags: tags.get(n.id) ?? [], url: await noteUrl(ctx, n) })));
         const lines = [`${p.total} note(s):`];
         for (const n of rows) {
           const t = tagsLine(n.tags);
-          lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}) — ${n.place}${t ? ` — ${t}` : ""} — ${n.url}`);
+          lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}${inboxWord(inbox.get(n.id))}) — ${n.place}${t ? ` — ${t}` : ""} — ${n.url}`);
         }
         return {
           text: lines.join("\n") + pageFooter(p),
@@ -113,6 +112,7 @@ export const noteTools: ToolGroup = {
               version: n.version,
               checklist: n.checklist,
               tags: tagsData(n.tags),
+              ...(inbox.has(n.id) ? { inbox: inbox.get(n.id) } : {}),
               updatedAt: n.updatedAt.toISOString(),
               place: n.place,
               projectId: n.projectId,

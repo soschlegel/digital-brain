@@ -30,6 +30,19 @@ Darunter steht unter **Sprachnotizen**, ob es am Eingang ein Mikrofon gibt. Spra
 
 Darfst du am Eingang nicht mehr schreiben, wurde er gelöscht oder das Projekt archiviert, steht hier ein roter Hinweis. Bis du einen anderen Ort wählst, fragt die App wieder wie früher nach dem Ort.
 
+### Eingang durchsehen
+
+Alles, was im Eingang landet, ist erst einmal **neu**. Das bleibt so, bis du es als gesichtet markierst oder an einen anderen Ort verschiebst. Verschoben gilt es als einsortiert. Gesichtet heißt nur: Du hast es gesehen, es darf noch im Eingang liegen bleiben.
+
+- In den Listen **Notizen**, **Links** und **Dateien** des Eingangs steht an neuen Einträgen ein kleines **neu**. Darüber wählst du **Neu** (mit der Zahl) oder **Alle**. Bei **Dateien** zeigt **Neu** die neuen Dateien aus allen Ordnern auf einmal.
+- Mehrere auf einmal: **Auswählen**, Einträge antippen, dann **Als gesichtet markieren** (am Handy steht kurz **Gesichtet**). Daneben bleibt **Verschieben …**, um sie gleich einzusortieren.
+- Einzeln: Auf der Seite eines Eintrags unter **Mehr** im Abschnitt **Eingang** auf **Als gesichtet markieren**. Mit **Wieder als neu** nimmst du das zurück.
+- Hier in den Einstellungen steht, wie viele neue Einträge im Eingang liegen, mit Links auf die Listen. **Alles bisherige als gesichtet markieren** markiert auf einmal alles, was bis jetzt angekommen ist. Was danach kommt, ist wieder neu.
+
+Der Stand gilt für alle, die im Eingang arbeiten: Was du als gesichtet markierst, sieht auch dein KI-Assistent so (siehe [Eingang durchsehen lassen](12-ki-assistenten-verbinden.md#eingang-durchsehen-lassen)). Markieren darf, wer dort schreiben darf. Bearbeiten ändert nichts daran, ein gesichteter Eintrag bleibt gesichtet. Kommt etwas Verschobenes zurück in den Eingang, ist es wieder neu.
+
+> **Gut zu wissen:** Eingefügte Bilder einer Notiz (Ordner „Notizen-Anhänge“), Anhänge übernommener E-Mails und Sprachaufnahmen, aus denen schon eine Notiz entstanden ist, zählen nicht als eigene Einträge. Auf der Übersicht gibt es bewusst keinen Zähler.
+
 ## Profil
 
 Hier stehen dein Name, deine E-Mail-Adresse, deine Rolle und seit wann du dabei bist. Name und E-Mail kommen von dem Konto, mit dem du dich anmeldest (GitHub oder Google), und lassen sich hier nicht ändern. Darunter siehst du, ob die Zwei-Faktor-Anmeldung eingerichtet ist. Auf großen Bildschirmen ist das Profil die erste Seite der Einstellungen.

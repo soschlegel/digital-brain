@@ -1,17 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 
+import { markInboxManyAction } from "@/app/(app)/projekte/inbox-actions";
 import { showToast } from "@/components/ui/toast";
 import type { MoveManyReport, MoveManyType } from "@/lib/content/move-many";
 
 import { MoveManyDialog } from "./move-dialog";
-import { selectionCountText, toastOfReport, type SelectItem } from "./selection-text";
+import { inboxMarkToast, selectionCountText, toastOfReport, type SelectItem } from "./selection-text";
 
 /**
  * Auswahlmodus der Inhaltslisten (Notizen, Links, Dateien, Grafiken) für
- * Sammelaktionen — derzeit nur „Verschieben …“ (lib/content/move-many.ts).
+ * Sammelaktionen: „Verschieben …“ (lib/content/move-many.ts) und — an einem
+ * Eingang — „Als gesichtet markieren“ (lib/inbox).
  * Beschreibung: docs/komponenten/oberflaeche.md, Abschnitt „Auswahlmodus“.
  *
  * Progressive Verbesserung: Die Liste kommt fertig vom Server; erst nach der
@@ -61,6 +63,7 @@ export function SelectionProvider({
   kind,
   current,
   enabled,
+  inbox = false,
   children,
 }: {
   /** Alle Einträge der Liste in Anzeigereihenfolge (für „Alle“). */
@@ -71,6 +74,8 @@ export function SelectionProvider({
   current: { projectId: string; topicId: string | null };
   /** Nur mit Bearbeitungsrecht am Ort (sonst kein „Auswählen“). */
   enabled: boolean;
+  /** Ort ist ein Eingang: zweite Sammelaktion „Als gesichtet markieren“. */
+  inbox?: boolean;
   children: ReactNode;
 }) {
   const hydrated = useHydrated() && enabled;
@@ -79,6 +84,7 @@ export function SelectionProvider({
   const [selected, setSelected] = useState<Map<string, SelectItem>>(new Map());
   const [dialog, setDialog] = useState(false);
   const [failures, setFailures] = useState<MoveManyReport | null>(null);
+  const [marking, startMarking] = useTransition();
 
   // Nach einem Neuladen fehlen verschobene Einträge in `items` — die Auswahl folgt der Liste.
   const visible = useMemo(() => new Set(items.map(keyOf)), [items]);
@@ -123,6 +129,22 @@ export function SelectionProvider({
     router.refresh();
   }
 
+  function markReviewed() {
+    const items = chosen.filter((i) => i.type !== "diagram").map(({ type, id }) => ({ type: type as "note" | "link" | "file", id }));
+    if (items.length === 0) return;
+    startMarking(async () => {
+      const res = await markInboxManyAction({ items });
+      if (!res.ok) {
+        showToast({ message: res.error });
+        return;
+      }
+      setActive(false);
+      setSelected(new Map());
+      showToast(inboxMarkToast(res.report));
+      router.refresh();
+    });
+  }
+
   return (
     <ControlContext.Provider value={control}>
       <SelectionContext.Provider value={ctx}>
@@ -132,7 +154,7 @@ export function SelectionProvider({
           <>
             {/* Platz, damit die feste Leiste am Handy nicht die letzte Zeile verdeckt. */}
             <div aria-hidden="true" className="h-20 sm:hidden" />
-            <BulkBar count={chosen.length} onMove={() => setDialog(true)} onCancel={control.stop} />
+            <BulkBar count={chosen.length} onMove={() => setDialog(true)} onCancel={control.stop} onReviewed={inbox ? markReviewed : undefined} busy={marking} />
           </>
         )}
         {dialog && chosen.length > 0 && <MoveManyDialog items={chosen} current={current} onClose={() => setDialog(false)} onDone={finished} />}
@@ -175,7 +197,7 @@ export function SelectModeButton({ className }: { className?: string }) {
 }
 
 /** Untere Leiste im Auswahlmodus: Zähler und Aktionen. */
-function BulkBar({ count, onMove, onCancel }: { count: number; onMove: () => void; onCancel: () => void }) {
+function BulkBar({ count, onMove, onCancel, onReviewed, busy }: { count: number; onMove: () => void; onCancel: () => void; onReviewed?: () => void; busy: boolean }) {
   return (
     <div
       className="fixed inset-x-0 bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-surface/95 px-4 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:sticky sm:bottom-4 sm:mt-2 sm:rounded-xl sm:border sm:shadow-lg"
@@ -188,6 +210,13 @@ function BulkBar({ count, onMove, onCancel }: { count: number; onMove: () => voi
         <button type="button" className="btn max-sm:hidden" onClick={onCancel}>
           Abbrechen
         </button>
+        {onReviewed && (
+          // Am Handy kurz („Gesichtet“), damit Zähler und beide Knöpfe in eine Zeile passen.
+          <button type="button" className="btn" onClick={onReviewed} disabled={count === 0 || busy} aria-label="Als gesichtet markieren" data-testid="bulk-reviewed">
+            <span className="sm:hidden">Gesichtet</span>
+            <span className="max-sm:hidden">Als gesichtet markieren</span>
+          </button>
+        )}
         <button type="button" className="btn-primary" onClick={onMove} disabled={count === 0} data-testid="bulk-move">
           Verschieben …
         </button>

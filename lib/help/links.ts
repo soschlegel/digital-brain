@@ -51,6 +51,8 @@ export const HELP_LINKS = {
   handy: "/hilfe/am-handy",
   eingang: "/hilfe/einstellungen-und-api-keys#schnelleingang",
   eingangTeilen: "/hilfe/am-handy#schnelleingang-ohne-rueckfrage",
+  eingangDurchsehen: "/hilfe/einstellungen-und-api-keys#eingang-durchsehen",
+  eingangKi: "/hilfe/ki-assistenten-verbinden#eingang-durchsehen-lassen",
   appInstallieren: "/hilfe/am-handy#als-app-installieren",
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
   apiKeyBearbeiten: "/hilfe/einstellungen-und-api-keys#key-bearbeiten",

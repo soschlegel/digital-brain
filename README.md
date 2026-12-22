@@ -76,6 +76,12 @@ Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,
 „Rückgängig“. Vom Handy Geteiltes landet ohne Zwischenseite dort (mit
 „Woanders ablegen“), und mit eingerichteter Transkription wird eine
 Sprachnotiz aus dem Browser zur Audiodatei plus Notiz mit dem Text.
+Was im Eingang liegt, ist **neu**, bis es jemand als gesichtet markiert oder
+an einen anderen Ort einsortiert: Die Listen zeigen dort ein dezentes „neu“
+und „Neu (n) | Alle“, im Auswahlmodus geht „Als gesichtet markieren“ für
+mehrere auf einmal. Ein KI-Assistent sieht per MCP nur das Neue
+(`list_inbox`, `mark_inbox_reviewed`, Merkmal `inbox` in `list_notes` & Co.)
+statt jedes Mal alles zu lesen.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines

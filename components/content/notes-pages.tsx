@@ -21,6 +21,7 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
+import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
@@ -30,6 +31,7 @@ import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
+import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
@@ -62,8 +64,13 @@ async function loadNoteHere(ctx: ContentCtx, noteId: string) {
   return note;
 }
 
-export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
-  const notes = await listNotes(ctx.actor, placeOf(ctx));
+export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx; inboxNew?: boolean }) {
+  const all = await listNotes(ctx.actor, placeOf(ctx));
+  // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt; sonst bleibt die Liste, wie sie ist.
+  const inbox = await inboxSummaryAt(ctx.actor, placeOf(ctx));
+  const inboxStates = inbox ? await inboxStatesOf("note", all.map((n) => n.id)) : new Map<string, InboxStatus>();
+  const showingNew = inbox !== null && inboxNew;
+  const notes = showingNew ? all.filter((n) => inboxStates.get(n.id) === "new") : all;
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "NOTE",
@@ -77,7 +84,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="note" items={notes.map((n) => ({ type: "note", id: n.id, title: n.title }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
+      <SelectionProvider kind="note" items={notes.map((n) => ({ type: "note", id: n.id, title: n.title }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Notizen</h2>
         <div className="flex flex-wrap items-center gap-3">
@@ -89,9 +96,12 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
           )}
         </div>
       </div>
+      {inbox && (
+        <InboxFilter newCount={inbox.newCounts.note} showingNew={showingNew} hrefNew={`${noteHref(ctx.place)}?eingang=neu`} hrefAll={noteHref(ctx.place)} />
+      )}
       {notes.length === 0 ? (
         <p className="muted" data-testid="notes-empty">
-          Noch keine Notizen{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
+          {showingNew ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert." : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
         <>
@@ -104,6 +114,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
               <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 font-medium [overflow-wrap:anywhere] sm:flex-1">
                 {n.title}
               </Link>
+              {inboxStates.get(n.id) === "new" && <InboxNewBadge className="self-start sm:self-auto" />}
               {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
               <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
@@ -147,12 +158,13 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const href = noteHref(ctx.place, note.id);
   // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
-  const [statuses, moveChoices, refsHere, share, resurface] = await Promise.all([
+  const [statuses, moveChoices, refsHere, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
     note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
     getMyResurface(ctx.actor, "NOTE", note.id),
+    inboxStatesOf("note", [note.id]).then((m) => m.get(note.id)),
   ]);
   const status = statuses.get(note.id)!;
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
@@ -227,6 +239,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                   </ActionForm>
                 </MoreMenuSection>
               )}
+              <InboxMenuSection type="note" id={note.id} state={inboxState} canEdit={note.canEdit} />
               {/* Persönlich, Leserecht genügt — auch im Archiv. */}
               <ResurfaceMenuSection type="NOTE" id={note.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />

@@ -49,6 +49,7 @@ import {
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
 import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
+import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
@@ -150,29 +151,29 @@ export const linkTools: ToolGroup = {
           "List saved web links (bookmarks) of a project (directly at the project and in all visible topics) or of one " +
           "topic, newest change first. Optional `query` filters by title, description and address. Returns ids, titles, " +
           "addresses, tags, the page fetch state and links to the entry in the app. `tags` filters to links with all given tags. " +
+          "Links lying in an inbox carry `inbox` (new|reviewed); `inbox` filters by it. " +
           "To search the fetched page texts use `search`.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional(),
           query: z.string().trim().max(200).optional().describe("Only links whose title, description or address contains this text."),
           tags: tagsFilterInput,
+          inbox: inboxFilterInput,
           limit: limitInput(50, 200),
           offset: offsetInput,
         },
         annotations: { title: "Links auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; query?: string; tags?: string[]; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "", tags: a.tags }));
-        if (p.total === 0) return { text: a.query || a.tags ? `No matching links here.` : "No links here.", data: { total: 0, links: [] } };
-        const tags = await tagsOfSources(
-          "BOOKMARK",
-          p.items.map((b) => b.id),
-        );
+      tool(ctx, async (a: { project: string; topic?: string; query?: string; tags?: string[]; inbox?: "new" | "reviewed"; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "", tags: a.tags, inbox: a.inbox }));
+        if (p.total === 0) return { text: a.query || a.tags || a.inbox ? `No matching links here.` : "No links here.", data: { total: 0, links: [] } };
+        const ids = p.items.map((b) => b.id);
+        const [tags, inbox] = await Promise.all([tagsOfSources("BOOKMARK", ids), inboxStates("link", ids)]);
         const rows = await Promise.all(p.items.map(async (b) => ({ ...b, tags: tags.get(b.id) ?? [], entry: await entryUrl(ctx, b) })));
         const lines = [`${p.total} link(s). ${DATA_NOTE}`];
         for (const b of rows) {
           const t = tagsLine(b.tags);
-          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]}${t ? ` — ${t}` : ""} — entry: ${b.entry}`);
+          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}${inboxWord(inbox.get(b.id))}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]}${t ? ` — ${t}` : ""} — entry: ${b.entry}`);
           lines.push(dataBlock(ctx, `link ${b.id}`, linkData(b)));
         }
         return {
@@ -191,6 +192,7 @@ export const linkTools: ToolGroup = {
               updatedAt: b.updatedAt.toISOString(),
               fetchState: b.fetchState,
               tags: tagsData(b.tags),
+              ...(inbox.has(b.id) ? { inbox: inbox.get(b.id) } : {}),
               place: b.place,
               projectId: b.projectId,
               topicId: b.topicId,

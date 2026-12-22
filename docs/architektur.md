@@ -318,6 +318,14 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   „#wort“ im Text erkannt). Keine globale Stichwort-Tabelle: sichtbar ist ein
   Stichwort nur über Zuordnungen an lesbaren Quellen
   ([komponenten/stichworte.md](komponenten/stichworte.md)).
+- **Eingang-Vermerk** (kein eigenes Modell): `inboxReviewedAt` und
+  `inboxReviewedById` an **Note**, **Bookmark** und **FileEntry**
+  (Migration `20270105100000_eingang_gesichtet`, leer = „neu“). Gilt nur,
+  solange der Ort ein Eingang ist (ein Ort, den mindestens eine nicht
+  gesperrte Person als Schnelleingang führt, `UserPreference.capture…`);
+  Verschieben an einen anderen Ort leert ihn, Löschen nimmt ihn mit. Keine
+  Inhaltsversion, `updatedAt` bleibt; nicht im Export
+  ([komponenten/schnelleingang.md](komponenten/schnelleingang.md#eingang-durchsehen)).
 - **Resurface** (persönliche Wiedervorlage „Später wieder zeigen“: `userId`,
   `sourceType` `NOTE` | `BOOKMARK`, `sourceId`, `showFrom` als Kalendertag,
   `notify`; eindeutig je Person und Quelle). Ohne Ort und ohne Fremdschlüssel

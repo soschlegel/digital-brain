@@ -25,7 +25,10 @@ die Ziele zu.
   Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,
   „Abruf fehlgeschlagen“ …; `FetchBadge`), **Details**. Leerer Zustand mit
   Hinweis. Mit Bearbeitungsrecht „Auswählen“ über der Liste — mehrere
-  Links auf einmal verschieben ([oberflaeche.md](oberflaeche.md#auswahlmodus)). `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
+  Links auf einmal verschieben ([oberflaeche.md](oberflaeche.md#auswahlmodus)).
+  Am Eingang: „neu“ hinter dem Host, „Neu (n) | Alle“ (`?eingang=neu`,
+  bleibt beim Filtern), „Als gesichtet markieren“ im Auswahlmodus und unter
+  „Mehr“ der Detailseite ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)). `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
   etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
