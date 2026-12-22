@@ -14,7 +14,7 @@ import type { FileEntry, FileVersion } from "@/lib/generated/prisma/client";
 import type { Readable } from "node:stream";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -23,6 +23,7 @@ import { publish } from "@/lib/realtime/events";
 import { autoTranscribe } from "@/lib/transcription/service";
 
 import { publishFileMoved } from "./events";
+import type { ListPlaces, PlacesPage } from "./list-places";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "./move";
 
 import { guessMimeType } from "./mime";
@@ -71,10 +72,22 @@ export type FileVersionSummary = Pick<FileVersion, "version" | "name" | "mimeTyp
   author: { email: string; name: string | null } | null;
 };
 
+/** So viele Versionen zeigen Dateiseite und MCP `get_file` höchstens (neueste zuerst). */
+export const FILE_VERSIONS_SHOWN = 200;
+
+const versionNumber = z.number().int().positive().max(2_147_483_647);
+
+const fileVersionSelect = { version: true, name: true, mimeType: true, size: true, sha256: true, createdAt: true, author: { select: { email: true, name: true } } } as const;
+
 export type FileDetail = FileEntry & {
   role: MemberRole;
   canEdit: boolean;
+  /** Die neuesten Versionen, höchstens FILE_VERSIONS_SHOWN. */
   versions: FileVersionSummary[];
+  /** Zahl aller Versionen (größer als `versions.length`, wenn ältere fehlen). */
+  versionsTotal: number;
+  /** Mit `getFile(…, { version })`: genau diese Version, sonst null (auch wenn es sie nicht gibt). */
+  requestedVersion: FileVersionSummary | null;
 };
 
 export type CreateFileInput = {
@@ -118,6 +131,8 @@ async function assertNameFree(db: Db, place: { projectId: string; topicId: strin
   if (clash) throw new ConflictError(message ?? `„${name}“ gibt es in diesem Ordner schon.`);
 }
 
+const fileSummarySelect = { id: true, projectId: true, topicId: true, name: true, folder: true, mimeType: true, size: true, version: true, createdAt: true, updatedAt: true } as const;
+
 /**
  * Dateien an einem Ort (`topicId` gesetzt = Topic, sonst direkt am
  * Projekt). Mit `folder` nur die Dateien genau dieses Ordners; `folders`
@@ -134,27 +149,100 @@ export async function listFiles(
     prisma.fileEntry.findMany({
       where: { ...base, ...(folder !== undefined ? { folder } : {}) },
       orderBy: [{ folder: "asc" }, { name: "asc" }],
-      select: { id: true, projectId: true, topicId: true, name: true, folder: true, mimeType: true, size: true, version: true, createdAt: true, updatedAt: true },
+      select: fileSummarySelect,
     }),
     prisma.fileEntry.findMany({ where: base, distinct: ["folder"], select: { folder: true } }),
   ]);
-  // Elternordner ergänzen ("a/b" → auch "a").
+  return { files, folders: withParentFolders(folders.map((f) => f.folder)) };
+}
+
+/** Ordnerpfade samt Elternordnern ("a/b" → auch "a"), sortiert. */
+function withParentFolders(folders: Iterable<string>): string[] {
   const all = new Set<string>();
-  for (const { folder: f } of folders) {
+  for (const f of folders) {
     const parts = f.split("/").filter(Boolean);
     for (let i = 1; i <= parts.length; i++) all.add(parts.slice(0, i).join("/"));
   }
-  return { files, folders: [...all].sort() };
+  return [...all].sort();
 }
 
-export async function getFile(actor: Actor, fileId: string): Promise<FileDetail> {
+/**
+ * Dateien an mehreren Orten eines Projekts (MCP `list_files`), in derselben
+ * Reihenfolge wie `listFiles` je Ort nacheinander: Orte in der übergebenen
+ * Reihenfolge, darin nach Ordner und Name. Statt jeden Ort ganz zu laden,
+ * zählt eine Abfrage die Dateien je Ort, danach werden nur die Orte gelesen,
+ * die in den Ausschnitt `skip`/`take` fallen — und dort nur dieser Teil.
+ * `folders` (nur ohne `folder`) je Ort wie bei `listFiles`, aus einer
+ * Abfrage. Rechte wie `listFiles` je Ort (`readableWhereAtPlaces`).
+ */
+export async function listFilesAtPlaces(
+  actor: Actor,
+  places: ListPlaces,
+  opts: { folder?: string } = {},
+): Promise<PlacesPage<FileSummary> & { folders: Map<string | null, string[]> }> {
+  const folders = new Map<string | null, string[]>();
+  if (places.topicIds.length === 0) return { items: [], total: 0, folders };
+  const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
+  const folder = opts.folder === undefined ? undefined : normalizeFolder(opts.folder);
+  const folderWhere = folder !== undefined ? { folder } : {};
+  const [counts, folderRows] = await Promise.all([
+    prisma.fileEntry.groupBy({ by: ["topicId"], where: { ...where, ...folderWhere }, _count: { _all: true } }),
+    folder === undefined ? prisma.fileEntry.findMany({ where, distinct: ["topicId", "folder"], select: { topicId: true, folder: true } }) : [],
+  ]);
+  const countOf = new Map(counts.map((c) => [c.topicId, c._count._all]));
+  // Ausschnitt je Ort: Ort für Ort aufaddieren und nur überlappende lesen.
+  const reads: Array<{ topicId: string | null; skip: number; take: number }> = [];
+  let before = 0;
+  const end = places.skip + places.take;
+  for (const topicId of places.topicIds) {
+    const n = countOf.get(topicId) ?? 0;
+    const from = Math.max(places.skip, before);
+    const to = Math.min(end, before + n);
+    if (to > from) reads.push({ topicId, skip: from - before, take: to - from });
+    before += n;
+  }
+  const parts = await Promise.all(
+    reads.map((r) =>
+      prisma.fileEntry.findMany({
+        where: { projectId: places.projectId, topicId: r.topicId, ...folderWhere },
+        orderBy: [{ folder: "asc" }, { name: "asc" }],
+        skip: r.skip,
+        take: r.take,
+        select: fileSummarySelect,
+      }),
+    ),
+  );
+  for (const topicId of places.topicIds) {
+    const own = folderRows.filter((f) => f.topicId === topicId).map((f) => f.folder);
+    if (own.length) folders.set(topicId, withParentFolders(own));
+  }
+  return { items: parts.flat(), total: before, folders };
+}
+
+/**
+ * Datei mit den neuesten `FILE_VERSIONS_SHOWN` Versionen (`versionsTotal`
+ * zählt alle). Mit `opts.version` liefert `requestedVersion` genau diese
+ * Version, auch wenn sie in der gekürzten Liste fehlt — Vorschau und MCP
+ * `get_file` erreichen so weiterhin jede ältere Fassung.
+ */
+export async function getFile(actor: Actor, fileId: string, opts: { version?: number } = {}): Promise<FileDetail> {
   const { file, role } = await requireFile(actor, fileId, "VIEWER");
   const versions = await prisma.fileVersion.findMany({
     where: { fileId: file.id },
     orderBy: { version: "desc" },
-    select: { version: true, name: true, mimeType: true, size: true, sha256: true, createdAt: true, author: { select: { email: true, name: true } } },
+    take: FILE_VERSIONS_SHOWN,
+    select: fileVersionSelect,
   });
-  return { ...file, role, canEdit: atLeast(role, "EDITOR"), versions };
+  // Ungültige Nummer (auch jenseits von int4) wie „gibt es nicht“.
+  const wanted = opts.version === undefined ? undefined : versionNumber.safeParse(opts.version).data;
+  const [versionsTotal, requestedVersion] = await Promise.all([
+    versions.length < FILE_VERSIONS_SHOWN ? versions.length : prisma.fileVersion.count({ where: { fileId: file.id } }),
+    wanted === undefined
+      ? null
+      : (versions.find((v) => v.version === wanted) ??
+        prisma.fileVersion.findUnique({ where: { fileId_version: { fileId: file.id, version: wanted } }, select: fileVersionSelect })),
+  ]);
+  return { ...file, role, canEdit: atLeast(role, "EDITOR"), versions, versionsTotal, requestedVersion };
 }
 
 /**

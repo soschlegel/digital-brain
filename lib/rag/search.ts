@@ -179,12 +179,12 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
     if (picked.length >= input.limit) break;
   }
 
-  // Titel und Links über die Registry (aktuelle Namen und Adressen).
-  const descriptions = new Map<string, Map<string, SourceDescription>>();
-  for (const type of new Set(picked.map((p) => p.row.sourceType))) {
-    const ids = picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId);
-    descriptions.set(type, await getSource(type).describe(ids));
-  }
+  // Titel und Links über die Registry (aktuelle Namen und Adressen), je Quellart gleichzeitig.
+  const sourceTypes = [...new Set(picked.map((p) => p.row.sourceType))];
+  const described = await Promise.all(
+    sourceTypes.map((type) => getSource(type).describe(picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId))),
+  );
+  const descriptions = new Map<string, Map<string, SourceDescription>>(sourceTypes.map((type, i) => [type, described[i]]));
 
   const hits: SearchHit[] = [];
   for (const { row, score, ranks } of picked) {

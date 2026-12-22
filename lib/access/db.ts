@@ -286,6 +286,30 @@ export async function requireContentRole(actor: Actor, target: ContentTarget, mi
   return role;
 }
 
+/** Prisma-Bedingung für Inhalte an bestimmten Orten EINES Projekts. */
+export type PlacesWhere = { projectId: string; OR: Array<{ topicId: null } | { topicId: { in: string[] } }> };
+
+/**
+ * Lesefilter für mehrere Orte eines Projekts (`null` = direkt am Projekt) —
+ * für Listen über Projekt und Topics in EINER Abfrage (MCP `list_*`). Prüft
+ * jeden Ort genau wie `requireContentRole(…, "VIEWER")` (Projekt oder Topic
+ * unbekannt bzw. nicht lesbar → NotFoundError), lädt den Kontext aber nur
+ * einmal statt je Ort.
+ */
+export async function readableWhereAtPlaces(actor: Actor, projectId: string, topicIds: ReadonlyArray<string | null>): Promise<PlacesWhere> {
+  const loaded = await loadProjectContext(actor, projectId);
+  if (!loaded) throw new NotFoundError();
+  for (const topicId of topicIds) {
+    if (topicId && !loaded.ctx.topicIds.includes(topicId)) throw new NotFoundError();
+    if (!atLeast(effectiveContentRole(actor, loaded.ctx, topicId), "VIEWER")) throw new NotFoundError();
+  }
+  const topics = topicIds.filter((t): t is string => t !== null);
+  const OR: PlacesWhere["OR"] = [];
+  if (topicIds.includes(null)) OR.push({ topicId: null });
+  if (topics.length) OR.push({ topicId: { in: topics } });
+  return { projectId, OR };
+}
+
 /**
  * Ziel eines Verschiebens in ein ANDERES Projekt: verlangt dort dasselbe
  * Recht wie Anlegen (EDITOR, beim API-Key also WRITE-Scope). Jeder
@@ -912,6 +936,13 @@ export async function requirePublicShareCreator(actor: Actor, target: ContentTar
 /** Was zum Verwalten eines Links nötig ist. */
 export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
 
+/** Kontext je Projekt des Akteurs, gleichzeitig geladen; unbekannte Projekte → null. */
+async function shareContexts(actor: Actor, projectIds: Iterable<string>): Promise<Map<string, ProjectAccessContext | null>> {
+  const ids = [...new Set(projectIds)];
+  const loaded = await Promise.all(ids.map((projectId) => loadProjectContext(actor, projectId)));
+  return new Map(ids.map((projectId, i) => [projectId, loaded[i]?.ctx ?? null]));
+}
+
 /**
  * Welche der Links darf der Akteur verwalten (ansehen mit Abrufzahlen,
  * widerrufen)? Liefert die Teilmenge in gleicher Reihenfolge. Ein Kontext je
@@ -919,10 +950,10 @@ export type ManagedShareRef = { createdById: string; projectId: string; topicId:
  */
 export async function filterManageablePublicShares<T extends ManagedShareRef>(actor: Actor, shares: T[]): Promise<T[]> {
   if (actor.kind !== "session" || shares.length === 0) return [];
-  const contexts = new Map<string, ProjectAccessContext | null>();
-  for (const projectId of new Set(shares.map((s) => s.projectId))) {
-    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
-  }
+  return manageableIn(actor, await shareContexts(actor, shares.map((s) => s.projectId)), shares);
+}
+
+function manageableIn<T extends ManagedShareRef>(actor: Actor, contexts: Map<string, ProjectAccessContext | null>, shares: T[]): T[] {
   return shares.filter((s) => {
     const ctx = contexts.get(s.projectId);
     return ctx ? canManagePublicShare(actor, ctx, s) : false;
@@ -938,20 +969,56 @@ export async function filterPublicSharesWithVisibleAddress<T extends ManagedShar
   if (actor.kind !== "session") return [];
   const own = shares.filter((s) => s.createdById === actor.userId);
   if (own.length === 0) return [];
-  const contexts = new Map<string, ProjectAccessContext | null>();
-  for (const projectId of new Set(own.map((s) => s.projectId))) {
-    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
-  }
+  const contexts = await shareContexts(actor, own.map((s) => s.projectId));
   return own.filter((s) => {
     const ctx = contexts.get(s.projectId);
     return ctx ? canSeePublicShareAddress(actor, ctx, s) : false;
   });
 }
 
+/**
+ * Für Listen: verwaltbare Links (wie `filterManageablePublicShares`) und
+ * darunter die Ids, deren Adresse der Akteur sehen darf (wie
+ * `filterPublicSharesWithVisibleAddress`) — mit einem Kontext je Projekt für
+ * beide Fragen statt zweimal geladen.
+ */
+export async function manageablePublicShares<T extends ManagedShareRef & { id: string }>(
+  actor: Actor,
+  shares: T[],
+): Promise<{ manageable: T[]; addressIds: Set<string> }> {
+  const addressIds = new Set<string>();
+  if (actor.kind !== "session" || shares.length === 0) return { manageable: [], addressIds };
+  const contexts = await shareContexts(actor, shares.map((s) => s.projectId));
+  const manageable = manageableIn(actor, contexts, shares);
+  for (const s of manageable) {
+    const ctx = contexts.get(s.projectId);
+    if (ctx && canSeePublicShareAddress(actor, ctx, s)) addressIds.add(s.id);
+  }
+  return { manageable, addressIds };
+}
+
 /** Einen Link verwalten; sonst NotFoundError (keine Auskunft, ob es ihn gibt). */
 export async function requirePublicShareManager(actor: Actor, share: ManagedShareRef): Promise<void> {
   const ok = await filterManageablePublicShares(actor, [share]);
   if (ok.length === 0) throw new NotFoundError("Link nicht gefunden.");
+}
+
+const SHARE_CREATOR_SELECT = { id: true, role: true, status: true } as const satisfies Prisma.UserSelect;
+type ShareCreator = Prisma.UserGetPayload<{ select: typeof SHARE_CREATOR_SELECT }>;
+
+/** Der Ersteller als Akteur für die Regeln — er wird mit seinen Rechten JETZT bewertet. */
+function creatorActor(creator: ShareCreator): Actor {
+  return { kind: "session", userId: creator.id, userRole: creator.role };
+}
+
+/**
+ * Die eine Entscheidung „Ersteller trägt den Link noch“ (Regel 8) — für die
+ * Einzel- und die Sammelprüfung gleich: gelöscht (kein Ersteller), Projekt
+ * fehlt (kein Kontext) oder `publicShareCreatorEntitled` verneint → nein.
+ */
+function creatorStillEntitled(creator: ShareCreator | undefined, ctx: ProjectAccessContext | null | undefined, topicId: string | null): boolean {
+  if (!creator || !ctx) return false;
+  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, ctx, topicId);
 }
 
 /**
@@ -961,12 +1028,38 @@ export async function requirePublicShareManager(actor: Actor, share: ManagedShar
  * gelöscht oder gesperrt → nein.
  */
 export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = prisma): Promise<boolean> {
-  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: { id: true, role: true, status: true } });
+  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: SHARE_CREATOR_SELECT });
   if (!creator) return false;
-  const actor: Actor = { kind: "session", userId: creator.id, userRole: creator.role };
-  const loaded = await loadProjectContext(actor, share.projectId, db);
-  if (!loaded) return false;
-  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, loaded.ctx, share.topicId);
+  const loaded = await loadProjectContext(creatorActor(creator), share.projectId, db);
+  return creatorStillEntitled(creator, loaded?.ctx, share.topicId);
+}
+
+/**
+ * Sammelprüfung zu `publicShareStillEntitled` für Listen: liefert die Ids der
+ * Links, die ihr Ersteller noch tragen darf. Gleiche Entscheidung
+ * (`creatorStillEntitled`), aber die Ersteller in einer Abfrage und der
+ * Kontext nur einmal je (Ersteller, Projekt) statt je Link.
+ */
+export async function stillEntitledPublicShareIds<T extends ManagedShareRef & { id: string }>(shares: T[], db: Db = prisma): Promise<Set<string>> {
+  const ok = new Set<string>();
+  if (shares.length === 0) return ok;
+  const creators = new Map(
+    (await db.user.findMany({ where: { id: { in: [...new Set(shares.map((s) => s.createdById))] } }, select: SHARE_CREATOR_SELECT })).map((c) => [c.id, c]),
+  );
+  // Ein Akteur-Objekt je Ersteller, damit auch das Merken je Darstellung greift.
+  const actors = new Map([...creators.values()].map((c) => [c.id, creatorActor(c)]));
+  const pairs = new Map<string, { actor: Actor; projectId: string }>();
+  for (const s of shares) {
+    const actor = actors.get(s.createdById);
+    if (actor) pairs.set(`${s.createdById}|${s.projectId}`, { actor, projectId: s.projectId });
+  }
+  const entries = [...pairs];
+  const loaded = await Promise.all(entries.map(([, p]) => loadProjectContext(p.actor, p.projectId, db)));
+  const contexts = new Map(entries.map(([k], i) => [k, loaded[i]?.ctx ?? null]));
+  for (const s of shares) {
+    if (creatorStillEntitled(creators.get(s.createdById), contexts.get(`${s.createdById}|${s.projectId}`), s.topicId)) ok.add(s.id);
+  }
+  return ok;
 }
 
 /**

@@ -15,7 +15,7 @@
 import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -26,6 +26,7 @@ import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
 import { publishNoteMoved } from "./events";
+import type { ListPlaces, PlacesPage } from "./list-places";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "./move";
 import { syncNoteReferences } from "./references";
 
@@ -108,6 +109,27 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
     orderBy: { updatedAt: "desc" },
     select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
   });
+}
+
+/**
+ * Notizen an mehreren Orten eines Projekts in einer Abfrage, neueste
+ * Änderung zuerst (bei gleicher Zeit nach Id), sortiert und geblättert in
+ * der Datenbank. Rechte wie `listNotes` je Ort (`readableWhereAtPlaces`).
+ */
+export async function listNotesAtPlaces(actor: Actor, places: ListPlaces): Promise<PlacesPage<NoteSummary>> {
+  if (places.topicIds.length === 0) return { items: [], total: 0 };
+  const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
+  const [items, total] = await Promise.all([
+    prisma.note.findMany({
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip: places.skip,
+      take: places.take,
+      select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
+    }),
+    prisma.note.count({ where }),
+  ]);
+  return { items, total };
 }
 
 export type NoteLinkCandidate = {
@@ -349,14 +371,33 @@ export type NoteVersionSummary = {
   author: { email: string; name: string | null } | null;
 };
 
-/** Alle Versionen, neueste zuerst. */
-export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
+/** So viele Versionen zeigt die Versionsseite einer Notiz höchstens (neueste zuerst). */
+export const NOTE_VERSIONS_SHOWN = 200;
+
+/**
+ * Versionen, neueste zuerst: ab `skip` höchstens `take` (Standard
+ * NOTE_VERSIONS_SHOWN), dazu die Gesamtzahl. Ältere Versionen bleiben
+ * einzeln lesbar (`getNoteVersion`).
+ */
+export async function pageNoteVersions(actor: Actor, noteId: string, opts: { skip?: number; take?: number } = {}): Promise<PlacesPage<NoteVersionSummary>> {
   const { note } = await requireNote(actor, noteId, "VIEWER");
-  return prisma.noteVersion.findMany({
-    where: { noteId: note.id },
-    orderBy: { version: "desc" },
-    select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: { select: { email: true, name: true } } },
-  });
+  const where = { noteId: note.id };
+  const [items, total] = await Promise.all([
+    prisma.noteVersion.findMany({
+      where,
+      orderBy: { version: "desc" },
+      skip: opts.skip ?? 0,
+      take: opts.take ?? NOTE_VERSIONS_SHOWN,
+      select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: { select: { email: true, name: true } } },
+    }),
+    prisma.noteVersion.count({ where }),
+  ]);
+  return { items, total };
+}
+
+/** Die neuesten NOTE_VERSIONS_SHOWN Versionen, neueste zuerst. */
+export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
+  return (await pageNoteVersions(actor, noteId)).items;
 }
 
 export async function getNoteVersion(actor: Actor, noteId: string, version: number) {

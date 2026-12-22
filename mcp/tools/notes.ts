@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 import { noteHref } from "@/lib/content/links";
-import { createNote, getNote, getNoteVersion, listNotes, listNoteVersions, NOTE_CONTENT_MAX, NOTE_TITLE_MAX, updateNote } from "@/lib/content/notes";
+import { createNote, getNote, getNoteVersion, listNotesAtPlaces, NOTE_CONTENT_MAX, pageNoteVersions, NOTE_TITLE_MAX, updateNote } from "@/lib/content/notes";
 import { ConflictError, ValidationError } from "@/lib/errors";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
 
@@ -23,7 +23,6 @@ import {
   idInput,
   limitInput,
   offsetInput,
-  page,
   pageFooter,
   projectInput,
   READ_ONLY,
@@ -37,7 +36,7 @@ import {
 } from "./common";
 import { noteReferences, usedIn } from "./references";
 import { summaryBlock } from "./summary";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
 const MAX_CHARS = 100_000;
@@ -75,13 +74,7 @@ export const noteTools: ToolGroup = {
         annotations: { title: "Notizen auflisten", ...READ_ONLY },
       },
       tool(ctx, async (a: { project: string; topic?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
-        for (const pl of places) {
-          for (const n of await listNotes(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId })) all.push({ ...n, place: pl.label });
-        }
-        all.sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime());
-        const p = page(all, a.offset ?? 0, a.limit ?? 50);
+        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q));
         if (p.total === 0) return { text: "No notes here.", data: { total: 0, notes: [] } };
         const rows = await Promise.all(p.items.map(async (n) => ({ ...n, url: await noteUrl(ctx, n) })));
         const lines = [`${p.total} note(s):`];
@@ -183,8 +176,11 @@ export const noteTools: ToolGroup = {
         annotations: { title: "Versionen einer Notiz", ...READ_ONLY },
       },
       tool(ctx, async (a: { note_id: string; limit?: number; offset?: number }) => {
-        const versions = await listNoteVersions(ctx.actor, a.note_id);
-        const p = page(versions, a.offset ?? 0, a.limit ?? 50);
+        // Geblättert in der Datenbank: jede Version bleibt über offset erreichbar, die Gesamtzahl stimmt.
+        const offset = Math.max(0, a.offset ?? 0);
+        const limit = a.limit ?? 50;
+        const { items, total } = await pageNoteVersions(ctx.actor, a.note_id, { skip: offset, take: limit });
+        const p = { items, total, offset, hasMore: offset + limit < total };
         const lines = [`${p.total} version(s) of note ${a.note_id}:`];
         for (const v of p.items) lines.push(`- v${v.version}: "${v.title}" — ${when(v.createdAt)} by ${who(v.author)}`);
         return {

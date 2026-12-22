@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { fileHref } from "@/lib/content/links";
-import { createFile, getFile, listFiles, readFileContent, replaceFile } from "@/lib/content/files";
+import { createFile, getFile, listFilesAtPlaces, readFileContent, replaceFile } from "@/lib/content/files";
 import { fileKind } from "@/lib/content/mime";
 import { NAME_MAX, FOLDER_MAX } from "@/lib/content/names";
 import { formatBytes } from "@/lib/content/storage";
@@ -33,7 +33,6 @@ import {
   idInput,
   limitInput,
   offsetInput,
-  page,
   pageFooter,
   projectInput,
   READ_ONLY,
@@ -46,7 +45,7 @@ import {
 } from "./common";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
 const MAX_CHARS = 100_000;
@@ -170,15 +169,10 @@ export const fileTools: ToolGroup = {
         annotations: { title: "Dateien auflisten", ...READ_ONLY },
       },
       tool(ctx, async (a: { project: string; topic?: string; folder?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
+        const p = await listAtPlaces(ctx, a, 100, (q) => listFilesAtPlaces(ctx.actor, q, { folder: a.folder }));
+        // Ordner je Ort in Ortsreihenfolge (Map in Einfügereihenfolge der Orte).
         const folders = new Set<string>();
-        for (const pl of places) {
-          const res = await listFiles(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId, folder: a.folder });
-          for (const f of res.files) all.push({ ...f, place: pl.label });
-          for (const f of res.folders) folders.add(`${pl.label}: ${f}`);
-        }
-        const p = page(all, a.offset ?? 0, a.limit ?? 100);
+        for (const [topicId, list] of p.result.folders) for (const f of list) folders.add(`${p.labels.get(topicId) ?? "?"}: ${f}`);
         if (p.total === 0) return { text: "No files here.", data: { total: 0, files: [] } };
         const rows = await Promise.all(p.items.map(async (f) => ({ ...f, url: await fileUrl(ctx, f) })));
         const lines = [`${p.total} file(s):`];
@@ -232,10 +226,11 @@ export const fileTools: ToolGroup = {
         annotations: { title: "Datei lesen", ...READ_ONLY },
       },
       tool(ctx, async (a: { file_id: string; version?: number; offset?: number; max_chars?: number; include_image?: boolean; include_timestamps?: boolean }) => {
-        const file = await getFile(ctx.actor, a.file_id);
+        const file = await getFile(ctx.actor, a.file_id, { version: a.version });
         const places = await ctx.places();
         const url = await fileUrl(ctx, file);
-        const v = a.version !== undefined ? file.versions.find((x) => x.version === a.version) : undefined;
+        // Auch ältere Fassungen außerhalb der gekürzten Versionsliste (getFile lädt sie einzeln).
+        const v = a.version !== undefined ? (file.requestedVersion ?? undefined) : undefined;
         if (a.version !== undefined && !v) throw new ValidationError(`Version ${a.version} gibt es nicht (aktuell ${file.version}).`);
         const name = v?.name ?? file.name;
         const mimeType = v?.mimeType ?? file.mimeType;

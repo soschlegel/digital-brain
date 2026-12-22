@@ -125,6 +125,18 @@ export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promis
  * meine zuerst, dann Notiz und Reihenfolge.
  */
 export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise<TaskItem[]> {
+  return (await listTasksWithIndex(actor, raw)).map((x) => x.item);
+}
+
+/** Felder der Index-Zeile, die `TaskItem` nicht trägt (Erinnerungen). */
+export type TaskIndexFields = { createdAt: Date; dueRef: Date | null; assigneeIds: string[] };
+
+/**
+ * Wie `listTasks` (gleiche Rechte, Filter, Reihenfolge), dazu je Aufgabe
+ * Felder der Index-Zeile aus derselben Abfrage — damit die Erinnerungen
+ * (lib/reminders/tasks.ts) dieselben Aufgaben nicht ein zweites Mal laden.
+ */
+export async function listTasksWithIndex(actor: Actor, raw: ListTasksInput = {}): Promise<Array<{ item: TaskItem } & TaskIndexFields>> {
   const input = listTasksInput.parse(raw);
   if (input.projectId && input.topicId !== undefined) {
     await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "VIEWER");
@@ -159,7 +171,7 @@ export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise
       if (a.t.done !== b.t.done || a.t.dueDate !== b.t.dueDate || a.t.dueTime !== b.t.dueTime) return a.i - b.i;
       return Number(b.t.mine) - Number(a.t.mine) || a.i - b.i;
     })
-    .map((x) => x.t);
+    .map(({ t, i }) => ({ item: t, createdAt: rows[i].createdAt, dueRef: rows[i].dueRef, assigneeIds: rows[i].assigneeIds }));
 }
 
 /**

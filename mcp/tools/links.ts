@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, createBookmark, DuplicateBookmarkError, getBookmark, listBookmarks, updateBookmark, type BookmarkDetail } from "@/lib/bookmarks/service";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, createBookmark, DuplicateBookmarkError, getBookmark, listBookmarksAtPlaces, updateBookmark, type BookmarkDetail } from "@/lib/bookmarks/service";
 import { getBookmarkTranscript } from "@/lib/bookmarks/transcript";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { youtubeWatchUrl } from "@/lib/bookmarks/youtube";
@@ -35,7 +35,6 @@ import {
   idInput,
   limitInput,
   offsetInput,
-  page,
   pageFooter,
   projectInput,
   READ_ONLY,
@@ -48,7 +47,7 @@ import {
 } from "./common";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 async function entryUrl(ctx: ToolContext, b: { id: string; projectId: string; topicId: string | null }): Promise<string> {
   const slugs = (await ctx.places()).slugs(b.projectId, b.topicId);
@@ -158,13 +157,7 @@ export const linkTools: ToolGroup = {
         annotations: { title: "Links auflisten", ...READ_ONLY },
       },
       tool(ctx, async (a: { project: string; topic?: string; query?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
-        for (const pl of places) {
-          for (const b of await listBookmarks(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId }, { query: a.query ?? "" })) all.push({ ...b, place: pl.label });
-        }
-        all.sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime());
-        const p = page(all, a.offset ?? 0, a.limit ?? 50);
+        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "" }));
         if (p.total === 0) return { text: a.query ? `No links matching "${a.query}" here.` : "No links here.", data: { total: 0, links: [] } };
         const rows = await Promise.all(p.items.map(async (b) => ({ ...b, entry: await entryUrl(ctx, b) })));
         const lines = [`${p.total} link(s). ${DATA_NOTE}`];

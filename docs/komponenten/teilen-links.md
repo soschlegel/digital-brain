@@ -36,7 +36,11 @@ Sicherheit hat Vorrang vor Komfort.
 - **Gültig beim Abruf** (`publicShareCreatorEntitled`,
   `publicShareStillEntitled`): Der Ersteller muss den Link jetzt noch anlegen
   dürfen — Archiv ausgenommen, gesperrt oder gelöscht nie. Verliert er sein
-  Recht, **ruht** der Link (404), solange das so ist.
+  Recht, **ruht** der Link (404), solange das so ist. Listen (Freigaben,
+  Mitglieder-Seite, Etikett) bewerten „ruht“ gesammelt
+  (`stillEntitledPublicShareIds`: Ersteller in einer Abfrage, Kontext je
+  Ersteller und Projekt einmal) mit derselben Entscheidung, Verwalten und
+  Adresse aus einem Kontext je Projekt (`manageablePublicShares`).
 - **Verwalten** (Liste mit Abrufen ansehen, widerrufen;
   `canManagePublicShare`, `filterManageablePublicShares`): der Ersteller,
   solange er den Ort lesen darf, und wer den Ort verwaltet (`MANAGER`, Admin
@@ -262,6 +266,8 @@ Adressen, Rückfrage, Regel 8 samt „Adresse sehen“, Inhalt des QR-Codes),
 für den Ersteller und sie öffnet den Link, leere und unlesbare Spalte,
 Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen (auch gleichzeitige Fehlversuche),
 Dateien, HTML ohne Interna, gespeicherter Link ohne Seitentext,
-Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen), `tests/misc/legal.test.ts`,
+Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen),
+`tests/db/shares-batch.db.test.ts` (Sammelprüfungen ergeben je Zeile
+dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
 Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` (`@pflicht`).

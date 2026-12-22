@@ -170,7 +170,7 @@ der Transaktion der Änderung.
   wird getrennt.
 - Sitzungsprüfung alle 30 s je Sitzung: ungültig (Abmelden, Sperren,
   MFA zurückgesetzt/neu eingerichtet, Ablauf) → Schließen mit **4401**.
-  Geänderte Rolle → Akteur aktualisiert, Rechte-Cache geleert.
+  Geänderte Rolle → Akteur aktualisiert, Rechte-Cache des Nutzers geleert.
 - Eingehend nur `{"type":"ping"}` (höchstens 1 KB, 30 Nachrichten je 10 s);
   anderes → 1008, Binär → 1003, zu groß → 1009. Der Kanal ist bewusst
   einseitig: Änderungen laufen über Route-Handler mit Rechteprüfung.
@@ -180,8 +180,12 @@ der Transaktion der Änderung.
 Postgres-Ereignisse EINMAL (erst beim ersten Verbinden) und stellt jedes
 Ereignis nur Berechtigten zu:
 - trägt `data.projectId` (+ optional `topicId`) → nur Verbindungen, deren
-  Akteur dort lesen darf (`requireContentRole(…, "VIEWER")`, Antwort 30 s
-  je Verbindung zwischengespeichert);
+  Akteur dort lesen darf (`requireContentRole(…, "VIEWER")`). Die Antwort
+  gilt höchstens 30 s ab Beginn der Prüfung und **je Nutzer** (Schlüssel
+  Nutzer, Akteur-Art, Rolle, Ort) für alle seine Verbindungen gemeinsam;
+  gleichzeitige Prüfungen teilen sich ein Promise. Rollenwechsel und das
+  Ende seiner letzten Verbindung leeren den Eintrag, Fehlschläge der
+  Prüfung werden nicht gemerkt;
 - sonst `data.userId` → nur Verbindungen dieses Nutzers (`drop.*`);
 - Sonderfälle mit eigener Auflösung: `rag.indexed` → Ort der Quelle über die
   RAG-Registry (`getSource(type).scope(id)`), dann wie oben;
@@ -229,7 +233,10 @@ an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
 erzeugt ein `note.updated`. Die Grafik-Editoren verhalten sich ebenso
 (Hinweis, kein Überschreiben, siehe [grafiken.md](grafiken.md)).
 
-**Tests:** `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
+**Tests:** `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
+je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
+`accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
+`tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
 Dateien: Reihenfolge, Ort, keine Inhalte), `tests/db/diagram-events.db.test.ts`

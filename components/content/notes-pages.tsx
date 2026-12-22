@@ -23,7 +23,7 @@ import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
+import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
@@ -246,7 +246,7 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
 
 export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentCtx; noteId: string; version?: number }) {
   const note = await loadNoteHere(ctx, noteId);
-  const versions = await listNoteVersions(ctx.actor, note.id);
+  const { items: versions, total: versionsTotal } = await pageNoteVersions(ctx.actor, note.id);
   const selected = version ? await orNotFound(getNoteVersion(ctx.actor, note.id, version)) : null;
   const href = noteHref(ctx.place, note.id);
   return (
@@ -263,6 +263,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
         <HelpLink to="notizVersionen" />
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+        <div className="flex flex-col gap-2">
         <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">
           {versions.map((v) => (
             <li key={v.version}>
@@ -285,6 +286,12 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
             </li>
           ))}
         </ol>
+        {versionsTotal > versions.length && (
+          <p className="text-xs text-muted" data-testid="version-list-truncated">
+            Angezeigt werden die neuesten {versions.length} von {versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
+          </p>
+        )}
+        </div>
         <div className="flex flex-col gap-3">
           {selected ? (
             <>

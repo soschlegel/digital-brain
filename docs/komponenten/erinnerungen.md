@@ -10,7 +10,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | Datei | Aufgabe |
 |---|---|
 | `lib/reminders/plan.ts` | **rein**: wer, wann, Ruhezeit, Bündelung, Schlüssel, Text der Mitteilung |
-| `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasks` → `readableWhere`), Orte, an denen sie mitarbeitet (`memberContentRole`) |
+| `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasksWithIndex` wie `listTasks` → `readableWhere`; `createdAt`, `dueRef` und Zuständige aus derselben Abfrage), Orte, an denen sie mitarbeitet (`memberContentRole`) |
 | `lib/reminders/run.ts` | ein Lauf: je Person planen, vermerken, senden (Job `reminders.run`) |
 | `lib/reminders/settings.ts` | persönliche Einstellungen, stummgeschaltete Orte |
 | `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben |

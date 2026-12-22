@@ -119,6 +119,8 @@ Digital Brain hebt frühere Stände deiner Notiz auf. Über den Knopf **Versione
 
 Damit die Liste nicht überläuft, fasst die App automatische Stände zusammen: Speichert der Editor innerhalb von zehn Minuten mehrmals von selbst, entsteht daraus eine einzige Version. Sie ist in der Liste mit **automatisch** markiert. Feste Versionen, also nach **Speichern**, bleiben einzeln erhalten.
 
+Die Liste zeigt die neuesten 200 Versionen. Hat eine Notiz mehr, steht darunter ein Hinweis, dass ältere Versionen nicht aufgeführt sind. Gelöscht ist davon nichts: Ein angebundener KI-Assistent kann die ganze Liste seitenweise abrufen.
+
 ## Bilder und Dateien einfügen
 
 Du kannst Bilder und Dateien direkt in die Notiz legen:

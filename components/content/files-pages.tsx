@@ -252,7 +252,7 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 }
 
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
-  const file = await orNotFound(getFile(ctx.actor, fileId));
+  const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
   const [statuses, moveChoices] = await Promise.all([getIndexStatuses("FILE", [file.id]), file.canEdit ? ctx.moveChoices() : []]);
   const status = statuses.get(file.id)!;
@@ -260,7 +260,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
   const listPath = folderHref(ctx.place, file.folder);
   const fileUrl = fileHref(ctx.place, file.id);
   // Ältere Fassung in der Vorschau (?version=N); unbekannte Nummer → aktuelle.
-  const shown = (version !== undefined && version !== file.version && file.versions.find((v) => v.version === version)) || null;
+  // Auch eine Fassung, die in der gekürzten Liste fehlt (getFile lädt sie dann einzeln).
+  const shown = (version !== undefined && version !== file.version && file.requestedVersion) || null;
   const previewFile = shown
     ? { id: file.id, name: shown.name, mimeType: shown.mimeType, size: shown.size, version: shown.version }
     : { id: file.id, name: file.name, mimeType: file.mimeType, size: file.size, version: file.version };
@@ -403,6 +404,11 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
             </li>
           ))}
         </ul>
+        {file.versionsTotal > file.versions.length && (
+          <p className="text-sm text-muted" data-testid="file-versions-truncated">
+            Angezeigt werden die neuesten {file.versions.length} von {file.versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
+          </p>
+        )}
       </section>
 
       <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />

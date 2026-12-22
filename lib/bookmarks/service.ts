@@ -20,8 +20,9 @@
 import type { Bookmark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -161,22 +162,46 @@ export async function listBookmarks(
 ): Promise<BookmarkSummary[]> {
   const input = listBookmarksInput.parse(opts);
   await requireContentRole(actor, place, "VIEWER");
-  const q = input.query;
-  const filter = q
-    ? {
+  return prisma.bookmark.findMany({
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query) },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: input.limit,
+    select: summarySelect,
+  });
+}
+
+/** Einfacher Textfilter über Titel, Beschreibung und Adresse (leer = alle). */
+function queryFilter(q: string) {
+  if (!q) return {};
+  return {
+    AND: [
+      {
         OR: [
           { title: { contains: q, mode: "insensitive" as const } },
           { description: { contains: q, mode: "insensitive" as const } },
           { url: { contains: q, mode: "insensitive" as const } },
         ],
-      }
-    : {};
-  return prisma.bookmark.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...filter },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take: input.limit,
-    select: summarySelect,
-  });
+      },
+    ],
+  };
+}
+
+/**
+ * Links an mehreren Orten eines Projekts in einer Abfrage, sortiert wie
+ * `listBookmarks` und geblättert in der Datenbank (MCP `list_links`).
+ * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
+ * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
+ */
+export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string } = {}): Promise<PlacesPage<BookmarkSummary>> {
+  const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
+  if (places.topicIds.length === 0) return { items: [], total: 0 };
+  // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q) };
+  const [items, total] = await Promise.all([
+    prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
+    prisma.bookmark.count({ where }),
+  ]);
+  return { items, total };
 }
 
 export async function getBookmark(actor: Actor, bookmarkId: string): Promise<BookmarkDetail> {
