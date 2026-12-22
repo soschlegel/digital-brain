@@ -123,12 +123,21 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await page.getByRole("button", { name: "Anlegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Unterwegs geschrieben");
 
-  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt auf dem ersten Bildschirm
+  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt in der oberen Hälfte
+  // (ohne Rollen-Etikett, Anheften/Ausblenden, Stand und „Versionen“ im Kopf).
   await expect(page.getByTestId("header-search")).toBeHidden();
+  await expect(page.getByTestId("project-role")).toBeHidden();
+  await expect(page.getByTestId("project-hide")).toBeHidden();
+  await expect(page.getByTestId("note-meta")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Versionen", exact: true })).toBeHidden();
   const text = (await page.getByTestId("markdown").boundingBox())!;
-  expect(text.y).toBeLessThan(740 - 200);
-  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern
+  expect(text.y).toBeLessThan(740 / 2);
+  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern; dort stehen Rolle, Stand und Versionen
   await page.getByTestId("content-more").locator("summary").tap();
+  const details = page.getByTestId("content-more-details");
+  await expect(details).toContainText("Deine Rolle: Verwalten");
+  await expect(details).toContainText("Version 1");
+  await expect(details.getByRole("link", { name: "Alle Versionen" })).toBeVisible();
   const panel = (await page.getByTestId("content-more").getByRole("button", { name: "Notiz löschen" }).boundingBox())!;
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(360);

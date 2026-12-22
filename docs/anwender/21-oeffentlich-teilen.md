@@ -26,7 +26,7 @@ Teilen darf, wer den Inhalt **bearbeiten** darf. In einem privaten Projekt darf 
 4. Wenn du willst, setze ein **Passwort** (mindestens 8 Zeichen). Gib es auf einem anderen Weg weiter als den Link.
 5. Tippe auf **Link anlegen**.
 
-Danach erscheint die Adresse. Tippe auf **Kopieren** — am Handy gibt es auch **Teilen …** für das Teilen-Menü des Telefons. **QR-Code** klappt einen QR-Code auf, den andere mit der Handykamera abfotografieren können. Du kannst ihn **Als PNG herunterladen** (oder **Als SVG**), etwa für einen Aushang oder eine Folie.
+Danach erscheint die Adresse hervorgehoben, das Formular klappt sich ein. In der Liste **Aktive Links** darunter steht bei diesem Link nur „Gerade angelegt — die Adresse steht oben.“, damit du sie nicht zweimal siehst. Brauchst du noch einen Link (etwa mit anderem Ablauf), tippe auf **Weiteren Link anlegen**. Tippe auf **Kopieren** — am Handy gibt es auch **Teilen …** für das Teilen-Menü des Telefons. **QR-Code** klappt einen QR-Code auf, den andere mit der Handykamera abfotografieren können. Du kannst ihn **Als PNG herunterladen** (oder **Als SVG**), etwa für einen Aushang oder eine Folie.
 
 Die Adresse musst du dir nicht sofort sichern: Unter **Freigaben** findest du sie wieder, solange der Link gilt (siehe unten).
 

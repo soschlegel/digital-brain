@@ -40,7 +40,13 @@ async function createShare(page: Page, password?: string): Promise<string> {
   expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
   await expect(created).not.toContainText("nur jetzt");
   await expectQr(created, url);
-  // Formular danach frisch: Vorgabe wieder 7 Tage, Passwort leer.
+  // Die Adresse steht nur einmal: Die Liste „Aktive Links“ verweist bei diesem Link nach oben.
+  await expect(page.getByTestId("share-url")).toHaveCount(1);
+  await expect(page.getByTestId("share-address-above")).toHaveCount(1);
+  // Formular danach eingeklappt; „Weiteren Link anlegen“ öffnet es frisch: Vorgabe wieder 7 Tage, Passwort leer.
+  await expect(page.getByTestId("share-create-form")).toBeHidden();
+  await page.getByTestId("share-create-another").click();
+  await expect(page.getByTestId("share-create-form")).toBeVisible();
   await expect(page.locator("#share-validity")).toHaveValue("7");
   await expect(page.locator("#share-password-new")).toHaveValue("");
   return url;

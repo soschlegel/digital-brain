@@ -17,8 +17,17 @@ durchsuchbar.
   mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
   ([projekte-topics.md](projekte-topics.md#verschieben)) —, Löschen mit Rückfrage), darunter
   Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
-  kleines Abzeichen neben den Knöpfen (`IndexHint`). Erkannte Termine
-  als eine aufklappbare Zeile ([kalender.md](kalender.md)). Überschriften
+  kleines Abzeichen neben den Knöpfen (`IndexHint`; am Handy nur bei
+  `FAILED`). Erkannte Termine als eine aufklappbare Zeile
+  ([kalender.md](kalender.md)). **Am Handy** (< 640 px) beginnt der Text
+  direkt unter dem Titel: „Versionen“ und die Zeile zum Stand fallen aus
+  dem Kopf und stehen unter „Mehr“ im Abschnitt „Details“ (`details` von
+  `ContentMoreMenu`, nur schmal sichtbar: Rollen-Etikett, Stand, „Alle
+  Versionen“); erkannte Termine, KI-Kurzfassung und „Verwendet in“ rücken
+  per `order` unter den Text. Die Seite trägt `data-compact-head`, damit
+  der Orts-Kopf darüber am Handy Rollen-Etikett sowie Anheften/Ausblenden
+  weglässt ([projekte-topics.md](projekte-topics.md)). Ab Tablet-Breite
+  bleibt alles wie zuvor. Überschriften
   tragen Anker `abschnitt-…` (`lib/content/heading-anchor.ts`, Option
   `headingIds` der Markdown-Komponente) — Sprungziele der Suche. Dieselbe
   Kopfzeile mit „Mehr“ hat die Seite eines Links ([links.md](links.md)).

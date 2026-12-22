@@ -243,7 +243,11 @@ Treffer führt zur Grafik).
 ## Archiv und Ausgeblendetes
 
 Filter „Ort“ der Suchseite ist die Ortswahl (`SearchPlaceFilter`, schreibt
-weiter `projekt` und `topic`). „Archiv einschließen“ (Standard an; nur ein
+weiter `projekt` und `topic`). Am Handy stehen Ort, „Archiv einschließen“
+und Quellart hinter dem Knopf „Filter“ (`components/search/search-filters.tsx`,
+`aria-expanded`; die Felder bleiben im Formular), daneben die gesetzten
+Filter als Kurztext (`activeSearchFilters`, `lib/rag/filter-summary.ts`,
+Test `tests/rag/filter-summary.test.ts`); ab Tablet-Breite immer offen. „Archiv einschließen“ (Standard an; nur ein
 abgeschicktes Formular ohne Haken schließt aus, `search({
 excludeProjectIds })`): Treffer aus archivierten und selbst ausgeblendeten
 Projekten bleiben auffindbar, sind gekennzeichnet („archiviert“,

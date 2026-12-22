@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { HelpLink } from "@/components/HelpLink";
 import { orNotFound } from "@/components/content/not-found";
 import { CreateShareForm } from "@/components/shares/create-share-form";
+import { CreatedShareProvider } from "@/components/shares/created-share";
 import { ShareList } from "@/components/shares/share-list";
 import { requirePageActor } from "@/lib/auth/session";
 import { getBookmark } from "@/lib/bookmarks/service";
@@ -56,6 +57,8 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
         andere Inhalte erscheinen dort nur als Text. Verschieben, Löschen oder Widerrufen beenden den Link sofort.
       </div>
 
+      {/* Gemeinsam für Formular und Liste: die neue Adresse steht nur einmal (oben). */}
+      <CreatedShareProvider>
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">Neuer Link</h2>
         {badge.canShare ? (
@@ -72,6 +75,7 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
         <h2 className="font-semibold">Aktive Links</h2>
         <ShareList items={badge.manageable} empty={badge.count > 0 ? "Es gibt aktive Links, die nur ihre Ersteller oder Verwalter sehen." : "Noch keine aktiven Links."} />
       </section>
+      </CreatedShareProvider>
     </div>
   );
 }

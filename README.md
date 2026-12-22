@@ -94,7 +94,7 @@ Betreiber des Servers.
 
 **Ausblenden und Archivieren.** Jede Person kann Projekte für sich
 ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
-über Suche und Adresse erreichbar). Verwalter archivieren abgeschlossene
+über Suche und Adresse erreichbar; danach kurz „Rückgängig“). Verwalter archivieren abgeschlossene
 Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
 lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
 KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
@@ -352,7 +352,9 @@ Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 
 **Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
 Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und
-Vorschau. Über https lässt sich die App auf den Startbildschirm legen
+Vorschau. Gelesene Notizen beginnen direkt unter dem Titel (Stand, Rolle
+und Versionen stecken unter „Mehr“), die Filter der Suche hinter einem
+Knopf. Über https lässt sich die App auf den Startbildschirm legen
 (PWA, auch von Hand unter *Einstellungen → App*); Links aus anderen Apps
 öffnen im vorhandenen App-Fenster. Unter Android erscheint sie im Teilen-Menü anderer Apps
 (Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in

@@ -74,7 +74,8 @@ export async function DiagramDetail({
   const liveView = !diagram.canEdit && !viewing;
 
   return (
-    <div className="flex flex-col gap-4">
+    // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf („nur lesen“ steht unten in der Zeile zum Stand).
+    <div className="flex flex-col gap-4" data-compact-head>
       <div>
         <p className="text-sm text-muted">
           <Link href={detailBase} className="hover:underline">

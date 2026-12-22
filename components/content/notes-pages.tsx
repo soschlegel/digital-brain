@@ -15,6 +15,7 @@ import {
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
@@ -133,10 +134,13 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   ]);
   const status = statuses.get(note.id)!;
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
+  const versionLine = `Version ${note.version} · geändert ${formatDateTime(note.updatedAt)} von ${who(note.updatedBy)}`;
   return (
-    <article className="flex flex-col gap-3 sm:gap-4">
-      {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
-          beginnt: Rücksprung und Knöpfe in einer Zeile, darunter Titel und Stand. */}
+    // data-compact-head: Am Handy blendet der Orts-Kopf darüber das Rollen-Etikett aus (es steht hier unter „Mehr“).
+    <article className="flex flex-col gap-3 sm:gap-4" data-compact-head>
+      {/* Kompakt, damit der Text am Handy direkt unter dem Titel beginnt:
+          Rücksprung und Knöpfe in einer Zeile, darunter nur der Titel. Rolle,
+          Stand und Versionen stehen schmal unter „Mehr“ → Details. */}
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {back && (
@@ -151,10 +155,24 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                 Bearbeiten
               </Link>
             )}
-            <Link href={`${href}/versionen`} className="btn">
+            <Link href={`${href}/versionen`} className="btn max-sm:hidden">
               Versionen
             </Link>
-            <ContentMoreMenu status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="NOTE"
+              sourceId={note.id}
+              canEdit={note.canEdit}
+              details={
+                <>
+                  <RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />
+                  <p>{versionLine}</p>
+                  <Link href={`${href}/versionen`} className="link inline-flex min-h-11 items-center text-sm">
+                    Alle Versionen
+                  </Link>
+                </>
+              }
+            >
               {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -191,18 +209,21 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
           {note.title}
         </h2>
-        <p className="text-xs text-muted" data-testid="note-meta">
-          Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
+        <p className="text-xs text-muted max-sm:hidden" data-testid="note-meta">
+          {versionLine}
         </p>
         <div className="empty:hidden">
           <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
       </div>
-      {/* Am Handy steht die KI-Kurzfassung unter dem Text, sonst füllte sie den ersten Bildschirm. */}
-      <div className="empty:hidden max-sm:order-1">
+      {/* Am Handy stehen erkannte Termine, KI-Kurzfassung und „Verwendet in“
+          unter dem Text (order), sonst füllten sie den ersten Bildschirm. */}
+      <div className="empty:hidden max-sm:order-2">
         <SourceSummaryPanel actor={ctx.actor} sourceType="NOTE" sourceId={note.id} />
       </div>
-      <NoteDateSuggestions actor={ctx.actor} note={note} />
+      <div className="empty:hidden max-sm:order-1">
+        <NoteDateSuggestions actor={ctx.actor} note={note} />
+      </div>
       <div className="card">
         {note.content.trim() ? (
           <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
@@ -213,7 +234,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         )}
       </div>
 
-      <div className="max-sm:order-2">
+      <div className="max-sm:order-3">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
       </div>
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />

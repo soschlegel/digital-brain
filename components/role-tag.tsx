@@ -2,6 +2,13 @@ import type { MemberRole } from "@/lib/generated/prisma/client";
 
 import { MEMBER_ROLE_LABEL } from "./labels";
 
+/**
+ * Am Handy im Kopf eines Orts ausblenden, sobald darunter eine Detailseite
+ * steht (`data-compact-head`, Gruppe `group/place` im Layout) — reines CSS
+ * (:has), damit nichts flackert. Ab Tablet-Breite bleibt das Etikett.
+ */
+export const COMPACT_HIDE = "max-sm:group-has-[[data-compact-head]]/place:hidden";
+
 /** Etikett für Verwalter eines archivierten Projekts (Rolle ist dort gedeckelt). */
 export const ARCHIVED_MANAGER_LABEL = "Verwalten (archiviert)";
 

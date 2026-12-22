@@ -32,6 +32,9 @@ die Ziele zu.
   = aus der Adresse —, Beschreibung; `baseVersion` als verstecktes Feld).
   Indexstatus mit „Neu indexieren“, **Verschieben** und **Link löschen**
   stehen im Menü **Mehr** oben rechts (wie bei Notizen, `more-menu.tsx`).
+  Am Handy wandern die Zeile „gespeichert … von …“ und das Rollen-Etikett
+  dorthin (Abschnitt „Details“), wie bei Notizen
+  ([notizen.md](notizen.md)).
   Verschieben geht auch in ein anderes Projekt (`moveBookmark` mit
   `projectId`, [projekte-topics.md](projekte-topics.md#verschieben));
   abgerufener Seitentext steht in der Zeile und wandert mit, dieselbe
