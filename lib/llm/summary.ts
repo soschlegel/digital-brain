@@ -23,7 +23,7 @@ import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { positiveNumberFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
-import { enqueue, JobDeferredError } from "@/lib/jobs/queue";
+import { enqueue, JobDeferredError, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { isProjectArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -98,10 +98,11 @@ export async function requestSummary(sourceType: SummarySourceType, sourceId: st
   const runAt = opts.runAt ?? new Date(Date.now() + (opts.delayMs ?? summaryDelayMs()));
   const job = await enqueue("llm.summary", { sourceType, sourceId, ...(opts.force ? { force: true } : {}) }, { dedupeKey: summaryDedupeKey(sourceType, sourceId), maxAttempts: 3, runAt });
   if (job.deduplicated) {
-    await prisma.job.updateMany({
+    const moved = await prisma.job.updateMany({
       where: { id: job.id, status: "PENDING" },
       data: { runAt, ...(opts.force ? { payload: { sourceType, sourceId, force: true } } : {}) },
     });
+    await wakeIfDue("llm.summary", runAt, moved.count);
   }
 }
 

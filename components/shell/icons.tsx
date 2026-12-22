@@ -45,13 +45,6 @@ export const HelpIcon = svg(
   </>,
 );
 export const PlusIcon =svg(<path d="M12 5v14M5 12h14" />);
-export const MoreIcon = svg(
-  <>
-    <circle cx="5" cy="12" r="1.3" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.3" fill="currentColor" />
-    <circle cx="19" cy="12" r="1.3" fill="currentColor" />
-  </>,
-);
 export const ChevronIcon = svg(<path d="m9 6 6 6-6 6" />, 16);
 export const PinIcon = svg(<path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9zM12 14v6" />, 16);
 export const MenuIcon = svg(<path d="M4 7h16M4 12h16M4 17h16" />, 22);

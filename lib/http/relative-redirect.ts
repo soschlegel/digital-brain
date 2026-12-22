@@ -10,6 +10,8 @@
  */
 import { NextResponse } from "next/server";
 
+import { isSafeInternalPath } from "@/lib/auth/redirect";
+
 function originOf(value: string | undefined): string | null {
   if (!value) return null;
   try {
@@ -39,7 +41,11 @@ export function publicOrigin(req: { headers: Headers; nextUrl: { origin: string 
 }
 
 export function relativeRedirect(path: string, status: 303 | 307 = 307): NextResponse {
-  // Nur interne Pfade: genau ein führender Schrägstrich, kein Backslash.
-  const safe = path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") ? path : "/";
+  // Nur interne Pfade — dieselbe Prüfung wie für Rücksprungziele nach der
+  // Anmeldung (genau ein führender Schrägstrich, kein Backslash, keine
+  // Steuerzeichen: Browser entfernen Tabs und Zeilenumbrüche, aus `/\t/host`
+  // würde `//host`). Zweite Schutzschicht: Die Aufrufer übergeben feste oder
+  // bereits geprüfte Pfade.
+  const safe = isSafeInternalPath(path) ? path : "/";
   return new NextResponse(null, { status, headers: { Location: safe } });
 }

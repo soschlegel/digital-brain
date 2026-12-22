@@ -150,6 +150,12 @@ describe("relativeRedirect", () => {
       expect(relativeRedirect(p).headers.get("location"), p).toBe("/");
     }
   });
+
+  it("Steuerzeichen und Leerraum → / (Browser entfernen Tab und Zeilenumbruch: /\\t/host würde //host)", () => {
+    for (const p of ["/\t/evil.example", "/\n/evil.example", "/\r\n/evil.example", "/\u0000/evil.example", "/ /evil.example", "/\t\\evil.example", "/x\ty"]) {
+      expect(relativeRedirect(p).headers.get("location"), JSON.stringify(p)).toBe("/");
+    }
+  });
 });
 
 describe("publicOrigin", () => {

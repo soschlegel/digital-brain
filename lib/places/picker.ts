@@ -63,11 +63,6 @@ export function placeLabel(p: ResolvedPlace): string {
   return p.topic ? `${p.project.name} › ${p.topic.name}` : p.project.name;
 }
 
-/** Kennzeichen eines Projekts in der Auswahl. */
-export function projectMark(p: Pick<PickerProject, "hidden" | "archived">): string | null {
-  return p.archived ? "archiviert" : p.hidden ? "ausgeblendet" : null;
-}
-
 function words(query: string): string[] {
   return normalizeSearch(query).split(" ").filter(Boolean);
 }

@@ -59,7 +59,3 @@ export class LlmError extends AppError {
     return ENDPOINT_LEVEL.has(this.kind);
   }
 }
-
-export function llmErrorMessage(kind: LlmErrorKind): string {
-  return MESSAGES[kind];
-}

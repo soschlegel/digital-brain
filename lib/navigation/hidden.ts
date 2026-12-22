@@ -12,6 +12,7 @@ import { cache } from "react";
 
 import { requireProjectView, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { archivedProjectIds } from "@/lib/projects/archive";
 
 /** Ausblenden bzw. wieder einblenden — nur sichtbare Projekte (sonst „nicht gefunden“), kein Audit. */
 export async function setProjectHidden(actor: Actor, projectId: string, hidden: boolean): Promise<void> {
@@ -43,11 +44,8 @@ export async function isProjectHidden(actor: Actor, projectId: string): Promise<
  * Zähler der Navigation und die Erinnerungen.
  */
 export async function quietProjectIds(userId: string): Promise<Set<string>> {
-  const [hidden, archived] = await Promise.all([
-    hiddenProjectIds(userId),
-    prisma.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true } }),
-  ]);
-  for (const p of archived) hidden.add(p.id);
+  const [hidden, archived] = await Promise.all([hiddenProjectIds(userId), archivedProjectIds()]);
+  for (const id of archived) hidden.add(id);
   return hidden;
 }
 

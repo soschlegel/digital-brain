@@ -164,7 +164,14 @@ Festlegungen darüber hinaus:
   KI-Endpunkts; es ist keine Verschlüsselung ([sicherheit.md](sicherheit.md)).
 
 **DB-Helfer** (`lib/access/db.ts`):
-- `loadProjectContext(actor, projectId)` — Kontext für die Regeln.
+- `loadProjectContext(actor, projectId)` — Kontext für die Regeln. Intern
+  baut `buildContext` den Kontext aus einer Projektzeile (eine Stelle für
+  alle Ladewege), und `loadReadable`/`readableRole` bündeln die Lese-Folge
+  „Topic gehört zum Projekt → wirksame Rolle → mindestens `VIEWER`, sonst
+  404“, auf der `requireContentRole`, `readableWhereAtPlaces`,
+  `requireRepoCommitter`, `requireGithubBackupView`, `requirePushTargetView`,
+  `publicShareAccess` und `repoTokenAccess` aufsetzen. Die Archiv-Regel
+  prüft jede dieser Funktionen danach selbst.
 - `getProjectRole(actor, projectId)`, `getTopicRole(actor, topicId)` → `MemberRole`.
 - `listVisibleProjects(actor)` → `ProjectView[]` (Projekt, sichtbare Topics,
   Rollen, `canManage`).

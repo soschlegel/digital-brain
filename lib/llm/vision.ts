@@ -38,7 +38,7 @@ import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { positiveIntFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
-import { enqueue } from "@/lib/jobs/queue";
+import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { ocrBin } from "@/lib/ocr/config";
 import type { OcrPage } from "@/lib/ocr/pages";
 import { cleanOcrText, ocrCandidate } from "@/lib/ocr/run";
@@ -186,7 +186,9 @@ export async function readFileWithAi(actor: Actor, fileId: string): Promise<void
   if (!endpointFor(await effectiveLlm(place), "readImages")) throw new ValidationError("Für diesen Ort ist „Scans und Fotos lesen“ nicht eingeschaltet.");
   await enqueueVision(f.id, f.sha256, { force: true });
   // Ein schon wartender Auftrag (ohne force) wird zum ausdrücklichen.
-  await prisma.job.updateMany({ where: { dedupeKey: visionDedupeKey(f.id), status: "PENDING" }, data: { runAt: new Date(), payload: { fileId: f.id, sha256: f.sha256, force: true } } });
+  const now = new Date();
+  const moved = await prisma.job.updateMany({ where: { dedupeKey: visionDedupeKey(f.id), status: "PENDING" }, data: { runAt: now, payload: { fileId: f.id, sha256: f.sha256, force: true } } });
+  await wakeIfDue("llm.vision", now, moved.count);
   await audit({ actor, action: "llm.vision.request", entityType: "FileEntry", entityId: f.id, projectId: f.projectId, topicId: f.topicId });
 }
 

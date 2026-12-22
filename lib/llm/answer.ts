@@ -42,12 +42,6 @@ export const ANSWER_HITS = 12;
 
 export type ExcludedReason = "no-llm" | "answers-off" | "other-endpoint";
 
-export const EXCLUDED_LABEL: Record<ExcludedReason, string> = {
-  "no-llm": "an diesem Ort ist keine KI-Auswertung eingerichtet",
-  "answers-off": "an diesem Ort ist „Fragen beantworten“ ausgeschaltet",
-  "other-endpoint": "gehört zu einem Ort mit anderem KI-Endpunkt",
-};
-
 export type AnswerGroup = { endpoint: Pick<EndpointInfo, "id" | "name" | "location" | "model">; hits: number; score: number };
 
 export type AnswerPlan = {

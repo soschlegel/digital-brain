@@ -84,6 +84,28 @@ export async function claimJobs(workerId: string, types: readonly string[], limi
   return rows as JobRecord[];
 }
 
+/**
+ * Frühestes `runAt` wartender Jobs der genannten Typen (null: keiner) — damit
+ * der Worker bis genau dann schläft. Jobs mit späterem `runAt` (Entprellung,
+ * Backoff, verzögerte Läufe) meldet kein NOTIFY, wenn sie fällig werden.
+ */
+export async function nextRunAt(types: readonly string[]): Promise<Date | null> {
+  if (types.length === 0) return null;
+  const next = await prisma.job.aggregate({ where: { status: "PENDING", type: { in: [...types] } }, _min: { runAt: true } });
+  return next._min.runAt;
+}
+
+/**
+ * Nach dem Vorziehen eines wartenden Jobs per `updateMany` (Dedupe-Treffer):
+ * Ist er jetzt fällig, den Worker per NOTIFY wecken — sonst wartete er bis zum
+ * Rückfall-Abruf (`WORKER_POLL_MS`). Ein späterer Termin braucht das nicht:
+ * Der Worker schläft höchstens bis zum frühesten `runAt`, das er kennt.
+ * Fehler beim Melden sind egal, der Abruf holt den Job trotzdem.
+ */
+export async function wakeIfDue(type: JobType, runAt: Date, moved: number): Promise<void> {
+  if (moved > 0 && runAt.getTime() <= Date.now() + 1000) await publish("job.enqueued", { jobType: type }).catch(() => undefined);
+}
+
 export async function completeJob(id: string): Promise<void> {
   await prisma.job.update({
     where: { id },

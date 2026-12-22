@@ -195,7 +195,9 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Gegenstand im Kalender-Dialog.
 - `tests/db/insights.db.test.ts`: Speicherung im Index-Lauf (Auszug im
   selben Lauf im Index), Vorrang LLM, Link-Eckdaten, Rechte und Merker der
-  Termine, Aufräumen, Bestandslauf ohne Neuindizierung, Texterkennung mit
+  Termine, Aufräumen, Bestandslauf ohne Neuindizierung (fremde Altlasten
+  der Test-Datenbank, etwa eine Datei ohne Inhalt in der Ablage, enden wie
+  im Worker als FAILED und halten den Lauf nicht auf), Texterkennung mit
   Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet.
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,

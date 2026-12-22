@@ -22,8 +22,7 @@
 import { createHash, createHmac, hkdfSync, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 export const SHARE_TOKEN_BYTES = 32;
-/** base64url von 32 Bytes ohne Auffüllung. */
-export const SHARE_TOKEN_LENGTH = 43;
+/** base64url von 32 Bytes ohne Auffüllung: 43 Zeichen. */
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 /** Mindest- und Höchstlänge eines Passworts beim Anlegen. */
@@ -124,7 +123,6 @@ export function verifyShareAccess(value: string | undefined | null, share: { id:
 /** Auswahl beim Anlegen; Vorgabe 7 Tage. */
 export const SHARE_VALIDITY = ["1", "7", "30", "date", "never"] as const;
 export type ShareValidity = (typeof SHARE_VALIDITY)[number];
-export const SHARE_VALIDITY_DEFAULT: ShareValidity = "7";
 /** Ein festes Datum höchstens so weit in der Zukunft. */
 export const SHARE_DATE_MAX_DAYS = 366;
 

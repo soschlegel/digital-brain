@@ -31,7 +31,7 @@ import { findFirstDate } from "@/lib/dates/parse";
 import { compareDates, formatIsoDate, parseIsoDate, parseTime, zonedDate } from "@/lib/dates/zone";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { bookmarkAnalysisInput, fileAnalysisInput } from "@/lib/insights/service";
-import { enqueue } from "@/lib/jobs/queue";
+import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { isProjectArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
@@ -79,7 +79,8 @@ export async function requestSuggest(sourceType: SuggestSourceType, sourceId: st
   const payload = { sourceType, sourceId, ...(opts.force ? { force: true } : {}) };
   const job = await enqueue("llm.suggest", payload, { dedupeKey: suggestDedupeKey(sourceType, sourceId), maxAttempts: 3, runAt });
   if (job.deduplicated) {
-    await prisma.job.updateMany({ where: { id: job.id, status: "PENDING" }, data: { runAt, ...(opts.force ? { payload } : {}) } });
+    const moved = await prisma.job.updateMany({ where: { id: job.id, status: "PENDING" }, data: { runAt, ...(opts.force ? { payload } : {}) } });
+    await wakeIfDue("llm.suggest", runAt, moved.count);
   }
 }
 

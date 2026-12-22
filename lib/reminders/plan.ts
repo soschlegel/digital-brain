@@ -284,8 +284,3 @@ export function composeMessage(plan: Plan, prefs: Pick<ReminderPrefs, "showConte
 export function testMessage(): PushMessage {
   return { title: "Digital Brain", body: "Testmitteilung: Erinnerungen kommen auf diesem Gerät an.", url: "/einstellungen/erinnerungen", tag: "db-test" };
 }
-
-/** Kalendertag heute (für Tests und Anzeige). */
-export function todayIn(now: Date, timeZone = DEFAULT_TIME_ZONE): string {
-  return formatIsoDate(zonedDate(now, timeZone));
-}

@@ -109,7 +109,3 @@ export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; mor
   const ordered = BOTTOM_ORDER.filter((k) => visible.includes(k));
   return { bar: ordered.slice(0, BOTTOM_MAX), more: ordered.slice(BOTTOM_MAX) };
 }
-
-export function navItem(key: NavKey): NavItemDef {
-  return NAV_ITEMS.find((it) => it.key === key)!;
-}
