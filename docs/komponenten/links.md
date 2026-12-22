@@ -24,7 +24,8 @@ die Ziele zu.
   externer Link, Host sichtbar daneben, Beschreibung gekürzt, wer/wann,
   Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,
   „Abruf fehlgeschlagen“ …; `FetchBadge`), **Details**. Leerer Zustand mit
-  Hinweis. `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
+  Hinweis. Mit Bearbeitungsrecht „Auswählen“ über der Liste — mehrere
+  Links auf einmal verschieben ([oberflaeche.md](oberflaeche.md#auswahlmodus)). `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
   etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**

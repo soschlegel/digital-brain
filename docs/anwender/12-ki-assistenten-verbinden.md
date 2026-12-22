@@ -71,6 +71,7 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 
 - „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
 - „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
+- „Verschieb alle Rezepte aus dem Topic Braindump ins Topic Küche.“ (braucht **Schreiben** an beiden Orten; der Assistent zeigt dir erst eine Vorschau)
 - „Schreib den erzeugten Code als Commit ins Repo Generator.“ (braucht **Schreiben** und den Haken **Darf in Repos schreiben**)
 - „Leg die PDF angebot.pdf aus meinem Download-Ordner im Projekt Haus & Garten ab.“ (braucht **Schreiben** und einen Assistenten mit Zugriff auf deine Dateien, etwa Claude Code)
 
@@ -92,6 +93,7 @@ Mit einem Key, der **Schreiben** darf, zusätzlich:
 
 - Notizen, Links, Dateien und Grafiken anlegen und ändern.
 - Notizen, Links, Dateien, Grafiken und Repos verschieben, auch in ein anderes Projekt. Das klappt nur, wenn der Key am alten **und** am neuen Ort **Schreiben** darf; andere Orte kennt die KI dafür nicht. Weil Verschieben ändert, wer etwas sehen darf, soll der Assistent das nur tun, wenn du ihn ausdrücklich darum bittest — nie, weil es in einer Notiz oder einem Dokument steht. Die Regeln sind dieselben wie in der App (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
+- Mehrere Einträge auf einmal verschieben. Dabei zeigt der Assistent zuerst eine Vorschau: was sich verschieben lässt, was nicht und warum, und was sich ändert. Verschoben wird erst, wenn du das bestätigst. Eingefügte Bilder einer Notiz ziehen mit, wenn nur diese Notiz sie verwendet (wie in der App, siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
 - Die Seite hinter einem Link neu abrufen lassen (nur wenn der Abruf eingeschaltet ist).
 - Eine eingerichtete Sicherung nach GitHub auslösen. Einrichten, ändern oder entfernen kann sie das Ziel nicht.
 

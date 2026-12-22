@@ -37,6 +37,7 @@ import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
+import { SelectableItem, SelectionProvider, SelectModeButton } from "./bulk/selection";
 import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
@@ -76,6 +77,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   return (
     <section className="flex flex-col gap-4">
+      <SelectionProvider kind="note" items={notes.map((n) => ({ type: "note", id: n.id, title: n.title }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Notizen</h2>
         <div className="flex flex-wrap items-center gap-3">
@@ -92,11 +94,13 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
           Noch keine Notizen{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
         </p>
       ) : (
+        <>
+        <SelectModeButton />
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
           {notes.map((n) => (
             // Schmal: Titel in voller Länge (umbrechend), Status und Stand
             // rechtsbündig in einer zweiten Zeile. Breit: alles in einer Zeile.
-            <li key={n.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+            <SelectableItem key={n.id} item={{ type: "note", id: n.id, title: n.title }} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-3" testId="note-row">
               <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 font-medium [overflow-wrap:anywhere] sm:flex-1">
                 {n.title}
               </Link>
@@ -108,10 +112,12 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
                   v{n.version} · {formatDateTime(n.updatedAt)}
                 </span>
               </div>
-            </li>
+            </SelectableItem>
           ))}
         </ul>
+        </>
       )}
+      </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>

@@ -33,7 +33,7 @@ import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
-import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
+import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan } from "@/lib/content/move";
 
 import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
@@ -415,6 +415,25 @@ export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<
 }
 
 /**
+ * Prüfungen des Verschiebens ohne Änderung — gemeinsam für `moveBookmark`
+ * und die Vorschau des Sammel-Verschiebens (lib/content/move-many.ts).
+ * `to` null = liegt schon dort.
+ */
+export async function planBookmarkMove(actor: Actor, bookmarkId: string, target: { topicId: string | null; projectId?: string | null }): Promise<MovePlan<Bookmark>> {
+  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
+  const from = { projectId: bookmark.projectId, topicId: bookmark.topicId };
+  if (crossesProject(from, target)) return { item: bookmark, from, to: await resolveCrossProjectTarget(actor, target) };
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === bookmark.topicId) return { item: bookmark, from, to: null };
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
+  return { item: bookmark, from, to: { projectId: bookmark.projectId, topicId } };
+}
+
+/**
  * Verschiebt den Link in ein anderes Topic desselben Projekts (`topicId`
  * null = direkt ans Projekt) oder — mit `projectId` — in ein anderes
  * Projekt (lib/content/move.ts). Braucht EDITOR am alten UND am neuen Ort;
@@ -427,30 +446,18 @@ export async function moveBookmark(
   actor: Actor,
   bookmarkId: string,
   target: { topicId: string | null; projectId?: string | null },
-  opts: { baseVersion?: number } = {},
+  opts: MoveOptions = {},
 ): Promise<Bookmark> {
-  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
-  const from = { projectId: bookmark.projectId, topicId: bookmark.topicId };
-  let to: { projectId: string; topicId: string | null };
-  if (crossesProject(from, target)) {
-    to = await resolveCrossProjectTarget(actor, target);
-  } else {
-    const topicId = target.topicId ? id.parse(target.topicId) : null;
-    if (topicId === bookmark.topicId) return bookmark;
-    if (topicId) {
-      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-      if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-    }
-    await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
-    to = { projectId: bookmark.projectId, topicId };
-  }
+  const { item: bookmark, from, to: planned } = await planBookmarkMove(actor, bookmarkId, target);
+  if (!planned) return bookmark;
+  const to = planned;
   const moved = await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "bookmark", bookmark.id, from, opts);
     const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
     await moveIndex("BOOKMARK", bookmark.id, to, tx);
     // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
     await endPublicSharesOnMove(tx, "BOOKMARK", bookmark.id, actor);
-    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to) }, tx);
+    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishBookmarkMoved(bookmark.id, from, b, tx);
     return b;
   });

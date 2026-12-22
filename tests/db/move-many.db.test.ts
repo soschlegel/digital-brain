@@ -1,0 +1,315 @@
+/**
+ * Mehrere Einträge auf einmal verschieben (lib/content/move-many.ts) und
+ * MCP `move_items`: gemischte Auswahl, Teilfehler (Recht, Archiv, fehlende
+ * Id, schon dort), Vorschau = Ergebnis des echten Laufs, Ziel ohne Recht,
+ * privates Projekt, Anhänge mitnehmen/gemeinsam genutzte Anhänge, Verweise
+ * und Stichworte danach intakt, AuditLog mit Sammel-Kennzeichen,
+ * MCP mit Vorschau als Standard und Topic-Key.
+ */
+import { randomUUID } from "node:crypto";
+
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
+import { createBookmark } from "@/lib/bookmarks/service";
+import { createFile } from "@/lib/content/files";
+import { moveMany, previewMoveMany, type MoveManyEntry, type MoveManyReport } from "@/lib/content/move-many";
+import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
+import { createNote } from "@/lib/content/notes";
+import { referenceHref } from "@/lib/content/reference-parse";
+import { listReferencingNotes, referenceTarget } from "@/lib/content/references";
+import { createDiagram } from "@/lib/diagrams/service";
+import { ArchivedProjectError, NotFoundError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { setProjectArchived } from "@/lib/projects/archive";
+import { setProjectMember } from "@/lib/projects/service";
+import { resetRateLimits } from "@/lib/rate-limit";
+import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
+
+import { hasTestDb, makeProject, makeUser } from "./helpers";
+
+const URL_MCP = "http://localhost:3722/api/mcp";
+
+async function connect(secret: string): Promise<Client> {
+  const client = new Client({ name: "vitest", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(URL_MCP), {
+    fetch: (input, init) => handleMcpPost(new Request(input, init)),
+    requestInit: { headers: { Authorization: `Bearer ${secret}` } },
+  });
+  await client.connect(transport);
+  return client;
+}
+
+async function call(client: Client, name: string, args: Record<string, unknown>) {
+  const res = (await client.callTool({ name, arguments: args })) as CallToolResult;
+  return { ...res, text: res.content.map((c) => (c.type === "text" ? c.text : "")).join("\n") };
+}
+
+/** Vergleichbare Kurzform: Status (Vorschau „move“ = Lauf „moved“), Code, Anhänge. */
+function shape(r: MoveManyReport) {
+  return r.entries.map((e: MoveManyEntry) => ({
+    key: `${e.type}:${e.id}`,
+    status: e.status === "moved" ? "move" : e.status,
+    code: e.code ?? null,
+    title: e.title,
+    attachments: e.attachments?.moved?.map((a) => a.id) ?? e.attachments?.moving.map((a) => a.id) ?? [],
+  }));
+}
+
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+
+describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
+  beforeEach(() => {
+    resetMcpLimits();
+    resetRateLimits();
+  });
+
+  it("gemischte Auswahl mit Teilfehlern: Vorschau ändert nichts und entspricht dem echten Lauf; Verweise, Stichworte, Audit", async () => {
+    const owner = await makeUser();
+    const me = await makeUser();
+    const a = await makeProject(owner.user.id, ["braindump"]);
+    const b = await makeProject(owner.user.id, ["ziel"]);
+    const arch = await makeProject(owner.user.id);
+    const ro = await makeProject(owner.user.id);
+    for (const p of [a, b, arch]) await setProjectMember(owner.actor, p.id, me.user.id, "EDITOR");
+    await setProjectMember(owner.actor, ro.id, me.user.id, "VIEWER");
+    const dump = { projectId: a.id, topicId: a.topics[0].id };
+    const ziel = { projectId: b.id, topicId: b.topics[0].id };
+
+    const link = await createBookmark(me.actor, { ...dump, url: "https://example.org/x", title: "Ein Link" });
+    const note = await createNote(me.actor, { ...dump, title: "Idee", content: `#idee\n\nSiehe [Link](${referenceHref({ type: "BOOKMARK", id: link.id })})` });
+    const file = await createFile(me.actor, { ...dump, folder: "Belege", name: "rechnung.pdf", content: Buffer.from("%PDF") });
+    const diagram = await createDiagram(me.actor, { ...dump, title: "Skizze", kind: "MERMAID" });
+    const already = await createNote(me.actor, { ...ziel, title: "Schon da", content: "" });
+    const archived = await createNote(owner.actor, { projectId: arch.id, title: "Im Archiv", content: "" });
+    await setProjectArchived(owner.actor, arch.id, true);
+    const readOnly = await createNote(owner.actor, { projectId: ro.id, title: "Nur lesen", content: "" });
+    const secret = await createNote(owner.actor, { projectId: (await makeProject(owner.user.id)).id, title: "Unsichtbar", content: "" });
+    // Wer auf den Link verweist und am alten Ort bleibt: Hinweis „used-in-left“.
+    await createNote(me.actor, { ...dump, title: "Bleibt", content: `[L](${referenceHref({ type: "BOOKMARK", id: link.id })})` });
+
+    const items = [
+      { type: "note", id: note.id },
+      { type: "link", id: link.id },
+      { type: "file", id: file.id },
+      { type: "diagram", id: diagram.id },
+      { type: "note", id: already.id },
+      { type: "note", id: archived.id },
+      { type: "note", id: readOnly.id },
+      { type: "note", id: secret.id },
+      { type: "note", id: "gibt-es-nicht" },
+      { type: "note", id: note.id }, // doppelt → einmal
+    ] as const;
+    const input = { items: [...items], target: ziel };
+
+    const preview = await previewMoveMany(me.actor, input);
+    expect(preview.preview).toBe(true);
+    expect(preview.entries).toHaveLength(9);
+    expect(preview.counts).toEqual({ move: 4, here: 1, rejected: 4, attachments: 0 });
+    const byId = new Map(preview.entries.map((e) => [e.id, e]));
+    expect(byId.get(archived.id)).toMatchObject({ status: "rejected", code: "ARCHIVED", title: "Im Archiv" });
+    expect(byId.get(readOnly.id)).toMatchObject({ status: "rejected", code: "FORBIDDEN", title: "Nur lesen" });
+    // Unsichtbares und Fehlendes: gleicher Code, kein Titel (keine Auskunft).
+    expect(byId.get(secret.id)).toMatchObject({ status: "rejected", code: "NOT_FOUND", title: null });
+    expect(byId.get("gibt-es-nicht")).toMatchObject({ status: "rejected", code: "NOT_FOUND", title: null });
+    expect(byId.get(already.id)).toMatchObject({ status: "here" });
+    // Folgen: Projektwechsel; der Link wird von einer zurückbleibenden Notiz verwendet;
+    // die Notiz verweist auf den Link, der mitwandert → kein „references-left“.
+    expect(byId.get(note.id)!.effects.map((f) => f.kind)).toEqual(["cross-project"]);
+    expect(byId.get(link.id)!.effects.map((f) => f.kind)).toEqual(["cross-project", "used-in-left"]);
+    // Nichts geändert.
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: note.id } })).projectId).toBe(a.id);
+    expect(await prisma.auditLog.count({ where: { action: { in: ["note.move", "bookmark.move", "file.move", "diagram.move"] }, entityId: { in: [note.id, link.id, file.id, diagram.id] } } })).toBe(0);
+
+    const run = await moveMany(me.actor, input);
+    expect(run.preview).toBe(false);
+    expect(shape(run)).toEqual(shape(preview));
+    expect(run.counts).toEqual(preview.counts);
+
+    for (const [table, id] of [
+      ["note", note.id],
+      ["bookmark", link.id],
+      ["fileEntry", file.id],
+      ["diagram", diagram.id],
+    ] as const) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Tabellenname aus fester Liste
+      const row = await (prisma[table] as any).findUniqueOrThrow({ where: { id } });
+      expect([row.projectId, row.topicId]).toEqual([b.id, b.topics[0].id]);
+    }
+    // Datei behält ihren Ordner; Abgelehntes bleibt.
+    expect((await prisma.fileEntry.findUniqueOrThrow({ where: { id: file.id } })).folder).toBe("Belege");
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: archived.id } })).projectId).toBe(arch.id);
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: readOnly.id } })).projectId).toBe(ro.id);
+
+    // Verweise und Stichworte intakt.
+    expect(await prisma.noteReference.count({ where: { noteId: note.id } })).toBe(1);
+    expect(await referenceTarget(me.actor, { type: "BOOKMARK", id: link.id })).toContain(`/projekte/${b.slug}/topics/ziel/links/${link.id}`);
+    expect((await listReferencingNotes(me.actor, { type: "BOOKMARK", id: link.id })).map((n) => n.title).sort()).toEqual(["Bleibt", "Idee"]);
+    const tags = await prisma.sourceTag.findMany({ where: { sourceType: "NOTE", sourceId: note.id } });
+    expect(tags.map((t) => [t.key, t.projectId, t.topicId])).toEqual([["idee", b.id, b.topics[0].id]]);
+
+    // Audit je Eintrag mit Sammel-Kennzeichen und gemeinsamer Kennung.
+    const logs = await prisma.auditLog.findMany({ where: { entityId: { in: [note.id, link.id, file.id, diagram.id] }, action: { endsWith: ".move" } } });
+    expect(logs).toHaveLength(4);
+    for (const l of logs) expect(l.details).toMatchObject({ bulk: true, bulkId: run.bulkId, crossProject: true });
+  });
+
+  it("Ziel ohne Schreibrecht, unbekannt oder archiviert: ganzer Vorgang abgelehnt, nichts bewegt", async () => {
+    const owner = await makeUser();
+    const me = await makeUser();
+    const a = await makeProject(owner.user.id);
+    const ro = await makeProject(owner.user.id);
+    const arch = await makeProject(owner.user.id);
+    await setProjectMember(owner.actor, a.id, me.user.id, "EDITOR");
+    await setProjectMember(owner.actor, ro.id, me.user.id, "VIEWER");
+    await setProjectMember(owner.actor, arch.id, me.user.id, "EDITOR");
+    await setProjectArchived(owner.actor, arch.id, true);
+    const note = await createNote(me.actor, { projectId: a.id, title: "N", content: "" });
+    const items = [{ type: "note" as const, id: note.id }];
+    await expect(previewMoveMany(me.actor, { items, target: { projectId: ro.id, topicId: null } })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(moveMany(me.actor, { items, target: { projectId: ro.id, topicId: null } })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(moveMany(me.actor, { items, target: { projectId: "gibt-es-nicht", topicId: null } })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(moveMany(me.actor, { items, target: { projectId: arch.id, topicId: null } })).rejects.toBeInstanceOf(ArchivedProjectError);
+    // Topic eines anderen Projekts als Ziel.
+    const other = await makeProject(owner.user.id, ["t"]);
+    await expect(moveMany(me.actor, { items, target: { projectId: a.id, topicId: other.topics[0].id } })).rejects.toBeInstanceOf(NotFoundError);
+    // Zu viele Einträge.
+    await expect(previewMoveMany(me.actor, { items: Array.from({ length: 101 }, () => ({ type: "note" as const, id: note.id })), target: { projectId: a.id, topicId: null } })).rejects.toThrow(/Höchstens 100/);
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: note.id } })).projectId).toBe(a.id);
+  });
+
+  it("privates Projekt und öffentliche Links: Hinweise in der Vorschau, Link erlischt", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id);
+    const priv = await prisma.project.create({ data: { slug: `priv-${randomUUID().slice(0, 8)}`, name: "Privat", ownerId: user.id, isPrivate: true } });
+    const note = await createNote(actor, { projectId: a.id, title: "Geteilt", content: "" });
+    const share = await prisma.publicShare.create({ data: { kind: "NOTE", noteId: note.id, projectId: a.id, tokenHash: randomUUID(), createdById: user.id } });
+    const items = [{ type: "note" as const, id: note.id }];
+    const p = await previewMoveMany(actor, { items, target: { projectId: priv.id, topicId: null } });
+    expect(p.entries[0].effects.map((f) => f.kind)).toEqual(["cross-project", "private-project", "public-shares-end"]);
+    expect(p.target).toMatchObject({ isPrivate: true, label: "Privat" });
+    const r = await moveMany(actor, { items, target: { projectId: priv.id, topicId: null } });
+    expect(r.entries[0].status).toBe("moved");
+    expect((await prisma.publicShare.findUniqueOrThrow({ where: { id: share.id } })).endReason).toBe("MOVED");
+  });
+
+  it("Anhänge: nur selbst genutzte wandern mit, Einbettung bleibt gültig; gemeinsam genutzte, ausgeschaltete und Namensgleiche bleiben", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id, ["braindump"]);
+    const b = await makeProject(user.id, ["ziel"]);
+    const dump = { projectId: a.id, topicId: a.topics[0].id };
+    const ziel = { projectId: b.id, topicId: b.topics[0].id };
+    const att = (name: string) => createFile(actor, { ...dump, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const own = await att("eigen.png");
+    const shared = await att("gemeinsam.png");
+    const clash = await att("gleich.png");
+    await createFile(actor, { ...ziel, folder: NOTE_ATTACHMENT_FOLDER, name: "gleich.png", content: PNG });
+    const elsewhere = await createFile(actor, { ...dump, folder: "Fotos", name: "foto.png", content: PNG });
+    const content = [own, shared, clash, elsewhere].map((f) => `![${f.name}](/api/files/${f.id}/content)`).join("\n");
+    const note = await createNote(actor, { ...dump, title: "Mit Bildern", content });
+    await createNote(actor, { ...dump, title: "Nutzt mit", content: `![x](/api/files/${shared.id}/content)` });
+    const items = [{ type: "note" as const, id: note.id }];
+
+    const p = await previewMoveMany(actor, { items, target: ziel });
+    const e = p.entries[0];
+    expect(e.attachments!.moving.map((x) => x.id)).toEqual([own.id]);
+    expect(e.attachments!.staying.map((x) => [x.id, x.why])).toEqual([
+      [shared.id, "shared"],
+      [clash.id, "blocked"],
+    ]);
+    expect(e.effects.map((f) => f.kind)).toEqual(["cross-project", "attachments-move", "attachment-stays", "attachment-stays", "references-left"]);
+    // „references-left“ zählt das Bild im Ordner „Fotos“ und die beiden bleibenden Anhänge.
+    expect(e.effects.find((f) => f.kind === "references-left")!.count).toBe(3);
+    expect(p.counts.attachments).toBe(1);
+
+    // Ausgeschaltet: nichts wandert mit.
+    const off = await previewMoveMany(actor, { items, target: ziel, takeAttachments: false });
+    expect(off.entries[0].attachments!.moving).toEqual([]);
+    expect(off.entries[0].attachments!.staying.map((x) => x.why)).toEqual(["off", "shared", "off"]);
+
+    const r = await moveMany(actor, { items, target: ziel });
+    expect(shape(r)).toEqual(shape(p));
+    expect(r.entries[0].attachments!.moved!.map((x) => x.id)).toEqual([own.id]);
+    const ownRow = await prisma.fileEntry.findUniqueOrThrow({ where: { id: own.id } });
+    expect([ownRow.projectId, ownRow.topicId, ownRow.folder]).toEqual([b.id, b.topics[0].id, NOTE_ATTACHMENT_FOLDER]);
+    for (const f of [shared, clash, elsewhere]) expect((await prisma.fileEntry.findUniqueOrThrow({ where: { id: f.id } })).projectId).toBe(a.id);
+    // Einbettung unverändert (id-basiert), Verweise vollständig.
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: note.id } })).content).toBe(content);
+    expect(await prisma.noteReference.count({ where: { noteId: note.id } })).toBe(4);
+    expect(await referenceTarget(actor, { type: "FILE", id: own.id })).toContain(`/projekte/${b.slug}/topics/ziel/dateien/${own.id}`);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id } });
+    expect(log.details).toMatchObject({ bulk: true, bulkId: r.bulkId, attachmentOf: note.id });
+  });
+
+  it("zwei Notizen mit demselben Anhang wandern gemeinsam: der Anhang geht einmal mit", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id);
+    const b = await makeProject(user.id);
+    const img = await createFile(actor, { projectId: a.id, folder: NOTE_ATTACHMENT_FOLDER, name: "bild.png", content: PNG });
+    const n1 = await createNote(actor, { projectId: a.id, title: "Eins", content: `![b](/api/files/${img.id}/content)` });
+    const n2 = await createNote(actor, { projectId: a.id, title: "Zwei", content: `![b](/api/files/${img.id}/content)` });
+    const r = await moveMany(actor, { items: [{ type: "note", id: n1.id }, { type: "note", id: n2.id }], target: { projectId: b.id, topicId: null } });
+    expect(r.counts).toMatchObject({ move: 2, attachments: 1 });
+    expect((await prisma.fileEntry.findUniqueOrThrow({ where: { id: img.id } })).projectId).toBe(b.id);
+  });
+
+  it("MCP move_items: Vorschau als Standard, echtes Verschieben nur mit preview=false; Topic-Key", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id, ["eins", "zwei", "drei"]);
+    const [eins, zwei, drei] = a.topics.sort((x, y) => ["eins", "zwei", "drei"].indexOf(x.slug) - ["eins", "zwei", "drei"].indexOf(y.slug));
+    const n1 = await createNote(actor, { projectId: a.id, topicId: eins.id, title: "Erste", content: "" });
+    const l1 = await createBookmark(actor, { projectId: a.id, topicId: eins.id, url: "https://example.org/m", title: "Link" });
+    const n3 = await createNote(actor, { projectId: a.id, topicId: drei.id, title: "Fremd", content: "" });
+
+    // Nur-Lese-Key: kein move_items.
+    const roKey = await createApiKey(actor, { name: "lesen", expiresAt: null, scopes: [{ projectId: a.id, access: "READ" }] });
+    const c0 = await connect(roKey.secret);
+    expect((await c0.listTools()).tools.map((t) => t.name)).not.toContain("move_items");
+    await c0.close();
+
+    const key = await createApiKey(actor, {
+      name: "topics",
+      expiresAt: null,
+      scopes: [
+        { topicId: eins.id, access: "WRITE" },
+        { topicId: zwei.id, access: "WRITE" },
+      ],
+    });
+    expect(await actorFromApiKey(key.secret)).not.toBeNull();
+    const client = await connect(key.secret);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "move_items");
+    expect(tool?.description).toMatch(/only do this when the user explicitly asks to move/i);
+
+    const items = [
+      { type: "note", id: n1.id },
+      { type: "link", id: l1.id },
+      { type: "note", id: n3.id },
+    ];
+    const pv = await call(client, "move_items", { items, target_project: a.slug, target_topic: "zwei" });
+    expect(pv.isError).toBeFalsy();
+    expect(pv.text).toContain("PREVIEW — nothing was moved");
+    expect(pv.structuredContent).toMatchObject({ preview: true, counts: { move: 2, rejected: 1 } });
+    // Außerhalb der Key-Scopes: wie unbekannt.
+    expect((pv.structuredContent as { items: Array<{ id: string; code?: string }> }).items.find((i) => i.id === n3.id)?.code).toBe("NOT_FOUND");
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: n1.id } })).topicId).toBe(eins.id);
+
+    // Ziel außerhalb der Scopes → ganzer Aufruf NOT_FOUND.
+    const outside = await call(client, "move_items", { items, target_project: a.slug, target_topic: "drei", preview: false });
+    expect(outside.isError).toBe(true);
+    expect(outside.text).toContain("[NOT_FOUND]");
+
+    const run = await call(client, "move_items", { items, target_project: a.slug, target_topic: "zwei", preview: false });
+    expect(run.isError).toBeFalsy();
+    expect(run.structuredContent).toMatchObject({ preview: false, counts: { move: 2, rejected: 1 } });
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: n1.id } })).topicId).toBe(zwei.id);
+    expect((await prisma.bookmark.findUniqueOrThrow({ where: { id: l1.id } })).topicId).toBe(zwei.id);
+    expect((await prisma.note.findUniqueOrThrow({ where: { id: n3.id } })).topicId).toBe(drei.id);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "note.move", entityId: n1.id } });
+    expect(log.channel).toBe("API_KEY");
+    expect(log.details).toMatchObject({ bulk: true, fromTopicId: eins.id, toTopicId: zwei.id });
+    await client.close();
+  });
+});

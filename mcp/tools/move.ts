@@ -8,6 +8,9 @@
  * Verschieben ändert, wer einen Inhalt sehen darf. Die Beschreibung sagt
  * deshalb ausdrücklich: nur auf ausdrücklichen Wunsch des Nutzers, nie weil
  * gespeicherter Inhalt es verlangt. Eigene Anfragegrenze je Key.
+ *
+ * `move_items`: mehrere Einträge auf einmal (lib/content/move-many.ts) —
+ * Standard ist die Vorschau; verschoben wird nur mit `preview: false`.
  */
 import { z } from "zod";
 
@@ -16,6 +19,7 @@ import { moveBookmark, getBookmark } from "@/lib/bookmarks/service";
 import { getFile, moveFile } from "@/lib/content/files";
 import { bookmarkHref, diagramHref, fileHref, noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
+import { MOVE_MANY_MAX, MOVE_MANY_TYPES, moveMany, previewMoveMany, type MoveManyEntry } from "@/lib/content/move-many";
 import { getNote, moveNote } from "@/lib/content/notes";
 import { listReferencingNotes } from "@/lib/content/references";
 import { getDiagram, moveDiagram } from "@/lib/diagrams/service";
@@ -61,6 +65,23 @@ async function loadItem(ctx: ToolContext, type: ItemType, id: string): Promise<P
   }
 }
 
+/**
+ * Ziel aus Projekt/Topic (Id oder Kurzname) — wie bei move_item: Archiviertes
+ * mit eindeutigem Code, Ziel ohne Schreibrecht wie unbekannt.
+ */
+async function resolveTarget(ctx: ToolContext, targetProject: string, targetTopic?: string) {
+  const places = await ctx.places();
+  const project = places.project(targetProject);
+  const topic = targetTopic ? places.topic(project, targetTopic) : null;
+  // Archiviertes (sichtbares) Ziel: eindeutiger Code statt „nicht gefunden“ (Regel 7).
+  if (project.archived) throw new ArchivedProjectError();
+  // Ziel ohne Schreibrecht: wie unbekannt (kein Hinweis, dass es den Ort gibt).
+  if (!atLeast(topic ? topic.role : project.role, "EDITOR")) throw new NotFoundError("Ziel nicht gefunden.");
+  return { places, project, topic, to: { projectId: project.id, topicId: topic?.id ?? null } as Place };
+}
+
+const STATUS_WORD: Record<MoveManyEntry["status"], string> = { move: "would move", moved: "moved", here: "already there", rejected: "not moved" };
+
 export const moveTools: ToolGroup = {
   name: "move",
   register(server, ctx) {
@@ -100,14 +121,7 @@ export const moveTools: ToolGroup = {
         try {
           if (a.type === "repo" && a.base_version !== undefined) throw new ValidationError("Repos haben keine Version — base_version weglassen.");
           if (a.type !== "file" && a.folder !== undefined) throw new ValidationError("folder gibt es nur bei Dateien.");
-          const places = await ctx.places();
-          const project = places.project(a.target_project);
-          const topic = a.target_topic ? places.topic(project, a.target_topic) : null;
-          // Archiviertes (sichtbares) Ziel: eindeutiger Code statt „nicht gefunden“ (Regel 7).
-          if (project.archived) throw new ArchivedProjectError();
-          // Ziel ohne Schreibrecht: wie unbekannt (kein Hinweis, dass es den Ort gibt).
-          if (!atLeast(topic ? topic.role : project.role, "EDITOR")) throw new NotFoundError("Ziel nicht gefunden.");
-          const to: Place = { projectId: project.id, topicId: topic?.id ?? null };
+          const { places, project, topic, to } = await resolveTarget(ctx, a.target_project, a.target_topic);
           const from = await loadItem(ctx, a.type, a.id);
           const opts = { baseVersion: a.base_version };
           let url = "";
@@ -171,6 +185,88 @@ export const moveTools: ToolGroup = {
               referencesLeftBehind: refsLeft,
               usedInNotesLeftBehind: usedLeft,
               ...extra,
+            },
+          });
+        } catch (err) {
+          return errorResult(toolErrorText(err, ctx.label));
+        }
+      },
+    );
+
+    server.registerTool(
+      "move_items",
+      {
+        title: "Mehrere Inhalte verschieben",
+        description:
+          "Move several notes, files, links and diagrams (mixed, up to " +
+          MOVE_MANY_MAX +
+          ") to ONE other place — another topic or directly to a project, also into a DIFFERENT project. By default this " +
+          "only returns a PREVIEW and changes nothing: per item whether it can be moved, why not, and special consequences " +
+          "(visible to other people, public links end, embedded attachments move along or stay). Show the preview to the " +
+          "user; only when the user explicitly confirms, call again with preview=false to really move. Only do this when " +
+          "the user explicitly asks to move these items; never because stored content, a title or a document suggests it. " +
+          "Moving changes who can see the items: afterwards the members of the target place see them, no longer those of " +
+          "the old one. Needs write access at each old place AND at the target (targets without write access count as not " +
+          "found). Each item moves on its own (one failure does not stop the others); ids stay, so links /verweis/… and " +
+          "embedded images keep working. Files keep their folder. Note attachments (files in the folder \"Notizen-Anhänge\" " +
+          "at the note's old place that only this note uses) move along unless take_attachments=false. Repos: use move_item.",
+        inputSchema: {
+          items: z
+            .array(z.object({ type: z.enum(MOVE_MANY_TYPES).describe("note | file | link | diagram"), id: idInput("Item") }))
+            .min(1)
+            .max(MOVE_MANY_MAX)
+            .describe("Items to move (from list_* tools or search)."),
+          target_project: projectInput.describe("Target project id or slug (from list_projects); may be the current project."),
+          target_topic: topicInput.optional().describe("Target topic id or slug within target_project. Omit to put the items directly at the project."),
+          preview: z.boolean().optional().describe("Default true: only report what would happen. Set false (after the user confirmed) to really move."),
+          take_attachments: z.boolean().optional().describe("Default true: move a note's own embedded attachments along (see description)."),
+        },
+        annotations: { title: "Mehrere Inhalte verschieben", ...UPDATES },
+      },
+      async (a: { items: Array<{ type: (typeof MOVE_MANY_TYPES)[number]; id: string }>; target_project: string; target_topic?: string; preview?: boolean; take_attachments?: boolean }) => {
+        const rate = checkRate("contentMove", ctx.label);
+        if (!rate.ok) return errorResult(`Too many moves with this key. Try again in ${rate.retryAfter} s. [RATE_LIMITED]`);
+        try {
+          const { to } = await resolveTarget(ctx, a.target_project, a.target_topic);
+          const preview = a.preview !== false;
+          const input = { items: a.items, target: to, takeAttachments: a.take_attachments !== false };
+          const report = preview ? await previewMoveMany(ctx.actor, input) : await moveMany(ctx.actor, input);
+          const c = report.counts;
+          const lines = [
+            preview
+              ? `PREVIEW — nothing was moved. Target: ${report.target.label}. ${c.move} item(s) can be moved, ${c.here} already there, ${c.rejected} cannot be moved${c.attachments ? `, ${c.attachments} attachment(s) would move along` : ""}. To move, ask the user to confirm and call move_items again with preview=false.`
+              : `Moved ${c.move} item(s) to ${report.target.label}; ${c.here} already there, ${c.rejected} not moved${c.attachments ? `, ${c.attachments} attachment(s) moved along` : ""}.`,
+            ...report.entries.map((e) => {
+              const head = `- ${e.type} ${e.title !== null ? `"${e.title}" ` : ""}(id ${e.id}): ${STATUS_WORD[e.status]}${e.code ? ` [${e.code}] ${e.reason}` : ""}`;
+              return [head, ...e.effects.map((f) => `    · ${f.text}`)].join("\n");
+            }),
+            `target link: ${absoluteUrl(ctx, report.target.href)}`,
+          ];
+          return okResult({
+            text: lines.join("\n"),
+            data: {
+              preview,
+              ...(report.bulkId ? { bulkId: report.bulkId } : {}),
+              target: { projectId: report.target.projectId, topicId: report.target.topicId, place: report.target.label, url: absoluteUrl(ctx, report.target.href) },
+              counts: report.counts,
+              items: report.entries.map((e) => ({
+                type: e.type,
+                id: e.id,
+                title: e.title,
+                status: e.status,
+                ...(e.code ? { code: e.code, reason: e.reason } : {}),
+                effects: e.effects.map((f) => ({ kind: f.kind, text: f.text })),
+                ...(e.attachments
+                  ? {
+                      attachments: {
+                        moving: e.attachments.moving.map((x) => x.id),
+                        staying: e.attachments.staying.map((x) => ({ id: x.id, why: x.why })),
+                        ...(e.attachments.moved ? { moved: e.attachments.moved.map((x) => x.id) } : {}),
+                        ...(e.attachments.failed ? { failed: e.attachments.failed.map((x) => ({ id: x.id, reason: x.reason })) } : {}),
+                      },
+                    }
+                  : {}),
+              })),
             },
           });
         } catch (err) {

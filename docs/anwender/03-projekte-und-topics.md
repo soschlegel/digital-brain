@@ -166,6 +166,22 @@ Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ih
 
 Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
+### Mehrere auf einmal verschieben
+
+Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht über der Liste der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
+
+1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen.
+2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.
+3. **Verschieben …** öffnet gleich die Ortswahl (siehe [Ort wählen](#ort-waehlen)). Am Handy kommt die Tastatur erst, wenn du ins Suchfeld tippst.
+4. Danach siehst du eine kurze Vorschau: was sich verschieben lässt, was schon dort liegt und was nicht geht und warum (zum Beispiel „Am bisherigen Ort darfst du nur lesen“ oder eine gleichnamige Datei am Ziel). Darunter stehen besondere Folgen, etwa wer die Einträge danach sieht oder dass ein öffentlicher Link erlischt.
+5. **3 Einträge verschieben** führt es aus. Unten erscheint „3 verschoben nach …“ mit **Öffnen**. Was nicht ging, steht danach über der Liste, bis du **Schließen** drückst.
+
+Jeder Eintrag zieht für sich um, mit denselben Regeln wie oben. Klappt einer nicht, ziehen die anderen trotzdem um.
+
+**Eingefügte Bilder und Dateien:** Bilder, die du in eine Notiz eingefügt hast, liegen im Ordner **Notizen-Anhänge** am Ort der Notiz (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)). Beim Verschieben mehrerer Einträge nimmt die App sie mit, wenn nur diese Notiz sie verwendet. Den Schalter dafür (**Eingebettete Bilder und Anhänge mitnehmen**) siehst du in der Vorschau; er ist von Anfang an an. Verwendet auch eine andere Notiz das Bild, bleibt es am alten Ort, und die Vorschau sagt das. Das Bild erscheint in der Notiz weiter, nur sieht es dann nicht, wer ausschließlich den neuen Ort lesen darf.
+
+> **Gut zu wissen:** Ohne JavaScript gibt es den Knopf **Auswählen** nicht. Einzelne Einträge verschiebst du dann wie gewohnt über **Mehr**.
+
 ## Ort wählen
 
 Überall, wo du ein Projekt oder Topic als Ort wählst (beim Verschieben, bei der Schnellnotiz unter **Ablegen in**, beim Teilen vom Handy, beim Übernehmen aus Posteingang und Transfer und im Filter der Suche), steht ein Knopf mit dem gewählten Ort, zum Beispiel „Haus & Garten › Garten“. Ein Druck darauf öffnet die Ortswahl:

@@ -5,7 +5,9 @@ durchsuchbar.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, gemeinsame Bausteine in
 `components/content/notes-pages.tsx`)
-- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“.
+- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
+  mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
+  (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)).
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
   (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
   ein einfaches Textfeld.
@@ -197,6 +199,11 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
+  **Ausnahme Sammel-Verschieben** (Auswahlmodus der Liste, MCP
+  `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
+  diese Notiz verwendet, wandern mit (abschaltbar); gemeinsam genutzte
+  bleiben mit Hinweis in der Vorschau
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - **Verweis einfügen** (früher „Notiz verlinken“): Dialog mit Suche über
   Notizen, Dateien, Links und Grafiken (nur lesbare, derselbe Ort zuerst),
   fügt einen Markdown-Link auf die stabile Adresse `/verweis/<art>/<id>` ein,

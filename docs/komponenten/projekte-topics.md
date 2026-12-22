@@ -150,7 +150,8 @@ nicht (mögliche Folge).
   nur ein Hinweis).
 - **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
   wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
-  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben).
+  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben; nur
+  das Sammel-Verschieben nimmt eigene Anhänge mit, siehe unten).
 - **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
@@ -168,6 +169,61 @@ nicht (mögliche Folge).
   Inhalt am neuen Ort (Grafiken jetzt ebenfalls auf der Detailseite).
 - **Tests:** `tests/db/move-cross.db.test.ts`,
   `tests/content/move-text.test.ts`, `e2e/verschieben.spec.ts`.
+
+### Mehrere auf einmal
+
+`lib/content/move-many.ts`: Notizen, Dateien, Links und Grafiken gemischt
+(höchstens 100 je Vorgang, Doppelte zählen einmal) an EINEN Ort; Repos nur
+einzeln. Oberfläche: Auswahlmodus der Listen
+([oberflaeche.md](oberflaeche.md#auswahlmodus)), Server Actions
+`app/(app)/projekte/move-many-actions.ts`; MCP: `move_items`
+([mcp.md](mcp.md)).
+
+- **Keine zweite Rechte-Logik:** Die Prüfungen der Einzel-Dienste stecken
+  in `planNoteMove`, `planFileMove`, `planBookmarkMove`, `planDiagramMove`
+  (ändern nichts, `to: null` = liegt schon dort; Datei: gleicher Name im
+  Zielordner wird schon hier gemeldet). `moveNote` & Co. rufen sie selbst
+  vor der Transaktion; die Vorschau ruft dieselben. Das Ziel prüft vorab
+  einmal `requireMoveTarget` (lib/access) — ohne Schreibrecht, unbekannt
+  oder Topic eines fremden Projekts: der **ganze** Vorgang „nicht
+  gefunden“, archiviert: `ArchivedProjectError`.
+- **Vorschau** (`previewMoveMany`) und **echter Lauf** (`moveMany`) teilen
+  `assessAll`: je Eintrag `move`/`here`/`rejected` mit Code (`NOT_FOUND`,
+  `FORBIDDEN`, `ARCHIVED`, `CONFLICT`, `VALIDATION`, `ERROR`) und
+  verständlichem Grund, dazu Folgen (`effects`). Titel nennt die Vorschau
+  nur für Lesbares (Unsichtbares und Fehlendes sind nicht zu
+  unterscheiden). Der echte Lauf ruft danach je Eintrag den Einzel-Dienst
+  (der erneut prüft; jede Verschiebung für sich atomar); ein Fehlschlag
+  wird zur Ablehnung dieses Eintrags, die übrigen laufen weiter.
+- **Folgen** (Texte deutsch): Projektwechsel (wer es danach sieht), Ziel
+  ist ein privates Projekt, öffentliche Links erlöschen (Zahl), Anhänge
+  wandern mit bzw. bleiben (mit Grund), Verweise einer Notiz auf Inhalte
+  am alten Ort (beim Projektwechsel: altes Projekt), die nicht mitwandern
+  („references-left“, nur Lesbares), Notizen am alten Ort, die auf den
+  Eintrag verweisen und bleiben („used-in-left“). Was im selben Vorgang
+  mitwandert, zählt nicht.
+- **Anhänge:** Dateien, auf die die Notiz verweist (NoteReference) und
+  die am alten Ort der Notiz im Ordner „Notizen-Anhänge“
+  (`NOTE_ATTACHMENT_FOLDER`, lib/content/names.ts) liegen. Sie wandern mit
+  (`takeAttachments`, Standard an), wenn keine andere, nicht
+  mitwandernde Notiz auf sie verweist und `planFileMove` am Ziel nichts
+  einzuwenden hat; gemeinsam genutzte (`shared`), ausgeschaltete (`off`)
+  und am Ziel gleichnamige (`blocked`) bleiben mit Hinweis. Verweisen
+  zwei mitwandernde Notizen auf denselben Anhang, wandert er einmal.
+  Mitgenommen wird erst nach der Notiz, über `moveFile` (Ordner bleibt);
+  scheitert das, bleibt der Anhang (Folge „attachment-failed“). Die
+  Einbettung bleibt gültig, weil sie die Datei-Id nutzt
+  (`/api/files/<id>/content`); Notiztext und Verweise ändern sich nicht.
+  Beim Einzel-Verschieben über „Mehr“ bleibt es beim bisherigen Verhalten
+  (kein Mitnehmen, nur der Hinweis beim Projektwechsel).
+- **AuditLog:** je Eintrag die gewohnte Zeile (`note.move`, `file.move`,
+  `bookmark.move`, `diagram.move`) mit `bulk: true` und gemeinsamer
+  `bulkId`; mitgenommene Anhänge zusätzlich `attachmentOf: <notizId>`
+  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts).
+- **Tests:** `tests/db/move-many.db.test.ts` (gemischte Auswahl mit
+  Teilfehlern, Vorschau = Lauf, Ziel ohne Recht/archiviert, privates
+  Projekt und öffentlicher Link, Anhänge, MCP mit Topic-Key),
+  `tests/content/move-many-text.test.ts`, `e2e/mehrere-verschieben.spec.ts`.
 
 ## Private Projekte
 
