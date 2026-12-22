@@ -69,7 +69,7 @@ export async function lockAtPlace(
   kind: MovableKind,
   contentId: string,
   expected: Place,
-  opts: { baseVersion?: number } = {},
+  opts: Pick<MoveOptions, "baseVersion"> = {},
 ): Promise<void> {
   const rows = await tx.$queryRawUnsafe<Array<{ projectId: string; topicId: string | null; version: number | null }>>(
     kind === "repo"
@@ -86,8 +86,33 @@ export async function lockAtPlace(
   }
 }
 
+/**
+ * Ergebnis der Prüfungen vor dem Verschieben (planNoteMove, planFileMove,
+ * planBookmarkMove, planDiagramMove): `to` null = liegt schon dort. Dieselben
+ * Funktionen prüfen beim echten Verschieben und in der Vorschau des
+ * Sammel-Verschiebens (lib/content/move-many.ts) — eine Rechte-Logik.
+ */
+export type MovePlan<T> = { item: T; from: Place; to: Place | null };
+
+/** Optionen der Verschiebe-Dienste. */
+export type MoveOptions = {
+  baseVersion?: number;
+  /**
+   * Teil eines Sammel-Verschiebens: Kennung des Vorgangs (gleich für alle
+   * Einträge) und — bei mitgenommenen Anhängen — die Notiz, zu der sie
+   * gehören. Steht im AuditLog.
+   */
+  bulk?: { id: string; attachmentOf?: string };
+};
+
+/** Audit-Zusatz eines Sammel-Verschiebens (leer beim Einzel-Verschieben). */
+export function bulkDetails(opts: MoveOptions): Record<string, string | boolean | null> {
+  if (!opts.bulk) return {};
+  return { bulk: true, bulkId: opts.bulk.id, ...(opts.bulk.attachmentOf ? { attachmentOf: opts.bulk.attachmentOf } : {}) };
+}
+
 /** Audit-Details eines Verschiebens: immer von/nach, Projekte nur beim Wechsel. */
-export function moveDetails(from: Place, to: Place, extra: Record<string, string | null> = {}): Record<string, string | boolean | null> {
+export function moveDetails(from: Place, to: Place, extra: Record<string, string | boolean | null> = {}): Record<string, string | boolean | null> {
   const cross = from.projectId !== to.projectId;
   return {
     ...(cross ? { fromProjectId: from.projectId, toProjectId: to.projectId, crossProject: true } : {}),

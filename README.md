@@ -86,7 +86,10 @@ Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Lin
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
-sieht.
+sieht. In den Listen von Notizen, Links, Dateien und Grafiken lassen sich
+mit **Auswählen** mehrere Einträge auf einmal verschieben (auch am Handy):
+erst eine Vorschau, was geht, was nicht und warum, dann ein Druck; in
+Notizen eingefügte Bilder, die nur diese Notiz nutzt, ziehen mit.
 
 **Stichworte.** Notizen, Links und Dateien tragen Stichworte als
 anklickbare Etiketten („+ Stichwort“ mit Vorschlägen; am Handy ohne
@@ -341,7 +344,8 @@ API-Key bzw. MCP lässt sich nichts teilen.
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
-ausdrücklichen Wunsch, Schreibrecht an beiden Orten) und Auskunft, mit
+ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
+Vorschau als Standard) und Auskunft, mit
 welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key

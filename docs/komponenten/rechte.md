@@ -195,6 +195,10 @@ Festlegungen darüber hinaus:
   alle Orte mit `EDITOR` (Auswahl „Verschieben“), nach denselben Regeln
   inkl. privater Projekte und Key-Scopes. Verschieben verlangt `EDITOR` am
   Ursprung (wie Löschen) **und** am Ziel ([projekte-topics.md](projekte-topics.md#verschieben)).
+  Das Sammel-Verschieben prüft das Ziel einmal vorab mit
+  `requireMoveTarget` (auch innerhalb des Projekts) und jeden Eintrag mit
+  den `plan*Move`-Funktionen der Dienste — keine eigene Rechte-Logik
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - `describeUserAccess(viewer, { userId, userRole })` — Rechte EINES anderen
   Nutzers in allen Projekten (eingetragene und wirksame Rolle samt Herkunft)
   für die Benutzerverwaltung; bewertet mit denselben Regeln, Aufruf nur nach
@@ -307,6 +311,7 @@ API-Key (`WRITE`).
 | Push-Ziel einrichten/ändern/entfernen, übertragen, Stand holen, erzwingen | `lib/git/push-mirror-service.ts` | zentral (`requirePushTarget…` → `ArchivedProjectError`); eingereihte Läufe überspringen im Worker, `requestPushMirror` plant nicht |
 | Git-Push über HTTP | `lib/git/http.ts` | zentral; eigene Meldung im git-Client (`ArchivedProjectError` → `denyPush`) |
 | Verschieben heraus und hinein (alle Arten, MCP `move_item`) | `lib/content/move.ts` `requireMoveTarget`, Dienste | zentral (Ursprung und Ziel `EDITOR`); MCP prüft das Ziel vorab über `Places.archived` für den eindeutigen Code |
+| Mehrere auf einmal verschieben (Auswahlmodus, MCP `move_items`) | `lib/content/move-many.ts` → `plan*Move` der Dienste und `requireMoveTarget` | zentral, dieselben Prüfungen wie einzeln (keine eigene Logik); Ziel einmal vorab, jeder Eintrag einzeln; Titel abgelehnter Einträge nur über `readableWhere` |
 | Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
 | Termin eintragen (Link, .ics, Google), „Kein Termin“ | `lib/calendar/entries.ts`, `google/service.ts` | eigene Angabe nötig: Eintragen braucht sonst nur Leserecht, ändert aber die Notiz-Merker → `requireContentRole(…, "VIEWER", { changes: true })` |
 | KI-Kurzfassung löschen/neu erzeugen | `lib/llm/summary.ts` | zentral |

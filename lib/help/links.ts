@@ -14,6 +14,7 @@ export const HELP_LINKS = {
   ausblenden: "/hilfe/projekte-und-topics#ausblenden",
   archivieren: "/hilfe/projekte-und-topics#archivieren",
   ortswahl: "/hilfe/projekte-und-topics#ort-waehlen",
+  mehrereVerschieben: "/hilfe/projekte-und-topics#mehrere-auf-einmal-verschieben",
   privateProjekteAdmin: "/hilfe/fuer-admins#private-projekte",
   mitglieder: "/hilfe/mitglieder-und-rechte",
   notizen: "/hilfe/notizen",

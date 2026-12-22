@@ -22,6 +22,7 @@ import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
 import { MoveForm } from "@/components/content/move-form";
+import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { UsedIn } from "@/components/content/used-in";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
@@ -88,6 +89,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
   const listHref = bookmarkHref(ctx.place);
   return (
     <section className="flex min-w-0 flex-col gap-4">
+      <SelectionProvider kind="link" items={items.map((b) => ({ type: "link", id: b.id, title: b.title }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Links</h2>
         <HelpLink to="links" />
@@ -121,11 +123,13 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
             : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
       ) : (
+        <>
+        <SelectModeButton />
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
           {items.map((b) => {
             const host = bookmarkHost(b.url);
             return (
-              <li key={b.id} className="flex min-w-0 flex-col gap-1 px-4 py-3" data-testid="bookmark-item">
+              <SelectableItem key={b.id} item={{ type: "link", id: b.id, title: b.title }} className="flex min-w-0 flex-col gap-1 px-4 py-3" testId="bookmark-item">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <ExternalLink url={b.url} className="link inline-flex min-h-11 min-w-0 max-w-full items-center break-words font-medium sm:min-h-0">
                     {b.title}
@@ -147,11 +151,13 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                     Details
                   </Link>
                 </div>
-              </li>
+              </SelectableItem>
             );
           })}
         </ul>
+        </>
       )}
+      </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={[...BOOKMARK_EVENTS]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>

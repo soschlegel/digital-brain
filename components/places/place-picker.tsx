@@ -86,6 +86,8 @@ type Props = {
   /** Beschriftung des Orts „direkt am Projekt“ im Baum (Filter: „Ganzes Projekt“). */
   directLabel?: string;
   testId?: string;
+  /** Gleich nach dem Erscheinen öffnen (z. B. im Dialog „Verschieben …“); mit dem Finger ohne Tastatur wie sonst. */
+  autoOpen?: boolean;
 };
 
 /**
@@ -176,6 +178,15 @@ export function PlacePicker(props: Props) {
     // weiter), die Tastatur kommt erst mit dem Tipp ins Suchfeld.
     requestAnimationFrame(() => focusSearchOrList(input.current, tree.current));
   }
+
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!props.autoOpen || !hydrated || autoOpened.current) return;
+    autoOpened.current = true;
+    show();
+    // Nur einmal beim Erscheinen; show() liest den aktuellen Zustand selbst.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, props.autoOpen]);
 
   function close(focusButton = true) {
     setOpen(false);

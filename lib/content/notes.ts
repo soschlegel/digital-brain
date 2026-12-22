@@ -29,7 +29,7 @@ import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 
 import { publishNoteMoved } from "./events";
 import type { ListPlaces, PlacesPage } from "./list-places";
-import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "./move";
+import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "./move";
 import { syncNoteReferences } from "./references";
 
 export const NOTE_TITLE_MAX = 200;
@@ -368,6 +368,25 @@ export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
 }
 
 /**
+ * Prüfungen des Verschiebens ohne Änderung (EDITOR am alten Ort, Ziel wie
+ * beim Anlegen): `to` null = liegt schon dort. Gemeinsam für `moveNote` und
+ * die Vorschau des Sammel-Verschiebens (lib/content/move-many.ts).
+ */
+export async function planNoteMove(actor: Actor, noteId: string, target: MoveTarget): Promise<MovePlan<Note>> {
+  const { note } = await requireNote(actor, noteId, "EDITOR");
+  const from = { projectId: note.projectId, topicId: note.topicId };
+  if (crossesProject(from, target)) return { item: note, from, to: await resolveCrossProjectTarget(actor, target) };
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === note.topicId) return { item: note, from, to: null };
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
+  return { item: note, from, to: { projectId: note.projectId, topicId } };
+}
+
+/**
  * Verschiebt die Notiz in ein anderes Topic desselben Projekts (`topicId`
  * null = direkt ans Projekt) oder — mit `projectId` — in ein anderes
  * Projekt. Braucht EDITOR am alten UND am neuen Ort; ein fremdes Ziel ohne
@@ -376,29 +395,16 @@ export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
  * wandern mit; Suchindex, Audit, Ereignisse und Aufgaben-Abgleich (Zuweisung
  * nach den Mitgliedern des neuen Orts) in derselben Transaktion.
  */
-export async function moveNote(actor: Actor, noteId: string, target: MoveTarget, opts: { baseVersion?: number } = {}): Promise<Note> {
-  const { note } = await requireNote(actor, noteId, "EDITOR");
-  const from = { projectId: note.projectId, topicId: note.topicId };
-  let to: { projectId: string; topicId: string | null };
-  if (crossesProject(from, target)) {
-    to = await resolveCrossProjectTarget(actor, target);
-  } else {
-    const topicId = target.topicId ? id.parse(target.topicId) : null;
-    if (topicId === note.topicId) return note;
-    if (topicId) {
-      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-      if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-    }
-    await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
-    to = { projectId: note.projectId, topicId };
-  }
+export async function moveNote(actor: Actor, noteId: string, target: MoveTarget, opts: MoveOptions = {}): Promise<Note> {
+  const { item: note, from, to } = await planNoteMove(actor, noteId, target);
+  if (!to) return note;
   const moved = await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "note", note.id, from, opts);
     const n = await tx.note.update({ where: { id: note.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
     await moveIndex("NOTE", note.id, to, tx);
     // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
     await endPublicSharesOnMove(tx, "NOTE", note.id, actor);
-    await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to) }, tx);
+    await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishNoteMoved(note.id, from, n, tx);
     await syncNoteTasks(tx, n);
     return n;

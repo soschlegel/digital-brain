@@ -48,7 +48,11 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Betrachter (unten), Audio/Video im eingebauten Player (natives
   `<audio>`/`<video>`, Range-Anfragen) mit dem Abschnitt „Transkript“
   darunter ([transkription.md](transkription.md)), sonst keine. In der Liste
-  steht bei fertig transkribierten Dateien „Transkript vorhanden“.
+  steht bei fertig transkribierten Dateien „Transkript vorhanden“. Die Liste
+  hat mit Bearbeitungsrecht den Auswahlmodus ([oberflaeche.md](oberflaeche.md#auswahlmodus): Dateien des
+  aktuellen Ordners auswählen und gemeinsam an einen anderen Ort
+  verschieben; der Ordner bleibt, gleicher Name am Ziel → dieser Eintrag
+  abgelehnt).
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
 ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten

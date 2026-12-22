@@ -6,7 +6,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 ## Seiten
 
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
-  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau;
+  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau
+  (mit Bearbeitungsrecht Auswahlmodus, Kästchen oben links auf der Karte,
+  [oberflaeche.md](oberflaeche.md#auswahlmodus));
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
   (an ein anderes Topic, ans Projekt oder in ein anderes Projekt —
   [projekte-topics.md](projekte-topics.md#verschieben); Versionen und

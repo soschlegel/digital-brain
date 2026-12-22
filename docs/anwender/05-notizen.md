@@ -133,7 +133,7 @@ Du kannst Bilder und Dateien direkt in die Notiz legen:
 
 Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **Notizen-Anhänge** (siehe [Dateien](06-dateien.md)). In der Notiz erscheint sie als Bild oder als Link. Bilder wie Fotos und Screenshots werden eingebettet, andere Dateien wie PDFs als Link. Während des Hochladens steht ein Platzhalter im Text.
 
-Löschst oder verschiebst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen.
+Löschst oder verschiebst du später die Notiz einzeln über **Mehr**, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen. Verschiebst du Notizen über **Auswählen** in der Liste, nimmt die App ihre Bilder mit, solange keine andere Notiz sie verwendet (siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
 
 ### Bilder groß ansehen
 

@@ -10,10 +10,11 @@
  * Die Helfer oben sind rein (testbar), `uploadAttachment` braucht den Browser.
  */
 import { fileKind } from "@/lib/content/mime";
+import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 
 import { putFile, UploadError } from "../upload-client";
 
-export const ATTACHMENT_FOLDER = "Notizen-Anhänge";
+export const ATTACHMENT_FOLDER = NOTE_ATTACHMENT_FOLDER;
 
 /** Interne, stabile Adresse einer Datei (unabhängig von Ort und Ordner). */
 export function fileContentUrl(fileId: string): string {

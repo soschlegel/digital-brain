@@ -35,6 +35,7 @@ import { TranscriptPanel } from "@/components/transcription/transcript-panel";
 import { transcribedFileIds } from "@/lib/transcription/service";
 
 import { AutoRefresh } from "./auto-refresh";
+import { SelectableItem, SelectHeaderCell, SelectionProvider, SelectModeButton } from "./bulk/selection";
 import { serverCodeRenderer } from "./code-block-server";
 import { FileDropzone } from "./file-upload";
 import { IndexBadge } from "./index-status";
@@ -112,6 +113,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
 
   return (
     <section className="flex flex-col gap-4">
+      <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Breadcrumbs ctx={ctx} folder={folder} />
@@ -142,6 +144,8 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
             : `Noch keine Dateien.${ctx.canEdit ? " Lade oben die erste hoch." : ""}`}
         </p>
       ) : (
+        <>
+        <SelectModeButton className="max-w-5xl" />
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
           {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. Der Suchindex hat
               keine eigene Spalte (meist wäre sie leer): Solange er arbeitet oder scheitert, steht der
@@ -149,6 +153,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-line">
+                <SelectHeaderCell />
                 <th className="px-3 py-2 font-medium">Name</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Größe</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Version</th>
@@ -158,7 +163,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
             <tbody className="divide-y divide-line">
               {subfolders.map((sf) => (
                 <tr key={`d-${sf}`}>
-                  <td className="px-3 py-2" colSpan={4}>
+                  <td className="px-3 py-2" colSpan={5}>
                     <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link flex min-h-8 items-center">
                       📁 {sf}
                     </Link>
@@ -166,7 +171,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                 </tr>
               ))}
               {files.map((f) => (
-                <tr key={f.id} data-testid={`file-row-${f.name}`}>
+                <SelectableItem as="tr" key={f.id} item={{ type: "file", id: f.id, title: f.name }} testId={`file-row-${f.name}`}>
                   <td className="max-w-0 px-3 py-2 sm:max-w-xs">
                     <Link href={fileHref(ctx.place, f.id)} className="link block truncate py-1 sm:py-0">
                       {f.name}
@@ -187,12 +192,14 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
                   <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatDateTime(f.updatedAt)}</td>
-                </tr>
+                </SelectableItem>
               ))}
             </tbody>
           </table>
         </div>
+        </>
       )}
+      </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted", "transcript.updated"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>

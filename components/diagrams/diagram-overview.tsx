@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { CreateDisclosure } from "@/components/create-disclosure";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
@@ -47,6 +48,7 @@ export async function DiagramOverview({
 
   return (
     <div className="flex flex-col gap-4">
+      <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={{ projectId: view.project.id, topicId }} enabled={canEdit}>
       <div className="flex justify-end">
         <HelpLink to="grafiken" />
       </div>
@@ -61,9 +63,11 @@ export async function DiagramOverview({
           Noch keine Grafiken.
         </p>
       ) : (
+        <>
+        <SelectModeButton />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="diagram-list">
           {diagrams.map((d) => (
-            <li key={d.id} className="card flex flex-col gap-2" data-testid="diagram-card">
+            <SelectableItem key={d.id} item={{ type: "diagram", id: d.id, title: d.title }} placement="corner" className="card flex flex-col gap-2" testId="diagram-card">
               <Link href={`${basePath}/${d.id}`} className="block h-40 overflow-hidden rounded-md border border-line bg-bg p-2" aria-label={`${d.title} öffnen`}>
                 {d.kind === "MERMAID" ? (
                   <MermaidThumb source={d.mermaidSource ?? ""} title={d.title} />
@@ -88,10 +92,12 @@ export async function DiagramOverview({
                   moveChoices={targets}
                 />
               )}
-            </li>
+            </SelectableItem>
           ))}
         </ul>
+        </>
       )}
+      </SelectionProvider>
       {/* Andere Tabs, Nutzer oder MCP ändern hier etwas → Liste neu laden. */}
       <LiveRefresh types={["diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted"]} projectId={view.project.id} topicId={topicId} />
     </div>

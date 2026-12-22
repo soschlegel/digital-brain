@@ -8,6 +8,13 @@ import { ValidationError } from "@/lib/errors";
 
 export const NAME_MAX = 200;
 export const FOLDER_MAX = 500;
+
+/**
+ * Ordner, in den der Notiz-Editor eingefügte Bilder/Dateien lädt (am Ort der
+ * Notiz). Das Sammel-Verschieben nimmt Dateien aus diesem Ordner als
+ * „Anhänge“ einer Notiz mit (lib/content/move-many.ts).
+ */
+export const NOTE_ATTACHMENT_FOLDER = "Notizen-Anhänge";
 const FORBIDDEN = /[\u0000-\u001f\u007f/\\]/;
 
 /** Prüft und bereinigt einen Dateinamen (ohne Pfad). */
