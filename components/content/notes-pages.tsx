@@ -25,8 +25,7 @@ import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
@@ -124,13 +123,16 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
 export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
   const note = await loadNoteHere(ctx, noteId);
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
-  const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
   const href = noteHref(ctx.place, note.id);
-  const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
-  const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
-  const shareBadge = await publicShareBadge(ctx.actor, "NOTE", note.id);
-  const openShares = note.canEdit && shareBadge ? await countOpenPublicShares("NOTE", note.id) : 0;
-  const shareOffHint = !shareBadge && note.canEdit && (await showPublicSharingOffHint(ctx.actor));
+  // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
+  const [statuses, moveChoices, refsHere, share] = await Promise.all([
+    getIndexStatuses("NOTE", [note.id]),
+    note.canEdit ? ctx.moveChoices() : [],
+    note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
+    publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
+  ]);
+  const status = statuses.get(note.id)!;
+  const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
   return (
     <article className="flex flex-col gap-3 sm:gap-4">
       {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm

@@ -254,8 +254,8 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const status = (await getIndexStatuses("FILE", [file.id])).get(file.id)!;
-  const moveChoices = file.canEdit ? await ctx.moveChoices() : [];
+  const [statuses, moveChoices] = await Promise.all([getIndexStatuses("FILE", [file.id]), file.canEdit ? ctx.moveChoices() : []]);
+  const status = statuses.get(file.id)!;
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
   const fileUrl = fileHref(ctx.place, file.id);

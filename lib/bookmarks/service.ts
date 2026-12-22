@@ -180,9 +180,11 @@ export async function listBookmarks(
 }
 
 export async function getBookmark(actor: Actor, bookmarkId: string): Promise<BookmarkDetail> {
-  const { bookmark, role } = await requireBookmark(actor, bookmarkId, "VIEWER");
-  const users = await prisma.bookmark.findUnique({ where: { id: bookmark.id }, select: { createdBy: userSelect, updatedBy: userSelect } });
-  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+  // Link samt Autoren in einer Abfrage; zurück kommt er erst nach der Rechteprüfung.
+  const bookmark = await prisma.bookmark.findUnique({ where: { id: id.parse(bookmarkId) }, include: { createdBy: userSelect, updatedBy: userSelect } });
+  if (!bookmark) throw new NotFoundError("Link nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, "VIEWER");
+  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") };
 }
 
 /** Vorhandene Links mit genau dieser (normalisierten) Adresse am Ort — ohne Rechteprüfung, nur intern. */

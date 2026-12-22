@@ -7,10 +7,12 @@
  * „Heute“ zeigt auch stummgeschaltete Orte (Stummschalten betrifft nur
  * Mitteilungen); der Zähler folgt den Mitteilungen und lässt sie weg.
  */
+import { cache } from "react";
+
 import type { Actor } from "@/lib/access";
 import { addDays, formatIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
-import { quietProjectIds } from "@/lib/navigation/hidden";
-import { listTasks, type TaskItem } from "@/lib/tasks/service";
+import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
+import { listOpenTasksOfRender, listTasks, type TaskItem } from "@/lib/tasks/service";
 
 import { relevance } from "./plan";
 import { getReminderPrefs } from "./settings";
@@ -18,12 +20,23 @@ import { editorPlaceKeys, placeKeyOf } from "./tasks";
 
 export type TodayOverview = { today: TaskItem[]; overdue: TaskItem[]; next: TaskItem | null; appBadge: boolean };
 
+/** Layout-Zähler und „Heute“ brauchen dieselben Einstellungen: je Seitendarstellung einmal (React `cache`). */
+const reminderPrefsOfRender = cache(getReminderPrefs);
+
+/**
+ * Ohne `dueBefore` (für „Heute“) aus dem gemeinsamen Bestand der Übersicht
+ * (`listOpenTasksOfRender`); mit `dueBefore` (Zähler, App-Symbol) eine
+ * eigene, schmalere Abfrage — die läuft auf jeder Seite, der volle Bestand
+ * nur auf der Übersicht.
+ */
 async function relevantOpenTasks(actor: Actor, opts: { dueBefore?: string; ignoreMute: boolean }) {
   // Ausgeblendete und archivierte Projekte gehören nicht zu „Heute“ (lib/navigation/hidden.ts).
-  const quiet = [...(await quietProjectIds(actor.userId))];
+  const dueBefore = opts.dueBefore;
   const [items, prefs, editor] = await Promise.all([
-    listTasks(actor, { status: "open", limit: 1000, excludeProjectIds: quiet, ...(opts.dueBefore ? { dueBefore: opts.dueBefore } : {}) }),
-    getReminderPrefs(actor.userId),
+    dueBefore
+      ? quietProjectIdsOfRender(actor.userId).then((quiet) => listTasks(actor, { status: "open", limit: 1000, excludeProjectIds: [...quiet], dueBefore }))
+      : listOpenTasksOfRender(actor),
+    reminderPrefsOfRender(actor.userId),
     editorPlaceKeys(actor),
   ]);
   const relevantFor = (ignoreMute: boolean) =>

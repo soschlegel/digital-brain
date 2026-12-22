@@ -4,6 +4,7 @@
  * die Mitgliedschafts-Tabellen für Rechtefragen liest.
  */
 import type { MemberRole, Prisma, Project, Topic } from "@/lib/generated/prisma/client";
+import { cache } from "react";
 
 import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -51,12 +52,24 @@ import type { Actor, ProjectAccessContext, ScopeAccess } from "./types";
 
 type ProjectWithTopics = Project & { topics: Topic[] };
 
-/** Kontext für ein Projekt; null, wenn es das Projekt nicht gibt. */
-export async function loadProjectContext(
-  actor: Actor,
-  projectId: string,
-  db: Db = prisma,
-): Promise<{ project: ProjectWithTopics; ctx: ProjectAccessContext } | null> {
+type LoadedProject = { project: ProjectWithTopics; ctx: ProjectAccessContext };
+
+/**
+ * Kontext für ein Projekt; null, wenn es das Projekt nicht gibt.
+ *
+ * Ohne eigene Verbindung (`db`) gilt das Ergebnis wie bei
+ * `listVisibleProjects` für eine Seitendarstellung je Akteur-Objekt und
+ * Projekt; außerhalb einer Darstellung wird immer frisch geladen. Mit `db`
+ * (Transaktion) nie gemerkt: Dort zählt der Stand der Transaktion.
+ */
+export async function loadProjectContext(actor: Actor, projectId: string, db: Db = prisma): Promise<LoadedProject | null> {
+  if (db === prisma) return projectContextOfRender(actor, projectId);
+  return loadProjectContextFrom(db, actor, projectId);
+}
+
+const projectContextOfRender = cache((actor: Actor, projectId: string) => loadProjectContextFrom(prisma, actor, projectId));
+
+async function loadProjectContextFrom(db: Db, actor: Actor, projectId: string): Promise<LoadedProject | null> {
   const project = await db.project.findUnique({
     where: { id: projectId },
     include: {
@@ -156,8 +169,32 @@ export async function requireProjectViewBySlug(actor: Actor, slug: string): Prom
   return requireProjectView(actor, p.id);
 }
 
-/** Alle Projekte, die der Akteur sehen darf, nach Name sortiert. */
+/** Merkt sich die Sichten je Akteur-Objekt für eine Darstellung (siehe listVisibleProjects). */
+const visibleProjectsOfRender = cache((actor: Actor) => loadVisibleProjects(actor));
+
+/**
+ * Alle Projekte, die der Akteur sehen darf, nach Name sortiert.
+ *
+ * Eine Seite fragt das je Aufruf oft zehnmal ab (Layout, Zähler, Seite,
+ * `readableWhere` in jedem Dienst). Deshalb gilt das Ergebnis für die Dauer
+ * EINER Seitendarstellung (React Server Components) je Akteur-Objekt — die
+ * Sitzung liefert dort über `getSessionState` (ebenfalls `cache`) für alle
+ * Aufrufer dasselbe Objekt. Außerhalb einer Darstellung — Server Actions,
+ * Route-Handler, MCP, Git, WebSocket, Worker, Tests — merkt sich React
+ * nichts (Next führt Actions vor der Darstellung und außerhalb des
+ * React-Anfragekontexts aus): Dort wird jedes Mal frisch geladen, eine
+ * Entscheidung nach einer Rechteänderung in derselben Action sieht also den
+ * neuen Stand. Die Darstellung nach einer Action ist ein neuer Kontext.
+ * Abgesichert in tests/db/access-request-memo.db.test.ts.
+ *
+ * Die Liste ist eine Kopie; die Sichten selbst teilen sich alle Aufrufer
+ * derselben Darstellung und dürfen nicht verändert werden.
+ */
 export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> {
+  return [...(await visibleProjectsOfRender(actor))];
+}
+
+async function loadVisibleProjects(actor: Actor): Promise<ProjectView[]> {
   // Repo-Token (Regel 9): sieht keine Orte — die Regeln ergäben ohnehin NONE,
   // so wird gar nicht erst geladen.
   if (actor.kind === "repoToken") return [];

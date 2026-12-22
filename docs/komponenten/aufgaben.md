@@ -19,7 +19,8 @@ Index, der beim Speichern abgeglichen wird.
   `lib/maintenance/periodic.ts`: beim Start sofort, dann alle 6 Stunden)
   zieht alle Notizen ohne oder mit veraltetem `NoteTaskState` nach —
   idempotent, Bestand also nicht in der SQL-Migration.
-- `service.ts`: `listTasks`, `listOverviewTasks`, `setTaskDone`,
+- `service.ts`: `listTasks`, `listOpenTasksOfRender` (offene Aufgaben für
+  „Heute“ und die Übersicht, je Seitendarstellung einmal), `listOverviewTasks`, `setTaskDone`,
   `createTask`, `noteTasksByLine`, `listTaskTargetNotes`; `toTaskItems`
   (Zeilen → Anzeige, auch für die Sammelseite).
 - `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`

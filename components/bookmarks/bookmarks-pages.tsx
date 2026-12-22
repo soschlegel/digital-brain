@@ -34,8 +34,7 @@ import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
@@ -155,13 +154,16 @@ export function bookmarkNotice(value: string | string[] | undefined): string | u
 export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCtx; bookmarkId: string; notice?: string }) {
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
-  const [statuses, fetchEnabled] = await Promise.all([getIndexStatuses("BOOKMARK", [b.id]), isBookmarkFetchEnabled()]);
+  // Alles Weitere hängt nur am Link: gleichzeitig laden statt nacheinander.
+  const [statuses, fetchEnabled, moveChoices, share] = await Promise.all([
+    getIndexStatuses("BOOKMARK", [b.id]),
+    isBookmarkFetchEnabled(),
+    b.canEdit ? ctx.moveChoices() : [],
+    publicShareHeader(ctx.actor, "BOOKMARK", b.id, b.canEdit),
+  ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
-  const moveChoices = b.canEdit ? await ctx.moveChoices() : [];
-  const shareBadge = await publicShareBadge(ctx.actor, "BOOKMARK", b.id);
-  const openShares = b.canEdit && shareBadge ? await countOpenPublicShares("BOOKMARK", b.id) : 0;
-  const shareOffHint = !shareBadge && b.canEdit && (await showPublicSharingOffHint(ctx.actor));
+  const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
   return (
     <article className="flex min-w-0 flex-col gap-4">
       <div className="min-w-0">

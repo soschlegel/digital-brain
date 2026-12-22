@@ -260,7 +260,7 @@ im Repo weiter über `resolveUrl`):
 | Funktion | Recht | Hinweis |
 |---|---|---|
 | `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
-| `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
+| `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren (eine Abfrage mit der Notiz, zurück erst nach der Rechteprüfung) |
 | `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
 | `updateNote(actor, noteId, { title?, content?, baseVersion?, autosave? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |

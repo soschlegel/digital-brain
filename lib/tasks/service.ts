@@ -8,6 +8,7 @@
  * Versionen, Audit und Ereignisse kommen von dort.
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { cache } from "react";
 import { z } from "zod";
 
 import { readableWhere, requireContentRole, type Actor } from "@/lib/access";
@@ -16,7 +17,7 @@ import { noteHref, type ContentPlace } from "@/lib/content/links";
 import { createNote, getNote, saveNote } from "@/lib/content/notes";
 import { parseIsoDate } from "@/lib/dates/zone";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
-import { quietProjectIds } from "@/lib/navigation/hidden";
+import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
@@ -161,11 +162,23 @@ export async function listTasks(actor: Actor, raw: ListTasksInput = {}): Promise
     .map((x) => x.t);
 }
 
+/**
+ * Offene Aufgaben ohne ausgeblendete und archivierte Projekte (höchstens
+ * 1000, Reihenfolge wie `listTasks`) — gemeinsamer Bestand für „Heute“ und
+ * die Aufgabenliste der Übersicht, die sonst je eine eigene Abfrage
+ * stellten. Je Seitendarstellung und Akteur-Objekt einmal (React `cache`),
+ * außerhalb einer Darstellung immer frisch. Nur lesen, nicht verändern.
+ */
+export const listOpenTasksOfRender = cache(async (actor: Actor): Promise<readonly TaskItem[]> => {
+  const excludeProjectIds = [...(await quietProjectIdsOfRender(actor.userId))];
+  return listTasks(actor, { status: "open", limit: 1000, excludeProjectIds });
+});
+
 /** Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben. */
 export async function listOverviewTasks(actor: Actor, limit = 8): Promise<TaskItem[]> {
-  // Wie „Heute“: nichts aus ausgeblendeten oder archivierten Projekten.
-  const excludeProjectIds = [...(await quietProjectIds(actor.userId))];
-  const all = await listTasks(actor, { status: "open", limit: 300, excludeProjectIds });
+  // Wie „Heute“: nichts aus ausgeblendeten oder archivierten Projekten. Wie
+  // bisher nur unter den ersten 300 (vorher eine eigene Abfrage mit take 300).
+  const all = (await listOpenTasksOfRender(actor)).slice(0, 300);
   const mine = all.filter((t) => t.mine);
   const rest = all.filter((t) => !t.mine);
   return [...mine, ...rest].slice(0, limit);

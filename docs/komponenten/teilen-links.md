@@ -194,6 +194,11 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 
 ## Oberfläche
 
+- **Kopf der Detailseite** (Notiz, Link): `publicShareHeader`
+  (`lib/shares/service.ts`) liefert Abzeichen, Zahl offener Links für die
+  Rückfrage beim Verschieben (nur mit Bearbeitungsrecht) und den Hinweis
+  „ausgeschaltet“ in einem Aufruf; die Seite lädt ihn gleichzeitig mit
+  Indexstand und Verschiebe-Zielen.
 - Menü **„Mehr“** von Notiz und Link: Abschnitt „Öffentlich teilen“ →
   Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser

@@ -8,6 +8,8 @@
  * Schnellwechsler. Ausblenden löst eine Anheftung (beides zugleich ergibt
  * keinen Sinn).
  */
+import { cache } from "react";
+
 import { requireProjectView, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 
@@ -48,3 +50,11 @@ export async function quietProjectIds(userId: string): Promise<Set<string>> {
   for (const p of archived) hidden.add(p.id);
   return hidden;
 }
+
+/**
+ * Wie `quietProjectIds`, aber je Seitendarstellung nur einmal geladen (React
+ * `cache`; Layout-Zähler, „Heute“ und Aufgabenliste der Übersicht fragen es
+ * sonst dreimal ab). Außerhalb einer Darstellung (Actions, Worker) ohne
+ * Wirkung. Nur lesen, nicht verändern.
+ */
+export const quietProjectIdsOfRender = cache(async (userId: string): Promise<readonly string[]> => [...(await quietProjectIds(userId))]);
