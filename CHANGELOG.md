@@ -7,6 +7,60 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-22.1 — Aufgaben und Listen am Handy leichter, schnellere Seiten ([#120](https://github.com/soschlegel/digital-brain/pull/120))
+
+- **„+ Eintrag“ in der Notiz:** Unter jeder Aufgabenliste einer gelesenen
+  Notiz steht ein Feld. Tipp hinein, schreib, Eingabetaste, und gleich den
+  nächsten Eintrag. Den Editor brauchst du dafür nicht mehr.
+- **Aufgaben schneller anlegen:** Am Handy steht **Aufgaben** jetzt unten in
+  der Leiste (Übersicht, Aufgaben, Neu, Notizen, Mehr). Die Schnellnotiz hat
+  den Umschalter **Notiz | Aufgabe**, und auf der Seite **Aufgaben** gibt es
+  **+ Aufgabe** mit Ortswahl.
+- **Abhaken:** Das Kästchen hat am Handy eine größere Fläche, in Listen
+  genügt ein Tipp auf den Text. Danach erscheint kurz **Erledigt ·
+  Rückgängig**. Aufgabenzeilen sind am Handy kompakter, die Filter stecken
+  hinter dem Knopf **Filter**.
+- **„morgen“ veraltet nicht mehr:** Listen zeigen die erkannte Zeitangabe
+  nicht mehr im Text, das Datum steht daneben. Der Text der Notiz bleibt.
+- **Weniger Rahmen am Handy:** In einer Notiz beginnt der Text gleich unter
+  dem Titel; Rolle, Version und Suchindex stehen unter **Mehr**. Im Editor
+  bleiben Ansicht, Speicherstand und **Fertig** oben stehen. Auf der Seite
+  **Suche** stecken die Filter hinter einem Knopf.
+- **Ortswahl ohne Tastatur:** Am Handy springt beim Wählen eines Orts und bei
+  **Verweis einfügen** die Tastatur nicht mehr auf. Sie kommt erst, wenn du
+  ins Suchfeld tippst.
+- **Ausblenden mit Rückgängig:** Die Schublade am Handy zeigt Anheften und
+  Ausblenden nicht mehr, beides steht im Kopf des Projekts. Nach dem
+  Ausblenden holt **Rückgängig** das Projekt sofort zurück.
+- **Suche:** Unsinn ergibt jetzt **Keine Treffer**. Schwache Treffer, in
+  denen deine Wörter nicht vorkommen, stehen unter **Weniger passend**. Die
+  KI-Antwort nennt jede Quelle nur noch einmal.
+- **Verständlichere Texte:** Der Kurzname steht beim Anlegen unter
+  **Erweitert**, der Suchindex heißt „wird für die Suche vorbereitet“ und
+  erscheint nur noch, solange etwas nicht fertig ist. Leere Projekte und
+  Topics bieten **Neue Notiz** und **Datei hochladen** an. Bei Dateien heißt
+  es **Ordner anlegen**, am Handy gibt es **Foto aufnehmen**.
+- **Versionen:** Die Listen zeigen die neuesten 200 Versionen einer Notiz
+  oder Datei, mit Hinweis, wenn es mehr gibt.
+- **Öffentlich teilen:** Nach **Link anlegen** klappt das Formular ein, die
+  neue Adresse steht nur einmal da.
+- **Fehlerseite:** Geht etwas schief, erscheint eine deutsche Seite mit
+  **Neu laden** und **Zur Übersicht**.
+- **Schneller:** Übersicht, Notizen, Freigaben und die Listen für
+  KI-Assistenten brauchen deutlich weniger Datenbankabfragen.
+- **Behoben:** Größenangaben stehen überall mit Komma („1,5 MB“), das Datum
+  im Transkript ist deutsch geschrieben, lange Projektnamen werden in der
+  Seitenleiste nicht mehr unnötig gekürzt.
+- **Sicherheit:** Beim zweiten Faktor und beim Passwort eines Teilen-Links
+  zählt jeder Versuch jetzt vor der Prüfung. Viele gleichzeitige
+  Rateversuche kommen damit nicht mehr an der Sperre vorbei.
+- Für den Betrieb: Keine Migration. Der Worker fragt die Datenbank im
+  Leerlauf nur noch alle 15 Sekunden ab (`WORKER_POLL_MS`, bisher 2
+  Sekunden); neue Aufträge wecken ihn weiter sofort, geplante laufen
+  pünktlich. Ist `SEARCH_MIN_SIMILARITY` im Stack gesetzt, gilt dieser Wert
+  weiter statt der neuen Schwelle 0,83 der Suchseite. Für KI-Assistenten
+  entfällt bei `list_links` die Grenze von 500 Links je Ort.
+
 ## 2026-12-20.3 — Zugriffstokens für Repos löschen ([#119](https://github.com/soschlegel/digital-brain/pull/119))
 
 - **Löschen:** Jedes Zugriffstoken eines Repos hat jetzt **Löschen**. Der
