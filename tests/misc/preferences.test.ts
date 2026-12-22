@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
-import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, isQuickNewOpen, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -76,6 +76,12 @@ describe("Navigation selbst bestimmen", () => {
     // Ohne „Notizen“ in der Leiste: wie bisher „Mehr“.
     expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/projekte"], ["/transfer"])).toEqual({ bar: "/projekte", more: null });
     expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/transfer"], more)).toEqual({ bar: null, more: "/projekte" });
+    // Schnelleingabe über „Neu“ (/?schnellnotiz=1): „Neu“ statt „Übersicht“.
+    expect(isQuickNewOpen("/", "1")).toBe(true);
+    expect(isQuickNewOpen("/", null)).toBe(false);
+    expect(isQuickNewOpen("/aufgaben", "1")).toBe(false);
+    expect(bottomNavCurrent("/", bar, more, true)).toEqual({ bar: null, more: null });
+    expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
     // Je der genaueste Eintrag; „/“ nur genau.
     expect(bottomNavCurrent("/verwaltung/benutzer/1", bar, more)).toEqual({ bar: null, more: "/verwaltung/benutzer" });
     expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });

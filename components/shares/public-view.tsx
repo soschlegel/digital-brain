@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 import { formatDateTime } from "@/components/labels";
 import { Markdown } from "@/components/content/markdown";
+import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { bookmarkHost } from "@/lib/bookmarks/url";
 import type { PublicBookmark, PublicNote } from "@/lib/shares/public";
 import { publicUrlResolver, type PublicFileKind } from "@/lib/shares/render";
@@ -31,7 +32,7 @@ export function PublicBookmarkView({ bookmark: b }: { bookmark: PublicBookmark }
         <p className="break-all font-mono text-xs text-muted" data-testid="public-share-url">
           {b.url}
         </p>
-        {b.description ? (
+        {b.description && !descriptionRepeatsTitle(b.description, b.title) ? (
           <p className="whitespace-pre-line break-words text-sm" data-testid="public-share-description">
             {b.description}
           </p>

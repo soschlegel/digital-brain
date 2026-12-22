@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 
-import { bottomNavCurrent, isNavActive } from "@/lib/preferences/nav";
+import { bottomNavCurrent, isNavActive, isQuickNewOpen } from "@/lib/preferences/nav";
 
 import { MenuDetails } from "./menu-details";
 import { useInstallMode } from "./pwa/install-state";
@@ -168,6 +168,10 @@ export function BottomNav({
   newHref?: string;
 }) {
   const pathname = usePathname();
+  // Der Bereich (app) rendert ohnehin dynamisch (Sitzungs-Cookie): Der Parameter
+  // steht schon beim Rendern auf dem Server fest — die Markierung flackert nicht.
+  const search = useSearchParams();
+  const quickNew = Boolean(newHref) && isQuickNewOpen(pathname, search.get("schnellnotiz"));
   const more = useMenuItems(allMore);
   const details = useRef<HTMLDetailsElement>(null);
   // Je der genaueste Eintrag („Benutzerverwaltung“ liegt unter „Verwaltung“); eine Notiz markiert „Notizen“ statt „Mehr“.
@@ -175,6 +179,7 @@ export function BottomNav({
     pathname,
     items.map((it) => it.href),
     more.map((m) => m.href),
+    quickNew,
   );
   const moreActive = current.more !== null;
   const moreCurrent = current.more;
@@ -202,7 +207,7 @@ export function BottomNav({
           <Fragment key={it.href}>
             {/* „Neu“ in der Mitte: führt zur Schnellnotiz der Übersicht (Fokus im Textfeld). */}
             {newHref && i === Math.ceil(items.length / 2) && (
-              <Link href={newHref} className={`${BAR_ITEM} flex-1`} data-testid="bottom-nav-new">
+              <Link href={newHref} aria-current={quickNew ? "page" : undefined} className={`${BAR_ITEM} flex-1`} data-testid="bottom-nav-new">
                 <span aria-hidden="true" className="flex h-[1.625rem] w-[1.625rem] items-center justify-center rounded-full bg-accent-600 text-white">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M12 5v14M5 12h14" />

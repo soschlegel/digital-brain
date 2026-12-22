@@ -225,6 +225,17 @@ er davor („Reddit: …“), sofern er nicht schon vorkommt.
 | Zeitungsartikel `…/wissenschaft/medizin/sauerteig-…-a-1f2e3d4c-…` ohne Abruf | `spiegel.de · Wissenschaft · Sauerteig …` |
 | Abruf mit `og:title` | der `og:title` |
 
+**Beschreibung gleich Titel:** Ist die Seite nicht abrufbar, wird oft der
+Anfang des Texts zum Titel, und der Text bleibt Beschreibung — die Liste
+zeigte denselben Satz zweimal. Liste, Detailseite und öffentliche Seite
+blenden deshalb eine Beschreibung aus, die ohne Adressen in der
+Vergleichsform nichts über den Titel hinaus enthält
+(`descriptionRepeatsTitle`; ein gekürzter Titel mit längerem Text zeigt die
+Beschreibung weiter). **Gespeichert bleibt sie bewusst:** Ein späterer
+Abruf ersetzt den automatischen Titel durch den Seitentitel; eine beim
+Anlegen geleerte Beschreibung hätte den Text dann verloren. Gilt so auch
+für den Bestand. Im Bearbeiten-Formular steht sie unverändert.
+
 **Automatisch vs. eigen** (`titleAuto`): automatisch gewählte Titel tragen
 das Merkmal; der Abruf (`fetch-run.ts`) wählt nur bei ihnen (bzw. bei
 Bestand mit altem Titel aus der Adresse, `isAutoTitle`) neu. Wer den Titel

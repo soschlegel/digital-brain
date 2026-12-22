@@ -35,7 +35,8 @@ und `voice-recorder.tsx`, Job `capture.voicenote` (`worker/handlers/capture.ts`)
 ## Schnelleingabe mit Eingang (Übersicht, „Neu“)
 
 `/?schnellnotiz=1` (Knopf „Neu“ der unteren Leiste, Verknüpfung „Neu“) setzt
-den Fokus ins Textfeld: **„Neu“ → tippen → „Sichern“ = zwei Tipps.** Mit
+den Fokus ins Textfeld; solange der Parameter steht, ist in der unteren
+Leiste „Neu“ markiert statt „Übersicht“ ([oberflaeche.md](oberflaeche.md)): **„Neu“ → tippen → „Sichern“ = zwei Tipps.** Mit
 Eingang fehlen Titel und Ortswahl; darunter steht „Landet in: Projekt ›
 Topic · ändern“ (`quick-note-inbox`) — „ändern“ zeigt die Ortswahl für
 dieses eine Mal, „zurück zum Eingang“ nimmt sie wieder weg. Der Umschalter
@@ -44,7 +45,11 @@ Eingangs).
 
 - Titel automatisch: erste Zeile (`titleFromText`); ist der Text genau eine
   Adresse, greift die Link-Logik samt [Titelwahl](links.md#titelwahl).
-- **„Wofür?“** (optional, eine Zeile, höchstens 200 Zeichen): bei einer
+- **„Wofür?“** (optional, eine Zeile, höchstens 200 Zeichen; die
+  Beschriftung steht als Vorsatz im Feld und bleibt beim Tippen sichtbar —
+  ein bloßer Platzhalter verschwand, eine Zeile darüber kostete am Handy
+  Höhe; der Platzhalter ist ein Beispiel, der zugängliche Name „Wofür?
+  (optional)“): bei einer
   Notiz als erste Zeile `Wofür: …` (der Titel kommt weiter aus dem Text,
   `captureNote`), bei einem Link als Beschreibung. Bewusst kein eigenes Feld
   (Stichworte als Feld kommen aus einem anderen Paket).
