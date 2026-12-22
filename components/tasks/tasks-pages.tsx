@@ -14,6 +14,7 @@ import { LockIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
+import { calmDueLabel } from "@/lib/tasks/calm-due";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
 import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
@@ -48,6 +49,7 @@ export function TaskRow({
   flat = false,
   lock = null,
   undo = true,
+  calm = false,
 }: {
   t: TaskItem;
   canEdit: boolean;
@@ -61,9 +63,12 @@ export function TaskRow({
   lock?: "archived" | "readonly" | null;
   /** Nach dem Abhaken „Erledigt · Rückgängig“ zeigen (die Zeile verschwindet dann meist). */
   undo?: boolean;
+  /** Ruhige Startansicht: Fälligkeit als „seit gestern“ statt rot „überfällig“. */
+  calm?: boolean;
 }) {
   const group = taskGroupOf(t, now);
-  const due = dueLabel(t, now);
+  const due = calm ? calmDueLabel(t, now) : dueLabel(t, now);
+  const alarm = !calm && group === "overdue";
   const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
   const text = taskDisplayText(t);
   const boxId = `aufgabe-box-${t.id}`;
@@ -103,8 +108,8 @@ export function TaskRow({
         </TaskTextToggle>
         <span className="flex min-w-0 items-center gap-x-3 gap-y-1 text-xs text-muted max-sm:gap-x-2 sm:flex-wrap">
           {due && (
-            <span className={`shrink-0 ${group === "overdue" ? "font-semibold text-danger" : ""}`} data-testid="task-due">
-              {group === "overdue" ? "überfällig · " : ""}
+            <span className={`shrink-0 ${alarm ? "font-semibold text-danger" : ""}`} data-testid="task-due">
+              {alarm ? "überfällig · " : ""}
               {due}
             </span>
           )}

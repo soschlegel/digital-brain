@@ -96,6 +96,7 @@ Auch nach dem **Sichern** in der Schnelleingabe der Übersicht schaut die App na
 - Was schon mit dem Eintrag verbunden ist, steht nicht noch einmal da: Notizen, die auf ihn verweisen (die stehen unter **Verwendet in**), und Einträge, auf die er selbst verweist.
 - Treffer aus [archivierten](03-projekte-und-topics.md#archivieren) oder [ausgeblendeten](03-projekte-und-topics.md#ausblenden) Projekten stehen hinten und tragen den Hinweis **archiviert** bzw. **ausgeblendet**.
 - Ein ganz neuer Eintrag muss erst eingelesen werden (**wird für die Suche vorbereitet**). Bis dahin zeigt er nichts Ähnliches.
+- Brauchst du das nicht, schaltest du es unter **Einstellungen → Darstellung** mit **Ähnliches anzeigen** für dich aus (siehe [Darstellung](13-einstellungen-und-api-keys.md#darstellung)).
 
 ## Antwort erzeugen
 

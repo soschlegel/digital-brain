@@ -80,6 +80,7 @@ export function QuickNote({
   inbox = null,
   undo = null,
   voice = null,
+  similar = true,
 }: {
   action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
   /** Ziele für das native `<select>` (ohne JavaScript). */
@@ -105,6 +106,8 @@ export function QuickNote({
     /** Verknüpfung „Sprachnotiz“: gleich aufnehmen. */
     autoStart?: boolean;
   } | null;
+  /** Hinweis „Ähnlich: …“ nach dem Sichern (Standard an; persönlich abschaltbar). */
+  similar?: boolean;
 }) {
   const [state, formAction] = useActionState(action, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
@@ -346,7 +349,8 @@ export function QuickNote({
         )}
       </div>
       {/* Nach dem Sichern, sobald der neue Eintrag durchsuchbar ist: „Ähnlich: … (+2)“ — gegen Doppeltes. */}
-      <SimilarHint target={state.ok && state.created ? { ...state.created, href: state.href } : null} />
+      {/* Persönlich abschaltbar (Einstellungen → Darstellung, „Ähnliches anzeigen“). */}
+      {similar && <SimilarHint target={state.ok && state.created ? { ...state.created, href: state.href } : null} />}
       {inboxMode && inbox && (
         <p className={`-mt-1 text-xs text-muted ${hideWhenFolded}`} data-testid="quick-note-inbox">
           {atInbox ? (

@@ -1460,6 +1460,13 @@ model UserPreference {
   /// Ohne Fremdschlüssel: Gültigkeit und Recht prüft lib/capture/settings.ts bei jedem Lesen.
   captureProjectId String?
   captureTopicId   String?
+  /// Startansicht auf „/“: "alles" (volle Übersicht, Standard) oder "ruhig"
+  /// (höchstens drei fällige Dinge, Eingabefeld, Fundstück; ohne Zähler in der
+  /// Navigation). lib/preferences/start-view.ts.
+  startView    String   @default("alles")
+  /// „Ähnliches“ auf Detailseiten und als Hinweis in der Schnelleingabe zeigen
+  /// (Standard an). MCP `similar_items` bleibt davon unberührt.
+  similarShown Boolean  @default(true)
   updatedAt    DateTime @updatedAt
 }
 

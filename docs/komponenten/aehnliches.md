@@ -120,15 +120,24 @@ fremder Orte erscheinen nie — auch nicht über MCP oder den API-Endpunkt.
   lädt dort das Modell) — für einen Hinweis, der Sekunden später ohnehin kommt.
 - **Notiz-Editor:** sucht beim Anlegen nicht; die gespeicherte Notiz zeigt
   danach „Ähnliches“.
-- **Kein persönlicher Schalter:** `UserPreference` hat feste Spalten, kein
-  Schlüssel-Wert-Feld; ein Schalter bräuchte eine Migration (bewusst nicht
-  in diesem Paket).
+- **Persönlicher Schalter „Ähnliches anzeigen“** (Einstellungen →
+  Darstellung, `switch-aehnliches`; Spalte `UserPreference.similarShown`,
+  Standard an, Migration `20270106100000_startansicht`; Dienst
+  `setSimilarShown`/`getStartPrefs` in `lib/preferences/service.ts`, nur
+  Web-Sitzung). Aus heißt: Der Abschnitt auf den Detailseiten sucht gar
+  nicht erst (`Similar` fragt `startPrefsOfRender`, je Darstellung einmal
+  geladen), die Schnelleingabe rendert `SimilarHint` nicht (`similar`-Prop
+  von `QuickNote`), und `GET /api/aehnliches` antwortet `{ state: "off",
+  items: [] }` ohne Suche und ohne Auskunft über die Quelle (Eingaben werden
+  weiter geprüft). `findSimilar` selbst und MCP `similar_items` bleiben
+  unberührt — ein Assistent fragt ausdrücklich.
 
 ## API und MCP
 
 - `GET /api/aehnliches?type=NOTE|FILE|BOOKMARK|DIAGRAM&id=` → `{ state,
   items: [{ type, id, title, href, place, archived, hidden }] }`. Nur
-  Web-Sitzung (`requireActor`), zod, Ratenbegrenzung `lookup`, `no-store`.
+  Web-Sitzung (`requireActor`), zod, Ratenbegrenzung `lookup`, `no-store`;
+  bei ausgeschaltetem persönlichem Schalter `state: "off"`.
 - MCP `similar_items` (lesen): `type` (`note`, `file`, `link`, `diagram`),
   `id`, `limit` 3 (≤ 10); Titel in der Daten-Markierung,
   `contentIsUntrustedData`; `pending`/`unavailable` als Text.
@@ -141,4 +150,6 @@ Wert je Quelle, Ausschlüsse, Archiv hinten), `tests/db/similar.db.test.ts`
 fremdes Projekt, Topic mit Rolle NONE, API-Key-Scope über MCP, API-Endpunkt
 401/404/400 ohne fremde Titel, Verweise in beide Richtungen, Archiv),
 `e2e/aehnliches.spec.ts` (echtes Modell: fast doppelte Notizen, fremdes
-Thema ohne Abschnitt, Hinweis nach dem Sichern).
+Thema ohne Abschnitt, Hinweis nach dem Sichern). Schalter:
+`tests/db/startansicht.db.test.ts` (Abschnitt und API aus/an),
+`e2e/ruhige-startansicht.spec.ts` (Schalter in der Darstellung).

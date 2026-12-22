@@ -332,6 +332,13 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   auf die Quelle — das Leserecht wird bei jedem Lesen an der Quelle geprüft;
   `removeIndex` löscht mit, Reste räumt `maintenance.cleanup` ab
   ([komponenten/wiedervorlage.md](komponenten/wiedervorlage.md)).
+- **UserPreference** — persönliche Einstellungen der Oberfläche, eine Zeile
+  je Person mit festen Spalten (fehlt = Standard): Farbschema, Navigation,
+  Projekt-Reihenfolge, Mail-Verläufe, Schnelleingang (`capture…`) und seit
+  Migration `20270106100000_startansicht` `startView` (`alles` Standard |
+  `ruhig`, [komponenten/uebersicht.md](komponenten/uebersicht.md#ruhige-startansicht))
+  und `similarShown` („Ähnliches anzeigen“, Standard an,
+  [komponenten/aehnliches.md](komponenten/aehnliches.md)).
 - **IndexStatus** (`sourceType`, `sourceId`, `state`: `PENDING` | `INDEXED`
   | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
   Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
