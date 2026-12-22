@@ -41,12 +41,18 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
       indent: true,
       keywords: ["Seitenleiste", "Menü", "Leiste", "ausblenden", "einblenden", "Angeheftet", "anheften", "Reihenfolge", "Projekte"],
     },
+    {
+      group: "persoenlich",
+      href: "/einstellungen/eingang",
+      label: "Schnelleingang",
+      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Sprachnotiz", "Mikrofon", "Aufnahme", "Inbox"],
+    },
     { group: "persoenlich", href: "/einstellungen/erinnerungen", label: "Erinnerungen", keywords: ["Benachrichtigung", "Mitteilung", "Push", "Ruhezeit", "Zusammenfassung", "App-Symbol", "Zähler"] },
     {
       group: "persoenlich",
       href: "/einstellungen/sicherheit",
-      label: "Sicherheit (MFA)",
-      keywords: ["Passwort", "Zwei-Faktor", "2FA", "TOTP", "Authenticator", "Wiederherstellungscodes", "Anmeldung"],
+      label: "Sicherheit (Zwei-Faktor)",
+      keywords: ["Passwort", "Zwei-Faktor", "MFA", "2FA", "TOTP", "Authenticator", "Wiederherstellungscodes", "Anmeldung"],
     },
     { group: "verbindungen", href: "/einstellungen/api-keys", label: "API-Keys", keywords: ["Schlüssel", "Token", "MCP", "KI", "Claude", "Assistent", "Connector", "Git", "Zugang"] },
   ];

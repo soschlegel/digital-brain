@@ -35,6 +35,7 @@ test("Ausblenden: nur für mich, Projektliste „Ausgeblendet“, Einblenden in 
 
   await page.getByTestId("project-hide").click();
   await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("toast")).toContainText(`„${name}“ ausgeblendet`);
   // Solange man darin steht: dezent mit Etikett.
   await expect(page.getByTestId("sidebar").getByTestId("hidden-badge")).toBeVisible();
 

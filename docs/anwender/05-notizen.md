@@ -7,7 +7,7 @@ Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, format
 **Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
 
 1. **Links** deine Projekte mit ihren Topics, daneben die Zahl der Notizen. Aufgeklappt ist nur das Projekt, in dem du gerade bist; der Pfeil vor einem Projekt klappt es zu und auf. Darin stehen die Topics und **Direkt am Projekt**, wenn dort Notizen liegen (oder das Projekt keine Topics hat). Darfst du das gewählte Projekt verwalten, steht darunter **+ Topic**. Öffnest du hier einen Ort, gilt das als Besuch: Der Punkt „Neues“ in der Seitenleiste verschwindet.
-2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
 3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
 
 Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
@@ -57,6 +57,8 @@ Rechts über dem Text wählst du die Ansicht:
 
 Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
+Am Handy steht die Ansicht ganz oben, über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
+
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.
@@ -96,13 +98,13 @@ Tabellen schreibst du mit senkrechten Strichen. Am einfachsten drückst du auf *
 
 ## Automatisch speichern
 
-Du musst nicht ans Speichern denken. Beim Bearbeiten speichert der Editor von selbst, etwa zwei Sekunden nachdem du aufgehört hast zu tippen. Das passiert auch, wenn du die Seite verlässt. Neben dem Text steht der Stand:
+Du musst nicht ans Speichern denken. Beim Bearbeiten speichert der Editor von selbst, etwa zwei Sekunden nachdem du aufgehört hast zu tippen. Das passiert auch, wenn du die Seite verlässt. Über dem Text neben den Ansichten steht der Stand:
 
 - **Gespeichert · Version 3** heißt: alles ist gesichert.
 - **Nicht gespeichert** oder **Speichert …** heißt: es läuft gerade.
 - **Offline — wird gespeichert, sobald die Verbindung zurück ist** heißt: Du hast gerade kein Netz. Die Notiz bleibt im Fenster stehen und wird nachgeholt. Schließ das Fenster bis dahin nicht.
 
-Mit **Speichern** (oder Strg+S) legst du bewusst eine feste Version an. Mit **Schließen** speicherst du, was noch aussteht, und gehst zurück zur Ansicht.
+Mit **Speichern** (oder Strg+S) legst du bewusst eine feste Version an. Mit **Schließen** (am Handy **Fertig** oben) speicherst du, was noch aussteht, und gehst zurück zur Ansicht.
 
 Wolltest du die Seite verlassen und es ist noch etwas nicht gespeichert, warnt dich der Browser.
 
@@ -115,9 +117,11 @@ Wird die Notiz währenddessen woanders geändert, zum Beispiel von einer Kollegi
 
 ## Versionen
 
-Digital Brain hebt frühere Stände deiner Notiz auf. Über den Knopf **Versionen** auf der Notiz siehst du die Liste. Mit einem Klick auf einen Eintrag siehst du den alten Text. Mit **Diese Version wiederherstellen** machst du daraus eine neue Version. Die jüngere Fassung bleibt dabei erhalten, nichts geht verloren.
+Digital Brain hebt frühere Stände deiner Notiz auf. Über den Knopf **Versionen** auf der Notiz siehst du die Liste (am Handy unter **Mehr** → **Alle Versionen**). Mit einem Klick auf einen Eintrag siehst du den alten Text. Mit **Diese Version wiederherstellen** machst du daraus eine neue Version. Die jüngere Fassung bleibt dabei erhalten, nichts geht verloren.
 
 Damit die Liste nicht überläuft, fasst die App automatische Stände zusammen: Speichert der Editor innerhalb von zehn Minuten mehrmals von selbst, entsteht daraus eine einzige Version. Sie ist in der Liste mit **automatisch** markiert. Feste Versionen, also nach **Speichern**, bleiben einzeln erhalten.
+
+Die Liste zeigt die neuesten 200 Versionen. Hat eine Notiz mehr, steht darunter ein Hinweis, dass ältere Versionen nicht aufgeführt sind. Gelöscht ist davon nichts: Ein angebundener KI-Assistent kann die ganze Liste seitenweise abrufen.
 
 ## Bilder und Dateien einfügen
 
@@ -145,6 +149,8 @@ Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere
 2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
 3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
 
+Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffer siehst. Willst du suchen, tipp in das Suchfeld.
+
 ![Der Dialog „Verweis einfügen“ mit der Eingabe „Wart“ und zwei Treffern vom selben Ort](../../public/hilfe-bilder/verweis-einfuegen.png)
 
 Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst. Mit **Abbrechen** oder Esc schließt du den Dialog, ohne etwas einzufügen.
@@ -159,7 +165,7 @@ Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein andere
 
 Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
 
-Mit **In Notiz verlinken** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein.
+Mit **Verweis kopieren** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein (am Handy: lange tippen, **Einfügen**).
 
 > **Gut zu wissen:** Nach dem Update ergänzt die App die Liste **Verwendet in** für ältere Notizen im Hintergrund. Das dauert je nach Menge einen Moment.
 
@@ -180,9 +186,11 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste** und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
-![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+
+Unter **Checkliste** führst du eine Notiz mit vielen Kästchen, etwa eine Packliste, als Checkliste: Die Kästchen bleiben in der Notiz abhakbar, stehen aber nicht mehr bei den Aufgaben. Neben dem Titel steht dann **Checkliste**. Mehr dazu unter [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind).
 
 Löschen nimmt alle Versionen mit und lässt sich nicht rückgängig machen. Die App fragt vorher nach. Verschieben und Löschen siehst du nur, wenn du dort bearbeiten darfst.
 
@@ -190,7 +198,7 @@ Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Proje
 
 ## Findet die Suche meine Notiz?
 
-Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler**. Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
+Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wird für die Suche vorbereitet** oder **Fehler** (am Handy nur **Fehler**); in der Liste der Notizen ebenso, bis sie fertig ist. Steht dort etwas anderes als **durchsuchbar**, hilft meist **Neu indexieren** im selben Menü (es liest die Notiz noch einmal für die Suche ein). Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Tipps für gute Notizen
 
@@ -220,7 +228,7 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
 4. Drück auf **Link speichern**.
 
-Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
+Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, sucht die App selbst einen passenden aus (siehe [Sprechende Titel](#sprechende-titel)). Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
 
 Erlaubt sind nur Adressen, die mit `http://` oder `https://` beginnen. Fehlt der Anfang, ergänzt die App `https://`. Adressen mit Name und Passwort darin nimmt die App nicht an. Solche Zugangsdaten gehören nicht in einen Link.
 
@@ -230,7 +238,7 @@ Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den
 
 Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
 
-![Der Reiter „Links“ eines Topics mit drei gespeicherten Links](../../public/hilfe-bilder/links.png)
+![Der Reiter „Links“ eines Topics mit zwei gespeicherten Links](../../public/hilfe-bilder/links.png)
 
 Dein Browser lädt nichts von der fremden Seite, auch kein Vorschaubild und kein Symbol.
 
@@ -250,7 +258,24 @@ Auf der Seite des Links steht unter **Zielseite**, wie es gelaufen ist:
 
 Mit **Neu abrufen** (bzw. **Jetzt abrufen**) holst du die Seite noch einmal, etwa wenn sie sich geändert hat. Den Knopf siehst du, wenn du dort bearbeiten darfst. In der Liste steht neben dem Link ein kurzer Hinweis wie „Seite abgerufen“.
 
-War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Seite. Eine leere Beschreibung füllt er mit der Kurzbeschreibung der Seite. Was du selbst eingetragen hast, bleibt immer stehen.
+Hat die App den Titel selbst ausgesucht, nimmt der Link danach den Titel der Seite, wenn der etwas aussagt. Eine leere Beschreibung füllt er mit der Kurzbeschreibung der Seite. Was du selbst eingetragen hast, bleibt immer stehen.
+
+### Sprechende Titel
+
+Lässt du den Titel leer, sucht die App ihn in dieser Reihenfolge aus:
+
+1. den Titel der Seite, wenn ein Admin den Abruf eingeschaltet hat (siehe oben),
+2. den Titel, den die teilende App mitgeschickt hat,
+3. den Anfang des mitgeschickten Texts bzw. der Beschreibung,
+4. sonst die Adresse mit Thema, zum Beispiel „reddit.com · r/Kochen · Sauerteig anfängerfragen“ statt einer langen Adresse voller Zeichen.
+
+Titel, die nichts sagen, überspringt sie: nur der Name der Website („Reddit“, „YouTube“), ein Werbespruch wie „TikTok - Make Your Day“ oder eine Hinweisseite wie „Just a moment…“. Hilft es, setzt sie den Namen der Website davor, etwa „TikTok: Brot backen ohne Kneten“.
+
+Wird der mitgeschickte Text zum Titel und steht darin nichts weiter, zeigt die Liste ihn nur einmal, als Titel. Unter **Bearbeiten** findest du ihn weiter als Beschreibung.
+
+Einen Titel, den du selbst eingetragen oder geändert hast, ändert die App nie. Leerst du das Feld **Titel** unter **Bearbeiten**, sucht sie wieder selbst aus.
+
+Ältere Links mit nichtssagendem Titel bleiben, wie sie sind. Auf ihrer Seite steht unter dem Titel ein **Titelvorschlag**. Mit **Übernehmen** setzt du ihn.
 
 > **Gut zu wissen:** Der Server ruft nur diese eine Seite ab, ohne Anmeldung und ohne Cookies. Bilder, Skripte und weitere Seiten lädt er nicht. Der Betreiber der Seite sieht dabei die Adresse des Servers, aber nichts über dich. Seiten hinter einer Anmeldung liefern deshalb meist nur die Anmeldeseite.
 
@@ -258,10 +283,10 @@ Ist der Link ein **YouTube-Video**, steht auf seiner Seite zusätzlich der Absch
 
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Ein leerer Titel heißt: Die App sucht ihn aus. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 
 Die Suche findet Links nach Titel, Beschreibung und Adresse. Ist der Abruf eingeschaltet, findet sie auch Wörter, die nur auf der Seite selbst stehen. Solche Treffer sind mit „Aus dem Text der abgerufenen Zielseite“ gekennzeichnet. Ein Treffer führt dich immer zum Link in der App. Auch unter **Zuletzt geändert** auf der Übersicht tauchen neue Links auf.
 
-> **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, bietet sie dir **Als Link speichern** an. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).
+> **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, wird daraus gleich ein Link: Der Knopf heißt dann **Als Link speichern**, daneben steht **Als Notiz anlegen**, falls du doch eine Notiz willst. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).

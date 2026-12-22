@@ -5,9 +5,10 @@ import { useRef, useState } from "react";
 
 import { Markdown } from "@/components/content/markdown";
 import { HelpLink } from "@/components/HelpLink";
+import { groupAnswerSources } from "@/lib/llm/source-list";
 
 type Group = { endpoint: { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string }; hits: number; score: number };
-type Source = { n: number; title: string; href: string; chunkId: string };
+type Source = { n: number; title: string; href: string; chunkId: string; source?: string };
 type Excluded = { title: string; href: string; reason: "no-llm" | "answers-off" | "other-endpoint" };
 type Meta = { group: Group | null; groups: Group[]; sources: Source[]; excluded: Excluded[] };
 
@@ -36,7 +37,7 @@ const onlyInternal = (url: string, kind: "link" | "image") => (kind === "link" &
  * „Antwort erzeugen“ auf der Suchseite: nur auf Wunsch, gestreamt, abbrechbar.
  * Die Treffer darunter bleiben unabhängig davon stehen.
  */
-export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[] }) {
+export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[]; tags?: string[] }) {
   const [state, setState] = useState<"idle" | "running" | "done" | "error" | "aborted">("idle");
   const [text, setText] = useState("");
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -55,7 +56,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
       const res = await fetch("/api/llm/antwort", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, projectId, topicId, sourceTypes: sourceTypes?.length ? sourceTypes : undefined, endpointId }),
+        body: JSON.stringify({ query, projectId, topicId, sourceTypes: sourceTypes?.length ? sourceTypes : undefined, tags: tags?.length ? tags : undefined, endpointId }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -96,6 +97,8 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
   }
 
   const g = meta?.group;
+  // Je Quelle ein Eintrag; die Nummern im Text bleiben die der Abschnitte.
+  const listed = meta ? groupAnswerSources(meta.sources) : [];
   const others = meta?.groups.filter((x) => x.endpoint.id !== g?.endpoint.id) ?? [];
 
   return (
@@ -118,7 +121,8 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
       {g && (
         <p className="text-xs text-muted" data-testid="llm-answer-endpoint">
           Mit „{g.endpoint.name}“ ({g.endpoint.location === "EXTERNAL" ? "fremder Dienst" : "im eigenen Netz"}, Modell {g.endpoint.model}) aus{" "}
-          {meta!.sources.length} Treffer{meta!.sources.length === 1 ? "" : "n"}.
+          {meta!.sources.length} Treffer{meta!.sources.length === 1 ? "" : "n"}
+          {listed.length < meta!.sources.length ? ` in ${listed.length} Quelle${listed.length === 1 ? "" : "n"}` : ""}.
         </p>
       )}
 
@@ -135,18 +139,26 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
         </p>
       )}
 
-      {meta && meta.sources.length > 0 && (
+      {listed.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold">Quellen</h3>
-          <ol className="list-decimal pl-6 text-sm" data-testid="llm-answer-sources">
-            {meta.sources.map((s) => (
-              <li key={s.chunkId} value={s.n}>
-                <Link href={s.href} className="link">
+          {/* Vorn die Nummern aus dem Text (je Abschnitt eine, mit Sprung an die Stelle), dahinter die Quelle. */}
+          <ul className="flex flex-col gap-1 text-sm" data-testid="llm-answer-sources">
+            {listed.map((s) => (
+              <li key={s.refs[0].n} className="flex gap-2" data-testid="llm-answer-source">
+                <span className="inline-flex shrink-0 gap-1 tabular-nums text-muted">
+                  {s.refs.map((r) => (
+                    <Link key={r.n} href={r.href} className="hover:underline" aria-label={`Stelle ${r.n}`}>
+                      [{r.n}]
+                    </Link>
+                  ))}
+                </span>
+                <Link href={s.href} className="link min-w-0 [overflow-wrap:anywhere]">
                   {s.title}
                 </Link>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       )}
 

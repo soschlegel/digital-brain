@@ -68,6 +68,13 @@ export type EventHandler = (event: RealtimeEnvelope) => void | Promise<void>;
 export type EventSubscription = {
   /** Handler für einen Typ (oder "*" für alle); liefert eine Abmeldefunktion. */
   on<T extends RealtimeEventType>(type: T | "*", handler: (event: RealtimeEnvelope<T>) => void | Promise<void>): () => void;
+  /**
+   * Erfüllt, sobald LISTEN zum ersten Mal steht — ab dann kommen Ereignisse
+   * an. Scheitert das Verbinden, bleibt es offen, bis ein Wiederverbinden
+   * gelingt; abgelehnt nur, wenn `close()` vorher kommt. Wer nicht wartet,
+   * bekommt auch keine unbehandelte Ablehnung.
+   */
+  ready: Promise<void>;
   close(): Promise<void>;
 };
 
@@ -89,6 +96,19 @@ export function subscribeEvents(
   let closed = false;
   let retry = 0;
   let timer: NodeJS.Timeout | null = null;
+  let markReady!: () => void;
+  let failReady!: (err: Error) => void;
+  let isReady = false;
+  const ready = new Promise<void>((resolve, reject) => {
+    markReady = () => {
+      isReady = true;
+      resolve();
+    };
+    failReady = reject;
+  });
+  // Produktive Aufrufer warten nicht auf `ready`; ohne diesen Fänger würde
+  // ein close() vor dem ersten LISTEN als unbehandelte Ablehnung enden.
+  ready.catch(() => undefined);
 
   const dispatch = (event: RealtimeEnvelope) => {
     for (const key of [event.type, "*"]) {
@@ -117,9 +137,13 @@ export function subscribeEvents(
     try {
       await c.connect();
       await c.query(`LISTEN ${EVENT_CHANNEL}`);
+      // close() während des Verbindens: Verbindung ist schon beendet, nicht als bereit melden.
+      if (closed || client !== c) return;
       if (retry > 0) opts.onReconnect?.();
       retry = 0;
+      if (!isReady) markReady();
     } catch (err) {
+      if (closed) return;
       log(`Verbinden fehlgeschlagen: ${String(err)}`);
       scheduleReconnect();
     }
@@ -148,8 +172,10 @@ export function subscribeEvents(
       handlers.set(type, set);
       return () => set.delete(handler as EventHandler);
     },
+    ready,
     async close() {
       closed = true;
+      if (!isReady) failReady(new Error("Abo geschlossen, bevor LISTEN stand."));
       if (timer) clearTimeout(timer);
       const c = client;
       client = null;

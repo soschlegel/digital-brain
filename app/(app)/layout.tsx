@@ -14,6 +14,7 @@ import { QuickSwitcher } from "@/components/shell/quick-switcher";
 import { Sidebar, type ShellNavItem } from "@/components/shell/sidebar";
 import { ThemeSync } from "@/components/shell/theme-sync";
 import { VisitTracker } from "@/components/shell/visit-tracker";
+import { ToastHost } from "@/components/ui/toast";
 import { canAdministrate } from "@/lib/access/rules";
 import { getSessionState, requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
@@ -100,7 +101,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     hilfe: { href: "/hilfe", label: "Hilfe", icon: "help" },
   };
   const sideItems = visible.map((k) => SIDE[k]);
-  // Am Handy unten höchstens vier Hauptpunkte, der Rest unter „Mehr“
+  // Am Handy unten höchstens drei Hauptpunkte (BOTTOM_MAX), der Rest unter „Mehr“
   // (lib/preferences/nav.ts); der Zähler „überfällig“ steht an „Übersicht“
   // (dort ist „Heute“). Projekte bleiben zusätzlich über die Schublade oben erreichbar.
   const bottom = splitBottomNav(visible);
@@ -133,6 +134,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const switcherPages: SwitcherPage[] = [
     ...availableNavItems({ inbox, shares }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint, ...(it.keywords ?? [])] })),
     { label: "Neuigkeiten", href: "/neuigkeiten", group: "Bereiche", keywords: ["Was ist neu", "Änderungen", "Release"] },
+    // Bewusst kein Punkt der Hauptnavigation, nur hier und aus der Suche erreichbar.
+    { label: "Stichworte", href: "/stichworte", group: "Bereiche", keywords: ["Tags", "Schlagworte", "Schlagwörter", "Hashtag"] },
     { label: "Einstellungen", href: "/einstellungen", group: "Einstellungen", keywords: ["Konto", "Profil"] },
     ...settings.map((e) => ({ label: e.label, href: e.href, group: e.group === "instanz" ? ("Verwaltung" as const) : ("Einstellungen" as const), keywords: e.keywords })),
   ];
@@ -177,6 +180,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}
       <LightboxHost />
       <SameWindowLinks />
+      {/* Kurze Meldungen mit „Rückgängig“ (components/ui/toast.tsx) — auch „Erledigt · Rückgängig“
+          nach dem Abhaken in Listen, außerhalb der Zeile, die danach verschwindet. */}
+      <ToastHost />
     </div>
   );
 }

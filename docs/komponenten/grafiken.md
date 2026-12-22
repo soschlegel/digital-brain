@@ -12,7 +12,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   [projekte-topics.md](projekte-topics.md#verschieben); Versionen und
   Vorschaubild wandern mit, danach öffnet sich die Grafik am neuen Ort),
   löschen.
-- `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste.
+- `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste. Am Handy
+  ohne Rollen-Etikett im Orts-Kopf (`data-compact-head`); „nur lesen“
+  steht weiter in der Zeile zum Stand.
   `?version=N` zeigt eine ältere Version (nur lesen, „Wiederherstellen“).
   Liegt die Grafik inzwischen an einem anderen Ort, wird umgeleitet.
 
@@ -141,6 +143,7 @@ move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 | Funktion | Recht | Ergebnis |
 |---|---|---|
 | `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
+| `listDiagramsAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_diagrams`: eine Abfrage über mehrere Orte, `{ items, total }` (ohne Vorschau-Kennzeichen) |
 | `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
 | `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |
 | `updateDiagramContent(actor, id, { content, baseVersion?, previewPng?, autosave? })` | EDITOR | `{ version, changed, coalesced }` |

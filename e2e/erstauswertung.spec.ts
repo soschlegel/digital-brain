@@ -28,7 +28,7 @@ const LETTER = [
 
 async function upload(page: Page, name: string, buffer: Buffer) {
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([{ name, mimeType: "application/pdf", buffer }]);
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles([{ name, mimeType: "application/pdf", buffer }]);
   await page.getByTestId(`file-row-${name}`).getByRole("link").click();
   await expect(page).toHaveURL(/\/dateien\/[^/?]+$/);
 }

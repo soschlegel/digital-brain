@@ -14,12 +14,14 @@ import {
   verifySessionRecoveryCode,
   verifySessionTotp,
 } from "@/lib/auth/mfa";
+import { MFA_FREE_ATTEMPTS } from "@/lib/auth/mfa-policy";
 import { isMfaRequired, MFA_REQUIRED_KEY } from "@/lib/auth/mfa-settings";
 import { actorFromSessionToken, createDbSession, sessionStateFromToken } from "@/lib/auth/session-token";
 import { base32Decode, hotp, totpStep } from "@/lib/auth/totp";
 import { openSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { RATE_RULES } from "@/lib/rate-limit";
 
 import { hasTestDb, makeUser } from "./helpers";
 
@@ -134,6 +136,57 @@ describe.skipIf(!hasTestDb)("MFA mit Datenbank", () => {
     await verifySessionTotp({ actor, sessionId }, await codeFor(user.id));
     const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(after.mfaFailedAttempts).toBe(0);
+  });
+
+  it("gleichzeitige Fehlversuche (TOTP): höchstens 5 Prüfungen, danach gesperrt — auch für den richtigen Code", async () => {
+    const { user, actor } = await userWithMfa();
+    const { sessionId } = await sessionFor(user.id);
+    const wrong = Array.from({ length: 25 }, (_, i) => String(100000 + i * 7919).slice(0, 6));
+    const results = await Promise.allSettled(wrong.map((c) => verifySessionTotp({ actor, sessionId }, c)));
+    const reasons = results.map((r) => (r.status === "rejected" ? r.reason : null));
+    expect(reasons.every((r) => r instanceof ValidationError || r instanceof MfaLockedError)).toBe(true);
+    // Genau 5 Versuche wurden gezählt und geprüft; 4 „ungültig“, der 5. sperrt, der Rest wartet.
+    expect(reasons.filter((r) => r instanceof ValidationError && !(r instanceof MfaLockedError))).toHaveLength(MFA_FREE_ATTEMPTS - 1);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(row.mfaFailedAttempts).toBe(MFA_FREE_ATTEMPTS);
+    expect(row.mfaLockedUntil!.getTime()).toBeGreaterThan(Date.now());
+    expect(await prisma.auditLog.count({ where: { entityId: user.id, action: "mfa.lockout" } })).toBe(1);
+    await expect(verifySessionTotp({ actor, sessionId }, await codeFor(user.id))).rejects.toBeInstanceOf(MfaLockedError);
+  });
+
+  it("gleichzeitige Fehlversuche (Wiederherstellungscode): höchstens 5 Prüfungen, danach gesperrt", async () => {
+    const { user, actor, codes } = await userWithMfa();
+    const { sessionId } = await sessionFor(user.id);
+    const guess = (i: number) => `abcde-${"fghjkmnpqr"[i % 10]}${"stuvw"[Math.floor(i / 10)]}xyz`;
+    const results = await Promise.allSettled(Array.from({ length: 25 }, (_, i) => verifySessionRecoveryCode({ actor, sessionId }, guess(i))));
+    expect(results.every((r) => r.status === "rejected")).toBe(true);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(row.mfaFailedAttempts).toBe(MFA_FREE_ATTEMPTS);
+    await expect(verifySessionRecoveryCode({ actor, sessionId }, codes[0])).rejects.toBeInstanceOf(MfaLockedError);
+    expect(await prisma.recoveryCode.count({ where: { userId: user.id, usedAt: null } })).toBe(10);
+  });
+
+  it("Grenze im Speicher je Nutzer: nach 10 Fehlversuchen in 15 min Wartezeit, auch ohne Sperre in der DB", async () => {
+    const { user, actor } = await userWithMfa();
+    const { sessionId } = await sessionFor(user.id);
+    const unlock = () => prisma.user.update({ where: { id: user.id }, data: { mfaFailedAttempts: 0, mfaLockedUntil: null } });
+    for (let i = 0; i < RATE_RULES.mfa.limit; i++) {
+      await unlock();
+      await expect(verifySessionTotp({ actor, sessionId }, "000000")).rejects.toBeInstanceOf(ValidationError);
+    }
+    await unlock();
+    await expect(verifySessionTotp({ actor, sessionId }, await codeFor(user.id))).rejects.toBeInstanceOf(MfaLockedError);
+    // Nichts wurde in der Datenbank gezählt.
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).mfaFailedAttempts).toBe(0);
+  });
+
+  it("Erfolge verbrauchen die Grenze im Speicher nicht", async () => {
+    const { user, actor } = await userWithMfa();
+    for (let i = 0; i < RATE_RULES.mfa.limit + 2; i++) {
+      const { sessionId } = await sessionFor(user.id);
+      await forgetLastStep(user.id);
+      await verifySessionTotp({ actor, sessionId }, await codeFor(user.id));
+    }
   });
 
   it("Wiederherstellungscode: bestätigt die Sitzung, gilt nur einmal; Neu-Erzeugen macht alte ungültig", async () => {

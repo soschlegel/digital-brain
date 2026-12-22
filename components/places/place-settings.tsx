@@ -8,6 +8,7 @@
 import type { Project, Topic } from "@/lib/generated/prisma/client";
 import type { ReactNode } from "react";
 
+import { adoptTextTagsAction } from "@/app/(app)/stichworte/actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { ExportPanel } from "@/components/export/export-panel";
@@ -155,6 +156,28 @@ export function ProjectProfile({
       )}
 
       {canArchive && <ArchiveSection project={project} archived={archived} />}
+
+      {!archived && (
+        <Section title="Stichworte" className="max-w-3xl">
+          <RowList>
+            <Row
+              testId="project-adopt-tags"
+              title={
+                <span className="flex items-center gap-2">
+                  <span>Stichworte aus dem Text übernehmen</span>
+                  <HelpLink to="stichworteUebernehmen" compact label="Hilfe zu Stichworten" />
+                </span>
+              }
+              sub="Sucht in allen Notizen und Link-Beschreibungen dieses Projekts nach „#wort“ und Zeilen wie „Stichworte: a, b“ und vergibt sie als Stichworte. Der Text bleibt, wie er ist. Neue Einträge erkennt das Speichern von selbst."
+              aside={
+                <ActionForm action={adoptTextTagsAction.bind(null, project.id)} submitLabel="Übernehmen" submitClassName="btn">
+                  {null}
+                </ActionForm>
+              }
+            />
+          </RowList>
+        </Section>
+      )}
 
       {showPrivacy && (
         <Section title="Sichtbarkeit" className="max-w-3xl">

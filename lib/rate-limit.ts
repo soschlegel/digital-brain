@@ -7,8 +7,8 @@
  * Abwehr großer Anfragefluten gehört in den Reverse-Proxy.
  *
  * Eigene Begrenzungen haben weiterhin: Git-HTTP (Fehlversuche je Adresse,
- * lib/git/auth-limit.ts), MFA (Fehlversuche je Nutzer in der Datenbank,
- * lib/auth/mfa-policy.ts), WebSocket (Verbindungen und Nachrichten je
+ * lib/git/auth-limit.ts), MFA (zusätzlich Fehlversuche je Nutzer in der
+ * Datenbank, lib/auth/mfa-policy.ts), WebSocket (Verbindungen und Nachrichten je
  * Nutzer, lib/realtime/hub.ts).
  *
  * Rein bis auf `rateLimitResponse` (Web-Response), damit direkt testbar.
@@ -41,6 +41,16 @@ export class RateLimiter {
   exceeded(key: string, rule: RateRule, now = Date.now()): boolean {
     const entry = this.entries.get(key);
     return Boolean(entry && entry.resetAt > now && entry.count >= rule.limit);
+  }
+
+  /**
+   * Gibt einen gezählten Zugriff zurück (z. B. nach Erfolg, wenn nur
+   * Fehlschläge zählen sollen). So lässt sich VOR der teuren Prüfung zählen,
+   * ohne dass erfolgreiche Zugriffe die Grenze aufbrauchen.
+   */
+  release(key: string, now = Date.now()): void {
+    const entry = this.entries.get(key);
+    if (entry && entry.resetAt > now && entry.count > 0) entry.count -= 1;
   }
 
   private prune(now: number): void {
@@ -142,8 +152,19 @@ export const RATE_RULES = {
   //   je Absender; danach Wartezeit.
   shareView: { limit: 240, windowMs: MINUTE },
   shareMiss: { limit: 20, windowMs: 10 * MINUTE },
+  //   Gezählt wird VOR der (teuren) scrypt-Prüfung, ein Erfolg gibt seinen
+  //   Zähler zurück: So prüfen auch gleichzeitige Anfragen höchstens so viele
+  //   Passwörter, wie die Grenze erlaubt.
   sharePasswordLink: { limit: 10, windowMs: 15 * MINUTE },
   sharePasswordClient: { limit: 20, windowMs: 15 * MINUTE },
+  // Prüfungen des zweiten Faktors (TOTP- und Wiederherstellungscode) je
+  // Nutzer, gezählt VOR der Prüfung, ein Erfolg gibt seinen Zähler zurück.
+  // Ergänzt die Sperre in der Datenbank (lib/auth/mfa-policy.ts: 5 frei, dann
+  // wachsende Wartezeit): Gleichzeitige Anfragen kommen hier nicht über die
+  // Grenze, auch nicht zwischen Lesen und Schreiben der Datenbank. 10 in 15
+  // min wie `sharePasswordLink` — wer sich fünfmal vertippt, wartet ohnehin
+  // schon wegen der Datenbank-Sperre.
+  mfa: { limit: 10, windowMs: 15 * MINUTE },
   // Neue öffentliche Links je Nutzer (Web-Sitzung).
   shareCreate: { limit: 30, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, RateRule>;
@@ -162,6 +183,12 @@ export function checkRate(bucket: RateBucket, key: string, now = Date.now()): Ra
 export function rateExceeded(bucket: RateBucket, key: string, now = Date.now()): boolean {
   if (!rateLimitEnabled()) return false;
   return limiter.exceeded(`${bucket}:${key}`, RATE_RULES[bucket], now);
+}
+
+/** Gibt einen mit `checkRate` gezählten Zugriff zurück (nur Fehlschläge sollen zählen). */
+export function releaseRate(bucket: RateBucket, key: string, now = Date.now()): void {
+  if (!rateLimitEnabled()) return;
+  limiter.release(`${bucket}:${key}`, now);
 }
 
 /** 429 mit Retry-After, oder null wenn erlaubt. */

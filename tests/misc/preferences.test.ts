@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
-import { availableNavItems, BOTTOM_MAX, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, isQuickNewOpen, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -47,17 +47,45 @@ describe("Navigation selbst bestimmen", () => {
   });
 
   it("Untere Leiste: höchstens drei, Rest unter „Mehr“, „Heute“ nie unten", () => {
-    // „Aufgaben“ steht unter „Mehr“ — die Leiste bleibt bei drei Punkten.
-    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: false }))).toEqual({ bar: ["uebersicht", "notizen", "suche"], more: ["transfer", "projekte", "aufgaben", "posteingang"] });
+    // Standard: Übersicht, Aufgaben, Notizen; „Suche“ unter „Mehr“ (oben steht die Lupe).
+    expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: false }))).toEqual({ bar: ["uebersicht", "aufgaben", "notizen"], more: ["projekte", "transfer", "suche", "posteingang"] });
     // „Freigaben“ verdrängt keinen der drei Punkte, es steht unter „Mehr“.
     expect(splitBottomNav(visibleNavKeys(none, { inbox: true, shares: true }))).toEqual({
-      bar: ["uebersicht", "notizen", "suche"],
-      more: ["transfer", "projekte", "aufgaben", "posteingang", "freigaben"],
+      bar: ["uebersicht", "aufgaben", "notizen"],
+      more: ["projekte", "transfer", "suche", "posteingang", "freigaben"],
     });
-    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "suche"], navShown: [] }, { inbox: false, shares: true }));
-    expect(noNotes.bar).toEqual(["uebersicht", "transfer", "projekte"]);
+    // Eigene Wahl bleibt: Ausgeblendetes kommt nie in die Leiste, der nächste Punkt rückt nach.
+    const noNotes = splitBottomNav(visibleNavKeys({ navHidden: ["notizen", "aufgaben"], navShown: [] }, { inbox: false, shares: true }));
+    expect(noNotes.bar).toEqual(["uebersicht", "projekte", "transfer"]);
+    expect(noNotes.more).not.toContain("aufgaben");
+    // Wer früher „Suche“ ausgeblendet hatte, sieht sie auch unter „Mehr“ nicht.
+    expect(splitBottomNav(visibleNavKeys({ navHidden: ["suche"], navShown: [] }, { inbox: false, shares: false })).more).not.toContain("suche");
     expect(noNotes.bar.length).toBeLessThanOrEqual(BOTTOM_MAX);
     expect(splitBottomNav(["uebersicht", "heute"]).bar).toEqual(["uebersicht"]);
+  });
+
+  it("Untere Leiste: Markierung der aktuellen Seite", () => {
+    const bar = ["/", "/aufgaben", "/notizen"];
+    const more = ["/projekte", "/transfer", "/einstellungen", "/verwaltung", "/verwaltung/benutzer"];
+    // Eine Notiz im Projekt oder Topic markiert „Notizen“, nicht „Mehr“ (Projekte).
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", bar, more)).toEqual({ bar: "/notizen", more: null });
+    expect(bottomNavCurrent("/projekte/haus/topics/keller/notizen/abc/bearbeiten", bar, more)).toEqual({ bar: "/notizen", more: null });
+    // Die Notizliste, Dateien und die Projektübersicht bleiben bei „Projekte“.
+    expect(bottomNavCurrent("/projekte/haus/notizen", bar, more)).toEqual({ bar: null, more: "/projekte" });
+    expect(bottomNavCurrent("/projekte/haus/dateien/xyz", bar, more)).toEqual({ bar: null, more: "/projekte" });
+    // Ohne „Notizen“ in der Leiste: wie bisher „Mehr“.
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/projekte"], ["/transfer"])).toEqual({ bar: "/projekte", more: null });
+    expect(bottomNavCurrent("/projekte/haus/notizen/abc", ["/", "/aufgaben", "/transfer"], more)).toEqual({ bar: null, more: "/projekte" });
+    // Schnelleingabe über „Neu“ (/?schnellnotiz=1): „Neu“ statt „Übersicht“.
+    expect(isQuickNewOpen("/", "1")).toBe(true);
+    expect(isQuickNewOpen("/", null)).toBe(false);
+    expect(isQuickNewOpen("/aufgaben", "1")).toBe(false);
+    expect(bottomNavCurrent("/", bar, more, true)).toEqual({ bar: null, more: null });
+    expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
+    // Je der genaueste Eintrag; „/“ nur genau.
+    expect(bottomNavCurrent("/verwaltung/benutzer/1", bar, more)).toEqual({ bar: null, more: "/verwaltung/benutzer" });
+    expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
+    expect(bottomNavCurrent("/notizen", bar, more)).toEqual({ bar: "/notizen", more: null });
   });
 });
 
@@ -85,8 +113,8 @@ describe("Einstellungsleiste", () => {
 
   it("Suche nach Bezeichnung und Stichworten, ohne Umlaut- und Großschreibung", () => {
     const all = settingsEntries({ calendar: true, mail: true, admin: true });
-    expect(filterSettings(all, "Passwort").map((e) => e.label)).toEqual(["Sicherheit (MFA)"]);
-    expect(filterSettings(all, "zwei faktor").map((e) => e.label)).toEqual(["Sicherheit (MFA)"]);
+    expect(filterSettings(all, "Passwort").map((e) => e.label)).toEqual(["Sicherheit (Zwei-Faktor)"]);
+    expect(filterSettings(all, "zwei faktor").map((e) => e.label)).toEqual(["Sicherheit (Zwei-Faktor)"]);
     expect(filterSettings(all, "dunkel").map((e) => e.label)).toEqual(["Darstellung"]);
     expect(filterSettings(all, "MENUE").map((e) => e.label)).toEqual(["Navigation"]);
     expect(filterSettings(all, "impressum").map((e) => e.label)).toEqual(["Betreiber und Rechtliches"]);
@@ -163,7 +191,7 @@ describe("Schnellwechsler: Treffer aus der Navigation", () => {
 
   it("Seiten über Stichworte; Zuletzt besucht; Volltextsuche", () => {
     const pages = [
-      { label: "Sicherheit (MFA)", href: "/einstellungen/sicherheit", group: "Einstellungen" as const, keywords: ["Passwort"] },
+      { label: "Sicherheit (Zwei-Faktor)", href: "/einstellungen/sicherheit", group: "Einstellungen" as const, keywords: ["Passwort"] },
       { label: "Transfer", href: "/transfer", group: "Bereiche" as const, keywords: [] },
     ];
     expect(matchPages(pages, "passwort").map((p) => p.href)).toEqual(["/einstellungen/sicherheit"]);

@@ -86,6 +86,20 @@ Zeitlimit (lokal: Dauer × `TRANSCRIPTION_TIMEOUT_FACTOR`, mindestens
 „nicht verfügbar“ (Meldung in Administration und auf der Datei-Seite).
 `.mjs`-Pfade startet Node — nur für die Schein-Programme der Tests.
 
+**Dauer unbekannt** (z. B. Aufnahmen aus dem Browser als WebM ohne
+Längenangabe, `ffprobe` liefert keine Dauer): Der Server-Weg rechnet für
+Ausgabegrenze und Zeitlimit mit 30 Minuten (höchstens
+`TRANSCRIPTION_MAX_HOURS`), statt die Umwandlung nach 60 s abzuschneiden.
+Der Endpunkt-Weg schickt wie bisher einen Abschnitt bis zur
+Abschnittslänge.
+
+**Sprachnotizen** ([schnelleingang.md](schnelleingang.md#sprachnotiz)):
+Die Schnelleingabe lädt eine Aufnahme als Datei hoch und stößt genau diese
+Transkription an (`requestTranscription`); ein Folge-Job
+`capture.voicenote` macht aus dem fertigen Transkript eine Notiz. Der Lauf
+weckt ihn bei „fertig“ und „fehlgeschlagen“ (`wakeVoiceNote` in
+`notify`) — sonst ändert sich am Lauf nichts.
+
 ## Worker frei halten: eigene Bahn
 
 Bisher holte EINE Schleife (`worker/runner.ts`) alle Jobtypen mit
@@ -170,7 +184,8 @@ Kurzfassung nutzt dieselbe Quelle ([llm.md](llm.md)).
   Datenschutz-Hinweis vor dem Anstoßen (Endpunkt im eigenen Netz bzw.
   fremder Dienst), Text als Absätze mit Zeitmarken (`TranscriptText`,
   springt im Player und setzt `#t=`), „Kopieren“, „Als Notiz übernehmen“,
-  Herkunft. Live über `transcript.updated`, während der Arbeit zusätzlich
+  Herkunft (`originLine`, Datum deutsch „22.12.2026“ in Berliner Zeit;
+  ebenso „abgerufen am …“ bei YouTube-Untertiteln). Live über `transcript.updated`, während der Arbeit zusätzlich
   alle 4 s.
 - Dateiliste: „Transkript vorhanden“.
 - KI-Auswertung des Ortes: Haken „Audio und Video transkribieren“ (nur bei

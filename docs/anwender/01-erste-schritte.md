@@ -48,7 +48,7 @@ Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Lo
 - **Posteingang:** Nur wenn dein Postfach verbunden ist: wie viele Mails du noch nicht übernommen hast (siehe [Posteingang](20-posteingang.md)).
 - **Transfer:** Wie viele Einträge in deinem Transfer liegen und von welchem Gerät der neueste kam (siehe [Transfer zwischen Geräten](10-transfer.md)).
 - **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Links zeigt ein Kästchen die Art: **N** für Notiz, **L** für Link, **G** für Grafik, **R** für Repo, bei Dateien die Endung wie **PDF**. Darunter steht der Ort mit einem Farbpunkt des Projekts, rechts, wann es war, zum Beispiel „vor 2 Std.“ oder „gestern“, ab einer Woche das Datum. Die genaue Uhrzeit siehst du, wenn du mit der Maus darauf zeigst. Hat jemand anderes etwas geändert, steht sein Name dabei; deine eigenen Änderungen stehen ohne Namen.
-- **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)).
+- **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)). Stellst du oben von **Notiz** auf **Aufgabe** um, wird aus deiner Zeile eine Aufgabe (siehe [Schnell eine Aufgabe anlegen](15-aufgaben.md#schnell-eine-aufgabe-anlegen)).
 - **Heute und offene Aufgaben:** Was heute fällig und was überfällig ist, die nächste Aufgabe und darunter die weiteren offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst. **Alle Aufgaben** führt zur Seite mit allen Aufgaben (siehe [Aufgaben](15-aufgaben.md) und [Erinnerungen](17-erinnerungen.md)).
 
 ![Die Übersicht mit Seitenleiste, Kacheln, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
@@ -59,11 +59,13 @@ Hast du noch kein Projekt, erscheint stattdessen ein Willkommensfeld. Dort kanns
 
 Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Gerät etwas geändert, siehst du es nach kurzer Zeit ohne Neuladen.
 
-> **Tipp:** Die Schnellnotiz merkt sich, wo du zuletzt abgelegt hast. Für ein Sammel-Topic wie „Eingang“ musst du das Ziel also nur einmal wählen.
+> **Tipp:** Die Schnellnotiz merkt sich, wo du zuletzt abgelegt hast und ob zuletzt **Notiz** oder **Aufgabe** gewählt war. Für ein Sammel-Topic wie „Eingang“ musst du das Ziel also nur einmal wählen.
+
+Noch schneller geht es mit einem festen **Schnelleingang**: Du legst unter **Einstellungen → Schnelleingang** einen Ort fest, zum Beispiel ein Topic „Braindump“. Dann fragt die Schnellnotiz weder nach Titel noch nach Ort. Du schreibst und drückst **Sichern**, fertig. Darunter steht **Landet in: …** mit **ändern**, falls du ausnahmsweise woandershin willst. Ins Feld **Wofür?** kannst du ein Stichwort schreiben, es darf auch leer bleiben. Unten erscheint kurz **Gesichert in …** mit **Öffnen** und **Rückgängig**. Wie das am Handy aussieht, auch mit Teilen und Sprachnotizen, steht unter [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage).
 
 ## Suchen
 
-Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile startet die Volltextsuche. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; **Suche** unten führt direkt zur Suchseite. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
+Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile **In allen Inhalten suchen** führt zur Seite **Suche**. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; die Suchseite selbst steht unter **Mehr**. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
 
 ## Wo finde ich was?
 
@@ -103,7 +105,7 @@ Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem
 
 ![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
 
-Auf dem Handy stehen bis zu drei Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Notizen**, **Suche**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
+Auf dem Handy stehen bis zu drei Hauptpunkte in einer Leiste unten (anfangs **Übersicht**, **Aufgaben**, **Notizen**), die Projekte öffnest du mit dem Knopf oben links. Was unten keinen Platz hat und was in der Seitenleiste im Konto-Menü steht, steckt dort unter **Mehr**. Mehr dazu unter [Am Handy](11-am-handy.md).
 
 Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 
@@ -115,8 +117,8 @@ Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt d
 2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
 3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
 4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
-5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **Volltextsuche nach …**.
-6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (MFA)** die Zwei-Faktor-Anmeldung ein.
+5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **In allen Inhalten suchen: …**.
+6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (Zwei-Faktor)** die Zwei-Faktor-Anmeldung ein.
 
 ## Was ist neu?
 

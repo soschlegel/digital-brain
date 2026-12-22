@@ -38,7 +38,7 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
 
   // Datei in A, auf die die Notiz verweist (bleibt beim Verschieben in A).
   await page.goto(`${urlA}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: "liste.txt", mimeType: "text/plain", buffer: Buffer.from("Inventar") });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "liste.txt", mimeType: "text/plain", buffer: Buffer.from("Inventar") });
   await expect(page.getByTestId("file-row-liste.txt")).toBeVisible();
   const fileId = (await page.getByTestId("file-row-liste.txt").getByRole("link").first().getAttribute("href"))!.split("/").pop()!;
 
@@ -110,7 +110,7 @@ test("Datei in ein anderes Projekt verschieben", async ({ page }) => {
   await createProject(page, nameA);
   const urlA = page.url();
   await page.goto(`${urlA}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: "vertrag.txt", mimeType: "text/plain", buffer: Buffer.from("Vertrag") });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "vertrag.txt", mimeType: "text/plain", buffer: Buffer.from("Vertrag") });
   await page.getByTestId("file-row-vertrag.txt").getByRole("link").first().click();
   await expect(page.getByTestId("file-title")).toHaveText("vertrag.txt");
 

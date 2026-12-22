@@ -13,7 +13,7 @@ Projekt und optional an einem Topic.
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
 | `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
-| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5) | Lesen; „+ Topic“ nur Manager |
+| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5); ist „Zuletzt geändert“ leer, steht dort „Hier ist noch nichts.“ und mit Schreibrecht (Rolle ≥ EDITOR, durch das Archiv schon gedeckelt) die Knöpfe „Neue Notiz“ (`…/notizen/neu`) und „Datei hochladen“ (`…/dateien`), `createBase`; ohne offene Aufgaben steht der Tipp „- [ ] … in einer Notiz wird zur Aufgabe“ nur mit `createBase`, sonst (Archiv, reine Leser) nur „Keine offenen Aufgaben.“; ebenso auf der Topic-Übersicht (dort ohne „Keine Beschreibung.“) | Lesen; „+ Topic“ nur Manager |
 | `/projekte/<slug>/<abschnitt>` | Inhalt: Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe, Symbol), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
 | `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
@@ -36,7 +36,12 @@ und Löschen erlaubt sind. Auf den
 Topic-Zeilen steht es nur, wenn die Topic-Rolle von der Projektrolle
 abweicht. Die Zeilen unter `/projekte` tragen
 die kompakte Form (`compact`: „Rolle: Verwalten“, `NONE` = „einzelne
-Topics“). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
+Topics“). **Am Handy auf Detailseiten** (Notiz, Link, Datei, Grafik:
+Element mit `data-compact-head` unter dem Layout, Gruppe `group/place`)
+blenden Projekt- und Topic-Kopf das Rollen-Etikett und am Projekt
+Anheften/Ausblenden aus (`COMPACT_HIDE`, reines CSS über `:has`, kein
+Flackern); die Rolle steht dort unter „Mehr“ (`ContentCtx.archivedManager`
+für das Etikett). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
 stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
 `<details>`, geht ohne JavaScript); ohne vorhandene Einträge offen. Nach
 einer Fehlermeldung bleibt es offen — der Anfangszustand gilt nur beim
@@ -68,6 +73,10 @@ das Projekt. Seiten laden über
 - **Anlegen:** Jeder angemeldete Nutzer darf Projekte anlegen (nur per
   Web-Sitzung) und wird Eigentümer (`ownerId`). Topics legt der
   Projekt-Manager auf der Übersicht des Projekts an.
+- **Kurzname** heißt in der Oberfläche „Kurzname in der Adresse“ mit
+  Hilfetext darunter. Beim Anlegen (`ProjectFields` ohne `defaults`:
+  Willkommen, „+ Projekt“, „+ Topic“) steht er eingeklappt unter
+  „Erweitert“ (`<idPrefix>-advanced`), beim Bearbeiten offen.
 - **Bearbeiten:** Name, Kurzname, Beschreibung (`ProjectFields`, für
   Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`); am
   Projekt zusätzlich die **Farbe** (Radio-Gruppe, nur Namen der Palette,
@@ -211,7 +220,10 @@ sich nichts.
   „ausgeblendet“, nachrangig), Schnellwechsler (gekennzeichnet,
   nachrangig), Ortswahl (hinter „Alle zeigen“).
 - **Bedienung:** „Ausblenden“ im Projektkopf (`HideButton`), Auge am
-  Eintrag der Seitenleiste (`HideToggle`), „Einblenden“ in der
+  Eintrag der Seitenleiste (`HideToggle`, nicht in der Handy-Schublade —
+  dort lag es direkt neben dem Pfeil zum Aufklappen). Nach dem Ausblenden
+  meldet `toggleProjectHidden` „‚Name‘ ausgeblendet · Rückgängig“
+  ([oberflaeche.md](oberflaeche.md#meldungen)); „Einblenden“ in der
   Projektliste und unter Einstellungen → Navigation („Ausgeblendete
   Projekte“, `listHiddenProjects`, Formular ohne JavaScript).
 

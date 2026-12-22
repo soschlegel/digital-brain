@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { atLeast } from "@/lib/access";
 import { CreateDisclosure } from "@/components/create-disclosure";
 import { PlaceActivity } from "@/components/places/place-overview";
 import { ProjectFields } from "@/components/project-fields";
@@ -34,7 +35,7 @@ export default async function ProjectOverviewPage({
 
       <Section title="Topics" testId="topics-section" id="topics">
         {topics.length === 0 ? (
-          <p className="muted">Keine Topics.</p>
+          <p className="muted">Noch keine Topics.{canManage ? " Topics teilen ein Projekt in Bereiche, zum Beispiel „Garten“ und „Keller“." : ""}</p>
         ) : (
           <RowList testId="topic-list">
             {topics.map((t) => {
@@ -63,7 +64,13 @@ export default async function ProjectOverviewPage({
         )}
       </Section>
 
-      <PlaceActivity actor={actor} projectId={project.id} tasksHref={view.role !== "NONE" ? `/projekte/${project.slug}/aufgaben` : null} />
+      <PlaceActivity
+        actor={actor}
+        projectId={project.id}
+        tasksHref={view.role !== "NONE" ? `/projekte/${project.slug}/aufgaben` : null}
+        // Rolle ist schon durch das Archiv gedeckelt (lib/access): archiviert → kein Anlegen.
+        createBase={atLeast(view.role, "EDITOR") ? `/projekte/${project.slug}` : null}
+      />
     </div>
   );
 }

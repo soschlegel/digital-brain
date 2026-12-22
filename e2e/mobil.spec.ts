@@ -57,12 +57,12 @@ test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", as
   const bar = page.getByTestId("bottom-nav");
   await expect(bar).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hauptnavigation", exact: true })).toBeHidden();
-  for (const label of ["Übersicht", "Notizen", "Neu", "Suche"]) {
+  for (const label of ["Übersicht", "Aufgaben", "Neu", "Notizen"]) {
     const box = await bar.getByRole("link", { name: label }).boundingBox();
     expect(box!.height, label).toBeGreaterThanOrEqual(44);
   }
-  // Fünf Einträge, „Neu“ in der Mitte; Transfer steht unter „Mehr“ (und in der Schublade).
-  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  // Fünf Einträge, „Neu“ in der Mitte; Transfer und Suche stehen unter „Mehr“ (und in der Schublade bzw. als Lupe oben).
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Aufgaben", "Neu", "Notizen"]);
   await bar.getByText("Mehr").tap();
   await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Transfer" }).tap();
   await expect(page).toHaveURL(/\/transfer$/);
@@ -123,12 +123,25 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await page.getByRole("button", { name: "Anlegen" }).tap();
   await expect(page.getByTestId("note-title")).toHaveText("Unterwegs geschrieben");
 
-  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt auf dem ersten Bildschirm
+  // Gelesene Notiz: kein Suchfeld im Kopf, der Text beginnt in der oberen Hälfte
+  // (ohne Rollen-Etikett, Anheften/Ausblenden, Stand und „Versionen“ im Kopf).
   await expect(page.getByTestId("header-search")).toBeHidden();
+  await expect(page.getByTestId("project-role")).toBeHidden();
+  await expect(page.getByTestId("project-hide")).toBeHidden();
+  await expect(page.getByTestId("note-meta")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Versionen", exact: true })).toBeHidden();
   const text = (await page.getByTestId("markdown").boundingBox())!;
-  expect(text.y).toBeLessThan(740 - 200);
-  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern
+  expect(text.y).toBeLessThan(740 / 2);
+  // Untere Leiste: Die Notiz im Projekt markiert „Notizen“, nicht „Mehr“ (Projekte).
+  const bottom = page.getByTestId("bottom-nav");
+  await expect(bottom.getByRole("link", { name: "Notizen" })).toHaveAttribute("aria-current", "page");
+  await expect(bottom.locator("summary")).not.toHaveAttribute("aria-current", "page");
+  // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern; dort stehen Rolle, Stand und Versionen
   await page.getByTestId("content-more").locator("summary").tap();
+  const details = page.getByTestId("content-more-details");
+  await expect(details).toContainText("Deine Rolle: Verwalten");
+  await expect(details).toContainText("Version 1");
+  await expect(details.getByRole("link", { name: "Alle Versionen" })).toBeVisible();
   const panel = (await page.getByTestId("content-more").getByRole("button", { name: "Notiz löschen" }).boundingBox())!;
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(360);

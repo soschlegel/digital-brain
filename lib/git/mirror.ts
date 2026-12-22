@@ -26,7 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { positiveNumberFromEnv } from "@/lib/env-number";
-import { enqueue } from "@/lib/jobs/queue";
+import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { openSecret } from "@/lib/crypto/secret-box";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -79,7 +79,8 @@ export function mirrorTimeoutMs(env: Record<string, string | undefined> = proces
 export async function scheduleMirrorSync(repoId: string, runAt: Date = new Date()): Promise<void> {
   const r = await enqueue("git.mirror.sync", { repoId }, { dedupeKey: mirrorDedupeKey(repoId), runAt, maxAttempts: 1 });
   if (r.deduplicated) {
-    await prisma.job.updateMany({ where: { id: r.id, status: "PENDING", runAt: { gt: runAt } }, data: { runAt } });
+    const moved = await prisma.job.updateMany({ where: { id: r.id, status: "PENDING", runAt: { gt: runAt } }, data: { runAt } });
+    await wakeIfDue("git.mirror.sync", runAt, moved.count);
   }
 }
 

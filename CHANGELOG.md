@@ -7,6 +7,91 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-22.1 — Checklisten, Stichworte, Schnelleingang und ein leichteres Handy ([#120](https://github.com/soschlegel/digital-brain/pull/120))
+
+- **„+ Eintrag“ in der Notiz:** Unter jeder Aufgabenliste einer gelesenen
+  Notiz steht ein Feld. Tipp hinein, schreib, Eingabetaste, und gleich den
+  nächsten Eintrag. Den Editor brauchst du dafür nicht mehr.
+- **Checklisten:** Eine Notiz lässt sich unter **Mehr** als **Checkliste**
+  führen. Ihre Kästchen bleiben abhakbar, stehen aber nicht mehr unter
+  **Aufgaben**, in **Heute** und in Erinnerungen. Die Seite **Aufgaben**
+  nennt, wie viele Einträge ausgeblendet sind, und schlägt Notizen mit
+  vielen Kästchen ohne Datum als Checkliste vor.
+- **Stichworte:** Notizen, Links und Dateien haben anklickbare Stichworte.
+  Ein Klick zeigt alles dazu, über alle Projekte und Topics, die du lesen
+  darfst; die Suche lässt sich danach filtern. `#wort` im Text einer Notiz
+  wird beim Speichern als Stichwort erkannt. Für vorhandene Notizen gibt es
+  in den Projekt-Einstellungen **Stichworte aus dem Text übernehmen**.
+- **Schnelleingang:** Unter **Einstellungen** legst du einen festen Ort für
+  Neues fest. Dann sind **Neu**, Text und **Sichern** zwei Tipps, ohne Titel
+  und Ortswahl, und Geteiltes landet direkt dort. Mit eingerichteter
+  Transkription gibt es einen Mikrofonknopf: Aus der Aufnahme wird eine
+  Notiz.
+- **Sprechende Link-Titel:** Ein geteilter Link heißt nicht mehr nur
+  „Reddit“ oder wie seine Adresse. Der Titel kommt aus der Seite, dem
+  mitgeteilten Text oder der lesbar gemachten Adresse. Eine geteilte Adresse
+  wird gleich ein Link-Eintrag. Eigene Titel bleiben unangetastet.
+- **Behoben, Datum ohne Jahr:** „geklärt (16.12.)“ oder „Stand vom 2.12.“
+  werden nicht mehr zu einem Termin im nächsten Jahr. Ein Datum ohne Jahr,
+  das höchstens 90 Tage zurückliegt, gilt als vergangen. Falsche
+  Fälligkeiten im Bestand berichtigt die App nach dem Update selbst.
+- **Aufgaben schneller anlegen:** Am Handy steht **Aufgaben** jetzt unten in
+  der Leiste (Übersicht, Aufgaben, Neu, Notizen, Mehr). Die Schnellnotiz hat
+  den Umschalter **Notiz | Aufgabe**, und auf der Seite **Aufgaben** gibt es
+  **+ Aufgabe** mit Ortswahl.
+- **Abhaken:** Das Kästchen hat am Handy eine größere Fläche, in Listen
+  genügt ein Tipp auf den Text. Danach erscheint kurz **Erledigt ·
+  Rückgängig**. Aufgabenzeilen sind am Handy kompakter, die Filter stecken
+  hinter dem Knopf **Filter**.
+- **„morgen“ veraltet nicht mehr:** Listen zeigen die erkannte Zeitangabe
+  nicht mehr im Text, das Datum steht daneben. Der Text der Notiz bleibt.
+- **Weniger Rahmen am Handy:** In einer Notiz beginnt der Text gleich unter
+  dem Titel; Rolle, Version und Suchindex stehen unter **Mehr**. Im Editor
+  bleiben Ansicht, Speicherstand und **Fertig** oben stehen. Auf der Seite
+  **Suche** stecken die Filter hinter einem Knopf.
+- **Ortswahl ohne Tastatur:** Am Handy springt beim Wählen eines Orts und bei
+  **Verweis einfügen** die Tastatur nicht mehr auf. Sie kommt erst, wenn du
+  ins Suchfeld tippst.
+- **Ausblenden mit Rückgängig:** Die Schublade am Handy zeigt Anheften und
+  Ausblenden nicht mehr, beides steht im Kopf des Projekts. Nach dem
+  Ausblenden holt **Rückgängig** das Projekt sofort zurück.
+- **Suche:** Unsinn ergibt jetzt **Keine Treffer**. Schwache Treffer, in
+  denen deine Wörter nicht vorkommen, stehen unter **Weniger passend**. Die
+  KI-Antwort nennt jede Quelle nur noch einmal.
+- **Verständlichere Texte:** Der Kurzname steht beim Anlegen unter
+  **Erweitert**, der Suchindex heißt „wird für die Suche vorbereitet“ und
+  erscheint nur noch, solange etwas nicht fertig ist. Leere Projekte und
+  Topics bieten **Neue Notiz** und **Datei hochladen** an. Bei Dateien heißt
+  es **Ordner anlegen**, am Handy gibt es **Foto aufnehmen**.
+- **Versionen:** Die Listen zeigen die neuesten 200 Versionen einer Notiz
+  oder Datei, mit Hinweis, wenn es mehr gibt.
+- **Öffentlich teilen:** Nach **Link anlegen** klappt das Formular ein, die
+  neue Adresse steht nur einmal da.
+- **Fehlerseite:** Geht etwas schief, erscheint eine deutsche Seite mit
+  **Neu laden** und **Zur Übersicht**.
+- **Schneller:** Übersicht, Notizen, Freigaben und die Listen für
+  KI-Assistenten brauchen deutlich weniger Datenbankabfragen.
+- **Behoben:** Größenangaben stehen überall mit Komma („1,5 MB“), das Datum
+  im Transkript ist deutsch geschrieben, lange Projektnamen werden in der
+  Seitenleiste nicht mehr unnötig gekürzt.
+- **Sicherheit:** Beim zweiten Faktor und beim Passwort eines Teilen-Links
+  zählt jeder Versuch jetzt vor der Prüfung. Viele gleichzeitige
+  Rateversuche kommen damit nicht mehr an der Sperre vorbei.
+- **Sicherheit:** Die App darf jetzt das Mikrofon nutzen, nur für die eigene
+  Adresse und nur nach deiner Erlaubnis im Browser.
+- Für den Betrieb: Vier ergänzende Migrationen (je eine neue Spalte bzw.
+  Tabelle), sie laufen beim Start von selbst. Der Worker fragt die Datenbank
+  im Leerlauf nur noch alle 15 Sekunden ab (`WORKER_POLL_MS`, bisher 2
+  Sekunden); neue Aufträge wecken ihn weiter sofort, geplante laufen
+  pünktlich. Ist `SEARCH_MIN_SIMILARITY` im Stack gesetzt, gilt dieser Wert
+  weiter statt der neuen Schwelle 0,83 der Suchseite. Der Reverse-Proxy muss
+  die Kopfzeilen `Sec-Fetch-*` durchreichen und darf keine eigene
+  `Permissions-Policy` setzen, sonst greifen Teilen ohne Rückfrage und
+  Sprachnotiz nicht. Für KI-Assistenten: neue Werkzeuge `list_tags`,
+  `list_tagged` und `update_tags`, Filter `tags` in Suche und Listen;
+  `list_tasks` blendet Checklisten aus (`include_checklists`); bei
+  `list_links` entfällt die Grenze von 500 Links je Ort.
+
 ## 2026-12-20.3 — Zugriffstokens für Repos löschen ([#119](https://github.com/soschlegel/digital-brain/pull/119))
 
 - **Löschen:** Jedes Zugriffstoken eines Repos hat jetzt **Löschen**. Der

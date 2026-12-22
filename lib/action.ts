@@ -13,8 +13,6 @@ export type ActionState = {
   seq?: number;
 };
 
-export const initialActionState: ActionState = { ok: false };
-
 /** Fachliche Fehler und Eingabefehler werden zur Meldung, alles andere fliegt weiter. */
 export function errorMessage(err: unknown): string | null {
   if (isAppError(err)) return err.message;

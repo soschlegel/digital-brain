@@ -6,9 +6,10 @@
  * (./page-text.ts) → Ergebnis unter Zeilensperre speichern, nur wenn die
  * Adresse noch dieselbe ist → Index neu aufbauen.
  *
- * Titel und Beschreibung des Links füllt der Abruf NUR, wenn sie leer bzw.
- * automatisch aus der Adresse gebildet sind — Eingaben von Personen bleiben
- * unangetastet. Füllt er etwas, zählt `version` hoch (ein offenes
+ * Den Titel wählt der Abruf NUR neu (./title.ts, Seitentitel zuerst), wenn
+ * er automatisch vergeben war (`titleAuto` bzw. alter Titel aus der
+ * Adresse); die Beschreibung füllt er nur, wenn sie leer ist — Eingaben von
+ * Personen bleiben unangetastet. Füllt er etwas, zählt `version` hoch (ein offenes
  * Bearbeiten-Formular bekommt dann einen Konflikt statt zu überschreiben).
  *
  * Vorübergehende Fehler (Zeitlimit, 5xx, 429, DNS, Verbindung) wirft der
@@ -26,8 +27,9 @@ import { publish } from "@/lib/realtime/events";
 import { PageFetchError, safeFetch, testAllowedOrigins, type SafeFetchOptions } from "./fetch-http";
 import { isBookmarkFetchEnabled } from "./fetch-settings";
 import { extractPage, type PageMeta } from "./page-text";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX } from "./service";
-import { bookmarkHost, titleFromUrl } from "./url";
+import { BOOKMARK_DESCRIPTION_MAX, isAutoTitle } from "./service";
+import { chooseBookmarkTitle, isGenericTitle, readableUrlTitle } from "./title";
+import { bookmarkHost } from "./url";
 
 /** Mindestabstand zweier Abrufe beim selben Host (je Worker-Prozess). */
 export const HOST_GAP_MS = 2000;
@@ -110,8 +112,16 @@ function short(s: string): string {
   return s.length > MESSAGE_MAX ? `${s.slice(0, MESSAGE_MAX - 1)}…` : s;
 }
 
-function isAutoTitle(b: Pick<Bookmark, "title" | "url">): boolean {
-  return !b.title.trim() || b.title === titleFromUrl(b.url, BOOKMARK_TITLE_MAX);
+/**
+ * Neuer automatischer Titel nach einem Abruf. Der bisherige automatische
+ * Titel bleibt Kandidat (er kam evtl. aus dem beim Teilen mitgegebenen
+ * Titel, der sonst verloren wäre) — außer er ist nur aus der Adresse
+ * gebildet oder nichtssagend, dann darf der Anfang der Beschreibung ran.
+ */
+function autoTitleAfterFetch(current: Pick<Bookmark, "title" | "url">, r: Result, description: string): string {
+  const siteName = r.meta?.siteName ?? null;
+  const previous = current.title !== readableUrlTitle(current.url) && !isGenericTitle(current.title, current.url, siteName) ? current.title : null;
+  return chooseBookmarkTitle({ url: current.url, pageTitle: r.title, siteName, sharedTitle: previous, sharedText: description }).title;
 }
 
 async function save(bookmarkId: string, fetchedUrl: string, r: Result): Promise<{ stale: boolean; reindex: boolean }> {
@@ -122,8 +132,8 @@ async function save(bookmarkId: string, fetchedUrl: string, r: Result): Promise<
     // Adresse inzwischen geändert: Das Ergebnis gehört zur alten (ein neuer Abruf ist eingereiht).
     if (!current || current.url !== fetchedUrl) return { stale: true, reindex: false };
     const ok = r.state === "FETCHED";
-    const title = ok && r.title && isAutoTitle(current) ? r.title.slice(0, BOOKMARK_TITLE_MAX).trim() : current.title;
     const description = ok && r.description && !current.description.trim() ? r.description.slice(0, BOOKMARK_DESCRIPTION_MAX).trim() : current.description;
+    const title = ok && isAutoTitle(current) ? autoTitleAfterFetch(current, r, description) : current.title;
     const filled = title !== current.title || description !== current.description;
     await tx.bookmark.update({
       where: { id: bookmarkId },
@@ -139,7 +149,8 @@ async function save(bookmarkId: string, fetchedUrl: string, r: Result): Promise<
         contentMeta: ok && r.meta ? (r.meta as Prisma.InputJsonObject) : Prisma.DbNull,
         // Kein Bearbeiten durch eine Person: Änderungszeit bleibt.
         updatedAt: current.updatedAt,
-        ...(filled ? { title, description, version: current.version + 1 } : {}),
+        // Ein neu gewählter Titel bleibt automatisch (ein späterer Abruf darf ihn wieder verbessern).
+        ...(filled ? { title, description, version: current.version + 1, ...(title !== current.title ? { titleAuto: true } : {}) } : {}),
       },
     });
     await audit(

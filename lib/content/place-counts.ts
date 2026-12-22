@@ -7,6 +7,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, readableWhereOfViews, type ProjectView } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { NOT_CHECKLIST } from "@/lib/tasks/service";
 
 export type PlaceCounts = { notes: number; openTasks: number };
 
@@ -25,7 +26,8 @@ export async function placeCounts(view: ProjectView, topicId: string | null): Pr
     : { AND: [readableWhereOfViews([view]) as Prisma.NoteWhereInput, { projectId }] };
   const [notes, openTasks] = await Promise.all([
     prisma.note.count({ where: { projectId, topicId } }),
-    prisma.task.count({ where: { done: false, note: noteWhere } }),
+    // Wie der Reiter: Kästchen aus Checklisten zählen nicht als offene Aufgaben.
+    prisma.task.count({ where: { done: false, note: { AND: [noteWhere, NOT_CHECKLIST] } } }),
   ]);
   return { notes, openTasks };
 }

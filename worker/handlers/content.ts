@@ -18,6 +18,6 @@ export const contentHandlers: JobHandlerMap = {
   },
   [TASK_BACKFILL_JOB]: async (_payload, _job, ctx) => {
     const r = await runTaskBackfill({ log: ctx.log });
-    ctx.log(`${r.notes} Notizen abgeglichen, ${r.tasks} Aufgaben neu im Index`);
+    ctx.log(`${r.notes} Notizen abgeglichen, ${r.tasks} Aufgaben neu im Index, ${r.dueFixed} Fälligkeiten angepasst`);
   },
 };

@@ -80,15 +80,15 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
 
   // Ordner „Berichte“ öffnen (entsteht mit der ersten Datei)
-  await page.getByLabel("Neuer Unterordner").fill("Berichte");
-  await page.getByRole("button", { name: "Ordner öffnen" }).click();
+  await page.getByLabel("Name des neuen Ordners").fill("Berichte");
+  await page.getByRole("button", { name: "Ordner anlegen" }).click();
   await expect(page.getByTestId("folder-breadcrumbs")).toContainText("Berichte");
 
   // Mehrere Dateien per Auswahl
   // Die Auswahl greift erst nach der Hydration der Ablagefläche; unter Last
   // kann der erste Versuch davor liegen und verpuffen — dann wiederholen.
   await expect(async () => {
-    await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
+    await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles([
       { name: "bericht.txt", mimeType: "text/plain", buffer: Buffer.from("Erste Fassung des Berichts.") },
       { name: "seite.html", mimeType: "text/html", buffer: Buffer.from("<script>alert(1)</script>") },
     ]);
@@ -163,7 +163,7 @@ test("PDF-Vorschau im eigenen Betrachter, Binärdateien nur als Download", async
   await loginAsAdmin(page);
   await createProject(page, `E2E Vorschau ${uid()}`);
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles([
     { name: "handbuch.pdf", mimeType: "application/pdf", buffer: makePdf([["Ein kurzes Handbuch."]]) },
     { name: "archiv.zip", mimeType: "application/zip", buffer: Buffer.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0]) },
   ]);
@@ -192,7 +192,7 @@ test("Code-Vorschau mit Syntaxhervorhebung", async ({ page }) => {
   await loginAsAdmin(page);
   await createProject(page, `E2E Code ${uid()}`);
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({
     name: "rechner.ts",
     mimeType: "text/plain",
     buffer: Buffer.from("export function summe(a: number, b: number): number {\n  return a + b;\n}\n"),
@@ -223,7 +223,7 @@ test("Markdown-Datei: Mermaid und Syntaxhervorhebung in der Vorschau, HTML bleib
     "",
     "<img src=x onerror=alert(1)>",
   ].join("\n");
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
   await page.getByTestId("file-row-plan.md").getByRole("link").click();
   const md = page.getByTestId("markdown");
   await expect(md.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok", { timeout: 20_000 });

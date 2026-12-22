@@ -1,7 +1,7 @@
 /**
  * Aufgaben aus Sicht der Erinnerungen: welche gehen eine Person an?
  *
- * Gelesen wird über `listTasks` (lib/tasks) — also nur, was die Person JETZT
+ * Gelesen wird über `listTasksWithIndex` (lib/tasks, wie `listTasks`) — also nur, was die Person JETZT
  * lesen darf (`readableWhere` aus lib/access). Wer an einem Ort mitarbeitet
  * (für nicht zugewiesene Aufgaben), entscheidet `memberContentRole` aus
  * lib/access.
@@ -9,8 +9,7 @@
 import { atLeast, listVisibleProjects, memberContentRole, type Actor } from "@/lib/access";
 import { addDays, formatIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
 import { quietProjectIds } from "@/lib/navigation/hidden";
-import { prisma } from "@/lib/prisma";
-import { listTasks, type TaskItem } from "@/lib/tasks/service";
+import { listTasksWithIndex, type TaskItem } from "@/lib/tasks/service";
 
 import type { PlanTask } from "./plan";
 
@@ -38,16 +37,12 @@ export async function loadReminderTasks(actor: Actor, now: Date, timeZone = DEFA
   const until = formatIsoDate(addDays(zonedDate(now, timeZone), 1));
   // Keine Erinnerungen aus ausgeblendeten (Wunsch der Person) und archivierten Projekten (dort ruht alles).
   const quiet = [...(await quietProjectIds(actor.userId))];
-  const items = (await listTasks(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter((t) => t.dueDate);
+  // createdAt, dueRef und Zuständige kommen aus derselben Abfrage wie die Aufgaben.
+  const items = (await listTasksWithIndex(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter((x) => x.item.dueDate);
   if (items.length === 0) return [];
-  const [extra, editor] = await Promise.all([
-    prisma.task.findMany({ where: { id: { in: items.map((t) => t.id) } }, select: { id: true, createdAt: true, dueRef: true, assigneeIds: true } }),
-    editorPlaceKeys(actor),
-  ]);
-  const byId = new Map(extra.map((e) => [e.id, e]));
-  return items.flatMap((t) => {
-    const e = byId.get(t.id);
-    if (!e || !t.dueDate) return [];
+  const editor = await editorPlaceKeys(actor);
+  return items.flatMap(({ item: t, ...e }) => {
+    if (!t.dueDate) return [];
     const placeKey = placeKeyOf(t);
     return [
       {

@@ -99,10 +99,15 @@ export const BOTTOM_MAX = 3;
 
 /**
  * Vorrang in der unteren Leiste. „Heute“ fehlt: Es ist ein Sprung auf die
- * Übersicht, deren Zähler am Punkt „Übersicht“ steht. „Freigaben“ steht
- * weit hinten — selten gebraucht, am Handy unter „Mehr“.
+ * Übersicht, deren Zähler am Punkt „Übersicht“ steht. „Aufgaben“ steht vorn
+ * (Alltagsweg am Handy: Aufgabe sehen und abhaken), „Suche“ hinten — die
+ * Lupe oben öffnet den Schnellwechsler samt Volltextsuche ohnehin. Gespeichert
+ * wird nur, welche Punkte sichtbar sind (`navHidden`/`navShown`), nicht die
+ * Leiste selbst: Eine geänderte Reihenfolge gilt also ohne Migration für
+ * alle, ausgeblendete Punkte bleiben ausgeblendet. „Freigaben“ steht weit
+ * hinten — selten gebraucht, am Handy unter „Mehr“.
  */
-const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "notizen", "suche", "transfer", "projekte", "aufgaben", "posteingang", "freigaben", "hilfe"];
+const BOTTOM_ORDER: readonly NavKey[] = ["uebersicht", "aufgaben", "notizen", "projekte", "transfer", "suche", "posteingang", "freigaben", "hilfe"];
 
 /** Untere Leiste: die ersten `BOTTOM_MAX` sichtbaren Punkte, der Rest steht unter „Mehr“. */
 export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; more: NavKey[] } {
@@ -110,6 +115,42 @@ export function splitBottomNav(visible: readonly NavKey[]): { bar: NavKey[]; mor
   return { bar: ordered.slice(0, BOTTOM_MAX), more: ordered.slice(BOTTOM_MAX) };
 }
 
-export function navItem(key: NavKey): NavItemDef {
-  return NAV_ITEMS.find((it) => it.key === key)!;
+/** Gehört die Seite `pathname` zum Navigationsziel `href`? „/“ nur genau. */
+export function isNavActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Seiten einer einzelnen Notiz in einem Projekt oder Topic (lesen, bearbeiten, Versionen, neu). */
+const NOTE_PAGE = /^\/projekte\/[^/]+(?:\/topics\/[^/]+)?\/notizen\/[^/]+/;
+
+/**
+ * Ist die Schnelleingabe über „Neu“ geöffnet (`/?schnellnotiz=1`, auch die
+ * Verknüpfungen der installierten App)? Dann gilt „Neu“ als aktuelle Seite.
+ */
+export function isQuickNewOpen(pathname: string, schnellnotiz: string | null | undefined): boolean {
+  return pathname === "/" && Boolean(schnellnotiz);
+}
+
+/**
+ * Markierung der unteren Leiste: welcher Punkt der Leiste und welcher unter
+ * „Mehr“ gilt als aktuelle Seite (je der genaueste, sonst null).
+ *
+ * Seiten unter /projekte gehören zu „Projekte“, und das liegt am Handy meist
+ * unter „Mehr“. Bei einer geöffneten Notiz wirkte das markierte „Mehr“ neben
+ * dem „Mehr“-Knopf der Notiz verwirrend; steht „Notizen“ in der Leiste, gilt
+ * deshalb dieser Punkt — und „Mehr“ bleibt unmarkiert. Listen, Dateien und
+ * alles andere im Projekt bleiben bei „Projekte“.
+ */
+export function bottomNavCurrent(
+  pathname: string,
+  bar: readonly string[],
+  more: readonly string[],
+  quickNew = false,
+): { bar: string | null; more: string | null } {
+  // Schnelleingabe über „Neu“ offen: dann ist „Neu“ markiert, nicht „Übersicht“.
+  if (quickNew) return { bar: null, more: null };
+  if (bar.includes("/notizen") && NOTE_PAGE.test(pathname)) return { bar: "/notizen", more: null };
+  const best = (hrefs: readonly string[]) => hrefs.filter((h) => isNavActive(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
+  return { bar: best(bar), more: best(more) };
 }

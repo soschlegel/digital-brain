@@ -116,6 +116,8 @@ test("Projektfarbe wählen erscheint in Leiste und Kopf; Anheften", async ({ pag
   await expect(pinned.getByRole("link", { name })).toBeVisible();
   const pinBtn = pinned.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Lösen" });
   await expect(pinBtn).toHaveAccessibleDescription(name);
+  // Erst beim Überfahren sichtbar (ohne Breite, damit Namen nicht gekürzt werden).
+  await pinned.getByRole("listitem").filter({ hasText: name }).hover();
   await pinBtn.click();
   await expect(page.getByTestId("sidebar").getByTestId("sidebar-pinned").getByRole("link", { name })).toHaveCount(0);
   await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "false");
@@ -194,6 +196,9 @@ test.describe("Handy", () => {
     // Navigation: Projekt aufklappen, Topic antippen
     await open.tap();
     const entry = drawer.getByTestId("sidebar-project").filter({ hasText: name });
+    // Kein Auge und keine Nadel am Eintrag (ein Fehltipp blendete aus); beides steht im Projektkopf.
+    await expect(entry.getByTestId("hide-toggle")).toHaveCount(0);
+    await expect(entry.getByTestId("pin-toggle")).toHaveCount(0);
     await entry.getByTestId("sidebar-expand").tap();
     await entry.getByRole("link", { name: "Unterwegs" }).tap();
     await expect(page.getByTestId("topic-title")).toHaveText("Unterwegs");
@@ -203,5 +208,21 @@ test.describe("Handy", () => {
     await page.getByTestId("bottom-nav-new").tap();
     await expect(page).toHaveURL(/\/\?schnellnotiz=1$/);
     await expect(page.locator("#quick-note-content")).toBeFocused();
+  });
+
+  test("Ausblenden im Projektkopf: Meldung mit „Rückgängig“", async ({ page }) => {
+    const name = `Ausblenden ${uid()}`;
+    await loginAsAdmin(page);
+    await createProject(page, name);
+    await page.getByTestId("project-hide").tap();
+    const toast = page.getByTestId("toast");
+    await expect(toast).toContainText(`„${name}“ ausgeblendet`);
+    await expect(page.getByTestId("toast-region")).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "true");
+    await toast.getByTestId("toast-action").tap();
+    await expect(toast).toContainText("wieder eingeblendet");
+    await expect(page.getByTestId("project-hide")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("drawer-open").tap();
+    await expect(page.getByTestId("drawer").getByTestId("sidebar-project").filter({ hasText: name })).toBeVisible();
   });
 });

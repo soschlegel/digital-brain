@@ -8,11 +8,12 @@ import { describe, expect, it } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createNote, deleteNote, getNote, moveNote, updateNote } from "@/lib/content/notes";
-import { AccessDeniedError, ConflictError, NotFoundError } from "@/lib/errors";
+import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { createQuickTask, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { runTaskBackfill } from "@/lib/tasks/backfill";
-import { createTask, listOverviewTasks, listTasks, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
+import { addTaskToList, createTask, listOverviewTasks, listTasks, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -115,6 +116,46 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     expect(last.autosave).toBe(false);
   });
 
+  it("„+ Eintrag“: genau diese Liste, mehrere hintereinander eine Version, Konflikt ohne Datenverlust, Rechte", async () => {
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id);
+    const content = "# Einkauf\n- [ ] Milch\n- [x] Brot\n\n## Drogerie\n- [ ] Seife\n";
+    const note = await createNote(actor, { projectId: project.id, title: "Einkaufsliste", content });
+    const markt = { noteId: note.id, listLine: 2, anchor: "- [ ] Milch" };
+    await addTaskToList(actor, { ...markt, text: "Eier" });
+    const r = await addTaskToList(actor, { ...markt, text: "  - [ ] Butter  " });
+    expect((await getNote(actor, note.id)).content).toBe(
+      "# Einkauf\n- [ ] Milch\n- [x] Brot\n- [ ] Eier\n- [ ] Butter\n\n## Drogerie\n- [ ] Seife\n",
+    );
+    expect(r.line).toBe(4);
+    // Index sofort aktuell; beide Einträge derselben Person: eine automatische Version.
+    expect((await listTasks(actor, { noteId: note.id, status: "open" })).map((t) => t.text)).toEqual(["Milch", "Eier", "Butter", "Seife"]);
+    const versions = await prisma.noteVersion.findMany({ where: { noteId: note.id }, orderBy: { version: "asc" } });
+    expect(versions.map((v) => v.autosave)).toEqual([false, true]);
+
+    // Eingaben: leer, Zeilenumbruch, zu lang.
+    await expect(addTaskToList(actor, { ...markt, text: "  " })).rejects.toBeInstanceOf(ValidationError);
+    await expect(addTaskToList(actor, { ...markt, text: "a\nb" })).rejects.toThrow();
+    await expect(addTaskToList(actor, { ...markt, text: "x".repeat(501) })).rejects.toBeInstanceOf(ValidationError);
+
+    // Anderswo geändert: Liste weg → Konflikt, Text bleibt unverändert.
+    await updateNote(actor, note.id, { content: "Alles neu\n" });
+    await expect(addTaskToList(actor, { ...markt, text: "Käse" })).rejects.toBeInstanceOf(ConflictError);
+    expect((await getNote(actor, note.id)).content).toBe("Alles neu\n");
+    // Liste verschoben, Wortlaut eindeutig → landet trotzdem richtig.
+    await updateNote(actor, note.id, { content: "Neu oben\n\n- [x] Milch\n" });
+    await addTaskToList(actor, { ...markt, text: "Käse" });
+    expect((await getNote(actor, note.id)).content).toBe("Neu oben\n\n- [x] Milch\n- [ ] Käse\n");
+
+    // Rechte: VIEWER nicht, Fremde sehen die Notiz nicht.
+    const viewer = await makeUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
+    const stranger = await makeUser();
+    const at = { noteId: note.id, listLine: 3, anchor: "- [ ] Milch", text: "x" };
+    await expect(addTaskToList(viewer.actor, at)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(addTaskToList(stranger.actor, at)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   it("Schnelleingabe: Sammel-Notiz „Aufgaben“ wird angelegt und wiederverwendet; bestimmte Notiz", async () => {
     const { user, actor } = await makeUser();
     const project = await makeProject(user.id, ["t"]);
@@ -132,6 +173,37 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     expect(third.task.line).toBe(2);
     await expect(createTask(actor, { projectId: project.id, topicId: t.id, noteId: other.id, text: "falsch" })).rejects.toThrow(/anderen Ort/);
     await expect(createTask(actor, { projectId: project.id, text: "   " })).rejects.toThrow(/fehlt/);
+  });
+
+  it("Schnelleingabe „Aufgabe“: Sammel-Notiz am gewählten Ort, Datum erkannt, Rechte; Rückgängig stellt den Text wieder her", async () => {
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id, ["haus"]);
+    const haus = project.topics[0];
+    const r = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Schornsteinfeger anrufen morgen" });
+    expect(r.createdNote).toBe(true);
+    expect(r.task).toMatchObject({ text: "Schornsteinfeger anrufen morgen", dueText: "morgen", topicId: haus.id });
+    expect(r.task.dueDate).not.toBeNull();
+    const again = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Zweite" });
+    expect(again.noteId).toBe(r.noteId);
+    const before = (await getNote(actor, r.noteId)).content;
+    expect(before).toBe("- [ ] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+
+    // Abhaken und „Rückgängig“ (= wieder offen) ergeben genau den alten Text.
+    await setTaskDone(actor, r.task.id, true);
+    expect((await getNote(actor, r.noteId)).content).toBe("- [x] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+    await setTaskDone(actor, r.task.id, false);
+    expect((await getNote(actor, r.noteId)).content).toBe(before);
+    expect((await listTasks(actor, { noteId: r.noteId })).map((t) => t.id)).toContain(r.task.id);
+
+    // Ungültiges Ziel, leerer Text, fremder Ort, nur Leserecht.
+    await expect(createQuickTask(actor, { target: "../etc", text: "x" })).rejects.toBeInstanceOf(ValidationError);
+    await expect(createQuickTask(actor, { target: project.id, text: "  " })).rejects.toThrow(/fehlt/);
+    const stranger = await makeUser();
+    await expect(createQuickTask(stranger.actor, { target: project.id, text: "x" })).rejects.toBeInstanceOf(NotFoundError);
+    const viewer = await makeUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
+    await expect(createQuickTask(viewer.actor, { target: project.id, text: "x" })).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(setTaskDone(viewer.actor, r.task.id, false)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
   it("Zuständigkeit über @Name, nur Mitglieder des Ortes; Verschieben zieht mit", async () => {

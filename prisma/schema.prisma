@@ -233,6 +233,7 @@ model Project {
   visits          PlaceVisit[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
+  sourceTags      SourceTag[]
 
   @@index([ownerId])
 }
@@ -261,6 +262,7 @@ model Topic {
   visits          PlaceVisit[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
+  sourceTags      SourceTag[]
 
   @@unique([projectId, slug])
 }
@@ -354,6 +356,10 @@ model Note {
   content     String   @default("") @db.Text
   /// Nummer der aktuellen Version (NoteVersion.version).
   version     Int      @default(1)
+  /// Kästchen sind eine Checkliste (Packliste, Forschungsstand): in der Notiz
+  /// abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und Erinnerungen
+  /// (lib/tasks). Eigenschaft der Notiz, keine Inhaltsversion.
+  checklist   Boolean  @default(false)
   createdById String?
   createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById String?
@@ -735,6 +741,9 @@ model Bookmark {
   /// Normalisierte Adresse (nur http/https, ohne Zugangsdaten; lib/bookmarks/url.ts).
   url                String
   title              String
+  /// Titel wurde automatisch gewählt (lib/bookmarks/title.ts) und darf von
+  /// einem späteren Abruf verbessert werden; false = von einer Person gesetzt.
+  titleAuto          Boolean             @default(false)
   /// Schlichter Text (kein Markdown), wird nie als HTML eingesetzt.
   description        String              @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
@@ -1427,6 +1436,10 @@ model UserPreference {
   projectOrder String   @default("alphabetisch")
   /// Posteingang: E-Mail-Verläufe als ein Eintrag zeigen (Standard an).
   mailThreads  Boolean  @default(true)
+  /// Schnelleingang: fester Eingang (Projekt, mit captureTopicId ein Topic darin). Leer = keiner.
+  /// Ohne Fremdschlüssel: Gültigkeit und Recht prüft lib/capture/settings.ts bei jedem Lesen.
+  captureProjectId String?
+  captureTopicId   String?
   updatedAt    DateTime @updatedAt
 }
 
@@ -1521,6 +1534,39 @@ model SourceInsight {
   analyzedAt   DateTime        @default(now())
 
   @@id([sourceType, sourceId])
+}
+
+/// Stichwort an einer Notiz, einem Link oder einer Datei (lib/tags,
+/// docs/komponenten/stichworte.md). Bewusst EINE Tabelle ohne globale
+/// Stichwort-Zeile: Ein Stichwort ist der Vergleichsschlüssel `key` und gilt
+/// so über alle Projekte als dasselbe („Beikost“ = „beikost“). Sichtbar ist
+/// es nur über Zuordnungen an lesbaren Quellen — dafür tragen die Zeilen den
+/// Ort der Quelle (wie Chunk; Verschieben zieht ihn in moveIndex nach) und
+/// jede Liste filtert mit dem Lesefilter aus lib/access. Ohne globale Zeile
+/// verrät auch keine „zuerst verwendete Schreibweise“ fremde Stichworte, und
+/// verwaiste Stichworte gibt es nicht. Ohne Fremdschlüssel auf die Quelle
+/// (drei Tabellen); removeIndex löscht beim Löschen der Quelle mit, Löschen
+/// von Projekt oder Topic per Kaskade.
+model SourceTag {
+  sourceType ChunkSourceType
+  sourceId   String
+  /// Vergleichsschlüssel: NFC, getrimmt, Leerraum zusammengefasst, kleingeschrieben (lib/tags/normalize.ts).
+  key        String
+  /// Schreibweise an dieser Quelle (Anzeige).
+  name       String
+  projectId  String
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Aus „#wort“ bzw. einer Zeile „Stichworte: …“ im Text erkannt: verschwindet
+  /// wieder, wenn die Angabe aus dem Text verschwindet. false = von Hand
+  /// vergeben, bleibt bis zum ausdrücklichen Entfernen.
+  fromText   Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+
+  @@id([sourceType, sourceId, key])
+  @@index([key])
+  @@index([projectId, topicId])
 }
 
 /// Merker der Terminvorschläge an Dateien und Links (wie CalendarEntry an

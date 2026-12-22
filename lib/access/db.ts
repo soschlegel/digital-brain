@@ -4,6 +4,7 @@
  * die Mitgliedschafts-Tabellen für Rechtefragen liest.
  */
 import type { MemberRole, Prisma, Project, Topic } from "@/lib/generated/prisma/client";
+import { cache } from "react";
 
 import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -51,12 +52,70 @@ import type { Actor, ProjectAccessContext, ScopeAccess } from "./types";
 
 type ProjectWithTopics = Project & { topics: Topic[] };
 
-/** Kontext für ein Projekt; null, wenn es das Projekt nicht gibt. */
-export async function loadProjectContext(
-  actor: Actor,
-  projectId: string,
-  db: Db = prisma,
-): Promise<{ project: ProjectWithTopics; ctx: ProjectAccessContext } | null> {
+type LoadedProject = { project: ProjectWithTopics; ctx: ProjectAccessContext };
+
+/** Was ein Projekt für den Kontext mitbringen muss (Zeile aus Prisma, Felder wie geladen). */
+type ContextSource = { id: string; ownerId: string; isPrivate: boolean; archivedAt: Date | null; topics: ReadonlyArray<{ id: string }> };
+
+/**
+ * Kontext aus einer geladenen Projektzeile — die eine Stelle, die festlegt,
+ * wie aus Datenbankfeldern die Eingaben der Regeln werden (`archived` aus
+ * `archivedAt`, `topicIds` aus den Topics). `topicRoles` übernimmt der
+ * Aufrufer unverändert.
+ */
+function buildContext(p: ContextSource, projectRole: MemberRole | null, topicRoles: ReadonlyMap<string, MemberRole>): ProjectAccessContext {
+  return {
+    projectId: p.id,
+    ownerId: p.ownerId,
+    isPrivate: p.isPrivate,
+    archived: p.archivedAt !== null,
+    projectRole,
+    topicRoles,
+    topicIds: p.topics.map((t) => t.id),
+  };
+}
+
+/** Topic-Rollen eines Nutzers, beschränkt auf die Topics dieses Projekts (für Abfragen über mehrere Projekte). */
+function topicRolesIn(topics: ReadonlyArray<{ id: string }>, roles: ReadonlyMap<string, MemberRole>): Map<string, MemberRole> {
+  return new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!]));
+}
+
+/**
+ * Leserecht an einem Ort eines geladenen Projekts: Topic gehört nicht zum
+ * Projekt oder wirksame Rolle unter VIEWER → NotFoundError (keine Auskunft
+ * über Existenz). Liefert die wirksame Rolle. Die Archiv-Regel prüft der
+ * Aufrufer selbst, weil sie je Frage anders greift.
+ */
+function readableRole(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): MemberRole {
+  if (topicId && !ctx.topicIds.includes(topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, ctx, topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return role;
+}
+
+/** Kontext laden und Leserecht am Ort verlangen (`readableRole`); unbekanntes Projekt → NotFoundError. */
+async function loadReadable(actor: Actor, target: ContentTarget, db: Db = prisma): Promise<{ ctx: ProjectAccessContext; role: MemberRole }> {
+  const loaded = await loadProjectContext(actor, target.projectId, db);
+  if (!loaded) throw new NotFoundError();
+  return { ctx: loaded.ctx, role: readableRole(actor, loaded.ctx, target.topicId) };
+}
+
+/**
+ * Kontext für ein Projekt; null, wenn es das Projekt nicht gibt.
+ *
+ * Ohne eigene Verbindung (`db`) gilt das Ergebnis wie bei
+ * `listVisibleProjects` für eine Seitendarstellung je Akteur-Objekt und
+ * Projekt; außerhalb einer Darstellung wird immer frisch geladen. Mit `db`
+ * (Transaktion) nie gemerkt: Dort zählt der Stand der Transaktion.
+ */
+export async function loadProjectContext(actor: Actor, projectId: string, db: Db = prisma): Promise<LoadedProject | null> {
+  if (db === prisma) return projectContextOfRender(actor, projectId);
+  return loadProjectContextFrom(db, actor, projectId);
+}
+
+const projectContextOfRender = cache((actor: Actor, projectId: string) => loadProjectContextFrom(prisma, actor, projectId));
+
+async function loadProjectContextFrom(db: Db, actor: Actor, projectId: string): Promise<LoadedProject | null> {
   const project = await db.project.findUnique({
     where: { id: projectId },
     include: {
@@ -72,15 +131,7 @@ export async function loadProjectContext(
   const { members, ...rest } = project;
   return {
     project: rest,
-    ctx: {
-      projectId,
-      ownerId: project.ownerId,
-      isPrivate: project.isPrivate,
-      archived: project.archivedAt !== null,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(topicMembers.map((m) => [m.topicId, m.role])),
-      topicIds: project.topics.map((t) => t.id),
-    },
+    ctx: buildContext(project, members[0]?.role ?? null, new Map(topicMembers.map((m) => [m.topicId, m.role]))),
   };
 }
 
@@ -156,8 +207,32 @@ export async function requireProjectViewBySlug(actor: Actor, slug: string): Prom
   return requireProjectView(actor, p.id);
 }
 
-/** Alle Projekte, die der Akteur sehen darf, nach Name sortiert. */
+/** Merkt sich die Sichten je Akteur-Objekt für eine Darstellung (siehe listVisibleProjects). */
+const visibleProjectsOfRender = cache((actor: Actor) => loadVisibleProjects(actor));
+
+/**
+ * Alle Projekte, die der Akteur sehen darf, nach Name sortiert.
+ *
+ * Eine Seite fragt das je Aufruf oft zehnmal ab (Layout, Zähler, Seite,
+ * `readableWhere` in jedem Dienst). Deshalb gilt das Ergebnis für die Dauer
+ * EINER Seitendarstellung (React Server Components) je Akteur-Objekt — die
+ * Sitzung liefert dort über `getSessionState` (ebenfalls `cache`) für alle
+ * Aufrufer dasselbe Objekt. Außerhalb einer Darstellung — Server Actions,
+ * Route-Handler, MCP, Git, WebSocket, Worker, Tests — merkt sich React
+ * nichts (Next führt Actions vor der Darstellung und außerhalb des
+ * React-Anfragekontexts aus): Dort wird jedes Mal frisch geladen, eine
+ * Entscheidung nach einer Rechteänderung in derselben Action sieht also den
+ * neuen Stand. Die Darstellung nach einer Action ist ein neuer Kontext.
+ * Abgesichert in tests/db/access-request-memo.db.test.ts.
+ *
+ * Die Liste ist eine Kopie; die Sichten selbst teilen sich alle Aufrufer
+ * derselben Darstellung und dürfen nicht verändert werden.
+ */
 export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> {
+  return [...(await visibleProjectsOfRender(actor))];
+}
+
+async function loadVisibleProjects(actor: Actor): Promise<ProjectView[]> {
   // Repo-Token (Regel 9): sieht keine Orte — die Regeln ergäben ohnehin NONE,
   // so wird gar nicht erst geladen.
   if (actor.kind === "repoToken") return [];
@@ -192,15 +267,7 @@ export async function listVisibleProjects(actor: Actor): Promise<ProjectView[]> 
   const out: ProjectView[] = [];
   for (const p of projects) {
     const { members, ...project } = p;
-    const ctx: ProjectAccessContext = {
-      projectId: p.id,
-      ownerId: p.ownerId,
-      isPrivate: p.isPrivate,
-      archived: p.archivedAt !== null,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(p.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
-      topicIds: p.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(p, members[0]?.role ?? null, topicRolesIn(p.topics, topicRoles));
     if (canSeeProject(actor, ctx)) out.push(toView(actor, project, ctx));
   }
   return out;
@@ -239,14 +306,31 @@ export type ContentTarget = { projectId: string; topicId?: string | null };
  * erfährt so, dass er archiviert ist.
  */
 export async function requireContentRole(actor: Actor, target: ContentTarget, min: MemberRole, opts: { changes?: boolean } = {}): Promise<MemberRole> {
-  const loaded = await loadProjectContext(actor, target.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
-  if (loaded.ctx.archived && (opts.changes || roleRank(min) > roleRank("VIEWER"))) throw new ArchivedProjectError();
+  const { ctx, role } = await loadReadable(actor, target);
+  if (ctx.archived && (opts.changes || roleRank(min) > roleRank("VIEWER"))) throw new ArchivedProjectError();
   if (!atLeast(role, min)) throw new AccessDeniedError();
   return role;
+}
+
+/** Prisma-Bedingung für Inhalte an bestimmten Orten EINES Projekts. */
+export type PlacesWhere = { projectId: string; OR: Array<{ topicId: null } | { topicId: { in: string[] } }> };
+
+/**
+ * Lesefilter für mehrere Orte eines Projekts (`null` = direkt am Projekt) —
+ * für Listen über Projekt und Topics in EINER Abfrage (MCP `list_*`). Prüft
+ * jeden Ort genau wie `requireContentRole(…, "VIEWER")` (Projekt oder Topic
+ * unbekannt bzw. nicht lesbar → NotFoundError), lädt den Kontext aber nur
+ * einmal statt je Ort.
+ */
+export async function readableWhereAtPlaces(actor: Actor, projectId: string, topicIds: ReadonlyArray<string | null>): Promise<PlacesWhere> {
+  const loaded = await loadProjectContext(actor, projectId);
+  if (!loaded) throw new NotFoundError();
+  for (const topicId of topicIds) readableRole(actor, loaded.ctx, topicId);
+  const topics = topicIds.filter((t): t is string => t !== null);
+  const OR: PlacesWhere["OR"] = [];
+  if (topicIds.includes(null)) OR.push({ topicId: null });
+  if (topics.length) OR.push({ topicId: { in: topics } });
+  return { projectId, OR };
 }
 
 /**
@@ -319,13 +403,9 @@ export async function requireRepoCommitter(
   actor: Actor,
   repo: { projectId: string; topicId: string | null; kind: RepoKindForAccess },
 ): Promise<MemberRole> {
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
-  if (canCommitToRepo(actor, loaded.ctx, repo)) return role;
-  if (loaded.ctx.archived) throw new ArchivedProjectError();
+  const { ctx, role } = await loadReadable(actor, repo);
+  if (canCommitToRepo(actor, ctx, repo)) return role;
+  if (ctx.archived) throw new ArchivedProjectError();
   if (repo.kind !== "HOSTED") throw new AccessDeniedError("Dieses Repo ist ein Spiegel und schreibgeschützt.");
   if (actor.kind === "apiKey" && actor.repoWrite !== true) {
     throw new AccessDeniedError("Dieser API-Key darf nicht in Repos schreiben (Schalter „Darf in Repos schreiben“ ist aus).");
@@ -458,15 +538,11 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
   const out: PlaceMember[] = [];
   for (const u of users.values()) {
     if (u.status === "BLOCKED") continue;
-    const ctx: ProjectAccessContext = {
-      projectId: target.projectId,
-      ownerId: project.ownerId,
-      isPrivate: project.isPrivate,
-      archived: project.archivedAt !== null,
-      projectRole: project.members.find((m) => m.user.id === u.id)?.role ?? null,
-      topicRoles: new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
-      topicIds: project.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(
+      { ...project, id: target.projectId },
+      project.members.find((m) => m.user.id === u.id)?.role ?? null,
+      new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
+    );
     // Als gewöhnlicher Nutzer bewerten: Admin-Rechte allein machen niemanden zum Mitglied.
     const who = { userId: u.id, userRole: "USER" as const };
     const role = topicId ? userTopicRole(who, ctx, topicId) : userProjectRole(who, ctx);
@@ -547,15 +623,8 @@ export async function describeUserAccess(
   let hiddenPrivateCount = 0;
   for (const p of projects) {
     const { members, topics, ...project } = p;
-    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext => ({
-      projectId: p.id,
-      ownerId: p.ownerId,
-      isPrivate: p.isPrivate,
-      archived: p.archivedAt !== null,
-      projectRole: members.find((m) => m.userId === userId)?.role ?? null,
-      topicRoles: new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!])),
-      topicIds: topics.map((t) => t.id),
-    });
+    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext =>
+      buildContext(p, members.find((m) => m.userId === userId)?.role ?? null, topicRolesIn(topics, roles));
     const ctx = contextFor(subject.userId, subjectTopicRoles);
     const visible = canSeeProject(who, ctx);
     const isOwner = p.ownerId === subject.userId;
@@ -641,15 +710,7 @@ export async function listHiddenPrivateProjects(actor: Actor): Promise<HiddenPri
   const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
   const out: HiddenPrivateProject[] = [];
   for (const r of rows) {
-    const ctx: ProjectAccessContext = {
-      projectId: r.id,
-      ownerId: r.ownerId,
-      isPrivate: r.isPrivate,
-      archived: r.archivedAt !== null,
-      projectRole: r.members[0]?.role ?? null,
-      topicRoles: new Map(r.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
-      topicIds: r.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(r, r.members[0]?.role ?? null, topicRolesIn(r.topics, topicRoles));
     if (canSeeProject(actor, ctx)) continue;
     out.push({ id: r.id, name: r.name, owner: { name: r.owner.name, email: r.owner.email }, createdAt: r.createdAt });
   }
@@ -693,16 +754,12 @@ export type GithubBackupAccess = {
  * canConfigureGithubBackup, canRunGithubBackup).
  */
 export async function requireGithubBackupView(actor: Actor, target: ContentTarget): Promise<GithubBackupAccess> {
-  const loaded = await loadProjectContext(actor, target.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, target);
   return {
     role,
-    canConfigure: canConfigureGithubBackup(actor, loaded.ctx, target.topicId),
-    canRun: canRunGithubBackup(actor, loaded.ctx, target.topicId),
-    archived: loaded.ctx.archived,
+    canConfigure: canConfigureGithubBackup(actor, ctx, target.topicId),
+    canRun: canRunGithubBackup(actor, ctx, target.topicId),
+    archived: ctx.archived,
   };
 }
 
@@ -745,6 +802,18 @@ export async function githubBackupRunActor(configuredById: string | null, target
   return actor;
 }
 
+/**
+ * Akteur für Hintergrundarbeit im Auftrag einer Person (z. B. Notiz aus
+ * einer Sprachnotiz, lib/capture/voice.ts): handelt mit genau ihren
+ * Rechten wie eine Web-Sitzung. Gesperrt oder gelöscht → null, dann
+ * geschieht nichts. Die Rechte am Ort prüft danach der jeweilige Dienst.
+ */
+export async function backgroundActorOf(userId: string): Promise<Actor | null> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, status: true } });
+  if (!user || user.status === "BLOCKED") return null;
+  return { kind: "session", userId: user.id, userRole: user.role };
+}
+
 // ---------------------------------------------------------------------------
 // Push-Ziel eigener Repos (lib/git/push-mirror)
 // ---------------------------------------------------------------------------
@@ -762,17 +831,13 @@ export type PushTargetAccess = {
 
 /** Stand des Push-Ziels ansehen: Leserecht am Ort des Repos (unsichtbar → 404) — dazu, was der Akteur darf. */
 export async function requirePushTargetView(actor: Actor, repo: PushTargetRepoRef): Promise<PushTargetAccess> {
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, repo);
   return {
     role,
-    canConfigure: canConfigurePushTarget(actor, loaded.ctx, repo),
-    canRun: canRunPushTarget(actor, loaded.ctx, repo),
-    canPull: canPullFromPushTarget(actor, loaded.ctx, repo),
-    archived: loaded.ctx.archived,
+    canConfigure: canConfigurePushTarget(actor, ctx, repo),
+    canRun: canRunPushTarget(actor, ctx, repo),
+    canPull: canPullFromPushTarget(actor, ctx, repo),
+    archived: ctx.archived,
   };
 }
 
@@ -843,17 +908,13 @@ export type PublicShareAccess = {
  * Fachbereich ab).
  */
 export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean }, db: Db = prisma): Promise<PublicShareAccess> {
-  const loaded = await loadProjectContext(actor, target.projectId, db);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, target, db);
   return {
     role,
-    canShare: canSharePublicly(actor, loaded.ctx, target.topicId, opts),
-    archived: loaded.ctx.archived,
-    isPrivate: loaded.ctx.isPrivate,
-    ctx: loaded.ctx,
+    canShare: canSharePublicly(actor, ctx, target.topicId, opts),
+    archived: ctx.archived,
+    isPrivate: ctx.isPrivate,
+    ctx,
   };
 }
 
@@ -875,6 +936,13 @@ export async function requirePublicShareCreator(actor: Actor, target: ContentTar
 /** Was zum Verwalten eines Links nötig ist. */
 export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
 
+/** Kontext je Projekt des Akteurs, gleichzeitig geladen; unbekannte Projekte → null. */
+async function shareContexts(actor: Actor, projectIds: Iterable<string>): Promise<Map<string, ProjectAccessContext | null>> {
+  const ids = [...new Set(projectIds)];
+  const loaded = await Promise.all(ids.map((projectId) => loadProjectContext(actor, projectId)));
+  return new Map(ids.map((projectId, i) => [projectId, loaded[i]?.ctx ?? null]));
+}
+
 /**
  * Welche der Links darf der Akteur verwalten (ansehen mit Abrufzahlen,
  * widerrufen)? Liefert die Teilmenge in gleicher Reihenfolge. Ein Kontext je
@@ -882,10 +950,10 @@ export type ManagedShareRef = { createdById: string; projectId: string; topicId:
  */
 export async function filterManageablePublicShares<T extends ManagedShareRef>(actor: Actor, shares: T[]): Promise<T[]> {
   if (actor.kind !== "session" || shares.length === 0) return [];
-  const contexts = new Map<string, ProjectAccessContext | null>();
-  for (const projectId of new Set(shares.map((s) => s.projectId))) {
-    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
-  }
+  return manageableIn(actor, await shareContexts(actor, shares.map((s) => s.projectId)), shares);
+}
+
+function manageableIn<T extends ManagedShareRef>(actor: Actor, contexts: Map<string, ProjectAccessContext | null>, shares: T[]): T[] {
   return shares.filter((s) => {
     const ctx = contexts.get(s.projectId);
     return ctx ? canManagePublicShare(actor, ctx, s) : false;
@@ -901,20 +969,56 @@ export async function filterPublicSharesWithVisibleAddress<T extends ManagedShar
   if (actor.kind !== "session") return [];
   const own = shares.filter((s) => s.createdById === actor.userId);
   if (own.length === 0) return [];
-  const contexts = new Map<string, ProjectAccessContext | null>();
-  for (const projectId of new Set(own.map((s) => s.projectId))) {
-    contexts.set(projectId, (await loadProjectContext(actor, projectId))?.ctx ?? null);
-  }
+  const contexts = await shareContexts(actor, own.map((s) => s.projectId));
   return own.filter((s) => {
     const ctx = contexts.get(s.projectId);
     return ctx ? canSeePublicShareAddress(actor, ctx, s) : false;
   });
 }
 
+/**
+ * Für Listen: verwaltbare Links (wie `filterManageablePublicShares`) und
+ * darunter die Ids, deren Adresse der Akteur sehen darf (wie
+ * `filterPublicSharesWithVisibleAddress`) — mit einem Kontext je Projekt für
+ * beide Fragen statt zweimal geladen.
+ */
+export async function manageablePublicShares<T extends ManagedShareRef & { id: string }>(
+  actor: Actor,
+  shares: T[],
+): Promise<{ manageable: T[]; addressIds: Set<string> }> {
+  const addressIds = new Set<string>();
+  if (actor.kind !== "session" || shares.length === 0) return { manageable: [], addressIds };
+  const contexts = await shareContexts(actor, shares.map((s) => s.projectId));
+  const manageable = manageableIn(actor, contexts, shares);
+  for (const s of manageable) {
+    const ctx = contexts.get(s.projectId);
+    if (ctx && canSeePublicShareAddress(actor, ctx, s)) addressIds.add(s.id);
+  }
+  return { manageable, addressIds };
+}
+
 /** Einen Link verwalten; sonst NotFoundError (keine Auskunft, ob es ihn gibt). */
 export async function requirePublicShareManager(actor: Actor, share: ManagedShareRef): Promise<void> {
   const ok = await filterManageablePublicShares(actor, [share]);
   if (ok.length === 0) throw new NotFoundError("Link nicht gefunden.");
+}
+
+const SHARE_CREATOR_SELECT = { id: true, role: true, status: true } as const satisfies Prisma.UserSelect;
+type ShareCreator = Prisma.UserGetPayload<{ select: typeof SHARE_CREATOR_SELECT }>;
+
+/** Der Ersteller als Akteur für die Regeln — er wird mit seinen Rechten JETZT bewertet. */
+function creatorActor(creator: ShareCreator): Actor {
+  return { kind: "session", userId: creator.id, userRole: creator.role };
+}
+
+/**
+ * Die eine Entscheidung „Ersteller trägt den Link noch“ (Regel 8) — für die
+ * Einzel- und die Sammelprüfung gleich: gelöscht (kein Ersteller), Projekt
+ * fehlt (kein Kontext) oder `publicShareCreatorEntitled` verneint → nein.
+ */
+function creatorStillEntitled(creator: ShareCreator | undefined, ctx: ProjectAccessContext | null | undefined, topicId: string | null): boolean {
+  if (!creator || !ctx) return false;
+  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, ctx, topicId);
 }
 
 /**
@@ -924,12 +1028,38 @@ export async function requirePublicShareManager(actor: Actor, share: ManagedShar
  * gelöscht oder gesperrt → nein.
  */
 export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = prisma): Promise<boolean> {
-  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: { id: true, role: true, status: true } });
+  const creator = await db.user.findUnique({ where: { id: share.createdById }, select: SHARE_CREATOR_SELECT });
   if (!creator) return false;
-  const actor: Actor = { kind: "session", userId: creator.id, userRole: creator.role };
-  const loaded = await loadProjectContext(actor, share.projectId, db);
-  if (!loaded) return false;
-  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, loaded.ctx, share.topicId);
+  const loaded = await loadProjectContext(creatorActor(creator), share.projectId, db);
+  return creatorStillEntitled(creator, loaded?.ctx, share.topicId);
+}
+
+/**
+ * Sammelprüfung zu `publicShareStillEntitled` für Listen: liefert die Ids der
+ * Links, die ihr Ersteller noch tragen darf. Gleiche Entscheidung
+ * (`creatorStillEntitled`), aber die Ersteller in einer Abfrage und der
+ * Kontext nur einmal je (Ersteller, Projekt) statt je Link.
+ */
+export async function stillEntitledPublicShareIds<T extends ManagedShareRef & { id: string }>(shares: T[], db: Db = prisma): Promise<Set<string>> {
+  const ok = new Set<string>();
+  if (shares.length === 0) return ok;
+  const creators = new Map(
+    (await db.user.findMany({ where: { id: { in: [...new Set(shares.map((s) => s.createdById))] } }, select: SHARE_CREATOR_SELECT })).map((c) => [c.id, c]),
+  );
+  // Ein Akteur-Objekt je Ersteller, damit auch das Merken je Darstellung greift.
+  const actors = new Map([...creators.values()].map((c) => [c.id, creatorActor(c)]));
+  const pairs = new Map<string, { actor: Actor; projectId: string }>();
+  for (const s of shares) {
+    const actor = actors.get(s.createdById);
+    if (actor) pairs.set(`${s.createdById}|${s.projectId}`, { actor, projectId: s.projectId });
+  }
+  const entries = [...pairs];
+  const loaded = await Promise.all(entries.map(([, p]) => loadProjectContext(p.actor, p.projectId, db)));
+  const contexts = new Map(entries.map(([k], i) => [k, loaded[i]?.ctx ?? null]));
+  for (const s of shares) {
+    if (creatorStillEntitled(creators.get(s.createdById), contexts.get(`${s.createdById}|${s.projectId}`), s.topicId)) ok.add(s.id);
+  }
+  return ok;
 }
 
 /**
@@ -990,18 +1120,14 @@ export type RepoTokenAccess = {
  */
 export async function repoTokenAccess(actor: Actor, repo: GitRepoRef): Promise<RepoTokenAccess> {
   if (actor.kind !== "session") throw new AccessDeniedError("Zugriffstokens lassen sich nur in der Web-Oberfläche verwalten.");
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, repo);
   return {
     role,
-    canCreateRead: canCreateRepoToken(actor, loaded.ctx, repo, "READ"),
-    canCreateWrite: canCreateRepoToken(actor, loaded.ctx, repo, "WRITE"),
-    canManageAll: canManageAllRepoTokens(actor, loaded.ctx, repo),
-    archived: loaded.ctx.archived,
-    ctx: loaded.ctx,
+    canCreateRead: canCreateRepoToken(actor, ctx, repo, "READ"),
+    canCreateWrite: canCreateRepoToken(actor, ctx, repo, "WRITE"),
+    canManageAll: canManageAllRepoTokens(actor, ctx, repo),
+    archived: ctx.archived,
+    ctx,
   };
 }
 

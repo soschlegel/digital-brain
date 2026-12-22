@@ -8,11 +8,13 @@
  * Indexierung an. Genutzt von Server Actions, Übersicht, Teilen-Ziel und MCP.
  *
  * Die Dienste selbst greifen nie auf die Zieladresse zu. Fehlt der Titel,
- * wird er aus der Adresse gebildet (Host + Pfad). Hat ein Admin den Abruf
- * der Zielseiten eingeschaltet, reihen Anlegen und Adressänderung nach dem
- * COMMIT einen Abruf im Worker ein (./fetch.ts, SSRF-Schutz in
- * ./fetch-http.ts); der kann einen automatisch gebildeten Titel bzw. eine
- * leere Beschreibung später füllen.
+ * wählt ./title.ts ihn aus dem beim Teilen mitgegebenen Titel, dem Anfang
+ * der Beschreibung oder der Adresse und merkt ihn als automatisch
+ * (`titleAuto`). Hat ein Admin den Abruf der Zielseiten eingeschaltet,
+ * reihen Anlegen und Adressänderung nach dem COMMIT einen Abruf im Worker
+ * ein (./fetch.ts, SSRF-Schutz in ./fetch-http.ts); der darf einen
+ * automatischen Titel verbessern bzw. eine leere Beschreibung füllen — nie
+ * einen von einer Person gesetzten Titel.
  *
  * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
  * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
@@ -20,11 +22,14 @@
 import type { Bookmark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
+import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
@@ -34,6 +39,7 @@ import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
 import { BOOKMARK_URL_MAX, BookmarkUrlError, normalizeBookmarkUrl, titleFromUrl } from "./url";
 import { youtubeVideoId } from "./youtube";
+import { chooseBookmarkTitle, isGenericTitle } from "./title";
 
 export const BOOKMARK_TITLE_MAX = 200;
 export const BOOKMARK_DESCRIPTION_MAX = 2000;
@@ -68,10 +74,17 @@ export const createBookmarkInput = z.object({
   title: title.optional(),
   description: description.default(""),
   /**
+   * Titel, den die teilende App mitgab (fremder Text, oft nur ihr Name):
+   * nur Kandidat für die automatische Titelwahl, wenn `title` leer ist.
+   */
+  sharedTitle: z.string().max(2000).optional(),
+  /**
    * Doppelte Adresse am selben Ort ist nicht verboten, wird aber erkannt:
    * ohne `allowDuplicate` → DuplicateBookmarkError mit dem vorhandenen Link.
    */
   allowDuplicate: z.boolean().optional(),
+  /** Stichworte von Hand (lib/tags); „#wort“ in der Beschreibung kommt ohnehin dazu. */
+  tags: z.array(z.string().max(200)).max(TAGS_PER_SOURCE_MAX).optional(),
 });
 export type CreateBookmarkInput = z.input<typeof createBookmarkInput>;
 
@@ -90,6 +103,55 @@ export const listBookmarksInput = z.object({
   query: z.string().trim().max(200).default(""),
   limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
 });
+
+/** og:site_name aus den gespeicherten Eckdaten der Zielseite (fremder Text). */
+export function siteNameOf(contentMeta: unknown): string | null {
+  if (!contentMeta || typeof contentMeta !== "object" || Array.isArray(contentMeta)) return null;
+  const v = (contentMeta as Record<string, unknown>).siteName;
+  return typeof v === "string" ? v : null;
+}
+
+/**
+ * Darf der Titel automatisch ersetzt werden? Ja, wenn er als automatisch
+ * gemerkt ist, leer ist oder (Bestand von vor dem Merkmal) genau dem alten
+ * Titel aus der Adresse entspricht.
+ */
+export function isAutoTitle(b: Pick<Bookmark, "title" | "url" | "titleAuto">): boolean {
+  return b.titleAuto || !b.title.trim() || b.title === titleFromUrl(b.url, BOOKMARK_TITLE_MAX);
+}
+
+type TitleBasis = Pick<Bookmark, "title" | "url" | "description" | "contentTitle" | "contentMeta" | "fetchState">;
+
+/**
+ * Automatischer Titel aus dem Gespeicherten (Seitentitel nur nach
+ * erfolgreichem Abruf, Seitenname, Beschreibung, Adresse). Ein
+ * nichtssagender bisheriger Titel („Reddit“) liefert nur noch die Marke für
+ * den Vorsatz; ein aussagekräftiger zählt hier nicht — sonst bliebe ein
+ * geleerter eigener Titel einfach stehen.
+ */
+function autoTitleFromStored(b: TitleBasis): string {
+  const siteName = siteNameOf(b.contentMeta);
+  return chooseBookmarkTitle({
+    url: b.url,
+    pageTitle: b.fetchState === "FETCHED" ? b.contentTitle : null,
+    siteName,
+    sharedTitle: isGenericTitle(b.title, b.url, siteName) ? b.title : null,
+    sharedText: b.description,
+  }).title;
+}
+
+/**
+ * Titelvorschlag für einen vorhandenen Link mit nichtssagendem Titel (auch
+ * Bestand mit altem Titel aus der Adresse) — oder null. Aussagekräftige
+ * Titel, eigene wie automatische, bekommen keinen Vorschlag; automatische
+ * verbessert ohnehin der nächste Abruf. „Übernehmen“ setzt den Titel leer,
+ * der Dienst wählt dann genau diesen Vorschlag (`autoTitleFromStored`).
+ */
+export function suggestedBookmarkTitle(b: TitleBasis): string | null {
+  if (!isGenericTitle(b.title, b.url, siteNameOf(b.contentMeta))) return null;
+  const s = autoTitleFromStored(b);
+  return s !== b.title ? s : null;
+}
 
 /** Vorhandener Link mit derselben Adresse am selben Ort. */
 export class DuplicateBookmarkError extends ConflictError {
@@ -161,28 +223,54 @@ export async function listBookmarks(
 ): Promise<BookmarkSummary[]> {
   const input = listBookmarksInput.parse(opts);
   await requireContentRole(actor, place, "VIEWER");
-  const q = input.query;
-  const filter = q
-    ? {
-        OR: [
-          { title: { contains: q, mode: "insensitive" as const } },
-          { description: { contains: q, mode: "insensitive" as const } },
-          { url: { contains: q, mode: "insensitive" as const } },
-        ],
-      }
-    : {};
   return prisma.bookmark.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...filter },
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query) },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: input.limit,
     select: summarySelect,
   });
 }
 
+/** Einfacher Textfilter über Titel, Beschreibung und Adresse (leer = alle). */
+function queryFilter(q: string) {
+  if (!q) return {};
+  return {
+    AND: [
+      {
+        OR: [
+          { title: { contains: q, mode: "insensitive" as const } },
+          { description: { contains: q, mode: "insensitive" as const } },
+          { url: { contains: q, mode: "insensitive" as const } },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Links an mehreren Orten eines Projekts in einer Abfrage, sortiert wie
+ * `listBookmarks` und geblättert in der Datenbank (MCP `list_links`).
+ * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
+ * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
+ */
+export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string; tags?: readonly string[] } = {}): Promise<PlacesPage<BookmarkSummary>> {
+  const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
+  if (places.topicIds.length === 0) return { items: [], total: 0 };
+  // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...((await taggedIdsWhere("BOOKMARK", opts.tags)) ?? {}) };
+  const [items, total] = await Promise.all([
+    prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
+    prisma.bookmark.count({ where }),
+  ]);
+  return { items, total };
+}
+
 export async function getBookmark(actor: Actor, bookmarkId: string): Promise<BookmarkDetail> {
-  const { bookmark, role } = await requireBookmark(actor, bookmarkId, "VIEWER");
-  const users = await prisma.bookmark.findUnique({ where: { id: bookmark.id }, select: { createdBy: userSelect, updatedBy: userSelect } });
-  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+  // Link samt Autoren in einer Abfrage; zurück kommt er erst nach der Rechteprüfung.
+  const bookmark = await prisma.bookmark.findUnique({ where: { id: id.parse(bookmarkId) }, include: { createdBy: userSelect, updatedBy: userSelect } });
+  if (!bookmark) throw new NotFoundError("Link nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, "VIEWER");
+  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") };
 }
 
 /** Vorhandene Links mit genau dieser (normalisierten) Adresse am Ort — ohne Rechteprüfung, nur intern. */
@@ -196,6 +284,7 @@ async function findSameUrl(place: { projectId: string; topicId: string | null },
 
 export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Promise<Bookmark> {
   const input = createBookmarkInput.parse(raw);
+  const tags = parseTagList(input.tags ?? []);
   const place = { projectId: input.projectId, topicId: input.topicId ?? null };
   await requireContentRole(actor, place, "EDITOR");
   if (!input.allowDuplicate) {
@@ -208,13 +297,16 @@ export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Pr
         projectId: place.projectId,
         topicId: place.topicId,
         url: input.url,
-        title: input.title || titleFromUrl(input.url, BOOKMARK_TITLE_MAX),
+        title: input.title || chooseBookmarkTitle({ url: input.url, sharedTitle: input.sharedTitle, sharedText: input.description }).title,
+        titleAuto: !input.title,
         description: input.description,
         createdById: actor.userId,
         updatedById: actor.userId,
       },
     });
-    await audit({ actor, action: "bookmark.create", ...auditBase(b), details: { title: b.title, url: b.url } }, tx);
+    await addTagsInTx(tx, "BOOKMARK", b, tags);
+    await syncTextTags(tx, "BOOKMARK", b, b.description);
+    await audit({ actor, action: "bookmark.create", ...auditBase(b), details: { title: b.title, url: b.url, ...(tags.length ? { tags: tags.map((t) => t.name) } : {}) } }, tx);
     await publish("bookmark.created", eventData(b), tx);
     return b;
   });
@@ -238,17 +330,36 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
       throw new ConflictError("Der Link wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
     }
     const nextUrl = input.url ?? current.url;
-    const nextTitle = input.title === undefined ? current.title : input.title || titleFromUrl(nextUrl, BOOKMARK_TITLE_MAX);
     const nextDescription = input.description ?? current.description;
-    if (nextUrl === current.url && nextTitle === current.title && nextDescription === current.description) {
+    const urlChanged = nextUrl !== current.url;
+    // Titel: leer = automatisch wählen; unverändert übernommen (das Formular
+    // schickt ihn immer mit) = Merkmal bleibt, bei neuer Adresse wird ein
+    // automatischer Titel neu gewählt; sonst ist es ein eigener Titel.
+    const auto = () =>
+      urlChanged
+        ? chooseBookmarkTitle({ url: nextUrl, sharedText: nextDescription }).title
+        : autoTitleFromStored({ ...current, description: nextDescription });
+    let nextTitle = current.title;
+    let nextTitleAuto = current.titleAuto;
+    if (input.title === "") {
+      nextTitle = auto();
+      nextTitleAuto = true;
+    } else if (input.title !== undefined && input.title !== current.title) {
+      nextTitle = input.title;
+      nextTitleAuto = false;
+    } else if (urlChanged && isAutoTitle(current)) {
+      nextTitle = auto();
+      nextTitleAuto = true;
+    }
+    if (!urlChanged && nextTitle === current.title && nextTitleAuto === current.titleAuto && nextDescription === current.description) {
       return { bookmark: current, changed: false, urlChanged: false };
     }
-    const urlChanged = nextUrl !== current.url;
     const b = await tx.bookmark.update({
       where: { id: bookmarkId },
       data: {
         url: nextUrl,
         title: nextTitle,
+        titleAuto: nextTitleAuto,
         description: nextDescription,
         version: current.version + 1,
         updatedById: actor.userId,
@@ -268,6 +379,7 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
       },
     });
     // Anderes Video (oder kein Video mehr): das YouTube-Transkript gehörte zum alten.
+    if (nextDescription !== current.description) await syncTextTags(tx, "BOOKMARK", b, nextDescription);
     if (urlChanged) await tx.bookmarkTranscript.deleteMany({ where: { bookmarkId, videoId: { not: youtubeVideoId(nextUrl) ?? "" } } });
     await audit(
       {

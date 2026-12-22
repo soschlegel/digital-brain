@@ -5,8 +5,10 @@
  * docs/komponenten/teilen-links.md.
  *
  * Rechte ausschließlich über lib/access (Regel 8): anlegen
- * `requirePublicShareCreator`, verwalten `filterManageablePublicShares`,
- * Adresse wieder anzeigen `filterPublicSharesWithVisibleAddress`.
+ * `requirePublicShareCreator`, verwalten und Adresse wieder anzeigen
+ * `manageablePublicShares` (dieselben Regeln wie
+ * `filterManageablePublicShares`/`filterPublicSharesWithVisibleAddress`),
+ * „ruht“ `stillEntitledPublicShareIds`.
  * Das Token entsteht hier. Gespeichert werden sein SHA-256 (für den Abruf)
  * und — seit dem 15.12.2026 — eine mit `sealSecret` verschlüsselte Kopie
  * (`tokenSealed`), damit der Ersteller die Adresse später wieder sieht.
@@ -18,14 +20,13 @@ import type { Prisma, PublicShareEnd, PublicShareKind } from "@/lib/generated/pr
 import { z } from "zod";
 
 import {
-  filterManageablePublicShares,
-  filterPublicSharesWithVisibleAddress,
+  manageablePublicShares,
   publicShareAccess,
-  publicShareStillEntitled,
   requireProjectManager,
   requirePublicShareCreator,
   requirePublicShareManager,
   requireTopicManager,
+  stillEntitledPublicShareIds,
   type Actor,
   type ContentTarget,
 } from "@/lib/access";
@@ -35,7 +36,7 @@ import { NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { checkRate } from "@/lib/rate-limit";
 
-import { isPublicSharingEnabled } from "./settings";
+import { isPublicSharingEnabled, showPublicSharingOffHint } from "./settings";
 import {
   generateShareToken,
   hashSharePassword,
@@ -231,12 +232,20 @@ function addressOf(r: Pick<ListRow, "tokenSealed" | "expiresAt">, now: Date): Sh
   }
 }
 
-async function toItems(actor: Actor, rows: ListRow[]): Promise<ShareListItem[]> {
-  const out: ShareListItem[] = [];
+/**
+ * Listeneinträge der Links, die der Akteur verwalten darf. Verwalten und
+ * Adresse entscheidet lib/access mit einem Kontext je Projekt
+ * (`manageablePublicShares`), „ruht“ eine Sammelprüfung je (Ersteller,
+ * Projekt) — nicht mehr je Zeile. `entitled` reicht der Aufrufer herein,
+ * wenn er die Sammelprüfung schon über eine Obermenge gemacht hat.
+ */
+async function toManageableItems(actor: Actor, rows: ListRow[], entitled?: Set<string>): Promise<ShareListItem[]> {
   // Wer die Adresse sieht, entscheidet lib/access — nicht erst die Oberfläche.
-  const withAddress = new Set((await filterPublicSharesWithVisibleAddress(actor, rows)).map((r) => r.id));
+  const { manageable, addressIds } = await manageablePublicShares(actor, rows);
+  const stillEntitled = entitled ?? (await stillEntitledPublicShareIds(manageable));
   const now = new Date();
-  for (const r of rows) {
+  const out: ShareListItem[] = [];
+  for (const r of manageable) {
     out.push({
       id: r.id,
       kind: r.kind,
@@ -253,8 +262,8 @@ async function toItems(actor: Actor, rows: ListRow[]): Promise<ShareListItem[]> 
       mine: r.createdById === actor.userId,
       lastAccessAt: r.lastAccessAt,
       accessCount: r.accessCount,
-      dormant: !(await publicShareStillEntitled(r)),
-      ...(withAddress.has(r.id) ? { address: addressOf(r, now) } : {}),
+      dormant: !stillEntitled.has(r.id),
+      ...(addressIds.has(r.id) ? { address: addressOf(r, now) } : {}),
     });
   }
   return out;
@@ -269,7 +278,7 @@ export async function listMyPublicShares(actor: Actor): Promise<ShareListItem[]>
     take: 500,
     select: LIST_SELECT,
   });
-  return toItems(actor, await filterManageablePublicShares(actor, rows));
+  return toManageableItems(actor, rows);
 }
 
 /**
@@ -286,7 +295,7 @@ export async function listPlacePublicShares(actor: Actor, place: ContentTarget):
     take: 500,
     select: LIST_SELECT,
   });
-  return toItems(actor, await filterManageablePublicShares(actor, rows));
+  return toManageableItems(actor, rows);
 }
 
 /** Etikett „Öffentlich geteilt“ am Inhalt: für jeden, der ihn lesen darf. */
@@ -316,8 +325,8 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
     orderBy: { createdAt: "desc" },
     select: LIST_SELECT,
   });
-  const effective: ListRow[] = [];
-  for (const r of rows) if (await publicShareStillEntitled(r)) effective.push(r);
+  const entitled = await stillEntitledPublicShareIds(rows);
+  const effective = rows.filter((r) => entitled.has(r.id));
   let until: Date | null = effective.length ? new Date(0) : null;
   for (const r of effective) {
     if (r.expiresAt === null) {
@@ -330,13 +339,33 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
     count: effective.length,
     until,
     canShare: access.canShare,
-    manageable: await toItems(actor, await filterManageablePublicShares(actor, rows)),
+    manageable: await toManageableItems(actor, rows, entitled),
   };
 }
 
 /** Zahl der offenen Links eines Inhalts (Rückfrage beim Verschieben). Leserecht prüft der Aufrufer. */
 export async function countOpenPublicShares(kind: PublicShareKind, targetId: string): Promise<number> {
   return prisma.publicShare.count({ where: { ...targetWhere(kind, targetId), ...openShareWhere() } });
+}
+
+/**
+ * Alles zu öffentlichen Links für den Kopf einer Detailseite (Notiz, Link):
+ * Abzeichen, Zahl offener Links für die Rückfrage beim Verschieben (nur mit
+ * Bearbeitungsrecht) und den Hinweis „ausgeschaltet“. Die beiden letzten
+ * hängen nur am Abzeichen und laufen gleichzeitig.
+ */
+export async function publicShareHeader(
+  actor: Actor,
+  kind: PublicShareKind,
+  targetId: string,
+  canEdit: boolean,
+): Promise<{ badge: ShareBadge | null; openShares: number; offHint: boolean }> {
+  const badge = await publicShareBadge(actor, kind, targetId);
+  const [openShares, offHint] = await Promise.all([
+    canEdit && badge ? countOpenPublicShares(kind, targetId) : 0,
+    !badge && canEdit ? showPublicSharingOffHint(actor) : false,
+  ]);
+  return { badge, openShares, offHint };
 }
 
 // ── Lebenszyklus (in der Transaktion des auslösenden Dienstes) ─────────────

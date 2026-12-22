@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { claimJobs, completeJob, enqueue, failJob, recoverStaleJobs } from "@/lib/jobs/queue";
+import { claimJobs, completeJob, enqueue, failJob, nextRunAt, recoverStaleJobs } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { publish, subscribeEvents, type RealtimeEnvelope } from "@/lib/realtime/events";
-import { startWorker } from "@/worker/runner";
+import { DEFAULT_POLL_MS, idleSleepMs, startWorker } from "@/worker/runner";
 
 import { hasTestDb } from "./helpers";
 
@@ -61,17 +61,45 @@ describe.skipIf(!hasTestDb)("Warteschlange und Ereignisse", () => {
     const sub = subscribeEvents({ log: () => {} });
     try {
       const got = new Promise<RealtimeEnvelope>((resolve) => sub.on("job.enqueued", (e) => resolve(e)));
-      // LISTEN braucht einen Moment; mehrfach senden, bis es ankommt.
-      let received: RealtimeEnvelope | undefined;
-      void got.then((e) => (received = e));
-      for (let i = 0; i < 50 && !received; i++) {
-        await publish("job.enqueued", { jobType: "probe" });
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      expect(received?.data).toEqual({ jobType: "probe" });
+      // Nach `ready` steht LISTEN: ein einziges Ereignis muss ankommen.
+      await sub.ready;
+      await publish("job.enqueued", { jobType: "probe" });
+      expect((await got).data).toEqual({ jobType: "probe" });
     } finally {
       await sub.close();
     }
+  });
+
+  it("ready: wird abgelehnt, wenn das Abo vor dem ersten LISTEN schließt", async () => {
+    // Port 1 nimmt nichts an: Verbinden scheitert, das Abo wartet aufs Wiederverbinden.
+    const logs: string[] = [];
+    const sub = subscribeEvents({ connectionString: "postgresql://x:y@127.0.0.1:1/x", log: (m) => logs.push(m) });
+    await expect.poll(() => logs.length, { timeout: 5000 }).toBeGreaterThan(0);
+    await sub.close();
+    await expect(sub.ready).rejects.toThrow(/bevor LISTEN stand/);
+  });
+
+  it("ready: close() ohne Warten auf ready erzeugt keine unbehandelte Ablehnung", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => void unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const sub = subscribeEvents({ connectionString: "postgresql://x:y@127.0.0.1:1/x", log: () => {} });
+      await sub.close();
+      // unhandledRejection feuert erst nach einer Runde der Ereignisschleife.
+      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => setImmediate(r));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("ready: nach close() wird ein bereits erfülltes ready nicht mehr abgelehnt", async () => {
+    const sub = subscribeEvents({ log: () => {} });
+    await sub.ready;
+    await sub.close();
+    await expect(sub.ready).resolves.toBeUndefined();
   });
 
   it("Worker führt Jobs aus und beendet sich sauber", async () => {
@@ -90,6 +118,40 @@ describe.skipIf(!hasTestDb)("Warteschlange und Ereignisse", () => {
     await worker.stop();
     expect(seen).toEqual(["hallo"]);
     expect((await prisma.job.findUniqueOrThrow({ where: { id } })).status).toBe("DONE");
+  });
+
+  it("geplanter Job (späteres runAt, kein NOTIFY) läuft pünktlich, nicht erst beim Rückfall-Abruf", async () => {
+    const runAt = new Date(Date.now() + 800);
+    const { id } = await enqueue("system.noop", { note: "geplant" }, { runAt });
+    expect((await nextRunAt(["system.noop"]))?.getTime()).toBe(runAt.getTime());
+    expect(await nextRunAt(["andere.art"])).toBeNull();
+    let doneAt = 0;
+    const worker = startWorker({
+      handlers: {
+        "system.noop": async () => {
+          doneAt = Date.now();
+        },
+      },
+      pollMs: 60_000,
+      listen: false,
+      log: () => {},
+    });
+    for (let i = 0; i < 50 && doneAt === 0; i++) await new Promise((r) => setTimeout(r, 100));
+    await worker.stop();
+    // Fällig nach der Uhr der Datenbank; nur die Obergrenze prüfen (Uhren von Docker und Node können leicht abweichen).
+    expect(doneAt).toBeGreaterThan(0);
+    expect(doneAt - runAt.getTime()).toBeLessThan(3000);
+    expect((await prisma.job.findUniqueOrThrow({ where: { id } })).status).toBe("DONE");
+  });
+});
+
+describe("Worker: Pause ohne Arbeit (idleSleepMs)", () => {
+  it("bis zum nächsten runAt, höchstens pollMs, nie unter 200 ms", () => {
+    const now = 1_000_000;
+    expect(idleSleepMs(null, DEFAULT_POLL_MS, now)).toBe(DEFAULT_POLL_MS);
+    expect(idleSleepMs(new Date(now + 3000), DEFAULT_POLL_MS, now)).toBe(3000);
+    expect(idleSleepMs(new Date(now + 60_000), DEFAULT_POLL_MS, now)).toBe(DEFAULT_POLL_MS);
+    expect(idleSleepMs(new Date(now - 5000), DEFAULT_POLL_MS, now)).toBe(200);
   });
 });
 

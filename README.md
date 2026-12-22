@@ -40,13 +40,15 @@ Palette und auf Wunsch ein Symbol; ein Punkt zeigt, wo seit dem letzten
 Besuch jemand anderes etwas geändert hat. Projekte lassen sich anheften, die
 Leiste lässt sich zu einer Symbolleiste einklappen. Hell, dunkel oder wie
 das System — je Person, ohne Flackern beim Laden. Am Handy öffnet ein Knopf
-den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu vier
-Hauptpunkten und „Neu“ für die Schnellnotiz.
+den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu drei
+Hauptpunkten (anfangs Übersicht, Aufgaben, Notizen), „Neu“ für die
+Schnelleingabe und „Mehr“.
 
 **Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
 Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
-Notizen, Dateien, Links, Grafiken und Repos nach Titel — nur, was man lesen
-darf; die letzte Zeile startet die Volltextsuche.
+Notizen, Dateien, Links, Grafiken und Repos nach Titel sowie zu Stichworten —
+nur, was man lesen darf; die letzte Zeile („In allen Inhalten suchen“) führt
+zur Suche.
 
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
@@ -65,8 +67,15 @@ JavaScript; am Handy kommt eine Ebene nach der anderen.
 **Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
 fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
-Projektfarbe und relativer Zeit), eine Schnellnotiz mit Zielauswahl und die
-offenen Aufgaben.
+Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
+wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
+
+**Schnelleingang.** Wer einen festen Eingang je Person einstellt (etwa ein
+Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,
+„Sichern“ — ohne Titel und Ortsabfrage, mit optionalem „Wofür?“ und
+„Rückgängig“. Vom Handy Geteiltes landet ohne Zwischenseite dort (mit
+„Woanders ablegen“), und mit eingerichteter Transkription wird eine
+Sprachnotiz aus dem Browser zur Audiodatei plus Notiz mit dem Text.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
@@ -78,6 +87,17 @@ und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
 sieht.
+
+**Stichworte.** Notizen, Links und Dateien tragen Stichworte als
+anklickbare Etiketten („+ Stichwort“ mit Vorschlägen; am Handy ohne
+ungefragte Tastatur). `#wort` in einer Notiz oder Link-Beschreibung und
+eine Zeile „Stichworte: a, b“ werden beim Speichern erkannt, der Text
+bleibt; Verwalter holen das für den Bestand je Projekt nach. Ein Klick auf
+ein Stichwort zeigt alles damit über alle Projekte und Topics — gezählt und
+gezeigt wird nur, was man lesen darf, auch Namen aus fremden Projekten
+tauchen nirgends auf. Filter in Suche und MCP (`list_tags`, `list_tagged`,
+`tags` in Listen, Suche und beim Anlegen/Ändern); Stichworte ändern ist
+keine neue Version.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
@@ -94,7 +114,7 @@ Betreiber des Servers.
 
 **Ausblenden und Archivieren.** Jede Person kann Projekte für sich
 ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
-über Suche und Adresse erreichbar). Verwalter archivieren abgeschlossene
+über Suche und Adresse erreichbar; danach kurz „Rückgängig“). Verwalter archivieren abgeschlossene
 Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
 lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
 KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
@@ -116,7 +136,8 @@ sich mit einem Klick entfernen.
 
 **Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
 Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau, auf Wunsch im
-Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
+Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an;
+am Handy stehen Ansicht, Status und „Fertig“ in einer Zeile, die beim Scrollen oben bleibt. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
@@ -133,11 +154,19 @@ mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen
 zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
 Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
 Status, „Meine“ und Fälligkeit (in der Adresse, also teilbar), gruppiert
-nach Fälligkeit oder Projekt, seitenweise. Abhaken in der Liste oder in der
-gelesenen Notiz ändert genau diese Zeile; dort stehen Erledigte eingeklappt
-unter „Erledigt (n)“ unter ihrer Liste. In archivierten Projekten und mit
+nach Fälligkeit oder Projekt, seitenweise, und „+ Aufgabe“ mit freier
+Ortswahl. Abhaken in der Liste oder in der gelesenen Notiz ändert genau
+diese Zeile, in Listen mit „Rückgängig“ direkt danach; am Handy sind die
+Kästchen groß, ein Tipp auf den Text hakt ebenfalls ab. Listen zeigen das
+erkannte Datum statt des Zeitworts („morgen“ veraltet nicht). In der Notiz stehen Erledigte eingeklappt
+unter „Erledigt (n)“ unter ihrer Liste; darüber hängt „+ Eintrag“ neue Punkte
+direkt an genau diese Liste an — mehrere hintereinander wie auf einem Einkaufszettel. In archivierten Projekten und mit
 reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
-erkennt die App selbst.
+erkennt die App selbst; ein Datum ohne Jahr, das gerade vorbei ist („Stand vom
+2.12.“), wird kein Termin im nächsten Jahr. Packlisten und Sammlungen lassen sich
+**als Checkliste führen**: Ihre Kästchen bleiben in der Notiz abhakbar, stehen aber
+nicht unter den Aufgaben, in „Heute“ und in Erinnerungen — die Seite „Aufgaben“
+weist auf Notizen mit vielen Kästchen ohne Datum hin.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
@@ -159,12 +188,17 @@ Topic wählt.
 **Links sammeln.** Adressen von Webseiten je Projekt oder Topic, neben den
 Notizen: einfügen genügt, Titel und Beschreibung sind optional, Filter,
 Bearbeiten, Verschieben, Löschen; doppelte Adressen am selben Ort werden
-erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine reine
-Adresse auf Wunsch als Link. Durchsuchbar sind Titel, Beschreibung und
+erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine
+geteilte bzw. eingefügte Adresse gleich als Link (der Begleittext der
+teilenden App wird die Beschreibung), mit **sprechendem Titel**: Seitentitel,
+sonst der mitgeteilte Titel oder Text, sonst die Adresse mit Thema
+(„reddit.com · r/Kochen · Sauerteig anfängerfragen“) — nichtssagende Titel
+wie „Reddit“ oder „TikTok - Make Your Day“ werden übersprungen, eigene
+Titel nie überschrieben. Durchsuchbar sind Titel, Beschreibung und
 Adresse — und, wenn ein Admin es einschaltet, auch der **Text der
 Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
 öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
-Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
+Cookies und ohne JavaScript), verbessert einen automatisch vergebenen Titel und zeigt
 Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
 lädt nie etwas von den Zielseiten (kein Vorschaubild). Bei **YouTube-Videos**
 holt „Transkript von YouTube holen“ die vorhandenen Untertitel (auch
@@ -208,7 +242,9 @@ kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
 zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
-Notizen direkt zum Abschnitt.
+Notizen direkt zum Abschnitt. Treffer, die nur entfernt ähnlich sind,
+stehen unter „Weniger passend“; für Unsinn wie „qwertzuiop“ meldet sie
+„Keine Treffer“ statt beliebiger Nachbarn.
 
 **KI-Auswertung mit eigenen Sprachmodellen (optional).** Ein Admin kann
 LLM-Endpunkte einrichten — ein lokales Modell im Heimnetz (Ollama, LM Studio,
@@ -352,7 +388,9 @@ Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 
 **Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
 Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und
-Vorschau. Über https lässt sich die App auf den Startbildschirm legen
+Vorschau. Gelesene Notizen beginnen direkt unter dem Titel (Stand, Rolle
+und Versionen stecken unter „Mehr“), die Filter der Suche hinter einem
+Knopf. Über https lässt sich die App auf den Startbildschirm legen
 (PWA, auch von Hand unter *Einstellungen → App*); Links aus anderen Apps
 öffnen im vorhandenen App-Fenster. Unter Android erscheint sie im Teilen-Menü anderer Apps
 (Links, Texte, Fotos und Dateien landen nach Bestätigung im Transfer, in

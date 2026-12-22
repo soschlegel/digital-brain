@@ -45,6 +45,18 @@ Gilt **nicht** für API-Keys (MCP, Git).
   `User.mfaFailedAttempts`; ab dem 5. Sperre (`mfaLockedUntil`) 30 s, je
   weiterem Fehlversuch doppelt so lang, höchstens 1 h. Erfolg setzt zurück.
   Während der Sperre wird kein Code geprüft.
+- **Gezählt wird vor der Prüfung** (`reserveAttempt` in `lib/auth/mfa.ts`),
+  damit gleichzeitige Anfragen nicht mehr Codes ausprobieren als erlaubt:
+  erst im Speicher (Topf `mfa` in `lib/rate-limit.ts`, 10 in 15 min je
+  Nutzer, synchron gezählt), dann in der Datenbank per
+  Vergleichen-und-Setzen — der Zähler steigt nur vom gelesenen Stand aus und
+  nur ohne laufende Sperre; erreicht er die Grenze, setzt derselbe
+  Schreibvorgang die Sperre. Ein Erfolg setzt Zähler und Sperre zurück und
+  gibt die Zählung im Speicher zurück. Gilt für alle Stellen mit Code:
+  Abfrage nach der Anmeldung (TOTP und Wiederherstellungscode), Bestätigen
+  der Einrichtung, neue Wiederherstellungscodes, Abschalten. Die Grenze im
+  Speicher gilt nur für den einen Server-Prozess; die Sperre in der
+  Datenbank bleibt auch nach einem Neustart.
 - Secret nur verschlüsselt (`lib/crypto/secret-box.ts`, Zweck `mfa.totp`).
   Wer `AUTH_SECRET` ändert, macht alle Secrets unlesbar → MFA zurücksetzen.
 - Wiederherstellungscodes: `xxxxx-xxxxx` (31 Zeichen ohne Verwechsler,
@@ -67,7 +79,9 @@ Wechsel.
 
 **Tests:** `tests/auth/totp.test.ts` (RFC-4226/6238-Vektoren, Fenster,
 Wiederverwendung, Sperrdauer, Codes, Sitzungszustand),
-`tests/crypto/secret-box.test.ts`, `tests/db/mfa.db.test.ts`,
+`tests/crypto/secret-box.test.ts`, `tests/db/mfa.db.test.ts` (auch viele
+gleichzeitige Fehlversuche: höchstens 5 Prüfungen, dann gesperrt; Grenze im
+Speicher),
 `tests/db/session-gate.db.test.ts` (requireActor & Co. mit halber Sitzung),
 `e2e/mfa.spec.ts` (der Pflicht-Test trägt `@pflicht` und läuft im
 Playwright-Projekt `instanzweit` nach allen anderen Specs).

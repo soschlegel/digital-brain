@@ -29,12 +29,12 @@ test("Notizliste schmal: Titel ungekürzt, Angaben in zweiter Zeile", async ({ p
   await expect(link).toHaveText(title);
   // Nicht abgeschnitten: Der sichtbare Kasten ist so breit wie sein Inhalt.
   expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  // Zweite Zeile: Der Status liegt unter dem Titel und endet am rechten Rand der Zeile.
+  // Zweite Zeile: Stand (und, solange er nicht fertig ist, der Suchstatus)
+  // liegt unter dem Titel und endet am rechten Rand der Zeile.
   const linkBox = (await link.boundingBox())!;
-  const statusBox = (await row.getByTestId("index-status").boundingBox())!;
-  expect(statusBox.y).toBeGreaterThanOrEqual(linkBox.y + linkBox.height - 1);
   const meta = row.locator("div").last();
   const metaBox = (await meta.boundingBox())!;
+  expect(metaBox.y).toBeGreaterThanOrEqual(linkBox.y + linkBox.height - 1);
   const rowBox = (await row.boundingBox())!;
   const lastChild = (await meta.locator(":scope > *").last().boundingBox())!;
   expect(Math.abs(lastChild.x + lastChild.width - (metaBox.x + metaBox.width))).toBeLessThan(2);

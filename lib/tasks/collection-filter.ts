@@ -26,6 +26,8 @@ export type TaskCollectionFilter = {
   group: (typeof TASK_GROUPING)[number];
   /** Auch ausgeblendete und archivierte Projekte (ohne gewähltes Projekt). */
   quiet: boolean;
+  /** Auch Kästchen aus Notizen, die als Checkliste geführt werden. */
+  checklists: boolean;
   /** Seite ab 1. */
   page: number;
 };
@@ -38,6 +40,7 @@ export const DEFAULT_TASK_FILTER: TaskCollectionFilter = {
   due: "all",
   group: "due",
   quiet: false,
+  checklists: false,
   page: 1,
 };
 
@@ -76,6 +79,7 @@ export function parseTaskFilter(params: Params): TaskCollectionFilter {
     due: reverse(DUE_PARAM, one(params, "faellig")) ?? "all",
     group: one(params, "gruppe") === "projekt" ? "project" : "due",
     quiet: one(params, "alle-projekte") === "1",
+    checklists: one(params, "checklisten") === "1",
     page: page.success ? page.data : 1,
   };
 }
@@ -90,6 +94,7 @@ export function taskFilterQuery(f: TaskCollectionFilter): string {
   if (f.due !== "all") q.set("faellig", DUE_PARAM[f.due]);
   if (f.group !== "due") q.set("gruppe", "projekt");
   if (f.quiet && !f.project) q.set("alle-projekte", "1");
+  if (f.checklists) q.set("checklisten", "1");
   if (f.page > 1) q.set("seite", String(f.page));
   return q.toString();
 }
@@ -113,6 +118,16 @@ export function taskFilterHref(f: TaskCollectionFilter, change: Partial<TaskColl
 /** Ist irgendein Filter gesetzt, der die Menge einschränkt? (Leerzustand: „Filter zurücksetzen“.) */
 export function hasNarrowingFilter(f: TaskCollectionFilter): boolean {
   return f.project !== null || f.mine || f.due !== "all" || f.status === "done";
+}
+
+/**
+ * Zahl der vom Standard abweichenden Filter — Anzeige am eingeklappten Knopf
+ * „Filter“ (Handy). Projekt und Topic zählen je einzeln; die Gruppierung ist
+ * kein Filter (sie blendet nichts aus), „alle Projekte einbeziehen“ und
+ * „Checklisten einblenden“ auch nicht (sie erweitern nur).
+ */
+export function activeFilterCount(f: TaskCollectionFilter): number {
+  return [f.project !== null, f.project !== null && f.topic !== null, f.status !== "open", f.mine, f.due !== "all"].filter(Boolean).length;
 }
 
 export const TASK_STATUS_LABEL: Record<TaskCollectionFilter["status"], string> = { open: "Offen", done: "Erledigt", all: "Alle" };

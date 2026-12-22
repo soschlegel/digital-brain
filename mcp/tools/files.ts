@@ -7,7 +7,8 @@
 import { z } from "zod";
 
 import { fileHref } from "@/lib/content/links";
-import { createFile, getFile, listFiles, readFileContent, replaceFile } from "@/lib/content/files";
+import { createFile, getFile, listFilesAtPlaces, readFileContent, replaceFile } from "@/lib/content/files";
+import { editSourceTags, tagsOfSources } from "@/lib/tags/service";
 import { fileKind } from "@/lib/content/mime";
 import { NAME_MAX, FOLDER_MAX } from "@/lib/content/names";
 import { formatBytes } from "@/lib/content/storage";
@@ -33,7 +34,6 @@ import {
   idInput,
   limitInput,
   offsetInput,
-  page,
   pageFooter,
   projectInput,
   READ_ONLY,
@@ -46,7 +46,8 @@ import {
 } from "./common";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { tagsData, tagsFilterInput, tagsLine, tagsSetInput } from "./tags";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
 const MAX_CHARS = 100_000;
@@ -158,33 +159,35 @@ export const fileTools: ToolGroup = {
         title: "Dateien auflisten",
         description:
           "List files of a project (directly at the project and in all visible topics) or of one topic, sorted by folder " +
-          "and name, with ids, sizes, versions and links. Optional `folder` limits to one folder (e.g. 'a/b'). Use get_file " +
+          "and name, with ids, sizes, versions, tags and links. Optional `folder` limits to one folder (e.g. 'a/b'), `tags` to " +
+          "files with all given tags. Use get_file " +
           "to read a file and search to find content inside files.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional(),
           folder: z.string().max(FOLDER_MAX).optional().describe("Only files in exactly this folder ('' = root)."),
+          tags: tagsFilterInput,
           limit: limitInput(100, 500),
           offset: offsetInput,
         },
         annotations: { title: "Dateien auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; folder?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
+      tool(ctx, async (a: { project: string; topic?: string; folder?: string; tags?: string[]; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 100, (q) => listFilesAtPlaces(ctx.actor, q, { folder: a.folder, tags: a.tags }));
+        // Ordner je Ort in Ortsreihenfolge (Map in Einfügereihenfolge der Orte).
         const folders = new Set<string>();
-        for (const pl of places) {
-          const res = await listFiles(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId, folder: a.folder });
-          for (const f of res.files) all.push({ ...f, place: pl.label });
-          for (const f of res.folders) folders.add(`${pl.label}: ${f}`);
-        }
-        const p = page(all, a.offset ?? 0, a.limit ?? 100);
+        for (const [topicId, list] of p.result.folders) for (const f of list) folders.add(`${p.labels.get(topicId) ?? "?"}: ${f}`);
         if (p.total === 0) return { text: "No files here.", data: { total: 0, files: [] } };
-        const rows = await Promise.all(p.items.map(async (f) => ({ ...f, url: await fileUrl(ctx, f) })));
+        const tags = await tagsOfSources(
+          "FILE",
+          p.items.map((f) => f.id),
+        );
+        const rows = await Promise.all(p.items.map(async (f) => ({ ...f, tags: tags.get(f.id) ?? [], url: await fileUrl(ctx, f) })));
         const lines = [`${p.total} file(s):`];
         for (const f of rows) {
           const path = f.folder ? `${f.folder}/${f.name}` : f.name;
-          lines.push(`- ${path} (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, v${f.version}, ${when(f.updatedAt)}) — ${f.place} — ${f.url}`);
+          const t = tagsLine(f.tags);
+          lines.push(`- ${path} (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, v${f.version}, ${when(f.updatedAt)}) — ${f.place}${t ? ` — ${t}` : ""} — ${f.url}`);
         }
         if (folders.size && a.folder === undefined) lines.push(`Folders: ${[...folders].join(" · ")}`);
         return {
@@ -201,6 +204,7 @@ export const fileTools: ToolGroup = {
               mimeType: f.mimeType,
               version: f.version,
               updatedAt: f.updatedAt.toISOString(),
+              tags: tagsData(f.tags),
               place: f.place,
               projectId: f.projectId,
               topicId: f.topicId,
@@ -232,19 +236,22 @@ export const fileTools: ToolGroup = {
         annotations: { title: "Datei lesen", ...READ_ONLY },
       },
       tool(ctx, async (a: { file_id: string; version?: number; offset?: number; max_chars?: number; include_image?: boolean; include_timestamps?: boolean }) => {
-        const file = await getFile(ctx.actor, a.file_id);
+        const file = await getFile(ctx.actor, a.file_id, { version: a.version });
         const places = await ctx.places();
         const url = await fileUrl(ctx, file);
-        const v = a.version !== undefined ? file.versions.find((x) => x.version === a.version) : undefined;
+        // Auch ältere Fassungen außerhalb der gekürzten Versionsliste (getFile lädt sie einzeln).
+        const v = a.version !== undefined ? (file.requestedVersion ?? undefined) : undefined;
         if (a.version !== undefined && !v) throw new ValidationError(`Version ${a.version} gibt es nicht (aktuell ${file.version}).`);
         const name = v?.name ?? file.name;
         const mimeType = v?.mimeType ?? file.mimeType;
         const size = v?.size ?? file.size;
         const status = await getIndexStatus(ctx.actor, "FILE", file.id).catch(() => null);
+        const tags = (await tagsOfSources("FILE", [file.id])).get(file.id) ?? [];
         const head = [
           `File "${file.folder ? `${file.folder}/` : ""}${name}" (id ${file.id})`,
           `place: ${places.label(file.projectId, file.topicId)} · access: ${accessWord(file.role)}`,
           `type: ${mimeType} · size: ${formatSize(size)}`,
+          tagsLine(tags),
           v && v.version !== file.version
             ? `version: ${v.version} (OLD — current is ${file.version})`
             : `version: ${file.version} (current — use as base_version for replace_file) · updated ${when(file.updatedAt)}`,
@@ -265,6 +272,7 @@ export const fileTools: ToolGroup = {
           size,
           version: v?.version ?? file.version,
           currentVersion: file.version,
+          tags: tagsData(tags),
           projectId: file.projectId,
           topicId: file.topicId,
           place: places.label(file.projectId, file.topicId),
@@ -359,22 +367,26 @@ export const fileTools: ToolGroup = {
           folder: z.string().max(FOLDER_MAX).optional().describe("Folder path like 'a/b'. Default: root."),
           name: z.string().min(1).max(NAME_MAX).describe("File name with extension, e.g. 'protokoll.md' or 'angebot.pdf'."),
           ...contentInputs(ctx),
+          tags: tagsSetInput("file"),
         },
         annotations: { title: "Datei hochladen", ...CREATES, ...(ctx.urlUploads ? { openWorldHint: true } : {}) },
       },
       tool(
         ctx,
-        async (a: { project: string; topic?: string; folder?: string; name: string; text?: string; base64?: string; url?: string }) => {
+        async (a: { project: string; topic?: string; folder?: string; name: string; text?: string; base64?: string; url?: string; tags?: string[] }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
           const place = { projectId: target.projectId, topicId: target.topicId, folder: a.folder ?? "", name: a.name };
           const f =
             exactlyOneSource(a) === "url"
               ? await viaUrl(() => createFileFromUrl(ctx.actor, { ...place, url: a.url! }, ctx.urlFetch))
-              : await createFile(ctx.actor, { ...place, content: decodeUploadContent(a, limit, missingContentHint(ctx)), maxBytes: limit });
+              : await createFile(ctx.actor, { ...place, content: decodeUploadContent(a, limit, missingContentHint(ctx)), maxBytes: limit, tags: a.tags });
+          // Vom Abruf über eine Adresse kommt die Datei ohne Stichworte — dann hier nachtragen.
+          const tags = a.tags?.length && exactlyOneSource(a) === "url" ? (await editSourceTags(ctx.actor, "FILE", f.id, { add: a.tags })).tags : ((await tagsOfSources("FILE", [f.id])).get(f.id) ?? []);
           const url = await fileUrl(ctx, f);
+          const t = tagsLine(tags);
           return {
-            text: `Uploaded "${f.folder ? `${f.folder}/` : ""}${f.name}" (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, version ${f.version}) to ${target.label}.\nlink: ${url}`,
-            data: { id: f.id, name: f.name, folder: f.folder, size: f.size, mimeType: f.mimeType, version: f.version, url },
+            text: `Uploaded "${f.folder ? `${f.folder}/` : ""}${f.name}" (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, version ${f.version}) to ${target.label}.${t ? `\n${t}` : ""}\nlink: ${url}`,
+            data: { id: f.id, name: f.name, folder: f.folder, size: f.size, mimeType: f.mimeType, version: f.version, tags: tagsData(tags), url },
           };
         },
         { write: true },

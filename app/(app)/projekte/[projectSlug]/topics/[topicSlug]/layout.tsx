@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ArchivedBadge } from "@/components/archived-badge";
 import { ArchivedNotice } from "@/components/places/archived-notice";
-import { RoleTag } from "@/components/role-tag";
+import { COMPACT_HIDE, RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { PlaceSections } from "@/components/shell/place-sections";
 import { ProjectTile } from "@/components/shell/project-color";
@@ -25,7 +25,9 @@ export default async function TopicLayout({
   const sections = placeSections({ base: `/projekte/${view.project.slug}/topics/${topic.slug}`, counts, canManage });
 
   return (
-    <div className="flex flex-col gap-4">
+    // group/place: Detailseiten (Notiz, Link, Datei, Grafik) tragen data-compact-head;
+    // am Handy fällt dann das Rollen-Etikett im Kopf weg (es steht dort unter „Mehr“).
+    <div className="group/place flex flex-col gap-4">
       <div>
         <p className="flex flex-wrap items-center gap-x-1 text-sm text-muted">
           <Link href="/projekte" className="hover:underline">
@@ -43,7 +45,7 @@ export default async function TopicLayout({
           <h1 className="text-xl font-semibold sm:text-2xl" data-testid="topic-title">
             {topic.name}
           </h1>
-          <RoleTag role={role} archivedManager={view.archived && canManage} testId="topic-role" />
+          <RoleTag role={role} archivedManager={view.archived && canManage} testId="topic-role" className={COMPACT_HIDE} />
         </div>
       </div>
       {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}

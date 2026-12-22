@@ -34,6 +34,8 @@ Die Antwort nutzt nur Treffer, die du ohnehin sehen darfst, und von jedem Ort nu
 
 ![Eine erzeugte Antwort mit Quellenangabe über den Suchtreffern](../../public/hilfe-bilder/ki-antwort.png)
 
+Unter der Antwort stehen die **Quellen**, jede nur einmal. Stammen mehrere Stellen aus derselben Notiz oder Datei, stehen ihre Nummern zusammen vor dem Titel, zum Beispiel „[1] [3] Vorratskammer“. Ein Tipp auf eine Nummer führt an genau diese Stelle (bei Aufnahmen zur Zeitmarke), ein Tipp auf den Titel zur Quelle.
+
 Die Antwort kann Fehler enthalten. Prüfe Wichtiges in den Quellen.
 
 ## Kurzfassung und Stichworte

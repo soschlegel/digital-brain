@@ -28,7 +28,12 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   meldet per NOTIFY `job.enqueued`. `dedupeKey`: höchstens ein offener Job
   (Teilindex).
 - `claimJobs(workerId, types, limit)` — `FOR UPDATE SKIP LOCKED`,
-  zählt `attempts` hoch.
+  zählt `attempts` hoch. `nextRunAt(types)` — frühestes `runAt` wartender
+  Jobs (für die Pause des Workers).
+- **Vorziehen per `updateMany`** (Dedupe-Treffer, z. B. „Jetzt abrufen“
+  beim Spiegel, Push-Ziel, Kurzfassung, Vorschläge, Bildmodell): danach
+  `wakeIfDue(type, runAt, anzahl)` — ist der Job jetzt fällig, weckt ein
+  NOTIFY den Worker; sonst wartete er bis zum Rückfall-Abruf.
 - `completeJob(id)`, `failJob(job, err)` — Wiederholung mit Backoff
   (10 s · 2^(n−1), höchstens 1 h), nach `maxAttempts` `FAILED`.
 - **Zurückstellen:** Wirft ein Handler `JobDeferredError(runAt, grund)`,
@@ -65,8 +70,14 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 `npm run worker` bzw. Container `worker`. Handler-Registry:
 `worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks, reminders, llm, github-backup, transcription), vereinigt
 in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
-`worker/runner.ts`: wacht per LISTEN sofort auf, sonst Abfrage alle
-`WORKER_POLL_MS`; `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
+`worker/runner.ts`: wacht per LISTEN sofort auf (auch ein Weckruf während
+einer Datenbankabfrage geht nicht verloren). Ohne Arbeit schläft er bis zum
+frühesten `runAt` wartender Jobs seiner Typen (mindestens 200 ms), höchstens
+`WORKER_POLL_MS` (Standard 15 s) — geplante Jobs (Entprellung, Backoff,
+Zurückstellen, verzögerte Läufe) melden sich nicht per NOTIFY, laufen so aber
+pünktlich. Das Intervall ist nur Rückfall für verpasste Ereignisse und
+ohne NOTIFY vorgezogene Jobs. Nach einem Fehler der Schleife höchstens 10 s
+Pause. `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
 wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
@@ -116,6 +127,11 @@ einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird),
 `transcription:<versions-id>`, eigene Bahn, siehe
 [transkription.md](transkription.md)), `transcription.model.download`
 (`{ model }`, Whisper-Modell laden und prüfen, nur auf Admin-Aktion),
+`capture.voicenote` (`{ fileId, version, userId, wofuer, requestedAt }`,
+dedupeKey `capture.voicenote:<datei>:<version>`, allgemeine Bahn: wartet
+per `JobDeferredError` auf das Transkript einer Sprachnotiz, wird vom
+Transkriptionslauf geweckt und legt dann die Notiz an, siehe
+[schnelleingang.md](schnelleingang.md#sprachnotiz)),
 `github.backup` (`{ targetId }`, dedupeKey `github-backup:<ziel-id>`, ein
 Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
@@ -131,7 +147,12 @@ siehe [erstauswertung.md](erstauswertung.md)).
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 `publish(type, data, db?)` (in Transaktionen erst bei COMMIT),
 `subscribeEvents()` mit eigener pg-Verbindung und Wiederverbinden
-(`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
+(`onReconnect`). Das Abo liefert `ready`: erfüllt, sobald LISTEN zum ersten
+Mal steht (vorher veröffentlichte Ereignisse kommen nicht an). Scheitert das
+Verbinden, bleibt `ready` offen, bis ein Wiederverbinden gelingt; abgelehnt
+wird es nur, wenn `close()` vorher kommt — ohne unbehandelte Ablehnung, wenn
+niemand wartet. Server und Worker warten nicht darauf; Tests warten mit
+`await sub.ready` statt fester Pausen. Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
 Rechte. Typen bisher: `job.enqueued` (intern), `rag.indexed` (`{ sourceType,
 sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
@@ -170,7 +191,7 @@ der Transaktion der Änderung.
   wird getrennt.
 - Sitzungsprüfung alle 30 s je Sitzung: ungültig (Abmelden, Sperren,
   MFA zurückgesetzt/neu eingerichtet, Ablauf) → Schließen mit **4401**.
-  Geänderte Rolle → Akteur aktualisiert, Rechte-Cache geleert.
+  Geänderte Rolle → Akteur aktualisiert, Rechte-Cache des Nutzers geleert.
 - Eingehend nur `{"type":"ping"}` (höchstens 1 KB, 30 Nachrichten je 10 s);
   anderes → 1008, Binär → 1003, zu groß → 1009. Der Kanal ist bewusst
   einseitig: Änderungen laufen über Route-Handler mit Rechteprüfung.
@@ -180,8 +201,12 @@ der Transaktion der Änderung.
 Postgres-Ereignisse EINMAL (erst beim ersten Verbinden) und stellt jedes
 Ereignis nur Berechtigten zu:
 - trägt `data.projectId` (+ optional `topicId`) → nur Verbindungen, deren
-  Akteur dort lesen darf (`requireContentRole(…, "VIEWER")`, Antwort 30 s
-  je Verbindung zwischengespeichert);
+  Akteur dort lesen darf (`requireContentRole(…, "VIEWER")`). Die Antwort
+  gilt höchstens 30 s ab Beginn der Prüfung und **je Nutzer** (Schlüssel
+  Nutzer, Akteur-Art, Rolle, Ort) für alle seine Verbindungen gemeinsam;
+  gleichzeitige Prüfungen teilen sich ein Promise. Rollenwechsel und das
+  Ende seiner letzten Verbindung leeren den Eintrag, Fehlschläge der
+  Prüfung werden nicht gemerkt;
 - sonst `data.userId` → nur Verbindungen dieses Nutzers (`drop.*`);
 - Sonderfälle mit eigener Auflösung: `rag.indexed` → Ort der Quelle über die
   RAG-Registry (`getSource(type).scope(id)`), dann wie oben;
@@ -229,7 +254,10 @@ an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
 erzeugt ein `note.updated`. Die Grafik-Editoren verhalten sich ebenso
 (Hinweis, kein Überschreiben, siehe [grafiken.md](grafiken.md)).
 
-**Tests:** `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
+**Tests:** `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
+je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
+`accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
+`tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
 Dateien: Reihenfolge, Ort, keine Inhalte), `tests/db/diagram-events.db.test.ts`
@@ -237,10 +265,14 @@ Dateien: Reihenfolge, Ort, keine Inhalte), `tests/db/diagram-events.db.test.ts`
 Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
-(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker),
+(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, `ready`
+erfüllt bzw. bei `close()` vor LISTEN abgelehnt, Worker, geplanter Job läuft
+pünktlich ohne NOTIFY, Pause `idleSleepMs`),
 `tests/db/periodic.db.test.ts` (wiederkehrende Jobs: genau ein offener Job,
 Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
-`tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe),
+`tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe; der
+Wettlauf um einen noch nicht festgeschriebenen Inhalt gibt erst frei, wenn
+der Aufräumlauf laut `pg_locks` auf die Sperre des Inhalts wartet),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;

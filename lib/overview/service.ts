@@ -20,6 +20,7 @@ import { repoHref } from "@/lib/git/links";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
+import { createTask } from "@/lib/tasks/service";
 
 export type RecentKind = "NOTE" | "FILE" | "DIAGRAM" | "REPO" | "BOOKMARK";
 
@@ -250,6 +251,18 @@ export async function listRecentChanges(
 /** Cookie mit dem zuletzt gewählten Ziel der Schnellnotiz (nur Vorauswahl — Rechte prüft der Dienst). */
 export const QUICK_NOTE_TARGET_COOKIE = "db_schnellnotiz_ziel";
 
+/** Cookie mit der zuletzt gewählten Art der Schnelleingabe („Notiz“ oder „Aufgabe“), nur Vorauswahl. */
+export const QUICK_NOTE_KIND_COOKIE = "db_schnellnotiz_art";
+export const QUICK_KINDS = ["notiz", "aufgabe"] as const;
+export type QuickKind = (typeof QUICK_KINDS)[number];
+export const quickKindField = z.enum(QUICK_KINDS);
+
+/** Gespeicherte Art lesen; Unbekanntes oder Fehlendes → „notiz“. */
+export function parseQuickKind(raw: string | undefined | null): QuickKind {
+  const r = quickKindField.safeParse(raw);
+  return r.success ? r.data : "notiz";
+}
+
 export type NoteTarget ={ value: string; projectId: string; topicId: string | null; label: string };
 
 /** Wert eines Ziels im Formular: `projektId` bzw. `projektId:topicId`. */
@@ -296,13 +309,42 @@ export async function createQuickNote(actor: Actor, raw: QuickNoteInput, now = n
   return createNote(actor, { projectId: target.projectId, topicId: target.topicId, title, content: input.content });
 }
 
+export const quickTaskInput = z.object({
+  target: z.string().trim().min(1, "Bitte ein Ziel wählen.").max(210),
+  // Die Länge der Zeile prüft createTask (eine Zeile, höchstens 500 Zeichen).
+  text: z.string().max(10_000, "Aufgabe ist zu lang."),
+});
+export type QuickTaskInput = z.input<typeof quickTaskInput>;
+
+/**
+ * Schnelleingabe „Aufgabe“: eine Zeile `- [ ] …` in die Sammel-Notiz
+ * „Aufgaben“ des gewählten Orts (wird bei Bedarf angelegt) — derselbe Weg
+ * wie „+ Aufgabe“ im Reiter. Zeitangaben und `@Name` wirken wie in der
+ * Notiz. Schreibrecht (EDITOR, nicht archiviert) prüft createTask über
+ * lib/access.
+ */
+export async function createQuickTask(actor: Actor, raw: QuickTaskInput) {
+  const input = quickTaskInput.parse(raw);
+  const target = parseTargetValue(input.target);
+  if (!target) throw new ValidationError("Ungültiges Ziel.");
+  return createTask(actor, { projectId: target.projectId, topicId: target.topicId, text: input.text });
+}
+
 /**
  * Schnellnotiz bzw. Teilen-Ziel „Als Link speichern“: dasselbe Ziel-Format,
  * angelegt über den Links-Dienst (EDITOR am Ziel, Adressprüfung, doppelte
- * Adresse → DuplicateBookmarkError). Titel optional (sonst aus der Adresse).
+ * Adresse → DuplicateBookmarkError). Titel optional (sonst automatisch aus
+ * dem geteilten Titel, der Beschreibung bzw. der Adresse, lib/bookmarks/title.ts).
  */
-export async function createQuickBookmark(actor: Actor, raw: { target: string; url: string; title?: string; description?: string }) {
+export async function createQuickBookmark(actor: Actor, raw: { target: string; url: string; title?: string; description?: string; sharedTitle?: string }) {
   const target = parseTargetValue(z.string().max(210).parse(raw.target));
   if (!target) throw new ValidationError("Bitte ein Ziel wählen.");
-  return createBookmark(actor, { projectId: target.projectId, topicId: target.topicId, url: raw.url, title: raw.title ?? "", description: raw.description ?? "" });
+  return createBookmark(actor, {
+    projectId: target.projectId,
+    topicId: target.topicId,
+    url: raw.url,
+    title: raw.title ?? "",
+    description: raw.description ?? "",
+    sharedTitle: raw.sharedTitle,
+  });
 }

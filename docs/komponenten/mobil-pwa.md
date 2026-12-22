@@ -21,11 +21,11 @@ Notizen ist nicht eigens begrenzt.
 - **Navigation:** unter 640 px Breite eine feste **untere Leiste**
   (`BottomNav` in `components/nav-links.tsx`): höchstens drei der
   eingeschalteten Hauptpunkte ([oberflaeche.md](oberflaeche.md#navigation-selbst-bestimmen),
-  Vorrang Übersicht, Notizen, Suche, Transfer, Projekte, Aufgaben,
+  Vorrang Übersicht, Aufgaben, Notizen, Projekte, Transfer, Suche,
   Posteingang, Freigaben, Hilfe — Standard also Übersicht mit rotem Zähler überfälliger Aufgaben,
-  Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
-  [notizen.md](notizen.md#notizen-ansicht)), Suche, Transfer), **Neu**
-  (Mitte, führt zu `/?schnellnotiz=1`: Schnellnotiz mit Fokus), „Mehr“
+  Aufgaben (Sammelseite `/aufgaben`), Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
+  [notizen.md](notizen.md#notizen-ansicht)); die Suche steckt in der Lupe oben), **Neu**
+  (Mitte, führt zu `/?schnellnotiz=1`: Schnelleingabe mit Fokus, Umschalter „Notiz | Aufgabe“), „Mehr“
   (zuerst die Hauptpunkte ohne Platz unten, dann Einstellungen, Hilfe, für
   Admins Verwaltung und Benutzerverwaltung, Abmelden; `details/summary`,
   geht auch ohne JavaScript). Oben eine
@@ -34,7 +34,7 @@ Notizen ist nicht eigens begrenzt.
   öffnet den Schnellwechsler als Vollbild ([rag-suche.md](rag-suche.md#schnellwechsler);
   ohne JavaScript ein Link auf `/suche`). Einstellungen zeigen schmal
   erst die gruppierte Liste, dann die Seite mit „← Einstellungen“
-  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum): ein modaler
+  ([oberflaeche.md](oberflaeche.md#einstellungen)). Der Knopf „Projekte öffnen“ öffnet die **Schublade** (oben die Hauptpunkte wie in der Seitenleiste, `NavRows`, darunter der Projektbaum ohne Nadel und Auge — Anheften und Ausblenden stehen im Projektkopf): ein modaler
   `<dialog>` (`showModal`: Fokus bleibt darin, der Rest ist inert,
   `aria-modal`), Escape, „Schließen“ und Tippen auf den abgedunkelten Rand
   schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt
@@ -78,7 +78,8 @@ Notizen ist nicht eigens begrenzt.
   Textfeld.
 - **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
   Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
-  Permissions-Policy `camera=()` bleibt) und „Einfügen“ (Zwischenablage per
+  Permissions-Policy `camera=()` bleibt; das Mikrofon ist seit dem
+  Schnelleingang für die eigene Herkunft frei, `microphone=(self)`) und „Einfügen“ (Zwischenablage per
   Knopf, Bilder werden hochgeladen); Knöpfe zweispaltig.
 
 ## Installierbar
@@ -87,7 +88,8 @@ Notizen ist nicht eigens begrenzt.
   (`theme_color` = Leistenfarbe des hellen Designs `#eeeff3`,
   `background_color` = Seitenhintergrund `#f6f6f8`), Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
-  Schnellnotiz, Teilen-Ziel (unten), `id` `/`.
+  Neu (`/?schnellnotiz=1`), Sprachnotiz (`/?schnellnotiz=1&sprache=1`,
+  [schnelleingang.md](schnelleingang.md)), Teilen-Ziel (unten), `id` `/`.
 - **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
   Chromium öffnet bei einem Link in den Scope der installierten App (aus
   Mail, Chat, Mitteilung; Desktop ab Chrome 139 „navigation capturing“)
@@ -214,21 +216,46 @@ Manifest: `share_target` → `POST /api/teilen`,
    Sitzung**, 30 Minuten gültig, höchstens 5 offene je Nutzer (ältere
    fallen weg). Aufgeräumt wird beim nächsten Teilen und im Wartungslauf
    (`maintenance.cleanup`).
+   **Fester Eingang** ([schnelleingang.md](schnelleingang.md#teilen-mit-eingang)):
+   Hat die Person einen gültigen Eingang und trägt die Anfrage
+   `Sec-Fetch-Site: none` (vom Browser selbst ausgelöst), wird gleich dort
+   gesichert und auf `/teilen/gesichert` geleitet („Öffnen“, „Woanders
+   ablegen“). Scheitert das, bleibt die Zwischenablage, und es geht mit
+   Hinweis weiter wie in Schritt 4.
 4. Weiterleitung (303) auf **`/teilen/<id>`**: zeigt Text/Link
    (Links nur http/https, nie HTML) und Dateien (Vorschaubild über
    `/api/teilen/<id>/<n>`, nur Rasterbilder, Sandbox-CSP, `no-store`).
-   Knöpfe: **An Transfer schicken** (Standard; Text als ein Eintrag, jede
+   Knöpfe: **An Transfer schicken** (Standard außer bei geteilten Adressen; Text als ein Eintrag, jede
    Datei als eigener — `createTextDrop`/`createFileDrop`), **In ein
    Projekt oder Topic** (Ziel wie bei der Schnellnotiz, zuletzt benutztes
    vorausgewählt, Cookie `db_schnellnotiz_ziel`; Text als Notiz über
    `createQuickNote`, Dateien über `createFile` in die Wurzel des Orts,
-   bei gleichem Namen `name (2).ext`), **Als Link speichern** (nur wenn
-   `shareUrl(meta)` eine Adresse findet — Feld `url`, ein Text, der nur
-   eine Adresse ist, oder ein Text mit genau einer Adresse darin — und keine Dateien geteilt wurden; Ziel und Titel aus
-   dem geteilten Titel, `shareToBookmark` über `createQuickBookmark`; ist die
-   Adresse am Ziel schon gespeichert, nichts doppelt, Weiterleitung auf den
-   vorhandenen Link mit `?hinweis=schon`, siehe [links.md](links.md)),
-   **Verwerfen**. Erst diese Server
+   bei gleichem Namen `name (2).ext`), **Verwerfen**.
+   **Geteilte Adresse → Link** (`isLinkShare`): Findet `shareUrl(meta)`
+   genau eine Adresse (Feld `url`, ein Text, der nur eine Adresse ist, oder
+   ein Text mit genau einer Adresse darin), wurden keine Dateien geteilt und
+   ist der übrige Text höchstens 500 Zeichen (`LINK_SHARE_TEXT_MAX`, Titel
+   bzw. Begleitsatz der teilenden App), steht oben **Als Link speichern**
+   (Hauptknopf; Transfer wird dann zum Nebenknopf) mit Ziel, leerem
+   Titelfeld und dem Vorschlag darunter („Leer lassen für „…““,
+   `shareLinkTitleSuggestion`, [links.md](links.md#titelwahl)); daneben
+   **Als Notiz ablegen** (`as=notiz`). Der Abschnitt „In ein Projekt oder
+   Topic“ entfällt dann — eine geteilte Adresse landet nicht mehr als
+   Notiz, die nur aus der Adresse besteht. Bei längerem Text bleibt die
+   Notiz Standard, **Nur die Adresse als Link speichern** (`as=link`) geht
+   trotzdem. Beide Formulare laufen über `shareToPlaceAction` →
+   `shareToPlace` (entscheidet ohne `as` selbst) → `shareToBookmark` über
+   `createQuickBookmark` (der geteilte Titel nur als Kandidat
+   `sharedTitle`, der Text ohne Adresse als Beschreibung). Danach auf den
+   Link mit `?hinweis=link` („Als Link gespeichert“) bzw., wenn die Adresse
+   am Ziel schon gespeichert ist (nichts doppelt), mit `?hinweis=schon`.
+
+   Was Android beim Teilen typischerweise mitschickt (Felder `title`,
+   `text`, `url`): Browser `title` = Seitentitel, die Adresse meist in
+   `text`; Apps wie Reddit, TikTok, YouTube die Adresse (mit
+   Tracking-Parametern) in `text`, dazu als `title` oft nur den App-Namen
+   oder nichts, manchmal einen Begleitsatz vor der Adresse. Deshalb zählt
+   der geteilte Titel nur als einer von mehreren Kandidaten. Erst diese Server
    Actions speichern; danach ist die Zwischenablage leer. Teilweise
    Fehler (z. B. Kontingent) werden vermerkt — ein zweiter Versuch legt
    nichts doppelt an.
@@ -238,7 +265,10 @@ aus einem eigenen Formular; Origin-Prüfung und Server-Action-Schutz greifen
 dort nicht. Ein fremdes Formular könnte denselben POST senden. Darum:
 - Der POST speichert **nichts Dauerhaftes** und löst keine Aktion aus.
   Gespeichert wird erst über eine Server Action auf der eigenen Seite
-  (Herkunftsprüfung von Next.js, Sitzung).
+  (Herkunftsprüfung von Next.js, Sitzung). Einzige Ausnahme: fester
+  Eingang **und** `Sec-Fetch-Site: none`/`same-origin` — ein fremdes
+  Formular trägt `cross-site`/`same-site` und bekommt weiter die
+  Bestätigungsseite ([schnelleingang.md](schnelleingang.md#teilen-mit-eingang)).
 - Die Zwischenablage ist an **Nutzer und Sitzung** gebunden; fremde,
   abgelaufene oder schon übernommene Kennungen sehen gleich aus
   („nicht mehr vorhanden“).
@@ -274,6 +304,7 @@ Sitzung lesbar.
 `tests/misc/share.test.ts` (multipart-Leser über Stückgrenzen, Grenzen,
 kaputte Formulare, Dateinamen; Zwischenablage: Bindung an Nutzer und
 Sitzung, Ablauf, Höchstzahl, Aufräumen; Text ohne Doppelungen),
+`e2e/schnelleingang.spec.ts` (Teilen direkt in den Eingang und Rückfall),
 `tests/misc/pwa.test.ts` (Manifest; Worker in einer nachgebildeten
 Worker-Umgebung: Navigation nie gespeichert, offline Offline-Seite,
 `/api`, `/git`, Range, POST unberührt), `e2e/mobil.spec.ts` (Pixel-Profil
@@ -284,7 +315,9 @@ Offline-Seite, nach dem Abmelden nur statische Dateien im Cache;
 Teilen-Ziel ohne Sitzung speichert nichts, mit Sitzung erst nach
 Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
 Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
-Kopf-Suchfeld, Text auf dem ersten Bildschirm, Menü „Mehr“ im Fenster).
+Kopf-Suchfeld, Text in der oberen Bildschirmhälfte ohne Rollen-Etikett,
+Stand und „Versionen“ im Kopf, diese stattdessen unter „Mehr“, Menü „Mehr“
+im Fenster).
 
 `e2e/bilder-app.spec.ts`: Manifest mit `launch_handler`; Einstellungen →
 App (Anleitung, nachgebildetes `beforeinstallprompt`, nachgebildetes

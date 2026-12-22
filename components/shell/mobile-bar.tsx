@@ -102,7 +102,7 @@ export function MobileBar({ projects, items }: { projects: SidebarProject[]; ite
             </nav>
           )}
           {/* Nur geöffnet im DOM: Sonst stünde jeder Eintrag doppelt (Leiste und Schublade). */}
-          {open && <ProjectTree projects={projects} current={current} projectNew={projectNew} topicNew={topicNew} idPrefix="schublade" />}
+          {open && <ProjectTree projects={projects} current={current} projectNew={projectNew} topicNew={topicNew} idPrefix="schublade" rowActions={false} />}
         </div>
       </dialog>
     </header>

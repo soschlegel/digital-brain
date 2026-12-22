@@ -3,16 +3,24 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { setHiddenAction, setPinAction } from "@/app/(app)/navigation-actions";
+import { setPinAction } from "@/app/(app)/navigation-actions";
 import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
 import type { SidebarProject } from "@/lib/navigation/service";
 
+import { toggleProjectHidden } from "./hide-button";
 import { ChevronIcon, EyeOffIcon, LockIcon, PinIcon, PlusIcon } from "./icons";
 import type { Place } from "./places";
 import { ProjectTile } from "./project-color";
 
 const ROW = "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
 const TOUCH = "max-sm:min-h-11";
+/**
+ * Nadel und Auge erst beim Überfahren bzw. Fokus — und zwar ohne Breite statt
+ * nur unsichtbar: Unsichtbar hielten sie 4 rem frei, und lange Projektnamen
+ * wurden trotz Platz gekürzt („Haus & Gar…“).
+ */
+const HOVER_ONLY =
+  "sm:w-0 sm:overflow-hidden sm:opacity-0 sm:group-hover:w-8 sm:group-hover:opacity-100 sm:group-focus-within:w-8 sm:group-focus-within:opacity-100";
 
 /** Kleiner Punkt „Neues seit deinem letzten Besuch“ — sichtbar als Punkt, für Screenreader als Text. */
 export function NewDot() {
@@ -42,7 +50,7 @@ function PinButton({ project, nameId }: { project: SidebarProject; nameId: strin
       aria-pressed={project.pinned}
       disabled={pending}
       onClick={() => start(async () => void (await setPinAction(project.id, !project.pinned)))}
-      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 aria-pressed:text-accent-700 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink aria-pressed:text-accent-700 ${HOVER_ONLY} ${TOUCH}`}
       data-testid="pin-toggle"
     >
       <PinIcon />
@@ -51,9 +59,9 @@ function PinButton({ project, nameId }: { project: SidebarProject; nameId: strin
 }
 
 /**
- * Ausblenden bzw. Einblenden (nur für mich). Wie die Nadel: Desktop beim
- * Überfahren/Fokus, Handy immer; der Projektname hängt per
- * `aria-describedby` am Knopf.
+ * Ausblenden bzw. Einblenden (nur für mich). Wie die Nadel beim
+ * Überfahren/Fokus; der Projektname hängt per `aria-describedby` am Knopf.
+ * Nach dem Ausblenden kommt eine Meldung mit „Rückgängig“.
  */
 function HideToggle({ project, nameId }: { project: SidebarProject; nameId: string }) {
   const [pending, start] = useTransition();
@@ -65,8 +73,8 @@ function HideToggle({ project, nameId }: { project: SidebarProject; nameId: stri
       aria-label={label}
       aria-describedby={nameId}
       disabled={pending}
-      onClick={() => start(async () => void (await setHiddenAction(project.id, !project.hidden)))}
-      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      onClick={() => start(() => toggleProjectHidden(project, !project.hidden))}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink ${HOVER_ONLY} ${TOUCH}`}
       data-testid="hide-toggle"
     >
       <EyeOffIcon />
@@ -78,6 +86,10 @@ function HideToggle({ project, nameId }: { project: SidebarProject; nameId: stri
  * Projektbaum der Seitenleiste und der Schublade am Handy: Projekte mit
  * Farbkachel, aufklappbar zu ihren (sichtbaren) Topics, Punkt bei Neuem,
  * Anheften. Das aktuelle Projekt ist anfangs aufgeklappt.
+ *
+ * `rowActions={false}` (Schublade): ohne Auge und Nadel am Eintrag. Am Handy
+ * standen sie dauerhaft direkt neben dem Pfeil zum Aufklappen — ein Fehltipp
+ * blendete das Projekt aus. Beides gibt es im Projektkopf.
  */
 export function ProjectTree({
   projects,
@@ -85,12 +97,14 @@ export function ProjectTree({
   projectNew,
   topicNew,
   idPrefix,
+  rowActions = true,
 }: {
   projects: SidebarProject[];
   current: Place | null;
   projectNew: (p: SidebarProject) => boolean;
   topicNew: (t: { id: string; hasNew: boolean }) => boolean;
   idPrefix: string;
+  rowActions?: boolean;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const pinned = projects.filter((p) => p.pinned);
@@ -114,7 +128,7 @@ export function ProjectTree({
                   {p.archived && <ArchivedBadge compact />}
                   {projectNew(p) && <NewDot />}
                 </Link>
-                <PinButton project={p} nameId={`${idPrefix}-pin-name-${p.id}`} />
+                {rowActions && <PinButton project={p} nameId={`${idPrefix}-pin-name-${p.id}`} />}
               </li>
             ))}
           </ul>
@@ -150,8 +164,8 @@ export function ProjectTree({
                     )}
                     {projectNew(p) && <NewDot />}
                   </Link>
-                  <HideToggle project={p} nameId={`${idPrefix}-name-${p.id}`} />
-                  <PinButton project={p} nameId={`${idPrefix}-name-${p.id}`} />
+                  {rowActions && <HideToggle project={p} nameId={`${idPrefix}-name-${p.id}`} />}
+                  {rowActions && <PinButton project={p} nameId={`${idPrefix}-name-${p.id}`} />}
                   {p.topics.length > 0 && (
                     <button
                       type="button"

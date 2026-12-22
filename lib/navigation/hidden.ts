@@ -8,8 +8,11 @@
  * Schnellwechsler. Ausblenden löst eine Anheftung (beides zugleich ergibt
  * keinen Sinn).
  */
+import { cache } from "react";
+
 import { requireProjectView, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { archivedProjectIds } from "@/lib/projects/archive";
 
 /** Ausblenden bzw. wieder einblenden — nur sichtbare Projekte (sonst „nicht gefunden“), kein Audit. */
 export async function setProjectHidden(actor: Actor, projectId: string, hidden: boolean): Promise<void> {
@@ -41,10 +44,15 @@ export async function isProjectHidden(actor: Actor, projectId: string): Promise<
  * Zähler der Navigation und die Erinnerungen.
  */
 export async function quietProjectIds(userId: string): Promise<Set<string>> {
-  const [hidden, archived] = await Promise.all([
-    hiddenProjectIds(userId),
-    prisma.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true } }),
-  ]);
-  for (const p of archived) hidden.add(p.id);
+  const [hidden, archived] = await Promise.all([hiddenProjectIds(userId), archivedProjectIds()]);
+  for (const id of archived) hidden.add(id);
   return hidden;
 }
+
+/**
+ * Wie `quietProjectIds`, aber je Seitendarstellung nur einmal geladen (React
+ * `cache`; Layout-Zähler, „Heute“ und Aufgabenliste der Übersicht fragen es
+ * sonst dreimal ab). Außerhalb einer Darstellung (Actions, Worker) ohne
+ * Wirkung. Nur lesen, nicht verändern.
+ */
+export const quietProjectIdsOfRender = cache(async (userId: string): Promise<readonly string[]> => [...(await quietProjectIds(userId))]);

@@ -6,6 +6,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { atLeast } from "@/lib/access";
+import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 
 import type { PlaceProject, ToolContext } from "../context";
 
@@ -36,6 +37,34 @@ export async function listPlaces(ctx: ToolContext, projectRef: string, topicRef?
   if (atLeast(project.role, "VIEWER")) out.push({ projectId: project.id, topicId: null, label: project.name });
   for (const t of project.topics) out.push({ projectId: project.id, topicId: t.id, label: `${project.name} › ${t.name}` });
   return { project, places: out };
+}
+
+/**
+ * Gemeinsamer Rahmen von `list_notes`, `list_diagrams`, `list_files` und
+ * `list_links`: Orte wie `listPlaces`, dann EINE Abfrage über alle Orte im
+ * Dienst (`fetch`, Sortierung und Ausschnitt in der Datenbank). Liefert die
+ * Seite im selben Format wie `page()` und an jeder Zeile das Etikett ihres
+ * Orts; `result` ist die ganze Antwort des Dienstes (Zusatzangaben).
+ */
+export async function listAtPlaces<R extends PlacesPage<{ topicId: string | null }>>(
+  ctx: ToolContext,
+  a: { project: string; topic?: string; offset?: number; limit?: number },
+  defaultLimit: number,
+  fetch: (q: ListPlaces) => Promise<R>,
+): Promise<{ items: Array<R["items"][number] & { place: string }>; total: number; offset: number; hasMore: boolean; labels: Map<string | null, string>; result: R }> {
+  const { project, places } = await listPlaces(ctx, a.project, a.topic);
+  const offset = Math.max(0, a.offset ?? 0);
+  const limit = a.limit ?? defaultLimit;
+  const labels = new Map(places.map((p) => [p.topicId, p.label]));
+  const result = await fetch({ projectId: project.id, topicIds: places.map((p) => p.topicId), skip: offset, take: limit });
+  return {
+    items: result.items.map((r) => ({ ...r, place: labels.get(r.topicId) ?? "?" })),
+    total: result.total,
+    offset,
+    hasMore: offset + limit < result.total,
+    labels,
+    result,
+  };
 }
 
 /** Zielort für Anlegen: Projekt (direkt) oder Topic. */

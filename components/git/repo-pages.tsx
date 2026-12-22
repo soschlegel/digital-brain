@@ -34,6 +34,7 @@ import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { formatBytes } from "@/lib/format-bytes";
 import { getAbapObject, getAbapOverview, getRepoContentSummary, isAbapRepo, type AbapOverviewPackage } from "@/lib/git/abap/service";
 import { folderLogicLabel, packageAnchor } from "@/lib/git/abap/packages";
 import {
@@ -142,12 +143,6 @@ function KindBadge({ kind }: { kind: RepoSummary["kind"] }) {
 
 function shortOid(oid: string) {
   return oid.slice(0, 8);
-}
-
-function formatSize(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 function Crumbs({ ctx, repo, refName, path, fileLast }: { ctx: ContentCtx; repo: RepoDetail; refName: string | null; path: string; fileLast?: boolean }) {
@@ -438,7 +433,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
                   {r.name}
                 </Link>
                 <KindBadge kind={r.kind} />
-                <IndexBadge status={statuses.get(r.id)!} />
+                <IndexBadge status={statuses.get(r.id)!} quiet />
                 <span className="text-xs text-muted">
                   {r.kind === "HOSTED"
                     ? `letzter Push ${formatDateTime(r.lastPushedAt)}`
@@ -604,7 +599,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
                 ) : (
                   <span className="min-w-0 flex-1 truncate text-muted">{e.name}</span>
                 )}
-                {e.size !== null && <span className="text-xs text-muted">{formatSize(e.size)}</span>}
+                {e.size !== null && <span className="text-xs text-muted">{formatBytes(e.size)}</span>}
               </li>
             ))}
           </ul>
@@ -677,7 +672,7 @@ export async function RepoFilePage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Crumbs ctx={ctx} repo={repo} refName={refParam} path={path} fileLast />
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-          <span data-testid="file-size">{formatSize(file.size)}</span>
+          <span data-testid="file-size">{formatBytes(file.size)}</span>
           {isMarkdown && (
             <Link href={`${repoFileHref(ctx.place, repo.slug, refParam, path)}${showSource ? "" : `${refParam ? "&" : "?"}ansicht=quelltext`}`} className="link">
               {showSource ? "Darstellung" : "Quelltext"}
@@ -701,7 +696,7 @@ export async function RepoFilePage({
         </p>
       ) : (
         <>
-          {file.truncated && <p className="text-sm text-muted">Datei ist groß — gezeigt wird nur der Anfang ({formatSize(file.text?.length ?? 0)}).</p>}
+          {file.truncated && <p className="text-sm text-muted">Datei ist groß — gezeigt wird nur der Anfang ({formatBytes(file.text?.length ?? 0)}).</p>}
           {showSource ? (
             <CodeView text={file.text ?? ""} fileName={name} highlight={range} />
           ) : (

@@ -46,7 +46,7 @@ function relativeTargets(fromPath: string, markdown: string): string[] {
 
 async function uploadFile(page: Page, placeUrl: string, name: string, buffer: Buffer, mimeType: string): Promise<string> {
   await page.goto(`${placeUrl}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name, mimeType, buffer });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name, mimeType, buffer });
   await page.getByTestId(`file-row-${name}`).getByRole("link").click();
   await expect(page).toHaveURL(/\/dateien\/[^/?]+$/);
   return new URL(page.url()).pathname.split("/").pop()!;

@@ -67,7 +67,7 @@ eines Orts, Notizen (Liste, Neue Notiz, Bearbeiten →
 Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
-Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (MFA), Verwaltung (Administration, Benutzerverwaltung,
+Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (Zwei-Faktor), Verwaltung (Administration, Benutzerverwaltung,
 Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Freigaben (`/freigaben`) und Liste auf der Mitglieder-Seite → „Freigaben verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“). Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
@@ -127,14 +127,24 @@ Profil ganz (`projekt-einstellungen`) und Export und Sicherung
 (`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
 (`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
 Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
-`-liste`, `-notiz`). Dazu (Paket C) Projektsymbole für sechs Projekte,
+`-liste`, `-notiz`), das Feld „+ Eintrag“ unter der Aufgabenliste
+(`mobil-eintrag`, getippt, nicht hinzugefügt) und „Neu“ mit dem Umschalter
+auf „Aufgabe“ (`mobil-neu-aufgabe`). Dazu (Paket C) Projektsymbole für sechs Projekte,
 die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
 (`seitenleiste-symbole`), der Schnellwechsler mit „garten“
 (`schnellwechsler`), Einstellungen → Navigation hell und dunkel
 (`einstellungen-navigation`, `-dunkel`), Darstellung
 (`einstellungen-darstellung`) und am Handy die Liste der Einstellungen
 (`mobil-einstellungen`), außerdem den ABAP-Paketbaum (`abap-paketbaum`, ein
-erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Vor jedem Bild
+erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Dazu Stichworte
+an Notizen, Links und der PDF (`notiz-stichworte` mit geöffnetem „+ Stichwort“,
+am Handy die Seite des Stichworts „Wartung“ als `mobil-stichwort`), die Notiz
+„Gartenhaus winterfest“ als Checkliste (`notiz-checkliste`; deshalb zeigt
+`aufgaben` die Zeile „… aus Checklisten ausgeblendet“) und ganz am Ende der
+Schnelleingang: Topic „Braindump“ als fester Eingang
+(`einstellungen-schnelleingang`) und die Schnelleingabe am Handy
+(`mobil-schnelleingang`). Am Ende, weil ein fester Eingang die übrigen Bilder
+der Schnelleingabe verändern würde. Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse

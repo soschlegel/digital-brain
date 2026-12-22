@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useFullscreen } from "@/components/fullscreen";
-
-import { formatSize } from "./upload-client";
+import { formatBytes } from "@/lib/format-bytes";
 
 /**
  * PDF-Betrachter der App (docs/komponenten/dateien.md) — mit pdf.js statt
@@ -418,7 +417,7 @@ export function PdfViewer({
       >
         {state.kind === "loading" && (
           <p className="p-4 text-sm text-muted" role="status">
-            Lädt PDF …{state.total > 0 ? ` ${state.loaded > 0 ? `${Math.min(100, Math.round((state.loaded / state.total) * 100))} % von ` : ""}${formatSize(state.total)}` : ""}
+            Lädt PDF …{state.total > 0 ? ` ${state.loaded > 0 ? `${Math.min(100, Math.round((state.loaded / state.total) * 100))} % von ` : ""}${formatBytes(state.total)}` : ""}
           </p>
         )}
         {state.kind === "error" && (

@@ -470,20 +470,6 @@ export async function getInboxMessage(actor: Actor, ref: string, deps: MailDeps 
   return { ...base, messageKey, imported, tooLarge: false, message };
 }
 
-/** Für die Übernahme: die Mail samt Inhalten der Anhänge (nur im Speicher, nur für diesen Aufruf). */
-export async function getInboxMessageWithContent(
-  actor: Actor,
-  ref: string,
-  deps: MailDeps = {},
-): Promise<{ acc: LoadedAccount; message: ParsedMailWithContent; messageKey: string; size: number }> {
-  const acc = await accountOfRef(actor, ref);
-  const got = await fetchSource(actor, acc, ref, deps);
-  if (!got.source) throw new MailError("too_large", `Die Mail ist zu groß zum Übernehmen (höchstens ${Math.round(MAIL_MAX_BYTES / 1024 / 1024)} MB).`);
-  const message = await parseMailSource(got.source, { withContent: true });
-  const messageKey = messageKeyOf(message.messageId, { folder: got.folder, uidValidity: got.uidValidity, uid: got.uid });
-  return { acc, message, messageKey, size: got.size };
-}
-
 // ---------------------------------------------------------------------------
 // Verlauf: mehrere Mails EINES Postfachs (Kennung aus lib/mail/thread.ts)
 // ---------------------------------------------------------------------------

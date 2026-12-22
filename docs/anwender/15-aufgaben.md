@@ -1,6 +1,6 @@
 # Aufgaben
 
-Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufen` ist eine Aufgabe. Die App sammelt sie für dich im Reiter **Aufgaben**, auf der Seite **Aufgaben** in der Seitenleiste und auf der Übersicht. Die Notiz bleibt dabei das Original: Hakst du eine Aufgabe ab, ändert sich genau diese Zeile in der Notiz.
+Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufen` ist eine Aufgabe. Schneller geht es mit **Neu** und dem Umschalter **Aufgabe** oder mit **+ Aufgabe** auf der Seite **Aufgaben**. Die App sammelt alle Aufgaben für dich im Reiter **Aufgaben**, auf der Seite **Aufgaben** und auf der Übersicht. Die Notiz bleibt dabei das Original: Hakst du eine Aufgabe ab, ändert sich genau diese Zeile in der Notiz.
 
 ## Eine Aufgabe schreiben
 
@@ -18,13 +18,17 @@ Im Editor hilft der Knopf **Aufgabenliste** in der Werkzeugleiste. `- [x]` heiß
 
 Steht in der Zeile eine Zeitangabe, wird sie zur **Fälligkeit**: zum Beispiel „morgen“, „bis Freitag“, „am 12.3.“, „12. März“, „in 3 Tagen“, „nächste Woche“ oder „Ende des Monats“, gern auch mit Uhrzeit („Freitag 15 Uhr“).
 
+In den Aufgabenlisten steht die Fälligkeit als Datum neben der Aufgabe, zum Beispiel **Mi, 23.12.**. Das erkannte Zeitwort lässt die Liste im Text weg: Aus „Schornsteinfeger anrufen morgen“ wird dort „Schornsteinfeger anrufen“, sonst stünde am nächsten Tag noch „morgen“ da. In der Notiz selbst bleibt deine Zeile, wie du sie geschrieben hast.
+
 Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Ein „morgen“ von vorgestern ist also gestern gewesen, und die Aufgabe steht dann unter **Überfällig**. Die App erkennt nur eindeutige Angaben. „Morgens“, „Guten Morgen“ oder Vergangenes wie „letzten Montag“ werden nicht zur Fälligkeit. „Um 3 Uhr“ ohne „nachmittags“ ist mehrdeutig, dann gilt nur der Tag.
+
+Ein Datum ohne Jahr wie „am 12.3.“ meint den nächsten 12. März. Lag der Tag beim Schreiben aber höchstens ein Vierteljahr (90 Tage) zurück, ist er vorbei: „Rechnung vom 20.12.“, am 22.12. geschrieben, bekommt keine Fälligkeit, statt im nächsten Dezember fällig zu werden. Auch nach „Stand“, „geklärt“, „erledigt“ oder „abgeschlossen“ wird ein Datum nicht zur Fälligkeit („erledigt am 3.1.“), mit „bis“ davor schon („erledigt bis Freitag“). Willst du wirklich den Tag im nächsten Jahr, schreib das Jahr dazu: „am 20.12.2027“.
 
 ### Zuständig: @Name
 
 Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Wer zuständig ist, kann sich erinnern lassen (siehe [Erinnerungen](17-erinnerungen.md)).
 
-Damit du nicht raten musst, hilft der Notiz-Editor: Tippst du `@`, erscheint eine Liste mit den Personen dieses Projekts oder Topics. Tipp weiter, um sie einzugrenzen, zum Beispiel `@Be`. Wähl die Person mit den Pfeiltasten und der Eingabetaste oder tipp sie an. Der Editor setzt dann genau den Namen ein, den die App eindeutig zuordnen kann. Esc schließt die Liste. Im Feld **Neue Aufgabe** gibt es die Liste nicht, dort schreibst du den Namen selbst.
+Damit du nicht raten musst, hilft der Notiz-Editor: Tippst du `@`, erscheint eine Liste mit den Personen dieses Projekts oder Topics. Tipp weiter, um sie einzugrenzen, zum Beispiel `@Be`. Wähl die Person mit den Pfeiltasten und der Eingabetaste oder tipp sie an. Der Editor setzt dann genau den Namen ein, den die App eindeutig zuordnen kann. Esc schließt die Liste. Im Feld **Neue Aufgabe** und in der Schnellnotiz gibt es die Liste nicht, dort schreibst du den Namen selbst.
 
 ## Der Reiter Aufgaben
 
@@ -37,13 +41,15 @@ Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig
 
 Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
 
-![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit](../../public/hilfe-bilder/aufgaben.png)
+![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit, darüber die Zeile „8 Einträge aus Checklisten ausgeblendet“](../../public/hilfe-bilder/aufgaben.png)
 
 ## Alle Aufgaben auf einer Seite
 
-Der Punkt **Aufgaben** in der Seitenleiste (am Handy unter **Mehr** oder in der Schublade oben links) zeigt alle Aufgaben aus allen Projekten und Topics, die du sehen darfst, auf einer Seite. Von der Übersicht kommst du mit **Alle Aufgaben** hin, über den Schnellwechsler (Strg+K) mit „Aufgaben“.
+Der Punkt **Aufgaben** in der Seitenleiste (am Handy in der Leiste unten und in der Schublade oben links) zeigt alle Aufgaben aus allen Projekten und Topics, die du sehen darfst, auf einer Seite. Von der Übersicht kommst du mit **Alle Aufgaben** hin, über den Schnellwechsler (Strg+K) mit „Aufgaben“.
 
-Oben grenzt du die Liste ein:
+Mit **+ Aufgabe** oben legst du gleich hier eine Aufgabe an (siehe [Schnell eine Aufgabe anlegen](#schnell-eine-aufgabe-anlegen)).
+
+Darunter grenzt du die Liste ein. Am Handy stecken die Filter hinter dem Knopf **Filter**, damit die Liste gleich oben beginnt. Eine Zahl am Knopf zeigt, wie viele Filter gerade wirken. Auf größeren Bildschirmen stehen die Filter immer offen da.
 
 - **Offen**, **Erledigt** oder **Alle**.
 - **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
@@ -59,9 +65,31 @@ Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Z
 
 Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und daneben steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
 
+## Checklisten: Kästchen, die keine Aufgaben sind
+
+Eine Packliste, eine Einkaufsliste für den Urlaub oder ein Forschungsstand mit vielen Punkten hat Kästchen, ist aber keine Liste von Dingen, die anstehen. Damit solche Punkte die echten Aufgaben nicht verdecken, führst du die Notiz als **Checkliste**:
+
+1. Öffne die Notiz.
+2. Tipp oben auf **Mehr**.
+3. Unter **Checkliste** tippst du auf **Als Checkliste führen**.
+
+Neben dem Titel steht dann **Checkliste**. Die Kästchen bleiben in der Notiz, wie sie sind: Du hakst sie dort ab, **+ Eintrag** und **Erledigt (n)** funktionieren wie immer. Sie erscheinen aber nicht mehr im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht, unter **Heute**, in den Zählern und in den Erinnerungen. Zurück geht es an derselben Stelle mit **Wieder als Aufgaben führen**. Am Text der Notiz ändert sich dabei nichts, es entsteht keine neue Version.
+
+![Eine Notiz als Checkliste: Etikett „Checkliste“ neben dem Titel, im geöffneten Menü „Mehr“ der Knopf „Wieder als Aufgaben führen“](../../public/hilfe-bilder/notiz-checkliste.png)
+
+Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz.
+
+Stammen auf der Seite **Aufgaben** viele offene Kästchen ohne Datum aus einer Notiz, weist die App darauf hin: **Packliste oder Sammlung?** mit einem Link auf die Notiz. Umstellen musst du selbst, die App stellt nie von allein um.
+
+Umstellen darf, wer die Notiz bearbeiten darf. In archivierten Projekten geht es nicht.
+
 ## Abhaken
 
-Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
+Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Am Handy reicht es, ungefähr auf das Kästchen zu tippen; in den Aufgabenlisten hakt auch ein Tipp auf den Text der Aufgabe ab. Der Name der Notiz darunter führt dagegen in die Notiz.
+
+### Rückgängig
+
+Hakst du in einer Aufgabenliste ab, verschwindet die Aufgabe aus der Liste der offenen. Unten erscheint dann für einige Sekunden **Erledigt** mit dem Text der Aufgabe und dem Knopf **Rückgängig**. Ein Tipp darauf macht die Aufgabe wieder offen, sie steht dann wieder in der Liste. Ist die Meldung schon weg, findest du die Aufgabe unter **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt**) und nimmst das Häkchen dort weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
 
 Jedes Abhaken ist eine Änderung der Notiz. Hakst du mehrere Aufgaben kurz nacheinander ab, fasst die App das zu einer Version zusammen, wie beim automatischen Speichern (siehe [Versionen](05-notizen.md#versionen)). Hat jemand die Zeile inzwischen geändert oder gelöscht, hakt die App nichts ab und sagt dir das. Lade die Seite dann neu.
 
@@ -79,6 +107,28 @@ In der gelesenen Notiz stehen abgehakte Aufgaben nicht zwischen den offenen. Sie
 Das betrifft nur die Anzeige. Im Text der Notiz, im Editor und in Versionen bleibt jede Zeile, wo du sie geschrieben hast.
 
 ## Schnell eine Aufgabe anlegen
+
+Es gibt vier Wege. Fälligkeit und @Name in der Zeile wirken überall gleich.
+
+### Mit + Eintrag in der Notiz
+
+Unter jeder Aufgabenliste einer Notiz steht ein Feld **+ Eintrag** (über **Erledigt**, falls es das gibt). Tipp hinein, schreib den Eintrag und drück die Eingabetaste oder **Hinzufügen**. Die App hängt `- [ ] …` ans Ende genau dieser Liste an, mit demselben Listenzeichen. Das Feld bleibt offen, also kannst du wie auf einem Einkaufszettel gleich den nächsten Eintrag tippen. Bei Listen mit Unterpunkten kommt der neue Eintrag auf die oberste Ebene, unter den letzten Punkt samt seinen Unterpunkten.
+
+![Am Handy unter der Aufgabenliste einer Notiz: das Feld „+ Eintrag“ mit getipptem Text und dem Knopf „Hinzufügen“, darunter „Erledigt (2)“](../../public/hilfe-bilder/mobil-eintrag.png)
+
+Das Feld gibt es nur, wo du die Notiz bearbeiten darfst, und nur unter Listen mit Kästchen, nicht unter gewöhnlichen Aufzählungen. In archivierten Projekten, in alten Versionen und auf öffentlich geteilten Seiten fehlt es. Hat jemand die Liste inzwischen geändert, sodass die App sie nicht mehr eindeutig findet, trägt sie nichts ein und sagt dir das. Dein Text bleibt dann im Feld; lade die Seite neu und füge ihn noch einmal hinzu.
+
+### Mit Neu
+
+Tipp am Handy unten auf **Neu** (am Computer steht die Schnellnotiz auf der Übersicht). Oben stellst du von **Notiz** auf **Aufgabe** um. Schreib die Aufgabe in die eine Zeile, zum Beispiel „Schornsteinfeger anrufen morgen“, wähl bei **Ablegen in** den Ort und drück auf **Aufgabe anlegen** (oder die Eingabetaste). Die Aufgabe landet in der Notiz „Aufgaben“ dieses Ortes; gibt es sie noch nicht, legt die App sie an. Die App merkt sich, ob du zuletzt eine Notiz oder eine Aufgabe angelegt hast, und auch den Ort.
+
+![Die Schnelleingabe am Handy nach „Neu“, umgestellt auf „Aufgabe“, mit einer Zeile Text, dem Ort und dem Knopf „Aufgabe anlegen“](../../public/hilfe-bilder/mobil-neu-aufgabe.png)
+
+### Auf der Seite Aufgaben
+
+Oben auf der Seite **Aufgaben** steht **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** und die Wahl des **Orts** auf. Hast du die Liste auf ein Projekt oder Topic eingegrenzt, ist dieses schon gewählt, sonst der zuletzt benutzte Ort. Auch hier kommt die Aufgabe in die Notiz „Aufgaben“ des Ortes.
+
+### Im Reiter Aufgaben
 
 Oben im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
 
@@ -98,6 +148,11 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit d
 - **„Meine Zeile erscheint nicht als Aufgabe.“** Sie muss genau mit `- [ ] ` beginnen: Bindestrich, Leerzeichen, eckige Klammern mit Leerzeichen dazwischen, Leerzeichen. Zeilen in Codeblöcken zählen nicht.
 - **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
+- **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: **Erledigte zeigen** und das Häkchen dort wegnehmen.
+- **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**). In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
+- **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).
+- **„Eine Aufgabe fehlt in der Liste.“** Steht sie in einer Notiz mit dem Etikett **Checkliste**? Dann ist sie ausgeblendet. **Einblenden** zeigt sie.
+- **„Ein Datum von neulich wurde nicht erkannt.“** Absicht: Ein Datum ohne Jahr, das beim Schreiben höchstens 90 Tage zurücklag, gilt als vergangen. Schreib das Jahr dazu, wenn du das nächste Jahr meinst.
 - **„Auf der Seite Aufgaben fehlt ein Projekt.“** Ausgeblendete und archivierte Projekte stehen dort erst nach **Einbeziehen** oder wenn du das Projekt bei **Projekt** wählst.

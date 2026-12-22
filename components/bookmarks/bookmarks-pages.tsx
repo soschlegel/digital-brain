@@ -13,10 +13,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
-import { createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
+import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
@@ -27,15 +28,18 @@ import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
+import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks } from "@/lib/bookmarks/service";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
+import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
@@ -70,10 +74,16 @@ function ExternalLink({ url, className, children }: { url: string; className?: s
 export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query?: string }) {
   const q = (query ?? "").trim().slice(0, 200);
   const items = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
-  const statuses = await getIndexStatuses(
-    "BOOKMARK",
-    items.map((b) => b.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+    tagsOfSources(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
   return (
@@ -124,12 +134,14 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                     {host}
                   </span>
                 </div>
-                {b.description && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
+                {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
+                {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
+                <TagChips tags={tags.get(b.id) ?? []} compact max={4} />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>
                     {b.version === 1 ? "gespeichert" : "geändert"} {formatDateTime(b.updatedAt)} von {who(b.version === 1 ? b.createdBy : b.updatedBy)}
                   </span>
-                  <IndexBadge status={statuses.get(b.id)!} />
+                  <IndexBadge status={statuses.get(b.id)!} quiet />
                   <FetchBadge state={b.fetchState} />
                   <Link href={bookmarkHref(ctx.place, b.id)} className="link inline-flex min-h-11 items-center sm:min-h-0" aria-label={`Details zu ${b.title}`}>
                     Details
@@ -149,21 +161,29 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
 /** Feste Hinweise per `?hinweis=` (nie freier Text aus der Adresse). */
 export function bookmarkNotice(value: string | string[] | undefined): string | undefined {
   if (value === "schon") return "Diese Adresse war hier schon gespeichert — das ist der vorhandene Link.";
+  if (value === "link") return "Als Link gespeichert. Den Titel kannst du unten unter „Bearbeiten“ ändern.";
   return undefined;
 }
 
 export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCtx; bookmarkId: string; notice?: string }) {
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
-  const [statuses, fetchEnabled] = await Promise.all([getIndexStatuses("BOOKMARK", [b.id]), isBookmarkFetchEnabled()]);
+  // Alles Weitere hängt nur am Link: gleichzeitig laden statt nacheinander.
+  const [statuses, fetchEnabled, moveChoices, share] = await Promise.all([
+    getIndexStatuses("BOOKMARK", [b.id]),
+    isBookmarkFetchEnabled(),
+    b.canEdit ? ctx.moveChoices() : [],
+    publicShareHeader(ctx.actor, "BOOKMARK", b.id, b.canEdit),
+  ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
-  const moveChoices = b.canEdit ? await ctx.moveChoices() : [];
-  const shareBadge = await publicShareBadge(ctx.actor, "BOOKMARK", b.id);
-  const openShares = b.canEdit && shareBadge ? await countOpenPublicShares("BOOKMARK", b.id) : 0;
-  const shareOffHint = !shareBadge && b.canEdit && (await showPublicSharingOffHint(ctx.actor));
+  // Nur für automatische oder nichtssagende Titel; ein eigener Titel bekommt keinen Vorschlag.
+  const titleSuggestion = b.canEdit ? suggestedBookmarkTitle(b) : null;
+  const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
+  const savedLine = `gespeichert ${formatDateTime(b.createdAt)} von ${who(b.createdBy)}${b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}`;
   return (
-    <article className="flex min-w-0 flex-col gap-4">
+    // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf (steht unter „Mehr“).
+    <article className="flex min-w-0 flex-col gap-4" data-compact-head>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={listHref} className="link text-sm">
@@ -171,7 +191,18 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           </Link>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <IndexHint status={status} />
-            <ContentMoreMenu status={status} sourceType="BOOKMARK" sourceId={b.id} canEdit={b.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="BOOKMARK"
+              sourceId={b.id}
+              canEdit={b.canEdit}
+              details={
+                <>
+                  <RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />
+                  <p>{savedLine}</p>
+                </>
+              }
+            >
               {b.canEdit && hasMoveTarget(moveChoices, b) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -202,9 +233,23 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
           {b.title}
         </h2>
-        <p className="text-xs text-muted" data-testid="bookmark-meta">
-          gespeichert {formatDateTime(b.createdAt)} von {who(b.createdBy)}
-          {b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}
+        {titleSuggestion && (
+          <div className="mt-1 text-sm" data-testid="bookmark-title-suggestion">
+            <ActionForm
+              action={applySuggestedTitleAction.bind(null, b.id, b.version)}
+              submitLabel="Übernehmen"
+              submitClassName="btn"
+              resetOnSuccess={false}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+            >
+              <span className="min-w-0 break-words text-muted">
+                Titelvorschlag: <span className="text-ink">„{titleSuggestion}“</span>
+              </span>
+            </ActionForm>
+          </div>
+        )}
+        <p className="text-xs text-muted max-sm:hidden" data-testid="bookmark-meta">
+          {savedLine}
         </p>
         <div className="mt-1 empty:hidden">
           <PublicShareBadge badge={shareBadge} kind="BOOKMARK" id={b.id} />
@@ -227,13 +272,19 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         <p className="break-all font-mono text-xs text-muted" data-testid="bookmark-url">
           {b.url}
         </p>
+        {/* Wiederholt die Beschreibung nur den Titel, steht sie nicht noch einmal da (im Bearbeiten-Formular schon). */}
         {b.description ? (
-          <p className="whitespace-pre-line break-words text-sm" data-testid="bookmark-description">
-            {b.description}
-          </p>
+          descriptionRepeatsTitle(b.description, b.title) ? null : (
+            <p className="whitespace-pre-line break-words text-sm" data-testid="bookmark-description">
+              {b.description}
+            </p>
+          )
         ) : (
           <p className="muted">Keine Beschreibung.</p>
         )}
+      </div>
+      <div className="empty:hidden" data-testid="bookmark-tags">
+        <SourceTags type="BOOKMARK" id={b.id} canEdit={b.canEdit} />
       </div>
       <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
@@ -266,7 +317,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
             </div>
             <div>
               <label htmlFor="edit-bookmark-title" className="label">
-                Titel <span className="font-normal text-muted">(leer = aus der Adresse)</span>
+                Titel <span className="font-normal text-muted">(leer = automatisch{b.titleAuto ? "; jetzt automatisch vergeben" : ""})</span>
               </label>
               <input id="edit-bookmark-title" name="title" className="input" maxLength={BOOKMARK_TITLE_MAX} defaultValue={b.title} />
             </div>

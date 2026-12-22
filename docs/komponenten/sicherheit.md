@@ -48,8 +48,12 @@ laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
 - `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
   (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
   http-Installation im LAN aus), ohne `includeSubDomains`.
-- `Permissions-Policy`: Kamera, Mikrofon, Ort, Zahlung, USB, Seriell,
+- `Permissions-Policy`: Kamera, Ort, Zahlung, USB, Seriell,
   Bluetooth, HID, MIDI, Bewegungssensoren aus (Zwischenablage bleibt).
+  Mikrofon nur für die eigene Herkunft (`microphone=(self)`): Sprachnotizen
+  der Schnelleingabe ([schnelleingang.md](schnelleingang.md#sprachnotiz));
+  eingebettete fremde Seiten bekommen es nie, und der Browser fragt
+  trotzdem erst nach der Erlaubnis.
 - `Cross-Origin-Opener-Policy: same-origin` (Anmeldung über
   Weiterleitungen, keine Popups).
 - Weiterhin global (`next.config.mjs`): `X-Frame-Options: DENY`,

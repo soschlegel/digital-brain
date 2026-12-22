@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { atLeast, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { formatGermanDate, zonedDate } from "@/lib/dates/zone";
 import { createNote } from "@/lib/content/notes";
 import { fileKind } from "@/lib/content/mime";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -32,7 +33,7 @@ import { checkRate } from "@/lib/rate-limit";
 import { publish } from "@/lib/realtime/events";
 
 import { queueLimit } from "./config";
-import { formatClock, transcriptNoteMarkdown, type TranscriptSegment } from "./format";
+import { transcriptNoteMarkdown, type TranscriptSegment } from "./format";
 import { segmentsFromJson } from "./parse";
 import { chooseWay, setupProblem, type WayDecision, type WayEndpoint } from "./rules";
 import { localStatus, type LocalStatus } from "./settings";
@@ -323,7 +324,7 @@ export { currentTranscriptSegments } from "./segments";
 
 export function originLine(t: Pick<TranscriptInfo, "origin" | "endpointName" | "model" | "finishedAt" | "version">): string {
   const by = t.origin === "LOCAL" ? `auf diesem Server${t.model ? ` (Modell ${t.model})` : ""}` : `über ${t.endpointName ?? "einen KI-Endpunkt"}${t.model ? ` (Modell ${t.model})` : ""}`;
-  return `Automatisch transkribiert ${by}, Version ${t.version}${t.finishedAt ? `, ${t.finishedAt.toISOString().slice(0, 10)}` : ""}. Kann Fehler enthalten.`;
+  return `Automatisch transkribiert ${by}, Version ${t.version}${t.finishedAt ? `, ${formatGermanDate(zonedDate(t.finishedAt))}` : ""}. Kann Fehler enthalten.`;
 }
 
 /** Legt eine Notiz mit dem Transkript am Ort der Datei an (EDITOR dort, über createNote). */
@@ -339,9 +340,4 @@ export async function transcriptToNote(actor: Actor, fileId: string, version?: n
   });
   const note = await createNote(actor, { projectId: file.projectId, topicId: file.topicId, title: `Transkript: ${file.name}`.slice(0, 200), content });
   return { noteId: note.id, projectId: note.projectId, topicId: note.topicId };
-}
-
-/** Text für MCP: mit oder ohne Zeitmarken. */
-export function transcriptPlain(segments: readonly TranscriptSegment[], withTimes: boolean): string {
-  return withTimes ? segments.map((s) => `[${formatClock(s.start)}] ${s.text}`).join("\n") : segments.map((s) => s.text).join(" ");
 }

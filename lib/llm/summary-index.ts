@@ -54,8 +54,3 @@ export async function summaryChunkText(sourceType: ChunkSourceType, sourceId: st
 export function isSummaryHeading(heading: readonly string[] | undefined): boolean {
   return heading?.[0] === SUMMARY_HEADING;
 }
-
-export const ORIGIN_LABEL: Record<SummaryOrigin, string> = {
-  LLM: "von einem Sprachmodell",
-  RULES: "regelbasiert, ohne KI",
-};

@@ -5,12 +5,25 @@ ordnen, versionieren, herunterladen, durchsuchen.
 
 **Seiten** (Bausteine in `components/content/files-pages.tsx`)
 - `…/dateien[?ordner=a/b]` — Ordnerpfad (Brotkrumen), Unterordner, Dateien
-  mit Größe/Version/Indexstatus; „Ordner öffnen“ legt einen (zunächst
-  leeren, nur in der Adresse bestehenden) Unterordner an — er entsteht mit
-  der ersten Datei. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
-  Drop, mehrere Dateien nacheinander mit Fortschritt (XHR,
+  mit Größe/Version/Suchstatus (der Suchstatus ohne eigene Spalte unter dem
+  Namen und nur, solange er nicht fertig ist: „wird für die Suche
+  vorbereitet“, „nicht durchsuchbar“, „Fehler“ — so bleibt keine leere
+  Spalte stehen und beim Fertigwerden springt nichts); Größen überall in
+  deutscher Schreibweise aus `lib/format-bytes.ts` („1,5 KB“, „100 MB“ —
+  Server, Hochladen, Transfer und Git nutzen dieselbe Funktion);
+  „Ordner anlegen“ öffnet einen (zunächst leeren, nur in der Adresse
+  bestehenden) Unterordner — er entsteht mit der ersten Datei, das sagt der
+  leere Zustand. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
+  Drop („hierher ziehen“ nur bei Maus, `hide-on-touch`); auf Touch-Geräten
+  zusätzlich „Foto aufnehmen“ (`capture="environment"`, öffnet die
+  Kamera-App wie im Transfer; Name „Foto JJJJ-MM-TT HH-MM-SS.jpg“, weil
+  Kamerafotos sonst immer gleich heißen und der zweite am vorhandenen Namen
+  scheitert, `cameraFileName`); mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
+- Sprachnotizen der Schnelleingabe landen als Audiodatei im Ordner
+  „Sprachnotizen“ des Eingangs ([schnelleingang.md](schnelleingang.md#sprachnotiz),
+  über `PUT /api/files`).
 - `…/dateien/<id>[?version=N]` — aufgebaut wie Notiz und Link: oben
   Ordnerpfad und Knöpfe, darunter Name und Stand, dann gleich die
   Vorschau. Knöpfe: „Herunterladen“, „Neue Version“ (aufklappbares Feld,
@@ -20,7 +33,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Ort, auch in ein anderes Projekt ([projekte-topics.md](projekte-topics.md#verschieben));
   gleicher Name im Zielordner → abgelehnt; die Ablage nach SHA-256 kennt
   keinen Ort, Inhalt und Versionen bleiben unberührt —, Löschen). Wartet der Index oder ist er
-  fehlgeschlagen, steht daneben der Hinweis `IndexHint`. Darunter
+  fehlgeschlagen, steht daneben der Hinweis `IndexHint` (am Handy nur bei
+  einem Fehler). Am Handy fehlt das Rollen-Etikett im Orts-Kopf
+  (`data-compact-head`), es steht unter „Mehr“; die Zeile mit Größe,
+  Version und Typ bleibt sichtbar. Darunter
   Versionen (jede herunterladbar, mit Vorschau über „Ansehen“ →
   `?version=N`, Hinweis „Du siehst Version N“ mit Weg zurück).
 - Vorschau: Text/Markdown/Code serverseitig (erste 512 KB, Kodierung wie bei
@@ -136,7 +152,8 @@ Je Ort und Ordner ist ein Name eindeutig.
 | Funktion | Recht | Hinweis |
 |---|---|---|
 | `listFiles(actor, { projectId, topicId?, folder? })` | VIEWER | `{ files, folders }`; ohne `folder` alle Dateien des Orts |
-| `getFile(actor, fileId)` | VIEWER | inkl. `versions`, `role`, `canEdit` |
+| `getFile(actor, fileId, { version? })` | VIEWER | inkl. `versions` (neueste 200, `FILE_VERSIONS_SHOWN`), `versionsTotal`, `requestedVersion` (die angefragte Fassung, auch außerhalb der 200 — Vorschau `?version=N`, MCP `get_file`), `role`, `canEdit`. Die Dateiseite nennt es, wenn ältere Versionen fehlen |
+| `listFilesAtPlaces(actor, { projectId, topicIds, skip, take }, { folder? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_files`: Reihenfolge wie `listFiles` Ort für Ort; zählt je Ort und liest nur den Ausschnitt; Ordner je Ort aus einer Abfrage |
 | `createFile(actor, { projectId, topicId?, folder?, name, mimeType?, content, maxBytes?, auditDetails? })` | EDITOR | `content`: Buffer, Node- oder Web-Stream — oder eine Funktion, die ihn erst **nach** der Rechte- und Namensprüfung liefert (`ContentSource`; so geht der Abruf einer Adresse erst hinaus, wenn das Ziel stimmt); ein nicht gelesener Strom wird bei einer Absage geschlossen. `auditDetails`: Herkunft für den Audit-Eintrag |
 | `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes?, baseVersion?, auditDetails? })` | EDITOR | neue Version; `baseVersion` veraltet → `ConflictError` (MCP); `content` wie oben |
 | `checkNewFileTarget(actor, { projectId, topicId?, folder?, name })` / `checkReplaceTarget(actor, fileId, { baseVersion, name? })` | EDITOR | dieselben Vorabprüfungen ohne Inhalt (Upload-Tickets) |
@@ -164,6 +181,11 @@ per `PUT` hoch). Beide speichern über `createFile`/`replaceFile`. Echtzeit-Erei
 `file.updated` (neue Version, umbenannt), `file.moved` (bei Ortswechsel alter
 und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 
+**Stichworte** ([stichworte.md](stichworte.md)): Etiketten unter dem Namen,
+mit Schreibrecht „+ Stichwort“; die Liste zeigt sie unter dem Namen. Keine
+neue Version (nur Audit); `createFile` nimmt optional `tags` (MCP
+`upload_file`), Verschieben trägt sie mit, Löschen nimmt sie mit.
+
 **Erstauswertung und Texterkennung:** Auf der Detailseite stehen unter der
 Kurzfassung (regelbasiert, KI hat Vorrang) Eckdaten, Beträge, IBANs und
 erkannte Termine; gescannte PDFs und Fotos liest Tesseract
@@ -178,7 +200,7 @@ Reverse-Proxy-Limit entsprechend setzen (auch für `/api/mcp/upload/`).
 **Tests:** `tests/db/content-rag.db.test.ts` (Ablage, Versionen,
 Verweiszählung), `tests/db/mcp-binaer.db.test.ts` (Laden von Adressen,
 Upload-Tickets), `tests/rag/search-pure.test.ts` (Namen, Ordner,
-Inline-Liste, Content-Disposition), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
+Inline-Liste, Content-Disposition), `tests/content/format-bytes.test.ts` (Größen deutsch), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
 `e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung),
 `e2e/pdf.spec.ts` (Betrachter am Desktop und im Mobilprofil: Canvas-Pixel,
 Seitenzahl, Blättern/Scrollen, Zoom, Vollbild, Download, Textebene, nur

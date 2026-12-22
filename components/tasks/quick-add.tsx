@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import type { ActionState } from "@/lib/action";
 
 function Submit() {
@@ -69,6 +70,93 @@ export function TaskQuickAdd({
         </div>
         <Submit />
       </div>
+      {state.error && (
+        <p role="alert" className="text-sm text-danger">
+          {state.error}
+        </p>
+      )}
+      {state.ok && state.message && (
+        <p role="status" className="text-sm text-muted" data-testid="task-saved">
+          {state.message}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/**
+ * „+ Aufgabe“ auf der Sammelseite /aufgaben: Text und Ort (Ortswahl wie bei
+ * der Schnellnotiz, nur Orte mit Schreibrecht). Ziel ist die Sammel-Notiz
+ * „Aufgaben“ des Orts.
+ */
+export function TaskQuickAddAnywhere({
+  action,
+  targets,
+  places,
+  defaultTarget,
+}: {
+  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+  /** Ziele für das native `<select>` (ohne JavaScript). */
+  targets: Array<{ value: string; label: string }>;
+  places: PickerProject[];
+  defaultTarget: string;
+}) {
+  const [state, formAction] = useActionState(action, { ok: false });
+  const [text, setText] = useState("");
+  const [target, setTarget] = useState(defaultTarget);
+  const [lastSeq, setLastSeq] = useState(state.seq);
+  if (state.seq !== lastSeq) {
+    setLastSeq(state.seq);
+    if (state.ok) setText("");
+  }
+  return (
+    <form action={formAction} className="card flex flex-col gap-3" data-testid="task-quick-add">
+      <div>
+        <label htmlFor="task-text" className="label">
+          Neue Aufgabe
+        </label>
+        <input
+          id="task-text"
+          name="text"
+          className="input max-sm:min-h-11"
+          required
+          maxLength={500}
+          autoComplete="off"
+          enterKeyHint="done"
+          placeholder="z. B. Schornsteinfeger anrufen morgen"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <PlacePicker
+            id="task-target"
+            name="target"
+            label="Ort"
+            projects={places}
+            value={target}
+            onChange={setTarget}
+            testId="task-target"
+            fallback={
+              <div>
+                <label htmlFor="task-target" className="label">
+                  Ort
+                </label>
+                <select id="task-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
+                  {targets.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
+          />
+        </div>
+        <Submit />
+      </div>
+      <p className="text-xs text-muted">Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
       {state.error && (
         <p role="alert" className="text-sm text-danger">
           {state.error}

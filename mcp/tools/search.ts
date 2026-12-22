@@ -7,9 +7,11 @@ import { z } from "zod";
 import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { ValidationError } from "@/lib/errors";
 import { isSummaryHeading } from "@/lib/llm/summary-index";
+import { hitStrength } from "@/lib/rag/relevance";
 import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 
 import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
+import { tagsFilterInput } from "./tags";
 import type { ToolGroup } from "./types";
 
 const TYPE_NAMES = { note: "NOTE", file: "FILE", diagram: "DIAGRAM", repo: "REPO", link: "BOOKMARK" } as const;
@@ -57,7 +59,8 @@ export const searchTools: ToolGroup = {
           "(German content works best with German queries) or with keywords. Returns the best matching passages with " +
           "source type, title, place (project › topic), position (heading, page or lines), a link for the user and ids " +
           "to load the full source with get_note / get_file / get_diagram / get_link / get_repo_file. Cite sources with their link. " +
-          "Newly saved content becomes searchable after background indexing (usually seconds).",
+          "Newly saved content becomes searchable after background indexing (usually seconds). `tags` limits the search to " +
+          "notes, links and files carrying all given tags (list_tags shows the tags).",
         inputSchema: {
           query: z.string().trim().min(1).max(500).describe("Question or keywords."),
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
@@ -66,11 +69,12 @@ export const searchTools: ToolGroup = {
             .array(z.enum(["note", "file", "diagram", "repo", "link"]))
             .optional()
             .describe("Only these source types. Default: all."),
+          tags: tagsFilterInput,
           limit: z.number().int().min(1).max(30).optional().describe("Number of passages. Default 8, at most 30."),
         },
         annotations: { title: "Wissensablage durchsuchen", ...READ_ONLY },
       },
-      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; limit?: number }) => {
+      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; tags?: string[]; limit?: number }) => {
         const places = await ctx.places();
         let projectId: string | undefined;
         let topicId: string | undefined;
@@ -87,6 +91,7 @@ export const searchTools: ToolGroup = {
             projectId,
             topicId,
             sourceTypes: a.types?.map((t) => TYPE_NAMES[t]),
+            tags: a.tags,
             limit: a.limit ?? 8,
           },
           ctx.searchDeps,
@@ -108,7 +113,12 @@ export const searchTools: ToolGroup = {
           const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
           // Treffer aus der automatisch erzeugten Kurzfassung (LLM): als solche benennen.
           const fromSummary = isSummaryHeading(h.position.heading);
-          const origin = fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "";
+          // Nur über die Bedeutung gefunden und knapp über der Schwelle: kennzeichnen statt
+          // weglassen. Die strengere Schwelle der Suchseite gilt hier bewusst nicht — lange
+          // Fragen eines Assistenten treffen die richtige Stelle teils nur knapp (gemessen
+          // ab 0,82), und der Assistent beurteilt die Passung selbst (lib/rag/relevance.ts).
+          const weak = hitStrength(h, 0) === "weak";
+          const origin = (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "");
           lines.push(
             "",
             `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos && !fromSummary ? ` — ${pos}` : ""}${origin}`,
@@ -127,6 +137,7 @@ export const searchTools: ToolGroup = {
             position: h.position,
             ...(fromPage ? { fromFetchedPage: true } : {}),
             ...(fromSummary ? { fromGeneratedSummary: true } : {}),
+            ...(weak ? { weakMatch: true } : {}),
             url,
             snippet: h.snippet,
             // Die ganze Fundstelle wie im Textteil (gekürzt wie dort).

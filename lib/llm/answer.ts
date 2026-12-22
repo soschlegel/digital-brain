@@ -32,6 +32,8 @@ export const answerInput = z.object({
   projectId: z.string().min(1).max(100).optional(),
   topicId: z.string().min(1).max(100).optional(),
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).max(10).optional(),
+  /** Stichwort-Filter der Suche (lib/tags) — dieselben Treffer wie auf der Seite. */
+  tags: z.array(z.string().min(1).max(200)).max(10).optional(),
   /** Gewählte Gruppe (Endpunkt); ohne = die mit dem höchsten Rang. */
   endpointId: z.string().min(1).max(100).optional(),
 });
@@ -42,20 +44,20 @@ export const ANSWER_HITS = 12;
 
 export type ExcludedReason = "no-llm" | "answers-off" | "other-endpoint";
 
-export const EXCLUDED_LABEL: Record<ExcludedReason, string> = {
-  "no-llm": "an diesem Ort ist keine KI-Auswertung eingerichtet",
-  "answers-off": "an diesem Ort ist „Fragen beantworten“ ausgeschaltet",
-  "other-endpoint": "gehört zu einem Ort mit anderem KI-Endpunkt",
-};
-
 export type AnswerGroup = { endpoint: Pick<EndpointInfo, "id" | "name" | "location" | "model">; hits: number; score: number };
 
 export type AnswerPlan = {
   /** Gewählte Gruppe oder null (kein Treffer an einem Ort mit KI). */
   group: AnswerGroup | null;
   groups: AnswerGroup[];
-  /** Nummerierte Quellen der Antwort (nur Treffer der Gruppe). */
-  sources: Array<{ n: number; title: string; href: string; chunkId: string }>;
+  /**
+   * Nummerierte Auszüge der Antwort (nur Treffer der Gruppe), je Abschnitt
+   * eine Nummer — so stehen sie im Prompt, und so zitiert das Modell [n].
+   * `source` kennzeichnet die Quelle (Art und Id), damit die Anzeige mehrere
+   * Abschnitte derselben Notiz als eine Quelle zusammenfassen kann
+   * (lib/llm/source-list.ts), ohne die Nummern zu ändern.
+   */
+  sources: Array<{ n: number; title: string; href: string; chunkId: string; source: string }>;
   excluded: Array<{ title: string; href: string; reason: ExcludedReason }>;
   /** Intern: Treffer der Gruppe für den Prompt. */
   hits: SearchHit[];
@@ -87,7 +89,7 @@ export function planAnswer(hits: readonly SearchHit[], effective: ReadonlyMap<st
   const sources: AnswerPlan["sources"] = [];
   const excluded: AnswerPlan["excluded"] = [];
   for (const h of hits) {
-    if (inGroup.has(h.chunkId)) sources.push({ n: sources.length + 1, title: h.title, href: h.href, chunkId: h.chunkId });
+    if (inGroup.has(h.chunkId)) sources.push({ n: sources.length + 1, title: h.title, href: h.href, chunkId: h.chunkId, source: `${h.sourceType}:${h.sourceId}` });
     else excluded.push({ title: h.title, href: h.href, reason: reasons.get(h.chunkId) ?? "other-endpoint" });
   }
   const strip = (g: AnswerGroup & { list: SearchHit[] }): AnswerGroup => ({ endpoint: g.endpoint, hits: g.hits, score: g.score });
@@ -124,7 +126,7 @@ export async function* answerQuestion(actor: Actor, raw: AnswerInput, opts: { si
   const input = answerInput.parse(raw);
   const hits = await search(
     actor,
-    { query: input.query, projectId: input.projectId, topicId: input.topicId, sourceTypes: input.sourceTypes, limit: ANSWER_HITS },
+    { query: input.query, projectId: input.projectId, topicId: input.topicId, sourceTypes: input.sourceTypes, tags: input.tags, limit: ANSWER_HITS },
     opts.embedQuery ? { embedQuery: opts.embedQuery } : {},
   );
   // Abschnitte aus automatisch erzeugten Kurzfassungen nicht wieder einspeisen

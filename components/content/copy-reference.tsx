@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** „In Notiz verlinken“: kopiert den fertigen Markdown-Verweis in die Zwischenablage. */
+/** „Verweis kopieren“: kopiert den fertigen Markdown-Verweis in die Zwischenablage. */
 export function CopyReferenceButton({ markdown }: { markdown: string }) {
   const [state, setState] = useState<"idle" | "done" | "error">("idle");
   return (
@@ -22,11 +22,11 @@ export function CopyReferenceButton({ markdown }: { markdown: string }) {
           setTimeout(() => setState("idle"), 3000);
         }}
       >
-        In Notiz verlinken
+        Verweis kopieren
       </button>
       {state === "done" && (
         <span role="status" className="text-xs text-muted">
-          Verweis kopiert — im Notiz-Editor einfügen.
+          Kopiert. Füg den Verweis im Notiz-Editor ein (Strg+V bzw. lange tippen).
         </span>
       )}
       {state === "error" && (

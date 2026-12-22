@@ -72,6 +72,21 @@ export async function updateBookmarkAction(bookmarkId: string, _s: ActionState, 
   return res;
 }
 
+/**
+ * „Titelvorschlag übernehmen“: leerer Titel heißt im Dienst „automatisch
+ * wählen“ — derselbe Vorschlag, der angezeigt wurde, und der Titel gilt
+ * wieder als automatisch (ein späterer Abruf darf ihn verbessern).
+ * `baseVersion` verhindert, dass eine zwischenzeitliche Änderung verloren geht.
+ */
+export async function applySuggestedTitleAction(bookmarkId: string, baseVersion: number, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const r = await updateBookmark(await requireActor(), bookmarkId, { title: "", baseVersion });
+    return { message: r.changed ? "Titel übernommen." : "Keine Änderung." };
+  });
+  if (res.ok) revalidatePath("/projekte", "layout");
+  return res;
+}
+
 /** „Neu abrufen“: Zielseite erneut abrufen (EDITOR, nur bei eingeschaltetem Abruf). */
 export async function refetchBookmarkAction(bookmarkId: string, _s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {

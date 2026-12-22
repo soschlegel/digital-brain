@@ -35,7 +35,7 @@ describe.skipIf(!hasTestDb)("Repos zwischen Topics verschieben (moveRepo)", () =
     const seen: RealtimeEnvelope[] = [];
     const sub = subscribeEvents({ log: () => undefined });
     sub.on("repo.moved", (e) => void seen.push(e));
-    await new Promise((r) => setTimeout(r, 500));
+    await sub.ready;
     try {
       const moved = await moveRepo(actor, repo.id, { topicId: ziel.id });
       expect(moved.topicId).toBe(ziel.id);

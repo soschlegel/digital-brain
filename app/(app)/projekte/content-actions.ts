@@ -10,7 +10,7 @@ import { deleteFile, moveFile, renameFile } from "@/lib/content/files";
 import { fileHref, noteHref } from "@/lib/content/links";
 import { parseMoveTargetField } from "@/lib/content/move";
 // Bearbeiten speichert der Editor über PUT /api/notizen/<id> (automatisch und explizit).
-import { createNote, deleteNote, moveNote, restoreNoteVersion } from "@/lib/content/notes";
+import { createNote, deleteNote, moveNote, restoreNoteVersion, setNoteChecklist } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { reindexSource } from "@/lib/rag/indexing";
 
@@ -81,6 +81,17 @@ export async function moveNoteAction(noteId: string, _s: ActionState, form: Form
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
   redirect(await notePath(noteId));
+}
+
+/** Notiz als Checkliste führen bzw. wieder nicht (Rechte: setNoteChecklist über lib/access). */
+export async function setNoteChecklistAction(noteId: string, checklist: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setNoteChecklist(await requireActor(), noteId, checklist);
+    return { message: checklist ? "Als Checkliste geführt." : "Wieder als Aufgaben geführt." };
+  });
+  // Zähler und Listen im Layout (Abschnittsleiste, Navigation) hängen daran.
+  revalidatePath("/", "layout");
+  return res;
 }
 
 export async function restoreNoteVersionAction(noteId: string, version: number, _s: ActionState): Promise<ActionState> {

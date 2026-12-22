@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 /**
  * Auswahlfeld eines Filters der Sammelseite „Aufgaben“. Jede Option kennt
@@ -45,5 +45,47 @@ export function FilterSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+/**
+ * Filter der Sammelseite: am Handy hinter einem Knopf „Filter“ eingeklappt
+ * (die Liste soll gleich oben beginnen), mit der Zahl aktiver Filter am
+ * Knopf; ab Tablet-Breite immer offen und ohne Knopf. Der Zustand bleibt beim
+ * Filtern erhalten (gleiche Seite, nur andere Adresse).
+ */
+export function FilterPanel({ active, before, children }: { active: number; /** Steht in derselben Zeile vor dem Knopf (z. B. „+ Aufgabe“). */ before?: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <>
+      <div className="flex flex-wrap items-start gap-2">
+      {before}
+      <button
+        type="button"
+        className="btn min-h-11 w-fit sm:hidden"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        data-testid="tasks-filter-toggle"
+      >
+        Filter
+        {active > 0 ? (
+          <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-accent-600 px-1.5 text-xs font-semibold text-white">
+            {active}
+            <span className="sr-only">{active === 1 ? " aktiver Filter" : " aktive Filter"}</span>
+          </span>
+        ) : (
+          <span className="sr-only"> (keine aktiven Filter)</span>
+        )}
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className={`transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="m5 8 5 5 5-5" />
+        </svg>
+      </button>
+      </div>
+      <div id={panelId} className={`flex min-w-0 flex-col gap-3 ${open ? "" : "max-sm:hidden"}`} data-testid="tasks-filter-panel">
+        {children}
+      </div>
+    </>
   );
 }

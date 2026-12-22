@@ -6,9 +6,20 @@
 import { z } from "zod";
 
 import { noteHref } from "@/lib/content/links";
-import { createNote, getNote, getNoteVersion, listNotes, listNoteVersions, NOTE_CONTENT_MAX, NOTE_TITLE_MAX, updateNote } from "@/lib/content/notes";
+import {
+  createNote,
+  getNote,
+  getNoteVersion,
+  listNotesAtPlaces,
+  NOTE_CONTENT_MAX,
+  pageNoteVersions,
+  NOTE_TITLE_MAX,
+  setNoteChecklist,
+  updateNote,
+} from "@/lib/content/notes";
 import { ConflictError, ValidationError } from "@/lib/errors";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
+import { tagsOfSources } from "@/lib/tags/service";
 
 import type { ToolContext } from "../context";
 import { noteDatesBlock } from "./calendar";
@@ -23,7 +34,6 @@ import {
   idInput,
   limitInput,
   offsetInput,
-  page,
   pageFooter,
   projectInput,
   READ_ONLY,
@@ -37,7 +47,8 @@ import {
 } from "./common";
 import { noteReferences, usedIn } from "./references";
 import { summaryBlock } from "./summary";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_CHARS = 20_000;
 const MAX_CHARS = 100_000;
@@ -70,29 +81,43 @@ export const noteTools: ToolGroup = {
         title: "Notizen auflisten",
         description:
           "List Markdown notes of a project (directly at the project and in all visible topics) or of one topic, newest " +
-          "change first. Returns ids, titles, versions and links — no content (use get_note). To find notes by content, use search.",
-        inputSchema: { project: projectInput, topic: topicInput.optional(), limit: limitInput(50, 200), offset: offsetInput },
+          "change first. Returns ids, titles, versions, tags, whether the note is kept as a checklist, and links — no content " +
+          "(use get_note). `tags` filters to notes with all given tags. To find notes by content, use search; for " +
+          "everything with a tag across all projects, list_tagged.",
+        inputSchema: { project: projectInput, topic: topicInput.optional(), tags: tagsFilterInput, limit: limitInput(50, 200), offset: offsetInput },
         annotations: { title: "Notizen auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
-        for (const pl of places) {
-          for (const n of await listNotes(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId })) all.push({ ...n, place: pl.label });
-        }
-        all.sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime());
-        const p = page(all, a.offset ?? 0, a.limit ?? 50);
-        if (p.total === 0) return { text: "No notes here.", data: { total: 0, notes: [] } };
-        const rows = await Promise.all(p.items.map(async (n) => ({ ...n, url: await noteUrl(ctx, n) })));
+      tool(ctx, async (a: { project: string; topic?: string; tags?: string[]; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q, { tags: a.tags }));
+        if (p.total === 0) return { text: a.tags ? "No notes with these tags here." : "No notes here.", data: { total: 0, notes: [] } };
+        const tags = await tagsOfSources(
+          "NOTE",
+          p.items.map((n) => n.id),
+        );
+        const rows = await Promise.all(p.items.map(async (n) => ({ ...n, tags: tags.get(n.id) ?? [], url: await noteUrl(ctx, n) })));
         const lines = [`${p.total} note(s):`];
-        for (const n of rows) lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}) — ${n.place} — ${n.url}`);
+        for (const n of rows) {
+          const t = tagsLine(n.tags);
+          lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}) — ${n.place}${t ? ` — ${t}` : ""} — ${n.url}`);
+        }
         return {
           text: lines.join("\n") + pageFooter(p),
           data: {
             total: p.total,
             offset: p.offset,
             hasMore: p.hasMore,
-            notes: rows.map((n) => ({ id: n.id, title: n.title, version: n.version, updatedAt: n.updatedAt.toISOString(), place: n.place, projectId: n.projectId, topicId: n.topicId, url: n.url })),
+            notes: rows.map((n) => ({
+              id: n.id,
+              title: n.title,
+              version: n.version,
+              checklist: n.checklist,
+              tags: tagsData(n.tags),
+              updatedAt: n.updatedAt.toISOString(),
+              place: n.place,
+              projectId: n.projectId,
+              topicId: n.topicId,
+              url: n.url,
+            })),
           },
         };
       }),
@@ -103,7 +128,7 @@ export const noteTools: ToolGroup = {
       {
         title: "Notiz lesen",
         description:
-          "Read a note: title, place, current version, authors, index status and Markdown content. Long notes are paged " +
+          "Read a note: title, place, current version, authors, tags, index status and Markdown content. Long notes are paged " +
           "by characters (offset/max_chars). With `version` an older version is shown (see list_note_versions). " +
           "Read the note before changing it and pass its version as base_version to update_note.",
         inputSchema: {
@@ -132,12 +157,15 @@ export const noteTools: ToolGroup = {
         const used = await usedIn(ctx, { type: "NOTE", id: note.id });
         const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
         const summary = await summaryBlock(ctx, "NOTE", note.id);
+        const tags = (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
         const head = [
           `Note "${title}" (id ${note.id})`,
           `place: ${places.label(note.projectId, note.topicId)} · access: ${accessWord(note.role)}`,
           shownVersion === note.version
             ? `version: ${note.version} (current — use as base_version) · updated ${when(note.updatedAt)} by ${who(note.updatedBy)} · created by ${who(note.createdBy)}`
             : `version: ${shownVersion} (OLD — current is ${note.version})`,
+          note.checklist ? "checklist: yes — its checkboxes are a checklist, not tasks (left out of list_tasks by default)" : null,
+          tagsLine(tags),
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `link: ${url}`,
           refs.line,
@@ -155,6 +183,8 @@ export const noteTools: ToolGroup = {
             title,
             version: shownVersion,
             currentVersion: note.version,
+            checklist: note.checklist,
+            tags: tagsData(tags),
             projectId: note.projectId,
             topicId: note.topicId,
             place: places.label(note.projectId, note.topicId),
@@ -183,8 +213,11 @@ export const noteTools: ToolGroup = {
         annotations: { title: "Versionen einer Notiz", ...READ_ONLY },
       },
       tool(ctx, async (a: { note_id: string; limit?: number; offset?: number }) => {
-        const versions = await listNoteVersions(ctx.actor, a.note_id);
-        const p = page(versions, a.offset ?? 0, a.limit ?? 50);
+        // Geblättert in der Datenbank: jede Version bleibt über offset erreichbar, die Gesamtzahl stimmt.
+        const offset = Math.max(0, a.offset ?? 0);
+        const limit = a.limit ?? 50;
+        const { items, total } = await pageNoteVersions(ctx.actor, a.note_id, { skip: offset, take: limit });
+        const p = { items, total, offset, hasMore: offset + limit < total };
         const lines = [`${p.total} version(s) of note ${a.note_id}:`];
         for (const v of p.items) lines.push(`- v${v.version}: "${v.title}" — ${when(v.createdAt)} by ${who(v.author)}`);
         return {
@@ -202,24 +235,29 @@ export const noteTools: ToolGroup = {
         title: "Notiz anlegen",
         description:
           "Create a Markdown note directly at a project or in a topic (needs write access there). Write German unless " +
-          "the user wants otherwise. Returns id, version 1 and link; the note becomes searchable after indexing.",
+          "the user wants otherwise. Returns id, version 1 and link; the note becomes searchable after indexing. " +
+          "`#word` mentions in the content (and a line \"Stichworte: a, b\" at the start or end) also become tags of the note.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional().describe("Topic id or slug. Omit to attach the note directly to the project."),
           title: z.string().trim().min(1).max(NOTE_TITLE_MAX),
           content: z.string().max(NOTE_CONTENT_MAX).describe("Markdown."),
+          checklist: z.boolean().optional().describe("Keep the checkboxes as a checklist (e.g. a packing list), not as tasks. Default false."),
+          tags: tagsSetInput("note"),
         },
         annotations: { title: "Notiz anlegen", ...CREATES },
       },
       tool(
         ctx,
-        async (a: { project: string; topic?: string; title: string; content: string }) => {
+        async (a: { project: string; topic?: string; title: string; content: string; checklist?: boolean; tags?: string[] }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
-          const note = await createNote(ctx.actor, { projectId: target.projectId, topicId: target.topicId, title: a.title, content: a.content });
+          const note = await createNote(ctx.actor, { projectId: target.projectId, topicId: target.topicId, title: a.title, content: a.content, checklist: a.checklist, tags: a.tags });
           const url = await noteUrl(ctx, note);
+          const tags = (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
+          const t = tagsLine(tags);
           return {
-            text: `Created note "${note.title}" (id ${note.id}, version ${note.version}) in ${target.label}.\nlink: ${url}`,
-            data: { id: note.id, title: note.title, version: note.version, projectId: note.projectId, topicId: note.topicId, url },
+            text: `Created note "${note.title}" (id ${note.id}, version ${note.version}) in ${target.label}.${t ? `\n${t}` : ""}\nlink: ${url}`,
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), projectId: note.projectId, topicId: note.topicId, url },
           };
         },
         { write: true },
@@ -235,7 +273,11 @@ export const noteTools: ToolGroup = {
           "changed it meanwhile the call fails with a conflict instead of overwriting. Choose ONE way to change the text: " +
           "`content` replaces the whole Markdown; `append` adds text at the end (new paragraph); `replace` substitutes " +
           "exact text passages (each old_text must occur exactly once). `title` renames. Every change creates a new version; " +
-          "older versions stay available.",
+          "older versions stay available. `checklist` switches whether the note's checkboxes are a checklist (left out of " +
+          "the task lists) — a property of the note, not a new version; only on the user's request. Tags: `tags` replaces " +
+          "the whole list, or `add_tags` / `remove_tags` change single ones; tags are no new version either (base_version " +
+          "must still match). `#word` mentions in the text become tags automatically; a removed tag that is still written " +
+          "as #word in the text comes back with the next text change.",
         inputSchema: {
           note_id: idInput("Note"),
           base_version: baseVersionInput,
@@ -248,6 +290,8 @@ export const noteTools: ToolGroup = {
             .max(50)
             .optional()
             .describe("Exact passages to replace, applied in order."),
+          checklist: z.boolean().optional().describe("true = keep the checkboxes as a checklist, false = as tasks again."),
+          ...tagEditInputs("note"),
         },
         annotations: { title: "Notiz ändern", ...UPDATES },
       },
@@ -260,10 +304,37 @@ export const noteTools: ToolGroup = {
           content?: string;
           append?: string;
           replace?: Array<{ old_text: string; new_text: string }>;
-        }) => {
+          checklist?: boolean;
+        } & TagEditArgs) => {
           const modes = [a.content !== undefined, a.append !== undefined, a.replace !== undefined].filter(Boolean).length;
           if (modes > 1) throw new ValidationError("Nur eine Art der Textänderung: content, append oder replace.");
-          if (modes === 0 && a.title === undefined) throw new ValidationError("Nichts zu ändern: title, content, append oder replace angeben.");
+          if (a.tags !== undefined && (a.add_tags !== undefined || a.remove_tags !== undefined)) {
+            throw new ValidationError("Entweder tags (ganze Liste) oder add_tags/remove_tags.");
+          }
+          if (modes === 0 && a.title === undefined && a.checklist === undefined && !wantsTagEdit(a)) {
+            throw new ValidationError("Nichts zu ändern: title, content, append, replace, checklist oder Stichworte angeben.");
+          }
+          if (modes === 0 && a.title === undefined) {
+            // Nur Eigenschaften (Checkliste, Stichworte): auch hier auf dem gelesenen Stand bestehen (wie bei jeder Änderung).
+            const current = await getNote(ctx.actor, a.note_id);
+            if (current.version !== a.base_version) throw new ConflictError(`Die Notiz ist inzwischen bei Version ${current.version}.`);
+            const r = a.checklist !== undefined ? await setNoteChecklist(ctx.actor, a.note_id, a.checklist) : { note: current, changed: false };
+            const tagged = await applyTagEdit(ctx.actor, "NOTE", a.note_id, a);
+            const tags = tagged?.tags ?? (await tagsOfSources("NOTE", [current.id])).get(current.id) ?? [];
+            const changed = r.changed || Boolean(tagged?.changed);
+            const url = await noteUrl(ctx, r.note);
+            const parts = [
+              a.checklist !== undefined && r.changed ? (r.note.checklist ? "is now kept as a checklist" : "is no longer a checklist") : null,
+              tagged?.changed ? "has new tags" : null,
+            ].filter(Boolean);
+            const t = tagsLine(tags);
+            return {
+              text: changed
+                ? `Note "${r.note.title}" (id ${r.note.id}) ${parts.join(" and ")} (version unchanged: ${r.note.version}).${t ? `\n${t}` : ""}\nlink: ${url}`
+                : `No change: note "${r.note.title}" already ${a.checklist !== undefined ? (r.note.checklist ? "is a checklist" : "is not a checklist") : "has these tags"}.`,
+              data: { id: r.note.id, title: r.note.title, version: r.note.version, checklist: r.note.checklist, tags: tagsData(tags), changed, url },
+            };
+          }
           let content: string | undefined = a.content;
           if (a.append !== undefined || a.replace !== undefined) {
             const current = await getNote(ctx.actor, a.note_id);
@@ -279,14 +350,23 @@ export const noteTools: ToolGroup = {
             }
           }
           const before = a.base_version;
-          const note = await updateNote(ctx.actor, a.note_id, { title: a.title, content, baseVersion: a.base_version });
+          let note = await updateNote(ctx.actor, a.note_id, { title: a.title, content, baseVersion: a.base_version });
           const url = await noteUrl(ctx, note);
-          const changed = note.version !== before;
+          let changed = note.version !== before;
+          if (a.checklist !== undefined) {
+            const r = await setNoteChecklist(ctx.actor, a.note_id, a.checklist);
+            note = r.note;
+            changed = changed || r.changed;
+          }
+          const tagged = await applyTagEdit(ctx.actor, "NOTE", a.note_id, a);
+          changed = changed || Boolean(tagged?.changed);
+          const tags = tagged?.tags ?? (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
+          const t = tagsLine(tags);
           return {
             text: changed
-              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}.\nlink: ${url}`
+              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}${note.checklist ? " (kept as a checklist)" : ""}.${t ? `\n${t}` : ""}\nlink: ${url}`
               : `No change: note "${note.title}" already had this content (version ${note.version}).`,
-            data: { id: note.id, title: note.title, version: note.version, changed, url },
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), changed, url },
           };
         },
         { write: true },

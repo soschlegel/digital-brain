@@ -21,8 +21,12 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 import { dataPath } from "@/lib/data-dir";
+import { formatBytes } from "@/lib/format-bytes";
 import { ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
+
+// Bisherige Importe aus diesem Modul bleiben gültig.
+export { formatBytes };
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
@@ -36,18 +40,6 @@ export class UploadTooLargeError extends ValidationError {
   constructor(limit: number) {
     super(`Datei ist zu groß (höchstens ${formatBytes(limit)}).`);
   }
-}
-
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  const units = ["KB", "MB", "GB"];
-  let v = n / 1024;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${units[i]}`;
 }
 
 export function isSha256(v: string): boolean {

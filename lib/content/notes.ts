@@ -15,7 +15,7 @@
 import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -24,8 +24,11 @@ import { publish } from "@/lib/realtime/events";
 // Aufgaben-Index (lib/tasks): je ein Aufruf in der Transaktion von Anlegen, Speichern, Verschieben.
 import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
+import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
+import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 
 import { publishNoteMoved } from "./events";
+import type { ListPlaces, PlacesPage } from "./list-places";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "./move";
 import { syncNoteReferences } from "./references";
 
@@ -42,6 +45,10 @@ export const createNoteInput = z.object({
   topicId: id.nullish(),
   title,
   content: content.default(""),
+  /** Kästchen als Checkliste führen (nicht unter „Aufgaben“), siehe `setNoteChecklist`. */
+  checklist: z.boolean().optional(),
+  /** Stichworte von Hand (lib/tags); „#wort“ im Inhalt kommt ohnehin dazu. */
+  tags: z.array(z.string().max(200)).max(TAGS_PER_SOURCE_MAX).optional(),
 });
 export type CreateNoteInput = z.input<typeof createNoteInput>;
 
@@ -70,7 +77,7 @@ export const NOTE_AUTOSAVE_COALESCE_MS = 10 * 60_000;
 /** Automatische Stände stellen die Indexierung so verzögert ein (gesammelt, Suche hinkt höchstens so lange nach). */
 export const NOTE_AUTOSAVE_INDEX_DELAY_MS = 20_000;
 
-export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "createdAt" | "updatedAt">;
+export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "checklist" | "createdAt" | "updatedAt">;
 
 export type NoteDetail = Note & {
   /** Wirksame Rolle des Akteurs am Ort der Notiz. */
@@ -106,8 +113,30 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
   return prisma.note.findMany({
     where: { projectId: place.projectId, topicId: place.topicId ?? null },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, projectId: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true },
+    select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
   });
+}
+
+/**
+ * Notizen an mehreren Orten eines Projekts in einer Abfrage, neueste
+ * Änderung zuerst (bei gleicher Zeit nach Id), sortiert und geblättert in
+ * der Datenbank. Rechte wie `listNotes` je Ort (`readableWhereAtPlaces`).
+ */
+export async function listNotesAtPlaces(actor: Actor, places: ListPlaces, opts: { tags?: readonly string[] } = {}): Promise<PlacesPage<NoteSummary>> {
+  if (places.topicIds.length === 0) return { items: [], total: 0 };
+  // Stichwort-Filter (lib/tags): Ids nur als Schnittmenge mit den lesbaren Orten.
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...((await taggedIdsWhere("NOTE", opts.tags)) ?? {}) };
+  const [items, total] = await Promise.all([
+    prisma.note.findMany({
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip: places.skip,
+      take: places.take,
+      select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
+    }),
+    prisma.note.count({ where }),
+  ]);
+  return { items, total };
 }
 
 export type NoteLinkCandidate = {
@@ -162,16 +191,17 @@ export async function searchNoteTitles(actor: Actor, raw: { query?: string; proj
 }
 
 export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail> {
-  const { note, role } = await requireNote(actor, noteId, "VIEWER");
-  const users = await prisma.note.findUnique({
-    where: { id: note.id },
-    select: { createdBy: { select: { email: true, name: true } }, updatedBy: { select: { email: true, name: true } } },
-  });
-  return { ...note, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+  // Notiz samt Autoren in einer Abfrage; zurück kommt sie erst nach der Rechteprüfung (wie requireNote).
+  const author = { select: { email: true, name: true } } as const;
+  const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, include: { createdBy: author, updatedBy: author } });
+  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, "VIEWER");
+  return { ...note, role, canEdit: atLeast(role, "EDITOR") };
 }
 
 export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<Note> {
   const input = createNoteInput.parse(raw);
+  const tags = parseTagList(input.tags ?? []);
   await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "EDITOR");
   const note = await prisma.$transaction(async (tx) => {
     const n = await tx.note.create({
@@ -181,13 +211,25 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
         title: input.title,
         content: input.content,
         version: 1,
+        checklist: input.checklist ?? false,
         createdById: actor.userId,
         updatedById: actor.userId,
       },
     });
     await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
     await syncNoteReferences(tx, n.id, n.content);
-    await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title } }, tx);
+    // Erst die ausdrücklich genannten, dann die aus „#wort“ (füllen nur noch freie Plätze).
+    await addTagsInTx(tx, "NOTE", n, tags);
+    await syncTextTags(tx, "NOTE", n, n.content);
+    await audit(
+      {
+        actor,
+        action: "note.create",
+        ...auditBase(n),
+        details: { title: n.title, ...(n.checklist ? { checklist: true } : {}), ...(tags.length ? { tags: tags.map((t) => t.name) } : {}) },
+      },
+      tx,
+    );
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
     await syncNoteTasks(tx, n);
     return n;
@@ -252,7 +294,12 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
       data: { title: nextTitle, content: nextContent, version, updatedById: actor.userId },
     });
     // Verweise für „Verwendet in“ — auch automatisch gespeicherte Stände zählen.
-    if (nextContent !== current.content) await syncNoteReferences(tx, noteId, nextContent);
+    if (nextContent !== current.content) {
+      await syncNoteReferences(tx, noteId, nextContent);
+      // „#wort“ und „Stichworte: …“ im Text (lib/tags) — auch bei automatisch gespeicherten Ständen,
+      // Zwischenstände wie „#Beik“ verschwinden beim nächsten Stand wieder.
+      await syncTextTags(tx, "NOTE", note, nextContent);
+    }
     let coalesced = false;
     if (autosave) {
       const replaced = await tx.noteVersion.updateMany({
@@ -285,6 +332,28 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
   });
   if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
   return result;
+}
+
+/**
+ * Notiz als Checkliste führen oder wieder nicht (EDITOR, nicht im
+ * archivierten Projekt — lib/access). Eine Eigenschaft der Notiz, kein
+ * Inhalt: keine neue Version, `updatedAt` bleibt (er ist auch Bezug der
+ * Zeit-Erkennung und Sortierung „zuletzt geändert“). Der Aufgaben-Index
+ * bleibt, wie er ist — die Listen filtern über die Notiz (lib/tasks).
+ * AuditLog `note.checklist`; `note.updated` mit unveränderter Version lässt
+ * offene Aufgabenlisten neu laden (der Editor ignoriert gleiche Versionen).
+ */
+export async function setNoteChecklist(actor: Actor, noteId: string, checklist: boolean): Promise<{ note: Note; changed: boolean }> {
+  const value = z.boolean().parse(checklist);
+  const { note } = await requireNote(actor, noteId, "EDITOR");
+  if (note.checklist === value) return { note, changed: false };
+  const updated = await prisma.$transaction(async (tx) => {
+    const n = await tx.note.update({ where: { id: note.id }, data: { checklist: value, updatedAt: note.updatedAt } });
+    await audit({ actor, action: "note.checklist", ...auditBase(n), details: { title: n.title, checklist: value } }, tx);
+    await publish("note.updated", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
+    return n;
+  });
+  return { note: updated, changed: true };
 }
 
 export async function deleteNote(actor: Actor, noteId: string): Promise<void> {
@@ -349,14 +418,33 @@ export type NoteVersionSummary = {
   author: { email: string; name: string | null } | null;
 };
 
-/** Alle Versionen, neueste zuerst. */
-export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
+/** So viele Versionen zeigt die Versionsseite einer Notiz höchstens (neueste zuerst). */
+export const NOTE_VERSIONS_SHOWN = 200;
+
+/**
+ * Versionen, neueste zuerst: ab `skip` höchstens `take` (Standard
+ * NOTE_VERSIONS_SHOWN), dazu die Gesamtzahl. Ältere Versionen bleiben
+ * einzeln lesbar (`getNoteVersion`).
+ */
+export async function pageNoteVersions(actor: Actor, noteId: string, opts: { skip?: number; take?: number } = {}): Promise<PlacesPage<NoteVersionSummary>> {
   const { note } = await requireNote(actor, noteId, "VIEWER");
-  return prisma.noteVersion.findMany({
-    where: { noteId: note.id },
-    orderBy: { version: "desc" },
-    select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: { select: { email: true, name: true } } },
-  });
+  const where = { noteId: note.id };
+  const [items, total] = await Promise.all([
+    prisma.noteVersion.findMany({
+      where,
+      orderBy: { version: "desc" },
+      skip: opts.skip ?? 0,
+      take: opts.take ?? NOTE_VERSIONS_SHOWN,
+      select: { version: true, title: true, createdAt: true, updatedAt: true, autosave: true, author: { select: { email: true, name: true } } },
+    }),
+    prisma.noteVersion.count({ where }),
+  ]);
+  return { items, total };
+}
+
+/** Die neuesten NOTE_VERSIONS_SHOWN Versionen, neueste zuerst. */
+export async function listNoteVersions(actor: Actor, noteId: string): Promise<NoteVersionSummary[]> {
+  return (await pageNoteVersions(actor, noteId)).items;
 }
 
 export async function getNoteVersion(actor: Actor, noteId: string, version: number) {

@@ -9,14 +9,14 @@ Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel �
 Jeder, der angemeldet ist, darf Projekte anlegen:
 
 1. Drück in der Seitenleiste unter deinen Projekten auf **+ Projekt** (oder öffne **Projekte** und drück unter der Liste auf **+ Projekt**). Das Formular **Neues Projekt** klappt auf. (Hast du noch kein Projekt, ist es schon offen.)
-2. Gib einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
+2. Gib einen **Namen** ein. Die **Beschreibung** ist freiwillig.
 3. Drück auf **Projekt anlegen**.
 
 Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später als Mitglieder ein (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
 
 Neue Projekte stehen sofort in der Seitenleiste links. Dort findest du sie wieder, klappst ihre Topics auf und siehst an einem kleinen Punkt, wo seit deinem letzten Besuch jemand anderes etwas geändert hat (siehe [Wo finde ich was?](01-erste-schritte.md#wo-finde-ich-was)).
 
-Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
+Unter **Erweitert** steht der **Kurzname in der Adresse**. Das ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Meist brauchst du ihn nicht: Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
 
 ## Private Projekte
 
@@ -45,7 +45,7 @@ Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 1. Öffne das Projekt, dann links **Übersicht**. (Aus der Ansicht **Notizen** geht es auch: **+ Topic** unter dem Projekt führt hierher, das Formular ist dann schon offen.)
 2. Drück unter der Liste der Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
-3. Fülle es aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
+3. Fülle es aus (**Name**, freiwillig **Beschreibung**; den Kurznamen unter **Erweitert** brauchst du meist nicht) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
 
 ![Übersicht eines Projekts mit drei Topics und dem Knopf „+ Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
 
@@ -57,7 +57,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 | Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts. Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -73,13 +73,15 @@ Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile
 
 Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
-Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**).
+Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**). Am Handy fehlt das Etikett, solange du eine einzelne Notiz, einen Link, eine Datei oder eine Grafik ansiehst, damit der Inhalt höher beginnt. Bei Notizen, Links und Dateien steht die Rolle dann unter **Mehr**.
 
-Im Kopf des Projekts steht außerdem **Anheften**. Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
+Im Kopf des Projekts steht außerdem **Anheften** (am Handy nicht, während du einen einzelnen Inhalt ansiehst). Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
 
 ## Ausblenden
 
-Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder in der Seitenleiste auf das Auge neben dem Projekt (am Computer erscheint es, wenn du mit der Maus darauf zeigst). Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf im Kopf des Projekts. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+
+Unten erscheint danach für ein paar Sekunden die Meldung **„Name“ ausgeblendet** mit **Rückgängig**. Hast du dich vertippt, holst du das Projekt damit sofort zurück.
 
 Ein ausgeblendetes Projekt
 
@@ -175,7 +177,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 Mit der Tastatur: Pfeil hoch und runter wandert durch die Liste, Pfeil rechts und links klappt ein Projekt auf und zu, Enter wählt, Escape schließt ohne Änderung.
 
-Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Suchfeld: erst die Projekte, nach einem Tipp auf ein Projekt seine Orte, mit **Alle Projekte** geht es zurück.
+Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Suchfeld: erst die Projekte, nach einem Tipp auf ein Projekt seine Orte, mit **Alle Projekte** geht es zurück. Die Tastatur springt dabei nicht von selbst auf, damit du **Zuletzt benutzt** gleich siehst. Zum Suchen tipp oben ins Suchfeld.
 
 ![Die Ortswahl beim Verschieben: Suchfeld mit „gar“, darunter die passenden Orte](../../public/hilfe-bilder/ortswahl.png)
 

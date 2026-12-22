@@ -4,6 +4,8 @@ import { useId, useState, useSyncExternalStore } from "react";
 
 import { shareQr, shareQrFileName, type ShareQr } from "@/lib/shares/qr";
 
+import { useCreatedShare } from "./created-share";
+
 /** Die Fähigkeiten ändern sich nicht, solange die Seite steht. */
 function subscribeNothing(): () => void {
   return () => {};
@@ -17,8 +19,24 @@ function subscribeNothing(): () => void {
  * Dienst schon entschieden (lib/access, `canSeePublicShareAddress`).
  *
  * Basis: `publicBaseUrl()` vom Server, sonst die Herkunft dieses Browsers.
+ *
+ * `primary`: die hervorgehobene Adresse direkt nach dem Anlegen. Steht
+ * dieselbe Adresse zusätzlich in der Liste darunter, verweist die Liste
+ * nur nach oben (`CreatedShareProvider`).
  */
-export function ShareAddress({ path, baseUrl, title }: { path: string; baseUrl: string | null; title?: string }) {
+export function ShareAddress({ path, baseUrl, title, primary = false }: { path: string; baseUrl: string | null; title?: string; primary?: boolean }) {
+  const created = useCreatedShare();
+  if (!primary && created.path === path) {
+    return (
+      <p className="text-xs font-medium text-accent-700" data-testid="share-address-above">
+        Gerade angelegt — die Adresse steht oben.
+      </p>
+    );
+  }
+  return <ShareAddressFull path={path} baseUrl={baseUrl} title={title} />;
+}
+
+function ShareAddressFull({ path, baseUrl, title }: { path: string; baseUrl: string | null; title?: string }) {
   const origin = useSyncExternalStore(
     subscribeNothing,
     () => window.location.origin,

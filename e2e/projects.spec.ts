@@ -59,6 +59,7 @@ test("doppelter Kurzname wird gemeldet", async ({ page }) => {
     await page.goto("/projekte");
     await expand(page, "new-project");
     await page.locator("#new-project-name").fill(`Dup ${i}`);
+    await expand(page, "new-project-advanced");
     await page.locator("#new-project-slug").fill(slug);
     await page.getByRole("button", { name: "Projekt anlegen" }).click();
   }

@@ -33,7 +33,12 @@ Browser genutzt):
 reference-picker.tsx`, ersetzt „Notiz verlinken“): Suche über Titel bzw.
 Dateiname (Links auch über die Adresse), Filter Alles / Notizen / Dateien /
 Links / Grafiken, Treffer mit Art-Symbol, Ort und Gruppen „Hier“ (derselbe
-Ort), „Im Projekt“, „Andere Projekte“; Zeilen mindestens 44 px hoch.
+Ort), „Im Projekt“, „Andere Projekte“; Zeilen mindestens 44 px hoch. Fokus
+beim Öffnen mit der Maus im Suchfeld, mit dem Finger (`pointer: coarse`)
+auf dem Dialog selbst (`tabIndex=-1`; Esc, Tab und `aria-label` bleiben),
+damit die Bildschirmtastatur Filter und Treffer nicht verdeckt; ein
+getippter Buchstabe springt ins Suchfeld (`focusSearchOrList` wie bei der
+Ortswahl).
 Route `GET /api/verweise/suche?q=&projectId=&topicId=&noteId=&type=` (Sitzung,
 Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer;
 `lib/content/reference-search.ts`, Rechte über `readableWhere`). Der frühere
@@ -50,7 +55,7 @@ der Linktext, den die Notiz selbst enthält. Keine aufklappbare Vorschau.
 **„Verwendet in“** (`components/content/used-in.tsx`) auf den Detailseiten
 von Datei, Link, Grafik und Notiz: Notizen mit Verweis, nur lesbare
 (`listReferencingNotes` mit `readableWhere`), zuletzt geänderte zuerst,
-höchstens 50. Daneben **„In Notiz verlinken“**: kopiert den fertigen
+höchstens 50. Daneben **„Verweis kopieren“**: kopiert den fertigen
 Markdown-Verweis in die Zwischenablage (Rückfall: Text zum Markieren).
 
 **Datenmodell:** `NoteReference` (`noteId` → Note mit Kaskade, `targetType`

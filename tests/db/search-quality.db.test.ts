@@ -48,6 +48,9 @@ describe.skipIf(!hasTestDb)("Suche mit Datenbank: Schwelle und Titel", () => {
     // Gegenprobe: Ohne Schwelle liefert die Vektorsuche trotzdem den nächsten Nachbarn.
     const loose = await search(actor, { query: q, projectId: project.id }, { embedQuery, minSimilarity: 0 });
     expect(loose.map((h) => h.sourceId)).toEqual([n.id]);
+    // Die Ähnlichkeit kommt mit (Einstufung der Suchseite, lib/rag/relevance.ts).
+    expect(loose[0].similarity).toEqual(expect.any(Number));
+    expect(loose[0].similarity!).toBeLessThan(0.8);
   });
 
   it("Titel steht im Volltext (nur im ersten Abschnitt, höher gewichtet)", async () => {
@@ -61,6 +64,8 @@ describe.skipIf(!hasTestDb)("Suche mit Datenbank: Schwelle und Titel", () => {
     // Vektor aus, damit nur der Volltext zählt.
     const hits = await search(actor, { query: word, projectId: project.id }, { embedQuery, minSimilarity: 0.9999 });
     expect(hits.map((h) => h.sourceId)).toEqual([titled.id, mentioned.id]);
+    // Nur über den Wortlaut gefunden: keine Ähnlichkeit.
+    expect(hits.map((h) => h.similarity)).toEqual([null, null]);
     const tsv = await prisma.$queryRaw<Array<{ position: number; hasTitle: boolean }>>`
       SELECT "position", "tsv" @@ to_tsquery('simple', ${word}) AS "hasTitle" FROM "Chunk" WHERE "sourceId" = ${titled.id} ORDER BY "position"`;
     expect(tsv[0]).toEqual({ position: 0, hasTitle: true });

@@ -16,7 +16,10 @@ Sicherheit hat Vorrang vor Komfort.
 - **Instanz-Schalter** in der Administration, **Standard aus**. Aus: Die
   Funktion ist unsichtbar und jeder vorhandene Link liefert 404; nach dem
   Wiedereinschalten gelten die Links wieder (sofern nicht abgelaufen oder
-  widerrufen).
+  widerrufen). `isPublicSharingEnabled` gilt je Seitendarstellung (React
+  `cache()`, gleiche Regel wie `listVisibleProjects` in
+  [rechte.md](rechte.md)): außerhalb einer Darstellung und in Transaktionen
+  immer frisch gelesen, Umschalten wirkt ab der nächsten Darstellung.
 - **15.12.2026 — Adressen bleiben abrufbar, eigener Menüpunkt:** Die
   frühere Entscheidung „Token genau einmal zeigen, nur den Hash speichern“
   ist aufgehoben. Die App speichert das Token zusätzlich **verschlüsselt**
@@ -36,7 +39,11 @@ Sicherheit hat Vorrang vor Komfort.
 - **Gültig beim Abruf** (`publicShareCreatorEntitled`,
   `publicShareStillEntitled`): Der Ersteller muss den Link jetzt noch anlegen
   dürfen — Archiv ausgenommen, gesperrt oder gelöscht nie. Verliert er sein
-  Recht, **ruht** der Link (404), solange das so ist.
+  Recht, **ruht** der Link (404), solange das so ist. Listen (Freigaben,
+  Mitglieder-Seite, Etikett) bewerten „ruht“ gesammelt
+  (`stillEntitledPublicShareIds`: Ersteller in einer Abfrage, Kontext je
+  Ersteller und Projekt einmal) mit derselben Entscheidung, Verwalten und
+  Adresse aus einem Kontext je Projekt (`manageablePublicShares`).
 - **Verwalten** (Liste mit Abrufen ansehen, widerrufen;
   `canManagePublicShare`, `filterManageablePublicShares`): der Ersteller,
   solange er den Ort lesen darf, und wer den Ort verwaltet (`MANAGER`, Admin
@@ -128,7 +135,13 @@ Link zur Datenschutzerklärung.
 min (danach ist für diese Adresse **jeder** Link 404 — Raten lohnt nicht,
 und die Antwort unterscheidet nichts), `sharePasswordLink` 10 in 15 min je
 Link, `sharePasswordClient` 20 in 15 min je Absender (danach „bitte warten“,
-ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer.
+ohne das Passwort zu prüfen), `shareCreate` 30 in 10 min je Nutzer. Beim
+Passwort wird **vor** der scrypt-Prüfung gezählt (ohne await zwischen
+Grenzprüfung und Zählen), ein richtiges Passwort gibt seine Zählung zurück:
+Auch ein Schwall gleichzeitiger Versuche prüft höchstens so viele Passwörter,
+wie die Grenze erlaubt, und erfolgreiche Leser verbrauchen sie nicht. Nur
+mehr als 10 *gleichzeitig* laufende Prüfungen auf einem Link bekämen
+„bitte warten“.
 
 ## Lebenszyklus
 
@@ -188,11 +201,25 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 
 ## Oberfläche
 
+- **Kopf der Detailseite** (Notiz, Link): `publicShareHeader`
+  (`lib/shares/service.ts`) liefert Abzeichen, Zahl offener Links für die
+  Rückfrage beim Verschieben (nur mit Bearbeitungsrecht) und den Hinweis
+  „ausgeschaltet“ in einem Aufruf; die Seite lädt ihn gleichzeitig mit
+  Indexstand und Verschiebe-Zielen.
 - Menü **„Mehr“** von Notiz und Link: Abschnitt „Öffentlich teilen“ →
   Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser
   es kann) „Teilen …“ und „QR-Code“ samt Hinweis, dass sie unter
-  „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen.
+  „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen. Nach dem
+  Anlegen klappt das Formular ein („Weiteren Link anlegen“ öffnet es
+  frisch), die neue Adresse steht einmal hervorgehoben (`ShareAddress
+  primary`). Die Liste darunter zeigt bei genau diesem Link nur „Gerade
+  angelegt — die Adresse steht oben.“ (`CreatedShareProvider` in
+  `components/shares/created-share.tsx` umschließt Formular und Liste;
+  ohne ihn — Freigaben, Mitglieder — unverändert). Das Formular meldet die
+  neue Adresse aus der Server-Action heraus, noch bevor Ergebnis und frische
+  Liste dargestellt werden — die Liste zeigt sie also auch nicht für einen
+  Augenblick (ein Effekt nach dem Rendern kam früher zu spät).
 - **Gemeinsame Komponente** `components/shares/share-address.tsx`
   (`ShareAddress`, `ShareAddressMissing`) für das Anlegen und alle Listen:
   Adresse, „Kopieren“, „Teilen …“, „QR-Code“ (Knopf mit `aria-expanded`,
@@ -249,8 +276,10 @@ Werkzeug, kein Kennzeichen (nicht nötig).
 Adressen, Rückfrage, Regel 8 samt „Adresse sehen“, Inhalt des QR-Codes),
 `tests/db/public-shares.db.test.ts` (Hash und Verschlüsselung, Adresse nur
 für den Ersteller und sie öffnet den Link, leere und unlesbare Spalte,
-Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen,
+Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen (auch gleichzeitige Fehlversuche),
 Dateien, HTML ohne Interna, gespeicherter Link ohne Seitentext,
-Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen), `tests/misc/legal.test.ts`,
+Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen),
+`tests/db/shares-batch.db.test.ts` (Sammelprüfungen ergeben je Zeile
+dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
 Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` (`@pflicht`).

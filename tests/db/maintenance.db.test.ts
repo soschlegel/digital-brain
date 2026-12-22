@@ -25,6 +25,20 @@ async function makeOld(p: string) {
   await utimes(p, OLD, OLD);
 }
 
+/**
+ * Zahl der Sitzungen, die auf die Advisory-Sperre eines Inhalts warten
+ * (lockBlob: pg_advisory_xact_lock(hashtext('blob:<sha>'))). Ein bigint-Schlüssel
+ * steht in pg_locks geteilt in classid (obere) und objid (untere 32 Bit).
+ */
+async function waitersOnBlobLock(sha256: string): Promise<number> {
+  const rows = await prisma.$queryRaw<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM pg_locks l, (SELECT hashtext(${`blob:${sha256}`})::bigint AS k) h
+    WHERE l.locktype = 'advisory' AND NOT l.granted
+      AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+      AND l.classid::bigint = (h.k >> 32) & 4294967295 AND l.objid::bigint = h.k & 4294967295 AND l.objsubid = 1`;
+  return rows[0]?.n ?? 0;
+}
+
 describe.skipIf(!hasTestDb)("Aufräumen verwaister Daten", () => {
   let owner: Awaited<ReturnType<typeof makeUser>>;
 
@@ -101,8 +115,13 @@ describe.skipIf(!hasTestDb)("Aufräumen verwaister Daten", () => {
     // Alt aussehen lassen: Das Mindestalter allein schützt hier nicht — die Sperre muss es.
     await makeOld(blobPath(staged.sha256));
     const cleanup = runOrphanCleanup({ orphanMinAgeMs: 0 });
-    await new Promise((r) => setTimeout(r, 400));
-    release();
+    try {
+      // Erst freigeben, wenn der Aufräumlauf nachweislich auf die Sperre des
+      // Inhalts wartet — sonst wäre der Test auch ohne Sperre grün.
+      await expect.poll(() => waitersOnBlobLock(staged.sha256), { timeout: 10_000, interval: 50 }).toBeGreaterThan(0);
+    } finally {
+      release();
+    }
     await upload;
     const r = await cleanup;
     expect(r.skipped).toBe(false);

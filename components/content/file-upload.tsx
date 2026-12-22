@@ -3,10 +3,24 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { formatSize, putFile } from "./upload-client";
+import { formatBytes } from "@/lib/format-bytes";
+
+import { putFile } from "./upload-client";
 
 type Item = { key: string; name: string; size: number; loaded: number; state: "waiting" | "uploading" | "done" | "error"; error?: string };
 
+/**
+ * Kamerafotos heißen je nach Gerät immer gleich („image.jpg“) — der zweite
+ * Upload scheiterte dann am vorhandenen Namen im Ordner. Deshalb ein Name mit
+ * Datum und Uhrzeit, z. B. „Foto 2026-12-22 14-03-05.jpg“ (ohne Doppelpunkt,
+ * der stört beim Herunterladen unter Windows).
+ */
+export function cameraFileName(original: string, at: Date): string {
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(original)?.[1]?.toLowerCase() ?? "jpg";
+  const two = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}-${two(at.getMinutes())}-${two(at.getSeconds())}`;
+  return `Foto ${stamp}.${ext}`;
+}
 
 /**
  * Hochladen per Auswahl oder Drag & Drop, mehrere Dateien nacheinander mit
@@ -19,6 +33,7 @@ export function FileDropzone({
   label,
   maxBytes,
   testId = "file-dropzone",
+  camera = false,
 }: {
   /** Basisadresse; der Dateiname wird als ?name=… angehängt. */
   endpoint: string;
@@ -26,6 +41,8 @@ export function FileDropzone({
   label: string;
   maxBytes: number;
   testId?: string;
+  /** Zusätzlich „Foto aufnehmen“ (nur auf Touch-Geräten sichtbar, öffnet die Kamera-App). */
+  camera?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -46,7 +63,7 @@ export function FileDropzone({
     let anyDone = false;
     for (const { file, item } of list) {
       if (file.size > maxBytes) {
-        update(item.key, { state: "error", error: `zu groß (höchstens ${formatSize(maxBytes)})` });
+        update(item.key, { state: "error", error: `zu groß (höchstens ${formatBytes(maxBytes)})` });
         continue;
       }
       update(item.key, { state: "uploading" });
@@ -82,19 +99,41 @@ export function FileDropzone({
           over ? "border-accent-500 bg-accent-50" : "border-line"
         }`}
       >
-        <p className="text-muted">{multiple ? "Dateien hierher ziehen oder" : "Neue Fassung hierher ziehen oder"}</p>
-        <label className="btn cursor-pointer">
-          {label}
-          <input
-            ref={input}
-            type="file"
-            multiple={multiple}
-            className="sr-only"
-            disabled={busy}
-            onChange={(e) => void upload(Array.from(e.target.files ?? []))}
-          />
-        </label>
-        <p className="text-xs text-muted">Höchstens {formatSize(maxBytes)} je Datei.</p>
+        {/* Ziehen gibt es nur mit Maus; am Handy steht nur der Knopf da. */}
+        <p className="hide-on-touch text-muted">{multiple ? "Dateien hierher ziehen oder" : "Neue Fassung hierher ziehen oder"}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <label className="btn cursor-pointer">
+            {label}
+            <input
+              ref={input}
+              type="file"
+              multiple={multiple}
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => void upload(Array.from(e.target.files ?? []))}
+            />
+          </label>
+          {camera && (
+            // Wie im Transfer: öffnet die Kamera-App des Geräts, die Seite selbst greift nicht auf die Kamera zu.
+            <label className="show-on-touch btn cursor-pointer">
+              Foto aufnehmen
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={busy}
+                data-testid={`${testId}-camera`}
+                onChange={(e) => {
+                  const at = new Date();
+                  void upload(Array.from(e.target.files ?? []).map((f) => new File([f], cameraFileName(f.name, at), { type: f.type, lastModified: f.lastModified })));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+        </div>
+        <p className="text-xs text-muted">Höchstens {formatBytes(maxBytes)} je Datei.</p>
       </div>
       {items.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm" data-testid="upload-list">

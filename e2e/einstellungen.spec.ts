@@ -21,15 +21,15 @@ test("Einstellungsleiste: Gruppen, Suche filtert, Instanz nur für Admins, alte 
 
   // Suche filtert nach Stichworten (ohne Neuladen).
   await nav.getByRole("searchbox", { name: "Einstellung suchen" }).fill("Passwort");
-  await expect(nav.getByRole("link")).toHaveText(["Sicherheit (MFA)"]);
+  await expect(nav.getByRole("link")).toHaveText(["Sicherheit (Zwei-Faktor)"]);
   await nav.getByRole("searchbox", { name: "Einstellung suchen" }).fill("impressum");
   await expect(nav.getByRole("link")).toHaveText(["Betreiber und Rechtliches"]);
   await nav.getByRole("searchbox", { name: "Einstellung suchen" }).fill("gibt es nicht");
   await expect(nav.getByTestId("settings-search-empty")).toBeVisible();
   await nav.getByRole("searchbox", { name: "Einstellung suchen" }).fill("");
-  await nav.getByRole("link", { name: "Sicherheit (MFA)" }).click();
+  await nav.getByRole("link", { name: "Sicherheit (Zwei-Faktor)" }).click();
   await expect(page).toHaveURL(/\/einstellungen\/sicherheit$/);
-  await expect(settingsNav(page).getByRole("link", { name: "Sicherheit (MFA)" })).toHaveAttribute("aria-current", "page");
+  await expect(settingsNav(page).getByRole("link", { name: "Sicherheit (Zwei-Faktor)" })).toHaveAttribute("aria-current", "page");
 
   // Alte Adressen gelten weiter, die Verwaltung zeigt dieselbe Leiste.
   for (const url of ["/einstellungen/api-keys", "/einstellungen/erinnerungen", "/einstellungen/app", "/verwaltung", "/verwaltung/benutzer", "/verwaltung/ki", "/verwaltung/private-projekte"]) {
@@ -82,7 +82,7 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   await user.setViewportSize({ width: 390, height: 844 });
   await user.goto("/");
   const bar = user.getByTestId("bottom-nav");
-  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Aufgaben", "Neu", "Notizen"]);
   await bar.getByText("Mehr").click();
   await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Hilfe" })).toHaveCount(1);
   await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Projekte" })).toHaveCount(1);
@@ -113,6 +113,8 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   await expect(mine).toHaveText([`Zzz ${tag}`, `Aaa ${tag}`]);
 
   // Anheften in der Leiste, lösen in den Einstellungen.
+  // Die Nadel erscheint erst beim Überfahren (ohne Breite, damit Namen nicht gekürzt werden).
+  await mine.filter({ hasText: `Aaa ${tag}` }).hover();
   await mine.filter({ hasText: `Aaa ${tag}` }).getByTestId("pin-toggle").click();
   await expect(user.getByTestId("sidebar-pinned")).toContainText(`Aaa ${tag}`);
   await user.reload();

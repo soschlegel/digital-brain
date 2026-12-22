@@ -15,10 +15,20 @@ durchsuchbar.
   Indexstatus mit „Neu indexieren“, Verschieben — Ziel: alle Orte mit
   EDITOR-Recht, auch in anderen Projekten; beim Projektwechsel Rückfrage
   mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
-  ([projekte-topics.md](projekte-topics.md#verschieben)) —, Löschen mit Rückfrage), darunter
-  Titel und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
-  kleines Abzeichen neben den Knöpfen (`IndexHint`). Erkannte Termine
-  als eine aufklappbare Zeile ([kalender.md](kalender.md)). Überschriften
+  ([projekte-topics.md](projekte-topics.md#verschieben)) —, „Checkliste“
+  (Schalter, nur mit Schreibrecht, [aufgaben.md](aufgaben.md#checklisten)), Löschen mit Rückfrage), darunter
+  Titel (bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  kleines Abzeichen neben den Knöpfen (`IndexHint`; am Handy nur bei
+  `FAILED`). Erkannte Termine als eine aufklappbare Zeile
+  ([kalender.md](kalender.md)). **Am Handy** (< 640 px) beginnt der Text
+  direkt unter dem Titel: „Versionen“ und die Zeile zum Stand fallen aus
+  dem Kopf und stehen unter „Mehr“ im Abschnitt „Details“ (`details` von
+  `ContentMoreMenu`, nur schmal sichtbar: Rollen-Etikett, Stand, „Alle
+  Versionen“); erkannte Termine, KI-Kurzfassung und „Verwendet in“ rücken
+  per `order` unter den Text. Die Seite trägt `data-compact-head`, damit
+  der Orts-Kopf darüber am Handy Rollen-Etikett sowie Anheften/Ausblenden
+  weglässt ([projekte-topics.md](projekte-topics.md)). Ab Tablet-Breite
+  bleibt alles wie zuvor. Überschriften
   tragen Anker `abschnitt-…` (`lib/content/heading-anchor.ts`, Option
   `headingIds` der Markdown-Komponente) — Sprungziele der Suche. Dieselbe
   Kopfzeile mit „Mehr“ hat die Seite eines Links ([links.md](links.md)).
@@ -28,7 +38,10 @@ durchsuchbar.
   Links (die Rückfrage nennt das, auch innerhalb des Projekts), Löschen
   ebenso ([teilen-links.md](teilen-links.md)).
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
-  „Diese Version wiederherstellen“.
+  „Diese Version wiederherstellen“. Die Liste zeigt die neuesten 200
+  Versionen (`NOTE_VERSIONS_SHOWN`); gibt es mehr, steht darunter, dass
+  ältere nicht aufgeführt sind. Sie bleiben über `?v=N` und MCP
+  `list_note_versions` (geblättert, ohne Obergrenze) erreichbar.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.
 
 ## Notizen-Ansicht
@@ -131,6 +144,17 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Vorschau synchron: Die Vorschau trägt an den obersten Blöcken die
   Quellzeile (`data-line`, gesetzt nach rehype-sanitize), dazwischen wird
   interpoliert. Darunter Wort- und Zeichenzahl.
+- **Editor-Kopf** (`data-testid="editor-head"`): Ansicht, Speicherstatus
+  und Vollbild-Knopf. Breit rechts neben der Werkzeugleiste (Status vor den
+  Ansichten), Knöpfe Speichern/Schließen unten wie bisher. **Schmal**
+  (< 640 px) löst sich die Zeile auf (`display: contents`), der Kopf steht
+  über der Werkzeugleiste und haftet beim Scrollen unter der oberen Leiste
+  (`sticky`; der hohe Spaltencontainer ist sein Elternteil). Darin
+  zusätzlich **Fertig** (speichert Ausstehendes und geht zur Ansicht, wie
+  „Schließen“, das unten schmal entfällt) bzw. beim Anlegen **Anlegen**
+  (unten schmal ausgeblendet; der lange Hinweis „Noch nicht angelegt …“
+  auch). Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
+  Im Vollbild haftet nichts (kein Seiten-Scroll).
 - **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
   PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
   Seitenleiste und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt
@@ -260,14 +284,16 @@ im Repo weiter über `resolveUrl`):
 | Funktion | Recht | Hinweis |
 |---|---|---|
 | `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
-| `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren |
+| `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren (eine Abfrage mit der Notiz, zurück erst nach der Rechteprüfung) |
 | `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
 | `updateNote(actor, noteId, { title?, content?, baseVersion?, autosave? })` | EDITOR | neue Version nur bei Änderung; `baseVersion` veraltet → `ConflictError` |
 | `saveNote(actor, noteId, …)` | EDITOR | wie `updateNote`, liefert `{ note, changed, coalesced }` (Editor) |
 | `deleteNote(actor, noteId)` | EDITOR | samt Versionen und Chunks |
 | `moveNote(actor, noteId, { topicId: string \| null })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit |
-| `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst |
+| `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst, höchstens 200 |
+| `pageNoteVersions(actor, noteId, { skip?, take? })` | VIEWER | `{ items, total }`, neueste zuerst, Standard 200 |
+| `listNotesAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_notes`: eine Abfrage über mehrere Orte, `{ items, total }`, neueste Änderung zuerst, bei Gleichstand nach Id |
 | `getNoteVersion(actor, noteId, version)` | VIEWER | |
 | `restoreNoteVersion(actor, noteId, version)` | EDITOR | legt eine NEUE Version mit dem alten Stand an |
 
@@ -316,10 +342,20 @@ der Teilen-Seite. Tests: `e2e/bilder-app.spec.ts`.
 
 **Datenmodell:** `NoteVersion.autosave`, `NoteVersion.updatedAt` (Migration
 `20261130100000_note_version_autosave`; bestehende Versionen gelten als fest).
+`Note.checklist` (Migration `20270101100000_note_checklist`, Standard false):
+Eigenschaft der Notiz, keine Inhaltsversion — `setNoteChecklist` ändert weder
+Version noch `updatedAt`, schreibt `note.checklist` ins AuditLog
+([aufgaben.md](aufgaben.md#checklisten)).
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
 Speichern in derselben Transaktion gepflegt; [verweise.md](verweise.md)).
+Stichworte (`SourceTag`, [stichworte.md](stichworte.md)): Etiketten unter dem
+Titel (am Handy unter dem Text), keine Inhaltsversion; `#wort` und eine Zeile
+„Stichworte: …“ gleicht `syncTextTags` beim Anlegen und Speichern (auch
+automatisch gespeicherten Ständen) in derselben Transaktion ab. Die
+Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
 
-**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
+**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
+(Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`
 (Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,

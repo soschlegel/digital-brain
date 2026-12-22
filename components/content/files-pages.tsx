@@ -13,8 +13,12 @@ import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
+import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
+import { tagsOfSources } from "@/lib/tags/service";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
 import { fileHref, folderHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
@@ -75,7 +79,11 @@ function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
 }
 
-/** Ordner aus der Adresse: ?ordner=a/b bzw. aus dem Formular „Ordner öffnen“ (?basis=a&neu=b). */
+/**
+ * Ordner aus der Adresse: ?ordner=a/b bzw. aus dem Formular „Ordner anlegen“
+ * (?basis=a&neu=b). Ordner gibt es nur über die Pfade der Dateien: „Anlegen“
+ * öffnet den neuen, leeren Ordner; er bleibt, sobald eine Datei darin liegt.
+ */
 export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; searchParams: FolderParams }) {
   const neu = one(searchParams.neu).trim();
   const rawFolder = neu ? `${one(searchParams.basis)}/${neu}` : one(searchParams.ordner);
@@ -88,10 +96,16 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   }
   const { files, folders } = await listFiles(ctx.actor, { ...placeOf(ctx), folder });
   const subfolders = childFolders(folders, folder);
-  const statuses = await getIndexStatuses(
-    "FILE",
-    files.map((f) => f.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+    tagsOfSources(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   const transcribed = await transcribedFileIds(files);
   const uploadParams = new URLSearchParams({ projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), folder });
@@ -106,28 +120,32 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         {ctx.canEdit && (
           <form action={fileHrefBase(ctx)} method="get" className="flex w-full items-center gap-2 sm:w-auto">
             <label htmlFor="new-folder" className="sr-only">
-              Neuer Unterordner
+              Name des neuen Ordners
             </label>
             <input type="hidden" name="basis" value={folder} />
-            <input id="new-folder" name="neu" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" placeholder="Neuer Unterordner" autoCapitalize="none" maxLength={200} />
+            <input id="new-folder" name="neu" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" placeholder="Neuer Ordner" autoCapitalize="none" maxLength={200} />
             <button type="submit" className="btn">
-              Ordner öffnen
+              Ordner anlegen
             </button>
           </form>
         )}
       </div>
 
       {ctx.canEdit && (
-        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} />
+        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera />
       )}
 
       {subfolders.length === 0 && files.length === 0 ? (
         <p className="muted" data-testid="files-empty">
-          {folder ? "Dieser Ordner ist leer — hochgeladene Dateien landen hier." : "Noch keine Dateien."}
+          {folder
+            ? "Dieser Ordner ist noch leer. Lade oben eine Datei hoch — erst dann bleibt der Ordner bestehen."
+            : `Noch keine Dateien.${ctx.canEdit ? " Lade oben die erste hoch." : ""}`}
         </p>
       ) : (
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
-          {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. */}
+          {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. Der Suchindex hat
+              keine eigene Spalte (meist wäre sie leer): Solange er arbeitet oder scheitert, steht der
+              Hinweis unter dem Namen — so springt beim Fertigwerden keine Spalte weg. */}
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-line">
@@ -135,13 +153,12 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Größe</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Version</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Geändert</th>
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">Index</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {subfolders.map((sf) => (
                 <tr key={`d-${sf}`}>
-                  <td className="px-3 py-2" colSpan={5}>
+                  <td className="px-3 py-2" colSpan={4}>
                     <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link flex min-h-8 items-center">
                       📁 {sf}
                     </Link>
@@ -159,17 +176,17 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                         Transkript vorhanden
                       </span>
                     )}
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:hidden">
-                      {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
-                      <IndexBadge status={statuses.get(f.id)!} />
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <span className="sm:hidden">
+                        {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
+                      </span>
+                      <IndexBadge status={statuses.get(f.id)!} quiet />
                     </span>
+                    <TagChips tags={tags.get(f.id) ?? []} compact className="mt-0.5" />
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
                   <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatDateTime(f.updatedAt)}</td>
-                  <td className="hidden px-3 py-2 sm:table-cell">
-                    <IndexBadge status={statuses.get(f.id)!} />
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -252,21 +269,23 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 }
 
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
-  const file = await orNotFound(getFile(ctx.actor, fileId));
+  const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const status = (await getIndexStatuses("FILE", [file.id])).get(file.id)!;
-  const moveChoices = file.canEdit ? await ctx.moveChoices() : [];
+  const [statuses, moveChoices] = await Promise.all([getIndexStatuses("FILE", [file.id]), file.canEdit ? ctx.moveChoices() : []]);
+  const status = statuses.get(file.id)!;
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
   const fileUrl = fileHref(ctx.place, file.id);
   // Ältere Fassung in der Vorschau (?version=N); unbekannte Nummer → aktuelle.
-  const shown = (version !== undefined && version !== file.version && file.versions.find((v) => v.version === version)) || null;
+  // Auch eine Fassung, die in der gekürzten Liste fehlt (getFile lädt sie dann einzeln).
+  const shown = (version !== undefined && version !== file.version && file.requestedVersion) || null;
   const previewFile = shown
     ? { id: file.id, name: shown.name, mimeType: shown.mimeType, size: shown.size, version: shown.version }
     : { id: file.id, name: file.name, mimeType: file.mimeType, size: file.size, version: file.version };
 
   return (
-    <article className="flex flex-col gap-4">
+    // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf (steht unter „Mehr“).
+    <article className="flex flex-col gap-4" data-compact-head>
       {/* Wie Notiz und Link: Knöpfe oben, darunter Titel und Stand, dann gleich
           die Vorschau. Umbenennen, Verschieben, Löschen und der Suchindex
           liegen im Menü „Mehr“, „Neue Version“ klappt das Hochladen auf. */}
@@ -306,7 +325,13 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </section>
               </MenuDetails>
             )}
-            <ContentMoreMenu status={status} sourceType="FILE" sourceId={file.id} canEdit={file.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="FILE"
+              sourceId={file.id}
+              canEdit={file.canEdit}
+              details={<RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />}
+            >
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
@@ -359,6 +384,9 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
           {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
         </p>
       </div>
+      <div className="empty:hidden" data-testid="file-tags">
+        <SourceTags type="FILE" id={file.id} canEdit={file.canEdit} />
+      </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
@@ -403,6 +431,11 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
             </li>
           ))}
         </ul>
+        {file.versionsTotal > file.versions.length && (
+          <p className="text-sm text-muted" data-testid="file-versions-truncated">
+            Angezeigt werden die neuesten {file.versions.length} von {file.versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
+          </p>
+        )}
       </section>
 
       <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />

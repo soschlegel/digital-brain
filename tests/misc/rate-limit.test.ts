@@ -18,6 +18,21 @@ describe("Begrenzung", () => {
     expect(l.hit("a", rule, 1000).ok).toBe(true);
   });
 
+  it("Zurückgeben: ein Erfolg verbraucht die Grenze nicht; nach Fensterende ohne Wirkung", () => {
+    const l = new RateLimiter();
+    const rule = { limit: 2, windowMs: 1000 };
+    for (let i = 0; i < 5; i++) {
+      expect(l.hit("a", rule, 0).ok).toBe(true);
+      l.release("a", 0);
+    }
+    expect(l.hit("a", rule, 0).ok).toBe(true);
+    expect(l.hit("a", rule, 0).ok).toBe(true);
+    expect(l.hit("a", rule, 0).ok).toBe(false);
+    l.release("unbekannt", 0);
+    l.release("a", 2000);
+    expect(l.exceeded("a", rule, 500)).toBe(true);
+  });
+
   it("Regeln je Bereich, 429 mit Retry-After, abschaltbar", async () => {
     for (let i = 0; i < RATE_RULES.search.limit; i++) expect(checkRate("search", "u1").ok).toBe(true);
     expect(checkRate("search", "u1").ok).toBe(false);

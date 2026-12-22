@@ -24,14 +24,6 @@ export type WayDecision =
   | { way: "wait"; endpoint: WayEndpoint }
   | { way: "none"; reason: string };
 
-export const MODE_LABEL: Record<TranscriptionMode, string> = {
-  ENDPOINT_THEN_LOCAL: "KI-Endpunkt, sonst auf diesem Server",
-  ENDPOINT_ONLY: "Nur über den KI-Endpunkt",
-  LOCAL_ONLY: "Nur auf diesem Server",
-};
-
-export const TRANSCRIPTION_MODES: readonly TranscriptionMode[] = ["ENDPOINT_THEN_LOCAL", "ENDPOINT_ONLY", "LOCAL_ONLY"];
-
 const NO_ENDPOINT = "Für diesen Ort ist kein KI-Endpunkt mit Transkription eingeschaltet (KI-Auswertung des Projekts bzw. Topics).";
 
 export function chooseWay(mode: TranscriptionMode, endpoint: WayEndpoint | null, local: WayLocal): WayDecision {

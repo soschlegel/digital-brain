@@ -18,18 +18,29 @@ Index, der beim Speichern abgeglichen wird.
 - `backfill.ts`: Worker-Job `tasks.backfill` (eingeplant in
   `lib/maintenance/periodic.ts`: beim Start sofort, dann alle 6 Stunden)
   zieht alle Notizen ohne oder mit veraltetem `NoteTaskState` nach —
-  idempotent, Bestand also nicht in der SQL-Migration.
-- `service.ts`: `listTasks`, `listOverviewTasks`, `setTaskDone`,
+  idempotent, Bestand also nicht in der SQL-Migration. Danach
+  `recheckDueDates`: jede Aufgabe mit Fälligkeit wird mit ihrem gemerkten
+  Bezug (`dueRef`) neu gelesen; weicht das Ergebnis ab (geänderte Regel in
+  `lib/dates`, z. B. „geklärt (16.12.)“ früher ein Jahr später), werden nur
+  `dueDate`/`dueTime`/`dueText` angepasst bzw. samt `dueRef` geleert
+  (`updateMany` nur, wenn Text und Bezug noch dieselben sind). Notiztext,
+  Versionen und Kalender-Merker bleiben; Fälligkeiten stammen ohnehin nur aus
+  dem Text. Ohne Regeländerung ändert der Lauf nichts.
+- `service.ts`: `listTasks`, `listOpenTasksOfRender` (offene Aufgaben für
+  „Heute“ und die Übersicht, je Seitendarstellung einmal), `listOverviewTasks`, `setTaskDone`,
   `createTask`, `noteTasksByLine`, `listTaskTargetNotes`; `toTaskItems`
   (Zeilen → Anzeige, auch für die Sammelseite).
 - `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`
   ([unten](#sammelseite)).
+- `display.ts` (rein): `taskDisplayText` — Anzeigetext in Listen ohne die
+  erkannte Zeitangabe (unten, „Anzeige“).
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
   heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
   Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
   gezählt in Kalendertagen.
 
-**Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend):
+**Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend; dazu
+`Note.checklist`, unten):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,
 `dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, `mentions`,
 `assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und
@@ -69,6 +80,17 @@ in [notizen.md](notizen.md)). Das Feld „Neue Aufgabe“ hat keine Liste.
 zugewiesene Person, auf Wunsch auch für nicht zugewiesene Aufgaben ihrer
 Orte — siehe [erinnerungen.md](erinnerungen.md).
 
+**Anzeige in Listen** (`taskDisplayText`): Relative Zeitwörter veralten
+(„Schornsteinfeger anrufen morgen“ hieße am Fälligkeitstag noch „morgen“).
+Weil die Fälligkeit als Datum daneben steht, zeigen Listen (Reiter,
+Sammelseite, Übersicht samt „Heute“-Kachel und „Als Nächstes“) den Text
+ohne die erkannte Fundstelle `dueText` samt verwaistem Füllwort davor
+(„bis“, „am“ …) und leeren Klammern. Nur wenn es ein Datum gibt und die
+Fundstelle genau einmal im Text steht; bleibt nichts übrig, bleibt der Text.
+Der Notiztext ändert sich nicht (ganzer Text als `title`, die Checkbox nennt
+ihn im zugänglichen Namen). Erinnerungen per Push zeigen weiter den ganzen
+Text.
+
 **Abhaken** (`setTaskDone`): EDITOR an der Notiz. Die Zeile wird im
 aktuellen Text gesucht (gespeicherte Zeile mit gleichem Text, sonst die eine
 Zeile mit gleichem Text); fehlt sie oder ist sie nicht eindeutig →
@@ -80,10 +102,61 @@ die Versionsliste); über API-Keys immer eine feste Version. Audit
 `task.done`/`task.reopen` zusätzlich zu `note.update`. Live-Aktualisierung
 über `note.updated` (Aufgaben ändern sich nur mit ihrer Notiz).
 
+**Abhaken in der Oberfläche** (`components/tasks/task-checkbox.tsx`): Am
+Handy ist die Trefferfläche 44 × 44 px (`<label>` um das 20-px-Kästchen,
+negative Ränder halten die Zeilenhöhe) — in Listen und in der gelesenen
+Notiz. In Listen ist der Zeilentext die Beschriftung der Checkbox
+(`TaskTextToggle`): Am Handy hakt ein Tipp darauf ab (der Text ist dort kein
+Link), breit bleibt er markierbar (Klick wird verworfen). **Rückgängig**
+(`components/tasks/task-undo.ts`): Nach erfolgreichem Abhaken in einer
+Liste (`TaskRow`, nicht in der Notiz) erscheint unten „Erledigt · <Text> ·
+Rückgängig“ (Text ab 60 Zeichen gekürzt) über den allgemeinen
+Meldungs-Baustein (`showToast`, [oberflaeche.md](oberflaeche.md#meldungen)):
+6 Sekunden, angehalten bei Zeiger oder Fokus darauf, × schließt; ein Host im
+App-Layout (die Zeile ist nach dem Neuladen weg), eine stets vorhandene
+Live-Region. Wird die Aufgabe über die Checkbox wieder geöffnet, schließt
+`dismissTaskDone` genau diese Meldung. Rückgängig ruft dieselbe Server
+Action mit „offen“ — Rechte wie beim Abhaken; scheitert es (z. B. Zeile
+inzwischen geändert), steht der Fehler in einer neuen Meldung (9 s).
+
+**„+ Eintrag“ in der gelesenen Notiz** (`addTaskToList`,
+`lib/tasks/list-append.ts`, Client `components/tasks/task-list-add.tsx`):
+Unter jeder Aufgabenliste (mindestens ein direkter Eintrag mit Checkbox;
+`ul` und `ol`), die nicht selbst in einer Aufgabenliste steckt, steht ein
+Feld „+ Eintrag“ — unter den offenen Einträgen, vor dem Archiv „Erledigt
+(n)“ (`rehypeTaskListAdd` merkt die Quellzeile der Liste vor,
+`rehypeTaskArchive` setzt den Platzhalter; Markdown-Prop `taskListAdd`).
+Nur mit `canEdit` (also nicht im archivierten Projekt, nicht für VIEWER),
+nicht in Editor-Vorschau, Versionen, Teilen-Seite. Enter oder „Hinzufügen“
+hängt `- [ ] Text` ans Ende der **obersten Ebene genau dieser Liste** (nach
+dem letzten Eintrag samt Unterpunkten und Fortsetzungszeilen), mit
+Zitat-Präfix, Einrückung und Listenzeichen der Liste (nummeriert: nächste
+Nummer; lockere Liste mit Leerzeile); LF/CRLF bleiben. Die Liste ist über
+ihre erste Zeile (1-basiert) und deren Wortlaut (`listAnchor`, Häkchen
+zählen nicht) bestimmt; der Server prüft beides gegen den aktuellen Text,
+sucht bei verschobener Zeile den Wortlaut (nur eindeutig, nie im
+Codeblock) und meldet sonst `ConflictError` — nichts wird geschrieben, der
+Text bleibt im Feld (kein Neuladen, sonst verschwände das Feld mit einer
+gelöschten Liste). Eingabe mit zod (eine Zeile, keine Steuerzeichen,
+höchstens 500 Zeichen nach `cleanNewTaskText`; Text steht nie am
+Zeilenanfang, Markdown-Zeichen darin bleiben Text der Aufgabe). Rechte über
+`requireContentRole` (EDITOR, Archiv). Gespeichert wie das Abhaken
+(`saveNote` mit `baseVersion`, `autosave: true`, ein zweiter Versuch bei
+gleichzeitiger Speicherung). Das Feld wird sofort geleert und bleibt
+fokussiert (am Handy bleibt die Tastatur offen); mehrere Einträge laufen
+nacheinander (Warteschlange).
+
 **Anlegen** (`createTask`): Zeile `- [ ] Text` am Ende der gewählten Notiz
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
 Leerzeile) oder der ältesten Notiz „Aufgaben“ des Ortes; fehlt sie, wird sie
 angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
+Wege dorthin: Reiter „Aufgaben“ (Ort fest, Notiz wählbar), Sammelseite
+`/aufgaben` („+ Aufgabe“ mit Ortswahl, `createTaskAtAction`) und die
+Schnelleingabe der Übersicht mit „Aufgabe“ (`createQuickTask` in
+`lib/overview/service.ts`, [uebersicht.md](uebersicht.md)) — beide letzten
+immer in die Sammel-Notiz des gewählten Orts, Ziel-Format und Cookie
+`db_schnellnotiz_ziel` wie die Schnellnotiz, Eingaben mit zod; Schreibrecht
+und Archiv prüft `createTask` über `requireContentRole` (EDITOR).
 Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
 [llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)): bei Notizen
 in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
@@ -117,6 +190,13 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   Schlüssel je Tag (`li-0` …), sonst erbte der nachrückende Eintrag Zustand
   und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
   in Editor-Vorschau, Versionen, Teilen-Seite, Dateien und Suche.
+- **Zeile** (`TaskRow`): Checkbox, Text, darunter eine Zeile mit
+  Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz) sowie
+  „In den Kalender“ (nur offene Aufgaben mit Datum). Am Handy einzeilig:
+  Ort gekürzt, Sperrgrund nur als Schloss (Text für Bildschirmleser),
+  Kalender als Symbol mit zugänglichem Namen; die Ortszeile ist 44 px hoch
+  und ersetzt den unteren Innenabstand — etwa 80 px je Aufgabe. Breit wie
+  bisher.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
@@ -128,29 +208,104 @@ Abhaken/Anlegen EDITOR (VIEWER: `AccessDeniedError`). API-Keys: READ liest,
 WRITE schreibt (Minimum aus Scope und Nutzerrecht).
 
 **MCP** (`mcp/tools/tasks.ts`): `list_tasks` (Ort, Status, `mine`,
-`due_until`; Texte im `dataBlock`), `create_task`, `set_task_done` (beide nur
-mit Schreibrecht).
+`due_until`, `include_checklists`; Texte im `dataBlock`, Checklisten-Einträge
+mit `[checklist]`), `create_task`, `set_task_done` (beide nur mit
+Schreibrecht). Das Merkmal der Notiz lesen und setzen `list_notes`,
+`get_note`, `create_note`, `update_note` ([mcp.md](mcp.md)).
 
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
 Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
 Gruppen), `tests/tasks/markdown-tasks.test.ts` (Checkboxen, Archiv:
-gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`),
+gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`;
+Feld „+ Eintrag“: Platz vor dem Archiv, nur oberste Aufgabenliste, nicht
+ohne Kästchen oder Renderer),
 `tests/db/tasks.db.test.ts`
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
-VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand),
+VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand,
+„+ Eintrag“: Liste, Version, Eingaben, Konflikt, Rechte),
+`tests/tasks/list-append.test.ts` („+ Eintrag“ als Textoperation: CRLF/LF,
+Dateiende, zwei Listen, verschachtelt, nur Erledigte, Zitat, Nummern,
+locker, Markdown-Zeichen, Konflikte), `e2e/listeneintrag.spec.ts`,
 `tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`;
-Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen),
+Alltagsweg: `tests/tasks/display.test.ts` (Zeitwort ausblenden),
+`tests/db/tasks.db.test.ts` (Schnelleingabe „Aufgabe“: Ort, Datum, Rechte,
+Rückgängig), `tests/db/archive.db.test.ts` (archiviert),
+`tests/misc/preferences.test.ts` (untere Leiste), `e2e/aufgabenweg.spec.ts`
+(Schnelleingabe, „+ Aufgabe“, Rückgängig, Zeilentext am Handy);
+Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen, `checklisten`),
 `tests/db/tasks-collection.db.test.ts` (nur Lesbares, Filter, ausgeblendet/
 archiviert, Sperren, Seiten, nach Projekt), `e2e/aufgaben-seite.spec.ts`
-(Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy).
+(Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy:
+Leiste, eingeklappte Filter, Trefferfläche, Rückgängig); Checklisten:
+`tests/db/checklist.db.test.ts` (Schalter ohne Version mit Audit, Rechte
+VIEWER/Archiv, Filter in Listen, Sammelseite, Zähler, „Heute“,
+Erinnerungen, MCP, Hinweis, Abhaken/„+ Eintrag“, Export, Nachziehen
+falscher Fälligkeiten), `e2e/checkliste.spec.ts`.
+
+## Checklisten
+
+Wunsch einer Anwenderin (Dezember 2026): Von 296 offenen „Aufgaben“ hatten
+4 ein Datum, über drei Viertel stammten aus Packlisten und einem
+Forschungsstand — die echten gingen unter. Eine Notiz lässt sich deshalb
+**als Checkliste führen** (`Note.checklist`, Migration
+`20270101100000_note_checklist`, Standard false, Bestand unverändert).
+
+- **Wirkung:** Die Kästchen bleiben im Index (`Task`) und in der Notiz
+  abhakbar („+ Eintrag“, Archiv „Erledigt (n)“, `setTaskDone`,
+  `noteTasksByLine` wie bisher). Gefiltert wird an **einer** Stelle über die
+  Relation zur Notiz: `NOT_CHECKLIST` in `lib/tasks/service.ts` — in
+  `listTasks`/`listTasksWithIndex` (Standard `includeChecklists: false`,
+  mit `noteId` immer eingeschlossen), damit in Reiter, Übersicht
+  („Offene Aufgaben“, „Heute“), Zählern der Navigation, Erinnerungen/Push
+  und MCP; dazu Sammelseite (`listTaskCollection`) und Zähler der
+  Abschnittsleiste (`placeCounts`). Kein Löschen von Tasks, Umschalten ist
+  sofort in beide Richtungen wirksam.
+- **Schalter** (`setNoteChecklist` in `lib/content/notes.ts`, Server Action
+  `setNoteChecklistAction`): unter „Mehr“ → „Checkliste“ der gelesenen
+  Notiz mit kurzer Erklärung und Hilfelink, nur mit `canEdit` (EDITOR, nicht
+  im Archiv — `requireContentRole`). Eigenschaft, keine Inhaltsversion:
+  Version und `updatedAt` bleiben (`updatedAt` ist auch Bezug der
+  Zeit-Erkennung und Sortierung), AuditLog `note.checklist`, Ereignis
+  `note.updated` mit unveränderter Version (Listen laden neu, der Editor
+  ignoriert gleiche Versionen).
+- **Etikett** „Checkliste“ (`components/tasks/checklist-badge.tsx`) neben
+  dem Titel der Notiz und in der Notizliste des Orts; in der
+  Notizen-Ansicht „Checkliste · n offen“ statt „n Aufgaben“.
+- **Reiter „Aufgaben“ und Sammelseite:** ausgeblendet, darunter „n Einträge
+  aus Checklisten ausgeblendet. Einblenden“ (`?checklisten=1`, in der
+  Adresse wie die übrigen Filter; zählt nicht als einschränkender Filter).
+  Die Zeile steht außerhalb des eingeklappten Filterbereichs, also auch am
+  Handy sichtbar. Eingeblendete Einträge tragen „(Checkliste)“ hinter dem
+  Notiztitel. Entschieden gegen einen eingeklappten Bereich „Checklisten“
+  im Reiter: Gruppen nach Fälligkeit plus ein zweiter Listentyp wären
+  uneinheitlich mit der Sammelseite; ein Umschalter ist dort wie hier
+  derselbe.
+- **Hinweis „Packliste oder Sammlung?“** (nur Sammelseite, Grundansicht
+  offener Aufgaben, Checklisten ausgeblendet): Notizen mit mindestens
+  `CHECKLIST_HINT_MIN` (15) offenen Kästchen **ohne Datum**, höchstens
+  drei, mit Link; nur lesbare Orte. Nie automatisch umgestellt. Bewusst
+  nicht in der Notiz selbst: Dort stünde er ohne Möglichkeit zum Wegklicken
+  auch bei gewollt langen Aufgabenlisten dauerhaft; auf der Sammelseite
+  erscheint er genau dort, wo die Flut auffällt.
+- **Export/GitHub-Sicherung:** YAML-Kopf `checklist: true`, in `tasks.md`
+  eigener Abschnitt ([export.md](export.md)). Es gibt keinen Import.
 
 ## Sammelseite
 
 `/aufgaben` (`app/(app)/aufgaben/page.tsx`, Issue #103): alle lesbaren
 Aufgaben über Projekte und Topics hinweg. Hauptpunkt „Aufgaben“ der
-Navigation (nach „Heute“, Standard an; am Handy unter „Mehr“ und in der
-Schublade — die untere Leiste bleibt bei drei Punkten), Seite im
-Schnellwechsler über `availableNavItems`.
+Navigation (nach „Heute“, Standard an; am Handy in der unteren Leiste und in
+der Schublade), Seite im Schnellwechsler über `availableNavItems`.
+
+- **„+ Aufgabe“** (nur mit Schreibrecht irgendwo): eingeklappt, Text und
+  Ort (`PlacePicker`, nur beschreibbare Orte); vorbelegt mit dem gefilterten
+  Projekt bzw. Topic, sonst dem zuletzt benutzten Ort, sonst dem ersten.
+- **Filter am Handy** (`FilterPanel` in `components/tasks/filter-select.tsx`):
+  hinter dem Knopf „Filter“ neben „+ Aufgabe“ eingeklappt, die Zahl
+  aktiver Filter (`activeFilterCount`: Projekt, Topic, Status, Meine,
+  Fälligkeit — nicht Gruppierung) steht am Knopf; `aria-expanded`. Der
+  Zustand bleibt beim Filtern (gleiche Seite). Ab 640 px immer offen, ohne
+  Knopf.
 
 - **Filter in der Adresse** (`lib/tasks/collection-filter.ts`, rein):
   `projekt`, `topic` (nur mit Projekt), `status=offen|erledigt|alle`,

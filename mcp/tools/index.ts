@@ -15,6 +15,7 @@ import { noteTools } from "./notes";
 import { projectTools } from "./projects";
 import { repoTools } from "./repos";
 import { searchTools } from "./search";
+import { tagTools } from "./tags";
 import { taskTools } from "./tasks";
 import { transferTools } from "./transfer";
 import type { ToolGroup } from "./types";
@@ -23,6 +24,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   projectTools,
   keyInfoTools,
   searchTools,
+  tagTools,
   noteTools,
   taskTools,
   calendarTools,

@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
+import { formatBytes } from "@/lib/format-bytes";
 
 import {
   ATTACHMENT_FOLDER,
@@ -18,7 +19,6 @@ import {
 import { clientCodeRenderer } from "./code-block-client";
 import { saveStatusText, useNoteSaver, type SaveStatus } from "./editor/autosave";
 import { ReferencePicker } from "./editor/reference-picker";
-import { formatSize } from "./upload-client";
 import { countText, type FormatCommand } from "./editor/format";
 import { SourceEditor, type SourceEditorHandle } from "./editor/source-editor";
 import { EditorToolbar } from "./editor/toolbar";
@@ -104,10 +104,10 @@ export function NoteEditor(props: CreateProps | EditProps) {
   return props.mode === "create" ? <CreateNoteEditor {...props} /> : <EditNoteEditor {...props} />;
 }
 
-function Submit({ label }: { label: string }) {
+function Submit({ label, className }: { label: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-primary" disabled={pending}>
+    <button type="submit" className={`btn-primary ${className ?? ""}`} disabled={pending}>
       {pending ? "Legt an …" : label}
     </button>
   );
@@ -142,10 +142,12 @@ function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
         content={content}
         onContent={setContent}
         onSave={() => form.current?.requestSubmit()}
-        status={<span className="text-xs text-muted">Noch nicht angelegt — „Anlegen“ speichert die Notiz.</span>}
+        status={<span className="text-xs text-muted max-sm:hidden">Noch nicht angelegt — „Anlegen“ speichert die Notiz.</span>}
+        headActions={<Submit label="Anlegen" />}
         actions={
           <>
-            <Submit label="Anlegen" />
+            {/* Schmal steht „Anlegen“ oben im haftenden Kopf. */}
+            <Submit label="Anlegen" className="max-sm:hidden" />
             <a href={cancelHref} className="btn">
               Abbrechen
             </a>
@@ -279,11 +281,17 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
             <button type="button" className="btn-primary" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
               Speichern
             </button>
-            <button type="button" className="btn" onClick={() => void close()}>
+            {/* Schmal übernimmt „Fertig“ oben im Kopf das Schließen. */}
+            <button type="button" className="btn max-sm:hidden" onClick={() => void close()}>
               Schließen
             </button>
             <span className="text-xs text-muted">Speichert automatisch; „Speichern“ (Strg+S) legt eine feste Version an.</span>
           </>
+        }
+        headActions={
+          <button type="button" className="btn-primary" onClick={() => void close()} disabled={saver.status.state === "saving"} data-testid="note-done">
+            Fertig
+          </button>
         }
       />
     </div>
@@ -344,6 +352,7 @@ function EditorShell({
   status,
   notice,
   actions,
+  headActions,
 }: {
   place: NotePlace;
   noteId?: string;
@@ -358,6 +367,8 @@ function EditorShell({
   notice?: ReactNode;
   /** Knöpfe unter dem Editor (Speichern/Schließen bzw. Anlegen/Abbrechen). */
   actions: ReactNode;
+  /** Schmal: Knöpfe im haftenden Kopf neben Ansicht und Status („Fertig“ bzw. „Anlegen“). */
+  headActions?: ReactNode;
 }) {
   const preview = useDeferredValue(content);
   const counts = useMemo(() => countText(preview), [preview]);
@@ -526,10 +537,18 @@ function EditorShell({
       </div>
 
       <div className={fullscreen ? "flex min-h-0 flex-1 flex-col gap-2" : "flex flex-col gap-2"}>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Schmal: Die Zeile löst sich auf (contents), damit der Kopf mit Ansicht,
+            Speicherstatus und „Fertig“ als eigenes Element über der Werkzeugleiste
+            stehen und beim Scrollen oben haften kann (sticky braucht dafür den
+            hohen Spaltencontainer als Elternteil). Breit wie bisher eine Zeile. */}
+        <div className="flex flex-wrap items-center gap-2 max-sm:contents">
           <EditorToolbar onCommand={onCommand} disabled={mode === "preview"} extra={insertTools} />
-          <div className="ml-auto flex items-center gap-2">
-            <div role="group" aria-label="Ansicht" className="inline-flex rounded-md border border-line bg-surface p-0.5">
+          <div
+            className={`ml-auto flex items-center gap-2 max-sm:-order-1 max-sm:w-full ${fullscreen ? "" : "max-sm:sticky max-sm:top-[calc(max(0.5rem,env(safe-area-inset-top))+3.25rem+1px)] max-sm:z-20 max-sm:-mx-1 max-sm:bg-bg/95 max-sm:px-1 max-sm:py-1 max-sm:backdrop-blur"}`}
+            data-testid="editor-head"
+          >
+            <span className="min-w-0 sm:order-first max-sm:flex-1 max-sm:leading-tight">{status}</span>
+            <div role="group" aria-label="Ansicht" className="inline-flex rounded-md border border-line bg-surface p-0.5 max-sm:-order-1">
               {views.map((v) => (
                 <button
                   key={v}
@@ -542,8 +561,10 @@ function EditorShell({
                 </button>
               ))}
             </div>
+            {headActions && <div className="flex shrink-0 items-center gap-2 sm:hidden">{headActions}</div>}
             <FullscreenToggle
               fullscreen={fullscreen}
+              labelClassName="max-sm:sr-only"
               onToggle={() => {
                 lastEditorEscape.current = 0;
                 toggleFullscreen();
@@ -597,7 +618,6 @@ function EditorShell({
               · Esc, dann Tab verlässt den Editor{fullscreen ? " · Esc zweimal beendet das Vollbild" : ""}
             </span>
           </p>
-          <span className="ml-auto">{status}</span>
         </div>
         {uploads.length > 0 && (
           <ul className="flex flex-col gap-1 text-xs" data-testid="note-uploads" aria-label="Hochgeladene Anhänge">
@@ -611,7 +631,7 @@ function EditorShell({
                 ) : (
                   <>
                     <progress className="h-1.5 w-28" max={Math.max(u.size, 1)} value={u.state === "done" ? Math.max(u.size, 1) : u.loaded} />
-                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatSize(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
+                    <span className="w-20 text-right text-muted">{u.state === "done" ? `fertig · ${formatBytes(u.size)}` : `${Math.round((u.loaded / Math.max(u.size, 1)) * 100)} %`}</span>
                   </>
                 )}
               </li>

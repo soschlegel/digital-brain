@@ -26,7 +26,7 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
 
   // Datei
   await page.goto(`${projectUrl}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({
     name: "haustechnik.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Die Heizung im Keller wird jedes Jahr im Oktober vom Techniker gewartet und entlüftet."),
@@ -129,3 +129,21 @@ async function projectIdOf(page: Page, name: string) {
   await page.keyboard.press("Escape");
   return value?.replace(/^p:/, "") ?? null;
 }
+
+test.describe("Handy", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("Filter stehen hinter „Filter“, gesetzte Filter als Kurztext", async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto("/suche?q=Wartung&f=1&typ=NOTE");
+    const toggle = page.getByTestId("search-filter-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("search-filters")).toBeHidden();
+    // „ohne Archiv“ (Haken fehlt im abgeschickten Formular) und die Quellart.
+    await expect(page.getByTestId("search-filter-summary")).toHaveText("ohne Archiv · Notizen");
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("search-include-archive")).toBeVisible();
+    await expect(page.getByTestId("search-include-archive")).not.toBeChecked();
+  });
+});

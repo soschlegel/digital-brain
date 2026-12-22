@@ -10,7 +10,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | Datei | Aufgabe |
 |---|---|
 | `lib/reminders/plan.ts` | **rein**: wer, wann, Ruhezeit, Bündelung, Schlüssel, Text der Mitteilung |
-| `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasks` → `readableWhere`), Orte, an denen sie mitarbeitet (`memberContentRole`) |
+| `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasksWithIndex` wie `listTasks` → `readableWhere`; `createdAt`, `dueRef` und Zuständige aus derselben Abfrage), Orte, an denen sie mitarbeitet (`memberContentRole`) |
 | `lib/reminders/run.ts` | ein Lauf: je Person planen, vermerken, senden (Job `reminders.run`) |
 | `lib/reminders/settings.ts` | persönliche Einstellungen, stummgeschaltete Orte |
 | `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben |
@@ -129,7 +129,10 @@ Abo (nie Gesperrte) plant `planReminders` rein; Zeiten in Europe/Berlin über
   lässt.
 - **Rechte zum Zeitpunkt des Sendens:** Aufgaben kommen aus `listTasks`
   (`readableWhere`); in einen Ort ohne Leserecht verschoben = keine
-  Erinnerung. Erledigte und solche ohne Datum kommen gar nicht an.
+  Erinnerung. Erledigte und solche ohne Datum kommen gar nicht an, Kästchen
+  aus Notizen, die als Checkliste geführt werden, auch nicht (Filter in
+  `listTasks`, [aufgaben.md](aufgaben.md#checklisten)) — ebenso fehlen sie in
+  „Heute“ und den Zählern.
 - **Fälligkeit geändert:** Der Schlüssel enthält die Fälligkeit — die alte
   Erinnerung entfällt, die neue gilt.
 - **Ruhezeit** je Person (Standard 22:00–07:00, über Mitternacht; gleiche
@@ -180,7 +183,9 @@ seinem Push-Dienst an), Mitteilungen zeigt der Worker (`worker-src 'self'`).
 `/einstellungen/erinnerungen` (Reiter **Erinnerungen**): Push auf diesem
 Gerät, **Meine Geräte** (Testmitteilung, Entfernen), Erinnerungszeit,
 Vorlauf (0, 5, 10, 15, 30, 60, 120 min), Ruhezeit, Inhalt zeigen, nicht
-zugewiesene Aufgaben, Zähler am App-Symbol, **Hier nicht erinnern** je Ort.
+zugewiesene Aufgaben, Zähler am App-Symbol, **Hier nicht erinnern** je Ort
+(Name links, Knopf „Stumm schalten“/„Wieder erinnern“ rechts daneben, auch
+am Handy; lange Namen brechen um).
 Fehlt die Zeile, gelten die Standardwerte. Eingaben mit zod; nur die eigene
 Zeile, nur Web-Sitzung.
 
@@ -248,5 +253,6 @@ am Startbildschirm.
 `loadReminderTasks`, „Heute“ (`todayOverview`, `navTaskCounts`) und die
 offenen Aufgaben der Übersicht lassen Projekte aus, die die Person
 ausgeblendet hat oder die archiviert sind (`quietProjectIds` aus
-`lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`). Tests:
+`lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`; in Seiten
+`quietProjectIdsOfRender`, je Darstellung einmal geladen). Tests:
 `tests/db/archive.db.test.ts`.

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
+
+import { bottomNavCurrent, isNavActive, isQuickNewOpen } from "@/lib/preferences/nav";
 
 import { MenuDetails } from "./menu-details";
 import { useInstallMode } from "./pwa/install-state";
@@ -34,10 +36,7 @@ function Badge({ n, label, className = "" }: { n?: number; label?: string; class
   );
 }
 
-export function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+export const isActive = isNavActive;
 
 /**
  * Konto-Menü unten in der Seitenleiste (ab Tablet-Breite): Initiale und
@@ -119,6 +118,7 @@ const icon = (path: ReactNode) => (
 
 const ICONS: Record<string, ReactNode> = {
   "/": icon(<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5.5h3V20h5V9.5" />),
+  "/aufgaben": icon(<path d="m3.5 6.5 1.5 1.5 3-3M3.5 12.5 5 14l3-3M3.5 18.5 5 20l3-3M11.5 7h9M11.5 13h9M11.5 19h9" />),
   "/notizen": icon(<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM14.5 3.5v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />),
   "/projekte": icon(<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />),
   "/suche": icon(
@@ -168,11 +168,21 @@ export function BottomNav({
   newHref?: string;
 }) {
   const pathname = usePathname();
+  // Der Bereich (app) rendert ohnehin dynamisch (Sitzungs-Cookie): Der Parameter
+  // steht schon beim Rendern auf dem Server fest — die Markierung flackert nicht.
+  const search = useSearchParams();
+  const quickNew = Boolean(newHref) && isQuickNewOpen(pathname, search.get("schnellnotiz"));
   const more = useMenuItems(allMore);
   const details = useRef<HTMLDetailsElement>(null);
-  const moreActive = more.some((m) => isActive(pathname, m.href));
-  // Nur der genaueste Eintrag gilt als aktiv („Benutzerverwaltung“ liegt unter „Verwaltung“).
-  const moreCurrent = more.filter((m) => isActive(pathname, m.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // Je der genaueste Eintrag („Benutzerverwaltung“ liegt unter „Verwaltung“); eine Notiz markiert „Notizen“ statt „Mehr“.
+  const current = bottomNavCurrent(
+    pathname,
+    items.map((it) => it.href),
+    more.map((m) => m.href),
+    quickNew,
+  );
+  const moreActive = current.more !== null;
+  const moreCurrent = current.more;
 
   useEffect(() => {
     if (details.current) details.current.open = false;
@@ -197,7 +207,7 @@ export function BottomNav({
           <Fragment key={it.href}>
             {/* „Neu“ in der Mitte: führt zur Schnellnotiz der Übersicht (Fokus im Textfeld). */}
             {newHref && i === Math.ceil(items.length / 2) && (
-              <Link href={newHref} className={`${BAR_ITEM} flex-1`} data-testid="bottom-nav-new">
+              <Link href={newHref} aria-current={quickNew ? "page" : undefined} className={`${BAR_ITEM} flex-1`} data-testid="bottom-nav-new">
                 <span aria-hidden="true" className="flex h-[1.625rem] w-[1.625rem] items-center justify-center rounded-full bg-accent-600 text-white">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M12 5v14M5 12h14" />
@@ -206,7 +216,7 @@ export function BottomNav({
                 <span>Neu</span>
               </Link>
             )}
-            <Link href={it.href} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={`${BAR_ITEM} flex-1`}>
+            <Link href={it.href} aria-current={it.href === current.bar ? "page" : undefined} className={`${BAR_ITEM} flex-1`}>
               <span className="relative">
                 {ICONS[it.href]}
                 <Badge n={it.badge} label={it.badgeLabel} className="absolute -right-2.5 -top-1" />

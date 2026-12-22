@@ -38,8 +38,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   mit **einer** Aufgabenabfrage.
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
-  unter „Mehr“ und in der Schublade (`NavRows`), die untere Leiste bleibt
-  bei drei Punkten.
+  standardmäßig in der unteren Leiste (zweiter Punkt) und in der Schublade
+  (`NavRows`).
 - **Freigaben** (nach „Transfer“, Symbol `ShareLinkIcon`, Route
   `/freigaben`) nur, wenn öffentliche Teilen-Links in der Instanz
   eingeschaltet sind (`isPublicSharingEnabled`, `requires: "shares"`);
@@ -54,6 +54,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Notizen-Ansicht in drei Spalten (`/notizen`,
   [notizen.md](notizen.md#notizen-ansicht)), am Handy steht der Punkt in
   der unteren Leiste statt „Projekte“ (Projekte über die Schublade).
+  **Suche** steht am Handy unter „Mehr“ — oben öffnet die Lupe den
+  Schnellwechsler samt Volltextsuche.
   „Projekte“ führt zur Projektliste.
 - **Projektbaum** (`components/shell/project-tree.tsx`, auch in der
   Schublade): Projekte mit Farbkachel (mit Symbol, falls gewählt) und
@@ -66,8 +68,17 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   `/projekte/<slug>[/topics/<topic>]`, `components/shell/places.ts`).
   Gruppe **Angeheftet** über den Projekten, wenn es angeheftete gibt;
   **+ Projekt** → `/projekte?neu=1` (Formular offen).
-- **Anheften:** Nadel am Eintrag (Desktop beim Überfahren/Fokus, Handy
-  immer) und „Anheften“ im Projektkopf (`components/shell/pin-button.tsx`).
+- **Anheften:** Nadel am Eintrag der Seitenleiste (beim Überfahren/Fokus)
+  und „Anheften“ im Projektkopf (`components/shell/pin-button.tsx`). Nadel
+  und Auge haben ohne Überfahren/Fokus keine Breite (`HOVER_ONLY` in
+  `project-tree.tsx`): Nur unsichtbar hielten sie 4 rem frei, und
+  Projektnamen wurden trotz Platz gekürzt („Haus & Gar…“). Beim Überfahren
+  rücken sie ein, der Name kürzt sich dann. Auf Touch-Tablets ohne
+  Überfahren bleiben sie verborgen; Anheften und Ausblenden gehen dort über
+  den Projektkopf. Die
+  Handy-Schublade zeigt weder Nadel noch Auge (`rowActions={false}`):
+  Dort standen sie dauerhaft neben dem Pfeil, ein Fehltipp blendete das
+  Projekt ohne Meldung aus.
   Server Action `setPinAction` → `setProjectPin` (nur sichtbare Projekte,
   rein persönlich, kein Audit), danach `revalidatePath("/", "layout")`.
 - **Einklappen:** Knopf neben dem Logo (`aria-expanded`, `aria-controls`).
@@ -186,7 +197,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 | Gruppe | Einträge |
 |---|---|
-| Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (MFA) |
+| Persönlich | Profil, Darstellung, Navigation (eingerückt), Schnelleingang ([schnelleingang.md](schnelleingang.md)), Erinnerungen, Sicherheit (Zwei-Faktor) |
 | Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren (öffentliche Links stehen seit 15.12.2026 als „Freigaben“ im Hauptmenü) |
 | Instanz (Admin) | nur `canAdministrate`: Administration (`/verwaltung`, nur exakt aktuell), Benutzerverwaltung, KI-Endpunkte, Private Projekte, Betreiber und Rechtliches (`/verwaltung#betreiber`, Anker, nie aktuell) |
 
@@ -232,11 +243,25 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Reihenfolge (Radio-Gruppe, speichert bei Wahl). Actions in
   `app/(app)/einstellungen/preferences-actions.ts`, danach
   `revalidatePath("/", "layout")`.
+- **Markierung unten** (`bottomNavCurrent` in `lib/preferences/nav.ts`):
+  je der genaueste Punkt der Leiste bzw. unter „Mehr“. Seiten unter
+  `/projekte` gehören zu „Projekte“ (meist unter „Mehr“) — außer einer
+  einzelnen Notiz (`…/notizen/<id>[/…]`): Steht „Notizen“ in der Leiste,
+  ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
+  neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
+  „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
+  Markierung und kein anderer Punkt. Den Parameter liest `BottomNav` mit
+  `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
+  dynamisch, die Markierung steht also schon im Server-HTML (kein
+  Flackern). Tests in `tests/misc/preferences.test.ts`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
-  `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
-  Aufgaben, Posteingang, Freigaben, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
-  vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
+  `splitBottomNav` (Vorrang Übersicht, Aufgaben, Notizen, Projekte,
+  Transfer, Suche, Posteingang, Freigaben, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
+  vorn unter „Mehr“. Gespeichert ist nur, welche Punkte sichtbar sind, nicht
+  die Leiste: Eine geänderte Reihenfolge (zuletzt „Aufgaben“ statt „Suche“
+  unten) gilt ohne Migration für alle; ausgeblendete Punkte bleiben
+  ausgeblendet, der nächste rückt nach. Ausgeblendetes bleibt per Adresse und im
   Schnellwechsler erreichbar.
 
 ## Farbschema
@@ -343,6 +368,16 @@ keine Ortswahl).
   Am Knopf öffnen Pfeil runter und Tippen. Name des Knopfs = Beschriftung +
   gewählter Ort (`aria-labelledby`). Gerollt wird nur nach Tastatur (sonst
   verschöbe sich die Liste unter der Maus).
+- **Fokus beim Öffnen:** mit Maus (feiner Zeiger) im Suchfeld — sofort
+  tippen. Mit dem Finger (`matchMedia("(pointer: coarse)")`) auf dem Baum
+  (`tabIndex=-1`, dort ebenfalls `aria-activedescendant` und dieselben
+  Tasten, Escape schließt), damit die Bildschirmtastatur nicht aufspringt
+  und „Zuletzt benutzt“ verdeckt; die Tastatur kommt erst mit dem Tipp ins
+  Suchfeld. Ein Buchstabe auf einer angeschlossenen Tastatur springt vom Baum
+  ins Suchfeld und sucht. Gemeinsame Hilfe `components/focus-without-keyboard.ts`
+  (`focusSearchOrList`, `typedCharacter`), ebenso im Dialog „Verweis
+  einfügen“ ([verweise.md](verweise.md)). Der Schnellwechsler (Lupe) fokussiert sein
+  Suchfeld bewusst weiter sofort.
 - **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
   Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit
   „Alle Projekte“ zurück.
@@ -359,13 +394,48 @@ keine Ortswahl).
 
 Der Projektbaum (Leiste, Schublade, schmale Leiste) lässt ausgeblendete und
 archivierte Projekte weg, außer man steht gerade darin (dann blass mit
-Etikett); angeheftete archivierte bleiben mit Etikett. Am Eintrag neben der
-Nadel das Auge „Ausblenden“/„Einblenden“ (`HideToggle`). Kein Punkt
+Etikett); angeheftete archivierte bleiben mit Etikett. Am Eintrag der
+Seitenleiste neben der Nadel das Auge „Ausblenden“/„Einblenden“
+(`HideToggle`, nicht in der Schublade); nach dem Ausblenden kommt eine
+Meldung mit „Rückgängig“ (siehe unten). Kein Punkt
 „Neues“ für ausgeblendete oder archivierte Projekte. Der Schnellwechsler
 kennzeichnet sie („ausgeblendet“, „archiviert“) und stellt sie nach hinten
 (`demoteQuiet`), auch Inhaltstreffer (`QuickHit.mark`). Einstellungen →
 Navigation listet „Ausgeblendete Projekte“ mit „Einblenden“. Details:
 [projekte-topics.md](projekte-topics.md#ausblenden).
+
+## Meldungen
+
+`components/ui/toast.tsx`: kurze Meldung unten (am Handy über der unteren
+Leiste), wahlweise mit einer Aktion — etwa „‚Haushalt‘ ausgeblendet ·
+Rückgängig“. `ToastHost` steht einmal im App-Rahmen
+(`app/(app)/layout.tsx`), `showToast({ message, action?, durationMs? })`
+geht aus jeder Client-Komponente, auch wenn die auslösende danach
+verschwindet; `dismissToast(id)` schließt genau diese Meldung. Es ist die
+einzige Meldungsstelle: Auch „Erledigt · <Text> · Rückgängig“ nach dem
+Abhaken in Aufgabenlisten (`components/tasks/task-undo.ts`,
+[aufgaben.md](aufgaben.md)) läuft darüber — früher stand dafür ein eigener
+Baustein mit eigener Live-Region an derselben Stelle. Ablauf ohne React in `components/ui/toast-store.ts`
+(höchstens eine Meldung, eine neue ersetzt die alte, 6 s, angehalten
+solange Zeiger oder Fokus auf einer Meldung **mit** Aktion liegen; die
+Aktion läuft genau einmal). Die Live-Region (`role="status"`,
+`aria-live="polite"`) steht immer im DOM, damit Screenreader die erste
+Meldung vorlesen.
+
+## Fehlerseiten
+
+Statt der englischen Standardseite von Next.js: `app/(app)/error.tsx`
+(Fehler einer angemeldeten Seite — Seitenleiste und untere Leiste bleiben),
+`app/error.tsx` (außerhalb des Rahmens oder im Rahmen selbst) und
+`app/global-error.tsx` (Wurzel-Layout; eigenes `<html>`, lädt
+`globals.css`, Farbschema nach System). Alle zeigen `ErrorView`
+(`components/ui/error-view.tsx`): „Da ist etwas schiefgegangen“, **Neu
+laden** (`retry()` lädt das Segment neu vom Server) und **Zur Übersicht**
+(gewöhnlicher Link, volles Neuladen); keine technischen Einzelheiten, nur
+klein die `digest`-Kennung fürs Server-Log. Kein Inline-Skript, CSP
+unverändert. **Kein `loading.tsx`:** Die Seiten sind meist schnell, ein
+Platzhalter blitzte nur kurz auf; zudem würden Seiten dann gestreamt, und
+`notFound()` in einer Seite käme mit Status 200 statt 404 an.
 
 ## Rechte
 
@@ -379,6 +449,8 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
 
 ## Tests
 
+- `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
+  Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
   Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben.
 - `tests/db/navigation.db.test.ts`: Punkt nur für Änderungen anderer,
@@ -407,6 +479,7 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   fremdes Projekt, gesperrtes Topic), Aufklappen und `aria-current`,
   Einklappen bleibt nach Neuladen (schon im Server-HTML), Sprungmarke,
   Farbe wählen → Leiste und Kopf, Anheften/Lösen, Punkt nach Änderung
-  durch andere Person und weg nach Besuch, Schublade am Handy (öffnen,
+  durch andere Person und weg nach Besuch, Ausblenden am Handy mit
+  Meldung und „Rückgängig“, Schublade am Handy (ohne Auge und Nadel, öffnen,
   Fokus darin, Escape, Tippen daneben, Navigation), „Neu“ → Schnellnotiz.
   CSP-Verstöße lassen jeden E2E-Lauf scheitern ([tests.md](tests.md)).

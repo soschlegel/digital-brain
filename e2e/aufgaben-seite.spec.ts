@@ -149,7 +149,7 @@ test.describe("Mobil", () => {
   const pixel = devices["Pixel 7"];
   test.use({ viewport: { width: 360, height: 740 }, userAgent: pixel.userAgent, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true });
 
-  test("unter „Mehr“ erreichbar, Filter bedienbar, abhaken, kein waagerechtes Scrollen", async ({ page }) => {
+  test("in der unteren Leiste, Filter eingeklappt, abhaken mit Rückgängig, kein waagerechtes Scrollen", async ({ page }) => {
     await loginAsAdmin(page);
     const id = uid();
     await createProject(page, `E2E Sammel mobil ${id}`);
@@ -158,21 +158,34 @@ test.describe("Mobil", () => {
 
     await page.goto("/");
     const bar = page.getByTestId("bottom-nav");
-    // Die untere Leiste bleibt bei drei Punkten plus „Neu“.
-    // „Übersicht“ kann den Zähler überfälliger Aufgaben tragen.
-    await expect(bar.getByRole("link")).toHaveText([/Übersicht$/, "Notizen", "Neu", "Suche"]);
-    await bar.getByText("Mehr").tap();
-    await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Aufgaben", exact: true }).tap();
+    // Drei Punkte plus „Neu“, „Aufgaben“ direkt unten. „Übersicht“ kann den Zähler überfälliger Aufgaben tragen.
+    await expect(bar.getByRole("link")).toHaveText([/Übersicht$/, "Aufgaben", "Neu", "Notizen"]);
+    await bar.getByRole("link", { name: "Aufgaben", exact: true }).tap();
     await expect(page).toHaveURL(/\/aufgaben$/);
 
+    // Filter eingeklappt hinter „Filter“; aktive Filter stehen als Zahl am Knopf.
+    await expect(page.getByTestId("filter-project")).toBeHidden();
+    await page.getByTestId("tasks-filter-toggle").tap();
     await page.getByTestId("filter-project").selectOption(slugOf(url));
+    await expect(page.getByTestId("tasks-filter-toggle")).toContainText("1");
     await expect(page.getByTestId("task-item")).toHaveCount(2);
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(m.sw).toBeLessThanOrEqual(m.cw);
     const link = page.getByTestId("filter-status").getByRole("link", { name: "Erledigt" });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: test.info().outputPath("aufgaben-seite-mobil.png"), fullPage: true });
+    // Kästchen mit 44 px Trefferfläche; Abhaken zeigt „Erledigt · Rückgängig“.
+    const target = (await task(page, `Kurz ${id}`).getByTestId("task-checkbox-target").boundingBox())!;
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
     await task(page, `Kurz ${id}`).getByTestId("task-checkbox").tap();
+    await expect(page.getByTestId("task-item")).toHaveCount(1);
+    await expect(page.getByTestId("toast")).toContainText(`Erledigt · Kurz ${id}`);
+    await page.getByTestId("toast").getByTestId("toast-action").tap();
+    await expect(page.getByTestId("task-item")).toHaveCount(2);
+    await expect(page.getByTestId("toast")).toHaveCount(0);
+    // Tipp auf den Zeilentext hakt am Handy ebenfalls ab.
+    await task(page, `Kurz ${id}`).getByTestId("task-text").tap();
     await expect(page.getByTestId("task-item")).toHaveCount(1);
   });
 });

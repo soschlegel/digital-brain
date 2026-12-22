@@ -87,7 +87,8 @@ sequenceDiagram
   satzweise), aber **nur ausdrückliche Daten** („12.01.“, „2027-01-12“,
   „15. Dezember“) — „morgen“ oder „Freitag“ in einem Dokument haben keinen
   sicheren Bezug. Bezug für Daten ohne Jahr: Erstelldatum des PDFs bzw.
-  Veröffentlichung/Abruf des Links, sonst Hochladen. Schlüssel
+  Veröffentlichung/Abruf des Links, sonst Hochladen; bis 90 Tage davor gilt
+  ein Datum ohne Jahr als vergangen ([kalender.md](kalender.md)). Schlüssel
   `text:<16 hex>` wie bei Notizen. Höchstens 10.
 
 ## Eckdaten
@@ -195,7 +196,9 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Gegenstand im Kalender-Dialog.
 - `tests/db/insights.db.test.ts`: Speicherung im Index-Lauf (Auszug im
   selben Lauf im Index), Vorrang LLM, Link-Eckdaten, Rechte und Merker der
-  Termine, Aufräumen, Bestandslauf ohne Neuindizierung, Texterkennung mit
+  Termine, Aufräumen, Bestandslauf ohne Neuindizierung (fremde Altlasten
+  der Test-Datenbank, etwa eine Datei ohne Inhalt in der Ablage, enden wie
+  im Worker als FAILED und halten den Lauf nicht auf), Texterkennung mit
   Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet.
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,

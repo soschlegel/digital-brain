@@ -28,14 +28,18 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
 
 - **Notizen:** aktuelle Fassung mit YAML-Kopf `title`, `id`, `created`,
   `updated` (ISO), `author`, `last_edited_by` (Anzeigename, nie E-Mail;
-  `null` ohne Namen), `version`. Englische Schlüssel, weil Werkzeuge wie
+  `null` ohne Namen), `version`, bei Checklisten zusätzlich `checklist: true`,
+  mit Stichworten `tags: ["…"]` ([stichworte.md](stichworte.md)) (beides
+  sonst weggelassen, damit bisherige Exporte und GitHub-Sicherungen
+  unverändert bleiben). `tasks.md` führt Kästchen aus Checklisten in einem
+  eigenen Abschnitt „Aus Checklisten (n)“. Englische Schlüssel, weil Werkzeuge wie
   Obsidian, Hugo oder Pandoc sie so lesen.
 - **Dateien:** Originalinhalt der aktuellen Version, Ordnerstruktur der App.
 - **Grafiken:** Mermaid-Quelltext (`.mmd`) bzw. Excalidraw-Szene
   (`.excalidraw`, in excalidraw.com zu öffnen); gespeicherte Vorschau als
   `<titel>.png` mit demselben Stamm.
 - **Links:** `links.md` (lesbar) und `links.json` (Id, Adresse, Titel,
-  Beschreibung, angelegt, geändert, Autor-Name). Der abgerufene Text der
+  Beschreibung, angelegt, geändert, Autor-Name, `tags` nur mit Stichworten). Der abgerufene Text der
   Zielseite (`contentText`, auch Titel/Beschreibung der Zielseite) fehlt
   bewusst: fremder Inhalt, oft groß, jederzeit neu abrufbar.
 - **Aufgaben:** `aufgaben.md` mit offenen und erledigten Aufgaben aus dem

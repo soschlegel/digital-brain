@@ -18,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 import { markdownToPlain } from "@/lib/rag/excerpt";
+import { tagsOfSources, type SourceTagView } from "@/lib/tags/service";
 
 import type { NoteSort } from "./note-browser-url";
 
@@ -101,8 +102,12 @@ export type NoteListItem = {
   /** Zwei Zeilen Klartext aus dem Anfang der Notiz (Markdown bereinigt). */
   excerpt: string;
   openTasks: number;
+  /** Als Checkliste geführt: offene Kästchen sind dann Checklistenpunkte, keine Aufgaben. */
+  checklist: boolean;
   /** Eingebettete bzw. verlinkte Dateien (Verweise der Notiz auf Dateien). */
   attachments: number;
+  /** Stichworte (lib/tags), nach Name. */
+  tags: string[];
   projectId: string;
   topicId: string | null;
 };
@@ -111,7 +116,7 @@ export type NoteListItem = {
 const HEAD_CHARS = 600;
 const EXCERPT_CHARS = 180;
 
-type Row = { id: string; title: string; updatedAt: Date; head: string; projectId: string; topicId: string | null; long: boolean };
+type Row = { id: string; title: string; updatedAt: Date; head: string; projectId: string; topicId: string | null; long: boolean; checklist: boolean };
 
 export function noteExcerpt(head: string, truncated: boolean): string {
   const plain = markdownToPlain(head, { dropHeadings: true });
@@ -126,7 +131,7 @@ const ORDER: Record<NoteSort, Prisma.Sql> = {
 
 async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promise<{ items: NoteListItem[]; more: boolean }> {
   const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
-    SELECT n."id", n."title", n."updatedAt", n."projectId", n."topicId",
+    SELECT n."id", n."title", n."updatedAt", n."projectId", n."topicId", n."checklist",
            LEFT(n."content", ${HEAD_CHARS}::int) AS head,
            length(n."content") > ${HEAD_CHARS}::int AS long
     FROM "Note" n
@@ -137,12 +142,14 @@ async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promi
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const ids = page.map((r) => r.id);
-  const [tasks, refs] = ids.length
+  const [tasks, refs, tags] = ids.length
     ? await Promise.all([
         prisma.task.groupBy({ by: ["noteId"], where: { noteId: { in: ids }, done: false }, _count: { _all: true } }),
         prisma.noteReference.groupBy({ by: ["noteId"], where: { noteId: { in: ids }, targetType: "FILE" }, _count: { _all: true } }),
+        // Die Zeilen sind über `where` schon auf Lesbares gefiltert.
+        tagsOfSources("NOTE", ids),
       ])
-    : [[], []];
+    : [[], [], new Map<string, SourceTagView[]>()];
   const openTasks = new Map(tasks.map((t) => [t.noteId, t._count._all]));
   const attachments = new Map(refs.map((r) => [r.noteId, r._count._all]));
   return {
@@ -153,7 +160,9 @@ async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promi
       updatedAt: r.updatedAt,
       excerpt: noteExcerpt(r.head, r.long),
       openTasks: openTasks.get(r.id) ?? 0,
+      checklist: r.checklist,
       attachments: attachments.get(r.id) ?? 0,
+      tags: (tags.get(r.id) ?? []).map((t) => t.name),
       projectId: r.projectId,
       topicId: r.topicId,
     })),

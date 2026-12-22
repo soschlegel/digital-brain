@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { createTaskAtAction } from "@/app/(app)/projekte/task-actions";
+import { CreateDisclosure } from "@/components/create-disclosure";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { FilterSelect } from "@/components/tasks/filter-select";
+import { FilterPanel, FilterSelect } from "@/components/tasks/filter-select";
+import { TaskQuickAddAnywhere } from "@/components/tasks/quick-add";
 import { TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
 import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
+import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
+import { loadWritableChoices } from "@/lib/places/choices";
 import {
+  activeFilterCount,
   DEFAULT_TASK_FILTER,
   hasNarrowingFilter,
   parseTaskFilter,
@@ -70,12 +77,17 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
   const actor = await requirePageActor();
   const filter = parseTaskFilter(await searchParams);
   const now = new Date();
-  const data = await listTaskCollection(actor, filter, now);
+  const [data, targets, places] = await Promise.all([listTaskCollection(actor, filter, now), listNoteTargets(actor), loadWritableChoices(actor, "colon")]);
   const calendar = await taskCalendarButtons(actor, data.items);
   const marks = new Map(data.projects.map((p) => [p.id, p.archived ? "archiviert" : p.hidden ? "ausgeblendet" : null]));
   const groups = groupsOf(data.items, filter, now, marks);
   const shown = { ...filter, page: data.page };
   const chosen = data.projects.find((p) => p.slug === filter.project);
+  // Vorauswahl des Orts: gefiltertes Projekt bzw. Topic (falls beschreibbar), sonst der zuletzt benutzte, sonst der erste.
+  const chosenTopic = chosen?.topics.find((t) => t.slug === filter.topic);
+  const filtered = chosen ? targetValue(chosen.id, chosenTopic?.id ?? null) : null;
+  const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
+  const defaultTarget = [filtered, remembered].find((v) => v && targets.some((t) => t.value === v)) ?? targets[0]?.value ?? "";
 
   const projectOptions = [
     { value: "", label: "Alle Projekte", href: taskFilterHref(shown, { project: null }) },
@@ -108,6 +120,22 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
       </div>
 
       <section aria-label="Filter" className="flex min-w-0 flex-col gap-3" data-testid="tasks-filter">
+        <FilterPanel
+          active={activeFilterCount(filter)}
+          before={
+            targets.length > 0 && (
+              // Offen über die ganze Breite (der Knopf „Filter“ rutscht dann darunter).
+              <CreateDisclosure label="+ Aufgabe" testId="new-task" className="open:basis-full" panelClassName="mt-3 max-w-xl">
+                <TaskQuickAddAnywhere
+                  action={createTaskAtAction}
+                  targets={targets.map((t) => ({ value: t.value, label: t.label }))}
+                  places={places}
+                  defaultTarget={defaultTarget}
+                />
+              </CreateDisclosure>
+            )
+          }
+        >
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             label="Status"
@@ -161,6 +189,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
             )}
           </p>
         )}
+        </FilterPanel>
       </section>
 
       {data.unknownPlace && (
@@ -178,6 +207,46 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         </p>
       )}
 
+      {(data.checklistHidden > 0 || filter.checklists) && (
+        // Außerhalb der Filter: auch am Handy (Filter eingeklappt) sichtbar, was fehlt.
+        <p className="text-sm text-muted" data-testid="tasks-checklists">
+          {filter.checklists ? (
+            <>
+              Mit Einträgen aus Checklisten.{" "}
+              <Link href={taskFilterHref(shown, { checklists: false })} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+                Checklisten ausblenden
+              </Link>
+            </>
+          ) : (
+            <>
+              {data.checklistHidden === 1 ? "1 Eintrag aus Checklisten" : `${data.checklistHidden} Einträge aus Checklisten`} ausgeblendet.{" "}
+              <Link href={taskFilterHref(shown, { checklists: true })} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+                Einblenden
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
+      {data.checklistCandidates.length > 0 && (
+        <div className="max-w-2xl rounded-lg border border-line bg-surface px-4 py-3 text-sm" role="note" data-testid="tasks-checklist-hint">
+          <p>
+            <span className="font-medium">Packliste oder Sammlung?</span> Viele offene Kästchen ohne Datum stammen aus{" "}
+            {data.checklistCandidates.map((c, i) => (
+              <span key={c.noteId}>
+                {i > 0 && (i === data.checklistCandidates.length - 1 ? " und " : ", ")}
+                <Link href={c.href} className="link" data-testid="tasks-checklist-hint-note">
+                  {c.title}
+                </Link>{" "}
+                ({c.open})
+              </span>
+            ))}
+            . Sind das keine Aufgaben, sondern eine Checkliste, stell die Notiz unter <strong>Mehr → Checkliste</strong> um — die Kästchen bleiben dort
+            abhakbar und stehen nicht mehr hier.
+          </p>
+        </div>
+      )}
+
       {data.total === 0 ? (
         <div className="card flex max-w-xl flex-col gap-2" data-testid="tasks-empty">
           {hasNarrowingFilter(filter) ? (
@@ -193,8 +262,9 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
             <>
               <p className="font-medium">{filter.status === "open" ? "Keine offenen Aufgaben." : "Noch keine Aufgaben."}</p>
               <p className="muted">
-                Aufgaben schreibst du direkt in eine Notiz: Jede Zeile wie <code>- [ ] Milch kaufen bis Freitag</code> wird zur Aufgabe. Hier stehen dann alle
-                Aufgaben aus allen Projekten und Topics, die du sehen darfst. Mit <code>@Name</code> in der Zeile wird jemand zuständig.
+                Leg oben mit <strong>+ Aufgabe</strong> eine an, oder schreib sie direkt in eine Notiz: Jede Zeile wie <code>- [ ] Milch kaufen bis Freitag</code>{" "}
+                wird zur Aufgabe. Hier stehen dann alle Aufgaben aus allen Projekten und Topics, die du sehen darfst. Mit <code>@Name</code> in der Zeile wird
+                jemand zuständig.
               </p>
             </>
           )}

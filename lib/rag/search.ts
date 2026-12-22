@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { readableScope, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { tagKey } from "@/lib/tags/normalize";
 import { formatClock } from "@/lib/transcription/format";
 
 import { embedQuery, toVectorLiteral } from "./embedder";
@@ -28,6 +29,8 @@ export const searchInput = z.object({
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
   /** Diese Projekte auslassen (Filter „Archiv einschließen“ aus). */
   excludeProjectIds: z.array(z.string().min(1).max(100)).max(10_000).optional(),
+  /** Nur Quellen mit ALLEN diesen Stichworten (Schlüssel oder Schreibweise, lib/tags). */
+  tags: z.array(z.string().min(1).max(200)).max(10).optional(),
   limit: z.number().int().min(1).max(50).default(10),
 });
 export type SearchInput = z.input<typeof searchInput>;
@@ -60,6 +63,8 @@ export type SearchHit = {
   score: number;
   vectorRank: number | null;
   textRank: number | null;
+  /** Kosinus-Ähnlichkeit zur Anfrage, falls über die Bedeutung gefunden (Einstufung: lib/rag/relevance.ts). */
+  similarity: number | null;
 };
 
 export type SearchDeps = {
@@ -123,6 +128,13 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
   if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
   if (input.excludeProjectIds?.length) conditions.push(Prisma.sql`NOT ("projectId" = ANY(${input.excludeProjectIds}::text[]))`);
+  // Stichwort-Filter: je Stichwort eine Zuordnung an derselben Quelle. Leserecht
+  // steht schon oben (der Chunk liegt am Ort seiner Quelle).
+  for (const key of new Set((input.tags ?? []).map(tagKey).filter(Boolean))) {
+    conditions.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM "SourceTag" st WHERE st."sourceType" = "Chunk"."sourceType" AND st."sourceId" = "Chunk"."sourceId" AND st."key" = ${key})`,
+    );
+  }
   const where = Prisma.join(conditions, " AND ");
 
   const tokens = queryTokens(input.query);
@@ -132,18 +144,18 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   // Kosinus-Abstand = 1 − Ähnlichkeit (Vektoren sind normalisiert).
   const maxDistance = 1 - (deps.minSimilarity ?? minSimilarity());
 
-  const [vectorIds, textIds] = await Promise.all([
+  const [vectorRows, textIds] = await Promise.all([
     prisma.$transaction(async (tx) => {
       // Gefilterte HNSW-Suche: iterativ weitersuchen, bis genug Treffer den
       // Filter passieren (pgvector ≥ 0.8), statt nach ef_search abzubrechen.
       await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
       await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
-      const rows = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "Chunk"
+      const rows = await tx.$queryRaw<Array<{ id: string; distance: number }>>`
+        SELECT "id", ("embedding" <=> ${vec}::vector) AS "distance" FROM "Chunk"
         WHERE "embedding" IS NOT NULL AND ${where} AND ("embedding" <=> ${vec}::vector) <= ${maxDistance}
         ORDER BY "embedding" <=> ${vec}::vector
         LIMIT ${CANDIDATES}`;
-      return rows.map((r) => r.id);
+      return rows;
     }),
     tsq
       ? prisma
@@ -156,7 +168,8 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       : Promise.resolve<string[]>([]),
   ]);
 
-  const fused = reciprocalRankFusion([vectorIds, textIds]);
+  const similarityOf = new Map(vectorRows.map((r) => [r.id, 1 - Number(r.distance)]));
+  const fused = reciprocalRankFusion([vectorRows.map((r) => r.id), textIds]);
   if (fused.length === 0) return [];
 
   const rows = await prisma.$queryRaw<ChunkRow[]>`
@@ -179,12 +192,12 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
     if (picked.length >= input.limit) break;
   }
 
-  // Titel und Links über die Registry (aktuelle Namen und Adressen).
-  const descriptions = new Map<string, Map<string, SourceDescription>>();
-  for (const type of new Set(picked.map((p) => p.row.sourceType))) {
-    const ids = picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId);
-    descriptions.set(type, await getSource(type).describe(ids));
-  }
+  // Titel und Links über die Registry (aktuelle Namen und Adressen), je Quellart gleichzeitig.
+  const sourceTypes = [...new Set(picked.map((p) => p.row.sourceType))];
+  const described = await Promise.all(
+    sourceTypes.map((type) => getSource(type).describe(picked.filter((p) => p.row.sourceType === type).map((p) => p.row.sourceId))),
+  );
+  const descriptions = new Map<string, Map<string, SourceDescription>>(sourceTypes.map((type, i) => [type, described[i]]));
 
   const hits: SearchHit[] = [];
   for (const { row, score, ranks } of picked) {
@@ -213,6 +226,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       score,
       vectorRank: ranks[0],
       textRank: ranks[1],
+      similarity: similarityOf.get(row.id) ?? null,
     });
   }
   return hits;

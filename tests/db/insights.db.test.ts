@@ -159,12 +159,37 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     if (jobs.length > 1) expect(jobs[1].runAt.getTime() - jobs[0].runAt.getTime()).toBe(30_000);
     expect(jobs.some((j) => (j.payload as { sourceId: string }).sourceId === file.id)).toBe(true);
 
-    for (const j of jobs) await runInsightAnalyze(j.payload as { sourceType: "FILE" | "BOOKMARK"; sourceId: string });
+    // Wie der Worker: jeder Job für sich. Die Testdatenbank enthält auch
+    // Quellen anderer Testdateien, darunter Altlasten (z. B. eine Dateizeile,
+    // deren Inhalt nicht in der Ablage liegt → „Dateiinhalt fehlt in der
+    // Ablage“). Ein solcher fremder Job endet FAILED und hält den Rest nicht
+    // auf — FAILED reiht der Bestandslauf nicht erneut ein. Der Job der
+    // eigenen Datei muss gelingen.
+    const analyzeAll = async (list: typeof jobs) => {
+      for (const j of list) {
+        const payload = j.payload as { sourceType: "FILE" | "BOOKMARK"; sourceId: string };
+        try {
+          await runInsightAnalyze(payload);
+          await prisma.job.update({ where: { id: j.id }, data: { status: "DONE" } });
+        } catch (err) {
+          if (payload.sourceId === file.id) throw err;
+          await prisma.job.update({ where: { id: j.id }, data: { status: "FAILED" } });
+        }
+      }
+    };
+    await analyzeAll(jobs);
     expect(await prisma.job.count({ where: { type: "rag.index" } })).toBe(0);
     expect(await prisma.sourceSummary.count({ where: { sourceId: file.id, origin: "RULES" } })).toBe(1);
 
-    await prisma.job.updateMany({ where: { type: "insight.analyze" }, data: { status: "DONE" } });
-    expect(await runInsightBackfill({}, now)).toBe(0);
+    // Sind es mehr als ein Schub (BACKFILL_BATCH), bleibt nach dem ersten Lauf
+    // ein Rest (Issue #112: je nach Reihenfolge der Testdateien 1, 23, …).
+    // Deshalb wie der Worker Schub für Schub abarbeiten, bis nichts mehr kommt.
+    let rest = await runInsightBackfill({}, now);
+    for (let round = 0; rest > 0 && round < 50; round++) {
+      await analyzeAll(await prisma.job.findMany({ where: { type: "insight.analyze", status: "PENDING" } }));
+      rest = await runInsightBackfill({}, now);
+    }
+    expect(rest).toBe(0);
     expect((await prisma.instanceSetting.findUnique({ where: { key: RULES_VERSION_KEY } }))?.value).toBeGreaterThanOrEqual(1);
     delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
   });

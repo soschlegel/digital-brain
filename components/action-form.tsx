@@ -25,6 +25,11 @@ type Props = {
    * (z. B. Rollen-Auswahl). Ohne JavaScript ist er immer da.
    */
   requireChange?: boolean;
+  /**
+   * Weitere Absende-Knöpfe (mit `name`/`value`) hinter dem Hauptknopf. Sie
+   * stehen im DOM nach ihm, damit Enter in einem Feld den Hauptknopf auslöst.
+   */
+  extraButtons?: React.ReactNode;
 };
 
 /** Weicht irgendeine Eingabe vom Ausgangswert (`default…`) ab? */
@@ -92,7 +97,7 @@ export function SubmitButton({ label, className, pending: pendingProp, disabled 
  * beim Rollenwechsel in der Benutzerverwaltung). Die Meldung verschwindet bei
  * der nächsten Eingabe.
  */
-export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false }: Props) {
+export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false, extraButtons }: Props) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const ref = useRef<HTMLFormElement>(null);
   // null = noch nicht hydriert.
@@ -155,6 +160,7 @@ export function ActionForm({ action, children, submitLabel, submitClassName, cla
         ) : (
           <SubmitButton label={submitLabel} className={submitClassName} pending={pending} />
         )}
+        {extraButtons}
         {showError && (
           <span role="alert" className="text-sm text-danger">
             {state.error}

@@ -11,22 +11,27 @@ import {
   deleteNoteAction,
   moveNoteAction,
   restoreNoteVersionAction,
+  setNoteChecklistAction,
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
-import { noteTaskBox } from "@/components/tasks/note-task-boxes";
+import { ChecklistBadge } from "@/components/tasks/checklist-badge";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
+import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { getNote, getNoteVersion, listNotes, listNoteVersions } from "@/lib/content/notes";
+import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { countOpenPublicShares, publicShareBadge } from "@/lib/shares/service";
-import { showPublicSharingOffHint } from "@/lib/shares/settings";
+import { tagsOfSources } from "@/lib/tags/service";
+import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { AutoRefresh } from "./auto-refresh";
@@ -56,10 +61,16 @@ async function loadNoteHere(ctx: ContentCtx, noteId: string) {
 
 export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
   const notes = await listNotes(ctx.actor, placeOf(ctx));
-  const statuses = await getIndexStatuses(
-    "NOTE",
-    notes.map((n) => n.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+    tagsOfSources(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   return (
     <section className="flex flex-col gap-4">
@@ -87,8 +98,10 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
               <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 font-medium [overflow-wrap:anywhere] sm:flex-1">
                 {n.title}
               </Link>
+              {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
+              <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
-                <IndexBadge status={statuses.get(n.id)!} />
+                <IndexBadge status={statuses.get(n.id)!} quiet />
                 <span className="text-xs text-muted">
                   v{n.version} · {formatDateTime(n.updatedAt)}
                 </span>
@@ -124,17 +137,23 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
 export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
   const note = await loadNoteHere(ctx, noteId);
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
-  const status = (await getIndexStatuses("NOTE", [note.id])).get(note.id)!;
   const href = noteHref(ctx.place, note.id);
-  const moveChoices = note.canEdit ? await ctx.moveChoices() : [];
-  const refsHere = note.canEdit ? await countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0;
-  const shareBadge = await publicShareBadge(ctx.actor, "NOTE", note.id);
-  const openShares = note.canEdit && shareBadge ? await countOpenPublicShares("NOTE", note.id) : 0;
-  const shareOffHint = !shareBadge && note.canEdit && (await showPublicSharingOffHint(ctx.actor));
+  // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
+  const [statuses, moveChoices, refsHere, share] = await Promise.all([
+    getIndexStatuses("NOTE", [note.id]),
+    note.canEdit ? ctx.moveChoices() : [],
+    note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
+    publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
+  ]);
+  const status = statuses.get(note.id)!;
+  const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
+  const versionLine = `Version ${note.version} · geändert ${formatDateTime(note.updatedAt)} von ${who(note.updatedBy)}`;
   return (
-    <article className="flex flex-col gap-3 sm:gap-4">
-      {/* Kompakt, damit der Text schon am Handy auf dem ersten Bildschirm
-          beginnt: Rücksprung und Knöpfe in einer Zeile, darunter Titel und Stand. */}
+    // data-compact-head: Am Handy blendet der Orts-Kopf darüber das Rollen-Etikett aus (es steht hier unter „Mehr“).
+    <article className="flex flex-col gap-3 sm:gap-4" data-compact-head>
+      {/* Kompakt, damit der Text am Handy direkt unter dem Titel beginnt:
+          Rücksprung und Knöpfe in einer Zeile, darunter nur der Titel. Rolle,
+          Stand und Versionen stehen schmal unter „Mehr“ → Details. */}
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {back && (
@@ -149,10 +168,24 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                 Bearbeiten
               </Link>
             )}
-            <Link href={`${href}/versionen`} className="btn">
+            <Link href={`${href}/versionen`} className="btn max-sm:hidden">
               Versionen
             </Link>
-            <ContentMoreMenu status={status} sourceType="NOTE" sourceId={note.id} canEdit={note.canEdit}>
+            <ContentMoreMenu
+              status={status}
+              sourceType="NOTE"
+              sourceId={note.id}
+              canEdit={note.canEdit}
+              details={
+                <>
+                  <RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />
+                  <p>{versionLine}</p>
+                  <Link href={`${href}/versionen`} className="link inline-flex min-h-11 items-center text-sm">
+                    Alle Versionen
+                  </Link>
+                </>
+              }
+            >
               {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -166,6 +199,23 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                     referencesIntoCurrent={refsHere}
                     publicShares={openShares}
                   />
+                </MoreMenuSection>
+              )}
+              {note.canEdit && (
+                <MoreMenuSection title="Checkliste">
+                  <p className="text-xs text-muted" data-testid="checklist-explain">
+                    {note.checklist
+                      ? "Die Kästchen dieser Notiz sind eine Checkliste: hier abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und in Erinnerungen."
+                      : "Für Packlisten und Sammlungen: Die Kästchen bleiben hier abhakbar, erscheinen aber nicht mehr unter „Aufgaben“, in „Heute“ und in Erinnerungen."}{" "}
+                    <HelpLink to="checkliste" label="Mehr zu Checklisten" className="text-xs" />
+                  </p>
+                  <ActionForm
+                    action={setNoteChecklistAction.bind(null, note.id, !note.checklist)}
+                    submitLabel={note.checklist ? "Wieder als Aufgaben führen" : "Als Checkliste führen"}
+                    submitClassName="btn"
+                  >
+                    {null}
+                  </ActionForm>
                 </MoreMenuSection>
               )}
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
@@ -188,22 +238,31 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         </div>
         <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
           {note.title}
+          {note.checklist && <ChecklistBadge className="ml-2 align-middle" />}
         </h2>
-        <p className="text-xs text-muted" data-testid="note-meta">
-          Version {note.version} · geändert {formatDateTime(note.updatedAt)} von {who(note.updatedBy)}
+        <p className="text-xs text-muted max-sm:hidden" data-testid="note-meta">
+          {versionLine}
         </p>
         <div className="empty:hidden">
           <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
       </div>
-      {/* Am Handy steht die KI-Kurzfassung unter dem Text, sonst füllte sie den ersten Bildschirm. */}
-      <div className="empty:hidden max-sm:order-1">
+      {/* Stichworte: am Desktop unter dem Titel, am Handy direkt unter dem Text
+          (order) — der schlanke Kopf bleibt schlank. */}
+      <div className="empty:hidden max-sm:order-1" data-testid="note-tags">
+        <SourceTags type="NOTE" id={note.id} canEdit={note.canEdit} />
+      </div>
+      {/* Am Handy stehen erkannte Termine, KI-Kurzfassung und „Verwendet in“
+          unter dem Text (order), sonst füllten sie den ersten Bildschirm. */}
+      <div className="empty:hidden max-sm:order-2">
         <SourceSummaryPanel actor={ctx.actor} sourceType="NOTE" sourceId={note.id} />
       </div>
-      <NoteDateSuggestions actor={ctx.actor} note={note} />
+      <div className="empty:hidden max-sm:order-1">
+        <NoteDateSuggestions actor={ctx.actor} note={note} />
+      </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)}>
+          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
             {note.content}
           </Markdown>
         ) : (
@@ -211,7 +270,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         )}
       </div>
 
-      <div className="max-sm:order-2">
+      <div className="max-sm:order-3">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
       </div>
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
@@ -244,7 +303,7 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
 
 export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentCtx; noteId: string; version?: number }) {
   const note = await loadNoteHere(ctx, noteId);
-  const versions = await listNoteVersions(ctx.actor, note.id);
+  const { items: versions, total: versionsTotal } = await pageNoteVersions(ctx.actor, note.id);
   const selected = version ? await orNotFound(getNoteVersion(ctx.actor, note.id, version)) : null;
   const href = noteHref(ctx.place, note.id);
   return (
@@ -261,6 +320,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
         <HelpLink to="notizVersionen" />
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+        <div className="flex flex-col gap-2">
         <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">
           {versions.map((v) => (
             <li key={v.version}>
@@ -283,6 +343,12 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
             </li>
           ))}
         </ol>
+        {versionsTotal > versions.length && (
+          <p className="text-xs text-muted" data-testid="version-list-truncated">
+            Angezeigt werden die neuesten {versions.length} von {versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
+          </p>
+        )}
+        </div>
         <div className="flex flex-col gap-3">
           {selected ? (
             <>

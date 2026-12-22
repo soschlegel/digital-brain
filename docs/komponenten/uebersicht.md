@@ -34,7 +34,15 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Die relative Zeit entsteht in der Server-Komponente mit dem `now` der
   Seite — der Browser übernimmt sie unverändert, es gibt keine
   Hydration-Abweichung (sie altert bis zum nächsten Laden der Seite).
-- **Schnellnotiz** (`components/overview/quick-note.tsx`): Text (Pflicht,
+- **Schnellnotiz** (`components/overview/quick-note.tsx`): Umschalter
+  **Notiz | Aufgabe** (Optionsfelder `art`, gehen ohne JavaScript mit; die
+  Wahl merkt sich das Cookie `db_schnellnotiz_art`, nur Vorauswahl). Bei
+  „Aufgabe“ eine Zeile (Enter speichert), kein Titel, kein „Als Link
+  speichern“: `createQuickTask` (`lib/overview/service.ts`, zod) legt über
+  `createTask` eine Zeile `- [ ] …` in der Sammel-Notiz „Aufgaben“ des Ziels
+  an (EDITOR, nicht archiviert — geprüft über lib/access); Datum und `@Name`
+  wirken wie in der Notiz, die Meldung verlinkt die Aufgabe
+  ([aufgaben.md](aufgaben.md)). Bei „Notiz“: Text (Pflicht,
   Markdown, Strg+Enter speichert), Titel optional (sonst erste Textzeile
   ohne `#`, höchstens 80 Zeichen, sonst „Schnellnotiz <Datum>“), Ziel aus
   den Orten mit Schreibrecht. Das zuletzt benutzte Ziel steht im Cookie
@@ -46,11 +54,20 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   installierten App, Knopf „Neu“ der unteren Leiste) setzt den Fokus ins
   Textfeld und klappt auf. Dasselbe Ziel-Cookie nutzt das Teilen-Ziel
   ([mobil-pwa.md](mobil-pwa.md)). Ist der Text genau eine
-  `http(s)://`-Adresse (`singleUrlIn`, im Browser geprüft), erscheint
-  zusätzlich **Als Link speichern** (`as=link`): gespeichert über
-  `createQuickBookmark` in die Links des Ziels; ist die Adresse dort schon
-  gespeichert, meldet das Formular es mit „Vorhandenen öffnen“
-  ([links.md](links.md)).
+  `http(s)://`-Adresse (`singleUrlIn`, im Browser und auf dem Server
+  geprüft), wird er **standardmäßig ein Link**: Hauptknopf **Als Link
+  speichern** (`as=link`, ebenso ohne Angabe, z. B. Strg+Enter), daneben
+  **Als Notiz anlegen** (`as=notiz`). Gespeichert über `createQuickBookmark`
+  in die Links des Ziels, Titel leer = automatisch
+  ([links.md](links.md#titelwahl)); Rückmeldung „Als Link gespeichert:
+  „…““. Ist die Adresse dort schon gespeichert, meldet das Formular es mit
+  „Vorhandenen öffnen“.
+  **Mit festem Eingang** ([schnelleingang.md](schnelleingang.md)): kein
+  Titel, keine Ortswahl, sondern „Landet in: … · ändern“, dazu „Wofür?“
+  (optional), Knopf „Sichern“ und — mit eingerichteter Transkription am
+  Eingang — ein Mikrofonknopf neben dem Textfeld; die Rückmeldung kommt als
+  Meldung unten („Gesichert in … · Öffnen · Rückgängig“). Überschrift dann
+  „Schnelleingang“. `/?schnellnotiz=1&sprache=1` nimmt gleich auf.
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
@@ -69,6 +86,14 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
 - **Zähler** am Punkt „Heute“ der Seitenleiste (grau: heute fällig und
   überfällig, rot: überfällig) bzw. am Handy an „Übersicht“ unten (rot);
   im App-Layout aus `navTaskCounts`.
+- **Kosten:** „Heute“ und „Offene Aufgaben“ teilen sich einen Bestand
+  offener Aufgaben (`listOpenTasksOfRender`, `lib/tasks/service.ts`: eine
+  Abfrage, höchstens 1000, ohne ausgeblendete und archivierte Projekte);
+  „Offene Aufgaben“ wählt wie bisher unter den ersten 300. Ausgeblendete
+  Projekte (`quietProjectIdsOfRender`) und Einstellungen der Erinnerungen
+  lädt die Darstellung je einmal (React `cache`), die Rechte ebenso
+  ([rechte.md](rechte.md#wo-geprüft-wird)). Der Zähler im Layout bleibt eine
+  eigene, auf Fälliges begrenzte Abfrage, weil er auf jeder Seite läuft.
 - **Projekte** stehen nicht mehr als Kacheln auf der Übersicht, sondern in
   der Seitenleiste (am Handy in der Schublade) und unter `/projekte`.
 - **Suche:** kein eigenes Suchfeld mehr — „Suchen oder springen …“ in der
@@ -95,7 +120,8 @@ die Tasten den Fokus ins Feld).
 | `createQuickBookmark(actor, { target, url, title?, description? })` | EDITOR am Ziel | über `createBookmark` (Adressprüfung, Doppel → `DuplicateBookmarkError`); auch für das Teilen-Ziel |
 
 Server Action: `app/(app)/overview-actions.ts` (`quickNoteAction`, setzt
-das Ziel-Cookie).
+das Ziel-Cookie; liest `wofuer`, meldet Ort und Rückgängig-Kennung;
+`undoCaptureAction`, `startVoiceNoteAction` für den Schnelleingang).
 
 **Abhängigkeiten:** Notizen, Links, Dateien, Grafiken, Repos (Quellen von
 „Zuletzt geändert“), Aufgaben ([aufgaben.md](aufgaben.md)), Transfer
@@ -112,4 +138,6 @@ Ziele, Titel, fremdes Ziel abgelehnt), `e2e/uebersicht.spec.ts`
 Namen, zweiter Nutzer ohne Recht sieht nichts, leerer Zustand, Suche über
 die Seitenleiste mit Knopf, `/` und Strg+K, am Handy über die Lupe,
 Kacheln, Konto-Menü per Tastatur),
-`tests/dates/relative.test.ts`.
+`tests/dates/relative.test.ts`; Schnelleingabe „Aufgabe“:
+`tests/db/tasks.db.test.ts`, `tests/db/archive.db.test.ts`,
+`e2e/aufgabenweg.spec.ts`.
