@@ -257,10 +257,9 @@ describe.skipIf(!hasTestDb)("Export als ZIP", () => {
       });
     });
     await expect(archive.done).rejects.toBeInstanceOf(ExportAbortedError);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(archive.stream.destroyed).toBe(true);
+    // Das Zerstören läuft asynchron nach; warten statt fester Pause.
+    await expect.poll(() => archive.stream.destroyed && opened.every((s) => s.destroyed), { timeout: 5000, interval: 10 }).toBe(true);
     expect(opened.length).toBe(1);
-    expect(opened.every((s) => s.destroyed)).toBe(true);
     expect(received).toBeLessThan(24 * 1024 * 1024);
   });
 

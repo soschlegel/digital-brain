@@ -59,6 +59,20 @@
   anderen Specs (`playwright.config.ts`) und untereinander nacheinander
   (`workers: 1`) — parallel schaltete die MFA-Spec die Pflicht ein, während
   die Connector-Spec als Admin ohne MFA speicherte.
+- **Keine festen Wartezeiten** auf Nebenläufiges: auf einen Zustand warten
+  statt eine Pause zu raten — `expect.poll(…)` bzw. eine Schleife mit
+  Abbruchgrenze, beim Ereignisbus `await sub.ready` (LISTEN steht,
+  [server-worker-ereignisse.md](server-worker-ereignisse.md#ereignisse-librealtimeeventsts)),
+  bei Sperren-Wettläufen die wartende Sitzung in `pg_locks` abfragen
+  (`tests/db/maintenance.db.test.ts`). Feste Pausen nur, wo sie selbst
+  Gegenstand sind (simulierte Arbeit, Taktung von Proben, unterschiedliche
+  Zeitstempel).
+- `tests/misc/request-guards.test.ts`: Schutzhelfer der Route-Handler —
+  `checkWriteRequest`/`readJsonLimited` (Grafiken), `assertSameOrigin`
+  (Inhalte), `rejectCrossSite` (Export), `relativeRedirect` und
+  `publicOrigin`: fremdes, fehlendes, kaputtes Origin, `x-forwarded-host`,
+  falscher Inhaltstyp, Rumpf ohne Content-Length über der Grenze,
+  `Sec-Fetch-Site`, absolute und protokoll-relative Weiterleitungsziele.
 - Unit-Tests, die von Umgebungsvariablen abhängen (z. B. `AUTH_URL` für
   die Weiterleitung der Middleware), setzen sie selbst (`vi.stubEnv`) und
   hängen nicht an der `.env` des Rechners.

@@ -131,7 +131,12 @@ siehe [erstauswertung.md](erstauswertung.md)).
 Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
 `publish(type, data, db?)` (in Transaktionen erst bei COMMIT),
 `subscribeEvents()` mit eigener pg-Verbindung und Wiederverbinden
-(`onReconnect`). Typen per Declaration Merging (`interface RealtimeEvents`).
+(`onReconnect`). Das Abo liefert `ready`: erfüllt, sobald LISTEN zum ersten
+Mal steht (vorher veröffentlichte Ereignisse kommen nicht an). Scheitert das
+Verbinden, bleibt `ready` offen, bis ein Wiederverbinden gelingt; abgelehnt
+wird es nur, wenn `close()` vorher kommt — ohne unbehandelte Ablehnung, wenn
+niemand wartet. Server und Worker warten nicht darauf; Tests warten mit
+`await sub.ready` statt fester Pausen. Typen per Declaration Merging (`interface RealtimeEvents`).
 Ereignisse tragen nur Kennungen (≤ ~8 KB); Empfänger laden nach und prüfen
 Rechte. Typen bisher: `job.enqueued` (intern), `rag.indexed` (`{ sourceType,
 sourceId, state }`), `git.pushed` (`{ repoId, projectId, topicId }`),
@@ -237,10 +242,13 @@ Dateien: Reihenfolge, Ort, keine Inhalte), `tests/db/diagram-events.db.test.ts`
 Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
-(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, Worker),
+(SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, `ready`
+erfüllt bzw. bei `close()` vor LISTEN abgelehnt, Worker),
 `tests/db/periodic.db.test.ts` (wiederkehrende Jobs: genau ein offener Job,
 Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
-`tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe),
+`tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe; der
+Wettlauf um einen noch nicht festgeschriebenen Inhalt gibt erst frei, wenn
+der Aufräumlauf laut `pg_locks` auf die Sperre des Inhalts wartet),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
