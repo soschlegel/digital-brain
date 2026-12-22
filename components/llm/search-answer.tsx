@@ -37,7 +37,7 @@ const onlyInternal = (url: string, kind: "link" | "image") => (kind === "link" &
  * „Antwort erzeugen“ auf der Suchseite: nur auf Wunsch, gestreamt, abbrechbar.
  * Die Treffer darunter bleiben unabhängig davon stehen.
  */
-export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[] }) {
+export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[]; tags?: string[] }) {
   const [state, setState] = useState<"idle" | "running" | "done" | "error" | "aborted">("idle");
   const [text, setText] = useState("");
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -56,7 +56,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes }: { query
       const res = await fetch("/api/llm/antwort", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, projectId, topicId, sourceTypes: sourceTypes?.length ? sourceTypes : undefined, endpointId }),
+        body: JSON.stringify({ query, projectId, topicId, sourceTypes: sourceTypes?.length ? sourceTypes : undefined, tags: tags?.length ? tags : undefined, endpointId }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {

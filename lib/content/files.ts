@@ -19,6 +19,8 @@ import { audit } from "@/lib/audit";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { parseTagList, type TagName } from "@/lib/tags/normalize";
+import { addTagsInTx, taggedIdsWhere } from "@/lib/tags/service";
 import { publish } from "@/lib/realtime/events";
 import { autoTranscribe } from "@/lib/transcription/service";
 
@@ -105,6 +107,8 @@ export type CreateFileInput = {
   maxBytes?: number;
   /** Zusätzliche Angaben für den AuditLog-Eintrag (Herkunft, z. B. Adresse oder Upload-Ticket). */
   auditDetails?: AuditExtra;
+  /** Stichworte (lib/tags), z. B. von MCP `upload_file`. */
+  tags?: readonly string[];
 };
 
 async function loadFileOr404(fileId: string, db: Db = prisma) {
@@ -178,13 +182,14 @@ function withParentFolders(folders: Iterable<string>): string[] {
 export async function listFilesAtPlaces(
   actor: Actor,
   places: ListPlaces,
-  opts: { folder?: string } = {},
+  opts: { folder?: string; tags?: readonly string[] } = {},
 ): Promise<PlacesPage<FileSummary> & { folders: Map<string | null, string[]> }> {
   const folders = new Map<string | null, string[]>();
   if (places.topicIds.length === 0) return { items: [], total: 0, folders };
   const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
   const folder = opts.folder === undefined ? undefined : normalizeFolder(opts.folder);
-  const folderWhere = folder !== undefined ? { folder } : {};
+  // Stichwort-Filter (lib/tags): Ids nur als Schnittmenge mit den lesbaren Orten oben.
+  const folderWhere = { ...(folder !== undefined ? { folder } : {}), ...((await taggedIdsWhere("FILE", opts.tags)) ?? {}) };
   const [counts, folderRows] = await Promise.all([
     prisma.fileEntry.groupBy({ by: ["topicId"], where: { ...where, ...folderWhere }, _count: { _all: true } }),
     folder === undefined ? prisma.fileEntry.findMany({ where, distinct: ["topicId", "folder"], select: { topicId: true, folder: true } }) : [],
@@ -287,7 +292,9 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
   const topicId = input.topicId ? id.parse(input.topicId) : null;
   const folder = normalizeFolder(input.folder);
   const name = normalizeFileName(input.name);
+  let tags: TagName[] = [];
   try {
+    tags = parseTagList(input.tags ?? []);
     await requireContentRole(actor, { projectId, topicId }, "EDITOR");
     await assertNameFree(prisma, { projectId, topicId, folder }, name);
   } catch (err) {
@@ -307,7 +314,11 @@ export async function createFile(actor: Actor, input: CreateFileInput): Promise<
       await tx.fileVersion.create({
         data: { fileId: f.id, version: 1, name, mimeType, size: staged.size, sha256: staged.sha256, authorId: actor.userId },
       });
-      await audit({ actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size, ...input.auditDetails } }, tx);
+      await addTagsInTx(tx, "FILE", f, tags);
+      await audit(
+        { actor, action: "file.create", ...auditBase(f), details: { name, folder, size: staged.size, ...input.auditDetails, ...(tags.length ? { tags: tags.map((t) => t.name).join(", ") } : {}) } },
+        tx,
+      );
       await publish("file.created", { fileId: f.id, projectId: f.projectId, topicId: f.topicId, version: f.version }, tx);
       return f;
     });

@@ -23,6 +23,8 @@ export const HELP_LINKS = {
   notizVersionen: "/hilfe/notizen#versionen",
   verwendetIn: "/hilfe/notizen#verwendet-in",
   links: "/hilfe/notizen#links-sammeln",
+  stichworte: "/hilfe/stichworte",
+  stichworteUebernehmen: "/hilfe/stichworte#vorhandene-angaben-uebernehmen",
   aufgaben: "/hilfe/aufgaben",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
   checkliste: "/hilfe/aufgaben#checklisten-kaestchen-die-keine-aufgaben-sind",

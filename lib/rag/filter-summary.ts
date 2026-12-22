@@ -10,7 +10,11 @@ export function activeSearchFilters(input: {
   topic: string | null;
   includeArchive: boolean;
   types: string[];
+  /** Stichwort-Filter (Anzeigename) oder null. */
+  tag?: string | null;
 }): string[] {
   const place = input.project ? (input.topic ? `${input.project} › ${input.topic}` : input.project) : null;
-  return [place, input.includeArchive ? null : "ohne Archiv", input.types.length ? input.types.join(", ") : null].filter((f): f is string => f !== null);
+  return [place, input.includeArchive ? null : "ohne Archiv", input.types.length ? input.types.join(", ") : null, input.tag ? `Stichwort „${input.tag}“` : null].filter(
+    (f): f is string => f !== null,
+  );
 }

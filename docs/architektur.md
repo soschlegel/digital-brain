@@ -312,6 +312,12 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   nicht entfernen will; `tsv` füllt ein Trigger mit
   `to_tsvector('simple', content)`. Vektorabfragen brauchen deshalb
   `WHERE embedding IS NOT NULL`.
+- **SourceTag** (Stichwort an Notiz, Link oder Datei: `sourceType`,
+  `sourceId`, Vergleichsschlüssel `key`, Schreibweise `name`, Ort
+  `projectId`/`topicId` wie bei Chunk für den Lesefilter, `fromText` = aus
+  „#wort“ im Text erkannt). Keine globale Stichwort-Tabelle: sichtbar ist ein
+  Stichwort nur über Zuordnungen an lesbaren Quellen
+  ([komponenten/stichworte.md](komponenten/stichworte.md)).
 - **IndexStatus** (`sourceType`, `sourceId`, `state`: `PENDING` | `INDEXED`
   | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
   Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
@@ -460,6 +466,14 @@ ihren Text als Abschnitt „Seiteninhalt“ in den Index. robots.txt wird nicht
 ausgewertet (vom Nutzer veranlasster Einzelabruf, kein Crawler). Der Browser
 lädt nie etwas von den Zielen. Details:
 [komponenten/links.md](komponenten/links.md).
+
+### Stichworte
+Stichworte an Notizen, Links und Dateien, über alle Projekte gleich benannt
+(Schlüssel ohne Groß-/Kleinschreibung), aber nur über lesbare Quellen
+sichtbar — jede Liste und Zählung filtert über `lib/access`. Vergeben per
+„+ Stichwort“ oder `#wort` im Text (beim Speichern erkannt), keine neue
+Inhaltsversion. Seite `/stichworte/<key>` mit allem dazu, Filter in Suche,
+Listen und MCP. Details: [komponenten/stichworte.md](komponenten/stichworte.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende

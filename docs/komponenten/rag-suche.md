@@ -121,13 +121,17 @@ Grafiken): Provider schreiben, in `BUILTIN_SOURCES` eintragen, bei jeder
 Verschieben `moveIndex(type, id, { projectId, topicId }, tx)` aufrufen.
 
 ## Suche (`lib/rag/search.ts`)
-`search(actor, { query, projectId?, topicId?, sourceTypes?, limit = 10 })`
+`search(actor, { query, projectId?, topicId?, sourceTypes?, tags?, limit = 10 })`
 → `SearchHit[]` (`chunkId`, `sourceType`, `sourceId`, `title`, `href`,
 `projectId`, `topicId`, `snippet`, `content`, `position { index, heading?,
 lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`,
 `similarity` — Kosinus-Ähnlichkeit, wenn über die Bedeutung gefunden, sonst
 `null`).
 
+- **Stichwort-Filter** `tags` (Seite: `?stichwort=`): je Stichwort ein
+  `EXISTS` auf `SourceTag` an derselben Quelle in beiden Abfragen; der
+  Lesefilter der Chunks bleibt ([stichworte.md](stichworte.md)). Stichworte
+  selbst stehen nicht in den Chunks.
 - Zwei Abfragen mit je 50 Kandidaten: Vektor (`embedding <=> $q`,
   HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
   relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
@@ -252,7 +256,10 @@ Springen statt suchen (Strg/⌘+K, `/` außerhalb von Eingabefeldern, Knopf
   (`pg_trgm`, Migration `20261220100000_einstellungen_navigation`). Kein
   Einbettungsmodell, kein Volltext — die letzte Zeile „In allen Inhalten suchen:
   ‚…‘“ führt zu `/suche?q=…`. Kosten je Tastendruck nach dem Entprellen:
-  fünf kleine Indexabfragen plus die Rechte (`readableWhere`).
+  fünf kleine Indexabfragen plus die Rechte (`readableWhere`). Dazu
+  Stichworte (`listVisibleTags`, nur über lesbare Quellen, höchstens vier)
+  als eigene Gruppe „Stichworte“ mit Ziel `/stichworte/<key>`; die Seite
+  „Stichworte“ steht unter den Bereichen (kein Punkt der Hauptnavigation).
 - **Ausgabe:** Typ, Titel, Ort („Projekt › Topic“), Adresse der Seite,
   Farbe und Symbol des Projekts. Titel sind Nutzereingaben und werden nur
   als Text gerendert.

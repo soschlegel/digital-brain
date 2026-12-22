@@ -21,6 +21,8 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
@@ -28,6 +30,7 @@ import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
+import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
@@ -58,10 +61,16 @@ async function loadNoteHere(ctx: ContentCtx, noteId: string) {
 
 export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
   const notes = await listNotes(ctx.actor, placeOf(ctx));
-  const statuses = await getIndexStatuses(
-    "NOTE",
-    notes.map((n) => n.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+    tagsOfSources(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   return (
     <section className="flex flex-col gap-4">
@@ -90,6 +99,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
                 {n.title}
               </Link>
               {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
+              <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
                 <IndexBadge status={statuses.get(n.id)!} quiet />
                 <span className="text-xs text-muted">
@@ -236,6 +246,11 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         <div className="empty:hidden">
           <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
+      </div>
+      {/* Stichworte: am Desktop unter dem Titel, am Handy direkt unter dem Text
+          (order) — der schlanke Kopf bleibt schlank. */}
+      <div className="empty:hidden max-sm:order-1" data-testid="note-tags">
+        <SourceTags type="NOTE" id={note.id} canEdit={note.canEdit} />
       </div>
       {/* Am Handy stehen erkannte Termine, KI-Kurzfassung und „Verwendet in“
           unter dem Text (order), sonst füllten sie den ersten Bildschirm. */}

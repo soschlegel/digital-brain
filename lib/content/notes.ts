@@ -24,6 +24,8 @@ import { publish } from "@/lib/realtime/events";
 // Aufgaben-Index (lib/tasks): je ein Aufruf in der Transaktion von Anlegen, Speichern, Verschieben.
 import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
+import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
+import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 
 import { publishNoteMoved } from "./events";
 import type { ListPlaces, PlacesPage } from "./list-places";
@@ -45,6 +47,8 @@ export const createNoteInput = z.object({
   content: content.default(""),
   /** Kästchen als Checkliste führen (nicht unter „Aufgaben“), siehe `setNoteChecklist`. */
   checklist: z.boolean().optional(),
+  /** Stichworte von Hand (lib/tags); „#wort“ im Inhalt kommt ohnehin dazu. */
+  tags: z.array(z.string().max(200)).max(TAGS_PER_SOURCE_MAX).optional(),
 });
 export type CreateNoteInput = z.input<typeof createNoteInput>;
 
@@ -118,9 +122,10 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
  * Änderung zuerst (bei gleicher Zeit nach Id), sortiert und geblättert in
  * der Datenbank. Rechte wie `listNotes` je Ort (`readableWhereAtPlaces`).
  */
-export async function listNotesAtPlaces(actor: Actor, places: ListPlaces): Promise<PlacesPage<NoteSummary>> {
+export async function listNotesAtPlaces(actor: Actor, places: ListPlaces, opts: { tags?: readonly string[] } = {}): Promise<PlacesPage<NoteSummary>> {
   if (places.topicIds.length === 0) return { items: [], total: 0 };
-  const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
+  // Stichwort-Filter (lib/tags): Ids nur als Schnittmenge mit den lesbaren Orten.
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...((await taggedIdsWhere("NOTE", opts.tags)) ?? {}) };
   const [items, total] = await Promise.all([
     prisma.note.findMany({
       where,
@@ -196,6 +201,7 @@ export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail>
 
 export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<Note> {
   const input = createNoteInput.parse(raw);
+  const tags = parseTagList(input.tags ?? []);
   await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "EDITOR");
   const note = await prisma.$transaction(async (tx) => {
     const n = await tx.note.create({
@@ -212,7 +218,18 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
     });
     await tx.noteVersion.create({ data: { noteId: n.id, version: 1, title: n.title, content: n.content, authorId: actor.userId } });
     await syncNoteReferences(tx, n.id, n.content);
-    await audit({ actor, action: "note.create", ...auditBase(n), details: { title: n.title, ...(n.checklist ? { checklist: true } : {}) } }, tx);
+    // Erst die ausdrücklich genannten, dann die aus „#wort“ (füllen nur noch freie Plätze).
+    await addTagsInTx(tx, "NOTE", n, tags);
+    await syncTextTags(tx, "NOTE", n, n.content);
+    await audit(
+      {
+        actor,
+        action: "note.create",
+        ...auditBase(n),
+        details: { title: n.title, ...(n.checklist ? { checklist: true } : {}), ...(tags.length ? { tags: tags.map((t) => t.name) } : {}) },
+      },
+      tx,
+    );
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
     await syncNoteTasks(tx, n);
     return n;
@@ -277,7 +294,12 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
       data: { title: nextTitle, content: nextContent, version, updatedById: actor.userId },
     });
     // Verweise für „Verwendet in“ — auch automatisch gespeicherte Stände zählen.
-    if (nextContent !== current.content) await syncNoteReferences(tx, noteId, nextContent);
+    if (nextContent !== current.content) {
+      await syncNoteReferences(tx, noteId, nextContent);
+      // „#wort“ und „Stichworte: …“ im Text (lib/tags) — auch bei automatisch gespeicherten Ständen,
+      // Zwischenstände wie „#Beik“ verschwinden beim nächsten Stand wieder.
+      await syncTextTags(tx, "NOTE", note, nextContent);
+    }
     let coalesced = false;
     if (autosave) {
       const replaced = await tx.noteVersion.updateMany({

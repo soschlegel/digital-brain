@@ -17,7 +17,8 @@ Ist das Feld leer, stehen dort die Orte, die du **zuletzt besucht** hast, und di
 
 - **Projekte** und **Topics** (auch „Garten Beete“ findet das Topic Beete im Projekt Garten),
 - **Seiten** der App, auch Einstellungen wie „Passwort“ für **Sicherheit (Zwei-Faktor)** und Bereiche, die du in deiner Seitenleiste ausgeblendet hast,
-- **Inhalte**: Notizen, Dateien, Links, Grafiken und Repos, deren Titel die Buchstaben enthält, jeweils die zuletzt geänderten zuerst.
+- **Inhalte**: Notizen, Dateien, Links, Grafiken und Repos, deren Titel die Buchstaben enthält, jeweils die zuletzt geänderten zuerst,
+- **Stichworte**, die die Buchstaben enthalten, mit der Zahl ihrer Einträge (siehe [Stichworte](24-stichworte.md)).
 
 Mit den Pfeiltasten wählst du eine Zeile, Enter öffnet sie, Esc schließt den Schnellwechsler. Die letzte Zeile heißt immer **In allen Inhalten suchen: „…“** und führt zur Seite **Suche** mit deinen Wörtern. Auch hier gilt: Du siehst nur, was du lesen darfst.
 
@@ -68,6 +69,7 @@ Auf der Seite **Suche** kannst du die Treffer eingrenzen:
 - **Ort:** **Alle Orte**, ein ganzes Projekt (samt Topics) oder ein einzelnes Topic. Gewählt wird mit der Ortswahl: tippen, und Projekte und Topics werden gefiltert (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)).
 - **Archiv einschließen:** Standard ist an. Treffer aus [archivierten Projekten](03-projekte-und-topics.md#archivieren) stehen dann hinter den übrigen und tragen den Hinweis **archiviert**. Nimm den Haken weg, wenn du nur in laufenden Projekten suchen willst.
 - **Art:** Haken bei **Notizen**, **Dateien**, **Grafiken**, **Repos** oder **Links**. Ohne Haken wird alles durchsucht.
+- **Stichwort:** Kommst du von der Seite eines [Stichworts](24-stichworte.md) über **Darin suchen**, durchsucht die Suche nur Einträge mit diesem Stichwort. **Filter entfernen** hebt das auf. Ohne Suchtext führt **Stichworte ansehen** zur Übersicht aller Stichworte.
 
 Die Filter wirken zusammen. Beispiel: Projekt „Garten“ und nur **Notizen**.
 

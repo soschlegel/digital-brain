@@ -1,7 +1,7 @@
 /**
  * Titelsuche des Schnellwechslers (docs/komponenten/rag-suche.md#schnellwechsler):
  * Notizen, Dateien, Links, Grafiken und Repos, deren Titel bzw. Name die
- * Eingabe enthält — nur, was die Person lesen darf (`readableWhere` aus
+ * Eingabe enthält, dazu passende Stichworte (lib/tags) — nur, was die Person lesen darf (`readableWhere` aus
  * lib/access). Bewusst einfach und billig: je Art EINE Abfrage
  * `ILIKE '%…%'` (Trigramm-Index aus der Migration
  * 20261220100000_einstellungen_navigation) mit kleiner Grenze, kein
@@ -18,11 +18,13 @@ import { AccessDeniedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
+import { tagHref } from "@/lib/tags/normalize";
+import { listVisibleTags } from "@/lib/tags/service";
 
 import { hiddenProjectIds } from "./hidden";
 import { demoteQuiet, likeEscape } from "./switcher";
 
-export const QUICK_TYPES = ["NOTE", "FILE", "BOOKMARK", "DIAGRAM", "REPO"] as const;
+export const QUICK_TYPES = ["NOTE", "FILE", "BOOKMARK", "DIAGRAM", "REPO", "TAG"] as const;
 export type QuickType = (typeof QUICK_TYPES)[number];
 
 export type QuickHit = {
@@ -42,7 +44,7 @@ export const quickSwitchInput = z.object({
   q: z.string().trim().min(2, "Mindestens zwei Zeichen.").max(100),
 });
 
-/** Treffer je Art; insgesamt also höchstens 5 × PER_TYPE. */
+/** Treffer je Art (auch Stichworte); insgesamt also höchstens 6 × PER_TYPE. */
 export const PER_TYPE = 4;
 
 const PLACE = { project: { select: { slug: true, name: true, color: true, icon: true, id: true, archivedAt: true } }, topic: { select: { slug: true, name: true } } } as const;
@@ -76,12 +78,14 @@ export async function quickSwitchSearch(actor: Actor, raw: unknown): Promise<Qui
   const order = { updatedAt: "desc" as const };
   const placeOf = (r: Placed) => ({ projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null });
 
-  const [notes, files, bookmarks, diagrams, repos] = await Promise.all([
+  const [notes, files, bookmarks, diagrams, repos, tags] = await Promise.all([
     prisma.note.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
     prisma.fileEntry.findMany({ where: base("name"), orderBy: order, take: PER_TYPE, select: { id: true, name: true, ...PLACE } }),
     prisma.bookmark.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
     prisma.diagram.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
     prisma.repo.findMany({ where: base("name"), orderBy: order, take: PER_TYPE, select: { id: true, name: true, slug: true, ...PLACE } }),
+    // Stichworte nur über lesbare Quellen (lib/tags, Lesefilter aus lib/access).
+    listVisibleTags(actor, { query: q, limit: PER_TYPE }),
   ]);
   const all = [
     ...notes.map((r) => hit("NOTE", r, r.title, noteHref(placeOf(r), r.id), hidden)),
@@ -90,6 +94,16 @@ export async function quickSwitchSearch(actor: Actor, raw: unknown): Promise<Qui
     ...diagrams.map((r) => hit("DIAGRAM", r, r.title, diagramHref(placeOf(r), r.id), hidden)),
     ...repos.map((r) => hit("REPO", r, r.name, `${contentBase(placeOf(r))}/repos/${encodeURIComponent(r.slug)}`, hidden)),
   ];
+  const tagHits: QuickHit[] = tags.map((t) => ({
+    type: "TAG",
+    id: t.key,
+    title: t.name,
+    place: t.count === 1 ? "1 Eintrag" : `${t.count} Einträge`,
+    href: tagHref(t.key),
+    color: "graublau",
+    icon: null,
+    mark: null,
+  }));
   // Ausgeblendete und archivierte Orte nachrangig (gekennzeichnet).
-  return demoteQuiet(all, (h) => h.mark !== null);
+  return [...tagHits, ...demoteQuiet(all, (h) => h.mark !== null)];
 }

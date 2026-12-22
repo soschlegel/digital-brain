@@ -46,8 +46,9 @@ Schnelleingabe und „Mehr“.
 
 **Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
 Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
-Notizen, Dateien, Links, Grafiken und Repos nach Titel — nur, was man lesen
-darf; die letzte Zeile („In allen Inhalten suchen“) führt zur Suche.
+Notizen, Dateien, Links, Grafiken und Repos nach Titel sowie zu Stichworten —
+nur, was man lesen darf; die letzte Zeile („In allen Inhalten suchen“) führt
+zur Suche.
 
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
@@ -79,6 +80,17 @@ und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
 sieht.
+
+**Stichworte.** Notizen, Links und Dateien tragen Stichworte als
+anklickbare Etiketten („+ Stichwort“ mit Vorschlägen; am Handy ohne
+ungefragte Tastatur). `#wort` in einer Notiz oder Link-Beschreibung und
+eine Zeile „Stichworte: a, b“ werden beim Speichern erkannt, der Text
+bleibt; Verwalter holen das für den Bestand je Projekt nach. Ein Klick auf
+ein Stichwort zeigt alles damit über alle Projekte und Topics — gezählt und
+gezeigt wird nur, was man lesen darf, auch Namen aus fremden Projekten
+tauchen nirgends auf. Filter in Suche und MCP (`list_tags`, `list_tagged`,
+`tags` in Listen, Suche und beim Anlegen/Ändern); Stichworte ändern ist
+keine neue Version.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse

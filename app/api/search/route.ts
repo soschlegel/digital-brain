@@ -1,5 +1,5 @@
 /**
- * GET /api/search?q=…[&projectId=…][&topicId=…][&type=NOTE&type=FILE][&limit=10]
+ * GET /api/search?q=…[&projectId=…][&topicId=…][&type=NOTE&type=FILE][&tag=beikost][&limit=10]
  * Anmeldung über die Web-Sitzung; Rechte filtert `search` (lib/rag/search.ts)
  * direkt im SQL.
  */
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
       projectId: p.get("projectId") || undefined,
       topicId: p.get("topicId") || undefined,
       sourceTypes: types.length ? types : undefined,
+      tags: p.getAll("tag").length ? p.getAll("tag").slice(0, 10) : undefined,
       limit: Math.min(intParam(p.get("limit")) ?? 10, 50),
     });
     return Response.json({ hits });

@@ -28,6 +28,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Aufgaben (Checkboxen in Notizen) | [aufgaben.md](aufgaben.md) | fertig |
 | Erinnerungen (Web-Push, „Heute“) | [erinnerungen.md](erinnerungen.md) | fertig (Zustellung durch echte Push-Dienste nur gegen Schein-Dienst geprüft) |
 | Termine und Kalender (Zeit-Erkennung, Google Kalender) | [kalender.md](kalender.md) | fertig (direktes Eintragen ohne echtes Google-Konto nur gegen Schein-Server geprüft) |
+| Stichworte an Notizen, Links und Dateien (über Projekte hinweg, nur Lesbares sichtbar) | [stichworte.md](stichworte.md) | fertig |
 | Links (gesammelte Adressen) | [links.md](links.md) | fertig (Zielseiten auswerten: nur vorbereitet) |
 | Dateien | [dateien.md](dateien.md) | fertig |
 | Öffentliche Teilen-Links (Notiz, Link ohne Anmeldung; Bedrohungsmodell) | [teilen-links.md](teilen-links.md) | fertig |

@@ -16,6 +16,9 @@ import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, listFiles, readFileContent } from "@/lib/content/files";
+import { tagsOfSources } from "@/lib/tags/service";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
 import { fileHref, folderHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
@@ -93,10 +96,16 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   }
   const { files, folders } = await listFiles(ctx.actor, { ...placeOf(ctx), folder });
   const subfolders = childFolders(folders, folder);
-  const statuses = await getIndexStatuses(
-    "FILE",
-    files.map((f) => f.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+    tagsOfSources(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   const transcribed = await transcribedFileIds(files);
   const uploadParams = new URLSearchParams({ projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), folder });
@@ -173,6 +182,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                       </span>
                       <IndexBadge status={statuses.get(f.id)!} quiet />
                     </span>
+                    <TagChips tags={tags.get(f.id) ?? []} compact className="mt-0.5" />
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
                   <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
@@ -373,6 +383,9 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         <p className="text-xs text-muted" data-testid="file-meta">
           {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
         </p>
+      </div>
+      <div className="empty:hidden" data-testid="file-tags">
+        <SourceTags type="FILE" id={file.id} canEdit={file.canEdit} />
       </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />

@@ -7,6 +7,7 @@
  *   - Inhalte unter files/<aa>/<sha256>, auf die keine Datei/Version zeigt
  *   - liegengebliebene Uploads unter files/tmp (abgebrochene Prozesse)
  *   - IndexStatus-Zeilen und Chunks ohne Quelle
+ *   - Stichwort-Zuordnungen ohne Quelle (lib/tags; sonst räumt removeIndex sie beim Löschen ab)
  *   - Verweise aus Notizen (NoteReference) auf Gelöschtes
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
@@ -103,6 +104,8 @@ export type CleanupResult =
       uploadTickets: number;
       /** Repo-Zugriffstokens, seit über 30 Tagen abgelaufen oder widerrufen (lib/git/repo-tokens.ts). */
       repoTokens: number;
+      /** Stichwort-Zuordnungen ohne Quelle (lib/tags). */
+      tags: number;
     };
 
 /**
@@ -139,7 +142,22 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const publicShares = await purgeEndedPublicShares(new Date(now));
   const uploadTickets = await purgeUploadTickets(new Date(now));
   const repoTokens = await purgeRepoTokens(new Date(now));
-  return { skipped: false, blobs, tmpFiles, indexStatus: index.status, chunks: index.chunks, repoDirs, dropFiles, shares, references, publicShares, publicShareAddresses, uploadTickets, repoTokens };
+  return {
+    skipped: false,
+    blobs,
+    tmpFiles,
+    indexStatus: index.status,
+    chunks: index.chunks,
+    repoDirs,
+    dropFiles,
+    shares,
+    references,
+    publicShares,
+    publicShareAddresses,
+    uploadTickets,
+    repoTokens,
+    tags: index.tags,
+  };
 }
 
 // ── Index ────────────────────────────────────────────────────────────────
@@ -152,9 +170,13 @@ const SOURCE_TABLES: Record<ChunkSourceType, string> = {
   BOOKMARK: "Bookmark",
 };
 
-async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number }> {
+/** Quellarten mit Stichworten (lib/tags/normalize.ts, TAG_SOURCE_TYPES). */
+const TAGGED_TYPES = new Set<ChunkSourceType>(["NOTE", "FILE", "BOOKMARK"]);
+
+async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number; tags: number }> {
   let status = 0;
   let chunks = 0;
+  let tags = 0;
   for (const [type, table] of Object.entries(SOURCE_TABLES) as Array<[ChunkSourceType, string]>) {
     // Tabellenname aus der festen Liste oben, nie aus Eingaben.
     status += await prisma.$executeRawUnsafe(
@@ -169,8 +191,16 @@ async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number;
       type,
       olderThan,
     );
+    if (TAGGED_TYPES.has(type)) {
+      tags += await prisma.$executeRawUnsafe(
+        `DELETE FROM "SourceTag" t WHERE t."sourceType" = $1::"ChunkSourceType" AND t."createdAt" < $2
+           AND NOT EXISTS (SELECT 1 FROM "${table}" x WHERE x."id" = t."sourceId")`,
+        type,
+        olderThan,
+      );
+    }
   }
-  return { status, chunks };
+  return { status, chunks, tags };
 }
 
 // ── Inhalte unter files/ ─────────────────────────────────────────────────

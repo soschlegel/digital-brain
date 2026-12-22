@@ -348,6 +348,11 @@ Version noch `updatedAt`, schreibt `note.checklist` ins AuditLog
 ([aufgaben.md](aufgaben.md#checklisten)).
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
 Speichern in derselben Transaktion gepflegt; [verweise.md](verweise.md)).
+Stichworte (`SourceTag`, [stichworte.md](stichworte.md)): Etiketten unter dem
+Titel (am Handy unter dem Text), keine Inhaltsversion; `#wort` und eine Zeile
+„Stichworte: …“ gleicht `syncTextTags` beim Anlegen und Speichern (auch
+automatisch gespeicherten Ständen) in derselben Transaktion ab. Die
+Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
 (Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`

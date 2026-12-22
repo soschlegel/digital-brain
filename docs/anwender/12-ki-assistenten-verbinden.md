@@ -66,6 +66,7 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Fass mir den Wartungsvertrag im Projekt Haus & Garten zusammen.“
 - „Leg im Topic Garten eine Notiz mit dem Pflanzplan für nächstes Jahr an.“ (braucht **Schreiben**)
 - „Speicher diesen Artikel als Link im Topic Küche.“ (braucht **Schreiben**)
+- „Zeig mir alles mit dem Stichwort Beikost.“ und „Gib der Notiz Brei das Stichwort Rezept.“ (das zweite braucht **Schreiben**, siehe [Stichworte](24-stichworte.md))
 - „Schick mir die Einkaufsliste aufs Handy.“ (braucht beim Transfer **Ablegen**)
 
 - „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)

@@ -10,6 +10,8 @@ export type ExportNote = {
   editor: string | null;
   /** Als Checkliste geführt (Kästchen keine Aufgaben, lib/tasks). */
   checklist: boolean;
+  /** Stichworte (lib/tags), nach Name. */
+  tags: string[];
   /** Pfad im ZIP. */
   path: string;
 };
@@ -43,6 +45,8 @@ export type ExportBookmark = {
   createdAt: Date;
   updatedAt: Date;
   author: string | null;
+  /** Stichworte (lib/tags), nach Name. */
+  tags: string[];
 };
 
 export type ExportTask = {
