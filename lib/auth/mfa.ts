@@ -9,6 +9,8 @@
  *   bedingtem Update); Wiederherstellungscodes sind nur gehasht gespeichert.
  * - Fehlversuche zählen in der Datenbank (`mfaFailedAttempts`), ab dem
  *   fünften wird mit wachsender Wartezeit gesperrt (`mfaLockedUntil`).
+ *   Gezählt wird vor der Prüfung (`reserveAttempt`), damit gleichzeitige
+ *   Anfragen nicht mehr Codes ausprobieren als erlaubt.
  * - Ins AuditLog kommen nur Ereignisse, nie Secrets oder Codes.
  * - Gilt nicht für API-Keys: die prüfen nur lib/auth/api-keys.ts.
  */
@@ -19,6 +21,7 @@ import { audit } from "@/lib/audit";
 import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, AppError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { checkRate, releaseRate } from "@/lib/rate-limit";
 
 import { generateRecoveryCodes, hashRecoveryCode, lockSecondsAfter, normalizeRecoveryCode } from "./mfa-policy";
 import { isMfaRequired, MFA_REQUIRED_KEY } from "./mfa-settings";
@@ -56,25 +59,68 @@ async function loadMfaUser(userId: string) {
 
 type MfaUser = Awaited<ReturnType<typeof loadMfaUser>>;
 
-function assertNotLocked(user: MfaUser) {
-  const until = user.mfaLockedUntil?.getTime() ?? 0;
-  if (until > Date.now()) throw new MfaLockedError(Math.ceil((until - Date.now()) / 1000));
+/** Ein vor der Prüfung gezählter Versuch: Nummer in Folge und die Sperre, die er gesetzt hat. */
+type Attempt = { failures: number; lockSeconds: number };
+
+/** So oft wird ein von gleichzeitigen Anfragen verdrängtes Zählen wiederholt. */
+const RESERVE_TRIES = 12;
+
+/**
+ * Zählt einen Versuch, BEVOR ein Code geprüft wird — erst als Fehlversuch;
+ * ein Erfolg setzt den Zähler danach zurück. Grund: Wer erst nach der
+ * Prüfung zählt, lässt gleichzeitige Anfragen alle an der Sperre vorbei (jede
+ * liest „nicht gesperrt“, bevor die erste ihren Fehlversuch schreibt).
+ *
+ * 1. Im Speicher (`checkRate("mfa")`, synchron, kein await zwischen Prüfen
+ *    und Zählen): billige Grenze gegen Schwälle.
+ * 2. In der Datenbank per Vergleichen-und-Setzen: Der Zähler steigt nur, wenn
+ *    er noch den gelesenen Stand hat und keine Sperre läuft; erreicht er die
+ *    Grenze, setzt derselbe Schreibvorgang gleich die Sperre. So bekommt auch
+ *    bei beliebig vielen gleichzeitigen Anfragen jede eine eigene
+ *    Versuchsnummer, und nach der fünften ist gesperrt.
+ *
+ * Wird nichts geprüft (gesperrt), gibt der Versuch seine Zählung im Speicher
+ * zurück; die Sperre der Datenbank greift ohnehin.
+ */
+async function reserveAttempt(who: Who): Promise<Attempt> {
+  const userId = who.actor.userId;
+  const rate = checkRate("mfa", userId);
+  if (!rate.ok) throw new MfaLockedError(rate.retryAfter);
+  try {
+    for (let i = 0; i < RESERVE_TRIES; i++) {
+      const u = await prisma.user.findUnique({ where: { id: userId }, select: { mfaFailedAttempts: true, mfaLockedUntil: true } });
+      if (!u) throw new NotFoundError("Nutzer nicht gefunden.");
+      const now = Date.now();
+      const until = u.mfaLockedUntil?.getTime() ?? 0;
+      if (until > now) throw new MfaLockedError(Math.ceil((until - now) / 1000));
+      const failures = u.mfaFailedAttempts + 1;
+      const lockSeconds = lockSecondsAfter(failures);
+      const res = await prisma.user.updateMany({
+        where: { id: userId, mfaFailedAttempts: u.mfaFailedAttempts, OR: [{ mfaLockedUntil: null }, { mfaLockedUntil: { lte: new Date(now) } }] },
+        data: { mfaFailedAttempts: failures, ...(lockSeconds > 0 ? { mfaLockedUntil: new Date(now + lockSeconds * 1000) } : {}) },
+      });
+      if (res.count === 1) return { failures, lockSeconds };
+    }
+    // Dauerhaft verdrängt: viele gleichzeitige Versuche — wie gesperrt behandeln.
+    throw new MfaLockedError(30);
+  } catch (e) {
+    releaseRate("mfa", userId);
+    throw e;
+  }
 }
 
-/** Fehlversuch zählen (atomar) und ggf. sperren; wirft immer. */
-async function failAttempt(who: Who): Promise<never> {
-  const u = await prisma.user.update({
-    where: { id: who.actor.userId },
-    data: { mfaFailedAttempts: { increment: 1 } },
-    select: { mfaFailedAttempts: true },
-  });
-  const seconds = lockSecondsAfter(u.mfaFailedAttempts);
-  if (seconds > 0) {
-    await prisma.user.update({ where: { id: who.actor.userId }, data: { mfaLockedUntil: new Date(Date.now() + seconds * 1000) } });
-    await audit({ actor: who.actor, action: "mfa.lockout", entityType: "User", entityId: who.actor.userId, details: { failures: u.mfaFailedAttempts, seconds } });
-    throw new MfaLockedError(seconds);
+/** Der gezählte Versuch war falsch: ggf. Sperre protokollieren; wirft immer. */
+async function failAttempt(who: Who, attempt: Attempt): Promise<never> {
+  if (attempt.lockSeconds > 0) {
+    await audit({ actor: who.actor, action: "mfa.lockout", entityType: "User", entityId: who.actor.userId, details: { failures: attempt.failures, seconds: attempt.lockSeconds } });
+    throw new MfaLockedError(attempt.lockSeconds);
   }
   throw new ValidationError("Der Code ist ungültig.");
+}
+
+/** Erfolg: Zählung im Speicher zurückgeben (den Zähler der Datenbank setzt der Aufrufer im Erfolgs-Update zurück). */
+function succeeded(who: Who): void {
+  releaseRate("mfa", who.actor.userId);
 }
 
 function secretOf(user: MfaUser): Buffer {
@@ -87,16 +133,19 @@ function secretOf(user: MfaUser): Buffer {
  * ist der Zeitschritt verbraucht und der Fehlerzähler zurückgesetzt.
  */
 async function consumeTotp(who: Who, user: MfaUser, code: string): Promise<number> {
-  assertNotLocked(user);
-  const step = verifyTotp(secretOf(user), code, { lastUsedStep: user.totpLastStep });
-  if (step === null) return failAttempt(who);
+  const secret = secretOf(user);
+  const attempt = await reserveAttempt(who);
+  const step = verifyTotp(secret, code, { lastUsedStep: user.totpLastStep });
+  if (step === null) return failAttempt(who, attempt);
   // Bedingtes Update: zwei gleichzeitige Anfragen mit demselben Code —
-  // nur eine gewinnt.
+  // nur eine gewinnt. Die Sperre setzt es zurück, auch wenn dieser Versuch
+  // sie beim Zählen selbst gesetzt hat: Er lag innerhalb der Grenze.
   const res = await prisma.user.updateMany({
     where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
     data: { totpLastStep: step, mfaFailedAttempts: 0, mfaLockedUntil: null },
   });
-  if (res.count !== 1) return failAttempt(who);
+  if (res.count !== 1) return failAttempt(who, attempt);
+  succeeded(who);
   return step;
 }
 
@@ -193,17 +242,18 @@ export async function verifySessionTotp(who: Who & { sessionId: string }, code: 
 export async function verifySessionRecoveryCode(who: Who & { sessionId: string }, input: string): Promise<{ left: number }> {
   const user = await loadMfaUser(who.actor.userId);
   if (!user.totpEnabledAt) throw new ValidationError("MFA ist nicht eingerichtet.");
-  assertNotLocked(user);
+  const attempt = await reserveAttempt(who);
   const normalized = normalizeRecoveryCode(input);
-  if (!normalized) return failAttempt(who);
+  if (!normalized) return failAttempt(who, attempt);
   const now = new Date();
   // Bedingtes Update: ein Code kann auch bei gleichzeitigen Anfragen nur einmal gelten.
   const res = await prisma.recoveryCode.updateMany({
     where: { userId: user.id, hash: hashRecoveryCode(normalized), usedAt: null },
     data: { usedAt: now },
   });
-  if (res.count === 0) return failAttempt(who);
+  if (res.count === 0) return failAttempt(who, attempt);
   await prisma.user.update({ where: { id: user.id }, data: { mfaFailedAttempts: 0, mfaLockedUntil: null } });
+  succeeded(who);
   await markSessionVerified(who.sessionId, now);
   const left = await prisma.recoveryCode.count({ where: { userId: user.id, usedAt: null } });
   await audit({ actor: who.actor, action: "mfa.recovery_used", entityType: "User", entityId: user.id, details: { left } });

@@ -286,6 +286,44 @@ describe.skipIf(!hasTestDb)("Öffentliche Teilen-Links", () => {
     expect((await post(ta, "passwort-a1", "192.0.2.50")).headers.get("location")).toBe(`/s/${ta}?hinweis=warten`);
   });
 
+  it("Passwort: gleichzeitige Fehlversuche kommen nicht über die Grenze; Erfolge zählen nicht", async () => {
+    const f = await fixture();
+    const s = await shareNote(f.editor.actor, f.note.id, { password: "passwort-p1" });
+    const t = tokenOf(s.path);
+    const post = (token: string, password: string, ip: string) =>
+      passwordPost(
+        new Request(`http://localhost/s/${token}/zugang`, {
+          method: "POST",
+          body: new URLSearchParams({ password }),
+          headers: { "content-type": "application/x-www-form-urlencoded", "x-digitalbrain-remote-addr": ip },
+        }),
+        { params: Promise.resolve({ token }) },
+      );
+    const hint = (r: Response) => new URL(r.headers.get("location")!, "http://x").searchParams.get("hinweis");
+
+    // Je Link: 30 parallele Versuche aus verschiedenen Adressen — höchstens 10 werden geprüft.
+    const perLink = await Promise.all(Array.from({ length: 30 }, (_, i) => post(t, `falsch-${i}-xx`, `198.51.100.${i + 1}`)));
+    const hints = perLink.map(hint);
+    expect(hints.filter((h) => h === "falsch")).toHaveLength(10);
+    expect(hints.filter((h) => h === "warten")).toHaveLength(20);
+    expect(hint(await post(t, "passwort-p1", "198.51.100.200"))).toBe("warten");
+
+    // Je Absender: 40 parallele Versuche auf verschiedene (unbekannte) Links — höchstens 20 geprüft.
+    resetRateLimits();
+    const perClient = await Promise.all(Array.from({ length: 40 }, (_, i) => post(`${"v".repeat(40)}${String(i).padStart(3, "0")}`, "falsch-falsch", "192.0.2.77")));
+    expect(perClient.map(hint).filter((h) => h === "falsch")).toHaveLength(20);
+    expect(perClient.map(hint).filter((h) => h === "warten")).toHaveLength(20);
+
+    // Richtige Passwörter geben ihre Zählung zurück: viele Leser desselben Links
+    // (nacheinander — gleichzeitig in Prüfung zählen auch sie) bleiben unter der Grenze.
+    resetRateLimits();
+    for (let i = 0; i < 25; i++) {
+      const r = await post(t, "passwort-p1", `203.0.113.${i + 1}`);
+      expect(hint(r)).toBeNull();
+      expect(r.headers.get("set-cookie")).toContain(`${SHARE_ACCESS_COOKIE}=`);
+    }
+  });
+
   it("Dateien: nur im aktuellen Text eingebunden, nur vom selben Ort; Entfernen wirkt sofort", async () => {
     const f = await fixture();
     const img = await createFile(f.editor.actor, { projectId: f.project.id, topicId: f.alpha.id, folder: "Notizen-Anhänge", name: "bild.png", content: Buffer.from("png") });

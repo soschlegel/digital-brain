@@ -176,9 +176,10 @@ Proxy). 429 mit `Retry-After`. Abschaltbar mit `RATE_LIMIT=off`.
 | `save` | `PUT /api/grafiken/<id>` (auch automatisches Speichern) | Nutzer | 240 / min |
 | `lookup` | Auswahl „Verweis einfügen“ (Titelsuche beim Tippen), `@`-Vorschläge im Editor (`/api/notizen/erwaehnungen`), Übersicht vor dem Export (`/api/export/vorschau`) | Nutzer | 300 / min |
 | `export` | `GET /api/export` (ZIP-Export, [export.md](export.md)) | Nutzer | 10 / 10 min |
+| `mfa` | Prüfen eines MFA-Codes (TOTP oder Wiederherstellungscode), vor der Prüfung gezählt, Erfolg gibt zurück ([mfa.md](mfa.md)) | Nutzer | 10 / 15 min |
 
 Eigene Grenzen haben weiterhin Git-HTTP und MCP (Fehlversuche je Adresse), MFA
-(Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,
+(zusätzlich Fehlversuche je Nutzer, Datenbank) und der WebSocket (Verbindungen,
 Nachrichten). Die OAuth-Anmeldeknöpfe sind Server Actions (rufen `signIn`
 direkt auf); begrenzt ist der Rückruf des Anbieters.
 
