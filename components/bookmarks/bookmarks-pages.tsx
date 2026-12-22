@@ -11,6 +11,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
@@ -23,6 +24,7 @@ import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
 import { MoveForm } from "@/components/content/move-form";
 import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
+import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
@@ -305,6 +307,10 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
+      {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
+      <Suspense fallback={null}>
+        <Similar actor={ctx.actor} type="BOOKMARK" id={b.id} />
+      </Suspense>
 
       {b.canEdit && (
         <section className="card">

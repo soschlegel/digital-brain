@@ -25,7 +25,7 @@ Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“
 | `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
 | `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
 | `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
-| `mcp/tools/{projects,search,notes,links,files,diagrams,repos,abap,github-backup,transfer}.ts` | Die Werkzeuggruppen. |
+| `mcp/tools/{projects,search,similar,notes,links,files,diagrams,repos,abap,github-backup,transfer}.ts` | Die Werkzeuggruppen. |
 
 ## Anmeldung und Transport
 
@@ -180,6 +180,7 @@ als Version).
 | `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
 | `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse) und `tags`; je Link `tags`; ohne die frühere Grenze von 500 je Ort (geblättert wird über `offset`); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
 | `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), `tags`, eigene Wiedervorlage `resurface`, Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis); Abrufzustand der Zielseite (wenn eingeschaltet oder schon abgerufen); Titel, Beschreibung, Ziel und Grund der Seite in eigener Daten-Markierung; Seitentext nur mit `include_page_text`, Fenster `page_offset`/`page_max_chars` (Standard 8000, höchstens 20 000), als „third-party website“ markiert ([links.md](links.md#zielseiten-abrufen)); bei YouTube-Links das gespeicherte Transkript (YouTube-Untertitel) als Daten mit `[m:ss]`, Fenster `transcript_offset`/`transcript_max_chars`, `include_timestamps: false` ohne Zeitmarken, `include_transcript: false` nur der Hinweis; ohne Transkript Hinweis bzw. letzter Fehler ([links.md](links.md#youtube-untertitel)). Ein Werkzeug zum Holen gibt es bewusst nicht |
+| `similar_items` | lesen | sehr ähnliche Notizen, Dateien, Links, Grafiken zu einem Eintrag (`type`, `id`, `limit` 3 ≤ 10) über die gespeicherten Vektoren; Quelle mit Leserecht, Nachbarn mit Lesefilter im SQL; Titel in Daten-Markierung; `pending` bei noch nicht indexierter Quelle ([aehnliches.md](aehnliches.md)) |
 | `list_resurfacing` | lesen | eigene Wiedervorlagen („Später wieder zeigen“) des Key-Nutzers an lesbaren Notizen und Links: `which` `due` (Standard, neueste zuerst) oder `all`; geblättert; Titel in Daten-Markierung ([wiedervorlage.md](wiedervorlage.md)) |
 | `set_resurface` | schreiben (Key darf irgendwo schreiben), am Ziel Leserecht | eigene Wiedervorlage setzen/ändern/entfernen: `type` `note`\|`link`, `id`, genau eines von `date`, `expression` (deutsch, „ab Februar“) oder `clear`; optional `notify` |
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional (ohne: automatische Titelwahl, [links.md](links.md#titelwahl)); gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate`; optional `tags` (dazu `#wort` aus der Beschreibung) |

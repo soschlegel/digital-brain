@@ -4,6 +4,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import {
@@ -45,6 +46,7 @@ import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
 import { NoteEditor } from "./note-editor";
 import { orNotFound, samePlace } from "./not-found";
+import { Similar } from "./similar";
 import { UsedIn } from "./used-in";
 
 function placeOf(ctx: ContentCtx) {
@@ -285,8 +287,12 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         )}
       </div>
 
-      <div className="max-sm:order-3">
+      <div className="flex flex-col gap-3 max-sm:order-3 sm:gap-4">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
+        {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
+        <Suspense fallback={null}>
+          <Similar actor={ctx.actor} type="NOTE" id={note.id} />
+        </Suspense>
       </div>
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
     </article>

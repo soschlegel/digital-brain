@@ -163,6 +163,9 @@ gleichzeitige Änderungen im Browser nicht zu überschreiben).
 
 ## Suche (Andockstelle RAG)
 
+Die Detailseite zeigt unter „Verwendet in“ den Abschnitt „Ähnliches“
+([aehnliches.md](aehnliches.md)).
+
 `diagramIndexText({ title, kind, content })` (`lib/diagrams/index-text.ts`,
 rein) liefert `{ title, text }` — Mermaid: Titel + Quelltext; Excalidraw:
 Titel + Texte der nicht gelöschten Textelemente (und Rahmennamen) — oder

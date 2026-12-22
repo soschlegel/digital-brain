@@ -36,6 +36,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Transkription von Audio und Video (Endpunkt oder whisper.cpp auf dem Server, eigene Worker-Bahn) | [transkription.md](transkription.md) | fertig (Endpunkt nur gegen Schein-Server, whisper.cpp einmal von Hand im Image geprüft) |
 | Posteingang (E-Mail per IMAP als Notiz übernehmen) | [posteingang.md](posteingang.md) | fertig (nur gegen Schein-IMAP-Server geprüft) |
 | RAG und Suche | [rag-suche.md](rag-suche.md) | fertig (Notizen, Dateien, Grafiken, Repos, Links) |
+| Ähnliches (fast Doppeltes beim Öffnen und nach dem Sichern) | [aehnliches.md](aehnliches.md) | fertig (kein persönlicher Schalter) |
 | Grafiken (Mermaid, Excalidraw) | [grafiken.md](grafiken.md) | fertig |
 | Git (Repos, Spiegel) | [git.md](git.md) | fertig |
 | Export als ZIP (Projekt, Topic) | [export.md](export.md) | fertig |

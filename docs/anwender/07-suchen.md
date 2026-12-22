@@ -85,6 +85,18 @@ Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer, knappe stehen unter **Weniger passend**. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
 - Gibt es eine automatisch erzeugte **Kurzfassung**, findet die Suche die Quelle auch über deren Stichworte. Solche Treffer heißen „Aus der automatisch erzeugten Kurzfassung“.
 
+## Ähnliches
+
+Öffnest du eine Notiz, eine Datei, einen Link oder eine Grafik, sucht die App von selbst nach Einträgen, die **fast dasselbe** sagen. Gibt es welche, steht unten der Abschnitt **Ähnliches** mit höchstens drei Einträgen: Titel, Art und Ort. Am Handy steht er unter dem Text bei **Verwendet in**. So merkst du, wenn du etwas schon einmal aufgeschrieben hast, und findest Zusammengehöriges, ohne es verlinken zu müssen.
+
+Auch nach dem **Sichern** in der Schnelleingabe der Übersicht schaut die App nach: Ein paar Sekunden später steht unter dem Feld vielleicht „Ähnlich: …“ mit einem Link. Dann gibt es den Gedanken wohl schon. Öffne ihn und vergleiche. Das eben Gesicherte entfernst du über **Rückgängig** in der Meldung, solange sie noch zu sehen ist, oder später auf seiner Seite über **Mehr**. **(+2)** dahinter heißt: Es gibt noch zwei weitere, du siehst sie beim neuen Eintrag unter **Ähnliches**.
+
+- Die App ist dabei bewusst streng. Sie zeigt nur, was sehr nah beieinanderliegt, meistens doppelte oder fast doppelte Einträge. Gibt es nichts, fehlt der Abschnitt ganz. Das ist der Normalfall.
+- Du siehst nur Einträge aus Orten, die du lesen darfst.
+- Was schon mit dem Eintrag verbunden ist, steht nicht noch einmal da: Notizen, die auf ihn verweisen (die stehen unter **Verwendet in**), und Einträge, auf die er selbst verweist.
+- Treffer aus [archivierten](03-projekte-und-topics.md#archivieren) oder [ausgeblendeten](03-projekte-und-topics.md#ausblenden) Projekten stehen hinten und tragen den Hinweis **archiviert** bzw. **ausgeblendet**.
+- Ein ganz neuer Eintrag muss erst eingelesen werden (**wird für die Suche vorbereitet**). Bis dahin zeigt er nichts Ähnliches.
+
 ## Antwort erzeugen
 
 Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den Treffern der Abschnitt **Antwort**. Mit **Antwort erzeugen** schreibt ein Sprachmodell aus den besten Treffern eine Antwort mit Quellen wie [1]. Das passiert nur auf deinen Wunsch und wird nicht gespeichert. Welche Treffer nicht berücksichtigt wurden und warum, steht darunter. Mehr dazu unter [KI-Auswertung](18-ki-auswertung.md#antworten-in-der-suche).

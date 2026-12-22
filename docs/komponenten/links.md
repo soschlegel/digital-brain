@@ -185,6 +185,11 @@ den Wert nicht benutzt) und `20261231300000_link_titel_auto` (Spalte
 abgerufenen Seitentitel entspricht, wird als automatisch markiert — am
 Titel selbst ändert die Migration nichts).
 
+## Ähnliches
+
+Die Seite eines Links zeigt unter „Verwendet in“ den Abschnitt „Ähnliches“
+(sehr ähnliche Einträge, nachgeladen; [aehnliches.md](aehnliches.md)).
+
 ## Titelwahl
 
 **Zweck:** Vom Handy geteilte Links hießen „Reddit“, „TikTok - Make Your

@@ -26,7 +26,8 @@ durchsuchbar.
   direkt unter dem Titel: „Versionen“ und die Zeile zum Stand fallen aus
   dem Kopf und stehen unter „Mehr“ im Abschnitt „Details“ (`details` von
   `ContentMoreMenu`, nur schmal sichtbar: Rollen-Etikett, Stand, „Alle
-  Versionen“); erkannte Termine, KI-Kurzfassung und „Verwendet in“ rücken
+  Versionen“); erkannte Termine, KI-Kurzfassung, „Verwendet in“ und darunter
+  „Ähnliches“ ([aehnliches.md](aehnliches.md), nachgeladen) rücken
   per `order` unter den Text. Die Seite trägt `data-compact-head`, damit
   der Orts-Kopf darüber am Handy Rollen-Etikett sowie Anheften/Ausblenden
   weglässt ([projekte-topics.md](projekte-topics.md)). Ab Tablet-Breite

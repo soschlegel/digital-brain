@@ -196,6 +196,9 @@ erkannte Termine; gescannte PDFs und Fotos liest Tesseract
 ([erstauswertung.md](erstauswertung.md)). `FileOcr` hängt per Kaskade an
 der Datei.
 
+**Ähnliches:** Unter „Verwendet in“ zeigt die Detailseite nachgeladen bis zu
+drei sehr ähnliche Einträge ([aehnliches.md](aehnliches.md)).
+
 **Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB, gilt
 auch für Upload-Tickets), `MCP_URL_UPLOAD_MAX_BYTES` (Laden von Adressen
 per MCP, Standard 50 MB, höchstens `MAX_UPLOAD_BYTES`).

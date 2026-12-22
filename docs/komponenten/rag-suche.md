@@ -224,6 +224,12 @@ Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits }`, 401 ohne Anmeldung).
 
+## Ähnliches
+
+Zu einer Quelle die ähnlichsten anderen über die gespeicherten Vektoren
+(ohne Modellaufruf, Rechtefilter im SQL, eigene Schwelle 0,895 mit
+Messwerten): [aehnliches.md](aehnliches.md).
+
 ## Schnellwechsler
 
 Springen statt suchen (Strg/⌘+K, `/` außerhalb von Eingabefeldern, Knopf
