@@ -61,17 +61,45 @@ describe.skipIf(!hasTestDb)("Warteschlange und Ereignisse", () => {
     const sub = subscribeEvents({ log: () => {} });
     try {
       const got = new Promise<RealtimeEnvelope>((resolve) => sub.on("job.enqueued", (e) => resolve(e)));
-      // LISTEN braucht einen Moment; mehrfach senden, bis es ankommt.
-      let received: RealtimeEnvelope | undefined;
-      void got.then((e) => (received = e));
-      for (let i = 0; i < 50 && !received; i++) {
-        await publish("job.enqueued", { jobType: "probe" });
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      expect(received?.data).toEqual({ jobType: "probe" });
+      // Nach `ready` steht LISTEN: ein einziges Ereignis muss ankommen.
+      await sub.ready;
+      await publish("job.enqueued", { jobType: "probe" });
+      expect((await got).data).toEqual({ jobType: "probe" });
     } finally {
       await sub.close();
     }
+  });
+
+  it("ready: wird abgelehnt, wenn das Abo vor dem ersten LISTEN schließt", async () => {
+    // Port 1 nimmt nichts an: Verbinden scheitert, das Abo wartet aufs Wiederverbinden.
+    const logs: string[] = [];
+    const sub = subscribeEvents({ connectionString: "postgresql://x:y@127.0.0.1:1/x", log: (m) => logs.push(m) });
+    await expect.poll(() => logs.length, { timeout: 5000 }).toBeGreaterThan(0);
+    await sub.close();
+    await expect(sub.ready).rejects.toThrow(/bevor LISTEN stand/);
+  });
+
+  it("ready: close() ohne Warten auf ready erzeugt keine unbehandelte Ablehnung", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => void unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const sub = subscribeEvents({ connectionString: "postgresql://x:y@127.0.0.1:1/x", log: () => {} });
+      await sub.close();
+      // unhandledRejection feuert erst nach einer Runde der Ereignisschleife.
+      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => setImmediate(r));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("ready: nach close() wird ein bereits erfülltes ready nicht mehr abgelehnt", async () => {
+    const sub = subscribeEvents({ log: () => {} });
+    await sub.ready;
+    await sub.close();
+    await expect(sub.ready).resolves.toBeUndefined();
   });
 
   it("Worker führt Jobs aus und beendet sich sauber", async () => {

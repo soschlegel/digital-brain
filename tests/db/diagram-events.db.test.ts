@@ -17,7 +17,7 @@ describe.skipIf(!hasTestDb)("Live-Aktualisierung: Ereignisse der Grafiken", () =
       const d = e.data as { projectId?: string };
       if (e.type.startsWith("diagram.") && d.projectId === project.id) seen.push(e);
     });
-    await new Promise((r) => setTimeout(r, 500));
+    await sub.ready;
     try {
       const d = await createDiagram(actor, { projectId: project.id, topicId: a.id, title: "Geheimer Titel", kind: "MERMAID", content: "graph TD\n  geheim-->x" });
       await updateDiagramContent(actor, d.id, { content: "graph TD\n  geheimer-->y", baseVersion: 1 });

@@ -147,7 +147,7 @@ describe.skipIf(!hasTestDb)("Transfer-Ablage mit Datenbank", () => {
     const seen: RealtimeEnvelope[] = [];
     const sub = subscribeEvents({ log: () => undefined });
     sub.on("drop.deleted", (e) => void seen.push(e));
-    await new Promise((r) => setTimeout(r, 500));
+    await sub.ready;
     try {
       const { removed, nextRunAt } = await runDropCleanup({});
       expect(removed).toBeGreaterThanOrEqual(1);
@@ -216,7 +216,7 @@ describe.skipIf(!hasTestDb)("Transfer-Ablage mit Datenbank", () => {
     sub.on("*", (e) => {
       if (e.type.startsWith("drop.")) seen.push(e);
     });
-    await new Promise((r) => setTimeout(r, 500));
+    await sub.ready;
     try {
       const d = await createTextDrop(actor, { text: "streng geheim" });
       await deleteAllDrops(actor);

@@ -190,8 +190,8 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     const c = await setup();
     await requestTranscription(c.owner.actor, c.file.id);
     const running = runQueued(c.file.id, { pollMs: 100 });
-    await new Promise((r) => setTimeout(r, 800));
-    expect((await getTranscriptView(c.owner.actor, c.file.id)).transcript?.state).toBe("RUNNING");
+    // Der Schein-Whisper braucht 5 s; bis dahin muss der Lauf RUNNING melden.
+    await expect.poll(async () => (await getTranscriptView(c.owner.actor, c.file.id)).transcript?.state, { timeout: 4000, interval: 50 }).toBe("RUNNING");
     expect(await cancelTranscription(c.owner.actor, c.file.id)).toBe(true);
     const t1 = Date.now();
     expect(await running).toBe("canceled");

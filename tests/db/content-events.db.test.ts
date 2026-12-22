@@ -18,7 +18,7 @@ describe.skipIf(!hasTestDb)("Live-Aktualisierung: Ereignisse der Notizen und Dat
       const d = e.data as { projectId?: string };
       if ((e.type.startsWith("note.") || e.type.startsWith("file.")) && d.projectId === project.id) seen.push(e);
     });
-    await new Promise((r) => setTimeout(r, 500));
+    await sub.ready;
     try {
       const note = await createNote(actor, { projectId: project.id, topicId: a.id, title: "Geheimer Titel", content: "geheimer Inhalt" });
       await updateNote(actor, note.id, { content: "noch geheimer" });
