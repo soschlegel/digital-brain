@@ -22,6 +22,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { activeSearchFilters } from "@/lib/rag/filter-summary";
 import { groupHits, highlightParts, isMarkdownSource, readableExcerpt } from "@/lib/rag/excerpt";
 import { queryTokens } from "@/lib/rag/query";
+import { keepHits, meaningMin, splitGroups } from "@/lib/rag/relevance";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
 import { listSources } from "@/lib/rag/sources";
 
@@ -95,16 +96,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   let hits: SearchHit[] = [];
   let error: string | null = null;
+  // Reine Bedeutungstreffer unter der Schwelle fallen weg (sonst findet auch
+  // „qwertzuiop“ etwas), schwache stehen unter „Weniger passend“ (lib/rag/relevance.ts).
+  const minMeaning = meaningMin();
   if (q) {
     try {
-      hits = await search(actor, {
+      hits = keepHits(await search(actor, {
         query: q,
         projectId,
         topicId: topicId || undefined,
         sourceTypes: selectedTypes.length ? selectedTypes : undefined,
         excludeProjectIds: includeArchive ? undefined : [...archivedIds],
         limit: 20,
-      });
+      }), minMeaning);
     } catch (err) {
       const msg = errorMessage(err);
       if (msg === null) throw err;
@@ -132,6 +136,74 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     includeArchive,
     types: selectedTypes.map((t) => TYPE_LABEL[t] ?? t),
   });
+
+  const { strong, weak } = splitGroups(
+    demoteQuiet(groupHits(hits, (h) => isSummaryHeading(h.position.heading)), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)),
+    minMeaning,
+  );
+
+  // Je Quelle eine Karte: bester Treffer oben, weitere Fundstellen als
+  // kurze Zeilen mit eigenem Sprungziel. Auszüge ohne Markdown-Zeichen,
+  // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
+  const renderGroup = ({ key, best, more }: (typeof strong)[number]) => {
+    const where = hitPlace(best);
+    const mark = archivedIds.has(best.projectId) ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
+    return (
+      <li key={key} className="card flex flex-col gap-1" data-testid="search-hit">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <Link href={jumpHref(best)} className="link font-medium [overflow-wrap:anywhere]" data-testid="search-hit-title">
+            {best.title}
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+            {TYPE_LABEL[best.sourceType] ?? best.sourceType} ·
+            <ProjectTile color={colors.get(best.projectId) ?? "graublau"} size="dot" />
+            {names.get(best.projectId) ?? "Projekt"}
+            {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
+          </span>
+          {mark && (
+            <span className="rounded-full px-1.5 text-[0.6875rem] text-muted ring-1 ring-line" data-testid="search-hit-mark">
+              {mark}
+            </span>
+          )}
+        </div>
+        {where.label && (
+          <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : undefined}>
+            {where.label}
+          </p>
+        )}
+        <p className="text-sm [overflow-wrap:anywhere]" data-testid="search-hit-excerpt">
+          <Highlighted text={excerptOf(best, tokens)} tokens={tokens} />
+        </p>
+        {more.length > 0 && (
+          <ul className="mt-1 flex flex-col gap-1 border-l-2 border-line pl-3 text-sm" aria-label="Weitere Fundstellen" data-testid="search-hit-more">
+            {more.map((h) => (
+              <li key={h.chunkId} className="min-w-0">
+                <Link href={jumpHref(h)} className="link text-xs">
+                  {hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}
+                </Link>
+                <span className="block truncate text-xs text-muted">
+                  <Highlighted text={excerptOf(h, tokens, 140)} tokens={tokens} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <details className="text-xs text-muted">
+          <summary className="w-fit cursor-pointer select-none hover:text-ink">Details</summary>
+          <ul className="mt-1 flex flex-col gap-0.5" data-testid="search-hit-details">
+            {[best, ...more].map((h) => (
+              <li key={h.chunkId}>
+                {more.length > 0 && `${hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}: `}
+                Relevanz {(h.score * 1000).toFixed(1)}
+                {h.vectorRank !== null ? ` · Bedeutung #${h.vectorRank}` : ""}
+                {h.textRank !== null ? ` · Wortlaut #${h.textRank}` : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </li>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -211,7 +283,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             </label>
           </div>
           <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <legend className="label">Quellart</legend>
+            <legend className="label">Art</legend>
             {typeOptions.map((t) => (
               <label key={t} className="flex items-center gap-1">
                 <input type="checkbox" name="typ" value={t} defaultChecked={selectedTypes.includes(t)} />
@@ -229,75 +301,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       )}
       {q && !error && hits.length === 0 && (
         <p className="muted" data-testid="search-empty">
-          Keine Treffer.
+          Keine Treffer. Versuch es mit anderen Wörtern{activeFilters.length > 0 ? " oder weniger Filtern" : ""}.
         </p>
       )}
       {answerable && <SearchAnswer key={`${q}|${projectId ?? ""}|${topicId ?? ""}|${selectedTypes.join(",")}`} query={q} projectId={projectId} topicId={topicId || undefined} sourceTypes={selectedTypes} />}
-      {hits.length > 0 && (
-        // Je Quelle eine Karte: bester Treffer oben, weitere Fundstellen als
-        // kurze Zeilen mit eigenem Sprungziel. Auszüge ohne Markdown-Zeichen,
-        // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
+      {strong.length > 0 && (
         <ol className="flex flex-col gap-3" data-testid="search-results">
-          {demoteQuiet(groupHits(hits, (h) => isSummaryHeading(h.position.heading)), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)).map(({ key, best, more }) => {
-            const where = hitPlace(best);
-            const mark = archivedIds.has(best.projectId) ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
-            return (
-              <li key={key} className="card flex flex-col gap-1" data-testid="search-hit">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <Link href={jumpHref(best)} className="link font-medium [overflow-wrap:anywhere]" data-testid="search-hit-title">
-                    {best.title}
-                  </Link>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                    {TYPE_LABEL[best.sourceType] ?? best.sourceType} ·
-                    <ProjectTile color={colors.get(best.projectId) ?? "graublau"} size="dot" />
-                    {names.get(best.projectId) ?? "Projekt"}
-                    {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
-                  </span>
-                  {mark && (
-                    <span className="rounded-full px-1.5 text-[0.6875rem] text-muted ring-1 ring-line" data-testid="search-hit-mark">
-                      {mark}
-                    </span>
-                  )}
-                </div>
-                {where.label && (
-                  <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : undefined}>
-                    {where.label}
-                  </p>
-                )}
-                <p className="text-sm [overflow-wrap:anywhere]" data-testid="search-hit-excerpt">
-                  <Highlighted text={excerptOf(best, tokens)} tokens={tokens} />
-                </p>
-                {more.length > 0 && (
-                  <ul className="mt-1 flex flex-col gap-1 border-l-2 border-line pl-3 text-sm" aria-label="Weitere Fundstellen" data-testid="search-hit-more">
-                    {more.map((h) => (
-                      <li key={h.chunkId} className="min-w-0">
-                        <Link href={jumpHref(h)} className="link text-xs">
-                          {hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}
-                        </Link>
-                        <span className="block truncate text-xs text-muted">
-                          <Highlighted text={excerptOf(h, tokens, 140)} tokens={tokens} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <details className="text-xs text-muted">
-                  <summary className="w-fit cursor-pointer select-none hover:text-ink">Details</summary>
-                  <ul className="mt-1 flex flex-col gap-0.5" data-testid="search-hit-details">
-                    {[best, ...more].map((h) => (
-                      <li key={h.chunkId}>
-                        {more.length > 0 && `${hitPlace(h).label ?? `Abschnitt ${h.position.index + 1}`}: `}
-                        Relevanz {(h.score * 1000).toFixed(1)}
-                        {h.vectorRank !== null ? ` · Bedeutung #${h.vectorRank}` : ""}
-                        {h.textRank !== null ? ` · Wortlaut #${h.textRank}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-            );
-          })}
+          {strong.map(renderGroup)}
         </ol>
+      )}
+      {weak.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="search-weak-heading" data-testid="search-results-weak">
+          <h2 id="search-weak-heading" className="section-label mt-2">
+            Weniger passend
+          </h2>
+          <p className="text-sm text-muted">
+            {strong.length === 0 ? "Nichts passt genau. " : ""}Diese Treffer haben nur eine entfernte Ähnlichkeit, deine Wörter kommen darin nicht vor.
+          </p>
+          <ol className="flex flex-col gap-3">{weak.map(renderGroup)}</ol>
+        </section>
       )}
     </div>
   );

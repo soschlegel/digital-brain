@@ -3,7 +3,7 @@
  * Grafik über den Dialog „Verweis einfügen“ in eine Notiz einfügen, Verweis
  * in der gelesenen Notiz führt zum Ziel, „Verwendet in“ am Ziel, verschwindet
  * nach dem Entfernen; zweiter Nutzer ohne Leserecht an der Notiz sieht den
- * Rückverweis nicht; „In Notiz verlinken“ kopiert den Verweis; mobil bedienbar.
+ * Rückverweis nicht; „Verweis kopieren“ kopiert den Verweis; mobil bedienbar.
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
@@ -129,7 +129,7 @@ test("Datei, Link und Grafik verlinken; „Verwendet in“ am Ziel; Rechte des z
   await expect(page.getByTestId("used-in-note")).toHaveText(`Geheime Notiz ${tag}`);
 });
 
-test("„In Notiz verlinken“ kopiert den Verweis; der stabile Verweis überlebt das Verschieben", async ({ page, context }) => {
+test("„Verweis kopieren“ kopiert den Verweis; der stabile Verweis überlebt das Verschieben", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const tag = uid();
   await loginAsAdmin(page);
@@ -145,7 +145,7 @@ test("„In Notiz verlinken“ kopiert den Verweis; der stabile Verweis überleb
   const noteId = page.url().split("/").pop()!;
 
   await page.getByTestId("copy-reference").click();
-  await expect(page.getByText("Verweis kopiert")).toBeVisible();
+  await expect(page.getByText("Kopiert. Füg den Verweis")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`[Quelle ${tag}](/verweis/notiz/${noteId})`);
 
   // Verschieben ins Topic: /verweis/notiz/<id> führt an den neuen Ort.

@@ -63,7 +63,7 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 ## Suchen
 
-Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile startet die Volltextsuche. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; die Suchseite selbst steht unter **Mehr**. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
+Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile **In allen Inhalten suchen** führt zur Seite **Suche**. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; die Suchseite selbst steht unter **Mehr**. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).
 
 ## Wo finde ich was?
 
@@ -115,8 +115,8 @@ Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt d
 2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
 3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
 4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
-5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **Volltextsuche nach …**.
-6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (MFA)** die Zwei-Faktor-Anmeldung ein.
+5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **In allen Inhalten suchen: …**.
+6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (Zwei-Faktor)** die Zwei-Faktor-Anmeldung ein.
 
 ## Was ist neu?
 

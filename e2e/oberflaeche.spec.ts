@@ -116,6 +116,8 @@ test("Projektfarbe wählen erscheint in Leiste und Kopf; Anheften", async ({ pag
   await expect(pinned.getByRole("link", { name })).toBeVisible();
   const pinBtn = pinned.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Lösen" });
   await expect(pinBtn).toHaveAccessibleDescription(name);
+  // Erst beim Überfahren sichtbar (ohne Breite, damit Namen nicht gekürzt werden).
+  await pinned.getByRole("listitem").filter({ hasText: name }).hover();
   await pinBtn.click();
   await expect(page.getByTestId("sidebar").getByTestId("sidebar-pinned").getByRole("link", { name })).toHaveCount(0);
   await expect(page.getByTestId("project-pin")).toHaveAttribute("aria-pressed", "false");

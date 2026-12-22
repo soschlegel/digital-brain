@@ -62,7 +62,7 @@ test("Strg+K: Projekt, Topic, Seite und Notiz per Tastatur; zweite Person findet
   // Seite der App (auch Einstellungen) über Stichwort.
   await openWithKeys(page);
   await box(page).fill("Zwei-Faktor");
-  await expect(list.getByRole("option").first()).toContainText("Sicherheit (MFA)");
+  await expect(list.getByRole("option").first()).toContainText("Sicherheit (Zwei-Faktor)");
   await box(page).press("Enter");
   await expect(page).toHaveURL(/\/einstellungen\/sicherheit$/);
 
@@ -73,7 +73,7 @@ test("Strg+K: Projekt, Topic, Seite und Notiz per Tastatur; zweite Person findet
   await expect(content).toHaveCount(1);
   await expect(content).toContainText(title);
   await expect(content).toContainText(project);
-  await expect(list.getByRole("option").last()).toHaveText(`Volltextsuche nach „${tag} fundst“`);
+  await expect(list.getByRole("option").last()).toHaveText(`In allen Inhalten suchen: „${tag} fundst“`);
   await box(page).press("ArrowDown");
   await expect(content).toHaveAttribute("aria-selected", "false");
   await box(page).press("ArrowUp");
@@ -102,7 +102,7 @@ test("Strg+K: Projekt, Topic, Seite und Notiz per Tastatur; zweite Person findet
   await box(other).fill(tag);
   expect((await (await response).json()).items).toEqual([]);
   const otherList = other.getByRole("listbox", { name: "Treffer" });
-  await expect(otherList.getByRole("option")).toHaveText([`Volltextsuche nach „${tag}“`]);
+  await expect(otherList.getByRole("option")).toHaveText([`In allen Inhalten suchen: „${tag}“`]);
   await other.context().close();
 
   // Ohne Sitzung: 401.

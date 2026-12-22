@@ -151,7 +151,7 @@ export function QuickNote({
             autoFocus={autoFocus}
             onFocus={() => setExpanded(true)}
             className={`input ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
-            placeholder="Gedanke, Link, Aufgabe … (Markdown)"
+            placeholder="Gedanke, Link, Aufgabe …"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             onKeyDown={(e) => {

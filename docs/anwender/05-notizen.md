@@ -161,7 +161,7 @@ Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein andere
 
 Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
 
-Mit **In Notiz verlinken** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein.
+Mit **Verweis kopieren** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein (am Handy: lange tippen, **Einfügen**).
 
 > **Gut zu wissen:** Nach dem Update ergänzt die App die Liste **Verwendet in** für ältere Notizen im Hintergrund. Das dauert je nach Menge einen Moment.
 
@@ -192,7 +192,7 @@ Beim Verschieben ziehen Versionen und Aufgaben mit. Wechselst du dabei das Proje
 
 ## Findet die Suche meine Notiz?
 
-Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wartet** oder **Fehler** (am Handy nur **Fehler**). Steht dort etwas anderes als **indexiert**, hilft meist **Neu indexieren** im selben Menü. Mehr dazu unter [Suchen](07-suchen.md).
+Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auftaucht. Den Stand findest du im Menü **Mehr** bei **Suchindex**. Wartet die Notiz noch oder hat es nicht geklappt, steht neben den Knöpfen zusätzlich ein kleiner Hinweis wie **wird für die Suche vorbereitet** oder **Fehler** (am Handy nur **Fehler**); in der Liste der Notizen ebenso, bis sie fertig ist. Steht dort etwas anderes als **durchsuchbar**, hilft meist **Neu indexieren** im selben Menü (es liest die Notiz noch einmal für die Suche ein). Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Tipps für gute Notizen
 

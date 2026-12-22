@@ -9,14 +9,14 @@ Ein Projekt ist ein Sammelplatz für ein Vorhaben oder ein Thema, zum Beispiel �
 Jeder, der angemeldet ist, darf Projekte anlegen:
 
 1. Drück in der Seitenleiste unter deinen Projekten auf **+ Projekt** (oder öffne **Projekte** und drück unter der Liste auf **+ Projekt**). Das Formular **Neues Projekt** klappt auf. (Hast du noch kein Projekt, ist es schon offen.)
-2. Gib einen **Namen** ein. **Kurzname** und **Beschreibung** sind freiwillig.
+2. Gib einen **Namen** ein. Die **Beschreibung** ist freiwillig.
 3. Drück auf **Projekt anlegen**.
 
 Du bist danach der Eigentümer und hast alle Rechte. Andere lädst du später als Mitglieder ein (siehe [Mitglieder und Rechte](04-mitglieder-und-rechte.md)).
 
 Neue Projekte stehen sofort in der Seitenleiste links. Dort findest du sie wieder, klappst ihre Topics auf und siehst an einem kleinen Punkt, wo seit deinem letzten Besuch jemand anderes etwas geändert hat (siehe [Wo finde ich was?](01-erste-schritte.md#wo-finde-ich-was)).
 
-Der **Kurzname** ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
+Unter **Erweitert** steht der **Kurzname in der Adresse**. Das ist ein Teil der Adresse im Browser, zum Beispiel `hausumbau`. Meist brauchst du ihn nicht: Lässt du ihn leer, bildet die App ihn aus dem Namen. Umlaute schreibt sie dabei aus, aus „Küche“ wird `kueche`. Erlaubt sind kleine Buchstaben, Ziffern und Bindestriche. Ein Projekt-Kurzname gilt für die ganze Installation; ist er schon vergeben, sagt dir die App das.
 
 ## Private Projekte
 
@@ -45,7 +45,7 @@ Ein Topic legst du an, wenn du Verwalter des Projekts bist:
 
 1. Öffne das Projekt, dann links **Übersicht**. (Aus der Ansicht **Notizen** geht es auch: **+ Topic** unter dem Projekt führt hierher, das Formular ist dann schon offen.)
 2. Drück unter der Liste der Topics auf **+ Topic**. Das Formular **Neues Topic** klappt auf (gibt es noch kein Topic, ist es schon offen).
-3. Fülle es aus (**Name**, freiwillig **Kurzname** und **Beschreibung**) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
+3. Fülle es aus (**Name**, freiwillig **Beschreibung**; den Kurznamen unter **Erweitert** brauchst du meist nicht) und drück auf **Topic anlegen**. Klappt etwas nicht, bleibt das Formular mit der Meldung offen.
 
 ![Übersicht eines Projekts mit drei Topics und dem Knopf „+ Topic“](../../public/hilfe-bilder/projekt-uebersicht.png)
 
@@ -57,7 +57,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 | Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts. Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |

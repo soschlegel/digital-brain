@@ -141,12 +141,14 @@ export default async function ReminderSettingsPage() {
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {places.map((p) => (
-              <li key={p.key} className="flex flex-wrap items-center gap-3 py-2" data-testid="reminder-place" data-muted={p.muted ? "1" : "0"}>
-                <span className="min-w-48 flex-1 text-sm [overflow-wrap:anywhere]">
+              // Knopf rechts neben dem Namen, auch am Handy (lange Namen brechen um) —
+              // sonst stand unter jedem Ort ein eigener Knopf.
+              <li key={p.key} className="flex items-center gap-3 py-2" data-testid="reminder-place" data-muted={p.muted ? "1" : "0"}>
+                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
                   {p.label}
                   {p.muted && <span className="ml-2 text-xs text-muted">· stumm</span>}
                 </span>
-                <ActionForm action={setMuteAction.bind(null, p.key, !p.muted)} submitLabel={p.muted ? "Wieder erinnern" : "Stumm schalten"} submitClassName="btn" resetOnSuccess={false}>
+                <ActionForm action={setMuteAction.bind(null, p.key, !p.muted)} submitLabel={p.muted ? "Wieder erinnern" : "Stumm schalten"} submitClassName="btn" resetOnSuccess={false} className="shrink-0">
                   {null}
                 </ActionForm>
               </li>

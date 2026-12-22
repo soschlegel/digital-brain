@@ -3,7 +3,7 @@ import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 import { reindexAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
-import { INDEX_STATE_LABEL, type IndexStatusView } from "@/lib/rag/indexing";
+import type { IndexStatusView } from "@/lib/rag/indexing";
 
 import { AutoRefresh } from "./auto-refresh";
 
@@ -15,8 +15,27 @@ const TONE: Record<IndexStatusView["state"], string> = {
   FAILED: "border-danger/40 text-danger",
 };
 
-/** Kleines Abzeichen „wartet / indexiert / nicht indexierbar / Fehler“. */
-export function IndexBadge({ status, testId = "index-status" }: { status: IndexStatusView; testId?: string }) {
+/**
+ * Beschriftung für Anwender. Bewusst nicht `INDEX_STATE_LABEL` aus
+ * lib/rag/indexing: Das bleibt für MCP und Technik („wartet“, „indexiert“),
+ * hier soll ohne Fachwort stehen, was es für die Suche bedeutet.
+ */
+export const INDEX_STATE_TEXT: Record<IndexStatusView["state"], string> = {
+  NONE: "noch nicht durchsuchbar",
+  PENDING: "wird für die Suche vorbereitet",
+  INDEXED: "durchsuchbar",
+  UNSUPPORTED: "nicht durchsuchbar",
+  FAILED: "Fehler",
+};
+
+/**
+ * Kleines Abzeichen zum Stand der Suche. `quiet` (Listen): Ist alles fertig,
+ * steht nichts da — der Normalfall braucht keinen Hinweis. Das leere,
+ * verborgene Element trägt dann nur noch den Zustand (`data-state`), auf den
+ * die E2E-Tests warten.
+ */
+export function IndexBadge({ status, testId = "index-status", quiet = false }: { status: IndexStatusView; testId?: string; quiet?: boolean }) {
+  if (quiet && status.state === "INDEXED") return <span hidden data-testid={testId} data-state={status.state} />;
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${TONE[status.state]}`}
@@ -24,7 +43,7 @@ export function IndexBadge({ status, testId = "index-status" }: { status: IndexS
       data-testid={testId}
       data-state={status.state}
     >
-      {INDEX_STATE_LABEL[status.state]}
+      {INDEX_STATE_TEXT[status.state]}
     </span>
   );
 }

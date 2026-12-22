@@ -142,7 +142,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <section className="card flex max-w-xl flex-col gap-3" data-testid="overview-empty">
           <h2 className="text-lg font-semibold">Willkommen!</h2>
           <p className="muted">
-            Du hast noch kein Projekt. Projekte sammeln Notizen, Dateien, Grafiken und Repos — leg dein erstes an. Bist du zu einem Projekt
+            Du hast noch kein Projekt. Ein Projekt sammelt Notizen, Aufgaben, Dateien und Links zu einem Thema, zum Beispiel „Haushalt“ oder „Urlaub“. Leg dein erstes an. Bist du zu einem Projekt
             eingeladen worden, erscheint es hier, sobald dich jemand als Mitglied einträgt.
           </p>
           <ActionForm action={createProjectAction} submitLabel="Erstes Projekt anlegen">

@@ -438,7 +438,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
                   {r.name}
                 </Link>
                 <KindBadge kind={r.kind} />
-                <IndexBadge status={statuses.get(r.id)!} />
+                <IndexBadge status={statuses.get(r.id)!} quiet />
                 <span className="text-xs text-muted">
                   {r.kind === "HOSTED"
                     ? `letzter Push ${formatDateTime(r.lastPushedAt)}`

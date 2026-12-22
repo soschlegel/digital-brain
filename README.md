@@ -47,7 +47,7 @@ Schnelleingabe und „Mehr“.
 **Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
 Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
 Notizen, Dateien, Links, Grafiken und Repos nach Titel — nur, was man lesen
-darf; die letzte Zeile startet die Volltextsuche.
+darf; die letzte Zeile („In allen Inhalten suchen“) führt zur Suche.
 
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
@@ -212,7 +212,9 @@ kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
 Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
 zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
-Notizen direkt zum Abschnitt.
+Notizen direkt zum Abschnitt. Treffer, die nur entfernt ähnlich sind,
+stehen unter „Weniger passend“; für Unsinn wie „qwertzuiop“ meldet sie
+„Keine Treffer“ statt beliebiger Nachbarn.
 
 **KI-Auswertung mit eigenen Sprachmodellen (optional).** Ein Admin kann
 LLM-Endpunkte einrichten — ein lokales Modell im Heimnetz (Ollama, LM Studio,

@@ -180,7 +180,9 @@ seinem Push-Dienst an), Mitteilungen zeigt der Worker (`worker-src 'self'`).
 `/einstellungen/erinnerungen` (Reiter **Erinnerungen**): Push auf diesem
 Gerät, **Meine Geräte** (Testmitteilung, Entfernen), Erinnerungszeit,
 Vorlauf (0, 5, 10, 15, 30, 60, 120 min), Ruhezeit, Inhalt zeigen, nicht
-zugewiesene Aufgaben, Zähler am App-Symbol, **Hier nicht erinnern** je Ort.
+zugewiesene Aufgaben, Zähler am App-Symbol, **Hier nicht erinnern** je Ort
+(Name links, Knopf „Stumm schalten“/„Wieder erinnern“ rechts daneben, auch
+am Handy; lange Namen brechen um).
 Fehlt die Zeile, gelten die Standardwerte. Eingaben mit zod; nur die eigene
 Zeile, nur Web-Sitzung.
 

@@ -21,6 +21,8 @@ test("abgelehnte Eingaben bleiben stehen, nach Erfolg geht es weiter", async ({ 
   const slug = page.locator("#new-project-slug");
   const description = page.locator("#new-project-description");
   await name.fill("Zweites Projekt");
+  // Der Kurzname steht beim Anlegen unter „Erweitert“.
+  await expand(page, "new-project-advanced");
   await slug.fill(takenSlug);
   await description.fill("Diese Beschreibung darf nicht verloren gehen.");
   await page.getByRole("button", { name: "Projekt anlegen" }).click();
@@ -51,6 +53,7 @@ test("ohne JavaScript absendbar: Fehler und Erfolg", async ({ browser, page }) =
     await plain.goto("/projekte");
     await expand(plain, "new-project");
     await plain.locator("#new-project-name").fill("Doppelt");
+    await expand(plain, "new-project-advanced");
     await plain.locator("#new-project-slug").fill(takenSlug);
     await plain.getByRole("button", { name: "Projekt anlegen" }).click();
     // Ohne JavaScript lädt die Seite neu und das Formular ist wieder

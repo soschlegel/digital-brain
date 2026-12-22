@@ -5,8 +5,10 @@ Unter **Dateien** legst du alles ab, was keine Notiz ist: PDFs, Fotos, Tabellen,
 ## Dateien hochladen
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Dateien**.
-2. Zieh Dateien in das gestrichelte Feld oder drück auf **Dateien auswählen**. Du kannst mehrere auf einmal wählen.
+2. Zieh Dateien in das gestrichelte Feld oder drück auf **Dateien auswählen**. Du kannst mehrere auf einmal wählen. Am Handy gibt es zusätzlich **Foto aufnehmen**: Das öffnet die Kamera, das Foto landet als „Foto“ mit Datum und Uhrzeit im Namen hier.
 3. Für jede Datei läuft ein Fortschrittsbalken. Danach steht sie in der Liste.
+
+Ist ein Projekt oder Topic noch ganz leer, stehen auf seiner Übersicht die Knöpfe **Neue Notiz** und **Datei hochladen**. **Datei hochladen** führt hierher.
 
 Unter dem Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Grenze legt der Betreiber fest. Hochladen darfst du nur, wenn du dort bearbeiten darfst.
 
@@ -16,13 +18,13 @@ Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App si
 
 ## Ordner
 
-Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Unterordner** einen Namen ein und drück auf **Ordner öffnen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. Oben zeigt dir ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
+Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Ordner** einen Namen ein und drück auf **Ordner anlegen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. Oben zeigt dir ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
 
 Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Dateien, die du in eine Notiz einfügst (siehe [Notizen](05-notizen.md#bilder-und-dateien-einfuegen)).
 
 ## Die Datei ansehen
 
-In der Liste siehst du Name, Größe, Version, Datum der letzten Änderung und den Stand des Suchindex. Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
+In der Liste siehst du Name, Größe, Version und Datum der letzten Änderung. Solange die App eine neue Datei noch einliest, steht daneben **wird für die Suche vorbereitet**; ist sie fertig, verschwindet der Hinweis. **nicht durchsuchbar** heißt: Die App kann keinen Text darin lesen (zum Beispiel bei Fotos). Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
 
 - **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt, Audio und Video spielt ein Player ab. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
 - **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
@@ -58,13 +60,13 @@ Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab.
 
 ## Findet die Suche meine Dateien?
 
-Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Gescannte PDFs ohne Text und Fotos liest die Texterkennung, sofern ein Admin sie nicht ausgeschaltet hat (siehe [Erstauswertung](23-erstauswertung.md#texterkennung)); bis dahin bleiben sie ohne Text. Archive lassen sich nicht durchsuchen, ebenso beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht indexierbar**, dazu der Grund. Das ist kein Fehler.
+Die App liest Text aus Textdateien, Quellcode, PDFs und Word-Dateien (DOCX) und nimmt ihn in die Suche auf. Das geschieht lokal auf dem Server, nichts geht nach außen. Audio und Video werden über ihr Transkript durchsuchbar. Gescannte PDFs ohne Text und Fotos liest die Texterkennung, sofern ein Admin sie nicht ausgeschaltet hat (siehe [Erstauswertung](23-erstauswertung.md#texterkennung)); bis dahin bleiben sie ohne Text. Archive lassen sich nicht durchsuchen, ebenso beschädigte und passwortgeschützte PDFs oder Word-Dateien. Bei ihnen steht **nicht durchsuchbar**, dazu der Grund. Das ist kein Fehler.
 
-Der Stand steht in der Liste und auf der Datei im Menü **Mehr** bei **Suchindex**: **wartet**, **indexiert**, **nicht indexierbar** oder **Fehler**. Solange der Index wartet oder fehlgeschlagen ist, steht das zusätzlich klein neben den Knöpfen (am Handy nur bei einem Fehler). Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
+Der Stand steht auf der Datei im Menü **Mehr** bei **Suchindex**: **wird für die Suche vorbereitet**, **durchsuchbar**, **nicht durchsuchbar** oder **Fehler**. In der Liste steht er nur, solange die Datei nicht fertig ist. Solange sie vorbereitet wird oder es nicht geklappt hat, steht das zusätzlich klein neben den Knöpfen (am Handy nur bei einem Fehler). Bei einem Fehler hilft oft **Neu indexieren** im Menü **Mehr**. Mehr dazu unter [Suchen](07-suchen.md).
 
 ## Dateien in Notizen verwenden
 
-Eine Datei lässt sich aus jeder Notiz heraus verlinken, zum Beispiel ein Vertrag als PDF. Im Notiz-Editor drückst du auf **Verweis einfügen** und tippst den Dateinamen. Auf der Seite der Datei steht dann unter **Verwendet in**, welche Notizen darauf verweisen. Von dort kopierst du mit **In Notiz verlinken** einen fertigen Verweis. Mehr dazu unter [Verweise einfügen](05-notizen.md#verweise-einfuegen).
+Eine Datei lässt sich aus jeder Notiz heraus verlinken, zum Beispiel ein Vertrag als PDF. Im Notiz-Editor drückst du auf **Verweis einfügen** und tippst den Dateinamen. Auf der Seite der Datei steht dann unter **Verwendet in**, welche Notizen darauf verweisen. Von dort kopierst du mit **Verweis kopieren** einen fertigen Verweis. Mehr dazu unter [Verweise einfügen](05-notizen.md#verweise-einfuegen).
 
 Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhänge** (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)).
 
@@ -72,6 +74,6 @@ Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhän
 
 - **„Das Hochladen bricht ab.“** Die Datei ist größer als erlaubt, oder die Verbindung war weg. Steht keine verständliche Meldung da, sag dem Betreiber Bescheid. Meist ist eine Grenze auf dem Server zu klein.
 - **„Ich finde den neuen Ordner nicht mehr.“** Ein Ordner bleibt erst bestehen, wenn eine Datei darin liegt.
-- **„Die Suche findet den Text im PDF nicht.“** Ist das PDF ein eingescanntes Bild, steht beim Suchindex **nicht indexierbar**. Die App erkennt keinen Text in Bildern.
+- **„Die Suche findet den Text im PDF nicht.“** Ist das PDF ein eingescanntes Bild, steht beim Suchindex **nicht durchsuchbar**. Die App erkennt keinen Text in Bildern.
 - **„Das PDF zeigt eine Fehlermeldung.“** Die Datei ist beschädigt oder gar kein PDF. Probier **Herunterladen** und öffne sie auf deinem Gerät.
 - **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Neue Version** wieder hoch.
