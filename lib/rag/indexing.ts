@@ -94,6 +94,8 @@ export async function removeIndex(sourceType: SourceType, sourceId: string, db: 
   // KI-Vorschläge und ihre Merker (lib/llm/suggest.ts).
   await db.llmSuggestion.deleteMany({ where: { sourceType, sourceId } });
   await db.llmSuggestionMark.deleteMany({ where: { sourceType, sourceId } });
+  // Stichworte der Quelle (lib/tags) — ohne Fremdschlüssel auf die Quelle, daher hier.
+  await db.sourceTag.deleteMany({ where: { sourceType, sourceId } });
 }
 
 /**
@@ -108,6 +110,8 @@ export async function moveIndex(
 ): Promise<void> {
   await lockSource(db, sourceType, sourceId);
   await db.chunk.updateMany({ where: { sourceType, sourceId }, data: { projectId: target.projectId, topicId: target.topicId } });
+  // Stichworte tragen den Ort ebenfalls (Rechtefilter, lib/tags): mit verschieben, sie bleiben an der Quelle.
+  await db.sourceTag.updateMany({ where: { sourceType, sourceId }, data: { projectId: target.projectId, topicId: target.topicId } });
 }
 
 export type IndexOutcome =

@@ -109,6 +109,17 @@ export function NoteList({
                       <span key={m}>· {m}</span>
                     ))}
                   </span>
+                  {n.tags.length > 0 && (
+                    // Kein Link im Link: Die Etiketten führen erst auf der Notiz selbst zur Stichwort-Seite.
+                    <span className="flex flex-wrap gap-1" data-testid="note-browser-tags">
+                      {n.tags.slice(0, 4).map((t) => (
+                        <span key={t} className="rounded-full bg-accent-50 px-1.5 text-[0.6875rem] text-accent-700 ring-1 ring-accent-100">
+                          {t}
+                        </span>
+                      ))}
+                      {n.tags.length > 4 && <span className="text-[0.6875rem] text-muted">+{n.tags.length - 4}</span>}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

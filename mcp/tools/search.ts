@@ -11,6 +11,7 @@ import { hitStrength } from "@/lib/rag/relevance";
 import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 
 import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
+import { tagsFilterInput } from "./tags";
 import type { ToolGroup } from "./types";
 
 const TYPE_NAMES = { note: "NOTE", file: "FILE", diagram: "DIAGRAM", repo: "REPO", link: "BOOKMARK" } as const;
@@ -58,7 +59,8 @@ export const searchTools: ToolGroup = {
           "(German content works best with German queries) or with keywords. Returns the best matching passages with " +
           "source type, title, place (project › topic), position (heading, page or lines), a link for the user and ids " +
           "to load the full source with get_note / get_file / get_diagram / get_link / get_repo_file. Cite sources with their link. " +
-          "Newly saved content becomes searchable after background indexing (usually seconds).",
+          "Newly saved content becomes searchable after background indexing (usually seconds). `tags` limits the search to " +
+          "notes, links and files carrying all given tags (list_tags shows the tags).",
         inputSchema: {
           query: z.string().trim().min(1).max(500).describe("Question or keywords."),
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
@@ -67,11 +69,12 @@ export const searchTools: ToolGroup = {
             .array(z.enum(["note", "file", "diagram", "repo", "link"]))
             .optional()
             .describe("Only these source types. Default: all."),
+          tags: tagsFilterInput,
           limit: z.number().int().min(1).max(30).optional().describe("Number of passages. Default 8, at most 30."),
         },
         annotations: { title: "Wissensablage durchsuchen", ...READ_ONLY },
       },
-      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; limit?: number }) => {
+      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; tags?: string[]; limit?: number }) => {
         const places = await ctx.places();
         let projectId: string | undefined;
         let topicId: string | undefined;
@@ -88,6 +91,7 @@ export const searchTools: ToolGroup = {
             projectId,
             topicId,
             sourceTypes: a.types?.map((t) => TYPE_NAMES[t]),
+            tags: a.tags,
             limit: a.limit ?? 8,
           },
           ctx.searchDeps,

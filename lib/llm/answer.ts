@@ -32,6 +32,8 @@ export const answerInput = z.object({
   projectId: z.string().min(1).max(100).optional(),
   topicId: z.string().min(1).max(100).optional(),
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).max(10).optional(),
+  /** Stichwort-Filter der Suche (lib/tags) — dieselben Treffer wie auf der Seite. */
+  tags: z.array(z.string().min(1).max(200)).max(10).optional(),
   /** Gewählte Gruppe (Endpunkt); ohne = die mit dem höchsten Rang. */
   endpointId: z.string().min(1).max(100).optional(),
 });
@@ -124,7 +126,7 @@ export async function* answerQuestion(actor: Actor, raw: AnswerInput, opts: { si
   const input = answerInput.parse(raw);
   const hits = await search(
     actor,
-    { query: input.query, projectId: input.projectId, topicId: input.topicId, sourceTypes: input.sourceTypes, limit: ANSWER_HITS },
+    { query: input.query, projectId: input.projectId, topicId: input.topicId, sourceTypes: input.sourceTypes, tags: input.tags, limit: ANSWER_HITS },
     opts.embedQuery ? { embedQuery: opts.embedQuery } : {},
   );
   // Abschnitte aus automatisch erzeugten Kurzfassungen nicht wieder einspeisen

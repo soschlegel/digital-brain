@@ -28,6 +28,9 @@ import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { SourceTags } from "@/components/tags/source-tags";
+import { TagChips } from "@/components/tags/tag-chips";
+import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
 import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
@@ -70,10 +73,16 @@ function ExternalLink({ url, className, children }: { url: string; className?: s
 export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query?: string }) {
   const q = (query ?? "").trim().slice(0, 200);
   const items = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
-  const statuses = await getIndexStatuses(
-    "BOOKMARK",
-    items.map((b) => b.id),
-  );
+  const [statuses, tags] = await Promise.all([
+    getIndexStatuses(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+    tagsOfSources(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+  ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
   return (
@@ -125,6 +134,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                   </span>
                 </div>
                 {b.description && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
+                <TagChips tags={tags.get(b.id) ?? []} compact max={4} />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>
                     {b.version === 1 ? "gespeichert" : "geändert"} {formatDateTime(b.updatedAt)} von {who(b.version === 1 ? b.createdBy : b.updatedBy)}
@@ -267,6 +277,9 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         ) : (
           <p className="muted">Keine Beschreibung.</p>
         )}
+      </div>
+      <div className="empty:hidden" data-testid="bookmark-tags">
+        <SourceTags type="BOOKMARK" id={b.id} canEdit={b.canEdit} />
       </div>
       <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />

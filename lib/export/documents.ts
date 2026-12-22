@@ -38,6 +38,8 @@ export function noteDocument(note: ExportNote, content: string): string {
     `version: ${yaml(note.version)}`,
     // Nur wenn gesetzt: Exporte bisheriger Notizen bleiben Byte für Byte gleich (GitHub-Sicherung ohne Scheinänderungen).
     ...(note.checklist ? ["checklist: true"] : []),
+    // Ebenso nur mit Stichworten; JSON-Liste ist gültiges YAML.
+    ...(note.tags?.length ? [`tags: ${JSON.stringify(note.tags)}`] : []),
     "---",
     "",
   ].join("\n");
@@ -49,7 +51,7 @@ export function linksMarkdown(place: ExportPlace): string {
   for (const b of place.bookmarks) {
     lines.push(`- [${mdText(b.title)}](${markdownUrl(b.url)})`);
     if (b.description.trim()) for (const l of b.description.trim().split(/\r?\n/)) lines.push(`  ${mdText(l)}`);
-    lines.push(`  \`${b.url.replace(/`/g, "%60")}\` · geändert ${formatDateTime(b.updatedAt)}`);
+    lines.push(`  \`${b.url.replace(/`/g, "%60")}\` · geändert ${formatDateTime(b.updatedAt)}${b.tags?.length ? ` · Stichworte: ${b.tags.map(mdText).join(", ")}` : ""}`);
   }
   lines.push("");
   return lines.join("\n");
@@ -64,6 +66,8 @@ export function linksJson(place: ExportPlace): string {
     createdAt: b.createdAt.toISOString(),
     updatedAt: b.updatedAt.toISOString(),
     author: b.author,
+    // Nur mit Stichworten, damit bisherige Exporte gleich bleiben.
+    ...(b.tags?.length ? { tags: b.tags } : {}),
   }));
   return `${JSON.stringify(items, null, 2)}\n`;
 }

@@ -25,10 +25,12 @@ import { queryTokens } from "@/lib/rag/query";
 import { keepHits, meaningMin, splitGroups } from "@/lib/rag/relevance";
 import { formatPosition, search, SOURCE_TYPES, type SearchHit } from "@/lib/rag/search";
 import { listSources } from "@/lib/rag/sources";
+import { tagHref, tagKey } from "@/lib/tags/normalize";
+import { getVisibleTag, type VisibleTag } from "@/lib/tags/service";
 
 export const metadata: Metadata = { title: "Suche" };
 
-type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[]; archiv?: string; f?: string };
+type Params = { q?: string; projekt?: string; topic?: string; typ?: string | string[]; archiv?: string; f?: string; stichwort?: string };
 
 const TYPE_LABEL: Record<string, string> = { NOTE: "Notizen", FILE: "Dateien", DIAGRAM: "Grafiken", REPO: "Repos", BOOKMARK: "Links" };
 
@@ -79,7 +81,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const actor = await requirePageActor();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
-  const [projects, choices, hidden] = await Promise.all([listVisibleProjects(actor), loadReadableChoices(actor), hiddenProjectIds(actor.userId)]);
+  // Stichwort-Filter (lib/tags): nur sichtbare Stichworte — ein fremdes verhält sich wie keins.
+  const tagParam = tagKey(sp.stichwort ?? "").slice(0, 200);
+  const [projects, choices, hidden, tagFilter, tagOfQuery] = await Promise.all([
+    listVisibleProjects(actor),
+    loadReadableChoices(actor),
+    hiddenProjectIds(actor.userId),
+    tagParam ? getVisibleTag(actor, tagParam) : Promise.resolve<VisibleTag | null>(null),
+    // Suchtext ist genau ein Stichwort: Abkürzung zur Stichwort-Seite anbieten.
+    q && q.length <= 41 && !tagParam ? getVisibleTag(actor, q).catch(() => null) : Promise.resolve<VisibleTag | null>(null),
+  ]);
+  const tagKeys = tagParam ? [tagParam] : undefined;
   // „Archiv einschließen“: Standard ja (Wissen bleibt auffindbar), Treffer aus archivierten
   // Projekten stehen aber hinter den aktiven. Nur ein abgeschicktes Formular ohne Haken schließt aus.
   const includeArchive = !sp.f || sp.archiv === "1";
@@ -107,6 +119,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         topicId: topicId || undefined,
         sourceTypes: selectedTypes.length ? selectedTypes : undefined,
         excludeProjectIds: includeArchive ? undefined : [...archivedIds],
+        tags: tagKeys,
         limit: 20,
       }), minMeaning);
     } catch (err) {
@@ -135,6 +148,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     topic: topicId ? (names.get(topicId) ?? "Topic") : null,
     includeArchive,
     types: selectedTypes.map((t) => TYPE_LABEL[t] ?? t),
+    tag: tagParam ? (tagFilter?.name ?? tagParam) : null,
   });
 
   const { strong, weak } = splitGroups(
@@ -232,6 +246,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             Suchen
           </button>
         </div>
+        {tagParam && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="search-tag-filter">
+            <input type="hidden" name="stichwort" value={tagParam} />
+            <span className="text-muted">Nur mit Stichwort</span>
+            <Link href={tagHref(tagParam)} className="rounded-full bg-accent-50 px-2 py-0.5 text-accent-700 ring-1 ring-accent-100">
+              {tagFilter?.name ?? tagParam}
+            </Link>
+            <Link href={`/suche${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="link text-xs" aria-label="Stichwort-Filter entfernen">
+              Filter entfernen
+            </Link>
+          </div>
+        )}
         <SearchFilters active={activeFilters}>
           <SearchPlaceFilter
             projects={choices}
@@ -299,12 +325,47 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           {error}
         </p>
       )}
+      {tagOfQuery && (
+        <p className="card flex flex-wrap items-center gap-x-2 text-sm" data-testid="search-tag-hint">
+          <span className="text-muted">Stichwort</span>
+          <Link href={tagHref(tagOfQuery.key)} className="link font-medium">
+            {tagOfQuery.name}
+          </Link>
+          <span className="text-muted">— {tagOfQuery.count === 1 ? "1 Eintrag" : `${tagOfQuery.count} Einträge`}</span>
+          <Link href="/stichworte" className="link ml-auto text-xs">
+            Alle Stichworte
+          </Link>
+        </p>
+      )}
+      {!q && tagParam && (
+        <p className="muted text-sm" data-testid="search-tag-noquery">
+          {tagFilter ? (
+            <>
+              Gib einen Suchtext ein, um nur in Einträgen mit diesem Stichwort zu suchen — oder{" "}
+              <Link href={tagHref(tagParam)} className="link">
+                zeig alle {tagFilter.count === 1 ? "1 Eintrag" : `${tagFilter.count} Einträge`} mit „{tagFilter.name}“
+              </Link>
+              .
+            </>
+          ) : (
+            "Dieses Stichwort gibt es hier nicht."
+          )}
+        </p>
+      )}
+      {!q && !tagParam && (
+        <p className="text-sm text-muted">
+          <Link href="/stichworte" className="link" data-testid="search-tags-link">
+            Stichworte ansehen
+          </Link>{" "}
+          — alles zu einem Stichwort, über alle Projekte.
+        </p>
+      )}
       {q && !error && hits.length === 0 && (
         <p className="muted" data-testid="search-empty">
           Keine Treffer. Versuch es mit anderen Wörtern{activeFilters.length > 0 ? " oder weniger Filtern" : ""}.
         </p>
       )}
-      {answerable && <SearchAnswer key={`${q}|${projectId ?? ""}|${topicId ?? ""}|${selectedTypes.join(",")}`} query={q} projectId={projectId} topicId={topicId || undefined} sourceTypes={selectedTypes} />}
+      {answerable && <SearchAnswer key={`${q}|${projectId ?? ""}|${topicId ?? ""}|${selectedTypes.join(",")}|${tagParam}`} query={q} projectId={projectId} topicId={topicId || undefined} sourceTypes={selectedTypes} tags={tagKeys} />}
       {strong.length > 0 && (
         <ol className="flex flex-col gap-3" data-testid="search-results">
           {strong.map(renderGroup)}

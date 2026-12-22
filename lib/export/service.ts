@@ -19,6 +19,7 @@ import { formatBytes } from "@/lib/content/storage";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { gitUrlPath } from "@/lib/git/links";
 import { prisma } from "@/lib/prisma";
+import { tagsOfSources } from "@/lib/tags/service";
 
 import { ZipPathAllocator } from "./names";
 import type { ExportPlace, ExportPlan } from "./types";
@@ -140,6 +141,19 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     }),
   ]);
 
+  // Stichworte (lib/tags) der lesbaren Notizen und Links — die Zeilen oben sind schon gefiltert.
+  const [noteTags, bookmarkTags] = await Promise.all([
+    tagsOfSources(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+    tagsOfSources(
+      "BOOKMARK",
+      bookmarks.map((b) => b.id),
+    ),
+  ]);
+  const names = (list: Array<{ name: string }> | undefined) => (list ?? []).map((t) => t.name);
+
   const alloc = new ZipPathAllocator();
   alloc.reserve("", "README.md");
   const base = baseUrlOf(opts);
@@ -170,6 +184,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         author: n.createdBy?.name ?? null,
         editor: n.updatedBy?.name ?? null,
         checklist: n.checklist,
+        tags: names(noteTags.get(n.id)),
         path: alloc.file(notesDir, n.title, ".md", "Notiz"),
       })),
       files: here(files).map((f) => ({
@@ -194,6 +209,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         createdAt: b.createdAt,
         updatedAt: b.updatedAt,
         author: b.createdBy?.name ?? null,
+        tags: names(bookmarkTags.get(b.id)),
       })),
       tasks: placeTasks.map((t) => ({ noteId: t.noteId, text: t.text, done: t.done, dueDate: t.dueDate, dueTime: t.dueTime, mentions: t.mentions })),
       repos: placeRepos.map((r) => ({

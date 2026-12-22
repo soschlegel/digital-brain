@@ -134,6 +134,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const switcherPages: SwitcherPage[] = [
     ...availableNavItems({ inbox, shares }).map((it) => ({ label: it.label, href: it.href, group: "Bereiche" as const, keywords: [it.hint, ...(it.keywords ?? [])] })),
     { label: "Neuigkeiten", href: "/neuigkeiten", group: "Bereiche", keywords: ["Was ist neu", "Änderungen", "Release"] },
+    // Bewusst kein Punkt der Hauptnavigation, nur hier und aus der Suche erreichbar.
+    { label: "Stichworte", href: "/stichworte", group: "Bereiche", keywords: ["Tags", "Schlagworte", "Schlagwörter", "Hashtag"] },
     { label: "Einstellungen", href: "/einstellungen", group: "Einstellungen", keywords: ["Konto", "Profil"] },
     ...settings.map((e) => ({ label: e.label, href: e.href, group: e.group === "instanz" ? ("Verwaltung" as const) : ("Einstellungen" as const), keywords: e.keywords })),
   ];

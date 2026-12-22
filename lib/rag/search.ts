@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { readableScope, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { tagKey } from "@/lib/tags/normalize";
 import { formatClock } from "@/lib/transcription/format";
 
 import { embedQuery, toVectorLiteral } from "./embedder";
@@ -28,6 +29,8 @@ export const searchInput = z.object({
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
   /** Diese Projekte auslassen (Filter „Archiv einschließen“ aus). */
   excludeProjectIds: z.array(z.string().min(1).max(100)).max(10_000).optional(),
+  /** Nur Quellen mit ALLEN diesen Stichworten (Schlüssel oder Schreibweise, lib/tags). */
+  tags: z.array(z.string().min(1).max(200)).max(10).optional(),
   limit: z.number().int().min(1).max(50).default(10),
 });
 export type SearchInput = z.input<typeof searchInput>;
@@ -125,6 +128,13 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
   if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
   if (input.excludeProjectIds?.length) conditions.push(Prisma.sql`NOT ("projectId" = ANY(${input.excludeProjectIds}::text[]))`);
+  // Stichwort-Filter: je Stichwort eine Zuordnung an derselben Quelle. Leserecht
+  // steht schon oben (der Chunk liegt am Ort seiner Quelle).
+  for (const key of new Set((input.tags ?? []).map(tagKey).filter(Boolean))) {
+    conditions.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM "SourceTag" st WHERE st."sourceType" = "Chunk"."sourceType" AND st."sourceId" = "Chunk"."sourceId" AND st."key" = ${key})`,
+    );
+  }
   const where = Prisma.join(conditions, " AND ");
 
   const tokens = queryTokens(input.query);

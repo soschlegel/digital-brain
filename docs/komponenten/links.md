@@ -162,6 +162,11 @@ von `updatedAt` und `fetchedAt` (ein Abruf setzt `updatedAt` bewusst nicht).
 - MCP: Gruppe `links` (`mcp/tools/links.ts`), siehe [mcp.md](mcp.md).
 - Notiz-Editor: „Link aus der Sammlung einfügen“ gibt es noch nicht.
 
+**Stichworte** ([stichworte.md](stichworte.md)): Etiketten unter der
+Beschreibung, mit Schreibrecht „+ Stichwort“; `#wort` in der Beschreibung
+wird beim Anlegen und Ändern erkannt (`syncTextTags`); die Liste zeigt sie
+dezent. Keine neue Version (nur Audit).
+
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
 Notizen, `url`, `title`, `titleAuto`, `description`, `version`, `createdById`,
 `updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt`, `(projectId,

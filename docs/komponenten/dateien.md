@@ -181,6 +181,11 @@ per `PUT` hoch). Beide speichern über `createFile`/`replaceFile`. Echtzeit-Erei
 `file.updated` (neue Version, umbenannt), `file.moved` (bei Ortswechsel alter
 und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 
+**Stichworte** ([stichworte.md](stichworte.md)): Etiketten unter dem Namen,
+mit Schreibrecht „+ Stichwort“; die Liste zeigt sie unter dem Namen. Keine
+neue Version (nur Audit); `createFile` nimmt optional `tags` (MCP
+`upload_file`), Verschieben trägt sie mit, Löschen nimmt sie mit.
+
 **Erstauswertung und Texterkennung:** Auf der Detailseite stehen unter der
 Kurzfassung (regelbasiert, KI hat Vorrang) Eckdaten, Beträge, IBANs und
 erkannte Termine; gescannte PDFs und Fotos liest Tesseract

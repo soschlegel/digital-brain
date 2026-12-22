@@ -36,7 +36,7 @@ function isTyping(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
-const TYPE_LABEL: Record<QuickType, string> = { NOTE: "Notiz", FILE: "Datei", BOOKMARK: "Link", DIAGRAM: "Grafik", REPO: "Repo" };
+const TYPE_LABEL: Record<QuickType, string> = { NOTE: "Notiz", FILE: "Datei", BOOKMARK: "Link", DIAGRAM: "Grafik", REPO: "Repo", TAG: "Stichwort" };
 
 type Option = { id: string; href: string; label: string; sub?: string; tile?: ReactNode; kind: string };
 type Group = { label: string; options: Option[] };
@@ -164,7 +164,11 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
       out.push({ label: "Topics", options: ts.map(({ project, topic }) => ({ id: `t-${topic.id}`, href: placeHref(project, topic), label: topic.name, sub: mark(project, project.name), tile: projectTile(project), kind: "topic" })) });
     const pg = matchPages(pages, q);
     if (pg.length) out.push({ label: "Seiten", options: pg.map((p) => ({ id: `seite-${p.href}`, href: p.href, label: p.label, sub: p.group === "Bereiche" ? undefined : p.group, kind: "page" })) });
-    const hits = remote?.q === q ? remote.items : [];
+    const all = remote?.q === q ? remote.items : [];
+    const hits = all.filter((h) => h.type !== "TAG");
+    // Stichworte (lib/tags): eigene Gruppe vor den Inhalten, Ziel ist die Stichwort-Seite.
+    const tags = all.filter((h) => h.type === "TAG");
+    if (tags.length) out.push({ label: "Stichworte", options: tags.map((h) => ({ id: `tag-${h.id}`, href: h.href, label: h.title, sub: h.place, kind: "tag" })) });
     if (hits.length)
       out.push({
         label: "Inhalte",

@@ -22,6 +22,7 @@ import { transcriptText, transcriptWithTimes } from "@/lib/transcription/format"
 import { bookmarkHref } from "@/lib/content/links";
 import { ValidationError } from "@/lib/errors";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
+import { tagsOfSources } from "@/lib/tags/service";
 
 import type { ToolContext } from "../context";
 import {
@@ -47,6 +48,7 @@ import {
 } from "./common";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
+import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 async function entryUrl(ctx: ToolContext, b: { id: string; projectId: string; topicId: string | null }): Promise<string> {
@@ -146,23 +148,30 @@ export const linkTools: ToolGroup = {
         description:
           "List saved web links (bookmarks) of a project (directly at the project and in all visible topics) or of one " +
           "topic, newest change first. Optional `query` filters by title, description and address. Returns ids, titles, " +
-          "addresses, the page fetch state and links to the entry in the app. To search the fetched page texts use `search`.",
+          "addresses, tags, the page fetch state and links to the entry in the app. `tags` filters to links with all given tags. " +
+          "To search the fetched page texts use `search`.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional(),
           query: z.string().trim().max(200).optional().describe("Only links whose title, description or address contains this text."),
+          tags: tagsFilterInput,
           limit: limitInput(50, 200),
           offset: offsetInput,
         },
         annotations: { title: "Links auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; query?: string; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "" }));
-        if (p.total === 0) return { text: a.query ? `No links matching "${a.query}" here.` : "No links here.", data: { total: 0, links: [] } };
-        const rows = await Promise.all(p.items.map(async (b) => ({ ...b, entry: await entryUrl(ctx, b) })));
+      tool(ctx, async (a: { project: string; topic?: string; query?: string; tags?: string[]; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "", tags: a.tags }));
+        if (p.total === 0) return { text: a.query || a.tags ? `No matching links here.` : "No links here.", data: { total: 0, links: [] } };
+        const tags = await tagsOfSources(
+          "BOOKMARK",
+          p.items.map((b) => b.id),
+        );
+        const rows = await Promise.all(p.items.map(async (b) => ({ ...b, tags: tags.get(b.id) ?? [], entry: await entryUrl(ctx, b) })));
         const lines = [`${p.total} link(s). ${DATA_NOTE}`];
         for (const b of rows) {
-          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]} — entry: ${b.entry}`);
+          const t = tagsLine(b.tags);
+          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]}${t ? ` — ${t}` : ""} — entry: ${b.entry}`);
           lines.push(dataBlock(ctx, `link ${b.id}`, linkData(b)));
         }
         return {
@@ -180,6 +189,7 @@ export const linkTools: ToolGroup = {
               version: b.version,
               updatedAt: b.updatedAt.toISOString(),
               fetchState: b.fetchState,
+              tags: tagsData(b.tags),
               place: b.place,
               projectId: b.projectId,
               topicId: b.topicId,
@@ -234,11 +244,13 @@ export const linkTools: ToolGroup = {
         const status = await getIndexStatus(ctx.actor, "BOOKMARK", b.id).catch(() => null);
         const used = await usedIn(ctx, { type: "BOOKMARK", id: b.id });
         const fetchEnabled = await isBookmarkFetchEnabled();
+        const tags = (await tagsOfSources("BOOKMARK", [b.id])).get(b.id) ?? [];
         const head = [
           `Link (id ${b.id})`,
           `place: ${places.label(b.projectId, b.topicId)} · access: ${accessWord(b.role)}`,
           `version: ${b.version} (current — use as base_version) · updated ${when(b.updatedAt)} by ${who(b.updatedBy)} · created by ${who(b.createdBy)}`,
           `host: ${bookmarkHost(b.url)}`,
+          tagsLine(tags),
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           fetchEnabled || b.fetchState !== "NEVER" ? fetchLine(b, fetchEnabled) : null,
           `entry in the app: ${entry}`,
@@ -273,6 +285,7 @@ export const linkTools: ToolGroup = {
             url: b.url,
             host: bookmarkHost(b.url),
             description: b.description,
+            tags: tagsData(tags),
             version: b.version,
             projectId: b.projectId,
             topicId: b.topicId,
@@ -320,7 +333,7 @@ export const linkTools: ToolGroup = {
           "pass is never replaced. If the same address " +
           "is already saved at that place, nothing is created and the existing link is returned; pass allow_duplicate=true " +
           "to save it anyway. If the administrator enabled fetching target pages, the server fetches the page afterwards " +
-          "in the background (see get_link).",
+          "in the background (see get_link). `#word` mentions in the description also become tags of the link.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional().describe("Topic id or slug. Omit to attach the link directly to the project."),
@@ -328,12 +341,13 @@ export const linkTools: ToolGroup = {
           title: z.string().trim().max(BOOKMARK_TITLE_MAX).optional(),
           description: z.string().max(BOOKMARK_DESCRIPTION_MAX).optional().describe("Plain text (no Markdown)."),
           allow_duplicate: z.boolean().optional().describe("Save even if the address already exists at this place. Default false."),
+          tags: tagsSetInput("link"),
         },
         annotations: { title: "Link speichern", ...CREATES },
       },
       tool(
         ctx,
-        async (a: { project: string; topic?: string; url: string; title?: string; description?: string; allow_duplicate?: boolean }) => {
+        async (a: { project: string; topic?: string; url: string; title?: string; description?: string; allow_duplicate?: boolean; tags?: string[] }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
           try {
             const b = await createBookmark(ctx.actor, {
@@ -343,6 +357,7 @@ export const linkTools: ToolGroup = {
               title: a.title ?? "",
               description: a.description ?? "",
               allowDuplicate: a.allow_duplicate ?? false,
+              tags: a.tags,
             });
             const entry = await entryUrl(ctx, b);
             return {
@@ -370,27 +385,37 @@ export const linkTools: ToolGroup = {
         description:
           "Change a saved link's address, title or description. Read it first (get_link) and pass its version as " +
           "base_version — if it changed meanwhile the call fails with a conflict instead of overwriting. An empty title " +
-          "means: pick one automatically (page title, description or address). Links have no version history; changes are recorded in the audit log.",
+          "means: pick one automatically (page title, description or address). Links have no version history; changes are recorded in the audit log. " +
+          "Tags: `tags` replaces the whole list, `add_tags` / `remove_tags` change single ones (no new version; base_version must still match).",
         inputSchema: {
           link_id: idInput("Link"),
           base_version: baseVersionInput,
           url: z.string().trim().min(1).max(BOOKMARK_URL_MAX).optional(),
           title: z.string().trim().max(BOOKMARK_TITLE_MAX).optional(),
           description: z.string().max(BOOKMARK_DESCRIPTION_MAX).optional().describe("New plain-text description (replaces the old one)."),
+          ...tagEditInputs("link"),
         },
         annotations: { title: "Link ändern", ...UPDATES },
       },
       tool(
         ctx,
-        async (a: { link_id: string; base_version: number; url?: string; title?: string; description?: string }) => {
-          if (a.url === undefined && a.title === undefined && a.description === undefined) throw new ValidationError("Nichts zu ändern: url, title oder description angeben.");
+        async (a: { link_id: string; base_version: number; url?: string; title?: string; description?: string } & TagEditArgs) => {
+          if (a.url === undefined && a.title === undefined && a.description === undefined && !wantsTagEdit(a)) {
+            throw new ValidationError("Nichts zu ändern: url, title, description oder Stichworte angeben.");
+          }
+          if (a.tags !== undefined && (a.add_tags !== undefined || a.remove_tags !== undefined)) throw new ValidationError("Entweder tags (ganze Liste) oder add_tags/remove_tags.");
+          // Auch ohne Feldänderung prüft updateBookmark base_version (Konflikt statt Überschreiben).
           const r = await updateBookmark(ctx.actor, a.link_id, { url: a.url, title: a.title, description: a.description, baseVersion: a.base_version });
+          const tagged = await applyTagEdit(ctx.actor, "BOOKMARK", a.link_id, a);
+          const tags = tagged?.tags ?? (await tagsOfSources("BOOKMARK", [r.bookmark.id])).get(r.bookmark.id) ?? [];
+          const changed = r.changed || Boolean(tagged?.changed);
           const entry = await entryUrl(ctx, r.bookmark);
+          const t = tagsLine(tags);
           return {
-            text: r.changed
-              ? `Updated link id ${r.bookmark.id} to version ${r.bookmark.version}.\nentry in the app: ${entry}`
+            text: changed
+              ? `${r.changed ? `Updated link id ${r.bookmark.id} to version ${r.bookmark.version}.` : `Updated the tags of link id ${r.bookmark.id} (version unchanged: ${r.bookmark.version}).`}${t ? `\n${t}` : ""}\nentry in the app: ${entry}`
               : `No change: link id ${r.bookmark.id} already had these values (version ${r.bookmark.version}).`,
-            data: { id: r.bookmark.id, title: r.bookmark.title, url: r.bookmark.url, version: r.bookmark.version, changed: r.changed, entryUrl: entry },
+            data: { id: r.bookmark.id, title: r.bookmark.title, url: r.bookmark.url, version: r.bookmark.version, tags: tagsData(tags), changed, entryUrl: entry },
           };
         },
         { write: true },

@@ -233,6 +233,7 @@ model Project {
   visits          PlaceVisit[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
+  sourceTags      SourceTag[]
 
   @@index([ownerId])
 }
@@ -261,6 +262,7 @@ model Topic {
   visits          PlaceVisit[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
+  sourceTags      SourceTag[]
 
   @@unique([projectId, slug])
 }
@@ -1532,6 +1534,39 @@ model SourceInsight {
   analyzedAt   DateTime        @default(now())
 
   @@id([sourceType, sourceId])
+}
+
+/// Stichwort an einer Notiz, einem Link oder einer Datei (lib/tags,
+/// docs/komponenten/stichworte.md). Bewusst EINE Tabelle ohne globale
+/// Stichwort-Zeile: Ein Stichwort ist der Vergleichsschlüssel `key` und gilt
+/// so über alle Projekte als dasselbe („Beikost“ = „beikost“). Sichtbar ist
+/// es nur über Zuordnungen an lesbaren Quellen — dafür tragen die Zeilen den
+/// Ort der Quelle (wie Chunk; Verschieben zieht ihn in moveIndex nach) und
+/// jede Liste filtert mit dem Lesefilter aus lib/access. Ohne globale Zeile
+/// verrät auch keine „zuerst verwendete Schreibweise“ fremde Stichworte, und
+/// verwaiste Stichworte gibt es nicht. Ohne Fremdschlüssel auf die Quelle
+/// (drei Tabellen); removeIndex löscht beim Löschen der Quelle mit, Löschen
+/// von Projekt oder Topic per Kaskade.
+model SourceTag {
+  sourceType ChunkSourceType
+  sourceId   String
+  /// Vergleichsschlüssel: NFC, getrimmt, Leerraum zusammengefasst, kleingeschrieben (lib/tags/normalize.ts).
+  key        String
+  /// Schreibweise an dieser Quelle (Anzeige).
+  name       String
+  projectId  String
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// Aus „#wort“ bzw. einer Zeile „Stichworte: …“ im Text erkannt: verschwindet
+  /// wieder, wenn die Angabe aus dem Text verschwindet. false = von Hand
+  /// vergeben, bleibt bis zum ausdrücklichen Entfernen.
+  fromText   Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+
+  @@id([sourceType, sourceId, key])
+  @@index([key])
+  @@index([projectId, topicId])
 }
 
 /// Merker der Terminvorschläge an Dateien und Links (wie CalendarEntry an

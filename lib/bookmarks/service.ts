@@ -28,6 +28,8 @@ import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
+import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
+import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
@@ -81,6 +83,8 @@ export const createBookmarkInput = z.object({
    * ohne `allowDuplicate` → DuplicateBookmarkError mit dem vorhandenen Link.
    */
   allowDuplicate: z.boolean().optional(),
+  /** Stichworte von Hand (lib/tags); „#wort“ in der Beschreibung kommt ohnehin dazu. */
+  tags: z.array(z.string().max(200)).max(TAGS_PER_SOURCE_MAX).optional(),
 });
 export type CreateBookmarkInput = z.input<typeof createBookmarkInput>;
 
@@ -249,11 +253,11 @@ function queryFilter(q: string) {
  * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
  * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
  */
-export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string } = {}): Promise<PlacesPage<BookmarkSummary>> {
+export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string; tags?: readonly string[] } = {}): Promise<PlacesPage<BookmarkSummary>> {
   const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
   if (places.topicIds.length === 0) return { items: [], total: 0 };
   // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q) };
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...((await taggedIdsWhere("BOOKMARK", opts.tags)) ?? {}) };
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.bookmark.count({ where }),
@@ -280,6 +284,7 @@ async function findSameUrl(place: { projectId: string; topicId: string | null },
 
 export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Promise<Bookmark> {
   const input = createBookmarkInput.parse(raw);
+  const tags = parseTagList(input.tags ?? []);
   const place = { projectId: input.projectId, topicId: input.topicId ?? null };
   await requireContentRole(actor, place, "EDITOR");
   if (!input.allowDuplicate) {
@@ -299,7 +304,9 @@ export async function createBookmark(actor: Actor, raw: CreateBookmarkInput): Pr
         updatedById: actor.userId,
       },
     });
-    await audit({ actor, action: "bookmark.create", ...auditBase(b), details: { title: b.title, url: b.url } }, tx);
+    await addTagsInTx(tx, "BOOKMARK", b, tags);
+    await syncTextTags(tx, "BOOKMARK", b, b.description);
+    await audit({ actor, action: "bookmark.create", ...auditBase(b), details: { title: b.title, url: b.url, ...(tags.length ? { tags: tags.map((t) => t.name) } : {}) } }, tx);
     await publish("bookmark.created", eventData(b), tx);
     return b;
   });
@@ -372,6 +379,7 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
       },
     });
     // Anderes Video (oder kein Video mehr): das YouTube-Transkript gehörte zum alten.
+    if (nextDescription !== current.description) await syncTextTags(tx, "BOOKMARK", b, nextDescription);
     if (urlChanged) await tx.bookmarkTranscript.deleteMany({ where: { bookmarkId, videoId: { not: youtubeVideoId(nextUrl) ?? "" } } });
     await audit(
       {
