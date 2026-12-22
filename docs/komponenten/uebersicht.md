@@ -34,7 +34,15 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Die relative Zeit entsteht in der Server-Komponente mit dem `now` der
   Seite — der Browser übernimmt sie unverändert, es gibt keine
   Hydration-Abweichung (sie altert bis zum nächsten Laden der Seite).
-- **Schnellnotiz** (`components/overview/quick-note.tsx`): Text (Pflicht,
+- **Schnellnotiz** (`components/overview/quick-note.tsx`): Umschalter
+  **Notiz | Aufgabe** (Optionsfelder `art`, gehen ohne JavaScript mit; die
+  Wahl merkt sich das Cookie `db_schnellnotiz_art`, nur Vorauswahl). Bei
+  „Aufgabe“ eine Zeile (Enter speichert), kein Titel, kein „Als Link
+  speichern“: `createQuickTask` (`lib/overview/service.ts`, zod) legt über
+  `createTask` eine Zeile `- [ ] …` in der Sammel-Notiz „Aufgaben“ des Ziels
+  an (EDITOR, nicht archiviert — geprüft über lib/access); Datum und `@Name`
+  wirken wie in der Notiz, die Meldung verlinkt die Aufgabe
+  ([aufgaben.md](aufgaben.md)). Bei „Notiz“: Text (Pflicht,
   Markdown, Strg+Enter speichert), Titel optional (sonst erste Textzeile
   ohne `#`, höchstens 80 Zeichen, sonst „Schnellnotiz <Datum>“), Ziel aus
   den Orten mit Schreibrecht. Das zuletzt benutzte Ziel steht im Cookie
@@ -120,4 +128,6 @@ Ziele, Titel, fremdes Ziel abgelehnt), `e2e/uebersicht.spec.ts`
 Namen, zweiter Nutzer ohne Recht sieht nichts, leerer Zustand, Suche über
 die Seitenleiste mit Knopf, `/` und Strg+K, am Handy über die Lupe,
 Kacheln, Konto-Menü per Tastatur),
-`tests/dates/relative.test.ts`.
+`tests/dates/relative.test.ts`; Schnelleingabe „Aufgabe“:
+`tests/db/tasks.db.test.ts`, `tests/db/archive.db.test.ts`,
+`e2e/aufgabenweg.spec.ts`.

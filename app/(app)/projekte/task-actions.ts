@@ -1,9 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
+import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { createTask, setTaskDone } from "@/lib/tasks/service";
 
 /**
@@ -29,5 +31,24 @@ export async function createTaskAction(place: { projectId: string; topicId: stri
     return { message: r.createdNote ? "Aufgabe in der neuen Notiz „Aufgaben“ angelegt." : "Aufgabe angelegt." };
   });
   if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/**
+ * „+ Aufgabe“ auf der Sammelseite /aufgaben: Ort frei wählbar (Format der
+ * Schnellnotiz, `projektId[:topicId]`), Ziel ist die Sammel-Notiz
+ * „Aufgaben“ dort. Rechte (EDITOR, nicht archiviert) prüft createTask über
+ * lib/access. Merkt sich den Ort wie die Schnellnotiz.
+ */
+export async function createTaskAtAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const target = field(form, "target");
+  const res = await runAction(async () => {
+    const r = await createQuickTask(await requireActor(), { target, text: field(form, "text") });
+    return { message: r.createdNote ? "Aufgabe angelegt (neue Notiz „Aufgaben“)." : "Aufgabe angelegt." };
+  });
+  if (res.ok) {
+    (await cookies()).set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    revalidatePath("/", "layout");
+  }
   return res;
 }

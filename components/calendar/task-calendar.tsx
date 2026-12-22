@@ -7,6 +7,8 @@ import { loadMarks, noteAbsoluteUrl } from "@/lib/calendar/suggest";
 import { cleanTitle } from "@/lib/dates/parse";
 import type { TaskItem } from "@/lib/tasks/service";
 
+import { CalendarAddIcon } from "@/components/shell/icons";
+
 import { CalendarDialog } from "./calendar-dialog";
 import { directWayFor } from "./direct-way";
 import { dialogEvent, markLabel } from "./note-dates";
@@ -54,8 +56,15 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
           suggestionKey={key}
           initial={ev}
           direct={directs.get(`${t.projectId}|${t.topicId ?? ""}`)!(t.noteId, key)}
-          buttonLabel={mark ? "Erneut" : "In den Kalender"}
-          buttonClassName="link inline-flex min-h-11 items-center text-xs sm:min-h-0"
+          // Am Handy nur ein Symbol (die Zeile bleibt einzeilig), breit wie bisher als Text.
+          buttonLabel={
+            <>
+              <CalendarAddIcon className="sm:hidden" />
+              <span className="max-sm:sr-only">{mark ? "Erneut" : "In den Kalender"}</span>
+            </>
+          }
+          buttonTitle={mark ? "Erneut in den Kalender" : "In den Kalender"}
+          buttonClassName="link inline-flex items-center text-xs max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:justify-center"
         />
       </>
     );

@@ -29,7 +29,7 @@ Mit den Pfeiltasten wählst du eine Zeile, Enter öffnet sie, Esc schließt den 
 
 Tipp eine Frage oder ein paar Stichworte in das Suchfeld der Seite **Suche** und drück auf **Suchen**. Dorthin kommst du:
 
-- über **Suche** in der Seitenleiste bzw. am Handy in der Leiste unten,
+- über **Suche** in der Seitenleiste bzw. am Handy unter **Mehr**,
 - über die letzte Zeile des Schnellwechslers (**Volltextsuche nach „…“**),
 - unter **Notizen** über das Feld **Alle Notizen durchsuchen** (dann nur in Notizen).
 

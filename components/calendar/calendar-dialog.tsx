@@ -39,6 +39,7 @@ export function CalendarDialog({
   direct,
   buttonLabel = "In den Kalender",
   buttonClassName = "btn",
+  buttonTitle,
   canDismiss = false,
 }: {
   /** Notiz-Id bzw. `file:<id>`/`bookmark:<id>` (lib/calendar/source-entries.ts). */
@@ -46,8 +47,10 @@ export function CalendarDialog({
   suggestionKey: string;
   initial: DialogEvent;
   direct: DirectWay;
-  buttonLabel?: string;
+  /** Inhalt des Knopfs — auch ein Symbol mit Text nur für Bildschirmleser. */
+  buttonLabel?: React.ReactNode;
   buttonClassName?: string;
+  buttonTitle?: string;
   canDismiss?: boolean;
 }) {
   const router = useRouter();
@@ -90,7 +93,7 @@ export function CalendarDialog({
 
   return (
     <>
-      <button type="button" className={buttonClassName} onClick={() => ref.current?.showModal()} data-testid="calendar-open">
+      <button type="button" className={buttonClassName} title={buttonTitle} onClick={() => ref.current?.showModal()} data-testid="calendar-open">
         {buttonLabel}
       </button>
       <dialog

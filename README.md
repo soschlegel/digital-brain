@@ -40,8 +40,9 @@ Palette und auf Wunsch ein Symbol; ein Punkt zeigt, wo seit dem letzten
 Besuch jemand anderes etwas geändert hat. Projekte lassen sich anheften, die
 Leiste lässt sich zu einer Symbolleiste einklappen. Hell, dunkel oder wie
 das System — je Person, ohne Flackern beim Laden. Am Handy öffnet ein Knopf
-den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu vier
-Hauptpunkten und „Neu“ für die Schnellnotiz.
+den Projektbaum als Schublade, unten bleibt die Leiste mit bis zu drei
+Hauptpunkten (anfangs Übersicht, Aufgaben, Notizen), „Neu“ für die
+Schnelleingabe und „Mehr“.
 
 **Schnellwechsler.** Strg+K (⌘K) bzw. die Lupe am Handy springt per
 Tastatur zu Projekten, Topics, Seiten der App (auch Einstellungen) und zu
@@ -65,8 +66,8 @@ JavaScript; am Handy kommt eine Ebene nach der anderen.
 **Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
 fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
-Projektfarbe und relativer Zeit), eine Schnellnotiz mit Zielauswahl und die
-offenen Aufgaben.
+Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
+wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
@@ -133,8 +134,11 @@ mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen
 zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
 Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
 Status, „Meine“ und Fälligkeit (in der Adresse, also teilbar), gruppiert
-nach Fälligkeit oder Projekt, seitenweise. Abhaken in der Liste oder in der
-gelesenen Notiz ändert genau diese Zeile; dort stehen Erledigte eingeklappt
+nach Fälligkeit oder Projekt, seitenweise, und „+ Aufgabe“ mit freier
+Ortswahl. Abhaken in der Liste oder in der gelesenen Notiz ändert genau
+diese Zeile, in Listen mit „Rückgängig“ direkt danach; am Handy sind die
+Kästchen groß, ein Tipp auf den Text hakt ebenfalls ab. Listen zeigen das
+erkannte Datum statt des Zeitworts („morgen“ veraltet nicht). In der Notiz stehen Erledigte eingeklappt
 unter „Erledigt (n)“ unter ihrer Liste. In archivierten Projekten und mit
 reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.

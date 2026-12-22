@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createNote, deleteNote, getNote, moveNote, updateNote } from "@/lib/content/notes";
-import { AccessDeniedError, ConflictError, NotFoundError } from "@/lib/errors";
+import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { createQuickTask, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { runTaskBackfill } from "@/lib/tasks/backfill";
@@ -132,6 +133,37 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     expect(third.task.line).toBe(2);
     await expect(createTask(actor, { projectId: project.id, topicId: t.id, noteId: other.id, text: "falsch" })).rejects.toThrow(/anderen Ort/);
     await expect(createTask(actor, { projectId: project.id, text: "   " })).rejects.toThrow(/fehlt/);
+  });
+
+  it("Schnelleingabe „Aufgabe“: Sammel-Notiz am gewählten Ort, Datum erkannt, Rechte; Rückgängig stellt den Text wieder her", async () => {
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id, ["haus"]);
+    const haus = project.topics[0];
+    const r = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Schornsteinfeger anrufen morgen" });
+    expect(r.createdNote).toBe(true);
+    expect(r.task).toMatchObject({ text: "Schornsteinfeger anrufen morgen", dueText: "morgen", topicId: haus.id });
+    expect(r.task.dueDate).not.toBeNull();
+    const again = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Zweite" });
+    expect(again.noteId).toBe(r.noteId);
+    const before = (await getNote(actor, r.noteId)).content;
+    expect(before).toBe("- [ ] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+
+    // Abhaken und „Rückgängig“ (= wieder offen) ergeben genau den alten Text.
+    await setTaskDone(actor, r.task.id, true);
+    expect((await getNote(actor, r.noteId)).content).toBe("- [x] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+    await setTaskDone(actor, r.task.id, false);
+    expect((await getNote(actor, r.noteId)).content).toBe(before);
+    expect((await listTasks(actor, { noteId: r.noteId })).map((t) => t.id)).toContain(r.task.id);
+
+    // Ungültiges Ziel, leerer Text, fremder Ort, nur Leserecht.
+    await expect(createQuickTask(actor, { target: "../etc", text: "x" })).rejects.toBeInstanceOf(ValidationError);
+    await expect(createQuickTask(actor, { target: project.id, text: "  " })).rejects.toThrow(/fehlt/);
+    const stranger = await makeUser();
+    await expect(createQuickTask(stranger.actor, { target: project.id, text: "x" })).rejects.toBeInstanceOf(NotFoundError);
+    const viewer = await makeUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
+    await expect(createQuickTask(viewer.actor, { target: project.id, text: "x" })).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(setTaskDone(viewer.actor, r.task.id, false)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
   it("Zuständigkeit über @Name, nur Mitglieder des Ortes; Verschieben zieht mit", async () => {

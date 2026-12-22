@@ -7,7 +7,14 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
 import { bookmarkHref, noteHref } from "@/lib/content/links";
-import { createQuickBookmark, createQuickNote, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
+import {
+  createQuickBookmark,
+  createQuickNote,
+  createQuickTask,
+  parseQuickKind,
+  QUICK_NOTE_KIND_COOKIE,
+  QUICK_NOTE_TARGET_COOKIE,
+} from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 
 export type QuickNoteState = ActionState & { href?: string };
@@ -24,14 +31,22 @@ async function placeOf(where: { projectId: string; topicId: string | null }) {
  * Schnellnotiz der Übersicht: liest nur das Formular und ruft den Dienst
  * (Rechte prüft createNote bzw. createBookmark). Mit `as=link` (Knopf „Als
  * Link speichern“, erscheint nur bei reiner Adresse) wird der Text als Link
- * gespeichert. Merkt sich das Ziel als Vorauswahl.
+ * gespeichert. Mit `art=aufgabe` (Umschalter „Notiz | Aufgabe“) wird der
+ * Text eine Aufgabe in der Sammel-Notiz des Ziels (Rechte prüft createTask).
+ * Merkt sich Ziel und Art als Vorauswahl.
  */
 export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promise<QuickNoteState> {
   let href: string | undefined;
   const target = field(form, "target");
-  const asLink = field(form, "as") === "link";
+  const kind = parseQuickKind(field(form, "art"));
+  const asLink = kind === "notiz" && field(form, "as") === "link";
   const res = await runAction(async () => {
     const actor = await requireActor();
+    if (kind === "aufgabe") {
+      const r = await createQuickTask(actor, { target, text: field(form, "content") });
+      href = r.task.href;
+      return { message: r.createdNote ? "Aufgabe angelegt (neue Notiz „Aufgaben“)." : "Aufgabe angelegt." };
+    }
     if (asLink) {
       try {
         const b = await createQuickBookmark(actor, { target, url: field(form, "content"), title: field(form, "title") });
@@ -53,9 +68,12 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     return { message: `Notiz „${note.title}“ angelegt.` };
   });
   if (res.ok) {
-    (await cookies()).set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    const jar = await cookies();
+    jar.set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    jar.set(QUICK_NOTE_KIND_COOKIE, kind, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
     revalidatePath("/");
     revalidatePath("/projekte", "layout");
+    if (kind === "aufgabe") revalidatePath("/aufgaben");
   }
   return { ...res, href };
 }

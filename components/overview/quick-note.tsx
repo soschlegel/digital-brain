@@ -8,12 +8,14 @@ import type { QuickNoteState } from "@/app/(app)/overview-actions";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 
-function Submit({ offerLink }: { offerLink: boolean }) {
+type Kind = "notiz" | "aufgabe";
+
+function Submit({ offerLink, kind }: { offerLink: boolean; kind: Kind }) {
   const { pending } = useFormStatus();
   return (
     <>
-      <button type="submit" className="btn-primary" disabled={pending}>
-        {pending ? "Speichert…" : "Notiz anlegen"}
+      <button type="submit" className="btn-primary" disabled={pending} data-testid="quick-note-submit">
+        {pending ? "Speichert…" : kind === "aufgabe" ? "Aufgabe anlegen" : "Notiz anlegen"}
       </button>
       {/* Text ist genau eine Adresse → als Link in die Sammlung statt als Notiz. */}
       {offerLink && (
@@ -25,16 +27,42 @@ function Submit({ offerLink }: { offerLink: boolean }) {
   );
 }
 
+/** Umschalter „Notiz | Aufgabe“ als Optionsfelder (gehen ohne JavaScript mit dem Formular mit). */
+function KindSwitch({ kind, onChange }: { kind: Kind; onChange: (k: Kind) => void }) {
+  return (
+    <fieldset className="inline-flex w-fit rounded-lg border border-line bg-surface p-0.5" data-testid="quick-kind">
+      <legend className="sr-only">Anlegen als</legend>
+      {(
+        [
+          ["notiz", "Notiz"],
+          ["aufgabe", "Aufgabe"],
+        ] as const
+      ).map(([value, label]) => (
+        <label
+          key={value}
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-4 text-sm text-muted has-[:checked]:bg-surface-2 has-[:checked]:font-medium has-[:checked]:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-500 sm:min-h-8"
+        >
+          <input type="radio" name="art" value={value} checked={kind === value} onChange={() => onChange(value)} className="sr-only" data-testid={`quick-kind-${value}`} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /**
- * Schnellnotiz auf der Übersicht: Text (Pflicht), Titel (optional), Ziel
- * (nur Orte mit Schreibrecht; Vorauswahl = zuletzt benutztes Ziel).
- * Strg+Enter speichert.
+ * Schnelleingabe auf der Übersicht: Umschalter „Notiz | Aufgabe“, Text
+ * (Pflicht), bei Notizen Titel (optional), Ziel (nur Orte mit Schreibrecht;
+ * Vorauswahl = zuletzt benutztes Ziel). Art und Ziel merkt sich der Server.
+ * Notiz: Strg+Enter speichert. Aufgabe: eine Zeile, Enter speichert; sie
+ * landet in der Sammel-Notiz „Aufgaben“ des Ziels.
  */
 export function QuickNote({
   action,
   targets,
   places,
   defaultTarget,
+  defaultKind = "notiz",
   autoFocus = false,
   collapsible = false,
 }: {
@@ -44,6 +72,7 @@ export function QuickNote({
   /** Dieselben Ziele für die Ortswahl (Werte `projektId[:topicId]`). */
   places: PickerProject[];
   defaultTarget: string;
+  defaultKind?: Kind;
   autoFocus?: boolean;
   /** Schmal (Handy) nur eine Zeile, die beim Antippen aufklappt; breit immer offen. */
   collapsible?: boolean;
@@ -55,6 +84,7 @@ export function QuickNote({
   const [target, setTarget] = useState(defaultTarget);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [kind, setKind] = useState<Kind>(defaultKind);
   const [expanded, setExpanded] = useState(autoFocus);
   // Zugeklappt (nur schmal): Titel, Ziel und Knöpfe ausgeblendet, das Textfeld einzeilig.
   const folded = collapsible && !expanded && content === "";
@@ -83,31 +113,61 @@ export function QuickNote({
       data-testid="quick-note"
       data-folded={folded ? "1" : "0"}
     >
+      <div className={hideWhenFolded}>
+        {/* Kein Fokus ins Textfeld beim Umschalten: am Handy spränge sonst die Tastatur auf und verdeckte Ort und Knopf. */}
+        <KindSwitch kind={kind} onChange={setKind} />
+      </div>
       <div>
         <label htmlFor="quick-note-content" className={`label ${folded ? "max-sm:sr-only" : ""}`}>
-          {collapsible ? <span className="sm:hidden">Schnellnotiz: </span> : null}Text
+          {kind === "aufgabe" ? (
+            "Aufgabe"
+          ) : (
+            <>
+              {collapsible ? <span className="sm:hidden">Schnellnotiz: </span> : null}Text
+            </>
+          )}
         </label>
-        <textarea
-          id="quick-note-content"
-          name="content"
-          required
-          rows={4}
-          autoFocus={autoFocus}
-          onFocus={() => setExpanded(true)}
-          className={`input ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
-          placeholder="Gedanke, Link, Aufgabe … (Markdown)"
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              formRef.current?.requestSubmit();
-            }
-          }}
-        />
+        {kind === "aufgabe" ? (
+          <input
+            id="quick-note-content"
+            name="content"
+            required
+            maxLength={500}
+            autoComplete="off"
+            enterKeyHint="done"
+            autoFocus={autoFocus}
+            onFocus={() => setExpanded(true)}
+            className={`input max-sm:min-h-11 ${folded ? "max-sm:border-transparent max-sm:bg-transparent" : ""}`}
+            placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen morgen"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+          />
+        ) : (
+          <textarea
+            id="quick-note-content"
+            name="content"
+            required
+            rows={4}
+            autoFocus={autoFocus}
+            onFocus={() => setExpanded(true)}
+            className={`input ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
+            placeholder="Gedanke, Link, Aufgabe … (Markdown)"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                formRef.current?.requestSubmit();
+              }
+            }}
+          />
+        )}
+        {kind === "aufgabe" && (
+          <p className={`mt-1 text-xs text-muted ${hideWhenFolded}`}>Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
+        )}
       </div>
-      <div className={`grid gap-3 sm:grid-cols-2 ${hideWhenFolded}`}>
-        <div>
+      <div className={`grid gap-3 ${kind === "notiz" ? "sm:grid-cols-2" : ""} ${hideWhenFolded}`}>
+        <div className={kind === "aufgabe" ? "hidden" : ""}>
           <label htmlFor="quick-note-title" className="label">
             Titel <span className="font-normal text-muted">(optional)</span>
           </label>
@@ -138,7 +198,7 @@ export function QuickNote({
         />
       </div>
       <div className={`flex flex-wrap items-center gap-3 ${hideWhenFolded}`}>
-        <Submit offerLink={singleUrlIn(content) !== null} />
+        <Submit kind={kind} offerLink={kind === "notiz" && singleUrlIn(content) !== null} />
         {state.error && (
           <span role="alert" className="text-sm text-danger">
             {state.error}{" "}

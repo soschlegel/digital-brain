@@ -38,8 +38,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   mit **einer** Aufgabenabfrage.
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
-  unter „Mehr“ und in der Schublade (`NavRows`), die untere Leiste bleibt
-  bei drei Punkten.
+  standardmäßig in der unteren Leiste (zweiter Punkt) und in der Schublade
+  (`NavRows`).
 - **Freigaben** (nach „Transfer“, Symbol `ShareLinkIcon`, Route
   `/freigaben`) nur, wenn öffentliche Teilen-Links in der Instanz
   eingeschaltet sind (`isPublicSharingEnabled`, `requires: "shares"`);
@@ -54,6 +54,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Notizen-Ansicht in drei Spalten (`/notizen`,
   [notizen.md](notizen.md#notizen-ansicht)), am Handy steht der Punkt in
   der unteren Leiste statt „Projekte“ (Projekte über die Schublade).
+  **Suche** steht am Handy unter „Mehr“ — oben öffnet die Lupe den
+  Schnellwechsler samt Volltextsuche.
   „Projekte“ führt zur Projektliste.
 - **Projektbaum** (`components/shell/project-tree.tsx`, auch in der
   Schublade): Projekte mit Farbkachel (mit Symbol, falls gewählt) und
@@ -234,9 +236,12 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   `revalidatePath("/", "layout")`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
-  `splitBottomNav` (Vorrang Übersicht, Notizen, Suche, Transfer, Projekte,
-  Aufgaben, Posteingang, Freigaben, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
-  vorn unter „Mehr“. Ausgeblendetes bleibt per Adresse und im
+  `splitBottomNav` (Vorrang Übersicht, Aufgaben, Notizen, Projekte,
+  Transfer, Suche, Posteingang, Freigaben, Hilfe; „Heute“ nie — es steckt in der Übersicht), der Rest
+  vorn unter „Mehr“. Gespeichert ist nur, welche Punkte sichtbar sind, nicht
+  die Leiste: Eine geänderte Reihenfolge (zuletzt „Aufgaben“ statt „Suche“
+  unten) gilt ohne Migration für alle; ausgeblendete Punkte bleiben
+  ausgeblendet, der nächste rückt nach. Ausgeblendetes bleibt per Adresse und im
   Schnellwechsler erreichbar.
 
 ## Farbschema

@@ -25,6 +25,8 @@ Index, der beim Speichern abgeglichen wird.
   (Zeilen → Anzeige, auch für die Sammelseite).
 - `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`
   ([unten](#sammelseite)).
+- `display.ts` (rein): `taskDisplayText` — Anzeigetext in Listen ohne die
+  erkannte Zeitangabe (unten, „Anzeige“).
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
   heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
   Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
@@ -70,6 +72,17 @@ in [notizen.md](notizen.md)). Das Feld „Neue Aufgabe“ hat keine Liste.
 zugewiesene Person, auf Wunsch auch für nicht zugewiesene Aufgaben ihrer
 Orte — siehe [erinnerungen.md](erinnerungen.md).
 
+**Anzeige in Listen** (`taskDisplayText`): Relative Zeitwörter veralten
+(„Schornsteinfeger anrufen morgen“ hieße am Fälligkeitstag noch „morgen“).
+Weil die Fälligkeit als Datum daneben steht, zeigen Listen (Reiter,
+Sammelseite, Übersicht samt „Heute“-Kachel und „Als Nächstes“) den Text
+ohne die erkannte Fundstelle `dueText` samt verwaistem Füllwort davor
+(„bis“, „am“ …) und leeren Klammern. Nur wenn es ein Datum gibt und die
+Fundstelle genau einmal im Text steht; bleibt nichts übrig, bleibt der Text.
+Der Notiztext ändert sich nicht (ganzer Text als `title`, die Checkbox nennt
+ihn im zugänglichen Namen). Erinnerungen per Push zeigen weiter den ganzen
+Text.
+
 **Abhaken** (`setTaskDone`): EDITOR an der Notiz. Die Zeile wird im
 aktuellen Text gesucht (gespeicherte Zeile mit gleichem Text, sonst die eine
 Zeile mit gleichem Text); fehlt sie oder ist sie nicht eindeutig →
@@ -81,10 +94,32 @@ die Versionsliste); über API-Keys immer eine feste Version. Audit
 `task.done`/`task.reopen` zusätzlich zu `note.update`. Live-Aktualisierung
 über `note.updated` (Aufgaben ändern sich nur mit ihrer Notiz).
 
+**Abhaken in der Oberfläche** (`components/tasks/task-checkbox.tsx`): Am
+Handy ist die Trefferfläche 44 × 44 px (`<label>` um das 20-px-Kästchen,
+negative Ränder halten die Zeilenhöhe) — in Listen und in der gelesenen
+Notiz. In Listen ist der Zeilentext die Beschriftung der Checkbox
+(`TaskTextToggle`): Am Handy hakt ein Tipp darauf ab (der Text ist dort kein
+Link), breit bleibt er markierbar (Klick wird verworfen). **Rückgängig**
+(`components/tasks/task-undo.tsx`): Nach erfolgreichem Abhaken in einer
+Liste (`TaskRow`, nicht in der Notiz) erscheint unten „Erledigt · <Text> ·
+Rückgängig“ für 6 Sekunden (pausiert bei Zeiger oder Fokus darauf, × schließt).
+Die Meldung steht einmal im App-Layout (die Zeile ist nach dem Neuladen
+weg), in einem stets vorhandenen `role="status"`/`aria-live="polite"`.
+Rückgängig ruft dieselbe Server Action mit „offen“ — Rechte wie beim
+Abhaken; scheitert es (z. B. Zeile inzwischen geändert), steht der Fehler
+in der Meldung.
+
 **Anlegen** (`createTask`): Zeile `- [ ] Text` am Ende der gewählten Notiz
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
 Leerzeile) oder der ältesten Notiz „Aufgaben“ des Ortes; fehlt sie, wird sie
 angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
+Wege dorthin: Reiter „Aufgaben“ (Ort fest, Notiz wählbar), Sammelseite
+`/aufgaben` („+ Aufgabe“ mit Ortswahl, `createTaskAtAction`) und die
+Schnelleingabe der Übersicht mit „Aufgabe“ (`createQuickTask` in
+`lib/overview/service.ts`, [uebersicht.md](uebersicht.md)) — beide letzten
+immer in die Sammel-Notiz des gewählten Orts, Ziel-Format und Cookie
+`db_schnellnotiz_ziel` wie die Schnellnotiz, Eingaben mit zod; Schreibrecht
+und Archiv prüft `createTask` über `requireContentRole` (EDITOR).
 Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
 [llm.md](llm.md#funktion-d-termine-und-aufgaben-vorschlagen)): bei Notizen
 in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
@@ -118,6 +153,13 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   Schlüssel je Tag (`li-0` …), sonst erbte der nachrückende Eintrag Zustand
   und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
   in Editor-Vorschau, Versionen, Teilen-Seite, Dateien und Suche.
+- **Zeile** (`TaskRow`): Checkbox, Text, darunter eine Zeile mit
+  Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz) sowie
+  „In den Kalender“ (nur offene Aufgaben mit Datum). Am Handy einzeilig:
+  Ort gekürzt, Sperrgrund nur als Schloss (Text für Bildschirmleser),
+  Kalender als Symbol mit zugänglichem Namen; die Ortszeile ist 44 px hoch
+  und ersetzt den unteren Innenabstand — etwa 80 px je Aufgabe. Breit wie
+  bisher.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
@@ -140,18 +182,33 @@ gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`),
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
 VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand),
 `tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`;
+Alltagsweg: `tests/tasks/display.test.ts` (Zeitwort ausblenden),
+`tests/db/tasks.db.test.ts` (Schnelleingabe „Aufgabe“: Ort, Datum, Rechte,
+Rückgängig), `tests/db/archive.db.test.ts` (archiviert),
+`tests/misc/preferences.test.ts` (untere Leiste), `e2e/aufgabenweg.spec.ts`
+(Schnelleingabe, „+ Aufgabe“, Rückgängig, Zeilentext am Handy);
 Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen),
 `tests/db/tasks-collection.db.test.ts` (nur Lesbares, Filter, ausgeblendet/
 archiviert, Sperren, Seiten, nach Projekt), `e2e/aufgaben-seite.spec.ts`
-(Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy).
+(Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy:
+Leiste, eingeklappte Filter, Trefferfläche, Rückgängig).
 
 ## Sammelseite
 
 `/aufgaben` (`app/(app)/aufgaben/page.tsx`, Issue #103): alle lesbaren
 Aufgaben über Projekte und Topics hinweg. Hauptpunkt „Aufgaben“ der
-Navigation (nach „Heute“, Standard an; am Handy unter „Mehr“ und in der
-Schublade — die untere Leiste bleibt bei drei Punkten), Seite im
-Schnellwechsler über `availableNavItems`.
+Navigation (nach „Heute“, Standard an; am Handy in der unteren Leiste und in
+der Schublade), Seite im Schnellwechsler über `availableNavItems`.
+
+- **„+ Aufgabe“** (nur mit Schreibrecht irgendwo): eingeklappt, Text und
+  Ort (`PlacePicker`, nur beschreibbare Orte); vorbelegt mit dem gefilterten
+  Projekt bzw. Topic, sonst dem zuletzt benutzten Ort, sonst dem ersten.
+- **Filter am Handy** (`FilterPanel` in `components/tasks/filter-select.tsx`):
+  hinter dem Knopf „Filter“ neben „+ Aufgabe“ eingeklappt, die Zahl
+  aktiver Filter (`activeFilterCount`: Projekt, Topic, Status, Meine,
+  Fälligkeit — nicht Gruppierung) steht am Knopf; `aria-expanded`. Der
+  Zustand bleibt beim Filtern (gleiche Seite). Ab 640 px immer offen, ohne
+  Knopf.
 
 - **Filter in der Adresse** (`lib/tasks/collection-filter.ts`, rein):
   `projekt`, `topic` (nur mit Projekt), `status=offen|erledigt|alle`,

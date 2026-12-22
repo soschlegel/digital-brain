@@ -82,7 +82,7 @@ test("Navigation-Schalter: aus → weg in Leiste und Handy-Leiste, bleibt nach N
   await user.setViewportSize({ width: 390, height: 844 });
   await user.goto("/");
   const bar = user.getByTestId("bottom-nav");
-  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Notizen", "Neu", "Suche"]);
+  await expect(bar.getByRole("link")).toHaveText(["Übersicht", "Aufgaben", "Neu", "Notizen"]);
   await bar.getByText("Mehr").click();
   await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Hilfe" })).toHaveCount(1);
   await expect(user.getByTestId("bottom-nav-more").getByRole("link", { name: "Projekte" })).toHaveCount(1);

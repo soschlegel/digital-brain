@@ -10,6 +10,7 @@ import type { TaskCalendarRenderer } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { dueLabel, TaskRow } from "@/components/tasks/tasks-pages";
 import { targetValue } from "@/lib/overview/service";
+import { taskDisplayText } from "@/lib/tasks/display";
 import type { TodayOverview } from "@/lib/reminders/today";
 
 const MAX_ROWS = 6;
@@ -48,7 +49,7 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
         <p className="text-sm [overflow-wrap:anywhere]" data-testid="overview-today-next">
           <span className="text-muted">Als Nächstes: </span>
           <Link href={today.next.href} className="link">
-            {today.next.text}
+            {taskDisplayText(today.next)}
           </Link>
           <span className="text-muted"> · {dueLabel(today.next, now)}</span>
         </p>

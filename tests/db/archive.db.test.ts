@@ -40,7 +40,7 @@ import { setPlaceLlm } from "@/lib/llm/placement";
 import { requestSummaryAfterIndex, runSummaryJob } from "@/lib/llm/summary";
 import { hiddenProjectIds, quietProjectIds, setProjectHidden } from "@/lib/navigation/hidden";
 import { listHiddenProjects, loadSidebar, setProjectPin } from "@/lib/navigation/service";
-import { createQuickNote, listRecentChanges } from "@/lib/overview/service";
+import { createQuickNote, createQuickTask, listRecentChanges } from "@/lib/overview/service";
 import { loadWritableChoices } from "@/lib/places/choices";
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
@@ -176,6 +176,7 @@ describe.skipIf(!hasTestDb)("Archivieren (Regel 7)", () => {
       ["Datei verschieben heraus", (a) => moveFile(a, f.file.id, { projectId: f.other.id, topicId: null, folder: "" })],
       ["Link verschieben heraus", (a) => moveBookmark(a, f.link.id, { projectId: f.other.id, topicId: null })],
       ["Schnellnotiz hinein", (a) => createQuickNote(a, { target: f.project.id, content: "x" })],
+      ["Aufgabe über die Schnelleingabe", (a) => createQuickTask(a, { target: f.project.id, text: "x" })],
       ["Kalender eintragen", (a) => recordCalendarEntry(a, { noteId: f.note.id, key: "text:0123456789abcdef", way: "LINK", event: { title: "T", date: "2030-12-20", allDay: true } })],
       ["Sicherung auslösen", (a) => requestGithubBackup(a, { projectId: f.project.id })],
     ];

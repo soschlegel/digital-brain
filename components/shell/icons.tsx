@@ -44,6 +44,7 @@ export const HelpIcon = svg(
     <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 16.8v.01" />
   </>,
 );
+export const CalendarAddIcon = svg(<path d="M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M12 13v4.5M9.75 15.25h4.5" />, 18);
 export const PlusIcon =svg(<path d="M12 5v14M5 12h14" />);
 export const ChevronIcon = svg(<path d="m9 6 6 6-6 6" />, 16);
 export const PinIcon = svg(<path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9zM12 14v6" />, 16);
