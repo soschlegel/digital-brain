@@ -351,6 +351,14 @@ keine Ortswahl).
   Am Knopf öffnen Pfeil runter und Tippen. Name des Knopfs = Beschriftung +
   gewählter Ort (`aria-labelledby`). Gerollt wird nur nach Tastatur (sonst
   verschöbe sich die Liste unter der Maus).
+- **Fokus beim Öffnen:** mit Maus (feiner Zeiger) im Suchfeld — sofort
+  tippen. Mit dem Finger (`matchMedia("(pointer: coarse)")`) auf dem Baum
+  (`tabIndex=-1`, dort ebenfalls `aria-activedescendant` und dieselben
+  Tasten, Escape schließt), damit die Bildschirmtastatur nicht aufspringt
+  und „Zuletzt benutzt“ verdeckt; die Tastatur kommt erst mit dem Tipp ins
+  Suchfeld. Ein Buchstabe auf einer angeschlossenen Tastatur springt vom Baum
+  ins Suchfeld und sucht. Der Schnellwechsler (Lupe) fokussiert sein
+  Suchfeld bewusst weiter sofort.
 - **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
   Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit
   „Alle Projekte“ zurück.
@@ -384,7 +392,11 @@ Leiste), wahlweise mit einer Aktion — etwa „‚Haushalt‘ ausgeblendet ·
 Rückgängig“. `ToastHost` steht einmal im App-Rahmen
 (`app/(app)/layout.tsx`), `showToast({ message, action?, durationMs? })`
 geht aus jeder Client-Komponente, auch wenn die auslösende danach
-verschwindet. Ablauf ohne React in `components/ui/toast-store.ts`
+verschwindet; `dismissToast(id)` schließt genau diese Meldung. Es ist die
+einzige Meldungsstelle: Auch „Erledigt · <Text> · Rückgängig“ nach dem
+Abhaken in Aufgabenlisten (`components/tasks/task-undo.ts`,
+[aufgaben.md](aufgaben.md)) läuft darüber — früher stand dafür ein eigener
+Baustein mit eigener Live-Region an derselben Stelle. Ablauf ohne React in `components/ui/toast-store.ts`
 (höchstens eine Meldung, eine neue ersetzt die alte, 6 s, angehalten
 solange Zeiger oder Fokus auf einer Meldung **mit** Aktion liegen; die
 Aktion läuft genau einmal). Die Live-Region (`role="status"`,

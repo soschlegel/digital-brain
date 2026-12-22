@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { LightboxHost } from "@/components/lightbox";
 import { RecentPlacesProvider } from "@/components/places/recent-places";
 import { BottomNav, type NavItem } from "@/components/nav-links";
-import { TaskUndoToast } from "@/components/tasks/task-undo";
 import { SameWindowLinks } from "@/components/pwa/same-window-links";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { AppBadge } from "@/components/reminders/app-badge";
@@ -169,8 +168,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </RealtimeProvider>
       </main>
       <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
-      {/* „Erledigt · Rückgängig“ nach dem Abhaken in Listen — außerhalb der Zeile, die danach verschwindet. */}
-      <TaskUndoToast />
       {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}
       <Suspense fallback={null}>
         <VisitTracker projects={projects} />
@@ -181,7 +178,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* App-weit per Ereignisdelegation: Bilder groß ansehen, eigene Links im selben Fenster. */}
       <LightboxHost />
       <SameWindowLinks />
-      {/* Kurze Meldungen mit „Rückgängig“ (components/ui/toast.tsx). */}
+      {/* Kurze Meldungen mit „Rückgängig“ (components/ui/toast.tsx) — auch „Erledigt · Rückgängig“
+          nach dem Abhaken in Listen, außerhalb der Zeile, die danach verschwindet. */}
       <ToastHost />
     </div>
   );

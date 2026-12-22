@@ -88,7 +88,13 @@ Das betrifft nur die Anzeige. Im Text der Notiz, im Editor und in Versionen blei
 
 ## Schnell eine Aufgabe anlegen
 
-Es gibt drei Wege. Fälligkeit und @Name in der Zeile wirken überall gleich.
+Es gibt vier Wege. Fälligkeit und @Name in der Zeile wirken überall gleich.
+
+### Mit + Eintrag in der Notiz
+
+Unter jeder Aufgabenliste einer Notiz steht ein Feld **+ Eintrag** (über **Erledigt**, falls es das gibt). Tipp hinein, schreib den Eintrag und drück die Eingabetaste oder **Hinzufügen**. Die App hängt `- [ ] …` ans Ende genau dieser Liste an, mit demselben Listenzeichen. Das Feld bleibt offen, also kannst du wie auf einem Einkaufszettel gleich den nächsten Eintrag tippen. Bei Listen mit Unterpunkten kommt der neue Eintrag auf die oberste Ebene, unter den letzten Punkt samt seinen Unterpunkten.
+
+Das Feld gibt es nur, wo du die Notiz bearbeiten darfst, und nur unter Listen mit Kästchen, nicht unter gewöhnlichen Aufzählungen. In archivierten Projekten, in alten Versionen und auf öffentlich geteilten Seiten fehlt es. Hat jemand die Liste inzwischen geändert, sodass die App sie nicht mehr eindeutig findet, trägt sie nichts ein und sagt dir das. Dein Text bleibt dann im Feld; lade die Seite neu und füge ihn noch einmal hinzu.
 
 ### Mit Neu
 

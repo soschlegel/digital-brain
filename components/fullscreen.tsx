@@ -72,7 +72,18 @@ export function useFullscreen(options: { onEscape?: (e: KeyboardEvent) => Escape
 }
 
 /** Knopf „Vollbild“ / „Vollbild beenden“ (Umschalter mit `aria-pressed`). */
-export function FullscreenToggle({ fullscreen, onToggle, className = "btn" }: { fullscreen: boolean; onToggle: () => void; className?: string }) {
+export function FullscreenToggle({
+  fullscreen,
+  onToggle,
+  className = "btn",
+  labelClassName,
+}: {
+  fullscreen: boolean;
+  onToggle: () => void;
+  className?: string;
+  /** Z. B. `max-sm:sr-only`: schmal nur das Symbol (der Name bleibt für Bildschirmleser). */
+  labelClassName?: string;
+}) {
   return (
     <button
       type="button"
@@ -92,7 +103,7 @@ export function FullscreenToggle({ fullscreen, onToggle, className = "btn" }: { 
           <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />
         )}
       </svg>
-      {fullscreen ? "Vollbild beenden" : "Vollbild"}
+      {labelClassName ? <span className={labelClassName}>{fullscreen ? "Vollbild beenden" : "Vollbild"}</span> : fullscreen ? "Vollbild beenden" : "Vollbild"}
     </button>
   );
 }

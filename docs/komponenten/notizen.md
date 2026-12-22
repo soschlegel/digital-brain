@@ -143,6 +143,17 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Vorschau synchron: Die Vorschau trägt an den obersten Blöcken die
   Quellzeile (`data-line`, gesetzt nach rehype-sanitize), dazwischen wird
   interpoliert. Darunter Wort- und Zeichenzahl.
+- **Editor-Kopf** (`data-testid="editor-head"`): Ansicht, Speicherstatus
+  und Vollbild-Knopf. Breit rechts neben der Werkzeugleiste (Status vor den
+  Ansichten), Knöpfe Speichern/Schließen unten wie bisher. **Schmal**
+  (< 640 px) löst sich die Zeile auf (`display: contents`), der Kopf steht
+  über der Werkzeugleiste und haftet beim Scrollen unter der oberen Leiste
+  (`sticky`; der hohe Spaltencontainer ist sein Elternteil). Darin
+  zusätzlich **Fertig** (speichert Ausstehendes und geht zur Ansicht, wie
+  „Schließen“, das unten schmal entfällt) bzw. beim Anlegen **Anlegen**
+  (unten schmal ausgeblendet; der lange Hinweis „Noch nicht angelegt …“
+  auch). Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
+  Im Vollbild haftet nichts (kein Seiten-Scroll).
 - **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
   PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
   Seitenleiste und unterer Leiste, sichere Ränder frei, Seite dahinter scrollt

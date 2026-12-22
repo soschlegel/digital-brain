@@ -13,7 +13,7 @@ import { createQuickTask, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { runTaskBackfill } from "@/lib/tasks/backfill";
-import { createTask, listOverviewTasks, listTasks, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
+import { addTaskToList, createTask, listOverviewTasks, listTasks, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -114,6 +114,46 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     // Über API-Keys immer eine feste Version.
     const last = await prisma.noteVersion.findFirstOrThrow({ where: { noteId: a.id }, orderBy: { version: "desc" } });
     expect(last.autosave).toBe(false);
+  });
+
+  it("„+ Eintrag“: genau diese Liste, mehrere hintereinander eine Version, Konflikt ohne Datenverlust, Rechte", async () => {
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id);
+    const content = "# Einkauf\n- [ ] Milch\n- [x] Brot\n\n## Drogerie\n- [ ] Seife\n";
+    const note = await createNote(actor, { projectId: project.id, title: "Einkaufsliste", content });
+    const markt = { noteId: note.id, listLine: 2, anchor: "- [ ] Milch" };
+    await addTaskToList(actor, { ...markt, text: "Eier" });
+    const r = await addTaskToList(actor, { ...markt, text: "  - [ ] Butter  " });
+    expect((await getNote(actor, note.id)).content).toBe(
+      "# Einkauf\n- [ ] Milch\n- [x] Brot\n- [ ] Eier\n- [ ] Butter\n\n## Drogerie\n- [ ] Seife\n",
+    );
+    expect(r.line).toBe(4);
+    // Index sofort aktuell; beide Einträge derselben Person: eine automatische Version.
+    expect((await listTasks(actor, { noteId: note.id, status: "open" })).map((t) => t.text)).toEqual(["Milch", "Eier", "Butter", "Seife"]);
+    const versions = await prisma.noteVersion.findMany({ where: { noteId: note.id }, orderBy: { version: "asc" } });
+    expect(versions.map((v) => v.autosave)).toEqual([false, true]);
+
+    // Eingaben: leer, Zeilenumbruch, zu lang.
+    await expect(addTaskToList(actor, { ...markt, text: "  " })).rejects.toBeInstanceOf(ValidationError);
+    await expect(addTaskToList(actor, { ...markt, text: "a\nb" })).rejects.toThrow();
+    await expect(addTaskToList(actor, { ...markt, text: "x".repeat(501) })).rejects.toBeInstanceOf(ValidationError);
+
+    // Anderswo geändert: Liste weg → Konflikt, Text bleibt unverändert.
+    await updateNote(actor, note.id, { content: "Alles neu\n" });
+    await expect(addTaskToList(actor, { ...markt, text: "Käse" })).rejects.toBeInstanceOf(ConflictError);
+    expect((await getNote(actor, note.id)).content).toBe("Alles neu\n");
+    // Liste verschoben, Wortlaut eindeutig → landet trotzdem richtig.
+    await updateNote(actor, note.id, { content: "Neu oben\n\n- [x] Milch\n" });
+    await addTaskToList(actor, { ...markt, text: "Käse" });
+    expect((await getNote(actor, note.id)).content).toBe("Neu oben\n\n- [x] Milch\n- [ ] Käse\n");
+
+    // Rechte: VIEWER nicht, Fremde sehen die Notiz nicht.
+    const viewer = await makeUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
+    const stranger = await makeUser();
+    const at = { noteId: note.id, listLine: 3, anchor: "- [ ] Milch", text: "x" };
+    await expect(addTaskToList(viewer.actor, at)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(addTaskToList(stranger.actor, at)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it("Schnelleingabe: Sammel-Notiz „Aufgaben“ wird angelegt und wiederverwendet; bestimmte Notiz", async () => {

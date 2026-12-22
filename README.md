@@ -117,7 +117,8 @@ sich mit einem Klick entfernen.
 
 **Notizen mit Editor.** Markdown mit Syntaxhervorhebung, Werkzeugleiste,
 Tastenkürzeln und den Ansichten Text, Geteilt und Vorschau, auf Wunsch im
-Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an. Frühere Versionen lassen sich
+Vollbild über das ganze Fenster. Der Editor speichert automatisch und zeigt den Status an;
+am Handy stehen Ansicht, Status und „Fertig“ in einer Zeile, die beim Scrollen oben bleibt. Frühere Versionen lassen sich
 ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
@@ -139,7 +140,8 @@ Ortswahl. Abhaken in der Liste oder in der gelesenen Notiz ändert genau
 diese Zeile, in Listen mit „Rückgängig“ direkt danach; am Handy sind die
 Kästchen groß, ein Tipp auf den Text hakt ebenfalls ab. Listen zeigen das
 erkannte Datum statt des Zeitworts („morgen“ veraltet nicht). In der Notiz stehen Erledigte eingeklappt
-unter „Erledigt (n)“ unter ihrer Liste. In archivierten Projekten und mit
+unter „Erledigt (n)“ unter ihrer Liste; darüber hängt „+ Eintrag“ neue Punkte
+direkt an genau diese Liste an — mehrere hintereinander wie auf einem Einkaufszettel. In archivierten Projekten und mit
 reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
 erkennt die App selbst.
 

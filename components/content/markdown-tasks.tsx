@@ -20,6 +20,9 @@ type Hast = { type: string; tagName?: string; value?: string; position?: { start
 /** Zeile (1-basiert) und Häkchen → eigene Checkbox (z. B. zum Abhaken). */
 export type TaskBoxRenderer = (line: number, checked: boolean) => ReactNode;
 
+/** Erste Zeile (1-basiert) einer Aufgabenliste → Feld „+ Eintrag“ darunter. */
+export type TaskListAddRenderer = (listLine: number) => ReactNode;
+
 const isBox = (c: Hast) => c.type === "element" && c.tagName === "input" && c.properties?.type === "checkbox";
 
 /** Checkbox eines Listeneintrags, falls er eine Aufgabe ist. */
@@ -51,6 +54,34 @@ export function rehypeTaskLines() {
 /** Attribut am <details> des Archivs; Wert = Quellzeile der Liste (stabil beim Abhaken). */
 export const TASK_ARCHIVE_ATTR = "data-task-archive";
 
+/** Attribut des Platzhalters für „+ Eintrag“; Wert = Quellzeile der Liste. */
+export const TASK_LIST_ADD_ATTR = "data-task-list-add";
+
+const isList = (n: Hast) => n.type === "element" && (n.tagName === "ul" || n.tagName === "ol");
+const hasDirectTask = (list: Hast) => (list.children ?? []).some((c) => c.type === "element" && c.tagName === "li" && taskBoxOf(c) !== undefined);
+
+/**
+ * Merkt an jeder Aufgabenliste (mindestens ein direkter Eintrag mit
+ * Checkbox), die nicht selbst in einer Aufgabenliste steckt, ihre Quellzeile
+ * vor: Darunter kommt das Feld „+ Eintrag“, das an die oberste Ebene dieser
+ * Liste anhängt. Unterlisten bekommen kein eigenes Feld; Listen ohne
+ * Checkbox auch nicht. Den Platzhalter setzt rehypeTaskArchive (zwischen
+ * offene Einträge und Archiv). Läuft nach rehype-sanitize, setzt nur Zahlen.
+ */
+export function rehypeTaskListAdd() {
+  const visit = (node: Hast, inTaskList: boolean) => {
+    for (const child of node.children ?? []) {
+      let inside = inTaskList;
+      if (isList(child) && child.position && hasDirectTask(child)) {
+        if (!inTaskList) child.properties = { ...child.properties, dataTaskListAdd: child.position.start.line };
+        inside = true;
+      }
+      visit(child, inside);
+    }
+  };
+  return (tree: Hast) => visit(tree, false);
+}
+
 /**
  * Archiv erledigter Aufgaben (nur Anzeige, der Text bleibt unverändert): In
  * jeder ungeordneten Liste wandern die direkten Einträge mit abgehakter
@@ -69,9 +100,21 @@ export function rehypeTaskArchive() {
     children.forEach(visit);
     for (let i = 0; i < children.length; i++) {
       const list = children[i];
-      if (list.type !== "element" || list.tagName !== "ul" || !list.children) continue;
-      const done = list.children.filter((c) => c.type === "element" && c.tagName === "li" && taskBoxOf(c)?.properties?.checked === true);
-      if (done.length === 0) continue;
+      if (!isList(list) || !list.children) continue;
+      // Platzhalter „+ Eintrag“ (rehypeTaskListAdd): unter die offenen Einträge, vor das Archiv.
+      const addLine = list.properties?.dataTaskListAdd;
+      let add: Hast | null = null;
+      if (addLine !== undefined) {
+        const { dataTaskListAdd: _drop, ...rest } = list.properties ?? {};
+        list.properties = rest;
+        add = { type: "element", tagName: "div", properties: { dataTaskListAdd: addLine }, children: [] };
+      }
+      const done =
+        list.tagName === "ul" ? list.children.filter((c) => c.type === "element" && c.tagName === "li" && taskBoxOf(c)?.properties?.checked === true) : [];
+      if (done.length === 0) {
+        if (add) children.splice(++i, 0, add);
+        continue;
+      }
       list.children = list.children.filter((c) => !done.includes(c));
       const archive: Hast = {
         type: "element",
@@ -84,17 +127,28 @@ export function rehypeTaskArchive() {
       };
       // Ist nichts Offenes mehr übrig, bleibt nur das Archiv (keine leere Liste).
       const open = list.children.some((c) => c.type === "element" && c.tagName === "li");
-      if (open) children.splice(++i, 0, archive);
-      else children.splice(i, 1, archive);
+      const after = add ? [add, archive] : [archive];
+      if (open) {
+        children.splice(i + 1, 0, ...after);
+        i += after.length;
+      } else {
+        children.splice(i, 1, ...after);
+        i += after.length - 1;
+      }
     }
   };
   return (tree: Hast) => visit(tree);
 }
 
-export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undefined): Components {
+export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undefined, taskListAdd?: TaskListAddRenderer): Components {
   if (!taskBox) return base;
   return {
     ...base,
+    div: ({ node: _n, ...p }) => {
+      const line = Number((p as Record<string, unknown>)[TASK_LIST_ADD_ATTR]);
+      if (taskListAdd && Number.isInteger(line) && line > 0) return <>{taskListAdd(line)}</>;
+      return createElement((base.div ?? "div") as ElementType, p);
+    },
     // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
     // sonst die Hervorhebung des Sprungziels überschriebe.
     li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${className ?? ""}`.trim()} />,

@@ -17,7 +17,7 @@ const WIDE = "(min-width: 640px)";
  * samt Meldung. Am Handy ist die Trefferfläche 44 × 44 px (das Kästchen
  * selbst bleibt 20 px; negative Ränder halten die Zeilenhöhe). `undo`: in
  * Listen, in denen die Zeile nach dem Abhaken verschwindet, erscheint
- * „Erledigt · Rückgängig“ (task-undo.tsx).
+ * „Erledigt · Rückgängig“ (task-undo.ts, allgemeine Meldung).
  */
 export function TaskCheckbox({
   taskId,
@@ -76,7 +76,7 @@ export function TaskCheckbox({
                 setError(res.error ?? "Fehler.");
                 setOptimistic(null);
               } else if (next && undo !== undefined) {
-                announceTaskDone(taskId, undo);
+                announceTaskDone(taskId, undo, () => router.refresh());
               }
               router.refresh();
             });

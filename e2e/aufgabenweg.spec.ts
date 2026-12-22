@@ -61,8 +61,10 @@ test("Desktop: Schnelleingabe als Aufgabe, „+ Aufgabe“ mit Ort, Rückgängig
   // Abhaken → Meldung → Rückgängig.
   await task(page, `Fahrrad aufpumpen ${id}`).getByTestId("task-checkbox").check();
   await expect(task(page, `Fahrrad aufpumpen ${id}`)).toHaveCount(0);
-  await expect(page.getByTestId("task-undo")).toContainText(`Fahrrad aufpumpen ${id}`);
-  await page.getByTestId("task-undo-button").click();
+  await expect(page.getByTestId("toast")).toContainText(`Erledigt · Fahrrad aufpumpen ${id}`);
+  // Eine Meldungsstelle für die ganze App (allgemeiner Baustein, eine Live-Region).
+  await expect(page.getByTestId("toast-region")).toHaveCount(1);
+  await page.getByTestId("toast").getByTestId("toast-action").click();
   await expect(task(page, `Fahrrad aufpumpen ${id}`)).toHaveCount(1);
   expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Fahrrad aufpumpen ${id}`);
 
@@ -96,8 +98,8 @@ test.describe("Handy", () => {
     const row = task(page, `Müll rausstellen ${id}`);
     await row.getByTestId("task-text").tap();
     await expect(row).toHaveCount(0);
-    await expect(page.getByTestId("task-undo")).toBeVisible();
-    await page.getByTestId("task-undo-button").tap();
+    await expect(page.getByTestId("toast")).toBeVisible();
+    await page.getByTestId("toast").getByTestId("toast-action").tap();
     await expect(row).toHaveCount(1);
     expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Müll rausstellen ${id}`);
   });

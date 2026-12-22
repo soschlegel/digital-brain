@@ -17,6 +17,11 @@ export function showToast(input: ToastInput): number {
   return store.show(input);
 }
 
+/** Genau diese Meldung schließen (z. B. wenn ihr Anlass erledigt ist); eine neuere bleibt. */
+export function dismissToast(id: number): void {
+  store.dismiss(id);
+}
+
 const noToast = () => null;
 
 export function ToastHost() {

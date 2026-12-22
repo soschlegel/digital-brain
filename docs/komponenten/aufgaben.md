@@ -100,14 +100,43 @@ negative Ränder halten die Zeilenhöhe) — in Listen und in der gelesenen
 Notiz. In Listen ist der Zeilentext die Beschriftung der Checkbox
 (`TaskTextToggle`): Am Handy hakt ein Tipp darauf ab (der Text ist dort kein
 Link), breit bleibt er markierbar (Klick wird verworfen). **Rückgängig**
-(`components/tasks/task-undo.tsx`): Nach erfolgreichem Abhaken in einer
+(`components/tasks/task-undo.ts`): Nach erfolgreichem Abhaken in einer
 Liste (`TaskRow`, nicht in der Notiz) erscheint unten „Erledigt · <Text> ·
-Rückgängig“ für 6 Sekunden (pausiert bei Zeiger oder Fokus darauf, × schließt).
-Die Meldung steht einmal im App-Layout (die Zeile ist nach dem Neuladen
-weg), in einem stets vorhandenen `role="status"`/`aria-live="polite"`.
-Rückgängig ruft dieselbe Server Action mit „offen“ — Rechte wie beim
-Abhaken; scheitert es (z. B. Zeile inzwischen geändert), steht der Fehler
-in der Meldung.
+Rückgängig“ (Text ab 60 Zeichen gekürzt) über den allgemeinen
+Meldungs-Baustein (`showToast`, [oberflaeche.md](oberflaeche.md#meldungen)):
+6 Sekunden, angehalten bei Zeiger oder Fokus darauf, × schließt; ein Host im
+App-Layout (die Zeile ist nach dem Neuladen weg), eine stets vorhandene
+Live-Region. Wird die Aufgabe über die Checkbox wieder geöffnet, schließt
+`dismissTaskDone` genau diese Meldung. Rückgängig ruft dieselbe Server
+Action mit „offen“ — Rechte wie beim Abhaken; scheitert es (z. B. Zeile
+inzwischen geändert), steht der Fehler in einer neuen Meldung (9 s).
+
+**„+ Eintrag“ in der gelesenen Notiz** (`addTaskToList`,
+`lib/tasks/list-append.ts`, Client `components/tasks/task-list-add.tsx`):
+Unter jeder Aufgabenliste (mindestens ein direkter Eintrag mit Checkbox;
+`ul` und `ol`), die nicht selbst in einer Aufgabenliste steckt, steht ein
+Feld „+ Eintrag“ — unter den offenen Einträgen, vor dem Archiv „Erledigt
+(n)“ (`rehypeTaskListAdd` merkt die Quellzeile der Liste vor,
+`rehypeTaskArchive` setzt den Platzhalter; Markdown-Prop `taskListAdd`).
+Nur mit `canEdit` (also nicht im archivierten Projekt, nicht für VIEWER),
+nicht in Editor-Vorschau, Versionen, Teilen-Seite. Enter oder „Hinzufügen“
+hängt `- [ ] Text` ans Ende der **obersten Ebene genau dieser Liste** (nach
+dem letzten Eintrag samt Unterpunkten und Fortsetzungszeilen), mit
+Zitat-Präfix, Einrückung und Listenzeichen der Liste (nummeriert: nächste
+Nummer; lockere Liste mit Leerzeile); LF/CRLF bleiben. Die Liste ist über
+ihre erste Zeile (1-basiert) und deren Wortlaut (`listAnchor`, Häkchen
+zählen nicht) bestimmt; der Server prüft beides gegen den aktuellen Text,
+sucht bei verschobener Zeile den Wortlaut (nur eindeutig, nie im
+Codeblock) und meldet sonst `ConflictError` — nichts wird geschrieben, der
+Text bleibt im Feld (kein Neuladen, sonst verschwände das Feld mit einer
+gelöschten Liste). Eingabe mit zod (eine Zeile, keine Steuerzeichen,
+höchstens 500 Zeichen nach `cleanNewTaskText`; Text steht nie am
+Zeilenanfang, Markdown-Zeichen darin bleiben Text der Aufgabe). Rechte über
+`requireContentRole` (EDITOR, Archiv). Gespeichert wie das Abhaken
+(`saveNote` mit `baseVersion`, `autosave: true`, ein zweiter Versuch bei
+gleichzeitiger Speicherung). Das Feld wird sofort geleert und bleibt
+fokussiert (am Handy bleibt die Tastatur offen); mehrere Einträge laufen
+nacheinander (Warteschlange).
 
 **Anlegen** (`createTask`): Zeile `- [ ] Text` am Ende der gewählten Notiz
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
@@ -177,10 +206,16 @@ mit Schreibrecht).
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
 Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
 Gruppen), `tests/tasks/markdown-tasks.test.ts` (Checkboxen, Archiv:
-gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`),
+gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`;
+Feld „+ Eintrag“: Platz vor dem Archiv, nur oberste Aufgabenliste, nicht
+ohne Kästchen oder Renderer),
 `tests/db/tasks.db.test.ts`
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
-VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand),
+VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand,
+„+ Eintrag“: Liste, Version, Eingaben, Konflikt, Rechte),
+`tests/tasks/list-append.test.ts` („+ Eintrag“ als Textoperation: CRLF/LF,
+Dateiende, zwei Listen, verschachtelt, nur Erledigte, Zitat, Nummern,
+locker, Markdown-Zeichen, Konflikte), `e2e/listeneintrag.spec.ts`,
 `tests/db/mcp-kalender.db.test.ts` (MCP), `e2e/aufgaben.spec.ts`;
 Alltagsweg: `tests/tasks/display.test.ts` (Zeitwort ausblenden),
 `tests/db/tasks.db.test.ts` (Schnelleingabe „Aufgabe“: Ort, Datum, Rechte,

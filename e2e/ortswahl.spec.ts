@@ -167,6 +167,13 @@ test.describe("Handy", () => {
     await expect(panel).toBeVisible();
     const box = await panel.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(350);
+    // Mit dem Finger: Fokus auf der Liste, nicht im Suchfeld (keine Tastatur über „Zuletzt benutzt“).
+    await expect(page.getByTestId("share-target-tree")).toBeFocused();
+    await expect(page.getByTestId("share-target-search")).not.toBeFocused();
+    await expect(page.getByTestId("share-target-tree")).toHaveAttribute("aria-activedescendant", /.+/);
+    // Tipp ins Suchfeld: erst dann sucht man (und die Tastatur käme).
+    await page.getByTestId("share-target-search").tap();
+    await expect(page.getByTestId("share-target-search")).toBeFocused();
     // Ebene 1: Projekte; antippen → Ebene 2 mit „Alle Projekte“ zurück.
     await panel.locator(`[data-testid="picker-project"][data-name="${name}"]`).tap();
     await expect(panel.getByTestId("picker-back")).toBeVisible();

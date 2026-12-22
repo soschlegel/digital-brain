@@ -177,7 +177,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 Mit der Tastatur: Pfeil hoch und runter wandert durch die Liste, Pfeil rechts und links klappt ein Projekt auf und zu, Enter wählt, Escape schließt ohne Änderung.
 
-Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Suchfeld: erst die Projekte, nach einem Tipp auf ein Projekt seine Orte, mit **Alle Projekte** geht es zurück.
+Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Suchfeld: erst die Projekte, nach einem Tipp auf ein Projekt seine Orte, mit **Alle Projekte** geht es zurück. Die Tastatur springt dabei nicht von selbst auf, damit du **Zuletzt benutzt** gleich siehst. Zum Suchen tipp oben ins Suchfeld.
 
 ![Die Ortswahl beim Verschieben: Suchfeld mit „gar“, darunter die passenden Orte](../../public/hilfe-bilder/ortswahl.png)
 

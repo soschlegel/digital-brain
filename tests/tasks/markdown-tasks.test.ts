@@ -120,3 +120,44 @@ describe("Markdown: Archiv erledigter Aufgaben", () => {
     expect(html.indexOf("a</li>")).toBeLessThan(html.indexOf("b</li>"));
   });
 });
+
+/** Wie `render`, dazu das Feld „+ Eintrag“ als `<add N>` (N = erste Zeile der Liste). */
+function renderWithAdd(text: string): string {
+  const props = {
+    taskBox: (line: number, checked: boolean) => `${checked ? "[x]" : "[ ]"}${line}`,
+    taskListAdd: (line: number) => `<add ${line}>`,
+  } as MarkdownProps;
+  props.children = text;
+  return renderToStaticMarkup(createElement(Markdown, props))
+    .replace(/ (class|data-testid)="[^"]*"/g, "")
+    .replace(/\n/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/^<div>|<\/div>$/g, "");
+}
+
+describe("Markdown: „+ Eintrag“ unter Aufgabenlisten", () => {
+  it("unter den offenen Einträgen, vor dem Archiv; je Aufgabenliste ein Feld", () => {
+    expect(renderWithAdd("- [ ] eins\n- [x] zwei\n\nText\n\n- [ ] drei\n")).toBe(
+      '<ul><li id="aufgabe-z1">[ ]1 eins</li></ul><add 1>' +
+        archive(1, 1, '<li id="aufgabe-z2">[x]2 zwei</li>') +
+        '<p>Text</p><ul><li id="aufgabe-z6">[ ]6 drei</li></ul><add 6>',
+    );
+  });
+
+  it("ganz erledigte Liste: Feld vor dem Archiv", () => {
+    expect(renderWithAdd("- [x] eins\n- [x] zwei\n")).toBe(
+      "<add 1>" + archive(1, 2, '<li id="aufgabe-z1">[x]1 eins</li><li id="aufgabe-z2">[x]2 zwei</li>'),
+    );
+  });
+
+  it("verschachtelt: nur die oberste Aufgabenliste; Unterliste in einer normalen Liste bekommt eins", () => {
+    expect(renderWithAdd("- [ ] a\n  - [ ] b\n")).toBe('<ul><li id="aufgabe-z1">[ ]1 a<ul><li id="aufgabe-z2">[ ]2 b</li></ul></li></ul><add 1>');
+    expect(renderWithAdd("- Einkauf\n  - [ ] Milch\n")).toBe('<ul><li>Einkauf<ul><li id="aufgabe-z2">[ ]2 Milch</li></ul><add 2></li></ul>');
+  });
+
+  it("keine Aufgabenliste, kein Feld; ohne Renderer (kein Schreibrecht) auch nicht", () => {
+    expect(renderWithAdd("- eins\n- zwei\n\n1. drei\n")).not.toContain("<add");
+    expect(render("- [ ] eins\n")).not.toContain("<add");
+  });
+});

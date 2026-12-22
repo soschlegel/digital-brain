@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
-import { createTask, setTaskDone } from "@/lib/tasks/service";
+import { addTaskToList, createTask, setTaskDone } from "@/lib/tasks/service";
 
 /**
  * Server Actions der Aufgaben: lesen nur das Formular und rufen die Dienste
@@ -18,6 +18,19 @@ export async function toggleTaskAction(taskId: string, done: boolean): Promise<A
   const res = await runAction(async () => {
     const r = await setTaskDone(await requireActor(), taskId, done);
     return { message: r.changed ? (done ? "Erledigt." : "Wieder offen.") : "Unverändert." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/**
+ * „+ Eintrag“ unter einer Aufgabenliste der gelesenen Notiz. Eingaben prüft
+ * der Dienst mit zod, Rechte (EDITOR, nicht archiviert) über lib/access.
+ */
+export async function addTaskToListAction(noteId: string, listLine: number, anchor: string, text: string): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await addTaskToList(await requireActor(), { noteId, listLine, anchor, text });
+    return { message: "Eintrag hinzugefügt." };
   });
   if (res.ok) revalidatePath("/", "layout");
   return res;
