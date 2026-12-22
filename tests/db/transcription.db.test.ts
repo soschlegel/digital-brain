@@ -71,7 +71,7 @@ function tone(seconds: number): Buffer {
 }
 
 let fake: Awaited<ReturnType<typeof startLlmFake>>;
-const ENV_KEYS = ["FFMPEG_BIN", "FFPROBE_BIN", "WHISPER_CPP_BIN", "TRANSCRIBE_TEST_WHISPER_DELAY_MS", "TRANSCRIBE_TEST_WHISPER_FAIL", "TRANSCRIPTION_MODEL_TEST_ORIGIN", "TRANSCRIPTION_MODEL_TEST_SHA256", "TRANSCRIPTION_MODEL_TEST_BYTES", "TRANSCRIPTION_MIN_TIMEOUT_SECONDS", "TRANSCRIPTION_TIMEOUT_FACTOR"] as const;
+const ENV_KEYS = ["FFMPEG_BIN", "FFPROBE_BIN", "WHISPER_CPP_BIN", "TRANSCRIBE_TEST_WHISPER_DELAY_MS", "TRANSCRIBE_TEST_WHISPER_FAIL", "TRANSCRIPTION_MODEL_TEST_ORIGIN", "TRANSCRIPTION_MODEL_TEST_SHA256", "TRANSCRIPTION_MODEL_TEST_BYTES", "TRANSCRIPTION_MIN_TIMEOUT_SECONDS", "TRANSCRIPTION_TIMEOUT_FACTOR", "TRANSCRIPTION_QUEUE_MAX"] as const;
 const saved: Record<string, string | undefined> = {};
 
 function endpointInput(mode: string, extra: Partial<EndpointInput> = {}): EndpointInput {
@@ -128,6 +128,10 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     delete process.env.TRANSCRIPTION_MIN_TIMEOUT_SECONDS;
     delete process.env.TRANSCRIPTION_TIMEOUT_FACTOR;
     process.env.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "100";
+    // Die Warteschlange zählt alle offenen Transkripte der Test-Datenbank, auch
+    // Reste anderer Testdateien und früherer Läufe. Ohne hohe Grenze heißt es
+    // nach genügend Läufen „Warteschlange voll“.
+    process.env.TRANSCRIPTION_QUEUE_MAX = "100000";
   });
 
   async function setup() {

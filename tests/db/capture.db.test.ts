@@ -115,11 +115,16 @@ describe.skipIf(!hasTestDb)("Schnelleingang mit Datenbank", () => {
       else process.env[k] = saved[k];
     }
     process.env.DATA_DIR = prevDataDir;
+    delete process.env.TRANSCRIPTION_QUEUE_MAX;
     await prisma.instanceSetting.deleteMany({ where: { key: { startsWith: "transcription." } } });
   });
   beforeEach(() => {
     resetRateLimits();
     delete process.env.TRANSCRIBE_TEST_WHISPER_FAIL;
+    // Die Warteschlange zählt alle offenen Transkripte der Test-Datenbank, auch
+    // Reste anderer Testdateien und früherer Läufe. Ohne hohe Grenze scheitern
+    // die Sprachnotiz-Tests mit „Warteschlange voll“, obwohl hier nichts wartet.
+    process.env.TRANSCRIPTION_QUEUE_MAX = "100000";
   });
 
   describe("Eingang-Einstellung", () => {
