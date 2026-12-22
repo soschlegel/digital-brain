@@ -127,7 +127,9 @@ Profil ganz (`projekt-einstellungen`) und Export und Sicherung
 (`projekt-sicherung`), die Notizen-Ansicht in drei Spalten
 (`notizen-spalten`, dazu `notizen-spalten-dunkel` im dunklen Design für die
 Komponenten-Doku) und am Handy deren drei Ebenen (`mobil-notizen-baum`,
-`-liste`, `-notiz`). Dazu (Paket C) Projektsymbole für sechs Projekte,
+`-liste`, `-notiz`), das Feld „+ Eintrag“ unter der Aufgabenliste
+(`mobil-eintrag`, getippt, nicht hinzugefügt) und „Neu“ mit dem Umschalter
+auf „Aufgabe“ (`mobil-neu-aufgabe`). Dazu (Paket C) Projektsymbole für sechs Projekte,
 die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
 (`seitenleiste-symbole`), der Schnellwechsler mit „garten“
 (`schnellwechsler`), Einstellungen → Navigation hell und dunkel

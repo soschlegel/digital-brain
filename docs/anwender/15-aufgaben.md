@@ -94,11 +94,15 @@ Es gibt vier Wege. Fälligkeit und @Name in der Zeile wirken überall gleich.
 
 Unter jeder Aufgabenliste einer Notiz steht ein Feld **+ Eintrag** (über **Erledigt**, falls es das gibt). Tipp hinein, schreib den Eintrag und drück die Eingabetaste oder **Hinzufügen**. Die App hängt `- [ ] …` ans Ende genau dieser Liste an, mit demselben Listenzeichen. Das Feld bleibt offen, also kannst du wie auf einem Einkaufszettel gleich den nächsten Eintrag tippen. Bei Listen mit Unterpunkten kommt der neue Eintrag auf die oberste Ebene, unter den letzten Punkt samt seinen Unterpunkten.
 
+![Am Handy unter der Aufgabenliste einer Notiz: das Feld „+ Eintrag“ mit getipptem Text und dem Knopf „Hinzufügen“, darunter „Erledigt (2)“](../../public/hilfe-bilder/mobil-eintrag.png)
+
 Das Feld gibt es nur, wo du die Notiz bearbeiten darfst, und nur unter Listen mit Kästchen, nicht unter gewöhnlichen Aufzählungen. In archivierten Projekten, in alten Versionen und auf öffentlich geteilten Seiten fehlt es. Hat jemand die Liste inzwischen geändert, sodass die App sie nicht mehr eindeutig findet, trägt sie nichts ein und sagt dir das. Dein Text bleibt dann im Feld; lade die Seite neu und füge ihn noch einmal hinzu.
 
 ### Mit Neu
 
 Tipp am Handy unten auf **Neu** (am Computer steht die Schnellnotiz auf der Übersicht). Oben stellst du von **Notiz** auf **Aufgabe** um. Schreib die Aufgabe in die eine Zeile, zum Beispiel „Schornsteinfeger anrufen morgen“, wähl bei **Ablegen in** den Ort und drück auf **Aufgabe anlegen** (oder die Eingabetaste). Die Aufgabe landet in der Notiz „Aufgaben“ dieses Ortes; gibt es sie noch nicht, legt die App sie an. Die App merkt sich, ob du zuletzt eine Notiz oder eine Aufgabe angelegt hast, und auch den Ort.
+
+![Die Schnelleingabe am Handy nach „Neu“, umgestellt auf „Aufgabe“, mit einer Zeile Text, dem Ort und dem Knopf „Aufgabe anlegen“](../../public/hilfe-bilder/mobil-neu-aufgabe.png)
 
 ### Auf der Seite Aufgaben
 

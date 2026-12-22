@@ -58,7 +58,7 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   await expect(s.getByRole("status")).toContainText("Gespeichert");
 
   await page.goto(`${project}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: "vereinssitzung.wav", mimeType: "audio/wav", buffer: tone(12) });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "vereinssitzung.wav", mimeType: "audio/wav", buffer: tone(12) });
   await page.getByTestId("file-row-vereinssitzung.wav").getByRole("link", { name: "vereinssitzung.wav" }).click();
   await page.getByTestId("transcript").getByRole("button", { name: "Transkribieren" }).click();
   await expect(page.getByTestId("transcript")).toHaveAttribute("data-state", "DONE", { timeout: 90_000 });
