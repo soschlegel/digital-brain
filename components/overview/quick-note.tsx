@@ -284,7 +284,9 @@ export function QuickNote({
       {inboxMode && !choosing ? (
         <input type="hidden" name="target" value={target} />
       ) : (
-        <div className={`grid gap-3 ${kind === "notiz" && !inboxMode ? "sm:grid-cols-2" : ""} ${hideWhenFolded}`}>
+        // grid-cols-1 (minmax(0,1fr)): Ohne feste Spalte richtet sich die Breite nach dem
+        // längsten Inhalt — ein langer Projektname in der Ortswahl machte am Handy die ganze Seite breiter.
+        <div className={`grid grid-cols-1 gap-3 ${kind === "notiz" && !inboxMode ? "sm:grid-cols-2" : ""} ${hideWhenFolded}`}>
           {!inboxMode && (
             <div className={kind === "aufgabe" ? "hidden" : ""}>
               <label htmlFor="quick-note-title" className="label">
