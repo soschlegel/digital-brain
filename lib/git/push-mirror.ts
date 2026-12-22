@@ -300,9 +300,9 @@ function failureOf(err: unknown, prep: PreparedRemote | null): PushFailure {
 export async function requestPushMirror(repoId: string, opts: { manual?: boolean; delayMs?: number } = {}): Promise<boolean> {
   const t = await prisma.repoPushTarget.findUnique({
     where: { repoId },
-    select: { enabled: true, repo: { select: { kind: true, project: { select: { archivedAt: true } } } } },
+    select: { enabled: true, repo: { select: { kind: true, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } } },
   });
-  if (!t || !t.enabled || t.repo.kind !== "HOSTED" || t.repo.project.archivedAt) return false;
+  if (!t || !t.enabled || t.repo.kind !== "HOSTED" || t.repo.project.archivedAt || t.repo.topic?.archivedAt) return false;
   const runAt = new Date(Date.now() + (opts.delayMs ?? pushMirrorDelayMs()));
   const payload = opts.manual ? { repoId, manual: true } : { repoId };
   const r = await enqueue("git.push-mirror", payload, { dedupeKey: pushMirrorDedupeKey(repoId), runAt, maxAttempts: 1 });
@@ -367,7 +367,7 @@ type LoadedTarget = {
 };
 
 async function loadTarget(repoId: string): Promise<LoadedTarget | null> {
-  const repo = await prisma.repo.findUnique({ where: { id: repoId }, include: { pushTarget: true, project: { select: { archivedAt: true } } } });
+  const repo = await prisma.repo.findUnique({ where: { id: repoId }, include: { pushTarget: true, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!repo?.pushTarget) return null;
   return {
     target: repo.pushTarget,
@@ -378,7 +378,8 @@ async function loadTarget(repoId: string): Promise<LoadedTarget | null> {
       topicId: repo.topicId,
       kind: repo.kind,
       defaultBranch: repo.defaultBranch,
-      archived: repo.project.archivedAt !== null,
+      // Projekt oder Topic archiviert (Regel 7/7a): Übertragen ruht.
+      archived: repo.project.archivedAt !== null || (repo.topic?.archivedAt ?? null) !== null,
     },
   };
 }

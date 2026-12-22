@@ -4,6 +4,7 @@
  * einem `ToolGroup` anlegen und hier EINE Zeile ergänzen.
  */
 import { abapTools } from "./abap";
+import { archiveTools } from "./archive";
 import { calendarTools } from "./calendar";
 import { diagramTools } from "./diagrams";
 import { fileTools } from "./files";
@@ -40,6 +41,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   repoTools,
   abapTools,
   moveTools,
+  archiveTools,
   githubBackupTools,
   transferTools,
 ];

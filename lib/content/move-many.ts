@@ -120,7 +120,15 @@ function samePlace(a: Place, b: Place): boolean {
 
 /** Fehler eines Eintrags → fester Code und verständlicher Grund. */
 export function rejectionOf(err: unknown): { code: MoveManyRejectCode; reason: string } {
-  if (err instanceof ArchivedProjectError) return { code: "ARCHIVED", reason: "Liegt in einem archivierten Projekt — dort lässt sich nichts verschieben." };
+  if (err instanceof ArchivedProjectError) {
+    const reason =
+      err.scope === "entry"
+        ? "Ist archiviert — zum Verschieben erst wiederherstellen."
+        : err.scope === "topic"
+          ? "Liegt in einem archivierten Topic (bzw. das Ziel ist archiviert) — dort lässt sich nichts verschieben."
+          : "Liegt in einem archivierten Projekt — dort lässt sich nichts verschieben.";
+    return { code: "ARCHIVED", reason };
+  }
   if (err instanceof AccessDeniedError) return { code: "FORBIDDEN", reason: "Am bisherigen Ort darfst du nur lesen — verschieben darf nur, wer dort bearbeiten darf." };
   if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: "Nicht gefunden — gelöscht oder für dich nicht sichtbar." };
   if (err instanceof ConflictError) return { code: "CONFLICT", reason: err.message };

@@ -270,7 +270,8 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`,
   `mcp.connectorUrl`).
 - **Project** (`slug`, `name`, `description`, `ownerId`, `isPrivate`),
-  **Topic** (`projectId`, `slug`, `name`, `description`).
+  **Topic** (`projectId`, `slug`, `name`, `description`, `archivedAt`/`archivedById`:
+  einzeln archiviert, Regel 7a).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
   `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`,
@@ -283,6 +284,7 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   `expiresAt` (10 min), `usedAt`): einmalige Upload-Adresse für
   Binärdateien per MCP ([komponenten/mcp.md](komponenten/mcp.md#binärdateien)).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
+  - Notizen und Links tragen `archivedAt`/`archivedById` (einzeln archiviert, Regel 7b; Migration `20270107100000_teilarchiv`).
   - **Note** (Markdown; `checklist`: Kästchen als Checkliste statt Aufgaben,
     [komponenten/aufgaben.md](komponenten/aufgaben.md#checklisten)) +
     **NoteVersion** (`autosave`: automatische Stände
@@ -404,7 +406,10 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    über Web, er wird Eigentümer). Topics anlegen/löschen ist
    Projektverwaltung; Topic bearbeiten und Topic-Mitglieder verwalten
    braucht die wirksame Topic-Rolle `MANAGER`. Unsichtbares antwortet 404.
-7. Archivierte Projekte (höchstens `VIEWER`) und 8. öffentliche
+7. Archivierte Projekte (höchstens `VIEWER`), 7a. archivierte Topics
+   (dasselbe für alle Inhalte des Topics), 7b. einzeln archivierte Notizen
+   und Links (nur dieser Eintrag schreibgeschützt; übergeordnetes Archiv hat
+   Vorrang) und 8. öffentliche
    Teilen-Links (anlegen ab `EDITOR`, privat nur Eigentümer, nur Web): siehe
    [komponenten/rechte.md](komponenten/rechte.md).
 

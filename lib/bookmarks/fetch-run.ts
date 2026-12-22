@@ -190,11 +190,11 @@ export async function runBookmarkFetch(
   attempt: { attempts: number; maxAttempts: number },
   opts: RunFetchOptions = {},
 ): Promise<FetchRunOutcome> {
-  const b = await prisma.bookmark.findUnique({ where: { id: bookmarkId }, select: { id: true, url: true, project: { select: { archivedAt: true } } } });
+  const b = await prisma.bookmark.findUnique({ where: { id: bookmarkId }, select: { id: true, url: true, archivedAt: true, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!b) return "gone";
-  // Archiviertes Projekt (Hintergrundarbeit ruht) oder ausgeschaltet, während der Job wartete:
-  // nichts abrufen, Zustand zurücksetzen.
-  if (b.project.archivedAt || !(await isBookmarkFetchEnabled())) {
+  // Archiviertes Projekt, Topic oder archivierter Link (Hintergrundarbeit ruht) oder ausgeschaltet,
+  // während der Job wartete: nichts abrufen, Zustand zurücksetzen.
+  if (b.project.archivedAt || b.topic?.archivedAt || b.archivedAt || !(await isBookmarkFetchEnabled())) {
     await prisma.$executeRaw`UPDATE "Bookmark" SET "fetchState" = (CASE WHEN "contentText" IS NULL THEN 'NEVER' ELSE 'FETCHED' END)::"BookmarkFetchState", "fetchError" = NULL WHERE "id" = ${bookmarkId} AND "fetchState" = 'PENDING'`;
     return "skipped";
   }

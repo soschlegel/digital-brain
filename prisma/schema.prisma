@@ -99,6 +99,9 @@ model User {
   placeVisits           PlaceVisit[]
   preferences           UserPreference?
   archivedProjects      Project[]             @relation("ProjectArchivedBy")
+  archivedTopics        Topic[]               @relation("TopicArchivedBy")
+  archivedNotes         Note[]                @relation("NoteArchivedBy")
+  archivedBookmarks     Bookmark[]            @relation("BookmarkArchivedBy")
   // Posteingang (lib/mail)
   mailAccounts          MailAccount[]
   mailImports           MailImport[]
@@ -247,6 +250,11 @@ model Topic {
   slug        String
   name        String
   description String   @default("")
+  /// Archiviert: Inhalte des Topics für alle schreibgeschützt wie in einem
+  /// archivierten Projekt (lib/access, Regel 7). null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?    @relation("TopicArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -368,6 +376,12 @@ model Note {
   inboxReviewedAt   DateTime?
   /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
   inboxReviewedById String?
+  /// Einzeln archiviert (lib/content/archive.ts): nur lesbar, fehlt in Listen,
+  /// Aufgaben und Erinnerungen, in der Suche hinten. Eigenschaft der Notiz,
+  /// keine Inhaltsversion. null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?    @relation("NoteArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdById String?
   createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById String?
@@ -768,6 +782,10 @@ model Bookmark {
   inboxReviewedAt   DateTime?
   /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
   inboxReviewedById String?
+  /// Einzeln archiviert wie eine Notiz (lib/content/archive.ts). null = aktiv.
+  archivedAt         DateTime?
+  archivedById       String?
+  archivedBy         User?               @relation("BookmarkArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdById        String?
   createdBy          User?               @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById        String?

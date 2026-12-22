@@ -139,6 +139,7 @@ describe("Regel 8 (lib/access)", () => {
     ownerId: "owner",
     isPrivate: false,
     archived: false,
+    archivedTopicIds: [],
     projectRole: who === "ed" ? "EDITOR" : who === "vi" ? "VIEWER" : who === "mgr" ? "MANAGER" : null,
     topicRoles: new Map(),
     topicIds: ["t"],

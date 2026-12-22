@@ -15,7 +15,7 @@ import { NotFoundError } from "@/lib/errors";
 import { DEFER_REASON_UNAVAILABLE } from "@/lib/llm/availability";
 import { visionAvailableFor } from "@/lib/llm/vision";
 import { prisma } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { isScopeArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
 
 import { formatIban, type FoundAmount, type FoundDate } from "./analyze";
@@ -76,7 +76,7 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
   if (!stored && !ocrJob && !visionJob) return null;
 
   const today = zonedDate(opts.now ?? new Date());
-  const archived = await isProjectArchived(scope.projectId);
+  const archived = await isScopeArchived(scope);
   const marks = new Map(
     (
       await prisma.sourceCalendarEntry.findMany({ where: { sourceType, sourceId }, include: { user: { select: { name: true, email: true } } } })

@@ -30,6 +30,16 @@
  *     ansehen (Mitglieder), wiederherstellen und löschen (`archiveAllows`).
  *     Archivieren/wiederherstellen darf, wer das Projekt verwalten darf; in
  *     privaten Projekten nur der Eigentümer (`canArchiveProject`).
+ *  7a. Archiviertes Topic: dasselbe für alle Inhalte des Topics
+ *     (`placeArchived`, `archiveCap(ctx, topicId)`); Topic-Verwaltung nur
+ *     ansehen, wiederherstellen, löschen. Archivieren/wiederherstellen darf,
+ *     wer das Topic verwalten darf, nur über Web und nicht im archivierten
+ *     Projekt (`canArchiveTopic`).
+ *  7b. Einzeln archivierte Notiz bzw. Link: nur dieser Eintrag ist für alle
+ *     schreibgeschützt (`entryArchiveBlocks`). Archivieren/wiederherstellen
+ *     darf, wer am Ort bearbeiten darf (wirksam EDITOR, auch per API-Key mit
+ *     WRITE); nicht in einem archivierten Projekt oder Topic — das
+ *     übergeordnete Archiv hat Vorrang (`canArchiveEntry`).
  *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link): anlegen nur über
  *     Web-Sitzung, Instanz-Schalter an, nicht archiviert, EDITOR am Ort —
  *     privat nur der Eigentümer (`canSharePublicly`). Beim Abruf muss der
@@ -128,13 +138,22 @@ export function keyTopicCap(actor: Actor, projectId: string, topicId: string): M
 }
 
 /**
- * Regel 7: Obergrenze eines archivierten Projekts — höchstens VIEWER, für
+ * Regel 7/7a: Ist der Ort archiviert — das Projekt oder (mit `topicId`) das
+ * Topic? Die eine Frage für jede Archiv-Sperre an einem Ort; ein Topic, das
+ * nicht zum Projekt gehört, zählt hier nicht (das lehnen die Aufrufer ab).
+ */
+export function placeArchived(ctx: Pick<ProjectAccessContext, "archived" | "archivedTopicIds">, topicId?: string | null): boolean {
+  return ctx.archived || (!!topicId && ctx.archivedTopicIds.includes(topicId));
+}
+
+/**
+ * Regel 7: Obergrenze eines archivierten Orts — höchstens VIEWER, für
  * jeden Akteur. Weil alle Schreibwege (Dienste, MCP, Git-Push, Listen der
  * Schreibziele) über die wirksame Rolle entscheiden, folgt die Sperre aus
- * dieser einen Stelle.
+ * dieser einen Stelle. Ohne `topicId` nur das Projekt.
  */
-export function archiveCap(ctx: Pick<ProjectAccessContext, "archived">): MemberRole {
-  return ctx.archived ? "VIEWER" : "MANAGER";
+export function archiveCap(ctx: Pick<ProjectAccessContext, "archived" | "archivedTopicIds">, topicId?: string | null): MemberRole {
+  return placeArchived(ctx, topicId) ? "VIEWER" : "MANAGER";
 }
 
 /** Wirksame Rolle für Inhalte direkt am Projekt (Regeln 1, 3, 5, 7). */
@@ -144,7 +163,7 @@ export function effectiveProjectRole(actor: Actor, ctx: ProjectAccessContext): M
 
 /** Wirksame Rolle an einem Topic (Regeln 1, 2, 5, 7). */
 export function effectiveTopicRole(actor: Actor, ctx: ProjectAccessContext, topicId: string): MemberRole {
-  return minRole(minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId)), archiveCap(ctx));
+  return minRole(minRole(userTopicRole(actor, ctx, topicId), keyTopicCap(actor, ctx.projectId, topicId)), archiveCap(ctx, topicId));
 }
 
 /**
@@ -160,8 +179,8 @@ export type ManageAction = "change" | "view" | "lifecycle";
  * etwas umstellen will, stellt das Projekt erst wieder her; so bleibt der
  * eingefrorene Stand samt Zugriffen nachvollziehbar.
  */
-export function archiveAllows(ctx: Pick<ProjectAccessContext, "archived">, action: ManageAction): boolean {
-  return !ctx.archived || action !== "change";
+export function archiveAllows(ctx: Pick<ProjectAccessContext, "archived" | "archivedTopicIds">, action: ManageAction, topicId?: string | null): boolean {
+  return !placeArchived(ctx, topicId) || action !== "change";
 }
 
 /**
@@ -174,6 +193,41 @@ export function canArchiveProject(actor: Actor, ctx: ProjectAccessContext): bool
   if (actor.kind !== "session") return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
   return userProjectRole(actor, ctx) === "MANAGER";
+}
+
+/**
+ * Regel 7a — Topic archivieren bzw. wiederherstellen: wer das Topic
+ * verwalten darf (`canManageTopic`: MANAGER am Topic, nur Web-Sitzung — wie
+ * die Topic-Einstellungen; per API-Key also nie, Verwaltung bleibt Web).
+ * Nicht im archivierten Projekt: Dort hat das Projekt-Archiv Vorrang, der
+ * eigene Zustand des Topics bleibt eingefroren, bis das Projekt zurück ist.
+ */
+export function canArchiveTopic(actor: Actor, ctx: ProjectAccessContext, topicId: string): boolean {
+  if (ctx.archived) return false;
+  return canManageTopic(actor, ctx, topicId);
+}
+
+/**
+ * Regel 7b — Notiz bzw. Link einzeln archivieren oder wiederherstellen: wer
+ * am Ort bearbeiten darf (wirksam EDITOR, also wie Löschen; per API-Key mit
+ * WRITE-Scope). Nicht, solange Projekt oder Topic archiviert sind — das
+ * übergeordnete Archiv hat Vorrang (dort ist ohnehin alles nur lesbar).
+ */
+export function canArchiveEntry(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
+  if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (placeArchived(ctx, topicId)) return false;
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+}
+
+/**
+ * Regel 7b — sperrt das einzelne Archiv diesen Zugriff? Ja, wenn der Eintrag
+ * archiviert ist und mehr als Lesen verlangt wird (oder `changes`: Lesen
+ * genügt sonst, ändert aber Merker am Eintrag, z. B. Termin eintragen).
+ * Persönliche Merker, die nur der Person gehören (Wiedervorlage), fragen
+ * mit VIEWER ohne `changes` und bleiben erlaubt — wie im archivierten Projekt.
+ */
+export function entryArchiveBlocks(entry: { archived: boolean }, min: MemberRole, opts: { changes?: boolean } = {}): boolean {
+  return entry.archived && (opts.changes === true || roleRank(min) > roleRank("VIEWER"));
 }
 
 /** Wirksame Rolle für einen Inhalt mit optionalem Topic. */
@@ -276,7 +330,7 @@ export function canCommitToRepo(
   ctx: ProjectAccessContext,
   repo: { kind: RepoKindForAccess; topicId: string | null | undefined },
 ): boolean {
-  if (ctx.archived || repo.kind !== "HOSTED") return false;
+  if (placeArchived(ctx, repo.topicId) || repo.kind !== "HOSTED") return false;
   if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
   // Repo-Token: nur Git-HTTP (Regel 9), nie der Schreibweg über die App.
   if (actor.kind === "repoToken") return false;
@@ -389,7 +443,7 @@ export function canExportContent(actor: Actor): boolean {
  */
 export function canConfigureGithubBackup(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): boolean {
   if (actor.kind !== "session") return false;
-  if (ctx.archived) return false;
+  if (placeArchived(ctx, topicId)) return false;
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
   const role = topicId ? userTopicRole(actor, ctx, topicId) : userProjectRole(actor, ctx);
@@ -422,7 +476,7 @@ export type PushTargetRepo = { kind: RepoKindForAccess; topicId: string | null |
  */
 export function canConfigurePushTarget(actor: Actor, ctx: ProjectAccessContext, repo: PushTargetRepo): boolean {
   if (repo.kind !== "HOSTED") return false;
-  if (actor.kind !== "session" || ctx.archived) return false;
+  if (actor.kind !== "session" || placeArchived(ctx, repo.topicId)) return false;
   if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
   const role = repo.topicId ? userTopicRole(actor, ctx, repo.topicId) : userProjectRole(actor, ctx);
@@ -434,7 +488,7 @@ export function canConfigurePushTarget(actor: Actor, ctx: ProjectAccessContext, 
  * Lauf ohnehin mit jedem Push aus. Ziel und Token bleiben unerreichbar.
  */
 export function canRunPushTarget(actor: Actor, ctx: ProjectAccessContext, repo: PushTargetRepo): boolean {
-  if (repo.kind !== "HOSTED" || ctx.archived) return false;
+  if (repo.kind !== "HOSTED" || placeArchived(ctx, repo.topicId)) return false;
   if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return false;
   return atLeast(effectiveContentRole(actor, ctx, repo.topicId), "EDITOR");
 }
@@ -464,7 +518,7 @@ export function canPullFromPushTarget(actor: Actor, ctx: ProjectAccessContext, r
  *   verlässt damit die Instanz; das entscheidet nur, wem es gehört.
  */
 export function canSharePublicly(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined, opts: { enabled: boolean }): boolean {
-  if (actor.kind !== "session" || !opts.enabled || ctx.archived) return false;
+  if (actor.kind !== "session" || !opts.enabled || placeArchived(ctx, topicId)) return false;
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
   return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
@@ -486,7 +540,8 @@ export function publicShareCreatorEntitled(
 ): boolean {
   if (creator.blocked) return false;
   const actor: Actor = { kind: "session", userId: creator.userId, userRole: creator.userRole };
-  return canSharePublicly(actor, { ...ctx, archived: false }, topicId, { enabled: true });
+  // Archiv (Projekt wie Topic) ausgenommen: bestehende Links laufen weiter.
+  return canSharePublicly(actor, { ...ctx, archived: false, archivedTopicIds: [] }, topicId, { enabled: true });
 }
 
 /**
@@ -574,7 +629,7 @@ export function repoTokenRole(actor: Actor, ctx: ProjectAccessContext, repo: Rep
   if (repo.topicId && !ctx.topicIds.includes(repo.topicId)) return "NONE";
   const person = { userId: actor.userId, userRole: actor.userRole };
   const userRole = repo.topicId ? userTopicRole(person, ctx, repo.topicId) : userProjectRole(person, ctx);
-  return minRole(minRole(userRole, repoTokenCap(actor.access, repo.kind)), archiveCap(ctx));
+  return minRole(minRole(userRole, repoTokenCap(actor.access, repo.kind)), archiveCap(ctx, repo.topicId));
 }
 
 /**

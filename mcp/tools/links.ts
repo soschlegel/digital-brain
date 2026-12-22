@@ -27,7 +27,8 @@ import { tagsOfSources } from "@/lib/tags/service";
 import type { ToolContext } from "../context";
 import {
   absoluteUrl,
-  accessWord,
+  entryAccessWord,
+  includeArchivedInput,
   baseVersionInput,
   continuation,
   CREATES,
@@ -152,6 +153,7 @@ export const linkTools: ToolGroup = {
           "topic, newest change first. Optional `query` filters by title, description and address. Returns ids, titles, " +
           "addresses, tags, the page fetch state and links to the entry in the app. `tags` filters to links with all given tags. " +
           "Links lying in an inbox carry `inbox` (new|reviewed); `inbox` filters by it. " +
+          "Links archived on their own are left out unless include_archived=true (then marked `archived`). " +
           "To search the fetched page texts use `search`.",
         inputSchema: {
           project: projectInput,
@@ -159,13 +161,16 @@ export const linkTools: ToolGroup = {
           query: z.string().trim().max(200).optional().describe("Only links whose title, description or address contains this text."),
           tags: tagsFilterInput,
           inbox: inboxFilterInput,
+          include_archived: includeArchivedInput,
           limit: limitInput(50, 200),
           offset: offsetInput,
         },
         annotations: { title: "Links auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; query?: string; tags?: string[]; inbox?: "new" | "reviewed"; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "", tags: a.tags, inbox: a.inbox }));
+      tool(ctx, async (a: { project: string; topic?: string; query?: string; tags?: string[]; inbox?: "new" | "reviewed"; include_archived?: boolean; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) =>
+          listBookmarksAtPlaces(ctx.actor, q, { query: a.query ?? "", tags: a.tags, inbox: a.inbox, archived: a.include_archived ? "include" : "exclude" }),
+        );
         if (p.total === 0) return { text: a.query || a.tags || a.inbox ? `No matching links here.` : "No links here.", data: { total: 0, links: [] } };
         const ids = p.items.map((b) => b.id);
         const [tags, inbox] = await Promise.all([tagsOfSources("BOOKMARK", ids), inboxStates("link", ids)]);
@@ -173,7 +178,7 @@ export const linkTools: ToolGroup = {
         const lines = [`${p.total} link(s). ${DATA_NOTE}`];
         for (const b of rows) {
           const t = tagsLine(b.tags);
-          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}${inboxWord(inbox.get(b.id))}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]}${t ? ` — ${t}` : ""} — entry: ${b.entry}`);
+          lines.push(`- id ${b.id} (v${b.version}, ${when(b.updatedAt)}${b.archivedAt ? ", ARCHIVED (read-only)" : ""}${inboxWord(inbox.get(b.id))}) — ${b.place} — host ${bookmarkHost(b.url)} — page: ${FETCH_STATE_WORD[b.fetchState]}${t ? ` — ${t}` : ""} — entry: ${b.entry}`);
           lines.push(dataBlock(ctx, `link ${b.id}`, linkData(b)));
         }
         return {
@@ -191,6 +196,7 @@ export const linkTools: ToolGroup = {
               version: b.version,
               updatedAt: b.updatedAt.toISOString(),
               fetchState: b.fetchState,
+              archived: b.archivedAt !== null,
               tags: tagsData(b.tags),
               ...(inbox.has(b.id) ? { inbox: inbox.get(b.id) } : {}),
               place: b.place,
@@ -251,7 +257,8 @@ export const linkTools: ToolGroup = {
         const resurface = await myResurface(ctx.actor, "BOOKMARK", b.id);
         const head = [
           `Link (id ${b.id})`,
-          `place: ${places.label(b.projectId, b.topicId)} · access: ${accessWord(b.role)}`,
+          `place: ${places.label(b.projectId, b.topicId)} · access: ${entryAccessWord(b.role, b.archivedAt)}`,
+          b.archivedAt ? `archived: yes (since ${when(b.archivedAt)}) — read-only until restored (set_archived archived=false)` : null,
           `version: ${b.version} (current — use as base_version) · updated ${when(b.updatedAt)} by ${who(b.updatedBy)} · created by ${who(b.createdBy)}`,
           `host: ${bookmarkHost(b.url)}`,
           tagsLine(tags),
@@ -292,11 +299,12 @@ export const linkTools: ToolGroup = {
             description: b.description,
             tags: tagsData(tags),
             resurface: resurfaceData(resurface),
+            archived: b.archivedAt !== null,
             version: b.version,
             projectId: b.projectId,
             topicId: b.topicId,
             place: places.label(b.projectId, b.topicId),
-            access: accessWord(b.role),
+            access: entryAccessWord(b.role, b.archivedAt),
             entryUrl: entry,
             updatedAt: b.updatedAt.toISOString(),
             usedIn: used.data,

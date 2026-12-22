@@ -119,7 +119,8 @@ function statusWhere(status: InboxStatus | "all"): { inboxReviewedAt?: null | { 
 export async function inboxItemWhere(type: InboxType, places: InboxPlace[], status: InboxStatus | "all", db: Db = prisma): Promise<Record<string, unknown> | null> {
   if (places.length === 0) return null;
   const at = { OR: places.map((p) => ({ projectId: p.projectId, topicId: p.topicId })) };
-  if (type !== "file") return { AND: [at, statusWhere(status)] };
+  // Einzeln archivierte Notizen und Links (Regel 7b) liegen nicht mehr „im Eingang“.
+  if (type !== "file") return { AND: [at, statusWhere(status), { archivedAt: null }] };
   const voice = await voiceFilesWithNote(places, db);
   return {
     AND: [at, statusWhere(status), { NOT: { OR: ATTACHMENT_FOLDERS.flatMap(folderWhere) } }, ...(voice.length ? [{ id: { notIn: voice } }] : [])],
@@ -170,8 +171,9 @@ type StateRow = { id: string; projectId: string; topicId: string | null; inboxRe
 async function stateRows(type: InboxType, ids: readonly string[], db: Db = prisma): Promise<StateRow[]> {
   const where = { id: { in: [...new Set(ids)] } };
   const select = { id: true, projectId: true, topicId: true, inboxReviewedAt: true } as const;
-  if (type === "note") return db.note.findMany({ where, select });
-  if (type === "link") return db.bookmark.findMany({ where, select });
+  // Archivierte Notizen und Links haben keinen Eingang-Status (wie inboxItemWhere).
+  if (type === "note") return db.note.findMany({ where: { ...where, archivedAt: null }, select });
+  if (type === "link") return db.bookmark.findMany({ where: { ...where, archivedAt: null }, select });
   return db.fileEntry.findMany({ where, select: { ...select, folder: true } });
 }
 
@@ -254,7 +256,7 @@ export async function readMyInbox(actor: Actor): Promise<MyInbox> {
   }
   const [project, topic] = await Promise.all([
     prisma.project.findUnique({ where: { id: place.projectId }, select: { name: true, slug: true, archivedAt: true } }),
-    place.topicId ? prisma.topic.findUnique({ where: { id: place.topicId }, select: { name: true, slug: true, projectId: true } }) : null,
+    place.topicId ? prisma.topic.findUnique({ where: { id: place.topicId }, select: { name: true, slug: true, projectId: true, archivedAt: true } }) : null,
   ]);
   if (!project || (place.topicId && (!topic || topic.projectId !== place.projectId))) return { state: "unavailable", reason: "not visible" };
   return {
@@ -263,7 +265,8 @@ export async function readMyInbox(actor: Actor): Promise<MyInbox> {
     label: topic ? `${project.name} › ${topic.name}` : project.name,
     projectSlug: project.slug,
     topicSlug: topic?.slug ?? null,
-    archived: project.archivedAt !== null,
+    // Archiviertes Topic zählt wie ein archiviertes Projekt (Regel 7a).
+    archived: project.archivedAt !== null || (topic?.archivedAt ?? null) !== null,
   };
 }
 
@@ -407,7 +410,9 @@ export type MarkInboxReport = {
 };
 
 function rejection(err: unknown): { code: InboxRejectCode; reason: string } | null {
-  if (err instanceof ArchivedProjectError) return { code: "ARCHIVED", reason: "Liegt in einem archivierten Projekt — dort lässt sich nichts ändern." };
+  if (err instanceof ArchivedProjectError) {
+    return { code: "ARCHIVED", reason: err.scope === "topic" ? "Liegt in einem archivierten Topic — dort lässt sich nichts ändern." : "Liegt in einem archivierten Projekt — dort lässt sich nichts ändern." };
+  }
   if (err instanceof AccessDeniedError) return { code: "FORBIDDEN", reason: "Hier darfst du nur lesen." };
   if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: "Nicht gefunden — gelöscht oder für dich nicht sichtbar." };
   return null;

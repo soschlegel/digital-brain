@@ -316,7 +316,51 @@ Tabelle aller Schreibwege.
   Link-Abruf (`runBookmarkFetch` → `skipped`, Nachzieh-Lauf ohne), neue
   Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
   Suchindex bleibt; Echtzeit-Ereignisse unverändert.
-- **Mögliche Folge:** einzelne Topics archivieren (nicht in diesem Paket).
+
+### Topics, Notizen und Links einzeln
+
+Migration `20270107100000_teilarchiv` (`archivedAt`/`archivedById` an Topic,
+Note, Bookmark; keine Indizes — Listen filtern über `projectId, topicId`,
+`archivedAt` ist Restfilter). Rechte: Regel 7a/7b in
+[rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b).
+
+- **Dienste:** `setTopicArchived` (lib/projects/archive.ts, AuditLog
+  `topic.archive`/`topic.restore`), `isPlaceArchived`, `isScopeArchived`,
+  `archivedTopicIds`, `topicArchiveInfo`, SQL-Bausteine `activeSourceSql`/
+  `activeTopicSql` für Nachzieh-Läufe. Einträge: `setEntryArchived` und
+  `archiveMany` (lib/content/archive.ts; AuditLog `note.archive`/
+  `note.restore`, `bookmark.archive`/`bookmark.restore`, Sammelaktion mit
+  `bulk`/`bulkId`; `updatedAt` bleibt; Ereignis `note.updated` bzw.
+  `bookmark.updated`). Filter: lib/content/archive-filter.ts
+  (`entryArchivedWhere`, `ACTIVE_TOPIC_WHERE`). Kein Neu-Einbetten.
+- **Oberfläche Topic:** Profil → Karte „Archiv“ (dieselbe Karte wie beim
+  Projekt, `ArchiveSection kind`), Kopf mit Etikett, Hinweis
+  `ArchivedTopicNotice` (Projekt-Hinweis hat Vorrang), Profil/KI/Mitglieder
+  mit `ArchivedFormNotice place="topic"`. Projektübersicht: archivierte
+  Topics eingeklappt unter „Archivierte Topics (n)“; Seitenleiste,
+  Notizen-Baum: nur sichtbar, wenn man darin steht; Projektliste zählt sie
+  nicht mit; Schnellwechsler: gekennzeichnet und hinten; Suchfilter:
+  „(archiviert)“.
+- **Oberfläche Eintrag:** „Mehr“ → „Archiv“ (`ArchiveMenuSection`),
+  Hinweis mit „Wiederherstellen“ (`ArchivedEntryNotice`), Etikett am Titel,
+  alle Schreibknöpfe weg (`canEdit` ist für archivierte Einträge `false`).
+  Listen (Notizen, Links): Archiviertes fehlt, darunter „Archiv (n)“
+  (`?archiv=1`, nur Archiviertes, Sammelaktion „Wiederherstellen“); im
+  Auswahlmodus „Archivieren“. Notizen-Ansicht: „Archiv (n)“ unter der Liste
+  eines Orts verweist auf diese Liste.
+- **Wo Archiviertes fehlt bzw. hinten steht:** Aufgaben (zentral in
+  `taskWhere` und der Sammelseite: `NOT_ARCHIVED_NOTE`, archivierte Topics
+  außer bei gewähltem Topic), Zähler (`placeCounts`), „Heute“,
+  Erinnerungen, „Zuletzt geändert“ (archivierte Topics nur auf ihrer eigenen
+  Seite), Eingang (`inboxItemWhere`, `stateRows`), Notizen-Baum-Zähler;
+  Suche, Ähnliches, Stichwort-Seite, Schnellwechsler: gekennzeichnet und
+  hinten. Wiedervorlage: bleibt in der Liste mit `archived`, keine Mitteilung.
+- **Hintergrundarbeit ruht** für archivierte Topics wie fürs Projekt
+  (Spiegel, Push-Ziel, Sicherung am Topic, OCR, Bild-KI, Transkription,
+  Erstauswertung) und für archivierte Einträge zusätzlich KI-Kurzfassung,
+  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe).
+- **Schnelleingang** in einem archivierten Topic: „nicht verfügbar“ (lib/capture).
+- Tests: `tests/access/teilarchiv.test.ts`, `tests/db/teilarchiv.db.test.ts`, `e2e/teilarchiv.spec.ts`.
 
 ## Regeln
 

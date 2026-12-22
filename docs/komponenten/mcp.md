@@ -509,3 +509,18 @@ Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
 `rejected` mit Code `ARCHIVED`). Lesewerkzeuge
 (auch `get_abap_*`, `list_abap_objects`) bleiben. Die Serveranweisung
 erwähnt es in einem Satz. Tests: `tests/db/archive.db.test.ts`.
+
+## Archivierte Topics, Notizen und Links
+
+`list_projects` meldet je Topic `archived` (Text „ARCHIVED“, nur wenn nicht
+schon das Projekt archiviert ist). `list_notes`/`list_links` lassen einzeln
+archivierte Einträge aus, `include_archived=true` nimmt sie dazu (Feld
+`archived`, Text „ARCHIVED (read-only)“); `get_note`/`get_link` liefern
+`archived` und `access: read`. `search` stellt archivierte Treffer nach
+hinten und kennzeichnet sie, `include_archived=false` lässt sie weg.
+Schreibwerkzeuge scheitern mit `[ARCHIVED]`, der Text nennt je
+`ArchivedProjectError.scope` Projekt, Topic oder Eintrag. Neues Werkzeug
+`set_archived` (Schreib-Keys; `type` note|link, `id`, `archived`) — nur
+Notizen und Links: Topics archivieren ist Topic-Verwaltung und damit nach
+Regel 5 über Keys nicht möglich. Server-Hinweis um einen Satz ergänzt.
+Tests: `tests/db/teilarchiv.db.test.ts`.

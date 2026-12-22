@@ -15,9 +15,9 @@
 import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
@@ -28,6 +28,7 @@ import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
 import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
 
+import { entryArchivedWhere, type ArchivedFilter } from "./archive-filter";
 import { publishNoteMoved } from "./events";
 import type { ListPlaces, PlacesPage } from "./list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "./move";
@@ -78,7 +79,9 @@ export const NOTE_AUTOSAVE_COALESCE_MS = 10 * 60_000;
 /** Automatische Stände stellen die Indexierung so verzögert ein (gesammelt, Suche hinkt höchstens so lange nach). */
 export const NOTE_AUTOSAVE_INDEX_DELAY_MS = 20_000;
 
-export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "checklist" | "createdAt" | "updatedAt">;
+export type NoteSummary = Pick<Note, "id" | "projectId" | "topicId" | "title" | "version" | "checklist" | "archivedAt" | "createdAt" | "updatedAt">;
+
+const SUMMARY_SELECT = { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, archivedAt: true, createdAt: true, updatedAt: true } as const;
 
 export type NoteDetail = Note & {
   /** Wirksame Rolle des Akteurs am Ort der Notiz. */
@@ -94,10 +97,15 @@ async function loadNoteOr404(noteId: string, db: Db = prisma) {
   return note;
 }
 
-/** Notiz laden und Recht prüfen; Unsichtbares → NotFoundError. */
+/**
+ * Notiz laden und Recht prüfen; Unsichtbares → NotFoundError. Über `min`
+ * VIEWER sperrt auch das eigene Archiv der Notiz (Regel 7b,
+ * `requireEntryRole`) — so sind Speichern, Abhaken, Checkliste, Löschen,
+ * Verschieben und Wiederherstellen von Versionen an einer Stelle gedeckt.
+ */
 async function requireNote(actor: Actor, noteId: string, min: MemberRole) {
   const note = await loadNoteOr404(id.parse(noteId));
-  const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, min);
+  const role = await requireEntryRole(actor, note, min);
   return { note, role };
 }
 
@@ -107,15 +115,22 @@ function auditBase(note: Pick<Note, "id" | "projectId" | "topicId">) {
 
 /**
  * Notizen an einem Ort: `topicId` gesetzt = Notizen des Topics, sonst die
- * direkt am Projekt (ohne Topic). Neueste zuerst.
+ * direkt am Projekt (ohne Topic). Neueste zuerst. Archivierte (Regel 7b)
+ * standardmäßig nicht (`archived`: exclude | only | include).
  */
-export async function listNotes(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<NoteSummary[]> {
+export async function listNotes(actor: Actor, place: { projectId: string; topicId?: string | null }, opts: { archived?: ArchivedFilter } = {}): Promise<NoteSummary[]> {
   await requireContentRole(actor, place, "VIEWER");
   return prisma.note.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null },
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...entryArchivedWhere(opts.archived) },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
+    select: SUMMARY_SELECT,
   });
+}
+
+/** Zahl der archivierten Notizen an einem Ort (Zugang „Archiv (n)“). Leserecht wie `listNotes`. */
+export async function countArchivedNotes(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<number> {
+  await requireContentRole(actor, place, "VIEWER");
+  return prisma.note.count({ where: { projectId: place.projectId, topicId: place.topicId ?? null, archivedAt: { not: null } } });
 }
 
 /**
@@ -126,19 +141,19 @@ export async function listNotes(actor: Actor, place: { projectId: string; topicI
 export async function listNotesAtPlaces(
   actor: Actor,
   places: ListPlaces,
-  opts: { tags?: readonly string[]; inbox?: InboxStatus } = {},
+  opts: { tags?: readonly string[]; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
 ): Promise<PlacesPage<NoteSummary>> {
   if (places.topicIds.length === 0) return { items: [], total: 0 };
   // Stichwort- und Eingang-Filter (lib/tags, lib/inbox): Ids nur als Schnittmenge mit den lesbaren Orten.
   const ids = andIds(await taggedIdsWhere("NOTE", opts.tags), await inboxIdsWhere("note", places.projectId, places.topicIds, opts.inbox));
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...ids };
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...ids, ...entryArchivedWhere(opts.archived) };
   const [items, total] = await Promise.all([
     prisma.note.findMany({
       where,
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       skip: places.skip,
       take: places.take,
-      select: { id: true, projectId: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true },
+      select: SUMMARY_SELECT,
     }),
     prisma.note.count({ where }),
   ]);
@@ -202,7 +217,8 @@ export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail>
   const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, include: { createdBy: author, updatedBy: author } });
   if (!note) throw new NotFoundError("Notiz nicht gefunden.");
   const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, "VIEWER");
-  return { ...note, role, canEdit: atLeast(role, "EDITOR") };
+  // Archivierte Notiz (Regel 7b): lesbar, aber für niemanden bearbeitbar.
+  return { ...note, role, canEdit: atLeast(role, "EDITOR") && note.archivedAt === null };
 }
 
 export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<Note> {
@@ -280,6 +296,8 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
     // Zeile sperren: gleichzeitige Speicherungen bekommen fortlaufende Versionen.
     await tx.$executeRaw`SELECT 1 FROM "Note" WHERE "id" = ${noteId} FOR UPDATE`;
     const current = await loadNoteOr404(noteId, tx);
+    // Gleichzeitig archiviert (Zeile ist gesperrt, der Stand hier zählt).
+    if (current.archivedAt) throw new ArchivedEntryError();
     if (input.baseVersion !== undefined && input.baseVersion !== current.version) {
       throw new ConflictError("Die Notiz wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
     }

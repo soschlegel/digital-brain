@@ -23,7 +23,7 @@ import { MOVE_MANY_MAX, MOVE_MANY_TYPES, moveMany, previewMoveMany, type MoveMan
 import { getNote, moveNote } from "@/lib/content/notes";
 import { listReferencingNotes } from "@/lib/content/references";
 import { getDiagram, moveDiagram } from "@/lib/diagrams/service";
-import { ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ArchivedProjectError, ArchivedTopicError, NotFoundError, ValidationError } from "@/lib/errors";
 import { gitUrlPath, repoHref } from "@/lib/git/links";
 import { getRepo, moveRepo } from "@/lib/git/service";
 import { checkRate } from "@/lib/rate-limit";
@@ -73,8 +73,9 @@ async function resolveTarget(ctx: ToolContext, targetProject: string, targetTopi
   const places = await ctx.places();
   const project = places.project(targetProject);
   const topic = targetTopic ? places.topic(project, targetTopic) : null;
-  // Archiviertes (sichtbares) Ziel: eindeutiger Code statt „nicht gefunden“ (Regel 7).
+  // Archiviertes (sichtbares) Ziel: eindeutiger Code statt „nicht gefunden“ (Regel 7/7a).
   if (project.archived) throw new ArchivedProjectError();
+  if (topic?.archived) throw new ArchivedTopicError();
   // Ziel ohne Schreibrecht: wie unbekannt (kein Hinweis, dass es den Ort gibt).
   if (!atLeast(topic ? topic.role : project.role, "EDITOR")) throw new NotFoundError("Ziel nicht gefunden.");
   return { places, project, topic, to: { projectId: project.id, topicId: topic?.id ?? null } as Place };

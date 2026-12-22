@@ -87,6 +87,7 @@ export async function loadReadableChoices(actor: Actor): Promise<PickerProject[]
     hidden: hidden.has(v.project.id),
     archived: v.archived,
     direct: atLeast(v.role, "VIEWER") || v.topics.length > 0 ? `p:${v.project.id}` : null,
-    topics: v.topics.map((t) => ({ id: t.id, name: t.name, value: `${v.project.id}:${t.id}` })),
+    // Archivierte Topics (Regel 7a) bleiben als Filter wählbar, gekennzeichnet; als Schreibziel fehlen sie (listWritablePlaces).
+    topics: v.topics.map((t) => ({ id: t.id, name: t.archivedAt ? `${t.name} (archiviert)` : t.name, value: `${v.project.id}:${t.id}` })),
   }));
 }

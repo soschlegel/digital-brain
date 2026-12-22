@@ -11,6 +11,7 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, type Actor, type MemberRole, type ProjectView } from "@/lib/access";
+import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { noteHref } from "@/lib/content/links";
 import { addDays, formatIsoDate, zonedDate } from "@/lib/dates/zone";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
@@ -18,7 +19,7 @@ import { prisma } from "@/lib/prisma";
 
 import type { TaskCollectionFilter } from "./collection-filter";
 import { NEXT_DAYS } from "./groups";
-import { NOT_CHECKLIST, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
+import { NOT_ARCHIVED_NOTE, NOT_CHECKLIST, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
 
 /** Aufgaben je Seite: genug zum Überblicken, klein genug für Handy und Server. */
 export const TASK_PAGE_SIZE = 100;
@@ -119,6 +120,10 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   }
   const quietIds = chosen || filter.quiet ? [] : views.filter((v) => v.archived || hidden.has(v.project.id)).map((v) => v.project.id);
   if (quietIds.length) place.push({ projectId: { notIn: quietIds } });
+  // Archivierte Topics (Regel 7a) wie archivierte Projekte: fehlen, außer das Topic ist gewählt oder „still“ eingeschlossen.
+  if (!filter.topic && !filter.quiet) place.push(ACTIVE_TOPIC_WHERE as Prisma.NoteWhereInput);
+  // Einzeln archivierte Notizen (Regel 7b) erscheinen hier nie.
+  place.push(NOT_ARCHIVED_NOTE);
   // Unbekannter Ort: nichts zeigen statt still alles (man erwartet die Aufgaben genau dieses Orts).
   if (unknownPlace) return { items: [], total: 0, overdue: 0, page: 1, pages: 1, projects, quietSkipped: 0, unknownPlace, checklistHidden: 0, checklistCandidates: [] };
 
@@ -166,7 +171,8 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   const items = (await toTaskItems(actor, rows)).map((t): CollectionTask => {
     const view = byId.get(t.projectId);
     const canEdit = view ? atLeast(roleAt(view, t.topicId), "EDITOR") : false;
-    return { ...t, canEdit, lock: canEdit ? null : view?.archived ? "archived" : "readonly" };
+    const archived = view?.archived === true || (t.topicId !== null && view?.archivedTopicIds.has(t.topicId) === true);
+    return { ...t, canEdit, lock: canEdit ? null : archived ? "archived" : "readonly" };
   });
 
   const candidateNotes = candidates.length

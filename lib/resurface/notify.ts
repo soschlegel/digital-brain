@@ -45,7 +45,8 @@ export async function runResurfaceForUser(actor: Actor, prefs: ReminderPrefs, no
   const sent = new Set(sentRows.map((r) => r.key));
   const todo = items
     .filter((it) => it.notify && it.iso === iso)
-    .filter((it) => !quiet.has(it.projectId) && !prefs.mutedPlaces.includes(placeKeyOf(it)))
+    // Archiviert (Topic oder Eintrag; archivierte Projekte stehen schon in `quiet`): keine Mitteilung.
+    .filter((it) => !quiet.has(it.projectId) && !it.archived && !prefs.mutedPlaces.includes(placeKeyOf(it)))
     .map((it) => ({ it, key: `${it.type}:${it.id}|${iso}` }))
     .filter((x) => !sent.has(x.key));
   if (todo.length === 0) return "nothing";

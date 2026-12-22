@@ -17,7 +17,7 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { readableScope, readableWhere, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { readableScope, readableWhere, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -46,15 +46,15 @@ function byName<T extends { name: string }>(a: T, b: T): number {
 // Quelle laden
 // ---------------------------------------------------------------------------
 
-type SourceRef = TagPlace & { id: string; title: string; version: number };
+type SourceRef = TagPlace & { id: string; title: string; version: number; archivedAt?: Date | null };
 
 async function loadSourceRef(type: TagSourceType, id: string, db: Db = prisma): Promise<SourceRef | null> {
   if (type === "NOTE") {
-    const n = await db.note.findUnique({ where: { id }, select: { id: true, projectId: true, topicId: true, title: true, version: true } });
+    const n = await db.note.findUnique({ where: { id }, select: { id: true, projectId: true, topicId: true, title: true, version: true, archivedAt: true } });
     return n;
   }
   if (type === "BOOKMARK") {
-    const b = await db.bookmark.findUnique({ where: { id }, select: { id: true, projectId: true, topicId: true, title: true, url: true, version: true } });
+    const b = await db.bookmark.findUnique({ where: { id }, select: { id: true, projectId: true, topicId: true, title: true, url: true, version: true, archivedAt: true } });
     return b ? { ...b, title: b.title || b.url } : null;
   }
   const f = await db.fileEntry.findUnique({ where: { id }, select: { id: true, projectId: true, topicId: true, name: true, version: true } });
@@ -66,7 +66,8 @@ async function requireSource(actor: Actor, rawType: string, rawId: string, min: 
   const type = typeSchema.parse(rawType);
   const source = await loadSourceRef(type, idSchema.parse(rawId));
   if (!source) throw new NotFoundError();
-  await requireContentRole(actor, { projectId: source.projectId, topicId: source.topicId }, min);
+  // Notizen und Links: auch das eigene Archiv sperrt Änderungen der Stichworte (Regel 7b).
+  await requireEntryRole(actor, { projectId: source.projectId, topicId: source.topicId, archivedAt: source.archivedAt ?? null }, min);
   return { type, source };
 }
 
@@ -329,7 +330,7 @@ export type TaggedInput = z.input<typeof taggedInput>;
 /** Obergrenze der Zuordnungen, die eine Abfrage betrachtet (Schutz vor Riesenlisten). */
 const TAGGED_SCAN_MAX = 5000;
 
-const placeSelect = { project: { select: { slug: true, name: true, archivedAt: true } }, topic: { select: { slug: true, name: true } } } as const;
+const placeSelect = { project: { select: { slug: true, name: true, archivedAt: true } }, topic: { select: { slug: true, name: true, archivedAt: true } } } as const;
 
 /**
  * Notizen, Links und Dateien mit ALLEN genannten Stichworten über alle
@@ -365,12 +366,12 @@ export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise
   const fileIds = idsOf("FILE");
   const [notes, bookmarks, files] = await Promise.all([
     noteIds.length
-      ? prisma.note.findMany({ where: { AND: [readable as Prisma.NoteWhereInput, { id: { in: noteIds } }] }, select: { id: true, title: true, projectId: true, topicId: true, updatedAt: true, ...placeSelect } })
+      ? prisma.note.findMany({ where: { AND: [readable as Prisma.NoteWhereInput, { id: { in: noteIds } }] }, select: { id: true, title: true, projectId: true, topicId: true, updatedAt: true, archivedAt: true, ...placeSelect } })
       : [],
     bookmarkIds.length
       ? prisma.bookmark.findMany({
           where: { AND: [readable as Prisma.BookmarkWhereInput, { id: { in: bookmarkIds } }] },
-          select: { id: true, title: true, url: true, projectId: true, topicId: true, updatedAt: true, ...placeSelect },
+          select: { id: true, title: true, url: true, projectId: true, topicId: true, updatedAt: true, archivedAt: true, ...placeSelect },
         })
       : [],
     fileIds.length
@@ -380,7 +381,15 @@ export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise
         })
       : [],
   ]);
-  type Row = { id: string; projectId: string; topicId: string | null; updatedAt: Date; project: { slug: string; name: string; archivedAt: Date | null }; topic: { slug: string; name: string } | null };
+  type Row = {
+    id: string;
+    projectId: string;
+    topicId: string | null;
+    updatedAt: Date;
+    archivedAt?: Date | null;
+    project: { slug: string; name: string; archivedAt: Date | null };
+    topic: { slug: string; name: string; archivedAt: Date | null } | null;
+  };
   const base = (type: TagSourceType, r: Row, title: string, href: string): Omit<TaggedItem, "tags"> => ({
     type,
     id: r.id,
@@ -390,7 +399,8 @@ export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise
     topicId: r.topicId,
     projectName: r.project.name,
     topicName: r.topic?.name ?? null,
-    archived: r.project.archivedAt !== null,
+    // Projekt, Topic oder Eintrag archiviert (Regel 7/7a/7b) — gekennzeichnet und hinten.
+    archived: r.project.archivedAt !== null || (r.topic?.archivedAt ?? null) !== null || (r.archivedAt ?? null) !== null,
     updatedAt: r.updatedAt,
   });
   const place = (r: Row) => ({ projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null });
@@ -398,7 +408,7 @@ export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise
     ...notes.map((n) => base("NOTE", n, n.title, noteHref(place(n), n.id))),
     ...bookmarks.map((b) => base("BOOKMARK", b, b.title || b.url, bookmarkHref(place(b), b.id))),
     ...files.map((f) => base("FILE", f, f.folder ? `${f.folder}/${f.name}` : f.name, fileHref(place(f), f.id))),
-  ].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id));
+  ].sort((a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id));
   const pageItems = all.slice(input.offset, input.offset + input.limit);
   const tagMaps = await Promise.all(TAG_SOURCE_TYPES.map((t) => tagsOfSources(t, pageItems.filter((i) => i.type === t).map((i) => i.id))));
   const tagsOf = new Map(TAG_SOURCE_TYPES.map((t, i) => [t, tagMaps[i]]));

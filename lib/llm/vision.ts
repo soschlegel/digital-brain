@@ -140,6 +140,7 @@ async function fileWithState(fileId: string) {
       projectId: true,
       topicId: true,
       project: { select: { archivedAt: true } },
+      topic: { select: { archivedAt: true } },
       ocr: { select: { sha256: true, state: true, pages: true, pagesDone: true, engine: true } },
       vision: { select: { sha256: true } },
     },
@@ -162,7 +163,8 @@ async function enqueueVision(fileId: string, sha256: string, opts: { pages?: num
  */
 export async function requestVisionIfNeeded(fileId: string, opts: { pages?: number[] } = {}): Promise<boolean> {
   const f = await fileWithState(fileId);
-  if (!f || f.project.archivedAt || !ocrCandidate(f)) return false;
+  // Archiviertes Projekt oder Topic (Regel 7/7a): ruht.
+  if (!f || f.project.archivedAt || f.topic?.archivedAt || !ocrCandidate(f)) return false;
   if (!endpointFor(await effectiveLlm({ projectId: f.projectId, topicId: f.topicId }), "readImages")) return false;
   const status = await ocrStatus();
   if (fileKind(f.name, f.mimeType) === "pdf" && !status.pdftoppm) return false;
@@ -216,7 +218,7 @@ export async function runVisionJob(
   const env = opts.env ?? process.env;
   const f = await fileWithState(payload.fileId);
   if (!f) return "gone";
-  if (f.project.archivedAt) return "archived";
+  if (f.project.archivedAt || f.topic?.archivedAt) return "archived";
   // Inhalt inzwischen ersetzt: die neue Version bringt ihren eigenen Auftrag mit.
   if (f.sha256 !== payload.sha256) return "unchanged";
   if (!payload.force && f.vision?.sha256 === f.sha256) return "unchanged";

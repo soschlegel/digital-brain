@@ -327,6 +327,63 @@ anheften, ausblenden, Besuch merken; für Verwalter Mitglieder und
 Einstellungen ansehen, wiederherstellen, löschen (`deleteProject` mit
 `lifecycle`). Lese-Werkzeuge per MCP (auch `get_abap_*`) bleiben erlaubt.
 
+## Archivierte Topics, Notizen und Links (Regel 7a/7b)
+
+Rein ergänzend zu Regel 7, gleiche Mechanik (Migration
+`20270107100000_teilarchiv`, Felder `archivedAt`/`archivedById` an Topic,
+Note, Bookmark).
+
+- **7a Topic:** Kontextfeld `archivedTopicIds`; ob ein Ort archiviert ist,
+  beantwortet ausschließlich `placeArchived(ctx, topicId)` (Projekt **oder**
+  Topic). `archiveCap(ctx, topicId)` deckelt `effectiveTopicRole` auf
+  `VIEWER`; damit greifen alle Wege, die über die wirksame Rolle gehen
+  (Dienste, MCP, Git-Push, Repo-Tokens, `listWritablePlaces`). Regeln mit
+  eigener Archiv-Abfrage fragen `placeArchived` mit dem Topic des Orts:
+  `canCommitToRepo`, `canSharePublicly`, `canConfigureGithubBackup`,
+  `canConfigurePushTarget`, `canRunPushTarget`, `archiveAllows(ctx, action,
+  topicId)` (Topic-Verwaltung: nur ansehen, wiederherstellen; Löschen ist
+  Projektverwaltung und bleibt). Archivieren/wiederherstellen:
+  `canArchiveTopic` = `canManageTopic` (nur Web) und Projekt nicht archiviert.
+  Fehler: `ArchivedTopicError` („Dieses Topic ist archiviert und
+  schreibgeschützt.“) — Unterklasse von `ArchivedProjectError`, damit MCP
+  (`[ARCHIVED]`, eigener Text je `scope`), Git (`denyPush`) und
+  Sammelaktionen ohne Änderung mitziehen. Ist das Projekt archiviert, meldet
+  `archivedPlaceError` immer das Projekt (Vorrang).
+- **7b Notiz/Link:** `entryArchiveBlocks(entry, min, opts)`; in der
+  Datenbank-Schicht `requireEntryRole(actor, { projectId, topicId,
+  archivedAt }, min, opts)` — erst der Ort wie `requireContentRole`, dann
+  `ArchivedEntryError` für alles über Lesen bzw. mit `changes`.
+  `archivedAt` ist Pflichtfeld des Ziels, damit kein Aufrufer es vergisst.
+  Archivieren/wiederherstellen: `canArchiveEntry` (wirksam `EDITOR`, Web
+  oder Key mit `WRITE`; nicht in archiviertem Projekt/Topic) über
+  `requireEntryArchiver`.
+- **Persönliches bleibt erlaubt:** Wiedervorlage setzen (Leserecht ohne
+  `changes`), anheften, Besuch merken. Termin eintragen ist wie im Projekt
+  gesperrt (`changes`).
+- **Öffentliche Links:** wie Regel 7 — bestehende laufen weiter
+  (`publicShareCreatorEntitled` sieht weder Projekt- noch Topic-Archiv),
+  neue sind weder im archivierten Topic noch für archivierte Einträge
+  anlegbar (`requirePublicShareCreator` mit `EntryTarget`), Widerrufen geht.
+
+| Schreibweg | Topic archiviert | Eintrag archiviert |
+|---|---|---|
+| Notiz anlegen/speichern/löschen/Version wiederherstellen, Checkliste, Abhaken, „+ Eintrag“, Aufgabe anlegen | zentral (`requireContentRole` → `placeArchived`) | `requireNote` → `requireEntryRole`; `saveNote`/`updateBookmark` prüfen zusätzlich in der gesperrten Transaktion |
+| Link ändern/löschen/verschieben/neu abrufen, Transkript holen | zentral | `requireBookmark`, `refetchBookmark`, `fetchBookmarkTranscript` → `requireEntryRole` |
+| Stichworte | zentral | `requireSource` (lib/tags) → `requireEntryRole` |
+| Termin eintragen / „Kein Termin“ (Notiz, Link) | zentral | `requireEntryRole(…, { changes: true })` |
+| KI-Kurzfassung löschen/neu, Vorschläge übernehmen | zentral | `requireEntryRole` über `SourceScope.archivedAt` |
+| Verschieben heraus und hinein, Sammel-Verschieben, MCP `move_item(s)` | zentral; MCP prüft das Ziel vorab (`Places`-Topic `archived` → `ArchivedTopicError`) | Ursprung über `plan*Move` → `requireEntryRole` |
+| Dateien, Grafiken, Repos, Git-Push, Commit per MCP, Repo-Token schreiben, Push-Ziel, Spiegel | zentral (Rolle, `placeArchived`) | — (nur über ihr Topic/Projekt archivierbar) |
+| Schnellnotiz, Teilen-Ziel, Posteingang, Transfer, Schnelleingang | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) | — |
+| Sicherung nach GitHub einrichten/auslösen am Topic | zentral (`canConfigureGithubBackup`/`canRunGithubBackup`) | — |
+| Topic ändern, Mitglieder, KI-Zuweisung | `requireTopicManager` → `archiveAllows(…, topicId)` | — |
+| Öffentlichen Link anlegen | `canSharePublicly` | `requirePublicShareCreator` (`ArchivedEntryError`) |
+| Gesichtet markieren (Eingang) | zentral | archivierte Einträge haben keinen Eingang-Status (`NOT_IN_INBOX`) |
+
+Geprüft in `tests/access/teilarchiv.test.ts` (Regeln) und
+`tests/db/teilarchiv.db.test.ts` (je Weg als Eigentümer, Admin, Editor und
+API-Key; Vorrang; Wiederherstellen).
+
 ## Wo geprüft wird
 
 | Eingang | Akteur entsteht in | Prüfung |

@@ -31,6 +31,7 @@ import {
 } from "@/app/(app)/projekte/actions";
 import type { ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf } from "@/lib/projects/icons";
+import { setTopicArchivedAction } from "@/app/(app)/projekte/archive-actions";
 
 export function SettingsHeading({ title, help, testId }: { title: string; help?: HelpLinkKey; testId?: string }) {
   return (
@@ -66,22 +67,67 @@ function DangerZone({ title, sub, label, confirm, action }: { title: string; sub
   );
 }
 
-/** Hinweis statt eines Formulars in archivierten Projekten (Regel 7) — nicht nur ausgegraut. */
-export function ArchivedFormNotice({ what }: { what: string }) {
+/**
+ * Hinweis statt eines Formulars in archivierten Projekten bzw. Topics
+ * (Regel 7/7a) — nicht nur ausgegraut. `place`: was archiviert ist.
+ */
+export function ArchivedFormNotice({ what, place = "project" }: { what: string; place?: "project" | "topic" }) {
   return (
     <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
-      {what} geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.
+      {place === "topic"
+        ? `${what} geht nicht, solange das Topic archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil des Topics wieder her.`
+        : `${what} geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.`}
     </p>
   );
 }
 
-/** Archivieren bzw. Wiederherstellen (Regel 7) mit Rückfrage, die erklärt, was passiert. */
-function ArchiveSection({ project, archived }: { project: Project; archived: boolean }) {
+const ARCHIVE_TEXT = {
+  project: {
+    testId: "project-archive",
+    help: "archivieren",
+    archivedSub: "Das Projekt ist für alle schreibgeschützt. Wiederherstellen macht es wieder bearbeitbar; Erinnerungen, Spiegel und KI laufen dann wieder.",
+    activeSub:
+      "Abgeschlossenes Projekt einfrieren: Für alle Mitglieder (auch per API-Key und Git) nur noch lesbar, Hintergrundarbeit ruht. Lässt sich jederzeit wiederherstellen.",
+    restoreConfirm: (name: string) =>
+      `„${name}“ wiederherstellen? Danach können alle mit Schreibrecht wieder anlegen, ändern und abhaken; Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen laufen wieder.`,
+    archiveConfirm: (name: string) =>
+      `„${name}“ archivieren? Danach ist es für ALLE Mitglieder schreibgeschützt — auch über API-Keys, MCP und Git: nichts anlegen, ändern, verschieben oder abhaken. Lesen, Suchen und Exportieren gehen weiter. Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen ruhen. Du kannst es jederzeit wiederherstellen.`,
+  },
+  topic: {
+    testId: "topic-archive",
+    help: "archivTopic",
+    archivedSub: "Das Topic ist für alle schreibgeschützt und fehlt in Listen und Aufgaben. Wiederherstellen macht es wieder bearbeitbar.",
+    activeSub:
+      "Abgeschlossenes Topic einfrieren: Für alle (auch per API-Key und Git) nur noch lesbar, verschwindet aus Seitenleiste, Listen und Aufgaben, bleibt in der Suche (weiter unten) auffindbar. Lässt sich jederzeit wiederherstellen.",
+    restoreConfirm: (name: string) =>
+      `„${name}“ wiederherstellen? Danach können alle mit Schreibrecht wieder anlegen, ändern und abhaken; das Topic steht wieder in Listen, Aufgaben und Erinnerungen.`,
+    archiveConfirm: (name: string) =>
+      `„${name}“ archivieren? Danach ist das Topic für ALLE schreibgeschützt — auch über API-Keys, MCP und Git: nichts anlegen, ändern, verschieben oder abhaken. Es verschwindet aus Seitenleiste, Listen, Aufgaben und Erinnerungen; Lesen, Suchen und Exportieren gehen weiter. Du kannst es jederzeit wiederherstellen.`,
+  },
+} as const;
+
+/**
+ * Archivieren bzw. Wiederherstellen eines Projekts (Regel 7) oder Topics
+ * (Regel 7a) mit Rückfrage, die erklärt, was passiert. Dieselbe Karte für
+ * beide; die Meldung nach dem Knopf bricht am Handy um (Issue #121).
+ */
+function ArchiveSection({
+  kind,
+  name,
+  archived,
+  action,
+}: {
+  kind: "project" | "topic";
+  name: string;
+  archived: boolean;
+  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+}) {
+  const t = ARCHIVE_TEXT[kind];
   return (
     <Section title="Archiv" className="max-w-3xl" id="archiv">
       <RowList>
         <Row
-          testId="project-archive"
+          testId={t.testId}
           icon={
             <RowIcon>
               <ArchiveIcon size={18} />
@@ -90,25 +136,17 @@ function ArchiveSection({ project, archived }: { project: Project; archived: boo
           title={
             <span className="flex items-center gap-2">
               <span>{archived ? "Archiviert" : "Archivieren"}</span>
-              <HelpLink to="archivieren" compact label="Hilfe zum Archivieren" />
+              <HelpLink to={t.help} compact label="Hilfe zum Archivieren" />
             </span>
           }
-          sub={
-            archived
-              ? "Das Projekt ist für alle schreibgeschützt. Wiederherstellen macht es wieder bearbeitbar; Erinnerungen, Spiegel und KI laufen dann wieder."
-              : "Abgeschlossenes Projekt einfrieren: Für alle Mitglieder (auch per API-Key und Git) nur noch lesbar, Hintergrundarbeit ruht. Lässt sich jederzeit wiederherstellen."
-          }
+          sub={archived ? t.archivedSub : t.activeSub}
           aside={
             <ActionForm
-              action={setProjectArchivedAction.bind(null, project.id, !archived)}
+              action={action}
               submitLabel={archived ? "Wiederherstellen" : "Archivieren"}
               submitClassName="btn"
               resetOnSuccess={false}
-              confirm={
-                archived
-                  ? `„${project.name}“ wiederherstellen? Danach können alle mit Schreibrecht wieder anlegen, ändern und abhaken; Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen laufen wieder.`
-                  : `„${project.name}“ archivieren? Danach ist es für ALLE Mitglieder schreibgeschützt — auch über API-Keys, MCP und Git: nichts anlegen, ändern, verschieben oder abhaken. Lesen, Suchen und Exportieren gehen weiter. Erinnerungen, Spiegel, Sicherung und KI-Kurzfassungen ruhen. Du kannst es jederzeit wiederherstellen.`
-              }
+              confirm={archived ? t.restoreConfirm(name) : t.archiveConfirm(name)}
             >
               {null}
             </ActionForm>
@@ -155,7 +193,7 @@ export function ProjectProfile({
         </section>
       )}
 
-      {canArchive && <ArchiveSection project={project} archived={archived} />}
+      {canArchive && <ArchiveSection kind="project" name={project.name} archived={archived} action={setProjectArchivedAction.bind(null, project.id, !archived)} />}
 
       {!archived && (
         <Section title="Stichworte" className="max-w-3xl">
@@ -237,13 +275,33 @@ export function ProjectProfile({
   );
 }
 
-/** Profil eines Topics: Name, Kurzname, Beschreibung; Löschen nur für Projekt-Verwalter. */
-export function TopicProfile({ topic, canDelete, archived = false }: { topic: Topic; canDelete: boolean; archived?: boolean }) {
+/**
+ * Profil eines Topics: Name, Kurzname, Beschreibung; Archiv (Verwalter des
+ * Topics, nicht im archivierten Projekt); Löschen nur für Projekt-Verwalter
+ * (auch im archivierten Topic — wie beim Projekt bleibt Löschen erlaubt).
+ */
+export function TopicProfile({
+  topic,
+  canDelete,
+  archived = false,
+  topicArchived = false,
+  canArchive = false,
+}: {
+  topic: Topic;
+  canDelete: boolean;
+  /** Projekt archiviert (Regel 7): alles gesperrt, auch Löschen und das Topic-Archiv. */
+  archived?: boolean;
+  /** Das Topic selbst archiviert (Regel 7a). */
+  topicArchived?: boolean;
+  canArchive?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-7">
       <SettingsHeading title="Profil" help="projektEinstellungen" testId="settings-title" />
       {archived ? (
         <ArchivedFormNotice what="Das Topic bearbeiten oder löschen" />
+      ) : topicArchived ? (
+        <ArchivedFormNotice what="Das Topic bearbeiten" place="topic" />
       ) : (
         <section className="card max-w-xl">
           <h3 className="mb-3 font-semibold">Topic bearbeiten</h3>
@@ -254,6 +312,9 @@ export function TopicProfile({ topic, canDelete, archived = false }: { topic: To
             defaults={{ name: topic.name, slug: topic.slug, description: topic.description }}
           />
         </section>
+      )}
+      {canArchive && !archived && (
+        <ArchiveSection kind="topic" name={topic.name} archived={topicArchived} action={setTopicArchivedAction.bind(null, topic.id, !topicArchived)} />
       )}
       {canDelete && !archived && (
         <DangerZone
@@ -269,12 +330,25 @@ export function TopicProfile({ topic, canDelete, archived = false }: { topic: To
 }
 
 /** KI-Auswertung des Orts; ohne eingerichtete Endpunkte ein Hinweis statt eines leeren Formulars. */
-export async function PlaceLlmPage({ actor, projectId, topicId, archived = false }: { actor: Actor; projectId: string; topicId?: string; archived?: boolean }) {
+export async function PlaceLlmPage({
+  actor,
+  projectId,
+  topicId,
+  archived = false,
+  archivedPlace = "project",
+}: {
+  actor: Actor;
+  projectId: string;
+  topicId?: string;
+  archived?: boolean;
+  /** Was archiviert ist (Projekt oder das Topic selbst) — für den Wortlaut des Hinweises. */
+  archivedPlace?: "project" | "topic";
+}) {
   if (archived) {
     return (
       <div className="flex flex-col gap-5">
         <SettingsHeading title="KI-Auswertung" help="kiOrt" testId="settings-title" />
-        <ArchivedFormNotice what="Die KI-Zuweisung ändern" />
+        <ArchivedFormNotice what="Die KI-Zuweisung ändern" place={archivedPlace} />
       </div>
     );
   }

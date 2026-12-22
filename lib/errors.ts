@@ -34,7 +34,35 @@ export const ARCHIVED_MESSAGE = "Dieses Projekt ist archiviert und schreibgesch�
  */
 export class ArchivedProjectError extends AccessDeniedError {
   readonly code = "ARCHIVED";
+  /** Was archiviert ist: das Projekt, das Topic des Orts oder der Eintrag selbst (Meldung an Oberfläche und MCP). */
+  readonly scope: "project" | "topic" | "entry" = "project";
   constructor(message = ARCHIVED_MESSAGE) {
+    super(message);
+  }
+}
+
+/** Meldung der Schreibsperre archivierter Topics (lib/access, Regel 7). */
+export const ARCHIVED_TOPIC_MESSAGE = "Dieses Topic ist archiviert und schreibgeschützt.";
+
+/**
+ * Schreibversuch in einem archivierten Topic. Unterklasse, damit jede
+ * Stelle, die heute `ArchivedProjectError` behandelt (MCP-Code [ARCHIVED],
+ * Git-Meldung, Sammelaktionen), das Topic-Archiv ohne Änderung mit abdeckt.
+ */
+export class ArchivedTopicError extends ArchivedProjectError {
+  override readonly scope = "topic";
+  constructor(message = ARCHIVED_TOPIC_MESSAGE) {
+    super(message);
+  }
+}
+
+/** Meldung der Schreibsperre einzeln archivierter Notizen und Links. */
+export const ARCHIVED_ENTRY_MESSAGE = "Dieser Eintrag ist archiviert und schreibgeschützt. Zum Bearbeiten erst wiederherstellen.";
+
+/** Schreibversuch an einer archivierten Notiz bzw. einem archivierten Link (Unterklasse wie oben). */
+export class ArchivedEntryError extends ArchivedProjectError {
+  override readonly scope = "entry";
+  constructor(message = ARCHIVED_ENTRY_MESSAGE) {
     super(message);
   }
 }

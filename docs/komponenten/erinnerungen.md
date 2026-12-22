@@ -258,3 +258,9 @@ ausgeblendet hat oder die archiviert sind (`quietProjectIds` aus
 `lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`; in Seiten
 `quietProjectIdsOfRender`, je Darstellung einmal geladen). Tests:
 `tests/db/archive.db.test.ts`.
+
+Archivierte Topics und einzeln archivierte Notizen (Regel 7a/7b): ihre
+Aufgaben lässt schon `listTasks` aus (lib/tasks/service.ts), es braucht
+keine eigene Liste. Wiedervorlagen archivierter Einträge bzw. aus
+archivierten Topics bleiben in der Liste (`archived`), Mitteilungen dafür
+entfallen (`runResurfaceForUser`). Tests: `tests/db/teilarchiv.db.test.ts`.

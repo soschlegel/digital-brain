@@ -78,8 +78,8 @@ function endData(reason: PublicShareEnd) {
 }
 
 /** Ort und Titel des Ziels; fehlt es → NotFoundError (Rechte prüft der Aufrufer danach). */
-async function loadTarget(kind: PublicShareKind, targetId: string, db: Db = prisma): Promise<Place & { title: string }> {
-  const select = { projectId: true, topicId: true, title: true } as const;
+async function loadTarget(kind: PublicShareKind, targetId: string, db: Db = prisma): Promise<Place & { title: string; archivedAt: Date | null }> {
+  const select = { projectId: true, topicId: true, title: true, archivedAt: true } as const;
   const row = kind === "NOTE" ? await db.note.findUnique({ where: { id: targetId }, select }) : await db.bookmark.findUnique({ where: { id: targetId }, select });
   if (!row) throw new NotFoundError();
   return row;
@@ -115,7 +115,8 @@ export async function createPublicShare(actor: Actor, raw: CreateShareInput): Pr
   const input = createShareInput.parse(raw);
   const target = await loadTarget(input.kind, input.targetId);
   const place = { projectId: target.projectId, topicId: target.topicId };
-  await requirePublicShareCreator(actor, place, { enabled: await isPublicSharingEnabled() });
+  // Archivierter Eintrag (Regel 7b): kein neuer Link — bestehende laufen weiter wie im Archiv des Projekts.
+  await requirePublicShareCreator(actor, { ...place, archivedAt: target.archivedAt }, { enabled: await isPublicSharingEnabled() });
   const limited = checkRate("shareCreate", actor.userId);
   if (!limited.ok) throw new RateLimitError(limited.retryAfter);
   const expiresAt = shareExpiry(input.validity, input.date);
@@ -338,7 +339,8 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
   return {
     count: effective.length,
     until,
-    canShare: access.canShare,
+    // Archivierter Eintrag: keine neuen Links (Regel 7b), bestehende bleiben sichtbar und widerrufbar.
+    canShare: access.canShare && target.archivedAt === null,
     manageable: await toManageableItems(actor, rows, entitled),
   };
 }

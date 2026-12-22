@@ -67,7 +67,7 @@ Passt gar nichts, sagt die App **Keine Treffer**. Das gilt auch für Unsinn wie 
 Auf der Seite **Suche** kannst du die Treffer eingrenzen:
 
 - **Ort:** **Alle Orte**, ein ganzes Projekt (samt Topics) oder ein einzelnes Topic. Gewählt wird mit der Ortswahl: tippen, und Projekte und Topics werden gefiltert (siehe [Ort wählen](03-projekte-und-topics.md#ort-waehlen)).
-- **Archiv einschließen:** Standard ist an. Treffer aus [archivierten Projekten](03-projekte-und-topics.md#archivieren) stehen dann hinter den übrigen und tragen den Hinweis **archiviert**. Nimm den Haken weg, wenn du nur in laufenden Projekten suchen willst.
+- **Archiv einschließen:** Standard ist an. Treffer aus [archivierten Projekten](03-projekte-und-topics.md#archivieren) und [Topics](03-projekte-und-topics.md#topics-archivieren) sowie [archivierte Notizen und Links](03-projekte-und-topics.md#notizen-und-links-archivieren) stehen dann hinter den übrigen und tragen den Hinweis **archiviert**. Nimm den Haken weg, wenn du nur in Laufendem suchen willst.
 - **Art:** Haken bei **Notizen**, **Dateien**, **Grafiken**, **Repos** oder **Links**. Ohne Haken wird alles durchsucht.
 - **Stichwort:** Kommst du von der Seite eines [Stichworts](24-stichworte.md) über **Darin suchen**, durchsucht die Suche nur Einträge mit diesem Stichwort. **Filter entfernen** hebt das auf. Ohne Suchtext führt **Stichworte ansehen** zur Übersicht aller Stichworte.
 
@@ -94,7 +94,7 @@ Auch nach dem **Sichern** in der Schnelleingabe der Übersicht schaut die App na
 - Die App ist dabei bewusst streng. Sie zeigt nur, was sehr nah beieinanderliegt, meistens doppelte oder fast doppelte Einträge. Gibt es nichts, fehlt der Abschnitt ganz. Das ist der Normalfall.
 - Du siehst nur Einträge aus Orten, die du lesen darfst.
 - Was schon mit dem Eintrag verbunden ist, steht nicht noch einmal da: Notizen, die auf ihn verweisen (die stehen unter **Verwendet in**), und Einträge, auf die er selbst verweist.
-- Treffer aus [archivierten](03-projekte-und-topics.md#archivieren) oder [ausgeblendeten](03-projekte-und-topics.md#ausblenden) Projekten stehen hinten und tragen den Hinweis **archiviert** bzw. **ausgeblendet**.
+- Treffer aus [archivierten](03-projekte-und-topics.md#archivieren) oder [ausgeblendeten](03-projekte-und-topics.md#ausblenden) Projekten, aus archivierten Topics und archivierte Notizen oder Links stehen hinten und tragen den Hinweis **archiviert** bzw. **ausgeblendet**.
 - Ein ganz neuer Eintrag muss erst eingelesen werden (**wird für die Suche vorbereitet**). Bis dahin zeigt er nichts Ähnliches.
 
 ## Antwort erzeugen

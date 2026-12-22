@@ -38,6 +38,8 @@ export function noteDocument(note: ExportNote, content: string): string {
     `version: ${yaml(note.version)}`,
     // Nur wenn gesetzt: Exporte bisheriger Notizen bleiben Byte für Byte gleich (GitHub-Sicherung ohne Scheinänderungen).
     ...(note.checklist ? ["checklist: true"] : []),
+    // Archiviert (Regel 7b): ebenso nur, wenn gesetzt.
+    ...(note.archived ? ["archived: true"] : []),
     // Ebenso nur mit Stichworten; JSON-Liste ist gültiges YAML.
     ...(note.tags?.length ? [`tags: ${JSON.stringify(note.tags)}`] : []),
     "---",
@@ -51,7 +53,9 @@ export function linksMarkdown(place: ExportPlace): string {
   for (const b of place.bookmarks) {
     lines.push(`- [${mdText(b.title)}](${markdownUrl(b.url)})`);
     if (b.description.trim()) for (const l of b.description.trim().split(/\r?\n/)) lines.push(`  ${mdText(l)}`);
-    lines.push(`  \`${b.url.replace(/`/g, "%60")}\` · geändert ${formatDateTime(b.updatedAt)}${b.tags?.length ? ` · Stichworte: ${b.tags.map(mdText).join(", ")}` : ""}`);
+    lines.push(
+      `  \`${b.url.replace(/`/g, "%60")}\` · geändert ${formatDateTime(b.updatedAt)}${b.tags?.length ? ` · Stichworte: ${b.tags.map(mdText).join(", ")}` : ""}${b.archived ? " · archiviert" : ""}`,
+    );
   }
   lines.push("");
   return lines.join("\n");
@@ -68,6 +72,7 @@ export function linksJson(place: ExportPlace): string {
     author: b.author,
     // Nur mit Stichworten, damit bisherige Exporte gleich bleiben.
     ...(b.tags?.length ? { tags: b.tags } : {}),
+    ...(b.archived ? { archived: true } : {}),
   }));
   return `${JSON.stringify(items, null, 2)}\n`;
 }
@@ -82,8 +87,11 @@ export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
   const notes = new Map(place.notes.map((n) => [n.id, n]));
   // Kästchen aus Checklisten sind keine Aufgaben — eigener Abschnitt am Ende, wie in der App ausgeblendet.
   const isChecklist = (t: ExportPlace["tasks"][number]) => notes.get(t.noteId)?.checklist ?? false;
-  const tasks = place.tasks.filter((t) => !isChecklist(t));
-  const checklist = place.tasks.filter(isChecklist);
+  // Kästchen archivierter Notizen (Regel 7b) fehlen in der App unter „Aufgaben“ — hier ein eigener Abschnitt.
+  const isArchived = (t: ExportPlace["tasks"][number]) => notes.get(t.noteId)?.archived ?? false;
+  const archived = place.tasks.filter(isArchived);
+  const tasks = place.tasks.filter((t) => !isChecklist(t) && !isArchived(t));
+  const checklist = place.tasks.filter((t) => isChecklist(t) && !isArchived(t));
   const open = tasks.filter((t) => !t.done);
   const done = tasks.filter((t) => t.done);
   const line = (t: ExportPlace["tasks"][number]) => {
@@ -105,6 +113,7 @@ export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
     ...(done.length ? done.map(line) : ["Keine."]),
     "",
     ...(checklist.length ? [`## Aus Checklisten (${checklist.length})`, "", ...checklist.map(line), ""] : []),
+    ...(archived.length ? [`## Aus archivierten Notizen (${archived.length})`, "", ...archived.map(line), ""] : []),
   ].join("\n");
 }
 
@@ -148,6 +157,16 @@ export type ReadmeOptions = {
   omitted?: { count: number; listPath: string };
 };
 
+/** README-Zeile zu archivierten Topics und Einträgen (Regel 7a/7b); leer, wenn es keine gibt. */
+function archivedPlacesLine(plan: ExportPlan): string[] {
+  const topics = plan.places.filter((p) => p.topicId && p.archived).map((p) => `„${mdText(p.name)}“`);
+  const entries = plan.places.reduce((n, p) => n + p.notes.filter((x) => x.archived).length + p.bookmarks.filter((x) => x.archived).length, 0);
+  const out: string[] = [];
+  if (topics.length) out.push(`- Archivierte Topics (in der App nur lesbar): ${topics.join(", ")}`);
+  if (entries) out.push(`- Archivierte Notizen und Links (im Kopf bzw. in links.json mit \`archived: true\`): ${entries}`);
+  return out;
+}
+
 export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats, opts: ReadmeOptions = {}): string {
   const what = plan.scope === "project" ? `Projekt „${mdText(plan.project.name)}“` : `Topic „${mdText(plan.topic?.name ?? "")}“ im Projekt „${mdText(plan.project.name)}“`;
   const c = plan.counts;
@@ -184,6 +203,8 @@ export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats, opts: Read
     `- Aufgaben: ${c.tasks}`,
     `- Repositories (nur Adressen): ${c.repos}`,
     ...(plan.scope === "project" ? [`- Topics: ${c.topics}`] : []),
+    // Nur wenn es welche gibt (Sicherung ohne Scheinänderungen).
+    ...archivedPlacesLine(plan),
     `- Größe der Inhalte (unkomprimiert, ungefähr): ${formatBytes(plan.estimatedBytes)}`,
     "",
     "## Aufbau",

@@ -139,7 +139,11 @@ ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
 über Suche und Adresse erreichbar; danach kurz „Rückgängig“). Verwalter archivieren abgeschlossene
 Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
 lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
-KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
+KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit. Ebenso lassen sich
+einzelne Topics (durch ihre Verwalter) sowie einzelne Notizen und Links
+(durch alle mit Schreibrecht, auch mehrere auf einmal) archivieren:
+Archiviertes verschwindet aus Listen, Aufgaben und Erinnerungen, bleibt
+lesbar und steht in der Suche weiter unten.
 
 **Ortswahl.** Projekt und Topic wählt man überall (Verschieben,
 Schnellnotiz, Teilen-Ziel, Übernahme, Suchfilter) mit derselben Auswahl:

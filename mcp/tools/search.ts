@@ -60,7 +60,8 @@ export const searchTools: ToolGroup = {
           "source type, title, place (project › topic), position (heading, page or lines), a link for the user and ids " +
           "to load the full source with get_note / get_file / get_diagram / get_link / get_repo_file. Cite sources with their link. " +
           "Newly saved content becomes searchable after background indexing (usually seconds). `tags` limits the search to " +
-          "notes, links and files carrying all given tags (list_tags shows the tags).",
+          "notes, links and files carrying all given tags (list_tags shows the tags). Hits from archived projects or topics and " +
+          "archived notes/links are read-only, marked `archived` and listed after the others; include_archived=false leaves them out.",
         inputSchema: {
           query: z.string().trim().min(1).max(500).describe("Question or keywords."),
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
@@ -70,11 +71,12 @@ export const searchTools: ToolGroup = {
             .optional()
             .describe("Only these source types. Default: all."),
           tags: tagsFilterInput,
+          include_archived: z.boolean().optional().describe("Include archived projects, topics, notes and links (marked, listed last). Default true."),
           limit: z.number().int().min(1).max(30).optional().describe("Number of passages. Default 8, at most 30."),
         },
         annotations: { title: "Wissensablage durchsuchen", ...READ_ONLY },
       },
-      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; tags?: string[]; limit?: number }) => {
+      tool(ctx, async (a: { query: string; project?: string; topic?: string; types?: TypeName[]; tags?: string[]; include_archived?: boolean; limit?: number }) => {
         const places = await ctx.places();
         let projectId: string | undefined;
         let topicId: string | undefined;
@@ -84,7 +86,7 @@ export const searchTools: ToolGroup = {
           projectId = p.id;
           if (a.topic) topicId = places.topic(p, a.topic).id;
         }
-        const hits = await search(
+        const found = await search(
           ctx.actor,
           {
             query: a.query,
@@ -92,10 +94,13 @@ export const searchTools: ToolGroup = {
             topicId,
             sourceTypes: a.types?.map((t) => TYPE_NAMES[t]),
             tags: a.tags,
+            excludeArchived: a.include_archived === false,
             limit: a.limit ?? 8,
           },
           ctx.searchDeps,
         );
+        // Archiviertes (Projekt, Topic, Eintrag) hinter den aktiven Treffern, Reihenfolge sonst unverändert — wie die Suchseite.
+        const hits = [...found.filter((h) => !h.archived), ...found.filter((h) => h.archived)];
         if (hits.length === 0) {
           return {
             text: `No results for "${a.query}". Try other words or a broader query, or browse with list_projects / list_notes / list_files.`,
@@ -118,7 +123,7 @@ export const searchTools: ToolGroup = {
           // Fragen eines Assistenten treffen die richtige Stelle teils nur knapp (gemessen
           // ab 0,82), und der Assistent beurteilt die Passung selbst (lib/rag/relevance.ts).
           const weak = hitStrength(h, 0) === "weak";
-          const origin = (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "");
+          const origin = (h.archived ? " — ARCHIVED (read-only)" : "") + (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "");
           lines.push(
             "",
             `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos && !fromSummary ? ` — ${pos}` : ""}${origin}`,
@@ -138,6 +143,7 @@ export const searchTools: ToolGroup = {
             ...(fromPage ? { fromFetchedPage: true } : {}),
             ...(fromSummary ? { fromGeneratedSummary: true } : {}),
             ...(weak ? { weakMatch: true } : {}),
+            ...(h.archived ? { archived: true } : {}),
             url,
             snippet: h.snippet,
             // Die ganze Fundstelle wie im Textteil (gekürzt wie dort).

@@ -11,7 +11,7 @@ import { loadTopic } from "../../../load";
 
 export default async function TopicMembersPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
   const { projectSlug, topicSlug } = await params;
-  const { actor, view, topic, canManage } = await loadTopic(projectSlug, topicSlug);
+  const { actor, view, topic, canManage, topicArchived } = await loadTopic(projectSlug, topicSlug);
   if (!canManage) notFound();
   const isAdmin = canAdministrate(actor);
   const [members, candidates, owner] = await Promise.all([
@@ -32,7 +32,8 @@ export default async function TopicMembersPage({ params }: { params: Promise<{ p
       setAction={setTopicMemberAction.bind(null, topic.id)}
       removeAction={(userId) => removeTopicMemberAction.bind(null, topic.id, userId)}
       ownerEmail={owner?.email ?? ""}
-      readOnly={view.archived}
+      readOnly={view.archived || topicArchived}
+      readOnlyTopic={!view.archived && topicArchived}
       // Admins springen von hier zur Benutzerverwaltung (alle Rechte einer Person).
       ownerId={isAdmin ? view.project.ownerId : undefined}
       userHref={isAdmin ? (userId) => `/verwaltung/benutzer/${userId}` : undefined}

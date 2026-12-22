@@ -53,7 +53,9 @@ export async function getCaptureInbox(actor: Actor): Promise<CaptureInbox> {
   try {
     await requireContentRole(actor, place, "EDITOR");
   } catch (err) {
-    if (err instanceof ArchivedProjectError) return { state: "unavailable", reason: "Das Projekt des Eingangs ist archiviert." };
+    if (err instanceof ArchivedProjectError) {
+      return { state: "unavailable", reason: err.scope === "topic" ? "Das Topic des Eingangs ist archiviert." : "Das Projekt des Eingangs ist archiviert." };
+    }
     if (err instanceof NotFoundError || err instanceof AccessDeniedError) {
       return { state: "unavailable", reason: "Den Ort gibt es nicht mehr, oder du darfst dort nicht mehr schreiben." };
     }
@@ -97,7 +99,9 @@ export async function setCaptureInbox(actor: Actor, raw: unknown): Promise<Captu
   try {
     await requireContentRole(actor, place, "EDITOR");
   } catch (err) {
-    if (err instanceof ArchivedProjectError) throw new ValidationError("Das Projekt ist archiviert — dort lässt sich nichts ablegen.");
+    if (err instanceof ArchivedProjectError) {
+      throw new ValidationError(err.scope === "topic" ? "Das Topic ist archiviert — dort lässt sich nichts ablegen." : "Das Projekt ist archiviert — dort lässt sich nichts ablegen.");
+    }
     if (err instanceof NotFoundError || err instanceof AccessDeniedError) throw new ValidationError("Bitte einen Ort wählen, an dem du schreiben darfst.");
     throw err;
   }

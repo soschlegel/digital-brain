@@ -22,10 +22,11 @@
 import type { Bookmark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { archivedFilterInput, entryArchivedWhere, type ArchivedFilter } from "@/lib/content/archive-filter";
+import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
@@ -103,6 +104,8 @@ export const listBookmarksInput = z.object({
   /** Einfacher Textfilter über Titel, Beschreibung und Adresse. */
   query: z.string().trim().max(200).default(""),
   limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
+  /** Archivierte Links (Regel 7b): Standard ausgelassen. */
+  archived: archivedFilterInput,
 });
 
 /** og:site_name aus den gespeicherten Eckdaten der Zielseite (fremder Text). */
@@ -163,7 +166,7 @@ export class DuplicateBookmarkError extends ConflictError {
 
 type UserRef = { email: string; name: string | null } | null;
 
-export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "createdAt" | "updatedAt" | "fetchState"> & {
+export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "archivedAt" | "createdAt" | "updatedAt" | "fetchState"> & {
   createdBy: UserRef;
   updatedBy: UserRef;
 };
@@ -185,6 +188,7 @@ const summarySelect = {
   title: true,
   description: true,
   version: true,
+  archivedAt: true,
   createdAt: true,
   updatedAt: true,
   fetchState: true,
@@ -198,10 +202,10 @@ async function loadOr404(bookmarkId: string, db: Db = prisma) {
   return b;
 }
 
-/** Link laden und Recht prüfen; Unsichtbares → NotFoundError. */
+/** Link laden und Recht prüfen; Unsichtbares → NotFoundError. Über VIEWER sperrt auch das eigene Archiv (Regel 7b). */
 async function requireBookmark(actor: Actor, bookmarkId: string, min: MemberRole) {
   const bookmark = await loadOr404(id.parse(bookmarkId));
-  const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, min);
+  const role = await requireEntryRole(actor, bookmark, min);
   return { bookmark, role };
 }
 
@@ -225,11 +229,17 @@ export async function listBookmarks(
   const input = listBookmarksInput.parse(opts);
   await requireContentRole(actor, place, "VIEWER");
   return prisma.bookmark.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query) },
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query), ...entryArchivedWhere(input.archived) },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: input.limit,
     select: summarySelect,
   });
+}
+
+/** Zahl der archivierten Links an einem Ort (Zugang „Archiv (n)“). Leserecht wie `listBookmarks`. */
+export async function countArchivedBookmarks(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<number> {
+  await requireContentRole(actor, place, "VIEWER");
+  return prisma.bookmark.count({ where: { projectId: place.projectId, topicId: place.topicId ?? null, archivedAt: { not: null } } });
 }
 
 /** Einfacher Textfilter über Titel, Beschreibung und Adresse (leer = alle). */
@@ -257,13 +267,13 @@ function queryFilter(q: string) {
 export async function listBookmarksAtPlaces(
   actor: Actor,
   places: ListPlaces,
-  opts: { query?: string; tags?: readonly string[]; inbox?: InboxStatus } = {},
+  opts: { query?: string; tags?: readonly string[]; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
 ): Promise<PlacesPage<BookmarkSummary>> {
   const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
   if (places.topicIds.length === 0) return { items: [], total: 0 };
   // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
   const ids = andIds(await taggedIdsWhere("BOOKMARK", opts.tags), await inboxIdsWhere("link", places.projectId, places.topicIds, opts.inbox));
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...ids };
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...ids, ...entryArchivedWhere(opts.archived) };
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.bookmark.count({ where }),
@@ -276,7 +286,8 @@ export async function getBookmark(actor: Actor, bookmarkId: string): Promise<Boo
   const bookmark = await prisma.bookmark.findUnique({ where: { id: id.parse(bookmarkId) }, include: { createdBy: userSelect, updatedBy: userSelect } });
   if (!bookmark) throw new NotFoundError("Link nicht gefunden.");
   const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, "VIEWER");
-  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") };
+  // Archivierter Link (Regel 7b): lesbar, aber für niemanden bearbeitbar.
+  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") && bookmark.archivedAt === null };
 }
 
 /** Vorhandene Links mit genau dieser (normalisierten) Adresse am Ort — ohne Rechteprüfung, nur intern. */
@@ -332,6 +343,8 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
     // Zeile sperren: gleichzeitige Änderungen bekommen fortlaufende Versionen.
     await tx.$executeRaw`SELECT 1 FROM "Bookmark" WHERE "id" = ${bookmarkId} FOR UPDATE`;
     const current = await loadOr404(bookmarkId, tx);
+    // Gleichzeitig archiviert (Zeile ist gesperrt, der Stand hier zählt).
+    if (current.archivedAt) throw new ArchivedEntryError();
     if (input.baseVersion !== undefined && input.baseVersion !== current.version) {
       throw new ConflictError("Der Link wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
     }

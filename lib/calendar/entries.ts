@@ -7,7 +7,7 @@
 import type { CalendarWay } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -26,10 +26,10 @@ export async function recordCalendarEntry(
   raw: { noteId: string; key: string; way: CalendarWay; event?: CalendarEventInput; eventUrl?: string | null; externalId?: string | null; calendarId?: string | null },
 ): Promise<void> {
   const { noteId, key, way } = input.parse(raw);
-  const note = await prisma.note.findUnique({ where: { id: noteId }, select: { id: true, projectId: true, topicId: true } });
+  const note = await prisma.note.findUnique({ where: { id: noteId }, select: { id: true, projectId: true, topicId: true, archivedAt: true } });
   if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  // Eintragen braucht nur Leserecht, merkt aber etwas an der Notiz — in archivierten Projekten gesperrt (Regel 7).
-  await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, way === "DISMISSED" ? "EDITOR" : "VIEWER", { changes: true });
+  // Eintragen braucht nur Leserecht, merkt aber etwas an der Notiz — in archivierten Projekten, Topics und an archivierten Notizen gesperrt (Regel 7/7a/7b).
+  await requireEntryRole(actor, note, way === "DISMISSED" ? "EDITOR" : "VIEWER", { changes: true });
   const ev = way === "DISMISSED" || !raw.event ? null : calendarEventSchema.parse(raw.event);
   const data = {
     way,
@@ -52,8 +52,8 @@ export async function recordCalendarEntry(
 /** „Kein Termin“ zurücknehmen (EDITOR). */
 export async function clearCalendarEntry(actor: Actor, noteId: string, key: string): Promise<void> {
   const parsed = input.pick({ noteId: true, key: true }).parse({ noteId, key });
-  const note = await prisma.note.findUnique({ where: { id: parsed.noteId }, select: { projectId: true, topicId: true } });
+  const note = await prisma.note.findUnique({ where: { id: parsed.noteId }, select: { projectId: true, topicId: true, archivedAt: true } });
   if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  await requireContentRole(actor, note, "EDITOR");
+  await requireEntryRole(actor, note, "EDITOR");
   await prisma.calendarEntry.deleteMany({ where: { noteId: parsed.noteId, key: parsed.key } });
 }

@@ -120,6 +120,46 @@ In der Liste **Projekte** stehen archivierte Projekte im eingeklappten Bereich *
 
 ![Ein archiviertes Projekt: Etikett „Archiviert“ und der Hinweis, was noch geht](../../public/hilfe-bilder/projekt-archiviert.png)
 
+### Topics archivieren
+
+Auch ein einzelnes **Topic** lässt sich archivieren, wenn sein Thema erledigt ist, das Projekt aber weiterläuft. Es gilt dasselbe wie beim Projekt: Das Topic ist für **alle** nur noch lesbar, bis jemand es wiederherstellt.
+
+1. Öffne das Topic und links unter **Einstellungen** den Punkt **Profil**.
+2. Drück in der Karte **Archiv** auf **Archivieren** und bestätige die Rückfrage.
+
+Archivieren und wiederherstellen darf, wer das Topic verwalten darf. In einem archivierten Projekt geht das nicht: Dort zählt das Archiv des Projekts.
+
+Ein archiviertes Topic
+
+- fehlt in der Seitenleiste und in der Liste **Topics** des Projekts. Dort steht es eingeklappt unter **Archivierte Topics**,
+- zeigt beim Öffnen oben einen Hinweis und neben dem Namen **Archiviert**,
+- lässt sich lesen, durchsuchen und exportieren, aber nichts darin anlegen, ändern, verschieben oder abhaken,
+- taucht nicht mehr unter **Aufgaben**, in **Heute** und in den Erinnerungen auf und ist kein Ziel beim Verschieben oder für Schnellnotizen,
+- steht in der [Suche](07-suchen.md) hinter den übrigen Treffern, gekennzeichnet mit **archiviert**.
+
+Ist das Topic dein Schnelleingang, ist der Eingang so lange nicht verfügbar.
+
+**Wiederherstellen** geht an derselben Stelle. Löschen kann ein Verwalter des Projekts das Topic auch im Archiv.
+
+### Notizen und Links archivieren
+
+Einzelne **Notizen** und **Links** kannst du archivieren, statt sie zu löschen, zum Beispiel ein abgeschlossenes Protokoll.
+
+- Öffne die Notiz bzw. den Link, dann **Mehr** → **Archiv** → **Archivieren**.
+- Mehrere auf einmal: In der Liste **Auswählen** drücken, Einträge antippen, unten **Archivieren**.
+
+Archivieren darf, wer dort bearbeiten darf. In einem archivierten Projekt oder Topic geht es nicht.
+
+Eine archivierte Notiz bzw. ein archivierter Link
+
+- verschwindet aus den Listen und aus **Zuletzt geändert**. Unter der Liste steht dann **Archiv** mit der Zahl. Dort findest du alles Archivierte dieses Orts,
+- ist für alle nur lesbar: Bearbeiten, Kästchen abhaken, Stichworte, Verschieben und Löschen gehen nicht,
+- nimmt ihre Kästchen aus **Aufgaben**, **Heute** und den Erinnerungen,
+- steht in der [Suche](07-suchen.md) weiter unten, gekennzeichnet mit **archiviert**,
+- behält ihre öffentlichen Links. Neue lassen sich nicht anlegen.
+
+Deine eigene Wiedervorlage kannst du weiter setzen. **Wiederherstellen** steht im Hinweis oben auf der Seite, für mehrere in der Liste **Archiv** über **Auswählen** → **Wiederherstellen**.
+
 ## Wie ordne ich sinnvoll?
 
 Es gibt kein richtig oder falsch. Diese Faustregeln helfen:

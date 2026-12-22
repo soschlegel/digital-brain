@@ -101,19 +101,25 @@ export const bookmarkSource: SourceProvider = {
   async scope(id, db) {
     const b = await (db ?? prisma).bookmark.findUnique({
       where: { id },
-      select: { projectId: true, topicId: true, updatedAt: true, fetchedAt: true, transcript: { select: { fetchedAt: true } } },
+      select: { projectId: true, topicId: true, updatedAt: true, fetchedAt: true, archivedAt: true, transcript: { select: { fetchedAt: true } } },
     });
-    return b ? { projectId: b.projectId, topicId: b.topicId, updatedAt: indexStamp(b) } : null;
+    return b ? { projectId: b.projectId, topicId: b.topicId, updatedAt: indexStamp(b), archivedAt: b.archivedAt } : null;
   },
   async describe(ids) {
     const rows = await prisma.bookmark.findMany({
       where: { id: { in: [...ids] } },
-      select: { id: true, title: true, projectId: true, topicId: true, project: { select: { slug: true } }, topic: { select: { slug: true } } },
+      select: { id: true, title: true, projectId: true, topicId: true, archivedAt: true, project: { select: { slug: true } }, topic: { select: { slug: true } } },
     });
     return new Map<string, SourceDescription>(
       rows.map((b) => [
         b.id,
-        { title: b.title, href: bookmarkHref({ projectSlug: b.project.slug, topicSlug: b.topic?.slug }, b.id), projectId: b.projectId, topicId: b.topicId },
+        {
+          title: b.title,
+          href: bookmarkHref({ projectSlug: b.project.slug, topicSlug: b.topic?.slug }, b.id),
+          projectId: b.projectId,
+          topicId: b.topicId,
+          archived: b.archivedAt !== null,
+        },
       ]),
     );
   },

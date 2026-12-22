@@ -3,17 +3,20 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 
+import { archiveManyAction } from "@/app/(app)/projekte/archive-actions";
 import { markInboxManyAction } from "@/app/(app)/projekte/inbox-actions";
 import { showToast } from "@/components/ui/toast";
 import type { MoveManyReport, MoveManyType } from "@/lib/content/move-many";
 
 import { MoveManyDialog } from "./move-dialog";
-import { inboxMarkToast, selectionCountText, toastOfReport, type SelectItem } from "./selection-text";
+import { archiveToast, inboxMarkToast, selectionCountText, toastOfReport, type SelectItem } from "./selection-text";
 
 /**
  * Auswahlmodus der Inhaltslisten (Notizen, Links, Dateien, Grafiken) für
- * Sammelaktionen: „Verschieben …“ (lib/content/move-many.ts) und — an einem
- * Eingang — „Als gesichtet markieren“ (lib/inbox).
+ * Sammelaktionen: „Verschieben …“ (lib/content/move-many.ts), bei Notizen
+ * und Links „Archivieren“ bzw. in der Archiv-Ansicht „Wiederherstellen“
+ * (lib/content/archive.ts) und — an einem Eingang — „Als gesichtet
+ * markieren“ (lib/inbox).
  * Beschreibung: docs/komponenten/oberflaeche.md, Abschnitt „Auswahlmodus“.
  *
  * Progressive Verbesserung: Die Liste kommt fertig vom Server; erst nach der
@@ -64,6 +67,7 @@ export function SelectionProvider({
   current,
   enabled,
   inbox = false,
+  archive,
   children,
 }: {
   /** Alle Einträge der Liste in Anzeigereihenfolge (für „Alle“). */
@@ -76,6 +80,12 @@ export function SelectionProvider({
   enabled: boolean;
   /** Ort ist ein Eingang: zweite Sammelaktion „Als gesichtet markieren“. */
   inbox?: boolean;
+  /**
+   * Notizen und Links: Sammelaktion „Archivieren“ (`archive`) bzw. in der
+   * Archiv-Ansicht nur „Wiederherstellen“ (`restore`, dann ohne Verschieben —
+   * archivierte Einträge lassen sich nicht verschieben).
+   */
+  archive?: "archive" | "restore";
   children: ReactNode;
 }) {
   const hydrated = useHydrated() && enabled;
@@ -84,6 +94,7 @@ export function SelectionProvider({
   const [selected, setSelected] = useState<Map<string, SelectItem>>(new Map());
   const [dialog, setDialog] = useState(false);
   const [failures, setFailures] = useState<MoveManyReport | null>(null);
+  const [archiveFailures, setArchiveFailures] = useState<Array<{ key: string; title: string | null; reason: string }> | null>(null);
   const [marking, startMarking] = useTransition();
 
   // Nach einem Neuladen fehlen verschobene Einträge in `items` — die Auswahl folgt der Liste.
@@ -129,6 +140,24 @@ export function SelectionProvider({
     router.refresh();
   }
 
+  function setArchived() {
+    const items = chosen.filter((i) => i.type === "note" || i.type === "link").map(({ type, id }) => ({ type: type as "note" | "link", id }));
+    if (items.length === 0 || !archive) return;
+    startMarking(async () => {
+      const res = await archiveManyAction({ items, archived: archive === "archive" });
+      if (!res.ok) {
+        showToast({ message: res.error });
+        return;
+      }
+      setActive(false);
+      setSelected(new Map());
+      const rejected = res.report.entries.filter((e) => e.status === "rejected");
+      setArchiveFailures(rejected.length ? rejected.map((e) => ({ key: `${e.type}:${e.id}`, title: e.title, reason: e.reason ?? "" })) : null);
+      showToast(archiveToast(res.report));
+      router.refresh();
+    });
+  }
+
   function markReviewed() {
     const items = chosen.filter((i) => i.type !== "diagram").map(({ type, id }) => ({ type: type as "note" | "link" | "file", id }));
     if (items.length === 0) return;
@@ -149,12 +178,28 @@ export function SelectionProvider({
     <ControlContext.Provider value={control}>
       <SelectionContext.Provider value={ctx}>
         {failures && <MoveFailures report={failures} onClose={() => setFailures(null)} />}
+        {archiveFailures && (
+          <FailureBox
+            heading={`${archiveFailures.length === 1 ? "1 Eintrag wurde" : `${archiveFailures.length} Einträge wurden`} nicht ${archive === "restore" ? "wiederhergestellt" : "archiviert"}:`}
+            items={archiveFailures}
+            onClose={() => setArchiveFailures(null)}
+            testId="archive-failures"
+          />
+        )}
         {children}
         {active && (
           <>
             {/* Platz, damit die feste Leiste am Handy nicht die letzte Zeile verdeckt. */}
             <div aria-hidden="true" className="h-20 sm:hidden" />
-            <BulkBar count={chosen.length} onMove={() => setDialog(true)} onCancel={control.stop} onReviewed={inbox ? markReviewed : undefined} busy={marking} />
+            <BulkBar
+              count={chosen.length}
+              onMove={archive === "restore" ? undefined : () => setDialog(true)}
+              onCancel={control.stop}
+              onReviewed={inbox ? markReviewed : undefined}
+              onArchive={archive ? setArchived : undefined}
+              archiveLabel={archive === "restore" ? "Wiederherstellen" : "Archivieren"}
+              busy={marking}
+            />
           </>
         )}
         {dialog && chosen.length > 0 && <MoveManyDialog items={chosen} current={current} onClose={() => setDialog(false)} onDone={finished} />}
@@ -197,14 +242,32 @@ export function SelectModeButton({ className }: { className?: string }) {
 }
 
 /** Untere Leiste im Auswahlmodus: Zähler und Aktionen. */
-function BulkBar({ count, onMove, onCancel, onReviewed, busy }: { count: number; onMove: () => void; onCancel: () => void; onReviewed?: () => void; busy: boolean }) {
+function BulkBar({
+  count,
+  onMove,
+  onCancel,
+  onReviewed,
+  onArchive,
+  archiveLabel,
+  busy,
+}: {
+  count: number;
+  onMove?: () => void;
+  onCancel: () => void;
+  onReviewed?: () => void;
+  onArchive?: () => void;
+  archiveLabel: string;
+  busy: boolean;
+}) {
+  // Drei Aktionen passen am Handy (390 px) nicht neben den Zähler: dann steht er in einer eigenen Zeile.
+  const many = [onMove, onReviewed, onArchive].filter(Boolean).length >= 3;
   return (
     <div
       className="fixed inset-x-0 bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-surface/95 px-4 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:sticky sm:bottom-4 sm:mt-2 sm:rounded-xl sm:border sm:shadow-lg"
       data-testid="bulk-bar"
     >
-      <div className="mx-auto flex max-w-3xl items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-sm font-medium" role="status" aria-live="polite" data-testid="bulk-count">
+      <div className={`mx-auto flex max-w-3xl items-center gap-2 ${many ? "max-sm:flex-wrap" : ""}`}>
+        <p className={`min-w-0 flex-1 truncate text-sm font-medium ${many ? "max-sm:basis-full" : ""}`} role="status" aria-live="polite" data-testid="bulk-count">
           {selectionCountText(count)}
         </p>
         <button type="button" className="btn max-sm:hidden" onClick={onCancel}>
@@ -217,9 +280,16 @@ function BulkBar({ count, onMove, onCancel, onReviewed, busy }: { count: number;
             <span className="max-sm:hidden">Als gesichtet markieren</span>
           </button>
         )}
-        <button type="button" className="btn-primary" onClick={onMove} disabled={count === 0} data-testid="bulk-move">
-          Verschieben …
-        </button>
+        {onArchive && (
+          <button type="button" className={onMove ? "btn" : "btn-primary"} onClick={onArchive} disabled={count === 0 || busy} data-testid="bulk-archive">
+            {archiveLabel}
+          </button>
+        )}
+        {onMove && (
+          <button type="button" className="btn-primary" onClick={onMove} disabled={count === 0} data-testid="bulk-move">
+            Verschieben …
+          </button>
+        )}
       </div>
     </div>
   );
@@ -304,6 +374,27 @@ function SelectBox({ item, checked, onToggle, place }: { item: SelectItem; check
     <label data-select-box className={`flex h-11 w-11 cursor-pointer items-center justify-center ${BOX_PLACE[place]}`}>
       <input type="checkbox" className="h-5 w-5 cursor-pointer accent-accent-600" checked={checked} onChange={onToggle} aria-label={`„${item.title}“ auswählen`} data-testid="select-box" />
     </label>
+  );
+}
+
+/** Bleibende Liste abgelehnter Einträge einer Sammelaktion (bis „Schließen“), z. B. beim Archivieren. */
+function FailureBox({ heading, items, onClose, testId }: { heading: string; items: Array<{ key: string; title: string | null; reason: string }>; onClose: () => void; testId: string }) {
+  return (
+    <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100" role="status" data-testid={testId}>
+      <div className="flex items-start gap-2">
+        <p className="min-w-0 flex-1 font-medium">{heading}</p>
+        <button type="button" className="-my-2 -mr-2 min-h-11 shrink-0 rounded-md px-2 underline" onClick={onClose}>
+          Schließen
+        </button>
+      </div>
+      <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+        {items.map((e) => (
+          <li key={e.key} className="[overflow-wrap:anywhere]">
+            <span className="font-medium">{e.title ?? "Unbekannter Eintrag"}</span> — {e.reason}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
