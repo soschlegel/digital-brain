@@ -34,6 +34,15 @@ async function createShare(page: Page, password?: string): Promise<string> {
   await expect(page.getByTestId("share-warning")).toContainText("Jeder mit dem Link kann den aktuellen Inhalt lesen");
   await expect(page.locator("#share-validity")).toHaveValue("7");
   if (password) await page.locator("#share-password-new").fill(password);
+  // Mitschreiben, ob die Liste „Aktive Links“ die neue Adresse je zeigt — auch nur für einen Augenblick.
+  await page.evaluate(() => {
+    const w = window as unknown as { __listShowedUrl?: boolean };
+    w.__listShowedUrl = false;
+    new MutationObserver(() => {
+      if (document.querySelector("[data-testid=share-list] [data-testid=share-url]")) w.__listShowedUrl = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const listedBefore = await page.locator("[data-testid=share-list] [data-testid=share-url]").count();
   await page.getByRole("button", { name: "Link anlegen" }).click();
   const created = page.getByTestId("share-created");
   const url = (await created.getByTestId("share-url").textContent()) ?? "";
@@ -43,6 +52,7 @@ async function createShare(page: Page, password?: string): Promise<string> {
   // Die Adresse steht nur einmal: Die Liste „Aktive Links“ verweist bei diesem Link nach oben.
   await expect(page.getByTestId("share-url")).toHaveCount(1);
   await expect(page.getByTestId("share-address-above")).toHaveCount(1);
+  if (listedBefore === 0) expect(await page.evaluate(() => (window as unknown as { __listShowedUrl?: boolean }).__listShowedUrl)).toBe(false);
   // Formular danach eingeklappt; „Weiteren Link anlegen“ öffnet es frisch: Vorgabe wieder 7 Tage, Passwort leer.
   await expect(page.getByTestId("share-create-form")).toBeHidden();
   await page.getByTestId("share-create-another").click();

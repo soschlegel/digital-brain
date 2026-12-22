@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceMarkdown, type ReferenceType } from "@/lib/content/reference-parse";
 
 export type ReferenceHit = { type: ReferenceType; id: string; title: string; place: string; rank: 0 | 1 | 2; href: string; fileKind?: string };
@@ -26,6 +27,11 @@ export function referenceIcon(hit: Pick<ReferenceHit, "type" | "fileKind">): str
  * (nur lesbare; derselbe Ort zuerst, dann das Projekt, dann andere
  * Projekte), Filter nach Art, Auswahl → `onPick` mit fertigem Markdown.
  * Esc schließt. Ersetzt die frühere reine Notiz-Suche.
+ *
+ * Fokus beim Öffnen: mit der Maus im Suchfeld, mit dem Finger auf dem
+ * Dialog selbst (sonst verdeckt die Bildschirmtastatur Filter und Treffer;
+ * `focusSearchOrList`). Tippen auf einer Hardware-Tastatur landet dann
+ * trotzdem im Suchfeld.
  */
 export function ReferencePicker({
   projectId,
@@ -46,9 +52,10 @@ export function ReferencePicker({
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    input.current?.focus();
+    focusSearchOrList(input.current, dialog.current);
   }, []);
 
   useEffect(() => {
@@ -77,14 +84,25 @@ export function ReferencePicker({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-label="Verweis einfügen"
-      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3 shadow-sm"
+      // Nur per Skript fokussierbar (Öffnen mit dem Finger).
+      tabIndex={-1}
+      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3 shadow-sm outline-none"
       data-testid="reference-picker"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
           onClose();
+          return;
+        }
+        // Fokus auf dem Dialog selbst und getippt: ab ins Suchfeld.
+        const typed = e.target === e.currentTarget ? typedCharacter(e) : null;
+        if (typed) {
+          e.preventDefault();
+          setQuery((q) => q + typed);
+          input.current?.focus();
         }
       }}
     >

@@ -48,8 +48,14 @@ export type AnswerPlan = {
   /** Gewählte Gruppe oder null (kein Treffer an einem Ort mit KI). */
   group: AnswerGroup | null;
   groups: AnswerGroup[];
-  /** Nummerierte Quellen der Antwort (nur Treffer der Gruppe). */
-  sources: Array<{ n: number; title: string; href: string; chunkId: string }>;
+  /**
+   * Nummerierte Auszüge der Antwort (nur Treffer der Gruppe), je Abschnitt
+   * eine Nummer — so stehen sie im Prompt, und so zitiert das Modell [n].
+   * `source` kennzeichnet die Quelle (Art und Id), damit die Anzeige mehrere
+   * Abschnitte derselben Notiz als eine Quelle zusammenfassen kann
+   * (lib/llm/source-list.ts), ohne die Nummern zu ändern.
+   */
+  sources: Array<{ n: number; title: string; href: string; chunkId: string; source: string }>;
   excluded: Array<{ title: string; href: string; reason: ExcludedReason }>;
   /** Intern: Treffer der Gruppe für den Prompt. */
   hits: SearchHit[];
@@ -81,7 +87,7 @@ export function planAnswer(hits: readonly SearchHit[], effective: ReadonlyMap<st
   const sources: AnswerPlan["sources"] = [];
   const excluded: AnswerPlan["excluded"] = [];
   for (const h of hits) {
-    if (inGroup.has(h.chunkId)) sources.push({ n: sources.length + 1, title: h.title, href: h.href, chunkId: h.chunkId });
+    if (inGroup.has(h.chunkId)) sources.push({ n: sources.length + 1, title: h.title, href: h.href, chunkId: h.chunkId, source: `${h.sourceType}:${h.sourceId}` });
     else excluded.push({ title: h.title, href: h.href, reason: reasons.get(h.chunkId) ?? "other-endpoint" });
   }
   const strip = (g: AnswerGroup & { list: SearchHit[] }): AnswerGroup => ({ endpoint: g.endpoint, hits: g.hits, score: g.score });

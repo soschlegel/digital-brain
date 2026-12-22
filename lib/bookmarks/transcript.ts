@@ -21,6 +21,7 @@ import { z } from "zod";
 import { atLeast, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { createNote } from "@/lib/content/notes";
+import { formatGermanDate, zonedDate } from "@/lib/dates/zone";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { AppError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -196,7 +197,7 @@ export async function fetchBookmarkTranscript(
 export function youtubeOriginLine(t: Pick<BookmarkTranscriptInfo, "languageName" | "language" | "kind" | "fetchedAt">): string {
   const lang = t.languageName || t.language || "unbekannte Sprache";
   const kind = t.kind === "AUTO" ? "automatisch erzeugt" : "vom Kanal";
-  const at = t.fetchedAt ? `, abgerufen am ${t.fetchedAt.toISOString().slice(0, 10)}` : "";
+  const at = t.fetchedAt ? `, abgerufen am ${formatGermanDate(zonedDate(t.fetchedAt))}` : "";
   const warn = t.kind === "AUTO" ? " Automatisch erzeugte Untertitel können Fehler enthalten." : "";
   return `Text aus den YouTube-Untertiteln (${lang}, ${kind})${at}.${warn}`;
 }

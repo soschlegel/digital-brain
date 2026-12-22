@@ -149,6 +149,8 @@ Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere
 2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
 3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
 
+Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffer siehst. Willst du suchen, tipp in das Suchfeld.
+
 ![Der Dialog „Verweis einfügen“ mit der Eingabe „Wart“ und zwei Treffern vom selben Ort](../../public/hilfe-bilder/verweis-einfuegen.png)
 
 Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst. Mit **Abbrechen** oder Esc schließt du den Dialog, ohne etwas einzufügen.

@@ -167,7 +167,12 @@ Ohne SDK, nur `fetch`. Einheitlich `complete`, `stream`, `test`.
    `error` (klare Meldung; die Treffer bleiben). Abbrechen im Browser
    bricht die Anfrage an den Endpunkt ab.
 6. Darstellung: Markdown über den abgesicherten Renderer; `[n]` werden
-   Links auf die Treffer; **alle anderen Links und Bilder fallen weg**
+   Links auf die Treffer (je Abschnitt eine Nummer, so wie im Prompt). Die
+   Liste „Quellen“ fasst Abschnitte derselben Quelle zu einem Eintrag
+   zusammen (`groupAnswerSources` in `lib/llm/source-list.ts`, Schlüssel
+   `source` = Art:Id aus `planAnswer` plus Titel, damit Dateien eines Repos
+   getrennt bleiben): vorn die Nummern mit Sprung an ihre Stelle, dahinter
+   der Titel; die Nummern im Text ändern sich nicht; **alle anderen Links und Bilder fallen weg**
    (nichts wird von außen geladen, CSP unverändert).
 7. Anfragegrenze je Nutzer: eigener Topf `llmAnswer` (10/min).
    **Nicht gespeichert.** Kein MCP-Werkzeug.
@@ -353,6 +358,9 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
   (Vererbung, „keins“, kein Rückfall), Planung gemischter Treffer,
   robustes Lesen, Entprellen, Laufzeit bei sehr langem Text, Vorrang der
   Herkünfte, Backoff, Prompt-Aufbau.
+- `tests/llm/source-list.test.ts`: Quellenliste der Antwort (Abschnitte
+  einer Quelle zusammen, Nummern und Sprungziele bleiben, Repo-Dateien
+  getrennt).
 - `tests/llm/client.test.ts`: beide Schnittstellen gegen den Schein-Server
   mit und ohne Streaming, Kopfzeilen, keine Sampling-Parameter und
   Werkzeuge, 401/429/500, nicht erreichbar, Zeitlimit, Abbruch,

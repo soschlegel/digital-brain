@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { formatSize, putFile } from "./upload-client";
+import { formatBytes } from "@/lib/format-bytes";
+
+import { putFile } from "./upload-client";
 
 type Item = { key: string; name: string; size: number; loaded: number; state: "waiting" | "uploading" | "done" | "error"; error?: string };
 
@@ -61,7 +63,7 @@ export function FileDropzone({
     let anyDone = false;
     for (const { file, item } of list) {
       if (file.size > maxBytes) {
-        update(item.key, { state: "error", error: `zu groß (höchstens ${formatSize(maxBytes)})` });
+        update(item.key, { state: "error", error: `zu groß (höchstens ${formatBytes(maxBytes)})` });
         continue;
       }
       update(item.key, { state: "uploading" });
@@ -131,7 +133,7 @@ export function FileDropzone({
             </label>
           )}
         </div>
-        <p className="text-xs text-muted">Höchstens {formatSize(maxBytes)} je Datei.</p>
+        <p className="text-xs text-muted">Höchstens {formatBytes(maxBytes)} je Datei.</p>
       </div>
       {items.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm" data-testid="upload-list">

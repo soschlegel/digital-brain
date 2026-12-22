@@ -132,6 +132,10 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await expect(page.getByRole("link", { name: "Versionen", exact: true })).toBeHidden();
   const text = (await page.getByTestId("markdown").boundingBox())!;
   expect(text.y).toBeLessThan(740 / 2);
+  // Untere Leiste: Die Notiz im Projekt markiert „Notizen“, nicht „Mehr“ (Projekte).
+  const bottom = page.getByTestId("bottom-nav");
+  await expect(bottom.getByRole("link", { name: "Notizen" })).toHaveAttribute("aria-current", "page");
+  await expect(bottom.locator("summary")).not.toHaveAttribute("aria-current", "page");
   // „Mehr“ öffnet sich im Fenster, ohne die Seite zu verbreitern; dort stehen Rolle, Stand und Versionen
   await page.getByTestId("content-more").locator("summary").tap();
   const details = page.getByTestId("content-more-details");

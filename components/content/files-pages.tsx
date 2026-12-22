@@ -134,7 +134,9 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         </p>
       ) : (
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
-          {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. */}
+          {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. Der Suchindex hat
+              keine eigene Spalte (meist wäre sie leer): Solange er arbeitet oder scheitert, steht der
+              Hinweis unter dem Namen — so springt beim Fertigwerden keine Spalte weg. */}
           <table className="min-w-full text-sm" data-testid="file-list">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-line">
@@ -142,13 +144,12 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Größe</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Version</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Geändert</th>
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">Suche</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {subfolders.map((sf) => (
                 <tr key={`d-${sf}`}>
-                  <td className="px-3 py-2" colSpan={5}>
+                  <td className="px-3 py-2" colSpan={4}>
                     <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link flex min-h-8 items-center">
                       📁 {sf}
                     </Link>
@@ -166,17 +167,16 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                         Transkript vorhanden
                       </span>
                     )}
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:hidden">
-                      {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <span className="sm:hidden">
+                        {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
+                      </span>
                       <IndexBadge status={statuses.get(f.id)!} quiet />
                     </span>
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
                   <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatDateTime(f.updatedAt)}</td>
-                  <td className="hidden px-3 py-2 sm:table-cell">
-                    <IndexBadge status={statuses.get(f.id)!} quiet />
-                  </td>
                 </tr>
               ))}
             </tbody>

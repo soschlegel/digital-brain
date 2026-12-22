@@ -128,6 +128,11 @@ export function formatIsoDate(d: LocalDate): string {
   return `${String(d.y).padStart(4, "0")}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
 }
 
+/** "22.12.2026" — Datum für Fließtext in der Oberfläche. */
+export function formatGermanDate(d: LocalDate): string {
+  return `${String(d.d).padStart(2, "0")}.${String(d.m).padStart(2, "0")}.${d.y}`;
+}
+
 export function parseIsoDate(s: string): LocalDate | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return null;

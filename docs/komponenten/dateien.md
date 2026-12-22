@@ -5,8 +5,12 @@ ordnen, versionieren, herunterladen, durchsuchen.
 
 **Seiten** (Bausteine in `components/content/files-pages.tsx`)
 - `…/dateien[?ordner=a/b]` — Ordnerpfad (Brotkrumen), Unterordner, Dateien
-  mit Größe/Version/Suchstatus (in der Liste nur, solange er nicht fertig
-  ist: „wird für die Suche vorbereitet“, „nicht durchsuchbar“, „Fehler“);
+  mit Größe/Version/Suchstatus (der Suchstatus ohne eigene Spalte unter dem
+  Namen und nur, solange er nicht fertig ist: „wird für die Suche
+  vorbereitet“, „nicht durchsuchbar“, „Fehler“ — so bleibt keine leere
+  Spalte stehen und beim Fertigwerden springt nichts); Größen überall in
+  deutscher Schreibweise aus `lib/format-bytes.ts` („1,5 KB“, „100 MB“ —
+  Server, Hochladen, Transfer und Git nutzen dieselbe Funktion);
   „Ordner anlegen“ öffnet einen (zunächst leeren, nur in der Adresse
   bestehenden) Unterordner — er entsteht mit der ersten Datei, das sagt der
   leere Zustand. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
@@ -188,7 +192,7 @@ Reverse-Proxy-Limit entsprechend setzen (auch für `/api/mcp/upload/`).
 **Tests:** `tests/db/content-rag.db.test.ts` (Ablage, Versionen,
 Verweiszählung), `tests/db/mcp-binaer.db.test.ts` (Laden von Adressen,
 Upload-Tickets), `tests/rag/search-pure.test.ts` (Namen, Ordner,
-Inline-Liste, Content-Disposition), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
+Inline-Liste, Content-Disposition), `tests/content/format-bytes.test.ts` (Größen deutsch), `tests/misc/content-length.test.ts` (Range-Kopfzeile, Content-Length über server.ts),
 `e2e/inhalte.spec.ts` (u. a. Markdown-Datei mit Mermaid und Hervorhebung),
 `e2e/pdf.spec.ts` (Betrachter am Desktop und im Mobilprofil: Canvas-Pixel,
 Seitenzahl, Blättern/Scrollen, Zoom, Vollbild, Download, Textebene, nur

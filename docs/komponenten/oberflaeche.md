@@ -243,6 +243,13 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Reihenfolge (Radio-Gruppe, speichert bei Wahl). Actions in
   `app/(app)/einstellungen/preferences-actions.ts`, danach
   `revalidatePath("/", "layout")`.
+- **Markierung unten** (`bottomNavCurrent` in `lib/preferences/nav.ts`):
+  je der genaueste Punkt der Leiste bzw. unter „Mehr“. Seiten unter
+  `/projekte` gehören zu „Projekte“ (meist unter „Mehr“) — außer einer
+  einzelnen Notiz (`…/notizen/<id>[/…]`): Steht „Notizen“ in der Leiste,
+  ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
+  neben dem „Mehr“-Knopf der Notiz verwirrte). Tests in
+  `tests/misc/preferences.test.ts`.
 - **Wirkung:** Das App-Layout baut Seitenleiste und untere Leiste aus
   `visibleNavKeys`. Unten höchstens `BOTTOM_MAX` (3) Punkte nach
   `splitBottomNav` (Vorrang Übersicht, Aufgaben, Notizen, Projekte,
@@ -363,7 +370,9 @@ keine Ortswahl).
   Tasten, Escape schließt), damit die Bildschirmtastatur nicht aufspringt
   und „Zuletzt benutzt“ verdeckt; die Tastatur kommt erst mit dem Tipp ins
   Suchfeld. Ein Buchstabe auf einer angeschlossenen Tastatur springt vom Baum
-  ins Suchfeld und sucht. Der Schnellwechsler (Lupe) fokussiert sein
+  ins Suchfeld und sucht. Gemeinsame Hilfe `components/focus-without-keyboard.ts`
+  (`focusSearchOrList`, `typedCharacter`), ebenso im Dialog „Verweis
+  einfügen“ ([verweise.md](verweise.md)). Der Schnellwechsler (Lupe) fokussiert sein
   Suchfeld bewusst weiter sofort.
 - **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
   Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit

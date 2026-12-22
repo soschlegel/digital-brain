@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { atLeast, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { formatGermanDate, zonedDate } from "@/lib/dates/zone";
 import { createNote } from "@/lib/content/notes";
 import { fileKind } from "@/lib/content/mime";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -323,7 +324,7 @@ export { currentTranscriptSegments } from "./segments";
 
 export function originLine(t: Pick<TranscriptInfo, "origin" | "endpointName" | "model" | "finishedAt" | "version">): string {
   const by = t.origin === "LOCAL" ? `auf diesem Server${t.model ? ` (Modell ${t.model})` : ""}` : `über ${t.endpointName ?? "einen KI-Endpunkt"}${t.model ? ` (Modell ${t.model})` : ""}`;
-  return `Automatisch transkribiert ${by}, Version ${t.version}${t.finishedAt ? `, ${t.finishedAt.toISOString().slice(0, 10)}` : ""}. Kann Fehler enthalten.`;
+  return `Automatisch transkribiert ${by}, Version ${t.version}${t.finishedAt ? `, ${formatGermanDate(zonedDate(t.finishedAt))}` : ""}. Kann Fehler enthalten.`;
 }
 
 /** Legt eine Notiz mit dem Transkript am Ort der Datei an (EDITOR dort, über createNote). */
