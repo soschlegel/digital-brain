@@ -206,6 +206,23 @@ describe.skipIf(!hasTestDb)("Ruhige Startansicht mit Datenbank", () => {
     for (let shift = 0; shift < 5; shift++) expect((await pickFind(me.actor, { now: NOW, shift }))?.title).toBe("Meins");
   });
 
+  it("Fundstück: einzeln archivierte Notiz und Inhalte eines archivierten Topics bleiben außen vor", async () => {
+    const me = await makeUser();
+    const p = await makeProject(me.user.id);
+    const topic = await prisma.topic.create({ data: { projectId: p.id, name: "Alt", slug: `alt-${randomUUID().slice(0, 8)}` } });
+    const single = await createNote(me.actor, { projectId: p.id, title: "Einzeln archiviert", content: "Text" });
+    await createNote(me.actor, { projectId: p.id, topicId: topic.id, title: "Im archivierten Topic", content: "Text" });
+    await prisma.note.update({ where: { id: single.id }, data: { archivedAt: new Date() } });
+    await prisma.topic.update({ where: { id: topic.id }, data: { archivedAt: new Date() } });
+    expect(await pickFind(me.actor, { now: NOW })).toBeNull();
+    // Wiederhergestellt sind beide wieder Kandidaten.
+    await prisma.note.update({ where: { id: single.id }, data: { archivedAt: null } });
+    await prisma.topic.update({ where: { id: topic.id }, data: { archivedAt: null } });
+    const titles = new Set<string>();
+    for (let shift = 0; shift < 4; shift++) titles.add((await pickFind(me.actor, { now: NOW, shift }))?.title ?? "");
+    expect(titles).toEqual(new Set(["Einzeln archiviert", "Im archivierten Topic"]));
+  });
+
   it("Zähler der Navigation: ruhig keine Zahlen und kein App-Abzeichen, sonst wie bisher", async () => {
     const me = await namedUser();
     const project = await makeProject(me.user.id);

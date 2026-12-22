@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 
 import { readableWhere, type Actor } from "@/lib/access";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { bookmarkHref, noteHref, type ContentPlace } from "@/lib/content/links";
 import { addDays, formatIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
@@ -145,10 +146,11 @@ export async function pickFind(actor: Actor, opts: { now?: Date; shift?: number 
   const day = formatIsoDate(today);
   const before = new Date(`${formatIsoDate(addDays(today, -FIND_MIN_AGE_DAYS))}T00:00:00.000Z`);
   const [readable, quiet] = await Promise.all([readableWhere(actor), quietProjectIdsOfRender(actor.userId)]);
-  // Archiv einzelner Topics/Notizen/Links (Paket „teilarchiv“): beim Zusammenführen hier mit ausschließen.
+  // Einzeln archivierte Notizen und Links sowie Inhalte archivierter Topics sind kein Fundstück (wie archivierte Projekte).
+  const active = { AND: [{ archivedAt: null }, ACTIVE_TOPIC_WHERE] };
   const common = { createdById: actor.userId, createdAt: { lt: before }, ...(quiet.length ? { projectId: { notIn: [...quiet] } } : {}) };
-  const noteWhere: Prisma.NoteWhereInput = { AND: [readable, common, { checklist: false, title: { not: TASK_COLLECTION_TITLE }, content: { not: "" } }] };
-  const bookmarkWhere: Prisma.BookmarkWhereInput = { AND: [readable, common] };
+  const noteWhere: Prisma.NoteWhereInput = { AND: [readable, common, active as Prisma.NoteWhereInput, { checklist: false, title: { not: TASK_COLLECTION_TITLE }, content: { not: "" } }] };
+  const bookmarkWhere: Prisma.BookmarkWhereInput = { AND: [readable, common, active as Prisma.BookmarkWhereInput] };
   const [notes, bookmarks] = await Promise.all([prisma.note.count({ where: noteWhere }), prisma.bookmark.count({ where: bookmarkWhere })]);
   const total = notes + bookmarks;
   if (total === 0) return null;
