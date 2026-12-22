@@ -277,7 +277,7 @@ test.describe("Mobil", () => {
     expect((await details.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: test.info().outputPath("links-mobil-liste.png"), fullPage: true });
 
-    await page.getByTestId("bookmark-item").filter({ hasText: "sehr-langer-pfad" }).getByRole("link", { name: /^Details zu/ }).tap();
+    await page.getByTestId("bookmark-item").filter({ hasText: /sehr.langer.pfad/i }).getByRole("link", { name: /^Details zu/ }).tap();
     await expect(page.getByTestId("bookmark-url")).toContainText("sehr-langer-pfad");
     await overflow("Linkdetail");
     await page.goto("/suche?q=test");

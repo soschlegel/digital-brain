@@ -148,7 +148,8 @@ test("Schnelleingang: Eingang, zwei Tipps, Wofür, Rückgängig, anderer Ort, Te
   await page.goto(projectUrl);
   await openSettings(page, "Profil");
   await page.getByTestId("project-archive").getByRole("button", { name: "Archivieren" }).click();
-  await expect(page.getByTestId("archived-badge").first()).toBeVisible();
+  // Am Handy steht das erste Etikett „Archiviert“ in der geschlossenen Schublade — der Zustand der Karte ist eindeutig.
+  await expect(page.getByTestId("project-archive").getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
   await page.goto("/einstellungen/eingang");
   await expect(page.getByTestId("capture-unavailable")).toContainText("archiviert");
   await page.goto("/");

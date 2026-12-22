@@ -26,7 +26,7 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
 
   // Datei
   await page.goto(`${projectUrl}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({
     name: "haustechnik.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Die Heizung im Keller wird jedes Jahr im Oktober vom Techniker gewartet und entlüftet."),

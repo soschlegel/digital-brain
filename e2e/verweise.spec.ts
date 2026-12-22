@@ -48,7 +48,7 @@ test("Datei, Link und Grafik verlinken; „Verwendet in“ am Ziel; Rechte des z
 
   // Ziele im Topic „Offen“: Datei, Link, Grafik.
   await page.goto(`${offen}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: `plan-${tag}.pdf`, mimeType: "application/pdf", buffer: makePdf([["Plan"]]) });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: `plan-${tag}.pdf`, mimeType: "application/pdf", buffer: makePdf([["Plan"]]) });
   await page.getByTestId(`file-row-plan-${tag}.pdf`).getByRole("link").click();
   await expect(page).toHaveURL(/\/dateien\/[^/?]+$/);
   const fileUrl = new URL(page.url()).pathname;
@@ -171,7 +171,7 @@ test.describe("im Mobilprofil", () => {
     await createProject(page, `E2E Verweis mobil ${tag}`);
     const projectUrl = page.url();
     await page.goto(`${projectUrl}/dateien`);
-    await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name: `bild-${tag}.png`, mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") });
+    await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: `bild-${tag}.png`, mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") });
     await expect(page.getByTestId(`file-row-bild-${tag}.png`)).toBeVisible();
     await page.goto(`${projectUrl}/notizen/neu`);
     await page.getByLabel("Titel").fill(`Mobil ${tag}`);

@@ -55,7 +55,7 @@ async function inkRatio(page: Page, viewer: string, pageNo: number): Promise<num
 
 async function uploadPdf(page: Page, name: string, buffer: Buffer) {
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([{ name, mimeType: "application/pdf", buffer }]);
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles([{ name, mimeType: "application/pdf", buffer }]);
   await page.getByTestId(`file-row-${name}`).getByRole("link").click();
   await expect(page).toHaveURL(/\/dateien\/[^/?]+$/);
 }
@@ -267,7 +267,7 @@ test.describe("im Mobilprofil", () => {
     await loginAsAdmin(page);
     await createProject(page, `E2E PDF mobil ${uid()}`);
     await page.getByRole("link", { name: "Dateien", exact: true }).click();
-    await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles([{ name: "handbuch.pdf", mimeType: "application/pdf", buffer: samplePdf() }]);
+    await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles([{ name: "handbuch.pdf", mimeType: "application/pdf", buffer: samplePdf() }]);
     await page.getByTestId("file-row-handbuch.pdf").getByRole("link").click();
     // Früher: <iframe> → Chrome auf Android lud das PDF nur herunter.
     await expect(page.getByTestId("file-preview-pdf")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });

@@ -46,7 +46,7 @@ async function noOverflow(page: Page) {
 
 async function upload(page: Page, projectUrl: string, name: string) {
   await page.goto(`${projectUrl}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]").setInputFiles({ name, mimeType: "audio/wav", buffer: tone(10) });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name, mimeType: "audio/wav", buffer: tone(10) });
   const row = page.getByTestId(`file-row-${name}`);
   await expect(row).toBeVisible({ timeout: 20_000 });
   await row.getByRole("link", { name }).click();

@@ -19,7 +19,8 @@ const slugOf = (url: string) => new URL(url).pathname.split("/")[2];
 async function noteContent(projectSlug: string, title: string): Promise<string> {
   return withDb(async (c) => {
     const r = await c.query<{ content: string }>(`SELECT n.content FROM "Note" n JOIN "Project" p ON p.id = n."projectId" WHERE p.slug = $1 AND n.title = $2`, [projectSlug, title]);
-    return r.rows[0]?.content ?? "";
+    // Je Ort eine eigene Sammel-Notiz „Aufgaben“ (Projekt und Topic): alle zusammen prüfen.
+    return r.rows.map((x) => x.content).join("\n");
   });
 }
 
