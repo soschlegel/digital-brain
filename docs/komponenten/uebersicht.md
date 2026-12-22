@@ -69,6 +69,14 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
 - **Zähler** am Punkt „Heute“ der Seitenleiste (grau: heute fällig und
   überfällig, rot: überfällig) bzw. am Handy an „Übersicht“ unten (rot);
   im App-Layout aus `navTaskCounts`.
+- **Kosten:** „Heute“ und „Offene Aufgaben“ teilen sich einen Bestand
+  offener Aufgaben (`listOpenTasksOfRender`, `lib/tasks/service.ts`: eine
+  Abfrage, höchstens 1000, ohne ausgeblendete und archivierte Projekte);
+  „Offene Aufgaben“ wählt wie bisher unter den ersten 300. Ausgeblendete
+  Projekte (`quietProjectIdsOfRender`) und Einstellungen der Erinnerungen
+  lädt die Darstellung je einmal (React `cache`), die Rechte ebenso
+  ([rechte.md](rechte.md#wo-geprüft-wird)). Der Zähler im Layout bleibt eine
+  eigene, auf Fälliges begrenzte Abfrage, weil er auf jeder Seite läuft.
 - **Projekte** stehen nicht mehr als Kacheln auf der Übersicht, sondern in
   der Seitenleiste (am Handy in der Schublade) und unter `/projekte`.
 - **Suche:** kein eigenes Suchfeld mehr — „Suchen oder springen …“ in der

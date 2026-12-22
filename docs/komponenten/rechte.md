@@ -312,6 +312,25 @@ Einstellungen ansehen, wiederherstellen, löschen (`deleteProject` mit
 Wirkung sofort: Rollen und Scopes werden bei jeder Anfrage neu gelesen; es
 gibt keinen Zwischenspeicher über eine Anfrage hinaus.
 
+**Je Seitendarstellung gemerkt:** `listVisibleProjects` und
+`loadProjectContext` (ohne eigene Verbindung `db`) stecken in React
+`cache()`. Eine Seite fragt die Sichten sonst rund zehnmal ab (Layout,
+Zähler, Seitenleiste, `readableWhere` in jedem Dienst); so lädt sie jede
+Darstellung je Akteur-Objekt (die Sitzung liefert über das ebenfalls
+gemerkte `getSessionState` überall dasselbe) bzw. je Akteur und Projekt nur
+einmal. Die Liste ist je Aufruf eine Kopie; die Sichten selbst sind geteilt
+und werden nicht verändert.
+
+- Gemerkt wird **nur innerhalb einer React-Server-Components-Darstellung**.
+  Server Actions führt Next davor und außerhalb des React-Anfragekontexts aus,
+  Route-Handler (auch MCP), Git, WebSocket und Worker haben keinen: Dort
+  merkt `cache()` nichts, jede Prüfung liest frisch. Wer in einer Action
+  Rechte ändert und danach entscheidet, sieht den neuen Stand; die
+  Darstellung nach der Action ist ein neuer Kontext.
+- Mit Transaktion (`db`) nie gemerkt — dort zählt der Stand der Transaktion.
+- Während einer Darstellung ändern Seiten keine Rechte; Rechteänderungen
+  laufen nur über Actions und Route-Handler.
+
 ## Abhängigkeiten
 
 Datenbank (`ProjectMember`, `TopicMember`, `ApiKeyScope`), `lib/auth`
@@ -333,4 +352,7 @@ Push-Ziel (Regeln, Leser/Bearbeiter/Verwalter/fremd/API-Key/privat,
 Rechteverlust der einrichtenden Person, Archiv) `tests/git/push-mirror.test.ts`,
 `tests/db/git-push-mirror.db.test.ts`;
 öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`;
-Repo-Zugriffstokens (Regel 9, Ablehnung überall sonst) `tests/access/repo-tokens.test.ts`, `tests/db/repo-tokens.db.test.ts`, `e2e/repo-tokens.spec.ts`.
+Repo-Zugriffstokens (Regel 9, Ablehnung überall sonst) `tests/access/repo-tokens.test.ts`, `tests/db/repo-tokens.db.test.ts`, `e2e/repo-tokens.spec.ts`;
+Merken je Darstellung (einmal geladen, je Akteur-Objekt getrennt, nach
+Rechteänderung in einer Action sofort neu, Transaktionen nie gemerkt)
+`tests/db/access-request-memo.db.test.ts`.

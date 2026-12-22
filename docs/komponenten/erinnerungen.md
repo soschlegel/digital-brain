@@ -248,5 +248,6 @@ am Startbildschirm.
 `loadReminderTasks`, „Heute“ (`todayOverview`, `navTaskCounts`) und die
 offenen Aufgaben der Übersicht lassen Projekte aus, die die Person
 ausgeblendet hat oder die archiviert sind (`quietProjectIds` aus
-`lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`). Tests:
+`lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`; in Seiten
+`quietProjectIdsOfRender`, je Darstellung einmal geladen). Tests:
 `tests/db/archive.db.test.ts`.

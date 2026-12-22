@@ -35,7 +35,7 @@ import { NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { checkRate } from "@/lib/rate-limit";
 
-import { isPublicSharingEnabled } from "./settings";
+import { isPublicSharingEnabled, showPublicSharingOffHint } from "./settings";
 import {
   generateShareToken,
   hashSharePassword,
@@ -337,6 +337,26 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
 /** Zahl der offenen Links eines Inhalts (Rückfrage beim Verschieben). Leserecht prüft der Aufrufer. */
 export async function countOpenPublicShares(kind: PublicShareKind, targetId: string): Promise<number> {
   return prisma.publicShare.count({ where: { ...targetWhere(kind, targetId), ...openShareWhere() } });
+}
+
+/**
+ * Alles zu öffentlichen Links für den Kopf einer Detailseite (Notiz, Link):
+ * Abzeichen, Zahl offener Links für die Rückfrage beim Verschieben (nur mit
+ * Bearbeitungsrecht) und den Hinweis „ausgeschaltet“. Die beiden letzten
+ * hängen nur am Abzeichen und laufen gleichzeitig.
+ */
+export async function publicShareHeader(
+  actor: Actor,
+  kind: PublicShareKind,
+  targetId: string,
+  canEdit: boolean,
+): Promise<{ badge: ShareBadge | null; openShares: number; offHint: boolean }> {
+  const badge = await publicShareBadge(actor, kind, targetId);
+  const [openShares, offHint] = await Promise.all([
+    canEdit && badge ? countOpenPublicShares(kind, targetId) : 0,
+    !badge && canEdit ? showPublicSharingOffHint(actor) : false,
+  ]);
+  return { badge, openShares, offHint };
 }
 
 // ── Lebenszyklus (in der Transaktion des auslösenden Dienstes) ─────────────

@@ -162,12 +162,12 @@ export async function searchNoteTitles(actor: Actor, raw: { query?: string; proj
 }
 
 export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail> {
-  const { note, role } = await requireNote(actor, noteId, "VIEWER");
-  const users = await prisma.note.findUnique({
-    where: { id: note.id },
-    select: { createdBy: { select: { email: true, name: true } }, updatedBy: { select: { email: true, name: true } } },
-  });
-  return { ...note, role, canEdit: atLeast(role, "EDITOR"), createdBy: users?.createdBy ?? null, updatedBy: users?.updatedBy ?? null };
+  // Notiz samt Autoren in einer Abfrage; zurück kommt sie erst nach der Rechteprüfung (wie requireNote).
+  const author = { select: { email: true, name: true } } as const;
+  const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, include: { createdBy: author, updatedBy: author } });
+  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, "VIEWER");
+  return { ...note, role, canEdit: atLeast(role, "EDITOR") };
 }
 
 export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<Note> {
