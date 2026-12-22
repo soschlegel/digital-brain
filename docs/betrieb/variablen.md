@@ -49,7 +49,7 @@ entfernt.
 | `APP_BIND` | `127.0.0.1` | Adresse auf dem Host, an die der Port gebunden wird. `127.0.0.1` = nur vom Host selbst erreichbar (Proxy auf demselben Host). Läuft der Proxy in einem anderen Container oder auf einem anderen Rechner, die LAN-Adresse des Hosts eintragen ([reverse-proxy.md](reverse-proxy.md)). |
 | `TRUST_PROXY` | leer | Wie vielen Proxys vor der App vertraut wird, wenn sie die Client-Adresse in `X-Forwarded-For` angeben. `1` hinter einem Reverse-Proxy, `2` hinter Gateway **und** Proxy, leer ohne Proxy. Erklärung: [reverse-proxy.md](reverse-proxy.md#trust_proxy). |
 | `GIT_TRUST_PROXY` | leer | Früherer Name. `1` wirkt wie `TRUST_PROXY=1`, solange `TRUST_PROXY` leer ist. Neu nicht mehr verwenden. |
-| `SEARCH_MIN_SIMILARITY` | `0.80` | Mindest-Ähnlichkeit für Treffer der Bedeutungssuche (0 bis unter 1). Niedriger = mehr, auch entferntere Treffer; `0` = keine Schwelle. |
+| `SEARCH_MIN_SIMILARITY` | leer | Mindest-Ähnlichkeit für Treffer, die nur über die Bedeutung kommen (0 bis unter 1). Leer: Suchseite `0.83` (Unsinn wie „qwertzuiop“ ergibt „Keine Treffer“), KI-Assistenten (MCP) und `/api/search` `0.80`. Gesetzt gilt der Wert überall. Niedriger = mehr, auch entferntere Treffer; `0` = keine Schwelle. |
 | `CSP_MODE` | `enforce` | Not-Schalter der Content-Security-Policy: `enforce`, `report-only` oder `off`. Nur zur Fehlersuche ändern ([../komponenten/sicherheit.md](../komponenten/sicherheit.md)). |
 | `WORKER_CONCURRENCY` | `2` | Wie viele Jobs der Worker gleichzeitig bearbeitet (Indexieren, Spiegel abholen). Mehr = schneller, aber mehr CPU und Speicher. |
 | `MAX_UPLOAD_BYTES` | `104857600` (100 MB) | Größte Datei je Upload in der Oberfläche. Der Reverse-Proxy muss mindestens so große Anfragen durchlassen. |

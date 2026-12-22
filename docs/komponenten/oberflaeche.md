@@ -69,7 +69,13 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Gruppe **Angeheftet** über den Projekten, wenn es angeheftete gibt;
   **+ Projekt** → `/projekte?neu=1` (Formular offen).
 - **Anheften:** Nadel am Eintrag der Seitenleiste (beim Überfahren/Fokus)
-  und „Anheften“ im Projektkopf (`components/shell/pin-button.tsx`). Die
+  und „Anheften“ im Projektkopf (`components/shell/pin-button.tsx`). Nadel
+  und Auge haben ohne Überfahren/Fokus keine Breite (`HOVER_ONLY` in
+  `project-tree.tsx`): Nur unsichtbar hielten sie 4 rem frei, und
+  Projektnamen wurden trotz Platz gekürzt („Haus & Gar…“). Beim Überfahren
+  rücken sie ein, der Name kürzt sich dann. Auf Touch-Tablets ohne
+  Überfahren bleiben sie verborgen; Anheften und Ausblenden gehen dort über
+  den Projektkopf. Die
   Handy-Schublade zeigt weder Nadel noch Auge (`rowActions={false}`):
   Dort standen sie dauerhaft neben dem Pfeil, ein Fehltipp blendete das
   Projekt ohne Meldung aus.
@@ -191,7 +197,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 | Gruppe | Einträge |
 |---|---|
-| Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (MFA) |
+| Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (Zwei-Faktor) |
 | Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren (öffentliche Links stehen seit 15.12.2026 als „Freigaben“ im Hauptmenü) |
 | Instanz (Admin) | nur `canAdministrate`: Administration (`/verwaltung`, nur exakt aktuell), Benutzerverwaltung, KI-Endpunkte, Private Projekte, Betreiber und Rechtliches (`/verwaltung#betreiber`, Anker, nie aktuell) |
 

@@ -76,7 +76,11 @@ function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
 }
 
-/** Ordner aus der Adresse: ?ordner=a/b bzw. aus dem Formular „Ordner öffnen“ (?basis=a&neu=b). */
+/**
+ * Ordner aus der Adresse: ?ordner=a/b bzw. aus dem Formular „Ordner anlegen“
+ * (?basis=a&neu=b). Ordner gibt es nur über die Pfade der Dateien: „Anlegen“
+ * öffnet den neuen, leeren Ordner; er bleibt, sobald eine Datei darin liegt.
+ */
 export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; searchParams: FolderParams }) {
   const neu = one(searchParams.neu).trim();
   const rawFolder = neu ? `${one(searchParams.basis)}/${neu}` : one(searchParams.ordner);
@@ -107,24 +111,26 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
         {ctx.canEdit && (
           <form action={fileHrefBase(ctx)} method="get" className="flex w-full items-center gap-2 sm:w-auto">
             <label htmlFor="new-folder" className="sr-only">
-              Neuer Unterordner
+              Name des neuen Ordners
             </label>
             <input type="hidden" name="basis" value={folder} />
-            <input id="new-folder" name="neu" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" placeholder="Neuer Unterordner" autoCapitalize="none" maxLength={200} />
+            <input id="new-folder" name="neu" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" placeholder="Neuer Ordner" autoCapitalize="none" maxLength={200} />
             <button type="submit" className="btn">
-              Ordner öffnen
+              Ordner anlegen
             </button>
           </form>
         )}
       </div>
 
       {ctx.canEdit && (
-        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} />
+        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera />
       )}
 
       {subfolders.length === 0 && files.length === 0 ? (
         <p className="muted" data-testid="files-empty">
-          {folder ? "Dieser Ordner ist leer — hochgeladene Dateien landen hier." : "Noch keine Dateien."}
+          {folder
+            ? "Dieser Ordner ist noch leer. Lade oben eine Datei hoch — erst dann bleibt der Ordner bestehen."
+            : `Noch keine Dateien.${ctx.canEdit ? " Lade oben die erste hoch." : ""}`}
         </p>
       ) : (
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
@@ -136,7 +142,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Größe</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Version</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Geändert</th>
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">Index</th>
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">Suche</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -162,14 +168,14 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                     )}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:hidden">
                       {formatBytes(f.size)} · v{f.version} · {formatDateTime(f.updatedAt)}
-                      <IndexBadge status={statuses.get(f.id)!} />
+                      <IndexBadge status={statuses.get(f.id)!} quiet />
                     </span>
                   </td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatBytes(f.size)}</td>
                   <td className="hidden px-3 py-2 text-muted sm:table-cell">v{f.version}</td>
                   <td className="hidden whitespace-nowrap px-3 py-2 text-muted sm:table-cell">{formatDateTime(f.updatedAt)}</td>
                   <td className="hidden px-3 py-2 sm:table-cell">
-                    <IndexBadge status={statuses.get(f.id)!} />
+                    <IndexBadge status={statuses.get(f.id)!} quiet />
                   </td>
                 </tr>
               ))}

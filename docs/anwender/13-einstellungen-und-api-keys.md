@@ -8,11 +8,11 @@ Links steht eine Leiste mit allen Bereichen, in Gruppen:
 
 | Gruppe | Bereiche |
 |---|---|
-| **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (MFA)** |
+| **Persönlich** | **Profil**, **Darstellung** mit **Navigation**, **Erinnerungen** (siehe [Erinnerungen](17-erinnerungen.md)), **Sicherheit (Zwei-Faktor)** |
 | **Verbindungen** | **API-Keys**, **Posteingang (E-Mail)** und **Kalender** (die beiden nur, wenn ein Admin sie eingeschaltet hat), **App installieren** |
 | **Instanz (Admin)** | Nur für Admins: **Administration**, **Benutzerverwaltung**, **KI-Endpunkte**, **Private Projekte**, **Betreiber und Rechtliches** (siehe [Für Admins](14-fuer-admins.md)) |
 
-Ganz oben in der Leiste steht **Einstellung suchen**. Tippst du dort etwas, bleiben nur die passenden Bereiche stehen. Die Suche kennt auch Stichworte: „Passwort“ oder „Zwei-Faktor“ zeigt **Sicherheit (MFA)**, „dunkel“ zeigt **Darstellung**, „Impressum“ zeigt **Betreiber und Rechtliches**.
+Ganz oben in der Leiste steht **Einstellung suchen**. Tippst du dort etwas, bleiben nur die passenden Bereiche stehen. Die Suche kennt auch Stichworte: „Passwort“ oder „Zwei-Faktor“ zeigt **Sicherheit (Zwei-Faktor)**, „dunkel“ zeigt **Darstellung**, „Impressum“ zeigt **Betreiber und Rechtliches**.
 
 Auf mittelgroßen Bildschirmen stehen die Bereiche als Zeile zum seitlichen Wischen über der Seite. Am Handy siehst du zuerst die Liste, nach einem Tipp die Seite; **← Einstellungen** führt zurück.
 
@@ -118,7 +118,7 @@ Deine öffentlichen Links stehen nicht mehr in den Einstellungen, sondern unter 
 
 ## Sicherheit
 
-Unter **Sicherheit (MFA)** richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungscodes oder schaltest sie ab. Alles dazu steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
+Unter **Sicherheit (Zwei-Faktor)** richtest du die Zwei-Faktor-Anmeldung ein, erzeugst neue Wiederherstellungscodes oder schaltest sie ab. Alles dazu steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
 
 ## App
 

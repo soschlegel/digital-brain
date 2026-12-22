@@ -14,6 +14,13 @@ import { ProjectTile } from "./project-color";
 
 const ROW = "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
 const TOUCH = "max-sm:min-h-11";
+/**
+ * Nadel und Auge erst beim Überfahren bzw. Fokus — und zwar ohne Breite statt
+ * nur unsichtbar: Unsichtbar hielten sie 4 rem frei, und lange Projektnamen
+ * wurden trotz Platz gekürzt („Haus & Gar…“).
+ */
+const HOVER_ONLY =
+  "sm:w-0 sm:overflow-hidden sm:opacity-0 sm:group-hover:w-8 sm:group-hover:opacity-100 sm:group-focus-within:w-8 sm:group-focus-within:opacity-100";
 
 /** Kleiner Punkt „Neues seit deinem letzten Besuch“ — sichtbar als Punkt, für Screenreader als Text. */
 export function NewDot() {
@@ -43,7 +50,7 @@ function PinButton({ project, nameId }: { project: SidebarProject; nameId: strin
       aria-pressed={project.pinned}
       disabled={pending}
       onClick={() => start(async () => void (await setPinAction(project.id, !project.pinned)))}
-      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 aria-pressed:text-accent-700 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink aria-pressed:text-accent-700 ${HOVER_ONLY} ${TOUCH}`}
       data-testid="pin-toggle"
     >
       <PinIcon />
@@ -67,7 +74,7 @@ function HideToggle({ project, nameId }: { project: SidebarProject; nameId: stri
       aria-describedby={nameId}
       disabled={pending}
       onClick={() => start(() => toggleProjectHidden(project, !project.hidden))}
-      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${TOUCH}`}
+      className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink ${HOVER_ONLY} ${TOUCH}`}
       data-testid="hide-toggle"
     >
       <EyeOffIcon />

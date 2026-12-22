@@ -51,7 +51,7 @@ type Group = { label: string; options: Option[] };
  *
  * Projekte, Topics und Seiten kommen aus der schon geladenen Navigation,
  * Titel von Inhalten entprellt von `/api/schnellwechsler` (nur Lesbares).
- * Letzte Zeile immer „Volltextsuche nach ‚…‘“. Titel sind Nutzereingaben
+ * Letzte Zeile immer „In allen Inhalten suchen: ‚…‘“ (zur Seite Suche). Titel sind Nutzereingaben
  * und werden nur als Text gerendert.
  */
 export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[]; pages: SwitcherPage[] }) {
@@ -177,7 +177,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
           kind: "content",
         })),
       });
-    out.push({ label: "Volltextsuche", options: [{ id: "volltext", href: fullTextHref(q), label: `Volltextsuche nach „${q}“`, kind: "search" }] });
+    out.push({ label: "Suche", options: [{ id: "volltext", href: fullTextHref(q), label: `In allen Inhalten suchen: „${q}“`, kind: "search" }] });
     return out;
   }, [q, projects, pages, remote]);
 

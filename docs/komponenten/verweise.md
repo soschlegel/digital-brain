@@ -50,7 +50,7 @@ der Linktext, den die Notiz selbst enthält. Keine aufklappbare Vorschau.
 **„Verwendet in“** (`components/content/used-in.tsx`) auf den Detailseiten
 von Datei, Link, Grafik und Notiz: Notizen mit Verweis, nur lesbare
 (`listReferencingNotes` mit `readableWhere`), zuletzt geänderte zuerst,
-höchstens 50. Daneben **„In Notiz verlinken“**: kopiert den fertigen
+höchstens 50. Daneben **„Verweis kopieren“**: kopiert den fertigen
 Markdown-Verweis in die Zwischenablage (Rückfall: Text zum Markieren).
 
 **Datenmodell:** `NoteReference` (`noteId` → Note mit Kaskade, `targetType`

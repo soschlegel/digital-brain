@@ -13,7 +13,7 @@ Projekt und optional an einem Topic.
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
 | `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
-| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5) | Lesen; „+ Topic“ nur Manager |
+| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5); ist „Zuletzt geändert“ leer, steht dort „Hier ist noch nichts.“ und mit Schreibrecht (Rolle ≥ EDITOR, durch das Archiv schon gedeckelt) die Knöpfe „Neue Notiz“ (`…/notizen/neu`) und „Datei hochladen“ (`…/dateien`), `createBase`; ebenso auf der Topic-Übersicht (dort ohne „Keine Beschreibung.“) | Lesen; „+ Topic“ nur Manager |
 | `/projekte/<slug>/<abschnitt>` | Inhalt: Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe, Symbol), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
 | `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
@@ -73,6 +73,10 @@ das Projekt. Seiten laden über
 - **Anlegen:** Jeder angemeldete Nutzer darf Projekte anlegen (nur per
   Web-Sitzung) und wird Eigentümer (`ownerId`). Topics legt der
   Projekt-Manager auf der Übersicht des Projekts an.
+- **Kurzname** heißt in der Oberfläche „Kurzname in der Adresse“ mit
+  Hilfetext darunter. Beim Anlegen (`ProjectFields` ohne `defaults`:
+  Willkommen, „+ Projekt“, „+ Topic“) steht er eingeklappt unter
+  „Erweitert“ (`<idPrefix>-advanced`), beim Bearbeiten offen.
 - **Bearbeiten:** Name, Kurzname, Beschreibung (`ProjectFields`, für
   Projekt und Topic dieselben Felder, im Formular `PlaceEditForm`); am
   Projekt zusätzlich die **Farbe** (Radio-Gruppe, nur Namen der Palette,

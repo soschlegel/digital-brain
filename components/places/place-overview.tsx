@@ -23,6 +23,7 @@ export async function PlaceActivity({
   projectId,
   topicId,
   tasksHref,
+  createBase = null,
 }: {
   actor: Actor;
   projectId: string;
@@ -30,6 +31,12 @@ export async function PlaceActivity({
   topicId?: string;
   /** Link „Alle Aufgaben“ (Reiter), null = kein Reiter (nur einzelne Topics). */
   tasksHref: string | null;
+  /**
+   * Adresse des Orts (`/projekte/<p>[/topics/<t>]`), wenn hier angelegt werden
+   * darf — Schreibrecht nach lib/access, archiviert also nie. Dann zeigt ein
+   * leerer Ort „Neue Notiz“ und „Datei hochladen“ statt nur eines Satzes.
+   */
+  createBase?: string | null;
 }) {
   const now = new Date();
   const [recent, tasks] = await Promise.all([
@@ -39,7 +46,28 @@ export async function PlaceActivity({
   return (
     <div className="grid items-start gap-6 2xl:grid-cols-2">
       <Section title="Zuletzt geändert" testId="place-recent">
-        <RecentList items={recent} now={now} selfId={actor.userId} />
+        <RecentList
+          items={recent}
+          now={now}
+          selfId={actor.userId}
+          empty={
+            <div className="flex flex-col gap-3" data-testid="place-empty">
+              <p className="muted">
+                {createBase ? `Hier ist noch nichts. Leg die erste Notiz an oder lade eine Datei hoch.` : `Hier ist noch nichts.`}
+              </p>
+              {createBase && (
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`${createBase}/notizen/neu`} className="btn-primary" data-testid="place-empty-new-note">
+                    Neue Notiz
+                  </Link>
+                  <Link href={`${createBase}/dateien`} className="btn" data-testid="place-empty-upload">
+                    Datei hochladen
+                  </Link>
+                </div>
+              )}
+            </div>
+          }
+        />
       </Section>
       <Section
         title="Offene Aufgaben"

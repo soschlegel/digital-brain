@@ -80,8 +80,8 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   await page.getByRole("link", { name: "Dateien", exact: true }).click();
 
   // Ordner „Berichte“ öffnen (entsteht mit der ersten Datei)
-  await page.getByLabel("Neuer Unterordner").fill("Berichte");
-  await page.getByRole("button", { name: "Ordner öffnen" }).click();
+  await page.getByLabel("Name des neuen Ordners").fill("Berichte");
+  await page.getByRole("button", { name: "Ordner anlegen" }).click();
   await expect(page.getByTestId("folder-breadcrumbs")).toContainText("Berichte");
 
   // Mehrere Dateien per Auswahl

@@ -129,7 +129,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                   <span>
                     {b.version === 1 ? "gespeichert" : "geändert"} {formatDateTime(b.updatedAt)} von {who(b.version === 1 ? b.createdBy : b.updatedBy)}
                   </span>
-                  <IndexBadge status={statuses.get(b.id)!} />
+                  <IndexBadge status={statuses.get(b.id)!} quiet />
                   <FetchBadge state={b.fetchState} />
                   <Link href={bookmarkHref(ctx.place, b.id)} className="link inline-flex min-h-11 items-center sm:min-h-0" aria-label={`Details zu ${b.title}`}>
                     Details

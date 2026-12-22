@@ -5,10 +5,16 @@ ordnen, versionieren, herunterladen, durchsuchen.
 
 **Seiten** (Bausteine in `components/content/files-pages.tsx`)
 - `…/dateien[?ordner=a/b]` — Ordnerpfad (Brotkrumen), Unterordner, Dateien
-  mit Größe/Version/Indexstatus; „Ordner öffnen“ legt einen (zunächst
-  leeren, nur in der Adresse bestehenden) Unterordner an — er entsteht mit
-  der ersten Datei. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
-  Drop, mehrere Dateien nacheinander mit Fortschritt (XHR,
+  mit Größe/Version/Suchstatus (in der Liste nur, solange er nicht fertig
+  ist: „wird für die Suche vorbereitet“, „nicht durchsuchbar“, „Fehler“);
+  „Ordner anlegen“ öffnet einen (zunächst leeren, nur in der Adresse
+  bestehenden) Unterordner — er entsteht mit der ersten Datei, das sagt der
+  leere Zustand. Upload-Feld (`file-upload.tsx`): Auswahl oder Drag &
+  Drop („hierher ziehen“ nur bei Maus, `hide-on-touch`); auf Touch-Geräten
+  zusätzlich „Foto aufnehmen“ (`capture="environment"`, öffnet die
+  Kamera-App wie im Transfer; Name „Foto JJJJ-MM-TT HH-MM-SS.jpg“, weil
+  Kamerafotos sonst immer gleich heißen und der zweite am vorhandenen Namen
+  scheitert, `cameraFileName`); mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
 - `…/dateien/<id>[?version=N]` — aufgebaut wie Notiz und Link: oben

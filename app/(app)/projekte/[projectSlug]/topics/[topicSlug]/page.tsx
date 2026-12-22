@@ -1,4 +1,5 @@
 import { PlaceActivity } from "@/components/places/place-overview";
+import { atLeast } from "@/lib/access";
 
 import { loadTopic } from "../../load";
 
@@ -8,12 +9,14 @@ import { loadTopic } from "../../load";
  */
 export default async function TopicOverviewPage({ params }: { params: Promise<{ projectSlug: string; topicSlug: string }> }) {
   const { projectSlug, topicSlug } = await params;
-  const { actor, view, topic } = await loadTopic(projectSlug, topicSlug);
+  const { actor, view, topic, role } = await loadTopic(projectSlug, topicSlug);
+  const base = `/projekte/${view.project.slug}/topics/${topic.slug}`;
 
   return (
     <div className="flex flex-col gap-7">
-      {topic.description ? <p className="max-w-3xl whitespace-pre-line">{topic.description}</p> : <p className="muted">Keine Beschreibung.</p>}
-      <PlaceActivity actor={actor} projectId={view.project.id} topicId={topic.id} tasksHref={`/projekte/${view.project.slug}/topics/${topic.slug}/aufgaben`} />
+      {topic.description && <p className="max-w-3xl whitespace-pre-line">{topic.description}</p>}
+      {/* Rolle ist schon durch das Archiv gedeckelt (lib/access): archiviert → kein Anlegen. */}
+      <PlaceActivity actor={actor} projectId={view.project.id} topicId={topic.id} tasksHref={`${base}/aufgaben`} createBase={atLeast(role, "EDITOR") ? base : null} />
     </div>
   );
 }

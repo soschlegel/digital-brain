@@ -124,7 +124,8 @@ sonst `PUBLIC_URL`.
 | Neue Inhalte stehen lange auf **wartet**, die Suche findet sie nicht | Der Worker läuft nicht oder ist beschäftigt (z. B. großes Repo). | Container `worker` prüfen (läuft er? Log). Neue Notizen brauchen normalerweise unter einer Minute. |
 | Status **Fehler** an einer Datei oder Notiz | Text ließ sich nicht auslesen (z. B. beschädigte Datei). | Log des Workers lesen, auf der Seite **Neu indexieren** drücken. |
 | Status **nicht indexierbar** | Bilder, Archive, gescannte PDFs ohne Text. | Kein Fehler. |
-| Sinngemäße Fragen finden zu wenig | Ähnlichkeitsschwelle zu streng für die eigenen Inhalte. | `SEARCH_MIN_SIMILARITY` etwas senken, z. B. `0.75`. |
+| Sinngemäße Fragen finden zu wenig | Ähnlichkeitsschwelle zu streng für die eigenen Inhalte (Suchseite ohne Einstellung 0,83). | `SEARCH_MIN_SIMILARITY` etwas senken, z. B. `0.80` oder `0.75` — gilt dann für Suchseite und KI-Assistenten. |
+| Unsinn findet auf der Suchseite etwas | `SEARCH_MIN_SIMILARITY` ist niedrig gesetzt. | Variable leeren (Standard 0,83 auf der Suchseite) oder höher setzen. |
 | Spiegel zeigt einen Fehler beim Abholen | Token abgelaufen, Quelle nicht erreichbar oder zu groß. | Fehlermeldung am Repo lesen, Token in den Einstellungen des Spiegels erneuern ([zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories)). |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank stammen nicht aus derselben Installation; der Aufräumlauf ist aus Vorsicht gesperrt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
 

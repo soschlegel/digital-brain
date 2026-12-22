@@ -89,8 +89,8 @@ describe("Einstellungsleiste", () => {
 
   it("Suche nach Bezeichnung und Stichworten, ohne Umlaut- und Großschreibung", () => {
     const all = settingsEntries({ calendar: true, mail: true, admin: true });
-    expect(filterSettings(all, "Passwort").map((e) => e.label)).toEqual(["Sicherheit (MFA)"]);
-    expect(filterSettings(all, "zwei faktor").map((e) => e.label)).toEqual(["Sicherheit (MFA)"]);
+    expect(filterSettings(all, "Passwort").map((e) => e.label)).toEqual(["Sicherheit (Zwei-Faktor)"]);
+    expect(filterSettings(all, "zwei faktor").map((e) => e.label)).toEqual(["Sicherheit (Zwei-Faktor)"]);
     expect(filterSettings(all, "dunkel").map((e) => e.label)).toEqual(["Darstellung"]);
     expect(filterSettings(all, "MENUE").map((e) => e.label)).toEqual(["Navigation"]);
     expect(filterSettings(all, "impressum").map((e) => e.label)).toEqual(["Betreiber und Rechtliches"]);
@@ -167,7 +167,7 @@ describe("Schnellwechsler: Treffer aus der Navigation", () => {
 
   it("Seiten über Stichworte; Zuletzt besucht; Volltextsuche", () => {
     const pages = [
-      { label: "Sicherheit (MFA)", href: "/einstellungen/sicherheit", group: "Einstellungen" as const, keywords: ["Passwort"] },
+      { label: "Sicherheit (Zwei-Faktor)", href: "/einstellungen/sicherheit", group: "Einstellungen" as const, keywords: ["Passwort"] },
       { label: "Transfer", href: "/transfer", group: "Bereiche" as const, keywords: [] },
     ];
     expect(matchPages(pages, "passwort").map((p) => p.href)).toEqual(["/einstellungen/sicherheit"]);

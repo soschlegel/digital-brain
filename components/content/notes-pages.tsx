@@ -88,7 +88,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
                 {n.title}
               </Link>
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
-                <IndexBadge status={statuses.get(n.id)!} />
+                <IndexBadge status={statuses.get(n.id)!} quiet />
                 <span className="text-xs text-muted">
                   v{n.version} · {formatDateTime(n.updatedAt)}
                 </span>

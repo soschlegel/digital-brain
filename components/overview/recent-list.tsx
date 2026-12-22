@@ -24,12 +24,14 @@ function kindCode(it: RecentItem): string {
  * relative Zeit entsteht einmal auf dem Server (`now`), der Browser
  * übernimmt sie unverändert (keine Hydration-Abweichung).
  */
-export function RecentList({ items, now, selfId }: { items: RecentItem[]; now: Date; selfId: string }) {
+export function RecentList({ items, now, selfId, empty }: { items: RecentItem[]; now: Date; selfId: string; empty?: React.ReactNode }) {
   if (items.length === 0) {
     return (
-      <p className="muted" data-testid="recent-empty">
-        Noch nichts geändert — leg in einem Projekt eine Notiz an oder lade eine Datei hoch.
-      </p>
+      empty ?? (
+        <p className="muted" data-testid="recent-empty">
+          Noch nichts geändert. Mit der Schnellnotiz hältst du gleich etwas fest, oder du öffnest links ein Projekt.
+        </p>
+      )
     );
   }
   return (

@@ -60,6 +60,8 @@ export type SearchHit = {
   score: number;
   vectorRank: number | null;
   textRank: number | null;
+  /** Kosinus-Ähnlichkeit zur Anfrage, falls über die Bedeutung gefunden (Einstufung: lib/rag/relevance.ts). */
+  similarity: number | null;
 };
 
 export type SearchDeps = {
@@ -132,18 +134,18 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   // Kosinus-Abstand = 1 − Ähnlichkeit (Vektoren sind normalisiert).
   const maxDistance = 1 - (deps.minSimilarity ?? minSimilarity());
 
-  const [vectorIds, textIds] = await Promise.all([
+  const [vectorRows, textIds] = await Promise.all([
     prisma.$transaction(async (tx) => {
       // Gefilterte HNSW-Suche: iterativ weitersuchen, bis genug Treffer den
       // Filter passieren (pgvector ≥ 0.8), statt nach ef_search abzubrechen.
       await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
       await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
-      const rows = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "Chunk"
+      const rows = await tx.$queryRaw<Array<{ id: string; distance: number }>>`
+        SELECT "id", ("embedding" <=> ${vec}::vector) AS "distance" FROM "Chunk"
         WHERE "embedding" IS NOT NULL AND ${where} AND ("embedding" <=> ${vec}::vector) <= ${maxDistance}
         ORDER BY "embedding" <=> ${vec}::vector
         LIMIT ${CANDIDATES}`;
-      return rows.map((r) => r.id);
+      return rows;
     }),
     tsq
       ? prisma
@@ -156,7 +158,8 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       : Promise.resolve<string[]>([]),
   ]);
 
-  const fused = reciprocalRankFusion([vectorIds, textIds]);
+  const similarityOf = new Map(vectorRows.map((r) => [r.id, 1 - Number(r.distance)]));
+  const fused = reciprocalRankFusion([vectorRows.map((r) => r.id), textIds]);
   if (fused.length === 0) return [];
 
   const rows = await prisma.$queryRaw<ChunkRow[]>`
@@ -213,6 +216,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       score,
       vectorRank: ranks[0],
       textRank: ranks[1],
+      similarity: similarityOf.get(row.id) ?? null,
     });
   }
   return hits;

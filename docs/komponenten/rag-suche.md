@@ -33,7 +33,13 @@ Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
 und laden sich neu, solange er „wartet“ (`AutoRefresh`): auf das
 Echtzeit-Ereignis `rag.indexed` und nach jedem Verbinden; ohne
 WebSocket-Verbindung als Rückfall alle 2,5 s, mit Verbindung nur noch alle
-15 s als Sicherheitsnetz.
+15 s als Sicherheitsnetz. `INDEX_STATE_LABEL` bleibt für MCP und Technik;
+die Oberfläche beschriftet ohne Fachwort (`INDEX_STATE_TEXT` in
+`components/content/index-status.tsx`: „wird für die Suche vorbereitet“,
+„durchsuchbar“, „nicht durchsuchbar“, „noch nicht durchsuchbar“,
+„Fehler“). Listen (Notizen, Dateien, Links, Repos) zeigen das Abzeichen nur,
+solange es nicht fertig ist (`IndexBadge quiet`; fertig bleibt ein
+verborgenes Element mit `data-state` für die E2E-Tests).
 
 ## Extraktion (`lib/rag/extract.ts`)
 Text/Markdown/Code direkt: BOM (UTF-8/16), striktes UTF-8, sonst
@@ -118,7 +124,9 @@ Verschieben `moveIndex(type, id, { projectId, topicId }, tx)` aufrufen.
 `search(actor, { query, projectId?, topicId?, sourceTypes?, limit = 10 })`
 → `SearchHit[]` (`chunkId`, `sourceType`, `sourceId`, `title`, `href`,
 `projectId`, `topicId`, `snippet`, `content`, `position { index, heading?,
-lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
+lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`,
+`similarity` — Kosinus-Ähnlichkeit, wenn über die Bedeutung gefunden, sonst
+`null`).
 
 - Zwei Abfragen mit je 50 Kandidaten: Vektor (`embedding <=> $q`,
   HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
@@ -136,6 +144,34 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   0,80 verwirft die meisten unpassenden und lässt den passenden Luft; ganz
   knapp darüber liegende Unsinnsanfragen können weiter einen Treffer
   liefern. Der Volltext findet exakte Wörter unabhängig von der Schwelle.
+  Diese Schwelle gilt für MCP und `/api/search`; die Suchseite stuft
+  danach strenger ein (nächster Punkt).
+- **Einstufung der Suchseite** (`lib/rag/relevance.ts`, rein): Für
+  „qwertzuiop“ kam mit 0,80 trotzdem ein Treffer (0,805). Nachgemessen mit
+  dem echten Modell an einem Alltagsbestand (47 deutsche Notizen, 8 Links,
+  55 Abschnitte; bester Abschnitt je Anfrage): Unsinn und fremde Themen
+  0,762–0,822 („qwertzuiop“ 0,805, „lorem ipsum dolor“ 0,812, „zzzz“ 0,815,
+  „Origami Kranich falten“ 0,822), Umschreibungen ohne gemeinsames Wort mit
+  der richtigen Notiz vorn 0,836–0,873, Anfragen mit gemeinsamem Wort
+  0,89–0,92. Relative Merkmale (Abstand zum Median bzw. zum Mittelpunkt
+  aller Abschnitte) trennten nicht besser und hängen von der Größe des
+  Bestands ab. Deshalb feste Stufen für Treffer **nur über die Bedeutung**
+  (ohne Wortlaut-Rang): unter `MEANING_MIN` = 0,83 verworfen, bis unter
+  `MEANING_STRONG` = 0,85 unter „Weniger passend“, darüber normal. Ein
+  Treffer mit Wortlaut-Rang ist immer normal. Eine Quelle zählt nach ihrem
+  stärksten Treffer (`splitGroups`). Ist `SEARCH_MIN_SIMILARITY`
+  ausdrücklich gesetzt, ersetzt der Wert die 0,83 (`meaningMin`). Grenzen:
+  Die Werte liegen eng (Abstand 0,008 nach unten, 0,006 nach oben); in einem
+  viel größeren Bestand steigt der beste Unsinn-Wert etwas — dann landet
+  Unsinn eher unter „Weniger passend“ als in der Hauptliste. Umschreibungen,
+  bei denen die richtige Notiz schon vorher nicht vorn lag („Mittel gegen
+  Kreuzweh“ 0,804), bleiben unauffindbar.
+- **MCP** (`search`) behält 0,80: Fragen eines Assistenten sind lang und
+  treffen die richtige Stelle teils nur knapp (gemessen 0,821 für „Feier
+  für die Tochter organisieren“ → Kindergeburtstag), und der Assistent
+  beurteilt die Passung selbst. Reine Bedeutungstreffer unter 0,85 tragen
+  dort `weakMatch: true` und im Text „weak match“ — gekennzeichnet, nicht
+  weggelassen.
 - **Titel im Volltext:** Der erste Abschnitt jeder Quelle (bei Repos: jeder
   Datei) trägt zusätzlich `metadata.title` im `tsv`, Gewicht A (Trigger,
   Migration `20261129110000_chunk_tsv_title`; bestehende Abschnitte wurden
@@ -157,7 +193,7 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`).
   Indexierung stößt der Handler `rag.index` ggf. eine neue Kurzfassung an
   (`requestSummaryAfterIndex`).
 
-**Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Quellart — Notizen, Dateien, Grafiken, Repos, Links;
+**Oberfläche:** `/suche` (GET-Formular, Filter Projekt, Topic, Art — Notizen, Dateien, Grafiken, Repos, Links;
 Treffer mit Ausschnitt, Position, Sprung zur Quelle; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen
 „Aus dem Text der abgerufenen Zielseite“, Treffer aus der Kurzfassung „Aus der automatisch erzeugten Kurzfassung“).
 Nur die Darstellung bereitet auf (`lib/rag/excerpt.ts`, rein; API und MCP
@@ -173,7 +209,12 @@ Listen, Aufgabenboxen, Betonung, Links, Tabellen; Codeblöcke als „[Code]“,
 Mermaid als „[Diagramm]“), dann um das erste Suchwort gekürzt; Suchwörter
 per `highlightParts` in `<mark>` (nur Textknoten, kein
 `dangerouslySetInnerHTML`); „Relevanz · Bedeutung · Wortlaut“ hinter
-„Details“.
+„Details“. Verworfene Treffer fallen vor dem Bündeln weg (`keepHits`);
+schwache Quellen stehen unter der Überschrift **Weniger passend**
+(`data-testid="search-results-weak"`, mit Hinweis, dass die Wörter nicht
+vorkommen; ohne passende davor beginnt er mit „Nichts passt genau.“).
+Keine Treffer: „Keine Treffer. Versuch es mit anderen Wörtern“, bei
+gesetzten Filtern „… oder weniger Filtern“.
 Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber der
 Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
@@ -209,7 +250,7 @@ Springen statt suchen (Strg/⌘+K, `/` außerhalb von Eingabefeldern, Knopf
   `ILIKE '%…%'` auf Titel bzw. Name, `LIMIT 4`, zuletzt geänderte zuerst;
   `%`, `_` und `\` werden maskiert. Gestützt durch Trigramm-GIN-Indizes
   (`pg_trgm`, Migration `20261220100000_einstellungen_navigation`). Kein
-  Einbettungsmodell, kein Volltext — die letzte Zeile „Volltextsuche nach
+  Einbettungsmodell, kein Volltext — die letzte Zeile „In allen Inhalten suchen:
   ‚…‘“ führt zu `/suche?q=…`. Kosten je Tastendruck nach dem Entprellen:
   fünf kleine Indexabfragen plus die Rechte (`readableWhere`).
 - **Ausgabe:** Typ, Titel, Ort („Projekt › Topic“), Adresse der Seite,
@@ -230,10 +271,12 @@ id)` (EDITOR, AuditLog `index.request`). Sammelimport: `@/lib/rag`.
 
 **Tests:** `tests/rag/chunk-extract.test.ts`, `tests/rag/search-pure.test.ts`
 (RRF, Anfrage, Ausschnitt), `tests/rag/excerpt.test.ts` (Markdown entfernen,
-Hervorheben, Bündeln, Anker), `tests/db/content-rag.db.test.ts`
+Hervorheben, Bündeln, Anker), `tests/rag/relevance.test.ts` (Einstufung mit
+den gemessenen Werten, Untergrenze aus der Umgebung, Gruppen), `tests/db/content-rag.db.test.ts`
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
 Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
-Anfrage liefert nichts, ohne Schwelle schon; Titel im Volltext),
+Anfrage liefert nichts, ohne Schwelle schon; Ähnlichkeit am Treffer, `null`
+bei reinem Wortlaut; Titel im Volltext),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
 Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
 Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`

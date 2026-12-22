@@ -7,6 +7,7 @@ import { z } from "zod";
 import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { ValidationError } from "@/lib/errors";
 import { isSummaryHeading } from "@/lib/llm/summary-index";
+import { hitStrength } from "@/lib/rag/relevance";
 import { formatPosition, search, type SearchHit } from "@/lib/rag/search";
 
 import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
@@ -108,7 +109,12 @@ export const searchTools: ToolGroup = {
           const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
           // Treffer aus der automatisch erzeugten Kurzfassung (LLM): als solche benennen.
           const fromSummary = isSummaryHeading(h.position.heading);
-          const origin = fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "";
+          // Nur über die Bedeutung gefunden und knapp über der Schwelle: kennzeichnen statt
+          // weglassen. Die strengere Schwelle der Suchseite gilt hier bewusst nicht — lange
+          // Fragen eines Assistenten treffen die richtige Stelle teils nur knapp (gemessen
+          // ab 0,82), und der Assistent beurteilt die Passung selbst (lib/rag/relevance.ts).
+          const weak = hitStrength(h, 0) === "weak";
+          const origin = (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "");
           lines.push(
             "",
             `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos && !fromSummary ? ` — ${pos}` : ""}${origin}`,
@@ -127,6 +133,7 @@ export const searchTools: ToolGroup = {
             position: h.position,
             ...(fromPage ? { fromFetchedPage: true } : {}),
             ...(fromSummary ? { fromGeneratedSummary: true } : {}),
+            ...(weak ? { weakMatch: true } : {}),
             url,
             snippet: h.snippet,
             // Die ganze Fundstelle wie im Textteil (gekürzt wie dort).

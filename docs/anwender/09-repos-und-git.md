@@ -181,7 +181,7 @@ Drei Wege führen zurück:
 
 ## Suche im Code
 
-Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Quellart **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).
+Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Art **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).
 
 Andere Branches als den Standard-Branch durchsucht die App nicht. Ansehen kannst du sie trotzdem über das Auswahlfeld.
 

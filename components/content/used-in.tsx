@@ -11,7 +11,7 @@ import { CopyReferenceButton } from "./copy-reference";
  * „Verwendet in“: Notizen, die auf diesen Inhalt verweisen — nur solche, die
  * der Betrachter lesen darf (lib/content/references.ts → lib/access). Das
  * Recht am Inhalt selbst hat die Detailseite schon geprüft. Mit `copy`
- * zusätzlich „In Notiz verlinken“ (kopiert den fertigen Markdown-Verweis).
+ * zusätzlich „Verweis kopieren“ (kopiert den fertigen Markdown-Verweis).
  */
 export async function UsedIn({ actor, target, copy }: { actor: Actor; target: ContentReference; copy?: { markdown: string } }) {
   const notes = await listReferencingNotes(actor, target);
@@ -26,7 +26,7 @@ export async function UsedIn({ actor, target, copy }: { actor: Actor; target: Co
       </div>
       {notes.length === 0 ? (
         <p className="muted" data-testid="used-in-empty">
-          Keine Notiz verweist hierher{copy ? " — „In Notiz verlinken“ kopiert einen Verweis zum Einfügen." : "."}
+          Noch keine Notiz verweist hierher.{copy ? " Mit „Verweis kopieren“ holst du einen Verweis, den du in eine Notiz einfügen kannst." : ""}
         </p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
