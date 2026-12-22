@@ -14,6 +14,7 @@ import { moveTools } from "./move";
 import { noteTools } from "./notes";
 import { projectTools } from "./projects";
 import { repoTools } from "./repos";
+import { resurfaceTools } from "./resurface";
 import { searchTools } from "./search";
 import { tagTools } from "./tags";
 import { taskTools } from "./tasks";
@@ -29,6 +30,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   taskTools,
   calendarTools,
   linkTools,
+  resurfaceTools,
   fileTools,
   diagramTools,
   repoTools,

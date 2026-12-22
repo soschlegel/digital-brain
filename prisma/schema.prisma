@@ -104,6 +104,8 @@ model User {
   mailImports           MailImport[]
   // Öffentliche Teilen-Links (lib/shares)
   publicShares          PublicShare[]         @relation("PublicShareCreatedBy")
+  // Persönliche Wiedervorlagen „Später wieder zeigen“ (lib/resurface)
+  resurfaces            Resurface[]
 }
 
 model Account {
@@ -1048,7 +1050,7 @@ model ReminderSent {
   id     String   @id @default(cuid())
   userId String
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// AT_TIME | DAY | OVERDUE | SUMMARY
+  /// AT_TIME | DAY | OVERDUE | SUMMARY | RESURFACE (Wiedervorlage, lib/resurface/notify.ts)
   kind   String
   key    String
   sentAt DateTime @default(now())
@@ -1590,6 +1592,34 @@ model SourceCalendarEntry {
   createdAt  DateTime        @default(now())
 
   @@unique([sourceType, sourceId, key])
+}
+
+/// Persönliche Wiedervorlage „Später wieder zeigen“ (lib/resurface,
+/// docs/komponenten/wiedervorlage.md): Ab `showFrom` (Kalendertag
+/// Europe/Berlin) steht die Quelle auf der Übersicht dieser Person unter
+/// „Wieder da“, bis sie „Gesehen“ wählt (dann ist die Zeile weg). Keine
+/// Aufgabe, kein Termin, nie überfällig. Je Person und Quelle eine Zeile —
+/// zwei Leute können denselben Eintrag zu verschiedenen Zeiten wiedersehen.
+/// Ohne Ort und ohne Fremdschlüssel auf die Quelle: Das Leserecht wird bei
+/// JEDEM Lesen an der Quelle selbst geprüft (lib/access), Verschieben braucht
+/// deshalb nichts; removeIndex löscht beim Löschen der Quelle mit, Reste
+/// räumt maintenance.cleanup ab.
+model Resurface {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Bisher nur NOTE und BOOKMARK (lib/resurface/service.ts).
+  sourceType ChunkSourceType
+  sourceId   String
+  showFrom   DateTime        @db.Date
+  /// Am Tag auch als Mitteilung (Push über den Erinnerungslauf, lib/reminders/run.ts).
+  notify     Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([userId, sourceType, sourceId])
+  @@index([userId, showFrom])
+  @@index([sourceType, sourceId])
 }
 
 enum OcrState {

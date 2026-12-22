@@ -353,6 +353,9 @@ Titel (am Handy unter dem Text), keine Inhaltsversion; `#wort` und eine Zeile
 „Stichworte: …“ gleicht `syncTextTags` beim Anlegen und Speichern (auch
 automatisch gespeicherten Ständen) in derselben Transaktion ab. Die
 Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
+„Später wieder zeigen“ ([wiedervorlage.md](wiedervorlage.md)): Abschnitt im
+Menü „Mehr“ (Leserecht genügt) und ein Etikett „Wieder ab …“ unter den
+Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
 (Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`

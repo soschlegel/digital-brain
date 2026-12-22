@@ -167,6 +167,10 @@ Beschreibung, mit Schreibrecht „+ Stichwort“; `#wort` in der Beschreibung
 wird beim Anlegen und Ändern erkannt (`syncTextTags`); die Liste zeigt sie
 dezent. Keine neue Version (nur Audit).
 
+**Später wieder zeigen** ([wiedervorlage.md](wiedervorlage.md)): Abschnitt
+im Menü „Mehr“ (Leserecht genügt), Etikett „Wieder ab …“ unter den
+Stichworten; persönlich, ändert den Link nicht.
+
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
 Notizen, `url`, `title`, `titleAuto`, `description`, `version`, `createdById`,
 `updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt`, `(projectId,

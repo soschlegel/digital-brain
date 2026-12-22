@@ -318,6 +318,12 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   „#wort“ im Text erkannt). Keine globale Stichwort-Tabelle: sichtbar ist ein
   Stichwort nur über Zuordnungen an lesbaren Quellen
   ([komponenten/stichworte.md](komponenten/stichworte.md)).
+- **Resurface** (persönliche Wiedervorlage „Später wieder zeigen“: `userId`,
+  `sourceType` `NOTE` | `BOOKMARK`, `sourceId`, `showFrom` als Kalendertag,
+  `notify`; eindeutig je Person und Quelle). Ohne Ort und ohne Fremdschlüssel
+  auf die Quelle — das Leserecht wird bei jedem Lesen an der Quelle geprüft;
+  `removeIndex` löscht mit, Reste räumt `maintenance.cleanup` ab
+  ([komponenten/wiedervorlage.md](komponenten/wiedervorlage.md)).
 - **IndexStatus** (`sourceType`, `sourceId`, `state`: `PENDING` | `INDEXED`
   | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
   Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
@@ -474,6 +480,15 @@ sichtbar — jede Liste und Zählung filtert über `lib/access`. Vergeben per
 „+ Stichwort“ oder `#wort` im Text (beim Speichern erkannt), keine neue
 Inhaltsversion. Seite `/stichworte/<key>` mit allem dazu, Filter in Suche,
 Listen und MCP. Details: [komponenten/stichworte.md](komponenten/stichworte.md).
+
+### Wiedervorlage
+„Später wieder zeigen“ an Notizen und Links: ein persönlicher Tag je Person
+und Eintrag (Schnellwahl oder freie Eingabe wie „ab Februar“). Ab dem Tag
+steht der Eintrag auf der eigenen Übersicht unter „Wieder da“, bis man ihn
+mit „Gesehen“ wegtut oder „Später“ verschiebt; auf Wunsch einmal als
+Mitteilung über den Erinnerungslauf. Keine Aufgabe, kein Termin, nie
+überfällig. Leserecht genügt (auch im Archiv), Listen filtern über
+`lib/access`. Details: [komponenten/wiedervorlage.md](komponenten/wiedervorlage.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende

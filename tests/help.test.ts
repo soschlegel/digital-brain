@@ -116,6 +116,7 @@ describe("Anwender-Hilfe: Inhalte in docs/anwender/", () => {
       "audio-und-video",
       "erstauswertung",
       "stichworte",
+      "spaeter-wieder-zeigen",
     ]);
     for (const t of topics) {
       expect(t.title, t.file).not.toBe("Hilfe");

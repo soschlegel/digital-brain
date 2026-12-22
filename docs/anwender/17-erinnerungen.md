@@ -47,6 +47,8 @@ Morgens zur **Erinnerungszeit** bekommst du **eine** Zusammenfassung statt viele
 
 Erledigst du eine Aufgabe vorher, kommt keine Erinnerung. Änderst du die Fälligkeit, richtet sich die Erinnerung nach der neuen.
 
+Notizen und Links, die du mit **Später wieder zeigen** und dem Haken **Am Tag auch als Mitteilung** weggelegt hast, kommen an ihrem Tag zur Erinnerungszeit als eigene Mitteilung „Wieder da: …“ (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md#als-mitteilung)).
+
 ### Wer erinnert wird
 
 - Aufgaben mit `@Name` erinnern nur die zuständige Person.

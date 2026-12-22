@@ -7,6 +7,7 @@ import { ActionForm } from "@/components/action-form";
 import { QuickNote } from "@/components/overview/quick-note";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { RecentList } from "@/components/overview/recent-list";
+import { ResurfaceSection } from "@/components/resurface/resurface-section";
 import { ProjectFields } from "@/components/project-fields";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects } from "@/lib/access";
@@ -24,6 +25,7 @@ import { TaskRow } from "@/components/tasks/tasks-pages";
 import { TodaySummary } from "@/components/reminders/today-summary";
 import { loadWritableChoices } from "@/lib/places/choices";
 import { todayOverview } from "@/lib/reminders/today";
+import { listResurfacing } from "@/lib/resurface/service";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { listOverviewTasks } from "@/lib/tasks/service";
 
@@ -61,7 +63,7 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ schnellnotiz?: string; sprache?: string }> }) {
   const actor = await requirePageActor();
   const now = new Date();
-  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail, places] = await Promise.all([
+  const [projects, recent, targets, drops, lastDrop, openTasks, today, mail, places, resurfacing] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
     listNoteTargets(actor),
@@ -71,6 +73,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     todayOverview(actor, now),
     mailInboxNavState(actor),
     loadWritableChoices(actor, "colon"),
+    // „Wieder da“: eigene fällige Wiedervorlagen, nur lesbare Quellen; ein Fehler blendet den Abschnitt nur aus.
+    listResurfacing(actor, { due: true, now, limit: 100 }).catch(() => ({ items: [], total: 0 })),
   ]);
   // Schnelleingang: fester Eingang (nur wenn dort noch Schreibrecht besteht) und ob Sprachnotizen dort gehen.
   const capture = await getCaptureInbox(actor).catch(() => ({ state: "none" as const }));
@@ -159,9 +163,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
-            <Section title="Zuletzt geändert">
-              <RecentList items={recent} now={now} selfId={actor.userId} />
-            </Section>
+            {/* Links bzw. am Handy direkt unter der Schnellnotiz: „Wieder da“ (ruhig, ohne Zähler,
+                nur wenn es etwas gibt — was man sich zum Wiedersehen gemerkt hat), dann „Zuletzt geändert“. */}
+            <div className="flex min-w-0 flex-col gap-6">
+              <ResurfaceSection items={resurfacing.items} now={now} />
+              <Section title="Zuletzt geändert">
+                <RecentList items={recent} now={now} selfId={actor.userId} />
+              </Section>
+            </div>
             {/* Schmal zuerst und als eine Zeile, die beim Antippen aufklappt. */}
             <section className="card order-first flex flex-col gap-3 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 lg:order-none" id="schnellnotiz">
               <h2 className="text-base font-semibold max-sm:sr-only">{capture.state === "ok" ? "Schnelleingang" : "Schnellnotiz"}</h2>

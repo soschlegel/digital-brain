@@ -28,6 +28,8 @@ export const HELP_LINKS = {
   aufgaben: "/hilfe/aufgaben",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
   checkliste: "/hilfe/aufgaben#checklisten-kaestchen-die-keine-aufgaben-sind",
+  wiedervorlage: "/hilfe/spaeter-wieder-zeigen",
+  wiederDa: "/hilfe/spaeter-wieder-zeigen#wieder-da-auf-der-uebersicht",
   erinnerungen: "/hilfe/erinnerungen",
   heute: "/hilfe/erinnerungen#heute-auf-der-uebersicht",
   termine: "/hilfe/termine-und-kalender",

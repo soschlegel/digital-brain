@@ -19,6 +19,7 @@ import { formatDateTime } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
+import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { SourceTags } from "@/components/tags/source-tags";
@@ -30,6 +31,7 @@ import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { getIndexStatuses } from "@/lib/rag/indexing";
+import { getMyResurface } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
@@ -139,11 +141,12 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const href = noteHref(ctx.place, note.id);
   // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
-  const [statuses, moveChoices, refsHere, share] = await Promise.all([
+  const [statuses, moveChoices, refsHere, share, resurface] = await Promise.all([
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
     note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
+    getMyResurface(ctx.actor, "NOTE", note.id),
   ]);
   const status = statuses.get(note.id)!;
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
@@ -218,6 +221,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                   </ActionForm>
                 </MoreMenuSection>
               )}
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="NOTE" id={note.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
               <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
@@ -251,6 +256,10 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
           (order) — der schlanke Kopf bleibt schlank. */}
       <div className="empty:hidden max-sm:order-1" data-testid="note-tags">
         <SourceTags type="NOTE" id={note.id} canEdit={note.canEdit} />
+      </div>
+      {/* Eigene Wiedervorlage: dezent, am Handy wie die Stichworte unter dem Text. */}
+      <div className="-mt-1 empty:hidden max-sm:order-1 sm:-mt-2">
+        <ResurfaceBadge type="NOTE" id={note.id} current={resurface} />
       </div>
       {/* Am Handy stehen erkannte Termine, KI-Kurzfassung und „Verwendet in“
           unter dem Text (order), sonst füllten sie den ersten Bildschirm. */}

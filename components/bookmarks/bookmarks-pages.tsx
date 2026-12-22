@@ -29,6 +29,8 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
+import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface } from "@/lib/resurface/service";
 import { TagChips } from "@/components/tags/tag-chips";
 import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
@@ -169,11 +171,12 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
   // Alles Weitere hängt nur am Link: gleichzeitig laden statt nacheinander.
-  const [statuses, fetchEnabled, moveChoices, share] = await Promise.all([
+  const [statuses, fetchEnabled, moveChoices, share, resurface] = await Promise.all([
     getIndexStatuses("BOOKMARK", [b.id]),
     isBookmarkFetchEnabled(),
     b.canEdit ? ctx.moveChoices() : [],
     publicShareHeader(ctx.actor, "BOOKMARK", b.id, b.canEdit),
+    getMyResurface(ctx.actor, "BOOKMARK", b.id),
   ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
@@ -217,6 +220,8 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                   />
                 </MoreMenuSection>
               )}
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="BOOKMARK" id={b.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
               <PublicShareOffHint show={shareOffHint} />
               {b.canEdit && (
@@ -285,6 +290,9 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       </div>
       <div className="empty:hidden" data-testid="bookmark-tags">
         <SourceTags type="BOOKMARK" id={b.id} canEdit={b.canEdit} />
+      </div>
+      <div className="-mt-2 empty:hidden">
+        <ResurfaceBadge type="BOOKMARK" id={b.id} current={resurface} />
       </div>
       <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
