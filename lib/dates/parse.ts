@@ -11,8 +11,9 @@
  *     Davor stehende Wörter wie „am“, „um“, „bis“, „spätestens“ gehören
  *     dazu („bis …“ = Frist).
  *  2. Benachbarte Bausteine verbinden (Tag + Uhrzeit, Wochentag + Datum).
- *  3. Verwerfen, was nach Vergangenheit klingt („war“, „letzten Montag“),
- *     was vor dem Bezugstag liegt und was mehrdeutig ist (3 Uhr ohne
+ *  3. Verwerfen, was nach Vergangenheit klingt („war“, „letzten Montag“,
+ *     „Stand vom“), was vor dem Bezugstag liegt (ohne Jahr: bis zu
+ *     `RECENT_PAST_DAYS` davor, statt ins nächste Jahr zu rollen) und was mehrdeutig ist (3 Uhr ohne
  *     „nachmittags“, halb 4 ohne Tageszeit, Uhrzeit ohne Tag, die am
  *     Bezugstag schon vorbei ist).
  *  4. Titel bilden: die Zeile ohne die Zeitangabe(n) und ohne Markdown-
@@ -26,6 +27,7 @@ import {
   compareDates,
   daysInMonth,
   DEFAULT_TIME_ZONE,
+  diffDays,
   formatIsoDate,
   formatTime,
   isoWeekday,
@@ -209,6 +211,13 @@ const PAST_BEFORE = new Set([
   "vorgestern",
 ]);
 
+/**
+ * Wörter direkt vor einer Angabe ohne „bis“/„spätestens“, die einen
+ * zurückliegenden Stand nennen: „Stand vom 2.12.“, „geklärt (16.12.)“,
+ * „erledigt am 3.1.“. Als Frist bleiben sie erkannt („erledigt bis Freitag“).
+ */
+const PAST_SIGNAL_BEFORE = new Set(["stand", "geklärt", "geklaert", "erledigt", "abgeschlossen", "abgehakt"]);
+
 /** Vergangenheitsformen im selben Satz → keine Treffer in diesem Satz. */
 const PAST_WORDS =
   /(?<![\p{L}])(war|waren|warst|wart|hatte|hatten|hattest|gewesen|wurde|wurden|ging|gingen|kam|kamen|gestern|vorgestern)(?![\p{L}])/iu;
@@ -265,8 +274,30 @@ function nextWeekday(ref: LocalDate, target: number, mode: "next" | "this" | "af
   return addDays(ref, mode === "afterNext" ? d + 7 : d);
 }
 
-/** Datum ohne Jahr: dieses Jahr, sonst das nächste, in dem es den Tag gibt (29.2.). */
+/**
+ * Ein Datum ohne Jahr, dessen letztes Vorkommen höchstens so viele Tage vor
+ * dem Bezugstag liegt, ist **kürzlich vergangen** — kein Treffer statt eines
+ * Termins in einem Jahr. „geklärt (16.12.)“ am 18.12. geschrieben meint den
+ * 16.12. dieses Jahres, nicht den des nächsten; „am 12.3.“ im Dezember
+ * geschrieben (über 9 Monate zurück) meint weiter den nächsten 12. März.
+ * Ein Vierteljahr: Rückblicke ohne Jahr („Gespräch am 1.10.“) reichen selten
+ * weiter zurück, Planungen ohne Jahr selten weiter als neun Monate voraus.
+ */
+export const RECENT_PAST_DAYS = 90;
+
+/**
+ * Datum ohne Jahr: das nächste Vorkommen ab dem Bezugstag (29.2.: im
+ * nächsten Schaltjahr) — außer es lag kurz zuvor (`RECENT_PAST_DAYS`), dann
+ * null. Gilt über den Jahreswechsel: Bezug 3.1. und „28.12.“ → vor 6 Tagen.
+ */
 function rollYear(ref: LocalDate, m: number, d: number): LocalDate | null {
+  for (let y = ref.y; y >= ref.y - 8; y--) {
+    if (!isValidDate(y, m, d)) continue;
+    const c = { y, m, d };
+    if (compareDates(c, ref) >= 0) continue;
+    if (diffDays(c, ref) <= RECENT_PAST_DAYS) return null;
+    break;
+  }
   for (let y = ref.y; y <= ref.y + 8; y++) {
     if (!isValidDate(y, m, d)) continue;
     const c = { y, m, d };
@@ -543,7 +574,11 @@ function lineHits(line: string, offset: number, ctx: Ctx): DateHit[] {
   const all = collectAtoms(line, ctx);
   const vetoes = all.filter((a) => a.kind === "veto");
   const atoms = dropOverlaps(all.filter((a) => a.kind !== "veto" && !vetoes.some((v) => a.start < v.end && v.start < a.end))).filter(
-    (a): a is DayAtom | TimeAtom => a.kind !== "veto" && !PAST_BEFORE.has(lastWordBefore(line, a.start)),
+    (a): a is DayAtom | TimeAtom => {
+      if (a.kind === "veto") return false;
+      const before = lastWordBefore(line, a.start);
+      return !PAST_BEFORE.has(before) && (a.deadline || !PAST_SIGNAL_BEFORE.has(before));
+    },
   );
   const combined = combine(line, atoms);
   const accepted: Array<Combined & { date: LocalDate; startT?: LocalTime; endT?: LocalTime; approximate: boolean; deadline: boolean }> = [];

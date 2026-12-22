@@ -16,7 +16,7 @@ import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
-import { listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
+import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
 
 import { CreateDisclosure } from "@/components/create-disclosure";
 
@@ -67,12 +67,13 @@ export function TaskRow({
   const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
   const text = taskDisplayText(t);
   const boxId = `aufgabe-box-${t.id}`;
+  const noteLabel = t.checklist ? `${t.noteTitle} (Checkliste)` : t.noteTitle;
   const place =
     showPlace === "full"
-      ? `${t.projectName}${t.topicName ? ` › ${t.topicName}` : ""} · ${t.noteTitle}`
+      ? `${t.projectName}${t.topicName ? ` › ${t.topicName}` : ""} · ${noteLabel}`
       : showPlace
-        ? `${t.topicName ? `${t.topicName} · ` : ""}${t.noteTitle}`
-        : t.noteTitle;
+        ? `${t.topicName ? `${t.topicName} · ` : ""}${noteLabel}`
+        : noteLabel;
   return (
     <li
       className={`flex min-w-0 items-start gap-2 px-4 pt-3 sm:pb-3 ${flat ? "" : "rounded-lg border border-line bg-surface"}`}
@@ -137,20 +138,37 @@ export async function editablePlaceSet(ctx: Pick<ContentCtx, "actor">): Promise<
   return new Set((await listNoteTargets(ctx.actor)).map((t) => t.value));
 }
 
-export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; mine: boolean; showDone: boolean }) {
+export async function TasksListPage({
+  ctx,
+  mine,
+  showDone,
+  showChecklists = false,
+}: {
+  ctx: ContentCtx;
+  mine: boolean;
+  showDone: boolean;
+  /** Auch Kästchen aus Notizen, die als Checkliste geführt werden (`?checklisten=1`). */
+  showChecklists?: boolean;
+}) {
   const place = { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
   // Projekt-Ebene: auch alle sichtbaren Topics (beschriftet); Topic-Ebene: nur dieses.
-  const items = await listTasks(ctx.actor, { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status: showDone ? "all" : "open", mine });
+  // Checklisten wie auf der Sammelseite ausgeblendet, mit Zahl und „Einblenden“.
+  const filter = { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status: showDone ? ("all" as const) : ("open" as const), mine };
+  const [items, checklistHidden] = await Promise.all([
+    listTasks(ctx.actor, { ...filter, includeChecklists: showChecklists }),
+    showChecklists ? Promise.resolve(0) : countHiddenChecklistTasks(ctx.actor, filter),
+  ]);
   const editable = await editablePlaceSet(ctx);
   const calendar = await taskCalendarButtons(ctx.actor, items);
   const notes = ctx.canEdit ? await listTaskTargetNotes(ctx.actor, place) : [];
   const now = new Date();
   const groups = groupTasks(items, now);
   const base = `${contentBase(ctx.place)}/aufgaben`;
-  const href = (m: boolean, d: boolean) => {
+  const href = (m: boolean, d: boolean, c = showChecklists) => {
     const q = new URLSearchParams();
     if (m) q.set("wer", "meine");
     if (d) q.set("erledigt", "1");
+    if (c) q.set("checklisten", "1");
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };
@@ -176,6 +194,16 @@ export async function TasksListPage({ ctx, mine, showDone }: { ctx: ContentCtx; 
           {showDone ? "Erledigte ausblenden" : "Erledigte zeigen"}
         </Link>
       </nav>
+      {(checklistHidden > 0 || showChecklists) && (
+        <p className="text-sm text-muted" data-testid="tasks-checklists">
+          {showChecklists
+            ? "Mit Einträgen aus Checklisten. "
+            : `${checklistHidden === 1 ? "1 Eintrag aus Checklisten" : `${checklistHidden} Einträge aus Checklisten`} ausgeblendet. `}
+          <Link href={href(mine, showDone, !showChecklists)} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+            {showChecklists ? "Checklisten ausblenden" : "Einblenden"}
+          </Link>
+        </p>
+      )}
       {items.length === 0 ? (
         <p className="muted" data-testid="tasks-empty">
           {mine ? "Keine Aufgaben für dich." : "Keine offenen Aufgaben."} Aufgaben sind Zeilen wie <code>- [ ] Milch kaufen</code> in einer Notiz

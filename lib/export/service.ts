@@ -110,7 +110,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     prisma.note.findMany({
       where: contentWhere as Prisma.NoteWhereInput,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true, topicId: true, title: true, version: true, createdAt: true, updatedAt: true, createdBy: userName, updatedBy: userName },
+      select: { id: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true, createdBy: userName, updatedBy: userName },
     }),
     prisma.fileEntry.findMany({
       where: contentWhere as Prisma.FileEntryWhereInput,
@@ -169,6 +169,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         updatedAt: n.updatedAt,
         author: n.createdBy?.name ?? null,
         editor: n.updatedBy?.name ?? null,
+        checklist: n.checklist,
         path: alloc.file(notesDir, n.title, ".md", "Notiz"),
       })),
       files: here(files).map((f) => ({

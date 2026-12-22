@@ -32,7 +32,7 @@ Zeitzonen über `Intl`. Tests: `tests/dates/parse.test.ts` (Tabelle mit über
 | Montag … Sonntag, Sonnabend, „am/nächsten/kommenden Freitag“ | nächstes Vorkommen **nach** dem Bezugstag (am Mittwoch ist „Mittwoch“ der in einer Woche) |
 | „diesen Freitag“ | nächstes Vorkommen ab dem Bezugstag (heute eingeschlossen) |
 | „übernächsten Montag“ | eine Woche später als „nächsten Montag“ |
-| 12.3., 12.03.2027, 12.3.27, 2027-03-12 | das Datum; ohne Jahr das nächste Vorkommen ab dem Bezugstag (vergangene rollen ins nächste Jahr, 29.2. ins nächste Schaltjahr) |
+| 12.3., 12.03.2027, 12.3.27, 2027-03-12 | das Datum; ohne Jahr das nächste Vorkommen ab dem Bezugstag (29.2. im nächsten Schaltjahr) — außer der Tag lag **höchstens 90 Tage** (`RECENT_PAST_DAYS`) vor dem Bezugstag: dann kürzlich vergangen, kein Treffer. Weiter zurück rollt es ins nächste Jahr („am 12.3.“ im Dezember = nächster März) |
 | 12. März, 3 Dez, 12. Okt. 2027 | wie oben |
 | Wochentag + Datum („Freitag, den 27.11.“, „Fr., 27.11.“) | nur, wenn beides zusammenpasst — sonst gar nichts |
 | in 3 Tagen / einer Woche / 2 Wochen / einem Monat | Bezugstag + Abstand (Monate aufs Monatsende begrenzt) |
@@ -49,7 +49,21 @@ Zeitzonen über `Intl`. Tests: `tests/dates/parse.test.ts` (Tabelle mit über
   Morgen“, Bindestrich-Komposita („Montag-Meeting“), „montags“ (Wiederholung).
 - Vergangenheit: Sätze mit „war/waren/hatte/wurde/ging/kam/gewesen/gestern“,
   „letzten/vorigen/vergangenen Montag“, „seit Montag“, „vor 3 Tagen“,
-  ausdrückliche Daten vor dem Bezugstag.
+  ausdrückliche Daten vor dem Bezugstag, Daten ohne Jahr bis 90 Tage davor
+  (über den Jahreswechsel: Bezug 3.1., „28.12.“ = vor 6 Tagen), und ohne
+  „bis/spätestens“ direkt nach „Stand“, „geklärt“, „erledigt“,
+  „abgeschlossen“, „abgehakt“ („Stand vom 2.12.“, „geklärt (16.12.)“; „erledigt
+  bis Freitag“ bleibt Frist).
+
+**Warum 90 Tage** (Wunsch „Vergangenes nicht ins nächste Jahr“, Dezember
+2026): „Stand vom 2.12.“ wenige Tage später geschrieben wurde zum 2.12. des
+Folgejahres. Rückblicke ohne Jahr reichen selten weiter als ein Vierteljahr
+zurück, Planungen ohne Jahr selten weiter als neun Monate voraus. Gilt
+überall gleich — Notiztext, Titel, **Aufgabenzeilen** (eine „Rechnung vom
+20.12.“ am 22.12. bekommt keine Fälligkeit statt einer im nächsten Dezember;
+ein überfälliges Datum dieses Jahres zu setzen hieße zu raten, ob eine Frist
+oder ein Rückblick gemeint ist) und Dateien/Links der Erstauswertung. Wer
+das nächste Jahr meint, schreibt es dazu.
 - Zahlen ohne Datumsbezug: Versionsnummern (`1.2.3`, „Version 1.2.30“),
   Dezimalzahlen (`12.30 Euro`), „12.3“ ohne abschließenden Punkt,
   Ergebnisse (`3:1`), IP-Adressen, ungültige Tage (31.2.).
@@ -75,7 +89,9 @@ Dialog mit Gegenstand `file:<id>`/`bookmark:<id>`):
 [erstauswertung.md](erstauswertung.md#termine-an-dateien-und-links).
 
 `noteDateSuggestions(actor, noteId, { now?, max?, includeDismissed? })`
-(Leserecht über `getNote`) sucht in Titel und Text (Codeblöcke maskiert,
+(Leserecht über `getNote`) wird bei jedem Aufruf neu berechnet (nichts
+gespeichert außer den Merkern — eine geänderte Regel wirkt sofort auch auf
+alte Notizen) und sucht in Titel und Text (Codeblöcke maskiert,
 höchstens 3000 Zeilen) und liefert je Treffer Tag, Uhrzeit/Ende, ganztägig,
 Frist, Titelvorschlag, Auszug der Zeile, Bezugszeitpunkt, Dauer (aus dem
 Zeitraum, sonst 60 Minuten) und den **Merker**. Nur Termine ab heute;

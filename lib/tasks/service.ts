@@ -46,6 +46,8 @@ export type TaskItem = {
   place: ContentPlace;
   /** Notiz an der Zeile der Aufgabe. */
   href: string;
+  /** Stammt aus einer als Checkliste geführten Notiz (nur mit `includeChecklists` bzw. `noteId`). */
+  checklist: boolean;
 };
 
 export const listTasksInput = z.object({
@@ -60,11 +62,25 @@ export const listTasksInput = z.object({
     .refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT.")
     .optional(),
   noteId: id.optional(),
+  /**
+   * Auch Kästchen aus Notizen, die als Checkliste geführt werden. Standard:
+   * nein — Aufgabenlisten, „Heute“, Zähler, Erinnerungen und MCP zeigen nur,
+   * was ansteht. Mit `noteId` immer ja (die Notiz selbst zeigt ihre Kästchen).
+   */
+  includeChecklists: z.boolean().default(false),
   /** Diese Projekte auslassen (ausgeblendete und archivierte für „Heute“ und Erinnerungen). */
   excludeProjectIds: z.array(id).max(10_000).optional(),
   limit: z.number().int().min(1).max(1000).default(500),
 });
 export type ListTasksInput = z.input<typeof listTasksInput>;
+
+/**
+ * Notizen, deren Kästchen Aufgaben sind (nicht als Checkliste geführt) — der
+ * eine Filter für alle Aufgabenlisten (hier, Sammelseite, Zähler am Ort).
+ * Über die Relation zur Notiz statt im Index: Umschalten ändert keine Zeile
+ * in `Task`, und der Index bleibt die Wahrheit über die Kästchen.
+ */
+export const NOT_CHECKLIST = { checklist: false } as const satisfies Prisma.NoteWhereInput;
 
 export function taskAnchor(line: number): string {
   return `aufgabe-z${line + 1}`;
@@ -82,6 +98,7 @@ export const TASK_ROW_INCLUDE = {
       title: true,
       projectId: true,
       topicId: true,
+      checklist: true,
       project: { select: { slug: true, name: true } },
       topic: { select: { slug: true, name: true } },
     },
@@ -116,6 +133,7 @@ export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promis
       topicName: r.note.topic?.name ?? null,
       place,
       href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
+      checklist: r.note.checklist,
     };
   });
 }
@@ -139,25 +157,7 @@ export type TaskIndexFields = { createdAt: Date; dueRef: Date | null; assigneeId
  */
 export async function listTasksWithIndex(actor: Actor, raw: ListTasksInput = {}): Promise<Array<{ item: TaskItem } & TaskIndexFields>> {
   const input = listTasksInput.parse(raw);
-  if (input.projectId && input.topicId !== undefined) {
-    await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "VIEWER");
-  }
-  const readable = await readableWhere(actor, input.projectId ? { projectId: input.projectId } : {});
-  const noteWhere: Prisma.NoteWhereInput = {
-    AND: [
-      readable as Prisma.NoteWhereInput,
-      ...(input.projectId ? [{ projectId: input.projectId }] : []),
-      ...(input.projectId && input.topicId !== undefined ? [{ topicId: input.topicId }] : []),
-      ...(input.noteId ? [{ id: input.noteId }] : []),
-      ...(input.excludeProjectIds?.length ? [{ projectId: { notIn: input.excludeProjectIds } }] : []),
-    ],
-  };
-  const where: Prisma.TaskWhereInput = {
-    note: noteWhere,
-    ...(input.status === "open" ? { done: false } : input.status === "done" ? { done: true } : {}),
-    ...(input.mine ? { assigneeIds: { has: actor.userId } } : {}),
-    ...(input.dueBefore ? { dueDate: { lte: new Date(`${input.dueBefore}T00:00:00.000Z`) } } : {}),
-  };
+  const where = await taskWhere(actor, input);
   const rows = await prisma.task.findMany({
     where,
     orderBy: [{ done: "asc" }, { dueDate: { sort: "asc", nulls: "last" } }, { dueTime: { sort: "asc", nulls: "last" } }, { noteId: "asc" }, { position: "asc" }],
@@ -173,6 +173,41 @@ export async function listTasksWithIndex(actor: Actor, raw: ListTasksInput = {})
       return Number(b.t.mine) - Number(a.t.mine) || a.i - b.i;
     })
     .map(({ t, i }) => ({ item: t, createdAt: rows[i].createdAt, dueRef: rows[i].dueRef, assigneeIds: rows[i].assigneeIds }));
+}
+
+/**
+ * Wie viele Einträge aus Checklisten dieselben Filter ohne
+ * `includeChecklists` weglassen (Hinweis „n ausgeblendet · Einblenden“).
+ */
+export async function countHiddenChecklistTasks(actor: Actor, raw: ListTasksInput = {}): Promise<number> {
+  const input = listTasksInput.parse({ ...raw, includeChecklists: true });
+  if (input.noteId) return 0;
+  return prisma.task.count({ where: { AND: [await taskWhere(actor, input), { note: { checklist: true } }] } });
+}
+
+/** Bedingung der Aufgabenlisten: Rechte über lib/access direkt in der Abfrage, dazu die Filter. */
+async function taskWhere(actor: Actor, input: z.output<typeof listTasksInput>): Promise<Prisma.TaskWhereInput> {
+  if (input.projectId && input.topicId !== undefined) {
+    await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "VIEWER");
+  }
+  const readable = await readableWhere(actor, input.projectId ? { projectId: input.projectId } : {});
+  const noteWhere: Prisma.NoteWhereInput = {
+    AND: [
+      readable as Prisma.NoteWhereInput,
+      ...(input.projectId ? [{ projectId: input.projectId }] : []),
+      ...(input.projectId && input.topicId !== undefined ? [{ topicId: input.topicId }] : []),
+      ...(input.noteId ? [{ id: input.noteId }] : []),
+      ...(input.noteId || input.includeChecklists ? [] : [NOT_CHECKLIST]),
+      ...(input.excludeProjectIds?.length ? [{ projectId: { notIn: input.excludeProjectIds } }] : []),
+    ],
+  };
+  const where: Prisma.TaskWhereInput = {
+    note: noteWhere,
+    ...(input.status === "open" ? { done: false } : input.status === "done" ? { done: true } : {}),
+    ...(input.mine ? { assigneeIds: { has: actor.userId } } : {}),
+    ...(input.dueBefore ? { dueDate: { lte: new Date(`${input.dueBefore}T00:00:00.000Z`) } } : {}),
+  };
+  return where;
 }
 
 /**

@@ -28,7 +28,10 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
 
 - **Notizen:** aktuelle Fassung mit YAML-Kopf `title`, `id`, `created`,
   `updated` (ISO), `author`, `last_edited_by` (Anzeigename, nie E-Mail;
-  `null` ohne Namen), `version`. Englische Schlüssel, weil Werkzeuge wie
+  `null` ohne Namen), `version`, bei Checklisten zusätzlich `checklist: true`
+  (sonst weggelassen, damit bisherige Exporte und GitHub-Sicherungen
+  unverändert bleiben). `tasks.md` führt Kästchen aus Checklisten in einem
+  eigenen Abschnitt „Aus Checklisten (n)“. Englische Schlüssel, weil Werkzeuge wie
   Obsidian, Hugo oder Pandoc sie so lesen.
 - **Dateien:** Originalinhalt der aktuellen Version, Ordnerstruktur der App.
 - **Grafiken:** Mermaid-Quelltext (`.mmd`) bzw. Excalidraw-Szene

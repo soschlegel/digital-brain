@@ -354,6 +354,10 @@ model Note {
   content     String   @default("") @db.Text
   /// Nummer der aktuellen Version (NoteVersion.version).
   version     Int      @default(1)
+  /// Kästchen sind eine Checkliste (Packliste, Forschungsstand): in der Notiz
+  /// abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und Erinnerungen
+  /// (lib/tasks). Eigenschaft der Notiz, keine Inhaltsversion.
+  checklist   Boolean  @default(false)
   createdById String?
   createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById String?

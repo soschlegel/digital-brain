@@ -11,13 +11,14 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, type Actor, type MemberRole, type ProjectView } from "@/lib/access";
+import { noteHref } from "@/lib/content/links";
 import { addDays, formatIsoDate, zonedDate } from "@/lib/dates/zone";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
 import type { TaskCollectionFilter } from "./collection-filter";
 import { NEXT_DAYS } from "./groups";
-import { TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
+import { NOT_CHECKLIST, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
 
 /** Aufgaben je Seite: genug zum Überblicken, klein genug für Handy und Server. */
 export const TASK_PAGE_SIZE = 100;
@@ -50,7 +51,18 @@ export type TaskCollection = {
   quietSkipped: number;
   /** Gewählter Ort ist unbekannt oder unsichtbar: Filter wirkt nicht, Hinweis statt Fehlerseite. */
   unknownPlace: boolean;
+  /** Ohne `checklists`: so viele passende Einträge aus Checklisten sind ausgeblendet. */
+  checklistHidden: number;
+  /**
+   * Notizen mit vielen offenen Kästchen ohne Datum, die (noch) keine
+   * Checkliste sind — Anlass für den Hinweis „Als Checkliste führen?“.
+   * Nur ein Hinweis; umgestellt wird nie automatisch.
+   */
+  checklistCandidates: Array<{ noteId: string; title: string; href: string; open: number }>;
 };
+
+/** Ab so vielen offenen Kästchen ohne Datum in einer Notiz schlägt die Sammelseite „Als Checkliste führen?“ vor. */
+export const CHECKLIST_HINT_MIN = 15;
 
 function roleAt(view: ProjectView, topicId: string | null): MemberRole {
   return topicId ? (view.topicRoles.get(topicId) ?? "NONE") : view.role;
@@ -108,15 +120,16 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   const quietIds = chosen || filter.quiet ? [] : views.filter((v) => v.archived || hidden.has(v.project.id)).map((v) => v.project.id);
   if (quietIds.length) place.push({ projectId: { notIn: quietIds } });
   // Unbekannter Ort: nichts zeigen statt still alles (man erwartet die Aufgaben genau dieses Orts).
-  if (unknownPlace) return { items: [], total: 0, overdue: 0, page: 1, pages: 1, projects, quietSkipped: 0, unknownPlace };
+  if (unknownPlace) return { items: [], total: 0, overdue: 0, page: 1, pages: 1, projects, quietSkipped: 0, unknownPlace, checklistHidden: 0, checklistCandidates: [] };
 
+  const readablePlace: Prisma.NoteWhereInput[] = [readableWhereOfViews(views) as Prisma.NoteWhereInput, ...place];
+  const rest: Prisma.TaskWhereInput[] = [
+    filter.status === "open" ? { done: false } : filter.status === "done" ? { done: true } : {},
+    filter.mine ? { assigneeIds: { has: actor.userId } } : {},
+    dueWhere(filter.due, now),
+  ];
   const where: Prisma.TaskWhereInput = {
-    AND: [
-      { note: { AND: [readableWhereOfViews(views) as Prisma.NoteWhereInput, ...place] } },
-      filter.status === "open" ? { done: false } : filter.status === "done" ? { done: true } : {},
-      filter.mine ? { assigneeIds: { has: actor.userId } } : {},
-      dueWhere(filter.due, now),
-    ],
+    AND: [{ note: { AND: [...readablePlace, ...(filter.checklists ? [] : [NOT_CHECKLIST])] } }, ...rest],
   };
   // Fälligkeit: offene vor erledigten, darin überfällige zuerst (Datum aufsteigend), ohne Datum zuletzt.
   // Nach Projekt: zuerst Projektname (wie die Seitenleiste), darin dieselbe Reihenfolge.
@@ -131,9 +144,21 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   const orderBy: Prisma.TaskOrderByWithRelationInput[] =
     filter.group === "project" ? [{ note: { project: { name: "asc" } } }, { note: { projectId: "asc" } }, ...byDue] : byDue;
 
-  const [total, overdue] = await Promise.all([
+  const [total, overdue, checklistHidden, candidates] = await Promise.all([
     prisma.task.count({ where }),
     filter.status === "done" ? Promise.resolve(0) : prisma.task.count({ where: { AND: [where, dueWhere("overdue", now)] } }),
+    filter.checklists ? Promise.resolve(0) : prisma.task.count({ where: { AND: [{ note: { AND: [...readablePlace, { checklist: true }] } }, ...rest] } }),
+    // Hinweis nur in der Grundansicht offener Aufgaben (dort fällt die Flut auf).
+    filter.status === "open" && !filter.checklists
+      ? prisma.task.groupBy({
+          by: ["noteId"],
+          where: { done: false, dueDate: null, note: { AND: [...readablePlace, NOT_CHECKLIST] } },
+          _count: { _all: true },
+          having: { noteId: { _count: { gte: CHECKLIST_HINT_MIN } } },
+          orderBy: { _count: { noteId: "desc" } },
+          take: 3,
+        })
+      : Promise.resolve([]),
   ]);
   const pages = Math.max(1, Math.ceil(total / TASK_PAGE_SIZE));
   const page = Math.min(filter.page, pages);
@@ -144,5 +169,16 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
     return { ...t, canEdit, lock: canEdit ? null : view?.archived ? "archived" : "readonly" };
   });
 
-  return { items, total, overdue, page, pages, projects, quietSkipped: quietIds.length, unknownPlace };
+  const candidateNotes = candidates.length
+    ? await prisma.note.findMany({
+        where: { id: { in: candidates.map((c) => c.noteId) } },
+        select: { id: true, title: true, project: { select: { slug: true } }, topic: { select: { slug: true } } },
+      })
+    : [];
+  const checklistCandidates = candidates.flatMap((c) => {
+    const n = candidateNotes.find((x) => x.id === c.noteId);
+    return n ? [{ noteId: n.id, title: n.title, href: noteHref({ projectSlug: n.project.slug, topicSlug: n.topic?.slug ?? null }, n.id), open: c._count._all }] : [];
+  });
+
+  return { items, total, overdue, page, pages, projects, quietSkipped: quietIds.length, unknownPlace, checklistHidden, checklistCandidates };
 }

@@ -87,7 +87,8 @@ sequenceDiagram
   satzweise), aber **nur ausdrückliche Daten** („12.01.“, „2027-01-12“,
   „15. Dezember“) — „morgen“ oder „Freitag“ in einem Dokument haben keinen
   sicheren Bezug. Bezug für Daten ohne Jahr: Erstelldatum des PDFs bzw.
-  Veröffentlichung/Abruf des Links, sonst Hochladen. Schlüssel
+  Veröffentlichung/Abruf des Links, sonst Hochladen; bis 90 Tage davor gilt
+  ein Datum ohne Jahr als vergangen ([kalender.md](kalender.md)). Schlüssel
   `text:<16 hex>` wie bei Notizen. Höchstens 10.
 
 ## Eckdaten

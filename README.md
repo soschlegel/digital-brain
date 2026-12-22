@@ -143,7 +143,11 @@ erkannte Datum statt des Zeitworts („morgen“ veraltet nicht). In der Notiz s
 unter „Erledigt (n)“ unter ihrer Liste; darüber hängt „+ Eintrag“ neue Punkte
 direkt an genau diese Liste an — mehrere hintereinander wie auf einem Einkaufszettel. In archivierten Projekten und mit
 reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
-erkennt die App selbst.
+erkennt die App selbst; ein Datum ohne Jahr, das gerade vorbei ist („Stand vom
+2.12.“), wird kein Termin im nächsten Jahr. Packlisten und Sammlungen lassen sich
+**als Checkliste führen**: Ihre Kästchen bleiben in der Notiz abhakbar, stehen aber
+nicht unter den Aufgaben, in „Heute“ und in Erinnerungen — die Seite „Aufgaben“
+weist auf Notizen mit vielen Kästchen ohne Datum hin.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit

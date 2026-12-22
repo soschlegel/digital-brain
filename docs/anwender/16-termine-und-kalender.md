@@ -10,12 +10,16 @@ Die App sucht im Titel und im Text der Notiz nach Zeitangaben, auch in Aufgaben 
 |---|---|
 | heute, morgen, übermorgen | den Tag |
 | Freitag, am Montag, nächsten Mittwoch | den nächsten solchen Tag |
-| am 12.3., 12.03.2027, 12. März | das Datum (ohne Jahr das nächste) |
+| am 12.3., 12.03.2027, 12. März | das Datum (ohne Jahr das nächste, außer es ist gerade vorbei, siehe unten) |
 | in 3 Tagen, in einer Woche, nächste Woche, Ende des Monats | den Tag |
 | 15 Uhr, um 15:30, 8 Uhr abends, halb 4 nachmittags | die Uhrzeit |
 | von 14 bis 16 Uhr | Beginn und Ende |
 
-„Morgen“ gilt ab dem Zeitpunkt, an dem du die Zeile geschrieben hast, nicht ab heute. Vorbei ist vorbei: Liegt ein Termin in der Vergangenheit, zeigt die App ihn nicht mehr an. Mehrdeutiges lässt sie weg, etwa „um 3 Uhr“ ohne „nachmittags“ (dann nur der Tag), „morgens“, „Guten Morgen“, „letzten Montag“ oder Versionsnummern wie 1.2.3.
+„Morgen“ gilt ab dem Zeitpunkt, an dem du die Zeile geschrieben hast, nicht ab heute. Vorbei ist vorbei: Liegt ein Termin in der Vergangenheit, zeigt die App ihn nicht mehr an.
+
+Ein Datum ohne Jahr, das beim Schreiben der Zeile höchstens ein Vierteljahr (90 Tage) zurücklag, ist vorbei und wird kein Termin, statt ins nächste Jahr zu rutschen. „Stand vom 2.12.“, Mitte Dezember geschrieben, ist also ein Rückblick und kein Termin am 2.12. im nächsten Jahr. Dasselbe gilt nach „Stand“, „geklärt“, „erledigt“ oder „abgeschlossen“ direkt vor dem Datum, etwa „geklärt (16.12.)“. Meinst du wirklich das nächste Jahr, schreib es dazu: „am 2.12.2027“. Daten, die weiter zurückliegen, meinen wie bisher das nächste Jahr: „am 12.3.“ im Dezember geschrieben ist der kommende März.
+
+Mehrdeutiges lässt die App weg, etwa „um 3 Uhr“ ohne „nachmittags“ (dann nur der Tag), „morgens“, „Guten Morgen“, „letzten Montag“ oder Versionsnummern wie 1.2.3.
 
 ## Der Hinweis in der Notiz
 
@@ -59,6 +63,7 @@ Ein verbundener KI-Assistent kann die erkannten Termine einer Notiz lesen und di
 ## Typische Stolpersteine
 
 - **„Die App erkennt meinen Termin nicht.“** Sie nimmt nur eindeutige Angaben. Schreib Tag und Uhrzeit aus, etwa „Freitag 15 Uhr“ oder „am 12.3. um 15:30“.
+- **„Ein Datum von neulich ist kein Termin.“** Ein Datum ohne Jahr, das beim Schreiben bis zu 90 Tage zurücklag, gilt als vorbei. Schreib das Jahr dazu, wenn du das nächste Jahr meinst.
 - **„Der Termin liegt am falschen Tag.“** „Morgen“ und „Freitag“ gelten ab dem Tag, an dem du die Zeile geschrieben hast. Korrigier das Datum im Fenster, bevor du einträgst.
 - **„Der Reiter Kalender fehlt in den Einstellungen.“** Das direkte Eintragen ist auf deiner Installation nicht eingeschaltet. Google-Link und .ics-Datei gehen trotzdem.
 - **„Die Verbindung zu Google steht auf getrennt.“** Der Zugriff wurde bei Google entfernt oder ist abgelaufen. Drück auf **Neu verbinden**. Passiert das jede Woche, sag dem Betreiber Bescheid: Dann ist die Google-App noch im Status „Test“.

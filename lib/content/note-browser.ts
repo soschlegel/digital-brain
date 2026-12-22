@@ -101,6 +101,8 @@ export type NoteListItem = {
   /** Zwei Zeilen Klartext aus dem Anfang der Notiz (Markdown bereinigt). */
   excerpt: string;
   openTasks: number;
+  /** Als Checkliste geführt: offene Kästchen sind dann Checklistenpunkte, keine Aufgaben. */
+  checklist: boolean;
   /** Eingebettete bzw. verlinkte Dateien (Verweise der Notiz auf Dateien). */
   attachments: number;
   projectId: string;
@@ -111,7 +113,7 @@ export type NoteListItem = {
 const HEAD_CHARS = 600;
 const EXCERPT_CHARS = 180;
 
-type Row = { id: string; title: string; updatedAt: Date; head: string; projectId: string; topicId: string | null; long: boolean };
+type Row = { id: string; title: string; updatedAt: Date; head: string; projectId: string; topicId: string | null; long: boolean; checklist: boolean };
 
 export function noteExcerpt(head: string, truncated: boolean): string {
   const plain = markdownToPlain(head, { dropHeadings: true });
@@ -126,7 +128,7 @@ const ORDER: Record<NoteSort, Prisma.Sql> = {
 
 async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promise<{ items: NoteListItem[]; more: boolean }> {
   const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
-    SELECT n."id", n."title", n."updatedAt", n."projectId", n."topicId",
+    SELECT n."id", n."title", n."updatedAt", n."projectId", n."topicId", n."checklist",
            LEFT(n."content", ${HEAD_CHARS}::int) AS head,
            length(n."content") > ${HEAD_CHARS}::int AS long
     FROM "Note" n
@@ -153,6 +155,7 @@ async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promi
       updatedAt: r.updatedAt,
       excerpt: noteExcerpt(r.head, r.long),
       openTasks: openTasks.get(r.id) ?? 0,
+      checklist: r.checklist,
       attachments: attachments.get(r.id) ?? 0,
       projectId: r.projectId,
       topicId: r.topicId,

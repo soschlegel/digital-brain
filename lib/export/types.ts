@@ -8,6 +8,8 @@ export type ExportNote = {
   updatedAt: Date;
   author: string | null;
   editor: string | null;
+  /** Als Checkliste geführt (Kästchen keine Aufgaben, lib/tasks). */
+  checklist: boolean;
   /** Pfad im ZIP. */
   path: string;
 };

@@ -16,12 +16,21 @@ describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
   it("liest alle Filter und baut dieselbe Adresse wieder", () => {
     const q = "projekt=haus-garten&topic=beete&status=alle&wer=meine&faellig=ueberfaellig&gruppe=projekt&seite=3";
     const f = parseTaskFilter(new URLSearchParams(q));
-    expect(f).toEqual({ project: "haus-garten", topic: "beete", status: "all", mine: true, due: "overdue", group: "project", quiet: false, page: 3 });
+    expect(f).toEqual({ project: "haus-garten", topic: "beete", status: "all", mine: true, due: "overdue", group: "project", quiet: false, checklists: false, page: 3 });
     expect(taskFilterQuery(f)).toBe(q);
     expect(parseTaskFilter({ faellig: "woche", status: "erledigt" })).toMatchObject({ due: "week", status: "done" });
     expect(parseTaskFilter({ faellig: "heute" }).due).toBe("today");
     expect(parseTaskFilter({ faellig: "ohne" }).due).toBe("none");
     expect(parseTaskFilter({ "alle-projekte": "1" }).quiet).toBe(true);
+  });
+
+  it("Checklisten einblenden: in der Adresse, kein einschränkender Filter", () => {
+    expect(parseTaskFilter({ checklisten: "1" }).checklists).toBe(true);
+    expect(parseTaskFilter({ checklisten: "ja" }).checklists).toBe(false);
+    expect(taskFilterHref({ ...DEFAULT_TASK_FILTER, checklists: true })).toBe("/aufgaben?checklisten=1");
+    expect(taskFilterHref({ ...DEFAULT_TASK_FILTER, checklists: true }, { checklists: false })).toBe("/aufgaben");
+    expect(activeFilterCount({ ...DEFAULT_TASK_FILTER, checklists: true })).toBe(0);
+    expect(hasNarrowingFilter({ ...DEFAULT_TASK_FILTER, checklists: true })).toBe(false);
   });
 
   it("Kaputtes fällt still auf den Standard zurück", () => {

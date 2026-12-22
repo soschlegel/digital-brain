@@ -6,7 +6,17 @@
 import { z } from "zod";
 
 import { noteHref } from "@/lib/content/links";
-import { createNote, getNote, getNoteVersion, listNotesAtPlaces, NOTE_CONTENT_MAX, pageNoteVersions, NOTE_TITLE_MAX, updateNote } from "@/lib/content/notes";
+import {
+  createNote,
+  getNote,
+  getNoteVersion,
+  listNotesAtPlaces,
+  NOTE_CONTENT_MAX,
+  pageNoteVersions,
+  NOTE_TITLE_MAX,
+  setNoteChecklist,
+  updateNote,
+} from "@/lib/content/notes";
 import { ConflictError, ValidationError } from "@/lib/errors";
 import { getIndexStatus, INDEX_STATE_LABEL } from "@/lib/rag/indexing";
 
@@ -69,7 +79,8 @@ export const noteTools: ToolGroup = {
         title: "Notizen auflisten",
         description:
           "List Markdown notes of a project (directly at the project and in all visible topics) or of one topic, newest " +
-          "change first. Returns ids, titles, versions and links — no content (use get_note). To find notes by content, use search.",
+          "change first. Returns ids, titles, versions, whether the note is kept as a checklist, and links — no content " +
+          "(use get_note). To find notes by content, use search.",
         inputSchema: { project: projectInput, topic: topicInput.optional(), limit: limitInput(50, 200), offset: offsetInput },
         annotations: { title: "Notizen auflisten", ...READ_ONLY },
       },
@@ -78,14 +89,24 @@ export const noteTools: ToolGroup = {
         if (p.total === 0) return { text: "No notes here.", data: { total: 0, notes: [] } };
         const rows = await Promise.all(p.items.map(async (n) => ({ ...n, url: await noteUrl(ctx, n) })));
         const lines = [`${p.total} note(s):`];
-        for (const n of rows) lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}) — ${n.place} — ${n.url}`);
+        for (const n of rows) lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}) — ${n.place} — ${n.url}`);
         return {
           text: lines.join("\n") + pageFooter(p),
           data: {
             total: p.total,
             offset: p.offset,
             hasMore: p.hasMore,
-            notes: rows.map((n) => ({ id: n.id, title: n.title, version: n.version, updatedAt: n.updatedAt.toISOString(), place: n.place, projectId: n.projectId, topicId: n.topicId, url: n.url })),
+            notes: rows.map((n) => ({
+              id: n.id,
+              title: n.title,
+              version: n.version,
+              checklist: n.checklist,
+              updatedAt: n.updatedAt.toISOString(),
+              place: n.place,
+              projectId: n.projectId,
+              topicId: n.topicId,
+              url: n.url,
+            })),
           },
         };
       }),
@@ -131,6 +152,7 @@ export const noteTools: ToolGroup = {
           shownVersion === note.version
             ? `version: ${note.version} (current — use as base_version) · updated ${when(note.updatedAt)} by ${who(note.updatedBy)} · created by ${who(note.createdBy)}`
             : `version: ${shownVersion} (OLD — current is ${note.version})`,
+          note.checklist ? "checklist: yes — its checkboxes are a checklist, not tasks (left out of list_tasks by default)" : null,
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `link: ${url}`,
           refs.line,
@@ -148,6 +170,7 @@ export const noteTools: ToolGroup = {
             title,
             version: shownVersion,
             currentVersion: note.version,
+            checklist: note.checklist,
             projectId: note.projectId,
             topicId: note.topicId,
             place: places.label(note.projectId, note.topicId),
@@ -204,18 +227,19 @@ export const noteTools: ToolGroup = {
           topic: topicInput.optional().describe("Topic id or slug. Omit to attach the note directly to the project."),
           title: z.string().trim().min(1).max(NOTE_TITLE_MAX),
           content: z.string().max(NOTE_CONTENT_MAX).describe("Markdown."),
+          checklist: z.boolean().optional().describe("Keep the checkboxes as a checklist (e.g. a packing list), not as tasks. Default false."),
         },
         annotations: { title: "Notiz anlegen", ...CREATES },
       },
       tool(
         ctx,
-        async (a: { project: string; topic?: string; title: string; content: string }) => {
+        async (a: { project: string; topic?: string; title: string; content: string; checklist?: boolean }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
-          const note = await createNote(ctx.actor, { projectId: target.projectId, topicId: target.topicId, title: a.title, content: a.content });
+          const note = await createNote(ctx.actor, { projectId: target.projectId, topicId: target.topicId, title: a.title, content: a.content, checklist: a.checklist });
           const url = await noteUrl(ctx, note);
           return {
             text: `Created note "${note.title}" (id ${note.id}, version ${note.version}) in ${target.label}.\nlink: ${url}`,
-            data: { id: note.id, title: note.title, version: note.version, projectId: note.projectId, topicId: note.topicId, url },
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, projectId: note.projectId, topicId: note.topicId, url },
           };
         },
         { write: true },
@@ -231,7 +255,8 @@ export const noteTools: ToolGroup = {
           "changed it meanwhile the call fails with a conflict instead of overwriting. Choose ONE way to change the text: " +
           "`content` replaces the whole Markdown; `append` adds text at the end (new paragraph); `replace` substitutes " +
           "exact text passages (each old_text must occur exactly once). `title` renames. Every change creates a new version; " +
-          "older versions stay available.",
+          "older versions stay available. `checklist` switches whether the note's checkboxes are a checklist (left out of " +
+          "the task lists) — a property of the note, not a new version; only on the user's request.",
         inputSchema: {
           note_id: idInput("Note"),
           base_version: baseVersionInput,
@@ -244,6 +269,7 @@ export const noteTools: ToolGroup = {
             .max(50)
             .optional()
             .describe("Exact passages to replace, applied in order."),
+          checklist: z.boolean().optional().describe("true = keep the checkboxes as a checklist, false = as tasks again."),
         },
         annotations: { title: "Notiz ändern", ...UPDATES },
       },
@@ -256,10 +282,26 @@ export const noteTools: ToolGroup = {
           content?: string;
           append?: string;
           replace?: Array<{ old_text: string; new_text: string }>;
+          checklist?: boolean;
         }) => {
           const modes = [a.content !== undefined, a.append !== undefined, a.replace !== undefined].filter(Boolean).length;
           if (modes > 1) throw new ValidationError("Nur eine Art der Textänderung: content, append oder replace.");
-          if (modes === 0 && a.title === undefined) throw new ValidationError("Nichts zu ändern: title, content, append oder replace angeben.");
+          if (modes === 0 && a.title === undefined && a.checklist === undefined) {
+            throw new ValidationError("Nichts zu ändern: title, content, append, replace oder checklist angeben.");
+          }
+          if (modes === 0 && a.title === undefined) {
+            // Nur die Eigenschaft: auch hier auf dem gelesenen Stand bestehen (wie bei jeder Änderung).
+            const current = await getNote(ctx.actor, a.note_id);
+            if (current.version !== a.base_version) throw new ConflictError(`Die Notiz ist inzwischen bei Version ${current.version}.`);
+            const r = await setNoteChecklist(ctx.actor, a.note_id, a.checklist!);
+            const url = await noteUrl(ctx, r.note);
+            return {
+              text: r.changed
+                ? `Note "${r.note.title}" (id ${r.note.id}) is ${r.note.checklist ? "now kept as a checklist" : "no longer a checklist"} (version unchanged: ${r.note.version}).\nlink: ${url}`
+                : `No change: note "${r.note.title}" ${r.note.checklist ? "already is" : "already is not"} a checklist.`,
+              data: { id: r.note.id, title: r.note.title, version: r.note.version, checklist: r.note.checklist, changed: r.changed, url },
+            };
+          }
           let content: string | undefined = a.content;
           if (a.append !== undefined || a.replace !== undefined) {
             const current = await getNote(ctx.actor, a.note_id);
@@ -275,14 +317,19 @@ export const noteTools: ToolGroup = {
             }
           }
           const before = a.base_version;
-          const note = await updateNote(ctx.actor, a.note_id, { title: a.title, content, baseVersion: a.base_version });
+          let note = await updateNote(ctx.actor, a.note_id, { title: a.title, content, baseVersion: a.base_version });
           const url = await noteUrl(ctx, note);
-          const changed = note.version !== before;
+          let changed = note.version !== before;
+          if (a.checklist !== undefined) {
+            const r = await setNoteChecklist(ctx.actor, a.note_id, a.checklist);
+            note = r.note;
+            changed = changed || r.changed;
+          }
           return {
             text: changed
-              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}.\nlink: ${url}`
+              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}${note.checklist ? " (kept as a checklist)" : ""}.\nlink: ${url}`
               : `No change: note "${note.title}" already had this content (version ${note.version}).`,
-            data: { id: note.id, title: note.title, version: note.version, changed, url },
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, changed, url },
           };
         },
         { write: true },

@@ -11,6 +11,7 @@ import {
   deleteNoteAction,
   moveNoteAction,
   restoreNoteVersionAction,
+  setNoteChecklistAction,
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
@@ -19,6 +20,7 @@ import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
+import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
@@ -87,6 +89,7 @@ export async function NotesListPage({ ctx }: { ctx: ContentCtx }) {
               <Link href={noteHref(ctx.place, n.id)} className="link min-w-0 font-medium [overflow-wrap:anywhere] sm:flex-1">
                 {n.title}
               </Link>
+              {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
                 <IndexBadge status={statuses.get(n.id)!} quiet />
                 <span className="text-xs text-muted">
@@ -188,6 +191,23 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                   />
                 </MoreMenuSection>
               )}
+              {note.canEdit && (
+                <MoreMenuSection title="Checkliste">
+                  <p className="text-xs text-muted" data-testid="checklist-explain">
+                    {note.checklist
+                      ? "Die Kästchen dieser Notiz sind eine Checkliste: hier abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und in Erinnerungen."
+                      : "Für Packlisten und Sammlungen: Die Kästchen bleiben hier abhakbar, erscheinen aber nicht mehr unter „Aufgaben“, in „Heute“ und in Erinnerungen."}{" "}
+                    <HelpLink to="checkliste" label="Mehr zu Checklisten" className="text-xs" />
+                  </p>
+                  <ActionForm
+                    action={setNoteChecklistAction.bind(null, note.id, !note.checklist)}
+                    submitLabel={note.checklist ? "Wieder als Aufgaben führen" : "Als Checkliste führen"}
+                    submitClassName="btn"
+                  >
+                    {null}
+                  </ActionForm>
+                </MoreMenuSection>
+              )}
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
               <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
@@ -208,6 +228,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         </div>
         <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
           {note.title}
+          {note.checklist && <ChecklistBadge className="ml-2 align-middle" />}
         </h2>
         <p className="text-xs text-muted max-sm:hidden" data-testid="note-meta">
           {versionLine}
