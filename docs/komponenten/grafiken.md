@@ -141,6 +141,7 @@ move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 | Funktion | Recht | Ergebnis |
 |---|---|---|
 | `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
+| `listDiagramsAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_diagrams`: eine Abfrage über mehrere Orte, `{ items, total }` (ohne Vorschau-Kennzeichen) |
 | `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
 | `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |
 | `updateDiagramContent(actor, id, { content, baseVersion?, previewPng?, autosave? })` | EDITOR | `{ version, changed, coalesced }` |

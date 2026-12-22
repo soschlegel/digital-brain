@@ -30,8 +30,9 @@ import type { DiagramKind, MemberRole } from "@/lib/generated/prisma/client";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { readableWhereAtPlaces, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -294,6 +295,22 @@ export async function listDiagrams(
       ...(opts.withMermaidSource && r.kind === "MERMAID" ? { mermaidSource: content ?? "" } : {}),
     };
   });
+}
+
+/**
+ * Grafiken an mehreren Orten eines Projekts in einer Abfrage, sortiert wie
+ * `listDiagrams` und geblättert in der Datenbank (MCP `list_diagrams`).
+ * Rechte wie `listDiagrams` je Ort (`readableWhereAtPlaces`). Ohne
+ * Vorschau-Kennzeichen und Mermaid-Quelltext.
+ */
+export async function listDiagramsAtPlaces(actor: Actor, places: ListPlaces): Promise<PlacesPage<Prisma.DiagramGetPayload<{ select: typeof summarySelect }>>> {
+  if (places.topicIds.length === 0) return { items: [], total: 0 };
+  const where = await readableWhereAtPlaces(actor, idSchema.parse(places.projectId), places.topicIds);
+  const [items, total] = await Promise.all([
+    prisma.diagram.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
+    prisma.diagram.count({ where }),
+  ]);
+  return { items, total };
 }
 
 /** Eine Grafik mit Inhalt. Mindestens VIEWER. */

@@ -12,7 +12,7 @@ import {
   createDiagram,
   getDiagram,
   getDiagramVersion,
-  listDiagrams,
+  listDiagramsAtPlaces,
   listDiagramVersions,
   renameDiagram,
   updateDiagramContent,
@@ -45,7 +45,7 @@ import {
   who,
 } from "./common";
 import { usedIn } from "./references";
-import { listPlaces, targetPlace, type ToolGroup } from "./types";
+import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_JSON_CHARS = 20_000;
 const MAX_JSON_CHARS = 100_000;
@@ -71,13 +71,7 @@ export const diagramTools: ToolGroup = {
         annotations: { title: "Grafiken auflisten", ...READ_ONLY },
       },
       tool(ctx, async (a: { project: string; topic?: string; limit?: number; offset?: number }) => {
-        const { places } = await listPlaces(ctx, a.project, a.topic);
-        const all = [];
-        for (const pl of places) {
-          for (const d of await listDiagrams(ctx.actor, { projectId: pl.projectId, topicId: pl.topicId })) all.push({ ...d, place: pl.label });
-        }
-        all.sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime());
-        const p = page(all, a.offset ?? 0, a.limit ?? 50);
+        const p = await listAtPlaces(ctx, a, 50, (q) => listDiagramsAtPlaces(ctx.actor, q));
         if (p.total === 0) return { text: "No diagrams here.", data: { total: 0, diagrams: [] } };
         const rows = await Promise.all(p.items.map(async (d) => ({ ...d, url: await diagramUrl(ctx, d) })));
         const lines = [`${p.total} diagram(s):`];

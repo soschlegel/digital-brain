@@ -102,6 +102,14 @@ greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
      `requirePublicShareManager`): der Ersteller, solange er den Ort lesen
      darf, und wer den Ort verwaltet (`MANAGER`). Nur Web-Sitzung; auch im
      Archiv (Widerrufen verringert, was öffentlich ist).
+   - **Sammelprüfungen für Listen** (seit 22.12.2026): `stillEntitledPublicShareIds`
+     beantwortet „Ersteller trägt den Link noch“ für viele Links mit
+     derselben Entscheidung wie `publicShareStillEntitled` (gemeinsame
+     Funktion `creatorStillEntitled`), lädt aber die Ersteller in einer
+     Abfrage und den Kontext nur einmal je (Ersteller, Projekt).
+     `manageablePublicShares` liefert verwaltbare Links und die Ids mit
+     sichtbarer Adresse aus einem Kontext je Projekt (dieselben Regeln wie
+     die beiden `filter…`-Helfer).
    - **Adresse wieder anzeigen** (`canSeePublicShareAddress`,
      `filterPublicSharesWithVisibleAddress`; seit 15.12.2026): nur der
      **Ersteller** selbst, nur Web-Sitzung, nur solange er den Link verwalten
@@ -221,6 +229,11 @@ Festlegungen darüber hinaus:
 - `readableScope(actor, { projectId? })` (Listen für Raw-SQL) und
   `readableWhere(actor, { projectId? })` (Prisma-Bedingung für Modelle mit
   `projectId`/`topicId`) — Lesefilter für Listen und Suche.
+- `readableWhereAtPlaces(actor, projectId, topicIds)` — Lesefilter für
+  bestimmte Orte EINES Projekts (`null` = direkt am Projekt), z. B. die
+  MCP-Listen über Projekt und Topics in einer Abfrage. Prüft jeden Ort wie
+  `requireContentRole(…, "VIEWER")` (sonst `NotFoundError`), aber mit einem
+  Kontext statt einem je Ort.
 
 ## Was darf welche Rolle?
 
@@ -351,7 +364,9 @@ Topic/Projekt, Spiegel, Archiv, fremd/privat) `tests/db/mcp-repo-write.db.test.t
 Push-Ziel (Regeln, Leser/Bearbeiter/Verwalter/fremd/API-Key/privat,
 Rechteverlust der einrichtenden Person, Archiv) `tests/git/push-mirror.test.ts`,
 `tests/db/git-push-mirror.db.test.ts`;
-öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`;
+öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`,
+Sammelprüfungen gleich Einzelprüfung (Recht verloren, gesperrt, nur Topic, privat, Admin, unbekannt) `tests/db/shares-batch.db.test.ts`;
+Lesefilter über mehrere Orte (MCP-Listen gegen den früheren Weg je Ort) `tests/db/mcp-lists.db.test.ts`;
 Repo-Zugriffstokens (Regel 9, Ablehnung überall sonst) `tests/access/repo-tokens.test.ts`, `tests/db/repo-tokens.db.test.ts`, `e2e/repo-tokens.spec.ts`;
 Merken je Darstellung (einmal geladen, je Akteur-Objekt getrennt, nach
 Rechteänderung in einer Action sofort neu, Transaktionen nie gemerkt)

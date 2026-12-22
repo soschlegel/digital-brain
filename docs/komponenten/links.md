@@ -78,6 +78,7 @@ Reiterleiste bleibt wischbar.
 | Funktion | Recht | Hinweis |
 |---|---|---|
 | `listBookmarks(actor, { projectId, topicId? }, { query?, limit? })` | VIEWER | neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); höchstens 500; mit `fetchState` |
+| `listBookmarksAtPlaces(actor, { projectId, topicIds, skip, take }, { query? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_links`: eine Abfrage über mehrere Orte, `{ items, total }`, ohne Grenze je Ort |
 | `getBookmark(actor, id)` | VIEWER | inkl. `role`, `canEdit`, Autoren und Abruf-Feldern |
 | `createBookmark(actor, { projectId, topicId?, url, title?, description?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate`; reiht bei eingeschaltetem Abruf einen Abruf ein |
 | `updateBookmark(actor, id, { url?, title?, description?, baseVersion? })` | EDITOR | `{ bookmark, changed }`; `baseVersion` veraltet → `ConflictError`; neue Adresse verwirft die Abruf-Felder und reiht (falls eingeschaltet) neu ein |

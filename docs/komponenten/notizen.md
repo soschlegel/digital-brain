@@ -28,7 +28,10 @@ durchsuchbar.
   Links (die Rückfrage nennt das, auch innerhalb des Projekts), Löschen
   ebenso ([teilen-links.md](teilen-links.md)).
 - `…/notizen/<id>/versionen[?v=N]` — Versionsliste, Version ansehen,
-  „Diese Version wiederherstellen“.
+  „Diese Version wiederherstellen“. Die Liste zeigt die neuesten 200
+  Versionen (`NOTE_VERSIONS_SHOWN`); gibt es mehr, steht darunter, dass
+  ältere nicht aufgeführt sind. Sie bleiben über `?v=N` und MCP
+  `list_note_versions` (geblättert, ohne Obergrenze) erreichbar.
 - Eine Notiz an einem anderen Ort als der Adresse → 404.
 
 ## Notizen-Ansicht
@@ -267,7 +270,9 @@ im Repo weiter über `resolveUrl`):
 | `saveNote(actor, noteId, …)` | EDITOR | wie `updateNote`, liefert `{ note, changed, coalesced }` (Editor) |
 | `deleteNote(actor, noteId)` | EDITOR | samt Versionen und Chunks |
 | `moveNote(actor, noteId, { topicId: string \| null })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit |
-| `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst |
+| `listNoteVersions(actor, noteId)` | VIEWER | neueste zuerst, höchstens 200 |
+| `pageNoteVersions(actor, noteId, { skip?, take? })` | VIEWER | `{ items, total }`, neueste zuerst, Standard 200 |
+| `listNotesAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_notes`: eine Abfrage über mehrere Orte, `{ items, total }`, neueste Änderung zuerst, bei Gleichstand nach Id |
 | `getNoteVersion(actor, noteId, version)` | VIEWER | |
 | `restoreNoteVersion(actor, noteId, version)` | EDITOR | legt eine NEUE Version mit dem alten Stand an |
 
@@ -319,7 +324,8 @@ der Teilen-Seite. Tests: `e2e/bilder-app.spec.ts`.
 `NoteReference` (interne Verweise des aktuellen Stands, beim Anlegen und
 Speichern in derselben Transaktion gepflegt; [verweise.md](verweise.md)).
 
-**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/notes-autosave.db.test.ts`
+**Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
+(Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`
 (Zusammenfassen: gleicher Autor, Zeitfenster, explizit/fest, anderer Autor,
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,

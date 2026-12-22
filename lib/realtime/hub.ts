@@ -11,7 +11,8 @@
  * - Eingehend nur `{"type":"ping"}` (klein, gedrosselt), sonst 1008.
  * - Ereignisse: EIN Abonnement (Postgres LISTEN) je Prozess; Empfänger
  *   bestimmt audience.ts, Leserechte prüft lib/access (kurzer Cache je
- *   Verbindung). Bricht LISTEN ab, bekommen alle „resync“.
+ *   Nutzer, für alle seine Verbindungen gemeinsam). Bricht LISTEN ab,
+ *   bekommen alle „resync“.
  */
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -41,7 +42,7 @@ export type RealtimeServerOptions = {
   sessionCheckMs?: number;
   /** Standard 10. */
   maxConnectionsPerUser?: number;
-  /** Gültigkeit einer Rechte-Antwort je Verbindung. Standard 30 s. */
+  /** Gültigkeit einer Rechte-Antwort (je Nutzer, Rolle und Ort). Standard 30 s. */
   accessCacheMs?: number;
   /** Eingehende Nachrichten je 10 s, danach 1008. Standard 30. */
   maxMessagesPer10s?: number;
@@ -61,10 +62,12 @@ type Connection = {
   token: string;
   actor: Actor;
   alive: boolean;
-  access: Map<string, { ok: boolean; until: number }>;
   windowStart: number;
   windowCount: number;
 };
+
+/** Gemerkte (auch noch laufende) Rechteprüfung; gilt bis `until`. */
+type AccessEntry = { result: Promise<boolean>; until: number };
 
 export type RealtimeServer = {
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void>;
@@ -126,6 +129,8 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
   let closed = false;
   /** Upgrades zwischen Prüfung und Registrierung zählen schon mit (Limit ohne Wettlauf). */
   const pending = new Map<string, number>();
+  /** Rechte-Antworten je Nutzer (siehe mayRead). */
+  const accessByUser = new Map<string, Map<string, AccessEntry>>();
 
   const all = function* () {
     for (const set of byUser.values()) yield* set;
@@ -139,18 +144,38 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
     const set = byUser.get(conn.actor.userId);
     if (!set) return;
     set.delete(conn);
-    if (set.size === 0) byUser.delete(conn.actor.userId);
+    if (set.size === 0) {
+      byUser.delete(conn.actor.userId);
+      accessByUser.delete(conn.actor.userId);
+    }
   };
 
-  const mayRead = async (conn: Connection, scope: ContentScope): Promise<boolean> => {
-    const key = `${scope.projectId}:${scope.topicId ?? ""}`;
-    const hit = conn.access.get(key);
+  /**
+   * Rechte-Antwort für alle Verbindungen eines Nutzers gemeinsam: Hat ein
+   * Nutzer mehrere Tabs offen, prüft ein Ereignis sein Leserecht nur einmal
+   * — auch gleichzeitig laufende Prüfungen teilen sich ein Promise. Der
+   * Schlüssel enthält Art und Rolle des Akteurs (bewertet wird genau dieser
+   * Akteur). Gültig wie bisher höchstens `accessCacheMs` ab Beginn der
+   * Prüfung; Rollenwechsel (`checkSessions`) und das Ende der letzten
+   * Verbindung leeren den Eintrag des Nutzers. Fehlschläge werden nicht
+   * gemerkt.
+   */
+  const mayRead = (conn: Connection, scope: ContentScope): Promise<boolean> => {
+    const actor = conn.actor;
+    const key = `${actor.kind}|${actor.userRole}|${scope.projectId}:${scope.topicId ?? ""}`;
+    let byKey = accessByUser.get(actor.userId);
+    if (!byKey) accessByUser.set(actor.userId, (byKey = new Map()));
     const now = Date.now();
-    if (hit && hit.until > now) return hit.ok;
-    const ok = await canRead(conn.actor, scope);
-    conn.access.set(key, { ok, until: now + accessCacheMs });
-    if (conn.access.size > 500) conn.access.clear(); // Obergrenze, kein Wachstum ohne Ende
-    return ok;
+    const hit = byKey.get(key);
+    if (hit && hit.until > now) return hit.result;
+    if (byKey.size >= 500) byKey.clear(); // Obergrenze, kein Wachstum ohne Ende
+    const entry: AccessEntry = { result: canRead(actor, scope), until: now + accessCacheMs };
+    const own = byKey;
+    own.set(key, entry);
+    entry.result.catch(() => {
+      if (own.get(key) === entry) own.delete(key);
+    });
+    return entry.result;
   };
 
   /** Empfänger eines Ereignisses bestimmen (Ort auflösen, Leserechte prüfen). */
@@ -206,7 +231,7 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
           remove(conn);
         } else if (!sameActor(actor, conn.actor)) {
           conn.actor = actor;
-          conn.access.clear();
+          accessByUser.delete(actor.userId);
         }
       }
     }
@@ -307,7 +332,7 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
           ws.close(CLOSE_SHUTDOWN, "Server wird beendet");
           return;
         }
-        const conn: Connection = { ws, token, actor, alive: true, access: new Map(), windowStart: Date.now(), windowCount: 0 };
+        const conn: Connection = { ws, token, actor, alive: true, windowStart: Date.now(), windowCount: 0 };
         const set = byUser.get(userId) ?? new Set<Connection>();
         set.add(conn);
         byUser.set(userId, set);
@@ -335,6 +360,7 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
       await new Promise((r) => setTimeout(r, conns.length > 0 ? 300 : 0));
       for (const conn of conns) conn.ws.terminate();
       byUser.clear();
+      accessByUser.clear();
       wss.close();
       await subscription?.close();
       subscription = null;
