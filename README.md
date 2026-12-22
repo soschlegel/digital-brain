@@ -165,12 +165,17 @@ Topic wählt.
 **Links sammeln.** Adressen von Webseiten je Projekt oder Topic, neben den
 Notizen: einfügen genügt, Titel und Beschreibung sind optional, Filter,
 Bearbeiten, Verschieben, Löschen; doppelte Adressen am selben Ort werden
-erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine reine
-Adresse auf Wunsch als Link. Durchsuchbar sind Titel, Beschreibung und
+erkannt. Die Schnellnotiz und das Teilen-Ziel am Handy speichern eine
+geteilte bzw. eingefügte Adresse gleich als Link (der Begleittext der
+teilenden App wird die Beschreibung), mit **sprechendem Titel**: Seitentitel,
+sonst der mitgeteilte Titel oder Text, sonst die Adresse mit Thema
+(„reddit.com · r/Kochen · Sauerteig anfängerfragen“) — nichtssagende Titel
+wie „Reddit“ oder „TikTok - Make Your Day“ werden übersprungen, eigene
+Titel nie überschrieben. Durchsuchbar sind Titel, Beschreibung und
 Adresse — und, wenn ein Admin es einschaltet, auch der **Text der
 Zielseite**: Der Server ruft jede gespeicherte Seite einmal ab (nur
 öffentliche Adressen, mit Schutz gegen Zugriffe ins interne Netz, ohne
-Cookies und ohne JavaScript), übernimmt einen fehlenden Titel und zeigt
+Cookies und ohne JavaScript), verbessert einen automatisch vergebenen Titel und zeigt
 Stand und Text auf der Link-Seite. Standardmäßig ist das aus; der Browser
 lädt nie etwas von den Zielseiten (kein Vorschaubild). Bei **YouTube-Videos**
 holt „Transkript von YouTube holen“ die vorhandenen Untertitel (auch

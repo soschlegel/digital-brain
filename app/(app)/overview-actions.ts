@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
+import { singleUrlIn } from "@/lib/bookmarks/url";
 import { bookmarkHref, noteHref } from "@/lib/content/links";
 import {
   createQuickBookmark,
@@ -29,9 +30,10 @@ async function placeOf(where: { projectId: string; topicId: string | null }) {
 
 /**
  * Schnellnotiz der Übersicht: liest nur das Formular und ruft den Dienst
- * (Rechte prüft createNote bzw. createBookmark). Mit `as=link` (Knopf „Als
- * Link speichern“, erscheint nur bei reiner Adresse) wird der Text als Link
- * gespeichert. Mit `art=aufgabe` (Umschalter „Notiz | Aufgabe“) wird der
+ * (Rechte prüft createNote bzw. createBookmark). Ist der Text genau eine
+ * Adresse, wird er als Link gespeichert (Knopf „Als Link speichern“,
+ * `as=link`, bzw. ohne Angabe, z. B. Strg+Enter); `as=notiz` erzwingt die
+ * Notiz. Mit `art=aufgabe` (Umschalter „Notiz | Aufgabe“) wird der
  * Text eine Aufgabe in der Sammel-Notiz des Ziels (Rechte prüft createTask).
  * Merkt sich Ziel und Art als Vorauswahl.
  */
@@ -39,7 +41,8 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
   let href: string | undefined;
   const target = field(form, "target");
   const kind = parseQuickKind(field(form, "art"));
-  const asLink = kind === "notiz" && field(form, "as") === "link";
+  const as = field(form, "as");
+  const asLink = kind === "notiz" && (as === "link" || (as !== "notiz" && singleUrlIn(field(form, "content")) !== null));
   const res = await runAction(async () => {
     const actor = await requireActor();
     if (kind === "aufgabe") {
@@ -52,7 +55,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
         const b = await createQuickBookmark(actor, { target, url: field(form, "content"), title: field(form, "title") });
         const place = await placeOf(b);
         if (place) href = bookmarkHref(place, b.id);
-        return { message: `Link „${b.title}“ gespeichert.` };
+        return { message: `Als Link gespeichert: „${b.title}“.` };
       } catch (err) {
         if (!(err instanceof DuplicateBookmarkError)) throw err;
         // Nicht doppelt anlegen, sondern den vorhandenen Link anbieten.

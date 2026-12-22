@@ -217,18 +217,37 @@ Manifest: `share_target` → `POST /api/teilen`,
 4. Weiterleitung (303) auf **`/teilen/<id>`**: zeigt Text/Link
    (Links nur http/https, nie HTML) und Dateien (Vorschaubild über
    `/api/teilen/<id>/<n>`, nur Rasterbilder, Sandbox-CSP, `no-store`).
-   Knöpfe: **An Transfer schicken** (Standard; Text als ein Eintrag, jede
+   Knöpfe: **An Transfer schicken** (Standard außer bei geteilten Adressen; Text als ein Eintrag, jede
    Datei als eigener — `createTextDrop`/`createFileDrop`), **In ein
    Projekt oder Topic** (Ziel wie bei der Schnellnotiz, zuletzt benutztes
    vorausgewählt, Cookie `db_schnellnotiz_ziel`; Text als Notiz über
    `createQuickNote`, Dateien über `createFile` in die Wurzel des Orts,
-   bei gleichem Namen `name (2).ext`), **Als Link speichern** (nur wenn
-   `shareUrl(meta)` eine Adresse findet — Feld `url`, ein Text, der nur
-   eine Adresse ist, oder ein Text mit genau einer Adresse darin — und keine Dateien geteilt wurden; Ziel und Titel aus
-   dem geteilten Titel, `shareToBookmark` über `createQuickBookmark`; ist die
-   Adresse am Ziel schon gespeichert, nichts doppelt, Weiterleitung auf den
-   vorhandenen Link mit `?hinweis=schon`, siehe [links.md](links.md)),
-   **Verwerfen**. Erst diese Server
+   bei gleichem Namen `name (2).ext`), **Verwerfen**.
+   **Geteilte Adresse → Link** (`isLinkShare`): Findet `shareUrl(meta)`
+   genau eine Adresse (Feld `url`, ein Text, der nur eine Adresse ist, oder
+   ein Text mit genau einer Adresse darin), wurden keine Dateien geteilt und
+   ist der übrige Text höchstens 500 Zeichen (`LINK_SHARE_TEXT_MAX`, Titel
+   bzw. Begleitsatz der teilenden App), steht oben **Als Link speichern**
+   (Hauptknopf; Transfer wird dann zum Nebenknopf) mit Ziel, leerem
+   Titelfeld und dem Vorschlag darunter („Leer lassen für „…““,
+   `shareLinkTitleSuggestion`, [links.md](links.md#titelwahl)); daneben
+   **Als Notiz ablegen** (`as=notiz`). Der Abschnitt „In ein Projekt oder
+   Topic“ entfällt dann — eine geteilte Adresse landet nicht mehr als
+   Notiz, die nur aus der Adresse besteht. Bei längerem Text bleibt die
+   Notiz Standard, **Nur die Adresse als Link speichern** (`as=link`) geht
+   trotzdem. Beide Formulare laufen über `shareToPlaceAction` →
+   `shareToPlace` (entscheidet ohne `as` selbst) → `shareToBookmark` über
+   `createQuickBookmark` (der geteilte Titel nur als Kandidat
+   `sharedTitle`, der Text ohne Adresse als Beschreibung). Danach auf den
+   Link mit `?hinweis=link` („Als Link gespeichert“) bzw., wenn die Adresse
+   am Ziel schon gespeichert ist (nichts doppelt), mit `?hinweis=schon`.
+
+   Was Android beim Teilen typischerweise mitschickt (Felder `title`,
+   `text`, `url`): Browser `title` = Seitentitel, die Adresse meist in
+   `text`; Apps wie Reddit, TikTok, YouTube die Adresse (mit
+   Tracking-Parametern) in `text`, dazu als `title` oft nur den App-Namen
+   oder nichts, manchmal einen Begleitsatz vor der Adresse. Deshalb zählt
+   der geteilte Titel nur als einer von mehreren Kandidaten. Erst diese Server
    Actions speichern; danach ist die Zwischenablage leer. Teilweise
    Fehler (z. B. Kontingent) werden vermerkt — ein zweiter Versuch legt
    nichts doppelt an.

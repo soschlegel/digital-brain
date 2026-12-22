@@ -29,7 +29,10 @@ die Ziele zu.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
   (`fetch-panel.tsx`, siehe unten), **Bearbeiten** (Adresse, Titel — leer
-  = aus der Adresse —, Beschreibung; `baseVersion` als verstecktes Feld).
+  = automatisch, mit Hinweis, wenn der jetzige automatisch vergeben ist —,
+  Beschreibung; `baseVersion` als verstecktes Feld). Unter dem Titel steht
+  bei nichtssagendem Titel ein **Titelvorschlag** mit **Übernehmen** (nur
+  EDITOR, siehe [Titelwahl](#titelwahl)).
   Indexstatus mit „Neu indexieren“, **Verschieben** und **Link löschen**
   stehen im Menü **Mehr** oben rechts (wie bei Notizen, `more-menu.tsx`).
   Am Handy wandern die Zeile „gespeichert … von …“ und das Rollen-Etikett
@@ -39,8 +42,8 @@ die Ziele zu.
   `projectId`, [projekte-topics.md](projekte-topics.md#verschieben));
   abgerufener Seitentext steht in der Zeile und wandert mit, dieselbe
   Adresse am Ziel ist erlaubt.
-  `hinweis=schon` (nur dieser feste Wert) zeigt „war hier schon gespeichert“
-  (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
+  `hinweis=schon` bzw. `hinweis=link` (nur diese festen Werte) zeigt „war
+  hier schon gespeichert“ bzw. „Als Link gespeichert“ (Teilen-Ziel). Ein Link an einem anderen Ort als der Adresse → 404.
 - Kontexthilfe: `HelpLink to="links"` → `/hilfe/notizen#links-sammeln`.
 - **Öffentlich teilen** (nur bei eingeschalteter Funktion): wie bei Notizen
   im Menü „Mehr“ → `/oeffentlich-teilen/link/<id>`, Etikett unter dem Stand.
@@ -70,7 +73,9 @@ Reiterleiste bleibt wischbar.
   erlaubt. Der Abruf prüft jede Adresse selbst und ruft sie nicht ab
   (Zustand „blockiert“).
 - `titleFromUrl` (Host ohne `www.` + dekodierter Pfad, ohne
-  abschließenden `/`, höchstens 200 Zeichen), `bookmarkHost`,
+  abschließenden `/`, höchstens 200 Zeichen — der **alte** automatische
+  Titel; heute nur noch, um Bestand als automatisch zu erkennen),
+  `bookmarkHost`,
   `singleUrlIn(text)` (Text ist genau eine `http(s)://`-Adresse — für
   Schnellnotiz und Teilen-Ziel).
 
@@ -83,17 +88,19 @@ Reiterleiste bleibt wischbar.
 | `listBookmarks(actor, { projectId, topicId? }, { query?, limit? })` | VIEWER | neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); höchstens 500; mit `fetchState` |
 | `listBookmarksAtPlaces(actor, { projectId, topicIds, skip, take }, { query? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_links`: eine Abfrage über mehrere Orte, `{ items, total }`, ohne Grenze je Ort |
 | `getBookmark(actor, id)` | VIEWER | inkl. `role`, `canEdit`, Autoren und Abruf-Feldern |
-| `createBookmark(actor, { projectId, topicId?, url, title?, description?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate`; reiht bei eingeschaltetem Abruf einen Abruf ein |
-| `updateBookmark(actor, id, { url?, title?, description?, baseVersion? })` | EDITOR | `{ bookmark, changed }`; `baseVersion` veraltet → `ConflictError`; neue Adresse verwirft die Abruf-Felder und reiht (falls eingeschaltet) neu ein |
+| `createBookmark(actor, { projectId, topicId?, url, title?, description?, sharedTitle?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate`; ohne `title` automatische [Titelwahl](#titelwahl) (`sharedTitle` = Titel der teilenden App, nur Kandidat), `titleAuto`; reiht bei eingeschaltetem Abruf einen Abruf ein |
+| `updateBookmark(actor, id, { url?, title?, description?, baseVersion? })` | EDITOR | `{ bookmark, changed }`; `baseVersion` veraltet → `ConflictError`; `title: ""` = automatisch wählen, geänderter Titel = eigener (`titleAuto` aus), unverändert mitgeschickter Titel lässt das Merkmal stehen; neue Adresse verwirft die Abruf-Felder, wählt einen automatischen Titel neu und reiht (falls eingeschaltet) neu ein |
+| `suggestedBookmarkTitle(b)` | — (rein) | Vorschlag für nichtssagende Titel oder null |
 | `moveBookmark(actor, id, { topicId })` | EDITOR alt + neu | nur innerhalb des Projekts; Chunks wechseln sofort mit (`moveIndex`) |
 | `deleteBookmark(actor, id)` | EDITOR | samt Chunks und Indexstatus (`removeIndex`) |
 | `refetchBookmark(actor, id)` (`lib/bookmarks/fetch.ts`) | EDITOR | „Neu abrufen“; nur bei eingeschaltetem Abruf, sonst `ValidationError` |
 | `setBookmarkFetch(actor, enabled)` (`lib/bookmarks/fetch.ts`) | Admin, nur Web-Sitzung | Schalter; Einschalten reiht den Bestand ein |
 
 Dazu in `lib/overview/service.ts` `createQuickBookmark(actor, { target, url,
-title? })` (Ziel-Format der Schnellnotiz) und in `lib/share/service.ts`
-`shareUrl(meta)` / `shareToBookmark(…)` (beide über `createBookmark`, also
-mit Abruf). Server Actions: `app/(app)/projekte/bookmark-actions.ts`
+title?, description?, sharedTitle? })` (Ziel-Format der Schnellnotiz) und in
+`lib/share/service.ts` `shareUrl(meta)`, `isLinkShare(meta)`,
+`shareLinkTitleSuggestion(meta)`, `shareToPlace(…, { as? })` /
+`shareToBookmark(…)` (über `createBookmark`, also mit Abruf). Server Actions: `app/(app)/projekte/bookmark-actions.ts`
 (inkl. `refetchBookmarkAction`), Schalter:
 `app/(app)/verwaltung/link-fetch-actions.ts`.
 
@@ -107,7 +114,8 @@ Ort): `bookmark.created`, `bookmark.updated`, `bookmark.moved` (alter und
 neuer Ort), `bookmark.deleted`, `bookmark.fetched` (Abruf abgeschlossen);
 `LiveRefresh` kennt das Feld `bookmarkId`.
 
-**Regeln:** Titel höchstens 200 Zeichen (leer = aus der Adresse),
+**Regeln:** Titel höchstens 200 Zeichen (leer = automatisch, siehe
+[Titelwahl](#titelwahl)),
 Beschreibung höchstens 2000 Zeichen (Zeilenenden → `\n`, getrimmt). Keine
 Versionstabelle: `version` zählt bei jeder inhaltlichen Änderung hoch, nur
 damit `baseVersion` Konflikte erkennt; der Verlauf steht im AuditLog.
@@ -130,29 +138,106 @@ von `updatedAt` und `fetchedAt` (ein Abruf setzt `updatedAt` bewusst nicht).
 
 **Einbindung:**
 - Übersicht: „Zuletzt geändert“ enthält Links (Art „Link“, „gespeichert“ /
-  „geändert“, Link auf den Eintrag). Die **Schnellnotiz** zeigt bei einem
-  Text, der genau eine Adresse ist, zusätzlich **Als Link speichern**
-  (`as=link`); eine schon gespeicherte Adresse meldet sie mit „Vorhandenen
-  öffnen“.
+  „geändert“, Link auf den Eintrag). Die **Schnellnotiz** speichert einen
+  Text, der genau eine Adresse ist, standardmäßig als Link (Hauptknopf
+  **Als Link speichern**, daneben **Als Notiz anlegen**; Meldung „Als Link
+  gespeichert: „…““); eine schon gespeicherte Adresse meldet sie mit
+  „Vorhandenen öffnen“ ([uebersicht.md](uebersicht.md)).
 - Teilen-Ziel `/teilen/<id>`: Ist im Geteilten eine Adresse (Feld `url`,
   Text, der nur eine Adresse ist, oder Text mit genau einer Adresse darin —
-  `embeddedUrlIn`, so teilen z. B. Shop-Apps) und keine Datei, erscheint
-  **Als Link speichern** als erste Möglichkeit, mit Zielauswahl und Titel
-  aus dem geteilten Titel; der Text ohne die Adresse wird die Beschreibung. Eine dort
-  schon gespeicherte Adresse wird nicht doppelt angelegt; es geht auf den
-  vorhandenen Eintrag (`?hinweis=schon`). Das Geteilte ist danach entfernt.
+  `embeddedUrlIn`, so teilen z. B. Shop-Apps), keine Datei und höchstens
+  kurzer Begleittext (`isLinkShare`), ist **Als Link speichern** der
+  Hauptweg — auch „In ein Projekt“ ohne ausdrückliches „Als Notiz“ legt
+  einen Link an. Titelfeld leer mit Vorschlag; der Text ohne die Adresse
+  wird die Beschreibung. Eine dort schon gespeicherte Adresse wird nicht
+  doppelt angelegt; es geht auf den vorhandenen Eintrag (`?hinweis=schon`).
+  Das Geteilte ist danach entfernt. Einzelheiten in
+  [mobil-pwa.md](mobil-pwa.md#teilen-an-digital-brain-web-share-target).
+- Transfer → „Übernehmen als Notiz“ (lib/drops) wandelt eine reine Adresse
+  **nicht** in einen Link um (noch offen).
 - MCP: Gruppe `links` (`mcp/tools/links.ts`), siehe [mcp.md](mcp.md).
 - Notiz-Editor: „Link aus der Sammlung einfügen“ gibt es noch nicht.
 
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
-Notizen, `url`, `title`, `description`, `version`, `createdById`,
+Notizen, `url`, `title`, `titleAuto`, `description`, `version`, `createdById`,
 `updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt`, `(projectId,
 url)` für die Doppel-Erkennung und `fetchState` für den Bestandsabruf),
 Enum `BookmarkFetchState`, Wert `BOOKMARK` in `ChunkSourceType` —
 Migrationen `20261202100000_bookmark` und `20261205100000_bookmark_fetch`
 (rein ergänzend: Zustand `UNSUPPORTED`, Spalte `contentDescription`, Index;
 `ALTER TYPE … ADD VALUE` ist in der Transaktion erlaubt, weil die Migration
-den Wert nicht benutzt).
+den Wert nicht benutzt) und `20261222110000_link_titel_auto` (Spalte
+`titleAuto`, Standard `false`; Bestand, dessen Titel genau dem früher
+abgerufenen Seitentitel entspricht, wird als automatisch markiert — am
+Titel selbst ändert die Migration nichts).
+
+## Titelwahl
+
+**Zweck:** Vom Handy geteilte Links hießen „Reddit“, „TikTok - Make Your
+Day“ oder wie ihre Adresse. Große Plattformen liefern unbekannten Abrufern
+oft nur ihren Markennamen, teilende Apps schicken als Titel oft nur ihren
+Namen. `lib/bookmarks/title.ts` (rein, ohne Netz, keine dienstspezifischen
+Schnittstellen) wählt deshalb aus Kandidaten:
+
+1. **Seitentitel** des Abrufs (`og:title` vor `<title>`, nur wenn der Abruf
+   eingeschaltet war und geklappt hat),
+2. **geteilter Titel** (`sharedTitle`; bei einem späteren Abruf der
+   bisherige automatische Titel, sofern er nicht nur aus der Adresse
+   stammt),
+3. **Anfang des Texts** bzw. der Beschreibung (`textLead`: Adressen raus,
+   erste Zeile mit mindestens drei Buchstaben, höchstens 90 Zeichen an einer
+   Wortgrenze),
+4. **lesbare Adresse** (`readableUrlTitle`): Host ohne `www.`/`m.`/`vm.` …,
+   dann erster und letzter aussagekräftiger Pfadabschnitt mit „ · “;
+   `-`/`_` → Leerzeichen, Prozentkodierung dekodiert, Kennungen (Ziffern,
+   gemischte Kurzkennungen, UUID-Teile), Dateiendungen, Rauschen
+   (`comments`, `s`, `video`, `watch` …) und **alle Abfrageparameter**
+   (Tracking) fallen weg; `r/`, `u/` und `@konto` bleiben.
+
+**Nichtssagend** (`isGenericTitle`) und übersprungen: leer, die Adresse
+bzw. der Host selbst, der alte Titel aus der Adresse, bekannte Platzhalter
+(Startseiten-Titel großer Plattformen, Cloudflare-/Fehler-/Anmeldeseiten,
+Liste im Code) und — nur bei Adressen mit Pfad — ein Titel, der nur aus
+dem Seitennamen besteht (`og:site_name` bzw. Marke aus dem Host, `bbc` aus
+`bbc.co.uk`), ggf. mit kurzem Werbespruch dahinter (höchstens fünf Wörter,
+keins davon im Pfad: „TikTok - Make Your Day“ ja, „GitHub - konto/repo:
+…“ nein). Startseiten dürfen ihren Namen tragen.
+
+**Seitenname als Vorsatz:** Kommt der Titel aus Kandidat 2 oder 3 und ist
+ein lesbarer Seitenname bekannt (`og:site_name` oder der Markenteil eines
+nichtssagenden Titels, z. B. „Reddit“ als Titel der teilenden App), steht
+er davor („Reddit: …“), sofern er nicht schon vorkommt.
+
+| Vorher | Nachher |
+|---|---|
+| Reddit-App teilt Titel „Reddit“ + Adresse `…/r/Kochen/comments/1abc2de/sauerteig_anfängerfragen/?share_id=…` | `reddit.com · r/Kochen · Sauerteig anfängerfragen` |
+| Abruf liefert „Reddit - Dive into anything“, geteilt mit eigenem Beitragstitel | `Reddit: <Beitragstitel>` |
+| TikTok-Kurzlink mit Text „Brot backen ohne Kneten #backen“, Seite „TikTok - Make Your Day“ | `TikTok: Brot backen ohne Kneten #backen` |
+| Zeitungsartikel `…/wissenschaft/medizin/sauerteig-…-a-1f2e3d4c-…` ohne Abruf | `spiegel.de · Wissenschaft · Sauerteig …` |
+| Abruf mit `og:title` | der `og:title` |
+
+**Automatisch vs. eigen** (`titleAuto`): automatisch gewählte Titel tragen
+das Merkmal; der Abruf (`fetch-run.ts`) wählt nur bei ihnen (bzw. bei
+Bestand mit altem Titel aus der Adresse, `isAutoTitle`) neu. Wer den Titel
+ändert, setzt einen eigenen — den überschreibt nichts mehr. Leeren =
+wieder automatisch.
+
+**Bestand:** kein Massenumbau. Automatische Titel verbessert der nächste
+Abruf („Neu abrufen“). Für nichtssagende Titel (auch eigene wie „Reddit“
+und alte Titel aus der Adresse) zeigt die Detailseite einen
+**Titelvorschlag** (`suggestedBookmarkTitle`) aus dem Gespeicherten;
+**Übernehmen** setzt den Titel leer → der Dienst wählt genau diesen
+Vorschlag (`applySuggestedTitleAction`, mit `baseVersion`).
+
+**Sicherheit:** Alle Kandidaten sind fremder Text: Steuer-, Richtungs- und
+unsichtbare Zeichen raus (`cleanTitleText`), Leerraum zusammengefasst,
+höchstens 200 Zeichen; angezeigt nur als Textknoten, über MCP in
+Daten-Markierungen. Der Abruf bleibt der einzige Netzweg (Admin-Schalter,
+SSRF-Schutz).
+
+**MCP:** `create_link` ohne `title` und `refetch_link` nutzen dieselbe
+Titelwahl (über `createBookmark` bzw. den Abruf); `update_link` mit leerem
+Titel wählt automatisch.
 
 ## Zielseiten abrufen
 
@@ -207,10 +292,10 @@ nicht (rohes SQL bzw. ausdrücklich gesetzt).
    Veröffentlichung, Sprache, Autor bzw. PDF-Metadaten
    ([erstauswertung.md](erstauswertung.md#eckdaten)).
 4. Speichern unter Zeilensperre, nur wenn die Adresse noch dieselbe ist
-   (sonst verworfen — der neue Abruf ist schon eingereiht). Titel nur
-   füllen, wenn er leer oder aus der Adresse gebildet ist
-   (`titleFromUrl`), Beschreibung nur, wenn sie leer ist; dann zählt
-   `version` hoch (offene Bearbeiten-Formulare bekommen einen Konflikt).
+   (sonst verworfen — der neue Abruf ist schon eingereiht). Titel nur neu
+   wählen, wenn er automatisch ist ([Titelwahl](#titelwahl), Seitentitel
+   zuerst, nichtssagende übersprungen), Beschreibung nur, wenn sie leer
+   ist; dann zählt `version` hoch (offene Bearbeiten-Formulare bekommen einen Konflikt).
    Audit `bookmark.fetch`, Ereignis `bookmark.fetched`, danach
    `requestIndex`.
 
@@ -381,7 +466,14 @@ Anfragegrenze, Archiv, neue Adresse, Index mit Zeitmarke, Notiz, MCP
 `get_link`), `e2e/youtube-transkript.spec.ts` (`@pflicht`, Schein-YouTube
 `scripts/youtube-fake.mjs`).
 
-**Tests:** `tests/misc/bookmark-url.test.ts` (Normalisieren, ohne Schema,
+**Tests:** `tests/misc/bookmark-title.test.ts` (Titelwahl: Reddit-Beitrag
+und -Kurzlink, TikTok, YouTube, Zeitungsartikel, nackte Domain, Tracking,
+Umlaute/Prozentkodierung, langer Text, Steuerzeichen, nichtssagende vs.
+echte Titel), `tests/db/bookmark-title.db.test.ts` (Teilen → Link statt
+Notiz, Begleittext als Beschreibung, ausdrücklich Notiz, langer Text bleibt
+Notiz; Abruf verbessert nur automatische Titel, eigener bleibt, leer =
+automatisch; Bestand und Vorschlag; Anlegen ohne Titel),
+`tests/misc/bookmark-url.test.ts` (Normalisieren, ohne Schema,
 gefährliche Schemata, Zugangsdaten, Steuerzeichen, Länge, Titel, „nur eine
 Adresse“), `tests/misc/bookmark-fetch.test.ts` (SSRF: interne IPv4/IPv6,
 IPv4-in-IPv6, NAT64, 6to4, Kurzformen, Namen, Ports, Zugangsdaten, DNS mit
@@ -403,7 +495,8 @@ Doppel, Konflikt, Suche mit Typ `link`, Seitentext nur in Daten-Markierung
 und seitenweise, Treffer aus der Seite gekennzeichnet, `refetch_link`),
 `e2e/links.spec.ts` (Schnellfeld, Doppel-Hinweis, Bearbeiten, Verschieben,
 Löschen, Filter, Übersicht und Suche, zweiter Nutzer ohne Recht, Schnellnotiz
-„Als Link speichern“, Teilen-Ziel; Mobilprofil: Reiter erreichbar, kein
+„Als Link speichern“, Teilen-Ziel samt Reddit-Teilen mit sprechendem Titel
+und „Als Notiz ablegen“; Mobilprofil: Reiter erreichbar, kein
 waagerechtes Scrollen, Treffflächen), `e2e/links-abruf.spec.ts` (`@pflicht`:
 einschalten, Datenschutz folgt, lokale Testseite abrufen, Titel aus der
 Seite, Text nur als Text, Suche findet ein Wort nur von der Seite,

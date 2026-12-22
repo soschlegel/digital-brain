@@ -315,7 +315,9 @@ export const linkTools: ToolGroup = {
         title: "Link speichern",
         description:
           "Save a web link (http/https only, no credentials in the address) directly at a project or in a topic (needs " +
-          "write access there). Title is optional — without one it is derived from host and path. If the same address " +
+          "write access there). Title is optional — without one the server picks one automatically (start of the " +
+          "description, else a readable form of the address) and may improve it later from the fetched page; a title you " +
+          "pass is never replaced. If the same address " +
           "is already saved at that place, nothing is created and the existing link is returned; pass allow_duplicate=true " +
           "to save it anyway. If the administrator enabled fetching target pages, the server fetches the page afterwards " +
           "in the background (see get_link).",
@@ -368,7 +370,7 @@ export const linkTools: ToolGroup = {
         description:
           "Change a saved link's address, title or description. Read it first (get_link) and pass its version as " +
           "base_version — if it changed meanwhile the call fails with a conflict instead of overwriting. An empty title " +
-          "is derived from the address. Links have no version history; changes are recorded in the audit log.",
+          "means: pick one automatically (page title, description or address). Links have no version history; changes are recorded in the audit log.",
         inputSchema: {
           link_id: idInput("Link"),
           base_version: baseVersionInput,
@@ -402,7 +404,8 @@ export const linkTools: ToolGroup = {
         description:
           "Ask the server to fetch the target page of a saved link again (needs write access at the link's place) — e.g. " +
           "after the page changed or a fetch failed. Works only if the administrator enabled fetching target pages. The " +
-          "fetch runs in the background; read the result later with get_link. Only public http/https addresses on the " +
+          "fetch runs in the background; read the result later with get_link. An automatically chosen title is replaced by a " +
+          "better one from the page if there is one; a title set by a person stays. Only public http/https addresses on the " +
           "standard ports are fetched.",
         inputSchema: { link_id: idInput("Link") },
         annotations: { title: "Zielseite neu abrufen", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

@@ -13,7 +13,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
-import { createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
+import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
@@ -30,7 +30,7 @@ import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks } from "@/lib/bookmarks/service";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
@@ -149,6 +149,7 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
 /** Feste Hinweise per `?hinweis=` (nie freier Text aus der Adresse). */
 export function bookmarkNotice(value: string | string[] | undefined): string | undefined {
   if (value === "schon") return "Diese Adresse war hier schon gespeichert — das ist der vorhandene Link.";
+  if (value === "link") return "Als Link gespeichert. Den Titel kannst du unten unter „Bearbeiten“ ändern.";
   return undefined;
 }
 
@@ -164,6 +165,8 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
+  // Nur für automatische oder nichtssagende Titel; ein eigener Titel bekommt keinen Vorschlag.
+  const titleSuggestion = b.canEdit ? suggestedBookmarkTitle(b) : null;
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
   const savedLine = `gespeichert ${formatDateTime(b.createdAt)} von ${who(b.createdBy)}${b.version > 1 ? ` · geändert ${formatDateTime(b.updatedAt)} von ${who(b.updatedBy)}` : ""}`;
   return (
@@ -218,6 +221,21 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
           {b.title}
         </h2>
+        {titleSuggestion && (
+          <div className="mt-1 text-sm" data-testid="bookmark-title-suggestion">
+            <ActionForm
+              action={applySuggestedTitleAction.bind(null, b.id, b.version)}
+              submitLabel="Übernehmen"
+              submitClassName="btn"
+              resetOnSuccess={false}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+            >
+              <span className="min-w-0 break-words text-muted">
+                Titelvorschlag: <span className="text-ink">„{titleSuggestion}“</span>
+              </span>
+            </ActionForm>
+          </div>
+        )}
         <p className="text-xs text-muted max-sm:hidden" data-testid="bookmark-meta">
           {savedLine}
         </p>
@@ -281,7 +299,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
             </div>
             <div>
               <label htmlFor="edit-bookmark-title" className="label">
-                Titel <span className="font-normal text-muted">(leer = aus der Adresse)</span>
+                Titel <span className="font-normal text-muted">(leer = automatisch{b.titleAuto ? "; jetzt automatisch vergeben" : ""})</span>
               </label>
               <input id="edit-bookmark-title" name="title" className="input" maxLength={BOOKMARK_TITLE_MAX} defaultValue={b.title} />
             </div>

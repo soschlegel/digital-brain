@@ -226,7 +226,7 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
 4. Drück auf **Link speichern**.
 
-Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, nimmt die App die Adresse ohne `https://`, also zum Beispiel „example.org/anleitung“. Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
+Mehr brauchst du nicht. Unter **Titel und Beschreibung** kannst du einen eigenen Titel und ein paar Worte dazu schreiben. Lässt du den Titel leer, sucht die App selbst einen passenden aus (siehe [Sprechende Titel](#sprechende-titel)). Den Knopf **+ Link** siehst du nur, wenn du dort bearbeiten darfst.
 
 Erlaubt sind nur Adressen, die mit `http://` oder `https://` beginnen. Fehlt der Anfang, ergänzt die App `https://`. Adressen mit Name und Passwort darin nimmt die App nicht an. Solche Zugangsdaten gehören nicht in einen Link.
 
@@ -256,7 +256,22 @@ Auf der Seite des Links steht unter **Zielseite**, wie es gelaufen ist:
 
 Mit **Neu abrufen** (bzw. **Jetzt abrufen**) holst du die Seite noch einmal, etwa wenn sie sich geändert hat. Den Knopf siehst du, wenn du dort bearbeiten darfst. In der Liste steht neben dem Link ein kurzer Hinweis wie „Seite abgerufen“.
 
-War der Titel nur aus der Adresse gebildet, übernimmt der Link den Titel der Seite. Eine leere Beschreibung füllt er mit der Kurzbeschreibung der Seite. Was du selbst eingetragen hast, bleibt immer stehen.
+Hat die App den Titel selbst ausgesucht, nimmt der Link danach den Titel der Seite, wenn der etwas aussagt. Eine leere Beschreibung füllt er mit der Kurzbeschreibung der Seite. Was du selbst eingetragen hast, bleibt immer stehen.
+
+### Sprechende Titel
+
+Lässt du den Titel leer, sucht die App ihn in dieser Reihenfolge aus:
+
+1. den Titel der Seite, wenn ein Admin den Abruf eingeschaltet hat (siehe oben),
+2. den Titel, den die teilende App mitgeschickt hat,
+3. den Anfang des mitgeschickten Texts bzw. der Beschreibung,
+4. sonst die Adresse mit Thema, zum Beispiel „reddit.com · r/Kochen · Sauerteig anfängerfragen“ statt einer langen Adresse voller Zeichen.
+
+Titel, die nichts sagen, überspringt sie: nur der Name der Website („Reddit“, „YouTube“), ein Werbespruch wie „TikTok - Make Your Day“ oder eine Hinweisseite wie „Just a moment…“. Hilft es, setzt sie den Namen der Website davor, etwa „TikTok: Brot backen ohne Kneten“.
+
+Einen Titel, den du selbst eingetragen oder geändert hast, ändert die App nie. Leerst du das Feld **Titel** unter **Bearbeiten**, sucht sie wieder selbst aus.
+
+Ältere Links mit nichtssagendem Titel bleiben, wie sie sind. Auf ihrer Seite steht unter dem Titel ein **Titelvorschlag**. Mit **Übernehmen** setzt du ihn.
 
 > **Gut zu wissen:** Der Server ruft nur diese eine Seite ab, ohne Anmeldung und ohne Cookies. Bilder, Skripte und weitere Seiten lädt er nicht. Der Betreiber der Seite sieht dabei die Adresse des Servers, aber nichts über dich. Seiten hinter einer Anmeldung liefern deshalb meist nur die Anmeldeseite.
 
@@ -264,10 +279,10 @@ Ist der Link ein **YouTube-Video**, steht auf seiner Seite zusätzlich der Absch
 
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Ein leerer Titel heißt: Die App sucht ihn aus. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 
 Die Suche findet Links nach Titel, Beschreibung und Adresse. Ist der Abruf eingeschaltet, findet sie auch Wörter, die nur auf der Seite selbst stehen. Solche Treffer sind mit „Aus dem Text der abgerufenen Zielseite“ gekennzeichnet. Ein Treffer führt dich immer zum Link in der App. Auch unter **Zuletzt geändert** auf der Übersicht tauchen neue Links auf.
 
-> **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, bietet sie dir **Als Link speichern** an. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).
+> **Gut zu wissen:** Schreibst du in die Schnellnotiz nur eine Adresse, wird daraus gleich ein Link: Der Knopf heißt dann **Als Link speichern**, daneben steht **Als Notiz anlegen**, falls du doch eine Notiz willst. Am Android-Handy kannst du eine Seite auch direkt an Digital Brain teilen und dort **Als Link speichern** wählen (siehe [Am Handy](11-am-handy.md#teilen-an-digital-brain-android)).

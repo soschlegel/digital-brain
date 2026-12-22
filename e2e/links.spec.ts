@@ -41,13 +41,13 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await expect(page.getByTestId("help-link")).toHaveAttribute("href", "/hilfe/notizen#links-sammeln");
   await expect(page.locator("#bookmark-url")).toHaveAttribute("inputmode", "url");
 
-  // Nur die Adresse: Titel aus Host + Pfad, externer Link in neuem Tab
+  // Nur die Adresse: lesbarer Titel aus Host + Pfad, externer Link in neuem Tab
   await saveLink(page, "HTTPS://Example.org/garten/tomaten#pflege");
-  await expect(page.getByTestId("bookmark-saved")).toContainText("example.org/garten/tomaten");
-  const first = item(page, "example.org/garten/tomaten");
+  await expect(page.getByTestId("bookmark-saved")).toContainText("example.org · Garten · Tomaten");
+  const first = item(page, "example.org · Garten · Tomaten");
   await expect(first).toBeVisible();
   await expect(first.getByTestId("bookmark-host")).toHaveText("example.org");
-  const ext = first.getByRole("link", { name: "example.org/garten/tomaten", exact: true });
+  const ext = first.getByRole("link", { name: "example.org · Garten · Tomaten", exact: true });
   await expect(ext).toHaveAttribute("href", "https://example.org/garten/tomaten#pflege");
   await expect(ext).toHaveAttribute("target", "_blank");
   await expect(ext).toHaveAttribute("rel", "noopener noreferrer");
@@ -59,7 +59,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await expect(page.locator("#bookmark-url")).toHaveValue("https://example.org/garten/tomaten#pflege");
   await expect(page.getByTestId("bookmark-item")).toHaveCount(1);
   await dup.getByRole("link", { name: /öffnen/ }).click();
-  await expect(page.getByTestId("bookmark-title")).toHaveText("example.org/garten/tomaten");
+  await expect(page.getByTestId("bookmark-title")).toHaveText("example.org · Garten · Tomaten");
   await page.goBack();
 
   // Gefährliche Adresse und Zugangsdaten: abgelehnt
@@ -109,16 +109,17 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await expect(recent).toHaveAttribute("data-kind", "BOOKMARK");
   await expect(recent.getByRole("link", { name: "Kompost richtig anlegen" })).toHaveAttribute("href", new URL(detailUrl).pathname);
 
-  // Schnellnotiz mit reiner Adresse → „Als Link speichern“
+  // Schnellnotiz mit reiner Adresse → „Als Link speichern“ ist der Hauptknopf, Notiz nur auf Wunsch
   await page.locator("#quick-note-content").fill("https://example.org/rezept/brot");
   await pickPlace(page, "Ablegen in", project);
+  await expect(page.getByTestId("quick-note-submit")).toHaveText("Als Notiz anlegen");
   await page.getByRole("button", { name: "Als Link speichern" }).click();
-  await expect(page.getByTestId("quick-note-done")).toContainText("example.org/rezept/brot");
+  await expect(page.getByTestId("quick-note-done")).toContainText("Als Link gespeichert: „example.org · Rezept · Brot“");
   await page.locator("#quick-note-content").fill("Text mit https://example.org/x drin");
   await expect(page.getByRole("button", { name: "Als Link speichern" })).toHaveCount(0);
   await page.locator("#quick-note-content").fill("");
   await page.goto(`${projectUrl}/links`);
-  await expect(item(page, "example.org/rezept/brot")).toBeVisible();
+  await expect(item(page, "example.org · Rezept · Brot")).toBeVisible();
 
   // Suche (wartet auf den Index)
   await page.goto(detailUrl);
@@ -168,11 +169,14 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   const box = page.getByTestId("share-as-link");
   await expect(box).toContainText("https://example.org/brot");
   await pickPlace(box, "Speichern in", project);
-  await expect(box.getByLabel("Titel des Links")).toHaveValue("Brotrezept");
+  // Titelfeld leer, der Vorschlag steht darunter (leer lassen = automatisch)
+  await expect(box.getByLabel("Titel des Links")).toHaveValue("");
+  await expect(box.getByTestId("share-link-suggestion")).toContainText("Brotrezept");
   await box.getByRole("button", { name: "Als Link speichern" }).click();
-  await expect(page).toHaveURL(/\/links\/[a-z0-9]+$/);
+  await expect(page).toHaveURL(/\/links\/[a-z0-9]+\?hinweis=link$/);
+  await expect(page.getByTestId("bookmark-notice")).toContainText("Als Link gespeichert");
   await expect(page.getByTestId("bookmark-title")).toHaveText("Brotrezept");
-  const first = page.url();
+  const first = page.url().replace(/\?.*$/, "");
 
   await share();
   await pickPlace(page.getByTestId("share-as-link"), "Speichern in", project);
@@ -197,9 +201,40 @@ test("Teilen-Ziel: geteilte Adresse als Link speichern, zweites Mal öffnet den 
   await expect(box2).toContainText("https://example.org/d/08aCB");
   await pickPlace(box2, "Speichern in", project);
   await box2.getByRole("button", { name: "Als Link speichern" }).click();
-  await expect(page).toHaveURL(/\/links\/[a-z0-9]+$/);
+  await expect(page).toHaveURL(/\/links\/[a-z0-9]+\?hinweis=link$/);
   await expect(page.getByTestId("bookmark-title")).toHaveText("Dieses Angebot ansehen");
   await expect(page.getByText("Angebot: Hörbox Bundle, Himmelblau").first()).toBeVisible();
+});
+
+test("Teilen-Ziel: Reddit-Link vom Handy ohne Nacharbeit erkennbar, Notiz nur auf Wunsch", async ({ page }) => {
+  await loginAsAdmin(page);
+  const project = `E2E Linktitel ${uid()}`;
+  await createProject(page, project);
+  const projectUrl = page.url();
+  const share = async (fields: Record<string, string>) => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    const r = await page.request.post("/api/teilen", { multipart: form, maxRedirects: 0 });
+    await page.goto(r.headers().location);
+  };
+
+  // So teilt die Reddit-App: Titel = App-Name, Text = Adresse mit Tracking-Parametern
+  await share({ title: "Reddit", text: "https://www.reddit.com/r/Kochen/comments/1abc2de/sauerteig_anfängerfragen/?share_id=Xy12&utm_source=share", url: "" });
+  const box = page.getByTestId("share-as-link");
+  await expect(box.getByTestId("share-link-suggestion")).toContainText("reddit.com · r/Kochen · Sauerteig anfängerfragen");
+  await pickPlace(box, "Speichern in", project);
+  await box.getByRole("button", { name: "Als Link speichern" }).click();
+  await expect(page.getByTestId("bookmark-title")).toHaveText("reddit.com · r/Kochen · Sauerteig anfängerfragen");
+
+  // Dieselbe Art Teilen, aber ausdrücklich als Notiz
+  await share({ title: "", text: "https://example.org/nur-als-notiz", url: "" });
+  await pickPlace(page.getByTestId("share-as-link"), "Speichern in", project);
+  await page.getByTestId("share-as-note").click();
+  await expect(page.getByTestId("note-title")).toBeVisible();
+
+  await page.goto(`${projectUrl}/links`);
+  await expect(item(page, "reddit.com · r/Kochen · Sauerteig anfängerfragen")).toBeVisible();
+  await expect(page.getByTestId("bookmark-item")).toHaveCount(1);
 });
 
 test.describe("Mobil", () => {

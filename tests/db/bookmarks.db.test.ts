@@ -48,7 +48,8 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     const project = await makeProject(owner.id);
     const b = await createBookmark(actor, { projectId: project.id, url: "HTTPS://WWW.Example.org/Docs/Start/#teil-2" });
     expect(b.url).toBe("https://www.example.org/Docs/Start/#teil-2");
-    expect(b.title).toBe("example.org/Docs/Start");
+    expect(b.title).toBe("example.org · Docs · Start");
+    expect(b.titleAuto).toBe(true);
     expect(b.version).toBe(1);
     expect(b.fetchState).toBe("NEVER");
     expect(b.contentText).toBeNull();
@@ -121,7 +122,7 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     await expect(createBookmark(write, { projectId: project.id, url: "https://example.org/p" })).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it("ändern: baseVersion, keine Änderung ohne neue Version, leerer Titel aus Adresse, Filter", async () => {
+  it("ändern: baseVersion, keine Änderung ohne neue Version, leerer Titel automatisch, Filter", async () => {
     const { user: owner, actor } = await makeUser();
     const project = await makeProject(owner.id);
     const b = await createBookmark(actor, { projectId: project.id, url: "https://example.org/alt", title: "Alt", description: "Erste Fassung" });
@@ -131,7 +132,7 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     await expect(updateBookmark(actor, b.id, { title: "veraltet", baseVersion: 1 })).rejects.toBeInstanceOf(ConflictError);
     await expect(updateBookmark(actor, b.id, { url: "javascript:alert(1)" })).rejects.toThrow();
     const r2 = await updateBookmark(actor, b.id, { url: "https://example.org/neu/seite", title: "" });
-    expect(r2.bookmark).toMatchObject({ version: 3, url: "https://example.org/neu/seite", title: "example.org/neu/seite" });
+    expect(r2.bookmark).toMatchObject({ version: 3, url: "https://example.org/neu/seite", title: "Zweite", titleAuto: true }); // leer = automatisch: Anfang der Beschreibung
     const upd = await prisma.auditLog.findFirst({ where: { action: "bookmark.update", entityId: b.id }, orderBy: { createdAt: "desc" } });
     expect(upd?.details).toMatchObject({ fromUrl: "https://example.org/alt", toUrl: "https://example.org/neu/seite" });
 
@@ -195,7 +196,7 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     const { user: owner, actor } = await makeUser();
     const project = await makeProject(owner.id, ["t"]);
     const b = await createQuickBookmark(actor, { target: targetValue(project.id, project.topics[0].id), url: "https://example.org/schnell", title: "" });
-    expect(b).toMatchObject({ topicId: project.topics[0].id, title: "example.org/schnell" });
+    expect(b).toMatchObject({ topicId: project.topics[0].id, title: "example.org · Schnell" });
     await expect(createQuickBookmark(actor, { target: targetValue(project.id, project.topics[0].id), url: "https://example.org/schnell" })).rejects.toBeInstanceOf(
       DuplicateBookmarkError,
     );

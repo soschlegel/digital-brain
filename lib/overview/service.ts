@@ -333,10 +333,18 @@ export async function createQuickTask(actor: Actor, raw: QuickTaskInput) {
 /**
  * Schnellnotiz bzw. Teilen-Ziel „Als Link speichern“: dasselbe Ziel-Format,
  * angelegt über den Links-Dienst (EDITOR am Ziel, Adressprüfung, doppelte
- * Adresse → DuplicateBookmarkError). Titel optional (sonst aus der Adresse).
+ * Adresse → DuplicateBookmarkError). Titel optional (sonst automatisch aus
+ * dem geteilten Titel, der Beschreibung bzw. der Adresse, lib/bookmarks/title.ts).
  */
-export async function createQuickBookmark(actor: Actor, raw: { target: string; url: string; title?: string; description?: string }) {
+export async function createQuickBookmark(actor: Actor, raw: { target: string; url: string; title?: string; description?: string; sharedTitle?: string }) {
   const target = parseTargetValue(z.string().max(210).parse(raw.target));
   if (!target) throw new ValidationError("Bitte ein Ziel wählen.");
-  return createBookmark(actor, { projectId: target.projectId, topicId: target.topicId, url: raw.url, title: raw.title ?? "", description: raw.description ?? "" });
+  return createBookmark(actor, {
+    projectId: target.projectId,
+    topicId: target.topicId,
+    url: raw.url,
+    title: raw.title ?? "",
+    description: raw.description ?? "",
+    sharedTitle: raw.sharedTitle,
+  });
 }
