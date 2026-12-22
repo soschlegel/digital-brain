@@ -136,7 +136,15 @@ die Symbolwahl (`projekt-symbol`), die Seitenleiste mit Symbolen
 (`einstellungen-navigation`, `-dunkel`), Darstellung
 (`einstellungen-darstellung`) und am Handy die Liste der Einstellungen
 (`mobil-einstellungen`), außerdem den ABAP-Paketbaum (`abap-paketbaum`, ein
-erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Vor jedem Bild
+erfundenes abapGit-Projekt mit tiefer Struktur per ZIP-Import). Dazu Stichworte
+an Notizen, Links und der PDF (`notiz-stichworte` mit geöffnetem „+ Stichwort“,
+am Handy die Seite des Stichworts „Wartung“ als `mobil-stichwort`), die Notiz
+„Gartenhaus winterfest“ als Checkliste (`notiz-checkliste`; deshalb zeigt
+`aufgaben` die Zeile „… aus Checklisten ausgeblendet“) und ganz am Ende der
+Schnelleingang: Topic „Braindump“ als fester Eingang
+(`einstellungen-schnelleingang`) und die Schnelleingabe am Handy
+(`mobil-schnelleingang`). Am Ende, weil ein fester Eingang die übrigen Bilder
+der Schnelleingabe verändern würde. Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
 es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse

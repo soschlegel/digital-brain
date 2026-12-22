@@ -20,7 +20,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { chromium, expect, request, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { chromium, expect, request, test, type APIRequestContext, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 
 import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
@@ -143,6 +143,18 @@ zonen:
 > Bei Frostgefahr die Leitung im Oktober entleeren.
 `;
 
+const SHED_NOTE = `Jedes Jahr vor dem ersten Frost.
+
+- [ ] Wasserhahn abdrehen und Leitung entleeren
+- [ ] Regentonne leeren und umdrehen
+- [ ] Gartenschlauch aufrollen und reinholen
+- [ ] Rasenmäher säubern, Benzin ablassen
+- [ ] Gartenmöbel abdecken
+- [ ] Kübelpflanzen ins Haus
+- [ ] Fenster und Tür abdichten
+- [ ] Mäusefallen aufstellen
+`;
+
 test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
   test.setTimeout(15 * 60_000);
   mkdirSync(OUT, { recursive: true });
@@ -196,7 +208,7 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
     ],
   );
   const pdfId = idOf(
-    await callTool(api, key, "upload_file", { project, topic: "heizung", name: "Wartungsvertrag.pdf", base64: pdf.toString("base64") }),
+    await callTool(api, key, "upload_file", { project, topic: "heizung", name: "Wartungsvertrag.pdf", base64: pdf.toString("base64"), tags: ["Wartung", "Vertrag"] }),
   );
   await callTool(api, key, "upload_file", { project, topic: "garten", name: "Saatgut.csv", text: "Pflanze;Sorte;Menge\nRadieschen;Riesenbutter;1 Tüte\nMöhren;Nantaise;2 Tüten\nSalat;Lollo Rosso;1 Tüte\n" });
   await callTool(api, key, "upload_file", { project, topic: "kueche", name: "Maße Küche.md", text: "# Maße Küche\n\n- Breite Fensterwand: 3,40 m\n- Tiefe: 2,85 m\n- Höhe Fensterbank: 0,92 m\n" });
@@ -208,9 +220,10 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
       url: "https://example.org/therme/bedienungsanleitung",
       title: "Bedienungsanleitung Gastherme",
       description: "Hersteller-Seite mit Anleitung und Fehlercodes.",
+      tags: ["Wartung"],
     }),
   );
-  await callTool(api, key, "create_link", { project, topic: "garten", url: "https://example.org/hochbeet-anlegen", title: "Hochbeet richtig befüllen", description: "Schichten von unten nach oben: Äste, Laub, Kompost, Erde." });
+  await callTool(api, key, "create_link", { project, topic: "garten", url: "https://example.org/hochbeet-anlegen", title: "Hochbeet richtig befüllen", description: "Schichten von unten nach oben: Äste, Laub, Kompost, Erde.", tags: ["Hochbeet"] });
   await callTool(api, key, "create_link", { project, topic: "garten", url: "https://example.org/mischkultur-tabelle", description: "Wer passt neben wen?" });
   await callTool(api, key, "create_link", { project, topic: "kueche", url: "https://example.org/arbeitshoehe-berechnen", title: "Arbeitshöhe berechnen" });
 
@@ -261,9 +274,11 @@ flowchart LR
 | Anlagendruck kalt | 1,5 bis 2,0 bar |
 | Vorlauftemperatur | höchstens 55 °C |
 `;
-  const thermeId = idOf(await callTool(api, key, "create_note", { project, topic: "heizung", title: "Wartung Gastherme", content: thermeNote }));
-  const plantId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE }));
-  await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE });
+  const thermeId = idOf(await callTool(api, key, "create_note", { project, topic: "heizung", title: "Wartung Gastherme", content: thermeNote, tags: ["Wartung", "Jahrestermine"] }));
+  const plantId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Pflanzplan Hochbeet", content: PLANT_NOTE, tags: ["Hochbeet"] }));
+  await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE, tags: ["Winter"] });
+  // Eine Checkliste (wird unten über „Mehr“ umgestellt): Kästchen, die keine Aufgaben sind.
+  const shedId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Gartenhaus winterfest", content: SHED_NOTE, tags: ["Winter"] }));
   await callTool(api, key, "create_note", { project, topic: "kueche", title: "Ideen für die neue Küche", content: "- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n" });
   await callTool(api, key, "send_to_devices", { text: "Einkaufsliste Baumarkt: Tropfschlauch 25 m, Kabelbinder, Blumenerde 3 Sack" });
   await api.dispose();
@@ -275,6 +290,13 @@ flowchart LR
     await page.goto(`${projectUrl}/topics/${topic}/dateien`);
     await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 120_000 });
   }
+
+  // „Gartenhaus winterfest“ als Checkliste führen (Menü „Mehr“): Die Kästchen
+  // fehlen dann in den Aufgaben, dort steht „… aus Checklisten ausgeblendet“.
+  await page.goto(`${projectUrl}/topics/garten/notizen/${shedId}`);
+  await openMoreMenu(page);
+  await page.getByTestId("content-more").getByRole("button", { name: "Als Checkliste führen" }).click();
+  await expect(page.getByTestId("checklist-badge")).toBeVisible();
 
   // Farben verteilt die App selbst (seltenste zuerst); eine von Hand gewählt.
   await page.goto("/projekte/fotos/profil");
@@ -377,7 +399,16 @@ flowchart LR
 
   await page.goto(`${projectUrl}/aufgaben`);
   await expect(page.getByTestId("task-item").first()).toBeVisible();
+  await expect(page.getByTestId("tasks-checklists")).toContainText("aus Checklisten ausgeblendet");
   await shot(page, "aufgaben");
+
+  // Die Checkliste selbst: Etikett neben dem Titel, im Menü „Mehr“ der Abschnitt „Checkliste“.
+  await page.goto(`${projectUrl}/topics/garten/notizen/${shedId}`);
+  await expect(page.getByTestId("checklist-badge")).toBeVisible();
+  await openMoreMenu(page);
+  await expect(page.getByTestId("checklist-explain")).toBeVisible();
+  await shot(page, "notiz-checkliste");
+  await page.keyboard.press("Escape");
 
   const heizung = `${projectUrl}/topics/heizung`;
   await page.goto(`${heizung}/notizen/${thermeId}`);
@@ -436,6 +467,21 @@ flowchart LR
   await shot(page, "termin-dialog", dialog);
   await page.keyboard.press("Escape");
   await page.reload();
+
+  // Stichworte unter dem Titel, „+ Stichwort“ geöffnet: Vorschläge, die häufigsten zuerst.
+  {
+    const tags = page.getByTestId("note-tags");
+    await expect(tags.getByTestId("tag-chip")).toHaveText(["Jahrestermine", "Wartung"]);
+    await tags.getByTestId("tag-add-open").click();
+    await expect(tags.getByTestId("tag-add-panel")).toBeVisible();
+    await expect(tags.getByTestId("tag-suggestion").first()).toBeVisible();
+    const title = (await page.getByTestId("note-title").boundingBox())!;
+    const panel = (await tags.boundingBox())!;
+    const x = Math.max(0, title.x - 16);
+    // Oben knapp unter den Knöpfen „Bearbeiten“ usw. ansetzen, die sonst angeschnitten im Bild stünden.
+    await clipShot(page, "notiz-stichworte", { x, y: Math.max(0, title.y - 4), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - title.y + 16 });
+    await tags.getByRole("button", { name: "Fertig" }).click();
+  }
 
   await page.goto(`${heizung}/notizen/${thermeId}/bearbeiten`);
   await noteSource(page);
@@ -592,7 +638,7 @@ flowchart LR
   }
 
   // --- Bilder (Handy) -----------------------------------------------------
-  const mobile = await browser.newContext({
+  const phoneOptions = {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
@@ -602,7 +648,8 @@ flowchart LR
     timezoneId: "Europe/Berlin",
     userAgent:
       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
-  });
+  } satisfies BrowserContextOptions;
+  const mobile = await browser.newContext(phoneOptions);
   const phone = await mobile.newPage();
   await devLogin(phone, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
   await expect(phone).toHaveURL(HOME_URL);
@@ -633,6 +680,14 @@ flowchart LR
   await phone.getByTestId("note-browser-item").filter({ hasText: "Pflanzplan Hochbeet" }).tap();
   await expect(phone.getByTestId("note-title")).toHaveText("Pflanzplan Hochbeet");
   await shot(phone, "mobil-notizen-notiz");
+  // Stichwort-Seite am Handy: alles zu „Wartung“ — Notiz, Link und Datei aus „Heizung“.
+  await phone.goto("/stichworte");
+  await phone.getByTestId("tags-list-item").filter({ hasText: "Wartung" }).tap({ timeout: 20_000 });
+  await expect(phone.getByTestId("tag-title")).toHaveText("Wartung");
+  await expect(phone.getByTestId("tag-item")).toHaveCount(3);
+  await shot(phone, "mobil-stichwort");
+  await phone.goBack();
+  await phone.goBack();
   // „+ Eintrag“ unter der Aufgabenliste: Text getippt, noch nicht hinzugefügt
   // (die Notiz bleibt unverändert, sie erscheint später noch geteilt).
   {
@@ -705,4 +760,33 @@ flowchart LR
   await page.getByTestId("project-archive-section").locator("summary").click();
   await page.getByTestId("project-hidden-section").locator("summary").click();
   await shot(page, "projekte-archiv", undefined, true);
+
+  // Schnelleingang — ganz am Ende, weil ein fester Eingang die Schnelleingabe
+  // der übrigen Bilder verändert und das Topic „Braindump“ dort fehlen soll.
+  await page.goto(projectUrl);
+  await createTopic(page, "Braindump");
+  await page.goto("/einstellungen/eingang");
+  await pickPlace(page, "Ort", "Haus & Garten", "Braindump");
+  await page.getByRole("button", { name: "Als Eingang speichern" }).click();
+  await expect(page.getByTestId("capture-current")).toContainText("Haus & Garten › Braindump");
+  await expect(page.getByTestId("capture-voice")).toBeVisible();
+  await shot(page, "einstellungen-schnelleingang");
+  {
+    const ctx = await browser.newContext(phoneOptions);
+    const p = await ctx.newPage();
+    await devLogin(p, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
+    await expect(p).toHaveURL(HOME_URL);
+    await p.getByTestId("bottom-nav").getByRole("link", { name: "Neu" }).tap();
+    const form = p.getByTestId("quick-note");
+    await expect(form.getByTestId("quick-note-inbox")).toContainText("Haus & Garten › Braindump");
+    // Erst wenn das Textfeld den Fokus hat, ist „Neu“ fertig geladen; früher Getipptes ginge verloren.
+    const text = form.locator("#quick-note-content");
+    await expect(text).toBeFocused();
+    await text.fill("Hochbeet mit Schneckenzaun?\nNachbarn fragen, wo sie ihren herhaben");
+    await expect(text).toHaveValue(/Schneckenzaun/);
+    await form.getByTestId("quick-note-wofuer").fill("Frühjahr");
+    await expect(form.getByRole("button", { name: "Sichern" })).toBeVisible();
+    await shot(p, "mobil-schnelleingang");
+    await ctx.close();
+  }
 });

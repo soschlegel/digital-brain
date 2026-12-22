@@ -62,8 +62,15 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   await page.getByTestId("file-row-vereinssitzung.wav").getByRole("link", { name: "vereinssitzung.wav" }).click();
   await page.getByTestId("transcript").getByRole("button", { name: "Transkribieren" }).click();
   await expect(page.getByTestId("transcript")).toHaveAttribute("data-state", "DONE", { timeout: 90_000 });
+  // Nach dem Transkript liest der Worker die Datei neu ein; erst danach verschwindet der Hinweis „wird für die Suche vorbereitet“.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 2000 });
+  }).toPass({ timeout: 60_000 });
+  await expect(page.getByTestId("transcript")).toHaveAttribute("data-state", "DONE");
+  // Etwas höher als sonst, damit Kopf (Projekt, Dateiname, Stichworte) und Transkript ohne Scrollen ins Bild passen.
+  await page.setViewportSize({ width: 1280, height: 1020 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByTestId("transcript").scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(process.cwd(), "public", "hilfe-bilder", "transkript.png"), fullPage: false, animations: "disabled", caret: "hide" });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/verwaltung");

@@ -54,6 +54,8 @@ Du willst einen Gedanken loswerden, ohne zu überlegen, wohin er gehört? Leg un
 - **Sprachnotiz:** Ist für deinen Eingang eine Transkription eingerichtet, steht neben dem Textfeld ein Mikrofon. Tipp darauf, sprich, tipp auf **Stopp**. Beim ersten Mal fragt das Handy, ob Digital Brain das Mikrofon benutzen darf. Während der Aufnahme siehst du **Aufnahme läuft** mit der Zeit. Mit **Abbrechen** verwirfst du sie. Nach 5 Minuten hält die Aufnahme von selbst an. Die Aufnahme landet als Audiodatei im Ordner „Sprachnotizen“ deines Eingangs. Kurz danach entsteht daraus eine Notiz mit dem gesprochenen Text (siehe [Audio und Video](22-audio-und-video.md#sprachnotizen)). Ohne eingerichtete Transkription gibt es kein Mikrofon.
 - Hältst du das Symbol der installierten App gedrückt, gibt es die Abkürzungen **Neu** und **Sprachnotiz**. **Sprachnotiz** startet die Aufnahme gleich.
 
+![Die Schnelleingabe am Handy mit festem Eingang: Text, darunter im Feld „Wofür?“ das Wort „Frühjahr“, der Knopf „Sichern“ und „Landet in: Haus & Garten › Braindump“](../../public/hilfe-bilder/mobil-schnelleingang.png)
+
 Verlierst du das Schreibrecht am Eingang oder wird das Projekt archiviert, fragt die App wieder wie früher nach dem Ort. Unter **Einstellungen → Schnelleingang** steht dann, warum.
 
 ## Als App installieren
