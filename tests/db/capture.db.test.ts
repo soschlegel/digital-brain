@@ -23,6 +23,7 @@ import { runVoiceNoteJob, startVoiceNote, voiceTitle } from "@/lib/capture/voice
 import { voiceNoteKey } from "@/lib/capture/voice-wake";
 import { createFile } from "@/lib/content/files";
 import { updateNote } from "@/lib/content/notes";
+import { findDates } from "@/lib/dates/parse";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
 import { JobDeferredError } from "@/lib/jobs/queue";
 import { createQuickNote, targetValue } from "@/lib/overview/service";
@@ -307,7 +308,9 @@ describe.skipIf(!hasTestDb)("Schnelleingang mit Datenbank", () => {
       const note = await prisma.note.findFirstOrThrow({ where: { projectId: project.id, topicId: braindump.id, createdById: owner.user.id }, orderBy: { createdAt: "desc" } });
       expect(note.title).toMatch(/^Willkommen zur lokalen Testaufnahme/);
       expect(note.content.startsWith("Wofür: Einkauf\n\n")).toBe(true);
-      expect(note.content).toContain(`/verweis/datei/${file.id}`);
+      expect(note.content).toContain(`[Aufnahme](/verweis/datei/${file.id})`);
+      // Der Dateiname mit Datum und Uhrzeit steht nicht im Text — sonst schlüge die Notiz einen Termin vor.
+      expect(findDates(note.content, { reference: note.createdAt })).toEqual([]);
       // Die Aufnahme bleibt als Datei.
       expect(await prisma.fileEntry.findUnique({ where: { id: file.id } })).not.toBeNull();
     });

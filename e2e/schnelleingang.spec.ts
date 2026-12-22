@@ -206,7 +206,9 @@ test("Sprachnotiz: Aufnahme → Datei im Eingang → Transkription → Notiz @pf
       .toBeGreaterThan(0);
     await page.getByTestId("recent-item").filter({ hasText: "Willkommen" }).first().getByRole("link").first().tap();
     await expect(page.getByText("Wofür: Einkauf")).toBeVisible();
-    await expect(page.getByText(/Sprachnotiz:/)).toBeVisible();
+    await expect(page.locator("em").filter({ hasText: /Sprachnotiz:/ })).toBeVisible();
+    // Der Verweis auf die Aufnahme trägt kein Datum, also kein Terminvorschlag.
+    await expect(page.getByTestId("date-suggestion-title")).toHaveCount(0);
   } finally {
     await page.context().clearCookies();
     await loginAsAdmin(page);

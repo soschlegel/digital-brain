@@ -116,7 +116,9 @@ export async function runVoiceNoteJob(payload: { fileId: string; version: number
   const content = voiceNoteMarkdown({
     wofuer: wofuerField.parse(payload.wofuer ?? ""),
     paragraphs,
-    sourceLink: referenceMarkdown({ type: "FILE", id: file.id, title: file.name }),
+    // Linktext ohne den Dateinamen: Der trägt Datum und Uhrzeit der Aufnahme, und die
+    // Datumserkennung schlug daraus an jeder Sprachnotiz einen Termin vor.
+    sourceLink: referenceMarkdown({ type: "FILE", id: file.id, title: "Aufnahme" }),
     origin: t.state === "DONE" && paragraphs.length > 0 ? originLine({ origin: t.origin, endpointName: t.endpointName, model: t.model, finishedAt: null, version: t.version }) : null,
     problem,
   });
