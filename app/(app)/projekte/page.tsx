@@ -44,7 +44,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <span className="flex flex-col gap-1">
               {v.project.description && <span className="line-clamp-2">{v.project.description}</span>}
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                {v.topics.length} {v.topics.length === 1 ? "Topic" : "Topics"}
+                {/* Archivierte Topics (Regel 7a) zählen nicht mit — sie stehen im Projekt unter „Archivierte Topics“. */}
+                {activeTopicCount(v)} {activeTopicCount(v) === 1 ? "Topic" : "Topics"}
                 <RoleTag role={v.role} compact archivedManager={v.archived && v.canManage} testId="project-card-role" />
               </span>
             </span>
@@ -127,4 +128,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       </CreateDisclosure>
     </div>
   );
+}
+
+function activeTopicCount(v: ProjectView): number {
+  return v.topics.filter((t) => !t.archivedAt).length;
 }

@@ -100,9 +100,15 @@ export async function findSimilar(actor: Actor, raw: SimilarInput, deps: Similar
   }
 
   const byProject = new Map(views.map((v) => [v.project.id, v]));
-  const hidden = await hiddenProjectIds(actor.userId);
-  const projectOfRow = new Map(rows.map((r) => [similarKey(r.sourceType, r.sourceId), r.projectId]));
-  const quietProject = (projectId: string | undefined) => !!projectId && (byProject.get(projectId)?.archived === true || hidden.has(projectId));
+  const [hidden, archivedEntries] = await Promise.all([hiddenProjectIds(actor.userId), archivedEntryKeys(rows)]);
+  const rowOf = new Map(rows.map((r) => [similarKey(r.sourceType, r.sourceId), r]));
+  // Hinten und gekennzeichnet: archiviertes Projekt, archiviertes Topic (Regel 7a), archivierter Eintrag (7b) oder ausgeblendet.
+  const archivedPlace = (projectId: string, topicId: string | null) =>
+    byProject.get(projectId)?.archived === true || (topicId !== null && byProject.get(projectId)?.archivedTopicIds.has(topicId) === true);
+  const quietRow = (k: string) => {
+    const r = rowOf.get(k);
+    return !!r && (archivedPlace(r.projectId, r.topicId) || archivedEntries.has(k) || hidden.has(r.projectId));
+  };
 
   const picked = pickSimilar(rows, {
     self: { sourceType: input.type, sourceId: input.id },
@@ -110,7 +116,7 @@ export async function findSimilar(actor: Actor, raw: SimilarInput, deps: Similar
     min: deps.min ?? SIMILAR_MIN,
     // Etwas mehr holen: eine eben gelöschte oder verschobene Quelle fällt beim Beschreiben weg.
     limit: input.limit + 3,
-    quiet: (c) => quietProject(projectOfRow.get(similarKey(c.sourceType, c.sourceId))),
+    quiet: (c) => quietRow(similarKey(c.sourceType, c.sourceId)),
   });
   if (picked.length === 0) return { state: "ready", items: [] };
 
@@ -138,7 +144,7 @@ export async function findSimilar(actor: Actor, raw: SimilarInput, deps: Similar
       topicId: desc.topicId,
       place: view ? (topic ? `${view.project.name} › ${topic.name}` : view.project.name) : "",
       similarity: Math.round(p.similarity * 1000) / 1000,
-      archived: view?.archived === true,
+      archived: archivedPlace(desc.projectId, desc.topicId) || desc.archived === true,
       hidden: hidden.has(desc.projectId),
     });
     if (items.length >= input.limit) break;
@@ -160,14 +166,24 @@ type Scope = { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[
  * gemeinsamer Aufbau („… > Automatische Kurzfassung“, „Stichworte: …“)
  * machte Fremdes einander ähnlich.
  */
-async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): Promise<Array<NeighborRow & { projectId: string }>> {
+/** Schlüssel der einzeln archivierten Notizen und Links unter den Kandidaten (eine Abfrage je Art, nur die Ids). */
+async function archivedEntryKeys(rows: ReadonlyArray<{ sourceType: string; sourceId: string }>): Promise<Set<string>> {
+  const ids = (t: string) => [...new Set(rows.filter((r) => r.sourceType === t).map((r) => r.sourceId))];
+  const [notes, links] = await Promise.all([
+    ids("NOTE").length ? prisma.note.findMany({ where: { id: { in: ids("NOTE") }, archivedAt: { not: null } }, select: { id: true } }) : [],
+    ids("BOOKMARK").length ? prisma.bookmark.findMany({ where: { id: { in: ids("BOOKMARK") }, archivedAt: { not: null } }, select: { id: true } }) : [],
+  ]);
+  return new Set([...notes.map((n) => similarKey("NOTE", n.id)), ...links.map((l) => similarKey("BOOKMARK", l.id))]);
+}
+
+async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): Promise<Array<NeighborRow & { projectId: string; topicId: string | null }>> {
   const readable = Prisma.sql`((c."projectId" = ANY(${scope.projectIds}::text[]) AND (c."topicId" IS NULL OR NOT (c."topicId" = ANY(${scope.hiddenTopicIds}::text[])))) OR c."topicId" = ANY(${scope.topicIds}::text[]))`;
   const types = [...SIMILAR_SOURCE_TYPES];
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
     await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
-    const rows = await tx.$queryRaw<Array<{ sourceType: string; sourceId: string; projectId: string; distance: number }>>`
-      SELECT n."sourceType"::text AS "sourceType", n."sourceId", n."projectId", n."distance"
+    const rows = await tx.$queryRaw<Array<{ sourceType: string; sourceId: string; projectId: string; topicId: string | null; distance: number }>>`
+      SELECT n."sourceType"::text AS "sourceType", n."sourceId", n."projectId", n."topicId", n."distance"
       FROM (
         SELECT s."embedding" FROM "Chunk" s
         WHERE s."sourceType" = CAST(${type} AS "ChunkSourceType") AND s."sourceId" = ${id} AND s."embedding" IS NOT NULL
@@ -176,7 +192,7 @@ async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): 
         LIMIT ${SOURCE_CHUNKS}
       ) src
       CROSS JOIN LATERAL (
-        SELECT c."sourceType", c."sourceId", c."projectId", (c."embedding" <=> src."embedding") AS "distance"
+        SELECT c."sourceType", c."sourceId", c."projectId", c."topicId", (c."embedding" <=> src."embedding") AS "distance"
         FROM "Chunk" c
         WHERE c."embedding" IS NOT NULL
           AND ${readable}
@@ -186,6 +202,6 @@ async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): 
         ORDER BY c."embedding" <=> src."embedding"
         LIMIT ${NEIGHBORS_PER_CHUNK}
       ) n`;
-    return rows.map((r) => ({ sourceType: r.sourceType, sourceId: r.sourceId, projectId: r.projectId, similarity: 1 - Number(r.distance) }));
+    return rows.map((r) => ({ sourceType: r.sourceType, sourceId: r.sourceId, projectId: r.projectId, topicId: r.topicId, similarity: 1 - Number(r.distance) }));
   });
 }

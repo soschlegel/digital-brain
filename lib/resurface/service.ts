@@ -190,16 +190,18 @@ type PlaceRow = {
   id: string;
   projectId: string;
   topicId: string | null;
+  archivedAt: Date | null;
   project: { slug: string; name: string; color: string | null; archivedAt: Date | null };
-  topic: { slug: string; name: string } | null;
+  topic: { slug: string; name: string; archivedAt: Date | null } | null;
 };
 
 const placeSelect = {
   id: true,
   projectId: true,
   topicId: true,
+  archivedAt: true,
   project: { select: { slug: true, name: true, color: true, archivedAt: true } },
-  topic: { select: { slug: true, name: true } },
+  topic: { select: { slug: true, name: true, archivedAt: true } },
 } as const;
 
 function itemOf(type: ResurfaceSourceType, src: PlaceRow & { title: string }, row: { showFrom: Date; notify: boolean }, today: LocalDate): ResurfaceItem {
@@ -216,7 +218,8 @@ function itemOf(type: ResurfaceSourceType, src: PlaceRow & { title: string }, ro
     projectColor: projectColorOf({ id: src.projectId, color: src.project.color }),
     topicName: src.topic?.name ?? null,
     place,
-    archived: src.project.archivedAt !== null,
+    // Projekt, Topic oder der Eintrag selbst archiviert (Regel 7/7a/7b): bleibt in der Liste, gekennzeichnet; Mitteilungen ruhen.
+    archived: src.project.archivedAt !== null || (src.topic?.archivedAt ?? null) !== null || src.archivedAt !== null,
   };
 }
 

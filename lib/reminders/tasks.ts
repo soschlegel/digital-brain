@@ -36,6 +36,7 @@ export type ReminderTask = TaskItem & PlanTask;
 export async function loadReminderTasks(actor: Actor, now: Date, timeZone = DEFAULT_TIME_ZONE): Promise<ReminderTask[]> {
   const until = formatIsoDate(addDays(zonedDate(now, timeZone), 1));
   // Keine Erinnerungen aus ausgeblendeten (Wunsch der Person) und archivierten Projekten (dort ruht alles).
+  // Archivierte Topics und Notizen lässt listTasks ohnehin aus (Regel 7a/7b).
   const quiet = [...(await quietProjectIds(actor.userId))];
   // createdAt, dueRef und Zuständige kommen aus derselben Abfrage wie die Aufgaben.
   const items = (await listTasksWithIndex(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter((x) => x.item.dueDate);

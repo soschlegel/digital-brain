@@ -450,6 +450,15 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
 - Nicht in der Notizen-Ansicht `/notizen` (dreispaltig) — dort gibt es den
   Modus noch nicht.
 
+### Sammelaktion „Archivieren“
+
+Notizen- und Link-Listen geben `SelectionProvider` `archive="archive"`
+(Knopf „Archivieren“ in der `BulkBar`, `archiveManyAction` →
+lib/content/archive.ts, Ergebnis je Eintrag; Abgelehnte bleiben in einer
+Liste stehen) bzw. in der Archiv-Ansicht `archive="restore"` (nur
+„Wiederherstellen“, kein Verschieben). Mit drei Aktionen (Eingang) steht der
+Zähler am Handy in einer eigenen Zeile, damit nichts überläuft.
+
 ## Ausblenden und Archiv in Leiste und Schnellwechsler
 
 Der Projektbaum (Leiste, Schublade, schmale Leiste) lässt ausgeblendete und
@@ -463,6 +472,13 @@ kennzeichnet sie („ausgeblendet“, „archiviert“) und stellt sie nach hint
 (`demoteQuiet`), auch Inhaltstreffer (`QuickHit.mark`). Einstellungen →
 Navigation listet „Ausgeblendete Projekte“ mit „Einblenden“. Details:
 [projekte-topics.md](projekte-topics.md#ausblenden).
+
+Archivierte Topics (Regel 7a) fehlen ebenso in Seitenleiste, Schublade und
+Notizen-Baum, außer man steht darin (dann mit Etikett); der Schnellwechsler
+kennzeichnet sie und stellt sie (wie archivierte Notizen und Links in der
+Titelsuche) nach hinten. Zeilen mit Knopf rechts (`Row aside`) dürfen
+höchstens so breit wie die Zeile werden (`max-w-full`), sodass eine Meldung
+neben „Wiederherstellen“ am Handy umbricht (Issue #121).
 
 ## Meldungen
 

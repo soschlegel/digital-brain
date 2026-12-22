@@ -12,7 +12,7 @@
 import type { CalendarWay } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -43,7 +43,8 @@ const keySchema = z.string().regex(SUGGESTION_KEY_RE, "Ungültiger Vorschlag.");
 async function placeOf(sourceType: CalendarSourceType, sourceId: string) {
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError(sourceType === "FILE" ? "Datei nicht gefunden." : "Link nicht gefunden.");
-  return { projectId: scope.projectId, topicId: scope.topicId };
+  // Links tragen ihr eigenes Archiv (Regel 7b), Dateien nicht.
+  return { projectId: scope.projectId, topicId: scope.topicId, archivedAt: scope.archivedAt ?? null };
 }
 
 /** Öffentliche Adresse der Quelle in der App (Beschreibung und Rücksprung im Termin). */
@@ -55,7 +56,7 @@ export async function sourceAbsoluteUrl(sourceType: CalendarSourceType, sourceId
 /** Ort prüfen (Leserecht bzw. EDITOR für „Kein Termin“); archivierte Projekte nehmen nichts an. */
 export async function requireSourceCalendarRight(actor: Actor, sourceType: CalendarSourceType, sourceId: string, way: CalendarWay) {
   const place = await placeOf(sourceType, sourceId);
-  await requireContentRole(actor, place, way === "DISMISSED" ? "EDITOR" : "VIEWER", { changes: true });
+  await requireEntryRole(actor, place, way === "DISMISSED" ? "EDITOR" : "VIEWER", { changes: true });
   return place;
 }
 
@@ -103,6 +104,6 @@ export async function clearSourceCalendarEntry(actor: Actor, sourceType: Calenda
   const id = idSchema.parse(sourceId);
   const k = keySchema.parse(key);
   const place = await placeOf(sourceType, id);
-  await requireContentRole(actor, place, "EDITOR");
+  await requireEntryRole(actor, place, "EDITOR");
   await prisma.sourceCalendarEntry.deleteMany({ where: { sourceType, sourceId: id, key: k } });
 }

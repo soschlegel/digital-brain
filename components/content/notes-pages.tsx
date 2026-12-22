@@ -31,7 +31,9 @@ import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
+import { countArchivedNotes, getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
+import { atLeast } from "@/lib/access";
+import { ArchivedBadge } from "@/components/archived-badge";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface } from "@/lib/resurface/service";
@@ -39,6 +41,7 @@ import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
+import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "./archive-parts";
 import { AutoRefresh } from "./auto-refresh";
 import { SelectableItem, SelectionProvider, SelectModeButton } from "./bulk/selection";
 import { serverCodeRenderer } from "./code-block-server";
@@ -66,10 +69,11 @@ async function loadNoteHere(ctx: ContentCtx, noteId: string) {
   return note;
 }
 
-export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx; inboxNew?: boolean }) {
-  const all = await listNotes(ctx.actor, placeOf(ctx));
+export async function NotesListPage({ ctx, inboxNew = false, archive = false }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean }) {
+  // Archivierte Notizen (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`), sonst fehlen sie.
+  const [all, archivedCount] = await Promise.all([listNotes(ctx.actor, placeOf(ctx), { archived: archive ? "only" : "exclude" }), countArchivedNotes(ctx.actor, placeOf(ctx))]);
   // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt; sonst bleibt die Liste, wie sie ist.
-  const inbox = await inboxSummaryAt(ctx.actor, placeOf(ctx));
+  const inbox = archive ? null : await inboxSummaryAt(ctx.actor, placeOf(ctx));
   const inboxStates = inbox ? await inboxStatesOf("note", all.map((n) => n.id)) : new Map<string, InboxStatus>();
   const showingNew = inbox !== null && inboxNew;
   const notes = showingNew ? all.filter((n) => inboxStates.get(n.id) === "new") : all;
@@ -86,7 +90,14 @@ export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="note" items={notes.map((n) => ({ type: "note", id: n.id, title: n.title }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
+      <SelectionProvider
+        kind="note"
+        items={notes.map((n) => ({ type: "note", id: n.id, title: n.title }))}
+        current={placeOf(ctx)}
+        enabled={ctx.canEdit}
+        inbox={inbox !== null}
+        archive={archive ? "restore" : "archive"}
+      >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Notizen</h2>
         <div className="flex flex-wrap items-center gap-3">
@@ -101,9 +112,14 @@ export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx
       {inbox && (
         <InboxFilter newCount={inbox.newCounts.note} showingNew={showingNew} hrefNew={`${noteHref(ctx.place)}?eingang=neu`} hrefAll={noteHref(ctx.place)} />
       )}
+      {archive && <ArchiveListLink count={archivedCount} showing hrefArchive={`${noteHref(ctx.place)}?archiv=1`} hrefActive={noteHref(ctx.place)} />}
       {notes.length === 0 ? (
         <p className="muted" data-testid="notes-empty">
-          {showingNew ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert." : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
+          {archive
+            ? "Keine archivierten Notizen."
+            : showingNew
+              ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
+              : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
         <>
@@ -118,6 +134,7 @@ export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx
               </Link>
               {inboxStates.get(n.id) === "new" && <InboxNewBadge className="self-start sm:self-auto" />}
               {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
+              {n.archivedAt && <ArchivedBadge compact className="self-start sm:self-auto" />}
               <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
                 <IndexBadge status={statuses.get(n.id)!} quiet />
@@ -130,6 +147,7 @@ export async function NotesListPage({ ctx, inboxNew = false }: { ctx: ContentCtx
         </ul>
         </>
       )}
+      {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${noteHref(ctx.place)}?archiv=1`} hrefActive={noteHref(ctx.place)} />}
       </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
@@ -160,6 +178,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const href = noteHref(ctx.place, note.id);
   // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
+  // Archivieren darf, wer am Ort bearbeiten darf (Rolle schon durch Projekt-/Topic-Archiv gedeckelt, lib/access).
+  const canArchive = atLeast(note.role, "EDITOR");
   const [statuses, moveChoices, refsHere, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
@@ -242,6 +262,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="note" id={note.id} state={inboxState} canEdit={note.canEdit} />
+              <ArchiveMenuSection type="note" id={note.id} archived={note.archivedAt !== null} canArchive={canArchive} />
               {/* Persönlich, Leserecht genügt — auch im Archiv. */}
               <ResurfaceMenuSection type="NOTE" id={note.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
@@ -265,6 +286,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
           {note.title}
           {note.checklist && <ChecklistBadge className="ml-2 align-middle" />}
+          {note.archivedAt && <ArchivedBadge className="ml-2 align-middle" />}
         </h2>
         <p className="text-xs text-muted max-sm:hidden" data-testid="note-meta">
           {versionLine}
@@ -273,6 +295,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
           <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
       </div>
+      {note.archivedAt && <ArchivedEntryNotice type="note" id={note.id} canRestore={canArchive} />}
       {/* Stichworte: am Desktop unter dem Titel, am Handy direkt unter dem Text
           (order) — der schlanke Kopf bleibt schlank. */}
       <div className="empty:hidden max-sm:order-1" data-testid="note-tags">

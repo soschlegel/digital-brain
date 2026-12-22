@@ -47,12 +47,14 @@ export const quickSwitchInput = z.object({
 /** Treffer je Art (auch Stichworte); insgesamt also höchstens 6 × PER_TYPE. */
 export const PER_TYPE = 4;
 
-const PLACE = { project: { select: { slug: true, name: true, color: true, icon: true, id: true, archivedAt: true } }, topic: { select: { slug: true, name: true } } } as const;
+const PLACE = { project: { select: { slug: true, name: true, color: true, icon: true, id: true, archivedAt: true } }, topic: { select: { slug: true, name: true, archivedAt: true } } } as const;
 
 type Placed = {
   id: string;
+  /** Nur Notizen und Links: einzeln archiviert (Regel 7b). */
+  archivedAt?: Date | null;
   project: { id: string; slug: string; name: string; color: string | null; icon: string | null; archivedAt: Date | null };
-  topic: { slug: string; name: string } | null;
+  topic: { slug: string; name: string; archivedAt: Date | null } | null;
 };
 
 function hit(type: QuickType, r: Placed, title: string, href: string, hidden: ReadonlySet<string>): QuickHit {
@@ -64,7 +66,8 @@ function hit(type: QuickType, r: Placed, title: string, href: string, hidden: Re
     href,
     color: projectColorOf(r.project),
     icon: projectIconOf(r.project),
-    mark: r.project.archivedAt ? "archiviert" : hidden.has(r.project.id) ? "ausgeblendet" : null,
+    // Archiv von Projekt, Topic (Regel 7a) oder Eintrag (7b) gleich behandelt: gekennzeichnet und hinten.
+    mark: r.project.archivedAt || r.topic?.archivedAt || r.archivedAt ? "archiviert" : hidden.has(r.project.id) ? "ausgeblendet" : null,
   };
 }
 
@@ -76,12 +79,14 @@ export async function quickSwitchSearch(actor: Actor, raw: unknown): Promise<Qui
   const like = (field: string) => ({ [field]: { contains: likeEscape(q), mode: "insensitive" as const } });
   const base = (field: string) => ({ AND: [readable, like(field)] });
   const order = { updatedAt: "desc" as const };
+  // Einzeln archivierte zuletzt, damit sie die wenigen Plätze je Art nicht belegen.
+  const entryOrder = [{ archivedAt: { sort: "asc" as const, nulls: "first" as const } }, order];
   const placeOf = (r: Placed) => ({ projectSlug: r.project.slug, topicSlug: r.topic?.slug ?? null });
 
   const [notes, files, bookmarks, diagrams, repos, tags] = await Promise.all([
-    prisma.note.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
+    prisma.note.findMany({ where: base("title"), orderBy: entryOrder, take: PER_TYPE, select: { id: true, title: true, archivedAt: true, ...PLACE } }),
     prisma.fileEntry.findMany({ where: base("name"), orderBy: order, take: PER_TYPE, select: { id: true, name: true, ...PLACE } }),
-    prisma.bookmark.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
+    prisma.bookmark.findMany({ where: base("title"), orderBy: entryOrder, take: PER_TYPE, select: { id: true, title: true, archivedAt: true, ...PLACE } }),
     prisma.diagram.findMany({ where: base("title"), orderBy: order, take: PER_TYPE, select: { id: true, title: true, ...PLACE } }),
     prisma.repo.findMany({ where: base("name"), orderBy: order, take: PER_TYPE, select: { id: true, name: true, slug: true, ...PLACE } }),
     // Stichworte nur über lesbare Quellen (lib/tags, Lesefilter aus lib/access).

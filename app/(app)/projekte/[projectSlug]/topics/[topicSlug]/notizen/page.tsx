@@ -1,4 +1,5 @@
 import { NotesListPage } from "@/components/content/notes-pages";
+import { wantsArchive } from "@/components/content/archive-parts";
 import { wantsInboxNew } from "@/components/inbox/inbox-parts";
 
 import { topicContentCtx } from "../../../content";
@@ -8,9 +9,9 @@ export default async function TopicNotesPage({
   searchParams,
 }: {
   params: Promise<{ projectSlug: string; topicSlug: string }>;
-  searchParams: Promise<{ eingang?: string | string[] }>;
+  searchParams: Promise<{ eingang?: string | string[]; archiv?: string | string[] }>;
 }) {
   const { projectSlug, topicSlug } = await params;
-  const { eingang } = await searchParams;
-  return <NotesListPage ctx={await topicContentCtx(projectSlug, topicSlug)} inboxNew={wantsInboxNew(eingang)} />;
+  const { eingang, archiv } = await searchParams;
+  return <NotesListPage ctx={await topicContentCtx(projectSlug, topicSlug)} inboxNew={wantsInboxNew(eingang)} archive={wantsArchive(archiv)} />;
 }

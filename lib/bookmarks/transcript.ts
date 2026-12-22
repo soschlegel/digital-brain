@@ -18,14 +18,14 @@
 import { Prisma, type BookmarkTranscript } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, requireContentRole, type Actor } from "@/lib/access";
+import { atLeast, requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { createNote } from "@/lib/content/notes";
 import { formatGermanDate, zonedDate } from "@/lib/dates/zone";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { AppError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { isPlaceArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
 import { checkRate } from "@/lib/rate-limit";
 import { publish } from "@/lib/realtime/events";
@@ -101,7 +101,8 @@ export async function getBookmarkTranscript(actor: Actor, bookmarkId: string): P
   const role = await requireContentRole(actor, { projectId: b.projectId, topicId: b.topicId }, "VIEWER");
   const videoId = youtubeVideoId(b.url);
   const row = currentRow(b.transcript, videoId);
-  const archived = await isProjectArchived(b.projectId);
+  // Archiv des Orts (Projekt, Topic) oder des Links selbst (Regel 7/7a/7b).
+  const archived = b.archivedAt !== null || (await isPlaceArchived(b));
   const editor = atLeast(role, "EDITOR") && !archived;
   return {
     videoId,
@@ -132,7 +133,7 @@ export async function fetchBookmarkTranscript(
   const trackId = opts.trackId ? trackIdInput.parse(opts.trackId) : null;
   const b = await loadBookmark(bookmarkId);
   const place = { projectId: b.projectId, topicId: b.topicId };
-  await requireContentRole(actor, place, "EDITOR");
+  await requireEntryRole(actor, { ...place, archivedAt: b.archivedAt }, "EDITOR");
   const videoId = youtubeVideoId(b.url);
   if (!videoId) throw new ValidationError(NOT_YOUTUBE);
   if (!(await isBookmarkFetchEnabled())) throw new ValidationError(YOUTUBE_FETCH_DISABLED);

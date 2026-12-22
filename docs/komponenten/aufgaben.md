@@ -290,6 +290,20 @@ Forschungsstand — die echten gingen unter. Eine Notiz lässt sich deshalb
 - **Export/GitHub-Sicherung:** YAML-Kopf `checklist: true`, in `tasks.md`
   eigener Abschnitt ([export.md](export.md)). Es gibt keinen Import.
 
+## Archivierte Notizen und Topics
+
+Zweiter zentraler Filter neben der Checkliste: `NOT_ARCHIVED_NOTE`
+(lib/tasks/service.ts) — Kästchen einzeln archivierter Notizen erscheinen
+nirgends außer in der Notiz selbst (`noteId`); Abhaken, „+ Eintrag“ und
+`createTask` in diese Notiz scheitern mit `ArchivedEntryError` (über
+`saveNote`). Eine archivierte Sammel-Notiz „Aufgaben“ zählt nicht, dann
+entsteht eine neue. Aufgaben archivierter Topics (`ACTIVE_TOPIC_WHERE`)
+fehlen in allen Listen über mehrere Orte (Projekt-Reiter, Übersicht,
+„Heute“, Zähler, Erinnerungen, MCP `list_tasks` ohne Topic); mit gewähltem
+Topic erscheinen sie, gesperrt (`lock: "archived"`). Sammelseite: wie
+archivierte Projekte, außer mit gewähltem Topic oder „Einbeziehen“.
+Tests: `tests/db/teilarchiv.db.test.ts`.
+
 ## Sammelseite
 
 `/aufgaben` (`app/(app)/aufgaben/page.tsx`, Issue #103): alle lesbaren

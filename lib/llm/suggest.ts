@@ -24,7 +24,7 @@ import { createHash } from "node:crypto";
 import { Prisma, type ChunkSourceType } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { loadMarks, type CalendarMark } from "@/lib/calendar/suggest";
 import { findFirstDate } from "@/lib/dates/parse";
@@ -33,7 +33,7 @@ import { NotFoundError, ValidationError } from "@/lib/errors";
 import { bookmarkAnalysisInput, fileAnalysisInput } from "@/lib/insights/service";
 import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { activeSourceSql, isScopeArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
 import { createTask } from "@/lib/tasks/service";
 import { transcriptText } from "@/lib/transcription/format";
@@ -89,7 +89,7 @@ export async function requestSuggestAfterIndex(sourceType: ChunkSourceType, sour
   if (!isSummarySource(sourceType)) return false;
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) return false;
-  if (await isProjectArchived(scope.projectId)) return false;
+  if (await isScopeArchived(scope)) return false;
   if (!endpointFor(await effectiveLlm(scope), "suggestions")) return false;
   const row = await prisma.llmSuggestion.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } }, select: { attemptSourceAt: true } });
   if (row?.attemptSourceAt && row.attemptSourceAt.getTime() === scope.updatedAt.getTime()) return false;
@@ -139,7 +139,7 @@ export async function runSuggestJob(
   const provider = getSource(sourceType);
   const scope = await provider.scope(sourceId);
   if (!scope) return "gone";
-  if (await isProjectArchived(scope.projectId)) return "archived";
+  if (await isScopeArchived(scope)) return "archived";
   const endpoint = await endpointForJob(scope, "suggestions", opts.now);
   if (!endpoint) return "no-endpoint";
 
@@ -263,6 +263,7 @@ export async function runSuggestBackfill(now = new Date()): Promise<number> {
       SELECT s."id" FROM ${TABLE[type]} s
       WHERE ((s."projectId" = ANY(${projects}::text[]) AND (s."topicId" IS NULL OR NOT (s."topicId" = ANY(${excluded}::text[])))) OR s."topicId" = ANY(${topics}::text[]))
         AND s."updatedAt" >= ${since}
+        AND ${activeSourceSql(type)}
         AND NOT EXISTS (SELECT 1 FROM "LlmSuggestion" x WHERE x."sourceType"::text = ${type} AND x."sourceId" = s."id")
         AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."dedupeKey" = ${`llm.suggest:${type}:`} || s."id" AND j."status" IN ('PENDING', 'RUNNING'))
       ORDER BY s."updatedAt" DESC
@@ -337,7 +338,7 @@ export async function getAiSuggestions(
   const [row, job, archived] = await Promise.all([
     prisma.llmSuggestion.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } } }),
     prisma.job.findFirst({ where: { type: "llm.suggest", status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["sourceId"], equals: sourceId } }, select: { lastError: true } }),
-    isProjectArchived(scope.projectId),
+    isScopeArchived(scope),
   ]);
   const base = { pending: Boolean(job), waiting: Boolean(job?.lastError?.includes(DEFER_REASON_UNAVAILABLE)), canEdit: !archived && (role === "EDITOR" || role === "MANAGER") };
   if (!row || !row.generatedAt) return { dates: [], tasks: [], endpointName: null, model: null, generatedAt: null, ...base };
@@ -371,7 +372,7 @@ async function requireTaskSuggestion(actor: Actor, sourceType: SuggestSourceType
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError();
   // Übernehmen und Verwerfen ändern etwas am Ort: EDITOR, im archivierten Projekt gesperrt.
-  await requireContentRole(actor, scope, "EDITOR", { changes: true });
+  await requireEntryRole(actor, { ...scope, archivedAt: scope.archivedAt ?? null }, "EDITOR", { changes: true });
   const row = await prisma.llmSuggestion.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } }, select: { tasks: true, reference: true } });
   const task = storedAiTasks(row?.tasks).find((t) => t.key === k);
   if (!task) throw new NotFoundError("Vorschlag nicht gefunden.");

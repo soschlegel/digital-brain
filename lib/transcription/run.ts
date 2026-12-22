@@ -39,7 +39,7 @@ import { effectiveLlm } from "@/lib/llm/placement";
 import { endpointFor } from "@/lib/llm/rules";
 import { requestSummary } from "@/lib/llm/summary";
 import { prisma } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { isPlaceArchived, isProjectArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 
@@ -101,9 +101,10 @@ export async function runTranscriptionJob(payload: { transcriptId: string }, opt
     if (state === "DONE" || state === "FAILED") await wakeVoiceNote(file.id, t.version).catch(() => undefined);
   };
 
-  // Archiviertes Projekt (Regel 7): Hintergrundarbeit ruht.
-  if (await isProjectArchived(file.projectId)) {
-    await update(t.id, { state: "FAILED", error: "Das Projekt ist archiviert — nach dem Wiederherstellen neu anstoßen.", finishedAt: new Date(), progress: null });
+  // Archiviertes Projekt oder Topic (Regel 7/7a): Hintergrundarbeit ruht.
+  if (await isPlaceArchived(file)) {
+    const what = (await isProjectArchived(file.projectId)) ? "Das Projekt" : "Das Topic";
+    await update(t.id, { state: "FAILED", error: `${what} ist archiviert — nach dem Wiederherstellen neu anstoßen.`, finishedAt: new Date(), progress: null });
     await notify("FAILED");
     return "archived";
   }

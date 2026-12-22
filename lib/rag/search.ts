@@ -10,7 +10,7 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { readableScope, type Actor } from "@/lib/access";
+import { listVisibleProjects, scopeOfViews, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { tagKey } from "@/lib/tags/normalize";
 import { formatClock } from "@/lib/transcription/format";
@@ -27,8 +27,14 @@ export const searchInput = z.object({
   projectId: z.string().min(1).optional(),
   topicId: z.string().min(1).optional(),
   sourceTypes: z.array(z.enum(SOURCE_TYPES)).optional(),
-  /** Diese Projekte auslassen (Filter „Archiv einschließen“ aus). */
+  /** Diese Projekte auslassen (z. B. ausgeblendete). */
   excludeProjectIds: z.array(z.string().min(1).max(100)).max(10_000).optional(),
+  /**
+   * Filter „Archiv einschließen“ aus: archivierte Projekte, archivierte Topics
+   * (Regel 7a) und einzeln archivierte Notizen/Links (7b) auslassen. Standard
+   * nein — Archiviertes bleibt auffindbar, die Treffer tragen `archived`.
+   */
+  excludeArchived: z.boolean().default(false),
   /** Nur Quellen mit ALLEN diesen Stichworten (Schlüssel oder Schreibweise, lib/tags). */
   tags: z.array(z.string().min(1).max(200)).max(10).optional(),
   limit: z.number().int().min(1).max(50).default(10),
@@ -65,6 +71,8 @@ export type SearchHit = {
   textRank: number | null;
   /** Kosinus-Ähnlichkeit zur Anfrage, falls über die Bedeutung gefunden (Einstufung: lib/rag/relevance.ts). */
   similarity: number | null;
+  /** Projekt, Topic oder die Quelle selbst archiviert (Regel 7/7a/7b) — Anzeigen stellen solche Treffer nach hinten. */
+  archived: boolean;
 };
 
 export type SearchDeps = {
@@ -114,8 +122,12 @@ type ChunkRow = {
  */
 export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = {}): Promise<SearchHit[]> {
   const input = searchInput.parse(raw);
-  const scope = await readableScope(actor, { projectId: input.projectId });
+  // Wie readableScope (dieselben Sichten, je Darstellung gemerkt), dazu der Archiv-Zustand der Orte.
+  const views = (await listVisibleProjects(actor)).filter((v) => !input.projectId || v.project.id === input.projectId);
+  const scope = scopeOfViews(views);
   if (scope.projectIds.length === 0 && scope.topicIds.length === 0) return [];
+  const archivedProjects = new Set(views.filter((v) => v.archived).map((v) => v.project.id));
+  const archivedTopics = new Set(views.flatMap((v) => [...v.archivedTopicIds]));
   const types = input.sourceTypes?.length ? input.sourceTypes.filter(hasSource) : SOURCE_TYPES.filter(hasSource);
   if (types.length === 0) return [];
 
@@ -128,6 +140,18 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
   if (input.projectId) conditions.push(Prisma.sql`"projectId" = ${input.projectId}`);
   if (input.topicId) conditions.push(Prisma.sql`"topicId" = ${input.topicId}`);
   if (input.excludeProjectIds?.length) conditions.push(Prisma.sql`NOT ("projectId" = ANY(${input.excludeProjectIds}::text[]))`);
+  if (input.excludeArchived) {
+    // Archivierte Orte über die (wenigen) Ids aus den Sichten; einzeln archivierte
+    // Notizen/Links über die Quelle selbst (Primärschlüssel, je Kandidat ein
+    // Index-Treffer) — so bleibt der Chunk unverändert, Archivieren bettet
+    // nichts neu ein, und der HNSW-Weg filtert wie bisher iterativ.
+    conditions.push(Prisma.sql`NOT ("projectId" = ANY(${[...archivedProjects]}::text[]))`);
+    conditions.push(Prisma.sql`("topicId" IS NULL OR NOT ("topicId" = ANY(${[...archivedTopics]}::text[])))`);
+    conditions.push(
+      Prisma.sql`NOT ("sourceType" = 'NOTE' AND EXISTS (SELECT 1 FROM "Note" an WHERE an."id" = "Chunk"."sourceId" AND an."archivedAt" IS NOT NULL))`,
+      Prisma.sql`NOT ("sourceType" = 'BOOKMARK' AND EXISTS (SELECT 1 FROM "Bookmark" ab WHERE ab."id" = "Chunk"."sourceId" AND ab."archivedAt" IS NOT NULL))`,
+    );
+  }
   // Stichwort-Filter: je Stichwort eine Zuordnung an derselben Quelle. Leserecht
   // steht schon oben (der Chunk liegt am Ort seiner Quelle).
   for (const key of new Set((input.tags ?? []).map(tagKey).filter(Boolean))) {
@@ -227,6 +251,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       vectorRank: ranks[0],
       textRank: ranks[1],
       similarity: similarityOf.get(row.id) ?? null,
+      archived: archivedProjects.has(row.projectId) || (row.topicId !== null && archivedTopics.has(row.topicId)) || desc.archived === true,
     });
   }
   return hits;

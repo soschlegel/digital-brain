@@ -42,7 +42,15 @@ export type ToolContext = {
   urlFetch?: UrlFetchDeps;
 };
 
-export type PlaceTopic = { id: string; slug: string; name: string; description: string | null; role: MemberRole };
+export type PlaceTopic = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  role: MemberRole;
+  /** Archiviert (lib/access Regel 7a): Inhalte darin nur lesbar. */
+  archived: boolean;
+};
 
 export type PlaceProject = {
   id: string;
@@ -74,6 +82,7 @@ export class Places {
         name: t.name,
         description: t.description || null,
         role: v.topicRoles.get(t.id) ?? "NONE",
+        archived: v.archivedTopicIds.has(t.id),
       })),
     }));
     for (const p of this.projects) this.byId.set(p.id, p);

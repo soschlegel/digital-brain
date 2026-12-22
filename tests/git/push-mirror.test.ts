@@ -134,6 +134,7 @@ describe("Rechte-Regeln", () => {
     ownerId: "owner",
     isPrivate: false,
     archived: false,
+    archivedTopicIds: [],
     projectRole: null,
     topicRoles: new Map(),
     topicIds: ["t"],

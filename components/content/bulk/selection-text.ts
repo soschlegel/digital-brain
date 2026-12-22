@@ -3,6 +3,7 @@
  * nutzbar und direkt testbar (tests/content/move-many-text.test.ts).
  */
 import type { ToastInput } from "@/components/ui/toast-store";
+import type { ArchiveManyReport } from "@/lib/content/archive";
 import type { MoveManyEffect, MoveManyEntry, MoveManyReport, MoveManyType } from "@/lib/content/move-many";
 import type { MarkInboxReport } from "@/lib/inbox/service";
 
@@ -70,5 +71,14 @@ export function inboxMarkToast(r: Pick<MarkInboxReport, "changed" | "unchanged" 
   const parts = [n === 0 ? "Nichts geändert" : `${eintraege(n)} als gesichtet markiert`];
   if (r.unchanged.length) parts.push(`${r.unchanged.length} war${r.unchanged.length === 1 ? "" : "en"} es schon`);
   if (r.rejected.length) parts.push(`${r.rejected.length} ging${r.rejected.length === 1 ? "" : "en"} nicht`);
+  return { message: parts.join(" · ") };
+}
+
+/** Rückmeldung nach „Archivieren“ bzw. „Wiederherstellen“ mehrerer Einträge. */
+export function archiveToast(r: Pick<ArchiveManyReport, "archived" | "counts">): ToastInput {
+  const n = r.counts.done;
+  const parts = [n === 0 ? "Nichts geändert" : `${eintraege(n)} ${r.archived ? "archiviert" : "wiederhergestellt"}`];
+  if (r.counts.same) parts.push(`${r.counts.same} war${r.counts.same === 1 ? "" : "en"} es schon`);
+  if (r.counts.rejected) parts.push(`${r.counts.rejected} ging${r.counts.rejected === 1 ? "" : "en"} nicht`);
   return { message: parts.join(" · ") };
 }

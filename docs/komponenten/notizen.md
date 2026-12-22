@@ -330,6 +330,21 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
+## Archiv
+
+Notizen lassen sich einzeln archivieren (Regel 7b,
+[rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b)):
+`setEntryArchived`/`archiveMany` (lib/content/archive.ts). Archivierte
+Notizen sind für alle nur lesbar (`requireNote` → `requireEntryRole`;
+`getNote` liefert `canEdit: false`), fehlen in `listNotes`/
+`listNotesAtPlaces` (Filter `archived`: exclude | only | include, Standard
+exclude), in der Notizen-Ansicht (Zähler, Liste, „Zuletzt geändert“) und
+stehen unter „Archiv (n)“ der Notizen-Liste (`?archiv=1`). Ihre Kästchen
+fehlen unter „Aufgaben“, in „Heute“ und in Erinnerungen; die Notiz selbst
+zeigt sie (nicht abhakbar). Export: `archived: true` im Kopf. Liegt die
+Notiz in einem archivierten Topic, gilt dessen Archiv (Regel 7a). Details:
+[projekte-topics.md](projekte-topics.md#topics-notizen-und-links-einzeln).
+
 ## Bild-Vollbild
 
 `components/lightbox.tsx` (`LightboxHost`, einmal im App-Layout) zeigt ein

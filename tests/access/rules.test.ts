@@ -39,12 +39,13 @@ const T1 = "t1";
 const T2 = "t2";
 const OWNER = "owner";
 
-function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean } = {}): ProjectAccessContext {
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean; archivedTopics?: string[] } = {}): ProjectAccessContext {
   return {
     projectId: P,
     ownerId: OWNER,
     isPrivate: opts.isPrivate ?? false,
     archived: opts.archived ?? false,
+    archivedTopicIds: opts.archivedTopics ?? [],
     projectRole: opts.projectRole ?? null,
     topicRoles: new Map(Object.entries(opts.topics ?? {})),
     topicIds: [T1, T2],

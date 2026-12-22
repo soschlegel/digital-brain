@@ -188,6 +188,16 @@ den Wert nicht benutzt) und `20261231300000_link_titel_auto` (Spalte
 abgerufenen Seitentitel entspricht, wird als automatisch markiert — am
 Titel selbst ändert die Migration nichts).
 
+## Archiv
+
+Links lassen sich einzeln archivieren wie Notizen (Regel 7b,
+lib/content/archive.ts): nur lesbar (`requireBookmark` → `requireEntryRole`,
+auch „Neu abrufen“, Transkript holen, Stichworte), nicht in `listBookmarks`/
+`listBookmarksAtPlaces` (Filter `archived`), „Archiv (n)“ unter der Liste
+(`?archiv=1`), kein automatischer Abruf (`runBookmarkFetch` → `skipped`,
+Nachzieh-Lauf ohne), keine neuen öffentlichen Links (bestehende laufen
+weiter), in `links.json` `archived: true`, in `links.md` „· archiviert“.
+
 ## Ähnliches
 
 Die Seite eines Links zeigt unter „Verwendet in“ den Abschnitt „Ähnliches“

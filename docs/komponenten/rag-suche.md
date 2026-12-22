@@ -309,3 +309,21 @@ excludeProjectIds })`): Treffer aus archivierten und selbst ausgeblendeten
 Projekten bleiben auffindbar, sind gekennzeichnet („archiviert“,
 „ausgeblendet“) und stehen hinter den übrigen — so findet man altes Wissen,
 ohne dass es laufende Arbeit verdrängt.
+
+### Archivierte Topics, Notizen und Links
+
+`search()` lädt die Sichten (`listVisibleProjects`, je Darstellung gemerkt)
+statt nur `readableScope` und kennt damit archivierte Projekte und Topics
+ohne weitere Abfrage. Jeder Treffer trägt `archived` (Projekt, Topic oder
+die Quelle selbst — `SourceDescription.archived` aus `describe()` der
+Notizen und Links). Die Suchseite und MCP `search` stellen solche Treffer
+nach hinten und kennzeichnen sie. Mit `excludeArchived` (Haken „Archiv
+einschließen“ aus, MCP `include_archived=false`) kommen drei Bedingungen in
+beide Abfragen: Projekt-Ids und Topic-Ids als Parameterlisten (wenige
+Zeilen) und für Notizen/Links `NOT EXISTS (… "Note"/"Bookmark" … WHERE id =
+"Chunk"."sourceId" AND "archivedAt" IS NOT NULL)` — je Kandidat ein
+Primärschlüssel-Zugriff. Bewusst kein Merkmal am Chunk: Archivieren bettet
+so nichts neu ein und ändert keine Chunk-Zeile; der HNSW-Weg filtert wie
+bisher iterativ (`iterative_scan`), die Bedingung kommt nur mit dem Filter
+dazu. „Ähnliches“ (lib/rag/similar.ts) liest dafür `topicId` am Chunk und
+einmal die archivierten Ids der Kandidaten.

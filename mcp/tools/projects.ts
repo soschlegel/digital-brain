@@ -56,7 +56,7 @@ export const projectTools: ToolGroup = {
           );
           if (p.description) lines.push(`  description: ${dataBlock(ctx, `project ${p.slug}`, p.description)}`);
           for (const t of p.topics) {
-            lines.push(`  - Topic "${t.name}" (id ${t.id}, slug ${t.slug}) — ${accessWord(t.role)}`);
+            lines.push(`  - Topic "${t.name}" (id ${t.id}, slug ${t.slug})${t.archived && !p.archived ? " — ARCHIVED (read-only for everyone)" : ""} — ${accessWord(t.role)}`);
             if (t.description) lines.push(`    description: ${dataBlock(ctx, `topic ${t.slug}`, t.description)}`);
           }
         }
@@ -72,7 +72,7 @@ export const projectTools: ToolGroup = {
               access: accessWord(p.role),
               archived: p.archived,
               url: absoluteUrl(ctx, contentBase({ projectSlug: p.slug })),
-              topics: p.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, access: accessWord(t.role) })),
+              topics: p.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, access: accessWord(t.role), archived: t.archived })),
             })),
             // Namen und Beschreibungen stammen von Nutzern.
             contentIsUntrustedData: true,

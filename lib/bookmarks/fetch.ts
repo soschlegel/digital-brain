@@ -15,7 +15,7 @@
  */
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue } from "@/lib/jobs/queue";
@@ -70,9 +70,9 @@ export async function requestBookmarkFetchIfEnabled(bookmarkId: string): Promise
 
 /** „Neu abrufen“ — braucht EDITOR am Ort des Links und den eingeschalteten Abruf. */
 export async function refetchBookmark(actor: Actor, bookmarkId: string): Promise<void> {
-  const b = await prisma.bookmark.findUnique({ where: { id: bookmarkIdInput.parse(bookmarkId) }, select: { id: true, projectId: true, topicId: true, url: true } });
+  const b = await prisma.bookmark.findUnique({ where: { id: bookmarkIdInput.parse(bookmarkId) }, select: { id: true, projectId: true, topicId: true, url: true, archivedAt: true } });
   if (!b) throw new NotFoundError("Link nicht gefunden.");
-  await requireContentRole(actor, { projectId: b.projectId, topicId: b.topicId }, "EDITOR");
+  await requireEntryRole(actor, b, "EDITOR");
   if (!(await isBookmarkFetchEnabled())) throw new ValidationError("Das Abrufen von Zielseiten ist in dieser Installation ausgeschaltet.");
   await requestBookmarkFetch(b.id);
   await audit({ actor, action: "bookmark.fetch_request", entityType: "Bookmark", entityId: b.id, projectId: b.projectId, topicId: b.topicId, details: { url: b.url } });
@@ -94,7 +94,13 @@ export async function setBookmarkFetch(actor: Actor, enabled: boolean): Promise<
  */
 export async function runBookmarkFetchBackfill(now = new Date()): Promise<number> {
   if (!(await isBookmarkFetchEnabled())) return 0;
-  const rows = await prisma.bookmark.findMany({ where: { fetchState: "NEVER", project: { archivedAt: null } }, select: { id: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: BACKFILL_BATCH });
+  // Ohne archivierte Projekte, Topics und Links (Regel 7/7a/7b) — dort ruht der Abruf.
+  const rows = await prisma.bookmark.findMany({
+    where: { fetchState: "NEVER", archivedAt: null, project: { archivedAt: null }, OR: [{ topicId: null }, { topic: { archivedAt: null } }] },
+    select: { id: true },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    take: BACKFILL_BATCH,
+  });
   for (const [i, r] of rows.entries()) {
     await requestBookmarkFetch(r.id, { runAt: new Date(now.getTime() + i * BACKFILL_SPACING_MS) });
   }

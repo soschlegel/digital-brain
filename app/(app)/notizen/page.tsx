@@ -38,8 +38,8 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
   const now = new Date();
 
   const views = await listVisibleProjects(actor);
-  const [counts, hidden] = await Promise.all([countReadableNotes(views), hiddenProjectIds(actor.userId)]);
-  const tree = buildNoteTree(views, counts, hidden);
+  const [counts, archivedCounts, hidden] = await Promise.all([countReadableNotes(views), countReadableNotes(views, { archived: true }), hiddenProjectIds(actor.userId)]);
+  const tree = buildNoteTree(views, counts, hidden, archivedCounts);
 
   let place: Place | null = null;
   if (state.ort) {
@@ -136,6 +136,15 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
             more={list.more}
             newHref={newHref}
             placeOf={place ? undefined : (n) => labels.get(`${n.projectId}:${n.topicId ?? ""}`) ?? null}
+            // Archivierte Notizen (Regel 7b) stehen in der Notizen-Liste des Orts unter „Archiv (n)“.
+            archive={
+              place && (place.topic ? place.topic.archivedCount : (place.project.direct?.archivedCount ?? 0)) > 0
+                ? {
+                    count: place.topic ? place.topic.archivedCount : (place.project.direct?.archivedCount ?? 0),
+                    href: `${noteHref({ projectSlug: place.project.slug, topicSlug: place.topic?.slug ?? null })}?archiv=1`,
+                  }
+                : null
+            }
             now={now}
           />
         }

@@ -133,8 +133,10 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
       return label ? `${base} · ${label}` : base;
     };
     const quiet = (p: SidebarProject) => p.hidden || p.archived;
+    const topicArchived = (p: SidebarProject, t: { id: string } | null) => !!t && p.topics.some((x) => x.id === t.id && x.archived);
     if (!q) {
-      const recent = demoteQuiet(recentPlaces(projects), (r) => quiet(r.project));
+      // Archivierte Topics (Regel 7a) wie archivierte Projekte: gekennzeichnet und hinten.
+      const recent = demoteQuiet(recentPlaces(projects), (r) => quiet(r.project) || topicArchived(r.project, r.topic));
       const out: Group[] = [];
       if (recent.length)
         out.push({
@@ -143,7 +145,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
             id: `zuletzt-${r.topic ? `t-${r.topic.id}` : `p-${r.project.id}`}`,
             href: placeHref(r.project, r.topic),
             label: r.topic ? r.topic.name : r.project.name,
-            sub: mark(r.project, r.topic ? r.project.name : "Projekt"),
+            sub: topicArchived(r.project, r.topic) ? `${r.project.name} · archiviert` : mark(r.project, r.topic ? r.project.name : "Projekt"),
             tile: projectTile(r.project),
             kind: r.topic ? "topic" : "project",
           })),
@@ -159,9 +161,19 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
     const out: Group[] = [];
     const ps = demoteQuiet(matchProjects(projects, q), quiet);
     if (ps.length) out.push({ label: "Projekte", options: ps.map((p) => ({ id: `p-${p.id}`, href: placeHref(p, null), label: p.name, sub: mark(p, "Projekt"), tile: projectTile(p), kind: "project" })) });
-    const ts = demoteQuiet(matchTopics(projects, q), (t) => quiet(t.project));
+    const ts = demoteQuiet(matchTopics(projects, q), (t) => quiet(t.project) || topicArchived(t.project, t.topic));
     if (ts.length)
-      out.push({ label: "Topics", options: ts.map(({ project, topic }) => ({ id: `t-${topic.id}`, href: placeHref(project, topic), label: topic.name, sub: mark(project, project.name), tile: projectTile(project), kind: "topic" })) });
+      out.push({
+        label: "Topics",
+        options: ts.map(({ project, topic }) => ({
+          id: `t-${topic.id}`,
+          href: placeHref(project, topic),
+          label: topic.name,
+          sub: topicArchived(project, topic) ? `${project.name} · archiviert` : mark(project, project.name),
+          tile: projectTile(project),
+          kind: "topic",
+        })),
+      });
     const pg = matchPages(pages, q);
     if (pg.length) out.push({ label: "Seiten", options: pg.map((p) => ({ id: `seite-${p.href}`, href: p.href, label: p.label, sub: p.group === "Bereiche" ? undefined : p.group, kind: "page" })) });
     const all = remote?.q === q ? remote.items : [];

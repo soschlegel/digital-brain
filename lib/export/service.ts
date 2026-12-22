@@ -76,7 +76,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
   const input = exportInputSchema.parse(rawInput);
   const now = opts.now ?? new Date();
 
-  type PlaceSeed = { topicId: string | null; name: string; slug: string; description: string };
+  type PlaceSeed = { topicId: string | null; name: string; slug: string; description: string; archived?: boolean };
   let seeds: PlaceSeed[];
   let project: { id: string; slug: string; name: string; description: string };
   let topic: { id: string; slug: string; name: string } | null = null;
@@ -88,7 +88,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     if (!t) throw new NotFoundError("Topic nicht gefunden.");
     project = t.project;
     topic = { id: t.id, slug: t.slug, name: t.name };
-    seeds = [{ topicId: t.id, name: t.name, slug: t.slug, description: t.description }];
+    seeds = [{ topicId: t.id, name: t.name, slug: t.slug, description: t.description, archived: t.archivedAt !== null }];
   } else {
     const view = await requireProjectView(actor, input.projectId);
     project = view.project;
@@ -96,7 +96,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     if (atLeast(view.role, "VIEWER")) seeds.push({ topicId: null, name: project.name, slug: project.slug, description: project.description });
     else rootOmitted = true;
     for (const t of view.topics) {
-      if (atLeast(view.topicRoles.get(t.id) ?? "NONE", "VIEWER")) seeds.push({ topicId: t.id, name: t.name, slug: t.slug, description: t.description });
+      if (atLeast(view.topicRoles.get(t.id) ?? "NONE", "VIEWER")) seeds.push({ topicId: t.id, name: t.name, slug: t.slug, description: t.description, archived: t.archivedAt !== null });
     }
   }
 
@@ -111,7 +111,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     prisma.note.findMany({
       where: contentWhere as Prisma.NoteWhereInput,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true, topicId: true, title: true, version: true, checklist: true, createdAt: true, updatedAt: true, createdBy: userName, updatedBy: userName },
+      select: { id: true, topicId: true, title: true, version: true, checklist: true, archivedAt: true, createdAt: true, updatedAt: true, createdBy: userName, updatedBy: userName },
     }),
     prisma.fileEntry.findMany({
       where: contentWhere as Prisma.FileEntryWhereInput,
@@ -127,7 +127,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     prisma.bookmark.findMany({
       where: contentWhere as Prisma.BookmarkWhereInput,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true, topicId: true, url: true, title: true, description: true, createdAt: true, updatedAt: true, createdBy: userName },
+      select: { id: true, topicId: true, url: true, title: true, description: true, archivedAt: true, createdAt: true, updatedAt: true, createdBy: userName },
     }),
     prisma.repo.findMany({
       where: contentWhere as Prisma.RepoWhereInput,
@@ -175,6 +175,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
       slug: s.slug,
       description: s.description,
       dir,
+      ...(s.archived ? { archived: true } : {}),
       notes: here(notes).map((n) => ({
         id: n.id,
         title: n.title,
@@ -184,6 +185,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         author: n.createdBy?.name ?? null,
         editor: n.updatedBy?.name ?? null,
         checklist: n.checklist,
+        ...(n.archivedAt ? { archived: true } : {}),
         tags: names(noteTags.get(n.id)),
         path: alloc.file(notesDir, n.title, ".md", "Notiz"),
       })),
@@ -210,6 +212,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         updatedAt: b.updatedAt,
         author: b.createdBy?.name ?? null,
         tags: names(bookmarkTags.get(b.id)),
+        ...(b.archivedAt ? { archived: true } : {}),
       })),
       tasks: placeTasks.map((t) => ({ noteId: t.noteId, text: t.text, done: t.done, dueDate: t.dueDate, dueTime: t.dueTime, mentions: t.mentions })),
       repos: placeRepos.map((r) => ({

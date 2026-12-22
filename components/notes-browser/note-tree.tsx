@@ -136,7 +136,8 @@ function TreeList({
                           </Link>
                         </li>
                       )}
-                      {p.topics.map((t) => (
+                      {/* Archivierte Topics (Regel 7a) nur, wenn man gerade darin steht — sonst über die Projektübersicht. */}
+                      {p.topics.filter((t) => !t.archived || current?.topicId === t.id).map((t) => (
                         <li key={t.id}>
                           <Link
                             href={notesBrowserHref({ ort: { projectSlug: p.slug, topicSlug: t.slug }, sort })}
@@ -146,6 +147,7 @@ function TreeList({
                             data-ort={`${p.slug}/${t.slug}`}
                           >
                             <span className="truncate">{t.name}</span>
+                            {t.archived && <ArchivedBadge compact />}
                             <Count n={t.count} />
                           </Link>
                         </li>
