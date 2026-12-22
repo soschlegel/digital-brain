@@ -5,7 +5,7 @@
  * Bewusst ein gleitendes Fenster statt der Kalenderwoche (Mo–So): Sonst
  * stünde am Sonntag die Aufgabe für Montag schon unter „Später“.
  */
-import { diffDays, formatIsoDate, parseIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
+import { diffDays, parseIsoDate, zonedDate, DEFAULT_TIME_ZONE } from "@/lib/dates/zone";
 
 export type TaskGroupKey = "overdue" | "today" | "next7" | "later" | "none" | "done";
 
@@ -41,9 +41,4 @@ export function groupTasks<T extends { done: boolean; dueDate: string | null }>(
     map.set(k, [...(map.get(k) ?? []), t]);
   }
   return TASK_GROUP_ORDER.filter((k) => map.has(k)).map((key) => ({ key, items: map.get(key)! }));
-}
-
-/** Heutiger Tag als „YYYY-MM-DD“ (Zeitzone der Instanz). */
-export function todayIso(now = new Date()): string {
-  return formatIsoDate(zonedDate(now));
 }

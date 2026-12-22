@@ -44,12 +44,6 @@ export function extractMentions(text: string): string[] {
   return out;
 }
 
-/** Ist diese einzelne Zeile eine Aufgabenzeile? */
-export function isTaskLine(line: string): boolean {
-  const m = TASK_RE.exec(line);
-  return Boolean(m && (m[3] ?? "").trim());
-}
-
 /** Alle Aufgabenzeilen einer Notiz (ohne Codeblöcke, ohne leere `- [ ]`). */
 export function parseTasks(markdown: string): ParsedTask[] {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");

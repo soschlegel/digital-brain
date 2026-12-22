@@ -10,6 +10,8 @@
  *
  * Nur Admins über die Web-Sitzung, mit AuditLog; nie per API-Key.
  */
+import { cache } from "react";
+
 import { canAdministrate, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { AccessDeniedError } from "@/lib/errors";
@@ -17,7 +19,23 @@ import { prisma, type Db } from "@/lib/prisma";
 
 export const PUBLIC_SHARES_ENABLED_KEY = "publicShares.enabled";
 
+/**
+ * Ist die Funktion eingeschaltet? Ohne eigene Verbindung (`db`) gilt das
+ * Ergebnis für EINE Seitendarstellung — Layout, Detailseite (Etikett) und
+ * Rechtstexte fragen sonst je Darstellung mehrfach. Außerhalb einer
+ * Darstellung (Actions, Route-Handler, MCP, Worker, Tests) merkt React
+ * nichts, dort wird jedes Mal frisch gelesen; Umschalten wirkt also ab der
+ * nächsten Darstellung. Mit `db` (Transaktion) nie gemerkt. Gleiche Regel wie
+ * `listVisibleProjects` in lib/access/db.ts.
+ */
 export async function isPublicSharingEnabled(db: Db = prisma): Promise<boolean> {
+  if (db === prisma) return publicSharingOfRender();
+  return readPublicSharingEnabled(db);
+}
+
+const publicSharingOfRender = cache(() => readPublicSharingEnabled(prisma));
+
+async function readPublicSharingEnabled(db: Db): Promise<boolean> {
   const row = await db.instanceSetting.findUnique({ where: { key: PUBLIC_SHARES_ENABLED_KEY } });
   return row?.value === true;
 }

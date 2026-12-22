@@ -40,7 +40,7 @@ import { pushTargetRunActor } from "@/lib/access";
 import { openSecret } from "@/lib/crypto/secret-box";
 import { positiveNumberFromEnv } from "@/lib/env-number";
 import { AccessDeniedError, ConflictError, ValidationError } from "@/lib/errors";
-import { enqueue } from "@/lib/jobs/queue";
+import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
@@ -307,7 +307,8 @@ export async function requestPushMirror(repoId: string, opts: { manual?: boolean
   const payload = opts.manual ? { repoId, manual: true } : { repoId };
   const r = await enqueue("git.push-mirror", payload, { dedupeKey: pushMirrorDedupeKey(repoId), runAt, maxAttempts: 1 });
   if (r.deduplicated && opts.manual) {
-    await prisma.job.updateMany({ where: { id: r.id, status: "PENDING" }, data: { runAt, payload } });
+    const moved = await prisma.job.updateMany({ where: { id: r.id, status: "PENDING" }, data: { runAt, payload } });
+    await wakeIfDue("git.push-mirror", runAt, moved.count);
   }
   return true;
 }

@@ -81,7 +81,7 @@ sie an den genannten Dienst durch.
 | `GIT_PUSH_MIRROR_DELAY_SECONDS` | app, worker | `20` | Push-Ziel eigener Repos ([../komponenten/git.md](../komponenten/git.md#push-ziel)): so viele Sekunden nach einem Schreiben ins Repo wird übertragen; weitere Schreibvorgänge in der Zeit ergeben keinen zweiten Lauf. |
 | `GIT_PUSH_MIRROR_TIMEOUT_MS` | app, worker | `900000` (15 Minuten) | Höchstdauer eines Pushs bzw. „Stand vom Ziel holen“ beim Push-Ziel in Millisekunden. Beim Holen gilt zusätzlich die Größengrenze der Spiegel (`GIT_MIRROR_MAX_BYTES`, Standard 2 GiB). |
 | `BACKUP_WAIT_SECONDS` | app | `900` | Wie lange die App vor einer Migration auf den Dump wartet, in Sekunden. |
-| `WORKER_POLL_MS` | worker | `2000` | Wie oft der Worker nach neuen Jobs fragt, in Millisekunden. |
+| `WORKER_POLL_MS` | worker | `15000` | Längste Pause des Workers ohne Arbeit, in Millisekunden. Neue Jobs wecken ihn sofort, geplante laufen zu ihrem Zeitpunkt; das Intervall ist nur Rückfall, falls ein Weckruf verloren geht. |
 | `LLM_SUMMARY_DELAY_SECONDS` | worker | `120` | KI-Kurzfassungen und Termin-/Aufgabenvorschläge ([lokales-llm.md](lokales-llm.md)): so viele Sekunden Ruhe nach der letzten Änderung einer Quelle, bevor sie ausgewertet wird. Weitere Änderungen in der Zeit schieben die Auswertung nach hinten. |
 | `LLM_VISION_MAX_PAGES` | worker | `10` | Scans und Fotos per Bildmodell eines KI-Endpunkts lesen ([../komponenten/llm.md](../komponenten/llm.md#funktion-e-scans-und-fotos-lesen)): höchstens so viele Seiten je Datei (je Seite eine Anfrage). |
 | `TRANSCRIPTION_THREADS` | worker | halbe Kernzahl | Transkription ([transkription.md](transkription.md)): Threads für whisper.cpp und ffmpeg. |

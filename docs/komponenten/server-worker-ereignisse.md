@@ -28,7 +28,12 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   meldet per NOTIFY `job.enqueued`. `dedupeKey`: höchstens ein offener Job
   (Teilindex).
 - `claimJobs(workerId, types, limit)` — `FOR UPDATE SKIP LOCKED`,
-  zählt `attempts` hoch.
+  zählt `attempts` hoch. `nextRunAt(types)` — frühestes `runAt` wartender
+  Jobs (für die Pause des Workers).
+- **Vorziehen per `updateMany`** (Dedupe-Treffer, z. B. „Jetzt abrufen“
+  beim Spiegel, Push-Ziel, Kurzfassung, Vorschläge, Bildmodell): danach
+  `wakeIfDue(type, runAt, anzahl)` — ist der Job jetzt fällig, weckt ein
+  NOTIFY den Worker; sonst wartete er bis zum Rückfall-Abruf.
 - `completeJob(id)`, `failJob(job, err)` — Wiederholung mit Backoff
   (10 s · 2^(n−1), höchstens 1 h), nach `maxAttempts` `FAILED`.
 - **Zurückstellen:** Wirft ein Handler `JobDeferredError(runAt, grund)`,
@@ -65,8 +70,14 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
 `npm run worker` bzw. Container `worker`. Handler-Registry:
 `worker/handlers/<bereich>.ts` (system, rag, git, drops, content, maintenance, bookmarks, reminders, llm, github-backup, transcription), vereinigt
 in `worker/handlers/index.ts` (doppelte Typen = Fehler). Schleife in
-`worker/runner.ts`: wacht per LISTEN sofort auf, sonst Abfrage alle
-`WORKER_POLL_MS`; `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
+`worker/runner.ts`: wacht per LISTEN sofort auf (auch ein Weckruf während
+einer Datenbankabfrage geht nicht verloren). Ohne Arbeit schläft er bis zum
+frühesten `runAt` wartender Jobs seiner Typen (mindestens 200 ms), höchstens
+`WORKER_POLL_MS` (Standard 15 s) — geplante Jobs (Entprellung, Backoff,
+Zurückstellen, verzögerte Läufe) melden sich nicht per NOTIFY, laufen so aber
+pünktlich. Das Intervall ist nur Rückfall für verpasste Ereignisse und
+ohne NOTIFY vorgezogene Jobs. Nach einem Fehler der Schleife höchstens 10 s
+Pause. `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
 wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
@@ -250,7 +261,8 @@ Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 `tests/misc/pure.test.ts`, `tests/misc/transfer-pure.test.ts`
 (Origin, Protokoll, Empfängerkreis), `tests/db/jobs-events.db.test.ts`
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, `ready`
-erfüllt bzw. bei `close()` vor LISTEN abgelehnt, Worker),
+erfüllt bzw. bei `close()` vor LISTEN abgelehnt, Worker, geplanter Job läuft
+pünktlich ohne NOTIFY, Pause `idleSleepMs`),
 `tests/db/periodic.db.test.ts` (wiederkehrende Jobs: genau ein offener Job,
 Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
 `tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe; der

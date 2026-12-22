@@ -54,6 +54,52 @@ type ProjectWithTopics = Project & { topics: Topic[] };
 
 type LoadedProject = { project: ProjectWithTopics; ctx: ProjectAccessContext };
 
+/** Was ein Projekt für den Kontext mitbringen muss (Zeile aus Prisma, Felder wie geladen). */
+type ContextSource = { id: string; ownerId: string; isPrivate: boolean; archivedAt: Date | null; topics: ReadonlyArray<{ id: string }> };
+
+/**
+ * Kontext aus einer geladenen Projektzeile — die eine Stelle, die festlegt,
+ * wie aus Datenbankfeldern die Eingaben der Regeln werden (`archived` aus
+ * `archivedAt`, `topicIds` aus den Topics). `topicRoles` übernimmt der
+ * Aufrufer unverändert.
+ */
+function buildContext(p: ContextSource, projectRole: MemberRole | null, topicRoles: ReadonlyMap<string, MemberRole>): ProjectAccessContext {
+  return {
+    projectId: p.id,
+    ownerId: p.ownerId,
+    isPrivate: p.isPrivate,
+    archived: p.archivedAt !== null,
+    projectRole,
+    topicRoles,
+    topicIds: p.topics.map((t) => t.id),
+  };
+}
+
+/** Topic-Rollen eines Nutzers, beschränkt auf die Topics dieses Projekts (für Abfragen über mehrere Projekte). */
+function topicRolesIn(topics: ReadonlyArray<{ id: string }>, roles: ReadonlyMap<string, MemberRole>): Map<string, MemberRole> {
+  return new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!]));
+}
+
+/**
+ * Leserecht an einem Ort eines geladenen Projekts: Topic gehört nicht zum
+ * Projekt oder wirksame Rolle unter VIEWER → NotFoundError (keine Auskunft
+ * über Existenz). Liefert die wirksame Rolle. Die Archiv-Regel prüft der
+ * Aufrufer selbst, weil sie je Frage anders greift.
+ */
+function readableRole(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined): MemberRole {
+  if (topicId && !ctx.topicIds.includes(topicId)) throw new NotFoundError();
+  const role = effectiveContentRole(actor, ctx, topicId);
+  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  return role;
+}
+
+/** Kontext laden und Leserecht am Ort verlangen (`readableRole`); unbekanntes Projekt → NotFoundError. */
+async function loadReadable(actor: Actor, target: ContentTarget, db: Db = prisma): Promise<{ ctx: ProjectAccessContext; role: MemberRole }> {
+  const loaded = await loadProjectContext(actor, target.projectId, db);
+  if (!loaded) throw new NotFoundError();
+  return { ctx: loaded.ctx, role: readableRole(actor, loaded.ctx, target.topicId) };
+}
+
 /**
  * Kontext für ein Projekt; null, wenn es das Projekt nicht gibt.
  *
@@ -85,15 +131,7 @@ async function loadProjectContextFrom(db: Db, actor: Actor, projectId: string): 
   const { members, ...rest } = project;
   return {
     project: rest,
-    ctx: {
-      projectId,
-      ownerId: project.ownerId,
-      isPrivate: project.isPrivate,
-      archived: project.archivedAt !== null,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(topicMembers.map((m) => [m.topicId, m.role])),
-      topicIds: project.topics.map((t) => t.id),
-    },
+    ctx: buildContext(project, members[0]?.role ?? null, new Map(topicMembers.map((m) => [m.topicId, m.role]))),
   };
 }
 
@@ -229,15 +267,7 @@ async function loadVisibleProjects(actor: Actor): Promise<ProjectView[]> {
   const out: ProjectView[] = [];
   for (const p of projects) {
     const { members, ...project } = p;
-    const ctx: ProjectAccessContext = {
-      projectId: p.id,
-      ownerId: p.ownerId,
-      isPrivate: p.isPrivate,
-      archived: p.archivedAt !== null,
-      projectRole: members[0]?.role ?? null,
-      topicRoles: new Map(p.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
-      topicIds: p.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(p, members[0]?.role ?? null, topicRolesIn(p.topics, topicRoles));
     if (canSeeProject(actor, ctx)) out.push(toView(actor, project, ctx));
   }
   return out;
@@ -276,12 +306,8 @@ export type ContentTarget = { projectId: string; topicId?: string | null };
  * erfährt so, dass er archiviert ist.
  */
 export async function requireContentRole(actor: Actor, target: ContentTarget, min: MemberRole, opts: { changes?: boolean } = {}): Promise<MemberRole> {
-  const loaded = await loadProjectContext(actor, target.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
-  if (loaded.ctx.archived && (opts.changes || roleRank(min) > roleRank("VIEWER"))) throw new ArchivedProjectError();
+  const { ctx, role } = await loadReadable(actor, target);
+  if (ctx.archived && (opts.changes || roleRank(min) > roleRank("VIEWER"))) throw new ArchivedProjectError();
   if (!atLeast(role, min)) throw new AccessDeniedError();
   return role;
 }
@@ -299,10 +325,7 @@ export type PlacesWhere = { projectId: string; OR: Array<{ topicId: null } | { t
 export async function readableWhereAtPlaces(actor: Actor, projectId: string, topicIds: ReadonlyArray<string | null>): Promise<PlacesWhere> {
   const loaded = await loadProjectContext(actor, projectId);
   if (!loaded) throw new NotFoundError();
-  for (const topicId of topicIds) {
-    if (topicId && !loaded.ctx.topicIds.includes(topicId)) throw new NotFoundError();
-    if (!atLeast(effectiveContentRole(actor, loaded.ctx, topicId), "VIEWER")) throw new NotFoundError();
-  }
+  for (const topicId of topicIds) readableRole(actor, loaded.ctx, topicId);
   const topics = topicIds.filter((t): t is string => t !== null);
   const OR: PlacesWhere["OR"] = [];
   if (topicIds.includes(null)) OR.push({ topicId: null });
@@ -380,13 +403,9 @@ export async function requireRepoCommitter(
   actor: Actor,
   repo: { projectId: string; topicId: string | null; kind: RepoKindForAccess },
 ): Promise<MemberRole> {
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
-  if (canCommitToRepo(actor, loaded.ctx, repo)) return role;
-  if (loaded.ctx.archived) throw new ArchivedProjectError();
+  const { ctx, role } = await loadReadable(actor, repo);
+  if (canCommitToRepo(actor, ctx, repo)) return role;
+  if (ctx.archived) throw new ArchivedProjectError();
   if (repo.kind !== "HOSTED") throw new AccessDeniedError("Dieses Repo ist ein Spiegel und schreibgeschützt.");
   if (actor.kind === "apiKey" && actor.repoWrite !== true) {
     throw new AccessDeniedError("Dieser API-Key darf nicht in Repos schreiben (Schalter „Darf in Repos schreiben“ ist aus).");
@@ -519,15 +538,11 @@ export async function listPlaceMembers(target: ContentTarget, db: Db = prisma): 
   const out: PlaceMember[] = [];
   for (const u of users.values()) {
     if (u.status === "BLOCKED") continue;
-    const ctx: ProjectAccessContext = {
-      projectId: target.projectId,
-      ownerId: project.ownerId,
-      isPrivate: project.isPrivate,
-      archived: project.archivedAt !== null,
-      projectRole: project.members.find((m) => m.user.id === u.id)?.role ?? null,
-      topicRoles: new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
-      topicIds: project.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(
+      { ...project, id: target.projectId },
+      project.members.find((m) => m.user.id === u.id)?.role ?? null,
+      new Map(topicMembers.filter((m) => m.user.id === u.id).map((m) => [topicId!, m.role])),
+    );
     // Als gewöhnlicher Nutzer bewerten: Admin-Rechte allein machen niemanden zum Mitglied.
     const who = { userId: u.id, userRole: "USER" as const };
     const role = topicId ? userTopicRole(who, ctx, topicId) : userProjectRole(who, ctx);
@@ -608,15 +623,8 @@ export async function describeUserAccess(
   let hiddenPrivateCount = 0;
   for (const p of projects) {
     const { members, topics, ...project } = p;
-    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext => ({
-      projectId: p.id,
-      ownerId: p.ownerId,
-      isPrivate: p.isPrivate,
-      archived: p.archivedAt !== null,
-      projectRole: members.find((m) => m.userId === userId)?.role ?? null,
-      topicRoles: new Map(topics.filter((t) => roles.has(t.id)).map((t) => [t.id, roles.get(t.id)!])),
-      topicIds: topics.map((t) => t.id),
-    });
+    const contextFor = (userId: string, roles: Map<string, MemberRole>): ProjectAccessContext =>
+      buildContext(p, members.find((m) => m.userId === userId)?.role ?? null, topicRolesIn(topics, roles));
     const ctx = contextFor(subject.userId, subjectTopicRoles);
     const visible = canSeeProject(who, ctx);
     const isOwner = p.ownerId === subject.userId;
@@ -702,15 +710,7 @@ export async function listHiddenPrivateProjects(actor: Actor): Promise<HiddenPri
   const topicRoles = new Map(topicMembers.map((m) => [m.topicId, m.role]));
   const out: HiddenPrivateProject[] = [];
   for (const r of rows) {
-    const ctx: ProjectAccessContext = {
-      projectId: r.id,
-      ownerId: r.ownerId,
-      isPrivate: r.isPrivate,
-      archived: r.archivedAt !== null,
-      projectRole: r.members[0]?.role ?? null,
-      topicRoles: new Map(r.topics.filter((t) => topicRoles.has(t.id)).map((t) => [t.id, topicRoles.get(t.id)!])),
-      topicIds: r.topics.map((t) => t.id),
-    };
+    const ctx = buildContext(r, r.members[0]?.role ?? null, topicRolesIn(r.topics, topicRoles));
     if (canSeeProject(actor, ctx)) continue;
     out.push({ id: r.id, name: r.name, owner: { name: r.owner.name, email: r.owner.email }, createdAt: r.createdAt });
   }
@@ -754,16 +754,12 @@ export type GithubBackupAccess = {
  * canConfigureGithubBackup, canRunGithubBackup).
  */
 export async function requireGithubBackupView(actor: Actor, target: ContentTarget): Promise<GithubBackupAccess> {
-  const loaded = await loadProjectContext(actor, target.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, target);
   return {
     role,
-    canConfigure: canConfigureGithubBackup(actor, loaded.ctx, target.topicId),
-    canRun: canRunGithubBackup(actor, loaded.ctx, target.topicId),
-    archived: loaded.ctx.archived,
+    canConfigure: canConfigureGithubBackup(actor, ctx, target.topicId),
+    canRun: canRunGithubBackup(actor, ctx, target.topicId),
+    archived: ctx.archived,
   };
 }
 
@@ -823,17 +819,13 @@ export type PushTargetAccess = {
 
 /** Stand des Push-Ziels ansehen: Leserecht am Ort des Repos (unsichtbar → 404) — dazu, was der Akteur darf. */
 export async function requirePushTargetView(actor: Actor, repo: PushTargetRepoRef): Promise<PushTargetAccess> {
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, repo);
   return {
     role,
-    canConfigure: canConfigurePushTarget(actor, loaded.ctx, repo),
-    canRun: canRunPushTarget(actor, loaded.ctx, repo),
-    canPull: canPullFromPushTarget(actor, loaded.ctx, repo),
-    archived: loaded.ctx.archived,
+    canConfigure: canConfigurePushTarget(actor, ctx, repo),
+    canRun: canRunPushTarget(actor, ctx, repo),
+    canPull: canPullFromPushTarget(actor, ctx, repo),
+    archived: ctx.archived,
   };
 }
 
@@ -904,17 +896,13 @@ export type PublicShareAccess = {
  * Fachbereich ab).
  */
 export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean }, db: Db = prisma): Promise<PublicShareAccess> {
-  const loaded = await loadProjectContext(actor, target.projectId, db);
-  if (!loaded) throw new NotFoundError();
-  if (target.topicId && !loaded.ctx.topicIds.includes(target.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, target.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, target, db);
   return {
     role,
-    canShare: canSharePublicly(actor, loaded.ctx, target.topicId, opts),
-    archived: loaded.ctx.archived,
-    isPrivate: loaded.ctx.isPrivate,
-    ctx: loaded.ctx,
+    canShare: canSharePublicly(actor, ctx, target.topicId, opts),
+    archived: ctx.archived,
+    isPrivate: ctx.isPrivate,
+    ctx,
   };
 }
 
@@ -1120,18 +1108,14 @@ export type RepoTokenAccess = {
  */
 export async function repoTokenAccess(actor: Actor, repo: GitRepoRef): Promise<RepoTokenAccess> {
   if (actor.kind !== "session") throw new AccessDeniedError("Zugriffstokens lassen sich nur in der Web-Oberfläche verwalten.");
-  const loaded = await loadProjectContext(actor, repo.projectId);
-  if (!loaded) throw new NotFoundError();
-  if (repo.topicId && !loaded.ctx.topicIds.includes(repo.topicId)) throw new NotFoundError();
-  const role = effectiveContentRole(actor, loaded.ctx, repo.topicId);
-  if (!atLeast(role, "VIEWER")) throw new NotFoundError();
+  const { ctx, role } = await loadReadable(actor, repo);
   return {
     role,
-    canCreateRead: canCreateRepoToken(actor, loaded.ctx, repo, "READ"),
-    canCreateWrite: canCreateRepoToken(actor, loaded.ctx, repo, "WRITE"),
-    canManageAll: canManageAllRepoTokens(actor, loaded.ctx, repo),
-    archived: loaded.ctx.archived,
-    ctx: loaded.ctx,
+    canCreateRead: canCreateRepoToken(actor, ctx, repo, "READ"),
+    canCreateWrite: canCreateRepoToken(actor, ctx, repo, "WRITE"),
+    canManageAll: canManageAllRepoTokens(actor, ctx, repo),
+    archived: ctx.archived,
+    ctx,
   };
 }
 

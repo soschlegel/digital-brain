@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { claimJobs, completeJob, enqueue, failJob, recoverStaleJobs } from "@/lib/jobs/queue";
+import { claimJobs, completeJob, enqueue, failJob, nextRunAt, recoverStaleJobs } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { publish, subscribeEvents, type RealtimeEnvelope } from "@/lib/realtime/events";
-import { startWorker } from "@/worker/runner";
+import { DEFAULT_POLL_MS, idleSleepMs, startWorker } from "@/worker/runner";
 
 import { hasTestDb } from "./helpers";
 
@@ -118,6 +118,40 @@ describe.skipIf(!hasTestDb)("Warteschlange und Ereignisse", () => {
     await worker.stop();
     expect(seen).toEqual(["hallo"]);
     expect((await prisma.job.findUniqueOrThrow({ where: { id } })).status).toBe("DONE");
+  });
+
+  it("geplanter Job (späteres runAt, kein NOTIFY) läuft pünktlich, nicht erst beim Rückfall-Abruf", async () => {
+    const runAt = new Date(Date.now() + 800);
+    const { id } = await enqueue("system.noop", { note: "geplant" }, { runAt });
+    expect((await nextRunAt(["system.noop"]))?.getTime()).toBe(runAt.getTime());
+    expect(await nextRunAt(["andere.art"])).toBeNull();
+    let doneAt = 0;
+    const worker = startWorker({
+      handlers: {
+        "system.noop": async () => {
+          doneAt = Date.now();
+        },
+      },
+      pollMs: 60_000,
+      listen: false,
+      log: () => {},
+    });
+    for (let i = 0; i < 50 && doneAt === 0; i++) await new Promise((r) => setTimeout(r, 100));
+    await worker.stop();
+    // Fällig nach der Uhr der Datenbank; nur die Obergrenze prüfen (Uhren von Docker und Node können leicht abweichen).
+    expect(doneAt).toBeGreaterThan(0);
+    expect(doneAt - runAt.getTime()).toBeLessThan(3000);
+    expect((await prisma.job.findUniqueOrThrow({ where: { id } })).status).toBe("DONE");
+  });
+});
+
+describe("Worker: Pause ohne Arbeit (idleSleepMs)", () => {
+  it("bis zum nächsten runAt, höchstens pollMs, nie unter 200 ms", () => {
+    const now = 1_000_000;
+    expect(idleSleepMs(null, DEFAULT_POLL_MS, now)).toBe(DEFAULT_POLL_MS);
+    expect(idleSleepMs(new Date(now + 3000), DEFAULT_POLL_MS, now)).toBe(3000);
+    expect(idleSleepMs(new Date(now + 60_000), DEFAULT_POLL_MS, now)).toBe(DEFAULT_POLL_MS);
+    expect(idleSleepMs(new Date(now - 5000), DEFAULT_POLL_MS, now)).toBe(200);
   });
 });
 

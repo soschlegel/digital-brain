@@ -33,11 +33,9 @@ export type ClientMessage = { type: "ping" };
 export const MAX_CLIENT_MESSAGE_BYTES = 1024;
 
 /** Schließcodes (4xxx = anwendungseigen). */
-export const CLOSE_NORMAL = 1000;
 export const CLOSE_SHUTDOWN = 1001;
 export const CLOSE_UNSUPPORTED = 1003;
 export const CLOSE_POLICY = 1008;
-export const CLOSE_TOO_BIG = 1009;
 /** Sitzung abgelaufen, abgemeldet, gesperrt oder MFA zurückgesetzt. */
 export const CLOSE_SESSION_INVALID = 4401;
 

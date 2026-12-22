@@ -16,7 +16,10 @@ Sicherheit hat Vorrang vor Komfort.
 - **Instanz-Schalter** in der Administration, **Standard aus**. Aus: Die
   Funktion ist unsichtbar und jeder vorhandene Link liefert 404; nach dem
   Wiedereinschalten gelten die Links wieder (sofern nicht abgelaufen oder
-  widerrufen).
+  widerrufen). `isPublicSharingEnabled` gilt je Seitendarstellung (React
+  `cache()`, gleiche Regel wie `listVisibleProjects` in
+  [rechte.md](rechte.md)): außerhalb einer Darstellung und in Transaktionen
+  immer frisch gelesen, Umschalten wirkt ab der nächsten Darstellung.
 - **15.12.2026 — Adressen bleiben abrufbar, eigener Menüpunkt:** Die
   frühere Entscheidung „Token genau einmal zeigen, nur den Hash speichern“
   ist aufgehoben. Die App speichert das Token zusätzlich **verschlüsselt**

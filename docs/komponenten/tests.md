@@ -72,7 +72,9 @@
   (Inhalte), `rejectCrossSite` (Export), `relativeRedirect` und
   `publicOrigin`: fremdes, fehlendes, kaputtes Origin, `x-forwarded-host`,
   falscher Inhaltstyp, Rumpf ohne Content-Length über der Grenze,
-  `Sec-Fetch-Site`, absolute und protokoll-relative Weiterleitungsziele.
+  `Sec-Fetch-Site`, absolute und protokoll-relative Weiterleitungsziele,
+  Steuerzeichen und Leerraum im Ziel (`relativeRedirect` nutzt dieselbe
+  Prüfung `isSafeInternalPath` wie die Rücksprungziele der Anmeldung).
 - Unit-Tests, die von Umgebungsvariablen abhängen (z. B. `AUTH_URL` für
   die Weiterleitung der Middleware), setzen sie selbst (`vi.stubEnv`) und
   hängen nicht an der `.env` des Rechners.

@@ -32,7 +32,7 @@ import { checkRate } from "@/lib/rate-limit";
 import { publish } from "@/lib/realtime/events";
 
 import { queueLimit } from "./config";
-import { formatClock, transcriptNoteMarkdown, type TranscriptSegment } from "./format";
+import { transcriptNoteMarkdown, type TranscriptSegment } from "./format";
 import { segmentsFromJson } from "./parse";
 import { chooseWay, setupProblem, type WayDecision, type WayEndpoint } from "./rules";
 import { localStatus, type LocalStatus } from "./settings";
@@ -339,9 +339,4 @@ export async function transcriptToNote(actor: Actor, fileId: string, version?: n
   });
   const note = await createNote(actor, { projectId: file.projectId, topicId: file.topicId, title: `Transkript: ${file.name}`.slice(0, 200), content });
   return { noteId: note.id, projectId: note.projectId, topicId: note.topicId };
-}
-
-/** Text für MCP: mit oder ohne Zeitmarken. */
-export function transcriptPlain(segments: readonly TranscriptSegment[], withTimes: boolean): string {
-  return withTimes ? segments.map((s) => `[${formatClock(s.start)}] ${s.text}`).join("\n") : segments.map((s) => s.text).join(" ");
 }

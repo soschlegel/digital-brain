@@ -59,6 +59,7 @@ import type { Actor } from "@/lib/access/types";
 import { AccessDeniedError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { removeProjectMember, setProjectMember } from "@/lib/projects/service";
+import { isPublicSharingEnabled } from "@/lib/shares/settings";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -145,5 +146,21 @@ describe.skipIf(!hasTestDb)("lib/access: Rechte je Seitendarstellung gemerkt, ni
         if (!(err instanceof Error && err.message === "zurückrollen")) throw err;
       });
     });
+  });
+});
+
+describe.skipIf(!hasTestDb)("Schalter „Öffentliche Teilen-Links“ je Seitendarstellung gemerkt", () => {
+  // Schaltet bewusst nichts um: Der Schalter gilt für die ganze Test-Datenbank.
+  it("in einer Darstellung einmal gelesen, außerhalb und in Transaktionen jedes Mal", async () => {
+    await render(async () => {
+      const first = await isPublicSharingEnabled();
+      expect(await countQueries(() => isPublicSharingEnabled())).toBe(0);
+      expect(await isPublicSharingEnabled()).toBe(first);
+      await prisma.$transaction(async (tx) => {
+        expect(await countQueries(() => isPublicSharingEnabled(tx))).toBeGreaterThan(0);
+      });
+    });
+    expect(await countQueries(() => isPublicSharingEnabled())).toBeGreaterThan(0);
+    expect(await countQueries(() => isPublicSharingEnabled())).toBeGreaterThan(0);
   });
 });

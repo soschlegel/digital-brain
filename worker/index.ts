@@ -15,7 +15,7 @@ import { prisma } from "../lib/prisma";
 import { transcriptionConcurrency } from "../lib/transcription/config";
 
 import { allHandlerTypes, handlers, transcriptionLaneHandlers } from "./handlers";
-import { startWorker } from "./runner";
+import { DEFAULT_POLL_MS, startWorker } from "./runner";
 
 // Textauszug, Auswertung und Einbetten in eigenen Threads (Issue #60): Die
 // Ereignisschleife bleibt frei, andere Jobs laufen weiter. Das Skript liegt
@@ -23,7 +23,7 @@ import { startWorker } from "./runner";
 configureComputeThreads({ script: computeThreadScript(import.meta.url) });
 
 // Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
-const pollMs = positiveIntFromEnv(process.env.WORKER_POLL_MS, 2000);
+const pollMs = positiveIntFromEnv(process.env.WORKER_POLL_MS, DEFAULT_POLL_MS);
 const worker = startWorker({
   handlers,
   concurrency: positiveIntFromEnv(process.env.WORKER_CONCURRENCY, 2),

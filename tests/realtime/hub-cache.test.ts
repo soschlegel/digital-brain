@@ -44,6 +44,7 @@ async function setup(opts: { accessCacheMs: number; canRead: (actor: Actor, scop
       return () => undefined;
     },
     close: async () => undefined,
+    ready: Promise.resolve(),
   };
   rt = createRealtimeServer({
     heartbeatMs: 60_000,

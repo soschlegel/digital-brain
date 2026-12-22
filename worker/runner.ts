@@ -1,15 +1,31 @@
 /**
  * Arbeitsschleife des Workers: holt Jobs (lib/jobs), ruft den Handler auf,
- * meldet Erfolg oder Fehler. Wacht per NOTIFY sofort auf, fragt sonst im
- * Intervall nach (fällige Wiederholungen, verpasste Ereignisse).
+ * meldet Erfolg oder Fehler. Wacht per NOTIFY sofort auf; ohne Arbeit
+ * schläft er bis zum nächsten geplanten Job (`runAt` — Entprellung, Backoff,
+ * verzögerte Läufe melden sich nicht per NOTIFY), höchstens `pollMs`. Das
+ * Intervall ist nur noch Rückfall für verpasste Ereignisse und Jobs, deren
+ * `runAt` ohne NOTIFY vorgezogen wurde.
  */
 import { hostname } from "node:os";
 
-import { claimJobs, completeJob, deferJob, failJob, JobDeferredError, recoverStaleJobs } from "@/lib/jobs/queue";
+import { claimJobs, completeJob, deferJob, failJob, JobDeferredError, nextRunAt, recoverStaleJobs } from "@/lib/jobs/queue";
 import type { JobRecord } from "@/lib/jobs/types";
 import { subscribeEvents, type EventSubscription } from "@/lib/realtime/events";
 
 import type { JobHandler, JobHandlerMap } from "./types";
+
+/** Standard für `pollMs` (auch `WORKER_POLL_MS`): Rückfall, nicht der Takt für geplante Jobs. */
+export const DEFAULT_POLL_MS = 15_000;
+/** Kürzeste Pause bis zum nächsten geplanten Job — kein Dauerlauf, falls ein fälliger Job gerade von einem anderen Worker gegriffen wird. */
+const MIN_SLEEP_MS = 200;
+/** Längste Pause nach einem Fehler der Schleife (z. B. Datenbank weg) — dort hilft kein NOTIFY. */
+const MAX_ERROR_SLEEP_MS = 10_000;
+
+/** Wie lange schlafen, wenn nichts zu tun ist: bis zum nächsten `runAt`, höchstens `pollMs`. */
+export function idleSleepMs(next: Date | null, pollMs: number, now = Date.now()): number {
+  if (!next) return pollMs;
+  return Math.min(pollMs, Math.max(MIN_SLEEP_MS, next.getTime() - now));
+}
 
 export type WorkerOptions = {
   handlers: JobHandlerMap;
@@ -25,7 +41,7 @@ export type Worker = { stop(): Promise<void>; done: Promise<void> };
 
 export function startWorker(opts: WorkerOptions): Worker {
   const concurrency = Math.max(1, opts.concurrency ?? 2);
-  const pollMs = opts.pollMs ?? 2000;
+  const pollMs = opts.pollMs ?? DEFAULT_POLL_MS;
   const staleMs = opts.staleMs ?? 30 * 60_000;
   const log = opts.log ?? ((m: string) => console.log(`[worker] ${m}`));
   const workerId = `${hostname()}:${process.pid}`;
@@ -33,10 +49,23 @@ export function startWorker(opts: WorkerOptions): Worker {
   const controller = new AbortController();
   const running = new Set<Promise<void>>();
   let wake: (() => void) | null = null;
+  // Weckruf, während die Schleife gerade nicht schläft (sie fragt die Datenbank):
+  // Der nächste Schlaf endet sofort, statt das Ereignis bis zu `pollMs` zu verschlucken.
+  let wokenMeanwhile = false;
   let subscription: EventSubscription | null = null;
+
+  const notify = () => {
+    if (wake) wake();
+    else wokenMeanwhile = true;
+  };
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => {
+      if (wokenMeanwhile) {
+        wokenMeanwhile = false;
+        resolve();
+        return;
+      }
       const t = setTimeout(() => {
         wake = null;
         resolve();
@@ -51,7 +80,7 @@ export function startWorker(opts: WorkerOptions): Worker {
   if (opts.listen !== false) {
     subscription = subscribeEvents({ log });
     subscription.on("job.enqueued", (e) => {
-      if (types.includes(e.data.jobType)) wake?.();
+      if (types.includes(e.data.jobType)) notify();
     });
   }
 
@@ -87,19 +116,22 @@ export function startWorker(opts: WorkerOptions): Worker {
           await recoverStaleJobs(staleMs);
           lastRecover = Date.now();
         }
+        wokenMeanwhile = false;
         const free = concurrency - running.size;
         const jobs = free > 0 ? await claimJobs(workerId, types, free) : [];
         for (const job of jobs) {
           const p = runJob(job).finally(() => {
             running.delete(p);
-            wake?.();
+            notify();
           });
           running.add(p);
         }
-        if (jobs.length === 0 || running.size >= concurrency) await sleep(pollMs);
+        // Alle Plätze belegt: Ein fertiger Job weckt die Schleife (wake im finally).
+        if (running.size >= concurrency) await sleep(pollMs);
+        else if (jobs.length === 0) await sleep(idleSleepMs(await nextRunAt(types), pollMs));
       } catch (err) {
         log(`Schleifenfehler: ${String(err)}`);
-        await sleep(pollMs * 2);
+        await sleep(Math.min(pollMs * 2, MAX_ERROR_SLEEP_MS));
       }
     }
     // Laufende Jobs zu Ende bringen (sie sehen ctx.signal.aborted).
@@ -113,7 +145,7 @@ export function startWorker(opts: WorkerOptions): Worker {
     done,
     async stop() {
       controller.abort();
-      wake?.();
+      notify();
       await done;
     },
   };
