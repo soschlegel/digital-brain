@@ -186,7 +186,7 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste** und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
 ![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 

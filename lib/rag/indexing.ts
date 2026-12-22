@@ -96,6 +96,8 @@ export async function removeIndex(sourceType: SourceType, sourceId: string, db: 
   await db.llmSuggestionMark.deleteMany({ where: { sourceType, sourceId } });
   // Stichworte der Quelle (lib/tags) — ohne Fremdschlüssel auf die Quelle, daher hier.
   await db.sourceTag.deleteMany({ where: { sourceType, sourceId } });
+  // Persönliche Wiedervorlagen aller Personen an der Quelle (lib/resurface) — ebenso ohne Fremdschlüssel.
+  await db.resurface.deleteMany({ where: { sourceType, sourceId } });
 }
 
 /**

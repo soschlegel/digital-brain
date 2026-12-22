@@ -68,7 +68,7 @@ Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
 Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (Zwei-Faktor), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Freigaben (`/freigaben`) und Liste auf der Mitglieder-Seite → „Freigaben verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“). Immer
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Freigaben (`/freigaben`) und Liste auf der Mitglieder-Seite → „Freigaben verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“), „Später wieder zeigen“ im Menü „Mehr“ von Notiz und Link (→ „Später wieder zeigen“) und Abschnitt „Wieder da“ der Übersicht (→ „Wieder da auf der Übersicht“). Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
 

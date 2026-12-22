@@ -99,6 +99,13 @@ tauchen nirgends auf. Filter in Suche und MCP (`list_tags`, `list_tagged`,
 `tags` in Listen, Suche und beim Anlegen/Ändern); Stichworte ändern ist
 keine neue Version.
 
+**Später wieder zeigen.** Eine Notiz oder einen Link für sich selbst
+weglegen: „in 3 Monaten“, „ab Februar“, „nächsten Sommer“ oder eine
+Schnellwahl. An dem Tag steht der Eintrag auf der Übersicht unter „Wieder
+da“, bis man „Gesehen“ oder „Später“ wählt — auf Wunsch einmal als
+Mitteilung. Persönlich (andere sehen es nicht), Leserecht genügt, keine
+Aufgabe und nie überfällig. Per MCP: `list_resurfacing`, `set_resurface`.
+
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
 hinzugefügt. Eine Projekt-Rolle gilt für alle Topics, auch für später

@@ -22,6 +22,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | `app/(app)/einstellungen/erinnerungen/` | Seite und Server Actions |
 | `components/reminders/` | Push auf diesem Gerät (`push-device.tsx`), „Heute“ (`today-summary.tsx`), App-Zähler (`app-badge.tsx`) |
 | `worker/handlers/reminders.ts` | Handler des Jobs |
+| `lib/resurface/notify.ts` | Wiedervorlagen „auch als Mitteilung“ im selben Lauf ([wiedervorlage.md](wiedervorlage.md)) |
 
 ## Web Push: Bibliothek für die Kryptografie, eigener Versand
 
@@ -116,6 +117,7 @@ Abo (nie Gesperrte) plant `planReminders` rein; Zeiten in Europe/Berlin über
 | Aufgabe mit Uhrzeit | `AT_TIME` `<Task>\|<Datum>T<Zeit>` | zur Uhrzeit minus **Vorlauf** (Standard 30 min). Nur zugewiesene. Verpasst bis 60 min nach der Fälligkeit nachgeholt; lag der Zeitpunkt in der Ruhezeit, bis 60 min nach deren Ende. Erst nach der Fälligkeit geschriebene Zeilen erinnern nicht. |
 | Zusammenfassung | `SUMMARY` `<Datum>` | zur **Erinnerungszeit** (Standard 08:00; in der Ruhezeit an deren Ende), bis 3 h danach. Enthält heute Fälliges (zugewiesene und, wenn gewünscht, nicht zugewiesene) und **neu** Überfälliges, nennt die Zahl aller überfälligen. Nur wenn es Heutiges oder neu Überfälliges gibt. |
 | Aufgabe mit Datum ohne Uhrzeit | `DAY` `<Task>\|<Datum>` | steckt in der Zusammenfassung; kommt sie später am Tag dazu (oder gab es keine), einzeln — nur zugewiesene. |
+| Wiedervorlage mit Mitteilung | `RESURFACE` `<Art>:<Id>\|<Datum>` | genau am Tag der Wiedervorlage ab der Erinnerungszeit bis Tagesende, eigene Mitteilung „Wieder da: …“ ([wiedervorlage.md](wiedervorlage.md#mitteilung)); stumm/ausgeblendet/archiviert wie bei Aufgaben |
 | überfällig | `OVERDUE` `<Task>\|<Datum>` | einmal, in der ersten Zusammenfassung nach dem Fälligkeitstag. **Danach nicht täglich**: Altes allein löst keine Mitteilung aus (es steht unter „Heute“ und im Zähler). |
 
 - **Wer:** die per `@Name` zugewiesene Person. **Nicht zugewiesene**

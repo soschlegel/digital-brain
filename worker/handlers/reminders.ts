@@ -10,6 +10,7 @@ import type { JobHandlerMap } from "../types";
 export const reminderHandlers: JobHandlerMap = {
   [REMINDERS_JOB]: async (_payload, _job, ctx) => {
     const r = await runReminders({ log: ctx.log });
-    if (r.notified || r.failed) ctx.log(`${r.users} Personen mit Push: ${r.notified} benachrichtigt, ${r.quiet} in Ruhezeit, ${r.failed} fehlgeschlagen`);
+    if (r.notified || r.failed || r.resurfaced)
+      ctx.log(`${r.users} Personen mit Push: ${r.notified} benachrichtigt, ${r.resurfaced} mit Wiedervorlage, ${r.quiet} in Ruhezeit, ${r.failed} fehlgeschlagen`);
   },
 };

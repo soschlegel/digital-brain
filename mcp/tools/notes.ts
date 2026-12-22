@@ -47,6 +47,7 @@ import {
 } from "./common";
 import { noteReferences, usedIn } from "./references";
 import { summaryBlock } from "./summary";
+import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
 import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
@@ -128,7 +129,7 @@ export const noteTools: ToolGroup = {
       {
         title: "Notiz lesen",
         description:
-          "Read a note: title, place, current version, authors, tags, index status and Markdown content. Long notes are paged " +
+          "Read a note: title, place, current version, authors, tags, your own resurface reminder (if any), index status and Markdown content. Long notes are paged " +
           "by characters (offset/max_chars). With `version` an older version is shown (see list_note_versions). " +
           "Read the note before changing it and pass its version as base_version to update_note.",
         inputSchema: {
@@ -158,6 +159,7 @@ export const noteTools: ToolGroup = {
         const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
         const summary = await summaryBlock(ctx, "NOTE", note.id);
         const tags = (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
+        const resurface = await myResurface(ctx.actor, "NOTE", note.id);
         const head = [
           `Note "${title}" (id ${note.id})`,
           `place: ${places.label(note.projectId, note.topicId)} · access: ${accessWord(note.role)}`,
@@ -166,6 +168,7 @@ export const noteTools: ToolGroup = {
             : `version: ${shownVersion} (OLD — current is ${note.version})`,
           note.checklist ? "checklist: yes — its checkboxes are a checklist, not tasks (left out of list_tasks by default)" : null,
           tagsLine(tags),
+          resurfaceLine(resurface),
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `link: ${url}`,
           refs.line,
@@ -185,6 +188,7 @@ export const noteTools: ToolGroup = {
             currentVersion: note.version,
             checklist: note.checklist,
             tags: tagsData(tags),
+            resurface: resurfaceData(resurface),
             projectId: note.projectId,
             topicId: note.topicId,
             place: places.label(note.projectId, note.topicId),

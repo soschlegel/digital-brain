@@ -75,6 +75,13 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   „Als Nächstes“ — meine und, wenn eingestellt, nicht zugewiesene aus Orten,
   an denen ich mitarbeite (`todayOverview`, [erinnerungen.md](erinnerungen.md)).
   Link zu den Einstellungen der Erinnerungen.
+- **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
+  `#wieder-da`, über „Zuletzt geändert“ — am Handy also direkt unter der Schnellnotiz —, nur wenn es etwas gibt): eigene fällige
+  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen und Links aus
+  `listResurfacing` (höchstens 100 geladen, 5 sichtbar, Rest hinter „n
+  weitere“), je Zeile **Gesehen** und **Später**; ruhig, ohne Zähler, nicht
+  in „Heute“ ([wiedervorlage.md](wiedervorlage.md)). Ein Fehler blendet den
+  Abschnitt nur aus.
 - **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
   die nächsten 8 offenen Aufgaben aller lesbaren Orte
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
