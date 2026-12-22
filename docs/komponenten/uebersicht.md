@@ -62,6 +62,12 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   ([links.md](links.md#titelwahl)); Rückmeldung „Als Link gespeichert:
   „…““. Ist die Adresse dort schon gespeichert, meldet das Formular es mit
   „Vorhandenen öffnen“.
+  **Mit festem Eingang** ([schnelleingang.md](schnelleingang.md)): kein
+  Titel, keine Ortswahl, sondern „Landet in: … · ändern“, dazu „Wofür?“
+  (optional), Knopf „Sichern“ und — mit eingerichteter Transkription am
+  Eingang — ein Mikrofonknopf neben dem Textfeld; die Rückmeldung kommt als
+  Meldung unten („Gesichert in … · Öffnen · Rückgängig“). Überschrift dann
+  „Schnelleingang“. `/?schnellnotiz=1&sprache=1` nimmt gleich auf.
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
@@ -114,7 +120,8 @@ die Tasten den Fokus ins Feld).
 | `createQuickBookmark(actor, { target, url, title?, description? })` | EDITOR am Ziel | über `createBookmark` (Adressprüfung, Doppel → `DuplicateBookmarkError`); auch für das Teilen-Ziel |
 
 Server Action: `app/(app)/overview-actions.ts` (`quickNoteAction`, setzt
-das Ziel-Cookie).
+das Ziel-Cookie; liest `wofuer`, meldet Ort und Rückgängig-Kennung;
+`undoCaptureAction`, `startVoiceNoteAction` für den Schnelleingang).
 
 **Abhängigkeiten:** Notizen, Links, Dateien, Grafiken, Repos (Quellen von
 „Zuletzt geändert“), Aufgaben ([aufgaben.md](aufgaben.md)), Transfer

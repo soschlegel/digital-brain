@@ -61,6 +61,8 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 > **Tipp:** Die Schnellnotiz merkt sich, wo du zuletzt abgelegt hast und ob zuletzt **Notiz** oder **Aufgabe** gewählt war. Für ein Sammel-Topic wie „Eingang“ musst du das Ziel also nur einmal wählen.
 
+Noch schneller geht es mit einem festen **Schnelleingang**: Du legst unter **Einstellungen → Schnelleingang** einen Ort fest, zum Beispiel ein Topic „Braindump“. Dann fragt die Schnellnotiz weder nach Titel noch nach Ort. Du schreibst und drückst **Sichern**, fertig. Darunter steht **Landet in: …** mit **ändern**, falls du ausnahmsweise woandershin willst. Ins Feld **Wofür?** kannst du ein Stichwort schreiben, es darf auch leer bleiben. Unten erscheint kurz **Gesichert in …** mit **Öffnen** und **Rückgängig**. Wie das am Handy aussieht, auch mit Teilen und Sprachnotizen, steht unter [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage).
+
 ## Suchen
 
 Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile **In allen Inhalten suchen** führt zur Seite **Suche**. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; die Suchseite selbst steht unter **Mehr**. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).

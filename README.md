@@ -69,6 +69,13 @@ Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
 Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
 wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
 
+**Schnelleingang.** Wer einen festen Eingang je Person einstellt (etwa ein
+Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,
+„Sichern“ — ohne Titel und Ortsabfrage, mit optionalem „Wofür?“ und
+„Rückgängig“. Vom Handy Geteiltes landet ohne Zwischenseite dort (mit
+„Woanders ablegen“), und mit eingerichteter Transkription wird eine
+Sprachnotiz aus dem Browser zur Audiodatei plus Notiz mit dem Text.
+
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
 Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,

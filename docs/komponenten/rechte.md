@@ -217,6 +217,11 @@ Festlegungen darüber hinaus:
   `githubBackupRunActor` — der Worker handelt mit den Rechten der
   einrichtenden Person **zum Zeitpunkt des Laufs**; gesperrt, gelöscht oder
   ohne Verwaltungsrecht → Abbruch.
+- Hintergrundarbeit im Auftrag einer Person ohne eigene Regel (Notiz aus
+  einer Sprachnotiz, [schnelleingang.md](schnelleingang.md#sprachnotiz)):
+  `backgroundActorOf(userId)` liefert einen Akteur mit genau ihren Rechten
+  (gesperrt oder gelöscht → keiner); das Recht am Ort prüft danach der
+  Dienst (`createNote`) zum Zeitpunkt des Laufs.
 - Push-Ziel eigener Repos ([git.md](git.md#push-ziel)): Regeln
   `canConfigurePushTarget` (Einrichten, Ändern, Entfernen, **Brain-Stand
   erzwingen** — wie die Sicherung nach GitHub: nur Web-Sitzung, `MANAGER` am

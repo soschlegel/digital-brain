@@ -26,6 +26,7 @@ flowchart LR
 | Den **Host** erhalten (oder `X-Forwarded-Host` setzen) | Die App prüft den `Origin` von WebSocket, Formularen und MCP gegen `PUBLIC_URL` bzw. den Host. | WebSocket und Formulare werden abgelehnt. |
 | `X-Forwarded-For` anhängen | Begrenzungen zählen je Client (zusammen mit `TRUST_PROXY`). | Alle Nutzer teilen sich einen Zähler (siehe unten). |
 | Kopfzeile `Authorization` unverändert weiterreichen | MCP und Git melden sich damit an. | 401 bei jedem Aufruf. |
+| Die Kopfzeilen `Sec-Fetch-*` des Browsers unverändert weiterreichen und keine eigene `Permissions-Policy` setzen | Teilen vom Handy direkt in den Schnelleingang (die App prüft `Sec-Fetch-Site`); Sprachnotizen (die App erlaubt das Mikrofon nur für sich selbst). | Geteiltes landet wie früher erst auf der Bestätigungsseite; ein Proxy mit `microphone=()` sperrt das Mikrofon. Die üblichen Konfigurationen unten tun beides nicht. |
 | **Antworten nicht puffern** auf `/api/llm/antwort` | KI-Antwort in der Suche erscheint Stück für Stück (NDJSON-Datenstrom, bis zum Zeitlimit des KI-Endpunkts, Standard 120 s). Die App sendet `X-Accel-Buffering: no` (nginx beachtet das) und `Cache-Control: no-store, no-transform` (keine Kompression). | Die Antwort erscheint erst am Ende auf einmal oder bricht nach dem Zeitlimit des Proxys ab. Bei nginx ggf. `proxy_buffering off;` und `proxy_read_timeout` ≥ 180 s für diesen Pfad; Caddy und Traefik reichen Datenströme ohne Einstellung durch. |
 
 Die App muss eine **eigene Adresse** (Domain oder Subdomain) bekommen, zum

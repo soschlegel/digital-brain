@@ -44,6 +44,8 @@ export const HELP_LINKS = {
   repoTokens: "/hilfe/repos-und-git#zugriffstokens",
   transfer: "/hilfe/transfer",
   handy: "/hilfe/am-handy",
+  eingang: "/hilfe/einstellungen-und-api-keys#schnelleingang",
+  eingangTeilen: "/hilfe/am-handy#schnelleingang-ohne-rueckfrage",
   appInstallieren: "/hilfe/am-handy#als-app-installieren",
   apiKeys: "/hilfe/ki-assistenten-verbinden#api-key-anlegen",
   apiKeyBearbeiten: "/hilfe/einstellungen-und-api-keys#key-bearbeiten",

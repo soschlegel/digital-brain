@@ -197,7 +197,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 | Gruppe | Einträge |
 |---|---|
-| Persönlich | Profil, Darstellung, Navigation (eingerückt), Erinnerungen, Sicherheit (Zwei-Faktor) |
+| Persönlich | Profil, Darstellung, Navigation (eingerückt), Schnelleingang ([schnelleingang.md](schnelleingang.md)), Erinnerungen, Sicherheit (Zwei-Faktor) |
 | Verbindungen | API-Keys, Posteingang (nur eingeschaltet), Kalender (nur eingerichtet und eingeschaltet), App installieren (öffentliche Links stehen seit 15.12.2026 als „Freigaben“ im Hauptmenü) |
 | Instanz (Admin) | nur `canAdministrate`: Administration (`/verwaltung`, nur exakt aktuell), Benutzerverwaltung, KI-Endpunkte, Private Projekte, Betreiber und Rechtliches (`/verwaltung#betreiber`, Anker, nie aktuell) |
 

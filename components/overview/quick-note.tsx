@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
-import type { QuickNoteState } from "@/app/(app)/overview-actions";
+import type { ActionState } from "@/lib/action";
+import type { QuickNoteState, VoiceNoteState } from "@/app/(app)/overview-actions";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
+import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
+
+import { VoiceRecorder } from "./voice-recorder";
 
 type Kind = "notiz" | "aufgabe";
 
-function Submit({ offerLink, kind }: { offerLink: boolean; kind: Kind }) {
+function Submit({ offerLink, kind, inbox }: { offerLink: boolean; kind: Kind; inbox: boolean }) {
   const { pending } = useFormStatus();
   // Text ist genau eine Adresse → standardmäßig als Link in die Sammlung
   // (Server entscheidet genauso); als Notiz nur auf ausdrücklichen Wunsch.
@@ -28,7 +33,7 @@ function Submit({ offerLink, kind }: { offerLink: boolean; kind: Kind }) {
   }
   return (
     <button type="submit" className="btn-primary" disabled={pending} data-testid="quick-note-submit">
-      {pending ? "Speichert…" : kind === "aufgabe" ? "Aufgabe anlegen" : "Notiz anlegen"}
+      {pending ? "Speichert…" : kind === "aufgabe" ? "Aufgabe anlegen" : inbox ? "Sichern" : "Notiz anlegen"}
     </button>
   );
 }
@@ -71,6 +76,9 @@ export function QuickNote({
   defaultKind = "notiz",
   autoFocus = false,
   collapsible = false,
+  inbox = null,
+  undo = null,
+  voice = null,
 }: {
   action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
   /** Ziele für das native `<select>` (ohne JavaScript). */
@@ -82,16 +90,43 @@ export function QuickNote({
   autoFocus?: boolean;
   /** Schmal (Handy) nur eine Zeile, die beim Antippen aufklappt; breit immer offen. */
   collapsible?: boolean;
+  /**
+   * Fester Eingang (Schnelleingang): kein Titel, keine Ortswahl — die Zeile
+   * „Landet in: … · ändern“ erlaubt ausnahmsweise einen anderen Ort. Dazu
+   * „Wofür?“ und die Meldung „Gesichert in … · Öffnen · Rückgängig“.
+   */
+  inbox?: { value: string; label: string; projectId: string; topicId: string | null } | null;
+  /** „Rückgängig“ in der Meldung nach dem Sichern (nur mit Eingang). */
+  undo?: ((encoded: string) => Promise<ActionState>) | null;
+  /** Mikrofonknopf (nur mit Eingang und eingerichteter Transkription dort). */
+  voice?: {
+    start: (input: { fileId: string; wofuer: string }) => Promise<VoiceNoteState>;
+    /** Verknüpfung „Sprachnotiz“: gleich aufnehmen. */
+    autoStart?: boolean;
+  } | null;
 }) {
   const [state, formAction] = useActionState(action, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
+  const contentRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
+  const router = useRouter();
   // Alle Felder gesteuert: React setzt Formulare nach jeder Action zurück —
   // bei einem Fehler soll der Text aber bleiben, und das Ziel immer.
-  const [target, setTarget] = useState(defaultTarget);
+  const [target, setTarget] = useState(inbox?.value ?? defaultTarget);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [wofuer, setWofuer] = useState("");
   const [kind, setKind] = useState<Kind>(defaultKind);
-  const [expanded, setExpanded] = useState(autoFocus);
+  const [expanded, setExpanded] = useState(autoFocus || Boolean(voice?.autoStart));
+  // Mit Eingang: Ortswahl nur auf Wunsch („ändern“).
+  const [choosing, setChoosing] = useState(false);
+  const inboxMode = inbox !== null;
+  const atInbox = inboxMode && target === inbox.value;
+  // Die Aufnahme liest „Wofür“ erst beim Hochladen (nach „Stopp“) — dann den aktuellen Stand.
+  const wofuerRef = useRef(wofuer);
+  useEffect(() => {
+    wofuerRef.current = wofuer;
+  }, [wofuer]);
+  const getWofuer = useCallback(() => wofuerRef.current, []);
   // Zugeklappt (nur schmal): Titel, Ziel und Knöpfe ausgeblendet, das Textfeld einzeilig.
   const folded = collapsible && !expanded && content === "";
   const hideWhenFolded = folded ? "max-sm:hidden" : "";
@@ -108,8 +143,43 @@ export function QuickNote({
     if (state.ok) {
       setTitle("");
       setContent("");
+      setWofuer("");
     }
   }
+
+  const undoAction = undo;
+  const toastSaved = useCallback(
+    (res: { placeLabel?: string; href?: string; undo?: string }, what = "Gesichert", after = "") => {
+      showToast({
+        message: `${res.placeLabel ? `${what} in „${res.placeLabel}“` : what}${after}`,
+        link: res.href ? { label: "Öffnen", href: res.href } : undefined,
+        action:
+          res.undo && undoAction
+            ? {
+                label: "Rückgängig",
+                run: async () => {
+                  const r = await undoAction(res.undo!);
+                  showToast({ message: r.ok ? "Rückgängig gemacht." : (r.error ?? "Rückgängig ging nicht.") });
+                  router.refresh();
+                },
+              }
+            : undefined,
+        durationMs: 8000,
+      });
+    },
+    [undoAction, router],
+  );
+
+  // Mit Eingang: Rückmeldung als Meldung unten („Gesichert in … · Öffnen · Rückgängig“),
+  // das Feld ist danach leer. Am Rechner gleich wieder bereit für den nächsten Gedanken;
+  // mit dem Finger kein neuer Fokus, sonst spränge die Tastatur über die Meldung.
+  const shownSeq = useRef(state.seq);
+  useEffect(() => {
+    if (!inboxMode || !state.ok || state.seq === shownSeq.current) return;
+    shownSeq.current = state.seq;
+    toastSaved(state);
+    if (window.matchMedia("(pointer: fine)").matches) contentRef.current?.focus();
+  }, [inboxMode, state, toastSaved]);
 
   return (
     <form
@@ -133,78 +203,121 @@ export function QuickNote({
             </>
           )}
         </label>
-        {kind === "aufgabe" ? (
-          <input
-            id="quick-note-content"
-            name="content"
-            required
-            maxLength={500}
-            autoComplete="off"
-            enterKeyHint="done"
-            autoFocus={autoFocus}
-            onFocus={() => setExpanded(true)}
-            className={`input max-sm:min-h-11 ${folded ? "max-sm:border-transparent max-sm:bg-transparent" : ""}`}
-            placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen morgen"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-        ) : (
-          <textarea
-            id="quick-note-content"
-            name="content"
-            required
-            rows={4}
-            autoFocus={autoFocus}
-            onFocus={() => setExpanded(true)}
-            className={`input ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
-            placeholder="Gedanke, Link, Aufgabe …"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                formRef.current?.requestSubmit();
-              }
-            }}
-          />
-        )}
+        <div className="flex flex-wrap items-start gap-2">
+          {kind === "aufgabe" ? (
+            <input
+              ref={contentRef}
+              id="quick-note-content"
+              name="content"
+              required
+              maxLength={500}
+              autoComplete="off"
+              enterKeyHint="done"
+              autoFocus={autoFocus}
+              onFocus={() => setExpanded(true)}
+              className={`input min-w-0 flex-1 max-sm:min-h-11 ${folded ? "max-sm:border-transparent max-sm:bg-transparent" : ""}`}
+              placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen morgen"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+            />
+          ) : (
+            <textarea
+              ref={contentRef}
+              id="quick-note-content"
+              name="content"
+              required
+              rows={inboxMode ? 3 : 4}
+              autoFocus={autoFocus && !voice?.autoStart}
+              onFocus={() => setExpanded(true)}
+              className={`input min-w-0 flex-1 basis-48 ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
+              placeholder="Gedanke, Link, Aufgabe …"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  formRef.current?.requestSubmit();
+                }
+              }}
+            />
+          )}
+          {/* Mikrofon nur am Eingang (dort ist die Transkription geprüft), auch zugeklappt erreichbar. */}
+          {voice && atInbox && kind === "notiz" && inbox && (
+            <VoiceRecorder
+              place={{ projectId: inbox.projectId, topicId: inbox.topicId }}
+              getWofuer={getWofuer}
+              start={voice.start}
+              autoStart={voice.autoStart}
+              onSaved={(res) => {
+                if (!res.ok) return;
+                setWofuer("");
+                toastSaved({ placeLabel: res.placeLabel, href: res.href, undo: `f:${res.fileId}` }, "Sprachnotiz gesichert", " — der Text folgt gleich");
+              }}
+            />
+          )}
+        </div>
         {kind === "aufgabe" && (
           <p className={`mt-1 text-xs text-muted ${hideWhenFolded}`}>Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
         )}
       </div>
-      <div className={`grid gap-3 ${kind === "notiz" ? "sm:grid-cols-2" : ""} ${hideWhenFolded}`}>
-        <div className={kind === "aufgabe" ? "hidden" : ""}>
-          <label htmlFor="quick-note-title" className="label">
-            Titel <span className="font-normal text-muted">(optional)</span>
+      {inboxMode && kind === "notiz" && (
+        <div className={hideWhenFolded}>
+          <label htmlFor="quick-note-wofuer" className="sr-only">
+            Wofür? (optional)
           </label>
-          <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder={singleUrlIn(content) !== null ? "sonst automatisch" : "sonst erste Zeile"} enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            id="quick-note-wofuer"
+            name="wofuer"
+            className="input"
+            maxLength={200}
+            autoComplete="off"
+            enterKeyHint="done"
+            placeholder="Wofür? (optional)"
+            value={wofuer}
+            onChange={(e) => setWofuer(e.target.value)}
+            data-testid="quick-note-wofuer"
+          />
         </div>
-        <PlacePicker
-          id="quick-note-target"
-          name="target"
-          label="Ablegen in"
-          projects={places}
-          value={target}
-          onChange={setTarget}
-          testId="quick-note-target"
-          fallback={
-            <div>
-              <label htmlFor="quick-note-target" className="label">
-                Ablegen in
+      )}
+      {inboxMode && !choosing ? (
+        <input type="hidden" name="target" value={target} />
+      ) : (
+        <div className={`grid gap-3 ${kind === "notiz" && !inboxMode ? "sm:grid-cols-2" : ""} ${hideWhenFolded}`}>
+          {!inboxMode && (
+            <div className={kind === "aufgabe" ? "hidden" : ""}>
+              <label htmlFor="quick-note-title" className="label">
+                Titel <span className="font-normal text-muted">(optional)</span>
               </label>
-              <select ref={selectRef} id="quick-note-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
-                {targets.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+              <input id="quick-note-title" name="title" className="input" maxLength={200} placeholder={singleUrlIn(content) !== null ? "sonst automatisch" : "sonst erste Zeile"} enterKeyHint="done" value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
-          }
-        />
-      </div>
+          )}
+          <PlacePicker
+            id="quick-note-target"
+            name="target"
+            label="Ablegen in"
+            projects={places}
+            value={target}
+            onChange={setTarget}
+            testId="quick-note-target"
+            fallback={
+              <div>
+                <label htmlFor="quick-note-target" className="label">
+                  Ablegen in
+                </label>
+                <select ref={selectRef} id="quick-note-target" name="target" className="input" value={target} onChange={(e) => setTarget(e.target.value)} required>
+                  {targets.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
+          />
+        </div>
+      )}
       <div className={`flex flex-wrap items-center gap-3 ${hideWhenFolded}`}>
-        <Submit kind={kind} offerLink={kind === "notiz" && singleUrlIn(content) !== null} />
+        <Submit kind={kind} inbox={inboxMode} offerLink={kind === "notiz" && singleUrlIn(content) !== null} />
         {state.error && (
           <span role="alert" className="text-sm text-danger">
             {state.error}{" "}
@@ -215,7 +328,8 @@ export function QuickNote({
             )}
           </span>
         )}
-        {state.ok && state.message && (
+        {/* Mit Eingang meldet sich das Sichern unten als Meldung mit „Öffnen“ und „Rückgängig“. */}
+        {!inboxMode && state.ok && state.message && (
           <span role="status" className="text-sm text-muted" data-testid="quick-note-done">
             {state.message}{" "}
             {state.href && (
@@ -226,6 +340,35 @@ export function QuickNote({
           </span>
         )}
       </div>
+      {inboxMode && inbox && (
+        <p className={`-mt-1 text-xs text-muted ${hideWhenFolded}`} data-testid="quick-note-inbox">
+          {atInbox ? (
+            <>
+              Landet in: <span className="font-medium text-ink">{inbox.label}</span>
+            </>
+          ) : (
+            <>Landet ausnahmsweise am gewählten Ort.</>
+          )}{" "}
+          ·{" "}
+          {choosing ? (
+            <button
+              type="button"
+              className="link inline-flex min-h-11 items-center sm:min-h-0"
+              onClick={() => {
+                setTarget(inbox.value);
+                setChoosing(false);
+              }}
+              data-testid="quick-note-inbox-back"
+            >
+              zurück zum Eingang
+            </button>
+          ) : (
+            <button type="button" className="link inline-flex min-h-11 items-center sm:min-h-0" onClick={() => setChoosing(true)} data-testid="quick-note-inbox-change">
+              ändern
+            </button>
+          )}
+        </p>
+      )}
     </form>
   );
 }

@@ -5,6 +5,7 @@
 import type { JobHandlerMap } from "../types";
 
 import { bookmarkHandlers } from "./bookmarks";
+import { captureHandlers } from "./capture";
 import { contentHandlers } from "./content";
 import { dropHandlers } from "./drops";
 import { gitHandlers } from "./git";
@@ -28,7 +29,7 @@ export function mergeHandlers(...maps: JobHandlerMap[]): JobHandlerMap {
   return out as JobHandlerMap;
 }
 
-export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers, llmHandlers, githubBackupHandlers, transcriptionHandlers, insightHandlers);
+export const handlers: JobHandlerMap = mergeHandlers(systemHandlers, ragHandlers, gitHandlers, dropHandlers, contentHandlers, maintenanceHandlers, bookmarkHandlers, reminderHandlers, llmHandlers, githubBackupHandlers, transcriptionHandlers, insightHandlers, captureHandlers);
 
 /**
  * Bahnen des Workers: die allgemeine (`handlers`, WORKER_CONCURRENCY) und

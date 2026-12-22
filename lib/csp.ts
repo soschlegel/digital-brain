@@ -166,9 +166,12 @@ export function hstsHeader(https: boolean): string | null {
 /**
  * Feste Kopfzeilen für Seiten (proxy.ts). Permissions-Policy
  * sperrt Geräte-APIs, die die App nie braucht; Zwischenablage und Vollbild
- * bleiben erlaubt (Transfer kopiert Texte). COOP trennt das Fenster von
+ * bleiben erlaubt (Transfer kopiert Texte). Das Mikrofon nur für die eigene
+ * Herkunft (`self`, keine eingebetteten Fremdseiten): Sprachnotizen der
+ * Schnelleingabe (docs/komponenten/schnelleingang.md); der Browser fragt
+ * trotzdem erst nach der Erlaubnis. COOP trennt das Fenster von
  * fremden Öffnern; die Anmeldung läuft über Weiterleitungen, nicht Popups.
  */
 export const PERMISSIONS_POLICY =
-  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=()";
+  "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=()";
 export const CROSS_ORIGIN_OPENER_POLICY = "same-origin";

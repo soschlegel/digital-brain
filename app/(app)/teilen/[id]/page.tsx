@@ -64,6 +64,12 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
     <div className="flex max-w-2xl flex-col gap-4" data-testid="share-confirm">
       <h1 className="text-2xl font-semibold">Geteiltes übernehmen</h1>
 
+      {meta.directError && (
+        <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger" data-testid="share-direct-error">
+          Direkt in deinen Eingang sichern hat nicht geklappt: {meta.directError} Wähle unten selbst, wohin es soll.
+        </p>
+      )}
+
       <section className="card flex flex-col gap-3" aria-label="Geteilter Inhalt">
         {text && (
           <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-bg p-2 font-mono text-sm" data-testid="share-text">

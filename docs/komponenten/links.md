@@ -153,6 +153,10 @@ von `updatedAt` und `fetchedAt` (ein Abruf setzt `updatedAt` bewusst nicht).
   doppelt angelegt; es geht auf den vorhandenen Eintrag (`?hinweis=schon`).
   Das Geteilte ist danach entfernt. Einzelheiten in
   [mobil-pwa.md](mobil-pwa.md#teilen-an-digital-brain-web-share-target).
+- Schnelleingang ([schnelleingang.md](schnelleingang.md)): Mit festem
+  Eingang landet eine geteilte Adresse ohne Bestätigungsseite als Link dort
+  (gleiche Titelwahl über `shareToPlace`); „Wofür?“ der Schnelleingabe wird
+  die Beschreibung des Links.
 - Transfer → „Übernehmen als Notiz“ (lib/drops) wandelt eine reine Adresse
   **nicht** in einen Link um (noch offen).
 - MCP: Gruppe `links` (`mcp/tools/links.ts`), siehe [mcp.md](mcp.md).

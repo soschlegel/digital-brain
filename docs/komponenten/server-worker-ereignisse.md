@@ -127,6 +127,11 @@ einreihen, wenn an einem Ort Zusammenfassen eingeschaltet wird),
 `transcription:<versions-id>`, eigene Bahn, siehe
 [transkription.md](transkription.md)), `transcription.model.download`
 (`{ model }`, Whisper-Modell laden und prüfen, nur auf Admin-Aktion),
+`capture.voicenote` (`{ fileId, version, userId, wofuer, requestedAt }`,
+dedupeKey `capture.voicenote:<datei>:<version>`, allgemeine Bahn: wartet
+per `JobDeferredError` auf das Transkript einer Sprachnotiz, wird vom
+Transkriptionslauf geweckt und legt dann die Notiz an, siehe
+[schnelleingang.md](schnelleingang.md#sprachnotiz)),
 `github.backup` (`{ targetId }`, dedupeKey `github-backup:<ziel-id>`, ein
 Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
