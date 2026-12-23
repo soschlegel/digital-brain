@@ -196,6 +196,21 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     expect((await prisma.publicShare.findUniqueOrThrow({ where: { id: share.id } })).endReason).toBe("MOVED");
   });
 
+  it("gleiches Projekt, Topic mit eigenen Rollen: Vorschau weist auf andere Leser hin; ohne eigene Rollen kein Hinweis", async () => {
+    const owner = await makeUser();
+    const other = await makeUser();
+    const p = await makeProject(owner.user.id);
+    const offen = await prisma.topic.create({ data: { projectId: p.id, name: "Offen", slug: `offen-${randomUUID().slice(0, 8)}` } });
+    const eng = await prisma.topic.create({ data: { projectId: p.id, name: "Eng", slug: `eng-${randomUUID().slice(0, 8)}` } });
+    const note = await createNote(owner.actor, { projectId: p.id, title: "Wandert", content: "Text" });
+    const kinds = async (topicId: string) => (await previewMoveMany(owner.actor, { items: [{ type: "note", id: note.id }], target: { projectId: p.id, topicId } })).entries[0].effects.map((f) => f.kind);
+    expect(await kinds(offen.id)).toEqual([]);
+    expect(await kinds(eng.id)).toEqual([]);
+    await prisma.topicMember.create({ data: { topicId: eng.id, userId: other.user.id, role: "NONE" } });
+    expect(await kinds(eng.id)).toEqual(["topic-access"]);
+    expect(await kinds(offen.id)).toEqual([]);
+  });
+
   it("Anhänge: nur selbst genutzte wandern mit, Einbettung bleibt gültig; gemeinsam genutzte, ausgeschaltete und Namensgleiche bleiben", async () => {
     const { user, actor } = await makeUser();
     const a = await makeProject(user.id, ["braindump"]);

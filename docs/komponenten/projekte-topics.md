@@ -196,7 +196,9 @@ Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durch
   unterscheiden). Der echte Lauf ruft danach je Eintrag den Einzel-Dienst
   (der erneut prüft; jede Verschiebung für sich atomar); ein Fehlschlag
   wird zur Ablehnung dieses Eintrags, die übrigen laufen weiter.
-- **Folgen** (Texte deutsch): Projektwechsel (wer es danach sieht), Ziel
+- **Folgen** (Texte deutsch): Projektwechsel (wer es danach sieht), Wechsel
+  im selben Projekt, wenn am alten oder neuen Topic eigene Topic-Rollen
+  gelten (`topicsHaveOwnRoles` in `lib/access`; ohne Namen und Zahl), Ziel
   ist ein privates Projekt, öffentliche Links erlöschen (Zahl), Anhänge
   wandern mit bzw. bleiben (mit Grund), Verweise einer Notiz auf Inhalte
   am alten Ort (beim Projektwechsel: altes Projekt), die nicht mitwandern

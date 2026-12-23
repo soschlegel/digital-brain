@@ -24,7 +24,7 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
-import { readableWhere, requireMoveTarget, type Actor } from "@/lib/access";
+import { readableWhere, requireMoveTarget, topicsHaveOwnRoles, type Actor } from "@/lib/access";
 import { planBookmarkMove, moveBookmark } from "@/lib/bookmarks/service";
 import { planDiagramMove, moveDiagram } from "@/lib/diagrams/service";
 import { AccessDeniedError, AppError, ArchivedProjectError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -61,6 +61,7 @@ export type MoveManyRejectCode = "NOT_FOUND" | "FORBIDDEN" | "ARCHIVED" | "CONFL
 
 export type MoveManyEffectKind =
   | "cross-project"
+  | "topic-access"
   | "private-project"
   | "public-shares-end"
   | "attachments-move"
@@ -248,6 +249,12 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
     return projectNames.get(pid)!;
   };
   const readable = planned.size > 0 ? await readableWhere(actor) : null;
+  const ownRolesCache = new Map<string, boolean>();
+  const ownRoles = async (a: string | null, b: string | null) => {
+    const k = `${a ?? ""}|${b ?? ""}`;
+    if (!ownRolesCache.has(k)) ownRolesCache.set(k, await topicsHaveOwnRoles([a, b]));
+    return ownRolesCache.get(k)!;
+  };
 
   for (const entry of entries) {
     const p = planned.get(key(entry));
@@ -263,6 +270,13 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
         text: `Wechselt von „${oldName}“ nach „${target.projectName}“: Danach sehen es die Mitglieder von „${target.projectName}“, nicht mehr die von „${oldName}“.`,
       });
       if (target.isPrivate) entry.effects.push({ kind: "private-project", text: `„${target.projectName}“ ist ein privates Projekt — dort sehen es nur Eigentümer und eingetragene Mitglieder, auch keine Administratoren.` });
+    } else if (p.from.topicId !== to.topicId && (await ownRoles(p.from.topicId, to.topicId))) {
+      // Im selben Projekt, aber an einem der beiden Orte gelten eigene Topic-Rollen:
+      // Dann lesen am Ziel womöglich andere Personen als bisher.
+      entry.effects.push({
+        kind: "topic-access",
+        text: "Am alten oder neuen Ort gelten eigene Rechte für das Topic: Danach sieht es, wer das Ziel sehen darf — das können andere sein als bisher.",
+      });
     }
 
     if (entry.type === "note" || entry.type === "link") {

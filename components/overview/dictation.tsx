@@ -264,7 +264,7 @@ export function DictationControl({ d, highlight = false }: { d: Dictation; highl
     <>
       <button
         type="button"
-        className={`${emphasize ? "btn-primary" : "btn"} inline-flex min-h-11 shrink-0 items-center justify-center gap-2 px-3 sm:min-h-0`}
+        className={`${emphasize ? "btn-primary" : "btn"} inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 px-3 sm:min-h-0`}
         // Vor dem Fokuswechsel merken, ob die Person im Feld war (dann an ihrem Cursor einfügen).
         onPointerDown={() => {
           const a = document.activeElement;
@@ -279,7 +279,9 @@ export function DictationControl({ d, highlight = false }: { d: Dictation; highl
         data-testid="dictation-start"
       >
         <MicIcon />
-        <span className="text-sm">Diktieren</span>
+        {/* Am Handy nur das Mikrofon: Mit Beschriftung blieb dem Textfeld daneben nur die halbe Breite.
+            Hervorgehoben (Verknüpfung „Diktieren“) steht die Beschriftung auch dort. */}
+        <span className={`text-sm ${emphasize ? "" : "max-sm:sr-only"}`}>Diktieren</span>
       </button>
       {emphasize && (
         <p className="basis-full text-sm text-muted" data-testid="dictation-hint">

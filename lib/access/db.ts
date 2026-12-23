@@ -1003,6 +1003,18 @@ export async function requirePublicShareCreator(actor: Actor, target: EntryTarge
   return access;
 }
 
+/**
+ * Gibt es an einem der Topics eigene Topic-Rollen (auch „kein Zugriff“)?
+ * Dann können dort andere Personen lesen als im übrigen Projekt — die
+ * Vorschau des Verschiebens weist darauf hin (lib/content/move-many.ts).
+ * Verrät keine Namen und keine Zahl.
+ */
+export async function topicsHaveOwnRoles(topicIds: ReadonlyArray<string | null>, db: Db = prisma): Promise<boolean> {
+  const ids = topicIds.filter((t): t is string => t !== null);
+  if (ids.length === 0) return false;
+  return (await db.topicMember.findFirst({ where: { topicId: { in: ids } }, select: { topicId: true } })) !== null;
+}
+
 /** Was zum Verwalten eines Links nötig ist. */
 export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
 
