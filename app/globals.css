@@ -248,4 +248,20 @@ body {
       padding-bottom: 1.5rem;
     }
   }
+  /* Aufklappende Menüs (z. B. „Mehr“ an der Notiz) schweben über dem Inhalt
+     und verlängern die Seite nur um ihre eigene Höhe. Bei kurzem Inhalt lag
+     ihr Ende deshalb unter der festen unteren Leiste und war nicht
+     erreichbar (unten „Löschen“). Der unsichtbare Fortsatz verlängert den
+     scrollbaren Bereich am Handy um die Höhe der Leiste. */
+  @media (max-width: 639.98px) {
+    .menu-panel-clear-nav::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 1px;
+      height: calc(5rem + env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+  }
 }

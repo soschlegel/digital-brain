@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickSimilar, SIMILAR_MIN, similarKey } from "@/lib/rag/similar-pick";
+import { pickSimilar, SHORT_CHARS, SIMILAR_MIN, SIMILAR_MIN_SHORT, similarKey } from "@/lib/rag/similar-pick";
 
 const self = { sourceType: "NOTE", sourceId: "self" };
 const row = (sourceId: string, similarity: number, sourceType = "NOTE") => ({ sourceType, sourceId, similarity });
@@ -35,6 +35,19 @@ describe("Ähnliches: Auswahl", () => {
   it("archivierte bzw. ausgeblendete Orte stehen hinten", () => {
     const got = pickSimilar([row("alt", 0.98), row("neu", 0.91)], { self, quiet: (c) => c.sourceId === "alt" });
     expect(got.map((g) => g.sourceId)).toEqual(["neu", "alt"]);
+  });
+
+  it("kurze Abschnitte brauchen die strengere Grenze — gemessene Einzeiler", () => {
+    const short = (id: string, similarity: number) => ({ sourceType: "NOTE", sourceId: id, similarity, minChars: 24 });
+    // „Das ist ein Test Eintrag“ ↔ „Audio von Sören“ 0,895 und fremde Einzeiler bis 0,911: nichts.
+    expect(pickSimilar([short("fremd", 0.895), short("fremd2", 0.911), short("verwandt", 0.923)], { self })).toEqual([]);
+    // Derselbe Gedanke (0,942–0,962) bleibt.
+    expect(pickSimilar([short("gleich", 0.942), short("fremd", 0.911)], { self }).map((c) => c.sourceId)).toEqual(["gleich"]);
+    // Lange Abschnitte: unverändert die normale Grenze.
+    expect(pickSimilar([{ sourceType: "NOTE", sourceId: "lang", similarity: 0.9, minChars: 900 }], { self }).map((c) => c.sourceId)).toEqual(["lang"]);
+    expect(SIMILAR_MIN_SHORT).toBeGreaterThan(0.923);
+    expect(SIMILAR_MIN_SHORT).toBeLessThan(0.942);
+    expect(SHORT_CHARS).toBeGreaterThan(24);
   });
 
   it("ungültige Werte zählen nicht", () => {

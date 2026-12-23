@@ -71,6 +71,15 @@ eher einen zufällig hohen besten Wert (deshalb höchstens 8 Abschnitte der
 Quelle); Links mit abgerufener Zielseite und lange PDFs sind nicht
 gemessen.
 
+**Kurze Abschnitte** (`SIMILAR_MIN_SHORT` = 0,935, sobald einer der beiden
+Abschnitte kürzer als `SHORT_CHARS` = 200 Zeichen ist): Bei Einzeilern prägt
+der gemeinsame Aufbau („passage:“, Titel, Inhalt) den Vektor stärker als der
+Inhalt. Gemessen an 14 Einzeilern mit Titel = Inhalt (91 Paare): derselbe
+Gedanke 0,942–0,962, verwandt 0,923, fremd bis 0,911 — 21 fremde Paare lagen
+über 0,895, darunter der in der Produktion gesehene Fall „Das ist ein Test
+Eintrag“ ↔ „Audio von Sören“ (0,895). Die Abfrage liefert dafür die Länge des
+kürzeren Abschnitts mit (`minChars`).
+
 ## Ausschlüsse und Reihenfolge
 
 - Die Quelle selbst.

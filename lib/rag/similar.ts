@@ -182,17 +182,17 @@ async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): 
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
     await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
-    const rows = await tx.$queryRaw<Array<{ sourceType: string; sourceId: string; projectId: string; topicId: string | null; distance: number }>>`
-      SELECT n."sourceType"::text AS "sourceType", n."sourceId", n."projectId", n."topicId", n."distance"
+    const rows = await tx.$queryRaw<Array<{ sourceType: string; sourceId: string; projectId: string; topicId: string | null; distance: number; minChars: number }>>`
+      SELECT n."sourceType"::text AS "sourceType", n."sourceId", n."projectId", n."topicId", n."distance", LEAST(src."chars", n."chars")::int AS "minChars"
       FROM (
-        SELECT s."embedding" FROM "Chunk" s
+        SELECT s."embedding", char_length(s."content") AS "chars" FROM "Chunk" s
         WHERE s."sourceType" = CAST(${type} AS "ChunkSourceType") AND s."sourceId" = ${id} AND s."embedding" IS NOT NULL
           AND COALESCE(s."metadata"->'heading'->>0, '') <> ${SUMMARY_HEADING}
         ORDER BY s."position"
         LIMIT ${SOURCE_CHUNKS}
       ) src
       CROSS JOIN LATERAL (
-        SELECT c."sourceType", c."sourceId", c."projectId", c."topicId", (c."embedding" <=> src."embedding") AS "distance"
+        SELECT c."sourceType", c."sourceId", c."projectId", c."topicId", (c."embedding" <=> src."embedding") AS "distance", char_length(c."content") AS "chars"
         FROM "Chunk" c
         WHERE c."embedding" IS NOT NULL
           AND ${readable}
@@ -202,6 +202,6 @@ async function neighborRows(type: SimilarSourceType, id: string, scope: Scope): 
         ORDER BY c."embedding" <=> src."embedding"
         LIMIT ${NEIGHBORS_PER_CHUNK}
       ) n`;
-    return rows.map((r) => ({ sourceType: r.sourceType, sourceId: r.sourceId, projectId: r.projectId, topicId: r.topicId, similarity: 1 - Number(r.distance) }));
+    return rows.map((r) => ({ sourceType: r.sourceType, sourceId: r.sourceId, projectId: r.projectId, topicId: r.topicId, similarity: 1 - Number(r.distance), minChars: Number(r.minChars) }));
   });
 }

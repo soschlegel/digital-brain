@@ -25,11 +25,31 @@
  */
 export const SIMILAR_MIN = 0.895;
 
+/**
+ * Kurze Abschnitte brauchen eine strengere Grenze: Einzeiler wie „Das ist
+ * ein Test Eintrag“ und „Audio von Sören“ kamen im Index (Titel + Inhalt als
+ * „passage:“-Text) auf 0,895, obwohl sie nichts verbindet — bei wenigen
+ * Wörtern prägt der gemeinsame Aufbau den Vektor stärker als der Inhalt.
+ * Gemessen an 14 Einzeilern (91 Paare, Titel = Inhalt wie bei Schnellnotizen):
+ *
+ * - derselbe Gedanke („Kürbissuppe ausprobieren“ ↔ „Kürbissuppe kochen“
+ *   0,962, „Zahnarzt anrufen“ ↔ „Zahnarzt Termin machen“ 0,949, „Test
+ *   Eintrag“ ↔ „Testeintrag“ 0,942)
+ * - verwandt („Reifen wechseln“ ↔ „Winterreifen aufziehen lassen“ 0,923)
+ * - fremd: bis 0,911 (21 von 91 Paaren lagen über 0,895)
+ *
+ * Deshalb gilt, sobald einer der beiden Abschnitte kürzer als
+ * `SHORT_CHARS` ist, `SIMILAR_MIN_SHORT` (zwischen 0,923 und 0,942).
+ */
+export const SIMILAR_MIN_SHORT = 0.935;
+export const SHORT_CHARS = 200;
+
 /** Standard und Obergrenze der Anzahl. */
 export const SIMILAR_DEFAULT_LIMIT = 3;
 export const SIMILAR_MAX_LIMIT = 10;
 
-export type NeighborRow = { sourceType: string; sourceId: string; similarity: number };
+/** `minChars`: Länge des kürzeren der beiden verglichenen Abschnitte (fehlt sie, gilt die normale Grenze). */
+export type NeighborRow = { sourceType: string; sourceId: string; similarity: number; minChars?: number };
 
 export type SimilarCandidate = { sourceType: string; sourceId: string; similarity: number };
 
@@ -53,7 +73,8 @@ export function pickSimilar(
     const k = keyOf(r);
     if (k === selfKey || opts.exclude?.has(k)) continue;
     const sim = Number(r.similarity);
-    if (!Number.isFinite(sim) || sim < min) continue;
+    const needed = r.minChars !== undefined && r.minChars < SHORT_CHARS ? Math.max(min, SIMILAR_MIN_SHORT) : min;
+    if (!Number.isFinite(sim) || sim < needed) continue;
     const prev = best.get(k);
     if (!prev || sim > prev.similarity) best.set(k, { sourceType: r.sourceType, sourceId: r.sourceId, similarity: sim });
   }
