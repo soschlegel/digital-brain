@@ -6,10 +6,9 @@
  *  - Schnelleingabe ohne Titel mit „Wofür“, Rückgängig nur für eigenes, frisches
  *  - Teilen direkt in den Eingang: Text → Notiz, Adresse → Link mit
  *    Titelwahl, Datei → Datei; Rückfall bei Fehler (Zwischenablage bleibt)
- *  - Sprachnotiz: Upload → vorhandene Transkription (Schein-Programme) →
- *    Folge-Job wartet, wird geweckt und legt die Notiz an
+ *  - Auslauf der früheren Sprachnotiz: alte Jobs `capture.voicenote` werden
+ *    verworfen, die Aufnahme bleibt
  */
-import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -17,15 +16,11 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { captureNote, moveCaptures, undoCapture } from "@/lib/capture/service";
-import { captureVoiceAvailable, getCaptureInbox, setCaptureInbox } from "@/lib/capture/settings";
+import { getCaptureInbox, setCaptureInbox } from "@/lib/capture/settings";
 import { directShareAllowed, shareToInbox } from "@/lib/capture/share";
-import { runVoiceNoteJob, startVoiceNote, voiceTitle } from "@/lib/capture/voice";
-import { voiceNoteKey } from "@/lib/capture/voice-wake";
 import { createFile } from "@/lib/content/files";
 import { updateNote } from "@/lib/content/notes";
-import { findDates } from "@/lib/dates/parse";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
-import { JobDeferredError } from "@/lib/jobs/queue";
 import { createQuickNote, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { deleteTopic } from "@/lib/projects/service";
@@ -33,15 +28,10 @@ import { setProjectArchived } from "@/lib/projects/archive";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { shareToPlace } from "@/lib/share/service";
 import { loadShare, stageShare } from "@/lib/share/staging";
-import { downloadModel } from "@/lib/transcription/models";
-import { runTranscriptionJob } from "@/lib/transcription/run";
-import { setLocalSettings } from "@/lib/transcription/settings";
-import { resetToolAvailability } from "@/lib/transcription/tools";
+import { handlers } from "@/worker/handlers";
 
-import { FAKE_MODEL, startLlmFake } from "../../scripts/llm-fake.mjs";
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
-const FAKES = path.resolve("scripts", "media-fake");
 const B = "----eingangsgrenze";
 
 function shareBody(fields: Record<string, string>, files: Array<{ name: string; type: string; data: Buffer }> = []): ReadableStream<Uint8Array> {
@@ -59,25 +49,6 @@ function shareBody(fields: Record<string, string>, files: Array<{ name: string; 
   });
 }
 
-/** Kurze WAV-Datei (der Schein-ffprobe liest die Dauer aus dem Kopf). */
-function tone(seconds: number): Buffer {
-  const n = Math.floor(seconds * 16000);
-  const buf = Buffer.alloc(44 + n * 2);
-  buf.write("RIFF", 0, "latin1");
-  buf.writeUInt32LE(36 + n * 2, 4);
-  buf.write("WAVEfmt ", 8, "latin1");
-  buf.writeUInt32LE(16, 16);
-  buf.writeUInt16LE(1, 20);
-  buf.writeUInt16LE(1, 22);
-  buf.writeUInt32LE(16000, 24);
-  buf.writeUInt32LE(32000, 28);
-  buf.writeUInt16LE(2, 32);
-  buf.writeUInt16LE(16, 34);
-  buf.write("data", 36, "latin1");
-  buf.writeUInt32LE(n * 2, 40);
-  return buf;
-}
-
 async function setup() {
   const owner = await makeUser();
   const project = await makeProject(owner.user.id, ["braindump", "anderes"]);
@@ -86,46 +57,18 @@ async function setup() {
   return { owner, project, braindump, anderes, inboxTarget: targetValue(project.id, braindump.id) };
 }
 
-const ENV_KEYS = ["FFMPEG_BIN", "FFPROBE_BIN", "WHISPER_CPP_BIN", "TRANSCRIBE_TEST_WHISPER_DELAY_MS", "TRANSCRIBE_TEST_WHISPER_FAIL", "TRANSCRIPTION_MODEL_TEST_ORIGIN", "TRANSCRIPTION_MODEL_TEST_SHA256", "TRANSCRIPTION_MODEL_TEST_BYTES"] as const;
-
 describe.skipIf(!hasTestDb)("Schnelleingang mit Datenbank", () => {
-  const saved: Record<string, string | undefined> = {};
-  let fake: Awaited<ReturnType<typeof startLlmFake>>;
-  let admin: Awaited<ReturnType<typeof makeUser>>;
   let prevDataDir: string | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     prevDataDir = process.env.DATA_DIR;
     process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), "eingang-"));
-    fake = await startLlmFake();
-    for (const k of ENV_KEYS) saved[k] = process.env[k];
-    process.env.FFMPEG_BIN = path.join(FAKES, "ffmpeg.mjs");
-    process.env.FFPROBE_BIN = path.join(FAKES, "ffprobe.mjs");
-    process.env.WHISPER_CPP_BIN = path.join(FAKES, "whisper.mjs");
-    process.env.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "50";
-    process.env.TRANSCRIPTION_MODEL_TEST_ORIGIN = fake.url;
-    process.env.TRANSCRIPTION_MODEL_TEST_SHA256 = createHash("sha256").update(FAKE_MODEL).digest("hex");
-    process.env.TRANSCRIPTION_MODEL_TEST_BYTES = String(FAKE_MODEL.length);
-    resetToolAvailability();
-    admin = await makeUser("ADMIN");
   });
-  afterAll(async () => {
-    await fake.close();
-    for (const k of ENV_KEYS) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
-    }
+  afterAll(() => {
     process.env.DATA_DIR = prevDataDir;
-    delete process.env.TRANSCRIPTION_QUEUE_MAX;
-    await prisma.instanceSetting.deleteMany({ where: { key: { startsWith: "transcription." } } });
   });
   beforeEach(() => {
     resetRateLimits();
-    delete process.env.TRANSCRIBE_TEST_WHISPER_FAIL;
-    // Die Warteschlange zählt alle offenen Transkripte der Test-Datenbank, auch
-    // Reste anderer Testdateien und früherer Läufe. Ohne hohe Grenze scheitern
-    // die Sprachnotiz-Tests mit „Warteschlange voll“, obwohl hier nichts wartet.
-    process.env.TRANSCRIPTION_QUEUE_MAX = "100000";
   });
 
   describe("Eingang-Einstellung", () => {
@@ -269,79 +212,22 @@ describe.skipIf(!hasTestDb)("Schnelleingang mit Datenbank", () => {
     });
   });
 
-  describe("Sprachnotiz", () => {
-    async function enableLocal(on: boolean) {
-      if (on) await downloadModel("base");
-      await setLocalSettings(admin.actor, { enabled: on, model: "base", language: "de" });
-    }
-
-    it("Knopf nur mit eingerichteter Transkription am Eingang", async () => {
-      const { owner, inboxTarget } = await setup();
-      const inbox = await setCaptureInbox(owner.actor, inboxTarget);
-      await enableLocal(false);
-      expect(await captureVoiceAvailable(inbox)).toBe(false);
-      await enableLocal(true);
-      expect(await captureVoiceAvailable(inbox)).toBe(true);
-      expect(await captureVoiceAvailable({ state: "none" })).toBe(false);
-    });
-
-    it("Aufnahme → vorhandene Transkription → Folge-Job wartet, wird geweckt und legt die Notiz an", async () => {
-      await enableLocal(true);
+  describe("Auslauf der früheren Sprachnotiz", () => {
+    it("ein alter Job „capture.voicenote“ wird abgeholt und ohne Wiederholung verworfen; Aufnahme bleibt, keine Notiz", async () => {
       const { owner, project, braindump } = await setup();
-      const file = await createFile(owner.actor, { projectId: project.id, topicId: braindump.id, folder: "Sprachnotizen", name: "Sprachnotiz 2026-12-22 10-00-00.wav", content: tone(2) });
-      await startVoiceNote(owner.actor, { fileId: file.id, wofuer: "Einkauf" });
-
-      const job = await prisma.job.findFirstOrThrow({ where: { dedupeKey: voiceNoteKey(file.id, 1), status: "PENDING" } });
-      expect(job.type).toBe("capture.voicenote");
-      const payload = job.payload as { fileId: string; version: number; userId: string; wofuer: string; requestedAt: string };
-
-      // Noch nicht fertig → zurückstellen (kein Versuch verbraucht).
-      await expect(runVoiceNoteJob(payload)).rejects.toBeInstanceOf(JobDeferredError);
-      await prisma.job.update({ where: { id: job.id }, data: { runAt: new Date(Date.now() + 3600_000) } });
-
-      const t = await prisma.transcript.findFirstOrThrow({ where: { fileId: file.id } });
-      expect(await runTranscriptionJob({ transcriptId: t.id })).toBe("done");
-      // Der Lauf weckt den Folge-Job.
-      expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).runAt.getTime()).toBeLessThanOrEqual(Date.now());
-
-      expect(await runVoiceNoteJob(payload)).toBe("created");
-      const note = await prisma.note.findFirstOrThrow({ where: { projectId: project.id, topicId: braindump.id, createdById: owner.user.id }, orderBy: { createdAt: "desc" } });
-      expect(note.title).toMatch(/^Willkommen zur lokalen Testaufnahme/);
-      expect(note.content.startsWith("Wofür: Einkauf\n\n")).toBe(true);
-      expect(note.content).toContain(`[Aufnahme](/verweis/datei/${file.id})`);
-      // Der Dateiname mit Datum und Uhrzeit steht nicht im Text — sonst schlüge die Notiz einen Termin vor.
-      expect(findDates(note.content, { reference: note.createdAt })).toEqual([]);
-      // Die Aufnahme bleibt als Datei.
+      const file = await createFile(owner.actor, { projectId: project.id, topicId: braindump.id, folder: "Sprachnotizen", name: "Sprachnotiz 2026-12-22 10-00-00.weba", content: Buffer.from("audio") });
+      // Ohne Handler holte claimJobs den Typ nie ab — er bliebe für immer wartend.
+      expect(handlers["capture.voicenote"]).toBeTypeOf("function");
+      const notesBefore = await prisma.note.count({ where: { projectId: project.id } });
+      const logs: string[] = [];
+      await handlers["capture.voicenote"]!(
+        { fileId: file.id, version: 1, userId: owner.user.id, wofuer: "Einkauf", requestedAt: new Date().toISOString() },
+        {} as never,
+        { signal: new AbortController().signal, log: (m) => logs.push(m) },
+      );
+      expect(logs.join(" ")).toMatch(/Auslauf/);
+      expect(await prisma.note.count({ where: { projectId: project.id } })).toBe(notesBefore);
       expect(await prisma.fileEntry.findUnique({ where: { id: file.id } })).not.toBeNull();
-    });
-
-    it("gescheiterte Transkription → Notiz mit Hinweis; fremde Datei und keine Aufnahme abgelehnt", async () => {
-      await enableLocal(true);
-      const { owner, project, braindump } = await setup();
-      const file = await createFile(owner.actor, { projectId: project.id, topicId: braindump.id, name: "kaputt.wav", content: tone(1) });
-      await startVoiceNote(owner.actor, { fileId: file.id, wofuer: "" });
-      process.env.TRANSCRIBE_TEST_WHISPER_FAIL = "1";
-      const t = await prisma.transcript.findFirstOrThrow({ where: { fileId: file.id } });
-      expect(await runTranscriptionJob({ transcriptId: t.id })).toBe("failed");
-      const job = await prisma.job.findFirstOrThrow({ where: { dedupeKey: voiceNoteKey(file.id, 1) } });
-      expect(await runVoiceNoteJob(job.payload as never)).toBe("created");
-      const note = await prisma.note.findFirstOrThrow({ where: { projectId: project.id, topicId: braindump.id }, orderBy: { createdAt: "desc" } });
-      expect(note.title).toMatch(/^Sprachnotiz /);
-      expect(note.content).toContain("nicht in Text umwandeln");
-
-      const member = await makeUser();
-      await prisma.projectMember.create({ data: { projectId: project.id, userId: member.user.id, role: "EDITOR" } });
-      await expect(startVoiceNote(member.actor, { fileId: file.id, wofuer: "" })).rejects.toBeInstanceOf(ValidationError);
-      const text = await createFile(owner.actor, { projectId: project.id, topicId: braindump.id, name: "notiz.txt", content: Buffer.from("hallo") });
-      await expect(startVoiceNote(owner.actor, { fileId: text.id, wofuer: "" })).rejects.toBeInstanceOf(ValidationError);
-    });
-
-    it("Titel aus den ersten Worten", () => {
-      expect(voiceTitle("", "Sprachnotiz 1")).toBe("Sprachnotiz 1");
-      expect(voiceTitle("Kurz und gut.", "x")).toBe("Kurz und gut.");
-      const long = voiceTitle("Morgen früh unbedingt beim Bäcker anrufen wegen der Torte für den Geburtstag von Oma am Samstag", "x");
-      expect(long.length).toBeLessThanOrEqual(61);
-      expect(long.endsWith("…")).toBe(true);
     });
   });
 });

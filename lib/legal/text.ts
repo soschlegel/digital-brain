@@ -132,6 +132,8 @@ export function privacySections(ctx: LegalContext): LegalSection[] {
         "Spiegel von Repositories: Richtest du einen Spiegel ein, ruft der Server das angegebene fremde Repository ab.",
         // Fester Bestandteil: Jede Person kann Push selbst einschalten — kein Schalter des Betreibers.
         "Push-Dienst deines Browsers (zum Beispiel Google, Mozilla, Apple, Microsoft): Nur wenn du unter „Einstellungen → Erinnerungen“ Push auf einem Gerät einschaltest, schickt der Server Erinnerungen an Aufgaben über den Push-Dienst, den dein Browser vorgibt. Der Dienst erhält die Geräteadresse, die dein Browser dafür angelegt hat, und die Mitteilung verschlüsselt — den lesbaren Inhalt nicht. Er sieht die IP-Adresse des Servers und den Zeitpunkt. Gespeichert werden in der App die Geräteadresse samt Schlüssel, eine grobe Gerätebezeichnung (zum Beispiel „Android · Chrome“), deine Einstellungen und welche Erinnerungen schon gesendet wurden. Mit „Ausschalten“ oder „Entfernen“ wird die Geräteadresse gelöscht.",
+        // Fester Bestandteil: Diktieren braucht keinen Schalter des Betreibers, nur einen Browser mit Spracherkennung.
+        "Spracherkennung deines Browsers (bei Chrome: Google): Nur wenn du in der Schnelleingabe auf „Diktieren“ tippst, schickt dein Browser deine Sprache an seinen eigenen Erkennungsdienst und bekommt Text zurück — nicht über diesen Server. Es gelten dessen Datenschutzbestimmungen. Die App erhält nur den erkannten Text im Eingabefeld, speichert keine Aufnahme und sichert erst, wenn du auf den Knopf zum Sichern tippst.",
         ...llmRecipients(ctx.llm),
         ...transcriptionRecipients(ctx.transcription),
         ...(ctx.mailInbox

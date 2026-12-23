@@ -1,9 +1,9 @@
 /**
  * Schnelleingabe auf „/“ (volle und ruhige Startansicht): dieselbe
- * `QuickNote` mit festem Eingang, Mikrofon und Umschalter Notiz | Aufgabe;
+ * `QuickNote` mit festem Eingang, Diktieren und Umschalter Notiz | Aufgabe;
  * ohne Schreibrecht ein Hinweis. Daten aus `loadQuickNoteProps`.
  */
-import { quickNoteAction, startVoiceNoteAction, undoCaptureAction } from "@/app/(app)/overview-actions";
+import { quickNoteAction, undoCaptureAction } from "@/app/(app)/overview-actions";
 
 import { QuickNote } from "./quick-note";
 import type { QuickNoteProps } from "./quick-note-props";
@@ -15,11 +15,11 @@ export function QuickNoteBox({ q, similar }: { q: QuickNoteProps; similar: boole
   const { capture } = q;
   return (
     <QuickNote
-      key={q.recordNow ? "sprache" : q.focusQuickNote ? "fokus" : "normal"}
+      key={q.dictateNow ? "diktat" : q.focusQuickNote ? "fokus" : "normal"}
       action={quickNoteAction}
       inbox={capture.state === "ok" ? { value: capture.target, label: capture.label, projectId: capture.projectId, topicId: capture.topicId } : null}
       undo={capture.state === "ok" ? undoCaptureAction : null}
-      voice={q.voice ? { start: startVoiceNoteAction, autoStart: q.recordNow } : null}
+      highlightDictation={q.dictateNow}
       targets={q.targets.map((t) => ({ value: t.value, label: t.label }))}
       places={q.places}
       defaultTarget={q.defaultTarget}

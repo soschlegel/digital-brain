@@ -28,7 +28,6 @@ import { z } from "zod";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { VOICE_FOLDER } from "@/lib/capture/voice-limits";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -51,6 +50,13 @@ const ENTITY: Record<InboxType, string> = { note: "Note", link: "Bookmark", file
 
 /** Ordner, deren Dateien nur Beiwerk einer Notiz sind (samt Unterordnern). */
 const ATTACHMENT_FOLDERS = [NOTE_ATTACHMENT_FOLDER, MAIL_ATTACHMENT_FOLDER] as const;
+
+/**
+ * Ordner der früheren Sprachnotizen (Aufnahme → Transkription → Notiz, bis
+ * zum Live-Diktat im Dezember 2026). Neue Aufnahmen entstehen dort nicht
+ * mehr; für den Bestand bleibt die Regel: Aufnahme mit Notiz = Hilfsdatei.
+ */
+const VOICE_FOLDER = "Sprachnotizen";
 
 function inFolder(folder: string, base: string): boolean {
   return folder === base || folder.startsWith(`${base}/`);

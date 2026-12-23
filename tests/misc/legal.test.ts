@@ -91,6 +91,11 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
       expect(text).toContain("Geräteadresse");
     }
   });
+  it("Diktieren: Erkennungsdienst des Browsers als Empfänger immer genannt, keine Aufnahme in der App", () => {
+    const text = flat([privacySections(base).find((s) => s.title === "Empfänger")!]);
+    expect(text).toContain("Spracherkennung deines Browsers (bei Chrome: Google)");
+    expect(text).toContain("speichert keine Aufnahme");
+  });
 
   it("Posteingang: nur eingeschaltet genannt — Empfänger Mailanbieter, eigener Abschnitt zu Speicherung und Löschung", () => {
     expect(privacySections(base).some((s) => s.title === "Posteingang (E-Mail)")).toBe(false);

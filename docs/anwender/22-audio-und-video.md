@@ -26,9 +26,26 @@ Ein Klick auf eine **Zeitmarke** springt im Player an die Stelle und spielt ab. 
 
 Steht dort „Transkribieren ist hier nicht eingerichtet“, fehlt für diesen Ort noch ein Weg. Entweder hat ein Admin die Transkription auf dem Server nicht eingeschaltet, oder dem Projekt bzw. Topic ist kein KI-Endpunkt mit Transkription zugewiesen. Die Meldung sagt, was fehlt. Bei „wartet auf den KI-Endpunkt“ ist der Rechner mit dem Modell gerade aus; die Transkription läuft nach, sobald er wieder erreichbar ist.
 
-## Sprachnotizen
+## Diktieren
 
-Mit einem [Schnelleingang](11-am-handy.md#schnelleingang-ohne-rueckfrage) steht neben dem Textfeld der Schnellnotiz ein Mikrofon, wenn am Eingang eine Transkription eingerichtet ist. Du sprichst, tippst auf **Stopp**, und die Aufnahme landet als Audiodatei im Ordner „Sprachnotizen“ deines Eingangs. Die App transkribiert sie gleich. Danach entsteht von selbst eine Notiz mit dem Text; ihr Titel sind die ersten Worte, unten steht ein Verweis auf die Aufnahme. Klappt die Umwandlung nicht, entsteht trotzdem eine Notiz mit einem Hinweis, und die Aufnahme bleibt erhalten.
+Statt zu tippen, kannst du einen Gedanken einsprechen. Neben dem Textfeld der Schnelleingabe auf der Übersicht steht dann **Diktieren**, bei Notizen und bei Aufgaben, mit und ohne Schnelleingang.
+
+1. Tippe auf **Diktieren**. Beim ersten Mal fragt der Browser, ob Digital Brain das Mikrofon nutzen darf. Die Bildschirmtastatur bleibt zu.
+2. Sprich. Der Text erscheint gleich im Feld. Solange dort **erkennt …** steht, ist das letzte Stück noch vorläufig und kann sich noch ändern. Vorhandener Text bleibt stehen. Warst du gerade im Feld, kommt das Gesagte an die Stelle des Cursors, sonst ans Ende.
+3. Tippe auf **Stopp**. Der Text bleibt im Feld. Korrigiere ihn, wenn nötig, und tippe auf **Sichern** bzw. **Notiz anlegen**. Vorher wird nichts gespeichert.
+
+Kurze Sprechpausen beenden das Diktat nicht. Sagst du eine Weile gar nichts, endet es von selbst mit „Nichts verstanden“. Am Handy piept es nach jeder Pause kurz, wenn die Erkennung weiterhört. Du kannst das Feld auch während des Diktats von Hand ändern; was danach gesagt wird, kommt an die Stelle, an der du zuletzt getippt hast.
+
+> **Gut zu wissen:** Beim Diktieren verarbeitet der Erkennungsdienst deines Browsers die Sprache, bei Chrome ist das Google. Die Sprache geht dabei nicht an diesen Server, und die App speichert keine Aufnahme, nur den Text, den du sicherst.
+
+### Wenn „Diktieren“ fehlt oder nicht geht
+
+- **Kein Knopf:** Dein Browser bietet keine Spracherkennung an, zum Beispiel Firefox. Nimm das Mikrofon der Bildschirmtastatur deines Handys, das schreibt ebenfalls ins Feld.
+- **„Kein Zugriff aufs Mikrofon“:** Erlaube das Mikrofon für Digital Brain in den Einstellungen des Browsers bzw. der App und tipp noch einmal auf **Diktieren**.
+- **„Die Spracherkennung ist gerade nicht erreichbar“:** Die Erkennung braucht eine Internetverbindung. Der Text bis dahin bleibt im Feld.
+- **Wiederholte Wörter:** Sagst du dasselbe Wort zweimal direkt hintereinander, steht es manchmal nur einmal da. Ergänze es vor dem Sichern.
+
+Früher gab es an dieser Stelle **Sprachnotizen**, die als Audiodatei im Ordner „Sprachnotizen“ deines Eingangs landeten. Diese Aufnahmen und die Notizen daraus bleiben erhalten. Neue Aufnahmen entstehen dort nicht mehr. Eine Audiodatei verwandelst du weiter mit **Transkribieren** und **Als Notiz übernehmen** in Text.
 
 ## Als Notiz übernehmen
 

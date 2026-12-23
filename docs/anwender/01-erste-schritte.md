@@ -62,13 +62,15 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 > **Tipp:** Die Schnellnotiz merkt sich, wo du zuletzt abgelegt hast und ob zuletzt **Notiz** oder **Aufgabe** gewählt war. Für ein Sammel-Topic wie „Eingang“ musst du das Ziel also nur einmal wählen.
 
-Noch schneller geht es mit einem festen **Schnelleingang**: Du legst unter **Einstellungen → Schnelleingang** einen Ort fest, zum Beispiel ein Topic „Braindump“. Dann fragt die Schnellnotiz weder nach Titel noch nach Ort. Du schreibst und drückst **Sichern**, fertig. Darunter steht **Landet in: …** mit **ändern**, falls du ausnahmsweise woandershin willst. Ins Feld **Wofür?** kannst du ein Stichwort schreiben, es darf auch leer bleiben. Unten erscheint kurz **Gesichert in …** mit **Öffnen** und **Rückgängig**. Wie das am Handy aussieht, auch mit Teilen und Sprachnotizen, steht unter [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage).
+Noch schneller geht es mit einem festen **Schnelleingang**: Du legst unter **Einstellungen → Schnelleingang** einen Ort fest, zum Beispiel ein Topic „Braindump“. Dann fragt die Schnellnotiz weder nach Titel noch nach Ort. Du schreibst und drückst **Sichern**, fertig. Darunter steht **Landet in: …** mit **ändern**, falls du ausnahmsweise woandershin willst. Ins Feld **Wofür?** kannst du ein Stichwort schreiben, es darf auch leer bleiben. Unten erscheint kurz **Gesichert in …** mit **Öffnen** und **Rückgängig**. Wie das am Handy aussieht, auch mit Teilen, steht unter [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage).
+
+Statt zu tippen kannst du auch sprechen: Neben dem Feld steht **Diktieren**, wenn dein Browser Spracherkennung anbietet (zum Beispiel Chrome). Der Text erscheint beim Sprechen im Feld, gesichert wird erst mit dem Knopf. Mehr unter [Diktieren](22-audio-und-video.md#diktieren).
 
 ## Ruhige Startansicht
 
 Dir ist die Übersicht zu voll? Unter **Einstellungen → Darstellung** stellst du bei **Startansicht** von **Übersicht (alles)** auf **Ruhig** um. Das gilt nur für dich, auf allen deinen Geräten. Deine Startseite heißt dann **Heute** und zeigt nur drei Dinge:
 
-- **Das Eingabefeld**, genau wie sonst: mit Notiz oder Aufgabe, deinem Schnelleingang und, falls eingerichtet, dem Mikrofon.
+- **Das Eingabefeld**, genau wie sonst: mit Notiz oder Aufgabe, deinem Schnelleingang und **Diktieren**, wo der Browser es anbietet.
 - **Heute:** höchstens drei Dinge, die heute anstehen. Zuerst deine Aufgaben, die heute fällig sind oder schon warten, dann Aufgaben ohne Zuständige aus Orten, an denen du mitarbeitest, danach Notizen und Links, die heute [wieder da](25-spaeter-wieder-zeigen.md#wieder-da-auf-der-uebersicht) sind. Aufgaben hakst du direkt ab (mit **Rückgängig**), bei „Wieder da“ gibt es **Gesehen** und **Später**. Statt „überfällig“ in Rot steht ruhig „seit gestern“ oder „seit 12.12.“. Gibt es mehr, führt **Mehr ansehen** zur ganzen Übersicht. Steht nichts an, liest du einfach: „Heute steht nichts an.“
 - **Fundstück:** eine ältere Notiz oder ein Link von dir, mit Ort und dem Anfang des Textes. Am selben Tag ist es immer dasselbe. **Anderes zeigen** holt ein anderes. Ganz Neues der letzten zwei Wochen, Checklisten und Einträge aus archivierten oder ausgeblendeten Projekten kommen nicht vor.
 

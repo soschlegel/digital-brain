@@ -78,8 +78,8 @@ Notizen ist nicht eigens begrenzt.
   Textfeld.
 - **Transfer:** schmal „Foto aufnehmen“ (`<input capture>` — öffnet die
   Kamera-App, die Seite selbst bekommt keinen Kamerazugriff; die
-  Permissions-Policy `camera=()` bleibt; das Mikrofon ist seit dem
-  Schnelleingang für die eigene Herkunft frei, `microphone=(self)`) und „Einfügen“ (Zwischenablage per
+  Permissions-Policy `camera=()` bleibt; das Mikrofon ist für die eigene
+  Herkunft frei, `microphone=(self)`, fürs Diktieren in der Schnelleingabe) und „Einfügen“ (Zwischenablage per
   Knopf, Bilder werden hochgeladen); Knöpfe zweispaltig.
 
 ## Installierbar
@@ -88,8 +88,11 @@ Notizen ist nicht eigens begrenzt.
   (`theme_color` = Leistenfarbe des hellen Designs `#eeeff3`,
   `background_color` = Seitenhintergrund `#f6f6f8`), Icons
   192/512 (`any` und `maskable`) und SVG, Verknüpfungen Suche, Transfer,
-  Neu (`/?schnellnotiz=1`), Sprachnotiz (`/?schnellnotiz=1&sprache=1`,
-  [schnelleingang.md](schnelleingang.md)), Teilen-Ziel (unten), `id` `/`.
+  Neu (`/?schnellnotiz=1`), Diktieren (früher „Sprachnotiz“, Adresse
+  unverändert `/?schnellnotiz=1&sprache=1`: Knopf „Diktieren“ hervorgehoben,
+  kein automatischer Start, weil das Öffnen keine Nutzergeste ist —
+  [schnelleingang.md](schnelleingang.md#installierte-app)), Teilen-Ziel
+  (unten), `id` `/`.
 - **`launch_handler: { client_mode: ["navigate-existing", "auto"] }`:**
   Chromium öffnet bei einem Link in den Scope der installierten App (aus
   Mail, Chat, Mitteilung; Desktop ab Chrome 139 „navigation capturing“)

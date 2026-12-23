@@ -21,9 +21,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   scheitert, `cameraFileName`); mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
-- Sprachnotizen der Schnelleingabe landen als Audiodatei im Ordner
-  „Sprachnotizen“ des Eingangs ([schnelleingang.md](schnelleingang.md#sprachnotiz),
-  über `PUT /api/files`).
+- Im Ordner „Sprachnotizen“ eines Eingangs liegen Aufnahmen der früheren
+  Sprachnotiz (bis Dezember 2026); neue entstehen dort nicht mehr — die
+  Schnelleingabe diktiert jetzt direkt als Text
+  ([schnelleingang.md](schnelleingang.md#diktieren)).
 - `…/dateien/<id>[?version=N]` — aufgebaut wie Notiz und Link: oben
   Ordnerpfad und Knöpfe, darunter Name und Stand, dann gleich die
   Vorschau. Knöpfe: „Herunterladen“, „Neue Version“ (aufklappbares Feld,

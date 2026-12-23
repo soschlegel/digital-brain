@@ -8,8 +8,7 @@ import { requireActor } from "@/lib/auth/session";
 import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 import { captureNote, decodeCaptureRef, encodeCaptureRef, undoCapture, wofuerField } from "@/lib/capture/service";
-import { startVoiceNote } from "@/lib/capture/voice";
-import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
+import { bookmarkHref, noteHref } from "@/lib/content/links";
 import { ValidationError } from "@/lib/errors";
 import {
   createQuickBookmark,
@@ -124,26 +123,4 @@ export async function undoCaptureAction(encoded: string): Promise<ActionState> {
     revalidatePath("/projekte", "layout");
   }
   return res;
-}
-
-export type VoiceNoteState = ActionState & { href?: string; placeLabel?: string };
-
-/**
- * Sprachnotiz: Die Aufnahme ist schon über den Datei-Upload am Ort; hier
- * wird die vorhandene Transkription angestoßen und die Notiz vorgemerkt
- * (lib/capture/voice.ts). Scheitert das, bleibt die Datei — die Meldung sagt es.
- */
-export async function startVoiceNoteAction(input: { fileId: string; wofuer: string }): Promise<VoiceNoteState> {
-  let href: string | undefined;
-  let placeLabel: string | undefined;
-  const res = await runAction(async () => {
-    const actor = await requireActor();
-    await startVoiceNote(actor, input);
-    const f = await prisma.fileEntry.findUnique({ where: { id: input.fileId }, select: { id: true, projectId: true, topicId: true } });
-    const place = f ? await placeOf(f) : null;
-    if (f && place) href = fileHref(place, f.id);
-    placeLabel = place?.label;
-  });
-  if (res.ok) revalidatePath("/");
-  return { ...res, href, placeLabel };
 }

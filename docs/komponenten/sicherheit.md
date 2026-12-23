@@ -50,10 +50,14 @@ laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
   http-Installation im LAN aus), ohne `includeSubDomains`.
 - `Permissions-Policy`: Kamera, Ort, Zahlung, USB, Seriell,
   Bluetooth, HID, MIDI, Bewegungssensoren aus (Zwischenablage bleibt).
-  Mikrofon nur für die eigene Herkunft (`microphone=(self)`): Sprachnotizen
-  der Schnelleingabe ([schnelleingang.md](schnelleingang.md#sprachnotiz));
-  eingebettete fremde Seiten bekommen es nie, und der Browser fragt
-  trotzdem erst nach der Erlaubnis.
+  Mikrofon nur für die eigene Herkunft (`microphone=(self)`): Diktieren in
+  der Schnelleingabe ([schnelleingang.md](schnelleingang.md#diktieren), Web
+  Speech API); eingebettete fremde Seiten bekommen es nie, und der Browser
+  fragt trotzdem erst nach der Erlaubnis. **Beim Diktieren verarbeitet der
+  Erkennungsdienst des Browsers (bei Chrome: Google) die Sprache; die App
+  selbst speichert keine Aufnahme** und bekommt nur den erkannten Text ins
+  Feld. Die CSP braucht dafür keine Freigabe (kein `connect-src`): Mit dem
+  Dienst spricht der Browser selbst, nicht die Seite.
 - `Cross-Origin-Opener-Policy: same-origin` (Anmeldung über
   Weiterleitungen, keine Popups).
 - Weiterhin global (`next.config.mjs`): `X-Frame-Options: DENY`,

@@ -64,10 +64,14 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   „Vorhandenen öffnen“.
   **Mit festem Eingang** ([schnelleingang.md](schnelleingang.md)): kein
   Titel, keine Ortswahl, sondern „Landet in: … · ändern“, dazu „Wofür?“
-  (optional), Knopf „Sichern“ und — mit eingerichteter Transkription am
-  Eingang — ein Mikrofonknopf neben dem Textfeld; die Rückmeldung kommt als
+  (optional) und Knopf „Sichern“; die Rückmeldung kommt als
   Meldung unten („Gesichert in … · Öffnen · Rückgängig“). Überschrift dann
-  „Schnelleingang“. `/?schnellnotiz=1&sprache=1` nimmt gleich auf.
+  „Schnelleingang“.
+  **Diktieren** (mit und ohne Eingang, Notiz und Aufgabe, nur wo der
+  Browser Spracherkennung anbietet): Knopf neben dem Textfeld, Text läuft
+  live ins Feld, gesichert wird erst mit dem Knopf
+  ([schnelleingang.md](schnelleingang.md#diktieren)).
+  `/?schnellnotiz=1&sprache=1` hebt „Diktieren“ hervor (kein Autostart).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
@@ -179,7 +183,7 @@ Zahlen und ohne Gesamtzähler.
   gelten für beide Ansichten.
 - **Aufbau:** Kopf „Heute“ mit Datum und Kontexthilfe
   (`ruhigeStartansicht`); das **Eingabefeld** ist dieselbe `QuickNote`
-  (fester Eingang, Mikrofon, Notiz | Aufgabe — Daten aus
+  (fester Eingang, Diktieren, Notiz | Aufgabe — Daten aus
   `loadQuickNoteProps`, gemeinsam mit der vollen Ansicht, Darstellung
   `QuickNoteBox`); **Heute** (Anker `#heute`, `calm-today`); **Fundstück**
   (Anker `#fundstueck`, `calm-find`); **Ganze Übersicht**
