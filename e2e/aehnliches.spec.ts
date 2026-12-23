@@ -36,15 +36,18 @@ test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach
 
   // Nach der Indexierung (die Seite lädt sich selbst neu) erscheint der Abschnitt.
   await page.goto(first);
-  await expect(page.getByTestId("similar")).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByTestId("similar-link")).toHaveText(["Heizkörper entlüften – so geht's"]);
-  await page.getByTestId("similar-link").first().click();
+  // Nur Sichtbares: Während der Abschnitt nachgeladen wird, steht er kurz zweimal im
+  // Dokument (versteckt eingestreamt, dann an seinem Platz).
+  const similar = page.locator('[data-testid="similar"]:visible');
+  await expect(similar).toBeVisible({ timeout: 90_000 });
+  await expect(similar.getByTestId("similar-link")).toHaveText(["Heizkörper entlüften – so geht's"]);
+  await similar.getByTestId("similar-link").first().click();
   await expect(page.getByTestId("note-title")).toHaveText("Heizkörper entlüften – so geht's");
 
   // Fremdes Thema: kein Abschnitt.
   await page.goto(cake);
   await expect(page.getByTestId("used-in")).toBeVisible();
-  await expect(page.getByTestId("similar")).toHaveCount(0);
+  await expect(page.locator('[data-testid="similar"]:visible')).toHaveCount(0);
 
   // Schnelleingabe mit fast doppeltem Gedanken.
   await page.goto("/?schnellnotiz=1");
