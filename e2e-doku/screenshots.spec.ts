@@ -769,7 +769,7 @@ flowchart LR
   await pickPlace(page, "Ort", "Haus & Garten", "Braindump");
   await page.getByRole("button", { name: "Als Eingang speichern" }).click();
   await expect(page.getByTestId("capture-current")).toContainText("Haus & Garten › Braindump");
-  await expect(page.getByTestId("capture-voice")).toBeVisible();
+  await expect(page.getByTestId("inbox-review")).toBeVisible();
   await shot(page, "einstellungen-schnelleingang");
   {
     const ctx = await browser.newContext(phoneOptions);

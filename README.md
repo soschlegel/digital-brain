@@ -85,8 +85,10 @@ nicht in der Navigation; die ganze Übersicht bleibt einen Klick entfernt.
 Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,
 „Sichern“ — ohne Titel und Ortsabfrage, mit optionalem „Wofür?“ und
 „Rückgängig“. Vom Handy Geteiltes landet ohne Zwischenseite dort (mit
-„Woanders ablegen“), und mit eingerichteter Transkription wird eine
-Sprachnotiz aus dem Browser zur Audiodatei plus Notiz mit dem Text.
+„Woanders ablegen“). **Diktieren** schreibt beim Sprechen live ins
+Textfeld (Spracherkennung des Browsers, etwa Chrome); danach korrigieren
+und sichern — auch ohne festen Eingang, eine Aufnahme speichert die App
+nicht.
 Was im Eingang liegt, ist **neu**, bis es jemand als gesichtet markiert oder
 an einen anderen Ort einsortiert: Die Listen zeigen dort ein dezentes „neu“
 und „Neu (n) | Alle“, im Auswahlmodus geht „Als gesichtet markieren“ für

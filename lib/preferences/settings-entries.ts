@@ -45,7 +45,7 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
       group: "persoenlich",
       href: "/einstellungen/eingang",
       label: "Schnelleingang",
-      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Sprachnotiz", "Mikrofon", "Aufnahme", "Inbox"],
+      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Inbox"],
     },
     { group: "persoenlich", href: "/einstellungen/erinnerungen", label: "Erinnerungen", keywords: ["Benachrichtigung", "Mitteilung", "Push", "Ruhezeit", "Zusammenfassung", "App-Symbol", "Zähler"] },
     {

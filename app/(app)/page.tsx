@@ -134,7 +134,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     mailInboxNavState(actor),
     // „Wieder da“: eigene fällige Wiedervorlagen, nur lesbare Quellen; ein Fehler blendet den Abschnitt nur aus.
     listResurfacing(actor, { due: true, now, limit: 100 }).catch(() => ({ items: [], total: 0 })),
-    // Schnelleingabe: Ziele, fester Eingang (nur mit Schreibrecht), Mikrofon, Vorauswahl, Fokus.
+    // Schnelleingabe: Ziele, fester Eingang (nur mit Schreibrecht), Vorauswahl, Fokus, „Diktieren“ hervorheben.
     loadQuickNoteProps(actor, sp),
   ]);
   const { targets, capture } = quick;

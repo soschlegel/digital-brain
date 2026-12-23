@@ -41,8 +41,8 @@ const TYPE_WORD: Record<InboxType, string> = { note: "note", link: "link", file:
 const GET_TOOL: Record<InboxType, string> = { note: "get_note", link: "get_link", file: "get_file" };
 
 const NO_INBOX =
-  "You have no inbox set. An inbox is a fixed place (project or topic, e.g. a topic \"Braindump\") where quick notes, " +
-  "shared links and voice notes land without asking. Set it in the web app under Einstellungen → Schnelleingang. [NO_INBOX]";
+  "You have no inbox set. An inbox is a fixed place (project or topic, e.g. a topic \"Braindump\") where quick notes " +
+  "(typed or dictated) and shared links land without asking. Set it in the web app under Einstellungen → Schnelleingang. [NO_INBOX]";
 const INBOX_HIDDEN =
   "Your inbox is not visible with this API key (the key's scopes do not include it, or the place no longer exists). " +
   "Use a key that covers the inbox place, or check Einstellungen → Schnelleingang in the web app. [NOT_FOUND]";
@@ -58,8 +58,8 @@ export const inboxTools: ToolGroup = {
           "List the items (notes, links, files) in YOUR inbox — the place you set as quick-capture inbox (Einstellungen → " +
           "Schnelleingang). `status` new (default) lists only items nobody has reviewed yet, so you don't have to read " +
           "everything each time; reviewed or all on request. Oldest first. Returns per item type, id, title, place, " +
-          "createdAt, tags and a short excerpt (stored data). Attachments of notes and voice recordings that already have " +
-          "their note are left out. Load full items with get_note/get_link/get_file.",
+          "createdAt, tags and a short excerpt (stored data). Attachments of notes and older voice recordings (folder " +
+          "Sprachnotizen) that already have their note are left out. Load full items with get_note/get_link/get_file.",
         inputSchema: {
           status: z.enum(["new", "reviewed", "all"]).optional().describe("new (default): not reviewed yet; reviewed; all."),
           types: z.array(z.enum(["note", "link", "file"])).min(1).max(3).optional().describe("Only these kinds. Default: all three."),

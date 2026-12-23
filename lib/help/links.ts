@@ -43,6 +43,7 @@ export const HELP_LINKS = {
   transkriptOrt: "/hilfe/audio-und-video#automatisch-transkribieren",
   linkTranskript: "/hilfe/audio-und-video#untertitel-von-youtube",
   transkriptAdmin: "/hilfe/fuer-admins#transkription-auf-diesem-server",
+  diktieren: "/hilfe/audio-und-video#diktieren",
   suche: "/hilfe/suchen#filter",
   grafiken: "/hilfe/grafiken",
   repos: "/hilfe/repos-und-git",

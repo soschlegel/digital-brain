@@ -167,9 +167,11 @@ export function hstsHeader(https: boolean): string | null {
  * Feste Kopfzeilen für Seiten (proxy.ts). Permissions-Policy
  * sperrt Geräte-APIs, die die App nie braucht; Zwischenablage und Vollbild
  * bleiben erlaubt (Transfer kopiert Texte). Das Mikrofon nur für die eigene
- * Herkunft (`self`, keine eingebetteten Fremdseiten): Sprachnotizen der
- * Schnelleingabe (docs/komponenten/schnelleingang.md); der Browser fragt
- * trotzdem erst nach der Erlaubnis. COOP trennt das Fenster von
+ * Herkunft (`self`, keine eingebetteten Fremdseiten): Diktieren in der
+ * Schnelleingabe (Web Speech API, docs/komponenten/schnelleingang.md); der
+ * Browser fragt trotzdem erst nach der Erlaubnis. Eine connect-src-Freigabe
+ * braucht das nicht — mit seinem Erkennungsdienst spricht der Browser
+ * selbst, nicht die Seite. COOP trennt das Fenster von
  * fremden Öffnern; die Anmeldung läuft über Weiterleitungen, nicht Popups.
  */
 export const PERMISSIONS_POLICY =

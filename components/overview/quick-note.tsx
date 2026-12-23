@@ -6,13 +6,13 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom";
 
 import type { ActionState } from "@/lib/action";
-import type { QuickNoteState, VoiceNoteState } from "@/app/(app)/overview-actions";
+import type { QuickNoteState } from "@/app/(app)/overview-actions";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 
+import { DictationControl, useDictation } from "./dictation";
 import { SimilarHint } from "./similar-hint";
-import { VoiceRecorder } from "./voice-recorder";
 
 type Kind = "notiz" | "aufgabe";
 
@@ -79,7 +79,7 @@ export function QuickNote({
   collapsible = false,
   inbox = null,
   undo = null,
-  voice = null,
+  highlightDictation = false,
   similar = true,
 }: {
   action: (state: QuickNoteState, form: FormData) => Promise<QuickNoteState>;
@@ -100,12 +100,11 @@ export function QuickNote({
   inbox?: { value: string; label: string; projectId: string; topicId: string | null } | null;
   /** „Rückgängig“ in der Meldung nach dem Sichern (nur mit Eingang). */
   undo?: ((encoded: string) => Promise<ActionState>) | null;
-  /** Mikrofonknopf (nur mit Eingang und eingerichteter Transkription dort). */
-  voice?: {
-    start: (input: { fileId: string; wofuer: string }) => Promise<VoiceNoteState>;
-    /** Verknüpfung „Sprachnotiz“: gleich aufnehmen. */
-    autoStart?: boolean;
-  } | null;
+  /**
+   * Verknüpfung „Diktieren“ der App: Knopf „Diktieren“ hervorheben (der
+   * Browser startet die Erkennung erst nach einem Tipp, nicht beim Öffnen).
+   */
+  highlightDictation?: boolean;
   /** Hinweis „Ähnlich: …“ nach dem Sichern (Standard an; persönlich abschaltbar). */
   similar?: boolean;
 }) {
@@ -120,17 +119,16 @@ export function QuickNote({
   const [content, setContent] = useState("");
   const [wofuer, setWofuer] = useState("");
   const [kind, setKind] = useState<Kind>(defaultKind);
-  const [expanded, setExpanded] = useState(autoFocus || Boolean(voice?.autoStart));
+  const [expanded, setExpanded] = useState(autoFocus || highlightDictation);
   // Mit Eingang: Ortswahl nur auf Wunsch („ändern“).
   const [choosing, setChoosing] = useState(false);
   const inboxMode = inbox !== null;
   const atInbox = inboxMode && target === inbox.value;
-  // Die Aufnahme liest „Wofür“ erst beim Hochladen (nach „Stopp“) — dann den aktuellen Stand.
-  const wofuerRef = useRef(wofuer);
-  useEffect(() => {
-    wofuerRef.current = wofuer;
-  }, [wofuer]);
-  const getWofuer = useCallback(() => wofuerRef.current, []);
+  // Live-Diktat (Web Speech API): Text läuft ins Feld, gesichert wird nur mit dem Knopf.
+  const getField = useCallback(() => contentRef.current, []);
+  const expand = useCallback(() => setExpanded(true), []);
+  const dictation = useDictation({ getField, value: content, setValue: setContent, maxLength: kind === "aufgabe" ? 500 : null, onStart: expand });
+  const stopDictation = dictation.stop;
   // Zugeklappt (nur schmal): Titel, Ziel und Knöpfe ausgeblendet, das Textfeld einzeilig.
   const folded = collapsible && !expanded && content === "";
   const hideWhenFolded = folded ? "max-sm:hidden" : "";
@@ -190,12 +188,20 @@ export function QuickNote({
       ref={formRef}
       action={formAction}
       className={`flex flex-col gap-3 ${collapsible ? "max-sm:rounded-xl max-sm:border max-sm:border-line max-sm:bg-surface max-sm:p-3 max-sm:dark:border-transparent" : ""} ${folded ? "max-sm:p-1" : ""}`}
+      // Sichern beendet ein laufendes Diktat; gesichert wird, was im Feld steht.
+      onSubmit={stopDictation}
       data-testid="quick-note"
       data-folded={folded ? "1" : "0"}
     >
       <div className={hideWhenFolded}>
         {/* Kein Fokus ins Textfeld beim Umschalten: am Handy spränge sonst die Tastatur auf und verdeckte Ort und Knopf. */}
-        <KindSwitch kind={kind} onChange={setKind} />
+        <KindSwitch
+          kind={kind}
+          onChange={(k) => {
+            stopDictation();
+            setKind(k);
+          }}
+        />
       </div>
       <div>
         <label htmlFor="quick-note-content" className={`label ${folded ? "max-sm:sr-only" : ""}`}>
@@ -217,12 +223,15 @@ export function QuickNote({
               maxLength={500}
               autoComplete="off"
               enterKeyHint="done"
-              autoFocus={autoFocus}
+              autoFocus={autoFocus && !highlightDictation}
               onFocus={() => setExpanded(true)}
               className={`input min-w-0 flex-1 max-sm:min-h-11 ${folded ? "max-sm:border-transparent max-sm:bg-transparent" : ""}`}
               placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen morgen"
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                setContent(e.target.value);
+                dictation.userEdited(e.target.value, e.target.selectionEnd ?? e.target.value.length);
+              }}
             />
           ) : (
             <textarea
@@ -231,12 +240,16 @@ export function QuickNote({
               name="content"
               required
               rows={inboxMode ? 3 : 4}
-              autoFocus={autoFocus && !voice?.autoStart}
+              // Verknüpfung „Diktieren“: kein Fokus, sonst spränge die Tastatur über den Knopf.
+              autoFocus={autoFocus && !highlightDictation}
               onFocus={() => setExpanded(true)}
               className={`input min-w-0 flex-1 basis-48 ${folded ? "max-sm:!h-11 max-sm:!min-h-11 max-sm:resize-none max-sm:border-transparent max-sm:bg-transparent" : ""}`}
               placeholder="Gedanke, Link, Aufgabe …"
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                setContent(e.target.value);
+                dictation.userEdited(e.target.value, e.target.selectionEnd ?? e.target.value.length);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -245,20 +258,8 @@ export function QuickNote({
               }}
             />
           )}
-          {/* Mikrofon nur am Eingang (dort ist die Transkription geprüft), auch zugeklappt erreichbar. */}
-          {voice && atInbox && kind === "notiz" && inbox && (
-            <VoiceRecorder
-              place={{ projectId: inbox.projectId, topicId: inbox.topicId }}
-              getWofuer={getWofuer}
-              start={voice.start}
-              autoStart={voice.autoStart}
-              onSaved={(res) => {
-                if (!res.ok) return;
-                setWofuer("");
-                toastSaved({ placeLabel: res.placeLabel, href: res.href, undo: `f:${res.fileId}` }, "Sprachnotiz gesichert", " — der Text folgt gleich");
-              }}
-            />
-          )}
+          {/* Diktieren: wo der Browser Spracherkennung anbietet, in beiden Arten, mit und ohne Eingang, auch zugeklappt. */}
+          <DictationControl d={dictation} highlight={highlightDictation} />
         </div>
         {kind === "aufgabe" && (
           <p className={`mt-1 text-xs text-muted ${hideWhenFolded}`}>Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>

@@ -17,6 +17,8 @@ describe("Web-App-Manifest", () => {
   });
   it("hat Verknüpfungen und ein Teilen-Ziel per POST", () => {
     expect(m.shortcuts?.map((s) => s.url)).toEqual(["/suche", "/transfer", "/?schnellnotiz=1", "/?schnellnotiz=1&sprache=1"]);
+    // Die frühere „Sprachnotiz“ heißt jetzt „Diktieren“ — Adresse unverändert, angeheftete Verknüpfungen gehen weiter.
+    expect(m.shortcuts?.map((s) => s.name)).toEqual(["Suche", "Transfer", "Neu", "Diktieren"]);
     expect(m.share_target).toMatchObject({ action: "/api/teilen", method: "POST", enctype: "multipart/form-data" });
   });
   it("verwendet ein offenes App-Fenster wieder (launch_handler)", () => {

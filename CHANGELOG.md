@@ -40,6 +40,15 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Schnelleingabe erscheint ein Hinweis, wenn es den Gedanken schon gibt. Das
   erkennt Doppeltes; lose verwandte Themen verbindet es nicht. Unter
   **Einstellungen → Darstellung** lässt es sich abschalten.
+- **Diktieren:** Neben dem Textfeld der Schnelleingabe steht **Diktieren**.
+  Was du sagst, erscheint gleich im Feld; danach korrigierst du und tippst
+  auf **Sichern**. Das geht bei Notizen und Aufgaben, auch ohne festen
+  Eingang und ohne eingerichtete Transkription, in Browsern mit
+  Spracherkennung wie Chrome. Es ersetzt die Sprachnotiz über Aufnahme:
+  Neue Audiodateien im Ordner „Sprachnotizen“ entstehen nicht mehr,
+  vorhandene und die Notizen daraus bleiben. Die Verknüpfung der App heißt
+  jetzt **Diktieren**. Die Sprache verarbeitet dabei der Erkennungsdienst
+  deines Browsers (bei Chrome: Google), nicht dieser Server.
 - **Behoben:** In den Projekt-Einstellungen wurde am Handy die Meldung neben
   **Wiederherstellen** abgeschnitten.
 - **Sicherheit:** Archivieren ist im Protokoll vermerkt. Ein archiviertes
@@ -47,7 +56,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   wiederhergestellt ist.
 - Für den Betrieb: Vier ergänzende Migrationen (neue Tabelle für die
   Wiedervorlage, neue Spalten für Eingang, Darstellung und Archiv), sie
-  laufen beim Start von selbst. Keine neuen Variablen. Für KI-Assistenten:
+  laufen beim Start von selbst. Keine neuen Variablen. Noch wartende
+  Aufträge der früheren Sprachnotiz verwirft der Worker einmal, ohne
+  Wiederholung; die Aufnahmen bleiben als Dateien. Für KI-Assistenten:
   neue Werkzeuge `set_resurface`, `list_resurfacing`, `move_items` (liefert
   ohne `preview: false` nur die Vorschau), `list_inbox`,
   `mark_inbox_reviewed`, `similar_items` und `set_archived`; `list_notes` und

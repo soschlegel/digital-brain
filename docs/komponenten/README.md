@@ -45,7 +45,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | KI-Auswertung mit eigenen LLM-Endpunkten (Antworten, Kurzfassungen) | [llm.md](llm.md) | Stufe 1 fertig (nur gegen Schein-Server geprüft) |
 | Erstauswertung ohne KI (Kurzauszug, Eckdaten, Termine, Beträge) und Texterkennung; Rechen-Threads im Worker | [erstauswertung.md](erstauswertung.md) | fertig (Tesseract/pdftoppm nur mit Schein-Programmen geprüft) |
 | Mobil und installierbare App (PWA, Teilen-Ziel) | [mobil-pwa.md](mobil-pwa.md) | fertig |
-| Schnelleingang (fester Eingang, Teilen ohne Rückfrage, Sprachnotiz) | [schnelleingang.md](schnelleingang.md) | fertig (Teilen-Kopfzeile und Mikrofon nur auf echtem Gerät prüfbar) |
+| Schnelleingang (fester Eingang, Teilen ohne Rückfrage, Diktieren) | [schnelleingang.md](schnelleingang.md) | fertig (Teilen-Kopfzeile und Diktieren auf Android nur auf echtem Gerät prüfbar) |
 | Anwender-Hilfe, Kontextlinks und „Was ist neu?“, Screenshots | [hilfe.md](hilfe.md) | fertig |
 | Einstieg für Entwickler (neue Inhaltsart, MCP-Werkzeug, Quellart) | [entwickeln.md](entwickeln.md) | Anleitung |
 | Skills für den Paket-Ablauf der KI-Agenten (einrichten, prüfen, ansehen, abschließen) | [agenten-skills.md](agenten-skills.md) | fertig |

@@ -27,7 +27,6 @@ import path from "node:path";
 
 import { Prisma, type Transcript } from "@/lib/generated/prisma/client";
 
-import { wakeVoiceNote } from "@/lib/capture/voice-wake";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { JobDeferredError } from "@/lib/jobs/queue";
@@ -97,8 +96,6 @@ export async function runTranscriptionJob(payload: { transcriptId: string }, opt
   const place = { projectId: file.projectId, topicId: file.topicId };
   const notify = async (state: string) => {
     await publish("transcript.updated", { fileId: file.id, ...place, state }).catch(() => undefined);
-    // Wartet eine Sprachnotiz der Schnelleingabe auf dieses Transkript, gleich weitermachen (lib/capture/voice.ts).
-    if (state === "DONE" || state === "FAILED") await wakeVoiceNote(file.id, t.version).catch(() => undefined);
   };
 
   // Archiviertes Projekt oder Topic (Regel 7/7a): Hintergrundarbeit ruht.

@@ -873,18 +873,6 @@ export async function githubBackupRunActor(configuredById: string | null, target
   return actor;
 }
 
-/**
- * Akteur für Hintergrundarbeit im Auftrag einer Person (z. B. Notiz aus
- * einer Sprachnotiz, lib/capture/voice.ts): handelt mit genau ihren
- * Rechten wie eine Web-Sitzung. Gesperrt oder gelöscht → null, dann
- * geschieht nichts. Die Rechte am Ort prüft danach der jeweilige Dienst.
- */
-export async function backgroundActorOf(userId: string): Promise<Actor | null> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, status: true } });
-  if (!user || user.status === "BLOCKED") return null;
-  return { kind: "session", userId: user.id, userRole: user.role };
-}
-
 // ---------------------------------------------------------------------------
 // Push-Ziel eigener Repos (lib/git/push-mirror)
 // ---------------------------------------------------------------------------

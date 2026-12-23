@@ -22,11 +22,9 @@ Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, gibt es **
 
 ## Schnelleingang
 
-Unter **Einstellungen → Schnelleingang** legst du einen festen Ort für schnelle Gedanken fest, zum Beispiel ein Topic „Braindump“. Wähl bei **Ort** das Projekt oder Topic und drück **Als Eingang speichern**. Zur Wahl stehen nur Orte, an denen du schreiben darfst. Ab dann landen **Neu**, Geteiltes vom Handy und Sprachnotizen direkt dort, ohne Frage nach Titel oder Ort (siehe [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage)). **Keinen festen Eingang** schaltet das wieder ab.
+Unter **Einstellungen → Schnelleingang** legst du einen festen Ort für schnelle Gedanken fest, zum Beispiel ein Topic „Braindump“. Wähl bei **Ort** das Projekt oder Topic und drück **Als Eingang speichern**. Zur Wahl stehen nur Orte, an denen du schreiben darfst. Ab dann landen **Neu** (getippt oder [diktiert](22-audio-und-video.md#diktieren)) und Geteiltes vom Handy direkt dort, ohne Frage nach Titel oder Ort (siehe [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage)). **Keinen festen Eingang** schaltet das wieder ab. Für **Diktieren** braucht es keine Einstellung: Der Knopf steht in der Schnelleingabe, wenn dein Browser Spracherkennung anbietet.
 
-![Einstellungen → Schnelleingang mit dem Topic „Braindump“ als festem Eingang und dem Abschnitt „Sprachnotizen“](../../public/hilfe-bilder/einstellungen-schnelleingang.png)
-
-Darunter steht unter **Sprachnotizen**, ob es am Eingang ein Mikrofon gibt. Sprachnotizen brauchen eine eingerichtete Transkription. Fehlt sie, bitte deinen Admin bzw. die Verwaltung des Projekts darum (siehe [Audio und Video](22-audio-und-video.md#wenn-der-knopf-fehlt)).
+![Einstellungen → Schnelleingang mit dem Topic „Braindump“ als festem Eingang](../../public/hilfe-bilder/einstellungen-schnelleingang.png)
 
 Darfst du am Eingang nicht mehr schreiben, wurde er gelöscht oder das Projekt archiviert, steht hier ein roter Hinweis. Bis du einen anderen Ort wählst, fragt die App wieder wie früher nach dem Ort.
 

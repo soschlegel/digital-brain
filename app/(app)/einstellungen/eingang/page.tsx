@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { PlacePicker } from "@/components/places/place-picker";
 import { requirePageActor } from "@/lib/auth/session";
-import { captureVoiceAvailable, getCaptureInbox } from "@/lib/capture/settings";
+import { getCaptureInbox } from "@/lib/capture/settings";
 import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
 import { inboxSummaryAt } from "@/lib/inbox/service";
 import { loadWritableChoices } from "@/lib/places/choices";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Schnelleingang" };
 
 /**
  * Einstellungen → Schnelleingang (docs/komponenten/schnelleingang.md): ein
- * fester Ort, in den „Neu“, Teilen und Sprachnotizen ohne Rückfrage
+ * fester Ort, in den „Neu“ (auch Diktiertes) und Teilen ohne Rückfrage
  * schreiben. Wählbar sind nur Orte mit Schreibrecht (lib/access); gilt der
  * gespeicherte Ort nicht mehr, steht hier warum — die App fragt dann wie
  * bisher nach dem Ort.
@@ -25,7 +25,6 @@ export const metadata: Metadata = { title: "Schnelleingang" };
 export default async function CaptureSettingsPage() {
   const actor = await requirePageActor();
   const [inbox, places] = await Promise.all([getCaptureInbox(actor), loadWritableChoices(actor, "colon")]);
-  const voice = await captureVoiceAvailable(inbox);
   const review = inbox.state === "ok" ? await inboxSummaryAt(actor, { projectId: inbox.projectId, topicId: inbox.topicId }) : null;
   const place = inbox.state === "ok" ? { projectSlug: inbox.projectSlug, topicSlug: inbox.topicSlug } : null;
   const newTotal = review ? review.newCounts.note + review.newCounts.link + review.newCounts.file : 0;
@@ -38,7 +37,7 @@ export default async function CaptureSettingsPage() {
           <HelpLink to="eingang" />
         </div>
         <p className="muted">
-          Ein fester Ort für schnelle Gedanken, zum Beispiel ein Topic „Braindump“. Mit Eingang landen „Neu“, Geteiltes vom Handy und Sprachnotizen direkt dort —
+          Ein fester Ort für schnelle Gedanken, zum Beispiel ein Topic „Braindump“. Mit Eingang landen „Neu“ (auch Diktiertes) und Geteiltes vom Handy direkt dort —
           ohne Frage nach Titel oder Ort. Einsortieren kannst du später.
         </p>
       </div>
@@ -129,23 +128,6 @@ export default async function CaptureSettingsPage() {
           )}
         </section>
       )}
-
-      <section className="card flex flex-col gap-2 text-sm" data-testid="capture-voice">
-        <h2 className="font-semibold">Sprachnotizen</h2>
-        {inbox.state !== "ok" ? (
-          <p className="muted">Mit einem Eingang erscheint in der Schnelleingabe ein Mikrofonknopf — sofern dort eine Transkription eingerichtet ist.</p>
-        ) : voice ? (
-          <p>
-            Am Eingang ist eine Transkription eingerichtet: In der Schnelleingabe steht ein Mikrofonknopf. Die Aufnahme wird als Audiodatei abgelegt und in Text
-            umgewandelt; daraus entsteht eine Notiz.
-          </p>
-        ) : (
-          <p className="muted" data-testid="capture-voice-missing">
-            Sprachnotizen brauchen eine eingerichtete Transkription am Eingang (KI-Endpunkt mit Transkription oder Transkription auf dem Server, siehe „KI-Auswertung“
-            des Orts bzw. Administration). Bis dahin gibt es keinen Mikrofonknopf.
-          </p>
-        )}
-      </section>
     </div>
   );
 }

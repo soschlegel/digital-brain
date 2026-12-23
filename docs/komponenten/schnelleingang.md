@@ -1,4 +1,4 @@
-# Schnelleingang (fester Eingang, Teilen ohne Rückfrage, Sprachnotiz)
+# Schnelleingang (fester Eingang, Teilen ohne Rückfrage, Diktieren)
 
 **Zweck:** Ein Gedanke soll in höchstens zwei Fingertipps gesichert sein —
 ohne Titel- und Ortsabfrage (Wunsch einer Anwenderin vom 22.12.2026: „ein
@@ -7,12 +7,11 @@ dorthin“). Einsortiert wird später. Ohne Einstellung bleibt alles wie
 bisher.
 
 Code: `lib/capture/` (`settings.ts` Eingang, `service.ts` „Wofür“,
-Rückgängig, Woanders ablegen, `share.ts` Teilen direkt, `voice.ts`
-Sprachnotiz, `voice-wake.ts` Wecken aus der Transkription,
-`voice-limits.ts` Grenzen auch im Browser), Seite
-`app/(app)/einstellungen/eingang/`, Bestätigung
-`app/(app)/teilen/gesichert/`, Oberfläche `components/overview/quick-note.tsx`
-und `voice-recorder.tsx`, Job `capture.voicenote` (`worker/handlers/capture.ts`).
+Rückgängig, Woanders ablegen, `share.ts` Teilen direkt, `dictation.ts`
+reine Logik des Diktats), Seite `app/(app)/einstellungen/eingang/`,
+Bestätigung `app/(app)/teilen/gesichert/`, Oberfläche
+`components/overview/quick-note.tsx` und `dictation.tsx` (Erkennung),
+Auslauf des alten Jobs `capture.voicenote` (`worker/handlers/capture.ts`).
 
 ## Eingang (Einstellung)
 
@@ -97,45 +96,93 @@ und Anfragegrenze `upload`. Schlimmstenfalls (Lax umgangen **und**
 Kopfzeile gefälscht — nicht möglich, Browser setzen sie selbst) landete
 untergeschobener Text im eigenen Eingang, nie anderswo.
 
-## Sprachnotiz
+## Diktieren
 
-- **Knopf** (Mikrofon neben dem Textfeld, auch zugeklappt) nur mit Eingang,
-  Art „Notiz“, Ziel = Eingang und **eingerichteter Transkription am
-  Eingang** (`captureVoiceAvailable`: `placeWay` + `setupProblem` — genau die
-  Prüfung von „Transkribieren“; ein gerade nicht erreichbarer Endpunkt zählt
-  als eingerichtet, der Auftrag wartet dann). Sonst kein Knopf, und die
-  Einstellungsseite sagt, dass Sprachnotizen eine Transkription brauchen.
-- **Aufnahme** im Browser (`MediaRecorder`, WebM/Opus, sonst MP4 bzw. Ogg):
-  Erlaubnis des Browsers, Zustand „Aufnahme läuft · 0:12 · Stopp ·
-  Abbrechen“, höchstens 5 Minuten (hält dann selbst an), unter 1 s
-  verworfen. Meldungen: keine Erlaubnis, kein Mikrofon, Mikrofon belegt,
-  Browser kann nicht aufnehmen. Nichts verlässt das Gerät vor „Stopp“.
-- **Ablage** über den normalen Upload (`PUT /api/files`, Größe/Rechte dort)
-  als „Sprachnotiz JJJJ-MM-TT HH-MM-SS.weba“ (bzw. `.m4a`/`.ogg`, alle als
-  Audio bekannt) im Ordner „Sprachnotizen“ des Eingangs. Danach
-  `startVoiceNoteAction` → `startVoiceNote`: nur eigene Audiodatei,
-  `requestTranscription` (vorhandener Weg: Rechte, Anfragegrenze, Weg am
-  Ort, eigene Worker-Bahn) und Job `capture.voicenote` (dedupe je
-  Datei-Version).
-- **Folge-Job** `capture.voicenote` (allgemeine Bahn): Transkript noch offen
-  → `JobDeferredError` (kein Versuch verbraucht, Rückfall jede Minute);
-  `runTranscriptionJob` weckt ihn bei DONE/FAILED sofort (`wakeVoiceNote`).
-  Fertig → Notiz am Ort der Datei im Namen der Person
-  (`backgroundActorOf` in `lib/access`, dann `createNote` mit
-  Rechteprüfung): Titel aus den ersten Worten (≤ 60 Zeichen), Inhalt
-  `Wofür: …`, Absätze des Transkripts (Markdown entschärft), Fußzeile mit
-  Verweis auf die Aufnahme und Herkunft ohne Datum (ein Datum würde sonst
-  als Termin erkannt). Gescheitert oder keine Sprache → Notiz „Sprachnotiz
-  <Datum>“ mit Hinweis und Verweis. Abgebrochen, Datei gelöscht, Recht
-  verloren, Person gesperrt oder nach 48 h → nichts. Die Audiodatei bleibt.
-- **Dauer unbekannt** (Browser-WebM hat keine Längenangabe): Der Server-Weg
-  der Transkription rechnet dann mit 30 Minuten statt die Umwandlung nach
-  60 s abzuschneiden; der Endpunkt-Weg nimmt einen Abschnitt bis zur
-  Abschnittslänge (≥ 5 min bei Standardgrenzen).
-- **Permissions-Policy:** `microphone=(self)` statt `microphone=()` — nur
-  die eigene Herkunft, keine eingebetteten Fremdseiten; Kamera bleibt
-  gesperrt. CSP unverändert (`media-src 'self' blob:` gab es schon; eine
-  Vorschau gibt es nicht).
+Ersetzt seit dem 23.12.2026 die frühere **Sprachnotiz** (Aufnahme als
+Audiodatei → Transkription auf dem Server → Notiz im Hintergrund).
+Rückmeldung des Eigentümers: dauerte zu lange, kein Text beim Sprechen,
+nichts vor dem Sichern korrigierbar, Erkennung schlecht, Audiodatei
+unnötig. Entscheidung: **Live-Diktat im Browser statt, nicht zusätzlich** —
+der Text läuft beim Sprechen ins Feld, danach korrigieren und „Sichern“.
+Dem Eigentümer ist bekannt und recht, dass die Sprache dabei an den
+Erkennungsdienst des Browsers geht (bei Chrome: Google), nicht an den
+eigenen Server.
+
+- **Knopf „Diktieren“** (Mikrofon + Wort, ≥ 44 px, neben dem Textfeld, auch
+  zugeklappt) in **beiden Arten** (Notiz und Aufgabe), **mit und ohne
+  Eingang**, unabhängig von einer eingerichteten Transkription. Er
+  erscheint nur, wo der Browser `SpeechRecognition` bzw.
+  `webkitSpeechRecognition` kennt — geprüft per `useSyncExternalStore`
+  erst im Browser, das Server-HTML hat nie einen Knopf (keine
+  Hydration-Abweichung). Firefox u. a.: kein Knopf; die Hilfe verweist aufs
+  Mikrofon der Bildschirmtastatur.
+- **Keine Tastatur:** Der Knopf nimmt dem Feld den Fokus und fokussiert es
+  nie selbst; die Bildschirmtastatur springt nicht auf (bzw. geht zu).
+  Beim `pointerdown` merkt er sich, ob die Person im Feld war: dann wird an
+  ihrem Cursor eingefügt, sonst am Ende.
+- **Erkennung** (`components/overview/dictation.tsx`): `lang` aus `<html
+  lang>` („de“ → „de-DE“), `interimResults` an, `continuous` am Rechner an,
+  **auf Android aus** (dort fehlerhaft: kumulative bzw. doppelte
+  Ergebnisse). Android beendet jede Sitzung nach einer Sprechpause; solange
+  niemand „Stopp“ getippt hat, startet `onend` eine neue. Nach drei
+  Sitzungen hintereinander ohne ein Wort ist Schluss („Nichts verstanden“),
+  sonst piepte Android endlos. App im Hintergrund → Stopp.
+- **Zusammenführen** (`lib/capture/dictation.ts`, rein, getestet): Der Text
+  der laufenden Sitzung ist ein Abschnitt an der Einfügestelle und wird bei
+  jedem Ergebnis ganz neu eingesetzt — Zwischenstände werden ersetzt, nicht
+  angehängt. Ergebnisse je Index, verarbeitet ab `resultIndex`; ein
+  zweimal gemeldetes Endergebnis überschreibt sich selbst.
+  Android-Eigenheiten: `isFinal` mit `confidence` 0 gilt als Zwischenstand;
+  benachbarte Ergebnisse, deren eines das andere wortweise fortsetzt (oder
+  gleich ist), werden zusammengefasst (Preis: dasselbe Wort zweimal direkt
+  hintereinander steht nur einmal da). Sitzungsende macht den Abschnitt
+  endgültig, auch einen letzten Zwischenstand (lieber korrigierbar als
+  verloren). Satzanfang (leer, nach `.!?…` oder Zeilenumbruch) groß,
+  davor ein Leerzeichen wenn nötig, danach eines, wenn direkt ein Wort
+  folgt. Aufgabe: auf 500 Zeichen gekürzt.
+- **Von Hand bearbeiten während des Diktats** ist erlaubt: Der Text der
+  Person gilt, alles bis dahin Gemeldete der Sitzung wird nicht mehr
+  angefasst (`floor`), Neues kommt an ihren Cursor. Ein eben noch
+  vorläufiges Wort bleibt dann so stehen, wie es war — entschieden statt
+  „nur anhängen“, weil Korrigieren beim Sprechen der Wunsch war und so
+  nichts überschrieben wird.
+- **Zustände:** „Diktat läuft · startet … / hört zu / erkennt …“ (erkennt =
+  im Feld steht noch Vorläufiges) mit „Stopp“. Meldungen: keine Erlaubnis
+  (`not-allowed`, `service-not-allowed`), kein Mikrofon (`audio-capture`),
+  Dienst nicht erreichbar (`network`), Sprache nicht unterstützt, nichts
+  verstanden, sonst „ließ sich nicht fortsetzen“ — jeweils mit Hilfe-Link
+  (`diktieren`). `aborted` ist kein Fehler.
+- **Gesichert wird nur mit „Sichern“/„Notiz anlegen“/„Aufgabe anlegen“**
+  über den normalen Weg (`quickNoteAction`); Nach „Stopp“ bleibt der Text im
+  Feld. Absenden und der Umschalter Notiz | Aufgabe beenden ein laufendes
+  Diktat.
+- **Datenschutz:** Die Sprache verarbeitet der Erkennungsdienst des
+  Browsers (bei Chrome: Google); die App selbst bekommt nur Text und
+  speichert keine Aufnahme. Genannt in der Hilfe, in
+  [sicherheit.md](sicherheit.md) und auf der Datenschutzseite (Empfänger,
+  `lib/legal/text.ts`, immer — es gibt keinen Schalter des Betreibers).
+- **Permissions-Policy** bleibt `microphone=(self)` (die Erkennung braucht
+  das Mikrofon); **CSP unverändert** — der Browser spricht selbst mit
+  seinem Dienst, `connect-src` braucht keine Freigabe.
+
+**Was von der Sprachnotiz bleibt** (bewusst):
+
+- Bestandsdateien im Ordner „Sprachnotizen“ und die Notizen daraus bleiben
+  unangetastet; der Eingangs-Status behandelt eine Aufnahme dort mit
+  verweisender Notiz weiter als Hilfsdatei (unten, „Grenzfälle“).
+- Der Dauer-Fix der Transkription für Aufnahmen ohne Längenangabe
+  ([transkription.md](transkription.md)).
+- **Auslauf des Jobs `capture.voicenote`:** Ohne Handler holte der Worker
+  einen Rest-Job dieses Typs nie ab (`claimJobs` fragt nur bekannte Typen) —
+  er bliebe für immer „wartend“. Deshalb gibt es bis auf Weiteres einen
+  Handler, der solche Jobs **ohne Wiederholung verwirft** (Log-Zeile
+  „Auslauf“). Verwerfen statt Ausführen, damit der ganze alte Weg
+  (`backgroundActorOf`, Wecken aus dem Transkriptionslauf, Notiz-Aufbau)
+  jetzt wegfallen konnte: Die Aufnahme bleibt als Datei, ihr Transkript an
+  der Datei, „Als Notiz übernehmen“ geht weiter, und der Eingang zeigt sie
+  bis dahin als neu — nichts geht verloren. Der Handler kann weg, sobald
+  in keiner Instanz mehr ein solcher Job wartet, frühestens mit dem ersten
+  Release ab Februar 2027 (die alten Jobs gaben nach 48 h ohnehin auf).
 
 ## Eingang durchsehen
 
@@ -186,10 +233,11 @@ AuditLog). Der Export liest mit festen Feldlisten und enthält den Status
 - **Bearbeiten** lässt den Vermerk stehen (gesichtet bleibt gesichtet).
 - **Hilfsdateien** haben keinen Status, zählen nicht und lassen sich nicht
   markieren (`NOT_IN_INBOX`): Dateien in „Notizen-Anhänge“ und
-  „E-Mail-Anhänge“ (samt Unterordnern) und Aufnahmen unter
-  „Sprachnotizen“, auf die schon eine Notiz verweist (`NoteReference`) —
-  die Notiz aus der Sprachnotiz ist der eigentliche Eintrag. Eine
-  Aufnahme, deren Notiz noch fehlt (Transkription läuft), ist kurz neu.
+  „E-Mail-Anhänge“ (samt Unterordnern) und Aufnahmen der früheren
+  Sprachnotiz unter „Sprachnotizen“, auf die schon eine Notiz verweist
+  (`NoteReference`) — die Notiz ist der eigentliche Eintrag. Neue
+  Aufnahmen entstehen dort nicht mehr; die Regel gilt dem Bestand. Eine
+  Aufnahme ohne Notiz ist neu.
 - **Archiv:** Status sichtbar, Markieren gesperrt (`ArchivedProjectError`).
 - Grafiken haben keinen Status (der Schnelleingang legt keine an).
 
@@ -231,16 +279,25 @@ lädt neu. Abgelehnte Einträge nennen nur Id und Grund, nie einen Titel.
 ## Installierte App
 
 Verknüpfungen (`app/manifest.ts`): **Neu** (`/?schnellnotiz=1`) und
-**Sprachnotiz** (`/?schnellnotiz=1&sprache=1` — nimmt gleich auf, wenn am
-Eingang Sprachnotizen gehen; sonst wie „Neu“).
+**Diktieren** (früher „Sprachnotiz“, Adresse unverändert
+`/?schnellnotiz=1&sprache=1`, damit angeheftete Verknüpfungen weiter
+gehen): Schnelleingabe offen, Textfeld **ohne** Fokus (sonst spränge die
+Tastatur über den Knopf), Knopf „Diktieren“ hervorgehoben mit Hinweis
+„Tippe auf Diktieren und sprich“. **Kein automatischer Start:** Das Öffnen
+über eine Verknüpfung ist keine Nutzergeste in der neuen Seite (die
+Aktivierung wird über Navigationen nicht mitgenommen), und ob Chrome
+`start()` ohne Geste zulässt, ist je Version und Gerät verschieden — ein
+Start, der mal geht und mal still scheitert, wäre schlechter als ein
+deutlicher Knopf.
 
 ## Rechte
 
 Ausschließlich `lib/access` über die vorhandenen Dienste: Eingang lesen und
 setzen (`requireContentRole` EDITOR), Anlegen (`createNote`,
 `createBookmark`, `createFile`, `createTask`), Rückgängig (`delete*`),
-Woanders ablegen (`move*`), Transkription (`requestTranscription`), Notiz
-aus der Sprachnotiz (`backgroundActorOf` + `createNote`). Keine neue Regel.
+Woanders ablegen (`move*`). Diktieren braucht keine Rechte-Regel: Es
+schreibt nur ins Feld, gesichert wird über dieselben Dienste wie getippter
+Text. Keine neue Regel.
 
 ## Tests
 
@@ -254,17 +311,29 @@ MCP mit Lese- und Schreib-Key im Topic-Scope ohne fremde Titel),
 `tests/db/capture.db.test.ts` (Einstellung: Rechte, API-Key, Rechteverlust,
 Archiv, gelöschtes Topic; Schnelleingabe ohne Titel mit „Wofür“;
 Rückgängig; Teilen direkt: Text, Adresse, Datei, Woanders ablegen, Rückfall
-ohne Recht; Sprachnotiz-Kette mit Schein-Programmen bis zur Notiz, Wecken,
-Fehlschlag, fremde Datei), `tests/misc/capture.test.ts` (Kurzformen,
-„Wofür“, Dateinamen, Notiz-Text, Permissions-Policy),
-`tests/misc/pwa.test.ts` (Verknüpfungen), `e2e/schnelleingang.spec.ts`
-(Handy-Profil: zwei Tipps, Rückgängig, ändern, Teilen direkt/Rückfall,
-Archiv; `@pflicht`: Sprachnotiz mit Schein-Mikrofon),
+ohne Recht; Auslauf: alter Job `capture.voicenote` wird verworfen, Datei
+bleibt, keine Notiz), `tests/misc/dictation.test.ts` (Diktat aus
+aufgezeichneten Ereignisfolgen: Zwischenstände ersetzt, mehrere
+Endergebnisse am Rechner, doppeltes Endergebnis, `confidence` 0,
+kumulative Ergebnisse, Neustart nach Pause, Sitzung nur mit
+Zwischenstand, Cursor mitten im Text, Großschreibung, Leerzeichen,
+Höchstlänge, Handbearbeitung währenddessen, Fehlercodes),
+`tests/misc/capture.test.ts` (Kurzformen, „Wofür“, Permissions-Policy),
+`tests/misc/pwa.test.ts` (Verknüpfungen samt Namen),
+`tests/misc/legal.test.ts` (Empfänger Spracherkennung),
+`e2e/schnelleingang.spec.ts` (Handy-Profil: zwei Tipps, Rückgängig,
+ändern, Teilen direkt/Rückfall, Archiv), `e2e/diktieren.spec.ts`
+(Handy-Profil mit Attrappe der Web Speech API: live ins Feld, Fokus weg,
+doppelte Endergebnisse, Neustart nach Pause, Stopp ohne Sichern, dann
+Sichern; Fehler keine Erlaubnis/kein Netz/nichts verstanden; Verknüpfung
+ohne Autostart; Aufgabe; ohne API kein Knopf; `@pflicht`),
 `e2e/eingang-durchsehen.spec.ts` (Handy: „neu“, „Neu | Alle“, Markieren
 einzeln und per Auswahl, Einstellungen „Alles bisherige“; Desktop).
 
 **Nur auf echtem Gerät prüfbar:** ob Android-Chrome beim Teilen-Ziel
 wirklich `Sec-Fetch-Site: none` schickt (sonst greift still der Rückfall
-auf die Bestätigungsseite), Mikrofon-Erlaubnis in der installierten App,
-Aufnahmeformat von Safari/iOS (`audio/mp4`), Verknüpfung „Sprachnotiz“ vom
+auf die Bestätigungsseite); beim Diktieren das tatsächliche Verhalten der
+Erkennung auf Android (Ereignisfolgen, Neustart nach Pausen, Signalton,
+Erlaubnis in der installierten App, ob die Tastatur wirklich zu bleibt),
+die Erkennungsqualität und die Verknüpfung „Diktieren“ vom
 Startbildschirm.
