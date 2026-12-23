@@ -86,7 +86,9 @@ test.describe("Handy", () => {
     await page.getByTestId("select-mode").tap();
     await page.getByTestId("note-row").filter({ hasText: "Geschenk für Oma" }).tap();
     const bar = page.getByTestId("bulk-bar");
-    await expect(bar.getByTestId("bulk-reviewed")).toHaveText("Gesichtet");
+    // Beide Beschriftungen stehen im DOM, je Breite ist eine sichtbar.
+    await expect(bar.getByTestId("bulk-reviewed").getByText("Gesichtet", { exact: true })).toBeVisible();
+    await expect(bar.getByTestId("bulk-reviewed").getByText("Als gesichtet markieren")).toBeHidden();
     await noHorizontalOverflow(page);
     await bar.getByTestId("bulk-reviewed").tap();
     await expect(page.getByTestId("toast")).toContainText("1 Eintrag als gesichtet markiert");
@@ -131,7 +133,8 @@ test("Desktop: Umschalter und Sammelaktion mit voller Beschriftung", async ({ pa
   await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (1)");
   await page.getByTestId("select-mode").click();
   await page.getByTestId("note-row").first().click();
-  await expect(page.getByTestId("bulk-reviewed")).toHaveText("Als gesichtet markieren");
+  await expect(page.getByTestId("bulk-reviewed").getByText("Als gesichtet markieren")).toBeVisible();
+  await expect(page.getByTestId("bulk-reviewed").getByText("Gesichtet", { exact: true })).toBeHidden();
   await page.getByTestId("bulk-reviewed").click();
   await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (0)");
 });

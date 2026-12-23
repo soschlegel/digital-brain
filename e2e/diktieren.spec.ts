@@ -204,6 +204,8 @@ test("Diktieren: Fehlermeldungen, Verknüpfung hebt den Knopf hervor, auch bei A
 test("Diktieren: ohne Spracherkennung im Browser kein Knopf", async ({ page }) => {
   await page.addInitScript(removeSpeech);
   await newUser(page, "diktat-ohne");
+  // Ohne Projekt zeigt die Übersicht das Willkommen statt der Schnelleingabe.
+  await createProject(page, `Diktat ${uid()}`);
   await page.goto("/?schnellnotiz=1");
   await expect(page.getByTestId("quick-note")).toBeVisible();
   await expect(page.getByTestId("dictation-start")).toHaveCount(0);

@@ -38,7 +38,9 @@ test("Desktop: setzen, ändern, „Wieder da“ mit Später und Gesehen", async 
   // Keine neue Version.
   await expect(page.getByTestId("note-meta")).toContainText("Version 1");
 
-  // Über das Etikett auf heute ändern → „Wieder da“.
+  // Über das Etikett auf heute ändern → „Wieder da“. Neu laden: Das Menü „Mehr“ ist noch offen,
+  // der erste Klick daneben schließt nur das Menü.
+  await page.reload();
   await page.getByTestId("resurface-label").click();
   const change = page.getByTestId("resurface-change-form");
   await change.getByTestId("resurface-input").fill("heute");
@@ -94,6 +96,8 @@ test.describe("Handy", () => {
     await form.getByTestId("resurface-choice-1m").tap();
     await expect(page.getByTestId("resurface-label")).toContainText("Wieder ab");
 
+    // Am Handy liegt das noch offene Menü „Mehr“ über dem Etikett.
+    await page.reload();
     await page.getByTestId("resurface-label").tap();
     await page.getByTestId("resurface-change-form").getByTestId("resurface-input").fill("heute");
     await page.getByTestId("resurface-change-form").getByRole("button", { name: "Setzen" }).tap();

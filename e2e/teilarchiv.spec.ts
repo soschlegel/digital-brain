@@ -21,6 +21,8 @@ test("Topic archivieren: Hinweis, Übersicht „Archivierte Topics“, Schreibsp
   await createTopic(page, "Laufend");
 
   await page.getByTestId("topic-list").getByRole("link", { name: "Erledigt", exact: true }).click();
+  // Erst nach dem Wechsel lesen — sonst ist es noch die Adresse des Projekts.
+  await page.waitForURL(/\/topics\//);
   const topicUrl = page.url();
   await openSettings(page, "Profil");
   const card = page.getByTestId("topic-archive");
@@ -83,7 +85,8 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   await page.getByTestId("archive-explain").waitFor();
   await page.getByRole("button", { name: "Archivieren", exact: true }).click();
   await expect(page.getByTestId("archived-entry-notice")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Bearbeiten" })).toHaveCount(0);
+  // exact: In der Seitenleiste kann ein Projekt eines anderen Tests „… bearbeiten …“ heißen.
+  await expect(page.getByRole("link", { name: "Bearbeiten", exact: true })).toHaveCount(0);
 
   // Liste: fehlt, „Archiv (1)“.
   await page.goto(`${url}/notizen`);
@@ -103,12 +106,15 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   await expect(page.getByText("Aufgabe Eins")).toHaveCount(0);
 
   // Suche: mit Archiv gekennzeichnet und hinten, ohne Archiv weg.
+  // Nur die Treffer mit dem eigenen Wort zählen: Die Suche liefert daneben auch
+  // Bedeutungstreffer aus den Daten anderer Tests.
+  const own = () => page.getByTestId("search-hit").filter({ hasText: word });
   await page.goto(`/suche?q=${word}`);
-  await expect(page.getByTestId("search-hit")).toHaveCount(3);
-  await expect(page.getByTestId("search-hit").first()).not.toContainText("archiviert");
-  await expect(page.getByTestId("search-hit").last().getByTestId("search-hit-mark")).toHaveText("archiviert");
+  await expect(own()).toHaveCount(3);
+  await expect(own().first()).not.toContainText("archiviert");
+  await expect(own().last().getByTestId("search-hit-mark")).toHaveText("archiviert");
   await page.goto(`/suche?q=${word}&f=1`);
-  await expect(page.getByTestId("search-hit")).toHaveCount(1);
+  await expect(own()).toHaveCount(1);
 
   // Archiv-Ansicht: alle wiederherstellen.
   await page.goto(`${url}/notizen?archiv=1`);
