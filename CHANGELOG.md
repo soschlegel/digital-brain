@@ -7,6 +7,18 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-23.2 — Menü „Mehr“ am Handy ganz erreichbar, „Ähnliches“ bei kurzen Notizen ([#126](https://github.com/soschlegel/digital-brain/pull/126))
+
+- **Behoben, Menü „Mehr“ am Handy:** Bei einer kurzen Notiz lag das Ende
+  des Menüs hinter der unteren Leiste; **Löschen** ließ sich nicht
+  erreichen. Jetzt lässt sich das Menü bis zum letzten Knopf scrollen. Das
+  gilt auch für Links, Dateien und das Menü **Später** unter **Wieder da**.
+- **Behoben, „Ähnliches“ bei kurzen Notizen:** Einzeiler wurden einander als
+  ähnlich angezeigt, obwohl sie nichts verbindet. Für Einzeiler gilt jetzt
+  eine strengere Grenze; derselbe Gedanke in anderen Worten wird weiter
+  erkannt.
+- Für den Betrieb: Keine Migration, keine neuen Variablen.
+
 ## 2026-12-23.1 — Später wieder zeigen, ruhige Startansicht, Archiv für Topics und Notizen ([#124](https://github.com/soschlegel/digital-brain/pull/124))
 
 - **Später wieder zeigen:** Unter **Mehr** an einer Notiz oder einem Link

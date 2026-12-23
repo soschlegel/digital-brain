@@ -41,7 +41,7 @@ export function ContentMoreMenu({
           </svg>
         </>
       }
-      panelClassName="absolute right-0 top-full z-30 mt-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col divide-y divide-line rounded-lg border border-line bg-surface shadow-lg [&>*]:p-3"
+      panelClassName="menu-panel-clear-nav absolute right-0 top-full z-30 mt-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col divide-y divide-line rounded-lg border border-line bg-surface shadow-lg [&>*]:p-3"
     >
       <section aria-label={details ? "Details" : "Suchindex"} className="flex flex-col gap-2">
         {details && (

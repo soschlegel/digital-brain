@@ -164,13 +164,15 @@ export async function referenceTarget(actor: Actor, ref: ContentReference): Prom
  * unkritisch — jede Notiz wird in einer eigenen Transaktion unter Zeilensperre
  * aus ihrem aktuellen Inhalt berechnet.
  */
-export async function backfillNoteReferences(opts: { batch?: number; log?: (m: string) => void } = {}): Promise<{ notes: number; references: number }> {
+export async function backfillNoteReferences(opts: { batch?: number; log?: (m: string) => void; projectId?: string } = {}): Promise<{ notes: number; references: number }> {
   const batch = opts.batch ?? 200;
   let cursor: string | undefined;
   let notes = 0;
   let references = 0;
   for (;;) {
     const ids = await prisma.note.findMany({
+      // `projectId`: Teil-Lauf über ein Projekt (Tests; der Job läuft über alles).
+      ...(opts.projectId ? { where: { projectId: opts.projectId } } : {}),
       select: { id: true },
       orderBy: { id: "asc" },
       take: batch,

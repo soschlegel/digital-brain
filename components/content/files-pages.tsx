@@ -346,7 +346,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                     </svg>
                   </>
                 }
-                panelClassName="absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg"
+                panelClassName="menu-panel-clear-nav absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg"
               >
                 <section aria-label="Ersetzen (neue Version)" className="flex flex-col gap-2">
                   <p className="text-xs text-muted">Die neue Fassung ersetzt die aktuelle; ältere Versionen bleiben abrufbar.</p>

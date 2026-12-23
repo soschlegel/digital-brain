@@ -163,11 +163,13 @@ describe.skipIf(!hasTestDb)("Verweise aus Notizen", () => {
     await prisma.instanceSetting.deleteMany({ where: { key: PARSER_VERSION_KEY } });
     expect(await referencesUpToDate()).toBe(false);
     expect(typeof (await ensureReferenceBackfill())).toBe("boolean");
-    const first = await backfillNoteReferences({ batch: 7 });
+    // Nur dieses Projekt: Die Test-Datenbank wird nie geleert; über den ganzen Bestand
+    // (tausende Notizen früherer Läufe) lief der Test in die Zeitgrenze.
+    const first = await backfillNoteReferences({ batch: 7, projectId: project.id });
     expect(first.notes).toBeGreaterThan(0);
     const after1 = await refsOf(note.id);
     expect(after1).toEqual([`FILE:${file.id}`, `BOOKMARK:${b2.id}`]);
-    await backfillNoteReferences({ batch: 3 });
+    await backfillNoteReferences({ batch: 3, projectId: project.id });
     expect(await refsOf(note.id)).toEqual(after1);
     await markReferencesUpToDate();
     expect(await referencesUpToDate()).toBe(true);

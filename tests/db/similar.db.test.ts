@@ -159,7 +159,8 @@ describe.skipIf(!hasTestDb)("Ähnliches mit Datenbank", () => {
 
   it("archivierte Projekte: gekennzeichnet und hinten", async () => {
     const k = [w(), w(), w(), w(), w()].join(" ");
-    const body = `Reifenwechsel Winterreifen ${k} Werkstatt Termin Profil`;
+    // Deutlich länger als ein Einzeiler: Für kurze Abschnitte gilt die strengere Grenze (SIMILAR_MIN_SHORT), hier geht es um die Reihenfolge.
+    const body = `Reifenwechsel Winterreifen ${k} Werkstatt Termin Profil. ${"Reifen einlagern, Luftdruck prüfen und den Termin in der Werkstatt bestätigen. ".repeat(3)}`;
     const live = await makeProject(owner.user.id);
     const old = await makeProject(owner.user.id);
     const src = await indexed("NOTE", createNote(owner.actor, { projectId: live.id, title: "Reifen", content: body }));
