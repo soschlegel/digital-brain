@@ -90,7 +90,9 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
 });
 
 test.describe("Handy", () => {
-  test.use({ ...devices["Pixel 7"], viewport: { width: 390, height: 844 } });
+  // Ohne defaultBrowserType des Geräteprofils: Das erzwänge einen neuen Worker und ist in describe nicht erlaubt.
+  const pixel = devices["Pixel 7"];
+  test.use({ viewport: { width: 390, height: 844 }, userAgent: pixel.userAgent, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true });
 
   test("ruhige Startansicht ohne waagerechten Überlauf, unten „Heute“ ohne Zähler", async ({ page, browser }) => {
     const { user } = await freshUser(page, browser, "ruhig-mobil");
