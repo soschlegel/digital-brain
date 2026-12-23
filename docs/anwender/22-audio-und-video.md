@@ -34,6 +34,8 @@ Statt zu tippen, kannst du einen Gedanken einsprechen. Neben dem Textfeld der Sc
 2. Sprich. Der Text erscheint gleich im Feld. Solange dort **erkennt …** steht, ist das letzte Stück noch vorläufig und kann sich noch ändern. Vorhandener Text bleibt stehen. Warst du gerade im Feld, kommt das Gesagte an die Stelle des Cursors, sonst ans Ende.
 3. Tippe auf **Stopp**. Der Text bleibt im Feld. Korrigiere ihn, wenn nötig, und tippe auf **Sichern** bzw. **Notiz anlegen**. Vorher wird nichts gespeichert.
 
+![Diktieren am Handy: „Diktat läuft“ mit „erkennt …“ und dem Knopf „Stopp“, darüber der erkannte Text im Feld](../../public/hilfe-bilder/mobil-diktat.png)
+
 Kurze Sprechpausen beenden das Diktat nicht. Sagst du eine Weile gar nichts, endet es von selbst mit „Nichts verstanden“. Am Handy piept es nach jeder Pause kurz, wenn die Erkennung weiterhört. Du kannst das Feld auch während des Diktats von Hand ändern; was danach gesagt wird, kommt an die Stelle, an der du zuletzt getippt hast.
 
 > **Gut zu wissen:** Beim Diktieren verarbeitet der Erkennungsdienst deines Browsers die Sprache, bei Chrome ist das Google. Die Sprache geht dabei nicht an diesen Server, und die App speichert keine Aufnahme, nur den Text, den du sicherst.

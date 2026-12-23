@@ -37,6 +37,8 @@ Alles, was im Eingang landet, ist erst einmal **neu**. Das bleibt so, bis du es 
 - Einzeln: Auf der Seite eines Eintrags unter **Mehr** im Abschnitt **Eingang** auf **Als gesichtet markieren**. Mit **Wieder als neu** nimmst du das zurück.
 - Hier in den Einstellungen steht, wie viele neue Einträge im Eingang liegen, mit Links auf die Listen. **Alles bisherige als gesichtet markieren** markiert auf einmal alles, was bis jetzt angekommen ist. Was danach kommt, ist wieder neu.
 
+![Die Notizen im Eingang „Braindump“ am Handy: oben „Neu (2) | Alle“, an zwei Einträgen das Etikett „neu“](../../public/hilfe-bilder/mobil-eingang-neu.png)
+
 Der Stand gilt für alle, die im Eingang arbeiten: Was du als gesichtet markierst, sieht auch dein KI-Assistent so (siehe [Eingang durchsehen lassen](12-ki-assistenten-verbinden.md#eingang-durchsehen-lassen)). Markieren darf, wer dort schreiben darf. Bearbeiten ändert nichts daran, ein gesichteter Eintrag bleibt gesichtet. Kommt etwas Verschobenes zurück in den Eingang, ist es wieder neu.
 
 > **Gut zu wissen:** Eingefügte Bilder einer Notiz (Ordner „Notizen-Anhänge“), Anhänge übernommener E-Mails und Sprachaufnahmen, aus denen schon eine Notiz entstanden ist, zählen nicht als eigene Einträge. Auf der Übersicht gibt es bewusst keinen Zähler.

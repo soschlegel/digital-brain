@@ -188,7 +188,7 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
-![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Archiv, Später wieder zeigen, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 
 Unter **Checkliste** führst du eine Notiz mit vielen Kästchen, etwa eine Packliste, als Checkliste: Die Kästchen bleiben in der Notiz abhakbar, stehen aber nicht mehr bei den Aufgaben. Neben dem Titel steht dann **Checkliste**. Mehr dazu unter [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind).
 

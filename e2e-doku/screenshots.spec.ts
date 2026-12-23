@@ -75,11 +75,12 @@ async function shot(page: Page, name: string, target?: Locator, fullPage = false
 }
 
 /** Ausschnitt der Seite (z. B. ein offenes Menü samt Knopf) speichern. */
-async function clipShot(page: Page, name: string, clip: { x: number; y: number; width: number; height: number }) {
+async function clipShot(page: Page, name: string, clip: { x: number; y: number; width: number; height: number }, fullPage = false) {
   if (ONLY.size > 0 && !ONLY.has(name)) return;
   await settle(page);
   await maskOrigin(page);
-  await page.screenshot({ path: path.join(OUT, `${name}.png`), clip, animations: "disabled", caret: "hide" });
+  // fullPage: Ausschnitt darf über den sichtbaren Bereich hinausreichen (Koordinaten der Seite).
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), clip, fullPage, animations: "disabled", caret: "hide" });
 }
 
 let rpcId = 0;
@@ -415,13 +416,16 @@ flowchart LR
   await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(page, "notiz-ansicht", undefined, true);
 
-  // Menü „Mehr“ (Suchindex, Verschieben, Löschen) mit dem Knopf darüber.
+  // Menü „Mehr“ (Suchindex, Verschieben, Checkliste, Archiv, Später wieder
+  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Es ist länger als der
+  // sichtbare Bereich, deshalb als Ausschnitt der ganzen Seite (oben, nicht gescrollt).
   await openMoreMenu(page);
   {
+    await page.evaluate(() => window.scrollTo(0, 0));
     const button = (await page.getByTestId("content-more").locator("summary").boundingBox())!;
     const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
     const x = Math.max(0, panel.x - 16);
-    await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 });
+    await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 }, true);
   }
   // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
   {
@@ -451,15 +455,9 @@ flowchart LR
   await expect(page.getByTestId("date-suggestion").first()).toBeVisible();
   {
     // Bereich der Hinweise mit etwas Rand (der Knopf „Kein Termin“ steht ganz rechts).
+    // Über clipShot, damit auch dieses Bild DOKU_BILDER beachtet.
     const box = (await page.getByTestId("date-suggestions").boundingBox())!;
-    await settle(page);
-    await maskOrigin(page);
-    await page.screenshot({
-      path: path.join(OUT, "termin-vorschlag.png"),
-      clip: { x: Math.max(0, box.x - 16), y: Math.max(0, box.y - 12), width: Math.min(1280, box.width + 80), height: box.height + 24 },
-      animations: "disabled",
-      caret: "hide",
-    });
+    await clipShot(page, "termin-vorschlag", { x: Math.max(0, box.x - 16), y: Math.max(0, box.y - 12), width: Math.min(1280, box.width + 80), height: box.height + 24 });
   }
   await page.getByTestId("date-suggestion").filter({ hasText: "Wartungstermin" }).getByTestId("calendar-open").click();
   const dialog = page.getByTestId("calendar-dialog").filter({ visible: true });
@@ -787,6 +785,177 @@ flowchart LR
     await form.getByTestId("quick-note-wofuer").fill("Frühjahr");
     await expect(form.getByRole("button", { name: "Sichern" })).toBeVisible();
     await shot(p, "mobil-schnelleingang");
+    await ctx.close();
+  }
+
+  // --- Wiedervorlage, Archiv, Auswahl, Eingang, Diktat, ruhige Startansicht ---
+  // Ganz am Ende, weil sie Inhalte und Einstellungen verändern (Archiv,
+  // gefüllter Eingang, „Wieder da“, ruhige Startansicht), die die übrigen
+  // Bilder nicht zeigen sollen.
+
+  // „Später wieder zeigen“ unter „Mehr“ an der Notiz „Bewässerung“; danach
+  // auf heute gesetzt (dazu der Link), damit „Wieder da“ etwas zeigt.
+  await page.goto(`${projectUrl}/topics/garten/notizen`);
+  await page.getByTestId("note-row").filter({ hasText: "Bewässerung" }).getByRole("link").first().click();
+  await expect(page.getByTestId("note-title")).toHaveText("Bewässerung");
+  await openMoreMenu(page);
+  {
+    const form = page.getByTestId("content-more").getByTestId("resurface-form");
+    await expect(form).toBeVisible();
+    // Ab der Überschrift des Abschnitts (steht über der Erklärung), mittig im Bild.
+    const title = page.getByTestId("content-more").getByText("Später wieder zeigen", { exact: true }).first();
+    await title.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
+    const heading = (await title.boundingBox())!;
+    const box = (await form.boundingBox())!;
+    const x = Math.max(0, panel.x - 16);
+    const y = Math.max(0, heading.y - 12);
+    await clipShot(page, "spaeter-wieder-zeigen", { x, y, width: Math.min(1280 - x, panel.width + 32), height: box.y + box.height - y + 16 });
+    await form.getByTestId("resurface-input").fill("heute");
+    await form.getByTestId("resurface-input").press("Enter");
+    await expect(page.getByTestId("resurface-label")).toContainText("Wieder da");
+  }
+  await page.goto(`${heizung}/links/${manualId}`);
+  await openMoreMenu(page);
+  await page.getByTestId("content-more").getByTestId("resurface-form").getByTestId("resurface-input").fill("heute");
+  await page.getByTestId("content-more").getByTestId("resurface-form").getByTestId("resurface-input").press("Enter");
+  await expect(page.getByTestId("resurface-label")).toContainText("Wieder da");
+
+  // Eine Notiz archivieren: Hinweis oben, kein „Bearbeiten“.
+  await page.goto(`${projectUrl}/topics/kueche/notizen`);
+  await page.getByTestId("note-row").filter({ hasText: "Ideen für die neue Küche" }).getByRole("link").first().click();
+  await openMoreMenu(page);
+  await page.getByTestId("archive-explain").waitFor();
+  await page.getByRole("button", { name: "Archivieren", exact: true }).click();
+  await expect(page.getByTestId("archived-entry-notice")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("archived-entry-notice")).toBeVisible();
+  await shot(page, "notiz-archiviert");
+
+  // Mehrere verschieben: Vorschau nach „Küche“ (Ben sieht die Küche nicht),
+  // nur angesehen, nicht ausgeführt.
+  await page.goto(`${projectUrl}/topics/garten/notizen`);
+  await page.getByTestId("select-mode").click();
+  await page.getByTestId("note-row").filter({ hasText: "Pflanzplan Hochbeet" }).click();
+  await page.getByTestId("note-row").filter({ hasText: "Bewässerung" }).click();
+  await page.getByTestId("bulk-move").click();
+  {
+    const panel = page.getByTestId("move-many-target-panel");
+    await expect(panel).toBeVisible();
+    await panel.getByRole("combobox").fill("Küche");
+    await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify("Haus & Garten › Küche")}]`).first().click();
+    await expect(page.getByTestId("move-many-summary")).toBeVisible();
+    await expect(page.getByTestId("move-many-entry")).toHaveCount(2);
+    await shot(page, "verschieben-vorschau", page.getByTestId("move-many-dialog").getByRole("dialog"));
+    await page.getByTestId("move-many-dialog").getByRole("button", { name: "Abbrechen" }).click();
+    await expect(page.getByTestId("move-many-dialog")).toHaveCount(0);
+  }
+
+  // Ruhige Startansicht einschalten (gilt für Anna, auch am Handy).
+  await page.goto("/einstellungen/darstellung");
+  await page.getByTestId("start-view-form").getByLabel("Ruhig").check();
+  await expect(page.getByTestId("start-view-form").getByLabel("Ruhig")).toBeChecked();
+
+  {
+    const ctx = await browser.newContext(phoneOptions);
+    const p = await ctx.newPage();
+    await devLogin(p, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
+    await expect(p).toHaveURL(HOME_URL);
+    await expect(p.getByTestId("calm-overview")).toBeVisible();
+    await shot(p, "mobil-ruhig");
+
+    // „Wieder da“ steht auf der ganzen Übersicht.
+    await p.goto("/?ansicht=alles");
+    const again = p.getByTestId("overview-resurface");
+    await expect(again.getByTestId("resurface-item")).toHaveCount(2);
+    await again.scrollIntoViewIfNeeded();
+    {
+      const box = (await again.boundingBox())!;
+      await clipShot(p, "mobil-wieder-da", { x: 0, y: Math.max(0, box.y - 12), width: 390, height: box.height + 24 });
+    }
+
+    // Auswahlmodus mit Leiste unten.
+    await p.goto(`${projectUrl}/topics/garten/notizen`);
+    await p.getByTestId("select-mode").tap();
+    await p.getByTestId("note-row").filter({ hasText: "Pflanzplan Hochbeet" }).tap();
+    await p.getByTestId("note-row").filter({ hasText: "Bewässerung" }).tap();
+    await expect(p.getByTestId("bulk-count")).toContainText("2");
+    await shot(p, "mobil-auswahl");
+
+    // Eingang durchsehen: drei Gedanken gesichert, einer gesichtet.
+    for (const thought of ["Regenrinne vor dem Winter säubern", "Idee: Kräuterspirale am Hochbeet", "Nachbarn nach dem Vertikutierer fragen"]) {
+      await p.goto("/?schnellnotiz=1");
+      const form = p.getByTestId("quick-note");
+      const text = form.locator("#quick-note-content");
+      await expect(text).toBeFocused();
+      await text.fill(thought);
+      await form.getByRole("button", { name: "Sichern" }).tap();
+      await expect(p.getByTestId("toast")).toContainText("Gesichert in");
+    }
+    await p.goto(`${projectUrl}/topics/braindump/notizen`);
+    await expect(p.getByTestId("inbox-filter-new")).toHaveText("Neu (3)");
+    await p.getByTestId("select-mode").tap();
+    await p.getByTestId("note-row").filter({ hasText: "Regenrinne" }).tap();
+    await p.getByTestId("bulk-reviewed").tap();
+    await expect(p.getByTestId("toast")).toContainText("als gesichtet markiert");
+    await p.goto(`${projectUrl}/topics/braindump/notizen`);
+    await expect(p.getByTestId("inbox-filter-new")).toHaveText("Neu (2)");
+    // Die Meldung von eben ist weg, bevor fotografiert wird.
+    await expect(p.getByTestId("toast")).toHaveCount(0);
+    await shot(p, "mobil-eingang-neu");
+    await ctx.close();
+  }
+
+  // Diktat am Handy: Attrappe der Web Speech API (wie e2e/diktieren.spec.ts),
+  // ein fertiger Satz und ein vorläufiger Rest.
+  {
+    const ctx = await browser.newContext(phoneOptions);
+    await ctx.addInitScript(() => {
+      type Handler = ((e?: unknown) => void) | null;
+      // Laufende Sitzungen; gesteuert wird immer die letzte.
+      const sessions: Array<{ onresult: Handler }> = [];
+      class FakeRecognition {
+        lang = "";
+        continuous = false;
+        interimResults = false;
+        maxAlternatives = 1;
+        onstart: Handler = null;
+        onresult: Handler = null;
+        onerror: Handler = null;
+        onend: Handler = null;
+        start() {
+          sessions.push(this);
+          setTimeout(() => this.onstart?.(), 0);
+        }
+        stop() {
+          setTimeout(() => this.onend?.(), 0);
+        }
+        abort() {
+          this.onend?.();
+        }
+      }
+      const w = window as unknown as Record<string, unknown>;
+      w.SpeechRecognition = FakeRecognition;
+      w.webkitSpeechRecognition = FakeRecognition;
+      w.__speak = (resultIndex: number, list: Array<{ t: string; f: boolean }>) => {
+        const results = list.map((r) => Object.assign([{ transcript: r.t, confidence: r.f ? 0.9 : 0 }], { isFinal: r.f }));
+        sessions[sessions.length - 1]?.onresult?.({ resultIndex, results });
+      };
+    });
+    const p = await ctx.newPage();
+    await devLogin(p, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
+    await expect(p).toHaveURL(HOME_URL);
+    await p.goto("/?schnellnotiz=1");
+    const form = p.getByTestId("quick-note");
+    await form.getByTestId("dictation-start").tap();
+    await expect(form.getByTestId("dictation-running")).toContainText("Diktat läuft");
+    const speak = (i: number, list: Array<{ t: string; f: boolean }>) =>
+      p.evaluate(([idx, l]) => (window as unknown as { __speak: (i: number, l: unknown) => void }).__speak(idx as number, l), [i, list] as const);
+    await speak(0, [{ t: "Rasen im April vertikutieren", f: true }]);
+    await speak(1, [{ t: "Rasen im April vertikutieren", f: true }, { t: "und danach nachsäen", f: false }]);
+    await expect(form.locator("#quick-note-content")).toHaveValue(/vertikutieren und danach nachsäen/);
+    await expect(form.getByTestId("dictation-state")).toContainText("erkennt");
+    await shot(p, "mobil-diktat");
     await ctx.close();
   }
 });
