@@ -40,9 +40,13 @@ export const SIMILAR_MIN = 0.895;
  *
  * Deshalb gilt, sobald einer der beiden Abschnitte kürzer als
  * `SHORT_CHARS` ist, `SIMILAR_MIN_SHORT` (zwischen 0,923 und 0,942).
+ * `SHORT_CHARS` meint wirklich Einzeiler: Notizen aus zwei, drei Sätzen
+ * (um 150–250 Zeichen) sind die Grundlage von `SIMILAR_MIN`; mit der
+ * strengeren Grenze fände sich dort derselbe Gedanke in anderen Worten
+ * (0,902–0,961) oft nicht mehr.
  */
 export const SIMILAR_MIN_SHORT = 0.935;
-export const SHORT_CHARS = 200;
+export const SHORT_CHARS = 80;
 
 /** Standard und Obergrenze der Anzahl. */
 export const SIMILAR_DEFAULT_LIMIT = 3;

@@ -32,7 +32,11 @@ async function setupCalm(page: Page) {
   await expect(page.getByTestId("note-title")).toContainText("Haushalt");
 
   await page.goto("/einstellungen/darstellung");
+  // Auf die Antwort des Speicherns warten: Sonst kann der nächste Seitenaufruf
+  // die Einstellung noch nicht kennen (der Haken sitzt sofort, gespeichert ist später).
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
   await page.getByTestId("start-view-form").getByLabel("Ruhig").check();
+  await saved;
   await expect(page.getByTestId("start-view-form").getByLabel("Ruhig")).toBeChecked();
 }
 
