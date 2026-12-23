@@ -8,6 +8,8 @@ Manche Notiz oder manchen Link brauchst du erst in ein paar Monaten wieder: das 
 2. Tipp oben auf **Mehr** und such den Abschnitt **Später wieder zeigen**.
 3. Tipp auf eine Schnellwahl: **morgen**, **in 1 Woche**, **in 1 Monat**, **in 3 Monaten**, **in 6 Monaten** oder **in 1 Jahr**. Das war's schon.
 
+![Der Abschnitt „Später wieder zeigen“ im Menü „Mehr“ einer Notiz: Schnellwahl, der Haken „Am Tag auch als Mitteilung“ und das Feld für einen eigenen Tag](../../public/hilfe-bilder/spaeter-wieder-zeigen.png)
+
 Passt keine Schnellwahl, schreib den Tag ins Feld darunter und drück **Setzen**. Die App versteht zum Beispiel:
 
 | Du schreibst | Wieder da am |
@@ -31,6 +33,8 @@ Ab dem Tag steht der Eintrag auf deiner Übersicht im Abschnitt **Wieder da**, m
 
 - **Gesehen**: Der Eintrag verschwindet aus **Wieder da**. Die Notiz oder der Link selbst bleibt natürlich, wo er ist.
 - **Später**: Du wählst einen neuen Tag, und der Eintrag ist bis dahin wieder weg.
+
+![Der Abschnitt „Wieder da“ auf der Übersicht am Handy mit einer Notiz und einem Link, je mit „Gesehen“ und „Später“](../../public/hilfe-bilder/mobil-wieder-da.png)
 
 Nur Öffnen tut ihn nicht weg. So kannst du kurz hineinschauen, ohne dass er verschwindet. Es stehen höchstens fünf Einträge da, weitere klappst du mit **weitere** auf.
 

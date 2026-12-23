@@ -184,6 +184,19 @@ existiert.
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
 
+## Bilder zu Wiedervorlage, Archiv, Auswahl, Eingang, Diktat und ruhiger Startansicht
+
+Ganz am Ende des Doku-Laufs, weil sie Inhalte und Einstellungen verändern:
+`spaeter-wieder-zeigen` (Abschnitt im Menü „Mehr“ der Notiz „Bewässerung“;
+danach stehen sie und der Link „Bedienungsanleitung Gastherme“ auf „heute“),
+`notiz-archiviert` (archivierte Notiz in „Küche“), `verschieben-vorschau`
+(Vorschau für zwei Notizen nach „Küche“, nicht ausgeführt), dann mit
+eingeschalteter ruhiger Startansicht am Handy `mobil-ruhig`, `mobil-wieder-da`
+(Abschnitt der ganzen Übersicht), `mobil-auswahl` (Auswahlmodus in „Garten“),
+`mobil-eingang-neu` (drei gesicherte Gedanken im Eingang, einer gesichtet) und
+`mobil-diktat` (Attrappe der Web Speech API per `addInitScript` wie in
+`e2e/diktieren.spec.ts`, ein fertiges und ein vorläufiges Stück).
+
 ## Bilder zum öffentlichen Teilen
 
 `teilen-dialog.png` (Seite „Öffentlich teilen“ mit angelegtem Link) und

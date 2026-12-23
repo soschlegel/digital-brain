@@ -76,6 +76,8 @@ Dir ist die Übersicht zu voll? Unter **Einstellungen → Darstellung** stellst 
 
 Zahlen gibt es in dieser Ansicht nicht, auch nicht in der Navigation: Die Zähler an **Heute**, **Übersicht** und **Posteingang** fallen weg, die installierte App zeigt am Symbol keine Zahl. Der Punkt **Heute** führt auf diese Startseite, **Übersicht** zur ganzen Übersicht; am Handy heißt der erste Punkt unten **Heute**. Die ganze Übersicht erreichst du außerdem jederzeit über **Ganze Übersicht** unten auf der Seite. Mit **Übersicht (alles)** ist alles wieder wie vorher.
 
+![Die ruhige Startansicht „Heute“ am Handy: Eingabefeld mit „Diktieren“, unter „Heute“ zwei Einträge, die wieder da sind, darunter „Fundstück“ und „Ganze Übersicht“](../../public/hilfe-bilder/mobil-ruhig.png)
+
 ## Suchen
 
 Oben in der Seitenleiste steht **Suchen oder springen …**. Ein Klick öffnet den **Schnellwechsler**: Du tippst ein paar Buchstaben und springst mit Enter zu einem Projekt, Topic, einer Seite der App oder einer Notiz, Datei, einem Link, einer Grafik oder einem Repo mit passendem Titel. Die letzte Zeile **In allen Inhalten suchen** führt zur Seite **Suche**. Schneller geht es mit Strg+K (am Mac ⌘K) oder der Taste `/`, wenn du gerade nicht in ein Textfeld tippst. Am Handy tippst du oben rechts auf die Lupe; die Suchseite selbst steht unter **Mehr**. Mehr dazu unter [Der Schnellwechsler](07-suchen.md#schnellwechsler).

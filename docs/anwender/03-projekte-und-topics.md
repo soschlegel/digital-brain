@@ -160,6 +160,8 @@ Eine archivierte Notiz bzw. ein archivierter Link
 
 Deine eigene Wiedervorlage kannst du weiter setzen. **Wiederherstellen** steht im Hinweis oben auf der Seite, für mehrere in der Liste **Archiv** über **Auswählen** → **Wiederherstellen**.
 
+![Eine archivierte Notiz: oben der Hinweis mit „Wiederherstellen“, kein Knopf „Bearbeiten“](../../public/hilfe-bilder/notiz-archiviert.png)
+
 ## Wie ordne ich sinnvoll?
 
 Es gibt kein richtig oder falsch. Diese Faustregeln helfen:
@@ -215,6 +217,10 @@ Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintra
 3. **Verschieben …** öffnet gleich die Ortswahl (siehe [Ort wählen](#ort-waehlen)). Am Handy kommt die Tastatur erst, wenn du ins Suchfeld tippst.
 4. Danach siehst du eine kurze Vorschau: was sich verschieben lässt, was schon dort liegt und was nicht geht und warum (zum Beispiel „Am bisherigen Ort darfst du nur lesen“ oder eine gleichnamige Datei am Ziel). Darunter stehen besondere Folgen, etwa wer die Einträge danach sieht oder dass ein öffentlicher Link erlischt.
 5. **3 Einträge verschieben** führt es aus. Unten erscheint „3 verschoben nach …“ mit **Öffnen**. Was nicht ging, steht danach über der Liste, bis du **Schließen** drückst.
+
+![Auswählen am Handy: zwei Notizen mit Haken, unten die Leiste mit „2 ausgewählt“, „Archivieren“ und „Verschieben …“](../../public/hilfe-bilder/mobil-auswahl.png)
+
+![Die Vorschau „2 Einträge verschieben“ nach „Haus & Garten › Küche“ mit den Folgen für jeden Eintrag](../../public/hilfe-bilder/verschieben-vorschau.png)
 
 Jeder Eintrag zieht für sich um, mit denselben Regeln wie oben. Klappt einer nicht, ziehen die anderen trotzdem um.
 
