@@ -85,12 +85,13 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
   return { ...res, text };
 }
 
-const WRITE_TOOLS = ["update_tags", "create_note", "update_note", "create_task", "set_task_done", "create_link", "update_link", "refetch_link", "backup_to_github", "upload_file", "replace_file", "request_file_upload", "transcribe_file", "create_diagram", "update_diagram", "move_item"];
+const WRITE_TOOLS = ["update_tags", "set_resurface", "mark_inbox_reviewed", "create_note", "update_note", "create_task", "set_task_done", "create_link", "update_link", "refetch_link", "backup_to_github", "upload_file", "replace_file", "request_file_upload", "transcribe_file", "create_diagram", "update_diagram", "move_item", "move_items", "set_archived"];
 const TRANSFER_READ_TOOLS = ["list_transfer", "get_transfer_item"];
 const READ_TOOLS = [
   "list_projects",
   "get_key_info",
   "search",
+  "similar_items",
   "list_tags",
   "list_tagged",
   "list_notes",
@@ -101,6 +102,8 @@ const READ_TOOLS = [
   "calendar_link",
   "list_links",
   "get_link",
+  "list_resurfacing",
+  "list_inbox",
   "list_files",
   "get_file",
   "list_diagrams",

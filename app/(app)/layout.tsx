@@ -23,11 +23,12 @@ import { SIDEBAR_COLLAPSED, sidebarCookieName } from "@/lib/navigation/cookie";
 import { loadSidebar, recentPlaceKeysOf } from "@/lib/navigation/service";
 import type { SwitcherPage } from "@/lib/navigation/switcher";
 import { availableNavItems, splitBottomNav, visibleNavKeys, type NavKey } from "@/lib/preferences/nav";
-import { DEFAULT_PREFERENCES, getPreferences } from "@/lib/preferences/service";
+import { DEFAULT_PREFERENCES, getPreferences, startPrefsOfRender } from "@/lib/preferences/service";
+import { FULL_OVERVIEW_HREF } from "@/lib/preferences/start-view";
 import { loadSettingsEntries } from "@/lib/preferences/settings-load";
 import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
-import { navTaskCounts } from "@/lib/reminders/today";
+import { navTaskCountsFor } from "@/lib/reminders/today";
 import { isPublicSharingEnabled } from "@/lib/shares/settings";
 
 import { signOutAction } from "./sign-out-action";
@@ -51,10 +52,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSessionState();
   const jar = await cookies();
   // Persönliche Einstellungen (Navigation, Reihenfolge, Farbschema); im Fehlerfall Standard.
-  const prefs = await getPreferences(actor.userId).catch(() => DEFAULT_PREFERENCES);
+  const [prefs, start] = await Promise.all([getPreferences(actor.userId).catch(() => DEFAULT_PREFERENCES), startPrefsOfRender(actor.userId)]);
+  // Ruhige Startansicht: keine Zähler in der Navigation, kein App-Abzeichen (gar nicht erst abgefragt).
+  const calm = start.startView === "ruhig";
   // Zähler und Baum dürfen keine Seite verhindern — im Fehlerfall leer.
   const [tasks, projects, mail, settings, shares] = await Promise.all([
-    navTaskCounts(actor).catch(() => ({ dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false })),
+    navTaskCountsFor(actor, start.startView).catch(() => ({ dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false })),
     loadSidebar(actor, { order: prefs.projectOrder }).catch((err: unknown) => {
       console.error("[seitenleiste]", err);
       return [];
@@ -69,22 +72,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const inbox = mail.enabled && mail.connected;
   const visible = visibleNavKeys(prefs, { inbox, shares });
   // Zähler nur aus dem Zwischenspeicher der Liste (nie IMAP beim Seitenaufruf).
-  const pendingMail = inbox && visible.includes("posteingang") ? await cachedPendingMail(actor).catch(() => null) : null;
+  // Ruhig: auch keine Mail-Zahl („ohne Gesamtzähler“) — dann auch kein Blick in den Zwischenspeicher.
+  const pendingMail = !calm && inbox && visible.includes("posteingang") ? await cachedPendingMail(actor).catch(() => null) : null;
 
   // Seitenleiste: die eingeschalteten Hauptpunkte (Einstellungen → Navigation).
-  // „Heute“ springt zur Zusammenfassung auf der Übersicht.
+  // „Heute“ springt zur Zusammenfassung auf der Übersicht. Ruhig ist „/“
+  // selbst „Heute“: dann führt „Heute“ dorthin und „Übersicht“ zur vollen
+  // Ansicht — zwei Punkte, zwei Ziele (ist „Heute“ ausgeblendet, bleibt
+  // „Übersicht“ auf „/“, sonst wäre die ruhige Startseite nur übers Logo erreichbar).
+  const calmHeute = calm && visible.includes("heute");
   const SIDE: Record<NavKey, ShellNavItem> = {
-    uebersicht: { href: "/", label: "Übersicht", icon: "home", current: "exact" },
-    heute: {
-      href: "/#heute",
-      label: "Heute",
-      icon: "today",
-      current: "never",
-      count: due,
-      countLabel: due === 1 ? "1 Aufgabe fällig" : `${due} Aufgaben fällig`,
-      badge: tasks.overdue,
-      badgeLabel: `${tasks.overdue} überfällig`,
-    },
+    uebersicht: calmHeute ? { href: FULL_OVERVIEW_HREF, label: "Übersicht", icon: "home", current: "never" } : { href: "/", label: "Übersicht", icon: "home", current: "exact" },
+    heute: calm
+      ? { href: "/", label: "Heute", icon: "today", current: "exact" }
+      : {
+          href: "/#heute",
+          label: "Heute",
+          icon: "today",
+          current: "never",
+          count: due,
+          countLabel: due === 1 ? "1 Aufgabe fällig" : `${due} Aufgaben fällig`,
+          badge: tasks.overdue,
+          badgeLabel: `${tasks.overdue} überfällig`,
+        },
     aufgaben: { href: "/aufgaben", label: "Aufgaben", icon: "tasks", current: "exact" },
     notizen: { href: "/notizen", label: "Notizen", icon: "notes" },
     posteingang: {
@@ -105,8 +115,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // (lib/preferences/nav.ts); der Zähler „überfällig“ steht an „Übersicht“
   // (dort ist „Heute“). Projekte bleiben zusätzlich über die Schublade oben erreichbar.
   const bottom = splitBottomNav(visible);
+  // Ruhig: unten heißt der erste Punkt „Heute“ und führt auf die ruhige Startseite, ohne Zähler.
   const toBottom = (k: NavKey): NavItem =>
-    k === "uebersicht" ? { href: "/", label: "Übersicht", badge: tasks.overdue, badgeLabel: `${tasks.overdue} überfällig` } : { href: SIDE[k].href, label: SIDE[k].label };
+    k === "uebersicht"
+      ? calm
+        ? { href: "/", label: "Heute" }
+        : { href: "/", label: "Übersicht", badge: tasks.overdue, badgeLabel: `${tasks.overdue} überfällig` }
+      : { href: SIDE[k].href, label: SIDE[k].label };
   const bottomItems = bottom.bar.map(toBottom);
   // Seltener gebraucht: im Konto-Menü, schmal unter „Mehr“. Die
   // Benutzerverwaltung steht direkt darin (sonst nur über den Reiter der

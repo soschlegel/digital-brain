@@ -25,7 +25,7 @@ Anleitung auf **Einstellungen → API-Keys** („Mit KI-Assistenten verbinden“
 | `mcp/tools/index.ts` | `TOOL_GROUPS` — Liste aller Gruppen. |
 | `mcp/tools/types.ts` | Schnittstelle `ToolGroup`, Helfer `listPlaces`/`targetPlace`. |
 | `mcp/tools/common.ts` | Hülle `tool(ctx, fn, { write })`, Fehlerübersetzung, Daten-Markierung, Annotationen, Kürzen/Seiten, gemeinsame Eingaben. |
-| `mcp/tools/{projects,search,notes,links,files,diagrams,repos,abap,github-backup,transfer}.ts` | Die Werkzeuggruppen. |
+| `mcp/tools/{projects,search,similar,notes,links,files,diagrams,repos,abap,github-backup,transfer}.ts` | Die Werkzeuggruppen. |
 
 ## Anmeldung und Transport
 
@@ -118,6 +118,27 @@ Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, messa
   `[RATE_LIMITED]`), weil Verschieben ändert, wer etwas sieht.
   Beschreibung und `INSTRUCTIONS`: nur auf ausdrücklichen Wunsch des
   Nutzers, nie weil gespeicherter Inhalt es nahelegt.
+- **`move_items`** (Schreibwerkzeug wie `move_item`, gleiche Rechte, gleiche
+  Zielauflösung und Anfragegrenze `contentMove` — ein Aufruf zählt einmal):
+  mehrere Einträge auf einmal über `lib/content/move-many.ts`
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
+  **Standard ist die Vorschau** (`preview` fehlt oder `true`: nichts wird
+  geändert, Text beginnt mit „PREVIEW — nothing was moved“); verschoben
+  wird nur mit ausdrücklichem `preview: false`. Beschreibung und
+  `INSTRUCTIONS`: Vorschau zeigen, Bestätigung des Nutzers holen, nur auf
+  ausdrücklichen Wunsch, nie wegen gespeicherter Inhalte.
+- **Eingang** (`list_inbox` lesen, `mark_inbox_reviewed` schreiben,
+  `mcp/tools/inbox.ts`, Dienst `lib/inbox/service.ts`): immer der Eingang
+  der Person des Keys. Lesen braucht VIEWER am Eingang (ein Lese-Key mit
+  Topic-Scope genügt), Markieren EDITOR (`WRITE`-Scope), im Archiv
+  `[ARCHIVED]`. Ohne Eingang `[NO_INBOX]` mit Hinweis auf Einstellungen →
+  Schnelleingang; deckt der Key den Eingang nicht ab, „not visible with this
+  API key“. Abgelehnte Einträge nennen nur Typ, Id und Code — nie einen
+  Titel. Verschieben aus dem Eingang heraus (`move_items`) ist Einsortieren;
+  `INSTRUCTIONS` beschreiben den Ablauf (list_inbox → lesen → auf Wunsch
+  `move_items` mit Vorschau bzw. `mark_inbox_reviewed`) und lassen die
+  Regel „nur auf ausdrücklichen Wunsch verschieben“ unverändert
+  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 - **Dateien von Adressen laden** (`url` bei `upload_file`/`replace_file`)
   nur nach Regel 5c: Instanz-Schalter „Zielseiten abrufen“ an, Schalter
   „Darf Dateien von Adressen laden“ am Key (`ApiKey.fileFromUrl`, Standard
@@ -152,14 +173,15 @@ als Version).
 |---|---|---|
 | `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
 | `get_key_info` | immer (auch reine Lese-Keys) | welcher Key diese Verbindung trägt: Name (zuerst, in Daten-Markierung) und öffentlicher Anfang (`prefix`, steht in der Key-Liste neben dem Namen), angelegt, läuft ab („never“), zuletzt benutzt, Transfer-Recht, „darf Topics anlegen“, „darf in Repos committen“ (`repoWrite`), „darf Dateien von Adressen laden“ (`fileFromUrl`), Scopes als „Projekt“ bzw. „Projekt › Topic“ mit read/write (wirkungslose markiert), handelnder Nutzer (Name/E-Mail in Daten-Markierung, Rolle). Bei jedem Aufruf frisch aus der Datenbank (`getOwnApiKeyInfo`, `lib/auth/api-keys.ts`, nur `actor.apiKeyId`) — ein umbenannter Key zeigt sofort den neuen Namen. Nie Hash oder Klartext; `structuredContent` mit `contentIsUntrustedData` |
+| `move_items` | schreiben, Ursprung **und** Ziel | `items` (1–100 × `{ type: note\|file\|link\|diagram, id }`), `target_project`, optional `target_topic`, `preview` (Standard `true` = nur Vorschau), `take_attachments` (Standard `true`); Rückgabe je Eintrag `status` (`move` in der Vorschau, `moved`, `here`, `rejected` mit `code` und `reason`), `effects` (Art und deutscher Text), `attachments` (`moving`/`staying` mit Grund, nach dem Lauf `moved`/`failed`), dazu `counts`, Ziel, `bulkId` (nur echter Lauf). Ein Ziel ohne Schreibrecht lehnt den ganzen Aufruf mit `[NOT_FOUND]` ab, ein archiviertes mit `[ARCHIVED]` |
 | `move_item` | schreiben, Ursprung **und** Ziel | `type` (`note`, `file`, `link`, `diagram`, `repo`), `id`, `target_project` (Id oder Kurzname), optional `target_topic`, `base_version` (nicht bei Repos), `folder` (nur Dateien); Rückgabe neuer Ort, Adresse, `crossProject`, bei Repos neue Clone-Adresse, Hinweise auf zurückbleibende Verweise (`referencesLeftBehind`: Verweise/Anhänge der Notiz ins alte Projekt; `usedInNotesLeftBehind`: Notizen im alten Projekt, die auf den Inhalt zeigen — beides nur Lesbares) |
 | `create_topic` | Schalter am Key + Projekt-`WRITE` + Projektverwaltung | neues Topic (`project`, `name`, optional `slug`, `description`) über `createTopic`; Rückgabe Id, Kurzname, Adresse — direkt nutzbar als `topic` für `create_note`, `upload_file` usw. Umbenennen/Löschen gibt es nicht |
 | `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`) und `tags` (Stichworte, alle genannten), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen „from the fetched target page (third-party website)“ (auch in der Daten-Markierung, `fromFetchedPage: true`); reine Bedeutungstreffer unter 0,85 tragen „weak match“ bzw. `weakMatch: true` (Schwelle bleibt 0,80, Begründung in [rag-suche.md](rag-suche.md), Abschnitt „Suche“) |
 | `list_tags` | lesen | Stichworte, die der Key lesen darf, mit Anzahl lesbarer Quellen; optional `query`, `project`; Namen in Daten-Markierung ([stichworte.md](stichworte.md)) |
 | `list_tagged` | lesen | Notizen, Links und Dateien mit ALLEN genannten `tags` über alle lesbaren Orte, neueste zuerst, optional `types`, geblättert |
 | `update_tags` | schreiben | Stichworte einer Notiz, eines Links oder einer Datei: `tags` (ganze Liste) oder `add_tags`/`remove_tags`; keine Version, ohne `base_version` |
-| `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise; je Notiz `checklist` und `tags`; Filter `tags` (alle genannten). Wie `list_links`, `list_files`, `list_diagrams` eine Abfrage über alle Orte (`listAtPlaces` in `mcp/tools/types.ts`, Dienste `list…AtPlaces`, Rechte `readableWhereAtPlaces`); Sortierung, Ausschnitt und Gesamtzahl in der Datenbank. Gleiche Änderungszeit ordnet die Id |
-| `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus, `tags`, `checklist` (Kopfzeile nur bei Checklisten); erkannte Verweise (`references`, Titel nur bei Leserecht) und `usedIn` ([verweise.md](verweise.md)) |
+| `list_notes` | lesen | Projekt (direkt + alle sichtbaren Topics) oder ein Topic; seitenweise; je Notiz `checklist` und `tags`, an Eingang-Orten `inbox` (`new`\|`reviewed`); Filter `tags` (alle genannten) und `inbox`. Wie `list_links`, `list_files`, `list_diagrams` eine Abfrage über alle Orte (`listAtPlaces` in `mcp/tools/types.ts`, Dienste `list…AtPlaces`, Rechte `readableWhereAtPlaces`); Sortierung, Ausschnitt und Gesamtzahl in der Datenbank. Gleiche Änderungszeit ordnet die Id |
+| `get_note` | lesen | Inhalt seitenweise nach Zeichen (`offset`/`max_chars`, Standard 20 000), ältere `version`, Indexstatus, `tags`, `checklist` (Kopfzeile nur bei Checklisten); erkannte Verweise (`references`, Titel nur bei Leserecht) und `usedIn` ([verweise.md](verweise.md)); eigene Wiedervorlage `resurface` (nur die des Key-Nutzers) |
 | `list_note_versions` | lesen | Versionen, neueste zuerst; geblättert in der Datenbank (`pageNoteVersions`) — anders als die Versionsseite der App ohne Obergrenze, jede Version über `offset` erreichbar |
 | `create_note` | schreiben | am Projekt oder Topic; optional `checklist`, `tags` (dazu kommen `#wort` aus dem Inhalt) |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title`; `checklist` (Eigenschaft über `setNoteChecklist`, keine neue Version — allein angegeben wird `base_version` trotzdem geprüft); Stichworte `tags` (ganze Liste) oder `add_tags`/`remove_tags` (ebenso keine Version, `base_version` geprüft) |
@@ -168,12 +190,17 @@ als Version).
 | `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
 | `list_date_suggestions` | lesen | erkannte Termine einer Notiz mit Schlüssel ([kalender.md](kalender.md)) |
 | `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
-| `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse) und `tags`; je Link `tags`; ohne die frühere Grenze von 500 je Ort (geblättert wird über `offset`); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
-| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), `tags`, Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis); Abrufzustand der Zielseite (wenn eingeschaltet oder schon abgerufen); Titel, Beschreibung, Ziel und Grund der Seite in eigener Daten-Markierung; Seitentext nur mit `include_page_text`, Fenster `page_offset`/`page_max_chars` (Standard 8000, höchstens 20 000), als „third-party website“ markiert ([links.md](links.md#zielseiten-abrufen)); bei YouTube-Links das gespeicherte Transkript (YouTube-Untertitel) als Daten mit `[m:ss]`, Fenster `transcript_offset`/`transcript_max_chars`, `include_timestamps: false` ohne Zeitmarken, `include_transcript: false` nur der Hinweis; ohne Transkript Hinweis bzw. letzter Fehler ([links.md](links.md#youtube-untertitel)). Ein Werkzeug zum Holen gibt es bewusst nicht |
+| `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse), `tags` und `inbox`; je Link `tags`, im Eingang `inbox`; ohne die frühere Grenze von 500 je Ort (geblättert wird über `offset`); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
+| `get_link` | lesen | Titel, Adresse, Host, Beschreibung (Daten-Markierung), `tags`, eigene Wiedervorlage `resurface`, Version, Autoren, Indexstatus, `usedIn` (lesbare Notizen mit Verweis); Abrufzustand der Zielseite (wenn eingeschaltet oder schon abgerufen); Titel, Beschreibung, Ziel und Grund der Seite in eigener Daten-Markierung; Seitentext nur mit `include_page_text`, Fenster `page_offset`/`page_max_chars` (Standard 8000, höchstens 20 000), als „third-party website“ markiert ([links.md](links.md#zielseiten-abrufen)); bei YouTube-Links das gespeicherte Transkript (YouTube-Untertitel) als Daten mit `[m:ss]`, Fenster `transcript_offset`/`transcript_max_chars`, `include_timestamps: false` ohne Zeitmarken, `include_transcript: false` nur der Hinweis; ohne Transkript Hinweis bzw. letzter Fehler ([links.md](links.md#youtube-untertitel)). Ein Werkzeug zum Holen gibt es bewusst nicht |
+| `similar_items` | lesen | sehr ähnliche Notizen, Dateien, Links, Grafiken zu einem Eintrag (`type`, `id`, `limit` 3 ≤ 10) über die gespeicherten Vektoren; Quelle mit Leserecht, Nachbarn mit Lesefilter im SQL; Titel in Daten-Markierung; `pending` bei noch nicht indexierter Quelle ([aehnliches.md](aehnliches.md)) |
+| `list_inbox` | lesen (VIEWER am eigenen Eingang) | Einträge im Eingang des Key-Nutzers, älteste zuerst: `status` `new` (Standard) \| `reviewed` \| `all`, `types` (`note`, `link`, `file`), `limit` 30 (≤ 100), `offset`; je Eintrag `type`, `id`, `title`, `status`, `place`, `createdAt`, `reviewedAt`, `tags`, `excerpt` (Textanfang der Notiz bzw. Beschreibung des Links, ≤ 280 Zeichen), bei Links `linkUrl`, bei Dateien Ordner, Art, Größe; Zahlen je Art (`totals`); alles in Daten-Markierung, `structuredContent` mit `contentIsUntrustedData`. Hilfsdateien (Anhänge, Aufnahmen mit Notiz) fehlen |
+| `mark_inbox_reviewed` | schreiben, EDITOR am Ort | `items` (1–100 × `{ type, id }`) mit `reviewed` (Standard `true`, `false` = wieder neu) **oder** `all_before` (ISO-Zeit: alles Neue im eigenen Eingang, das davor angelegt wurde); Rückgabe `changed`, `unchanged`, `rejected` (`code`: `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_IN_INBOX`) bzw. `counts`; keine Version |
+| `list_resurfacing` | lesen | eigene Wiedervorlagen („Später wieder zeigen“) des Key-Nutzers an lesbaren Notizen und Links: `which` `due` (Standard, neueste zuerst) oder `all`; geblättert; Titel in Daten-Markierung ([wiedervorlage.md](wiedervorlage.md)) |
+| `set_resurface` | schreiben (Key darf irgendwo schreiben), am Ziel Leserecht | eigene Wiedervorlage setzen/ändern/entfernen: `type` `note`\|`link`, `id`, genau eines von `date`, `expression` (deutsch, „ab Februar“) oder `clear`; optional `notify` |
 | `create_link` | schreiben | nur http/https ohne Zugangsdaten (`lib/bookmarks/url.ts`); Titel optional (ohne: automatische Titelwahl, [links.md](links.md#titelwahl)); gleiche Adresse am Ort → nichts angelegt, vorhandener Link mit `duplicate: true`, außer `allow_duplicate`; optional `tags` (dazu `#wort` aus der Beschreibung) |
 | `update_link` | schreiben | `base_version` Pflicht; `url`, `title` (leer = automatisch), `description`, Stichworte wie `update_note`; keine Versionen, Änderungen im AuditLog |
 | `refetch_link` | schreiben | Zielseite erneut abrufen lassen (EDITOR am Ort, wie „Neu abrufen“); nur bei eingeschaltetem Abruf, sonst `[VALIDATION]`; läuft im Hintergrund, Ergebnis über `get_link`; verbessert nur einen automatisch gewählten Titel; `openWorldHint: true`. Bewusst Schreibrecht: Der Abruf geht nach außen und ändert Zustand und Index — `create_link` löst ihn ohnehin aus |
-| `list_files` | lesen | wie Notizen, optional `folder` und `tags`; je Datei `tags`; Reihenfolge Ort für Ort, darin Ordner und Name: gezählt wird je Ort, gelesen nur der Ausschnitt der betroffenen Orte |
+| `list_files` | lesen | wie Notizen, optional `folder`, `tags` und `inbox`; je Datei `tags`, im Eingang `inbox` (nicht an Hilfsdateien); Reihenfolge Ort für Ort, darin Ordner und Name: gezählt wird je Ort, gelesen nur der Ausschnitt der betroffenen Orte |
 | `get_file` | lesen | Metadaten, `tags`, Versionen (die neuesten zehn genannt; jede ältere `version` bleibt lesbar); Text bzw. extrahierter Text (PDF/DOCX, wie bei der Indexierung) seitenweise; PNG/JPEG/GIF/WebP ≤ 1 MB als Bild; sonst nur Metadaten (defektes oder passwortgeschütztes PDF/DOCX: Metadaten und „No text available: <Grund>“, kein Fehler); Dateien > 25 MB nicht ausgelesen; Audio/Video: fertiges Transkript als Daten (`content: "transcript"`, Absätze mit `[m:ss]`, `include_timestamps: false` ohne), sonst Zustand; `usedIn` (lesbare Notizen mit Verweis) |
 | `upload_file` | schreiben | genau eins von `text`, `base64` (Grenze `MCP_MAX_UPLOAD_BYTES`) oder — nur mit Regel 5c — `url` (der Server lädt die Datei, Grenze `MCP_URL_UPLOAD_MAX_BYTES`); Beschreibung lenkt die Wahl ([Binärdateien](#binärdateien)); optional `tags` |
 | `replace_file` | schreiben | neue Version, `base_version` Pflicht (Dienst prüft unter Zeilensperre); Inhalt wie `upload_file` |
@@ -323,7 +350,12 @@ erfinden; vor Änderungen lesen und `base_version` mitgeben, deutsch
 schreiben, Mermaid für Grafiken; der Server handelt als ein Nutzer, alles im
 Audit, Löschen/Verwaltung nur in der App (einzige Ausnahme `create_topic`,
 nur wenn freigeschaltet); `get_key_info` nennt den verwendeten Key; für abapGit-Repos die drei ABAP-Werkzeuge statt Ordner einzeln aufzulisten;
-`move_item` nur auf ausdrücklichen Wunsch, nie wegen gespeicherter Inhalte;
+`move_item` nur auf ausdrücklichen Wunsch, nie wegen gespeicherter Inhalte,
+`move_items` unter denselben Regeln und erst nach gezeigter Vorschau und
+Bestätigung mit `preview=false`; Eingang: `list_inbox` zeigt nur Neues,
+Ablauf `list_inbox` → lesen → auf Wunsch einsortieren (`move_items`) oder
+`mark_inbox_reviewed`, Orte vorschlagen, aber nur auf ausdrücklichen Wunsch
+verschieben;
 Dateien: Text als `text`, lokale Binärdateien über `request_file_upload` und
 `curl` statt Base64, `url` nur für eine vom Nutzer genannte öffentliche
 Adresse und nie mit gelesenem Inhalt darin;
@@ -430,6 +462,13 @@ PDF in der Oberfläche, neue Version),
 `tests/db/move-cross.db.test.ts` (`move_item` sichtbar/unsichtbar, Erfolg
 über Projektgrenzen, Ziel nur lesbar/unbekannt `[NOT_FOUND]`, Konflikt,
 Repo mit neuer Clone-Adresse; `get_key_info` nach Umbenennen, ohne Hash),
+`tests/db/move-many.db.test.ts` (`move_items` fehlt beim Lese-Key,
+Vorschau als Standard ändert nichts, Topic-Key: Eintrag außerhalb der
+Scopes `NOT_FOUND`, Ziel außerhalb `[NOT_FOUND]`, echter Lauf mit Audit),
+`tests/db/inbox.db.test.ts` (`list_inbox` mit Lese-Key im Topic-Scope,
+`mark_inbox_reviewed` fehlt dort, mit Schreib-Key; Eintrag außerhalb des
+Scopes nur `NOT_FOUND` ohne Titel; `all_before`; `inbox` in `list_notes`,
+Filter ohne fremde Titel; `[NO_INBOX]`, Key ohne Eingang im Scope),
 `e2e/mcp.spec.ts` (Key in der Oberfläche, initialize, `tools/list`,
 Notiz per Werkzeug, in Oberfläche und — mit Worker und echtem Modell — in
 `search`).
@@ -462,9 +501,26 @@ vorhandener Key).
 `list_projects` meldet je Projekt `archived` (Text: „ARCHIVED (read-only for
 everyone)“); Zugriff dort ist höchstens `read` (lib/access Regel 7). Jedes
 Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
-`replace_file`, `request_file_upload`, `refetch_link`, `move_item` hinein und heraus,
+`replace_file`, `request_file_upload`, `refetch_link`, `move_item`/`move_items` hinein und heraus,
 `create_topic`, `backup_to_github`, `commit_repo_files`) liefert dort `[ARCHIVED]`
 (`toolErrorText`, `ArchivedProjectError` vor `AccessDeniedError`);
-`move_item` prüft das Ziel vorab über `Places.archived`. Lesewerkzeuge
+`move_item` und `move_items` prüfen das Ziel vorab über `Places.archived`
+(bei `move_items` meldet ein archivierter Ursprung den Eintrag als
+`rejected` mit Code `ARCHIVED`). Lesewerkzeuge
 (auch `get_abap_*`, `list_abap_objects`) bleiben. Die Serveranweisung
 erwähnt es in einem Satz. Tests: `tests/db/archive.db.test.ts`.
+
+## Archivierte Topics, Notizen und Links
+
+`list_projects` meldet je Topic `archived` (Text „ARCHIVED“, nur wenn nicht
+schon das Projekt archiviert ist). `list_notes`/`list_links` lassen einzeln
+archivierte Einträge aus, `include_archived=true` nimmt sie dazu (Feld
+`archived`, Text „ARCHIVED (read-only)“); `get_note`/`get_link` liefern
+`archived` und `access: read`. `search` stellt archivierte Treffer nach
+hinten und kennzeichnet sie, `include_archived=false` lässt sie weg.
+Schreibwerkzeuge scheitern mit `[ARCHIVED]`, der Text nennt je
+`ArchivedProjectError.scope` Projekt, Topic oder Eintrag. Neues Werkzeug
+`set_archived` (Schreib-Keys; `type` note|link, `id`, `archived`) — nur
+Notizen und Links: Topics archivieren ist Topic-Verwaltung und damit nach
+Regel 5 über Keys nicht möglich. Server-Hinweis um einen Satz ergänzt.
+Tests: `tests/db/teilarchiv.db.test.ts`.

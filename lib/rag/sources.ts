@@ -36,7 +36,13 @@ export type ExtractInsight = {
 };
 
 /** Wo eine Quelle hängt — danach filtert die Rechteprüfung die Chunks. */
-export type SourceScope = { projectId: string; topicId: string | null; updatedAt: Date };
+export type SourceScope = {
+  projectId: string;
+  topicId: string | null;
+  updatedAt: Date;
+  /** Nur einzeln archivierbare Quellen (Notiz, Link; Regel 7b): seit wann archiviert, sonst null/fehlt. */
+  archivedAt?: Date | null;
+};
 
 export type LoadedSource = SourceScope & {
   title: string;
@@ -64,6 +70,8 @@ export type SourceDescription = {
   href: string;
   projectId: string;
   topicId: string | null;
+  /** Die Quelle selbst ist archiviert (Notiz, Link; Regel 7b) — Suche und „Ähnliches“ stellen sie nach hinten. */
+  archived?: boolean;
 };
 
 export type SourceIndexOptions = {

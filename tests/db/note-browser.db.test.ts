@@ -33,7 +33,7 @@ describe.skipIf(!hasTestDb)("Notizen-Ansicht: Baum mit Zählern, Liste, Rechte",
     for (const t of ["Zu 1", "Zu 2", "Zu 3"]) await createNote(actor, { projectId: project.id, topicId: zu.id, title: t });
 
     const own = await treeOf(actor, project.id);
-    expect(own?.direct).toEqual({ count: 2, canEdit: true });
+    expect(own?.direct).toEqual({ count: 2, canEdit: true, archivedCount: 0 });
     expect(own?.topics.map((t) => [t.slug, t.count])).toEqual([
       ["offen", 1],
       ["zu", 3],
@@ -43,7 +43,7 @@ describe.skipIf(!hasTestDb)("Notizen-Ansicht: Baum mit Zählern, Liste, Rechte",
 
     // Lesend mit gesperrtem Topic: das Topic fehlt, und seine Notizen zählen nirgends mit.
     const v = await treeOf(viewer, project.id);
-    expect(v?.direct).toEqual({ count: 2, canEdit: false });
+    expect(v?.direct).toEqual({ count: 2, canEdit: false, archivedCount: 0 });
     expect(v?.topics.map((t) => [t.slug, t.count])).toEqual([["offen", 1]]);
     expect(v?.total).toBe(3);
     expect(v?.canManage).toBe(false);

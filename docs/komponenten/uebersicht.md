@@ -64,10 +64,14 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   „Vorhandenen öffnen“.
   **Mit festem Eingang** ([schnelleingang.md](schnelleingang.md)): kein
   Titel, keine Ortswahl, sondern „Landet in: … · ändern“, dazu „Wofür?“
-  (optional), Knopf „Sichern“ und — mit eingerichteter Transkription am
-  Eingang — ein Mikrofonknopf neben dem Textfeld; die Rückmeldung kommt als
+  (optional) und Knopf „Sichern“; die Rückmeldung kommt als
   Meldung unten („Gesichert in … · Öffnen · Rückgängig“). Überschrift dann
-  „Schnelleingang“. `/?schnellnotiz=1&sprache=1` nimmt gleich auf.
+  „Schnelleingang“.
+  **Diktieren** (mit und ohne Eingang, Notiz und Aufgabe, nur wo der
+  Browser Spracherkennung anbietet): Knopf neben dem Textfeld, Text läuft
+  live ins Feld, gesichert wird erst mit dem Knopf
+  ([schnelleingang.md](schnelleingang.md#diktieren)).
+  `/?schnellnotiz=1&sprache=1` hebt „Diktieren“ hervor (kein Autostart).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
 - **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
@@ -75,6 +79,13 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   „Als Nächstes“ — meine und, wenn eingestellt, nicht zugewiesene aus Orten,
   an denen ich mitarbeite (`todayOverview`, [erinnerungen.md](erinnerungen.md)).
   Link zu den Einstellungen der Erinnerungen.
+- **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
+  `#wieder-da`, über „Zuletzt geändert“ — am Handy also direkt unter der Schnellnotiz —, nur wenn es etwas gibt): eigene fällige
+  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen und Links aus
+  `listResurfacing` (höchstens 100 geladen, 5 sichtbar, Rest hinter „n
+  weitere“), je Zeile **Gesehen** und **Später**; ruhig, ohne Zähler, nicht
+  in „Heute“ ([wiedervorlage.md](wiedervorlage.md)). Ein Fehler blendet den
+  Abschnitt nur aus.
 - **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
   die nächsten 8 offenen Aufgaben aller lesbaren Orte
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
@@ -85,7 +96,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   ([aufgaben.md](aufgaben.md#sammelseite)).
 - **Zähler** am Punkt „Heute“ der Seitenleiste (grau: heute fällig und
   überfällig, rot: überfällig) bzw. am Handy an „Übersicht“ unten (rot);
-  im App-Layout aus `navTaskCounts`.
+  im App-Layout aus `navTaskCounts` (über `navTaskCountsFor`, in der ruhigen
+  Startansicht gar nicht, [unten](#ruhige-startansicht)).
 - **Kosten:** „Heute“ und „Offene Aufgaben“ teilen sich einen Bestand
   offener Aufgaben (`listOpenTasksOfRender`, `lib/tasks/service.ts`: eine
   Abfrage, höchstens 1000, ohne ausgeblendete und archivierte Projekte);
@@ -140,4 +152,100 @@ die Seitenleiste mit Knopf, `/` und Strg+K, am Handy über die Lupe,
 Kacheln, Konto-Menü per Tastatur),
 `tests/dates/relative.test.ts`; Schnelleingabe „Aufgabe“:
 `tests/db/tasks.db.test.ts`, `tests/db/archive.db.test.ts`,
-`e2e/aufgabenweg.spec.ts`.
+`e2e/aufgabenweg.spec.ts`. Ruhige Startansicht:
+`tests/db/startansicht.db.test.ts` (Einstellung, Auswahl der drei inkl.
+Checklisten/zugewiesen/Reihenfolge/„Wieder da“/„Mehr ansehen“, Fundstück:
+Rechte, Ausschlüsse, stabil am Tag, „Anderes zeigen“; Zähler aus),
+`tests/misc/calm-overview.test.ts` (rein: Auswahl, Platz, Textanfang,
+ruhige Fälligkeit), `e2e/ruhige-startansicht.spec.ts` (eigene frische
+Person; Desktop und Handy ohne Überlauf).
+
+## Ruhige Startansicht
+
+**Zweck:** Wunsch einer Anwenderin (Handy, fühlt sich von Zählern und
+langen Listen gestresst): eine ruhige Startseite mit höchstens drei
+fälligen Dingen, dem Eingabefeld und einem zufälligen Fundstück — ohne rote
+Zahlen und ohne Gesamtzähler.
+
+- **Einstellung je Person:** Einstellungen → Darstellung, „Startansicht“
+  (`start-view-form`): **Übersicht (alles)** (Standard — für niemanden ändert
+  sich ungefragt etwas) oder **Ruhig**. Spalte `UserPreference.startView`
+  (Migration `20270106100000_startansicht`, rein ergänzend, Standard
+  `alles`), Werte und `showCalm` in `lib/preferences/start-view.ts`, Dienst
+  `setStartView`/`getStartPrefs`/`startPrefsOfRender` in
+  `lib/preferences/service.ts` (zod, nur Web-Sitzung, kein Audit). Layout,
+  Startseite und „Ähnliches“ lesen die Zeile je Darstellung **einmal**.
+- **Adresse:** `/` zeigt mit „Ruhig“ die ruhige Ansicht
+  (`components/overview/calm-overview.tsx`), `/?ansicht=alles` immer die
+  volle (Link **Ganze Übersicht** unten, Lesezeichen, Menüpunkt
+  „Übersicht“). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
+  (Verknüpfungen der App, „Neu“), `&sprache=1` und der Anker `#heute`
+  gelten für beide Ansichten.
+- **Aufbau:** Kopf „Heute“ mit Datum und Kontexthilfe
+  (`ruhigeStartansicht`); das **Eingabefeld** ist dieselbe `QuickNote`
+  (fester Eingang, Diktieren, Notiz | Aufgabe — Daten aus
+  `loadQuickNoteProps`, gemeinsam mit der vollen Ansicht, Darstellung
+  `QuickNoteBox`); **Heute** (Anker `#heute`, `calm-today`); **Fundstück**
+  (Anker `#fundstueck`, `calm-find`); **Ganze Übersicht**
+  (`calm-full-overview`). Sonst nichts: keine Kacheln, kein „Zuletzt
+  geändert“, keine Aufgabenliste, kein Installieren-Hinweis. Ohne sichtbares
+  Projekt nur der Einstieg „Erstes Projekt anlegen“. Breite höchstens
+  `max-w-2xl`.
+- **Heute — Auswahl** (`calmToday`/`pickCalmToday` in `lib/overview/calm.ts`):
+  höchstens **drei** Zeilen (`CALM_MAX`). Zuerst überfällige und heute
+  fällige Aufgaben mit derselben Auswahl wie „Heute“ der vollen Übersicht
+  (`dueTasksToday` in `lib/reminders/today.ts`: meine und — wenn eingestellt —
+  nicht zugewiesene an Orten, an denen ich mitarbeite; stumme Orte
+  inklusive; ohne Checklisten, ausgeblendete und archivierte Projekte):
+  **mir zugewiesene vor nicht zugewiesenen**, darin nach Fälligkeit (Datum,
+  dann Uhrzeit — „Termine“ sind Aufgaben mit Uhrzeit und stehen an ihrer
+  Stelle des Tages). Danach **„Wieder da“** (eigene fällige
+  Wiedervorlagen). Begründung: Was mir aufgetragen ist oder schon wartet, ist
+  dringlicher als eine Erinnerung an einen Gedanken; Wiedervorlagen werden
+  nie „überfällig“. Je Zeile die vorhandenen Aktionen: Aufgaben
+  `TaskRow` mit `calm` (Abhaken mit „Rückgängig“, ohne Kalender-Knopf),
+  Wiedervorlagen `ResurfaceRow` (Gesehen, Später).
+- **Ohne Alarm:** `calmDueLabel` (`lib/tasks/calm-due.ts`) schreibt „heute“,
+  „heute 15:00“, „seit gestern“, „seit 12.12.“ statt rot „überfällig · …“;
+  keine Zahlen. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
+  ohne Anzahl (`/?ansicht=alles#heute` bzw. `#wieder-da`). Gibt es nichts:
+  „Heute steht nichts an.“
+- **Fundstück** (`pickFind`): **ein** zufälliger **eigener**
+  (`createdById`) Eintrag — Notiz oder Link —, den ich jetzt lesen darf
+  (`readableWhere` in Zählung und Auswahl; nichts sickert durch). Nicht:
+  ausgeblendete oder archivierte Projekte (`quietProjectIdsOfRender`),
+  Checklisten, die Sammel-Notiz „Aufgaben“, leere Notizen (auch nur
+  Leerzeichen/Markdown-Zeichen: übersprungen), alles jünger als 14 Tage
+  (`FIND_MIN_AGE_DAYS`, Grenze ab Tagesbeginn). Gezeigt: Titel (zwei Zeilen),
+  Ort mit Projektfarbe, Textanfang (`findExcerpt`, ohne Markdown, ~220
+  Zeichen, drei Zeilen; bei Links die eigene Beschreibung, sonst die der
+  Zielseite — nur als Text). **Stabil über den Tag:** Platz aus
+  SHA-256(Nutzer-Id, Datum) (`findIndex`); **Anderes zeigen** (`?fund=n`,
+  Link, geht ohne JavaScript) springt je Schritt 1 … n−1 Plätze weiter, zeigt
+  also nie dasselbe wie eben. Archiv einzelner Topics/Notizen/Links (Paket
+  „teilarchiv“) ist im Code markiert und beim Zusammenführen nachzuziehen.
+- **Effizient:** kein `ORDER BY random()` über die Tabelle, sondern zwei
+  `COUNT` mit derselben Bedingung (Notizen, Links) und **eine** Zeile per
+  Offset in fester Reihenfolge (Primärschlüssel) — liest höchstens bis zum
+  Offset, statt jede Kandidatenzeile zu sortieren.
+- **Sparsam:** Die ruhige Ansicht lädt nur, was sie zeigt. Aufgaben über die
+  schmale Abfrage des Zählers (`dueBefore` heute) statt des Bestands bis
+  1000 offener Aufgaben; Wiedervorlagen nur, wenn die Aufgaben die drei
+  Plätze nicht füllen; kein „Zuletzt geändert“, kein Transfer, kein
+  Posteingang, keine Kalender-Knöpfe. Gemessen (Postgres `log_statement`,
+  ein Seitenaufruf samt Layout, Testdaten mit 30 Notizen): **etwa 30
+  SQL-Anweisungen** gegenüber etwa 58 für die volle Übersicht; die Seite
+  selbst braucht davon rund ein Dutzend (Aufgaben 1 + Namen/Orte, zwei
+  Zählungen und eine Zeile fürs Fundstück samt Ort, Wiedervorlagen 1–3).
+- **Navigation in der ruhigen Einstellung** (App-Layout): keine Zähler —
+  `navTaskCountsFor` fragt gar nicht erst (spart die Aufgabenabfrage auf
+  **jeder** Seite), kein grauer und kein roter Zähler an „Heute“, kein
+  Abzeichen an „Übersicht“ unten, keine Mail-Zahl am Posteingang (auch kein
+  Blick in deren Zwischenspeicher), das **App-Abzeichen** der installierten
+  App wird nicht gesetzt (ein altes löscht `AppBadge`). Der Menüpunkt
+  **Heute** führt auf `/` (aktuell markiert), **Übersicht** auf
+  `/?ansicht=alles` — zwei Punkte, zwei Ziele; ist „Heute“ ausgeblendet,
+  bleibt „Übersicht“ auf `/`. Am Handy heißt der erste Punkt unten
+  **Heute**. Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
+  Er ist keine Zahl und keine Alarmfarbe, gehört zum Projektbaum (Orientierung
+  statt Pensum) und ist nicht Teil des Wunsches.

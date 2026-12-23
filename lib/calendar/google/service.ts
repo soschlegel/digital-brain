@@ -8,7 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { z } from "zod";
 
-import { listVisibleProjects, requireContentRole, type Actor } from "@/lib/access";
+import { listVisibleProjects, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -290,10 +290,10 @@ export async function insertGoogleEvent(actor: Actor, raw: { noteId: string; key
   const client = await requireAvailable();
   const key = z.string().regex(SUGGESTION_KEY_RE).parse(raw.key);
   const ev = calendarEventSchema.parse(raw.event);
-  const note = await prisma.note.findUnique({ where: { id: z.string().min(1).max(100).parse(raw.noteId) }, select: { id: true, projectId: true, topicId: true } });
+  const note = await prisma.note.findUnique({ where: { id: z.string().min(1).max(100).parse(raw.noteId) }, select: { id: true, projectId: true, topicId: true, archivedAt: true } });
   if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  // Vor dem Anlegen beim Anbieter prüfen: archivierte Projekte nehmen keine Einträge an (Regel 7).
-  await requireContentRole(actor, note, "VIEWER", { changes: true });
+  // Vor dem Anlegen beim Anbieter prüfen: archivierte Projekte, Topics und Notizen nehmen keine Einträge an (Regel 7).
+  await requireEntryRole(actor, note, "VIEWER", { changes: true });
   const target = await calendarTargetFor(actor.userId, note);
   if (!target) throw new ValidationError("Für diesen Ort ist kein Zielkalender gewählt (Einstellungen → Kalender).");
   const url = await noteAbsoluteUrl(note);

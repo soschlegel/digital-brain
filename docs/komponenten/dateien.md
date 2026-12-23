@@ -21,9 +21,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   scheitert, `cameraFileName`); mehrere Dateien nacheinander mit Fortschritt (XHR,
   `upload-client.ts`, auch vom Notiz-Editor genutzt: Anhänge landen dort
   im Ordner „Notizen-Anhänge“ am Ort der Notiz, siehe [notizen.md](notizen.md)).
-- Sprachnotizen der Schnelleingabe landen als Audiodatei im Ordner
-  „Sprachnotizen“ des Eingangs ([schnelleingang.md](schnelleingang.md#sprachnotiz),
-  über `PUT /api/files`).
+- Im Ordner „Sprachnotizen“ eines Eingangs liegen Aufnahmen der früheren
+  Sprachnotiz (bis Dezember 2026); neue entstehen dort nicht mehr — die
+  Schnelleingabe diktiert jetzt direkt als Text
+  ([schnelleingang.md](schnelleingang.md#diktieren)).
 - `…/dateien/<id>[?version=N]` — aufgebaut wie Notiz und Link: oben
   Ordnerpfad und Knöpfe, darunter Name und Stand, dann gleich die
   Vorschau. Knöpfe: „Herunterladen“, „Neue Version“ (aufklappbares Feld,
@@ -48,7 +49,14 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Betrachter (unten), Audio/Video im eingebauten Player (natives
   `<audio>`/`<video>`, Range-Anfragen) mit dem Abschnitt „Transkript“
   darunter ([transkription.md](transkription.md)), sonst keine. In der Liste
-  steht bei fertig transkribierten Dateien „Transkript vorhanden“.
+  steht bei fertig transkribierten Dateien „Transkript vorhanden“. Die Liste
+  hat mit Bearbeitungsrecht den Auswahlmodus ([oberflaeche.md](oberflaeche.md#auswahlmodus): Dateien des
+  aktuellen Ordners auswählen und gemeinsam an einen anderen Ort
+  verschieben; der Ordner bleibt, gleicher Name am Ziel → dieser Eintrag
+  abgelehnt). Am Eingang: „neu“ hinter dem Namen, „Neu (n) | Alle“ —
+  „Neu“ zeigt die neuen Dateien **aller Ordner** flach mit Ordnerangabe
+  (Hilfsdateien wie Anhänge und Aufnahmen mit Notiz nie), dazu „Als
+  gesichtet markieren“ im Auswahlmodus und unter „Mehr“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
 ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten
@@ -191,6 +199,9 @@ Kurzfassung (regelbasiert, KI hat Vorrang) Eckdaten, Beträge, IBANs und
 erkannte Termine; gescannte PDFs und Fotos liest Tesseract
 ([erstauswertung.md](erstauswertung.md)). `FileOcr` hängt per Kaskade an
 der Datei.
+
+**Ähnliches:** Unter „Verwendet in“ zeigt die Detailseite nachgeladen bis zu
+drei sehr ähnliche Einträge ([aehnliches.md](aehnliches.md)).
 
 **Einstellungen:** `MAX_UPLOAD_BYTES` (Standard 104857600 = 100 MB, gilt
 auch für Upload-Tickets), `MCP_URL_UPLOAD_MAX_BYTES` (Laden von Adressen

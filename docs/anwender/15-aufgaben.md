@@ -59,7 +59,7 @@ Darunter grenzt du die Liste ein. Am Handy stecken die Filter hinter dem Knopf *
 
 Die Filter stehen in der Adresse der Seite. Du kannst eine Ansicht also als Lesezeichen speichern oder weitergeben, und der Zurück-Knopf des Browsers holt den vorigen Filter zurück. Wer die Adresse öffnet, sieht trotzdem nur, was er selbst sehen darf.
 
-Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die Seite zuerst weg, wie die Übersicht. Unter den Filtern steht dann, wie viele es sind, und **Einbeziehen** nimmt sie dazu. Wählst du ein solches Projekt bei **Projekt** aus, siehst du seine Aufgaben immer.
+Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die Seite zuerst weg, wie die Übersicht. Unter den Filtern steht dann, wie viele es sind, und **Einbeziehen** nimmt sie dazu. Wählst du ein solches Projekt bei **Projekt** aus, siehst du seine Aufgaben immer. Archivierte Topics fehlen ebenso, außer du wählst das Topic aus oder nimmst sie mit **Einbeziehen** dazu. Kästchen aus [archivierten Notizen](03-projekte-und-topics.md#notizen-und-links-archivieren) stehen hier nie, nur in der Notiz selbst.
 
 Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
 

@@ -33,7 +33,7 @@ export type SettingsContext = { calendar: boolean; mail: boolean; admin: boolean
 export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
   const out: SettingsEntry[] = [
     { group: "persoenlich", href: "/einstellungen/profil", label: "Profil", keywords: ["Konto", "Name", "E-Mail", "Rolle", "Anmeldung"] },
-    { group: "persoenlich", href: "/einstellungen/darstellung", label: "Darstellung", keywords: ["Hell", "Dunkel", "Farbschema", "Design", "Nachtmodus", "Dark Mode", "Theme"] },
+    { group: "persoenlich", href: "/einstellungen/darstellung", label: "Darstellung", keywords: ["Hell", "Dunkel", "Farbschema", "Design", "Nachtmodus", "Dark Mode", "Theme", "Startansicht", "Startseite", "ruhig", "Übersicht", "Ähnliches"] },
     {
       group: "persoenlich",
       href: "/einstellungen/navigation",
@@ -45,7 +45,7 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
       group: "persoenlich",
       href: "/einstellungen/eingang",
       label: "Schnelleingang",
-      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Sprachnotiz", "Mikrofon", "Aufnahme", "Inbox"],
+      keywords: ["Eingang", "Braindump", "Schnellnotiz", "Neu", "Teilen", "Inbox"],
     },
     { group: "persoenlich", href: "/einstellungen/erinnerungen", label: "Erinnerungen", keywords: ["Benachrichtigung", "Mitteilung", "Push", "Ruhezeit", "Zusammenfassung", "App-Symbol", "Zähler"] },
     {

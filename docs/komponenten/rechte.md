@@ -195,6 +195,10 @@ Festlegungen darüber hinaus:
   alle Orte mit `EDITOR` (Auswahl „Verschieben“), nach denselben Regeln
   inkl. privater Projekte und Key-Scopes. Verschieben verlangt `EDITOR` am
   Ursprung (wie Löschen) **und** am Ziel ([projekte-topics.md](projekte-topics.md#verschieben)).
+  Das Sammel-Verschieben prüft das Ziel einmal vorab mit
+  `requireMoveTarget` (auch innerhalb des Projekts) und jeden Eintrag mit
+  den `plan*Move`-Funktionen der Dienste — keine eigene Rechte-Logik
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - `describeUserAccess(viewer, { userId, userRole })` — Rechte EINES anderen
   Nutzers in allen Projekten (eingetragene und wirksame Rolle samt Herkunft)
   für die Benutzerverwaltung; bewertet mit denselben Regeln, Aufruf nur nach
@@ -217,11 +221,6 @@ Festlegungen darüber hinaus:
   `githubBackupRunActor` — der Worker handelt mit den Rechten der
   einrichtenden Person **zum Zeitpunkt des Laufs**; gesperrt, gelöscht oder
   ohne Verwaltungsrecht → Abbruch.
-- Hintergrundarbeit im Auftrag einer Person ohne eigene Regel (Notiz aus
-  einer Sprachnotiz, [schnelleingang.md](schnelleingang.md#sprachnotiz)):
-  `backgroundActorOf(userId)` liefert einen Akteur mit genau ihren Rechten
-  (gesperrt oder gelöscht → keiner); das Recht am Ort prüft danach der
-  Dienst (`createNote`) zum Zeitpunkt des Laufs.
 - Push-Ziel eigener Repos ([git.md](git.md#push-ziel)): Regeln
   `canConfigurePushTarget` (Einrichten, Ändern, Entfernen, **Brain-Stand
   erzwingen** — wie die Sicherung nach GitHub: nur Web-Sitzung, `MANAGER` am
@@ -307,6 +306,7 @@ API-Key (`WRITE`).
 | Push-Ziel einrichten/ändern/entfernen, übertragen, Stand holen, erzwingen | `lib/git/push-mirror-service.ts` | zentral (`requirePushTarget…` → `ArchivedProjectError`); eingereihte Läufe überspringen im Worker, `requestPushMirror` plant nicht |
 | Git-Push über HTTP | `lib/git/http.ts` | zentral; eigene Meldung im git-Client (`ArchivedProjectError` → `denyPush`) |
 | Verschieben heraus und hinein (alle Arten, MCP `move_item`) | `lib/content/move.ts` `requireMoveTarget`, Dienste | zentral (Ursprung und Ziel `EDITOR`); MCP prüft das Ziel vorab über `Places.archived` für den eindeutigen Code |
+| Mehrere auf einmal verschieben (Auswahlmodus, MCP `move_items`) | `lib/content/move-many.ts` → `plan*Move` der Dienste und `requireMoveTarget` | zentral, dieselben Prüfungen wie einzeln (keine eigene Logik); Ziel einmal vorab, jeder Eintrag einzeln; Titel abgelehnter Einträge nur über `readableWhere` |
 | Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und Transfer | `createNote`/`createFile`/`createBookmark`, `importMail`, `importDrop` | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) |
 | Termin eintragen (Link, .ics, Google), „Kein Termin“ | `lib/calendar/entries.ts`, `google/service.ts` | eigene Angabe nötig: Eintragen braucht sonst nur Leserecht, ändert aber die Notiz-Merker → `requireContentRole(…, "VIEWER", { changes: true })` |
 | KI-Kurzfassung löschen/neu erzeugen | `lib/llm/summary.ts` | zentral |
@@ -321,6 +321,63 @@ Erlaubt bleiben: lesen, suchen, exportieren (ZIP), Git clone/fetch,
 anheften, ausblenden, Besuch merken; für Verwalter Mitglieder und
 Einstellungen ansehen, wiederherstellen, löschen (`deleteProject` mit
 `lifecycle`). Lese-Werkzeuge per MCP (auch `get_abap_*`) bleiben erlaubt.
+
+## Archivierte Topics, Notizen und Links (Regel 7a/7b)
+
+Rein ergänzend zu Regel 7, gleiche Mechanik (Migration
+`20270107100000_teilarchiv`, Felder `archivedAt`/`archivedById` an Topic,
+Note, Bookmark).
+
+- **7a Topic:** Kontextfeld `archivedTopicIds`; ob ein Ort archiviert ist,
+  beantwortet ausschließlich `placeArchived(ctx, topicId)` (Projekt **oder**
+  Topic). `archiveCap(ctx, topicId)` deckelt `effectiveTopicRole` auf
+  `VIEWER`; damit greifen alle Wege, die über die wirksame Rolle gehen
+  (Dienste, MCP, Git-Push, Repo-Tokens, `listWritablePlaces`). Regeln mit
+  eigener Archiv-Abfrage fragen `placeArchived` mit dem Topic des Orts:
+  `canCommitToRepo`, `canSharePublicly`, `canConfigureGithubBackup`,
+  `canConfigurePushTarget`, `canRunPushTarget`, `archiveAllows(ctx, action,
+  topicId)` (Topic-Verwaltung: nur ansehen, wiederherstellen; Löschen ist
+  Projektverwaltung und bleibt). Archivieren/wiederherstellen:
+  `canArchiveTopic` = `canManageTopic` (nur Web) und Projekt nicht archiviert.
+  Fehler: `ArchivedTopicError` („Dieses Topic ist archiviert und
+  schreibgeschützt.“) — Unterklasse von `ArchivedProjectError`, damit MCP
+  (`[ARCHIVED]`, eigener Text je `scope`), Git (`denyPush`) und
+  Sammelaktionen ohne Änderung mitziehen. Ist das Projekt archiviert, meldet
+  `archivedPlaceError` immer das Projekt (Vorrang).
+- **7b Notiz/Link:** `entryArchiveBlocks(entry, min, opts)`; in der
+  Datenbank-Schicht `requireEntryRole(actor, { projectId, topicId,
+  archivedAt }, min, opts)` — erst der Ort wie `requireContentRole`, dann
+  `ArchivedEntryError` für alles über Lesen bzw. mit `changes`.
+  `archivedAt` ist Pflichtfeld des Ziels, damit kein Aufrufer es vergisst.
+  Archivieren/wiederherstellen: `canArchiveEntry` (wirksam `EDITOR`, Web
+  oder Key mit `WRITE`; nicht in archiviertem Projekt/Topic) über
+  `requireEntryArchiver`.
+- **Persönliches bleibt erlaubt:** Wiedervorlage setzen (Leserecht ohne
+  `changes`), anheften, Besuch merken. Termin eintragen ist wie im Projekt
+  gesperrt (`changes`).
+- **Öffentliche Links:** wie Regel 7 — bestehende laufen weiter
+  (`publicShareCreatorEntitled` sieht weder Projekt- noch Topic-Archiv),
+  neue sind weder im archivierten Topic noch für archivierte Einträge
+  anlegbar (`requirePublicShareCreator` mit `EntryTarget`), Widerrufen geht.
+
+| Schreibweg | Topic archiviert | Eintrag archiviert |
+|---|---|---|
+| Notiz anlegen/speichern/löschen/Version wiederherstellen, Checkliste, Abhaken, „+ Eintrag“, Aufgabe anlegen | zentral (`requireContentRole` → `placeArchived`) | `requireNote` → `requireEntryRole`; `saveNote`/`updateBookmark` prüfen zusätzlich in der gesperrten Transaktion |
+| Link ändern/löschen/verschieben/neu abrufen, Transkript holen | zentral | `requireBookmark`, `refetchBookmark`, `fetchBookmarkTranscript` → `requireEntryRole` |
+| Stichworte | zentral | `requireSource` (lib/tags) → `requireEntryRole` |
+| Termin eintragen / „Kein Termin“ (Notiz, Link) | zentral | `requireEntryRole(…, { changes: true })` |
+| KI-Kurzfassung löschen/neu, Vorschläge übernehmen | zentral | `requireEntryRole` über `SourceScope.archivedAt` |
+| Verschieben heraus und hinein, Sammel-Verschieben, MCP `move_item(s)` | zentral; MCP prüft das Ziel vorab (`Places`-Topic `archived` → `ArchivedTopicError`) | Ursprung über `plan*Move` → `requireEntryRole` |
+| Dateien, Grafiken, Repos, Git-Push, Commit per MCP, Repo-Token schreiben, Push-Ziel, Spiegel | zentral (Rolle, `placeArchived`) | — (nur über ihr Topic/Projekt archivierbar) |
+| Schnellnotiz, Teilen-Ziel, Posteingang, Transfer, Schnelleingang | zentral; Ziele fehlen ohnehin (`listWritablePlaces`) | — |
+| Sicherung nach GitHub einrichten/auslösen am Topic | zentral (`canConfigureGithubBackup`/`canRunGithubBackup`) | — |
+| Topic ändern, Mitglieder, KI-Zuweisung | `requireTopicManager` → `archiveAllows(…, topicId)` | — |
+| Öffentlichen Link anlegen | `canSharePublicly` | `requirePublicShareCreator` (`ArchivedEntryError`) |
+| Gesichtet markieren (Eingang) | zentral | archivierte Einträge haben keinen Eingang-Status (`NOT_IN_INBOX`) |
+
+Geprüft in `tests/access/teilarchiv.test.ts` (Regeln) und
+`tests/db/teilarchiv.db.test.ts` (je Weg als Eigentümer, Admin, Editor und
+API-Key; Vorrang; Wiederherstellen).
 
 ## Wo geprüft wird
 

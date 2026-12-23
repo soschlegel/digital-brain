@@ -17,6 +17,7 @@ import { noteHref, type ContentPlace } from "@/lib/content/links";
 import { createNote, getNote, saveNote } from "@/lib/content/notes";
 import { parseIsoDate } from "@/lib/dates/zone";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
@@ -81,6 +82,14 @@ export type ListTasksInput = z.input<typeof listTasksInput>;
  * in `Task`, und der Index bleibt die Wahrheit über die Kästchen.
  */
 export const NOT_CHECKLIST = { checklist: false } as const satisfies Prisma.NoteWhereInput;
+
+/**
+ * Notizen, die nicht einzeln archiviert sind (Regel 7b) — der zweite Filter
+ * aller Aufgabenlisten (Sammelseite, „Heute“, Zähler, Erinnerungen, MCP).
+ * Anders als die Checkliste gilt er immer, nur die Notiz selbst (`noteId`)
+ * zeigt ihre Kästchen weiter.
+ */
+export const NOT_ARCHIVED_NOTE = { archivedAt: null } as const satisfies Prisma.NoteWhereInput;
 
 export function taskAnchor(line: number): string {
   return `aufgabe-z${line + 1}`;
@@ -198,6 +207,9 @@ async function taskWhere(actor: Actor, input: z.output<typeof listTasksInput>): 
       ...(input.projectId && input.topicId !== undefined ? [{ topicId: input.topicId }] : []),
       ...(input.noteId ? [{ id: input.noteId }] : []),
       ...(input.noteId || input.includeChecklists ? [] : [NOT_CHECKLIST]),
+      ...(input.noteId ? [] : [NOT_ARCHIVED_NOTE]),
+      // Archivierte Topics (Regel 7a): ihre Aufgaben fehlen überall, außer man fragt genau dieses Topic bzw. die Notiz.
+      ...(input.noteId || (input.projectId && typeof input.topicId === "string") ? [] : [ACTIVE_TOPIC_WHERE as Prisma.NoteWhereInput]),
       ...(input.excludeProjectIds?.length ? [{ projectId: { notIn: input.excludeProjectIds } }] : []),
     ],
   };
@@ -306,7 +318,8 @@ export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ 
     const n = await getNote(actor, noteId);
     if (n.projectId !== place.projectId || (n.topicId ?? null) !== place.topicId) throw new ValidationError("Die Notiz liegt an einem anderen Ort.");
   } else {
-    const existing = await prisma.note.findFirst({ where: { ...place, title: TASK_COLLECTION_TITLE }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    // Archivierte Sammel-Notiz zählt nicht (sie ist schreibgeschützt) — dann entsteht eine neue.
+    const existing = await prisma.note.findFirst({ where: { ...place, title: TASK_COLLECTION_TITLE, archivedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
     noteId = existing?.id ?? null;
   }
 
@@ -400,5 +413,5 @@ export async function noteTasksByLine(actor: Actor, note: { id: string; content:
 /** Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst). */
 export async function listTaskTargetNotes(actor: Actor, place: { projectId: string; topicId: string | null }) {
   await requireContentRole(actor, place, "EDITOR");
-  return prisma.note.findMany({ where: { projectId: place.projectId, topicId: place.topicId }, orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, title: true } });
+  return prisma.note.findMany({ where: { projectId: place.projectId, topicId: place.topicId, archivedAt: null }, orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, title: true } });
 }

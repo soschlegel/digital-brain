@@ -15,6 +15,9 @@ Browser genutzt):
   404-Seite. Beim Verschieben in ein anderes Projekt bleiben verwiesene und
   eingebettete Inhalte, wo sie sind; die Rückfrage nennt ihre Zahl
   (`countNoteReferencesInto`, nur Lesbares — [projekte-topics.md](projekte-topics.md#verschieben)).
+  Das Sammel-Verschieben nimmt eigene Anhänge einer Notiz mit und nutzt
+  die Tabelle `NoteReference`, um gemeinsam genutzte zu erkennen
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - Bilder werden weiterhin eingebettet: `![name](/api/files/<id>/content)`
   (wie die Anhänge des Editors).
 - Erkannt werden außerdem die älteren Adressen: `/api/files/<id>/content`,

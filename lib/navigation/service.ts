@@ -58,6 +58,8 @@ export type SidebarTopic = {
   hasNew: boolean;
   /** Letzter eigener Besuch (ms seit 1970) — „Zuletzt besucht“ im Schnellwechsler. */
   lastVisit: number | null;
+  /** Archiviert (Regel 7a): nicht im Baum, außer man steht darin; kein Punkt „neu“. */
+  archived: boolean;
 };
 export type SidebarProject = {
   id: string;
@@ -149,8 +151,9 @@ export async function loadSidebar(actor: Actor, opts: { order?: ProjectOrder; no
       id: t.id,
       slug: t.slug,
       name: t.name,
-      hasNew: !quiet && fresh.has(placeKey(v.project.id, t.id)),
+      hasNew: !quiet && !v.archivedTopicIds.has(t.id) && fresh.has(placeKey(v.project.id, t.id)),
       lastVisit: visitAt.get(placeKey(v.project.id, t.id)) ?? null,
+      archived: v.archivedTopicIds.has(t.id),
     }));
     const ownNew = !quiet && fresh.has(placeKey(v.project.id, null));
     return {

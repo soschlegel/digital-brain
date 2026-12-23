@@ -11,6 +11,7 @@
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
@@ -22,6 +23,8 @@ import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "@/components/content/more-menu";
 import { MoveForm } from "@/components/content/move-form";
+import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
+import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
@@ -29,11 +32,18 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { orNotFound, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
+import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
+import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface } from "@/lib/resurface/service";
 import { TagChips } from "@/components/tags/tag-chips";
 import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
+import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, countArchivedBookmarks, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
+import { atLeast } from "@/lib/access";
+import { ArchivedBadge } from "@/components/archived-badge";
+import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "@/components/content/archive-parts";
 import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
@@ -71,9 +81,18 @@ function ExternalLink({ url, className, children }: { url: string; className?: s
   );
 }
 
-export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query?: string }) {
+export async function BookmarksListPage({ ctx, query, inboxNew = false, archive = false }: { ctx: ContentCtx; query?: string; inboxNew?: boolean; archive?: boolean }) {
   const q = (query ?? "").trim().slice(0, 200);
-  const items = await listBookmarks(ctx.actor, placeOf(ctx), { query: q });
+  // Archivierte Links (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`).
+  const [found, archivedCount] = await Promise.all([
+    listBookmarks(ctx.actor, placeOf(ctx), { query: q, archived: archive ? "only" : "exclude" }),
+    countArchivedBookmarks(ctx.actor, placeOf(ctx)),
+  ]);
+  // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt.
+  const inbox = archive ? null : await inboxSummaryAt(ctx.actor, placeOf(ctx));
+  const inboxStates = inbox ? await inboxStatesOf("link", found.map((b) => b.id)) : new Map<string, InboxStatus>();
+  const showingNew = inbox !== null && inboxNew;
+  const items = showingNew ? found.filter((b) => inboxStates.get(b.id) === "new") : found;
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "BOOKMARK",
@@ -88,12 +107,20 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
   const listHref = bookmarkHref(ctx.place);
   return (
     <section className="flex min-w-0 flex-col gap-4">
+      <SelectionProvider
+        kind="link"
+        items={items.map((b) => ({ type: "link", id: b.id, title: b.title }))}
+        current={placeOf(ctx)}
+        enabled={ctx.canEdit}
+        inbox={inbox !== null}
+        archive={archive ? "restore" : "archive"}
+      >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Links</h2>
         <HelpLink to="links" />
       </div>
 
-      {ctx.canEdit && (
+      {ctx.canEdit && !archive && (
         <CreateDisclosure label="+ Link" defaultOpen={items.length === 0 && !q} testId="new-bookmark" panelClassName="mt-3">
           <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />
         </CreateDisclosure>
@@ -103,6 +130,8 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         <label htmlFor="bookmark-filter-q" className="sr-only">
           Links filtern
         </label>
+        {showingNew && <input type="hidden" name="eingang" value="neu" />}
+        {archive && <input type="hidden" name="archiv" value="1" />}
         <input id="bookmark-filter-q" name="q" type="search" className="input" defaultValue={q} placeholder="Titel, Beschreibung, Adresse" maxLength={200} enterKeyHint="search" />
         <button type="submit" className="btn">
           Filtern
@@ -114,18 +143,27 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
         )}
       </form>
 
+      {inbox && <InboxFilter newCount={inbox.newCounts.link} showingNew={showingNew} hrefNew={`${listHref}?eingang=neu`} hrefAll={listHref} />}
+      {archive && <ArchiveListLink count={archivedCount} showing hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
+
       {items.length === 0 ? (
         <p className="muted" data-testid="bookmarks-empty">
-          {q
+          {archive && !q
+            ? "Keine archivierten Links."
+            : showingNew && !q
+            ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
+            : q
             ? `Keine Links zu „${q}“.`
             : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
       ) : (
+        <>
+        <SelectModeButton />
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
           {items.map((b) => {
             const host = bookmarkHost(b.url);
             return (
-              <li key={b.id} className="flex min-w-0 flex-col gap-1 px-4 py-3" data-testid="bookmark-item">
+              <SelectableItem key={b.id} item={{ type: "link", id: b.id, title: b.title }} className="flex min-w-0 flex-col gap-1 px-4 py-3" testId="bookmark-item">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <ExternalLink url={b.url} className="link inline-flex min-h-11 min-w-0 max-w-full items-center break-words font-medium sm:min-h-0">
                     {b.title}
@@ -133,6 +171,8 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                   <span className="min-w-0 break-all text-xs text-muted" data-testid="bookmark-host">
                     {host}
                   </span>
+                  {inboxStates.get(b.id) === "new" && <InboxNewBadge className="self-center" />}
+                  {b.archivedAt && <ArchivedBadge compact className="self-center" />}
                 </div>
                 {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
                 {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
@@ -147,11 +187,14 @@ export async function BookmarksListPage({ ctx, query }: { ctx: ContentCtx; query
                     Details
                   </Link>
                 </div>
-              </li>
+              </SelectableItem>
             );
           })}
         </ul>
+        </>
       )}
+      {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
+      </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={[...BOOKMARK_EVENTS]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
     </section>
@@ -169,14 +212,18 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
   const b = await orNotFound(getBookmark(ctx.actor, bookmarkId));
   if (!samePlace(b, placeOf(ctx))) notFound();
   // Alles Weitere hängt nur am Link: gleichzeitig laden statt nacheinander.
-  const [statuses, fetchEnabled, moveChoices, share] = await Promise.all([
+  const [statuses, fetchEnabled, moveChoices, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("BOOKMARK", [b.id]),
     isBookmarkFetchEnabled(),
     b.canEdit ? ctx.moveChoices() : [],
     publicShareHeader(ctx.actor, "BOOKMARK", b.id, b.canEdit),
+    getMyResurface(ctx.actor, "BOOKMARK", b.id),
+    inboxStatesOf("link", [b.id]).then((m) => m.get(b.id)),
   ]);
   const status = statuses.get(b.id)!;
   const listHref = bookmarkHref(ctx.place);
+  // Archivieren darf, wer am Ort bearbeiten darf (Rolle schon durch Projekt-/Topic-Archiv gedeckelt).
+  const canArchive = atLeast(b.role, "EDITOR");
   // Nur für automatische oder nichtssagende Titel; ein eigener Titel bekommt keinen Vorschlag.
   const titleSuggestion = b.canEdit ? suggestedBookmarkTitle(b) : null;
   const { badge: shareBadge, openShares, offHint: shareOffHint } = share;
@@ -217,6 +264,10 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                   />
                 </MoreMenuSection>
               )}
+              <InboxMenuSection type="link" id={b.id} state={inboxState} canEdit={b.canEdit} />
+              <ArchiveMenuSection type="link" id={b.id} archived={b.archivedAt !== null} canArchive={canArchive} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="BOOKMARK" id={b.id} current={resurface} />
               <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
               <PublicShareOffHint show={shareOffHint} />
               {b.canEdit && (
@@ -232,6 +283,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
         </div>
         <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
           {b.title}
+          {b.archivedAt && <ArchivedBadge className="ml-2 align-middle" />}
         </h2>
         {titleSuggestion && (
           <div className="mt-1 text-sm" data-testid="bookmark-title-suggestion">
@@ -255,6 +307,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           <PublicShareBadge badge={shareBadge} kind="BOOKMARK" id={b.id} />
         </div>
       </div>
+      {b.archivedAt && <ArchivedEntryNotice type="link" id={b.id} canRestore={canArchive} />}
       {notice && (
         <p role="status" className="card text-sm" data-testid="bookmark-notice">
           {notice}
@@ -286,11 +339,18 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       <div className="empty:hidden" data-testid="bookmark-tags">
         <SourceTags type="BOOKMARK" id={b.id} canEdit={b.canEdit} />
       </div>
+      <div className="-mt-2 empty:hidden">
+        <ResurfaceBadge type="BOOKMARK" id={b.id} current={resurface} />
+      </div>
       <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <UsedIn actor={ctx.actor} target={{ type: "BOOKMARK", id: b.id }} copy={{ markdown: referenceMarkdown({ type: "BOOKMARK", id: b.id, title: b.title }) }} />
+      {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
+      <Suspense fallback={null}>
+        <Similar actor={ctx.actor} type="BOOKMARK" id={b.id} />
+      </Suspense>
 
       {b.canEdit && (
         <section className="card">

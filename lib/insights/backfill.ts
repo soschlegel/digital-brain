@@ -21,6 +21,7 @@ import { requestOcr } from "@/lib/ocr/run";
 import { isOcrEnabled, writeOcrEnabled } from "@/lib/ocr/settings";
 import type { Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { activeTopicSql, isPlaceArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
 
 import { RULES_VERSION } from "./analyze";
@@ -70,7 +71,8 @@ export async function runInsightBackfill(payload: { ocrOnly?: boolean } = {}, no
     const found = await prisma.$queryRaw<Array<{ id: string }>>`
       SELECT s."id" FROM ${TABLE[type]} s
       JOIN "Project" p ON p."id" = s."projectId" AND p."archivedAt" IS NULL
-      WHERE NOT EXISTS (SELECT 1 FROM "SourceInsight" i WHERE i."sourceType"::text = ${type} AND i."sourceId" = s."id" AND i."rulesVersion" >= ${RULES_VERSION})
+      WHERE ${activeTopicSql("s")}
+        AND NOT EXISTS (SELECT 1 FROM "SourceInsight" i WHERE i."sourceType"::text = ${type} AND i."sourceId" = s."id" AND i."rulesVersion" >= ${RULES_VERSION})
         AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."type" = 'insight.analyze' AND j."payload"->>'sourceId' = s."id" AND j."status" IN ('PENDING', 'RUNNING', 'FAILED'))
       ORDER BY s."updatedAt" DESC
       LIMIT ${BACKFILL_BATCH - n}`;
@@ -99,7 +101,7 @@ async function runOcrBackfill(now: Date, spacing: number): Promise<number> {
     SELECT i."sourceId" AS id FROM "SourceInsight" i
     JOIN "FileEntry" f ON f."id" = i."sourceId"
     JOIN "Project" p ON p."id" = f."projectId" AND p."archivedAt" IS NULL
-    WHERE i."sourceType" = 'FILE' AND (i."facts"->>'scan') = 'true'
+    WHERE i."sourceType" = 'FILE' AND (i."facts"->>'scan') = 'true' AND ${activeTopicSql("f")}
       AND NOT EXISTS (SELECT 1 FROM "FileOcr" o WHERE o."fileId" = f."id" AND o."sha256" = f."sha256")
       AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."dedupeKey" = 'ocr:' || f."id" AND j."status" IN ('PENDING', 'RUNNING'))
     ORDER BY f."updatedAt" DESC
@@ -125,8 +127,8 @@ export async function runInsightAnalyze(payload: { sourceType: InsightSourceType
   const provider = getSource(payload.sourceType);
   const scope = await provider.scope(payload.sourceId);
   if (!scope) return "gone";
-  const project = await prisma.project.findUnique({ where: { id: scope.projectId }, select: { archivedAt: true } });
-  if (!project || project.archivedAt) return "archived";
+  // Archiviertes Projekt oder Topic (Regel 7a): ruht.
+  if (await isPlaceArchived(scope)) return "archived";
   const loaded = await provider.load(payload.sourceId);
   if (!loaded) return "gone";
   const outcome = (await analyzeLoadedSource(payload.sourceType, payload.sourceId, loaded)) ?? "unchanged";

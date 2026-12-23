@@ -59,6 +59,16 @@ Leserecht. Versionen als Schalter gibt es bewusst nicht: Der Export dient
 dem Weiterverwenden der Inhalte; vollständige Historie gehört in die
 Sicherung ([../betrieb/sicherung.md](../betrieb/sicherung.md#export-ist-keine-sicherung)).
 
+### Archiv
+
+Inhalte archivierter Topics werden wie die archivierter Projekte mit
+exportiert (Leserecht genügt); das README nennt archivierte Topics und die
+Zahl archivierter Notizen/Links. Archivierte Notizen tragen im Kopf
+`archived: true`, archivierte Links in `links.json` `archived: true` und in
+`links.md` „· archiviert“; ihre Kästchen stehen in `aufgaben.md` unter „Aus
+archivierten Notizen“. Alle Zusätze nur, wenn gesetzt — bisherige Exporte
+und GitHub-Sicherungen bleiben Byte für Byte gleich.
+
 ## Verweise
 
 `lib/export/rewrite.ts` nutzt den Parser der Verweise

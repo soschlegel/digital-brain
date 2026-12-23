@@ -93,12 +93,13 @@ Ausgabegrenze und Zeitlimit mit 30 Minuten (höchstens
 Der Endpunkt-Weg schickt wie bisher einen Abschnitt bis zur
 Abschnittslänge.
 
-**Sprachnotizen** ([schnelleingang.md](schnelleingang.md#sprachnotiz)):
-Die Schnelleingabe lädt eine Aufnahme als Datei hoch und stößt genau diese
-Transkription an (`requestTranscription`); ein Folge-Job
-`capture.voicenote` macht aus dem fertigen Transkript eine Notiz. Der Lauf
-weckt ihn bei „fertig“ und „fehlgeschlagen“ (`wakeVoiceNote` in
-`notify`) — sonst ändert sich am Lauf nichts.
+**Diktieren** in der Schnelleingabe läuft **nicht** über diese
+Transkription, sondern über die Spracherkennung des Browsers
+([schnelleingang.md](schnelleingang.md#diktieren)). Die frühere
+Sprachnotiz (Aufnahme hochladen → hier transkribieren → Folge-Job legt
+die Notiz an) ist entfallen; der Lauf weckt keinen Folge-Job mehr. Der
+Fix für Aufnahmen ohne Längenangabe (oben) bleibt — er gilt allen
+Browser-Aufnahmen, etwa über Teilen.
 
 ## Worker frei halten: eigene Bahn
 

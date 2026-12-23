@@ -24,6 +24,7 @@ export function NoteList({
   newHref,
   placeOf,
   now,
+  archive = null,
 }: {
   state: NoteBrowserState;
   title: string;
@@ -36,6 +37,8 @@ export function NoteList({
   /** Ort je Notiz (nur in der Liste aller Orte). */
   placeOf?: (n: NoteListItem) => PlaceLabel | null;
   now: Date;
+  /** Archivierte Notizen am Ort (Regel 7b): Zahl und Liste des Orts mit `?archiv=1`. */
+  archive?: { count: number; href: string } | null;
 }) {
   const sortLink = (sort: NoteBrowserState["sort"], label: string) => (
     <Link
@@ -130,6 +133,13 @@ export function NoteList({
         <div className="border-t border-line px-4 py-2.5">
           <Link href={notesBrowserHref({ ...state, anzahl: state.anzahl + NOTE_PAGE_SIZE })} scroll={false} className="link text-sm" data-testid="notes-list-more">
             Mehr laden
+          </Link>
+        </div>
+      )}
+      {archive && (
+        <div className="border-t border-line px-4 py-1">
+          <Link href={archive.href} className="link inline-flex min-h-11 items-center text-sm text-muted" data-testid="notes-list-archive">
+            Archiv ({archive.count})
           </Link>
         </div>
       )}

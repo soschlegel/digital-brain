@@ -68,7 +68,7 @@ Abschnitt „Der Editor“, Versionen), Dateien, Grafiken (Übersicht), Repos,
 Mitglieder (Projekt und Topic), Suche, Transfer, Teilen-Seite (→ „Am
 Handy“), Einstellungen → Profil, Darstellung und Navigation (→ gleichnamige
 Abschnitte unter „Einstellungen und API-Keys“), Einstellungen → App (→ „Als App installieren“), API-Keys, Sicherheit (Zwei-Faktor), Verwaltung (Administration, Benutzerverwaltung,
-Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Freigaben (`/freigaben`) und Liste auf der Mitglieder-Seite → „Freigaben verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“). Immer
+Rechte je Nutzer, Private Projekte), Zeile „Privat“ im Profil des Projekts, Zeile „Als ZIP exportieren“, öffentliches Teilen (Teilen-Seite → „Inhalte öffentlich teilen“, Freigaben (`/freigaben`) und Liste auf der Mitglieder-Seite → „Freigaben verwalten“, Abschnitt der Administration → „Für Admins“, „Öffentliche Links“), „Später wieder zeigen“ im Menü „Mehr“ von Notiz und Link (→ „Später wieder zeigen“) und Abschnitt „Wieder da“ der Übersicht (→ „Wieder da auf der Übersicht“). Immer
 in der Kopfzeile des Bereichs bzw. am Titel der Zeile, ohne den Rest zu
 verschieben.
 
@@ -183,6 +183,19 @@ existiert.
 - `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
+
+## Bilder zu Wiedervorlage, Archiv, Auswahl, Eingang, Diktat und ruhiger Startansicht
+
+Ganz am Ende des Doku-Laufs, weil sie Inhalte und Einstellungen verändern:
+`spaeter-wieder-zeigen` (Abschnitt im Menü „Mehr“ der Notiz „Bewässerung“;
+danach stehen sie und der Link „Bedienungsanleitung Gastherme“ auf „heute“),
+`notiz-archiviert` (archivierte Notiz in „Küche“), `verschieben-vorschau`
+(Vorschau für zwei Notizen nach „Küche“, nicht ausgeführt), dann mit
+eingeschalteter ruhiger Startansicht am Handy `mobil-ruhig`, `mobil-wieder-da`
+(Abschnitt der ganzen Übersicht), `mobil-auswahl` (Auswahlmodus in „Garten“),
+`mobil-eingang-neu` (drei gesicherte Gedanken im Eingang, einer gesichtet) und
+`mobil-diktat` (Attrappe der Web Speech API per `addInitScript` wie in
+`e2e/diktieren.spec.ts`, ein fertiges und ein vorläufiges Stück).
 
 ## Bilder zum öffentlichen Teilen
 

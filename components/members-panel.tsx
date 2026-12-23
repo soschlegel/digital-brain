@@ -30,6 +30,8 @@ export function MembersPanel(props: {
   userHref?: (userId: string) => string;
   /** Archiviertes Projekt (Regel 7): nur ansehen, keine Formulare. */
   readOnly?: boolean;
+  /** `readOnly` kommt vom Archiv des Topics (Regel 7a), nicht des Projekts — nur für den Wortlaut. */
+  readOnlyTopic?: boolean;
 }) {
   const memberIds = new Set(props.members.map((m) => m.user.id));
   const free = props.candidates?.filter((c) => !memberIds.has(c.id) && c.email !== props.ownerEmail) ?? null;
@@ -105,7 +107,9 @@ export function MembersPanel(props: {
 
       {props.readOnly ? (
         <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
-          Mitglieder ändern geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.
+          {props.readOnlyTopic
+            ? "Mitglieder ändern geht nicht, solange das Topic archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil des Topics wieder her."
+            : "Mitglieder ändern geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her."}
         </p>
       ) : (
       <section className="card max-w-xl">

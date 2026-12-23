@@ -6,7 +6,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 ## Seiten
 
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
-  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau;
+  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau
+  (mit Bearbeitungsrecht Auswahlmodus, Kästchen oben links auf der Karte,
+  [oberflaeche.md](oberflaeche.md#auswahlmodus));
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
   (an ein anderes Topic, ans Projekt oder in ein anderes Projekt —
   [projekte-topics.md](projekte-topics.md#verschieben); Versionen und
@@ -160,6 +162,9 @@ anlegen und mit `updateDiagramContent` ändern (`baseVersion` mitgeben, um
 gleichzeitige Änderungen im Browser nicht zu überschreiben).
 
 ## Suche (Andockstelle RAG)
+
+Die Detailseite zeigt unter „Verwendet in“ den Abschnitt „Ähnliches“
+([aehnliches.md](aehnliches.md)).
 
 `diagramIndexText({ title, kind, content })` (`lib/diagrams/index-text.ts`,
 rein) liefert `{ title, text }` — Mermaid: Titel + Quelltext; Excalidraw:

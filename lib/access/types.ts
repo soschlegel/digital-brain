@@ -71,6 +71,12 @@ export type ProjectAccessContext = {
    * Löschen.
    */
   archived: boolean;
+  /**
+   * Archivierte Topics dieses Projekts (Regel 7 je Topic): Für Inhalte darin
+   * gilt dasselbe wie in einem archivierten Projekt. Ob ein Ort archiviert
+   * ist, beantwortet `placeArchived` — nie `archived` allein.
+   */
+  archivedTopicIds: readonly string[];
   /** Projekt-Rolle des Nutzers (ProjectMember), null = kein Mitglied. */
   projectRole: MemberRole | null;
   /** Topic-Rollen des Nutzers (TopicMember) in diesem Projekt. */

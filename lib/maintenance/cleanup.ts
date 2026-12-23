@@ -8,6 +8,7 @@
  *   - liegengebliebene Uploads unter files/tmp (abgebrochene Prozesse)
  *   - IndexStatus-Zeilen und Chunks ohne Quelle
  *   - Stichwort-Zuordnungen ohne Quelle (lib/tags; sonst räumt removeIndex sie beim Löschen ab)
+ *   - Wiedervorlagen ohne Quelle (lib/resurface; nach Löschen eines Projekts/Topics)
  *   - Verweise aus Notizen (NoteReference) auf Gelöschtes
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
@@ -106,6 +107,8 @@ export type CleanupResult =
       repoTokens: number;
       /** Stichwort-Zuordnungen ohne Quelle (lib/tags). */
       tags: number;
+      /** Persönliche Wiedervorlagen ohne Quelle (lib/resurface). */
+      resurface: number;
     };
 
 /**
@@ -157,6 +160,7 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
     uploadTickets,
     repoTokens,
     tags: index.tags,
+    resurface: index.resurface,
   };
 }
 
@@ -173,10 +177,14 @@ const SOURCE_TABLES: Record<ChunkSourceType, string> = {
 /** Quellarten mit Stichworten (lib/tags/normalize.ts, TAG_SOURCE_TYPES). */
 const TAGGED_TYPES = new Set<ChunkSourceType>(["NOTE", "FILE", "BOOKMARK"]);
 
-async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number; tags: number }> {
+/** Quellarten mit Wiedervorlage (lib/resurface/service.ts, RESURFACE_SOURCE_TYPES). */
+const RESURFACE_TYPES = new Set<ChunkSourceType>(["NOTE", "BOOKMARK"]);
+
+async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number; tags: number; resurface: number }> {
   let status = 0;
   let chunks = 0;
   let tags = 0;
+  let resurface = 0;
   for (const [type, table] of Object.entries(SOURCE_TABLES) as Array<[ChunkSourceType, string]>) {
     // Tabellenname aus der festen Liste oben, nie aus Eingaben.
     status += await prisma.$executeRawUnsafe(
@@ -199,8 +207,17 @@ async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number;
         olderThan,
       );
     }
+    if (RESURFACE_TYPES.has(type)) {
+      // Projekt/Topic gelöscht (Kaskade erreicht die Zeile nicht, sie trägt keinen Ort).
+      resurface += await prisma.$executeRawUnsafe(
+        `DELETE FROM "Resurface" r WHERE r."sourceType" = $1::"ChunkSourceType" AND r."createdAt" < $2
+           AND NOT EXISTS (SELECT 1 FROM "${table}" x WHERE x."id" = r."sourceId")`,
+        type,
+        olderThan,
+      );
+    }
   }
-  return { status, chunks, tags };
+  return { status, chunks, tags, resurface };
 }
 
 // ── Inhalte unter files/ ─────────────────────────────────────────────────

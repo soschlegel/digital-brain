@@ -22,7 +22,17 @@ import { tagsOfSources, type SourceTagView } from "@/lib/tags/service";
 
 import type { NoteSort } from "./note-browser-url";
 
-export type NoteTreeTopic = { id: string; slug: string; name: string; count: number; canEdit: boolean };
+export type NoteTreeTopic = {
+  id: string;
+  slug: string;
+  name: string;
+  count: number;
+  canEdit: boolean;
+  /** Topic archiviert (Regel 7a): steht im Baum hinter „Archivierte Topics“. */
+  archived: boolean;
+  /** Einzeln archivierte Notizen an diesem Ort (Zugang „Archiv (n)“). */
+  archivedCount: number;
+};
 
 export type NoteTreeProject = {
   id: string;
@@ -32,7 +42,7 @@ export type NoteTreeProject = {
   icon: ProjectIcon | null;
   isPrivate: boolean;
   /** Notizen direkt am Projekt — null, wenn die Person dort nichts lesen darf (nur einzelne Topics). */
-  direct: { count: number; canEdit: boolean } | null;
+  direct: { count: number; canEdit: boolean; archivedCount: number } | null;
   topics: NoteTreeTopic[];
   /** Summe aller lesbaren Notizen des Projekts (für den eingeklappten Eintrag). */
   total: number;
@@ -53,31 +63,46 @@ const key = (projectId: string, topicId: string | null) => `${projectId}:${topic
  */
 export async function loadNoteTree(actor: Actor): Promise<NoteTreeProject[]> {
   const views = await listVisibleProjects(actor);
-  const [counts, hidden] = await Promise.all([countReadableNotes(views), hiddenProjectIds(actor.userId)]);
-  return buildNoteTree(views, counts, hidden);
+  const [counts, archivedCounts, hidden] = await Promise.all([countReadableNotes(views), countReadableNotes(views, { archived: true }), hiddenProjectIds(actor.userId)]);
+  return buildNoteTree(views, counts, hidden, archivedCounts);
 }
 
-/** Zahl lesbarer Notizen je Ort (Schlüssel `projectId:topicId`). */
-export async function countReadableNotes(views: ProjectView[]): Promise<Map<string, number>> {
+/**
+ * Zahl lesbarer Notizen je Ort (Schlüssel `projectId:topicId`) — ohne
+ * einzeln archivierte (Regel 7b); mit `archived: true` genau diese.
+ */
+export async function countReadableNotes(views: ProjectView[], opts: { archived?: boolean } = {}): Promise<Map<string, number>> {
   if (views.length === 0) return new Map();
   const groups = await prisma.note.groupBy({
     by: ["projectId", "topicId"],
-    where: readableWhereOfViews(views) as Prisma.NoteWhereInput,
+    where: { AND: [readableWhereOfViews(views) as Prisma.NoteWhereInput, { archivedAt: opts.archived ? { not: null } : null }] },
     _count: { _all: true },
   });
   return new Map(groups.map((g) => [key(g.projectId, g.topicId), g._count._all]));
 }
 
-export function buildNoteTree(views: ProjectView[], counts: Map<string, number>, hidden: ReadonlySet<string> = new Set()): NoteTreeProject[] {
+export function buildNoteTree(
+  views: ProjectView[],
+  counts: Map<string, number>,
+  hidden: ReadonlySet<string> = new Set(),
+  archivedCounts: Map<string, number> = new Map(),
+): NoteTreeProject[] {
   return views.map((v) => {
-    const direct = atLeast(v.role, "VIEWER") ? { count: counts.get(key(v.project.id, null)) ?? 0, canEdit: atLeast(v.role, "EDITOR") } : null;
-    const topics = v.topics.map((t) => ({
-      id: t.id,
-      slug: t.slug,
-      name: t.name,
-      count: counts.get(key(v.project.id, t.id)) ?? 0,
-      canEdit: atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR"),
-    }));
+    const direct = atLeast(v.role, "VIEWER")
+      ? { count: counts.get(key(v.project.id, null)) ?? 0, canEdit: atLeast(v.role, "EDITOR"), archivedCount: archivedCounts.get(key(v.project.id, null)) ?? 0 }
+      : null;
+    // Archivierte Topics zuletzt (die Oberfläche zeigt sie eingeklappt); die Reihenfolge darin bleibt nach Name.
+    const topics = v.topics
+      .map((t) => ({
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        count: counts.get(key(v.project.id, t.id)) ?? 0,
+        canEdit: atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR"),
+        archived: v.archivedTopicIds.has(t.id),
+        archivedCount: archivedCounts.get(key(v.project.id, t.id)) ?? 0,
+      }))
+      .sort((a, b) => Number(a.archived) - Number(b.archived));
     return {
       id: v.project.id,
       slug: v.project.slug,
@@ -87,7 +112,8 @@ export function buildNoteTree(views: ProjectView[], counts: Map<string, number>,
       isPrivate: v.project.isPrivate,
       direct,
       topics,
-      total: (direct?.count ?? 0) + topics.reduce((s, t) => s + t.count, 0),
+      // Summe ohne archivierte Topics (deren Inhalte fehlen wie in anderen Listen über viele Orte).
+      total: (direct?.count ?? 0) + topics.reduce((s, t) => s + (t.archived ? 0 : t.count), 0),
       canManage: v.canChange,
       hidden: hidden.has(v.project.id),
       archived: v.archived,
@@ -173,12 +199,14 @@ async function listRows(where: Prisma.Sql, sort: NoteSort, limit: number): Promi
 export async function listNotesAt(
   actor: Actor,
   place: { projectId: string; topicId: string | null },
-  opts: { sort: NoteSort; limit: number },
+  opts: { sort: NoteSort; limit: number; archived?: boolean },
 ): Promise<{ items: NoteListItem[]; more: boolean }> {
   await requireContentRole(actor, place, "VIEWER");
-  const where = place.topicId
+  const at = place.topicId
     ? Prisma.sql`n."projectId" = ${place.projectId} AND n."topicId" = ${place.topicId}`
     : Prisma.sql`n."projectId" = ${place.projectId} AND n."topicId" IS NULL`;
+  // Einzeln archivierte (Regel 7b) nur mit `archived` — dann ausschließlich diese („Archiv (n)“).
+  const where = opts.archived ? Prisma.sql`${at} AND n."archivedAt" IS NOT NULL` : Prisma.sql`${at} AND n."archivedAt" IS NULL`;
   return listRows(where, opts.sort, opts.limit);
 }
 
@@ -187,9 +215,11 @@ export async function listReadableNotes(views: ProjectView[], opts: { sort: Note
   const s = scopeOfViews(views);
   if (s.projectIds.length === 0 && s.topicIds.length === 0) return { items: [], more: false };
   // Dieselbe Bedeutung wie readableWhere; leere Listen als leeres Array (ANY('{}') ist immer falsch).
+  // Über alle Orte: ohne einzeln archivierte Notizen und ohne Inhalte archivierter Topics (Regel 7a/7b).
+  const archivedTopics = views.flatMap((v) => [...v.archivedTopicIds]);
   const where = Prisma.sql`(
     (n."projectId" = ANY(${s.projectIds}::text[]) AND (n."topicId" IS NULL OR NOT (n."topicId" = ANY(${s.hiddenTopicIds}::text[]))))
     OR n."topicId" = ANY(${s.topicIds}::text[])
-  )`;
+  ) AND n."archivedAt" IS NULL AND (n."topicId" IS NULL OR NOT (n."topicId" = ANY(${archivedTopics}::text[])))`;
   return listRows(where, opts.sort, opts.limit);
 }

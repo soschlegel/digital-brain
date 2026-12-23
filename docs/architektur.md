@@ -270,7 +270,8 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   **RecoveryCode**, **InstanceSetting** (Schlüssel → JSON, z. B. `mfa.required`,
   `mcp.connectorUrl`).
 - **Project** (`slug`, `name`, `description`, `ownerId`, `isPrivate`),
-  **Topic** (`projectId`, `slug`, `name`, `description`).
+  **Topic** (`projectId`, `slug`, `name`, `description`, `archivedAt`/`archivedById`:
+  einzeln archiviert, Regel 7a).
 - **ProjectMember** / **TopicMember** (`userId`, `role`).
 - **ApiKey** (`userId`, `name`, `prefix`, `hash` (SHA-256), `expiresAt`,
   `lastUsedAt`, `revokedAt`, `transferAccess`: `NONE` | `SEND` | `READ_SEND`,
@@ -283,6 +284,7 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   `expiresAt` (10 min), `usedAt`): einmalige Upload-Adresse für
   Binärdateien per MCP ([komponenten/mcp.md](komponenten/mcp.md#binärdateien)).
 - Inhalte, jeweils mit `projectId` und optionalem `topicId`:
+  - Notizen und Links tragen `archivedAt`/`archivedById` (einzeln archiviert, Regel 7b; Migration `20270107100000_teilarchiv`).
   - **Note** (Markdown; `checklist`: Kästchen als Checkliste statt Aufgaben,
     [komponenten/aufgaben.md](komponenten/aufgaben.md#checklisten)) +
     **NoteVersion** (`autosave`: automatische Stände
@@ -318,6 +320,27 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   „#wort“ im Text erkannt). Keine globale Stichwort-Tabelle: sichtbar ist ein
   Stichwort nur über Zuordnungen an lesbaren Quellen
   ([komponenten/stichworte.md](komponenten/stichworte.md)).
+- **Eingang-Vermerk** (kein eigenes Modell): `inboxReviewedAt` und
+  `inboxReviewedById` an **Note**, **Bookmark** und **FileEntry**
+  (Migration `20270105100000_eingang_gesichtet`, leer = „neu“). Gilt nur,
+  solange der Ort ein Eingang ist (ein Ort, den mindestens eine nicht
+  gesperrte Person als Schnelleingang führt, `UserPreference.capture…`);
+  Verschieben an einen anderen Ort leert ihn, Löschen nimmt ihn mit. Keine
+  Inhaltsversion, `updatedAt` bleibt; nicht im Export
+  ([komponenten/schnelleingang.md](komponenten/schnelleingang.md#eingang-durchsehen)).
+- **Resurface** (persönliche Wiedervorlage „Später wieder zeigen“: `userId`,
+  `sourceType` `NOTE` | `BOOKMARK`, `sourceId`, `showFrom` als Kalendertag,
+  `notify`; eindeutig je Person und Quelle). Ohne Ort und ohne Fremdschlüssel
+  auf die Quelle — das Leserecht wird bei jedem Lesen an der Quelle geprüft;
+  `removeIndex` löscht mit, Reste räumt `maintenance.cleanup` ab
+  ([komponenten/wiedervorlage.md](komponenten/wiedervorlage.md)).
+- **UserPreference** — persönliche Einstellungen der Oberfläche, eine Zeile
+  je Person mit festen Spalten (fehlt = Standard): Farbschema, Navigation,
+  Projekt-Reihenfolge, Mail-Verläufe, Schnelleingang (`capture…`) und seit
+  Migration `20270106100000_startansicht` `startView` (`alles` Standard |
+  `ruhig`, [komponenten/uebersicht.md](komponenten/uebersicht.md#ruhige-startansicht))
+  und `similarShown` („Ähnliches anzeigen“, Standard an,
+  [komponenten/aehnliches.md](komponenten/aehnliches.md)).
 - **IndexStatus** (`sourceType`, `sourceId`, `state`: `PENDING` | `INDEXED`
   | `UNSUPPORTED` | `FAILED`, Meldung, Zahl der Chunks) — Indexstatus je
   Quelle; ohne Fremdschlüssel, `removeIndex` räumt beim Löschen auf.
@@ -390,7 +413,10 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    über Web, er wird Eigentümer). Topics anlegen/löschen ist
    Projektverwaltung; Topic bearbeiten und Topic-Mitglieder verwalten
    braucht die wirksame Topic-Rolle `MANAGER`. Unsichtbares antwortet 404.
-7. Archivierte Projekte (höchstens `VIEWER`) und 8. öffentliche
+7. Archivierte Projekte (höchstens `VIEWER`), 7a. archivierte Topics
+   (dasselbe für alle Inhalte des Topics), 7b. einzeln archivierte Notizen
+   und Links (nur dieser Eintrag schreibgeschützt; übergeordnetes Archiv hat
+   Vorrang) und 8. öffentliche
    Teilen-Links (anlegen ab `EDITOR`, privat nur Eigentümer, nur Web): siehe
    [komponenten/rechte.md](komponenten/rechte.md).
 
@@ -474,6 +500,15 @@ sichtbar — jede Liste und Zählung filtert über `lib/access`. Vergeben per
 „+ Stichwort“ oder `#wort` im Text (beim Speichern erkannt), keine neue
 Inhaltsversion. Seite `/stichworte/<key>` mit allem dazu, Filter in Suche,
 Listen und MCP. Details: [komponenten/stichworte.md](komponenten/stichworte.md).
+
+### Wiedervorlage
+„Später wieder zeigen“ an Notizen und Links: ein persönlicher Tag je Person
+und Eintrag (Schnellwahl oder freie Eingabe wie „ab Februar“). Ab dem Tag
+steht der Eintrag auf der eigenen Übersicht unter „Wieder da“, bis man ihn
+mit „Gesehen“ wegtut oder „Später“ verschiebt; auf Wunsch einmal als
+Mitteilung über den Erinnerungslauf. Keine Aufgabe, kein Termin, nie
+überfällig. Leserecht genügt (auch im Archiv), Listen filtern über
+`lib/access`. Details: [komponenten/wiedervorlage.md](komponenten/wiedervorlage.md).
 
 ### RAG
 Extraktion: Text/Markdown/Code direkt, PDF, DOCX. Zerlegen in überlappende

@@ -19,13 +19,13 @@
 import { Prisma, type ChunkSourceType, type SummaryOrigin } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { positiveNumberFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, JobDeferredError, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { activeSourceSql, isScopeArchived } from "@/lib/projects/archive";
 import { requestIndex } from "@/lib/rag/indexing";
 import { getSource } from "@/lib/rag/sources";
 import type { ExtractedDocument } from "@/lib/rag/extract";
@@ -115,7 +115,7 @@ export async function requestSummaryAfterIndex(sourceType: ChunkSourceType, sour
   if (!isSummarySource(sourceType)) return false;
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) return false;
-  if (await isProjectArchived(scope.projectId)) return false;
+  if (await isScopeArchived(scope)) return false;
   if (!endpointFor(await effectiveLlm(scope), "summaries")) return false;
   const row = await prisma.sourceSummary.findUnique({ where: llmKey(sourceType, sourceId), select: { attemptSourceAt: true } });
   if (row?.attemptSourceAt && row.attemptSourceAt.getTime() === scope.updatedAt.getTime()) return false;
@@ -150,8 +150,8 @@ export async function runSummaryJob(payload: { sourceType: SummarySourceType; so
   const provider = getSource(sourceType);
   const scope = await provider.scope(sourceId);
   if (!scope) return "gone";
-  // Archiviertes Projekt: Hintergrundarbeit ruht — auch ein schon eingereihter Job endet hier sauber.
-  if (await isProjectArchived(scope.projectId)) return "archived";
+  // Archiviertes Projekt, Topic oder archivierte Quelle: Hintergrundarbeit ruht — auch ein schon eingereihter Job endet hier sauber.
+  if (await isScopeArchived(scope)) return "archived";
   const ep = endpointFor(await effectiveLlm(scope), "summaries");
   if (!ep) return "no-endpoint";
   const endpoint = await prisma.llmEndpoint.findUnique({ where: { id: ep.id } });
@@ -304,6 +304,7 @@ export async function runSummaryBackfill(now = new Date()): Promise<number> {
     const found = await prisma.$queryRaw<Array<{ id: string }>>`
       SELECT s."id" FROM ${TABLE[type]} s
       WHERE ((s."projectId" = ANY(${projects}::text[]) AND (s."topicId" IS NULL OR NOT (s."topicId" = ANY(${excluded}::text[])))) OR s."topicId" = ANY(${topics}::text[]))
+        AND ${activeSourceSql(type)}
         AND NOT EXISTS (SELECT 1 FROM "SourceSummary" x WHERE x."sourceType"::text = ${type} AND x."sourceId" = s."id" AND x."origin" = 'LLM')
         AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."dedupeKey" = ${`llm.summary:${type}:`} || s."id" AND j."status" IN ('PENDING', 'RUNNING'))
       ORDER BY s."updatedAt" DESC
@@ -350,7 +351,8 @@ const sourceInput = z.object({ sourceType: z.enum(SUMMARY_SOURCE_TYPES), sourceI
 async function scopeOf(actor: Actor, sourceType: SummarySourceType, sourceId: string, min: "VIEWER" | "EDITOR") {
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError();
-  const role = await requireContentRole(actor, scope, min);
+  // Archivierte Notiz bzw. Link (Regel 7b): Kurzfassung löschen/neu erzeugen gesperrt, lesen erlaubt.
+  const role = await requireEntryRole(actor, { ...scope, archivedAt: scope.archivedAt ?? null }, min);
   return { scope, role };
 }
 

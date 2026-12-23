@@ -35,7 +35,13 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   überfällige Aufgaben (wie „Heute“ auf der Übersicht, auch stumme Orte),
   rote Zahl (`nav-badge`) = überfällige ohne stumme Orte (wie bisher, auch
   fürs App-Symbol). Beides aus `navTaskCounts` (`lib/reminders/today.ts`)
-  mit **einer** Aufgabenabfrage.
+  mit **einer** Aufgabenabfrage. **Ruhige Startansicht** (persönlich,
+  [uebersicht.md](uebersicht.md#ruhige-startansicht)): keine Zähler an
+  „Heute“, „Übersicht“ (unten) und „Posteingang“, kein App-Abzeichen, keine
+  Abfrage dafür; „Heute“ führt dann auf `/` (die ruhige Startseite),
+  „Übersicht“ auf `/?ansicht=alles` (ist „Heute“ ausgeblendet, bleibt
+  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“. Der
+  Punkt „Neues seit letztem Besuch“ im Projektbaum bleibt (keine Zahl).
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
   standardmäßig in der unteren Leiste (zweiter Punkt) und in der Schublade
@@ -268,7 +274,10 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 
 - **Wahl je Person** unter Einstellungen → Darstellung: „Wie das System“
   (Standard), „Hell“, „Dunkel“ (`UserPreference.theme`,
-  `lib/preferences/theme.ts`).
+  `lib/preferences/theme.ts`). Auf derselben Seite: **Startansicht**
+  („Übersicht (alles)“ | „Ruhig“, [uebersicht.md](uebersicht.md#ruhige-startansicht))
+  und der Schalter **Ähnliches anzeigen** (`SwitchRow` aus
+  `components/settings/nav-switch.tsx`, [aehnliches.md](aehnliches.md)).
 - **Ohne Flackern:** Die Action setzt zusätzlich das Cookie `db_design`
   (ein Jahr, `SameSite=Lax`, nicht `HttpOnly`). Das Wurzel-Layout liest es
   und setzt `data-theme="hell|dunkel"` schon im ersten HTML an `<html>`
@@ -378,6 +387,9 @@ keine Ortswahl).
   (`focusSearchOrList`, `typedCharacter`), ebenso im Dialog „Verweis
   einfügen“ ([verweise.md](verweise.md)). Der Schnellwechsler (Lupe) fokussiert sein
   Suchfeld bewusst weiter sofort.
+- **`autoOpen`:** öffnet die Ortswahl gleich beim Erscheinen (einmal, nach
+  der Hydration) mit demselben Fokusverhalten — genutzt im Dialog
+  „Verschieben …“ des Auswahlmodus.
 - **Handy** (< 640 px): Vollbild-Blatt (`aria-modal`, `overflow-hidden`,
   Scrollfläche `relative`) mit großem Suchfeld, Ebenen Projekt → Orte mit
   „Alle Projekte“ zurück.
@@ -389,6 +401,63 @@ keine Ortswahl).
   bisher `FormData`.
 - **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
   E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
+
+## Auswahlmodus
+
+`components/content/bulk/selection.tsx` (Texte rein in
+`selection-text.ts`): Sammelaktionen in den Listen Notizen, Links,
+Dateien (Tabelle) und Grafiken (Karten) eines Orts: **Verschieben**
+([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur in
+Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
+— **Als gesichtet markieren**
+([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
+
+- `SelectionProvider` umschließt Liste und Kopf (nur mit
+  Bearbeitungsrecht am Ort aktiv), `SelectableItem` ersetzt `<li>` bzw.
+  `<tr>` der Zeile, `SelectHeaderCell` die Kopfzelle der Dateitabelle,
+  `SelectModeButton` steht in einer eigenen Zeile direkt über der Liste.
+- **Ohne JavaScript** bleibt alles wie vorher: Server-HTML ohne Kästchen
+  und ohne „Auswählen“ (der Knopf erscheint erst nach der Hydration).
+- **Modus:** „Auswählen“ → „Alle“ (bzw. „Keine“, wenn alles gewählt ist),
+  „Keine“, „Fertig“. Jede Zeile bekommt ein Kästchen (Fläche 44 × 44 px,
+  vorn in der Zeile, bei Karten oben links, in Tabellen eigene Zelle). Ein
+  Tipp irgendwo auf die Zeile wählt aus, statt Links darin zu öffnen
+  (`onClickCapture` mit `preventDefault`); gewählte Zeilen sind hinterlegt.
+- **Leiste:** Zähler („3 ausgewählt“, `aria-live`), im Eingang „Als
+  gesichtet markieren“ (am Handy kurz „Gesichtet“, zugänglicher Name
+  bleibt lang; danach Meldung „3 Einträge als gesichtet markiert“, Modus
+  endet, Liste lädt neu) und „Verschieben …“; am
+  Handy fest über der unteren Navigation (`bottom` = Höhe der Leiste +
+  sicherer Rand, Platzhalter unter der Liste), breit `sticky` am unteren
+  Rand des Inhalts (überdeckt die Seitenleiste nicht).
+- **Dialog** `move-dialog.tsx`: am Handy ein Blatt über die ganze Höhe,
+  breit mittig. Lädt die Ziele erst beim Öffnen (`moveManyChoicesAction`,
+  `movePickerProjects` ohne den aktuellen Ort), öffnet die Ortswahl sofort
+  (`PlacePicker` mit `autoOpen`; mit dem Finger liegt der Fokus auf dem
+  Baum, die Tastatur bleibt zu). Nach der Wahl die Vorschau: Ziel in
+  voller Länge, Kurzfassung („5 lassen sich verschieben · 2 gehen nicht“),
+  Folgen, die für alle gleich sind, einmal oben (`splitCommonEffects`),
+  Schalter „Eingebettete Bilder und Anhänge mitnehmen“ (nur wenn es
+  welche gibt; Umschalten holt die Vorschau neu), je Eintrag Zustand,
+  Grund und eigene Folgen. „n Einträge verschieben“ führt aus.
+- **Danach:** Meldung über `showToast` („3 verschoben nach ‚…‘“ mit
+  „Öffnen“ zur Liste derselben Art am Ziel, 10 s), Modus endet, Seite lädt
+  neu (`router.refresh`). Bei Teilfehlern bleibt über der Liste ein
+  Kasten „n Einträge wurden nicht verschoben“ mit Titel und Grund (auch
+  nicht mitgenommene Anhänge) bis „Schließen“.
+- **Erweitern:** Weitere Sammelaktionen (etwa Stichwort vergeben) kommen
+  als weitere Knöpfe in die Leiste (`BulkBar`); Auswahl und Zeilen bleiben.
+- Nicht in der Notizen-Ansicht `/notizen` (dreispaltig) — dort gibt es den
+  Modus noch nicht.
+
+### Sammelaktion „Archivieren“
+
+Notizen- und Link-Listen geben `SelectionProvider` `archive="archive"`
+(Knopf „Archivieren“ in der `BulkBar`, `archiveManyAction` →
+lib/content/archive.ts, Ergebnis je Eintrag; Abgelehnte bleiben in einer
+Liste stehen) bzw. in der Archiv-Ansicht `archive="restore"` (nur
+„Wiederherstellen“, kein Verschieben). Mit drei Aktionen (Eingang) steht der
+Zähler am Handy in einer eigenen Zeile, damit nichts überläuft.
 
 ## Ausblenden und Archiv in Leiste und Schnellwechsler
 
@@ -403,6 +472,13 @@ kennzeichnet sie („ausgeblendet“, „archiviert“) und stellt sie nach hint
 (`demoteQuiet`), auch Inhaltstreffer (`QuickHit.mark`). Einstellungen →
 Navigation listet „Ausgeblendete Projekte“ mit „Einblenden“. Details:
 [projekte-topics.md](projekte-topics.md#ausblenden).
+
+Archivierte Topics (Regel 7a) fehlen ebenso in Seitenleiste, Schublade und
+Notizen-Baum, außer man steht darin (dann mit Etikett); der Schnellwechsler
+kennzeichnet sie und stellt sie (wie archivierte Notizen und Links in der
+Titelsuche) nach hinten. Zeilen mit Knopf rechts (`Row aside`) dürfen
+höchstens so breit wie die Zeile werden (`max-w-full`), sodass eine Meldung
+neben „Wiederherstellen“ am Handy umbricht (Issue #121).
 
 ## Meldungen
 
@@ -449,6 +525,11 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
 
 ## Tests
 
+- `tests/content/move-many-text.test.ts`: Texte des Auswahlmodus
+  (Zähler, Knopf, Kurzfassung, Rückmeldung, gemeinsame Folgen);
+  `e2e/mehrere-verschieben.spec.ts`: Auswahl am Handy (Tippen wählt,
+  Leiste über der Navigation, kein Überlauf, Ortswahl ohne Tastatur,
+  Vorschau, Rückmeldung) und am Desktop.
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),

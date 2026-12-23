@@ -24,7 +24,11 @@ die Ziele zu.
   externer Link, Host sichtbar daneben, Beschreibung gekürzt, wer/wann,
   Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,
   „Abruf fehlgeschlagen“ …; `FetchBadge`), **Details**. Leerer Zustand mit
-  Hinweis. `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
+  Hinweis. Mit Bearbeitungsrecht „Auswählen“ über der Liste — mehrere
+  Links auf einmal verschieben ([oberflaeche.md](oberflaeche.md#auswahlmodus)).
+  Am Eingang: „neu“ hinter dem Host, „Neu (n) | Alle“ (`?eingang=neu`,
+  bleibt beim Filtern), „Als gesichtet markieren“ im Auswahlmodus und unter
+  „Mehr“ der Detailseite ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)). `LiveRefresh` auf `bookmark.*` am Ort, `AutoRefresh`, solange
   etwas indexiert oder abgerufen wird.
 - `…/links/<id>[?hinweis=schon]` — Detailseite: **Öffnen ↗**, Host, volle
   Adresse, Beschreibung (Zeilenumbrüche bleiben), Abschnitt **Zielseite**
@@ -167,6 +171,10 @@ Beschreibung, mit Schreibrecht „+ Stichwort“; `#wort` in der Beschreibung
 wird beim Anlegen und Ändern erkannt (`syncTextTags`); die Liste zeigt sie
 dezent. Keine neue Version (nur Audit).
 
+**Später wieder zeigen** ([wiedervorlage.md](wiedervorlage.md)): Abschnitt
+im Menü „Mehr“ (Leserecht genügt), Etikett „Wieder ab …“ unter den
+Stichworten; persönlich, ändert den Link nicht.
+
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
 Notizen, `url`, `title`, `titleAuto`, `description`, `version`, `createdById`,
 `updatedById`, Zeitstempel; Indizes auf Ort, `updatedAt`, `(projectId,
@@ -179,6 +187,21 @@ den Wert nicht benutzt) und `20261231300000_link_titel_auto` (Spalte
 `titleAuto`, Standard `false`; Bestand, dessen Titel genau dem früher
 abgerufenen Seitentitel entspricht, wird als automatisch markiert — am
 Titel selbst ändert die Migration nichts).
+
+## Archiv
+
+Links lassen sich einzeln archivieren wie Notizen (Regel 7b,
+lib/content/archive.ts): nur lesbar (`requireBookmark` → `requireEntryRole`,
+auch „Neu abrufen“, Transkript holen, Stichworte), nicht in `listBookmarks`/
+`listBookmarksAtPlaces` (Filter `archived`), „Archiv (n)“ unter der Liste
+(`?archiv=1`), kein automatischer Abruf (`runBookmarkFetch` → `skipped`,
+Nachzieh-Lauf ohne), keine neuen öffentlichen Links (bestehende laufen
+weiter), in `links.json` `archived: true`, in `links.md` „· archiviert“.
+
+## Ähnliches
+
+Die Seite eines Links zeigt unter „Verwendet in“ den Abschnitt „Ähnliches“
+(sehr ähnliche Einträge, nachgeladen; [aehnliches.md](aehnliches.md)).
 
 ## Titelwahl
 

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
 import { setProjectPin } from "@/lib/navigation/service";
-import { setNavItem, setProjectOrder, setTheme } from "@/lib/preferences/service";
+import { setNavItem, setProjectOrder, setSimilarShown, setStartView, setTheme } from "@/lib/preferences/service";
 import { THEME_COOKIE } from "@/lib/preferences/theme";
 
 /**
@@ -37,6 +37,20 @@ export async function toggleNavAction(form: FormData): Promise<void> {
 export async function setProjectOrderAction(form: FormData): Promise<void> {
   const actor = await requireActor();
   await setProjectOrder(actor, form.get("order")).catch(() => null);
+  revalidatePath("/", "layout");
+}
+
+/** Startansicht: volle Übersicht oder ruhig (wirkt auf „/“ und die Zähler der Navigation). */
+export async function setStartViewAction(form: FormData): Promise<void> {
+  const actor = await requireActor();
+  await setStartView(actor, form.get("startView")).catch(() => null);
+  revalidatePath("/", "layout");
+}
+
+/** „Ähnliches anzeigen“ auf Detailseiten und in der Schnelleingabe. */
+export async function setSimilarShownAction(form: FormData): Promise<void> {
+  const actor = await requireActor();
+  await setSimilarShown(actor, form.get("on")).catch(() => null);
   revalidatePath("/", "layout");
 }
 

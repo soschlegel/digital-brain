@@ -56,12 +56,13 @@ const REPO = { id: "r1", kind: "HOSTED" as const, topicId: null };
 const TOPIC_REPO = { id: "r2", kind: "HOSTED" as const, topicId: T1 };
 const MIRROR = { id: "r3", kind: "MIRROR" as const, topicId: null };
 
-function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean } = {}): ProjectAccessContext {
+function ctx(opts: { projectRole?: MemberRole | null; topics?: Record<string, MemberRole>; isPrivate?: boolean; archived?: boolean; archivedTopics?: string[] } = {}): ProjectAccessContext {
   return {
     projectId: P,
     ownerId: OWNER,
     isPrivate: opts.isPrivate ?? false,
     archived: opts.archived ?? false,
+    archivedTopicIds: opts.archivedTopics ?? [],
     projectRole: opts.projectRole ?? null,
     topicRoles: new Map(Object.entries(opts.topics ?? {})),
     topicIds: [T1, "t2"],

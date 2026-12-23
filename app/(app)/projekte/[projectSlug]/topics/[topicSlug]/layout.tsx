@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ArchivedBadge } from "@/components/archived-badge";
-import { ArchivedNotice } from "@/components/places/archived-notice";
+import { ArchivedNotice, ArchivedTopicNotice } from "@/components/places/archived-notice";
 import { COMPACT_HIDE, RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { PlaceSections } from "@/components/shell/place-sections";
@@ -20,7 +20,7 @@ export default async function TopicLayout({
   params: Promise<{ projectSlug: string; topicSlug: string }>;
 }) {
   const { projectSlug, topicSlug } = await params;
-  const { view, topic, role, canManage } = await loadTopic(projectSlug, topicSlug);
+  const { view, topic, role, canManage, topicArchived, canArchive } = await loadTopic(projectSlug, topicSlug);
   const counts = await placeCounts(view, topic.id);
   const sections = placeSections({ base: `/projekte/${view.project.slug}/topics/${topic.slug}`, counts, canManage });
 
@@ -42,13 +42,18 @@ export default async function TopicLayout({
           {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-semibold sm:text-2xl" data-testid="topic-title">
+          <h1 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl" data-testid="topic-title">
             {topic.name}
           </h1>
-          <RoleTag role={role} archivedManager={view.archived && canManage} testId="topic-role" className={COMPACT_HIDE} />
+          {topicArchived && !view.archived && <ArchivedBadge />}
+          <RoleTag role={role} archivedManager={(view.archived || topicArchived) && canManage} testId="topic-role" className={COMPACT_HIDE} />
         </div>
       </div>
       {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}
+      {/* Projekt-Archiv hat Vorrang: dann nur dessen Hinweis. */}
+      {!view.archived && topicArchived && (
+        <ArchivedTopicNotice topicId={topic.id} profileHref={canArchive ? `/projekte/${view.project.slug}/topics/${topic.slug}/profil#archiv` : null} />
+      )}
       <div className="flex flex-col gap-4 xl:flex-row xl:gap-8">
         <PlaceSections content={sections.content} settings={sections.settings} />
         <div className="min-w-0 flex-1">{children}</div>

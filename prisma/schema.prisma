@@ -99,11 +99,16 @@ model User {
   placeVisits           PlaceVisit[]
   preferences           UserPreference?
   archivedProjects      Project[]             @relation("ProjectArchivedBy")
+  archivedTopics        Topic[]               @relation("TopicArchivedBy")
+  archivedNotes         Note[]                @relation("NoteArchivedBy")
+  archivedBookmarks     Bookmark[]            @relation("BookmarkArchivedBy")
   // Posteingang (lib/mail)
   mailAccounts          MailAccount[]
   mailImports           MailImport[]
   // Öffentliche Teilen-Links (lib/shares)
   publicShares          PublicShare[]         @relation("PublicShareCreatedBy")
+  // Persönliche Wiedervorlagen „Später wieder zeigen“ (lib/resurface)
+  resurfaces            Resurface[]
 }
 
 model Account {
@@ -245,6 +250,11 @@ model Topic {
   slug        String
   name        String
   description String   @default("")
+  /// Archiviert: Inhalte des Topics für alle schreibgeschützt wie in einem
+  /// archivierten Projekt (lib/access, Regel 7). null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?    @relation("TopicArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -360,6 +370,18 @@ model Note {
   /// abhakbar, aber nicht unter „Aufgaben“, in „Heute“ und Erinnerungen
   /// (lib/tasks). Eigenschaft der Notiz, keine Inhaltsversion.
   checklist   Boolean  @default(false)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
+  /// Einzeln archiviert (lib/content/archive.ts): nur lesbar, fehlt in Listen,
+  /// Aufgaben und Erinnerungen, in der Suche hinten. Eigenschaft der Notiz,
+  /// keine Inhaltsversion. null = aktiv.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?    @relation("NoteArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdById String?
   createdBy   User?    @relation("NoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById String?
@@ -581,6 +603,12 @@ model FileEntry {
   /// SHA-256 (hex) des aktuellen Inhalts; zugleich Speicherschlüssel unter DATA_DIR/files.
   sha256      String
   version     Int      @default(1)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
   createdById String?
   createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
@@ -748,6 +776,16 @@ model Bookmark {
   description        String              @default("") @db.Text
   /// Zähler für `baseVersion` (Konflikt statt Überschreiben), keine Versionstabelle.
   version            Int                 @default(1)
+  /// Eingang (lib/inbox, docs/komponenten/schnelleingang.md): gesichtet am …
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
+  /// Einzeln archiviert wie eine Notiz (lib/content/archive.ts). null = aktiv.
+  archivedAt         DateTime?
+  archivedById       String?
+  archivedBy         User?               @relation("BookmarkArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
   createdById        String?
   createdBy          User?               @relation("BookmarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById        String?
@@ -1048,7 +1086,7 @@ model ReminderSent {
   id     String   @id @default(cuid())
   userId String
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// AT_TIME | DAY | OVERDUE | SUMMARY
+  /// AT_TIME | DAY | OVERDUE | SUMMARY | RESURFACE (Wiedervorlage, lib/resurface/notify.ts)
   kind   String
   key    String
   sentAt DateTime @default(now())
@@ -1440,6 +1478,13 @@ model UserPreference {
   /// Ohne Fremdschlüssel: Gültigkeit und Recht prüft lib/capture/settings.ts bei jedem Lesen.
   captureProjectId String?
   captureTopicId   String?
+  /// Startansicht auf „/“: "alles" (volle Übersicht, Standard) oder "ruhig"
+  /// (höchstens drei fällige Dinge, Eingabefeld, Fundstück; ohne Zähler in der
+  /// Navigation). lib/preferences/start-view.ts.
+  startView    String   @default("alles")
+  /// „Ähnliches“ auf Detailseiten und als Hinweis in der Schnelleingabe zeigen
+  /// (Standard an). MCP `similar_items` bleibt davon unberührt.
+  similarShown Boolean  @default(true)
   updatedAt    DateTime @updatedAt
 }
 
@@ -1590,6 +1635,34 @@ model SourceCalendarEntry {
   createdAt  DateTime        @default(now())
 
   @@unique([sourceType, sourceId, key])
+}
+
+/// Persönliche Wiedervorlage „Später wieder zeigen“ (lib/resurface,
+/// docs/komponenten/wiedervorlage.md): Ab `showFrom` (Kalendertag
+/// Europe/Berlin) steht die Quelle auf der Übersicht dieser Person unter
+/// „Wieder da“, bis sie „Gesehen“ wählt (dann ist die Zeile weg). Keine
+/// Aufgabe, kein Termin, nie überfällig. Je Person und Quelle eine Zeile —
+/// zwei Leute können denselben Eintrag zu verschiedenen Zeiten wiedersehen.
+/// Ohne Ort und ohne Fremdschlüssel auf die Quelle: Das Leserecht wird bei
+/// JEDEM Lesen an der Quelle selbst geprüft (lib/access), Verschieben braucht
+/// deshalb nichts; removeIndex löscht beim Löschen der Quelle mit, Reste
+/// räumt maintenance.cleanup ab.
+model Resurface {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Bisher nur NOTE und BOOKMARK (lib/resurface/service.ts).
+  sourceType ChunkSourceType
+  sourceId   String
+  showFrom   DateTime        @db.Date
+  /// Am Tag auch als Mitteilung (Push über den Erinnerungslauf, lib/reminders/run.ts).
+  notify     Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([userId, sourceType, sourceId])
+  @@index([userId, showFrom])
+  @@index([sourceType, sourceId])
 }
 
 enum OcrState {

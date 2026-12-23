@@ -93,9 +93,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   ]);
   const tagKeys = tagParam ? [tagParam] : undefined;
   // „Archiv einschließen“: Standard ja (Wissen bleibt auffindbar), Treffer aus archivierten
-  // Projekten stehen aber hinter den aktiven. Nur ein abgeschicktes Formular ohne Haken schließt aus.
+  // Projekten und Topics und archivierte Notizen/Links stehen aber hinter den aktiven
+  // (`hit.archived`, lib/rag/search.ts). Nur ein abgeschicktes Formular ohne Haken schließt aus.
   const includeArchive = !sp.f || sp.archiv === "1";
-  const archivedIds = new Set(projects.filter((v) => v.archived).map((v) => v.project.id));
   const available = listSources().map((s) => s.type);
   const typeOptions = SOURCE_TYPES.filter((t) => available.includes(t));
   const selectedTypes = (Array.isArray(sp.typ) ? sp.typ : sp.typ ? [sp.typ] : []).filter((t): t is (typeof SOURCE_TYPES)[number] =>
@@ -118,7 +118,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         projectId,
         topicId: topicId || undefined,
         sourceTypes: selectedTypes.length ? selectedTypes : undefined,
-        excludeProjectIds: includeArchive ? undefined : [...archivedIds],
+        excludeArchived: !includeArchive,
         tags: tagKeys,
         limit: 20,
       }), minMeaning);
@@ -152,7 +152,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   });
 
   const { strong, weak } = splitGroups(
-    demoteQuiet(groupHits(hits, (h) => isSummaryHeading(h.position.heading)), (g) => archivedIds.has(g.best.projectId) || hidden.has(g.best.projectId)),
+    demoteQuiet(groupHits(hits, (h) => isSummaryHeading(h.position.heading)), (g) => g.best.archived || hidden.has(g.best.projectId)),
     minMeaning,
   );
 
@@ -161,7 +161,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   // Suchwörter hervorgehoben; Rangangaben hinter „Details“.
   const renderGroup = ({ key, best, more }: (typeof strong)[number]) => {
     const where = hitPlace(best);
-    const mark = archivedIds.has(best.projectId) ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
+    const mark = best.archived ? "archiviert" : hidden.has(best.projectId) ? "ausgeblendet" : null;
     return (
       <li key={key} className="card flex flex-col gap-1" data-testid="search-hit">
         <div className="flex flex-wrap items-baseline gap-x-2">
@@ -291,6 +291,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                           {v.topics.map((t) => (
                             <option key={t.id} value={`${v.project.id}:${t.id}`}>
                               {t.name}
+                              {t.archivedAt ? " (archiviert)" : ""}
                             </option>
                           ))}
                         </optgroup>

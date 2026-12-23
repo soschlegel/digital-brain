@@ -5,7 +5,12 @@ durchsuchbar.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, gemeinsame Bausteine in
 `components/content/notes-pages.tsx`)
-- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“.
+- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
+  mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
+  (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)). Ist der
+  Ort ein Eingang: Etikett „neu“, Umschalter „Neu (n) | Alle“
+  (`?eingang=neu`), im Auswahlmodus „Als gesichtet markieren“, auf der
+  Detailseite unter „Mehr“ der Abschnitt „Eingang“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 - `…/notizen/neu`, `…/notizen/<id>/bearbeiten` — Editor
   (`note-editor.tsx`, siehe unten). Die Schnellnotiz der Übersicht bleibt
   ein einfaches Textfeld.
@@ -24,7 +29,8 @@ durchsuchbar.
   direkt unter dem Titel: „Versionen“ und die Zeile zum Stand fallen aus
   dem Kopf und stehen unter „Mehr“ im Abschnitt „Details“ (`details` von
   `ContentMoreMenu`, nur schmal sichtbar: Rollen-Etikett, Stand, „Alle
-  Versionen“); erkannte Termine, KI-Kurzfassung und „Verwendet in“ rücken
+  Versionen“); erkannte Termine, KI-Kurzfassung, „Verwendet in“ und darunter
+  „Ähnliches“ ([aehnliches.md](aehnliches.md), nachgeladen) rücken
   per `order` unter den Text. Die Seite trägt `data-compact-head`, damit
   der Orts-Kopf darüber am Handy Rollen-Etikett sowie Anheften/Ausblenden
   weglässt ([projekte-topics.md](projekte-topics.md)). Ab Tablet-Breite
@@ -197,6 +203,11 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
+  **Ausnahme Sammel-Verschieben** (Auswahlmodus der Liste, MCP
+  `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
+  diese Notiz verwendet, wandern mit (abschaltbar); gemeinsam genutzte
+  bleiben mit Hinweis in der Vorschau
+  ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - **Verweis einfügen** (früher „Notiz verlinken“): Dialog mit Suche über
   Notizen, Dateien, Links und Grafiken (nur lesbare, derselbe Ort zuerst),
   fügt einen Markdown-Link auf die stabile Adresse `/verweis/<art>/<id>` ein,
@@ -319,6 +330,21 @@ gespeichert (`Note.version` = neueste Nummer). Speichern sperrt die Zeile
 (`FOR UPDATE`), damit Versionen fortlaufend bleiben. Löschen dürfen
 EDITOR (wie Ändern).
 
+## Archiv
+
+Notizen lassen sich einzeln archivieren (Regel 7b,
+[rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b)):
+`setEntryArchived`/`archiveMany` (lib/content/archive.ts). Archivierte
+Notizen sind für alle nur lesbar (`requireNote` → `requireEntryRole`;
+`getNote` liefert `canEdit: false`), fehlen in `listNotes`/
+`listNotesAtPlaces` (Filter `archived`: exclude | only | include, Standard
+exclude), in der Notizen-Ansicht (Zähler, Liste, „Zuletzt geändert“) und
+stehen unter „Archiv (n)“ der Notizen-Liste (`?archiv=1`). Ihre Kästchen
+fehlen unter „Aufgaben“, in „Heute“ und in Erinnerungen; die Notiz selbst
+zeigt sie (nicht abhakbar). Export: `archived: true` im Kopf. Liegt die
+Notiz in einem archivierten Topic, gilt dessen Archiv (Regel 7a). Details:
+[projekte-topics.md](projekte-topics.md#topics-notizen-und-links-einzeln).
+
 ## Bild-Vollbild
 
 `components/lightbox.tsx` (`LightboxHost`, einmal im App-Layout) zeigt ein
@@ -353,6 +379,9 @@ Titel (am Handy unter dem Text), keine Inhaltsversion; `#wort` und eine Zeile
 „Stichworte: …“ gleicht `syncTextTags` beim Anlegen und Speichern (auch
 automatisch gespeicherten Ständen) in derselben Transaktion ab. Die
 Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
+„Später wieder zeigen“ ([wiedervorlage.md](wiedervorlage.md)): Abschnitt im
+Menü „Mehr“ (Leserecht genügt) und ein Etikett „Wieder ab …“ unter den
+Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
 (Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`

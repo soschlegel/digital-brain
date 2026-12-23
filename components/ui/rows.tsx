@@ -87,7 +87,8 @@ export function Row({ icon, title, href, sub, subLinks = false, aside, below, cl
           )}
           {sub && <div className={`min-w-0 text-[0.8125rem] text-muted ${subLinks ? "[&_a]:relative [&_a]:z-10" : ""}`}>{sub}</div>}
         </div>
-        {aside && <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2 text-[0.8125rem] text-muted">{aside}</div>}
+        {/* max-w-full: Eine lange Meldung neben dem Knopf (z. B. nach „Wiederherstellen“) bricht um, statt rechts aus der Karte zu laufen (Issue #121). */}
+        {aside && <div className="relative z-10 ml-auto flex max-w-full shrink-0 items-center gap-2 text-[0.8125rem] text-muted">{aside}</div>}
       </div>
       {below && <div className="relative z-10 mt-3">{below}</div>}
     </li>

@@ -94,7 +94,7 @@ describe("Zuweisungsregeln", () => {
 });
 
 function hit(id: string, projectId: string, topicId: string | null, score: number, content = `Inhalt ${id}`): SearchHit {
-  return { chunkId: id, sourceType: "NOTE", sourceId: id, title: `T ${id}`, href: `/n/${id}`, projectId, topicId, snippet: "", content, position: { index: 0 }, score, vectorRank: 1, textRank: 1, similarity: null };
+  return { chunkId: id, sourceType: "NOTE", sourceId: id, title: `T ${id}`, href: `/n/${id}`, projectId, topicId, snippet: "", content, position: { index: 0 }, score, vectorRank: 1, textRank: 1, similarity: null, archived: false };
 }
 
 describe("Gemischte Suchtreffer (Datenschutz-Zusage)", () => {

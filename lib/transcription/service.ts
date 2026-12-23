@@ -28,7 +28,7 @@ import { unavailableUntil } from "@/lib/llm/availability";
 import { effectiveLlm, type Place } from "@/lib/llm/placement";
 import { endpointFor } from "@/lib/llm/rules";
 import { prisma, type Db } from "@/lib/prisma";
-import { isProjectArchived } from "@/lib/projects/archive";
+import { isPlaceArchived } from "@/lib/projects/archive";
 import { checkRate } from "@/lib/rate-limit";
 import { publish } from "@/lib/realtime/events";
 
@@ -190,7 +190,7 @@ export async function autoTranscribe(fileId: string): Promise<boolean> {
   try {
     const file = await prisma.fileEntry.findUnique({ where: { id: fileId } });
     if (!file || !isMediaFile(file.name, file.mimeType)) return false;
-    if (await isProjectArchived(file.projectId)) return false;
+    if (await isPlaceArchived(file)) return false;
     const way = await placeWay(file);
     if (!way.auto || setupProblem(way.mode, way.endpoint, way.local)) return false;
     const { already } = await queueCurrentVersion(file, file.createdById);

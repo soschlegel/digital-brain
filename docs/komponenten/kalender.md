@@ -81,6 +81,11 @@ die Zeile entstand — „morgen“ in einer drei Tage alten Notiz ist nicht mor
 von heute. Wie er bestimmt wird, steht bei den Aufgaben
 ([aufgaben.md](aufgaben.md)) und unten bei den Terminvorschlägen.
 
+Die Wiedervorlage „Später wieder zeigen“ nutzt die Erkennung für ihre freie
+Eingabe (`lib/resurface/when.ts`), ist aber **kein Termin**: Sie erscheint
+weder in Terminvorschlägen noch in iCal oder Google
+([wiedervorlage.md](wiedervorlage.md)).
+
 ## Terminvorschläge (`lib/calendar/suggest.ts`)
 
 Vorschläge aus Dateien und abgerufenen Links entstehen in der

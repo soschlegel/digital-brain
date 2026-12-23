@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { ArchivedBadge } from "@/components/archived-badge";
 import { atLeast } from "@/lib/access";
 import { CreateDisclosure } from "@/components/create-disclosure";
 import { PlaceActivity } from "@/components/places/place-overview";
@@ -28,34 +29,48 @@ export default async function ProjectOverviewPage({
   const { project, topics, canChange: canManage } = view;
   // „+ Topic“ aus der Notizen-Ansicht führt mit ?neu=topic hierher: Formular gleich offen.
   const openNewTopic = (await searchParams).neu === "topic";
+  const active = topics.filter((t) => !t.archivedAt);
+  const archivedTopics = topics.filter((t) => t.archivedAt);
+  const topicRow = (t: (typeof topics)[number]) => {
+    const topicRole = view.topicRoles.get(t.id) ?? "NONE";
+    return (
+      <Row
+        key={t.id}
+        href={`/projekte/${project.slug}/topics/${t.slug}`}
+        icon={<RowIcon>{initialOf(t.name)}</RowIcon>}
+        title={<span className="[overflow-wrap:anywhere]">{t.name}</span>}
+        sub={t.description ? <span className="line-clamp-2">{t.description}</span> : undefined}
+        // Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf); archiviert mit Etikett.
+        aside={
+          t.archivedAt ? <ArchivedBadge compact /> : topicRole !== view.role ? <RoleTag role={topicRole} testId="topic-card-role" /> : undefined
+        }
+      />
+    );
+  };
 
   return (
     <div className="flex flex-col gap-7">
       {project.description && view.role !== "NONE" && <p className="max-w-3xl whitespace-pre-line">{project.description}</p>}
 
       <Section title="Topics" testId="topics-section" id="topics">
-        {topics.length === 0 ? (
+        {active.length === 0 ? (
           <p className="muted">Noch keine Topics.{canManage ? " Topics teilen ein Projekt in Bereiche, zum Beispiel „Garten“ und „Keller“." : ""}</p>
         ) : (
-          <RowList testId="topic-list">
-            {topics.map((t) => {
-              const topicRole = view.topicRoles.get(t.id) ?? "NONE";
-              return (
-                <Row
-                  key={t.id}
-                  href={`/projekte/${project.slug}/topics/${t.slug}`}
-                  icon={<RowIcon>{initialOf(t.name)}</RowIcon>}
-                  title={t.name}
-                  sub={t.description ? <span className="line-clamp-2">{t.description}</span> : undefined}
-                  // Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf).
-                  aside={topicRole !== view.role ? <RoleTag role={topicRole} testId="topic-card-role" /> : undefined}
-                />
-              );
-            })}
-          </RowList>
+          <RowList testId="topic-list">{active.map(topicRow)}</RowList>
+        )}
+        {/* Archivierte Topics (Regel 7a): nicht in der Liste, aber eingeklappt erreichbar — wie „Archiv“ der Projektliste. */}
+        {archivedTopics.length > 0 && (
+          <details className="group" data-testid="archived-topics">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm text-muted hover:text-ink">
+              Archivierte Topics ({archivedTopics.length})
+            </summary>
+            <RowList className="mt-2" testId="archived-topic-list">
+              {archivedTopics.map(topicRow)}
+            </RowList>
+          </details>
         )}
         {canManage && (
-          <CreateDisclosure label="+ Topic" defaultOpen={topics.length === 0 || openNewTopic} testId="new-topic">
+          <CreateDisclosure label="+ Topic" defaultOpen={active.length === 0 || openNewTopic} testId="new-topic">
             <h3 className="mb-3 font-semibold">Neues Topic</h3>
             <ActionForm action={createTopicAction.bind(null, project.id)} submitLabel="Topic anlegen">
               <ProjectFields idPrefix="new-topic" kind="Topic" />

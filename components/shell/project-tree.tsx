@@ -111,6 +111,8 @@ export function ProjectTree({
   // Ausgeblendete und archivierte fehlen — außer man steht gerade darin (dann dezent mit Etikett).
   const listed = projects.filter((p) => (!p.hidden && !p.archived) || current?.projectId === p.id);
   const isOpen = (p: SidebarProject) => open[p.id] ?? current?.projectId === p.id;
+  // Archivierte Topics (Regel 7a) fehlen im Baum — außer man steht gerade darin (dann mit Etikett).
+  const shownTopics = (p: SidebarProject) => p.topics.filter((t) => !t.archived || current?.topicId === t.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,7 +168,7 @@ export function ProjectTree({
                   </Link>
                   {rowActions && <HideToggle project={p} nameId={`${idPrefix}-name-${p.id}`} />}
                   {rowActions && <PinButton project={p} nameId={`${idPrefix}-name-${p.id}`} />}
-                  {p.topics.length > 0 && (
+                  {shownTopics(p).length > 0 && (
                     <button
                       type="button"
                       aria-expanded={expanded}
@@ -181,9 +183,9 @@ export function ProjectTree({
                     </button>
                   )}
                 </div>
-                {p.topics.length > 0 && (
+                {shownTopics(p).length > 0 && (
                   <ul id={listId} hidden={!expanded} className={`mt-0.5 flex-col gap-0.5 ${expanded ? "flex" : "hidden"}`} data-testid="sidebar-topics">
-                    {p.topics.map((t) => (
+                    {shownTopics(p).map((t) => (
                       <li key={t.id}>
                         <Link
                           href={`/projekte/${p.slug}/topics/${t.slug}`}
@@ -191,6 +193,7 @@ export function ProjectTree({
                           className={`${ROW} ${TOUCH} pl-[2.6rem] text-[0.8125rem] text-muted`}
                         >
                           <span className="truncate">{t.name}</span>
+                          {t.archived && <ArchivedBadge compact />}
                           {topicNew(t) && <NewDot />}
                         </Link>
                       </li>

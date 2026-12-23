@@ -65,6 +65,18 @@ export function toolErrorText(err: unknown, label: string): string {
   }
   if (err instanceof ArchivedProjectError) {
     // Vor AccessDeniedError: eigener Code, damit das Modell nicht nach anderen Rechten sucht.
+    if (err.scope === "entry") {
+      return (
+        "Read-only: this note or link is archived. It can be read and searched, but not changed, moved, tagged, checked off " +
+        "or deleted until it is restored (set_archived with archived=false, or in the web app). [ARCHIVED]"
+      );
+    }
+    if (err.scope === "topic") {
+      return (
+        "Read-only: this topic is archived. Its content can be read and searched, but nothing can be created, changed, " +
+        "moved, uploaded or checked off there until a topic manager restores it in the web app. [ARCHIVED]"
+      );
+    }
     return (
       "Read-only: this project is archived. Its content can be read and searched, but nothing can be created, changed, " +
       "moved, uploaded or checked off there until a manager restores it in the web app. [ARCHIVED]"
@@ -213,6 +225,17 @@ export const topicInput = z
   .describe("Topic id or slug within the project (from list_projects).");
 
 export const idInput = (what: string) => z.string().min(1).max(100).describe(`${what} id (from a list_* tool or search).`);
+
+export const includeArchivedInput = z
+  .boolean()
+  .optional()
+  .describe("Also list items archived on their own (read-only, marked `archived`). Default false: archived notes/links are left out.");
+
+/** Wirksames Recht in Worten an einem Eintrag: archiviert (Regel 7b) höchstens „read“. */
+export function entryAccessWord(role: MemberRole, archivedAt: Date | null): "none" | "read" | "write" {
+  const w = accessWord(role);
+  return archivedAt && w === "write" ? "read" : w;
+}
 
 export const offsetInput = z.number().int().min(0).optional().describe("Skip this many entries (pagination). Default 0.");
 

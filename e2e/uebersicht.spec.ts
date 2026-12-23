@@ -19,9 +19,9 @@ test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Übersicht", exact: true })).toBeVisible();
   const form = page.getByTestId("quick-note");
-  // Ohne festen Eingang (Schnelleingang) wie bisher: Titel und Ortswahl, kein „Landet in“, kein Mikrofon.
+  // Ohne festen Eingang (Schnelleingang) wie bisher: Titel und Ortswahl, kein „Landet in“.
+  // (Diktieren gibt es auch ohne Eingang, wo der Browser es kann — e2e/diktieren.spec.ts.)
   await expect(form.getByTestId("quick-note-inbox")).toHaveCount(0);
-  await expect(form.getByTestId("voice-start")).toHaveCount(0);
   await form.getByLabel("Text").fill(`Gedanke aus der Übersicht ${title}`);
   await form.getByLabel("Titel").fill(title);
   await pickPlace(form, "Ablegen in", project);

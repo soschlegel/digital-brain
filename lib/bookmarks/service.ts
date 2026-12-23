@@ -22,18 +22,20 @@
 import type { Bookmark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
+import { atLeast, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { archivedFilterInput, entryArchivedWhere, type ArchivedFilter } from "@/lib/content/archive-filter";
+import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
+import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
-import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget } from "@/lib/content/move";
+import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan } from "@/lib/content/move";
 
 import { publishBookmarkMoved } from "./events";
 import { requestBookmarkFetchIfEnabled } from "./fetch";
@@ -102,6 +104,8 @@ export const listBookmarksInput = z.object({
   /** Einfacher Textfilter über Titel, Beschreibung und Adresse. */
   query: z.string().trim().max(200).default(""),
   limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
+  /** Archivierte Links (Regel 7b): Standard ausgelassen. */
+  archived: archivedFilterInput,
 });
 
 /** og:site_name aus den gespeicherten Eckdaten der Zielseite (fremder Text). */
@@ -162,7 +166,7 @@ export class DuplicateBookmarkError extends ConflictError {
 
 type UserRef = { email: string; name: string | null } | null;
 
-export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "createdAt" | "updatedAt" | "fetchState"> & {
+export type BookmarkSummary = Pick<Bookmark, "id" | "projectId" | "topicId" | "url" | "title" | "description" | "version" | "archivedAt" | "createdAt" | "updatedAt" | "fetchState"> & {
   createdBy: UserRef;
   updatedBy: UserRef;
 };
@@ -184,6 +188,7 @@ const summarySelect = {
   title: true,
   description: true,
   version: true,
+  archivedAt: true,
   createdAt: true,
   updatedAt: true,
   fetchState: true,
@@ -197,10 +202,10 @@ async function loadOr404(bookmarkId: string, db: Db = prisma) {
   return b;
 }
 
-/** Link laden und Recht prüfen; Unsichtbares → NotFoundError. */
+/** Link laden und Recht prüfen; Unsichtbares → NotFoundError. Über VIEWER sperrt auch das eigene Archiv (Regel 7b). */
 async function requireBookmark(actor: Actor, bookmarkId: string, min: MemberRole) {
   const bookmark = await loadOr404(id.parse(bookmarkId));
-  const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, min);
+  const role = await requireEntryRole(actor, bookmark, min);
   return { bookmark, role };
 }
 
@@ -224,11 +229,17 @@ export async function listBookmarks(
   const input = listBookmarksInput.parse(opts);
   await requireContentRole(actor, place, "VIEWER");
   return prisma.bookmark.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query) },
+    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query), ...entryArchivedWhere(input.archived) },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: input.limit,
     select: summarySelect,
   });
+}
+
+/** Zahl der archivierten Links an einem Ort (Zugang „Archiv (n)“). Leserecht wie `listBookmarks`. */
+export async function countArchivedBookmarks(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<number> {
+  await requireContentRole(actor, place, "VIEWER");
+  return prisma.bookmark.count({ where: { projectId: place.projectId, topicId: place.topicId ?? null, archivedAt: { not: null } } });
 }
 
 /** Einfacher Textfilter über Titel, Beschreibung und Adresse (leer = alle). */
@@ -253,11 +264,16 @@ function queryFilter(q: string) {
  * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
  * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
  */
-export async function listBookmarksAtPlaces(actor: Actor, places: ListPlaces, opts: { query?: string; tags?: readonly string[] } = {}): Promise<PlacesPage<BookmarkSummary>> {
+export async function listBookmarksAtPlaces(
+  actor: Actor,
+  places: ListPlaces,
+  opts: { query?: string; tags?: readonly string[]; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
+): Promise<PlacesPage<BookmarkSummary>> {
   const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
   if (places.topicIds.length === 0) return { items: [], total: 0 };
   // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...((await taggedIdsWhere("BOOKMARK", opts.tags)) ?? {}) };
+  const ids = andIds(await taggedIdsWhere("BOOKMARK", opts.tags), await inboxIdsWhere("link", places.projectId, places.topicIds, opts.inbox));
+  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...ids, ...entryArchivedWhere(opts.archived) };
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.bookmark.count({ where }),
@@ -270,7 +286,8 @@ export async function getBookmark(actor: Actor, bookmarkId: string): Promise<Boo
   const bookmark = await prisma.bookmark.findUnique({ where: { id: id.parse(bookmarkId) }, include: { createdBy: userSelect, updatedBy: userSelect } });
   if (!bookmark) throw new NotFoundError("Link nicht gefunden.");
   const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, "VIEWER");
-  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") };
+  // Archivierter Link (Regel 7b): lesbar, aber für niemanden bearbeitbar.
+  return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") && bookmark.archivedAt === null };
 }
 
 /** Vorhandene Links mit genau dieser (normalisierten) Adresse am Ort — ohne Rechteprüfung, nur intern. */
@@ -326,6 +343,8 @@ export async function updateBookmark(actor: Actor, bookmarkId: string, raw: Upda
     // Zeile sperren: gleichzeitige Änderungen bekommen fortlaufende Versionen.
     await tx.$executeRaw`SELECT 1 FROM "Bookmark" WHERE "id" = ${bookmarkId} FOR UPDATE`;
     const current = await loadOr404(bookmarkId, tx);
+    // Gleichzeitig archiviert (Zeile ist gesperrt, der Stand hier zählt).
+    if (current.archivedAt) throw new ArchivedEntryError();
     if (input.baseVersion !== undefined && input.baseVersion !== current.version) {
       throw new ConflictError("Der Link wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.");
     }
@@ -415,6 +434,25 @@ export async function deleteBookmark(actor: Actor, bookmarkId: string): Promise<
 }
 
 /**
+ * Prüfungen des Verschiebens ohne Änderung — gemeinsam für `moveBookmark`
+ * und die Vorschau des Sammel-Verschiebens (lib/content/move-many.ts).
+ * `to` null = liegt schon dort.
+ */
+export async function planBookmarkMove(actor: Actor, bookmarkId: string, target: { topicId: string | null; projectId?: string | null }): Promise<MovePlan<Bookmark>> {
+  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
+  const from = { projectId: bookmark.projectId, topicId: bookmark.topicId };
+  if (crossesProject(from, target)) return { item: bookmark, from, to: await resolveCrossProjectTarget(actor, target) };
+  const topicId = target.topicId ? id.parse(target.topicId) : null;
+  if (topicId === bookmark.topicId) return { item: bookmark, from, to: null };
+  if (topicId) {
+    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
+    if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
+  }
+  await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
+  return { item: bookmark, from, to: { projectId: bookmark.projectId, topicId } };
+}
+
+/**
  * Verschiebt den Link in ein anderes Topic desselben Projekts (`topicId`
  * null = direkt ans Projekt) oder — mit `projectId` — in ein anderes
  * Projekt (lib/content/move.ts). Braucht EDITOR am alten UND am neuen Ort;
@@ -427,30 +465,22 @@ export async function moveBookmark(
   actor: Actor,
   bookmarkId: string,
   target: { topicId: string | null; projectId?: string | null },
-  opts: { baseVersion?: number } = {},
+  opts: MoveOptions = {},
 ): Promise<Bookmark> {
-  const { bookmark } = await requireBookmark(actor, bookmarkId, "EDITOR");
-  const from = { projectId: bookmark.projectId, topicId: bookmark.topicId };
-  let to: { projectId: string; topicId: string | null };
-  if (crossesProject(from, target)) {
-    to = await resolveCrossProjectTarget(actor, target);
-  } else {
-    const topicId = target.topicId ? id.parse(target.topicId) : null;
-    if (topicId === bookmark.topicId) return bookmark;
-    if (topicId) {
-      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-      if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-    }
-    await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
-    to = { projectId: bookmark.projectId, topicId };
-  }
+  const { item: bookmark, from, to: planned } = await planBookmarkMove(actor, bookmarkId, target);
+  if (!planned) return bookmark;
+  const to = planned;
   const moved = await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "bookmark", bookmark.id, from, opts);
-    const b = await tx.bookmark.update({ where: { id: bookmark.id }, data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId } });
+    // Anderer Ort = einsortiert: der Gesichtet-Vermerk des Eingangs verfällt (lib/inbox).
+    const b = await tx.bookmark.update({
+      where: { id: bookmark.id },
+      data: { projectId: to.projectId, topicId: to.topicId, updatedById: actor.userId, inboxReviewedAt: null, inboxReviewedById: null },
+    });
     await moveIndex("BOOKMARK", bookmark.id, to, tx);
     // Öffentliche Links erlöschen: am neuen Ort liest eine andere Leserschaft mit (lib/shares).
     await endPublicSharesOnMove(tx, "BOOKMARK", bookmark.id, actor);
-    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to) }, tx);
+    await audit({ actor, action: "bookmark.move", ...auditBase(b), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishBookmarkMoved(bookmark.id, from, b, tx);
     return b;
   });

@@ -10,6 +10,8 @@ export type ExportNote = {
   editor: string | null;
   /** Als Checkliste geführt (Kästchen keine Aufgaben, lib/tasks). */
   checklist: boolean;
+  /** Einzeln archiviert (Regel 7b): im Kopf `archived: true`. Fehlt = nein (ältere Pläne). */
+  archived?: boolean;
   /** Stichworte (lib/tags), nach Name. */
   tags: string[];
   /** Pfad im ZIP. */
@@ -47,6 +49,8 @@ export type ExportBookmark = {
   author: string | null;
   /** Stichworte (lib/tags), nach Name. */
   tags: string[];
+  /** Einzeln archiviert (Regel 7b); in links.json `archived: true`. */
+  archived?: boolean;
 };
 
 export type ExportTask = {
@@ -77,6 +81,8 @@ export type ExportPlace = {
   description: string;
   /** Ordner im ZIP ("" = Wurzel). */
   dir: string;
+  /** Archiviertes Topic (Regel 7a) — im README genannt; Inhalte werden wie im archivierten Projekt mit exportiert. */
+  archived?: boolean;
   notes: ExportNote[];
   files: ExportFile[];
   diagrams: ExportDiagram[];

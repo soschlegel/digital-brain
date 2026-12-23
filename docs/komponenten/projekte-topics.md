@@ -150,7 +150,8 @@ nicht (mögliche Folge).
   nur ein Hinweis).
 - **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
   wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
-  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben).
+  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben; nur
+  das Sammel-Verschieben nimmt eigene Anhänge mit, siehe unten).
 - **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
@@ -168,6 +169,64 @@ nicht (mögliche Folge).
   Inhalt am neuen Ort (Grafiken jetzt ebenfalls auf der Detailseite).
 - **Tests:** `tests/db/move-cross.db.test.ts`,
   `tests/content/move-text.test.ts`, `e2e/verschieben.spec.ts`.
+
+### Mehrere auf einmal
+
+`lib/content/move-many.ts`: Notizen, Dateien, Links und Grafiken gemischt
+(höchstens 100 je Vorgang, Doppelte zählen einmal) an EINEN Ort; Repos nur
+einzeln. Oberfläche: Auswahlmodus der Listen
+([oberflaeche.md](oberflaeche.md#auswahlmodus)), Server Actions
+`app/(app)/projekte/move-many-actions.ts`; MCP: `move_items`
+([mcp.md](mcp.md)). Aus einem Eingang heraus verschoben = einsortiert: der
+Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
+
+- **Keine zweite Rechte-Logik:** Die Prüfungen der Einzel-Dienste stecken
+  in `planNoteMove`, `planFileMove`, `planBookmarkMove`, `planDiagramMove`
+  (ändern nichts, `to: null` = liegt schon dort; Datei: gleicher Name im
+  Zielordner wird schon hier gemeldet). `moveNote` & Co. rufen sie selbst
+  vor der Transaktion; die Vorschau ruft dieselben. Das Ziel prüft vorab
+  einmal `requireMoveTarget` (lib/access) — ohne Schreibrecht, unbekannt
+  oder Topic eines fremden Projekts: der **ganze** Vorgang „nicht
+  gefunden“, archiviert: `ArchivedProjectError`.
+- **Vorschau** (`previewMoveMany`) und **echter Lauf** (`moveMany`) teilen
+  `assessAll`: je Eintrag `move`/`here`/`rejected` mit Code (`NOT_FOUND`,
+  `FORBIDDEN`, `ARCHIVED`, `CONFLICT`, `VALIDATION`, `ERROR`) und
+  verständlichem Grund, dazu Folgen (`effects`). Titel nennt die Vorschau
+  nur für Lesbares (Unsichtbares und Fehlendes sind nicht zu
+  unterscheiden). Der echte Lauf ruft danach je Eintrag den Einzel-Dienst
+  (der erneut prüft; jede Verschiebung für sich atomar); ein Fehlschlag
+  wird zur Ablehnung dieses Eintrags, die übrigen laufen weiter.
+- **Folgen** (Texte deutsch): Projektwechsel (wer es danach sieht), Wechsel
+  im selben Projekt, wenn am alten oder neuen Topic eigene Topic-Rollen
+  gelten (`topicsHaveOwnRoles` in `lib/access`; ohne Namen und Zahl), Ziel
+  ist ein privates Projekt, öffentliche Links erlöschen (Zahl), Anhänge
+  wandern mit bzw. bleiben (mit Grund), Verweise einer Notiz auf Inhalte
+  am alten Ort (beim Projektwechsel: altes Projekt), die nicht mitwandern
+  („references-left“, nur Lesbares), Notizen am alten Ort, die auf den
+  Eintrag verweisen und bleiben („used-in-left“). Was im selben Vorgang
+  mitwandert, zählt nicht.
+- **Anhänge:** Dateien, auf die die Notiz verweist (NoteReference) und
+  die am alten Ort der Notiz im Ordner „Notizen-Anhänge“
+  (`NOTE_ATTACHMENT_FOLDER`, lib/content/names.ts) liegen. Sie wandern mit
+  (`takeAttachments`, Standard an), wenn keine andere, nicht
+  mitwandernde Notiz auf sie verweist und `planFileMove` am Ziel nichts
+  einzuwenden hat; gemeinsam genutzte (`shared`), ausgeschaltete (`off`)
+  und am Ziel gleichnamige (`blocked`) bleiben mit Hinweis. Verweisen
+  zwei mitwandernde Notizen auf denselben Anhang, wandert er einmal.
+  Mitgenommen wird erst nach der Notiz, über `moveFile` (Ordner bleibt);
+  scheitert das, bleibt der Anhang (Folge „attachment-failed“). Die
+  Einbettung bleibt gültig, weil sie die Datei-Id nutzt
+  (`/api/files/<id>/content`); Notiztext und Verweise ändern sich nicht.
+  Beim Einzel-Verschieben über „Mehr“ bleibt es beim bisherigen Verhalten
+  (kein Mitnehmen, nur der Hinweis beim Projektwechsel).
+- **AuditLog:** je Eintrag die gewohnte Zeile (`note.move`, `file.move`,
+  `bookmark.move`, `diagram.move`) mit `bulk: true` und gemeinsamer
+  `bulkId`; mitgenommene Anhänge zusätzlich `attachmentOf: <notizId>`
+  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts).
+- **Tests:** `tests/db/move-many.db.test.ts` (gemischte Auswahl mit
+  Teilfehlern, Vorschau = Lauf, Ziel ohne Recht/archiviert, privates
+  Projekt und öffentlicher Link, Anhänge, MCP mit Topic-Key),
+  `tests/content/move-many-text.test.ts`, `e2e/mehrere-verschieben.spec.ts`.
 
 ## Private Projekte
 
@@ -259,7 +318,51 @@ Tabelle aller Schreibwege.
   Link-Abruf (`runBookmarkFetch` → `skipped`, Nachzieh-Lauf ohne), neue
   Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
   Suchindex bleibt; Echtzeit-Ereignisse unverändert.
-- **Mögliche Folge:** einzelne Topics archivieren (nicht in diesem Paket).
+
+### Topics, Notizen und Links einzeln
+
+Migration `20270107100000_teilarchiv` (`archivedAt`/`archivedById` an Topic,
+Note, Bookmark; keine Indizes — Listen filtern über `projectId, topicId`,
+`archivedAt` ist Restfilter). Rechte: Regel 7a/7b in
+[rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b).
+
+- **Dienste:** `setTopicArchived` (lib/projects/archive.ts, AuditLog
+  `topic.archive`/`topic.restore`), `isPlaceArchived`, `isScopeArchived`,
+  `archivedTopicIds`, `topicArchiveInfo`, SQL-Bausteine `activeSourceSql`/
+  `activeTopicSql` für Nachzieh-Läufe. Einträge: `setEntryArchived` und
+  `archiveMany` (lib/content/archive.ts; AuditLog `note.archive`/
+  `note.restore`, `bookmark.archive`/`bookmark.restore`, Sammelaktion mit
+  `bulk`/`bulkId`; `updatedAt` bleibt; Ereignis `note.updated` bzw.
+  `bookmark.updated`). Filter: lib/content/archive-filter.ts
+  (`entryArchivedWhere`, `ACTIVE_TOPIC_WHERE`). Kein Neu-Einbetten.
+- **Oberfläche Topic:** Profil → Karte „Archiv“ (dieselbe Karte wie beim
+  Projekt, `ArchiveSection kind`), Kopf mit Etikett, Hinweis
+  `ArchivedTopicNotice` (Projekt-Hinweis hat Vorrang), Profil/KI/Mitglieder
+  mit `ArchivedFormNotice place="topic"`. Projektübersicht: archivierte
+  Topics eingeklappt unter „Archivierte Topics (n)“; Seitenleiste,
+  Notizen-Baum: nur sichtbar, wenn man darin steht; Projektliste zählt sie
+  nicht mit; Schnellwechsler: gekennzeichnet und hinten; Suchfilter:
+  „(archiviert)“.
+- **Oberfläche Eintrag:** „Mehr“ → „Archiv“ (`ArchiveMenuSection`),
+  Hinweis mit „Wiederherstellen“ (`ArchivedEntryNotice`), Etikett am Titel,
+  alle Schreibknöpfe weg (`canEdit` ist für archivierte Einträge `false`).
+  Listen (Notizen, Links): Archiviertes fehlt, darunter „Archiv (n)“
+  (`?archiv=1`, nur Archiviertes, Sammelaktion „Wiederherstellen“); im
+  Auswahlmodus „Archivieren“. Notizen-Ansicht: „Archiv (n)“ unter der Liste
+  eines Orts verweist auf diese Liste.
+- **Wo Archiviertes fehlt bzw. hinten steht:** Aufgaben (zentral in
+  `taskWhere` und der Sammelseite: `NOT_ARCHIVED_NOTE`, archivierte Topics
+  außer bei gewähltem Topic), Zähler (`placeCounts`), „Heute“,
+  Erinnerungen, „Zuletzt geändert“ (archivierte Topics nur auf ihrer eigenen
+  Seite), Eingang (`inboxItemWhere`, `stateRows`), Notizen-Baum-Zähler;
+  Suche, Ähnliches, Stichwort-Seite, Schnellwechsler: gekennzeichnet und
+  hinten. Wiedervorlage: bleibt in der Liste mit `archived`, keine Mitteilung.
+- **Hintergrundarbeit ruht** für archivierte Topics wie fürs Projekt
+  (Spiegel, Push-Ziel, Sicherung am Topic, OCR, Bild-KI, Transkription,
+  Erstauswertung) und für archivierte Einträge zusätzlich KI-Kurzfassung,
+  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe).
+- **Schnelleingang** in einem archivierten Topic: „nicht verfügbar“ (lib/capture).
+- Tests: `tests/access/teilarchiv.test.ts`, `tests/db/teilarchiv.db.test.ts`, `e2e/teilarchiv.spec.ts`.
 
 ## Regeln
 

@@ -13,10 +13,13 @@
  *  4. EINE Mitteilung an alle Geräte. Kam sie wegen eines vorübergehenden
  *     Fehlers nirgends an, werden die Vermerke zurückgenommen (nächster Lauf
  *     versucht es wieder).
+ *  5. Danach, eigenständig: fällige Wiedervorlagen „auch als Mitteilung“
+ *     (lib/resurface/notify.ts) — gleiche Regeln, eigene Mitteilung.
  */
 import type { Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { deliverToUser } from "@/lib/push/subscriptions";
+import { runResurfaceForUser } from "@/lib/resurface/notify";
 
 import { composeMessage, planReminders } from "./plan";
 import { getReminderPrefs } from "./settings";
@@ -33,7 +36,7 @@ export const REMINDERS_JOB = "reminders.run";
 /** Vermerke so lange aufheben (überfällige Aufgaben sollen nicht nach Monaten erneut kommen). */
 export const SENT_RETENTION_MS = 400 * 24 * 3600_000;
 
-export type RunStats = { users: number; notified: number; quiet: number; failed: number };
+export type RunStats = { users: number; notified: number; quiet: number; failed: number; resurfaced: number };
 
 export async function runReminders(opts: { now?: Date; log?: (m: string) => void } = {}): Promise<RunStats> {
   const now = opts.now ?? new Date();
@@ -42,16 +45,26 @@ export async function runReminders(opts: { now?: Date; log?: (m: string) => void
     where: { status: { not: "BLOCKED" }, pushSubscriptions: { some: {} } },
     select: { id: true, role: true },
   });
-  const stats: RunStats = { users: users.length, notified: 0, quiet: 0, failed: 0 };
+  const stats: RunStats = { users: users.length, notified: 0, quiet: 0, failed: 0, resurfaced: 0 };
   for (const u of users) {
+    const actor: Actor = { kind: "session", userId: u.id, userRole: u.role };
     try {
-      const r = await runForUser({ kind: "session", userId: u.id, userRole: u.role }, now);
+      const r = await runForUser(actor, now);
       if (r === "quiet") stats.quiet++;
       else if (r === "sent") stats.notified++;
       else if (r === "failed") stats.failed++;
     } catch (err) {
       stats.failed++;
       log(`Erinnerungen für einen Nutzer fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    // Wiedervorlagen getrennt: Ein Fehler bei den Aufgaben hält sie nicht auf (und umgekehrt).
+    try {
+      const r = await runResurfaceForUser(actor, await getReminderPrefs(u.id), now);
+      if (r === "sent") stats.resurfaced++;
+      else if (r === "failed") stats.failed++;
+    } catch (err) {
+      stats.failed++;
+      log(`Wiedervorlagen für einen Nutzer fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   await prisma.reminderSent.deleteMany({ where: { sentAt: { lt: new Date(now.getTime() - SENT_RETENTION_MS) } } });

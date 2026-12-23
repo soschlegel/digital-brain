@@ -50,6 +50,13 @@ Notizen, Dateien, Links, Grafiken und Repos nach Titel sowie zu Stichworten —
 nur, was man lesen darf; die letzte Zeile („In allen Inhalten suchen“) führt
 zur Suche.
 
+**Ähnliches.** Notizen, Dateien, Links und Grafiken zeigen unten bis zu
+drei sehr ähnliche Einträge, und nach dem Sichern in der Schnelleingabe
+meldet sich „Ähnlich: …“ — gegen Doppeltes, ohne Verlinken. Grundlage sind
+die schon gespeicherten Vektoren der Suche (kein Modellaufruf), nur
+Lesbares; auch per MCP (`similar_items`). Wer es nicht braucht, schaltet es
+unter Darstellung für sich ab.
+
 **Einstellungen an einem Ort.** Eine gruppierte Leiste mit Suchfeld
 (Persönlich, Verbindungen, für Admins die Instanz) führt zu Profil,
 Darstellung, Navigation, Erinnerungen, Sicherheit, API-Keys, Posteingang,
@@ -69,13 +76,25 @@ fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
 Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
 wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
+Wem das zu viel ist, stellt für sich die **ruhige Startansicht** ein: nur
+das Eingabefeld, höchstens drei Dinge für heute und ein zufälliges
+Fundstück aus den eigenen älteren Notizen und Links — ohne Zahlen, auch
+nicht in der Navigation; die ganze Übersicht bleibt einen Klick entfernt.
 
 **Schnelleingang.** Wer einen festen Eingang je Person einstellt (etwa ein
 Topic „Braindump“), sichert einen Gedanken in zwei Tipps: „Neu“, tippen,
 „Sichern“ — ohne Titel und Ortsabfrage, mit optionalem „Wofür?“ und
 „Rückgängig“. Vom Handy Geteiltes landet ohne Zwischenseite dort (mit
-„Woanders ablegen“), und mit eingerichteter Transkription wird eine
-Sprachnotiz aus dem Browser zur Audiodatei plus Notiz mit dem Text.
+„Woanders ablegen“). **Diktieren** schreibt beim Sprechen live ins
+Textfeld (Spracherkennung des Browsers, etwa Chrome); danach korrigieren
+und sichern — auch ohne festen Eingang, eine Aufnahme speichert die App
+nicht.
+Was im Eingang liegt, ist **neu**, bis es jemand als gesichtet markiert oder
+an einen anderen Ort einsortiert: Die Listen zeigen dort ein dezentes „neu“
+und „Neu (n) | Alle“, im Auswahlmodus geht „Als gesichtet markieren“ für
+mehrere auf einmal. Ein KI-Assistent sieht per MCP nur das Neue
+(`list_inbox`, `mark_inbox_reviewed`, Merkmal `inbox` in `list_notes` & Co.)
+statt jedes Mal alles zu lesen.
 
 **Projekte und Topics.** Inhalte liegen in Projekten, die in Topics
 untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
@@ -86,7 +105,10 @@ Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Lin
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
-sieht.
+sieht. In den Listen von Notizen, Links, Dateien und Grafiken lassen sich
+mit **Auswählen** mehrere Einträge auf einmal verschieben (auch am Handy):
+erst eine Vorschau, was geht, was nicht und warum, dann ein Druck; in
+Notizen eingefügte Bilder, die nur diese Notiz nutzt, ziehen mit.
 
 **Stichworte.** Notizen, Links und Dateien tragen Stichworte als
 anklickbare Etiketten („+ Stichwort“ mit Vorschlägen; am Handy ohne
@@ -98,6 +120,13 @@ gezeigt wird nur, was man lesen darf, auch Namen aus fremden Projekten
 tauchen nirgends auf. Filter in Suche und MCP (`list_tags`, `list_tagged`,
 `tags` in Listen, Suche und beim Anlegen/Ändern); Stichworte ändern ist
 keine neue Version.
+
+**Später wieder zeigen.** Eine Notiz oder einen Link für sich selbst
+weglegen: „in 3 Monaten“, „ab Februar“, „nächsten Sommer“ oder eine
+Schnellwahl. An dem Tag steht der Eintrag auf der Übersicht unter „Wieder
+da“, bis man „Gesehen“ oder „Später“ wählt — auf Wunsch einmal als
+Mitteilung. Persönlich (andere sehen es nicht), Leserecht genügt, keine
+Aufgabe und nie überfällig. Per MCP: `list_resurfacing`, `set_resurface`.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
@@ -117,7 +146,11 @@ ausblenden (weg aus Seitenleiste, Listen, „Heute“ und Erinnerungen, weiter
 über Suche und Adresse erreichbar; danach kurz „Rückgängig“). Verwalter archivieren abgeschlossene
 Projekte: Dann sind sie für alle — Web, API-Keys, MCP, Git — nur noch
 lesbar, und Hintergrundarbeit (Erinnerungen, Spiegel, Sicherung,
-KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit.
+KI-Kurzfassungen) ruht; Wiederherstellen geht jederzeit. Ebenso lassen sich
+einzelne Topics (durch ihre Verwalter) sowie einzelne Notizen und Links
+(durch alle mit Schreibrecht, auch mehrere auf einmal) archivieren:
+Archiviertes verschwindet aus Listen, Aufgaben und Erinnerungen, bleibt
+lesbar und steht in der Suche weiter unten.
 
 **Ortswahl.** Projekt und Topic wählt man überall (Verschieben,
 Schnellnotiz, Teilen-Ziel, Übernahme, Suchfilter) mit derselben Auswahl:
@@ -341,7 +374,8 @@ API-Key bzw. MCP lässt sich nichts teilen.
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
 anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
-ausdrücklichen Wunsch, Schreibrecht an beiden Orten) und Auskunft, mit
+ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
+Vorschau als Standard) und Auskunft, mit
 welchem API-Key die Verbindung arbeitet. Der
 Zugriff entspricht genau den Rechten des verwendeten API-Keys. Löschen und
 Verwaltung sind über MCP nicht möglich — mit einer engen Ausnahme: Ein Key

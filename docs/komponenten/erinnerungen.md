@@ -13,7 +13,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | `lib/reminders/tasks.ts` | Aufgaben einer Person laden (über `listTasksWithIndex` wie `listTasks` → `readableWhere`; `createdAt`, `dueRef` und Zuständige aus derselben Abfrage), Orte, an denen sie mitarbeitet (`memberContentRole`) |
 | `lib/reminders/run.ts` | ein Lauf: je Person planen, vermerken, senden (Job `reminders.run`) |
 | `lib/reminders/settings.ts` | persönliche Einstellungen, stummgeschaltete Orte |
-| `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben |
+| `lib/reminders/today.ts` | „Heute“ auf der Übersicht, Zähler überfälliger Aufgaben (`navTaskCountsFor`: keine in der ruhigen Startansicht), `dueTasksToday` für die ruhige Startansicht |
 | `lib/push/hosts.ts` | erlaubte Push-Dienste (SSRF-Schutz), Test-Ausnahme |
 | `lib/push/vapid.ts` | VAPID-Schlüsselpaar der Instanz, Kontakt (`sub`) |
 | `lib/push/send.ts` | eine Mitteilung an ein Abo (Verschlüsselung über `web-push`, Versand per `fetch`) |
@@ -22,6 +22,7 @@ Notizen ([aufgaben.md](aufgaben.md)).
 | `app/(app)/einstellungen/erinnerungen/` | Seite und Server Actions |
 | `components/reminders/` | Push auf diesem Gerät (`push-device.tsx`), „Heute“ (`today-summary.tsx`), App-Zähler (`app-badge.tsx`) |
 | `worker/handlers/reminders.ts` | Handler des Jobs |
+| `lib/resurface/notify.ts` | Wiedervorlagen „auch als Mitteilung“ im selben Lauf ([wiedervorlage.md](wiedervorlage.md)) |
 
 ## Web Push: Bibliothek für die Kryptografie, eigener Versand
 
@@ -116,6 +117,7 @@ Abo (nie Gesperrte) plant `planReminders` rein; Zeiten in Europe/Berlin über
 | Aufgabe mit Uhrzeit | `AT_TIME` `<Task>\|<Datum>T<Zeit>` | zur Uhrzeit minus **Vorlauf** (Standard 30 min). Nur zugewiesene. Verpasst bis 60 min nach der Fälligkeit nachgeholt; lag der Zeitpunkt in der Ruhezeit, bis 60 min nach deren Ende. Erst nach der Fälligkeit geschriebene Zeilen erinnern nicht. |
 | Zusammenfassung | `SUMMARY` `<Datum>` | zur **Erinnerungszeit** (Standard 08:00; in der Ruhezeit an deren Ende), bis 3 h danach. Enthält heute Fälliges (zugewiesene und, wenn gewünscht, nicht zugewiesene) und **neu** Überfälliges, nennt die Zahl aller überfälligen. Nur wenn es Heutiges oder neu Überfälliges gibt. |
 | Aufgabe mit Datum ohne Uhrzeit | `DAY` `<Task>\|<Datum>` | steckt in der Zusammenfassung; kommt sie später am Tag dazu (oder gab es keine), einzeln — nur zugewiesene. |
+| Wiedervorlage mit Mitteilung | `RESURFACE` `<Art>:<Id>\|<Datum>` | genau am Tag der Wiedervorlage ab der Erinnerungszeit bis Tagesende, eigene Mitteilung „Wieder da: …“ ([wiedervorlage.md](wiedervorlage.md#mitteilung)); stumm/ausgeblendet/archiviert wie bei Aufgaben |
 | überfällig | `OVERDUE` `<Task>\|<Datum>` | einmal, in der ersten Zusammenfassung nach dem Fälligkeitstag. **Danach nicht täglich**: Altes allein löst keine Mitteilung aus (es steht unter „Heute“ und im Zähler). |
 
 - **Wer:** die per `@Name` zugewiesene Person. **Nicht zugewiesene**
@@ -201,6 +203,14 @@ Zeile, nur Web-Sitzung.
   App-Layout; ein Fehler blendet ihn nur aus).
 - **App-Zähler** (`navigator.setAppBadge`, nur wo vorhanden): nur wenn
   eingeschaltet, sonst `clearAppBadge`.
+- **Ruhige Startansicht** (persönliche Einstellung „Ruhig“,
+  [uebersicht.md](uebersicht.md#ruhige-startansicht)): „Heute“ zeigt dort
+  höchstens drei Dinge (`dueTasksToday`: dieselbe Auswahl über die schmale
+  Abfrage des Zählers, mir zugewiesene vor nicht zugewiesenen, danach
+  „Wieder da“), ohne Zahlen und ohne „überfällig“ („seit gestern“). Die
+  Zähler der Navigation und der App-Zähler entfallen (`navTaskCountsFor`
+  fragt nicht, `appBadge: false` löscht ein altes Abzeichen) — unabhängig
+  von „Zähler am App-Symbol“. Mitteilungen (Push) bleiben unverändert.
 
 ## Rechte
 
@@ -256,3 +266,9 @@ ausgeblendet hat oder die archiviert sind (`quietProjectIds` aus
 `lib/navigation/hidden.ts`, `listTasks({ excludeProjectIds })`; in Seiten
 `quietProjectIdsOfRender`, je Darstellung einmal geladen). Tests:
 `tests/db/archive.db.test.ts`.
+
+Archivierte Topics und einzeln archivierte Notizen (Regel 7a/7b): ihre
+Aufgaben lässt schon `listTasks` aus (lib/tasks/service.ts), es braucht
+keine eigene Liste. Wiedervorlagen archivierter Einträge bzw. aus
+archivierten Topics bleiben in der Liste (`archived`), Mitteilungen dafür
+entfallen (`runResurfaceForUser`). Tests: `tests/db/teilarchiv.db.test.ts`.

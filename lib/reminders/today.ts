@@ -68,6 +68,39 @@ export async function navTaskCounts(
   };
 }
 
+/** Keine Zähler (ruhige Startansicht): nichts an „Heute“/„Übersicht“, kein App-Abzeichen. */
+export const NO_NAV_COUNTS = { dueToday: 0, overdueAll: 0, overdue: 0, appBadge: false } as const;
+
+/**
+ * Zähler fürs App-Layout je nach Startansicht. „Ruhig“ heißt ohne Zahlen —
+ * dann wird gar nicht erst abgefragt (spart die Aufgabenabfrage auf jeder
+ * Seite) und das App-Abzeichen nicht gesetzt (`appBadge: false` löscht ein
+ * altes, components/reminders/app-badge.tsx).
+ */
+export async function navTaskCountsFor(
+  actor: Actor,
+  startView: "alles" | "ruhig",
+  now = new Date(),
+): Promise<{ dueToday: number; overdueAll: number; overdue: number; appBadge: boolean }> {
+  if (startView === "ruhig") return { ...NO_NAV_COUNTS };
+  return navTaskCounts(actor, now);
+}
+
+/**
+ * Überfällige und heute fällige Aufgaben mit derselben Auswahl wie „Heute“
+ * (meine und, wenn eingestellt, nicht zugewiesene an Orten, an denen ich
+ * mitarbeite; stumme Orte inklusive; ohne Checklisten, ausgeblendete und
+ * archivierte Projekte), aber über die schmale Abfrage des Zählers
+ * (`dueBefore` heute) statt des vollen Bestands offener Aufgaben — für die
+ * ruhige Startansicht, die nichts anderes zeigt. Reihenfolge wie `listTasks`
+ * (Datum, Uhrzeit, innerhalb gleicher Fälligkeit meine zuerst).
+ */
+export async function dueTasksToday(actor: Actor, now = new Date(), timeZone = DEFAULT_TIME_ZONE): Promise<TaskItem[]> {
+  const today = formatIsoDate(zonedDate(now, timeZone));
+  const { relevant } = await relevantOpenTasks(actor, { dueBefore: today, ignoreMute: true });
+  return relevant.filter((t) => t.dueDate);
+}
+
 export async function todayOverview(actor: Actor, now = new Date(), timeZone = DEFAULT_TIME_ZONE): Promise<TodayOverview> {
   const today = formatIsoDate(zonedDate(now, timeZone));
   const { relevant, prefs } = await relevantOpenTasks(actor, { ignoreMute: true });

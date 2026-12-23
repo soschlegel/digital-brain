@@ -5,6 +5,7 @@
  * persönlich — kein Audit, keine Rechte an Inhalten. Nur über eine
  * Web-Sitzung änderbar (API-Keys haben hier nichts zu suchen).
  */
+import { cache } from "react";
 import { z } from "zod";
 
 import type { Actor } from "@/lib/access";
@@ -12,6 +13,7 @@ import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { NAV_ITEMS, NAV_KEYS, navKeyField, toggleNav, type NavKey } from "./nav";
+import { startViewField, startViewOf, type StartView } from "./start-view";
 import { PROJECT_ORDERS, THEMES, projectOrderField, themeField, type ProjectOrder, type Theme } from "./theme";
 
 export type Preferences = { theme: Theme; navHidden: NavKey[]; navShown: NavKey[]; projectOrder: ProjectOrder };
@@ -82,6 +84,41 @@ export async function setMailThreads(actor: Actor, rawOn: unknown): Promise<bool
   const mailThreads = onField.parse(rawOn);
   await prisma.userPreference.upsert({ where: { userId: actor.userId }, create: { userId: actor.userId, mailThreads }, update: { mailThreads } });
   return mailThreads;
+}
+
+export type StartPrefs = { startView: StartView; similarShown: boolean };
+
+export const DEFAULT_START_PREFS: StartPrefs = { startView: "alles", similarShown: true };
+
+/**
+ * Startansicht und Schalter „Ähnliches anzeigen“ (Standard: volle Übersicht,
+ * Ähnliches an). Bewusst nicht in `Preferences`: Das Layout liest beides auf
+ * jeder Seite, die Einstellungsseiten der Navigation brauchen es nicht.
+ */
+export async function getStartPrefs(userId: string): Promise<StartPrefs> {
+  const row = await prisma.userPreference.findUnique({ where: { userId }, select: { startView: true, similarShown: true } });
+  return row ? { startView: startViewOf(row.startView), similarShown: row.similarShown } : DEFAULT_START_PREFS;
+}
+
+/**
+ * Wie `getStartPrefs`, je Seitendarstellung einmal (React `cache`): Layout
+ * (Zähler), Startseite und der Abschnitt „Ähnliches“ fragen sonst je einzeln.
+ * Ein Fehler ergibt die Standardwerte — eine Einstellung darf keine Seite verhindern.
+ */
+export const startPrefsOfRender = cache(async (userId: string): Promise<StartPrefs> => getStartPrefs(userId).catch(() => DEFAULT_START_PREFS));
+
+export async function setStartView(actor: Actor, raw: unknown): Promise<StartView> {
+  requireWeb(actor);
+  const startView = startViewField.parse(raw);
+  await prisma.userPreference.upsert({ where: { userId: actor.userId }, create: { userId: actor.userId, startView }, update: { startView } });
+  return startView;
+}
+
+export async function setSimilarShown(actor: Actor, rawOn: unknown): Promise<boolean> {
+  requireWeb(actor);
+  const similarShown = onField.parse(rawOn);
+  await prisma.userPreference.upsert({ where: { userId: actor.userId }, create: { userId: actor.userId, similarShown }, update: { similarShown } });
+  return similarShown;
 }
 
 /** Eigene Angaben fürs Profil (Name und E-Mail kommen vom Anmeldeanbieter). */

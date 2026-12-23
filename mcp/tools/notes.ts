@@ -25,13 +25,14 @@ import type { ToolContext } from "../context";
 import { noteDatesBlock } from "./calendar";
 import {
   absoluteUrl,
-  accessWord,
   baseVersionInput,
   continuation,
   CREATES,
   DATA_NOTE,
   dataBlock,
+  entryAccessWord,
   idInput,
+  includeArchivedInput,
   limitInput,
   offsetInput,
   pageFooter,
@@ -47,6 +48,8 @@ import {
 } from "./common";
 import { noteReferences, usedIn } from "./references";
 import { summaryBlock } from "./summary";
+import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
+import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
@@ -82,23 +85,32 @@ export const noteTools: ToolGroup = {
         description:
           "List Markdown notes of a project (directly at the project and in all visible topics) or of one topic, newest " +
           "change first. Returns ids, titles, versions, tags, whether the note is kept as a checklist, and links — no content " +
-          "(use get_note). `tags` filters to notes with all given tags. To find notes by content, use search; for " +
-          "everything with a tag across all projects, list_tagged.",
-        inputSchema: { project: projectInput, topic: topicInput.optional(), tags: tagsFilterInput, limit: limitInput(50, 200), offset: offsetInput },
+          "(use get_note). `tags` filters to notes with all given tags. Notes lying in an inbox carry `inbox` (new|reviewed); " +
+          "`inbox` filters by it. Notes archived on their own are left out unless include_archived=true (then marked `archived`). " +
+          "To find notes by content, use search; for everything with a tag across all projects, list_tagged.",
+        inputSchema: {
+          project: projectInput,
+          topic: topicInput.optional(),
+          tags: tagsFilterInput,
+          inbox: inboxFilterInput,
+          include_archived: includeArchivedInput,
+          limit: limitInput(50, 200),
+          offset: offsetInput,
+        },
         annotations: { title: "Notizen auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; tags?: string[]; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q, { tags: a.tags }));
-        if (p.total === 0) return { text: a.tags ? "No notes with these tags here." : "No notes here.", data: { total: 0, notes: [] } };
-        const tags = await tagsOfSources(
-          "NOTE",
-          p.items.map((n) => n.id),
-        );
+      tool(ctx, async (a: { project: string; topic?: string; tags?: string[]; inbox?: "new" | "reviewed"; include_archived?: boolean; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listNotesAtPlaces(ctx.actor, q, { tags: a.tags, inbox: a.inbox, archived: a.include_archived ? "include" : "exclude" }));
+        if (p.total === 0) return { text: a.tags || a.inbox ? "No matching notes here." : "No notes here.", data: { total: 0, notes: [] } };
+        const ids = p.items.map((n) => n.id);
+        const [tags, inbox] = await Promise.all([tagsOfSources("NOTE", ids), inboxStates("note", ids)]);
         const rows = await Promise.all(p.items.map(async (n) => ({ ...n, tags: tags.get(n.id) ?? [], url: await noteUrl(ctx, n) })));
         const lines = [`${p.total} note(s):`];
         for (const n of rows) {
           const t = tagsLine(n.tags);
-          lines.push(`- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}) — ${n.place}${t ? ` — ${t}` : ""} — ${n.url}`);
+          lines.push(
+            `- "${n.title}" (id ${n.id}, v${n.version}, ${when(n.updatedAt)}${n.checklist ? ", checklist" : ""}${n.archivedAt ? ", ARCHIVED (read-only)" : ""}${inboxWord(inbox.get(n.id))}) — ${n.place}${t ? ` — ${t}` : ""} — ${n.url}`,
+          );
         }
         return {
           text: lines.join("\n") + pageFooter(p),
@@ -111,7 +123,9 @@ export const noteTools: ToolGroup = {
               title: n.title,
               version: n.version,
               checklist: n.checklist,
+              archived: n.archivedAt !== null,
               tags: tagsData(n.tags),
+              ...(inbox.has(n.id) ? { inbox: inbox.get(n.id) } : {}),
               updatedAt: n.updatedAt.toISOString(),
               place: n.place,
               projectId: n.projectId,
@@ -128,7 +142,7 @@ export const noteTools: ToolGroup = {
       {
         title: "Notiz lesen",
         description:
-          "Read a note: title, place, current version, authors, tags, index status and Markdown content. Long notes are paged " +
+          "Read a note: title, place, current version, authors, tags, your own resurface reminder (if any), index status and Markdown content. Long notes are paged " +
           "by characters (offset/max_chars). With `version` an older version is shown (see list_note_versions). " +
           "Read the note before changing it and pass its version as base_version to update_note.",
         inputSchema: {
@@ -158,14 +172,17 @@ export const noteTools: ToolGroup = {
         const w = textWindow(content, a.offset ?? 0, a.max_chars ?? DEFAULT_CHARS);
         const summary = await summaryBlock(ctx, "NOTE", note.id);
         const tags = (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
+        const resurface = await myResurface(ctx.actor, "NOTE", note.id);
         const head = [
           `Note "${title}" (id ${note.id})`,
-          `place: ${places.label(note.projectId, note.topicId)} · access: ${accessWord(note.role)}`,
+          `place: ${places.label(note.projectId, note.topicId)} · access: ${entryAccessWord(note.role, note.archivedAt)}`,
+          note.archivedAt ? `archived: yes (since ${when(note.archivedAt)}) — read-only until restored (set_archived archived=false)` : null,
           shownVersion === note.version
             ? `version: ${note.version} (current — use as base_version) · updated ${when(note.updatedAt)} by ${who(note.updatedBy)} · created by ${who(note.createdBy)}`
             : `version: ${shownVersion} (OLD — current is ${note.version})`,
           note.checklist ? "checklist: yes — its checkboxes are a checklist, not tasks (left out of list_tasks by default)" : null,
           tagsLine(tags),
+          resurfaceLine(resurface),
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}` : null,
           `link: ${url}`,
           refs.line,
@@ -184,11 +201,13 @@ export const noteTools: ToolGroup = {
             version: shownVersion,
             currentVersion: note.version,
             checklist: note.checklist,
+            archived: note.archivedAt !== null,
             tags: tagsData(tags),
+            resurface: resurfaceData(resurface),
             projectId: note.projectId,
             topicId: note.topicId,
             place: places.label(note.projectId, note.topicId),
-            access: accessWord(note.role),
+            access: entryAccessWord(note.role, note.archivedAt),
             url,
             updatedAt: note.updatedAt.toISOString(),
             references: refs.data,

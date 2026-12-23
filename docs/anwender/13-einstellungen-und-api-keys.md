@@ -22,13 +22,26 @@ Hat ein Admin das direkte Eintragen in Google Kalender eingeschaltet, gibt es **
 
 ## Schnelleingang
 
-Unter **Einstellungen → Schnelleingang** legst du einen festen Ort für schnelle Gedanken fest, zum Beispiel ein Topic „Braindump“. Wähl bei **Ort** das Projekt oder Topic und drück **Als Eingang speichern**. Zur Wahl stehen nur Orte, an denen du schreiben darfst. Ab dann landen **Neu**, Geteiltes vom Handy und Sprachnotizen direkt dort, ohne Frage nach Titel oder Ort (siehe [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage)). **Keinen festen Eingang** schaltet das wieder ab.
+Unter **Einstellungen → Schnelleingang** legst du einen festen Ort für schnelle Gedanken fest, zum Beispiel ein Topic „Braindump“. Wähl bei **Ort** das Projekt oder Topic und drück **Als Eingang speichern**. Zur Wahl stehen nur Orte, an denen du schreiben darfst. Ab dann landen **Neu** (getippt oder [diktiert](22-audio-und-video.md#diktieren)) und Geteiltes vom Handy direkt dort, ohne Frage nach Titel oder Ort (siehe [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage)). **Keinen festen Eingang** schaltet das wieder ab. Für **Diktieren** braucht es keine Einstellung: Der Knopf steht in der Schnelleingabe, wenn dein Browser Spracherkennung anbietet.
 
-![Einstellungen → Schnelleingang mit dem Topic „Braindump“ als festem Eingang und dem Abschnitt „Sprachnotizen“](../../public/hilfe-bilder/einstellungen-schnelleingang.png)
-
-Darunter steht unter **Sprachnotizen**, ob es am Eingang ein Mikrofon gibt. Sprachnotizen brauchen eine eingerichtete Transkription. Fehlt sie, bitte deinen Admin bzw. die Verwaltung des Projekts darum (siehe [Audio und Video](22-audio-und-video.md#wenn-der-knopf-fehlt)).
+![Einstellungen → Schnelleingang mit dem Topic „Braindump“ als festem Eingang](../../public/hilfe-bilder/einstellungen-schnelleingang.png)
 
 Darfst du am Eingang nicht mehr schreiben, wurde er gelöscht oder das Projekt archiviert, steht hier ein roter Hinweis. Bis du einen anderen Ort wählst, fragt die App wieder wie früher nach dem Ort.
+
+### Eingang durchsehen
+
+Alles, was im Eingang landet, ist erst einmal **neu**. Das bleibt so, bis du es als gesichtet markierst oder an einen anderen Ort verschiebst. Verschoben gilt es als einsortiert. Gesichtet heißt nur: Du hast es gesehen, es darf noch im Eingang liegen bleiben.
+
+- In den Listen **Notizen**, **Links** und **Dateien** des Eingangs steht an neuen Einträgen ein kleines **neu**. Darüber wählst du **Neu** (mit der Zahl) oder **Alle**. Bei **Dateien** zeigt **Neu** die neuen Dateien aus allen Ordnern auf einmal.
+- Mehrere auf einmal: **Auswählen**, Einträge antippen, dann **Als gesichtet markieren** (am Handy steht kurz **Gesichtet**). Daneben bleibt **Verschieben …**, um sie gleich einzusortieren.
+- Einzeln: Auf der Seite eines Eintrags unter **Mehr** im Abschnitt **Eingang** auf **Als gesichtet markieren**. Mit **Wieder als neu** nimmst du das zurück.
+- Hier in den Einstellungen steht, wie viele neue Einträge im Eingang liegen, mit Links auf die Listen. **Alles bisherige als gesichtet markieren** markiert auf einmal alles, was bis jetzt angekommen ist. Was danach kommt, ist wieder neu.
+
+![Die Notizen im Eingang „Braindump“ am Handy: oben „Neu (2) | Alle“, an zwei Einträgen das Etikett „neu“](../../public/hilfe-bilder/mobil-eingang-neu.png)
+
+Der Stand gilt für alle, die im Eingang arbeiten: Was du als gesichtet markierst, sieht auch dein KI-Assistent so (siehe [Eingang durchsehen lassen](12-ki-assistenten-verbinden.md#eingang-durchsehen-lassen)). Markieren darf, wer dort schreiben darf. Bearbeiten ändert nichts daran, ein gesichteter Eintrag bleibt gesichtet. Kommt etwas Verschobenes zurück in den Eingang, ist es wieder neu.
+
+> **Gut zu wissen:** Eingefügte Bilder einer Notiz (Ordner „Notizen-Anhänge“), Anhänge übernommener E-Mails und Sprachaufnahmen, aus denen schon eine Notiz entstanden ist, zählen nicht als eigene Einträge. Auf der Übersicht gibt es bewusst keinen Zähler.
 
 ## Profil
 
@@ -43,6 +56,10 @@ Unter **Farbschema** wählst du, wie die App aussieht:
 - **Dunkel**: immer dunkel.
 
 Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne JavaScript speicherst du sie mit **Speichern**.
+
+Unter **Startansicht** wählst du, was deine Startseite zeigt: **Übersicht (alles)** (Standard) oder **Ruhig**, nur Eingabefeld, höchstens drei Dinge für heute und ein Fundstück, ohne Zahlen. Mehr dazu unter [Ruhige Startansicht](01-erste-schritte.md#ruhige-startansicht).
+
+Der Schalter **Ähnliches anzeigen** (Standard an) bestimmt, ob unter Notizen, Links, Dateien und Grafiken der Abschnitt **Ähnliches** erscheint und ob die Schnelleingabe nach dem Sichern „Ähnlich: …“ meldet (siehe [Ähnliches](07-suchen.md#aehnliches)). Ausgeschaltet sucht die App für dich gar nicht erst danach. Was dein KI-Assistent über einen API-Key abfragt, bleibt davon unberührt.
 
 ![Einstellungen → Navigation im dunklen Design](../../public/hilfe-bilder/einstellungen-navigation-dunkel.png)
 

@@ -7,6 +7,63 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-23.1 — Später wieder zeigen, ruhige Startansicht, Archiv für Topics und Notizen ([#124](https://github.com/soschlegel/digital-brain/pull/124))
+
+- **Später wieder zeigen:** Unter **Mehr** an einer Notiz oder einem Link
+  legst du fest, wann du den Eintrag wiedersehen willst: per Schnellwahl
+  („in 3 Monaten“) oder frei („ab Februar“). An dem Tag steht er auf der
+  Übersicht unter **Wieder da**, mit **Gesehen** und **Später**. Es ist
+  keine Aufgabe und wird nie überfällig. Auf Wunsch kommt am Tag eine
+  Mitteilung. Die Wiedervorlage ist persönlich, nur du siehst sie.
+- **Ruhige Startansicht:** Unter **Einstellungen → Darstellung** wählst du
+  **Ruhig**. Die Startseite zeigt dann nur das Eingabefeld, höchstens drei
+  Dinge für heute und ein Fundstück aus deinen älteren Einträgen. Zahlen,
+  Rot und Zähler in der Navigation entfallen. Die ganze Übersicht bleibt
+  über einen Link erreichbar. Ohne Umstellen bleibt alles wie bisher.
+- **Archiv für Topics, Notizen und Links:** Was du nicht mehr brauchst, aber
+  behalten willst, archivierst du: ein Topic in seinen Einstellungen, eine
+  Notiz oder einen Link unter **Mehr** oder mehrere über **Auswählen**.
+  Archiviertes ist für alle schreibgeschützt und verschwindet aus Listen,
+  Aufgaben und Erinnerungen. Du findest es über **Archiv (n)** in der Liste,
+  über **Archivierte Topics** im Projekt und in der Suche weiter unten.
+  **Wiederherstellen** macht es wieder bearbeitbar.
+- **Mehrere auf einmal verschieben:** In den Listen für Notizen, Links,
+  Dateien und Grafiken gibt es **Auswählen**. **Verschieben …** zeigt vorher,
+  was geht und was sich ändert, etwa wer den Eintrag danach sieht.
+  Eingebettete Bilder einer Notiz wandern mit.
+- **Eingang durchsehen:** In deinem Schnelleingang tragen ungesehene
+  Einträge das Etikett **neu**; über der Liste schaltest du zwischen **Neu**
+  und **Alle** um. **Als gesichtet markieren** geht einzeln und über
+  **Auswählen**. Was du aus dem Eingang verschiebst, gilt als einsortiert.
+- **Ähnliches:** Notizen, Links, Dateien und Grafiken zeigen unter dem Text
+  bis zu drei sehr ähnliche Einträge, und nach dem Sichern in der
+  Schnelleingabe erscheint ein Hinweis, wenn es den Gedanken schon gibt. Das
+  erkennt Doppeltes; lose verwandte Themen verbindet es nicht. Unter
+  **Einstellungen → Darstellung** lässt es sich abschalten.
+- **Diktieren:** Neben dem Textfeld der Schnelleingabe steht **Diktieren**.
+  Was du sagst, erscheint gleich im Feld; danach korrigierst du und tippst
+  auf **Sichern**. Das geht bei Notizen und Aufgaben, auch ohne festen
+  Eingang und ohne eingerichtete Transkription, in Browsern mit
+  Spracherkennung wie Chrome. Es ersetzt die Sprachnotiz über Aufnahme:
+  Neue Audiodateien im Ordner „Sprachnotizen“ entstehen nicht mehr,
+  vorhandene und die Notizen daraus bleiben. Die Verknüpfung der App heißt
+  jetzt **Diktieren**. Die Sprache verarbeitet dabei der Erkennungsdienst
+  deines Browsers (bei Chrome: Google), nicht dieser Server.
+- **Behoben:** In den Projekt-Einstellungen wurde am Handy die Meldung neben
+  **Wiederherstellen** abgeschnitten.
+- **Sicherheit:** Archivieren ist im Protokoll vermerkt. Ein archiviertes
+  Topic ist auch für Admins und Verwalter schreibgeschützt, bis es
+  wiederhergestellt ist.
+- Für den Betrieb: Vier ergänzende Migrationen (neue Tabelle für die
+  Wiedervorlage, neue Spalten für Eingang, Darstellung und Archiv), sie
+  laufen beim Start von selbst. Keine neuen Variablen. Noch wartende
+  Aufträge der früheren Sprachnotiz verwirft der Worker einmal, ohne
+  Wiederholung; die Aufnahmen bleiben als Dateien. Für KI-Assistenten:
+  neue Werkzeuge `set_resurface`, `list_resurfacing`, `move_items` (liefert
+  ohne `preview: false` nur die Vorschau), `list_inbox`,
+  `mark_inbox_reviewed`, `similar_items` und `set_archived`; `list_notes` und
+  `list_links` blenden Archiviertes aus (`include_archived`).
+
 ## 2026-12-22.1 — Checklisten, Stichworte, Schnelleingang und ein leichteres Handy ([#120](https://github.com/soschlegel/digital-brain/pull/120))
 
 - **„+ Eintrag“ in der Notiz:** Unter jeder Aufgabenliste einer gelesenen

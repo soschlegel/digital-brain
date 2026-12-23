@@ -33,7 +33,7 @@ import { z } from "zod";
 import { readableWhereAtPlaces, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
-import { crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveTarget } from "@/lib/content/move";
+import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -498,6 +498,23 @@ export async function renameDiagram(actor: Actor, diagramId: string, title: stri
 }
 
 /**
+ * Prüfungen des Verschiebens ohne Änderung — gemeinsam für `moveDiagram`
+ * und die Vorschau des Sammel-Verschiebens (lib/content/move-many.ts).
+ * `to` null = liegt schon dort.
+ */
+export async function planDiagramMove(actor: Actor, diagramId: string, target: string | null | MoveTarget) {
+  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
+  const from = { projectId: diagram.projectId, topicId: diagram.topicId };
+  const wanted: MoveTarget = target !== null && typeof target === "object" ? target : { topicId: target };
+  if (crossesProject(from, wanted)) return { item: diagram, from, to: await resolveCrossProjectTarget(actor, wanted) } satisfies MovePlan<typeof diagram>;
+  const topicId = wanted.topicId ? idSchema.parse(wanted.topicId) : null;
+  if (topicId === diagram.topicId) return { item: diagram, from, to: null } satisfies MovePlan<typeof diagram>;
+  // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404).
+  await requireContentRole(actor, { projectId: diagram.projectId, topicId }, "EDITOR");
+  return { item: diagram, from, to: { projectId: diagram.projectId, topicId } } satisfies MovePlan<typeof diagram>;
+}
+
+/**
  * Verschiebt eine Grafik innerhalb ihres Projekts an ein anderes Topic
  * (`topicId`) oder direkt ans Projekt (`null`). Mindestens EDITOR an Quelle
  * UND Ziel; ein Topic eines anderen Projekts gilt als nicht gefunden.
@@ -507,20 +524,10 @@ export async function renameDiagram(actor: Actor, diagramId: string, title: stri
  * Versionen und Vorschaubild hängen an ihr, die Suchabschnitte wechseln in
  * derselben Transaktion den Ort.
  */
-export async function moveDiagram(actor: Actor, diagramId: string, target: string | null | MoveTarget, opts: { baseVersion?: number } = {}): Promise<{ projectId: string; topicId: string | null }> {
-  const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
-  const from = { projectId: diagram.projectId, topicId: diagram.topicId };
-  const wanted: MoveTarget = target !== null && typeof target === "object" ? target : { topicId: target };
-  let to: { projectId: string; topicId: string | null };
-  if (crossesProject(from, wanted)) {
-    to = await resolveCrossProjectTarget(actor, wanted);
-  } else {
-    const topicId = wanted.topicId ? idSchema.parse(wanted.topicId) : null;
-    if (topicId === diagram.topicId) return from;
-    // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404).
-    await requireContentRole(actor, { projectId: diagram.projectId, topicId }, "EDITOR");
-    to = { projectId: diagram.projectId, topicId };
-  }
+export async function moveDiagram(actor: Actor, diagramId: string, target: string | null | MoveTarget, opts: MoveOptions = {}): Promise<{ projectId: string; topicId: string | null }> {
+  const { item: diagram, from, to: planned } = await planDiagramMove(actor, diagramId, target);
+  if (!planned) return from;
+  const to = planned;
   await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "diagram", diagram.id, from, opts);
     await tx.diagram.update({ where: { id: diagram.id }, data: { projectId: to.projectId, topicId: to.topicId } });
@@ -535,7 +542,7 @@ export async function moveDiagram(actor: Actor, diagramId: string, target: strin
         entityId: diagram.id,
         projectId: to.projectId,
         topicId: to.topicId,
-        details: moveDetails(from, to),
+        details: moveDetails(from, to, bulkDetails(opts)),
       },
       tx,
     );

@@ -57,14 +57,20 @@ export const noteSource: SourceProvider = {
     };
   },
   async scope(id, db) {
-    return (db ?? prisma).note.findUnique({ where: { id }, select: { projectId: true, topicId: true, updatedAt: true } });
+    return (db ?? prisma).note.findUnique({ where: { id }, select: { projectId: true, topicId: true, updatedAt: true, archivedAt: true } });
   },
   async describe(ids) {
-    const rows = await prisma.note.findMany({ where: { id: { in: [...ids] } }, select: { id: true, title: true, projectId: true, topicId: true, ...placeSelect } });
+    const rows = await prisma.note.findMany({ where: { id: { in: [...ids] } }, select: { id: true, title: true, projectId: true, topicId: true, archivedAt: true, ...placeSelect } });
     return new Map<string, SourceDescription>(
       rows.map((n) => [
         n.id,
-        { title: n.title, href: noteHref({ projectSlug: n.project.slug, topicSlug: n.topic?.slug }, n.id), projectId: n.projectId, topicId: n.topicId },
+        {
+          title: n.title,
+          href: noteHref({ projectSlug: n.project.slug, topicSlug: n.topic?.slug }, n.id),
+          projectId: n.projectId,
+          topicId: n.topicId,
+          archived: n.archivedAt !== null,
+        },
       ]),
     );
   },

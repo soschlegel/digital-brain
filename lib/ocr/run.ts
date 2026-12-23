@@ -86,8 +86,9 @@ export function cleanOcrText(raw: string): string {
  * kein Ergebnis vorliegt. Liefert, ob eingestellt wurde.
  */
 export async function requestOcr(fileId: string, opts: { pages?: number[]; runAt?: Date } = {}): Promise<boolean> {
-  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { name: true, mimeType: true, size: true, sha256: true, ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } } } });
-  if (!f || f.project.archivedAt || !ocrCandidate(f)) return false;
+  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { name: true, mimeType: true, size: true, sha256: true, ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
+  // Archiviertes Projekt oder Topic (Regel 7/7a): ruht.
+  if (!f || f.project.archivedAt || f.topic?.archivedAt || !ocrCandidate(f)) return false;
   if (f.ocr?.sha256 === f.sha256) return false;
   const status = await ocrStatus();
   if (!status.ready) return false;
@@ -114,8 +115,8 @@ function pagesToRead(kindPdf: boolean, payloadPages: number[] | undefined, max: 
 
 export async function runOcrJob(payload: { fileId: string; sha256: string; pages?: number[] }, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
   const env = { ...(opts.env ?? process.env), OMP_THREAD_LIMIT: "1" };
-  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } } } });
-  if (!f || f.project.archivedAt) return "gone";
+  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
+  if (!f || f.project.archivedAt || f.topic?.archivedAt) return "gone";
   // Inhalt inzwischen ersetzt: die neue Version bringt ihren eigenen Auftrag mit.
   if (f.sha256 !== payload.sha256 || f.ocr?.sha256 === f.sha256) return "unchanged";
   if (!(await isOcrEnabled())) return "disabled";

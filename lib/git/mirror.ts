@@ -117,7 +117,8 @@ export async function mirrorSyncStates(repoIds: readonly string[]): Promise<Map<
 export async function ensureMirrorSchedules(repoIds?: readonly string[]): Promise<void> {
   const mirrors = await prisma.repo.findMany({
     // Archivierte Projekte: Abholen ruht; nach dem Wiederherstellen plant der nächste Lauf hier wieder ein.
-    where: { kind: "MIRROR", syncIntervalMinutes: { gt: 0 }, project: { archivedAt: null }, ...(repoIds ? { id: { in: [...repoIds] } } : {}) },
+    // Archivierte Topics (Regel 7a) ebenso.
+    where: { kind: "MIRROR", syncIntervalMinutes: { gt: 0 }, project: { archivedAt: null }, OR: [{ topicId: null }, { topic: { archivedAt: null } }], ...(repoIds ? { id: { in: [...repoIds] } } : {}) },
     select: { id: true, lastSyncedAt: true, syncIntervalMinutes: true },
   });
   if (mirrors.length === 0) return;
@@ -159,11 +160,11 @@ export async function dirSize(dir: string): Promise<number> {
 export type MirrorOutcome = { result: "synced"; commit: string | null } | { result: "failed"; error: string } | { result: "skipped" };
 
 export async function runMirrorSync(repoId: string, opts: { signal?: AbortSignal; log?: (m: string) => void } = {}): Promise<MirrorOutcome> {
-  const repo = await prisma.repo.findUnique({ where: { id: repoId }, include: { project: { select: { archivedAt: true } } } });
+  const repo = await prisma.repo.findUnique({ where: { id: repoId }, include: { project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!repo || repo.kind !== "MIRROR" || !repo.remoteUrl) return { result: "skipped" };
-  // Schon eingereiht, dann archiviert: endet ohne Abruf.
-  if (repo.project.archivedAt) {
-    opts.log?.("Projekt archiviert — Abholen ruht.");
+  // Schon eingereiht, dann archiviert (Projekt oder Topic): endet ohne Abruf.
+  if (repo.project.archivedAt || repo.topic?.archivedAt) {
+    opts.log?.(repo.project.archivedAt ? "Projekt archiviert — Abholen ruht." : "Topic archiviert — Abholen ruht.");
     return { result: "skipped" };
   }
   const gitDir = repoGitDir(repo.id);
@@ -258,8 +259,8 @@ export async function runMirrorSync(repoId: string, opts: { signal?: AbortSignal
 
 /** Nächsten Intervall-Lauf einplanen (nach jedem Lauf, auch nach Fehlern). */
 export async function scheduleNextMirrorSync(repoId: string): Promise<void> {
-  const repo = await prisma.repo.findUnique({ where: { id: repoId }, select: { kind: true, syncIntervalMinutes: true, project: { select: { archivedAt: true } } } });
+  const repo = await prisma.repo.findUnique({ where: { id: repoId }, select: { kind: true, syncIntervalMinutes: true, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!repo || repo.kind !== "MIRROR" || !repo.syncIntervalMinutes || repo.syncIntervalMinutes <= 0) return;
-  if (repo.project.archivedAt) return;
+  if (repo.project.archivedAt || repo.topic?.archivedAt) return;
   await scheduleMirrorSync(repoId, new Date(Date.now() + repo.syncIntervalMinutes * 60_000));
 }

@@ -8,8 +8,7 @@ import { requireActor } from "@/lib/auth/session";
 import { DuplicateBookmarkError } from "@/lib/bookmarks/service";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 import { captureNote, decodeCaptureRef, encodeCaptureRef, undoCapture, wofuerField } from "@/lib/capture/service";
-import { startVoiceNote } from "@/lib/capture/voice";
-import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
+import { bookmarkHref, noteHref } from "@/lib/content/links";
 import { ValidationError } from "@/lib/errors";
 import {
   createQuickBookmark,
@@ -27,6 +26,8 @@ export type QuickNoteState = ActionState & {
   placeLabel?: string;
   /** Für „Rückgängig“: was angelegt wurde (`n:<id>`, `l:<id>`), nur bei neu Angelegtem. */
   undo?: string;
+  /** Neu angelegte Notiz bzw. Link — für den Hinweis „Ähnlich: …“ (components/overview/similar-hint.tsx). */
+  created?: { type: "NOTE" | "BOOKMARK"; id: string };
 };
 
 async function placeOf(where: { projectId: string; topicId: string | null }) {
@@ -59,6 +60,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
   const asLink = kind === "notiz" && (as === "link" || (as !== "notiz" && singleUrlIn(field(form, "content")) !== null));
   let placeLabel: string | undefined;
   let undo: string | undefined;
+  let created: QuickNoteState["created"];
   const wofuer = wofuerField.parse(field(form, "wofuer"));
   const res = await runAction(async () => {
     const actor = await requireActor();
@@ -75,6 +77,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
         if (place) href = bookmarkHref(place, b.id);
         placeLabel = place?.label;
         undo = encodeCaptureRef({ kind: "link", id: b.id });
+        created = { type: "BOOKMARK", id: b.id };
         return { message: `Als Link gespeichert: „${b.title}“.` };
       } catch (err) {
         if (!(err instanceof DuplicateBookmarkError)) throw err;
@@ -93,6 +96,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     if (place) href = noteHref(place, note.id);
     placeLabel = place?.label;
     undo = encodeCaptureRef({ kind: "note", id: note.id });
+    created = { type: "NOTE", id: note.id };
     return { message: `Notiz „${note.title}“ angelegt.` };
   });
   if (res.ok) {
@@ -103,7 +107,7 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     revalidatePath("/projekte", "layout");
     if (kind === "aufgabe") revalidatePath("/aufgaben");
   }
-  return { ...res, href, placeLabel: res.ok ? placeLabel : undefined, undo: res.ok ? undo : undefined };
+  return { ...res, href, placeLabel: res.ok ? placeLabel : undefined, undo: res.ok ? undo : undefined, created: res.ok ? created : undefined };
 }
 
 /** „Rückgängig“ in der Meldung nach dem Sichern (nur eigenes, frisch Angelegtes — lib/capture/service.ts). */
@@ -119,26 +123,4 @@ export async function undoCaptureAction(encoded: string): Promise<ActionState> {
     revalidatePath("/projekte", "layout");
   }
   return res;
-}
-
-export type VoiceNoteState = ActionState & { href?: string; placeLabel?: string };
-
-/**
- * Sprachnotiz: Die Aufnahme ist schon über den Datei-Upload am Ort; hier
- * wird die vorhandene Transkription angestoßen und die Notiz vorgemerkt
- * (lib/capture/voice.ts). Scheitert das, bleibt die Datei — die Meldung sagt es.
- */
-export async function startVoiceNoteAction(input: { fileId: string; wofuer: string }): Promise<VoiceNoteState> {
-  let href: string | undefined;
-  let placeLabel: string | undefined;
-  const res = await runAction(async () => {
-    const actor = await requireActor();
-    await startVoiceNote(actor, input);
-    const f = await prisma.fileEntry.findUnique({ where: { id: input.fileId }, select: { id: true, projectId: true, topicId: true } });
-    const place = f ? await placeOf(f) : null;
-    if (f && place) href = fileHref(place, f.id);
-    placeLabel = place?.label;
-  });
-  if (res.ok) revalidatePath("/");
-  return { ...res, href, placeLabel };
 }
