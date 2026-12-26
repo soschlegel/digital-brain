@@ -7,6 +7,24 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.7 — Einheitliche Köpfe, „Heute“ weiter oben
+
+- **Reiter eines Projekts oder Topics:** Notizen, Aufgaben, Links, Dateien,
+  Grafiken und Repos haben jetzt denselben Kopf: links der Name, rechts das
+  **?** zur Hilfe, **Auswählen** und der Knopf zum Anlegen (**+ Notiz**,
+  **+ Aufgabe**, **+ Link**, **+ Datei**, **+ Grafik**, **+ Repo**). Filter
+  erscheinen erst, wenn es etwas zu filtern gibt.
+- **Nichts mehr übersehen:** Liegen Inhalte in Topics, sagt es der Reiter am
+  Projekt, zum Beispiel „6 Notizen in Topics“, mit Links dorthin.
+- **Übersicht:** **Heute** steht jetzt vor **Zuletzt geändert**. Die Liste ist
+  auf acht Einträge gekürzt, und die Kachel zählt wie der Abschnitt: „3 fällig
+  · 6 überfällig“.
+- **Überschriften:** Der Titel einer Notiz, eines Links, einer Datei, einer
+  Grafik oder einer Aufgabe ist jetzt die größte Überschrift der Seite.
+- **Am Handy:** Der Kopf eines Projekts ist niedriger, **Anheften** und
+  **Ausblenden** stecken hinter **…**. Im Notiz-Editor beginnt der Text
+  deutlich höher.
+
 ## 2026-12-26.5 — Notizen, Suche und Aufgaben laden schneller
 
 - **Notizen:** Beim Lesen lädt die App den Editor nicht mehr mit. Listen,

@@ -36,6 +36,12 @@ import { createProjectAction } from "./projekte/actions";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
+/** Zählweise der Kachel „Heute“ — dieselben zwei Zahlen wie der Abschnitt „Heute“ (nie deren Summe). */
+function dueText(today: number, overdue: number): string {
+  if (today === 0 && overdue === 0) return "Nichts fällig";
+  return [today > 0 ? `${today} fällig` : null, overdue > 0 ? `${overdue} überfällig` : null].filter(Boolean).join(" · ");
+}
+
 /** Kachel oben auf der Übersicht (Entwurf: drei Kacheln, schmal kompakt). */
 function Tile({ href, label, value, short, detail, testId }: { href: string; label: string; value: string; short: string; detail: string; testId: string }) {
   return (
@@ -50,7 +56,7 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
         <span className="sm:hidden">{short.split(" ")[0]}</span>
         <span className="hidden sm:inline">{value}</span>
       </span>
-      <span className="truncate text-xs text-muted sm:hidden">{short.split(" ").slice(1).join(" ")}</span>
+      <span className="text-xs text-muted sm:hidden">{short.split(" ").slice(1).join(" ")}</span>
       <span className="hidden truncate text-[0.8125rem] text-muted sm:block">{detail}</span>
     </Link>
   );
@@ -71,6 +77,9 @@ function Welcome() {
     </section>
   );
 }
+
+/** Zeilen unter „Zuletzt geändert“ — kurz, damit die Aufgaben darunter nicht verschwinden. */
+const RECENT_SHOWN = 8;
 
 const fundParam = z.coerce.number().int().min(0).max(FIND_SHIFT_MAX).catch(0);
 
@@ -111,8 +120,8 @@ const DATE_LABEL = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "num
 
 /**
  * Startseite nach der Anmeldung (docs/komponenten/uebersicht.md): Kacheln
- * (heute fällig, Posteingang falls verbunden, Transfer), zuletzt Geändertes (nur Lesbares, gefiltert in
- * lib/overview über lib/access), Schnellnotiz, Aufgaben. Neue Nutzer ohne
+ * (Heute, Posteingang falls verbunden, Transfer), „Heute“, zuletzt Geändertes (nur Lesbares, gefiltert in
+ * lib/overview über lib/access), Schnellnotiz, weitere offene Aufgaben. Neue Nutzer ohne
  * Projekt sehen stattdessen den Einstieg „Erstes Projekt anlegen“. Mit der
  * persönlichen Startansicht „Ruhig“ zeigt `/` stattdessen `CalmPage`; die
  * volle Ansicht bleibt unter `/?ansicht=alles`.
@@ -127,7 +136,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const loadToday = todayOverview(actor, now);
   const [projects, recent, drops, lastDrop, today, otherTasks, mail, resurfacing, quick] = await Promise.all([
     listVisibleProjects(actor),
-    listRecentChanges(actor, { limit: 15 }),
+    listRecentChanges(actor, { limit: RECENT_SHOWN }),
     getDropUsage(actor),
     latestDrop(actor),
     loadToday,
@@ -165,10 +174,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       <div className={`grid gap-2 sm:gap-3.5 ${inbox ? "grid-cols-3" : "grid-cols-2"}`} data-testid="overview-tiles">
         <Tile
           href="#heute"
-          label="Heute fällig"
-          value={due === 1 ? "1 Aufgabe" : `${due} Aufgaben`}
-          short={`${due} heute fällig`}
-          detail={due === 0 ? "Nichts fällig" : dueRows.slice(0, 2).map((t) => taskDisplayText(t)).join(" · ")}
+          label="Heute"
+          value={dueText(today.today.length, today.overdue.length)}
+          short={`${today.today.length} fällig${today.overdue.length ? ` · ${today.overdue.length} überfällig` : ""}`}
+          detail={due === 0 ? "Keine Aufgabe für heute" : dueRows.slice(0, 2).map((t) => taskDisplayText(t)).join(" · ")}
           testId="tile-today"
         />
         {inbox && (
@@ -204,9 +213,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
-            {/* Links bzw. am Handy direkt unter der Schnellnotiz: „Wieder da“ (ruhig, ohne Zähler,
-                nur wenn es etwas gibt — was man sich zum Wiedersehen gemerkt hat), dann „Zuletzt geändert“. */}
+            {/* Links bzw. am Handy direkt unter der Schnellnotiz: zuerst „Heute“ (was drängt), dann „Wieder da“
+                (ruhig, ohne Zähler, nur wenn es etwas gibt), dann „Zuletzt geändert“ (zum Nachschlagen). */}
             <div className="flex min-w-0 flex-col gap-6">
+              <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
               <ResurfaceSection items={resurfacing.items} now={now} />
               <Section title="Zuletzt geändert">
                 <RecentList items={recent} now={now} selfId={actor.userId} />
@@ -221,8 +231,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
           {/* Auf breiten Schirmen nicht über die ganze Breite ziehen (Lesbarkeit). */}
           <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
-            <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="section-label">{due > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
               <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">
                 Alle Aufgaben →

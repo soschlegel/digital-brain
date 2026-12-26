@@ -21,7 +21,7 @@ export async function UsedIn({ actor, target, copy }: { actor: Actor; target: Co
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`used-in-${target.id}`} className="flex items-center gap-2 font-semibold">
           Verwendet in
-          <HelpLink to="verwendetIn" />
+          <HelpLink to="verwendetIn" compact />
         </h3>
         {copy && <CopyReferenceButton markdown={copy.markdown} />}
       </div>

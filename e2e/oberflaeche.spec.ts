@@ -214,6 +214,10 @@ test.describe("Handy", () => {
     const name = `Ausblenden ${uid()}`;
     await loginAsAdmin(page);
     await createProject(page, name);
+    // Am Handy stehen „Anheften“ und „Ausblenden“ hinter „…“.
+    await expect(page.getByTestId("project-hide")).toBeHidden();
+    await expect(page.getByTestId("project-pin")).toBeHidden();
+    await page.getByTestId("project-head-more").tap();
     await page.getByTestId("project-hide").tap();
     const toast = page.getByTestId("toast");
     await expect(toast).toContainText(`„${name}“ ausgeblendet`);

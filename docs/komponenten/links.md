@@ -15,11 +15,11 @@ die Ziele zu.
 - `…/links[?q=]` — Reiter **Links** direkt nach „Notizen“. Oben das
   **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR), eingeklappt hinter
   „+ Link“ (`components/create-disclosure.tsx`; offen, solange die Liste
-  ohne Filter leer ist): Adresse genügt
+  ohne Filter leer ist und auch in Topics nichts liegt): Adresse genügt
   (`inputmode="url"`, Text-Eingabe statt `type="url"`, damit
   `example.org/x` ohne Schema durchgeht), Titel und Beschreibung aufklappbar.
   Ist die Adresse am Ort schon gespeichert, erscheint ein Hinweis mit Link
-  zum vorhandenen Eintrag und **Trotzdem anlegen**. Darunter ein Filter
+  zum vorhandenen Eintrag und **Trotzdem anlegen**. Darunter — nur mit Links oder gesetztem Filter — ein Filter
   (GET, Titel/Beschreibung/Adresse, ohne JavaScript) und die Liste: Titel als
   externer Link, Host sichtbar daneben, Beschreibung gekürzt, wer/wann,
   Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,

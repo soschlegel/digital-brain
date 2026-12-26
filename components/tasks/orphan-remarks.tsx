@@ -23,7 +23,7 @@ export async function OrphanRemarks({ actor, note }: { actor: Actor; note: { id:
         <h3 id={ORPHAN_REMARKS_ANCHOR} className="scroll-mt-20 font-semibold">
           Anmerkungen ohne Aufgabe <span className="font-normal text-muted">({remarks.length})</span>
         </h3>
-        <HelpLink to="aufgabeAnmerkung" className="text-xs" />
+        <HelpLink to="aufgabeAnmerkung" compact />
       </div>
       <p className="muted">Die Aufgabe dazu wurde in der Notiz gelöscht oder ganz neu geschrieben. Die Anmerkung ist noch da.</p>
       <ul className="flex min-w-0 flex-col divide-y divide-line">

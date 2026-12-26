@@ -11,7 +11,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { fillNote } from "./support/editor";
 import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, sections, uid } from "./support/helpers";
 
-/** Notiz über „Neue Notiz“ eines Orts anlegen. */
+/** Notiz über „+ Notiz“ eines Orts anlegen. */
 async function createNoteAt(page: Page, placeUrl: string, title: string, content: string) {
   await page.goto(`${placeUrl}/notizen/neu`);
   await page.getByLabel("Titel").fill(title);

@@ -85,7 +85,7 @@ export default async function CaptureSettingsPage() {
         <section className="card flex flex-col gap-3 text-sm" data-testid="inbox-review">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Eingang durchsehen</h2>
-            <HelpLink to="eingangDurchsehen" />
+            <HelpLink to="eingangDurchsehen" compact />
           </div>
           <p>
             Was im Eingang landet, gilt als <strong>neu</strong>, bis du oder dein KI-Assistent es als gesichtet markiert oder an einen anderen Ort verschiebt.{" "}

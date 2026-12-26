@@ -16,7 +16,7 @@ export async function PublicSharingSettings() {
     <section className="card flex max-w-xl flex-col gap-3" id="oeffentliche-links" data-testid="public-share-settings">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Öffentliche Teilen-Links</h2>
-        <HelpLink to="oeffentlichTeilenAdmin" />
+        <HelpLink to="oeffentlichTeilenAdmin" compact />
       </div>
       <p className="text-sm" data-testid="public-share-settings-status">
         {enabled

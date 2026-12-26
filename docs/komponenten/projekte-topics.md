@@ -41,14 +41,32 @@ Element mit `data-compact-head` unter dem Layout, Gruppe `group/place`)
 blenden Projekt- und Topic-Kopf das Rollen-Etikett und am Projekt
 Anheften/Ausblenden aus (`COMPACT_HIDE`, reines CSS über `:has`, kein
 Flackern); die Rolle steht dort unter „Mehr“ (`ContentCtx.archivedManager`
-für das Etikett). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik)
-stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
+für das Etikett). **Anlege-Formulare** (Projekt, Topic, Aufgabe, Link, Grafik,
+Repo) stehen eingeklappt hinter „+ …“ (`components/create-disclosure.tsx`,
 `<details>`, geht ohne JavaScript); ohne vorhandene Einträge offen. Nach
 einer Fehlermeldung bleibt es offen — der Anfangszustand gilt nur beim
 ersten Rendern, danach fasst React `open` nicht an. Ohne JavaScript lädt
 die Seite nach dem Absenden neu und das Formular ist wieder zu (die
-Meldung steht darin). Repos hatten schon „Neues Repo“ als `<details>` und
-bleiben so.
+Meldung steht darin). In den Reitern sitzt der
+Knopf im gemeinsamen Kopf ([oberflaeche.md](oberflaeche.md#kopf-eines-reiters)).
+
+Am Handy stehen Anheften und Ausblenden hinter „…“ (`ProjectHeadActions`,
+`project-head-more`), das Rollen-Etikett in der Zeile des Rücksprungs. Im
+Notiz-Editor (`data-editor-head`, `EDITOR_HIDE`) fallen dort auch Rücksprung
+und Reiterzeile weg.
+
+**Inhalte in Topics:** Notizen, Links, Dateien, Grafiken und Repos zeigen am
+Projekt nur, was direkt dort hängt („Noch keine … direkt am Projekt.“). Darunter
+nennt `TopicContentsHint` (`components/content/topic-contents.tsx`,
+`topic-contents`), was in Topics liegt: „6 Notizen in Topics: Garten (5) …“ mit
+Links zu deren Reitern (höchstens 8, Rest → `#topics`). Zählung:
+`countInTopics(view, kind)` (`lib/content/topic-counts.ts`) — eine Abfrage
+(`GROUP BY topicId`) mit `readableWhereOfViews` aus der schon geladenen Sicht;
+nicht lesbare und archivierte Topics sowie archivierte Einträge fehlen. Nicht
+im Archiv, im Eingang „Neu“, bei gesetztem Filter und in Ordnern.
+**Zähler der Leiste** (`placeCounts`) bleiben bewusst, wie sie sind, und passen
+zu ihrem Reiter: „Notizen“ am Projekt = direkt am Projekt, „Aufgaben“ = alle
+lesbaren Topics mit; Links, Dateien, Grafiken und Repos haben keinen.
 
 Die **Abschnittsleiste** (links ab `xl`, darunter wischbare Reiterzeile,
 [oberflaeche.md](oberflaeche.md#abschnittsleiste-von-projekt-und-topic))

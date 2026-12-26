@@ -60,7 +60,7 @@ export default async function AppearancePage() {
         />
         <p className="flex items-center gap-2 text-[0.8125rem] text-muted">
           Die ganze Übersicht bleibt in der ruhigen Ansicht über den Link „Ganze Übersicht“ erreichbar.
-          <HelpLink to="ruhigeStartansicht" />
+          <HelpLink to="ruhigeStartansicht" compact />
         </p>
       </div>
       <section className="flex flex-col gap-2.5" id="aehnliches">

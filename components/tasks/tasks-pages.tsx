@@ -8,7 +8,6 @@ import Link from "next/link";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { createTaskAction } from "@/app/(app)/projekte/task-actions";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
-import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { LockIcon, RemarkIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
@@ -23,8 +22,8 @@ import type { TaskLock } from "@/lib/tasks/collection";
 import { TASK_STATUS, TASK_STATUS_LABEL } from "@/lib/tasks/collection-filter";
 import { placeTaskHref, type PlaceTaskFilter } from "@/lib/tasks/place-filter";
 
-import { CreateDisclosure } from "@/components/create-disclosure";
 import { RowList } from "@/components/ui/rows";
+import { SectionHeader } from "@/components/ui/section-header";
 
 import { TaskQuickAdd } from "./quick-add";
 import { Segmented } from "./segmented";
@@ -192,18 +191,26 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
   const now = new Date();
   const groups = groupTasks(items, now);
   const archived = ctx.project.archivedAt !== null || (ctx.topic?.archivedAt ?? null) !== null;
+  // Leer und ungefiltert: Die Filter bleiben nur, wenn es unter „Erledigt“ etwas zu sehen gibt.
+  const filterable = items.length > 0 || status !== "open" || mine || (await listTasks(ctx.actor, { ...query, status: "done", includeChecklists: showChecklists, limit: 1 })).length > 0;
   const href = (change: Partial<PlaceTaskFilter>) => placeTaskHref(`${contentBase(ctx.place)}/aufgaben`, { ...filter, ...change });
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Aufgaben</h2>
-        <HelpLink to="aufgaben" />
-      </div>
-      {ctx.canEdit && (
-        <CreateDisclosure label="+ Aufgabe" defaultOpen={items.length === 0 && !mine && status !== "done"} testId="new-task" panelClassName="mt-3">
-          <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />
-        </CreateDisclosure>
-      )}
+      <SectionHeader
+        title="Aufgaben"
+        help="aufgaben"
+        create={
+          ctx.canEdit
+            ? {
+                label: "+ Aufgabe",
+                testId: "new-task",
+                defaultOpen: items.length === 0 && !mine && status !== "done",
+                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />,
+              }
+            : undefined
+        }
+      >
+      {filterable && (
       <div className="flex flex-wrap items-center gap-2" data-testid="task-filter">
         <Segmented label="Status" testId="filter-status" options={TASK_STATUS.map((s) => ({ label: TASK_STATUS_LABEL[s], href: href({ status: s }), current: status === s }))} />
         <Segmented
@@ -215,6 +222,8 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
           ]}
         />
       </div>
+      )}
+      </SectionHeader>
       {(checklistHidden > 0 || showChecklists) && (
         <p className="text-sm text-muted" data-testid="tasks-checklists">
           {showChecklists

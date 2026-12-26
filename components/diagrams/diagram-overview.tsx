@@ -1,12 +1,14 @@
 import Link from "next/link";
 
 import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
-import { CreateDisclosure } from "@/components/create-disclosure";
-import { HelpLink } from "@/components/HelpLink";
+import { TopicContentsHint } from "@/components/content/topic-contents";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { SectionHeader } from "@/components/ui/section-header";
 
 import type { Actor, ProjectView } from "@/lib/access";
+import { diagramHref } from "@/lib/content/links";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
+import { countInTopics } from "@/lib/content/topic-counts";
 import { listDiagrams } from "@/lib/diagrams/service";
 import { listMoveChoices } from "@/lib/places/choices";
 
@@ -44,27 +46,33 @@ export async function DiagramOverview({
 }) {
   const diagrams = await listDiagrams(actor, { projectId: view.project.id, topicId }, { withMermaidSource: true });
   const targets = canEdit ? await moveChoices(actor) : [];
+  const inTopics = topicId ? null : await countInTopics(view, "diagram");
   const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
   return (
-    <div className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={{ projectId: view.project.id, topicId }} enabled={canEdit}>
-      <div className="flex justify-end">
-        <HelpLink to="grafiken" />
-      </div>
-      {canEdit && (
-        <CreateDisclosure label="+ Grafik" defaultOpen={diagrams.length === 0} testId="new-diagram">
-          <h2 className="mb-3 text-lg font-semibold">Neue Grafik</h2>
-          <CreateDiagramForm action={createDiagramAction.bind(null, { projectId: view.project.id, topicId })} />
-        </CreateDisclosure>
-      )}
+      <SectionHeader
+        title="Grafiken"
+        help="grafiken"
+        select={<SelectModeButton />}
+        create={
+          canEdit
+            ? {
+                label: "+ Grafik",
+                testId: "new-diagram",
+                defaultOpen: diagrams.length === 0 && !inTopics?.total,
+                panelClassName: "card mt-3 max-w-3xl",
+                form: <CreateDiagramForm action={createDiagramAction.bind(null, { projectId: view.project.id, topicId })} />,
+              }
+            : undefined
+        }
+      />
       {diagrams.length === 0 ? (
         <p className="muted" data-testid="diagram-empty">
-          Noch keine Grafiken.
+          Noch keine Grafiken{topicId ? " in diesem Topic" : " direkt am Projekt"}.
         </p>
       ) : (
-        <>
-        <SelectModeButton />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="diagram-list">
           {diagrams.map((d) => (
             <SelectableItem key={d.id} item={{ type: "diagram", id: d.id, title: d.title }} placement="corner" className="card flex flex-col gap-2" testId="diagram-card">
@@ -95,11 +103,11 @@ export async function DiagramOverview({
             </SelectableItem>
           ))}
         </ul>
-        </>
       )}
+      <TopicContentsHint contents={inTopics} kind="diagram" projectSlug={view.project.slug} href={(p) => diagramHref(p)} />
       </SelectionProvider>
       {/* Andere Tabs, Nutzer oder MCP ändern hier etwas → Liste neu laden. */}
       <LiveRefresh types={["diagram.created", "diagram.updated", "diagram.moved", "diagram.deleted"]} projectId={view.project.id} topicId={topicId} />
-    </div>
+    </section>
   );
 }
