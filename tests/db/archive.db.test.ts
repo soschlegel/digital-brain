@@ -58,7 +58,7 @@ import {
 import { resetRateLimits } from "@/lib/rate-limit";
 import { loadReminderTasks } from "@/lib/reminders/tasks";
 import { todayOverview } from "@/lib/reminders/today";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { addTaskToList, setTaskDone } from "@/lib/tasks/service";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 

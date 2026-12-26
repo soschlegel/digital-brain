@@ -10,7 +10,7 @@ import { groupAnswerSources } from "@/lib/llm/source-list";
 type Group = { endpoint: { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string }; hits: number; score: number };
 type Source = { n: number; title: string; href: string; chunkId: string; source?: string };
 type Excluded = { title: string; href: string; reason: "no-llm" | "answers-off" | "other-endpoint" };
-type Meta = { group: Group | null; groups: Group[]; sources: Source[]; excluded: Excluded[] };
+type Meta = { group: Group | null; groups: Group[]; sources: Source[]; excluded: Excluded[]; textOnly: boolean };
 
 const REASON: Record<Excluded["reason"], string> = {
   "no-llm": "an diesem Ort ist keine KI-Auswertung eingerichtet",
@@ -77,7 +77,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
           buf = buf.slice(nl + 1);
           if (!line) continue;
           const ev = JSON.parse(line) as { type: string; text?: string; message?: string } & Partial<Meta>;
-          if (ev.type === "meta") setMeta({ group: ev.group ?? null, groups: ev.groups ?? [], sources: ev.sources ?? [], excluded: ev.excluded ?? [] });
+          if (ev.type === "meta") setMeta({ group: ev.group ?? null, groups: ev.groups ?? [], sources: ev.sources ?? [], excluded: ev.excluded ?? [], textOnly: ev.textOnly === true });
           else if (ev.type === "delta" && ev.text) setText((t) => t + ev.text);
           else if (ev.type === "error") {
             failed = true;
@@ -122,7 +122,8 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
         <p className="text-xs text-muted" data-testid="llm-answer-endpoint">
           Mit „{g.endpoint.name}“ ({g.endpoint.location === "EXTERNAL" ? "fremder Dienst" : "im eigenen Netz"}, Modell {g.endpoint.model}) aus{" "}
           {meta!.sources.length} Treffer{meta!.sources.length === 1 ? "" : "n"}
-          {listed.length < meta!.sources.length ? ` in ${listed.length} Quelle${listed.length === 1 ? "" : "n"}` : ""}.
+          {listed.length < meta!.sources.length ? ` in ${listed.length} Quelle${listed.length === 1 ? "" : "n"}` : ""}
+          {meta!.textOnly ? " (nur Wortsuche, die Bedeutungssuche war nicht verfügbar)" : ""}.
         </p>
       )}
 

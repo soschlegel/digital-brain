@@ -75,9 +75,22 @@ export type SearchHit = {
   archived: boolean;
 };
 
+export type SearchResult = {
+  /** Beste zuerst, höchstens `limit`. */
+  hits: SearchHit[];
+  /**
+   * Nur Wortsuche: Das Embedding der Anfrage ist gescheitert oder kam nicht
+   * rechtzeitig, die Treffer stammen allein aus dem Volltext. Jede Anzeige
+   * sagt das dazu — sonst hielte man „keine Treffer“ für das ganze Ergebnis.
+   */
+  textOnly: boolean;
+};
+
 export type SearchDeps = {
   /** Nur für Tests: Anfrage-Embedding ersetzen. */
   embedQuery?: (query: string) => Promise<number[]>;
+  /** Nur für Tests: Zeitgrenze statt EMBED_TIMEOUT_MS. */
+  embedTimeoutMs?: number;
   /** Nur für Tests: Mindest-Ähnlichkeit statt SEARCH_MIN_SIMILARITY. */
   minSimilarity?: number;
 };
@@ -96,6 +109,43 @@ export type SearchDeps = {
 export function minSimilarity(env: Record<string, string | undefined> = process.env): number {
   const v = Number(env.SEARCH_MIN_SIMILARITY);
   return Number.isFinite(v) && v >= 0 && v < 1 && env.SEARCH_MIN_SIMILARITY?.trim() ? v : 0.8;
+}
+
+/**
+ * So lange wartet eine Suche höchstens auf das Embedding der Anfrage. Gemessen
+ * (Entwicklungsrechner): mit geladenem Modell im Median 8 ms, höchstens
+ * 160 ms; das erste Laden je Prozess gut 2 s, auf kleinen Servern mehr. 1,5 s
+ * lassen einem geladenen Modell auch unter Last reichlich Luft und halten die
+ * erste Suche nach einem Neustart kurz.
+ */
+const EMBED_TIMEOUT_MS = 1500;
+
+/**
+ * Anfrage-Vektor als pgvector-Literal — oder null (protokolliert), wenn das
+ * Embedding scheitert oder die Zeitgrenze reißt. Wirft nie: Der Volltext darf
+ * nicht am Modell hängen. Ein zu langsamer Aufruf wird nicht abgebrochen; das
+ * Modell lädt im Hintergrund fertig und steht der nächsten Suche bereit
+ * (getExtractor merkt sich das laufende Laden je Prozess).
+ */
+async function queryVector(query: string, deps: SearchDeps): Promise<string | null> {
+  const limitMs = deps.embedTimeoutMs ?? EMBED_TIMEOUT_MS;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`[suche] Embedding der Anfrage nach ${limitMs} ms nicht fertig — nur Wortsuche.`);
+      resolve(null);
+    }, limitMs);
+  });
+  // Fängt auch einen Fehler nach Ablauf der Grenze (sonst unhandledRejection).
+  const embedded = (async () => toVectorLiteral(await (deps.embedQuery ?? embedQuery)(query)))().catch((err: unknown) => {
+    console.error("[suche] Embedding der Anfrage fehlgeschlagen — nur Wortsuche:", err);
+    return null;
+  });
+  try {
+    return await Promise.race([embedded, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Kandidaten je Einzelliste vor der Fusion. */
@@ -117,19 +167,19 @@ type ChunkRow = {
 
 /**
  * Sucht in allem, was der Akteur lesen darf. Optional eingeschränkt auf ein
- * Projekt, ein Topic und Quellarten. Liefert höchstens `limit` Treffer,
- * beste zuerst.
+ * Projekt, ein Topic und Quellarten. Fällt das Embedding aus, kommen die
+ * Volltext-Treffer allein (`textOnly`).
  */
-export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = {}): Promise<SearchHit[]> {
+export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = {}): Promise<SearchResult> {
   const input = searchInput.parse(raw);
   // Wie readableScope (dieselben Sichten, je Darstellung gemerkt), dazu der Archiv-Zustand der Orte.
   const views = (await listVisibleProjects(actor)).filter((v) => !input.projectId || v.project.id === input.projectId);
   const scope = scopeOfViews(views);
-  if (scope.projectIds.length === 0 && scope.topicIds.length === 0) return [];
+  if (scope.projectIds.length === 0 && scope.topicIds.length === 0) return { hits: [], textOnly: false };
   const archivedProjects = new Set(views.filter((v) => v.archived).map((v) => v.project.id));
   const archivedTopics = new Set(views.flatMap((v) => [...v.archivedTopicIds]));
   const types = input.sourceTypes?.length ? input.sourceTypes.filter(hasSource) : SOURCE_TYPES.filter(hasSource);
-  if (types.length === 0) return [];
+  if (types.length === 0) return { hits: [], textOnly: false };
 
   const conditions: Prisma.Sql[] = [
     // Lesefilter (Bedeutung wie readableWhere): Projekt lesbar und Topic nicht
@@ -163,13 +213,14 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
 
   const tokens = queryTokens(input.query);
   const tsq = toTsQuery(tokens);
-  const vector = await (deps.embedQuery ?? embedQuery)(input.query);
-  const vec = toVectorLiteral(vector);
   // Kosinus-Abstand = 1 − Ähnlichkeit (Vektoren sind normalisiert).
   const maxDistance = 1 - (deps.minSimilarity ?? minSimilarity());
 
-  const [vectorRows, textIds] = await Promise.all([
-    prisma.$transaction(async (tx) => {
+  /** Vektortreffer; null = Embedding ausgefallen (Fehler der Datenbank werfen weiter). */
+  const searchVectors = async (): Promise<Array<{ id: string; distance: number }> | null> => {
+    const vec = await queryVector(input.query, deps);
+    if (vec === null) return null;
+    return prisma.$transaction(async (tx) => {
       // Gefilterte HNSW-Suche: iterativ weitersuchen, bis genug Treffer den
       // Filter passieren (pgvector ≥ 0.8), statt nach ef_search abzubrechen.
       await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
@@ -180,7 +231,12 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
         ORDER BY "embedding" <=> ${vec}::vector
         LIMIT ${CANDIDATES}`;
       return rows;
-    }),
+    });
+  };
+
+  // Der Volltext startet sofort, neben dem Embedding.
+  const [vectorResult, textIds] = await Promise.all([
+    searchVectors(),
     tsq
       ? prisma
           .$queryRaw<Array<{ id: string }>>`
@@ -192,9 +248,11 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       : Promise.resolve<string[]>([]),
   ]);
 
+  const textOnly = vectorResult === null;
+  const vectorRows = vectorResult ?? [];
   const similarityOf = new Map(vectorRows.map((r) => [r.id, 1 - Number(r.distance)]));
   const fused = reciprocalRankFusion([vectorRows.map((r) => r.id), textIds]);
-  if (fused.length === 0) return [];
+  if (fused.length === 0) return { hits: [], textOnly };
 
   const rows = await prisma.$queryRaw<ChunkRow[]>`
     SELECT "id", "sourceType", "sourceId", "sourcePath", "projectId", "topicId", "position", "content", "metadata"
@@ -254,7 +312,7 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       archived: archivedProjects.has(row.projectId) || (row.topicId !== null && archivedTopics.has(row.topicId)) || desc.archived === true,
     });
   }
-  return hits;
+  return { hits, textOnly };
 }
 
 /** Lesbare Positionsangabe, z. B. „Kapitel › Abschnitt“, „Zeilen 10–42“, „Seite 3“. */

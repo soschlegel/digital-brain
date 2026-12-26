@@ -122,7 +122,7 @@ Verschieben `moveIndex(type, id, { projectId, topicId }, tx)` aufrufen.
 
 ## Suche (`lib/rag/search.ts`)
 `search(actor, { query, projectId?, topicId?, sourceTypes?, tags?, limit = 10 })`
-→ `SearchHit[]` (`chunkId`, `sourceType`, `sourceId`, `title`, `href`,
+→ `{ hits: SearchHit[], textOnly }`; je Treffer (`chunkId`, `sourceType`, `sourceId`, `title`, `href`,
 `projectId`, `topicId`, `snippet`, `content`, `position { index, heading?,
 lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`,
 `similarity` — Kosinus-Ähnlichkeit, wenn über die Bedeutung gefunden, sonst
@@ -136,6 +136,25 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`,
   HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
   relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
   ODER, ab 4 Zeichen Präfix, Füllwörter entfernt, Rang `ts_rank_cd`).
+- **Ausfall der Bedeutungssuche** (Issue #130): Der Volltext startet sofort,
+  neben dem Embedding der Anfrage. Scheitert dieses oder dauert es länger
+  als 1,5 s (`EMBED_TIMEOUT_MS`), kommen die Volltext-Treffer allein, mit
+  `textOnly: true`; der Fehler steht im Server-Log (`[suche] …`, ohne den
+  Suchtext). Gemessen auf dem Entwicklungsrechner: geladenes Modell im
+  Median 8 ms, höchstens 160 ms, erstes Laden je Prozess gut 2 s. Die Grenze
+  trifft also praktisch nur das erste Laden. Es wird nicht abgebrochen,
+  sondern läuft im Hintergrund weiter; die nächste Suche hat das Modell.
+  Ein gescheitertes Laden versucht die nächste Suche neu. Fehler der
+  Datenbank werfen weiter. Verhalten der Aufrufer:
+
+  | Aufrufer | bei `textOnly` |
+  |---|---|
+  | `/suche` | Hinweis „Nur Wortsuche: …“ unter dem Formular (`data-testid="search-text-only"`), auch ohne Treffer |
+  | `GET /api/search` | Feld `textOnly` in der Antwort |
+  | MCP `search` | Hinweis im Textteil und `textOnly: true` in den Daten |
+  | KI-Antwort | antwortet aus den Worttreffern, `meta.textOnly`, Zusatz an der Zeile zum Modell |
+  | „Ähnliches“ (Seiten, Route, MCP `similar_items`) | nicht betroffen: gespeicherte Vektoren, kein Modellaufruf |
+  | Schnellwechsler | nicht betroffen: `ILIKE` auf Titel |
 - **Ähnlichkeitsschwelle:** Vektortreffer nur ab Kosinus-Ähnlichkeit
   `SEARCH_MIN_SIMILARITY` (Standard **0,80**; 0 = aus). Ohne Schwelle
   liefert die Vektorsuche für jede Anfrage die nächsten Nachbarn — auch für
@@ -222,7 +241,7 @@ gesetzten Filtern „… oder weniger Filtern“.
 Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber der
 Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
-`{ hits }`, 401 ohne Anmeldung).
+`{ hits, textOnly }`, 401 ohne Anmeldung).
 
 ## Ähnliches
 
@@ -289,7 +308,9 @@ den gemessenen Werten, Untergrenze aus der Umgebung, Gruppen), `tests/db/content
 (Indexierung, Rechtefilter inkl. Topic-Rolle NONE und API-Key-Scope, mit
 Ersatz-Embeddings), `tests/db/search-quality.db.test.ts` (unpassende
 Anfrage liefert nichts, ohne Schwelle schon; Ähnlichkeit am Treffer, `null`
-bei reinem Wortlaut; Titel im Volltext),
+bei reinem Wortlaut; Titel im Volltext; Embedding wirft bzw. hängt:
+Volltext-Treffer mit `textOnly`, Rechtefilter gilt; Normalfall mit Rängen
+und Score der Fusion),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
 Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
 Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`

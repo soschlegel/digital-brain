@@ -32,7 +32,7 @@ import {
 } from "@/lib/git/service";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 

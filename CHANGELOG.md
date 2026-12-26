@@ -7,6 +7,20 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.3 — Suche findet Wörter auch ohne Bedeutungssuche
+
+- **Suche:** Die Suche nach deinen Wörtern hängt nicht mehr an der Suche nach
+  Bedeutung. Ist diese gerade nicht verfügbar, bekommst du trotzdem alle
+  Treffer mit deinen Wörtern, und unter dem Suchfeld steht der Hinweis **Nur
+  Wortsuche**. Bisher kam dann eine Fehlermeldung.
+- **Nach einem Neustart** wartet die erste Suche nicht mehr, bis alles geladen
+  ist. Einen Moment später findet sie wieder nach Bedeutung.
+- **KI-Assistenten** und **Antwort erzeugen** arbeiten in dem Fall mit den
+  Worttreffern weiter und weisen darauf hin.
+- Für den Betrieb: Keine Migration, keine neuen Variablen. Lädt das Modell
+  für die Bedeutungssuche nicht, steht der Grund im Protokoll der App
+  (Zeilen mit `[suche]`).
+
 ## 2026-12-26.2 — Aufgaben in der Projektübersicht abhaken, klarere Knöpfe und Umbrüche
 
 - **Projekt- und Topic-Übersicht:** Offene Aufgaben hakst du jetzt gleich

@@ -163,7 +163,7 @@ Ohne SDK, nur `fetch`. Einheitlich `complete`, `stream`, `test`.
 4. Prompt (`prompts.ts`): Auszüge bis `contextChars` in Daten-Markierungen
    mit Zufallskennung, Frage danach; nummerierte Quellen `[n]`.
 5. Antwort als NDJSON-Datenstrom: `meta` (Gruppe, Gruppen, Quellen,
-   ausgeschlossene Treffer), `delta` (Textstücke), `done` (Token) oder
+   ausgeschlossene Treffer, `textOnly` = Treffer nur aus der Wortsuche), `delta` (Textstücke), `done` (Token) oder
    `error` (klare Meldung; die Treffer bleiben). Abbrechen im Browser
    bricht die Anfrage an den Endpunkt ab.
 6. Darstellung: Markdown über den abgesicherten Renderer; `[n]` werden

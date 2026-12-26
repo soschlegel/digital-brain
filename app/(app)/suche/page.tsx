@@ -107,13 +107,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const projectId = topicId ? topicProject : sp.projekt || undefined;
 
   let hits: SearchHit[] = [];
+  // Bedeutungssuche ausgefallen: nur Volltext-Treffer (Hinweis unter dem Formular).
+  let textOnly = false;
   let error: string | null = null;
   // Reine Bedeutungstreffer unter der Schwelle fallen weg (sonst findet auch
   // „qwertzuiop“ etwas), schwache stehen unter „Weniger passend“ (lib/rag/relevance.ts).
   const minMeaning = meaningMin();
   if (q) {
     try {
-      hits = keepHits(await search(actor, {
+      const found = await search(actor, {
         query: q,
         projectId,
         topicId: topicId || undefined,
@@ -121,7 +123,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         excludeArchived: !includeArchive,
         tags: tagKeys,
         limit: 20,
-      }), minMeaning);
+      });
+      hits = keepHits(found.hits, minMeaning);
+      textOnly = found.textOnly;
     } catch (err) {
       const msg = errorMessage(err);
       if (msg === null) throw err;
@@ -324,6 +328,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
+        </p>
+      )}
+      {textOnly && (
+        <p role="status" className="text-sm text-muted" data-testid="search-text-only">
+          Nur Wortsuche: Die Bedeutungssuche ist gerade nicht verfügbar. Such in einem Moment noch einmal, dann ist sie meist wieder da.
         </p>
       )}
       {tagOfQuery && (

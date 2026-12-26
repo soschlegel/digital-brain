@@ -43,7 +43,7 @@ import { createQuickNote, listRecentChanges, targetValue } from "@/lib/overview/
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
 import { deleteTopic, setProjectMember, setTopicMember, updateTopic } from "@/lib/projects/service";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { loadReminderTasks } from "@/lib/reminders/tasks";
 import { listResurfacing, setResurface } from "@/lib/resurface/service";

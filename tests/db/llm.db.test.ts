@@ -13,7 +13,7 @@
  *  - Entprellen, unbrauchbare Antworten, Prompt-Injection, Index und Rechte
  *    der Kurzfassung
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { openSecret } from "@/lib/crypto/secret-box";
@@ -27,7 +27,7 @@ import { deleteSourceSummary, getSourceSummary, regenerateSourceSummary, request
 import { SUMMARY_HEADING } from "@/lib/llm/summary-index";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { startWorker } from "@/worker/runner";
 import { llmHandlers } from "@/worker/handlers/llm";
 
@@ -264,6 +264,14 @@ describe.skipIf(!hasTestDb)("KI-Auswertung mit Datenbank", () => {
     expect(sent).toContain("Lokalgeheimnis Alpha");
     expect(sent).not.toContain("Externgeheimnis");
     expect(sent).not.toContain("Ohnegeheimnis");
+    expect(meta.textOnly).toBe(false);
+
+    // Embedding ausgefallen: Antwort aus den Worttreffern, gekennzeichnet
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const wordsOnly = await collect(answerQuestion(actor, { query: word }, { embedQuery: () => Promise.reject(new Error("Modell fehlt")) }));
+    log.mockRestore();
+    expect(wordsOnly[0]).toMatchObject({ type: "meta", textOnly: true });
+    expect(wordsOnly.at(-1)?.type).toBe("done");
 
     // Andere Gruppe gewählt: nur deren Treffer, nur an deren Endpunkt
     fake.log.length = 0;

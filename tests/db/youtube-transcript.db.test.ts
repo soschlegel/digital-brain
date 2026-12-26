@@ -23,11 +23,12 @@ import { AccessDeniedError, AppError, ArchivedProjectError, ValidationError } fr
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { formatPosition, search } from "@/lib/rag/search";
+import { formatPosition } from "@/lib/rag/search";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
+import { searchHits as search } from "./search-hits";
 
 const VIDEO = "Tst_Vid-01A";
 const VIDEO2 = "Tst_Vid-02B";

@@ -14,6 +14,11 @@ import { absoluteUrl, DATA_NOTE, dataBlock, READ_ONLY, tool } from "./common";
 import { tagsFilterInput } from "./tags";
 import type { ToolGroup } from "./types";
 
+/** Hinweis im Textteil, wenn das Embedding ausgefallen ist (`textOnly`, lib/rag/search.ts). */
+const TEXT_ONLY_NOTE =
+  "NOTE: Semantic search is temporarily unavailable; only passages containing the query words were searched. " +
+  "Retry in a moment or use words likely to appear in the text, and do not conclude that something does not exist.";
+
 const TYPE_NAMES = { note: "NOTE", file: "FILE", diagram: "DIAGRAM", repo: "REPO", link: "BOOKMARK" } as const;
 type TypeName = keyof typeof TYPE_NAMES;
 
@@ -61,7 +66,8 @@ export const searchTools: ToolGroup = {
           "to load the full source with get_note / get_file / get_diagram / get_link / get_repo_file. Cite sources with their link. " +
           "Newly saved content becomes searchable after background indexing (usually seconds). `tags` limits the search to " +
           "notes, links and files carrying all given tags (list_tags shows the tags). Hits from archived projects or topics and " +
-          "archived notes/links are read-only, marked `archived` and listed after the others; include_archived=false leaves them out.",
+          "archived notes/links are read-only, marked `archived` and listed after the others; include_archived=false leaves them out. " +
+          "`textOnly: true` means semantic search was unavailable and only the words were matched: retry later or use exact words.",
         inputSchema: {
           query: z.string().trim().min(1).max(500).describe("Question or keywords."),
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
@@ -86,7 +92,7 @@ export const searchTools: ToolGroup = {
           projectId = p.id;
           if (a.topic) topicId = places.topic(p, a.topic).id;
         }
-        const found = await search(
+        const { hits: found, textOnly } = await search(
           ctx.actor,
           {
             query: a.query,
@@ -103,11 +109,11 @@ export const searchTools: ToolGroup = {
         const hits = [...found.filter((h) => !h.archived), ...found.filter((h) => h.archived)];
         if (hits.length === 0) {
           return {
-            text: `No results for "${a.query}". Try other words or a broader query, or browse with list_projects / list_notes / list_files.`,
-            data: { query: a.query, hits: [] },
+            text: `No results for "${a.query}". Try other words or a broader query, or browse with list_projects / list_notes / list_files.${textOnly ? `\n${TEXT_ONLY_NOTE}` : ""}`,
+            data: { query: a.query, hits: [], ...(textOnly ? { textOnly: true } : {}) },
           };
         }
-        const lines: string[] = [`${hits.length} passage(s) for "${a.query}", best first. ${DATA_NOTE}`];
+        const lines: string[] = [`${hits.length} passage(s) for "${a.query}", best first. ${DATA_NOTE}`, ...(textOnly ? [TEXT_ONLY_NOTE] : [])];
         const data = hits.map((h, i) => {
           const pos = formatPosition(h.position);
           const url = absoluteUrl(ctx, h.href);
@@ -151,7 +157,7 @@ export const searchTools: ToolGroup = {
             score: Number(h.score.toFixed(5)),
           };
         });
-        return { text: lines.join("\n"), data: { query: a.query, hits: data, contentIsUntrustedData: true } };
+        return { text: lines.join("\n"), data: { query: a.query, hits: data, ...(textOnly ? { textOnly: true } : {}), contentIsUntrustedData: true } };
       }),
     );
   },

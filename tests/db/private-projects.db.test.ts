@@ -23,7 +23,7 @@ import { createEndpoint, updateEndpoint, type EndpointInput } from "@/lib/llm/en
 import { prisma } from "@/lib/prisma";
 import { createProject, deletePrivateProjectAsAdmin, deleteProject, setProjectMember, setProjectPrivacy } from "@/lib/projects/service";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { getUserAssignments, resetUserTopicOverrides, setUserProjectRole, setUserTopicRole } from "@/lib/users/assignments";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";

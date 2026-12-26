@@ -111,7 +111,7 @@ export function answerSources(hits: readonly SearchHit[], budgetChars: number): 
 }
 
 export type AnswerEvent =
-  | { type: "meta"; group: AnswerGroup | null; groups: AnswerGroup[]; sources: AnswerPlan["sources"]; excluded: AnswerPlan["excluded"] }
+  | { type: "meta"; group: AnswerGroup | null; groups: AnswerGroup[]; sources: AnswerPlan["sources"]; excluded: AnswerPlan["excluded"]; /** Treffer nur aus der Wortsuche (lib/rag/search.ts). */ textOnly: boolean }
   | { type: "delta"; text: string }
   | { type: "done"; usage: LlmUsageInfo }
   | { type: "error"; message: string; kind?: string };
@@ -124,7 +124,7 @@ export type AnswerEvent =
  */
 export async function* answerQuestion(actor: Actor, raw: AnswerInput, opts: { signal?: AbortSignal; embedQuery?: (q: string) => Promise<number[]> } & LlmClientDeps = {}): AsyncGenerator<AnswerEvent> {
   const input = answerInput.parse(raw);
-  const hits = await search(
+  const { hits, textOnly } = await search(
     actor,
     { query: input.query, projectId: input.projectId, topicId: input.topicId, sourceTypes: input.sourceTypes, tags: input.tags, limit: ANSWER_HITS },
     opts.embedQuery ? { embedQuery: opts.embedQuery } : {},
@@ -134,7 +134,7 @@ export async function* answerQuestion(actor: Actor, raw: AnswerInput, opts: { si
   const own = hits.filter((h) => !isSummaryHeading(h.position.heading));
   const effective = await effectiveLlmMany(own.map((h) => ({ projectId: h.projectId, topicId: h.topicId })));
   const plan = planAnswer(own, effective, input.endpointId);
-  yield { type: "meta", group: plan.group, groups: plan.groups, sources: plan.sources, excluded: plan.excluded };
+  yield { type: "meta", group: plan.group, groups: plan.groups, sources: plan.sources, excluded: plan.excluded, textOnly };
   if (!plan.group) {
     yield { type: "error", kind: "no-group", message: hits.length ? "Für die Orte dieser Treffer ist „Fragen beantworten“ nicht eingerichtet." : "Keine Treffer — ohne Treffer gibt es keine Antwort." };
     return;

@@ -62,6 +62,12 @@ Das alles läuft auf dem Server der Installation. Deine Inhalte gehen dafür nir
 
 Passt gar nichts, sagt die App **Keine Treffer**. Das gilt auch für Unsinn wie „qwertzuiop“ oder Fragen zu einem Thema, über das nichts gespeichert ist. Dann hilft es oft, andere Wörter zu nehmen oder die Frage kürzer zu fassen. Hast du Filter gesetzt, erinnert dich die Meldung daran, dass weniger Filter auch helfen können.
 
+### Nur Wortsuche
+
+Steht unter dem Suchfeld **Nur Wortsuche**, ist die Suche nach Bedeutung gerade nicht verfügbar. Du bekommst dann nur Treffer, in denen deine Wörter wirklich vorkommen. Das passiert vor allem kurz nach einem Neustart der App, weil sie den Teil für die Bedeutung erst laden muss. Such einen Moment später noch einmal. Bis dahin helfen Wörter, die so im Text stehen.
+
+Bleibt der Hinweis auch nach einigen Minuten, sag dem Betreiber Bescheid.
+
 ## Filter
 
 Auf der Seite **Suche** kannst du die Treffer eingrenzen:
@@ -112,6 +118,7 @@ Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den
 
 ## Typische Stolpersteine
 
+- **„Über den Treffern steht Nur Wortsuche.“** Die Suche nach Bedeutung macht gerade Pause, siehe [Nur Wortsuche](#nur-wortsuche).
 - **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz im Menü **Mehr** bei **Suchindex** (solange sie wartet, steht der Hinweis am Computer auch neben den Knöpfen). Steht dort **wird für die Suche vorbereitet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
 - **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht durchsuchbar**).
 - **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.

@@ -276,7 +276,8 @@ PDFs andere Hintergrundarbeit nicht aufhalten.
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
-Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
+Suchende lesen darf. Fällt das Einbettungsmodell aus, liefert der Volltext
+allein weiter Treffer, mit Hinweis. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
 zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
 Notizen direkt zum Abschnitt. Treffer, die nur entfernt ähnlich sind,
