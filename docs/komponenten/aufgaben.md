@@ -103,7 +103,8 @@ Zeile mit gleichem Text); fehlt sie oder ist sie nicht eindeutig →
 Stand) und `autosave: true`: Mehrere Häkchen derselben Person innerhalb von
 10 Minuten werden eine automatische Version (sonst überschwemmten Häkchen
 die Versionsliste); über API-Keys immer eine feste Version. Audit
-`task.done`/`task.reopen` zusätzlich zu `note.update`. Live-Aktualisierung
+`task.done`/`task.reopen` je Häkchen zusätzlich zu `note.update` (das wie
+die Version fortgeschrieben wird). Live-Aktualisierung
 über `note.updated` (Aufgaben ändern sich nur mit ihrer Notiz).
 
 **Abhaken in der Oberfläche** (`components/tasks/task-checkbox.tsx`): Am

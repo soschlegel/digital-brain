@@ -16,7 +16,7 @@ import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
-import { audit } from "@/lib/audit";
+import { audit, auditAutosave } from "@/lib/audit";
 import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -283,8 +283,10 @@ export type SaveNoteResult = {
  * Nummer), damit `baseVersion` jede Änderung erkennt (zweiter Tab,
  * Live-Hinweis, MCP); in der Versionsliste entstehen dadurch Lücken.
  * Explizites Speichern ohne Änderung macht eine eigene automatische letzte
- * Version zur festen. Die Indexierung wird bei automatischen Ständen
- * verzögert eingestellt (ein Job sammelt die Stände der nächsten Sekunden).
+ * Version zur festen. Das AuditLog folgt derselben Regel: Ein ersetzender
+ * Stand schreibt den Eintrag des ersetzten fort. Die Indexierung wird bei
+ * automatischen Ständen verzögert eingestellt (ein Job sammelt die Stände
+ * der nächsten Sekunden).
  */
 export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInput): Promise<SaveNoteResult> {
   const input = updateNoteInput.parse(raw);
@@ -341,15 +343,9 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
     if (!coalesced) {
       await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId, autosave } });
     }
-    await audit(
-      {
-        actor,
-        action: "note.update",
-        ...auditBase(note),
-        details: { version, title: nextTitle, ...(autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
-      },
-      tx,
-    );
+    const entry = { actor, action: "note.update", ...auditBase(note), details: { version, title: nextTitle } };
+    if (autosave) await auditAutosave(entry, { replacedVersion: coalesced ? current.version : null, now }, tx);
+    else await audit(entry, tx);
     await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
     await syncNoteTasks(tx, note, { at: now, actor });
     return { note, changed: true, coalesced };

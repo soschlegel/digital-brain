@@ -98,7 +98,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   Änderungen über API-Keys legen immer eine neue Version an (API-Keys auch
   mit `autosave: true`). Explizites Speichern ohne Änderung macht eine
   eigene automatische letzte Version zur festen. Die Versionsliste zeigt
-  den Zeitpunkt der letzten Änderung und markiert automatische Stände.
+  den Zeitpunkt der letzten Änderung und markiert automatische Stände. Der
+  Eintrag `diagram.update` im AuditLog wird ebenso fortgeschrieben
+  ([betrieb.md](betrieb.md#protokoll-auditlog)).
 
 - **Live:** Jede Änderung meldet ein Echtzeit-Ereignis (`lib/diagrams/events.ts`,
   in der Transaktion, nur Art, Ids, Version und Ort): `diagram.created`,

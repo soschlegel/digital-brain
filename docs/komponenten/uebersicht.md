@@ -27,7 +27,7 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   („angelegt“, „gespeichert“, „hochgeladen“, „geändert“, „Push“) und wer
   (Name, sonst E-Mail; eigene Änderungen ohne Person — `whoId` gegen den
   Akteur; Notiz und Link: `updatedBy`; Datei/Grafik: Autor der neuesten
-  Version; Push: AuditLog `repo.push`), rechts der Zeitpunkt relativ
+  Version; Push: AuditLog `repo.push`, der jüngste je Repo bleibt über die Frist hinaus), rechts der Zeitpunkt relativ
   (`lib/dates/relative.ts`: „vor 5 Min.“, „vor 2 Std.“, „gestern“, „vor 3
   Tagen“, ab 7 Tagen Datum; Kalendertage in Europe/Berlin) in `<time
   dateTime>` mit genauer Zeit als `title`. Spiegel-Abrufe erscheinen nicht.

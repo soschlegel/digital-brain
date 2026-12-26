@@ -584,7 +584,9 @@ EDITOR am Ort, HOSTED, nicht archiviert.
   (`changed: false`), ein neuer Branch entsteht dann nicht.
 - **Anzeige:** Verlauf und Commit-Seite zeigen bei solchen Commits dezent
   „über API-Key „<Name>““ — aus dem AuditLog (`repoCommitOrigins`), nicht
-  aus dem Trailer, den jeder per Hand schreiben könnte.
+  aus dem Trailer, den jeder per Hand schreiben könnte. Diese Einträge
+  bleiben deshalb über die Frist des Protokolls hinaus, solange es das Repo
+  gibt ([betrieb.md](betrieb.md#protokoll-auditlog)).
 
 **README und Markdown-Dateien: relative Pfade** (`lib/git/markdown-links.ts`,
 rein): Links und Bilder relativ zum Ordner der Markdown-Datei (`/pfad` =

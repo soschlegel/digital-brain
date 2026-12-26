@@ -122,7 +122,8 @@ neuer Ort), `bookmark.deleted`, `bookmark.fetched` (Abruf abgeschlossen);
 [Titelwahl](#titelwahl)),
 Beschreibung höchstens 2000 Zeichen (Zeilenenden → `\n`, getrimmt). Keine
 Versionstabelle: `version` zählt bei jeder inhaltlichen Änderung hoch, nur
-damit `baseVersion` Konflikte erkennt; der Verlauf steht im AuditLog.
+damit `baseVersion` Konflikte erkennt; der Verlauf steht im AuditLog
+(so weit dessen Frist `AUDIT_RETENTION_DAYS` reicht).
 Doppelte Adressen sind nicht verboten, werden beim Anlegen aber erkannt.
 Löschen ist Inhaltsbearbeitung (EDITOR).
 

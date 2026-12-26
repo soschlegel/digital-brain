@@ -394,6 +394,10 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
 - **PublicShare** (öffentlicher Teilen-Link: Art `NOTE` | `BOOKMARK` mit Ziel-Id, Ort beim Anlegen, `tokenHash` (SHA-256, eindeutig, für den Abruf), `tokenSealed` (Token verschlüsselt, nur für die Anzeige beim Ersteller, beim Ende geleert), `passwordHash` (scrypt), `expiresAt`, Ersteller, `revokedAt` mit `endReason`, `lastAccessAt`, `accessCount`; [komponenten/teilen-links.md](komponenten/teilen-links.md)).
 - **RepoToken** (Zugriffstoken je Repo: Repo, Ersteller, Name, `tokenHash` (SHA-256 — das Token selbst nie), Anzeige-Präfix, Recht `READ`/`WRITE`, `expiresAt` Pflicht, `revokedAt`, `lastUsedAt`; [komponenten/git.md](komponenten/git.md#zugriffstokens)).
 - **AuditLog** (wer, was, worauf, über Web, API-Key oder Repo-Zugriffstoken).
+  Automatische Stände von Notizen und Grafiken schreiben einen Eintrag fort,
+  so wie ihre Version; Einträge älter als `AUDIT_RETENTION_DAYS` (Standard
+  365, `0` = nie) löscht der Aufräumlauf
+  ([komponenten/betrieb.md](komponenten/betrieb.md#protokoll-auditlog)).
 
 ## Rechte
 
