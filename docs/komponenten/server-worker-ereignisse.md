@@ -261,8 +261,8 @@ erzeugt ein `note.updated`. Die Grafik-Editoren verhalten sich ebenso
 Eine Server Action mit `revalidatePath` liefert die neu gerenderte Seite schon
 in ihrer Antwort. Ein `router.refresh()` danach und das Ereignis der eigenen
 Änderung brächten nur dieselbe Seite noch einmal (Issue #131: drei Ladungen je
-Häkchen). Deshalb gilt für Abhaken, „Rückgängig“, „+ Eintrag“ und das
-Speichern einer Anmerkung:
+Häkchen). Deshalb gilt für Abhaken, „Rückgängig“, „+ Eintrag“, das Speichern
+einer Anmerkung, „+ Aufgabe“ und die Schnelleingabe der Übersicht:
 - `runOwnChange` (`components/realtime/own-changes.ts`) denkt sich je Änderung
   eine Zufallskennung aus und gibt sie der Action mit; `withChangeId`
   (`lib/realtime/change-id.ts`, geprüft mit zod, über `AsyncLocalStorage`)
@@ -273,12 +273,27 @@ Speichern einer Anmerkung:
   Andere Tabs und Geräte kennen die Kennung nicht und laden wie immer.
 - Nicht über `version` lösen: Anmerkungen und „Checkliste“ melden
   `note.updated` mit unveränderter Version, eine fremde Änderung ginge unter.
-- `router.refresh()` ruft der Auslöser nur nach einem Fehler auf. Ohne
-  Echtzeitverbindung ist die eigene Seite damit trotzdem aktuell.
+- Formulare (`useActionState`): `ownFormAction`
+  (`components/realtime/own-form-action.ts`) legt die Kennung als Feld
+  `changeId` ins Formular; ohne JavaScript bleibt es die Server Action selbst.
+- `router.refresh()` ruft der Auslöser nur auf, wenn der Server einen Fehler
+  gemeldet hat. Ohne Echtzeitverbindung ist die eigene Seite damit trotzdem
+  aktuell.
+- **Nie `router.refresh()` nach einem Verbindungsabbruch:** Next.js weicht bei
+  unerreichbarem Server auf ein volles Laden aus, übrig bleibt die Fehlerseite
+  des Browsers, Eingaben sind weg. `actionFailure` (`components/connection.ts`)
+  macht aus der geworfenen Action eine Meldung (Verbindung, Fehler auf dem
+  Server, App inzwischen aktualisiert; Umleitungen fliegen weiter),
+  `guardFormAction` dasselbe für Formulare (auch `ActionForm`). Den Stand holt
+  `LiveRefresh`: Ging nur die Antwort verloren, zählt das eigene Ereignis; war
+  alles weg, lädt es nach dem Wiederverbinden. Wer ohne offene Verbindung doch
+  neu laden will, fragt vorher `serverReachable` (`/api/health`).
 - Neue Stelle: nur mit einer Action, die bei Erfolg `revalidatePath` für die
   offene Seite aufruft; sonst fehlt die neue Seite ganz.
 
-**Tests:** `tests/realtime/own-changes.test.ts` (Kennung im Umschlag, unbrauchbare
+**Tests:** `tests/misc/connection.test.ts` (Meldungen, Umleitung, Formulare mit
+und ohne Browser, Kennung im Formular), `e2e/verbindungsabbruch.spec.ts`,
+`tests/realtime/own-changes.test.ts` (Kennung im Umschlag, unbrauchbare
 Werte, Ereignis vor der Antwort, gescheiterte Änderung, Verfall),
 `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
 je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach

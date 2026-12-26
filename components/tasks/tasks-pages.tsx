@@ -97,7 +97,7 @@ export function TaskRow({
         : noteLabel;
   return (
     <li
-      className="flex min-w-0 items-start gap-2 px-4 pt-3 sm:pb-3"
+      className="flex min-w-0 flex-wrap items-start gap-2 px-4 pt-3 sm:pb-3"
       data-testid="task-item"
       data-task-id={t.id}
       data-group={group}

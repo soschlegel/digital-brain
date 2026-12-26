@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { saveTaskRemarkAction } from "@/app/(app)/projekte/task-actions";
+import { actionFailure } from "@/components/connection";
 import type { FormatCommand } from "@/components/content/editor/format";
 import { ReferencePicker } from "@/components/content/editor/reference-picker";
 import { SourceEditor, type SourceEditorHandle } from "@/components/content/editor/source-editor";
@@ -47,8 +48,8 @@ export function RemarkForm({ taskId, noteId, place, remark, placeLinks, onClose 
         const res = await runOwnChange((id) => saveTaskRemarkAction(taskId, { content: text, baseVersion: base.version, remarkId: base.id }, id));
         if (res.ok) onClose(true);
         else setError({ message: res.error ?? "Die Anmerkung konnte nicht gespeichert werden.", conflict: res.conflict === true });
-      } catch {
-        setError({ message: "Keine Verbindung — die Anmerkung wurde nicht gespeichert.", conflict: false });
+      } catch (err) {
+        setError({ message: actionFailure(err, { retry: "Dein Text steht noch hier. Bitte erneut versuchen." }), conflict: false });
       }
     });
   };

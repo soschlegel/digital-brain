@@ -48,7 +48,9 @@ JavaScript schickt der Browser das Formular als gewöhnliches POST an die
 Server Action (Next.js rendert die Seite mit dem Ergebnis neu; die
 Eingaben stehen dann wieder auf ihren Vorgaben). `confirm` fragt vorher
 nach — als Text oder, aus Client-Komponenten, als Funktion der Eingaben
-(Beispiel: `components/place-edit-form.tsx`). E2E:
+(Beispiel: `components/place-edit-form.tsx`). Bricht die Verbindung ab, steht
+die Meldung am Formular statt der Fehlerseite (`guardFormAction`,
+`components/connection.ts`). E2E:
 `e2e/formulare.spec.ts` (mit und ohne JavaScript).
 
 ## Rezept: neue Inhaltsart

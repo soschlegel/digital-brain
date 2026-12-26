@@ -156,6 +156,8 @@ export async function saveTaskRemark(actor: Actor, taskId: string, raw: SaveTask
     const task = await tx.task.findUnique({ where: { id: taskId }, select: { id: true, text: true, remark: true } });
     if (!task) throw new ConflictError("Die Aufgabe wurde inzwischen in der Notiz entfernt oder ganz neu geschrieben.");
     const current = task.remark;
+    // Zweiter Versuch, nachdem nur die Antwort verloren ging: Genau dieser Text steht schon da — kein Konflikt.
+    if (current && current.content === input.content && (!input.remarkId || input.remarkId === current.id)) return { noteId: note.id, remark: { id: current.id, version: current.version }, changed: false };
     if ((current?.version ?? 0) !== input.baseVersion || (input.remarkId && input.remarkId !== current?.id)) throw new ConflictError(CONFLICT);
 
     if (input.content.trim() === "") {
@@ -164,7 +166,6 @@ export async function saveTaskRemark(actor: Actor, taskId: string, raw: SaveTask
       await record(tx, actor, note, "task.remark_delete", current, { taskId: task.id });
       return { noteId: note.id, remark: null, changed: true };
     }
-    if (current && current.content === input.content) return { noteId: note.id, remark: { id: current.id, version: current.version }, changed: false };
     const saved = current
       ? await tx.taskRemark.update({
           where: { id: current.id },

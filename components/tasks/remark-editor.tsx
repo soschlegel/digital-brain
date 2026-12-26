@@ -3,6 +3,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
+import { serverReachable } from "@/components/connection";
+
 import type { RemarkForm } from "./remark-form";
 
 /** Projekt oder Topic zum Verlinken: Beschriftung in der Auswahl und fertiges Markdown. */
@@ -62,7 +64,8 @@ export function RemarkEditor({ canEdit, live, children, ...form }: RemarkEditorP
     setState("read");
     // Während der Bearbeitung ruhte die Live-Aktualisierung; nach dem
     // Speichern hat die Antwort der Action die neue Seite schon gebracht.
-    if (!saved) router.refresh();
+    // Ohne Verbindung nicht neu laden; nach dem Wiederverbinden tut es `live`.
+    if (!saved) void serverReachable().then((ok) => ok && router.refresh());
     requestAnimationFrame(() => editButton.current?.focus());
   };
 

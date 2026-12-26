@@ -87,6 +87,8 @@ describe.skipIf(!hasTestDb)("Anmerkungen zu Aufgaben", () => {
     const first = await saveTaskRemark(actor, id, { content: "eins", baseVersion: 0 });
     await expect(saveTaskRemark(actor, id, { content: "zwei", baseVersion: 0 })).rejects.toBeInstanceOf(ConflictError);
     await expect(saveTaskRemark(actor, id, { content: "", baseVersion: 7 })).rejects.toBeInstanceOf(ConflictError);
+    // Antwort verloren, derselbe Text noch einmal: gespeichert, kein Konflikt.
+    expect(await saveTaskRemark(actor, id, { content: "eins", baseVersion: 0 })).toEqual({ ...first, changed: false });
     // Geleert und neu angelegt: wieder Version 1, aber eine andere Anmerkung.
     await saveTaskRemark(actor, id, { content: "", baseVersion: 1 });
     await expect(saveTaskRemark(actor, id, { content: "x", baseVersion: 1 })).rejects.toBeInstanceOf(ConflictError);

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { addTaskToListAction } from "@/app/(app)/projekte/task-actions";
+import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { runOwnChange } from "@/components/realtime/own-changes";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
 
@@ -14,10 +15,19 @@ import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
  * geleert, damit man wie auf einem Einkaufszettel mehrere Einträge
  * hintereinander tippen kann — am Handy bleibt so auch die Tastatur offen.
  * Mehrere Einträge laufen nacheinander (Warteschlange), nicht gleichzeitig.
+ * Was nicht gespeichert wurde, kommt zurück ins Feld; steht dort schon
+ * Neues, darunter in eine Liste zum erneuten Hinzufügen oder Verwerfen.
  */
 export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; listLine: number; anchor: string }) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setTextState] = useState("");
+  // Auch die Warteschlange muss wissen, ob im Feld gerade etwas steht.
+  const typed = useRef("");
+  const setText = (value: string) => {
+    typed.current = value;
+    setTextState(value);
+  };
+  const [failed, setFailed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -29,12 +39,11 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
     target.current = { listLine, anchor };
   }, [listLine, anchor]);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const value = text.trim();
-    input.current?.focus();
-    if (!value) return;
-    setText("");
+  const giveBack = (value: string) => {
+    if (typed.current) setFailed((list) => [...list, value]);
+    else setText(value);
+  };
+  const add = (value: string) => {
     setError(null);
     setPending((n) => n + 1);
     queue.current = queue.current.then(async () => {
@@ -43,18 +52,29 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
         // Bei Erfolg bringt die Antwort der Action die neue Seite mit.
         if (!res.ok) {
           // Nicht neu laden: Wäre die Liste inzwischen weg, verschwänden mit
-          // dem Feld auch Meldung und Text. Nichts verlieren: den Text zurück
-          // ins Feld, wenn dort nichts Neues steht.
+          // dem Feld auch Meldung und Text.
           setError(res.error ?? "Der Eintrag konnte nicht hinzugefügt werden.");
-          setText((cur) => cur || value);
+          giveBack(value);
         }
-      } catch {
-        setError("Keine Verbindung — der Eintrag wurde nicht gespeichert.");
-        setText((cur) => cur || value);
+      } catch (err) {
+        giveBack(value);
+        setError(actionFailure(err, MAYBE_ADDED));
       } finally {
         setPending((n) => n - 1);
       }
     });
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    input.current?.focus();
+    if (!value) return;
+    setText("");
+    add(value);
+  };
+  const drop = (index: number) => {
+    setFailed((list) => list.filter((_, i) => i !== index));
+    input.current?.focus();
   };
 
   return (
@@ -90,6 +110,29 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
         <p role="alert" className="ml-7 mt-1 text-xs text-danger" data-testid="task-list-add-error">
           {error}
         </p>
+      )}
+      {failed.length > 0 && (
+        <ul className="ml-7 mt-1 flex flex-col text-sm" aria-label="Nicht gespeicherte Einträge" data-testid="task-list-add-failed">
+          {failed.map((value, i) => (
+            <li key={i} className="flex flex-wrap items-center gap-x-3">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+              <button
+                type="button"
+                className="link inline-flex min-h-11 items-center text-xs sm:min-h-8"
+                aria-label={`„${value}“ erneut hinzufügen`}
+                onClick={() => {
+                  drop(i);
+                  add(value);
+                }}
+              >
+                Erneut hinzufügen
+              </button>
+              <button type="button" className="link inline-flex min-h-11 items-center text-xs sm:min-h-8" aria-label={`„${value}“ verwerfen`} onClick={() => drop(i)}>
+                Verwerfen
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <span className="sr-only" role="status" aria-live="polite">
         {pending > 0 ? "Wird hinzugefügt …" : ""}

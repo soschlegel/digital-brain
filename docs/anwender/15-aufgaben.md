@@ -178,6 +178,7 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ih
 - **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
 - **„Die Anmerkung zu meiner Aufgabe ist weg.“** Wurde die Zeile gelöscht oder ganz neu geschrieben? Dann steht die Anmerkung in der Notiz unter **Anmerkungen ohne Aufgabe**.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
+- **„Keine Verbindung – nicht gespeichert.“** Das Netz war kurz weg. Tipp noch einmal, sobald du wieder online bist. Dein Text bleibt so lange stehen. Steht dort **wahrscheinlich nicht gespeichert**, schau vorher kurz in die Liste, damit der Eintrag nicht doppelt dasteht.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Stell den Filter auf **Erledigt** oder **Alle**. In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
 - **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).
 - **„Eine Aufgabe fehlt in der Liste.“** Steht sie in einer Notiz mit dem Etikett **Checkliste**? Dann ist sie ausgeblendet. **Einblenden** zeigt sie.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { toggleTaskAction } from "@/app/(app)/projekte/task-actions";
+import { actionFailure } from "@/components/connection";
 import { runOwnChange } from "@/components/realtime/own-changes";
 
 import { announceTaskDone, dismissTaskDone } from "./task-undo";
@@ -16,7 +17,9 @@ const WIDE = "(min-width: 640px)";
  * Checkbox einer Aufgabe (Liste und gelesene Notiz). Ändert über die Server
  * Action genau die Zeile in der Notiz; bis zur Antwort zeigt sie den neuen
  * Stand, bei einem Fehler (z. B. Zeile inzwischen geändert) wieder den alten
- * samt Meldung. Am Handy ist die Trefferfläche 44 × 44 px (das Kästchen
+ * samt Meldung. Reißt die Verbindung ab, ist ungewiss, ob gespeichert wurde:
+ * Den wahren Stand bringt dann LiveRefresh. Am Handy ist die Trefferfläche
+ * 44 × 44 px (das Kästchen
  * selbst bleibt 20 px; negative Ränder halten die Zeilenhöhe). `undo`: in
  * Listen, in denen die Zeile nach dem Abhaken verschwindet, erscheint
  * „Erledigt · Rückgängig“ (task-undo.ts, allgemeine Meldung).
@@ -49,9 +52,11 @@ export function TaskCheckbox({
   if (seen !== checked) {
     setSeen(checked);
     setOptimistic(null);
+    setError(null);
   }
   const shown = optimistic ?? checked;
   return (
+    <>
     <span className="mr-1 inline-flex items-center align-middle">
       <label
         className={`inline-flex shrink-0 items-center justify-center max-sm:-my-3 max-sm:-ml-3 max-sm:-mr-2 max-sm:h-11 max-sm:w-11 ${disabled ? "" : "cursor-pointer"}`}
@@ -73,7 +78,14 @@ export function TaskCheckbox({
             setError(null);
             if (!next) dismissTaskDone(taskId);
             start(async () => {
-              const res = await runOwnChange((id) => toggleTaskAction(taskId, next, id));
+              let res;
+              try {
+                res = await runOwnChange((id) => toggleTaskAction(taskId, next, id));
+              } catch (err) {
+                setError(actionFailure(err));
+                setOptimistic(null);
+                return;
+              }
               if (!res.ok) {
                 setError(res.error ?? "Fehler.");
                 setOptimistic(null);
@@ -87,12 +99,15 @@ export function TaskCheckbox({
           }}
         />
       </label>
-      {error && (
-        <span role="alert" className="ml-2 text-xs text-danger" data-testid="task-error">
-          {error}
-        </span>
-      )}
     </span>
+    {/* In einer Zeile (flex-wrap) steht die Meldung darunter, sonst drückte sie am
+        Handy den Aufgabentext weg; im Fließtext der Notiz direkt am Kästchen. */}
+    {error && (
+      <span role="alert" className="order-last mr-2 basis-full text-xs text-danger max-sm:pb-3" data-testid="task-error">
+        {error}
+      </span>
+    )}
+    </>
   );
 }
 

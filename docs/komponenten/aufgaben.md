@@ -129,7 +129,18 @@ inzwischen geändert), steht der Fehler in einer neuen Meldung (9 s).
 „Heute“) kommt mit der Antwort der Server Action; das eigene Live-Ereignis
 lädt nicht noch einmal, ein Fehler dagegen holt den aktuellen Stand
 ([server-worker-ereignisse.md](server-worker-ereignisse.md#eigene-änderungen)).
-Gilt auch für „+ Eintrag“ und Anmerkungen.
+Gilt auch für „+ Eintrag“, Anmerkungen und das Anlegen („+ Aufgabe“ im Reiter
+und auf `/aufgaben`, Schnelleingabe der Übersicht; `ownFormAction`).
+**Verbindungsabbruch** (`components/connection.ts`): Kommt die Server Action
+nicht durch, steht statt der Fehlerseite eine Meldung an Ort und Stelle
+(`role="alert"`) — am Kästchen „Keine Verbindung – nicht gespeichert. Bitte
+erneut versuchen.“ (in Listen unter der Zeile), das vorläufige Häkchen geht
+zurück; bei „Rückgängig“ eine neue Meldung, wieder mit „Rückgängig“.
+Eingegebener Text bleibt stehen. Ob der Server doch gespeichert hat, ist dann
+ungewiss: Den Stand holt die Live-Aktualisierung, die Meldung am Kästchen
+verschwindet mit ihm. Beim Anlegen (nicht wiederholbar) bittet die Meldung,
+erst in der Liste nachzusehen. Eine Anmerkung, deren Text genau so schon
+gespeichert ist, meldet beim zweiten Versuch keinen Konflikt.
 
 **„+ Eintrag“ in der gelesenen Notiz** (`addTaskToList`,
 `lib/tasks/list-append.ts`, Client `components/tasks/task-list-add.tsx`):
@@ -156,7 +167,9 @@ Zeilenanfang, Markdown-Zeichen darin bleiben Text der Aufgabe). Rechte über
 (`saveNote` mit `baseVersion`, `autosave: true`, ein zweiter Versuch bei
 gleichzeitiger Speicherung). Das Feld wird sofort geleert und bleibt
 fokussiert (am Handy bleibt die Tastatur offen); mehrere Einträge laufen
-nacheinander (Warteschlange).
+nacheinander (Warteschlange). Scheitert einer, kommt sein Text zurück ins
+Feld; steht dort schon Neues, darunter in eine Liste mit „Erneut hinzufügen“
+und „Verwerfen“.
 
 **Anlegen** (`createTask`): Zeile `- [ ] Text` am Ende der gewählten Notiz
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer

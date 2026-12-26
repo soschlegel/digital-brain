@@ -48,7 +48,7 @@ export async function addTaskToListAction(noteId: string, listLine: number, anch
 export async function createTaskAction(place: { projectId: string; topicId: string | null }, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
     const noteId = field(form, "noteId");
-    const r = await createTask(await requireActor(), { ...place, noteId: noteId || null, text: field(form, "text") });
+    const r = await withChangeId(field(form, "changeId"), async () => createTask(await requireActor(), { ...place, noteId: noteId || null, text: field(form, "text") }));
     return { message: r.createdNote ? "Aufgabe in der neuen Notiz „Aufgaben“ angelegt." : "Aufgabe angelegt." };
   });
   if (res.ok) revalidatePath("/", "layout");
@@ -64,7 +64,7 @@ export async function createTaskAction(place: { projectId: string; topicId: stri
 export async function createTaskAtAction(_s: ActionState, form: FormData): Promise<ActionState> {
   const target = field(form, "target");
   const res = await runAction(async () => {
-    const r = await createQuickTask(await requireActor(), { target, text: field(form, "text") });
+    const r = await withChangeId(field(form, "changeId"), async () => createQuickTask(await requireActor(), { target, text: field(form, "text") }));
     return { message: r.createdNote ? "Aufgabe angelegt (neue Notiz „Aufgaben“)." : "Aufgabe angelegt." };
   });
   if (res.ok) {

@@ -7,6 +7,22 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.8 — Aufgaben: keine Fehlerseite mehr, wenn die Verbindung abreißt
+
+- **Abhaken ohne Netz:** Bricht beim Abhaken die Verbindung ab, geht das
+  Häkchen zurück und an der Aufgabe steht „Keine Verbindung – nicht
+  gespeichert“. Bisher erschien die Fehlerseite. Dasselbe gilt für
+  **Rückgängig**, **+ Eintrag**, **+ Aufgabe**, die Schnelleingabe der
+  Übersicht, Anmerkungen und die übrigen Formulare.
+- **Kein Text geht verloren:** Was du getippt hast, bleibt stehen. Tippst du
+  unter einer Liste mehrere Einträge ohne Netz, stehen alle zum erneuten
+  Hinzufügen bereit.
+- **Weniger Laden:** Nach dem Anlegen einer Aufgabe lädt die Seite einmal statt
+  zweimal. Eine gelesene Notiz lädt nach einem Häkchen nur noch einmal nach,
+  sobald die Suche auf dem neuen Stand ist.
+- **Behoben:** Im Reiter „Aufgaben“ sprang die gewählte Notiz nach dem Anlegen
+  in der Anzeige auf „Sammel-Notiz“ zurück.
+
 ## 2026-12-26.6 — Das interne Protokoll wächst nicht mehr unbegrenzt
 
 - **Weniger Einträge:** Das automatische Speichern von Notizen und Grafiken
