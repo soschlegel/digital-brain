@@ -87,7 +87,13 @@ Umgebung: Windows, PowerShell, Docker Desktop mit WSL2-Backend.
   einem Release, und das nur, wenn der Eigentümer es ausdrücklich sagt.
 - Nie mehrere schwere Läufe parallel (z. B. Vitest + E2E + Docker-Bau
   gleichzeitig). Immer nacheinander.
-- Vitest immer mit `--maxWorkers=4`.
+- Vitest immer mit `--maxWorkers=4`: begrenzt die Tests ohne Datenbank, die
+  parallel laufen. Datenbanktests und Tests mit Zeitmessung laufen danach
+  unabhängig davon einzeln. Ein Test, der die Datenbank nutzt, heißt
+  `*.db.test.ts` ([tests.md](docs/komponenten/tests.md#zwei-vitest-projekte)).
+- Bei Pull Requests gegen `aufbau` und `main` prüft GitHub Actions dasselbe
+  noch einmal (`.github/workflows/pruefen.yml`, ohne E2E); das ersetzt den
+  lokalen Lauf nicht, weil dort die Tests mit Sprachmodell fehlen.
 - `npm ci` nur, wenn sich `package-lock.json` geändert hat.
 - Jedes Paket bringt weiterhin E2E-Specs für seine eigenen Abläufe mit
   (`e2e/<bereich>.spec.ts`); sie laufen im Gesamtlauf vor dem Release.

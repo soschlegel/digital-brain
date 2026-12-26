@@ -85,8 +85,9 @@ durch; optionale als `${VAR:-}`. Ein leerer Wert muss deshalb an jeder
 Lesestelle den Standard bedeuten: Zahlen über `lib/env-number.ts`
 (leer, 0, negativ, Unsinn = Standard; Test `tests/misc/env-number.test.ts`),
 im Entrypoint über `positive_int`. Image `ghcr.io/soschlegel/digital-brain`
-(`.github/workflows/images.yml`: Prüfen, dann Bau bei Push auf `main` und
-Tags `v*`).
+(`.github/workflows/images.yml`: Prüfen samt Datenbanktests, dann Bau bei
+Push auf `main` und Tags `v*`; Pull Requests prüft nur `pruefen.yml`,
+[tests.md](tests.md#prüfung-in-github-actions)).
 
 Lokal mit eigenem Build:
 

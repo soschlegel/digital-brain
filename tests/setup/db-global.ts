@@ -1,5 +1,5 @@
 /**
- * Globale Vorbereitung der DB-Tests: legt die Testdatenbank an (falls nötig)
+ * Globale Vorbereitung der DB-Tests (Vitest-Projekt „nacheinander“): legt die Testdatenbank an (falls nötig)
  * und wendet fehlende Migrationen an (`prisma migrate deploy`). Läuft
  * nur, wenn TEST_DATABASE_URL gesetzt ist und auf `_test` endet.
  */
@@ -12,7 +12,12 @@ import { isTestDatabase } from "@/lib/auth/dev-login";
 
 export async function setup() {
   const url = process.env.TEST_DATABASE_URL;
-  if (!url) return;
+  if (!url) {
+    // In der CI gehören die Datenbanktests (darunter die Rechte-Tests) dazu:
+    // lieber abbrechen, als sie unbemerkt zu überspringen.
+    if (process.env.GITHUB_ACTIONS) throw new Error("TEST_DATABASE_URL fehlt: In der CI müssen die Datenbanktests laufen.");
+    return;
+  }
   if (!isTestDatabase(url) || !new URL(url).pathname.endsWith("_test")) {
     throw new Error("TEST_DATABASE_URL muss auf eine Datenbank *_test zeigen.");
   }
