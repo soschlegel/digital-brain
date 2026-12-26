@@ -129,7 +129,7 @@ export const searchTools: ToolGroup = {
           // Fragen eines Assistenten treffen die richtige Stelle teils nur knapp (gemessen
           // ab 0,82), und der Assistent beurteilt die Passung selbst (lib/rag/relevance.ts).
           const weak = hitStrength(h, 0) === "weak";
-          const origin = (h.archived ? " — ARCHIVED (read-only)" : "") + (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "");
+          const origin = (h.archived ? " — ARCHIVED (read-only)" : "") + (weak ? " — weak match (similar meaning only, none of the query words)" : "") + (fromPage ? " — from the fetched target page (third-party website)" : fromSummary ? " — from the automatically generated summary (LLM output)" : "") + (h.remark ? ` — from the remark on a task (${h.remark.taskId ? `task_id ${h.remark.taskId}, load: list_tasks` : "the task no longer exists"})` : "");
           lines.push(
             "",
             `[${i + 1}] ${LABEL[h.sourceType]} "${h.title}" — ${places.label(h.projectId, h.topicId)}${pos && !fromSummary ? ` — ${pos}` : ""}${origin}`,
@@ -148,6 +148,7 @@ export const searchTools: ToolGroup = {
             position: h.position,
             ...(fromPage ? { fromFetchedPage: true } : {}),
             ...(fromSummary ? { fromGeneratedSummary: true } : {}),
+            ...(h.remark ? { fromTaskRemark: { taskId: h.remark.taskId, taskText: h.remark.taskText } } : {}),
             ...(weak ? { weakMatch: true } : {}),
             ...(h.archived ? { archived: true } : {}),
             url,

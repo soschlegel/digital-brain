@@ -7,6 +7,32 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.4 — Aufgabenlisten überall gleich, Anmerkungen besser verbunden
+
+- **Reiter Aufgaben:** Aufgaben stehen jetzt auch im Projekt und im Topic als
+  übersichtliche Liste statt als Karten, mit denselben Umschaltern wie auf der
+  Seite **Aufgaben**: **Offen**, **Erledigt**, **Alle** und **Alle**,
+  **Meine**. Gespeicherte Adressen funktionieren weiter.
+- **Ruhigere Zeilen:** In allen Aufgabenlisten fällt nur noch der Text der
+  Aufgabe auf. Datum und Ort stehen grau darunter, Kalender und **Details**
+  immer an derselben Stelle rechts. Wo du nur lesen darfst, steht es jetzt
+  überall dabei.
+- **Gelesene Notiz:** Nummerierte Aufgabenlisten zeigen wieder ihre Nummern,
+  Zeilen ohne Kästchen ihren Aufzählungspunkt. Die Sprechblasen stehen in
+  einer Spalte.
+- **Anmerkungen bleiben dran:** Schneidest du eine Aufgabe aus und fügst sie
+  in derselben Notiz wieder ein, gehört ihre Anmerkung von selbst wieder dazu.
+- **Verwendet in** nennt auch Aufgaben, deren Anmerkung auf den Inhalt
+  verweist. Für ältere Anmerkungen ergänzt die App das im Hintergrund.
+- **Suche:** Ein Treffer in einer Anmerkung sagt das und führt direkt zur
+  Aufgabe.
+- **Behoben:** Wer nur lesen darf, sah beim Öffnen einer Aufgabe mit Datum
+  eine Fehlerseite. Links und Listen im Editor sind in der dunklen Darstellung
+  besser lesbar.
+- Für den Betrieb: Eine ergänzende Migration, keine neuen Variablen. Beim
+  ersten Start danach liest der Worker die Verweise aller Notizen einmal neu
+  ein.
+
 ## 2026-12-26.3 — Suche findet Wörter auch ohne Bedeutungssuche
 
 - **Suche:** Die Suche nach deinen Wörtern hängt nicht mehr an der Suche nach

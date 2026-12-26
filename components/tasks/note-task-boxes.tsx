@@ -10,7 +10,8 @@ import { RemarkIcon } from "@/components/shell/icons";
 import { READ_BOX_CLASS, READ_BOX_OUTDENT, type TaskBoxRenderer, type TaskListAddRenderer } from "@/components/content/markdown-tasks";
 import type { Actor } from "@/lib/access";
 import { listAnchor } from "@/lib/tasks/list-append";
-import { noteTasksByLine, taskDetailHref } from "@/lib/tasks/service";
+import { taskDetailHref } from "@/lib/tasks/links";
+import { noteTasksByLine } from "@/lib/tasks/service";
 
 import { TaskCheckbox } from "./task-checkbox";
 import { TaskListAdd } from "./task-list-add";

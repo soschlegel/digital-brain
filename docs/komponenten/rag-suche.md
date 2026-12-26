@@ -111,7 +111,7 @@ interface SourceProvider {
 LoadedSource = { projectId, topicId, updatedAt, title, metadata? }
   & ({ document: ExtractedDocument; truncated? } | { unsupported: string })
 ```
-Notizen und Dateien: `lib/content/sources.ts` (Notizen samt Abschnitt „Anmerkungen zu Aufgaben“ mit allen [Anmerkungen](aufgaben.md#anmerkungen), auch verwaisten — keine eigene Quellart, Treffer führen zur Notiz; Speichern, Zuordnen und Löschen einer Anmerkung rufen `requestIndex` für die Notiz); Grafiken: `lib/diagrams/source.ts`; Links: `lib/bookmarks/source.ts` (Titel, Host, Adresse, Beschreibung; bei eingeschaltetem Abruf zusätzlich der Text der Zielseite als Markdown-Abschnitt „Seiteninhalt“ — Chunks daraus tragen diese Überschrift und werden in Suche und MCP als Seitentext gekennzeichnet; Stand = späterer von `updatedAt` und `fetchedAt`; Treffer verlinken auf den Eintrag in der App, siehe [links.md](links.md)); Repos: `lib/git/index-source.ts`
+Notizen und Dateien: `lib/content/sources.ts` (Notizen samt Abschnitt „Anmerkungen zu Aufgaben“ mit allen [Anmerkungen](aufgaben.md#anmerkungen), auch verwaisten — keine eigene Quellart, Treffer führen zur [Aufgabe](#treffer-in-anmerkungen); Speichern, Zuordnen und Löschen einer Anmerkung rufen `requestIndex` für die Notiz); Grafiken: `lib/diagrams/source.ts`; Links: `lib/bookmarks/source.ts` (Titel, Host, Adresse, Beschreibung; bei eingeschaltetem Abruf zusätzlich der Text der Zielseite als Markdown-Abschnitt „Seiteninhalt“ — Chunks daraus tragen diese Überschrift und werden in Suche und MCP als Seitentext gekennzeichnet; Stand = späterer von `updatedAt` und `fetchedAt`; Treffer verlinken auf den Eintrag in der App, siehe [links.md](links.md)); Repos: `lib/git/index-source.ts`
 mit eigenem Lauf (`index`: dateiweise, inkrementell nach Blob-Id,
 `sourcePath` = Dateipfad) und Treffer-Link je Datei samt Zeilen
 (`describeChunk`) — siehe [git.md](git.md). `runIndexJob` ruft bei einer
@@ -242,6 +242,21 @@ Liegt ein Treffer an einem Ort mit „Fragen beantworten“, erscheint darüber 
 Abschnitt **Antwort** mit „Antwort erzeugen“ ([llm.md](llm.md), Funktion A).
 `GET /api/search?q=&projectId=&topicId=&type=NOTE&type=FILE&limit=` (Sitzung,
 `{ hits, textOnly }`, 401 ohne Anmeldung).
+
+### Treffer in Anmerkungen
+
+Abschnitte aus Anmerkungen erkennt die Suche am Überschriftenpfad „… ›
+Anmerkungen zu Aufgaben › <Wortlaut der Aufgabe>“ (`remarkTargets` in
+`lib/tasks/remark-text.ts`): Der Treffer bekommt `remark` (Id und Text der
+Aufgabe), `href` führt zu `/aufgaben/<id>`, bei einer verwaisten Anmerkung zum
+Abschnitt in der Notiz. `/suche` schreibt „Aus der Anmerkung zur Aufgabe
+‚…‘“, MCP `search` liefert `fromTaskRemark`. Keine Aufgaben-Id im Index, weil
+Aufgaben ihre Id wechseln können, ohne dass der Text sich ändert. Hat sich der
+Wortlaut seit der Indexierung geändert oder steht er in der Notiz an mehreren
+Anmerkungen, bleibt es beim Treffer zur Notiz. Überschriften *in* einer
+Anmerkung stuft der Index-Text unter ihre Aufgabe (`nestHeadings`); vor
+diesem Paket indexierte Anmerkungen mit eigenen Überschriften werden erst mit
+der nächsten Indexierung der Notiz ganz erkannt.
 
 ## Ähnliches
 

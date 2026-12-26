@@ -21,6 +21,7 @@ import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
+import { taskDetailHref } from "./links";
 import { appendToTaskList } from "./list-append";
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
 
@@ -96,10 +97,6 @@ export const NOT_ARCHIVED_NOTE = { archivedAt: null } as const satisfies Prisma.
 
 export function taskAnchor(line: number): string {
   return `aufgabe-z${line + 1}`;
-}
-
-export function taskDetailHref(taskId: string): string {
-  return `/aufgaben/${encodeURIComponent(taskId)}`;
 }
 
 function iso(d: Date | null): string | null {

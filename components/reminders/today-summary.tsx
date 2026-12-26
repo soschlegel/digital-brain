@@ -44,7 +44,7 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
       {rows.length > 0 && (
         <RowList testId="overview-today-list">
           {shown.map((t) => (
-            <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" flat extra={calendar(t)} />
+            <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
           ))}
         </RowList>
       )}

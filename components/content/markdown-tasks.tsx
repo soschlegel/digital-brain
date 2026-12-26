@@ -28,6 +28,27 @@ export const TASK_ITEM_INDENT = "pl-6";
 export const TASK_BOX_CLASS = "-ml-6 mr-1 h-4 w-4 align-middle";
 const READ_ITEM_INDENT = "pl-8 sm:pl-6";
 export const READ_BOX_OUTDENT = "-ml-8 sm:-ml-6";
+/**
+ * Aufgabenlisten (GFM setzt `contains-task-list`), auf dieselbe Zeilenlänge
+ * begrenzt wie andere Listen — so steht das Zeichen der Anmerkung rechts bei
+ * enger, lockerer und nummerierter Liste in einer Spalte. Einträge ohne
+ * Kästchen behalten Punkt bzw. Nummer, ihr Text steht bündig mit dem der
+ * Aufgaben: ungeordnet rückt der Eintrag ein (der Punkt steht links davon, in
+ * der Kästchen-Spalte), nummeriert nur sein Inhalt (die Nummer bleibt in
+ * ihrer Spalte vor den Kästchen).
+ */
+const TASK_LIST = "contains-task-list";
+const isTaskList = (className: string | undefined): boolean => className?.split(/\s+/).includes(TASK_LIST) ?? false;
+const UL = "max-w-[75ch] [&>li:not(.task-list-item)]:list-disc";
+const OL = "max-w-[75ch] list-decimal pl-6";
+const LISTS = {
+  plain: { ul: `${UL} [&>li:not(.task-list-item)]:ml-6`, ol: `${OL} [&>li:not(.task-list-item)]:pl-6` },
+  read: { ul: `${UL} [&>li:not(.task-list-item)]:ml-8 sm:[&>li:not(.task-list-item)]:ml-6`, ol: `${OL} [&>li:not(.task-list-item)]:pl-8 sm:[&>li:not(.task-list-item)]:pl-6` },
+};
+/** Klassen einer Aufgabenliste (`read` = gelesene Notiz mit breiterer Checkbox am Handy); null = gewöhnliche Liste. */
+export function taskListClass(tag: "ul" | "ol", className: string | undefined, kind: keyof typeof LISTS = "plain"): string | null {
+  return isTaskList(className) ? `${LISTS[kind][tag]} ${className}` : null;
+}
 export const READ_BOX_CLASS = `${READ_BOX_OUTDENT} mr-3 h-4 w-4 align-middle sm:mr-1`;
 
 type Hast = { type: string; tagName?: string; value?: string; position?: { start: { line: number } }; properties?: Record<string, unknown>; children?: Hast[] };
@@ -167,14 +188,14 @@ export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undef
     // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
     // sonst die Hervorhebung des Sprungziels überschriebe.
     li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${isTaskItem(className) ? READ_ITEM_INDENT : ""} ${className ?? ""}`.trim()} />,
-    // GFM setzt an Aufgabenlisten `contains-task-list`; das ersetzt die Klassen
-    // der normalen Liste (kein Punkt, kein Einzug); Unterlisten rückt schon ihr
-    // Eintrag ein (READ_ITEM_INDENT bzw. der Einzug der normalen Liste).
+    // Unterlisten rückt schon ihr Eintrag ein (READ_ITEM_INDENT bzw. der Einzug der normalen Liste).
     ul: ({ node: _n, className, ...p }) => {
-      if (className?.includes("contains-task-list")) return <ul {...p} className={className} />;
-      // Alle anderen Listen wie bisher (className nur weitergeben, wenn gesetzt:
-      // die Grundkomponente ließe sich ihre Klassen sonst von undefined überschreiben).
-      return createElement((base.ul ?? "ul") as ElementType, className ? { ...p, className } : p);
+      const cls = taskListClass("ul", className, "read");
+      return cls ? <ul {...p} className={cls} /> : createElement((base.ul ?? "ul") as ElementType, { ...p, className });
+    },
+    ol: ({ node: _n, className, ...p }) => {
+      const cls = taskListClass("ol", className, "read");
+      return cls ? <ol {...p} className={cls} /> : createElement((base.ol ?? "ol") as ElementType, { ...p, className });
     },
     details: ({ node: _n, children, ...p }) => {
       const archive = (p as Record<string, unknown>)[TASK_ARCHIVE_ATTR];

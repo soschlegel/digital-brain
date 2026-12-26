@@ -163,7 +163,7 @@ Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein andere
 
 ### Verwendet in
 
-Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
+Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Steht der Verweis in der [Anmerkung zu einer Aufgabe](15-aufgaben.md#anmerkungen-zu-einer-aufgabe), erscheint dort die Aufgabe, und ein Klick öffnet sie. Du siehst nur Notizen und Aufgaben, die du lesen darfst.
 
 Mit **Verweis kopieren** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein (am Handy: lange tippen, **Einfügen**).
 

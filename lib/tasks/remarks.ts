@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { atLeast, readableWhere, requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { syncRemarkReferences } from "@/lib/content/references";
 import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -172,6 +173,7 @@ export async function saveTaskRemark(actor: Actor, taskId: string, raw: SaveTask
       : await tx.taskRemark.create({
           data: { noteId: note.id, taskId: task.id, taskText: task.text, content: input.content, createdById: actor.userId, updatedById: actor.userId },
         });
+    await syncRemarkReferences(tx, saved);
     await record(tx, actor, note, "task.remark", saved, { taskId: task.id, version: saved.version });
     return { noteId: note.id, remark: { id: saved.id, version: saved.version }, changed: true };
   });

@@ -58,7 +58,10 @@ der Linktext, den die Notiz selbst enthält. Keine aufklappbare Vorschau.
 **„Verwendet in“** (`components/content/used-in.tsx`) auf den Detailseiten
 von Datei, Link, Grafik und Notiz: Notizen mit Verweis, nur lesbare
 (`listReferencingNotes` mit `readableWhere`), zuletzt geänderte zuerst,
-höchstens 50. Daneben **„Verweis kopieren“**: kopiert den fertigen
+höchstens 50. Darunter Aufgaben, deren [Anmerkung](aufgaben.md#anmerkungen)
+hierher verweist (`listReferencingRemarks`, ebenso nach Leserecht an der
+Notiz): Link zur Detailansicht der Aufgabe, bei einer verwaisten Anmerkung zum
+Abschnitt „Anmerkungen ohne Aufgabe“ der Notiz. Daneben **„Verweis kopieren“**: kopiert den fertigen
 Markdown-Verweis in die Zwischenablage (Rückfall: Text zum Markieren).
 
 **Datenmodell:** `NoteReference` (`noteId` → Note mit Kaskade, `targetType`
@@ -69,7 +72,15 @@ Migration `20261203100000_note_reference`, rein ergänzend.
   derselben Transaktion — nur wenn sich der Inhalt ändert; automatisch
   gespeicherte Stände zählen wie feste. Wiederherstellen läuft über
   `updateNote`. Es gilt immer der **aktuelle** Stand, nicht ältere Versionen.
-- Verwaiste Zeilen (Ziel gelöscht, Notiz bleibt) entfernt der Aufräumlauf
+- **Aus Anmerkungen:** `TaskRemarkReference` (`remarkId` → TaskRemark mit
+  Kaskade, sonst wie oben; Migration `20270109100000_anmerkung_verweise`),
+  gepflegt in `saveTaskRemark`. Eigene Tabelle statt Herkunftsspalte, weil
+  das Speichern der Notiz deren Zeilen ersetzt und beide sonst denselben
+  Schlüssel hätten. Verweise auf die eigene Notiz zählen nicht. Mitgezählt
+  auch beim Sammel-Verschieben (gemeinsam genutzte Anhänge, „verweist
+  darauf“) und in „Ähnliches“ (schon verbunden); die Hinweise auf Verweise,
+  die eine *verschobene* Notiz mitnimmt, zählen nur ihren Text.
+- Verwaiste Zeilen beider Tabellen (Ziel gelöscht, Notiz bleibt) entfernt der Aufräumlauf
   `maintenance.cleanup` (älter als eine Stunde). Bis dahin zeigen sie nichts
   an: „Verwendet in“ hängt an der Detailseite des Ziels, und
   `resolveReferences` findet Gelöschtes nicht.
@@ -79,15 +90,18 @@ TypeScript). Der Worker stellt beim Start den Job
 `content.note-references.backfill` ein, wenn die InstanceSetting
 `noteReferences.parserVersion` nicht der aktuellen
 `REFERENCE_PARSER_VERSION` entspricht (dedupeKey je Version). Der Job
-berechnet alle Notizen neu (Stapel nach Id, jede Notiz in eigener
+berechnet alle Notizen samt Anmerkungen neu (Stapel nach Id, jede Notiz in eigener
 Transaktion mit Zeilensperre) und setzt danach die Version. Idempotent,
-gleichzeitiges Speichern unkritisch. Erkennt der Parser künftig mehr:
+gleichzeitiges Speichern unkritisch. Erkennt der Parser künftig mehr (Version
+2: Verweise aus Anmerkungen):
 Version erhöhen, der Bestand wird beim nächsten Worker-Start neu berechnet.
 Bis der Job durch ist, fehlen bei alten Notizen die Rückverweise.
 
 **MCP:** `get_note` liefert `references` (Art, Id, `accessible`; Titel und
 Adresse nur, wenn der Key das Ziel lesen darf) und `usedIn`; `get_file`,
-`get_link`, `get_diagram` liefern `usedIn` (nur lesbare Notizen) — jeweils
+`get_link`, `get_diagram` liefern `usedIn` (nur lesbare Notizen; bei einem
+Verweis aus einer Anmerkung zusätzlich `task` mit Id und Text, `url` führt
+dann zur Aufgabe) — jeweils
 auch als Zeile im Text. Keine neuen Werkzeuge.
 
 **Tests:** `tests/content/reference-parse.test.ts` (Adressmuster,
@@ -96,7 +110,8 @@ Codeblöcke, externe Adressen, Doppelte, fertiges Markdown),
 Speichern/Ändern/Löschen, Rechte der Rückverweise mit Topic-Rolle NONE,
 fremdem Projekt und API-Key, Auflösen ohne Titel, stabile Adresse nach dem
 Verschieben, Auswahl-Suche mit Reihenfolge und Rechten, Bestand idempotent,
-Aufräumen, MCP-Ausgabe), `e2e/verweise.spec.ts` (Datei/Link/Grafik über den
+Aufräumen, MCP-Ausgabe), `tests/db/task-remarks.db.test.ts` und
+`tests/db/move-many.db.test.ts` (aus Anmerkungen), `e2e/verweise.spec.ts` (Datei/Link/Grafik über den
 Dialog einfügen, Art-Symbol, Ziel öffnen, „Verwendet in“ erscheint und
 verschwindet, zweiter Nutzer ohne Leserecht, Kopieren und Verschieben,
 Dialog im Mobilprofil), `e2e/notiz-editor.spec.ts` (Notiz über den Dialog).

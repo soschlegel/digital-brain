@@ -3,7 +3,7 @@ import Link from "next/link";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { RecentList } from "@/components/overview/recent-list";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { TaskRow } from "@/components/tasks/tasks-pages";
+import { lockOf, TaskRow } from "@/components/tasks/tasks-pages";
 import { RowList, Section } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
@@ -26,6 +26,7 @@ export async function PlaceActivity({
   topicId,
   tasksHref,
   createBase = null,
+  archived = false,
 }: {
   actor: Actor;
   projectId: string;
@@ -39,6 +40,8 @@ export async function PlaceActivity({
    * leerer Ort „Neue Notiz“ und „Datei hochladen“ statt nur eines Satzes.
    */
   createBase?: string | null;
+  /** Projekt oder Topic archiviert — gesperrte Aufgaben nennen dann diesen Grund. */
+  archived?: boolean;
 }) {
   const now = new Date();
   const [recent, tasks, targets] = await Promise.all([
@@ -93,9 +96,10 @@ export async function PlaceActivity({
           </p>
         ) : (
           <RowList testId="place-task-list">
-            {tasks.map((t) => (
-              <TaskRow key={t.id} t={t} now={now} flat canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!topicId} extra={calendar(t)} />
-            ))}
+            {tasks.map((t) => {
+              const canEdit = editable.has(targetValue(t.projectId, t.topicId));
+              return <TaskRow key={t.id} t={t} now={now} canEdit={canEdit} lock={lockOf(canEdit, archived)} showPlace={!topicId} extra={calendar(t)} />;
+            })}
           </RowList>
         )}
       </Section>

@@ -2,14 +2,15 @@
  * Anmerkungen zu Aufgaben (docs/komponenten/aufgaben.md#anmerkungen): aus
  * der Liste in die Detailansicht, Anmerkung anlegen und ändern (mit Verweis
  * und Projekt-Link), Zeichen in der Liste, Konflikt ohne Textverlust,
- * verwaiste Anmerkung in der Notiz zuordnen; am Handy eigener Link statt
- * Tipp auf den Text.
+ * verwaiste Anmerkung in der Notiz zuordnen; zurückgekehrte Zeile bekommt
+ * ihre Anmerkung wieder, „Verwendet in“ nennt die Aufgabe, Leser sehen nur;
+ * am Handy eigener Link statt Tipp auf den Text.
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import { withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, inviteUser, loggedInPage, loginAsAdmin, uid } from "./support/helpers";
 
 const slugOf = (url: string) => new URL(url).pathname.split("/")[2];
 
@@ -86,6 +87,58 @@ test("Desktop: Detailansicht, Anmerkung, Konflikt, verwaist und wieder zugeordne
 
   // Unbekannte Aufgabe: 404.
   expect((await page.goto("/aufgaben/gibt-es-nicht"))!.status()).toBe(404);
+});
+
+test("Zeile kommt zurück: Anmerkung hängt wieder daran; „Verwendet in“ am Ziel; Leser sehen nur", async ({ page, browser }) => {
+  await loginAsAdmin(page);
+  const id = uid();
+  await createProject(page, `E2E Anmerkung Rückkehr ${id}`);
+  const projectUrl = page.url();
+  const slug = slugOf(projectUrl);
+  await newNote(page, slug, `Farben ${id}`, "Schwedenrot");
+  const farbenUrl = page.url();
+  // Mit Datum: Leser bekommen auch den Kalender-Knopf.
+  const line = `- [ ] Zaun streichen ${id} am 3.1.2099`;
+  await newNote(page, slug, "Haus", `${line}\n- [ ] Heizung entlüften ${id}\n`);
+  const noteUrl = page.url();
+  await page.goto(`${projectUrl}/aufgaben`);
+  await task(page, `Zaun streichen ${id}`).getByTestId("task-detail-link").click();
+  await page.getByTestId("remark-edit").click();
+  await fillNote(page, `Siehe [Farben](/verweis/notiz/${farbenUrl.split("/").pop()})`);
+  await page.getByTestId("remark-save").click();
+  await expect(page.getByTestId("remark-editor")).toHaveCount(0);
+
+  const save = async (content: string) => {
+    await page.goto(`${noteUrl}/bearbeiten`);
+    await fillNote(page, content);
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  };
+  const text = line.slice("- [ ] ".length);
+  await save(`- [ ] Heizung entlüften ${id}\n`);
+  await expect.poll(async () => (await remark(text))?.taskId).toBeNull();
+  await save(`- [ ] Heizung entlüften ${id}\n\nDanach:\n\n${line}\n`);
+  await expect.poll(async () => (await remark(text))?.taskId).toBeTruthy();
+  await page.goto(noteUrl);
+  await expect(page.getByTestId("orphan-remarks")).toHaveCount(0);
+
+  await page.goto(farbenUrl);
+  await page.getByTestId("used-in-task").click();
+  await expect(page.getByTestId("task-detail-text")).toHaveText(text);
+  const taskUrl = page.url();
+
+  const email = `leser-${id}@example.test`;
+  await inviteUser(page, email);
+  await page.goto(`${projectUrl}/mitglieder`);
+  await page.locator("#add-member-user").selectOption({ label: email });
+  await page.locator("#add-member-role").selectOption("VIEWER");
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(page.getByTestId(`member-${email}`)).toBeVisible();
+  const reader = await loggedInPage(browser, email);
+  await reader.goto(taskUrl);
+  await expect(reader.getByTestId("task-lock")).toHaveText("Nur Leserecht");
+  await expect(reader.getByTestId("task-remark")).toContainText("Siehe");
+  await expect(reader.getByTestId("remark-edit")).toHaveCount(0);
+  await reader.context().close();
 });
 
 test.describe("Handy", () => {

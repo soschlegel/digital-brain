@@ -168,12 +168,15 @@ Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
 in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
 
 **Seiten:**
-- Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1]`, nach
+- Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1|nur]`, nach
   „Notizen“; am Handy in der wischbaren Reiterleiste): Schnelleingabe (nur
   EDITOR; eingeklappt hinter „+ Aufgabe“, offen bei leerer Liste —
-  [projekte-topics.md](projekte-topics.md)), Filter Alle/Meine, Erledigte zeigen/ausblenden, Gruppen nach
-  Fälligkeit, je Aufgabe Checkbox (nur mit Schreibrecht), Fälligkeit
-  (überfällig rot), Zuständige, Link zur Notiz an der Zeile
+  [projekte-topics.md](projekte-topics.md)), Umschalter Offen/Erledigt/Alle und
+  Alle/Meine (`components/tasks/segmented.tsx`, derselbe Baustein wie auf der
+  Sammelseite; Adresse in `lib/tasks/place-filter.ts`: `erledigt=1` = Alle,
+  `erledigt=nur` = Erledigt), Gruppen nach Fälligkeit, darin dieselbe
+  Zeilenliste wie auf der Sammelseite (Issue #135; vorher ein Kartenraster).
+  Der Ort in der Zeile führt in die Notiz an die Zeile der Aufgabe
   (`#aufgabe-z<Zeile>`, Ziel hervorgehoben). Projekt-Ebene: Projekt und
   alle sichtbaren Topics (Topic vor dem Notiztitel); Topic-Ebene: nur dieses.
 - Gelesene Notiz: Checkboxen anklickbar (Markdown-Prop `taskBox`,
@@ -201,21 +204,30 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   (Konstanten in `markdown-tasks.tsx`; am Handy in der gelesenen Notiz 32,
   sonst 24 px) — Folgezeilen, weitere Absätze und Unterlisten stehen bündig
   mit dem Text. Unterlisten und ihr Archiv brauchen deshalb keinen eigenen
-  Einzug.
-- **Zeile** (`TaskRow`): Checkbox, Text, darunter eine Zeile mit
-  Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz), dem Link in
-  die Detailansicht („Details“ bzw. mit Sprechblase „Anmerkung“) sowie
-  „In den Kalender“ (nur offene Aufgaben mit Datum). Am Handy einzeilig:
-  Ort gekürzt, Sperrgrund nur als Schloss (Text für Bildschirmleser),
-  Detailansicht und Kalender als Symbol (44 × 44 px) mit zugänglichem Namen; die Ortszeile ist 44 px hoch
-  und ersetzt den unteren Innenabstand — etwa 80 px je Aufgabe. Breit wie
-  bisher.
+  Einzug. **Punkte und Nummern** (`taskListClass`): Einträge ohne Kästchen
+  behalten ihren Punkt (in der Kästchen-Spalte), nummerierte Aufgabenlisten
+  ihre Nummern (eigene Spalte vor den Kästchen); der Text steht in beiden
+  Fällen bündig mit dem der Aufgaben. Aufgabenlisten und „+ Eintrag“ sind wie
+  andere Listen auf 75 Zeichen begrenzt, damit das Zeichen der Anmerkung
+  rechts in jeder Listenart in derselben Spalte steht.
+- **Zeile** (`TaskRow`, immer in einer `RowList`; überall gleich): Checkbox,
+  Text, darunter links Fälligkeit, Zuständige, Sperrgrund und Ort (Link zur
+  Notiz), rechts an fester Stelle „In den Kalender“ (nur offene Aufgaben mit
+  Datum) und die Detailansicht („Details“ bzw. „Anmerkung“ mit farbiger
+  Sprechblase). Auffällig ist nur der Aufgabentext: Alles darunter ist
+  gedämpft, Links sind am Unterstrich bei Zeiger oder Fokus zu erkennen, der
+  Kalender ist auch breit ein Symbol mit zugänglichem Namen und Tooltip. Den
+  Sperrgrund nennt jede Liste (`lockOf`: archiviert vor Leserecht). Am Handy
+  einzeilig: Ort gekürzt, Sperrgrund nur als Schloss (Text für
+  Bildschirmleser), Detailansicht nur als Symbol (wie der Kalender
+  44 × 44 px); die Ortszeile ist 44 px hoch und ersetzt den unteren
+  Innenabstand — etwa 80 px je Aufgabe.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
   Aufgaben“ auf die Sammelseite.
 - Übersicht von Projekt und Topic: **Offene Aufgaben** (die ersten 5,
-  Reihenfolge wie `listTasks`) mit derselben Zeile (`TaskRow` mit `flat`),
+  Reihenfolge wie `listTasks`) mit derselben Zeile (`TaskRow`),
   Kalender-Knöpfen und Checkbox nach Schreibrecht am Ort der Aufgabe
   (`components/places/place-overview.tsx`).
 
@@ -252,6 +264,7 @@ Rückgängig), `tests/db/archive.db.test.ts` (archiviert),
 `tests/misc/preferences.test.ts` (untere Leiste), `e2e/aufgabenweg.spec.ts`
 (Schnelleingabe, „+ Aufgabe“, Rückgängig, Zeilentext am Handy);
 Sammelseite: `tests/tasks/collection-filter.test.ts` (Adresse lesen/bauen, `checklisten`),
+`tests/tasks/place-filter.test.ts` (Adresse des Reiters),
 `tests/db/tasks-collection.db.test.ts` (nur Lesbares, Filter, ausgeblendet/
 archiviert, Sperren, Seiten, nach Projekt), `e2e/aufgaben-seite.spec.ts`
 (Filter in der Adresse, Zurück-Knopf, abhaken, Konflikt, gesperrt, Handy:
@@ -301,9 +314,15 @@ der Abgleich sie als neue Aufgabe zählt), löscht `syncNoteTasks` nur die
 gelesene Notiz zeigt sie unter „Anmerkungen ohne Aufgabe“
 (`components/tasks/orphan-remarks.tsx`, nur wenn es welche gibt) mit altem
 Wortlaut, Inhalt, „Zuordnen“ (Aufgaben derselben Notiz ohne Anmerkung) und
-„Löschen“ mit Rückfrage. Nie automatisch neu zugeordnet — auch nicht, wenn
-eine Zeile ausgeschnitten, zwischendurch gespeichert und wieder eingefügt
-wird. Löschen der Notiz löscht ihre Anmerkungen mit.
+„Löschen“ mit Rückfrage. Löschen der Notiz löscht ihre Anmerkungen mit.
+**Wieder anhängen** (`reattachRemarks` in `sync.ts`, Issue #140): Legt der
+Abgleich eine neue Aufgabe an, deren normalisierter Text genau dem gemerkten
+Wortlaut einer verwaisten Anmerkung derselben Notiz entspricht, gehört sie ihr
+wieder — in derselben Transaktion, AuditLog `task.remark_assign` mit
+`automatic: true`. Das ist der Fall „Zeile ausgeschnitten, automatisch
+gespeichert, wieder eingefügt“. Bei mehreren gleichen bekommt die erste
+Aufgabe die älteste Anmerkung. Abweichender Text, schon vorhandene Aufgaben
+und andere Notizen bleiben außen vor; dafür gibt es „Zuordnen“.
 
 **Detailansicht** `/aufgaben/<id>` (`app/(app)/aufgaben/[id]/page.tsx`,
 unbekannt oder unsichtbar → 404): Text, Checkbox, Fälligkeit, Zuständige,
@@ -325,8 +344,11 @@ kleines Symbol rechts an jeder Aufgabenzeile der gelesenen Notiz
 (`note-task-boxes.tsx`), farbig, wenn es eine Anmerkung gibt.
 
 **Suche:** Teil des Index-Texts der Notiz ([rag-suche.md](rag-suche.md)), auch
-für die KI-Auswertung am Ort; Treffer führen zur Notiz. **„Verwendet in“**
-zählt Verweise aus Anmerkungen nicht. **Export/GitHub-Sicherung:**
+für die KI-Auswertung am Ort. Ein Treffer in einer Anmerkung nennt die Aufgabe
+und führt zu ihr, verwaist zum Abschnitt der Notiz
+([rag-suche.md](rag-suche.md#treffer-in-anmerkungen)). **„Verwendet in“**
+zeigt am Ziel eines Verweises aus einer Anmerkung die Aufgabe
+([verweise.md](verweise.md)). **Export/GitHub-Sicherung:**
 `aufgaben.md` ([export.md](export.md)). **Öffentliche Links** zeigen
 Anmerkungen nicht.
 
@@ -335,8 +357,12 @@ Zeichen, im `dataBlock`), mit `task_id` eine Aufgabe mit ganzer Anmerkung
 (Ausschnitte zu 20 000 Zeichen über `remark_offset`); `set_task_remark`
 ersetzt sie (`base_version`, leer = löschen).
 
+Kalender und Detailansicht funktionieren auch mit reinem Leserecht (bis
+Dezember 2026 endete die Detailansicht einer Aufgabe mit Datum für Leser in
+einer Fehlerseite).
+
 **Tests:** `tests/db/task-remarks.db.test.ts` (alles Obige außer der
-Oberfläche), `e2e/aufgaben-anmerkung.spec.ts`.
+Oberfläche), `tests/tasks/remark-text.test.ts` (Index-Text), `e2e/aufgaben-anmerkung.spec.ts`.
 
 ## Checklisten
 
@@ -443,7 +469,7 @@ der Schublade), Seite im Schnellwechsler über `availableNavItems`.
 - **Unbekannter oder unsichtbarer Ort** in der Adresse: leere Liste mit
   Hinweis (keine Auskunft, ob es ihn gibt), keine Fehlerseite.
 - Gruppen nach Fälligkeit (`groupTasks`) oder je Projekt, Zeilen im
-  Listenmuster (`TaskRow` mit `flat`), Ort „Projekt › Topic · Notiz“,
+  Listenmuster (`TaskRow`), Ort „Projekt › Topic · Notiz“,
   Kalender-Knöpfe wie in den übrigen Listen, Live-Aktualisierung über
   `TASK_EVENTS`. Leerzustand erklärt Aufgaben bzw. bietet „Filter
   zurücksetzen“.

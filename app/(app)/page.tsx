@@ -235,7 +235,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             ) : (
               <RowList>
                 {otherTasks.map((t) => (
-                  <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" flat extra={calendar(t)} />
+                  <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
                 ))}
               </RowList>
             )}

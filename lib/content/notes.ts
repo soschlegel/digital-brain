@@ -253,7 +253,7 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
       tx,
     );
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
-    await syncNoteTasks(tx, n);
+    await syncNoteTasks(tx, n, { actor });
     return n;
   });
   await requestIndex("NOTE", note.id);
@@ -351,7 +351,7 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
       tx,
     );
     await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
-    await syncNoteTasks(tx, note, { at: now });
+    await syncNoteTasks(tx, note, { at: now, actor });
     return { note, changed: true, coalesced };
   });
   if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
@@ -431,7 +431,7 @@ export async function moveNote(actor: Actor, noteId: string, target: MoveTarget,
     await endPublicSharesOnMove(tx, "NOTE", note.id, actor);
     await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishNoteMoved(note.id, from, n, tx);
-    await syncNoteTasks(tx, n);
+    await syncNoteTasks(tx, n, { actor });
     return n;
   });
   await requestIndex("NOTE", note.id);

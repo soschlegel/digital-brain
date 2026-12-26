@@ -325,8 +325,8 @@ mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
 geändert“, Projektliste, Topic-Liste und den Einstellungsseiten
 („Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
 „Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen). Aufgabenlisten
-der Übersichten und der Sammelseite: `RowList` mit `TaskRow` (`flat`, ohne
-eigenen Rahmen je Zeile; [aufgaben.md](aufgaben.md)).
+(Übersichten, Reiter „Aufgaben“, Sammelseite): `RowList` mit `TaskRow`
+([aufgaben.md](aufgaben.md)).
 
 ## Abschnittsleiste von Projekt und Topic
 

@@ -13,6 +13,7 @@ import { z } from "zod";
 import { listVisibleProjects, scopeOfViews, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { tagKey } from "@/lib/tags/normalize";
+import { remarkTargets } from "@/lib/tasks/remark-text";
 import { formatClock } from "@/lib/transcription/format";
 
 import { embedQuery, toVectorLiteral } from "./embedder";
@@ -71,6 +72,8 @@ export type SearchHit = {
   textRank: number | null;
   /** Kosinus-Ähnlichkeit zur Anfrage, falls über die Bedeutung gefunden (Einstufung: lib/rag/relevance.ts). */
   similarity: number | null;
+  /** Fundstelle in der Anmerkung zu einer Aufgabe der Notiz (`href` führt dann zur Aufgabe); taskId null = verwaist. */
+  remark?: { taskId: string | null; taskText: string };
   /** Projekt, Topic oder die Quelle selbst archiviert (Regel 7/7a/7b) — Anzeigen stellen solche Treffer nach hinten. */
   archived: boolean;
 };
@@ -312,6 +315,15 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
       archived: archivedProjects.has(row.projectId) || (row.topicId !== null && archivedTopics.has(row.topicId)) || desc.archived === true,
     });
   }
+  // Abschnitte aus Anmerkungen zu Aufgaben führen zur Aufgabe statt zur Notiz.
+  const notes = hits.filter((h) => h.sourceType === "NOTE");
+  const targets = await remarkTargets(notes.map((h) => ({ noteId: h.sourceId, noteHref: h.href, heading: h.position.heading })));
+  notes.forEach((h, i) => {
+    const t = targets[i];
+    if (!t) return;
+    h.href = t.href;
+    h.remark = { taskId: t.taskId, taskText: t.taskText };
+  });
   return { hits, textOnly };
 }
 

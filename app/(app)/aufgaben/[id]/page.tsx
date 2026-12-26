@@ -41,7 +41,7 @@ async function placeLinksOf(actor: Actor): Promise<PlaceLink[]> {
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requirePageActor();
   const { task, remark, canEdit, lock } = await orNotFound(getTaskDetail(actor, (await params).id));
-  const [calendar, placeLinks] = await Promise.all([taskCalendarButtons(actor, canEdit ? [task] : []), canEdit ? placeLinksOf(actor) : []]);
+  const [calendar, placeLinks] = await Promise.all([taskCalendarButtons(actor, [task], { text: true }), canEdit ? placeLinksOf(actor) : []]);
   const now = new Date();
   const due = dueLabel(task, now);
   const overdue = taskGroupOf(task, now) === "overdue";

@@ -40,7 +40,7 @@ Beispiele:
 - „Wann kommt der Schornsteinfeger?“
 - „Rezept Linsensuppe“
 
-Jede Quelle steht als eine Karte in der Liste: oben der Titel, dazu Art, Projekt und Topic, wo der Treffer steht (zum Beispiel Überschrift oder Seitenzahl) und ein Ausschnitt aus dem Text. Deine Suchwörter sind darin farbig hervorgehoben. Der Ausschnitt ist lesbar aufbereitet: Zeichen wie `**` oder `- [ ]` aus Notizen fallen weg, ein Diagramm steht dort als „[Diagramm]“ und ein Codeblock als „[Code]“. Ein Klick auf den Titel bringt dich zur Quelle, bei Notizen direkt zum passenden Abschnitt.
+Jede Quelle steht als eine Karte in der Liste: oben der Titel, dazu Art, Projekt und Topic, wo der Treffer steht (zum Beispiel Überschrift oder Seitenzahl) und ein Ausschnitt aus dem Text. Deine Suchwörter sind darin farbig hervorgehoben. Der Ausschnitt ist lesbar aufbereitet: Zeichen wie `**` oder `- [ ]` aus Notizen fallen weg, ein Diagramm steht dort als „[Diagramm]“ und ein Codeblock als „[Code]“. Ein Klick auf den Titel bringt dich zur Quelle, bei Notizen direkt zum passenden Abschnitt. Steht der Treffer in der [Anmerkung zu einer Aufgabe](15-aufgaben.md#anmerkungen-zu-einer-aufgabe), öffnet sich diese Aufgabe.
 
 Passen mehrere Stellen derselben Quelle, stehen die weiteren darunter als kurze Zeilen auf derselben Karte. Jede Zeile führt direkt zu ihrer Stelle.
 

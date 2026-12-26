@@ -495,7 +495,23 @@ model TaskRemark {
   /// Letzte Änderung des Inhalts — bewusst ohne `@updatedAt`, der Abgleich von `taskText` zählt nicht.
   updatedAt   DateTime @default(now())
 
+  references TaskRemarkReference[]
+
   @@index([noteId])
+}
+
+/// Interne Verweise im Text einer Anmerkung (lib/content/references.ts), wie
+/// `NoteReference` für „Verwendet in“. Eigene Tabelle statt Herkunftsspalte:
+/// Das Speichern der Notiz ersetzt ihre Zeilen, das der Anmerkung diese.
+model TaskRemarkReference {
+  remarkId   String
+  remark     TaskRemark          @relation(fields: [remarkId], references: [id], onDelete: Cascade)
+  targetType NoteReferenceTarget
+  targetId   String
+  createdAt  DateTime            @default(now())
+
+  @@id([remarkId, targetType, targetId])
+  @@index([targetType, targetId])
 }
 
 /// Wie ein erkannter Termin behandelt wurde: über den vorausgefüllten Link

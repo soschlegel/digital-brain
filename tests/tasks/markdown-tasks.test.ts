@@ -83,6 +83,30 @@ describe("Markdown: hängender Einzug der Aufgabenzeilen", () => {
   });
 });
 
+describe("Markdown: Nummern und Punkte in Aufgabenlisten", () => {
+  const html = (text: string, extra: Partial<MarkdownProps> = {}) => {
+    const props = { ...extra } as MarkdownProps;
+    props.children = text;
+    return renderToStaticMarkup(createElement(Markdown, props));
+  };
+  const list = (out: string, tag: "ul" | "ol") => new RegExp(`<${tag}[^>]*class="([^"]*)"`).exec(out)![1].replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+  it.each([["ohne taskBox", {}], ["gelesene Notiz", { taskBox: () => "[ ]" }]] as Array<[string, Partial<MarkdownProps>]>)("%s: Nummern sichtbar, Beginn bleibt; Punkt nur ohne Kästchen; gleiche Breite", (_name, extra) => {
+    const ol = html("9. [ ] neun\n10. ohne\n", extra);
+    expect(ol).toMatch(/<ol[^>]* start="9"|<ol start="9"/);
+    expect(list(ol, "ol")).toMatch(/\blist-decimal\b.*\bpl-6\b/);
+    const ul = list(html("- [ ] eins\n- ohne\n", extra), "ul");
+    expect(ul).toContain("[&>li:not(.task-list-item)]:list-disc");
+    expect(ul).not.toMatch(/(^| )list-disc/);
+    for (const cls of [ul, list(ol, "ol"), list(html("- normal\n", extra), "ul")]) expect(cls).toContain("max-w-[75ch]");
+  });
+
+  it("gewöhnliche Listen unverändert", () => {
+    expect(list(html("- a\n", { taskBox: () => "x" }), "ul")).toBe("my-3 max-w-[75ch] list-disc pl-6");
+    expect(list(html("1. a\n"), "ol")).toBe("my-3 max-w-[75ch] list-decimal pl-6");
+  });
+});
+
 /**
  * Gerendert mit einfacher Checkbox (`[x]`/`[ ]` und Zeile als Text), ohne
  * Klassen, Testkennungen und Zeilenumbrüche — so bleibt die Struktur lesbar.

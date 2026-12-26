@@ -39,15 +39,15 @@ function hitPlace(h: SearchHit): { label: string | null; fromPage: boolean; from
   // Treffer aus dem abgerufenen Text einer Zielseite (fremder Inhalt) eigens benennen.
   const fromPage = h.sourceType === "BOOKMARK" && h.position.heading?.[0] === PAGE_CONTENT_HEADING;
   const fromSummary = isSummaryHeading(h.position.heading);
-  const label = fromPage ? "Aus dem Text der abgerufenen Zielseite" : fromSummary ? "Aus der automatisch erzeugten Kurzfassung" : formatPosition(h.position);
+  const label = fromPage ? "Aus dem Text der abgerufenen Zielseite" : fromSummary ? "Aus der automatisch erzeugten Kurzfassung" : h.remark ? `Aus der Anmerkung zur Aufgabe „${h.remark.taskText}“` : formatPosition(h.position);
   return { label, fromPage, fromSummary };
 }
 
-/** Sprungziel: bei Notizen der Abschnitt (Anker der Überschrift), sonst die Adresse des Treffers. */
+/** Sprungziel: bei Notizen der Abschnitt (Anker der Überschrift), in einer Anmerkung deren Aufgabe, sonst die Adresse des Treffers. */
 function jumpHref(h: SearchHit): string {
   const heading = h.position.heading?.at(-1);
   const where = hitPlace(h);
-  if (h.sourceType !== "NOTE" || !heading || where.fromSummary || h.href.includes("#")) return h.href;
+  if (h.sourceType !== "NOTE" || !heading || where.fromSummary || h.remark || h.href.includes("#")) return h.href;
   return `${h.href}#${headingAnchor(heading)}`;
 }
 
@@ -185,7 +185,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           )}
         </div>
         {where.label && (
-          <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : undefined}>
+          <p className="text-xs text-muted" data-testid={where.fromPage ? "search-hit-from-page" : best.remark ? "search-hit-from-remark" : undefined}>
             {where.label}
           </p>
         )}

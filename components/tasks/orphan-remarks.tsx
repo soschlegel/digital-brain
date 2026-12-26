@@ -9,6 +9,7 @@ import { serverCodeRenderer } from "@/components/content/code-block-server";
 import { Markdown } from "@/components/content/markdown";
 import { HelpLink } from "@/components/HelpLink";
 import type { Actor } from "@/lib/access";
+import { ORPHAN_REMARKS_ANCHOR } from "@/lib/tasks/links";
 import { listOrphanRemarks } from "@/lib/tasks/remarks";
 import { listTasks } from "@/lib/tasks/service";
 
@@ -17,9 +18,9 @@ export async function OrphanRemarks({ actor, note }: { actor: Actor; note: { id:
   if (remarks.length === 0) return null;
   const free = note.canEdit ? (await listTasks(actor, { noteId: note.id, status: "all", limit: 1000 })).filter((t) => !t.hasRemark).sort((a, b) => a.line - b.line) : [];
   return (
-    <section className="card flex min-w-0 flex-col gap-3" aria-labelledby="anmerkungen-ohne-aufgabe" data-testid="orphan-remarks">
+    <section className="card flex min-w-0 flex-col gap-3" aria-labelledby={ORPHAN_REMARKS_ANCHOR} data-testid="orphan-remarks">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="anmerkungen-ohne-aufgabe" className="font-semibold">
+        <h3 id={ORPHAN_REMARKS_ANCHOR} className="scroll-mt-20 font-semibold">
           Anmerkungen ohne Aufgabe <span className="font-normal text-muted">({remarks.length})</span>
         </h3>
         <HelpLink to="aufgabeAnmerkung" className="text-xs" />

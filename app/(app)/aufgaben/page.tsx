@@ -9,6 +9,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { FilterPanel, FilterSelect } from "@/components/tasks/filter-select";
 import { TaskQuickAddAnywhere } from "@/components/tasks/quick-add";
+import { Segmented } from "@/components/tasks/segmented";
 import { TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
 import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
@@ -30,24 +31,6 @@ import { listTaskCollection, TASK_PAGE_SIZE, type CollectionTask } from "@/lib/t
 import { groupTasks, TASK_GROUP_LABEL } from "@/lib/tasks/groups";
 
 export const metadata: Metadata = { title: "Aufgaben" };
-
-/** Umschalter aus Links (teilbar, ohne JavaScript bedienbar). */
-function Segmented({ label, options, testId }: { label: string; options: Array<{ label: string; href: string; current: boolean }>; testId: string }) {
-  return (
-    <nav aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5" data-testid={testId}>
-      {options.map((o) => (
-        <Link
-          key={o.href + o.label}
-          href={o.href}
-          aria-current={o.current ? "page" : undefined}
-          className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-3 text-sm text-muted hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink sm:min-h-8"
-        >
-          {o.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 type Group = { key: string; title: string; danger?: boolean; items: CollectionTask[] };
 
@@ -282,7 +265,6 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
                   key={t.id}
                   t={t}
                   now={now}
-                  flat
                   canEdit={t.canEdit}
                   lock={t.lock}
                   // Nach Projekt steht das Projekt schon in der Überschrift.

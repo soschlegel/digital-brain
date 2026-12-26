@@ -355,7 +355,9 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
 - **TaskRemark** (Anmerkung zu einer Aufgabe: `noteId` mit Kaskade, `taskId`
   eindeutig mit SetNull — verwaist statt gelöscht —, `taskText`, `content`,
   `version`; Ort über die Notiz;
-  [komponenten/aufgaben.md](komponenten/aufgaben.md#anmerkungen)).
+  [komponenten/aufgaben.md](komponenten/aufgaben.md#anmerkungen)) +
+  **TaskRemarkReference** (interne Verweise ihres Texts, wie NoteReference;
+  `remarkId` mit Kaskade; [komponenten/verweise.md](komponenten/verweise.md)).
 - **PushSubscription** (Web-Push-Abo je Gerät: Adresse beim Push-Dienst,
   Schlüssel `p256dh`/`auth`, grobe Gerätebezeichnung, zuletzt zugestellt),
   **ReminderSettings** (persönliche Einstellungen der Erinnerungen, stumme

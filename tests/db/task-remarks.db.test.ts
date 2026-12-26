@@ -2,7 +2,7 @@
  * Anmerkungen zu Aufgaben (docs/komponenten/aufgaben.md#anmerkungen) gegen
  * die Testdatenbank: anlegen/ändern/leeren ohne Notizversion, Konflikt,
  * Rechte (VIEWER, NONE, API-Key), Archiv, Verwaisen und Erhalt beim
- * Abgleich, Zuordnen/Löschen, Verschieben, Index-Text, Export, MCP.
+ * Abgleich, Wiederanhängen, Zuordnen/Löschen, Verweise, Suche, Verschieben, Index-Text, Export, MCP.
  */
 import type { Readable } from "node:stream";
 
@@ -13,13 +13,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Actor } from "@/lib/access/types";
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
-import { createNote, deleteNote, getNote, moveNote, setNoteChecklist, updateNote } from "@/lib/content/notes";
+import { createNote, deleteNote, getNote, moveNote, saveNote, setNoteChecklist, updateNote } from "@/lib/content/notes";
+import { backfillNoteReferences, listReferencingRemarks, removeOrphanReferences } from "@/lib/content/references";
 import { noteSource } from "@/lib/content/sources";
 import { AccessDeniedError, ArchivedEntryError, ArchivedProjectError, ArchivedTopicError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { createExportArchive } from "@/lib/export/archive";
 import { buildExportPlan } from "@/lib/export/service";
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
+import { runIndexJob } from "@/lib/rag/indexing";
+import { search } from "@/lib/rag/search";
 import { assignOrphanRemark, deleteOrphanRemark, getTaskDetail, listOrphanRemarks, listRemarksOfTasks, saveTaskRemark, TASK_REMARK_MAX } from "@/lib/tasks/remarks";
 import { listTasks, noteTasksByLine } from "@/lib/tasks/service";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
@@ -192,6 +195,109 @@ describe.skipIf(!hasTestDb)("Anmerkungen zu Aufgaben", () => {
     // Notiz löschen nimmt ihre Anmerkungen mit.
     await deleteNote(actor, note.id);
     expect(await remarkRows(note.id)).toEqual([]);
+  });
+
+  it("kommt die Zeile zurück, hängt die Anmerkung wieder daran — nur bei gleichem Wortlaut", async () => {
+    const { actor, note, tasks } = await fixture();
+    await saveTaskRemark(actor, tasks[0].id, { content: "zum Zaun", baseVersion: 0 });
+    // Ausschneiden, automatisch speichern, woanders wieder einfügen (Groß-/Kleinschreibung und Leerraum egal).
+    await saveNote(actor, note.id, { content: "- [ ] Heizung entlüften\n", autosave: true });
+    const [orphan] = await listOrphanRemarks(actor, note.id);
+    await saveNote(actor, note.id, { content: "- [ ] Heizung entlüften\n\nText\n\n- [x] zaun  streichen\n", autosave: true });
+    expect(await listOrphanRemarks(actor, note.id)).toEqual([]);
+    const back = (await listTasks(actor, { noteId: note.id, status: "all" })).find((t) => t.text.startsWith("zaun"))!;
+    expect(back.id).not.toBe(tasks[0].id);
+    expect((await getTaskDetail(actor, back.id)).remark).toMatchObject({ id: orphan.id, content: "zum Zaun", version: 1, updatedAt: orphan.updatedAt });
+    expect((await remarkRows(note.id))[0].taskText).toBe(back.text);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: orphan.id, action: "task.remark_assign" } });
+    expect(log).toMatchObject({ userId: actor.userId, details: { noteId: note.id, taskId: back.id, automatic: true } });
+
+    // Abweichender Wortlaut: bleibt verwaist.
+    await updateNote(actor, note.id, { content: "nichts" });
+    await updateNote(actor, note.id, { content: "- [ ] Zaun streichen im Hof\n" });
+    expect((await listOrphanRemarks(actor, note.id)).map((r) => r.content)).toEqual(["zum Zaun"]);
+    // Andere Notiz mit gleichem Wortlaut: geht sie nichts an.
+    await createNote(actor, { projectId: note.projectId, title: "Andere", content: "- [ ] zaun streichen\n" });
+    expect(await listOrphanRemarks(actor, note.id)).toHaveLength(1);
+  });
+
+  it("wieder anhängen: gleiche in Reihenfolge, nie an eine Aufgabe, die schon da war oder eine Anmerkung hat", async () => {
+    const { actor, note, tasks } = await fixture("- [ ] Milch\n- [ ] Milch\n- [ ] Brot\n");
+    await saveTaskRemark(actor, tasks[0].id, { content: "erste", baseVersion: 0 });
+    await saveTaskRemark(actor, tasks[1].id, { content: "zweite", baseVersion: 0 });
+    await updateNote(actor, note.id, { content: "- [ ] Brot\n" });
+    expect(await listOrphanRemarks(actor, note.id)).toHaveLength(2);
+    // Eine kommt zurück: die älteste Anmerkung; die zweite wartet auf die nächste.
+    await updateNote(actor, note.id, { content: "- [ ] Milch\n- [ ] Brot\n" });
+    expect((await listOrphanRemarks(actor, note.id)).map((r) => r.content)).toEqual(["zweite"]);
+    // Vorhandene Aufgabe mit Anmerkung: Speichern ohne neue Zeile ändert nichts.
+    await updateNote(actor, note.id, { content: "- [x] Milch\n- [ ] Brot\n" });
+    expect((await listOrphanRemarks(actor, note.id)).map((r) => r.content)).toEqual(["zweite"]);
+    await updateNote(actor, note.id, { content: "- [x] Milch\n- [ ] Brot\n- [ ] Milch\n" });
+    expect(await listOrphanRemarks(actor, note.id)).toEqual([]);
+    const now = (await listTasks(actor, { noteId: note.id, status: "all" })).sort((a, b) => a.line - b.line);
+    expect((await getTaskDetail(actor, now[0].id)).remark!.content).toBe("erste");
+    expect(now[1].hasRemark).toBe(false);
+    expect((await getTaskDetail(actor, now[2].id)).remark!.content).toBe("zweite");
+  });
+
+  it("Verweise im Text: „Verwendet in“ als Aufgabe, verwaist als Notiz, Rechte über die Notiz, Bestand und Aufräumen", async () => {
+    const { user, actor, project, note, tasks } = await fixture();
+    const viewer = await makeUser();
+    const target = await createNote(actor, { projectId: (await makeProject(user.id)).id, title: "Farben", content: "rot" });
+    const ref = { type: "NOTE" as const, id: target.id };
+    const text = `[Farben](/verweis/notiz/${target.id}) [ich](/verweis/notiz/${note.id})`;
+    await saveTaskRemark(actor, tasks[0].id, { content: text, baseVersion: 0 });
+    const [found] = await listReferencingRemarks(actor, ref);
+    expect(found).toMatchObject({ taskId: tasks[0].id, taskText: "Zaun streichen", href: `/aufgaben/${tasks[0].id}`, noteId: note.id, noteTitle: "Haus" });
+    // Verweis auf die eigene Notiz zählt nicht; Speichern der Notiz lässt die Verweise der Anmerkung stehen.
+    expect(await listReferencingRemarks(actor, { type: "NOTE", id: note.id })).toEqual([]);
+    await updateNote(actor, note.id, { title: "Haus 2" });
+    await updateNote(actor, note.id, { content: `Vorher\n\n${note.content}` });
+    expect(await listReferencingRemarks(actor, ref)).toHaveLength(1);
+    // Ohne Leserecht an der Notiz der Aufgabe: nichts.
+    expect(await listReferencingRemarks(viewer.actor, ref)).toEqual([]);
+
+    // Bestand (vor der Einführung ohne Zeilen) über den vorhandenen Job.
+    await prisma.taskRemarkReference.deleteMany({ where: { remarkId: found.id } });
+    await backfillNoteReferences({ projectId: project.id });
+    await backfillNoteReferences({ projectId: project.id });
+    expect(await prisma.taskRemarkReference.count({ where: { remarkId: found.id } })).toBe(1);
+
+    // Verwaist: Link in die Notiz.
+    await updateNote(actor, note.id, { content: "leer" });
+    expect(await listReferencingRemarks(actor, ref)).toMatchObject([{ taskId: null, href: `/projekte/${project.slug}/notizen/${note.id}#anmerkungen-ohne-aufgabe` }]);
+    await deleteNote(actor, target.id);
+    await removeOrphanReferences(new Date(Date.now() + 1000));
+    expect(await prisma.taskRemarkReference.count({ where: { remarkId: found.id } })).toBe(0);
+  });
+
+  it("Suche: Treffer in einer Anmerkung führt zur Aufgabe, verwaist zum Abschnitt, mehrdeutig zur Notiz", async () => {
+    const { actor, project, note, tasks } = await fixture("# Haus\n\n- [ ] Zaun streichen\n- [ ] Heizung entlüften\n");
+    const embed = async (texts: string[]) => texts.map(() => Array.from({ length: 384 }, (_, i) => (i === 0 ? 1 : 0)));
+    const find = async (query: string) => {
+      await runIndexJob("NOTE", note.id, { embed });
+      const { hits } = await search(actor, { query, projectId: project.id }, { embedQuery: async () => Promise.reject(new Error("aus")) });
+      return hits;
+    };
+    // Eigene Überschriften in der Anmerkung verlassen den Abschnitt nicht, auch nicht für die nächste.
+    await saveTaskRemark(actor, tasks[0].id, { content: "# Material\n\nQuastenpinsel besorgen", baseVersion: 0 });
+    await saveTaskRemark(actor, tasks[1].id, { content: "Entlüftungsschlüssel liegt im Keller", baseVersion: 0 });
+    expect(await find("Quastenpinsel")).toMatchObject([{ sourceId: note.id, title: "Haus", href: `/aufgaben/${tasks[0].id}`, remark: { taskId: tasks[0].id, taskText: "Zaun streichen" } }]);
+    expect(await find("Entlüftungsschlüssel")).toMatchObject([{ href: `/aufgaben/${tasks[1].id}` }]);
+    // Treffer im Notiztext selbst bleibt bei der Notiz.
+    const own = (await find("streichen")).find((h) => h.content.includes("- [ ]"))!;
+    expect(own.remark).toBeUndefined();
+    expect(own.href).toBe(`/projekte/${project.slug}/notizen/${note.id}`);
+
+    await updateNote(actor, note.id, { content: "- [ ] Heizung entlüften\n" });
+    expect(await find("Quastenpinsel")).toMatchObject([{ href: `/projekte/${project.slug}/notizen/${note.id}#anmerkungen-ohne-aufgabe`, remark: { taskId: null } }]);
+    await updateNote(actor, note.id, { content: "- [ ] Heizung entlüften\n- [ ] Heizung entlüften\n" });
+    const twin = (await listTasks(actor, { noteId: note.id })).find((t) => !t.hasRemark)!;
+    await saveTaskRemark(actor, twin.id, { content: "Zwilling", baseVersion: 0 });
+    const [ambiguous] = await find("Entlüftungsschlüssel");
+    expect(ambiguous.remark).toBeUndefined();
+    expect(ambiguous.href).toBe(`/projekte/${project.slug}/notizen/${note.id}`);
   });
 
   it("verwaiste zuordnen (nur freie Aufgabe derselben Notiz) und löschen", async () => {

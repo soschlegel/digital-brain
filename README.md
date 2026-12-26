@@ -175,14 +175,14 @@ ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
 Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
-„Verwendet in“, welche Notizen darauf verweisen.
+„Verwendet in“, welche Notizen und Aufgaben darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 Bilder öffnen per Klick bildschirmfüllend.
 
 **Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
 Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
 Topic sammelt sie nach Fälligkeit (überfällig, heute, nächste 7 Tage, später),
-mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
+mit Filtern nach Status und „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
 `@` die Personen des Ortes vor) und Schnelleingabe; die Übersicht
 zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
 Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,

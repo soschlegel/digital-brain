@@ -60,7 +60,7 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
   };
 
   return (
-    <form onSubmit={submit} className="my-1 flex flex-col" data-testid="task-list-add" data-list-line={listLine}>
+    <form onSubmit={submit} className="my-1 flex max-w-[75ch] flex-col" data-testid="task-list-add" data-list-line={listLine}>
       <div className="flex items-center gap-2">
         {/* Platz des Kästchens: Das Plus steht in der Spalte der Checkboxen. */}
         <span aria-hidden="true" className="inline-flex w-5 shrink-0 justify-center text-lg leading-none text-muted sm:w-4">
