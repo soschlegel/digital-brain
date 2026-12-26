@@ -331,7 +331,7 @@ Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
 Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
 Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`
 (anlegen, verschieben, löschen, wiederherstellen). Route-Handler (Sitzung,
-`Origin` muss passen, Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
+`Origin` muss passen ([http.md](http.md)), Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
 Ratenbegrenzung „save“): `PUT /api/notizen/<id>` `{ title?, content?,
 baseVersion, autosave? }` → `{ version, changed, coalesced }` bzw. 409;
 `POST /api/notizen` `{ projectId, topicId?, title, content }` → 201 `{ id }`.

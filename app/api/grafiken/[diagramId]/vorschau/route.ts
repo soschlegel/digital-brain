@@ -14,8 +14,10 @@ import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
 import { PREVIEW_MAX_BYTES, previewFromDataUrl } from "@/lib/diagrams/content";
-import { checkWriteRequest, errorResponse, jsonError, readJsonLimited } from "@/lib/diagrams/http";
 import { getDiagramPreview, setDiagramPreview } from "@/lib/diagrams/service";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOriginJson } from "@/lib/http/origin";
+import { apiError, jsonError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ diagram
       },
     });
   } catch (err) {
-    return errorResponse(err);
+    return apiError(err);
   }
 }
 
@@ -49,9 +51,8 @@ const putSchema = z.object({
 const PUT_MAX_BYTES = Math.ceil((PREVIEW_MAX_BYTES * 4) / 3) + 4096;
 
 export async function PUT(req: Request, { params }: { params: Promise<{ diagramId: string }> }) {
-  const bad = checkWriteRequest(req);
-  if (bad) return bad;
   try {
+    assertSameOriginJson(req);
     const actor = await requireActor();
     const limited = rateLimitResponse("save", actor.userId);
     if (limited) return limited;
@@ -61,6 +62,6 @@ export async function PUT(req: Request, { params }: { params: Promise<{ diagramI
     const stored = await setDiagramPreview(actor, diagramId, png, { forVersion: body.version, onlyIfMissing: true });
     return Response.json({ stored }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
-    return errorResponse(err);
+    return apiError(err);
   }
 }

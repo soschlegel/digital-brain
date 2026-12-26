@@ -4,7 +4,7 @@ import { deviceLabel } from "@/lib/drops/device";
 import { splitLinks } from "@/lib/drops/links";
 import { titleFromText } from "@/lib/drops/service";
 import { audienceOf } from "@/lib/realtime/audience";
-import { isAllowedOrigin } from "@/lib/realtime/origin";
+import { isAllowedOrigin } from "@/lib/http/origin";
 import { parseClientMessage } from "@/lib/realtime/protocol";
 
 describe("deviceLabel", () => {

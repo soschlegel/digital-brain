@@ -182,7 +182,7 @@ der Transaktion der Änderung.
 1. `Origin` muss die eigene Herkunft sein — Origin aus `AUTH_URL` oder der
    angefragte Host (`X-Forwarded-Host` vor `Host`), sonst **403** (Schutz
    gegen Cross-Site-WebSocket-Hijacking; ohne Origin ebenfalls 403,
-   `lib/realtime/origin.ts`).
+   `isAllowedOrigin` in `lib/http/origin.ts`, [http.md](http.md)).
 2. Sitzungs-Cookie → `actorFromSessionToken` (gleiche Prüfung wie Seiten
    inkl. MFA): fehlend, unbekannt, abgelaufen, gesperrt oder halbe
    MFA-Sitzung → **401**.

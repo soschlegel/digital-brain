@@ -10,12 +10,17 @@
  * (nginx); Hinweise für andere Proxys in docs/betrieb/reverse-proxy.md.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { answerInput, answerQuestion } from "@/lib/llm/answer";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Frage (≤ 500 Zeichen) und Filter — reichlich bemessen. */
+const REQUEST_MAX_BYTES = 64 * 1024;
 
 export async function POST(req: Request) {
   try {
@@ -23,7 +28,7 @@ export async function POST(req: Request) {
     const actor = await requireActor();
     const limited = rateLimitResponse("llmAnswer", actor.userId);
     if (limited) return limited;
-    const input = answerInput.parse(await req.json().catch(() => ({})));
+    const input = answerInput.parse(await readJsonLimited(req, REQUEST_MAX_BYTES));
     const events = answerQuestion(actor, input, { signal: req.signal });
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({

@@ -9,8 +9,8 @@
 import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { searchReferenceTargets } from "@/lib/content/reference-search";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";

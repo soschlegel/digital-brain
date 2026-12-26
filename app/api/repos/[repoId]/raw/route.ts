@@ -1,8 +1,8 @@
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { INTERNAL_LENGTH_HEADER } from "@/lib/http/content-length";
 import { inlineRasterType } from "@/lib/git/markdown-links";
 import { readRepoFileRaw } from "@/lib/git/service";
+import { apiError } from "@/lib/http/response";
 
 /** Größte Datei für den Download über die Web-Oberfläche (größere per git clone). */
 const MAX_RAW_BYTES = 50 * 1024 * 1024;

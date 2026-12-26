@@ -8,7 +8,8 @@
  * - nur PUT; Rumpf = Dateiinhalt als Datenstrom (kein Multipart, kein
  *   Puffern), Grenze `MAX_UPLOAD_BYTES` — derselbe Weg wie `PUT /api/files`;
  * - kein Cookie wird gelesen (kein CSRF-Ziel); ein mitgeschickter fremder
- *   `Origin` wird trotzdem abgelehnt (Browser haben hier nichts verloren);
+ *   `Origin` wird trotzdem abgelehnt (`assertNoForeignOrigin`; Browser haben
+ *   hier nichts verloren, curl schickt keinen);
  * - unbekannt, abgelaufen, benutzt: immer dieselbe 404, Fehlversuche je
  *   Absender begrenzt (`uploadTicketMiss`) — danach dieselbe Absage für jedes
  *   Token, damit Raten nichts bringt;
@@ -20,10 +21,12 @@
  */
 import { clientIpFromRequest } from "@/lib/client-ip";
 import { fileHref } from "@/lib/content/links";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
 import { maxUploadBytes, UploadTooLargeError } from "@/lib/content/storage";
 import { redeemUploadTicket, UploadTicketUnavailableError } from "@/lib/content/upload-tickets";
 import { ValidationError } from "@/lib/errors";
+import { declaresMoreThan } from "@/lib/http/body";
+import { assertNoForeignOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { prisma } from "@/lib/prisma";
 import { checkRate, rateExceeded } from "@/lib/rate-limit";
 
@@ -64,7 +67,7 @@ async function fileLink(file: { id: string; projectId: string; topicId: string |
 export async function handleTicketUpload(req: Request, token: string, opts: { env?: NodeJS.ProcessEnv } = {}): Promise<Response> {
   const env = opts.env ?? process.env;
   try {
-    assertSameOrigin(req);
+    assertNoForeignOrigin(req);
   } catch (err) {
     return withHeaders(apiError(err));
   }
@@ -73,9 +76,8 @@ export async function handleTicketUpload(req: Request, token: string, opts: { en
   if (rateExceeded("uploadTicketMiss", client)) return json(404, { error: new UploadTicketUnavailableError().message });
 
   const limit = maxUploadBytes();
-  const declared = Number(req.headers.get("content-length"));
   // Vor dem Einlösen: Ein zu großer Upload verbraucht das Ticket nicht.
-  if (Number.isFinite(declared) && declared > limit) return json(413, { error: new UploadTooLargeError(limit).message });
+  if (declaresMoreThan(req, limit)) return json(413, { error: new UploadTooLargeError(limit).message });
 
   try {
     if (!req.body) throw new ValidationError("Kein Inhalt. Die Datei gehört in den Rumpf der Anfrage (curl -T datei …).");
@@ -89,7 +91,6 @@ export async function handleTicketUpload(req: Request, token: string, opts: { en
       checkRate("uploadTicketMiss", client);
       return json(404, { error: err.message });
     }
-    if (err instanceof UploadTooLargeError) return json(413, { error: err.message });
     return withHeaders(apiError(err));
   }
 }

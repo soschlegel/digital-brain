@@ -4,9 +4,10 @@
  * Rechteprüfung wie der Export selbst, ohne AuditLog.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
-import { exportInputFromUrl, rejectCrossSite } from "@/lib/export/http";
+import { exportInputFromUrl } from "@/lib/export/http";
 import { exportSummary } from "@/lib/export/service";
+import { rejectCrossSite } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";

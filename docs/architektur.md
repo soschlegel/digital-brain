@@ -215,6 +215,7 @@ lib/            Fachlogik (serverseitig), je Bereich ein Ordner
   crypto/       secret-box: Geheimnisse verschlüsselt speichern (AES-256-GCM)
   access/       Rechteprüfung (einzige Stelle, die Rechte entscheidet)
   content/      Notizen, Dateien
+  http/         Gemeinsame Helfer der Route-Handler: Herkunftsprüfung, Rumpf, Fehlerantworten
   bookmarks/    Links (gesammelte Adressen; Modell Bookmark)
   dates/        Zeit-Erkennung (deutsche Zeitangaben, Zeitzone über Intl)
   tasks/        Aufgaben-Index aus Notizen (Parser, Abgleich, Dienste), Anmerkungen
@@ -433,6 +434,10 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
 Jede Rechteentscheidung läuft über `lib/access` — Seiten, Route-Handler,
 MCP, Git-HTTP und WebSocket fragen dort an, nie direkt die Tabellen. Auch
 die Suche filtert dort: Chunks ohne Leserecht erscheinen nie.
+
+Ändernde Anfragen mit Sitzungs-Cookie brauchen zusätzlich den eigenen
+`Origin` (eine Regel, begründete Ausnahmen):
+[komponenten/http.md](komponenten/http.md).
 
 ## Bereiche
 

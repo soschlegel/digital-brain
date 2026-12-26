@@ -13,6 +13,7 @@ bei ihren Bereichen:
 | Anmeldung nur für Eingeladene, Datenbank-Sitzungen, Rückkehr-Adresse geprüft | [anmeldung.md](anmeldung.md) |
 | Zweiter Faktor (TOTP), Sperre nach Fehlversuchen, Wiederherstellungscodes gehasht | [mfa.md](mfa.md) |
 | Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
+| Ändernde Anfragen mit Sitzungs-Cookie nur mit eigenem `Origin` (CSRF), Ausnahmen einzeln begründet, per Test erzwungen | [http.md](http.md) |
 | Private Projekte: Admins ohne Mitgliedschaft sehen nur Name, Eigentümer, Datum (Schutz in der App, keine Verschlüsselung) | [unten](#private-projekte-und-ihre-grenze), [projekte-topics.md](projekte-topics.md#private-projekte) |
 | API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
 | Repo-Zugriffstokens: nur Hash, eigene Akteur-Art (überall sonst abgelehnt), nur Git an einem Repo, Minimum aus Token-Recht und Rolle der Person bei jedem Aufruf, Ablauf Pflicht (höchstens ein Jahr), fremdes Repo = dieselbe 404 wie unsichtbar, Fehlversuche begrenzt, nie als Bearer an MCP, nie im Log oder AuditLog | [git.md](git.md#zugriffstokens), [rechte.md](rechte.md) (Regel 9) |

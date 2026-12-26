@@ -37,6 +37,7 @@ export function maxUploadBytes(): number {
 }
 
 export class UploadTooLargeError extends ValidationError {
+  override readonly status = 413;
   constructor(limit: number) {
     super(`Datei ist zu groß (höchstens ${formatBytes(limit)}).`);
   }

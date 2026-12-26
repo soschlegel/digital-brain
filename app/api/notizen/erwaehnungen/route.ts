@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { listPlaceMembers, requireContentRole } from "@/lib/access";
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { mentionSuggestions } from "@/lib/tasks/mention-suggest";
 

@@ -26,7 +26,7 @@ Jeder Fachbereich folgt demselben Muster (Beispiel Links,
 |---|---|---|
 | Datenmodell | `prisma/schema.prisma` + neue Migration | Tabelle mit `projectId` und optionalem `topicId` |
 | Dienst | `lib/<bereich>/service.ts` | Einzige Stelle für Lesen und Schreiben: Rechte über `lib/access`, Eingaben mit `zod`, AuditLog über `lib/audit.ts` in derselben Transaktion, Index und Ereignisse anstoßen |
-| Server Actions / Route-Handler | `app/(app)/projekte/…/actions.ts`, `app/api/…` | Nur Formular bzw. Anfrage lesen und den Dienst rufen; Formulare dazu mit `ActionForm` (siehe unten) |
+| Server Actions / Route-Handler | `app/(app)/projekte/…/actions.ts`, `app/api/…` | Nur Formular bzw. Anfrage lesen und den Dienst rufen; ändernde Route-Handler prüfen zuerst die Herkunft ([http.md](http.md)); Formulare dazu mit `ActionForm` (siehe unten) |
 | Seiten | `app/(app)/projekte/[projectSlug]/(projekt)/<reiter>/` und `…/topics/[topicSlug]/<reiter>/` | Laden über `loadProjectContent` / `loadTopicContent` (`app/(app)/projekte/[projectSlug]/load.ts`) |
 | Komponenten | `components/<bereich>/` | Gemeinsame Seiten für Projekt und Topic |
 | Suche | `lib/<bereich>/source.ts` | `SourceProvider` für den Index |

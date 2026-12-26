@@ -6,6 +6,8 @@
  * vielen Verstößen das Log nicht flutet. Ohne Schalter 404.
  */
 import { cspReportEnabled, summarizeCspReport } from "@/lib/csp";
+import { PayloadTooLargeError } from "@/lib/errors";
+import { readBodyLimited } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +17,13 @@ let resetAt = 0;
 
 export async function POST(req: Request) {
   if (!cspReportEnabled()) return new Response(null, { status: 404 });
-  const text = await req.text().catch(() => "");
-  if (text.length > MAX_BYTES) return new Response(null, { status: 413 });
+  let text = "";
+  try {
+    text = (await readBodyLimited(req, MAX_BYTES)).toString("utf8");
+  } catch (err) {
+    // Leerer oder abgebrochener Rumpf: nichts zu melden.
+    if (err instanceof PayloadTooLargeError) return new Response(null, { status: 413 });
+  }
   const line = summarizeCspReport(text);
   if (Date.now() > resetAt) {
     seen.clear();

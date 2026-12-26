@@ -136,7 +136,8 @@ unabhängig von der Oberfläche ab.
 
 Speichern läuft über einen Route-Handler (`PUT /api/grafiken/<id>`), weil
 Excalidraw-Szenen das 1-MB-Limit von Server Actions sprengen. Schutz gegen
-Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein.
+Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein
+([http.md](http.md)).
 
 ## Dienste (`lib/diagrams/service.ts`) — auch für MCP
 

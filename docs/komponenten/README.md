@@ -21,6 +21,7 @@ Betrieb: [../betrieb/README.md](../betrieb/README.md); für Anwender:
 | Transfer | [transfer.md](transfer.md) | fertig |
 | Betrieb | [betrieb.md](betrieb.md) | fertig |
 | Sicherheits-Kopfzeilen (CSP) | [sicherheit.md](sicherheit.md) | fertig |
+| HTTP-Eingänge (Herkunftsprüfung, gemeinsame Helfer der Route-Handler) | [http.md](http.md) | fertig |
 | Tests | [tests.md](tests.md) | fertig |
 | Datenschutz und Nutzungsbedingungen | [rechtliches.md](rechtliches.md) | fertig |
 | Notizen | [notizen.md](notizen.md) | fertig |

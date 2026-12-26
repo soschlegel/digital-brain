@@ -14,6 +14,8 @@
  */
 import { clientIpFromRequest } from "@/lib/client-ip";
 import { isHttpsUrl } from "@/lib/csp";
+import { readBodyLimited } from "@/lib/http/body";
+import { assertPublicFormOrigin } from "@/lib/http/origin";
 import { checkRate, rateExceeded, releaseRate } from "@/lib/rate-limit";
 import { findValidShare } from "@/lib/shares/public";
 import {
@@ -29,6 +31,8 @@ import {
 
 export const runtime = "nodejs";
 
+const FORM_MAX_BYTES = 8192;
+
 const NO_STORE = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" };
 
 function back(token: string, hint?: "falsch" | "warten", cookie?: string): Response {
@@ -39,29 +43,21 @@ function back(token: string, hint?: "falsch" | "warten", cookie?: string): Respo
   return new Response(null, { status: 303, headers });
 }
 
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true;
-  // Wegen `Referrer-Policy: no-referrer` schickt der Browser beim Absenden
-  // `Origin: null` — dann entscheidet Sec-Fetch-Site (setzt der Browser selbst).
-  if (origin === "null") return req.headers.get("sec-fetch-site") === "same-origin";
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  try {
-    return Boolean(host) && new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  if (!sameOrigin(req)) return new Response("Anfrage von fremder Herkunft abgelehnt.", { status: 403, headers: NO_STORE });
-  const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > 8192) return back(token, "falsch");
+  try {
+    assertPublicFormOrigin(req);
+  } catch (err) {
+    // Klartext statt JSON: Der Aufruf ist eine Navigation, kein fetch.
+    return new Response((err as Error).message, { status: 403, headers: NO_STORE });
+  }
 
   let password = "";
   try {
-    const value = (await req.formData()).get("password");
+    // Ohne Anmeldung erreichbar: erst begrenzt lesen, dann das Formular zerlegen.
+    const body = await readBodyLimited(req, FORM_MAX_BYTES);
+    const form = await new Response(new Uint8Array(body), { headers: { "Content-Type": req.headers.get("content-type") ?? "" } }).formData();
+    const value = form.get("password");
     password = typeof value === "string" ? value.slice(0, SHARE_PASSWORD_MAX) : "";
   } catch {
     return back(token, "falsch");

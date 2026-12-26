@@ -7,12 +7,14 @@
  * VOR dem Lesen des Rumpfs; Grenzen und Pfadprüfung: lib/git/zip-import.ts.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
-import { ValidationError } from "@/lib/errors";
+import { PayloadTooLargeError, ValidationError } from "@/lib/errors";
 import { getRepoContentSummary } from "@/lib/git/abap/service";
 import { repoHref } from "@/lib/git/links";
 import { importRepoZip } from "@/lib/git/service";
 import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
+import { declaresMoreThan } from "@/lib/http/body";
+import { assertSameOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -23,9 +25,8 @@ export async function PUT(req: Request) {
     const actor = await requireActor();
     const limited = rateLimitResponse("upload", actor.userId);
     if (limited) return limited;
-    const declared = Number(req.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > ZIP_IMPORT_LIMITS.maxZipBytes) {
-      return Response.json({ error: `Das ZIP ist größer als ${Math.round(ZIP_IMPORT_LIMITS.maxZipBytes / 1024 / 1024)} MB.` }, { status: 413 });
+    if (declaresMoreThan(req, ZIP_IMPORT_LIMITS.maxZipBytes)) {
+      throw new PayloadTooLargeError(`Das ZIP ist größer als ${Math.round(ZIP_IMPORT_LIMITS.maxZipBytes / 1024 / 1024)} MB.`);
     }
     if (!req.body) throw new ValidationError("Kein Inhalt.");
     const q = new URL(req.url).searchParams;
