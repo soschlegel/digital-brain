@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import type { RealtimeEventType } from "@/lib/realtime/events";
 
+import { ownChangeOutcome } from "./own-changes";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus } from "./realtime-provider";
 
 /** Felder, unter denen Ereignisse ihre Inhalts-Id tragen. */
@@ -20,6 +21,8 @@ const ID_FIELDS = ["noteId", "fileId", "repoId", "diagramId", "bookmarkId"] as c
  *  - sonst `projectId` (+ `topicId`; `null` = direkt am Projekt): Ort passt
  *    (Listen),
  *  - ohne beides: jedes Ereignis der genannten Typen (Übersicht).
+ * Ereignisse eigener Änderungen (own-changes.ts) laden nicht noch einmal: Die
+ * Antwort der Server Action hat die neue Seite schon gebracht.
  * Nach einem Wiederverbinden wird ebenfalls neu geladen (verpasste
  * Ereignisse). Formulareingaben in Client-Komponenten bleiben erhalten,
  * weil `router.refresh()` nur die Server-Daten neu holt.
@@ -41,24 +44,41 @@ export function LiveRefresh({
   const status = useRealtimeStatus();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const mounted = useRef(false);
+
   const schedule = () => {
+    if (!mounted.current) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => router.refresh(), delayMs);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  const onEvent = (changeId: string | undefined) => {
+    const own = ownChangeOutcome(changeId);
+    if (!own) return schedule();
+    void own.then((applied) => {
+      if (!applied) schedule();
+    });
+  };
 
   useRealtime<RealtimeEventType>("*", (raw, event) => {
     if (!types.includes(event.type)) return;
     const data = raw as unknown as Record<string, unknown>;
     if (ids && ids.length > 0) {
-      if (ID_FIELDS.some((f) => typeof data[f] === "string" && ids.includes(data[f] as string))) schedule();
+      if (ID_FIELDS.some((f) => typeof data[f] === "string" && ids.includes(data[f] as string))) onEvent(event.changeId);
       return;
     }
     if (projectId !== undefined) {
       if (data.projectId !== projectId) return;
       if (topicId !== undefined && (typeof data.topicId === "string" ? data.topicId : null) !== topicId) return;
     }
-    schedule();
+    onEvent(event.changeId);
   });
   useRealtimeConnect(({ initial }) => {
     if (!initial) schedule();

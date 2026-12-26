@@ -1,14 +1,14 @@
 /**
  * Seiteninhalte des Bereichs Notizen — gemeinsam für Projekt- und
- * Topic-Ebene (die Routen unter app/ sind nur dünne Hüllen).
+ * Topic-Ebene (die Routen unter app/ sind nur dünne Hüllen). Anlegen und
+ * Bearbeiten stehen in notes-edit-pages.tsx: Was hier importiert wird, lädt
+ * der Browser auf JEDER dieser Seiten mit, auch ungenutzt.
  */
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import {
-  createNoteAction,
   deleteNoteAction,
   moveNoteAction,
   restoreNoteVersionAction,
@@ -32,7 +32,7 @@ import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { countArchivedNotes, getNote, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
+import { countArchivedNotes, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
@@ -50,24 +50,13 @@ import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
-import { NoteEditor } from "./note-editor";
-import { orNotFound, samePlace } from "./not-found";
+import { orNotFound } from "./not-found";
+import { loadNoteHere, placeOf } from "./note-here";
 import { Similar } from "./similar";
 import { UsedIn } from "./used-in";
 
-function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
-
 function who(u: { email: string; name: string | null } | null | undefined): string {
   return u ? (u.name ?? u.email) : "—";
-}
-
-/** Notiz laden; gehört sie nicht an diesen Ort → 404. */
-async function loadNoteHere(ctx: ContentCtx, noteId: string) {
-  const note = await orNotFound(getNote(ctx.actor, noteId));
-  if (!samePlace(note, placeOf(ctx))) notFound();
-  return note;
 }
 
 export async function NotesListPage({ ctx, inboxNew = false, archive = false }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean }) {
@@ -152,19 +141,6 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
       </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
-    </section>
-  );
-}
-
-export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
-  if (!ctx.canEdit) notFound();
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Neue Notiz</h2>
-        <HelpLink to="notizEditor" />
-      </div>
-      <NoteEditor mode="create" place={placeOf(ctx)} action={createNoteAction.bind(null, placeOf(ctx))} cancelHref={noteHref(ctx.place)} />
     </section>
   );
 }
@@ -334,29 +310,6 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
       </div>
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} ids={[note.id]} />
     </article>
-  );
-}
-
-export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: string }) {
-  const note = await loadNoteHere(ctx, noteId);
-  if (!note.canEdit) notFound();
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Notiz bearbeiten</h2>
-        <HelpLink to="notizEditor" />
-      </div>
-      <NoteEditor
-        mode="edit"
-        place={placeOf(ctx)}
-        noteId={note.id}
-        initialTitle={note.title}
-        initialContent={note.content}
-        version={note.version}
-        viewHref={noteHref(ctx.place, note.id)}
-        listHref={noteHref(ctx.place)}
-      />
-    </section>
   );
 }
 

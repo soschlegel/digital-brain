@@ -339,7 +339,9 @@ und Bilder.
   **KI-Auswertung** (`PlaceLlmSettings`) mit Auswahl erben (Topic) / keine
   / Endpunkt, deutlicher Hinweis bei fremdem Dienst, Schalter der
   Funktionen; erscheint nur, wenn Endpunkte eingerichtet sind.
-- **Suche:** Abschnitt **Antwort** (`SearchAnswer`), Treffer aus
+- **Suche:** Abschnitt **Antwort** (`SearchAnswer`; die Markdown-Darstellung
+  lädt erst mit „Antwort erzeugen“, bis dahin bzw. wenn das scheitert steht die
+  Antwort als einfacher Text da), Treffer aus
   Kurzfassungen heißen „Aus der automatisch erzeugten Kurzfassung“.
 - **Detailseiten** von Notiz, Datei, Link: Abschnitt **Kurzfassung**;
   KI-Vorschläge in der Zeile „… erkannt“; bei Scans **Mit KI lesen**.

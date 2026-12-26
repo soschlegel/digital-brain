@@ -83,7 +83,8 @@ liegt.
 6. **Live-Aktualisierung:** nach dem Schreiben `publish(…)` mit
    `projectId`/`topicId` in den Daten; Listen im Browser hören mit
    `useRealtime(type, handler)` bzw. `LiveRefresh`
-   ([server-worker-ereignisse.md](server-worker-ereignisse.md)).
+   ([server-worker-ereignisse.md](server-worker-ereignisse.md); dort auch,
+   wie der auslösende Tab nur einmal lädt).
 7. **Übersicht:** in `lib/overview/service.ts` (`listRecentChanges`) eine
    weitere Quelle ergänzen, wenn die Inhaltsart unter „Zuletzt geändert“
    erscheinen soll.

@@ -186,7 +186,7 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
     const candidates = audience.userId ? [...(byUser.get(audience.userId) ?? [])] : [...all()];
     const scope = audience.scope;
     const allowed = scope ? await Promise.all(candidates.map((conn) => mayRead(conn, scope))) : candidates.map(() => true);
-    const message: ServerMessage = { type: "event", event: { type: event.type, data: event.data, at: event.at } };
+    const message: ServerMessage = { type: "event", event: { type: event.type, data: event.data, at: event.at, ...(event.changeId ? { changeId: event.changeId } : {}) } };
     return { targets: candidates.filter((_, i) => allowed[i]), message };
   };
 

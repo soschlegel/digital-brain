@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { Markdown } from "@/components/content/markdown";
+import type { Markdown } from "@/components/content/markdown";
 import { HelpLink } from "@/components/HelpLink";
 import { groupAnswerSources } from "@/lib/llm/source-list";
 
@@ -35,13 +35,16 @@ const onlyInternal = (url: string, kind: "link" | "image") => (kind === "link" &
 
 /**
  * „Antwort erzeugen“ auf der Suchseite: nur auf Wunsch, gestreamt, abbrechbar.
- * Die Treffer darunter bleiben unabhängig davon stehen.
+ * Die Treffer darunter bleiben unabhängig davon stehen. Die Markdown-Darstellung
+ * (rund 50 KB) lädt erst mit der Anfrage; ist die Antwort schneller da oder
+ * scheitert das Laden, steht sie so lange als einfacher Text.
  */
 export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[]; tags?: string[] }) {
   const [state, setState] = useState<"idle" | "running" | "done" | "error" | "aborted">("idle");
   const [text, setText] = useState("");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [Renderer, setRenderer] = useState<typeof Markdown | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   async function start(endpointId?: string) {
@@ -52,6 +55,10 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
     setText("");
     setMeta(null);
     setError(null);
+    void import("@/components/content/markdown").then(
+      (m) => setRenderer(() => m.Markdown),
+      () => undefined,
+    );
     try {
       const res = await fetch("/api/llm/antwort", {
         method: "POST",
@@ -129,7 +136,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
 
       {text && (
         <div className="text-sm" data-testid="llm-answer-text">
-          <Markdown resolveUrl={onlyInternal}>{withSourceLinks(text, meta?.sources ?? [])}</Markdown>
+          {Renderer ? <Renderer resolveUrl={onlyInternal}>{withSourceLinks(text, meta?.sources ?? [])}</Renderer> : <p className="max-w-[75ch] whitespace-pre-wrap leading-relaxed">{text}</p>}
         </div>
       )}
       {state === "running" && !text && <p className="text-sm text-muted">Antwort wird erzeugt …</p>}

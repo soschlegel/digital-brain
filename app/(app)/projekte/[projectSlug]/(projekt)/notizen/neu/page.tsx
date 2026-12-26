@@ -1,4 +1,4 @@
-import { NewNotePage } from "@/components/content/notes-pages";
+import { NewNotePage } from "@/components/content/notes-edit-pages";
 
 import { projectContentCtx } from "../../../content";
 

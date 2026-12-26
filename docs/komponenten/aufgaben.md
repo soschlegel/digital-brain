@@ -125,6 +125,11 @@ Live-Region. Wird die Aufgabe über die Checkbox wieder geöffnet, schließt
 `dismissTaskDone` genau diese Meldung. Rückgängig ruft dieselbe Server
 Action mit „offen“ — Rechte wie beim Abhaken; scheitert es (z. B. Zeile
 inzwischen geändert), steht der Fehler in einer neuen Meldung (9 s).
+**Eine Ladung je Klick:** Die neue Seite (samt Zählern der Navigation und
+„Heute“) kommt mit der Antwort der Server Action; das eigene Live-Ereignis
+lädt nicht noch einmal, ein Fehler dagegen holt den aktuellen Stand
+([server-worker-ereignisse.md](server-worker-ereignisse.md#eigene-änderungen)).
+Gilt auch für „+ Eintrag“ und Anmerkungen.
 
 **„+ Eintrag“ in der gelesenen Notiz** (`addTaskToList`,
 `lib/tasks/list-append.ts`, Client `components/tasks/task-list-add.tsx`):
@@ -195,7 +200,7 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   Sprung `#aufgabe-z<Zeile>` beim Laden und bei `hashchange` klappt das
   umschließende Archiv auf und scrollt hin; Auf-/Zu-Zustand je Seite und
   Liste (`data-task-archive` = Quellzeile der Liste) nur im Speicher, damit
-  Abhaken (`router.refresh()`) es nicht zuklappt. React-Schlüssel: Kästchen
+  Abhaken (Seite lädt neu) es nicht zuklappt. React-Schlüssel: Kästchen
   nach Aufgaben-Id, Archiv nach Listenzeile — react-markdown zählt
   Schlüssel je Tag (`li-0` …), sonst erbte der nachrückende Eintrag Zustand
   und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
@@ -331,7 +336,10 @@ Ort, „In der Notiz … zeigen“, „In den Kalender“, darunter die Anmerkun
 über die Markdown-Komponente (Verweise wie in Notizen, das Recht am Ziel
 prüft `/verweis/…`). Kästchen in einer Anmerkung sind keine Aufgaben. Die
 Adresse gilt, solange die Aufgabe ihre Id behält.
-**Bearbeiten** (`components/tasks/remark-editor.tsx`): Quelltextfeld,
+**Bearbeiten** (`components/tasks/remark-form.tsx`, vom Browser erst beim
+Öffnen geladen, angestoßen schon beim Hinzeigen; bis dahin zeigt
+`remark-editor.tsx` weiter die Anmerkung, scheitert das Laden, steht dort eine
+Meldung): Quelltextfeld,
 Werkzeugleiste und „Verweis einfügen“ des Notiz-Editors, dazu „Projekt
 verlinken“ (sichtbare Projekte und Topics als `/projekte/…`-Link — anders
 als `/verweis/…` nicht stabil, wenn der Kurzname geändert wird).

@@ -4,7 +4,11 @@
 durchsuchbar.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, gemeinsame Bausteine in
-`components/content/notes-pages.tsx`)
+`components/content/notes-pages.tsx`; „Neu“ und „Bearbeiten“ in
+`notes-edit-pages.tsx`). Die Trennung hat einen Grund: Was eine Seite über
+Client-Komponenten statisch importiert, lädt der Browser dort mit, auch wenn es
+nie erscheint. Liste, Ansicht und Versionen kommen so ohne Editor und
+Markdown-Darstellung im Browser aus (26 statt 91 KB gzip seitenspezifisch).
 - `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
   mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
   (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)). Ist der
@@ -392,7 +396,9 @@ Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
 Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
-(Verweise, Namen, Entschärfen, verwaiste Platzhalter), `tests/content/highlight-code.test.ts`
+(Verweise, Namen, Entschärfen, verwaiste Platzhalter), `tests/content/editor-bundle.test.ts`
+(Lese-Seiten, Aufgaben und Suche importieren weder Editor noch
+Markdown-Darstellung für den Browser), `tests/content/highlight-code.test.ts`
 (Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),

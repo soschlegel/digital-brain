@@ -22,6 +22,17 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   **vor** dem Update, denn der Worker löscht bald nach dem Start. Keine
   Migration.
 
+## 2026-12-26.5 — Notizen, Suche und Aufgaben laden schneller
+
+- **Notizen:** Beim Lesen lädt die App den Editor nicht mehr mit. Listen,
+  Notizen und Versionen brauchen dadurch deutlich weniger Daten, was vor allem
+  am Handy hilft. Der Editor kommt erst, wenn du ihn öffnest.
+- **Suche:** Auch die Suchseite ist leichter geworden.
+- **Aufgaben:** Ein Häkchen, **Rückgängig**, ein neuer Eintrag in einer Liste
+  und das Speichern einer Anmerkung laden die Seite nur noch einmal statt
+  dreimal. Andere offene Fenster und Geräte aktualisieren sich weiter von
+  selbst.
+
 ## 2026-12-26.4 — Aufgabenlisten überall gleich, Anmerkungen besser verbunden
 
 - **Reiter Aufgaben:** Aufgaben stehen jetzt auch im Projekt und im Topic als
