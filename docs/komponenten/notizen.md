@@ -9,7 +9,9 @@ durchsuchbar.
 Client-Komponenten statisch importiert, lädt der Browser dort mit, auch wenn es
 nie erscheint. Liste, Ansicht und Versionen kommen so ohne Editor und
 Markdown-Darstellung im Browser aus (26 statt 91 KB gzip seitenspezifisch).
-- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
+- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „+ Notiz“ im
+  gemeinsamen Kopf ([oberflaeche.md](oberflaeche.md#kopf-eines-reiters)), am
+  Projekt dazu der Hinweis auf Notizen in Topics;
   mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
   (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)). Ist der
   Ort ein Eingang: Etikett „neu“, Umschalter „Neu (n) | Alle“
@@ -26,7 +28,7 @@ Markdown-Darstellung im Browser aus (26 statt 91 KB gzip seitenspezifisch).
   mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
   ([projekte-topics.md](projekte-topics.md#verschieben)) —, „Checkliste“
   (Schalter, nur mit Schreibrecht, [aufgaben.md](aufgaben.md#checklisten)), Löschen mit Rückfrage), darunter
-  Titel (bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  Titel (größte Überschrift der Seite, `DETAIL_TITLE`; bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
   kleines Abzeichen neben den Knöpfen (`IndexHint`; am Handy nur bei
   `FAILED`). Erkannte Termine als eine aufklappbare Zeile
   ([kalender.md](kalender.md)). **Am Handy** (< 640 px) beginnt der Text
@@ -163,7 +165,10 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   zusätzlich **Fertig** (speichert Ausstehendes und geht zur Ansicht, wie
   „Schließen“, das unten schmal entfällt) bzw. beim Anlegen **Anlegen**
   (unten schmal ausgeblendet; der lange Hinweis „Noch nicht angelegt …“
-  auch). Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
+  auch). „Speichern“ unten tritt schmal zurück (kein zweiter Hauptknopf).
+  **Kopf der Seite schmal:** nur der Name des Orts (`data-editor-head`);
+  Rücksprung, Reiter und sichtbare Überschrift fallen weg, „Titel“ steht als
+  Platzhalter im Feld, das „?“ daneben. Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
   Im Vollbild haftet nichts (kein Seiten-Scroll).
 - **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
   PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über

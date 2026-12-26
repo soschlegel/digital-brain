@@ -29,12 +29,14 @@ import { TagChips } from "@/components/tags/tag-chips";
 import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
+import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { countArchivedNotes, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
+import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/section-header";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface } from "@/lib/resurface/service";
@@ -53,6 +55,7 @@ import { MoveForm } from "./move-form";
 import { orNotFound } from "./not-found";
 import { loadNoteHere, placeOf } from "./note-here";
 import { Similar } from "./similar";
+import { TopicContentsHint } from "./topic-contents";
 import { UsedIn } from "./used-in";
 
 function who(u: { email: string; name: string | null } | null | undefined): string {
@@ -78,6 +81,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
     ),
   ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const inTopics = ctx.topic || archive || showingNew ? null : await countInTopics(ctx.view, "note");
   return (
     <section className="flex flex-col gap-4">
       <SelectionProvider
@@ -88,17 +92,18 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
       >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Notizen</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <HelpLink to="notizen" />
-          {ctx.canEdit && (
-            <Link href={noteHref(ctx.place, "neu")} className="btn-primary">
-              Neue Notiz
+      <SectionHeader
+        title="Notizen"
+        help="notizen"
+        select={<SelectModeButton />}
+        action={
+          ctx.canEdit && (
+            <Link href={noteHref(ctx.place, "neu")} className={SECTION_ACTION}>
+              + Notiz
             </Link>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
       {inbox && (
         <InboxFilter newCount={inbox.newCounts.note} showingNew={showingNew} hrefNew={`${noteHref(ctx.place)}?eingang=neu`} hrefAll={noteHref(ctx.place)} />
       )}
@@ -112,8 +117,6 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
               : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
-        <>
-        <SelectModeButton />
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
           {notes.map((n) => (
             // Schmal: Titel in voller Länge (umbrechend), Status und Stand
@@ -135,8 +138,8 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
             </SelectableItem>
           ))}
         </ul>
-        </>
       )}
+      <TopicContentsHint contents={inTopics} kind="note" projectSlug={ctx.project.slug} href={(p) => noteHref(p)} />
       {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${noteHref(ctx.place)}?archiv=1`} hrefActive={noteHref(ctx.place)} />}
       </SelectionProvider>
       <AutoRefresh active={pending} />
@@ -260,7 +263,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
             </ContentMoreMenu>
           </div>
         </div>
-        <h2 className="text-xl font-semibold [overflow-wrap:anywhere]" data-testid="note-title">
+        <h2 className={`${DETAIL_TITLE} [overflow-wrap:anywhere]`} data-testid="note-title">
           {note.title}
           {note.checklist && <ChecklistBadge className="ml-2 align-middle" />}
           {note.archivedAt && <ArchivedBadge className="ml-2 align-middle" />}
@@ -292,7 +295,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
       </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
+          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
             {note.content}
           </Markdown>
         ) : (
@@ -329,7 +332,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
           </p>
           <h2 className="text-lg font-semibold">Versionen</h2>
         </div>
-        <HelpLink to="notizVersionen" />
+        <HelpLink to="notizVersionen" compact />
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <div className="flex flex-col gap-2">

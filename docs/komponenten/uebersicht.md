@@ -7,9 +7,14 @@ getan hat, schnell etwas notieren, suchen, in ein Projekt springen.
 das Logo führt ebenfalls hierher). Aufbau nach dem Entwurf der neuen
 Oberfläche ([oberflaeche.md](oberflaeche.md)):
 - **Kopf:** Titel, Datum (Europe/Berlin, nur breit), Kontexthilfe.
-- **Kacheln** (`data-testid="overview-tiles"`): **Heute fällig** (Zahl heute
-  fälliger und überfälliger Aufgaben aus `todayOverview`, die ersten zwei
-  Texte; Link `#heute`, `tile-today`) und **Transfer** (Zahl der eigenen,
+- **Reihenfolge:** Kacheln → **Heute** → „Wieder da“ → „Zuletzt geändert“ →
+  „Weitere offene Aufgaben“; die Schnellnotiz ab `lg` rechts daneben,
+  schmaler vor „Heute“. Begründung (#137): Was drängt, stand bis dahin unter
+  bis zu 15 Zeilen Nachschlagen. Am Handy sind Schnelleingabe und „Heute“
+  ohne Scrollen sichtbar.
+- **Kacheln** (`data-testid="overview-tiles"`): **Heute** („n fällig · m
+  überfällig“ aus `todayOverview` — dieselben zwei Zahlen wie der Abschnitt
+  „Heute“, nie die Summe; die ersten zwei Texte; Link `#heute`, `tile-today`) und **Transfer** (Zahl der eigenen,
   nicht abgelaufenen Einträge aus `getDropUsage`, neuester mit Gerät und
   relativer Zeit aus `latestDrop`; Link `/transfer`, `overview-drops`).
   Dazwischen **Posteingang** (`tile-inbox`), nur wenn eingeschaltet und
@@ -18,7 +23,7 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   nie IMAP gefragt ([posteingang.md](posteingang.md)). Schmal nur Zahl und
   Kurzwort.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`, Zeilenmuster
-  `Row`): die jüngsten 15 Notizen, Links, Dateien, Grafiken und Pushes in
+  `Row`): die jüngsten 8 (`RECENT_SHOWN`) Notizen, Links, Dateien, Grafiken und Pushes in
   eigene Repos über alle lesbaren Orte — Art als Kachel mit Kurzzeichen
   (`N`, `L`, `G`, `R`, bei Dateien die Endung wie `PDF`; `role="img"` mit
   Artnamen), Titel (die ganze Zeile führt hin; bei Links auf den Eintrag in
@@ -74,7 +79,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   `/?schnellnotiz=1&sprache=1` hebt „Diktieren“ hervor (kein Autostart).
 - **Installieren-Hinweis** (`components/pwa/install-hint.tsx`): dezent,
   abschaltbar, nur wo der Browser die Installation anbietet bzw. auf iOS.
-- **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`):
+- **Heute** (`components/reminders/today-summary.tsx`, Anker `#heute`, vor
+  „Zuletzt geändert“):
   Zahl heute fällig und überfällig, diese Aufgaben (höchstens 6, abhakbar),
   „Als Nächstes“ — meine und, wenn eingestellt, nicht zugewiesene aus Orten,
   an denen ich mitarbeite (`todayOverview`, [erinnerungen.md](erinnerungen.md)).
@@ -84,13 +90,13 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   beiden Gruppen). Dort stehen auch Aufgaben anderer.
   Link zu den Einstellungen der Erinnerungen.
 - **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
-  `#wieder-da`, über „Zuletzt geändert“ — am Handy also direkt unter der Schnellnotiz —, nur wenn es etwas gibt): eigene fällige
+  `#wieder-da`, zwischen „Heute“ und „Zuletzt geändert“, nur wenn es etwas gibt): eigene fällige
   Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen und Links aus
   `listResurfacing` (höchstens 100 geladen, 5 sichtbar, Rest hinter „n
   weitere“), je Zeile **Gesehen** und **Später**; ruhig, ohne Zähler, nicht
   in „Heute“ ([wiedervorlage.md](wiedervorlage.md)). Ein Fehler blendet den
   Abschnitt nur aus.
-- **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
+- **Offene Aufgaben** (`overview-tasks`, ganz unten, mit „Heute“ als „Weitere offene Aufgaben“):
   die nächsten 8 offenen Aufgaben aller lesbaren Orte
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
   unter „Heute“ gezeigten (als `excludeIds` vor dem Kürzen weggelassen, sonst
@@ -115,8 +121,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   der Seitenleiste (am Handy in der Schublade) und unter `/projekte`.
 - **Suche:** kein eigenes Suchfeld mehr — „Suchen oder springen …“ in der
   Seitenleiste bzw. die Lupe oben am Handy führen zu `/suche`.
-- **Aufteilung:** ab `lg` stehen „Zuletzt geändert“ und Schnellnotiz
-  nebeneinander; die Schnellnotiz ist 22rem breit, ab `2xl` 28rem.
+- **Aufteilung:** ab `lg` stehen links „Heute“, „Wieder da“ und „Zuletzt
+  geändert“, rechts die Schnellnotiz; die Schnellnotiz ist 22rem breit, ab `2xl` 28rem.
 - **Leerer Zustand:** ohne sichtbares Projekt statt Liste und Schnellnotiz
   ein Formular „Erstes Projekt anlegen“.
 - Die Liste aktualisiert sich bei Änderungen selbst (siehe

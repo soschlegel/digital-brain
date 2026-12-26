@@ -399,7 +399,7 @@ Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
 
 ## Oberfläche
 Liste je Projekt/Topic (Art, Indexstatus, letzter Push/Abruf, Clone-URL zum
-Kopieren mit Hinweis „Passwort = API-Key oder Zugriffstoken des Repos“, Formular „Neues Repo“). Repo-Seite:
+Kopieren mit Hinweis „Passwort = API-Key oder Zugriffstoken des Repos“, „+ Repo“ im Kopf, darunter „ZIP importieren“). Repo-Seite:
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
 Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
 Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe

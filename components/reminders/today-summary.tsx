@@ -30,7 +30,7 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
           <Link href="/einstellungen/erinnerungen" className="link text-sm">
             Erinnerungen
           </Link>
-          <HelpLink to="heute" />
+          <HelpLink to="heute" compact />
         </span>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="overview-today-counts">

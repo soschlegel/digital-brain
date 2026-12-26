@@ -42,19 +42,20 @@ Ein Beispiel, wie das zusammenspielt:
 
 ## Die Übersicht
 
-Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Oben stehen Kacheln, darunter das Neueste:
+Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Logo oder den Punkt **Übersicht**. Oben stehen Kacheln, darunter was heute ansteht und dann das Neueste:
 
-- **Heute fällig:** Wie viele Aufgaben heute fällig oder überfällig sind, mit den ersten davon. Ein Klick springt zu **Heute** weiter unten.
+- **Heute** (Kachel): Wie viele Aufgaben heute fällig und wie viele überfällig sind, zum Beispiel „3 fällig · 6 überfällig“, mit den ersten davon. Ein Klick springt zum Abschnitt **Heute** darunter.
 - **Posteingang:** Nur wenn dein Postfach verbunden ist: wie viele Mails du noch nicht übernommen hast (siehe [Posteingang](20-posteingang.md)).
 - **Transfer:** Wie viele Einträge in deinem Transfer liegen und von welchem Gerät der neueste kam (siehe [Transfer zwischen Geräten](10-transfer.md)).
-- **Zuletzt geändert:** Die jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Links zeigt ein Kästchen die Art: **N** für Notiz, **L** für Link, **G** für Grafik, **R** für Repo, bei Dateien die Endung wie **PDF**. Darunter steht der Ort mit einem Farbpunkt des Projekts, rechts, wann es war, zum Beispiel „vor 2 Std.“ oder „gestern“, ab einer Woche das Datum. Die genaue Uhrzeit siehst du, wenn du mit der Maus darauf zeigst. Hat jemand anderes etwas geändert, steht sein Name dabei; deine eigenen Änderungen stehen ohne Namen.
+- **Heute:** Was heute fällig und was überfällig ist, zum Abhaken, dazu die nächste Aufgabe (siehe [Erinnerungen](17-erinnerungen.md)).
+- **Zuletzt geändert:** Die acht jüngsten Notizen, Links, Dateien, Grafiken und Pushes aus allem, was du lesen darfst. Links zeigt ein Kästchen die Art: **N** für Notiz, **L** für Link, **G** für Grafik, **R** für Repo, bei Dateien die Endung wie **PDF**. Darunter steht der Ort mit einem Farbpunkt des Projekts, rechts, wann es war, zum Beispiel „vor 2 Std.“ oder „gestern“, ab einer Woche das Datum. Die genaue Uhrzeit siehst du, wenn du mit der Maus darauf zeigst. Hat jemand anderes etwas geändert, steht sein Name dabei; deine eigenen Änderungen stehen ohne Namen.
 - **Schnellnotiz:** Ein Textfeld für schnelle Gedanken. Du schreibst, wählst bei **Ablegen in** das Projekt oder Topic und drückst **Notiz anlegen**. Mit Strg+Enter geht es noch schneller. Den Titel kannst du leer lassen, dann nimmt die App die erste Zeile. Steht im Feld nur eine Adresse wie `https://example.org/artikel`, kannst du sie mit **Als Link speichern** in die Sammlung legen (siehe [Links sammeln](05-notizen.md#links-sammeln)). Stellst du oben von **Notiz** auf **Aufgabe** um, wird aus deiner Zeile eine Aufgabe (siehe [Schnell eine Aufgabe anlegen](15-aufgaben.md#schnell-eine-aufgabe-anlegen)).
 - **Wieder da:** Nur wenn es etwas gibt: Notizen und Links, die du dir mit **Später wieder zeigen** für heute oder früher gemerkt hast, mit **Gesehen** und **Später** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)).
-- **Heute und offene Aufgaben:** Was heute fällig und was überfällig ist, die nächste Aufgabe und darunter die weiteren offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst. **Alle Aufgaben** führt zur Seite mit allen Aufgaben (siehe [Aufgaben](15-aufgaben.md) und [Erinnerungen](17-erinnerungen.md)).
+- **Weitere offene Aufgaben:** Ganz unten die übrigen offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst. **Alle Aufgaben** führt zur Seite mit allen Aufgaben (siehe [Aufgaben](15-aufgaben.md)).
 
 ![Die Übersicht mit Seitenleiste, Kacheln, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
 
-Am Handy sind die Kacheln kleiner, und die Schnellnotiz ist zuerst nur eine Zeile. Tippst du hinein, klappt sie mit **Ablegen in** und dem Knopf auf.
+Am Handy sind die Kacheln kleiner, und die Schnellnotiz ist zuerst nur eine Zeile. Direkt darunter steht **Heute**. Tippst du hinein, klappt sie mit **Ablegen in** und dem Knopf auf.
 
 Hast du noch kein Projekt, erscheint stattdessen ein Willkommensfeld. Dort kannst du mit **Erstes Projekt anlegen** loslegen. Wurdest du zu einem Projekt eingeladen, taucht es hier auf, sobald dich jemand als Mitglied einträgt.
 
@@ -124,13 +125,13 @@ Auf dem Handy stehen bis zu drei Hauptpunkte in einer Leiste unten (anfangs **Ü
 
 Wer nur mit der Tastatur arbeitet: Der erste Druck auf die Tab-Taste zeigt **Zum Inhalt**. Damit springst du an der Seitenleiste vorbei direkt in die Seite.
 
-Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt direkt zur passenden Stelle dieser Hilfe.
+Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt direkt zur passenden Stelle dieser Hilfe. Neben einzelnen Abschnitten und in den Reitern eines Projekts steht dafür nur ein **?** im Kreis.
 
 ## Erste Schritte in fünf Minuten
 
 1. Drück in der Seitenleiste auf **+ Projekt**, gib einen Namen ein und drück auf **Projekt anlegen**.
 2. Leg auf der **Übersicht** des Projekts mit **+ Topic** ein oder zwei Topics an.
-3. Öffne ein Topic, links **Notizen**, und schreib mit **Neue Notiz** deine erste Notiz.
+3. Öffne ein Topic, links **Notizen**, und schreib mit **+ Notiz** deine erste Notiz.
 4. Zieh unter **Dateien** ein PDF oder Foto in das gestrichelte Feld.
 5. Drück Strg+K und tipp den Anfang des Titels deiner Notiz — Enter öffnet sie. Für die Suche im Text nimmst du die letzte Zeile **In allen Inhalten suchen: …**.
 6. Richte im Konto-Menü unter **Einstellungen**, **Sicherheit (Zwei-Faktor)** die Zwei-Faktor-Anmeldung ein.

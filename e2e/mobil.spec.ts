@@ -111,7 +111,7 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await page.goto("/projekte");
   await page.getByRole("link", { name }).first().tap();
   await sections(page).getByRole("link", { name: "Notizen" }).tap();
-  await page.getByRole("link", { name: /Neue Notiz/ }).first().tap();
+  await page.getByRole("link", { name: "+ Notiz" }).first().tap();
   await page.locator("#note-title").fill("Unterwegs geschrieben");
   const toolbar = page.getByTestId("editor-toolbar");
   // Werkzeugleiste: eine Zeile, waagerecht scrollbar statt umbrochen
@@ -128,6 +128,7 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   await expect(page.getByTestId("header-search")).toBeHidden();
   await expect(page.getByTestId("project-role")).toBeHidden();
   await expect(page.getByTestId("project-hide")).toBeHidden();
+  await expect(page.getByTestId("project-head-more")).toBeHidden();
   await expect(page.getByTestId("note-meta")).toBeHidden();
   await expect(page.getByRole("link", { name: "Versionen", exact: true })).toBeHidden();
   const text = (await page.getByTestId("markdown").boundingBox())!;

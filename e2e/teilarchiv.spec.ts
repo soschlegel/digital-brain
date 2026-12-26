@@ -40,7 +40,7 @@ test("Topic archivieren: Hinweis, Übersicht „Archivierte Topics“, Schreibsp
   // Inhalte: keine Anlege-Knöpfe.
   await page.goto(topicUrl);
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Neue Notiz" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "+ Notiz" })).toHaveCount(0);
 
   // Übersicht: nicht in der Liste, eingeklappt unter „Archivierte Topics“.
   await page.goto(url);

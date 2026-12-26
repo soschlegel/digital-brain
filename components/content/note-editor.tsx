@@ -3,6 +3,7 @@
 import { useActionState, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { HelpLink } from "@/components/HelpLink";
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { useRealtime, useRealtimeStatus } from "@/components/realtime/realtime-provider";
 import type { ActionState } from "@/lib/action";
@@ -278,7 +279,8 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
         notice={notice}
         actions={
           <>
-            <button type="button" className="btn-primary" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
+            {/* Schmal ist „Fertig“ oben die Hauptaktion; „Speichern“ (feste Version) tritt zurück. */}
+            <button type="button" className="btn-primary max-sm:border max-sm:border-line max-sm:bg-surface max-sm:font-medium max-sm:text-ink" onClick={() => void saver.saveNow()} disabled={conflict || saver.status.state === "saving"}>
               Speichern
             </button>
             {/* Schmal übernimmt „Fertig“ oben im Kopf das Schließen. */}
@@ -513,8 +515,9 @@ function EditorShell({
       data-fullscreen={fullscreen ? "1" : "0"}
     >
       {notice}
-      <div className={fullscreen ? "flex items-center gap-2" : ""}>
-        <label htmlFor="note-title" className={fullscreen ? "sr-only" : "label"}>
+      {/* Schmal ohne sichtbares „Titel“ (steht als Platzhalter im Feld), die Hilfe in derselben Zeile. */}
+      <div className={fullscreen ? "flex items-center gap-2" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2"}>
+        <label htmlFor="note-title" className={fullscreen ? "sr-only" : "label max-sm:sr-only sm:col-span-2"}>
           Titel
         </label>
         <input
@@ -526,7 +529,7 @@ function EditorShell({
           required
           maxLength={200}
           autoFocus={!title}
-          placeholder={fullscreen ? "Titel" : undefined}
+          placeholder="Titel"
           onKeyDown={(e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
               e.preventDefault();
@@ -534,6 +537,7 @@ function EditorShell({
             }
           }}
         />
+        <HelpLink to="notizEditor" compact className={fullscreen ? "!hidden" : ""} />
       </div>
 
       <div className={fullscreen ? "flex min-h-0 flex-1 flex-col gap-2" : "flex flex-col gap-2"}>

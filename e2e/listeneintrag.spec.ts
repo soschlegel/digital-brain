@@ -82,6 +82,10 @@ test.describe("Handy", () => {
 
     await page.getByRole("link", { name: "Bearbeiten" }).tap();
     const head = page.getByTestId("editor-head");
+    // Kompakter Kopf: keine Reiter, der Text beginnt in der oberen Hälfte.
+    await expect(page.getByTestId("place-sections-row")).toBeHidden();
+    await expect(page.locator(".cm-editor")).toBeVisible();
+    expect((await page.locator(".cm-editor").boundingBox())!.y).toBeLessThan(844 / 2);
     await expect(head.getByTestId("note-save-status")).toBeVisible();
     await expect(head.getByRole("button", { name: "Fertig" })).toBeVisible();
     // „Schließen“ unten gibt es schmal nicht mehr (Fertig ersetzt es).

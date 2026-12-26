@@ -12,6 +12,7 @@ import { LockIcon } from "@/components/shell/icons";
 import { RemarkEditor, type PlaceLink } from "@/components/tasks/remark-editor";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { dueLabel, LOCK_LABEL, TASK_EVENTS } from "@/components/tasks/tasks-pages";
+import { DETAIL_TITLE } from "@/components/ui/section-header";
 import { listVisibleProjects, type Actor } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { contentBase } from "@/lib/content/links";
@@ -60,7 +61,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           <span className="mt-1">
             <TaskCheckbox taskId={task.id} checked={task.done} disabled={!canEdit} label={`Erledigt: ${task.text}`} title={lock ? LOCK_LABEL[lock] : undefined} inputId={boxId} />
           </span>
-          <h1 className={`min-w-0 text-xl font-semibold [overflow-wrap:anywhere] ${task.done ? "text-muted line-through" : ""}`} data-testid="task-detail-text">
+          <h1 className={`${DETAIL_TITLE} min-w-0 [overflow-wrap:anywhere] ${task.done ? "text-muted line-through" : ""}`} data-testid="task-detail-text">
             {task.text}
           </h1>
         </div>
@@ -113,7 +114,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           live={<LiveRefresh types={[...TASK_EVENTS]} ids={[task.noteId]} />}
         >
           {remark ? (
-            <Markdown diagrams headingIds renderCode={serverCodeRenderer}>
+            <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer}>
               {remark.content}
             </Markdown>
           ) : (

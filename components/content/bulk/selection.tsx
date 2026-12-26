@@ -209,23 +209,21 @@ export function SelectionProvider({
 }
 
 /**
- * Zeile direkt über der Liste: „Auswählen“; im Modus „Alle“, „Keine“ und „Fertig“.
+ * Im Kopf des Reiters (components/ui/section-header.tsx): „Auswählen“; im Modus „Alle“, „Keine“ und „Fertig“.
  * Erscheint erst nach der Hydration (ohne JavaScript gibt es keinen Modus).
  */
-export function SelectModeButton({ className }: { className?: string }) {
+export function SelectModeButton() {
   const c = useContext(ControlContext);
   if (!c || !c.hydrated || c.total === 0) return null;
   if (!c.active) {
     return (
-      <div className={`-mb-2 flex justify-end ${className ?? ""}`}>
-        <button type="button" className="btn" onClick={c.start} data-testid="select-mode">
-          Auswählen
-        </button>
-      </div>
+      <button type="button" className="btn" onClick={c.start} data-testid="select-mode">
+        Auswählen
+      </button>
     );
   }
   return (
-    <div className={`-mb-2 flex flex-wrap items-center justify-end gap-2 ${className ?? ""}`} role="group" aria-label="Auswahl" data-testid="select-controls">
+    <div className="flex shrink-0 items-center justify-end gap-2" role="group" aria-label="Auswahl" data-testid="select-controls">
       <button type="button" className="btn" onClick={c.count === c.total ? c.none : c.all} data-testid="select-all">
         {c.count === c.total ? "Keine" : "Alle"}
       </button>

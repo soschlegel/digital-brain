@@ -81,6 +81,20 @@ const components: Components = {
 };
 
 /**
+ * Überschriften eine Stufe kleiner — wo der Inhalt unter seinem eigenen
+ * Titel steht (`underTitle`), damit ein `#` im Text ihn nicht überragt. Nur
+ * die Größe: Die Elemente h1–h6 (Anker, Gliederung) bleiben.
+ */
+const HEADINGS_UNDER_TITLE: Components = {
+  h1: ({ node: _n, ...p }) => <h1 className="mb-3 mt-6 text-xl font-semibold first:mt-0" {...p} />,
+  h2: ({ node: _n, ...p }) => <h2 className="mb-2 mt-5 text-lg font-semibold first:mt-0" {...p} />,
+  h3: ({ node: _n, ...p }) => <h3 className="mb-2 mt-4 font-semibold first:mt-0" {...p} />,
+  h4: ({ node: _n, ...p }) => <h4 className="mb-2 mt-4 text-sm font-semibold first:mt-0" {...p} />,
+  h5: ({ node: _n, ...p }) => <h5 className="mb-2 mt-3 text-sm font-semibold first:mt-0" {...p} />,
+  h6: ({ node: _n, ...p }) => <h6 className="mb-2 mt-3 text-sm font-medium text-muted first:mt-0" {...p} />,
+};
+
+/**
  * Interner Link. Verweise auf Notizen, Dateien, Links und Grafiken
  * (lib/content/reference-parse.ts) bekommen ein kleines Art-Symbol — allein
  * aus der Adresse, ohne Datenbank: Was der Leser nicht sehen darf oder was
@@ -191,6 +205,8 @@ export type MarkdownProps = {
   taskListAdd?: TaskListAddRenderer;
   /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
   headingIds?: boolean;
+  /** Steht unter dem Titel des Inhalts (Notiz, Datei, Anmerkung einer Aufgabe): Überschriften eine Stufe kleiner. */
+  underTitle?: boolean;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -210,10 +226,11 @@ function codeBlockOf(pre: HastNode | undefined): { code: string; lang: string | 
   return { code: hastText(code).replace(/\n$/, ""), lang };
 }
 
-function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): Components {
-  if (!opts.diagrams && !opts.renderCode) return components;
+function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode" | "underTitle">): Components {
+  const base = opts.underTitle ? { ...components, ...HEADINGS_UNDER_TITLE } : components;
+  if (!opts.diagrams && !opts.renderCode) return base;
   return {
-    ...components,
+    ...base,
     pre: ({ node, ...p }) => {
       const block = codeBlockOf(node as HastNode | undefined);
       const line = (p as Record<string, unknown>)["data-line"] as number | undefined;
@@ -230,7 +247,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds, underTitle }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -243,7 +260,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, ...(taskListAdd ? [rehypeTaskListAdd] : []), rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
-        components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox, taskListAdd)}
+        components={withTaskBoxes(blockComponents({ diagrams, renderCode, underTitle }), taskBox, taskListAdd)}
         urlTransform={urlTransform}
       >
         {children}

@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
-import { HelpLink } from "@/components/HelpLink";
+import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/section-header";
 import { InboxFilter, InboxMenuSection, InboxNewBadge, wantsInboxNew } from "@/components/inbox/inbox-parts";
 import { MenuDetails } from "@/components/menu-details";
 import { CodeView } from "@/components/git/code-view";
@@ -27,6 +27,7 @@ import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
 import { childFolders, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
+import { countInTopics } from "@/lib/content/topic-counts";
 import { ValidationError } from "@/lib/errors";
 import { lightboxProps } from "@/lib/lightbox";
 import { decodeText } from "@/lib/rag/extract";
@@ -40,7 +41,7 @@ import { transcribedFileIds } from "@/lib/transcription/service";
 import { AutoRefresh } from "./auto-refresh";
 import { SelectableItem, SelectHeaderCell, SelectionProvider, SelectModeButton } from "./bulk/selection";
 import { serverCodeRenderer } from "./code-block-server";
-import { FileDropzone } from "./file-upload";
+import { FileDropzone, FilePickButton } from "./file-upload";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
@@ -48,12 +49,15 @@ import { MoveForm } from "./move-form";
 import { orNotFound, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
 import { Similar } from "./similar";
+import { TopicContentsHint } from "./topic-contents";
 import { UsedIn } from "./used-in";
 
 /** Vorschau liest höchstens so viel Text. */
 const PREVIEW_BYTES = 512 * 1024;
 /** Player der Detailseite — Zeitmarken des Transkripts springen darin. */
 const MEDIA_PLAYER_ID = "datei-player";
+/** Dateiauswahl der Ablagefläche — „+ Datei“ im Kopf öffnet sie. */
+const UPLOAD_INPUT_ID = "dateien-hochladen";
 
 function placeOf(ctx: ContentCtx) {
   return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
@@ -120,17 +124,17 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
   const transcribed = await transcribedFileIds(files);
   const uploadParams = new URLSearchParams({ projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), folder });
+  const inTopics = ctx.topic || showingNew || folder ? null : await countInTopics(ctx.view, "file");
 
   return (
     <section className="flex flex-col gap-4">
       <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <Breadcrumbs ctx={ctx} folder={folder} />
-          <HelpLink to="dateien" />
-        </div>
+      <SectionHeader title="Dateien" help="dateien" select={<SelectModeButton />} action={ctx.canEdit && <FilePickButton inputId={UPLOAD_INPUT_ID} label="+ Datei" className={SECTION_ACTION} />}>
+        {folder && <Breadcrumbs ctx={ctx} folder={folder} />}
         {ctx.canEdit && (
-          <form action={fileHrefBase(ctx)} method="get" className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start">
+          <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera slim inputId={UPLOAD_INPUT_ID} />
+          <form action={fileHrefBase(ctx)} method="get" className="flex w-full shrink-0 items-center gap-2 md:w-auto md:py-1.5">
             <label htmlFor="new-folder" className="sr-only">
               Name des neuen Ordners
             </label>
@@ -140,12 +144,9 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
               Ordner anlegen
             </button>
           </form>
+          </div>
         )}
-      </div>
-
-      {ctx.canEdit && (
-        <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera />
-      )}
+      </SectionHeader>
 
       {inbox && <InboxFilter newCount={inbox.newCounts.file} showingNew={showingNew} hrefNew={`${fileHref(ctx.place)}?eingang=neu`} hrefAll={fileHref(ctx.place)} />}
 
@@ -154,12 +155,10 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
           {showingNew
             ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
             : folder
-            ? "Dieser Ordner ist noch leer. Lade oben eine Datei hoch — erst dann bleibt der Ordner bestehen."
-            : `Noch keine Dateien.${ctx.canEdit ? " Lade oben die erste hoch." : ""}`}
+            ? "Dieser Ordner ist noch leer. Lade mit „+ Datei“ etwas hoch — erst dann bleibt der Ordner bestehen."
+            : `Noch keine Dateien${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit && !inTopics?.total ? " Lade mit „+ Datei“ die erste hoch." : ""}`}
         </p>
       ) : (
-        <>
-        <SelectModeButton className="max-w-5xl" />
         <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
           {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. Der Suchindex hat
               keine eigene Spalte (meist wäre sie leer): Solange er arbeitet oder scheitert, steht der
@@ -215,8 +214,8 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
             </tbody>
           </table>
         </div>
-        </>
       )}
+      <TopicContentsHint contents={inTopics} kind="file" projectSlug={ctx.project.slug} href={(p) => fileHref(p)} />
       </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["file.created", "file.updated", "file.moved", "file.deleted", "transcript.updated"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />
@@ -273,7 +272,7 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
       <div className="flex flex-col gap-2" data-testid="file-preview-text">
         {kind === "markdown" ? (
           <div className="card">
-            <Markdown diagrams renderCode={serverCodeRenderer}>{text}</Markdown>
+            <Markdown underTitle diagrams renderCode={serverCodeRenderer}>{text}</Markdown>
           </div>
         ) : kind === "code" ? (
           // Quelltext wie in der Repo-Ansicht: shiki serverseitig, hell/dunkel,
@@ -407,7 +406,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
             </ContentMoreMenu>
           </div>
         </div>
-        <h2 className="break-all text-xl font-semibold" data-testid="file-title">
+        <h2 className={`${DETAIL_TITLE} break-all`} data-testid="file-title">
           {file.name}
         </h2>
         <p className="text-xs text-muted" data-testid="file-meta">

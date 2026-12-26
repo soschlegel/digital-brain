@@ -2,6 +2,14 @@
 
 import { useState } from "react";
 
+export function DisclosureChevron({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}>
+      <path d="m5 8 5 5 5-5" />
+    </svg>
+  );
+}
+
 /**
  * Eingeklapptes Anlege-Formular: ein Knopf „+ Topic“, „+ Aufgabe“ … öffnet
  * das Formular darunter. `<details>` statt Zustand in React — geht ohne
@@ -16,6 +24,8 @@ export function CreateDisclosure({
   testId,
   className = "",
   panelClassName = "card mt-3 max-w-xl",
+  summaryClassName = "btn inline-flex w-fit group-open:bg-bg",
+  chevronClassName = "",
   children,
 }: {
   /** Sichtbarer Knopf, z. B. „+ Topic“. */
@@ -24,16 +34,17 @@ export function CreateDisclosure({
   testId?: string;
   className?: string;
   panelClassName?: string;
+  /** Aussehen des Knopfs (im Kopf eines Reiters als Hauptaktion, components/ui/section-header.tsx). */
+  summaryClassName?: string;
+  chevronClassName?: string;
   children: React.ReactNode;
 }) {
   const [initiallyOpen] = useState(defaultOpen);
   return (
     <details className={`group ${className}`} open={initiallyOpen || undefined} data-testid={testId}>
-      <summary className="btn inline-flex w-fit cursor-pointer list-none items-center gap-1 group-open:bg-bg [&::-webkit-details-marker]:hidden">
+      <summary className={`${summaryClassName} cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden`}>
         {label}
-        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" className="transition-transform group-open:rotate-180">
-          <path d="m5 8 5 5 5-5" />
-        </svg>
+        <DisclosureChevron className={`transition-transform group-open:rotate-180 ${chevronClassName}`} />
       </summary>
       <div className={panelClassName}>{children}</div>
     </details>

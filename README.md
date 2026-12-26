@@ -71,8 +71,8 @@ JavaScript; am Handy kommt eine Ebene nach der anderen.
 
 ![Notizen in drei Spalten: Projekte und Topics, Notizen im Topic, die Notiz](public/hilfe-bilder/notizen-spalten.png)
 
-**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
-fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
+**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für fällige
+Aufgaben und den Transfer, was heute ansteht, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
 Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
 wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
@@ -101,7 +101,8 @@ untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
 Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,
 Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) und Einstellungen
 (Profil mit Farbe, Symbol und Privat, Mitglieder, KI-Auswertung, Export und
-Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Links, Dateien, Grafiken
+Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Am Projekt
+sagt jeder Reiter dazu, was in den Topics liegt. Notizen, Links, Dateien, Grafiken
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
