@@ -11,11 +11,12 @@
 import { Readable } from "node:stream";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { contentDisposition } from "@/lib/content/names";
 import { createExportArchive } from "@/lib/export/archive";
-import { exportInputFromUrl, rejectCrossSite } from "@/lib/export/http";
+import { exportInputFromUrl } from "@/lib/export/http";
 import { startExport } from "@/lib/export/service";
+import { rejectCrossSite } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";

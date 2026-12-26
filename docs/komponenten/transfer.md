@@ -110,7 +110,7 @@ Name). Dateien behalten Namen und Typ; ihr Größenlimit ist
   sonst `attachment` als `application/octet-stream`, immer `nosniff`, CSP
   für Inline-Antworten.
 - `POST /api/drops/<id>/import`.
-- Ändernde Anfragen prüfen den `Origin` (`assertSameOrigin`); das
+- Ändernde Anfragen brauchen den eigenen `Origin` ([http.md](http.md)); das
   Herkunftsgerät leitet der Handler aus dem User-Agent ab.
 
 ## Ereignisse

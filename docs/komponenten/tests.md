@@ -68,11 +68,14 @@
   (`tests/db/maintenance.db.test.ts`). Feste Pausen nur, wo sie selbst
   Gegenstand sind (simulierte Arbeit, Taktung von Proben, unterschiedliche
   Zeitstempel).
-- `tests/misc/request-guards.test.ts`: Schutzhelfer der Route-Handler —
-  `checkWriteRequest`/`readJsonLimited` (Grafiken), `assertSameOrigin`
-  (Inhalte), `rejectCrossSite` (Export), `relativeRedirect` und
-  `publicOrigin`: fremdes, fehlendes, kaputtes Origin, `x-forwarded-host`,
-  falscher Inhaltstyp, Rumpf ohne Content-Length über der Grenze,
+- `tests/misc/route-guards.test.ts`: statische Prüfung, dass jeder ändernde
+  Route-Handler zuerst die gemeinsame Herkunftsregel anwendet oder mit
+  Grund ausgenommen ist ([http.md](http.md#grundregel)).
+- `tests/misc/request-guards.test.ts`: Schutzhelfer der Route-Handler aus
+  `lib/http` ([http.md](http.md)) — Herkunftsregeln als Tabelle,
+  `readJsonLimited`, `apiError` (Fehlerklasse → Status), `rejectCrossSite`,
+  `relativeRedirect` und `publicOrigin`: fremdes, fehlendes, kaputtes Origin,
+  `x-forwarded-host`, falscher Inhaltstyp, Rumpf ohne Content-Length über der Grenze,
   `Sec-Fetch-Site`, absolute und protokoll-relative Weiterleitungsziele,
   Steuerzeichen und Leerraum im Ziel (`relativeRedirect` nutzt dieselbe
   Prüfung `isSafeInternalPath` wie die Rücksprungziele der Anmeldung).

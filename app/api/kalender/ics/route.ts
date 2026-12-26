@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { requireActor } from "@/lib/auth/session";
 import { calendarEventSchema, icsFile, icsFileName } from "@/lib/calendar/event";
-import { apiError } from "@/lib/content/http";
+import { apiError } from "@/lib/http/response";
 import { publicBaseUrl } from "@/mcp/context";
 
 export const dynamic = "force-dynamic";

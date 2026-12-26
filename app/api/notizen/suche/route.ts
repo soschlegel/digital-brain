@@ -6,9 +6,9 @@
  * (ILIKE, höchstens 20 Treffer) — günstig, daher ohne eigene Ratenbegrenzung.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { noteHref } from "@/lib/content/links";
 import { searchNoteTitles } from "@/lib/content/notes";
+import { apiError } from "@/lib/http/response";
 
 export const dynamic = "force-dynamic";
 

@@ -21,10 +21,10 @@ import { WebSocketServer, type RawData, type WebSocket } from "ws";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { actorFromSessionToken, sessionTokenFromCookieHeader } from "@/lib/auth/session-token";
+import { isAllowedOrigin } from "@/lib/http/origin";
 
 import { audienceOf, type ContentScope } from "./audience";
 import { subscribeEvents, type EventSubscription, type RealtimeEnvelope } from "./events";
-import { isAllowedOrigin } from "./origin";
 import {
   CLOSE_POLICY,
   CLOSE_SESSION_INVALID,

@@ -10,13 +10,15 @@
  * User-Agent abgeleitet.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
 import { UploadTooLargeError } from "@/lib/content/storage";
 import { maxDropBytes } from "@/lib/drops/config";
 import { deviceLabel } from "@/lib/drops/device";
-import { readJsonLimited, toDropDto } from "@/lib/drops/http";
+import { toDropDto } from "@/lib/drops/http";
 import { createFileDrop, createTextDrop, deleteAllDrops, getDropUsage, listDrops } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
+import { declaresMoreThan, readJsonLimited } from "@/lib/http/body";
+import { assertSameOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -56,8 +58,7 @@ export async function PUT(req: Request) {
     const limited = rateLimitResponse("upload", actor.userId);
     if (limited) return limited;
     const limit = maxDropBytes();
-    const declared = Number(req.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > limit) throw new UploadTooLargeError(limit);
+    if (declaresMoreThan(req, limit)) throw new UploadTooLargeError(limit);
     if (!req.body) throw new ValidationError("Kein Inhalt.");
     const drop = await createFileDrop(actor, {
       name: new URL(req.url).searchParams.get("name") ?? "",
@@ -67,7 +68,6 @@ export async function PUT(req: Request) {
     });
     return Response.json({ drop: toDropDto(drop) }, { status: 201 });
   } catch (err) {
-    if (err instanceof UploadTooLargeError) return Response.json({ error: err.message }, { status: 413 });
     return apiError(err);
   }
 }

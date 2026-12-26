@@ -10,8 +10,9 @@ import { z } from "zod";
 
 import { HIGHLIGHT_MAX_BYTES, highlightCode } from "@/components/git/highlight";
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
-import { checkWriteRequest, readJsonLimited } from "@/lib/diagrams/http";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOriginJson } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,8 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const bad = checkWriteRequest(req);
-  if (bad) return bad;
   try {
+    assertSameOriginJson(req);
     const actor = await requireActor();
     // Gleicher Topf wie das Speichern: Die Vorschau fragt nur bei geänderten Blöcken (entprellt, zwischengespeichert).
     const limited = rateLimitResponse("save", actor.userId);

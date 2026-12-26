@@ -4,10 +4,12 @@
  * DELETE /api/drops/<id>                      — löschen
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
-import { readJsonLimited, toDropDto } from "@/lib/drops/http";
+import { toDropDto } from "@/lib/drops/http";
 import { deleteDrop, extendDrop, getDrop } from "@/lib/drops/service";
 import { ValidationError } from "@/lib/errors";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { parseByteRange } from "@/lib/content/http";
+import { parseByteRange } from "@/lib/http/params";
 import { INTERNAL_LENGTH_HEADER, restoreContentLength } from "@/lib/http/content-length";
 
 describe("parseByteRange", () => {

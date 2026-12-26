@@ -306,7 +306,8 @@ Für Clients mit Shell (Claude Code, Desktop mit Dateizugriff). Dienst
   Topic oder Datei gelöscht → Ticket weg. Abgelaufene Tickets entfernt der
   Aufräumlauf (`purgeUploadTickets` in `maintenance.cleanup`).
 - **`PUT /api/mcp/upload/<token>`** — der einzige schreibende Eingang ohne
-  Sitzung und ohne Bearer; das Token ist die Berechtigung:
+  Sitzung und ohne Bearer; das Token ist die Berechtigung (Herkunftsregeln
+  aller Eingänge: [http.md](http.md)):
   1. fremder `Origin` → 403 (Browser haben hier nichts verloren; ohne Origin
      wie bei `curl` erlaubt). Kein Cookie wird gelesen, also kein CSRF-Ziel.
   2. Absender mit 20 Fehlschlägen in 10 min (`uploadTicketMiss`, Absender

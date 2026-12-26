@@ -110,7 +110,8 @@ false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
   [transfer.md](transfer.md)) und für PDFs in Repos (Rohinhalt, siehe
   [git.md](git.md)). Keine Vorschaubilder in der Dateiliste.
 
-**Route-Handler** (Sitzung; ändernde Anfragen mit Origin-Prüfung)
+**Route-Handler** (Sitzung; ändernde Anfragen nur mit eigenem
+`Origin`, [http.md](http.md))
 - `PUT /api/files?projectId=&topicId=&folder=&name=` — Rumpf = Inhalt
   (Datenstrom, kein Multipart). 201 mit `{ id, name, folder, size, version }`,
   413 bei Überschreitung von `MAX_UPLOAD_BYTES`.

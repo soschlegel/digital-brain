@@ -1,16 +1,30 @@
 /**
- * Schutzhelfer der Route-Handler: Herkunftsprüfung, Inhaltstyp, begrenztes
- * Lesen des Rumpfs, Sec-Fetch-Site und Weiterleitungsziele. Beschreibt das
+ * Schutzhelfer der Route-Handler (lib/http): Herkunftsregeln, Inhaltstyp,
+ * begrenztes Lesen des Rumpfs, Fehlerantworten und Weiterleitungsziele. Beschreibt das
  * heutige Verhalten — Änderungen daran sollen hier auffallen.
  */
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { assertSameOrigin } from "@/lib/content/http";
-import { checkWriteRequest, readJsonLimited } from "@/lib/diagrams/http";
-import { AccessDeniedError, AppError, ValidationError } from "@/lib/errors";
-import { rejectCrossSite } from "@/lib/export/http";
+import { z } from "zod";
+
+import { UploadTooLargeError } from "@/lib/content/storage";
+import {
+  AccessDeniedError,
+  AppError,
+  ArchivedTopicError,
+  ConflictError,
+  NotFoundError,
+  PayloadTooLargeError,
+  RateLimitError,
+  UnauthenticatedError,
+  UnsupportedMediaTypeError,
+  ValidationError,
+} from "@/lib/errors";
+import { declaresMoreThan, readBodyLimited, readJsonLimited } from "@/lib/http/body";
+import { assertNoForeignOrigin, assertPublicFormOrigin, assertSameOrigin, assertSameOriginJson, rejectCrossSite } from "@/lib/http/origin";
 import { publicOrigin, relativeRedirect } from "@/lib/http/relative-redirect";
+import { apiError } from "@/lib/http/response";
 
 const URL_ = "http://app.example/api/x";
 
@@ -39,42 +53,59 @@ async function statusOf(p: Promise<unknown>): Promise<number | "ok"> {
   }
 }
 
-describe("checkWriteRequest (Grafiken)", () => {
-  const json = { "content-type": "application/json" };
+type Rule = (r: Request) => void;
+const outcome = (rule: Rule, headers: Record<string, string>): number | "ok" => {
+  try {
+    rule(req(headers));
+    return "ok";
+  } catch (err) {
+    if (err instanceof AppError) return err.status;
+    throw err;
+  }
+};
 
-  it("lässt gleiche Herkunft mit JSON durch", () => {
-    expect(checkWriteRequest(req({ ...json, host: "app.example", origin: "http://app.example" }))).toBeNull();
-    expect(checkWriteRequest(req({ "content-type": "Application/JSON; charset=utf-8", host: "app.example", origin: "https://app.example" }))).toBeNull();
+describe("Herkunftsregeln", () => {
+  const host = { host: "app.example" };
+  const proxied = { host: "intern:3000", "x-forwarded-host": "app.example" };
+  // Spalten: Sitzungs-Cookie (Grundregel) · Upload-Ticket · Passwortformular öffentlicher Links
+  const table: Array<[string, Record<string, string>, 403 | "ok", 403 | "ok", 403 | "ok"]> = [
+    ["gleiche Herkunft", { ...host, origin: "http://app.example" }, "ok", "ok", "ok"],
+    ["gleiche Herkunft über https", { ...host, origin: "https://app.example" }, "ok", "ok", "ok"],
+    ["gleiche Herkunft hinter dem Proxy", { ...proxied, origin: "https://app.example" }, "ok", "ok", "ok"],
+    ["mehrere Proxys: der erste Eintrag zählt", { ...proxied, "x-forwarded-host": "app.example, proxy2", origin: "https://app.example" }, "ok", "ok", "ok"],
+    ["Standardport ausgeschrieben", { host: "app.example:443", origin: "https://app.example" }, "ok", "ok", "ok"],
+    ["fehlend (curl, kein Browser)", { ...host }, 403, "ok", "ok"],
+    ["fehlend, mit Bearer-Key ohne Cookie", { ...host, authorization: "Bearer dbk_x" }, 403, "ok", "ok"],
+    ["leer", { ...host, origin: "" }, 403, 403, 403],
+    ["fremd", { ...host, origin: "https://evil.example" }, 403, 403, 403],
+    ["Subdomain", { ...host, origin: "https://sub.app.example" }, 403, 403, 403],
+    ["eigener Name als Anfang eines fremden", { ...host, origin: "https://app.example.evil.example" }, 403, 403, 403],
+    ["anderer Port", { ...host, origin: "http://app.example:8080" }, 403, 403, 403],
+    ["interne Adresse hinter dem Proxy", { ...proxied, origin: "http://intern:3000" }, 403, 403, 403],
+    ["keine Adresse", { ...host, origin: "kein url" }, 403, 403, 403],
+    ["anderes Schema", { ...host, origin: "file://app.example" }, 403, 403, 403],
+    ["null ohne Sec-Fetch-Site", { ...host, origin: "null" }, 403, 403, 403],
+    ["null von fremder Seite", { ...host, origin: "null", "sec-fetch-site": "cross-site" }, 403, 403, 403],
+    ["null von eigener Seite (no-referrer)", { ...host, origin: "null", "sec-fetch-site": "same-origin" }, 403, 403, "ok"],
+  ];
+
+  it.each(table)("%s", (_name, headers, session, ticket, form) => {
+    expect(outcome(assertSameOrigin, headers), "Sitzung").toBe(session);
+    expect(outcome(assertSameOriginJson, { ...headers, "content-type": "application/json" }), "Sitzung, JSON").toBe(session);
+    expect(outcome(assertNoForeignOrigin, headers), "Ticket").toBe(ticket);
+    expect(outcome(assertPublicFormOrigin, headers), "Formular").toBe(form);
   });
 
-  it("lehnt fremdes, fehlendes und kaputtes Origin mit 403 ab", () => {
-    expect(checkWriteRequest(req({ ...json, host: "app.example", origin: "https://evil.example" }))?.status).toBe(403);
-    expect(checkWriteRequest(req({ ...json, host: "app.example" }))?.status).toBe(403);
-    expect(checkWriteRequest(req({ ...json, host: "app.example", origin: "null" }))?.status).toBe(403);
-    expect(checkWriteRequest(req({ ...json, host: "app.example", origin: "kein url" }))?.status).toBe(403);
-    // Port gehört zum Host: anderer Port = andere Herkunft.
-    expect(checkWriteRequest(req({ ...json, host: "app.example", origin: "http://app.example:8080" }))?.status).toBe(403);
-  });
-
-  it("x-forwarded-host hat Vorrang vor host", () => {
-    const proxied = { ...json, host: "intern:3000", "x-forwarded-host": "app.example" };
-    expect(checkWriteRequest(req({ ...proxied, origin: "https://app.example" }))).toBeNull();
-    expect(checkWriteRequest(req({ ...proxied, origin: "http://intern:3000" }))?.status).toBe(403);
-  });
-
-  it("verlangt JSON: text/plain und fehlender Inhaltstyp → 415", async () => {
-    const plain = checkWriteRequest(req({ "content-type": "text/plain", host: "app.example", origin: "http://app.example" }));
-    expect(plain?.status).toBe(415);
-    expect(await plain?.json()).toEqual({ error: "Erwartet application/json." });
-    expect(checkWriteRequest(req({ host: "app.example", origin: "http://app.example" }))?.status).toBe(415);
-  });
-
-  it("prüft die Herkunft vor dem Inhaltstyp", () => {
-    expect(checkWriteRequest(req({ "content-type": "text/plain", host: "app.example", origin: "https://evil.example" }))?.status).toBe(403);
+  it("assertSameOriginJson verlangt JSON (415), aber erst nach der Herkunft", () => {
+    const own = { ...host, origin: "http://app.example" };
+    expect(outcome(assertSameOriginJson, { ...own, "content-type": "Application/JSON; charset=utf-8" })).toBe("ok");
+    expect(outcome(assertSameOriginJson, { ...own, "content-type": "text/plain" })).toBe(415);
+    expect(outcome(assertSameOriginJson, own)).toBe(415);
+    expect(outcome(assertSameOriginJson, { ...host, origin: "https://evil.example", "content-type": "text/plain" })).toBe(403);
   });
 });
 
-describe("readJsonLimited (Grafiken)", () => {
+describe("readJsonLimited", () => {
   it("liest gültiges JSON bis genau zur Grenze", async () => {
     const body = JSON.stringify({ a: "x".repeat(20) });
     expect(await readJsonLimited(req({}, { body: streamOf(body) }), body.length)).toEqual({ a: "x".repeat(20) });
@@ -107,20 +138,55 @@ describe("readJsonLimited (Grafiken)", () => {
   });
 });
 
-describe("assertSameOrigin (Inhalte, Suche)", () => {
-  it("ohne Origin durch (ältere Clients, Formulare mit SameSite=Lax-Cookie)", () => {
-    expect(() => assertSameOrigin(req({ host: "app.example" }))).not.toThrow();
+describe("readBodyLimited, declaresMoreThan", () => {
+  it("liefert die Bytes unverändert", async () => {
+    expect((await readBodyLimited(req({}, { body: streamOf("a", "ü") }), 3)).toString("utf8")).toBe("aü");
+    await expect(readBodyLimited(req({}, { body: streamOf("a", "ü") }), 2)).rejects.toBeInstanceOf(PayloadTooLargeError);
   });
 
-  it("gleiche Herkunft durch, auch hinter dem Proxy", () => {
-    expect(() => assertSameOrigin(req({ host: "app.example", origin: "https://app.example" }))).not.toThrow();
-    expect(() => assertSameOrigin(req({ host: "intern:3000", "x-forwarded-host": "app.example", origin: "https://app.example" }))).not.toThrow();
+  it("fehlende oder unlesbare Content-Length sagt nichts aus", () => {
+    expect(declaresMoreThan(req({ "content-length": "11" }), 10)).toBe(true);
+    expect(declaresMoreThan(req({ "content-length": "10" }), 10)).toBe(false);
+    expect(declaresMoreThan(req({}), 10)).toBe(false);
+    expect(declaresMoreThan(req({ "content-length": "viel" }), 10)).toBe(false);
+  });
+});
+
+describe("apiError", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each<[string, AppError, number]>([
+    ["nicht angemeldet", new UnauthenticatedError(), 401],
+    ["keine Berechtigung", new AccessDeniedError(), 403],
+    ["archiviert", new ArchivedTopicError(), 403],
+    ["nicht gefunden", new NotFoundError(), 404],
+    ["ungültig", new ValidationError("Falsch."), 400],
+    ["Konflikt", new ConflictError("Veraltet."), 409],
+    ["Rumpf zu groß", new PayloadTooLargeError(), 413],
+    ["Datei zu groß", new UploadTooLargeError(10), 413],
+    ["Inhaltstyp", new UnsupportedMediaTypeError("Erwartet application/json."), 415],
+    ["zu viele Anfragen", new RateLimitError(5), 429],
+  ])("%s → Status und Meldung, nie zwischengespeichert", async (_name, err, status) => {
+    const res = apiError(err);
+    expect(res.status).toBe(status);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ error: err.message });
   });
 
-  it("fremdes und kaputtes Origin → AccessDeniedError", () => {
-    expect(() => assertSameOrigin(req({ host: "app.example", origin: "https://evil.example" }))).toThrow(AccessDeniedError);
-    expect(() => assertSameOrigin(req({ host: "app.example", origin: "null" }))).toThrow("Ungültige Herkunft.");
-    expect(() => assertSameOrigin(req({ host: "intern:3000", "x-forwarded-host": "app.example", origin: "http://intern:3000" }))).toThrow(AccessDeniedError);
+  it("zod → 400 mit den Meldungen", async () => {
+    const parsed = z.object({ a: z.string("A fehlt."), b: z.string("B fehlt.") }).safeParse({});
+    const res = apiError(parsed.error);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "A fehlt. B fehlt." });
+  });
+
+  it("Unerwartetes → 500 ohne Einzelheiten, im Log mit", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const err = new Error("Passwort der Datenbank falsch");
+    const res = apiError(err);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Interner Fehler." });
+    expect(log).toHaveBeenCalledWith("[api]", err);
   });
 });
 

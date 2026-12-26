@@ -11,9 +11,10 @@
 import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { NOTE_SAVE_REQUEST_MAX_BYTES, saveNote } from "@/lib/content/notes";
-import { checkWriteRequest, readJsonLimited } from "@/lib/diagrams/http";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOriginJson } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +28,8 @@ const bodySchema = z.object({
 });
 
 export async function PUT(req: Request, { params }: { params: Promise<{ noteId: string }> }) {
-  const bad = checkWriteRequest(req);
-  if (bad) return bad;
   try {
+    assertSameOriginJson(req);
     const actor = await requireActor();
     const limited = rateLimitResponse("save", actor.userId);
     if (limited) return limited;

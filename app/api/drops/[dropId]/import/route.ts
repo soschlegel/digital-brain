@@ -6,10 +6,11 @@
  * Ziel) prüfen die Inhaltsdienste über lib/access.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, assertSameOrigin } from "@/lib/content/http";
 import { fileHref, noteHref } from "@/lib/content/links";
-import { readJsonLimited } from "@/lib/drops/http";
 import { importDrop, type ImportDropInput } from "@/lib/drops/service";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOrigin } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";

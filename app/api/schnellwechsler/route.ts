@@ -8,7 +8,7 @@
  * „lookup“ — der Browser fragt beim Tippen (entprellt).
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
+import { apiError } from "@/lib/http/response";
 import { quickSwitchSearch } from "@/lib/navigation/quick-switch";
 import { rateLimitResponse } from "@/lib/rate-limit";
 

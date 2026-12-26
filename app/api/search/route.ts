@@ -4,7 +4,8 @@
  * direkt im SQL. Antwort: `{ hits, textOnly }` — `textOnly` = nur Wortsuche.
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError, intParam } from "@/lib/content/http";
+import { intParam } from "@/lib/http/params";
+import { apiError } from "@/lib/http/response";
 import { search, SOURCE_TYPES } from "@/lib/rag/search";
 import { rateLimitResponse } from "@/lib/rate-limit";
 
