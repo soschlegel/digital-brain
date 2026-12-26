@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { toggleTaskAction } from "@/app/(app)/projekte/task-actions";
+import { runOwnChange } from "@/components/realtime/own-changes";
 
 import { announceTaskDone, dismissTaskDone } from "./task-undo";
 
@@ -72,14 +73,16 @@ export function TaskCheckbox({
             setError(null);
             if (!next) dismissTaskDone(taskId);
             start(async () => {
-              const res = await toggleTaskAction(taskId, next);
+              const res = await runOwnChange((id) => toggleTaskAction(taskId, next, id));
               if (!res.ok) {
                 setError(res.error ?? "Fehler.");
                 setOptimistic(null);
+                // Bei Erfolg bringt die Antwort der Action die neue Seite mit; nach
+                // einem Fehler (z. B. Zeile inzwischen geändert) den Stand holen.
+                router.refresh();
               } else if (next && undo !== undefined) {
                 announceTaskDone(taskId, undo, () => router.refresh());
               }
-              router.refresh();
             });
           }}
         />

@@ -144,7 +144,8 @@ dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,
 siehe [erstauswertung.md](erstauswertung.md)).
 
 ## Ereignisse (`lib/realtime/events.ts`)
-Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at }`.
+Ein NOTIFY-Kanal `digitalbrain_events`, Umschlag `{ type, data, at,
+changeId? }` (`changeId`: [eigene Änderungen](#eigene-änderungen)).
 `publish(type, data, db?)` (in Transaktionen erst bei COMMIT),
 `subscribeEvents()` mit eigener pg-Verbindung und Wiederverbinden
 (`onReconnect`). Das Abo liefert `ready`: erfüllt, sobald LISTEN zum ersten
@@ -225,7 +226,7 @@ schnell geprüftes Ereignis (Cache-Treffer, `userId`) ein langsames (Ort
 hält die Kette nicht an.
 
 **Protokoll** (`lib/realtime/protocol.ts`): Server → Browser `hello`
-(`userId`, `heartbeatMs`), `event` (`{ type, data, at }`), `pong`,
+(`userId`, `heartbeatMs`), `event` (`{ type, data, at, changeId? }`), `pong`,
 `resync`; Browser → Server nur `ping`.
 
 **Browser** (`components/realtime/realtime-provider.tsx`, im App-Layout):
@@ -254,7 +255,31 @@ an (siehe [notizen.md](notizen.md)). Jeder automatisch gespeicherte Stand
 erzeugt ein `note.updated`. Die Grafik-Editoren verhalten sich ebenso
 (Hinweis, kein Überschreiben, siehe [grafiken.md](grafiken.md)).
 
-**Tests:** `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
+### Eigene Änderungen
+
+Eine Server Action mit `revalidatePath` liefert die neu gerenderte Seite schon
+in ihrer Antwort. Ein `router.refresh()` danach und das Ereignis der eigenen
+Änderung brächten nur dieselbe Seite noch einmal (Issue #131: drei Ladungen je
+Häkchen). Deshalb gilt für Abhaken, „Rückgängig“, „+ Eintrag“ und das
+Speichern einer Anmerkung:
+- `runOwnChange` (`components/realtime/own-changes.ts`) denkt sich je Änderung
+  eine Zufallskennung aus und gibt sie der Action mit; `withChangeId`
+  (`lib/realtime/change-id.ts`, geprüft mit zod, über `AsyncLocalStorage`)
+  sorgt dafür, dass `publish` sie in den Umschlag legt.
+- `LiveRefresh` übergeht ein Ereignis mit einer Kennung **dieses** Tabs, sobald
+  die Action erfolgreich geantwortet hat. Trifft es vorher ein, wartet es auf
+  die Antwort; scheitert sie oder geht sie verloren, lädt es die Seite doch.
+  Andere Tabs und Geräte kennen die Kennung nicht und laden wie immer.
+- Nicht über `version` lösen: Anmerkungen und „Checkliste“ melden
+  `note.updated` mit unveränderter Version, eine fremde Änderung ginge unter.
+- `router.refresh()` ruft der Auslöser nur nach einem Fehler auf. Ohne
+  Echtzeitverbindung ist die eigene Seite damit trotzdem aktuell.
+- Neue Stelle: nur mit einer Action, die bei Erfolg `revalidatePath` für die
+  offene Seite aufruft; sonst fehlt die neue Seite ganz.
+
+**Tests:** `tests/realtime/own-changes.test.ts` (Kennung im Umschlag, unbrauchbare
+Werte, Ereignis vor der Antwort, gescheiterte Änderung, Verfall),
+`tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
 je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
 `accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
 `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
@@ -275,7 +300,7 @@ Wettlauf um einen noch nicht festgeschriebenen Inhalt gibt erst frei, wenn
 der Aufräumlauf laut `pg_locks` auf die Sperre des Inhalts wartet),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
-Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
+Kennung einer Änderung kommt an; Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
 Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
 `tests/db/realtime-order.db.test.ts` (Reihenfolge unter Last: 630 gemischte
 Ereignisse einzeln, in einer Transaktion und parallel, ohne Rechte-Cache —

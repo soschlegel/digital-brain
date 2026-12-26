@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { addTaskToListAction } from "@/app/(app)/projekte/task-actions";
+import { runOwnChange } from "@/components/realtime/own-changes";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
 
 /**
@@ -16,7 +16,6 @@ import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
  * Mehrere Einträge laufen nacheinander (Warteschlange), nicht gleichzeitig.
  */
 export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; listLine: number; anchor: string }) {
-  const router = useRouter();
   const id = useId();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,10 +39,9 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
     setPending((n) => n + 1);
     queue.current = queue.current.then(async () => {
       try {
-        const res = await addTaskToListAction(noteId, target.current.listLine, target.current.anchor, value);
-        if (res.ok) {
-          router.refresh();
-        } else {
+        const res = await runOwnChange((id) => addTaskToListAction(noteId, target.current.listLine, target.current.anchor, value, id));
+        // Bei Erfolg bringt die Antwort der Action die neue Seite mit.
+        if (!res.ok) {
           // Nicht neu laden: Wäre die Liste inzwischen weg, verschwänden mit
           // dem Feld auch Meldung und Text. Nichts verlieren: den Text zurück
           // ins Feld, wenn dort nichts Neues steht.

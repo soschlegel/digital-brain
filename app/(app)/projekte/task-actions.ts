@@ -7,18 +7,24 @@ import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { ConflictError } from "@/lib/errors";
+import { withChangeId } from "@/lib/realtime/change-id";
 import { assignOrphanRemark, deleteOrphanRemark, saveTaskRemark, type SaveTaskRemarkInput } from "@/lib/tasks/remarks";
 import { addTaskToList, createTask, setTaskDone } from "@/lib/tasks/service";
 
 /**
  * Server Actions der Aufgaben: lesen nur das Formular und rufen die Dienste
  * (lib/tasks/service.ts). Rechte prüfen die Dienste über lib/access.
+ *
+ * `revalidatePath` liefert die neu gerenderte Seite in der Antwort der Action
+ * mit; der Browser ruft danach kein `router.refresh()` mehr auf. `changeId`:
+ * Kennung der Änderung, damit derselbe Tab auch auf sein eigenes Ereignis hin
+ * nicht noch einmal lädt (components/realtime/own-changes.ts).
  */
 
 /** Abhaken bzw. wieder öffnen (Liste und gelesene Notiz). */
-export async function toggleTaskAction(taskId: string, done: boolean): Promise<ActionState> {
+export async function toggleTaskAction(taskId: string, done: boolean, changeId?: string): Promise<ActionState> {
   const res = await runAction(async () => {
-    const r = await setTaskDone(await requireActor(), taskId, done);
+    const r = await withChangeId(changeId, async () => setTaskDone(await requireActor(), taskId, done));
     return { message: r.changed ? (done ? "Erledigt." : "Wieder offen.") : "Unverändert." };
   });
   if (res.ok) revalidatePath("/", "layout");
@@ -29,9 +35,9 @@ export async function toggleTaskAction(taskId: string, done: boolean): Promise<A
  * „+ Eintrag“ unter einer Aufgabenliste der gelesenen Notiz. Eingaben prüft
  * der Dienst mit zod, Rechte (EDITOR, nicht archiviert) über lib/access.
  */
-export async function addTaskToListAction(noteId: string, listLine: number, anchor: string, text: string): Promise<ActionState> {
+export async function addTaskToListAction(noteId: string, listLine: number, anchor: string, text: string, changeId?: string): Promise<ActionState> {
   const res = await runAction(async () => {
-    await addTaskToList(await requireActor(), { noteId, listLine, anchor, text });
+    await withChangeId(changeId, async () => addTaskToList(await requireActor(), { noteId, listLine, anchor, text }));
     return { message: "Eintrag hinzugefügt." };
   });
   if (res.ok) revalidatePath("/", "layout");
@@ -69,11 +75,11 @@ export async function createTaskAtAction(_s: ActionState, form: FormData): Promi
 }
 
 /** Anmerkung einer Aufgabe speichern (leer = löschen). `conflict`: Sie wurde inzwischen anderswo geändert. */
-export async function saveTaskRemarkAction(taskId: string, input: SaveTaskRemarkInput): Promise<ActionState & { conflict?: boolean }> {
+export async function saveTaskRemarkAction(taskId: string, input: SaveTaskRemarkInput, changeId?: string): Promise<ActionState & { conflict?: boolean }> {
   let conflict = false;
   const res = await runAction(async () => {
     try {
-      await saveTaskRemark(await requireActor(), taskId, input);
+      await withChangeId(changeId, async () => saveTaskRemark(await requireActor(), taskId, input));
     } catch (err) {
       conflict = err instanceof ConflictError;
       throw err;

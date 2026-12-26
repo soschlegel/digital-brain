@@ -1,6 +1,7 @@
 "use client";
 
 import { toggleTaskAction } from "@/app/(app)/projekte/task-actions";
+import { runOwnChange } from "@/components/realtime/own-changes";
 import { dismissToast, showToast } from "@/components/ui/toast";
 import { TOAST_DURATION_MS } from "@/components/ui/toast-store";
 
@@ -27,10 +28,13 @@ export function announceTaskDone(taskId: string, text: string, refresh: () => vo
     action: {
       label: "Rückgängig",
       run: async () => {
-        const res = await toggleTaskAction(taskId, false).catch(() => ({ ok: false, error: "Keine Verbindung — Rückgängig ging nicht." }));
+        const res = await runOwnChange((id) => toggleTaskAction(taskId, false, id)).catch(() => ({ ok: false, error: "Keine Verbindung — Rückgängig ging nicht." }));
         // Fehler etwas länger zeigen: Man soll ihn lesen können.
-        if (!res.ok) showToast({ message: res.error ?? "Rückgängig ging nicht.", durationMs: TOAST_DURATION_MS * 1.5 });
-        refresh();
+        // Neu laden nur dann: Bei Erfolg bringt die Antwort der Action die neue Seite mit.
+        if (!res.ok) {
+          showToast({ message: res.error ?? "Rückgängig ging nicht.", durationMs: TOAST_DURATION_MS * 1.5 });
+          refresh();
+        }
       },
     },
   });
