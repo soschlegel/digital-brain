@@ -79,6 +79,10 @@ Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort
 
 Im Kopf des Projekts steht außerdem **Anheften** (am Handy hinter dem Knopf mit den drei Punkten **…**, und gar nicht, während du einen einzelnen Inhalt ansiehst). Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
 
+### Lange Listen
+
+Hat ein Reiter mehr als 100 Einträge (bei **Grafiken** mehr als 24), zeigt er sie seitenweise. Unten steht dann zum Beispiel „Seite 2 von 7“ und darunter, welche Einträge du gerade siehst und wie viele es insgesamt sind. Mit **Zurück** und **Weiter** blätterst du. Filter gelten immer für die ganze Liste, nicht nur für die gezeigte Seite. Wechselst du einen Filter, beginnst du wieder auf Seite 1.
+
 ## Ausblenden
 
 Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf **…** im Kopf des Projekts und dann **Ausblenden**. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
@@ -214,7 +218,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
 
-1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen.
+1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen. Hat die Liste mehrere Seiten, heißt der Knopf **Alle auf dieser Seite**: Ausgewählt und verschoben wird nur, was du gerade siehst. Blätterst du weiter, beginnt die Auswahl neu.
 2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.
 3. **Verschieben …** öffnet gleich die Ortswahl (siehe [Ort wählen](#ort-waehlen)). Am Handy kommt die Tastatur erst, wenn du ins Suchfeld tippst.
 4. Danach siehst du eine kurze Vorschau: was sich verschieben lässt, was schon dort liegt und was nicht geht und warum (zum Beispiel „Am bisherigen Ort darfst du nur lesen“ oder eine gleichnamige Datei am Ziel). Darunter stehen besondere Folgen, etwa wer die Einträge danach sieht oder dass ein öffentlicher Link erlischt.

@@ -10,7 +10,7 @@
  * Genutzt von Route-Handlern (Upload/Download), Server Actions und später
  * MCP bzw. Transfer (`createFile` nimmt Buffer oder Stream).
  */
-import type { FileEntry, FileVersion } from "@/lib/generated/prisma/client";
+import type { FileEntry, FileVersion, Prisma } from "@/lib/generated/prisma/client";
 import type { Readable } from "node:stream";
 import { z } from "zod";
 
@@ -21,12 +21,13 @@ import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, type TagName } from "@/lib/tags/normalize";
 import { addTagsInTx, taggedIdsWhere } from "@/lib/tags/service";
-import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
+import { inboxListWhere, type InboxStatus } from "@/lib/inbox/service";
+import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 import { publish } from "@/lib/realtime/events";
 import { autoTranscribe } from "@/lib/transcription/service";
 
 import { publishFileMoved } from "./events";
-import type { ListPlaces, PlacesPage } from "./list-places";
+import { onePlace, type ListPlaces, type PlacesPage } from "./list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan } from "./move";
 
 import { guessMimeType } from "./mime";
@@ -138,27 +139,26 @@ async function assertNameFree(db: Db, place: { projectId: string; topicId: strin
 
 const fileSummarySelect = { id: true, projectId: true, topicId: true, name: true, folder: true, mimeType: true, size: true, version: true, createdAt: true, updatedAt: true } as const;
 
+/** Reihenfolge der Dateilisten; die Id nur, damit beim Blättern nichts doppelt oder gar nicht kommt. */
+const FILE_ORDER = [{ folder: "asc" }, { name: "asc" }, { id: "asc" }] as const satisfies Prisma.FileEntryOrderByWithRelationInput[];
+
 /**
- * Dateien an einem Ort (`topicId` gesetzt = Topic, sonst direkt am
- * Projekt). Mit `folder` nur die Dateien genau dieses Ordners; `folders`
- * enthält alle Ordnerpfade des Orts (für Baum/Unterordner).
+ * Eine Seite der Dateien an einem Ort (`topicId` gesetzt = Topic, sonst
+ * direkt am Projekt). Mit `folder` nur die Dateien genau dieses Ordners;
+ * `folders` enthält immer ALLE Ordnerpfade des Orts (für Unterordner).
+ * `inbox` nur an einem Eingang (sonst leer).
  */
-export async function listFiles(
+export async function pageFiles(
   actor: Actor,
-  place: { projectId: string; topicId?: string | null; folder?: string },
-): Promise<{ files: FileSummary[]; folders: string[] }> {
+  place: { projectId: string; topicId?: string | null },
+  opts: { page?: number; folder?: string; inbox?: InboxStatus } = {},
+): Promise<ListPage<FileSummary> & { folders: string[] }> {
   await requireContentRole(actor, place, "VIEWER");
-  const base = { projectId: place.projectId, topicId: place.topicId ?? null };
-  const folder = place.folder === undefined ? undefined : normalizeFolder(place.folder);
-  const [files, folders] = await Promise.all([
-    prisma.fileEntry.findMany({
-      where: { ...base, ...(folder !== undefined ? { folder } : {}) },
-      orderBy: [{ folder: "asc" }, { name: "asc" }],
-      select: fileSummarySelect,
-    }),
-    prisma.fileEntry.findMany({ where: base, distinct: ["folder"], select: { folder: true } }),
+  const [page, folders] = await Promise.all([
+    readPage(opts.page ?? 1, LIST_PAGE_SIZE, (w) => listFilesAtPlaces(actor, onePlace(place, w), { folder: opts.folder, inbox: opts.inbox })),
+    prisma.fileEntry.groupBy({ by: ["folder"], where: { projectId: place.projectId, topicId: place.topicId ?? null } }),
   ]);
-  return { files, folders: withParentFolders(folders.map((f) => f.folder)) };
+  return { ...page, folders: withParentFolders(folders.map((f) => f.folder)) };
 }
 
 /** Ordnerpfade samt Elternordnern ("a/b" → auch "a"), sortiert. */
@@ -172,13 +172,13 @@ function withParentFolders(folders: Iterable<string>): string[] {
 }
 
 /**
- * Dateien an mehreren Orten eines Projekts (MCP `list_files`), in derselben
- * Reihenfolge wie `listFiles` je Ort nacheinander: Orte in der übergebenen
- * Reihenfolge, darin nach Ordner und Name. Statt jeden Ort ganz zu laden,
+ * Dateien an mehreren Orten eines Projekts (MCP `list_files`), Ort für
+ * Ort nacheinander: Orte in der übergebenen Reihenfolge, darin nach Ordner
+ * und Name. Statt jeden Ort ganz zu laden,
  * zählt eine Abfrage die Dateien je Ort, danach werden nur die Orte gelesen,
  * die in den Ausschnitt `skip`/`take` fallen — und dort nur dieser Teil.
- * `folders` (nur ohne `folder`) je Ort wie bei `listFiles`, aus einer
- * Abfrage. Rechte wie `listFiles` je Ort (`readableWhereAtPlaces`).
+ * `folders` (nur ohne `folder`) je Ort, aus einer Abfrage. Rechte: VIEWER je
+ * Ort (`readableWhereAtPlaces`).
  */
 export async function listFilesAtPlaces(
   actor: Actor,
@@ -189,9 +189,11 @@ export async function listFilesAtPlaces(
   if (places.topicIds.length === 0) return { items: [], total: 0, folders };
   const where = await readableWhereAtPlaces(actor, places.projectId, places.topicIds);
   const folder = opts.folder === undefined ? undefined : normalizeFolder(opts.folder);
-  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox): Ids nur als Schnittmenge mit den lesbaren Orten oben.
-  const ids = andIds(await taggedIdsWhere("FILE", opts.tags), await inboxIdsWhere("file", places.projectId, places.topicIds, opts.inbox));
-  const folderWhere = { ...(folder !== undefined ? { folder } : {}), ...ids };
+  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox) stehen unter AND: immer nur als Schnittmenge mit den lesbaren Orten oben.
+  const folderWhere: Prisma.FileEntryWhereInput = {
+    ...(folder !== undefined ? { folder } : {}),
+    AND: [(await taggedIdsWhere("FILE", opts.tags)) ?? {}, (await inboxListWhere("file", places.projectId, places.topicIds, opts.inbox)) ?? {}],
+  };
   const [counts, folderRows] = await Promise.all([
     prisma.fileEntry.groupBy({ by: ["topicId"], where: { ...where, ...folderWhere }, _count: { _all: true } }),
     folder === undefined ? prisma.fileEntry.findMany({ where, distinct: ["topicId", "folder"], select: { topicId: true, folder: true } }) : [],
@@ -212,7 +214,7 @@ export async function listFilesAtPlaces(
     reads.map((r) =>
       prisma.fileEntry.findMany({
         where: { projectId: places.projectId, topicId: r.topicId, ...folderWhere },
-        orderBy: [{ folder: "asc" }, { name: "asc" }],
+        orderBy: FILE_ORDER,
         skip: r.skip,
         take: r.take,
         select: fileSummarySelect,

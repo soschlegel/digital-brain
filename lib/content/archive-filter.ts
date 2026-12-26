@@ -5,11 +5,7 @@
  * Suche und die direkte Adresse erreichbar. Eine eigene kleine Datei, damit
  * Dienste, Seiten und MCP denselben Wortlaut nutzen.
  */
-import { z } from "zod";
-
-export const ARCHIVED_FILTERS = ["exclude", "only", "include"] as const;
-export type ArchivedFilter = (typeof ARCHIVED_FILTERS)[number];
-export const archivedFilterInput = z.enum(ARCHIVED_FILTERS).default("exclude");
+export type ArchivedFilter = "exclude" | "only" | "include";
 
 /** Prisma-Bedingung am Eintrag selbst (`archivedAt`). */
 export function entryArchivedWhere(filter: ArchivedFilter = "exclude"): { archivedAt?: null | { not: null } } {

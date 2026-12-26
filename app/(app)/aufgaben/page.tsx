@@ -10,7 +10,8 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { FilterPanel, FilterSelect } from "@/components/tasks/filter-select";
 import { TaskQuickAddAnywhere } from "@/components/tasks/quick-add";
 import { Segmented } from "@/components/tasks/segmented";
-import { TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
+import { groupCountText, TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
+import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
@@ -27,8 +28,9 @@ import {
   taskFilterHref,
   type TaskCollectionFilter,
 } from "@/lib/tasks/collection-filter";
-import { listTaskCollection, TASK_PAGE_SIZE, type CollectionTask } from "@/lib/tasks/collection";
+import { listTaskCollection, type CollectionTask } from "@/lib/tasks/collection";
 import { groupTasks, TASK_GROUP_LABEL } from "@/lib/tasks/groups";
+import { pageRange } from "@/lib/pages";
 
 export const metadata: Metadata = { title: "Aufgaben" };
 
@@ -87,12 +89,12 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
     : null;
   const dueOptions = TASK_DUE.map((d) => ({ value: d, label: TASK_DUE_LABEL[d], href: taskFilterHref(shown, { due: d }) }));
 
-  const from = (data.page - 1) * TASK_PAGE_SIZE + 1;
+  const { from, to } = pageRange(data);
   const summary =
     data.total === 0
       ? null
       : `${data.total === 1 ? "1 Aufgabe" : `${data.total} Aufgaben`}${data.overdue > 0 ? ` · ${data.overdue} überfällig` : ""}${
-          data.pages > 1 ? ` · ${from}–${from + data.items.length - 1} angezeigt` : ""
+          data.pages > 1 ? ` · ${from}–${to} angezeigt` : ""
         }`;
 
   return (
@@ -257,7 +259,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
           <section key={g.key} className="flex min-w-0 flex-col gap-2" data-testid={`tasks-group-${filter.group === "due" ? g.key : "project"}`}>
             {/* Projektnamen nicht in Versalien (Eigennamen bleiben lesbar). */}
             <h2 className={`section-label ${g.danger ? "!text-danger" : ""} ${filter.group === "project" ? "!text-[0.8125rem] normal-case tracking-normal" : ""}`}>
-              {g.title} <span className="font-normal normal-case tracking-normal">({g.items.length})</span>
+              {g.title} <span className="font-normal normal-case tracking-normal">({groupCountText(g.items.length, data.pages)})</span>
             </h2>
             <RowList testId="task-list">
               {g.items.map((t) => (
@@ -277,27 +279,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         ))
       )}
 
-      {data.pages > 1 && (
-        <nav aria-label="Seiten" className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="tasks-pages">
-          {data.page > 1 ? (
-            <Link href={taskFilterHref(shown, { page: data.page - 1 })} className="btn" rel="prev">
-              ← Zurück
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-muted">
-            Seite {data.page} von {data.pages}
-          </span>
-          {data.page < data.pages ? (
-            <Link href={taskFilterHref(shown, { page: data.page + 1 })} className="btn" rel="next" data-testid="tasks-next">
-              Weiter →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <Pager page={data} href={(page) => taskFilterHref(shown, { page })} />
 
       {/* Aufgaben ändern sich nur mit ihrer Notiz; Ereignisse kommen nur von lesbaren Orten. */}
       <LiveRefresh types={[...TASK_EVENTS]} delayMs={800} />

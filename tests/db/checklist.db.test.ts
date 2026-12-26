@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { listVisibleProjects } from "@/lib/access";
 import { createApiKey } from "@/lib/auth/api-keys";
-import { createNote, getNote, listNotes, setNoteChecklist } from "@/lib/content/notes";
+import { createNote, getNote, pageNotes, setNoteChecklist } from "@/lib/content/notes";
 import { placeCounts } from "@/lib/content/place-counts";
 import { AccessDeniedError, ArchivedProjectError } from "@/lib/errors";
 import { noteDocument, tasksMarkdown } from "@/lib/export/documents";
@@ -90,7 +90,7 @@ describe.skipIf(!hasTestDb)("Checkliste mit Datenbank", () => {
     expect(await prisma.auditLog.count({ where: { action: "note.checklist", entityId: pack.id } })).toBe(1);
     // Der Aufgaben-Index bleibt (nur gefiltert, nichts gelöscht).
     expect(await prisma.task.count({ where: { noteId: pack.id } })).toBe(21);
-    expect((await listNotes(owner.actor, { projectId: pack.projectId })).find((n) => n.id === pack.id)?.checklist).toBe(true);
+    expect((await pageNotes(owner.actor, { projectId: pack.projectId })).items.find((n) => n.id === pack.id)?.checklist).toBe(true);
   });
 
   it("Rechte: VIEWER darf nicht, im archivierten Projekt niemand", async () => {

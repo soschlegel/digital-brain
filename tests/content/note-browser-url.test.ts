@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { NOTE_PAGE_MAX, NOTE_PAGE_SIZE, notesBrowserHref, parseNoteBrowserParams } from "@/lib/content/note-browser-url";
+import { notesBrowserHref, parseNoteBrowserParams } from "@/lib/content/note-browser-url";
 import { noteExcerpt } from "@/lib/content/note-browser";
 
 describe("Adresse der Notizen-Ansicht", () => {
-  it("liest Ort, Notiz, Sortierung und Anzahl tolerant", () => {
-    expect(parseNoteBrowserParams({})).toEqual({ ort: null, notiz: null, sort: "geaendert", anzahl: NOTE_PAGE_SIZE, badOrt: false });
-    expect(parseNoteBrowserParams({ ort: "haus/heizung", notiz: "abc123", sort: "titel", anzahl: "120" })).toEqual({
+  it("liest Ort, Notiz, Sortierung und Seite tolerant", () => {
+    expect(parseNoteBrowserParams({})).toEqual({ ort: null, notiz: null, sort: "geaendert", seite: 1, badOrt: false });
+    expect(parseNoteBrowserParams({ ort: "haus/heizung", notiz: "abc123", sort: "titel", seite: "3" })).toEqual({
       ort: { projectSlug: "haus", topicSlug: "heizung" },
       notiz: "abc123",
       sort: "titel",
-      anzahl: 150,
+      seite: 3,
       badOrt: false,
     });
     expect(parseNoteBrowserParams({ ort: "haus" }).ort).toEqual({ projectSlug: "haus", topicSlug: null });
-    expect(parseNoteBrowserParams({ anzahl: "999999" }).anzahl).toBe(NOTE_PAGE_MAX);
-    expect(parseNoteBrowserParams({ anzahl: "-3" }).anzahl).toBe(NOTE_PAGE_SIZE);
+    expect(parseNoteBrowserParams({ seite: "-3" }).seite).toBe(1);
+    // Alte Adressen („Mehr laden“ bis Dezember 2026) zeigen einfach die erste Seite.
+    expect(parseNoteBrowserParams({ anzahl: "150" }).seite).toBe(1);
     expect(parseNoteBrowserParams({ sort: "x" }).sort).toBe("geaendert");
   });
 
@@ -26,10 +27,10 @@ describe("Adresse der Notizen-Ansicht", () => {
 
   it("schreibt kurze, teilbare Adressen", () => {
     expect(notesBrowserHref({})).toBe("/notizen");
-    expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: "heizung" }, notiz: "n1", sort: "titel", anzahl: 100 })).toBe(
-      "/notizen?ort=haus/heizung&notiz=n1&sort=titel&anzahl=100",
+    expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: "heizung" }, notiz: "n1", sort: "titel", seite: 2 })).toBe(
+      "/notizen?ort=haus/heizung&notiz=n1&sort=titel&seite=2",
     );
-    expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: null }, sort: "geaendert", anzahl: NOTE_PAGE_SIZE })).toBe("/notizen?ort=haus");
+    expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: null }, sort: "geaendert", seite: 1 })).toBe("/notizen?ort=haus");
     // Rundweg: was geschrieben wird, liest sich gleich zurück.
     const href = notesBrowserHref({ ort: { projectSlug: "a-1", topicSlug: "b-2" }, notiz: "x9" });
     const sp = Object.fromEntries(new URL(href, "http://h").searchParams);

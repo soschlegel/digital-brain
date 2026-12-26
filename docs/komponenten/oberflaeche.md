@@ -437,6 +437,43 @@ keine Ortswahl).
 - **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
   E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
 
+## Listen blättern
+
+Reiter Notizen, Aufgaben, Links, Dateien (je Ordner) und Grafiken, die
+Notizen-Ansicht `/notizen`, die Sammelseite `/aufgaben` und die Seite eines
+Stichworts zeigen Listen seitenweise (Issue #132).
+
+- **Helfer** `lib/pages.ts` (rein): `parsePage` liest `?seite=N`, `withPage`
+  setzt sie in eine Adresse, `readPage(seite, größe, lesen)` liest den
+  Ausschnitt samt Gesamtzahl gleichzeitig und liefert `ListPage` (`items`,
+  `total`, `page`, `pages`, `size`). Liegt die Seite hinter dem Ende (alte
+  Adresse, inzwischen Gelöschtes), liest er einmal die letzte.
+- **Seitenleiste** `components/ui/pager.tsx`: „‹ Zurück · Seite 2 von 7 ·
+  Weiter ›“, darunter „101–200 von 650“; Links in `<nav aria-label="Seiten">`
+  (ohne JavaScript bedienbar, am Handy 44 px). Nur bei mehreren Seiten;
+  `compact` für schmale Spalten zeigt nur die Pfeile.
+- **Größen:** 100 (`LIST_PAGE_SIZE`, zugleich die Höchstzahl einer
+  Sammelaktion), Notizen-Ansicht 50, Grafiken 24.
+- **Adresse:** `seite` steht neben den Filtern; Seite 1 fehlt darin, jeder
+  Filter- oder Sortierwechsel führt auf Seite 1.
+- **Filter vor dem Blättern:** alle Filter (auch „Neu“ am Eingang) gehören in
+  die Abfrage, sonst stimmen Seiten und Zahl nicht. Die Gesamtzahl zählt nur
+  Lesbares (dieselbe Bedingung). Die Sortierung endet mit der Id, damit beim
+  Blättern nichts doppelt oder gar nicht kommt.
+- **Live-Aktualisierung** lädt die gezeigte Seite neu; wird sie leer, erscheint
+  die letzte vorhandene. Nach dem Löschen auf einer Detailseite geht es auf
+  Seite 1 der Liste (in `/notizen` auf dieselbe Seite).
+- **Leistung:** kein eigener Index für die Sortierung. Gemessen
+  (`EXPLAIN ANALYZE`, 20 000 Notizen, je 10 000 Links und Dateien, 8 000
+  Aufgaben, 5 000 Einträge je Ort): Auch die letzte Seite braucht 2 bis 16 ms;
+  die Indizes `projectId, topicId[, folder]` grenzen den Ort ein, der Rest ist
+  eine Sortierung im Speicher.
+- **Feste Grenzen** gibt es weiter dort, wo man sucht statt blättert; die
+  Oberfläche nennt sie: „Verweis einfügen“ (30 Treffer), Notizwahl der
+  Schnelleingabe im Reiter „Aufgaben“ (50 zuletzt geänderte von n).
+- Tests: `tests/misc/pages.test.ts`, `tests/db/pages.db.test.ts`,
+  `e2e/blaettern.spec.ts`.
+
 ## Auswahlmodus
 
 `components/content/bulk/selection.tsx` (Texte rein in
@@ -459,6 +496,10 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
   vorn in der Zeile, bei Karten oben links, in Tabellen eigene Zelle). Ein
   Tipp irgendwo auf die Zeile wählt aus, statt Links darin zu öffnen
   (`onClickCapture` mit `preventDefault`); gewählte Zeilen sind hinterlegt.
+- **Mehrere Seiten:** Die Auswahl gilt nur für die gezeigte Seite — nie
+  trifft eine Aktion einen Eintrag, den man nicht sieht. „Alle“ heißt dann
+  „Alle auf dieser Seite“, der Zähler ergänzt (breit) „nur auf dieser Seite“,
+  und Blättern leert die Auswahl (der Modus bleibt an).
 - **Leiste:** Zähler („3 ausgewählt“, `aria-live`), im Eingang „Als
   gesichtet markieren“ (am Handy kurz „Gesichtet“, zugänglicher Name
   bleibt lang; danach Meldung „3 Einträge als gesichtet markiert“, Modus

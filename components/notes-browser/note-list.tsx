@@ -3,9 +3,11 @@ import Link from "next/link";
 import { formatDateTime } from "@/components/labels";
 import { PlusIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
+import { Pager } from "@/components/ui/pager";
 import type { NoteListItem } from "@/lib/content/note-browser";
-import { NOTE_PAGE_MAX, NOTE_PAGE_SIZE, notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-browser-url";
+import { notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-browser-url";
 import { relativeTime } from "@/lib/dates/relative";
+import type { ListPage } from "@/lib/pages";
 import type { ProjectColor } from "@/lib/projects/colors";
 
 export type PlaceLabel = { projectName: string; projectColor: ProjectColor; topicName: string | null };
@@ -13,14 +15,13 @@ export type PlaceLabel = { projectName: string; projectColor: ProjectColor; topi
 /**
  * Zweite Spalte der Notizen-Ansicht: Notizen eines Orts (oder aller Orte,
  * zuletzt geändert) mit Titel, zwei Zeilen Auszug und Meta; Sortierung und
- * „Mehr laden“ als Links (Zustand in der Adresse, geht ohne JavaScript).
+ * Blättern als Links (Zustand in der Adresse, geht ohne JavaScript).
  */
 export function NoteList({
   state,
   title,
   total,
-  items,
-  more,
+  page,
   newHref,
   placeOf,
   now,
@@ -30,8 +31,7 @@ export function NoteList({
   title: string;
   /** Zahl der Notizen am Ort (aus dem Baum); null = alle Orte. */
   total: number | null;
-  items: NoteListItem[];
-  more: boolean;
+  page: ListPage<NoteListItem>;
   /** „+ Notiz“ — nur mit Schreibrecht am Ort. */
   newHref: string | null;
   /** Ort je Notiz (nur in der Liste aller Orte). */
@@ -40,9 +40,10 @@ export function NoteList({
   /** Archivierte Notizen am Ort (Regel 7b): Zahl und Liste des Orts mit `?archiv=1`. */
   archive?: { count: number; href: string } | null;
 }) {
+  const { items } = page;
   const sortLink = (sort: NoteBrowserState["sort"], label: string) => (
     <Link
-      href={notesBrowserHref({ ...state, sort, anzahl: NOTE_PAGE_SIZE })}
+      href={notesBrowserHref({ ...state, sort, seite: 1 })}
       aria-current={state.sort === sort ? "true" : undefined}
       className="flex min-h-8 items-center rounded-md px-2 text-xs text-muted hover:text-ink aria-[current=true]:bg-surface-2 aria-[current=true]:font-medium aria-[current=true]:text-ink max-md:min-h-11"
     >
@@ -129,11 +130,9 @@ export function NoteList({
           })}
         </ul>
       )}
-      {more && state.anzahl < NOTE_PAGE_MAX && (
-        <div className="border-t border-line px-4 py-2.5">
-          <Link href={notesBrowserHref({ ...state, anzahl: state.anzahl + NOTE_PAGE_SIZE })} scroll={false} className="link text-sm" data-testid="notes-list-more">
-            Mehr laden
-          </Link>
+      {page.pages > 1 && (
+        <div className="border-t border-line px-3 py-2.5">
+          <Pager page={page} compact href={(seite) => notesBrowserHref({ ...state, seite })} />
         </div>
       )}
       {archive && (

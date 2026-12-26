@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
-import { REFERENCE_ICON, REFERENCE_LABEL, referenceMarkdown, type ReferenceType } from "@/lib/content/reference-parse";
+import { REFERENCE_HITS_MAX, REFERENCE_ICON, REFERENCE_LABEL, referenceMarkdown, type ReferenceType } from "@/lib/content/reference-parse";
 
 export type ReferenceHit = { type: ReferenceType; id: string; title: string; place: string; rank: 0 | 1 | 2; href: string; fileKind?: string };
 
@@ -166,6 +166,11 @@ export function ReferencePicker({
             </li>
           ))}
         </ul>
+      )}
+      {hits && hits.length >= REFERENCE_HITS_MAX && (
+        <p className="text-xs text-muted" data-testid="reference-limited">
+          Gezeigt werden höchstens {REFERENCE_HITS_MAX} Treffer. Fehlt etwas, tipp mehr vom Titel ein.
+        </p>
       )}
     </div>
   );

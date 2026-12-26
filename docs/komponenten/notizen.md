@@ -9,7 +9,8 @@ durchsuchbar.
 Client-Komponenten statisch importiert, lädt der Browser dort mit, auch wenn es
 nie erscheint. Liste, Ansicht und Versionen kommen so ohne Editor und
 Markdown-Darstellung im Browser aus (26 statt 91 KB gzip seitenspezifisch).
-- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „+ Notiz“ im
+- `…/notizen[?seite=N]` — Liste (neueste zuerst, 100 je Seite,
+  [Listen blättern](oberflaeche.md#listen-blättern)) mit Indexstatus, „+ Notiz“ im
   gemeinsamen Kopf ([oberflaeche.md](oberflaeche.md#kopf-eines-reiters)), am
   Projekt dazu der Hinweis auf Notizen in Topics;
   mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
@@ -63,8 +64,10 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
 
 - **Adresse trägt den Zustand** (`lib/content/note-browser-url.ts`, rein):
   `?ort=<projekt>` (Notizen direkt am Projekt) bzw. `?ort=<projekt>/<topic>`,
-  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&anzahl=100`
-  („Mehr laden“, Schritte zu 50, höchstens 500). Alles sind Links bzw. ein
+  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&seite=2`
+  (50 je Seite, die Spalte ist schmal; [Listen blättern](oberflaeche.md#listen-blättern)
+  — das frühere `anzahl` („Mehr laden“, bei 500 zu Ende) wird übergangen).
+  Eine geöffnete Notiz bleibt beim Blättern offen. Alles sind Links bzw. ein
   GET-Formular — Zurück/Vor, Neuladen und geteilte Links funktionieren, die
   Seite geht ohne JavaScript. Server-Komponente; geladen werden nur der Baum,
   der gewählte Ort und die gewählte Notiz. Kaputte Angaben (`ort` nicht im
@@ -83,8 +86,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   zweiten, schwächeren Titelfilters.
 - **Liste** (`note-list.tsx`): Titel, zwei Zeilen Auszug, relative Zeit,
   offene Aufgaben, Anhänge (Verweise der Notiz auf Dateien), Sortierung,
-  „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), „Mehr
-  laden“. Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
+  „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), darunter die
+  Seitenleiste (`Pager`, `compact`). Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
   Ortsangabe.
 - **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
   `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
@@ -96,7 +99,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Liste und Notiz, der Baum über „Projekte und Topics zeigen“ (einziger
   Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
   Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
-  Scrollleiste).
+  Scrollleiste; nach Blättern oder Ortswechsel steht die Liste wieder oben,
+  `listKey`).
 - **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
   stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
   laden neu.
@@ -104,7 +108,7 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   (zwei Abfragen) + **eine** `groupBy (projectId, topicId)` über `Note` mit
   dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
   Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
-  `LIMIT anzahl+1`, dazu je eine `groupBy` für offene Aufgaben und
+  `LIMIT`/`OFFSET`, daneben ein `count(*)`, dazu je eine `groupBy` für offene Aufgaben und
   Datei-Verweise der angezeigten Notizen. Auszug: `markdownToPlain` aus
   `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
 - **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
@@ -306,7 +310,7 @@ im Repo weiter über `resolveUrl`):
 
 | Funktion | Recht | Hinweis |
 |---|---|---|
-| `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
+| `pageNotes(actor, { projectId, topicId? }, { page?, archived?, inbox? })` | VIEWER | eine Seite (`ListPage`: `items`, `total`, `page`, `pages`); `topicId` fehlt/null = nur Notizen direkt am Projekt; liest über `listNotesAtPlaces` |
 | `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren (eine Abfrage mit der Notiz, zurück erst nach der Rechteprüfung) |
 | `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
@@ -348,7 +352,7 @@ Notizen lassen sich einzeln archivieren (Regel 7b,
 [rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b)):
 `setEntryArchived`/`archiveMany` (lib/content/archive.ts). Archivierte
 Notizen sind für alle nur lesbar (`requireNote` → `requireEntryRole`;
-`getNote` liefert `canEdit: false`), fehlen in `listNotes`/
+`getNote` liefert `canEdit: false`), fehlen in `pageNotes`/
 `listNotesAtPlaces` (Filter `archived`: exclude | only | include, Standard
 exclude), in der Notizen-Ansicht (Zähler, Liste, „Zuletzt geändert“) und
 stehen unter „Archiv (n)“ der Notizen-Liste (`?archiv=1`). Ihre Kästchen

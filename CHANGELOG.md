@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.9 — Lange Listen blättern
+
+- **Seiten statt endloser Listen:** Notizen, Aufgaben, Links und Dateien
+  zeigen je Reiter 100 Einträge, Grafiken 24. Unten steht „Seite 2 von 7“ mit
+  **Zurück** und **Weiter** und darunter, wie viele es insgesamt sind. Die
+  Seite steht in der Adresse, Neuladen und Lesezeichen behalten sie.
+- **Nichts fehlt mehr unbemerkt:** Bisher endeten Links und der Reiter
+  „Aufgaben“ still nach 500 Einträgen, ebenso die Ansicht „Notizen“; jetzt
+  erreichst du alle. Wo weiter nur ein Teil zur Wahl steht (**Verweis
+  einfügen**, Notizwahl bei **+ Aufgabe**), sagt es die App.
+- **Auswählen:** Bei mehreren Seiten heißt der Knopf **Alle auf dieser
+  Seite**. Verschoben oder archiviert wird nur, was du gerade siehst.
+- **Behoben:** In Notizen mit mehr als 500 Kästchen ließen sich die hinteren
+  nicht abhaken.
+- **KI-Assistenten:** `list_tasks` nennt die wahre Gesamtzahl und reicht
+  über die bisherige Grenze von 1000 Aufgaben hinaus.
+
 ## 2026-12-26.8 — Aufgaben: keine Fehlerseite mehr, wenn die Verbindung abreißt
 
 - **Abhaken ohne Netz:** Bricht beim Abhaken die Verbindung ab, geht das

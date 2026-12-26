@@ -109,7 +109,8 @@ Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
 sieht. In den Listen von Notizen, Links, Dateien und Grafiken lassen sich
 mit **Auswählen** mehrere Einträge auf einmal verschieben (auch am Handy):
 erst eine Vorschau, was geht, was nicht und warum, dann ein Druck; in
-Notizen eingefügte Bilder, die nur diese Notiz nutzt, ziehen mit.
+Notizen eingefügte Bilder, die nur diese Notiz nutzt, ziehen mit. Lange
+Listen erscheinen seitenweise, immer mit der Gesamtzahl.
 
 **Stichworte.** Notizen, Links und Dateien tragen Stichworte als
 anklickbare Etiketten („+ Stichwort“ mit Vorschlägen; am Handy ohne

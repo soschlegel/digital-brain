@@ -61,7 +61,7 @@ Die Filter stehen in der Adresse der Seite. Du kannst eine Ansicht also als Lese
 
 Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die Seite zuerst weg, wie die Übersicht. Unter den Filtern steht dann, wie viele es sind, und **Einbeziehen** nimmt sie dazu. Wählst du ein solches Projekt bei **Projekt** aus, siehst du seine Aufgaben immer. Archivierte Topics fehlen ebenso, außer du wählst das Topic aus oder nimmst sie mit **Einbeziehen** dazu. Kästchen aus [archivierten Notizen](03-projekte-und-topics.md#notizen-und-links-archivieren) stehen hier nie, nur in der Notiz selbst.
 
-Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
+Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**. Die Zahl hinter einer Gruppe zählt dann nur die Aufgaben auf dieser Seite. Im Reiter **Aufgaben** ist es genauso.
 
 Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und darunter steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
 
@@ -159,7 +159,7 @@ Oben auf der Seite **Aufgaben** steht **+ Aufgabe**. Er klappt das Feld **Neue A
 Oben rechts im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
 
 - **Sammel-Notiz „Aufgaben“**: Die App hängt die Zeile an die Notiz „Aufgaben“ dieses Ortes an. Gibt es sie noch nicht, legt die App sie an.
-- Eine bestimmte Notiz: Die Zeile kommt ans Ende dieser Notiz.
+- Eine bestimmte Notiz: Die Zeile kommt ans Ende dieser Notiz. Zur Wahl stehen die 50 zuletzt geänderten.
 
 ## Auf der Übersicht
 

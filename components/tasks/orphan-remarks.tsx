@@ -16,7 +16,7 @@ import { listTasks } from "@/lib/tasks/service";
 export async function OrphanRemarks({ actor, note }: { actor: Actor; note: { id: string; canEdit: boolean } }) {
   const remarks = await listOrphanRemarks(actor, note.id);
   if (remarks.length === 0) return null;
-  const free = note.canEdit ? (await listTasks(actor, { noteId: note.id, status: "all", limit: 1000 })).filter((t) => !t.hasRemark).sort((a, b) => a.line - b.line) : [];
+  const free = note.canEdit ? (await listTasks(actor, { noteId: note.id, status: "all" })).filter((t) => !t.hasRemark).sort((a, b) => a.line - b.line) : [];
   return (
     <section className="card flex min-w-0 flex-col gap-3" aria-labelledby={ORPHAN_REMARKS_ANCHOR} data-testid="orphan-remarks">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

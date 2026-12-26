@@ -33,11 +33,13 @@ import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { countArchivedNotes, getNoteVersion, listNotes, pageNoteVersions } from "@/lib/content/notes";
+import { countArchivedNotes, getNoteVersion, pageNotes, pageNoteVersions } from "@/lib/content/notes";
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
+import { Pager } from "@/components/ui/pager";
 import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/section-header";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
+import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
@@ -62,14 +64,19 @@ function who(u: { email: string; name: string | null } | null | undefined): stri
   return u ? (u.name ?? u.email) : "—";
 }
 
-export async function NotesListPage({ ctx, inboxNew = false, archive = false }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean }) {
+export async function NotesListPage({ ctx, inboxNew = false, archive = false, page = 1 }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean; page?: number }) {
   // Archivierte Notizen (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`), sonst fehlen sie.
-  const [all, archivedCount] = await Promise.all([listNotes(ctx.actor, placeOf(ctx), { archived: archive ? "only" : "exclude" }), countArchivedNotes(ctx.actor, placeOf(ctx))]);
   // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt; sonst bleibt die Liste, wie sie ist.
   const inbox = archive ? null : await inboxSummaryAt(ctx.actor, placeOf(ctx));
-  const inboxStates = inbox ? await inboxStatesOf("note", all.map((n) => n.id)) : new Map<string, InboxStatus>();
   const showingNew = inbox !== null && inboxNew;
-  const notes = showingNew ? all.filter((n) => inboxStates.get(n.id) === "new") : all;
+  const [listed, archivedCount] = await Promise.all([
+    pageNotes(ctx.actor, placeOf(ctx), { page, archived: archive ? "only" : "exclude", inbox: showingNew ? "new" : undefined }),
+    countArchivedNotes(ctx.actor, placeOf(ctx)),
+  ]);
+  const notes = listed.items;
+  const inboxStates = inbox ? await inboxStatesOf("note", notes.map((n) => n.id)) : new Map<string, InboxStatus>();
+  const listHref = noteHref(ctx.place);
+  const viewHref = archive ? `${listHref}?archiv=1` : showingNew ? `${listHref}?eingang=neu` : listHref;
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "NOTE",
@@ -91,6 +98,8 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
         enabled={ctx.canEdit}
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
+        page={listed.page}
+        pages={listed.pages}
       >
       <SectionHeader
         title="Notizen"
@@ -105,9 +114,9 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
         }
       />
       {inbox && (
-        <InboxFilter newCount={inbox.newCounts.note} showingNew={showingNew} hrefNew={`${noteHref(ctx.place)}?eingang=neu`} hrefAll={noteHref(ctx.place)} />
+        <InboxFilter newCount={inbox.newCounts.note} showingNew={showingNew} hrefNew={`${listHref}?eingang=neu`} hrefAll={listHref} />
       )}
-      {archive && <ArchiveListLink count={archivedCount} showing hrefArchive={`${noteHref(ctx.place)}?archiv=1`} hrefActive={noteHref(ctx.place)} />}
+      {archive && <ArchiveListLink count={archivedCount} showing hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
       {notes.length === 0 ? (
         <p className="muted" data-testid="notes-empty">
           {archive
@@ -139,8 +148,9 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false }: 
           ))}
         </ul>
       )}
+      <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="note" projectSlug={ctx.project.slug} href={(p) => noteHref(p)} />
-      {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${noteHref(ctx.place)}?archiv=1`} hrefActive={noteHref(ctx.place)} />}
+      {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
       </SelectionProvider>
       <AutoRefresh active={pending} />
       <LiveRefresh types={["note.created", "note.updated", "note.moved", "note.deleted"]} projectId={ctx.project.id} topicId={ctx.topic?.id ?? null} />

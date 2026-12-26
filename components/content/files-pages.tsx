@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { deleteFileAction, moveFileAction, renameFileAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
+import { Pager } from "@/components/ui/pager";
 import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/section-header";
 import { InboxFilter, InboxMenuSection, InboxNewBadge, wantsInboxNew } from "@/components/inbox/inbox-parts";
 import { MenuDetails } from "@/components/menu-details";
@@ -17,7 +18,7 @@ import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
-import { getFile, listFiles, readFileContent } from "@/lib/content/files";
+import { getFile, pageFiles, readFileContent } from "@/lib/content/files";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { SourceTags } from "@/components/tags/source-tags";
@@ -30,6 +31,7 @@ import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { ValidationError } from "@/lib/errors";
 import { lightboxProps } from "@/lib/lightbox";
+import { parsePage, withPage } from "@/lib/pages";
 import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
@@ -82,7 +84,7 @@ function Breadcrumbs({ ctx, folder }: { ctx: ContentCtx; folder: string }) {
   );
 }
 
-type FolderParams = { ordner?: string | string[]; basis?: string | string[]; neu?: string | string[]; eingang?: string | string[] };
+type FolderParams = { ordner?: string | string[]; basis?: string | string[]; neu?: string | string[]; eingang?: string | string[]; seite?: string | string[] };
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
@@ -107,10 +109,12 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   // durchsehen soll man nicht ordnerweise müssen. Hilfsdateien (Anhänge, Aufnahmen mit Notiz) zählen nie.
   const inbox = await inboxSummaryAt(ctx.actor, placeOf(ctx));
   const showingNew = inbox !== null && wantsInboxNew(searchParams.eingang);
-  const listed = await listFiles(ctx.actor, { ...placeOf(ctx), folder: showingNew ? undefined : folder });
-  const inboxStates = inbox ? await inboxStatesOf("file", listed.files.map((f) => f.id)) : new Map<string, InboxStatus>();
-  const files = showingNew ? listed.files.filter((f) => inboxStates.get(f.id) === "new") : listed.files;
-  const subfolders = showingNew ? [] : childFolders(listed.folders, folder);
+  const listed = await pageFiles(ctx.actor, placeOf(ctx), { page: parsePage(searchParams.seite), ...(showingNew ? { inbox: "new" } : { folder }) });
+  const files = listed.items;
+  const inboxStates = inbox ? await inboxStatesOf("file", files.map((f) => f.id)) : new Map<string, InboxStatus>();
+  // Unterordner stehen vor den Dateien, also nur auf der ersten Seite.
+  const subfolders = showingNew || listed.page > 1 ? [] : childFolders(listed.folders, folder);
+  const viewHref = showingNew ? `${fileHref(ctx.place)}?eingang=neu` : folderHref(ctx.place, folder);
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "FILE",
@@ -128,7 +132,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
 
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null}>
+      <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null} page={listed.page} pages={listed.pages}>
       <SectionHeader title="Dateien" help="dateien" select={<SelectModeButton />} action={ctx.canEdit && <FilePickButton inputId={UPLOAD_INPUT_ID} label="+ Datei" className={SECTION_ACTION} />}>
         {folder && <Breadcrumbs ctx={ctx} folder={folder} />}
         {ctx.canEdit && (
@@ -215,6 +219,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
           </table>
         </div>
       )}
+      <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="file" projectSlug={ctx.project.slug} href={(p) => fileHref(p)} />
       </SelectionProvider>
       <AutoRefresh active={pending} />

@@ -1,6 +1,6 @@
 /**
  * Adressen der Notizen-Ansicht `/notizen` (docs/komponenten/notizen.md).
- * Rein und ohne Abhängigkeiten — Server- und Client-Komponenten nutzen sie.
+ * Rein — Server- und Client-Komponenten nutzen sie.
  *
  * Der ganze Zustand steht in der Adresse, damit Zurück/Vor, Neuladen und
  * geteilte Links funktionieren und die Seite ohne JavaScript bedienbar ist:
@@ -8,20 +8,21 @@
  *    `<projekt>/<topic>`; fehlt = zuletzt geänderte Notizen aller Orte,
  *  - `notiz`: Id der geöffneten Notiz,
  *  - `sort`: `titel` (sonst zuletzt geändert),
- *  - `anzahl`: wie viele Einträge die Liste zeigt („Mehr laden“).
+ *  - `seite`: Seite der Liste ab 1 (lib/pages.ts).
  */
+import { PAGE_PARAM, parsePage } from "@/lib/pages";
 
 export type NoteSort = "geaendert" | "titel";
 
+/** Weniger als in den Reitern: Die Spalte ist schmal, jeder Eintrag hat einen Auszug. */
 export const NOTE_PAGE_SIZE = 50;
-export const NOTE_PAGE_MAX = 500;
 
 export type NoteBrowserState = {
   /** Kurznamen des Orts; null = alle Orte (zuletzt geändert). */
   ort: { projectSlug: string; topicSlug: string | null } | null;
   notiz: string | null;
   sort: NoteSort;
-  anzahl: number;
+  seite: number;
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
@@ -48,9 +49,7 @@ export function parseNoteBrowserParams(sp: Record<string, string | string[] | un
   const rawNote = first(sp.notiz)?.trim() ?? "";
   const notiz = ID.test(rawNote) ? rawNote : null;
   const sort: NoteSort = first(sp.sort) === "titel" ? "titel" : "geaendert";
-  const n = Number.parseInt(first(sp.anzahl) ?? "", 10);
-  const anzahl = Number.isFinite(n) && n > NOTE_PAGE_SIZE ? Math.min(Math.ceil(n / NOTE_PAGE_SIZE) * NOTE_PAGE_SIZE, NOTE_PAGE_MAX) : NOTE_PAGE_SIZE;
-  return { ort, notiz, sort, anzahl, badOrt: badOrt || (rawNote !== "" && notiz === null) };
+  return { ort, notiz, sort, seite: parsePage(sp[PAGE_PARAM]), badOrt: badOrt || (rawNote !== "" && notiz === null) };
 }
 
 /** Wert des Parameters `ort`. */
@@ -65,6 +64,6 @@ export function notesBrowserHref(state: Partial<NoteBrowserState>): string {
   if (state.ort) q.push(`ort=${encodeURIComponent(ortValue(state.ort)).replace(/%2F/g, "/")}`);
   if (state.notiz) q.push(`notiz=${encodeURIComponent(state.notiz)}`);
   if (state.sort === "titel") q.push("sort=titel");
-  if (state.anzahl && state.anzahl > NOTE_PAGE_SIZE) q.push(`anzahl=${state.anzahl}`);
+  if (state.seite && state.seite > 1) q.push(`${PAGE_PARAM}=${state.seite}`);
   return q.length ? `/notizen?${q.join("&")}` : "/notizen";
 }

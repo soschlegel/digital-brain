@@ -15,14 +15,12 @@ import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { noteHref } from "@/lib/content/links";
 import { addDays, formatIsoDate, zonedDate } from "@/lib/dates/zone";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
+import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 
 import type { TaskCollectionFilter } from "./collection-filter";
 import { NEXT_DAYS } from "./groups";
-import { NOT_ARCHIVED_NOTE, NOT_CHECKLIST, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
-
-/** Aufgaben je Seite: genug zum Überblicken, klein genug für Handy und Server. */
-export const TASK_PAGE_SIZE = 100;
+import { NOT_ARCHIVED_NOTE, NOT_CHECKLIST, TASK_ORDER, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
 
 /** Warum eine Aufgabe nicht abhakbar ist (für die gesperrte Checkbox). */
 export type TaskLock = "archived" | "readonly" | null;
@@ -38,14 +36,9 @@ export type CollectionProject = {
   topics: Array<{ id: string; slug: string; name: string }>;
 };
 
-export type TaskCollection = {
-  items: CollectionTask[];
-  /** Treffer über alle Seiten. */
-  total: number;
+export type TaskCollection = ListPage<CollectionTask> & {
   /** Davon offen und überfällig (für die Kopfzeile). */
   overdue: number;
-  page: number;
-  pages: number;
   /** Auswahl für den Projektfilter: alle sichtbaren Projekte samt Topics. */
   projects: CollectionProject[];
   /** Ausgelassene ausgeblendete bzw. archivierte Projekte (0 = nichts verborgen). */
@@ -125,7 +118,7 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   // Einzeln archivierte Notizen (Regel 7b) erscheinen hier nie.
   place.push(NOT_ARCHIVED_NOTE);
   // Unbekannter Ort: nichts zeigen statt still alles (man erwartet die Aufgaben genau dieses Orts).
-  if (unknownPlace) return { items: [], total: 0, overdue: 0, page: 1, pages: 1, projects, quietSkipped: 0, unknownPlace, checklistHidden: 0, checklistCandidates: [] };
+  if (unknownPlace) return { items: [], total: 0, overdue: 0, page: 1, pages: 1, size: LIST_PAGE_SIZE, projects, quietSkipped: 0, unknownPlace, checklistHidden: 0, checklistCandidates: [] };
 
   const readablePlace: Prisma.NoteWhereInput[] = [readableWhereOfViews(views) as Prisma.NoteWhereInput, ...place];
   const rest: Prisma.TaskWhereInput[] = [
@@ -138,19 +131,15 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
   };
   // Fälligkeit: offene vor erledigten, darin überfällige zuerst (Datum aufsteigend), ohne Datum zuletzt.
   // Nach Projekt: zuerst Projektname (wie die Seitenleiste), darin dieselbe Reihenfolge.
-  const byDue: Prisma.TaskOrderByWithRelationInput[] = [
-    { done: "asc" },
-    { dueDate: { sort: "asc", nulls: "last" } },
-    { dueTime: { sort: "asc", nulls: "last" } },
-    { noteId: "asc" },
-    { position: "asc" },
-    { id: "asc" },
-  ];
+  const byDue: Prisma.TaskOrderByWithRelationInput[] = [...TASK_ORDER];
   const orderBy: Prisma.TaskOrderByWithRelationInput[] =
     filter.group === "project" ? [{ note: { project: { name: "asc" } } }, { note: { projectId: "asc" } }, ...byDue] : byDue;
 
-  const [total, overdue, checklistHidden, candidates] = await Promise.all([
-    prisma.task.count({ where }),
+  const [list, overdue, checklistHidden, candidates] = await Promise.all([
+    readPage(filter.page, LIST_PAGE_SIZE, async (w) => {
+      const [total, rows] = await Promise.all([prisma.task.count({ where }), prisma.task.findMany({ where, orderBy, ...w, include: TASK_ROW_INCLUDE })]);
+      return { items: rows, total };
+    }),
     filter.status === "done" ? Promise.resolve(0) : prisma.task.count({ where: { AND: [where, dueWhere("overdue", now)] } }),
     filter.checklists ? Promise.resolve(0) : prisma.task.count({ where: { AND: [{ note: { AND: [...readablePlace, { checklist: true }] } }, ...rest] } }),
     // Hinweis nur in der Grundansicht offener Aufgaben (dort fällt die Flut auf).
@@ -165,10 +154,7 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
         })
       : Promise.resolve([]),
   ]);
-  const pages = Math.max(1, Math.ceil(total / TASK_PAGE_SIZE));
-  const page = Math.min(filter.page, pages);
-  const rows = total === 0 ? [] : await prisma.task.findMany({ where, orderBy, skip: (page - 1) * TASK_PAGE_SIZE, take: TASK_PAGE_SIZE, include: TASK_ROW_INCLUDE });
-  const items = (await toTaskItems(actor, rows)).map((t): CollectionTask => {
+  const items = (await toTaskItems(actor, list.items)).map((t): CollectionTask => {
     const view = byId.get(t.projectId);
     const canEdit = view ? atLeast(roleAt(view, t.topicId), "EDITOR") : false;
     const archived = view?.archived === true || (t.topicId !== null && view?.archivedTopicIds.has(t.topicId) === true);
@@ -186,5 +172,5 @@ export async function listTaskCollection(actor: Actor, filter: TaskCollectionFil
     return n ? [{ noteId: n.id, title: n.title, href: noteHref({ projectSlug: n.project.slug, topicSlug: n.topic?.slug ?? null }, n.id), open: c._count._all }] : [];
   });
 
-  return { items, total, overdue, page, pages, projects, quietSkipped: quietIds.length, unknownPlace, checklistHidden, checklistCandidates };
+  return { ...list, items, overdue, projects, quietSkipped: quietIds.length, unknownPlace, checklistHidden, checklistCandidates };
 }

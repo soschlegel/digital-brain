@@ -4,7 +4,9 @@
 ordnen, versionieren, herunterladen, durchsuchen.
 
 **Seiten** (Bausteine in `components/content/files-pages.tsx`)
-- `…/dateien[?ordner=a/b]` — Ordnerpfad (Brotkrumen), Unterordner, Dateien
+- `…/dateien[?ordner=a/b][&seite=N]` — Ordnerpfad (Brotkrumen), Unterordner
+  (nur auf der ersten Seite, sie stehen vor den Dateien), Dateien des Ordners,
+  100 je Seite ([Listen blättern](oberflaeche.md#listen-blättern)),
   mit Größe/Version/Suchstatus (der Suchstatus ohne eigene Spalte unter dem
   Namen und nur, solange er nicht fertig ist: „wird für die Suche
   vorbereitet“, „nicht durchsuchbar“, „Fehler“ — so bleibt keine leere
@@ -159,9 +161,9 @@ Je Ort und Ordner ist ein Name eindeutig.
 
 | Funktion | Recht | Hinweis |
 |---|---|---|
-| `listFiles(actor, { projectId, topicId?, folder? })` | VIEWER | `{ files, folders }`; ohne `folder` alle Dateien des Orts |
+| `pageFiles(actor, { projectId, topicId? }, { page?, folder?, inbox? })` | VIEWER | eine Seite (`ListPage`) und `folders` (immer alle Ordner des Orts); ohne `folder` alle Dateien des Orts |
 | `getFile(actor, fileId, { version? })` | VIEWER | inkl. `versions` (neueste 200, `FILE_VERSIONS_SHOWN`), `versionsTotal`, `requestedVersion` (die angefragte Fassung, auch außerhalb der 200 — Vorschau `?version=N`, MCP `get_file`), `role`, `canEdit`. Die Dateiseite nennt es, wenn ältere Versionen fehlen |
-| `listFilesAtPlaces(actor, { projectId, topicIds, skip, take }, { folder? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_files`: Reihenfolge wie `listFiles` Ort für Ort; zählt je Ort und liest nur den Ausschnitt; Ordner je Ort aus einer Abfrage |
+| `listFilesAtPlaces(actor, { projectId, topicIds, skip, take }, { folder? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_files`: Ort für Ort, darin nach Ordner und Name; zählt je Ort und liest nur den Ausschnitt; Ordner je Ort aus einer Abfrage |
 | `createFile(actor, { projectId, topicId?, folder?, name, mimeType?, content, maxBytes?, auditDetails? })` | EDITOR | `content`: Buffer, Node- oder Web-Stream — oder eine Funktion, die ihn erst **nach** der Rechte- und Namensprüfung liefert (`ContentSource`; so geht der Abruf einer Adresse erst hinaus, wenn das Ziel stimmt); ein nicht gelesener Strom wird bei einer Absage geschlossen. `auditDetails`: Herkunft für den Audit-Eintrag |
 | `replaceFile(actor, fileId, { content, name?, mimeType?, maxBytes?, baseVersion?, auditDetails? })` | EDITOR | neue Version; `baseVersion` veraltet → `ConflictError` (MCP); `content` wie oben |
 | `checkNewFileTarget(actor, { projectId, topicId?, folder?, name })` / `checkReplaceTarget(actor, fileId, { baseVersion, name? })` | EDITOR | dieselben Vorabprüfungen ohne Inhalt (Upload-Tickets) |

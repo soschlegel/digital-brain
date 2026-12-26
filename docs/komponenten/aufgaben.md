@@ -29,9 +29,14 @@ Index-Abgleich nie löscht.
   (`updateMany` nur, wenn Text und Bezug noch dieselben sind). Notiztext,
   Versionen und Kalender-Merker bleiben; Fälligkeiten stammen ohnehin nur aus
   dem Text. Ohne Regeländerung ändert der Lauf nichts.
-- `service.ts`: `listTasks`, `listOpenTasksOfRender` (offene Aufgaben für
+- `service.ts`: `listTasks` (die ersten `limit`, Standard 500; mit `noteId`
+  **alle** Kästchen der Notiz, sonst wäre das 501. nicht abhakbar),
+  `listTasksWindow` (Ausschnitt und Gesamtzahl, MCP), `pageTasks` (Reiter),
+  `listOpenTasksOfRender` (offene Aufgaben für
   „Heute“ und die Übersicht, je Seitendarstellung einmal), `listOverviewTasks`, `setTaskDone`,
-  `createTask`, `noteTasksByLine`, `listTaskTargetNotes`; `toTaskItems`
+  `createTask`, `noteTasksByLine`, `listTaskTargetNotes` (die 50 zuletzt
+  geänderten Notizen und die Zahl aller; fehlt eine, sagt es das Formular);
+  `toTaskItems`
   (Zeilen → Anzeige, auch für die Sammelseite).
 - `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`
   ([unten](#sammelseite)).
@@ -187,7 +192,7 @@ Denselben Weg nutzt das Übernehmen eines KI-Aufgabenvorschlags (Stufe 2,
 in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
 
 **Seiten:**
-- Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1|nur]`, nach
+- Reiter **Aufgaben** (`…/aufgaben[?wer=meine][&erledigt=1|nur][&seite=N]`, nach
   „Notizen“; am Handy in der wischbaren Reiterleiste): Schnelleingabe (nur
   EDITOR; eingeklappt hinter „+ Aufgabe“, offen bei leerer Liste —
   [projekte-topics.md](projekte-topics.md)), Umschalter Offen/Erledigt/Alle und
@@ -195,6 +200,9 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   Sammelseite; Adresse in `lib/tasks/place-filter.ts`: `erledigt=1` = Alle,
   `erledigt=nur` = Erledigt), Gruppen nach Fälligkeit, darin dieselbe
   Zeilenliste wie auf der Sammelseite (Issue #135; vorher ein Kartenraster).
+  100 je Seite; bei mehreren Seiten steht hinter den Gruppen „(n auf dieser
+  Seite)“. „Meine zuerst“ innerhalb gleicher Fälligkeit gilt je Seite, über
+  alle Seiten führt der Filter „Meine“.
   Der Ort in der Zeile führt in die Notiz an die Zeile der Aufgabe
   (`#aufgabe-z<Zeile>`, Ziel hervorgehoben). Projekt-Ebene: Projekt und
   alle sichtbaren Topics (Topic vor dem Notiztitel); Topic-Ebene: nur dieses.
@@ -479,8 +487,8 @@ der Schublade), Seite im Schnellwechsler über `availableNavItems`.
   der wirksamen Rolle; `lock` = `archived` bzw. `readonly` für die gesperrte
   Checkbox mit Hinweis). Sortiert offen vor erledigt, Fälligkeit aufsteigend
   (überfällige zuerst), ohne Datum zuletzt; „Nach Projekt“ zuerst nach
-  Projektname. Seiten zu 100 (`skip`/`take`, Zahl über `count`), zu hohe
-  Seite → letzte. „Nächste 7 Tage“ = heute bis heute + 7 (wie die Gruppen).
+  Projektname. Seiten zu 100, zu hohe Seite → letzte
+  ([Listen blättern](oberflaeche.md#listen-blättern)). „Nächste 7 Tage“ = heute bis heute + 7 (wie die Gruppen).
   Bestehende Indizes genügen (`Task(done, dueDate)`, `Note(projectId,
   topicId)`); keine Migration.
 - **Ausgeblendete und archivierte Projekte:** ohne gewähltes Projekt

@@ -7,7 +7,7 @@ Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, format
 **Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
 
 1. **Links** deine Projekte mit ihren Topics, daneben die Zahl der Notizen. Aufgeklappt ist nur das Projekt, in dem du gerade bist; der Pfeil vor einem Projekt klappt es zu und auf. Darin stehen die Topics und **Direkt am Projekt**, wenn dort Notizen liegen (oder das Projekt keine Topics hat). Darfst du das gewählte Projekt verwalten, steht darunter **+ Topic**. Öffnest du hier einen Ort, gilt das als Besuch: Der Punkt „Neues“ in der Seitenleiste verschwindet.
-2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es mehr als 50, blätterst du unten mit den Pfeilen.
 3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
 
 Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
@@ -147,7 +147,7 @@ Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere
 
 1. Setz den Cursor an die Stelle im Text und drück auf **Verweis einfügen**.
 2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
-3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
+3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten. Gezeigt werden höchstens 30; fehlt etwas, tipp mehr vom Titel ein.
 
 Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffer siehst. Willst du suchen, tipp in das Suchfeld.
 
@@ -238,7 +238,7 @@ Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den
 
 ### Die Liste
 
-Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
+Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse, auch auf den hinteren Seiten einer langen Liste (siehe [Lange Listen](03-projekte-und-topics.md#lange-listen)).
 
 ![Der Reiter „Links“ eines Topics mit zwei gespeicherten Links](../../public/hilfe-bilder/links.png)
 

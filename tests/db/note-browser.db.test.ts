@@ -79,9 +79,9 @@ describe.skipIf(!hasTestDb)("Notizen-Ansicht: Baum mit Zählern, Liste, Rechte",
     await createNote(actor, { projectId: project.id, title: "Citrus" });
     await createNote(actor, { projectId: project.id, topicId: zu.id, title: "Geheim" });
 
-    const byDate = await listNotesAt(viewer, { projectId: project.id, topicId: null }, { sort: "geaendert", limit: 50 });
+    const byDate = await listNotesAt(viewer, { projectId: project.id, topicId: null }, { sort: "geaendert" });
     expect(byDate.items.map((n) => n.title)).toEqual(["Citrus", "Apfel", "Banane"]);
-    expect(byDate.more).toBe(false);
+    expect(byDate).toMatchObject({ total: 3, page: 1, pages: 1 });
     const banane = byDate.items.find((n) => n.id === b.id)!;
     expect(banane.excerpt).toBe("Fett und Link Aufgabe eins Aufgabe zwei erledigt");
     expect(banane.openTasks).toBe(2);
@@ -89,15 +89,14 @@ describe.skipIf(!hasTestDb)("Notizen-Ansicht: Baum mit Zählern, Liste, Rechte",
     expect(byDate.items[1].excerpt.length).toBeLessThan(200);
     expect(byDate.items[1].excerpt.endsWith("…")).toBe(true);
 
-    const byTitle = await listNotesAt(viewer, { projectId: project.id, topicId: null }, { sort: "titel", limit: 2 });
-    expect(byTitle.items.map((n) => n.title)).toEqual(["Apfel", "Banane"]);
-    expect(byTitle.more).toBe(true);
+    const byTitle = await listNotesAt(viewer, { projectId: project.id, topicId: null }, { sort: "titel" });
+    expect(byTitle.items.map((n) => n.title)).toEqual(["Apfel", "Banane", "Citrus"]);
 
     // Gesperrtes Topic: nicht gefunden (wie jede unsichtbare Adresse).
-    await expect(listNotesAt(viewer, { projectId: project.id, topicId: zu.id }, { sort: "geaendert", limit: 50 })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(listNotesAt(viewer, { projectId: project.id, topicId: zu.id }, { sort: "geaendert" })).rejects.toBeInstanceOf(NotFoundError);
 
     // Liste aller Orte: nur Lesbares.
-    const all = await listReadableNotes(await listVisibleProjects(viewer), { sort: "titel", limit: 50 });
+    const all = await listReadableNotes(await listVisibleProjects(viewer), { sort: "titel" });
     const titles = all.items.filter((n) => n.projectId === project.id).map((n) => n.title);
     expect(titles).toEqual(["Apfel", "Banane", "Citrus"]);
   });

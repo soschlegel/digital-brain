@@ -19,6 +19,7 @@ import { parseIsoDate } from "@/lib/dates/zone";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
+import { LIST_PAGE_SIZE, readPage, type ListPage, type PageWindow } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 
 import { taskDetailHref } from "./links";
@@ -26,6 +27,9 @@ import { appendToTaskList } from "./list-append";
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
 
 const id = z.string().min(1).max(100);
+
+/** `limit` von `listTasks` ohne eigene Angabe (nie mit `noteId`). */
+const DEFAULT_LIMIT = 500;
 
 export type TaskItem = {
   id: string;
@@ -75,7 +79,12 @@ export const listTasksInput = z.object({
   includeChecklists: z.boolean().default(false),
   /** Diese Projekte auslassen (ausgeblendete und archivierte für „Heute“ und Erinnerungen). */
   excludeProjectIds: z.array(id).max(10_000).optional(),
-  limit: z.number().int().min(1).max(1000).default(500),
+  /**
+   * Nur die ersten so vielen. Ohne Angabe 500 — außer mit `noteId`: Eine
+   * Notiz bekommt immer alle ihre Kästchen (sonst wäre das 501. nicht
+   * abhakbar). Geblättert wird mit `listTasksWindow`/`pageTasks`.
+   */
+  limit: z.number().int().min(1).max(1000).optional(),
 });
 export type ListTasksInput = z.input<typeof listTasksInput>;
 
@@ -173,13 +182,39 @@ export type TaskIndexFields = { createdAt: Date; dueRef: Date | null; assigneeId
  */
 export async function listTasksWithIndex(actor: Actor, raw: ListTasksInput = {}): Promise<Array<{ item: TaskItem } & TaskIndexFields>> {
   const input = listTasksInput.parse(raw);
-  const where = await taskWhere(actor, input);
-  const rows = await prisma.task.findMany({
-    where,
-    orderBy: [{ done: "asc" }, { dueDate: { sort: "asc", nulls: "last" } }, { dueTime: { sort: "asc", nulls: "last" } }, { noteId: "asc" }, { position: "asc" }],
-    take: input.limit,
-    include: TASK_ROW_INCLUDE,
-  });
+  const take = input.limit ?? (input.noteId ? undefined : DEFAULT_LIMIT);
+  return readTasks(actor, await taskWhere(actor, input), { take });
+}
+
+/**
+ * Ausschnitt derselben Liste samt Gesamtzahl, geblättert in der Datenbank
+ * (MCP `list_tasks`, `pageTasks`). „Meine zuerst“ gilt dabei innerhalb des
+ * Ausschnitts; welche Aufgaben er enthält, bestimmt allein die Reihenfolge
+ * der Datenbank — so kommt beim Blättern keine doppelt oder gar nicht.
+ */
+export async function listTasksWindow(actor: Actor, raw: Omit<ListTasksInput, "limit">, w: PageWindow): Promise<{ items: TaskItem[]; total: number }> {
+  const where = await taskWhere(actor, listTasksInput.parse(raw));
+  const [rows, total] = await Promise.all([readTasks(actor, where, w), prisma.task.count({ where })]);
+  return { items: rows.map((x) => x.item), total };
+}
+
+/** Eine Seite der Aufgaben (Reiter „Aufgaben“). */
+export async function pageTasks(actor: Actor, raw: Omit<ListTasksInput, "limit">, page = 1): Promise<ListPage<TaskItem>> {
+  return readPage(page, LIST_PAGE_SIZE, (w) => listTasksWindow(actor, raw, w));
+}
+
+/** Reihenfolge aller Aufgabenlisten; die Id zuletzt, damit sie eindeutig ist. */
+export const TASK_ORDER = [
+  { done: "asc" },
+  { dueDate: { sort: "asc", nulls: "last" } },
+  { dueTime: { sort: "asc", nulls: "last" } },
+  { noteId: "asc" },
+  { position: "asc" },
+  { id: "asc" },
+] as const satisfies Prisma.TaskOrderByWithRelationInput[];
+
+async function readTasks(actor: Actor, where: Prisma.TaskWhereInput, w: { skip?: number; take?: number }): Promise<Array<{ item: TaskItem } & TaskIndexFields>> {
+  const rows = await prisma.task.findMany({ where, orderBy: [...TASK_ORDER], ...w, include: TASK_ROW_INCLUDE });
   const items = await toTaskItems(actor, rows);
   // Innerhalb gleicher Fälligkeit „meine“ zuerst (stabile Sortierung).
   return items
@@ -411,18 +446,26 @@ export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Prom
 
 /** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */
 export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean; hasRemark: boolean }>> {
-  const items = await listTasks(actor, { status: "all", noteId: note.id });
+  const byLine = new Map((await listTasks(actor, { status: "all", noteId: note.id })).map((t) => [t.line, t]));
   const parsed = parseTasks(note.content);
   const out = new Map<number, { id: string; done: boolean; hasRemark: boolean }>();
   for (const p of parsed) {
-    const t = items.find((i) => i.line === p.line && i.text === p.text);
-    if (t) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark });
+    const t = byLine.get(p.line);
+    if (t?.text === p.text) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark });
   }
   return out;
 }
 
-/** Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst). */
+/** So viele Notizen stehen in der Schnelleingabe zur Wahl — ein Auswahlfeld mit Hunderten Einträgen hilft niemandem. */
+const TARGET_NOTES_MAX = 50;
+
+/** Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst, höchstens 50); `total` zählt alle. */
 export async function listTaskTargetNotes(actor: Actor, place: { projectId: string; topicId: string | null }) {
   await requireContentRole(actor, place, "EDITOR");
-  return prisma.note.findMany({ where: { projectId: place.projectId, topicId: place.topicId, archivedAt: null }, orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, title: true } });
+  const where = { projectId: place.projectId, topicId: place.topicId, archivedAt: null };
+  const [notes, total] = await Promise.all([
+    prisma.note.findMany({ where, orderBy: { updatedAt: "desc" }, take: TARGET_NOTES_MAX, select: { id: true, title: true } }),
+    prisma.note.count({ where }),
+  ]);
+  return { notes, total };
 }

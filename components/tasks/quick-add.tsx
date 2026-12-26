@@ -25,9 +25,12 @@ function Submit() {
 export function TaskQuickAdd({
   action,
   notes,
+  notesTotal,
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   notes: Array<{ id: string; title: string }>;
+  /** Zahl aller Notizen am Ort — steht dabei, wenn die Auswahl nur einen Teil zeigt. */
+  notesTotal: number;
 }) {
   const [state, formAction] = useActionState(ownFormAction(action, MAYBE_ADDED), { ok: false });
   const [text, setText] = useState("");
@@ -78,6 +81,11 @@ export function TaskQuickAdd({
         </div>
         <Submit />
       </div>
+      {notesTotal > notes.length && (
+        <p className="text-xs text-muted" data-testid="task-notes-limited">
+          Zur Wahl stehen die {notes.length} zuletzt geänderten von {notesTotal} Notizen. In eine andere schreibst du die Aufgabe direkt.
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="text-sm text-danger">
           {state.error}

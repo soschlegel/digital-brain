@@ -12,7 +12,7 @@
  * Version mit dem alten Stand an — nichts geht verloren. Automatisch
  * gespeicherte Stände des Editors werden zusammengefasst (siehe saveNote).
  */
-import type { Note } from "@/lib/generated/prisma/client";
+import type { Note, Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
@@ -26,11 +26,12 @@ import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
-import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
+import { inboxListWhere, type InboxStatus } from "@/lib/inbox/service";
+import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 
 import { entryArchivedWhere, type ArchivedFilter } from "./archive-filter";
 import { publishNoteMoved } from "./events";
-import type { ListPlaces, PlacesPage } from "./list-places";
+import { onePlace, type ListPlaces, type PlacesPage } from "./list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "./move";
 import { syncNoteReferences } from "./references";
 
@@ -114,20 +115,21 @@ function auditBase(note: Pick<Note, "id" | "projectId" | "topicId">) {
 }
 
 /**
- * Notizen an einem Ort: `topicId` gesetzt = Notizen des Topics, sonst die
- * direkt am Projekt (ohne Topic). Neueste zuerst. Archivierte (Regel 7b)
- * standardmäßig nicht (`archived`: exclude | only | include).
+ * Eine Seite der Notizen an einem Ort: `topicId` gesetzt = Notizen des
+ * Topics, sonst die direkt am Projekt (ohne Topic). Neueste zuerst.
+ * Archivierte (Regel 7b) standardmäßig nicht (`archived`: exclude | only |
+ * include); `inbox` nur an einem Eingang (sonst leer). Abfrage und Rechte
+ * wie `listNotesAtPlaces`.
  */
-export async function listNotes(actor: Actor, place: { projectId: string; topicId?: string | null }, opts: { archived?: ArchivedFilter } = {}): Promise<NoteSummary[]> {
-  await requireContentRole(actor, place, "VIEWER");
-  return prisma.note.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...entryArchivedWhere(opts.archived) },
-    orderBy: { updatedAt: "desc" },
-    select: SUMMARY_SELECT,
-  });
+export async function pageNotes(
+  actor: Actor,
+  place: { projectId: string; topicId?: string | null },
+  opts: { page?: number; archived?: ArchivedFilter; inbox?: InboxStatus } = {},
+): Promise<ListPage<NoteSummary>> {
+  return readPage(opts.page ?? 1, LIST_PAGE_SIZE, (w) => listNotesAtPlaces(actor, onePlace(place, w), { archived: opts.archived, inbox: opts.inbox }));
 }
 
-/** Zahl der archivierten Notizen an einem Ort (Zugang „Archiv (n)“). Leserecht wie `listNotes`. */
+/** Zahl der archivierten Notizen an einem Ort (Zugang „Archiv (n)“). Leserecht wie `pageNotes`. */
 export async function countArchivedNotes(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<number> {
   await requireContentRole(actor, place, "VIEWER");
   return prisma.note.count({ where: { projectId: place.projectId, topicId: place.topicId ?? null, archivedAt: { not: null } } });
@@ -136,7 +138,7 @@ export async function countArchivedNotes(actor: Actor, place: { projectId: strin
 /**
  * Notizen an mehreren Orten eines Projekts in einer Abfrage, neueste
  * Änderung zuerst (bei gleicher Zeit nach Id), sortiert und geblättert in
- * der Datenbank. Rechte wie `listNotes` je Ort (`readableWhereAtPlaces`).
+ * der Datenbank. Rechte: VIEWER je Ort (`readableWhereAtPlaces`).
  */
 export async function listNotesAtPlaces(
   actor: Actor,
@@ -144,9 +146,12 @@ export async function listNotesAtPlaces(
   opts: { tags?: readonly string[]; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
 ): Promise<PlacesPage<NoteSummary>> {
   if (places.topicIds.length === 0) return { items: [], total: 0 };
-  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox): Ids nur als Schnittmenge mit den lesbaren Orten.
-  const ids = andIds(await taggedIdsWhere("NOTE", opts.tags), await inboxIdsWhere("note", places.projectId, places.topicIds, opts.inbox));
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...ids, ...entryArchivedWhere(opts.archived) };
+  // Stichwort- und Eingang-Filter (lib/tags, lib/inbox) stehen unter AND: immer nur als Schnittmenge mit den lesbaren Orten.
+  const where: Prisma.NoteWhereInput = {
+    ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)),
+    ...entryArchivedWhere(opts.archived),
+    AND: [(await taggedIdsWhere("NOTE", opts.tags)) ?? {}, (await inboxListWhere("note", places.projectId, places.topicIds, opts.inbox)) ?? {}],
+  };
   const [items, total] = await Promise.all([
     prisma.note.findMany({
       where,

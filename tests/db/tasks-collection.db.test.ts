@@ -9,10 +9,11 @@ import { describe, expect, it } from "vitest";
 import { createNote } from "@/lib/content/notes";
 import { formatIsoDate, addDays, zonedDate } from "@/lib/dates/zone";
 import { AccessDeniedError, ArchivedProjectError } from "@/lib/errors";
+import { LIST_PAGE_SIZE } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { DEFAULT_TASK_FILTER, type TaskCollectionFilter } from "@/lib/tasks/collection-filter";
-import { listTaskCollection, TASK_PAGE_SIZE } from "@/lib/tasks/collection";
+import { listTaskCollection } from "@/lib/tasks/collection";
 import { setTaskDone } from "@/lib/tasks/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -130,16 +131,16 @@ describe.skipIf(!hasTestDb)("Sammelseite Aufgaben mit Datenbank", () => {
     const { user, actor } = await makeUser();
     const b = await prisma.project.create({ data: { slug: `b-${user.id.slice(-6)}`, name: "Bbb", ownerId: user.id } });
     const a = await prisma.project.create({ data: { slug: `a-${user.id.slice(-6)}`, name: "Aaa", ownerId: user.id } });
-    const lines = Array.from({ length: TASK_PAGE_SIZE + 5 }, (_, i) => `- [ ] Aufgabe ${i + 1}`).join("\n");
+    const lines = Array.from({ length: LIST_PAGE_SIZE + 5 }, (_, i) => `- [ ] Aufgabe ${i + 1}`).join("\n");
     await createNote(actor, { projectId: b.id, title: "Viele", content: lines });
     await createNote(actor, { projectId: a.id, title: "Eine", content: "- [ ] zuerst nach Projekt" });
 
     const p1 = await listTaskCollection(actor, f());
-    expect(p1).toMatchObject({ total: TASK_PAGE_SIZE + 6, page: 1, pages: 2 });
-    expect(p1.items).toHaveLength(TASK_PAGE_SIZE);
+    expect(p1).toMatchObject({ total: LIST_PAGE_SIZE + 6, page: 1, pages: 2 });
+    expect(p1.items).toHaveLength(LIST_PAGE_SIZE);
     const p2 = await listTaskCollection(actor, f({ page: 2 }));
     expect(p2.items).toHaveLength(6);
-    expect(new Set([...p1.items, ...p2.items].map((t) => t.id)).size).toBe(TASK_PAGE_SIZE + 6);
+    expect(new Set([...p1.items, ...p2.items].map((t) => t.id)).size).toBe(LIST_PAGE_SIZE + 6);
     expect((await listTaskCollection(actor, f({ page: 9 }))).page).toBe(2);
 
     const byProject = await listTaskCollection(actor, f({ group: "project" }));

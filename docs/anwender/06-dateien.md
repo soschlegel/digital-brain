@@ -18,7 +18,7 @@ Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App si
 
 ## Ordner
 
-Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Ordner** einen Namen ein und drück auf **Ordner anlegen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. In einem Ordner zeigt dir oben ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
+Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Ordner** einen Namen ein und drück auf **Ordner anlegen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. In einem Ordner zeigt dir oben ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück. Liegen in einem Ordner mehr als 100 Dateien, blätterst du unten mit **Weiter** und **Zurück**; Unterordner stehen auf der ersten Seite.
 
 Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Dateien, die du in eine Notiz einfügst (siehe [Notizen](05-notizen.md#bilder-und-dateien-einfuegen)).
 

@@ -39,7 +39,7 @@ import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
-import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, countArchivedBookmarks, getBookmark, listBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
+import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, countArchivedBookmarks, getBookmark, pageBookmarks, suggestedBookmarkTitle } from "@/lib/bookmarks/service";
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "@/components/content/archive-parts";
@@ -48,6 +48,7 @@ import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { countInTopics } from "@/lib/content/topic-counts";
+import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
@@ -55,6 +56,7 @@ import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkTranscriptPanel } from "./transcript-panel";
 import { TopicContentsHint } from "@/components/content/topic-contents";
+import { Pager } from "@/components/ui/pager";
 import { DETAIL_TITLE, SectionHeader } from "@/components/ui/section-header";
 
 import { BookmarkQuickAdd } from "./quick-add";
@@ -82,18 +84,18 @@ function ExternalLink({ url, className, children }: { url: string; className?: s
   );
 }
 
-export async function BookmarksListPage({ ctx, query, inboxNew = false, archive = false }: { ctx: ContentCtx; query?: string; inboxNew?: boolean; archive?: boolean }) {
+export async function BookmarksListPage({ ctx, query, inboxNew = false, archive = false, page = 1 }: { ctx: ContentCtx; query?: string; inboxNew?: boolean; archive?: boolean; page?: number }) {
   const q = (query ?? "").trim().slice(0, 200);
   // Archivierte Links (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`).
-  const [found, archivedCount] = await Promise.all([
-    listBookmarks(ctx.actor, placeOf(ctx), { query: q, archived: archive ? "only" : "exclude" }),
-    countArchivedBookmarks(ctx.actor, placeOf(ctx)),
-  ]);
   // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt.
   const inbox = archive ? null : await inboxSummaryAt(ctx.actor, placeOf(ctx));
-  const inboxStates = inbox ? await inboxStatesOf("link", found.map((b) => b.id)) : new Map<string, InboxStatus>();
   const showingNew = inbox !== null && inboxNew;
-  const items = showingNew ? found.filter((b) => inboxStates.get(b.id) === "new") : found;
+  const [listed, archivedCount] = await Promise.all([
+    pageBookmarks(ctx.actor, placeOf(ctx), { page, query: q, archived: archive ? "only" : "exclude", inbox: showingNew ? "new" : undefined }),
+    countArchivedBookmarks(ctx.actor, placeOf(ctx)),
+  ]);
+  const items = listed.items;
+  const inboxStates = inbox ? await inboxStatesOf("link", items.map((b) => b.id)) : new Map<string, InboxStatus>();
   const [statuses, tags] = await Promise.all([
     getIndexStatuses(
       "BOOKMARK",
@@ -106,6 +108,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
   ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
+  const viewHref = `${listHref}?${new URLSearchParams({ ...(q ? { q } : {}), ...(showingNew ? { eingang: "neu" } : {}), ...(archive ? { archiv: "1" } : {}) })}`;
   const inTopics = ctx.topic || archive || showingNew || q ? null : await countInTopics(ctx.view, "link");
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -116,6 +119,8 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
         enabled={ctx.canEdit}
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
+        page={listed.page}
+        pages={listed.pages}
       >
       <SectionHeader
         title="Links"
@@ -133,7 +138,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
         }
       >
       {/* Nur mit etwas zum Filtern — oder um einen Filter ohne Treffer wieder loszuwerden. */}
-      {(found.length > 0 || q) && (
+      {(items.length > 0 || q) && (
       <form method="get" action={listHref} role="search" className="flex gap-2" data-testid="bookmark-filter">
         <label htmlFor="bookmark-filter-q" className="sr-only">
           Links filtern
@@ -200,6 +205,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
           })}
         </ul>
       )}
+      <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="link" projectSlug={ctx.project.slug} href={(p) => bookmarkHref(p)} />
       {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
       </SelectionProvider>

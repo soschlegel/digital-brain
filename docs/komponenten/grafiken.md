@@ -6,7 +6,11 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 ## Seiten
 
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
-  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau
+  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau,
+  24 je Seite (`DIAGRAM_PAGE_SIZE`, `?seite=N`,
+  [Listen blättern](oberflaeche.md#listen-blättern)): weniger als in den
+  Zeilenlisten, weil der Browser jede Mermaid-Vorschau zeichnet; geht bei zwei
+  und drei Spalten auf
   (mit Bearbeitungsrecht Auswahlmodus, Kästchen oben links auf der Karte,
   [oberflaeche.md](oberflaeche.md#auswahlmodus));
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
@@ -146,7 +150,7 @@ move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 
 | Funktion | Recht | Ergebnis |
 |---|---|---|
-| `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
+| `pageDiagrams(actor, { projectId, topicId? }, { page? })` | VIEWER | eine Seite (`ListPage<DiagramSummary>`) mit dem, was die Karte zeigt: Vorschau-Kennzeichen und `mermaidSource` nur für die Grafiken dieser Seite; Excalidraw-Szenen liest sie nie |
 | `listDiagramsAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_diagrams`: eine Abfrage über mehrere Orte, `{ items, total }` (ohne Vorschau-Kennzeichen) |
 | `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
 | `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |

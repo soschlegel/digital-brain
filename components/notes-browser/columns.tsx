@@ -17,11 +17,14 @@ export function NotesColumns({
   level,
   tree,
   list,
+  listKey,
   note,
 }: {
   level: "tree" | "list" | "note";
   tree: ReactNode;
   list: ReactNode;
+  /** Kennung der gezeigten Liste (Ort, Sortierung, Seite): Wechselt sie, beginnt die Spalte wieder oben. */
+  listKey: string;
   /** null = keine Notiz gewählt (breit: Hinweis). */
   note: ReactNode | null;
 }) {
@@ -51,7 +54,9 @@ export function NotesColumns({
         >
           {tree}
         </nav>
+        {/* Eigene Scrollleiste: Ohne neuen `key` bliebe sie nach dem Blättern am Ende der Liste stehen. */}
         <div
+          key={listKey}
           className={`w-full min-w-0 ${sticky} ${level === "list" ? "" : "max-md:hidden"} ${hasNote ? "md:w-64 md:shrink-0 lg:w-80" : "md:flex-1 xl:w-80 xl:flex-none"}`}
           data-testid="notes-column-list"
         >

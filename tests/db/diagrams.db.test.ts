@@ -9,7 +9,7 @@ import {
   getDiagram,
   getDiagramPreview,
   getDiagramVersion,
-  listDiagrams,
+  pageDiagrams,
   listDiagramVersions,
   moveDiagram,
   renameDiagram,
@@ -88,7 +88,7 @@ describe.skipIf(!hasTestDb)("lib/diagrams mit Datenbank", () => {
     expect(saved.appState).toEqual({ viewBackgroundColor: "#fff" });
     expect(saved.elements[0]).toMatchObject({ id: "r1", x: 1 });
     expect(await getDiagramPreview(actor, d.id)).toEqual(new Uint8Array(PNG_1x1));
-    expect((await listDiagrams(actor, { projectId: project.id }))[0].hasPreview).toBe(true);
+    expect((await pageDiagrams(actor, { projectId: project.id })).items[0].hasPreview).toBe(true);
 
     await expect(
       updateDiagramContent(actor, d.id, { content: JSON.stringify({ ...scene, elements: [] }), previewPng: Buffer.from("<svg/>") }),
@@ -107,7 +107,7 @@ describe.skipIf(!hasTestDb)("lib/diagrams mit Datenbank", () => {
 
     const seen = await getDiagram(viewer, d.id);
     expect(seen.canEdit).toBe(false);
-    expect(await listDiagrams(viewer, { projectId: project.id })).toHaveLength(1);
+    expect((await pageDiagrams(viewer, { projectId: project.id })).items).toHaveLength(1);
     await expect(updateDiagramContent(viewer, d.id, { content: "flowchart TD\n A" })).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(renameDiagram(viewer, d.id, "Y")).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(deleteDiagram(viewer, d.id)).rejects.toBeInstanceOf(AccessDeniedError);
@@ -126,7 +126,7 @@ describe.skipIf(!hasTestDb)("lib/diagrams mit Datenbank", () => {
     const hidden = await createDiagram(ownerActor, { projectId: project.id, topicId: zu.id, title: "geheim", kind: "MERMAID" });
     const open = await createDiagram(ownerActor, { projectId: project.id, topicId: offen.id, title: "offen", kind: "MERMAID" });
 
-    await expect(listDiagrams(other, { projectId: project.id, topicId: zu.id })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(pageDiagrams(other, { projectId: project.id, topicId: zu.id })).rejects.toBeInstanceOf(NotFoundError);
     await expect(getDiagram(other, hidden.id)).rejects.toBeInstanceOf(NotFoundError);
     await expect(listDiagramVersions(other, hidden.id)).rejects.toBeInstanceOf(NotFoundError);
     await expect(updateDiagramContent(other, hidden.id, { content: "x" })).rejects.toBeInstanceOf(NotFoundError);
@@ -166,10 +166,10 @@ describe.skipIf(!hasTestDb)("lib/diagrams mit Datenbank", () => {
     expect((await listDiagramVersions(actor, d.id)).length).toBe(1);
 
     await moveDiagram(actor, d.id, b.id);
-    expect(await listDiagrams(actor, { projectId: project.id, topicId: a.id })).toHaveLength(0);
-    expect((await listDiagrams(actor, { projectId: project.id, topicId: b.id })).map((x) => x.id)).toEqual([d.id]);
+    expect((await pageDiagrams(actor, { projectId: project.id, topicId: a.id })).items).toHaveLength(0);
+    expect((await pageDiagrams(actor, { projectId: project.id, topicId: b.id })).items.map((x) => x.id)).toEqual([d.id]);
     await moveDiagram(actor, d.id, null);
-    expect((await listDiagrams(actor, { projectId: project.id })).map((x) => x.id)).toEqual([d.id]);
+    expect((await pageDiagrams(actor, { projectId: project.id })).items.map((x) => x.id)).toEqual([d.id]);
     await expect(moveDiagram(actor, d.id, otherProject.topics[0].id)).rejects.toBeInstanceOf(NotFoundError);
 
     await deleteDiagram(actor, d.id);

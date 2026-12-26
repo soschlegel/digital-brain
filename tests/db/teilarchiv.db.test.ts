@@ -21,14 +21,14 @@ import { listVisibleProjects, listWritablePlaces, type Actor } from "@/lib/acces
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { runBookmarkFetch } from "@/lib/bookmarks/fetch-run";
-import { countArchivedBookmarks, createBookmark, deleteBookmark, getBookmark, listBookmarks, moveBookmark, updateBookmark } from "@/lib/bookmarks/service";
+import { countArchivedBookmarks, createBookmark, deleteBookmark, getBookmark, pageBookmarks, moveBookmark, updateBookmark } from "@/lib/bookmarks/service";
 import { recordCalendarEntry } from "@/lib/calendar/entries";
 import { getCaptureInbox, setCaptureInbox } from "@/lib/capture/settings";
 import { archiveMany, setEntryArchived } from "@/lib/content/archive";
 import { createFile, renameFile } from "@/lib/content/files";
 import { moveMany } from "@/lib/content/move-many";
 import { buildNoteTree, countReadableNotes } from "@/lib/content/note-browser";
-import { countArchivedNotes, createNote, deleteNote, getNote, listNotes, listNotesAtPlaces, moveNote, saveNote, setNoteChecklist } from "@/lib/content/notes";
+import { countArchivedNotes, createNote, deleteNote, getNote, pageNotes, listNotesAtPlaces, moveNote, saveNote, setNoteChecklist } from "@/lib/content/notes";
 import { placeCounts } from "@/lib/content/place-counts";
 import { createDiagram } from "@/lib/diagrams/service";
 import { AccessDeniedError, ArchivedEntryError, ArchivedProjectError, ArchivedTopicError, NotFoundError } from "@/lib/errors";
@@ -180,7 +180,7 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
     // Lesen geht.
     expect((await getNote(f.editor.actor, f.noteA.id)).canEdit).toBe(false);
     expect((await getBookmark(f.keyActor, f.linkA.id)).canEdit).toBe(false);
-    expect((await listNotes(f.viewer.actor, f.inAlpha)).map((n) => n.title)).toEqual(["Alpha-Notiz"]);
+    expect((await pageNotes(f.viewer.actor, f.inAlpha)).items.map((n) => n.title)).toEqual(["Alpha-Notiz"]);
     // Andere Topics und das Projekt selbst bleiben beschreibbar.
     await createNote(f.editor.actor, { ...f.inBeta, title: "beta geht" });
     await createNote(f.keyActor, { projectId: f.project.id, title: "projekt geht" });
@@ -360,10 +360,10 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Notizen und Links (Regel 7b)", () => {
     expect((await listInbox(f.editor.actor, {})).items.map((i) => i.id)).toEqual(expect.arrayContaining([f.noteB.id, f.linkB.id]));
     await setEntryArchived(f.owner.actor, "note", f.noteB.id, true);
     await setEntryArchived(f.owner.actor, "link", f.linkB.id, true);
-    expect(await listNotes(f.owner.actor, f.inBeta)).toEqual([]);
-    expect((await listNotes(f.owner.actor, f.inBeta, { archived: "only" })).map((n) => n.id)).toEqual([f.noteB.id]);
+    expect((await pageNotes(f.owner.actor, f.inBeta)).items).toEqual([]);
+    expect((await pageNotes(f.owner.actor, f.inBeta, { archived: "only" })).items.map((n) => n.id)).toEqual([f.noteB.id]);
     expect(await countArchivedNotes(f.viewer.actor, f.inBeta)).toBe(1);
-    expect(await listBookmarks(f.owner.actor, f.inBeta)).toEqual([]);
+    expect((await pageBookmarks(f.owner.actor, f.inBeta)).items).toEqual([]);
     expect(await countArchivedBookmarks(f.owner.actor, f.inBeta)).toBe(1);
     const places = { projectId: f.project.id, topicIds: [null, f.alpha.id, f.beta.id], skip: 0, take: 50 };
     expect((await listNotesAtPlaces(f.owner.actor, places)).items.some((n) => n.id === f.noteB.id)).toBe(false);

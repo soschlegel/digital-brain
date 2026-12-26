@@ -9,10 +9,10 @@ import { parseIsoDate } from "@/lib/dates/zone";
 import { ValidationError } from "@/lib/errors";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
 import { getTaskDetail, listRemarksOfTasks, saveTaskRemark, TASK_REMARK_MAX } from "@/lib/tasks/remarks";
-import { createTask, listTasks, setTaskDone, type TaskItem } from "@/lib/tasks/service";
+import { createTask, listTasksWindow, setTaskDone, type TaskItem } from "@/lib/tasks/service";
 
 import type { ToolContext } from "../context";
-import { absoluteUrl, CREATES, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, page, pageFooter, projectInput, READ_ONLY, textWindow, tool, topicInput, UPDATES } from "./common";
+import { absoluteUrl, CREATES, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, pageFooter, projectInput, READ_ONLY, textWindow, tool, topicInput, UPDATES } from "./common";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 /** Anmerkung in der Liste höchstens so lang (Rest mit `task_id`), sonst sprengten lange Texte die Antwort. */
@@ -103,15 +103,15 @@ export const taskTools: ToolGroup = {
           const { project, places } = await listPlaces(ctx, a.project, a.topic);
           filter = a.topic ? { projectId: project.id, topicId: places[0].topicId! } : { projectId: project.id };
         }
-        const all = await listTasks(ctx.actor, {
-          ...filter,
-          status: a.status ?? "open",
-          mine: a.mine ?? false,
-          dueBefore: a.due_until,
-          includeChecklists: a.include_checklists ?? false,
-          limit: 1000,
-        });
-        const p = page(all, a.offset ?? 0, a.limit ?? 50);
+        // Geblättert in der Datenbank: jede Aufgabe ist über offset erreichbar, die Gesamtzahl stimmt.
+        const offset = a.offset ?? 0;
+        const limit = a.limit ?? 50;
+        const { items, total } = await listTasksWindow(
+          ctx.actor,
+          { ...filter, status: a.status ?? "open", mine: a.mine ?? false, dueBefore: a.due_until, includeChecklists: a.include_checklists ?? false },
+          { skip: offset, take: limit },
+        );
+        const p = { items, total, offset, hasMore: offset + limit < total };
         if (p.total === 0) return { text: "No tasks found.", data: { total: 0, tasks: [] } };
         const places = await ctx.places();
         const remarks = await listRemarksOfTasks(

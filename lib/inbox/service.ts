@@ -134,25 +134,24 @@ export async function inboxItemWhere(type: InboxType, places: InboxPlace[], stat
 }
 
 /**
- * Für Listen über Orte eines Projekts (MCP `list_notes` & Co.): Ids-Filter
- * auf die Einträge mit diesem Status an den Eingang-Orten darunter. `null`
- * ohne Filter; ein leeres `in` = nichts passt.
+ * Für Listen über Orte eines Projekts (Reiter und MCP `list_notes` & Co.):
+ * Bedingung auf die Einträge mit diesem Status an den Eingang-Orten
+ * darunter — als Bedingung statt als Id-Liste, damit Blättern und
+ * Gesamtzahl auch bei vielen Einträgen stimmen. `null` ohne Filter; ein
+ * leeres `in` = nichts passt.
  */
-export async function inboxIdsWhere(
+export async function inboxListWhere(
   type: InboxType,
   projectId: string,
   topicIds: ReadonlyArray<string | null>,
   status: InboxStatus | undefined,
-): Promise<{ id: { in: string[] } } | null> {
+): Promise<Record<string, unknown> | null> {
   if (!status) return null;
   const places = (await inboxPlaces({ projectId })).filter((p) => topicIds.includes(p.topicId));
-  const where = await inboxItemWhere(type, places, status);
-  if (!where) return { id: { in: [] } };
-  const rows = await findIds(type, where);
-  return { id: { in: rows } };
+  return (await inboxItemWhere(type, places, status)) ?? { id: { in: [] } };
 }
 
-/** Obergrenze für Id-Listen der Filter (wie beim Stichwort-Filter). */
+/** Blockgröße für „alles bisherige als gesichtet markieren“. */
 const IDS_SCAN_MAX = 5000;
 
 async function findIds(type: InboxType, where: Record<string, unknown>, db: Db = prisma): Promise<string[]> {
@@ -226,14 +225,6 @@ export async function inboxSummaryAt(actor: Actor, place: InboxPlace): Promise<{
     }),
   );
   return { newCounts: { note: counts[0], link: counts[1], file: counts[2] } };
-}
-
-/** Neue Einträge einer Art an einem Eingang-Ort (Ids, für den Filter „Neu“ der Listen). Leserecht wie oben. */
-export async function newInboxIdsAt(actor: Actor, type: InboxType, place: InboxPlace): Promise<Set<string>> {
-  await requireContentRole(actor, place, "VIEWER");
-  if (!(await isInboxPlace(place))) return new Set();
-  const where = await inboxItemWhere(type, [place], "new");
-  return new Set(where ? await findIds(type, where) : []);
 }
 
 // ---------------------------------------------------------------------------
@@ -566,16 +557,4 @@ export async function markAllInboxReviewed(actor: Actor, before: Date = new Date
     details: { before: before.toISOString(), notes: counts.note, links: counts.link, files: counts.file },
   });
   return { counts, label: inbox.label };
-}
-
-/** Zwei Id-Filter (Stichworte, Eingang) zu einem: Schnittmenge; fehlende zählen nicht. */
-export function andIds(...filters: Array<{ id: { in: string[] } } | null>): { id?: { in: string[] } } {
-  const given = filters.filter((f): f is { id: { in: string[] } } => f !== null);
-  if (given.length === 0) return {};
-  let ids = given[0].id.in;
-  for (const f of given.slice(1)) {
-    const s = new Set(f.id.in);
-    ids = ids.filter((i) => s.has(i));
-  }
-  return { id: { in: ids } };
 }

@@ -16,12 +16,13 @@ import { listNoteTargets, targetValue } from "@/lib/overview/service";
 import { calmDueLabel } from "@/lib/tasks/calm-due";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
-import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
+import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, pageTasks, type TaskItem } from "@/lib/tasks/service";
 
 import type { TaskLock } from "@/lib/tasks/collection";
 import { TASK_STATUS, TASK_STATUS_LABEL } from "@/lib/tasks/collection-filter";
 import { placeTaskHref, type PlaceTaskFilter } from "@/lib/tasks/place-filter";
 
+import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { SectionHeader } from "@/components/ui/section-header";
 
@@ -171,6 +172,11 @@ export function TaskRow({
   );
 }
 
+/** Zahl hinter einer Gruppe. Bei mehreren Seiten zählt sie nur die gezeigte — das steht dann dabei. */
+export function groupCountText(n: number, pages: number): string {
+  return pages > 1 ? `${n} auf dieser Seite` : String(n);
+}
+
 export async function editablePlaceSet(ctx: Pick<ContentCtx, "actor">): Promise<Set<string>> {
   return new Set((await listNoteTargets(ctx.actor)).map((t) => t.value));
 }
@@ -181,19 +187,20 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
   // Projekt-Ebene: auch alle sichtbaren Topics (beschriftet); Topic-Ebene: nur dieses.
   // Checklisten wie auf der Sammelseite ausgeblendet, mit Zahl und „Einblenden“.
   const query = { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status, mine };
-  const [items, checklistHidden] = await Promise.all([
-    listTasks(ctx.actor, { ...query, includeChecklists: showChecklists }),
+  const [listed, checklistHidden] = await Promise.all([
+    pageTasks(ctx.actor, { ...query, includeChecklists: showChecklists }, filter.page),
     showChecklists ? Promise.resolve(0) : countHiddenChecklistTasks(ctx.actor, query),
   ]);
+  const items = listed.items;
   const editable = await editablePlaceSet(ctx);
   const calendar = await taskCalendarButtons(ctx.actor, items);
-  const notes = ctx.canEdit ? await listTaskTargetNotes(ctx.actor, place) : [];
+  const targets = ctx.canEdit ? await listTaskTargetNotes(ctx.actor, place) : { notes: [], total: 0 };
   const now = new Date();
   const groups = groupTasks(items, now);
   const archived = ctx.project.archivedAt !== null || (ctx.topic?.archivedAt ?? null) !== null;
   // Leer und ungefiltert: Die Filter bleiben nur, wenn es unter „Erledigt“ etwas zu sehen gibt.
   const filterable = items.length > 0 || status !== "open" || mine || (await listTasks(ctx.actor, { ...query, status: "done", includeChecklists: showChecklists, limit: 1 })).length > 0;
-  const href = (change: Partial<PlaceTaskFilter>) => placeTaskHref(`${contentBase(ctx.place)}/aufgaben`, { ...filter, ...change });
+  const href = (change: Partial<PlaceTaskFilter>) => placeTaskHref(`${contentBase(ctx.place)}/aufgaben`, filter, change);
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <SectionHeader
@@ -205,7 +212,7 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
                 label: "+ Aufgabe",
                 testId: "new-task",
                 defaultOpen: items.length === 0 && !mine && status !== "done",
-                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />,
+                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={targets.notes} notesTotal={targets.total} />,
               }
             : undefined
         }
@@ -243,7 +250,7 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
         groups.map((g) => (
           <section key={g.key} className="flex min-w-0 flex-col gap-2" data-testid={`task-group-${g.key}`}>
             <h3 className={`section-label ${g.key === "overdue" ? "!text-danger" : ""}`}>
-              {TASK_GROUP_LABEL[g.key]} <span className="font-normal normal-case tracking-normal">({g.items.length})</span>
+              {TASK_GROUP_LABEL[g.key]} <span className="font-normal normal-case tracking-normal">({groupCountText(g.items.length, listed.pages)})</span>
             </h3>
             <RowList testId="task-list">
               {g.items.map((t) => {
@@ -254,6 +261,7 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
           </section>
         ))
       )}
+      <Pager page={listed} href={(page) => href({ page })} />
       <LiveRefresh types={[...TASK_EVENTS]} projectId={ctx.project.id} {...(ctx.topic ? { topicId: ctx.topic.id } : {})} />
     </section>
   );

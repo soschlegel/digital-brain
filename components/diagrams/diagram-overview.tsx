@@ -3,13 +3,15 @@ import Link from "next/link";
 import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { TopicContentsHint } from "@/components/content/topic-contents";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { Pager } from "@/components/ui/pager";
 import { SectionHeader } from "@/components/ui/section-header";
 
 import type { Actor, ProjectView } from "@/lib/access";
 import { diagramHref } from "@/lib/content/links";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
 import { countInTopics } from "@/lib/content/topic-counts";
-import { listDiagrams } from "@/lib/diagrams/service";
+import { pageDiagrams } from "@/lib/diagrams/service";
+import { withPage } from "@/lib/pages";
 import { listMoveChoices } from "@/lib/places/choices";
 
 import { createDiagramAction } from "./actions";
@@ -36,6 +38,7 @@ export async function DiagramOverview({
   topicId,
   basePath,
   canEdit,
+  page = 1,
 }: {
   actor: Actor;
   view: ProjectView;
@@ -43,15 +46,17 @@ export async function DiagramOverview({
   /** Adresse dieser Übersicht, z. B. /projekte/x/grafiken. */
   basePath: string;
   canEdit: boolean;
+  page?: number;
 }) {
-  const diagrams = await listDiagrams(actor, { projectId: view.project.id, topicId }, { withMermaidSource: true });
+  const listed = await pageDiagrams(actor, { projectId: view.project.id, topicId }, { page });
+  const diagrams = listed.items;
   const targets = canEdit ? await moveChoices(actor) : [];
   const inTopics = topicId ? null : await countInTopics(view, "diagram");
   const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={{ projectId: view.project.id, topicId }} enabled={canEdit}>
+      <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={{ projectId: view.project.id, topicId }} enabled={canEdit} page={listed.page} pages={listed.pages}>
       <SectionHeader
         title="Grafiken"
         help="grafiken"
@@ -104,6 +109,7 @@ export async function DiagramOverview({
           ))}
         </ul>
       )}
+      <Pager page={listed} href={(p) => withPage(basePath, p)} />
       <TopicContentsHint contents={inTopics} kind="diagram" projectSlug={view.project.slug} href={(p) => diagramHref(p)} />
       </SelectionProvider>
       {/* Andere Tabs, Nutzer oder MCP ändern hier etwas → Liste neu laden. */}

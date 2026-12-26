@@ -21,6 +21,7 @@ import { readableScope, readableWhere, requireEntryRole, type Actor, type Member
 import { audit } from "@/lib/audit";
 import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";
 import { likeEscape } from "@/lib/navigation/switcher";
@@ -338,10 +339,10 @@ const placeSelect = { project: { select: { slug: true, name: true, archivedAt: t
  * Zweifach gefiltert: die Zuordnungen über ihren Ort und die Quellen selbst
  * über `readableWhere` (falls ein Ort einmal nicht nachgezogen wäre).
  */
-export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise<{ items: TaggedItem[]; total: number }> {
+export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise<{ items: TaggedItem[]; total: number; counts: Map<TagSourceType, number> }> {
   const input = taggedInput.parse(raw);
   const keys = [...new Set(input.tags.map((t) => tagKey(t)).filter(Boolean))];
-  if (keys.length === 0) return { items: [], total: 0 };
+  if (keys.length === 0) return { items: [], total: 0, counts: new Map() };
   const readable = await readableWhere(actor, { projectId: input.projectId });
   const types = input.types?.length ? input.types : [...TAG_SOURCE_TYPES];
   const placeFilter: Prisma.SourceTagWhereInput = input.topicIds
@@ -409,10 +410,27 @@ export async function listTaggedSources(actor: Actor, raw: TaggedInput): Promise
     ...bookmarks.map((b) => base("BOOKMARK", b, b.title || b.url, bookmarkHref(place(b), b.id))),
     ...files.map((f) => base("FILE", f, f.folder ? `${f.folder}/${f.name}` : f.name, fileHref(place(f), f.id))),
   ].sort((a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id));
+  // Je Art, über alle Treffer (Filter der Stichwort-Seite).
+  const counts = new Map<TagSourceType, number>();
+  for (const i of all) counts.set(i.type, (counts.get(i.type) ?? 0) + 1);
   const pageItems = all.slice(input.offset, input.offset + input.limit);
   const tagMaps = await Promise.all(TAG_SOURCE_TYPES.map((t) => tagsOfSources(t, pageItems.filter((i) => i.type === t).map((i) => i.id))));
   const tagsOf = new Map(TAG_SOURCE_TYPES.map((t, i) => [t, tagMaps[i]]));
-  return { items: pageItems.map((i) => ({ ...i, tags: tagsOf.get(i.type)?.get(i.id) ?? [] })), total: all.length };
+  return { items: pageItems.map((i) => ({ ...i, tags: tagsOf.get(i.type)?.get(i.id) ?? [] })), total: all.length, counts };
+}
+
+/**
+ * Eine Seite der Stichwort-Seite, optional nur eine Art. `counts` zählt je
+ * Art über alle Treffer und ohne den Art-Filter (Zahlen am Umschalter).
+ */
+export async function pageTaggedSources(actor: Actor, key: string, type: TagSourceType | null, page: number): Promise<{ page: ListPage<TaggedItem>; counts: Map<TagSourceType, number> }> {
+  let counts: Map<TagSourceType, number> | null = null;
+  const result = await readPage(page, LIST_PAGE_SIZE, async (w) => {
+    const r = await listTaggedSources(actor, { tags: [key], types: type ? [type] : undefined, limit: w.take, offset: w.skip });
+    if (!type) counts = r.counts;
+    return r;
+  });
+  return { page: result, counts: counts ?? (await listTaggedSources(actor, { tags: [key], limit: 1 })).counts };
 }
 
 /**

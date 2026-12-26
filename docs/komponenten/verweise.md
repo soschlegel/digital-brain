@@ -43,7 +43,8 @@ damit die Bildschirmtastatur Filter und Treffer nicht verdeckt; ein
 getippter Buchstabe springt ins Suchfeld (`focusSearchOrList` wie bei der
 Ortswahl).
 Route `GET /api/verweise/suche?q=&projectId=&topicId=&noteId=&type=` (Sitzung,
-Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer;
+Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer,
+`REFERENCE_HITS_MAX` — sind es so viele, sagt der Dialog es;
 `lib/content/reference-search.ts`, Rechte über `readableWhere`). Der frühere
 `GET /api/notizen/suche` (`searchNoteTitles`) bleibt bestehen, der Editor
 nutzt ihn nicht mehr.
