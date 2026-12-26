@@ -1,11 +1,13 @@
 import Link from "next/link";
 
+import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { RecentList } from "@/components/overview/recent-list";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { Row, RowList, Section } from "@/components/ui/rows";
+import { TaskRow } from "@/components/tasks/tasks-pages";
+import { RowList, Section } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
-import { listRecentChanges } from "@/lib/overview/service";
+import { listNoteTargets, listRecentChanges, targetValue } from "@/lib/overview/service";
 import { listTasks } from "@/lib/tasks/service";
 
 const RECENT_LIMIT = 6;
@@ -39,10 +41,14 @@ export async function PlaceActivity({
   createBase?: string | null;
 }) {
   const now = new Date();
-  const [recent, tasks] = await Promise.all([
+  const [recent, tasks, targets] = await Promise.all([
     listRecentChanges(actor, { limit: RECENT_LIMIT, place: { projectId, ...(topicId ? { topicId } : {}) } }),
-    listTasks(actor, { projectId, ...(topicId ? { topicId } : {}), status: "open", limit: TASK_LIMIT + 1 }),
+    listTasks(actor, { projectId, ...(topicId ? { topicId } : {}), status: "open", limit: TASK_LIMIT }),
+    listNoteTargets(actor),
   ]);
+  // Abhaken nur mit Schreibrecht am Ort der Aufgabe (je Topic verschieden), wie im Reiter „Aufgaben“.
+  const editable = new Set(targets.map((t) => t.value));
+  const calendar = await taskCalendarButtons(actor, tasks);
   return (
     <div className="grid items-start gap-6 2xl:grid-cols-2">
       <Section title="Zuletzt geändert" testId="place-recent">
@@ -86,20 +92,9 @@ export async function PlaceActivity({
             {createBase ? "Keine offenen Aufgaben. Eine Zeile wie „- [ ] Angebot einholen bis Freitag“ in einer Notiz wird zur Aufgabe." : "Keine offenen Aufgaben."}
           </p>
         ) : (
-          <RowList>
-            {tasks.slice(0, TASK_LIMIT).map((t) => (
-              <Row
-                key={t.id}
-                testId="place-task"
-                href={t.href}
-                title={<span className="[overflow-wrap:anywhere]">{t.text}</span>}
-                sub={
-                  <span className="flex flex-wrap gap-x-1.5">
-                    <span className="truncate">{t.topicName && !topicId ? `${t.topicName} › ${t.noteTitle}` : t.noteTitle}</span>
-                    {t.dueDate && <span>· fällig {formatDue(t.dueDate)}</span>}
-                  </span>
-                }
-              />
+          <RowList testId="place-task-list">
+            {tasks.map((t) => (
+              <TaskRow key={t.id} t={t} now={now} flat canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!topicId} extra={calendar(t)} />
             ))}
           </RowList>
         )}
@@ -112,9 +107,4 @@ export async function PlaceActivity({
       />
     </div>
   );
-}
-
-function formatDue(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
 }

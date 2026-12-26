@@ -7,7 +7,7 @@ Die App erinnert dich an fällige Aufgaben: mit einer Mitteilung aufs Handy oder
 Oben im Aufgabenbereich der Übersicht steht **Heute**:
 
 - wie viele Aufgaben **heute fällig** und wie viele **überfällig** sind,
-- die überfälligen und heute fälligen Aufgaben selbst, zum Abhaken,
+- die überfälligen und heute fälligen Aufgaben selbst, zum Abhaken; sind es mehr als sechs, führt ein Link darunter zur Seite [Aufgaben](15-aufgaben.md#alle-aufgaben-auf-einer-seite), auf der auch Aufgaben anderer stehen,
 - **Als Nächstes**: die nächste Aufgabe mit späterem Datum.
 
 Gezählt werden deine Aufgaben (mit `@`dir in der Zeile) und, wenn du es eingestellt hast, Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst. Kästchen aus Notizen, die als Checkliste geführt werden, zählen nicht und lösen keine Erinnerung aus (siehe [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind)). Darunter stehen unter **Weitere offene Aufgaben** die übrigen offenen Aufgaben.

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { RemarkIcon } from "@/components/shell/icons";
-import type { TaskBoxRenderer, TaskListAddRenderer } from "@/components/content/markdown-tasks";
+import { READ_BOX_CLASS, READ_BOX_OUTDENT, type TaskBoxRenderer, type TaskListAddRenderer } from "@/components/content/markdown-tasks";
 import type { Actor } from "@/lib/access";
 import { listAnchor } from "@/lib/tasks/list-append";
 import { noteTasksByLine, taskDetailHref } from "@/lib/tasks/service";
@@ -19,7 +19,7 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
   const byLine = await noteTasksByLine(actor, note);
   const BoxFor: TaskBoxRenderer = (line, checked) => {
     const t = byLine.get(line - 1);
-    if (!t) return <input type="checkbox" className="mr-1 align-middle" checked={checked} disabled readOnly />;
+    if (!t) return <input type="checkbox" className={READ_BOX_CLASS} checked={checked} disabled readOnly />;
     // Schlüssel = Aufgabe: Wandert eine Zeile ins Archiv, rückt die nächste auf
     // ihren Listenplatz (react-markdown zählt Schlüssel je Tag: li-0, li-1 …).
     // Ohne eigenen Schlüssel erbte sie das Kästchen samt vorläufigem Häkchen.
@@ -36,7 +36,9 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
         >
           <RemarkIcon size={16} />
         </Link>
-        <TaskCheckbox taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />
+        <span className={READ_BOX_OUTDENT}>
+          <TaskCheckbox taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />
+        </span>
       </Fragment>
     );
   };

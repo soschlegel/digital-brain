@@ -110,7 +110,7 @@ Umstellen darf, wer die Notiz bearbeiten darf. In archivierten Projekten geht es
 
 ## Abhaken
 
-Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Am Handy reicht es, ungefähr auf das Kästchen zu tippen; in den Aufgabenlisten hakt auch ein Tipp auf den Text der Aufgabe ab. Der Name der Notiz darunter führt dagegen in die Notiz.
+Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht, auf der Übersicht eines Projekts oder Topics oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Am Handy reicht es, ungefähr auf das Kästchen zu tippen; in den Aufgabenlisten hakt auch ein Tipp auf den Text der Aufgabe ab. Der Name der Notiz darunter führt dagegen in die Notiz.
 
 ### Rückgängig
 

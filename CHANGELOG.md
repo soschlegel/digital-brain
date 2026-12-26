@@ -7,6 +7,21 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.2 — Aufgaben in der Projektübersicht abhaken, klarere Knöpfe und Umbrüche
+
+- **Projekt- und Topic-Übersicht:** Offene Aufgaben hakst du jetzt gleich
+  dort ab, öffnest sie oder trägst sie in den Kalender ein, wie in den
+  übrigen Aufgabenlisten. Überfälliges ist rot markiert.
+- **Behoben, Übersicht:** Bei vielen überfälligen Aufgaben stand unter
+  **Weitere offene Aufgaben** „Keine weiteren.“, obwohl es welche gab. Stehen
+  unter **Heute** mehr als sechs Aufgaben, führt ein Link zu den übrigen.
+- **Behoben, lange Aufgaben am Handy:** In Notizen rutscht die zweite Zeile
+  nicht mehr unter das Kästchen, sondern steht bündig unter dem Text.
+- **Behoben, graue Knöpfe:** Manche Knöpfe sahen gesperrt aus, vor allem in
+  der dunklen Darstellung, etwa **Archivieren** im Profil eines Projekts.
+- Aufgabenlisten der Übersicht haben keine doppelten Rahmen mehr.
+- Für den Betrieb: Keine Migration, keine neuen Variablen.
+
 ## 2026-12-26.1 — Aufgaben direkt öffnen und mit Anmerkungen versehen
 
 - **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die

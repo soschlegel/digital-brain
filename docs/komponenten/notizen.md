@@ -267,7 +267,8 @@ Teilen-Seite, Hilfe). Ähnlich begrenzt: die Dateiliste (`max-w-5xl`) und der
 Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`). Nur die
 gelesene Notiz (Prop `taskBox`) stellt erledigte Aufgaben in ein
 eingeklapptes Archiv „Erledigt (n)“ unter ihrer Liste
-([aufgaben.md](aufgaben.md)).
+([aufgaben.md](aufgaben.md)). Lange Einträge mit Kästchen haben überall einen
+hängenden Einzug.
 
 Für Notizen (Ansicht, Versionen, Editor-Vorschau), das README und
 Markdown-Dateien der Repo-Ansicht sowie die Vorschau von Markdown-Dateien

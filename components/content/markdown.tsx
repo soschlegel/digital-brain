@@ -7,7 +7,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
-import { rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
+import { isTaskItem, rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, TASK_BOX_CLASS, TASK_ITEM_INDENT, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -38,7 +38,7 @@ const components: Components = {
     ),
   ul: ({ node: _n, ...p }) => <ul className="my-3 max-w-[75ch] list-disc pl-6" {...p} />,
   ol: ({ node: _n, ...p }) => <ol className="my-3 max-w-[75ch] list-decimal pl-6" {...p} />,
-  li: ({ node: _n, ...p }) => <li className="my-1" {...p} />,
+  li: ({ node: _n, className, ...p }) => <li {...p} className={isTaskItem(className) ? `my-1 ${TASK_ITEM_INDENT} ${className}` : "my-1"} />,
   blockquote: ({ node: _n, ...p }) => <blockquote className="my-3 max-w-[75ch] border-l-4 border-line pl-3 text-muted" {...p} />,
   hr: () => <hr className="my-4 border-line" />,
   pre: ({ node: _n, ...p }) => <pre className="my-3 overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm" {...p} />,
@@ -77,7 +77,7 @@ const components: Components = {
       />
     );
   },
-  input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
+  input: ({ node: _n, ...p }) => <input className={TASK_BOX_CLASS} {...p} disabled />,
 };
 
 /**

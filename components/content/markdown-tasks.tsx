@@ -15,6 +15,21 @@ import type { Components } from "react-markdown";
 
 import { TaskArchive } from "@/components/tasks/task-archive";
 
+/**
+ * Hängender Einzug einer Aufgabenzeile: Der Eintrag rückt um die Spalte des
+ * Kästchens ein, das Kästchen um dasselbe Maß zurück — so stehen
+ * Folgezeilen, weitere Absätze und Unterlisten bündig mit dem Text. Maß =
+ * Kästchen + Rand + Leerzeichen danach (16 + 4 + ~4 px; am Handy belegt die
+ * Checkbox der gelesenen Notiz 24 statt 16 px).
+ */
+const TASK_ITEM = "task-list-item";
+export const isTaskItem = (className: string | undefined): boolean => className?.split(/\s+/).includes(TASK_ITEM) ?? false;
+export const TASK_ITEM_INDENT = "pl-6";
+export const TASK_BOX_CLASS = "-ml-6 mr-1 h-4 w-4 align-middle";
+const READ_ITEM_INDENT = "pl-8 sm:pl-6";
+export const READ_BOX_OUTDENT = "-ml-8 sm:-ml-6";
+export const READ_BOX_CLASS = `${READ_BOX_OUTDENT} mr-3 h-4 w-4 align-middle sm:mr-1`;
+
 type Hast = { type: string; tagName?: string; value?: string; position?: { start: { line: number } }; properties?: Record<string, unknown>; children?: Hast[] };
 
 /** Zeile (1-basiert) und Häkchen → eigene Checkbox (z. B. zum Abhaken). */
@@ -151,12 +166,12 @@ export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undef
     },
     // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
     // sonst die Hervorhebung des Sprungziels überschriebe.
-    li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${className ?? ""}`.trim()} />,
+    li: ({ node: _n, className, ...p }) => <li {...p} className={`my-1 scroll-mt-20 rounded target:bg-accent-50 ${isTaskItem(className) ? READ_ITEM_INDENT : ""} ${className ?? ""}`.trim()} />,
     // GFM setzt an Aufgabenlisten `contains-task-list`; das ersetzt die Klassen
-    // der normalen Liste (kein Punkt, kein Einzug). Unterlisten brauchen den
-    // Einzug trotzdem, sonst sieht ein Unterpunkt wie ein Eintrag der Liste aus.
+    // der normalen Liste (kein Punkt, kein Einzug); Unterlisten rückt schon ihr
+    // Eintrag ein (READ_ITEM_INDENT bzw. der Einzug der normalen Liste).
     ul: ({ node: _n, className, ...p }) => {
-      if (className?.includes("contains-task-list")) return <ul {...p} className={`${className} [li>&]:pl-6`} />;
+      if (className?.includes("contains-task-list")) return <ul {...p} className={className} />;
       // Alle anderen Listen wie bisher (className nur weitergeben, wenn gesetzt:
       // die Grundkomponente ließe sich ihre Klassen sonst von undefined überschreiben).
       return createElement((base.ul ?? "ul") as ElementType, className ? { ...p, className } : p);
@@ -183,7 +198,7 @@ export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undef
     input: ({ node: _n, ...p }) => {
       const line = Number((p as Record<string, unknown>)["data-task-line"]);
       if (Number.isInteger(line) && line > 0) return <>{taskBox(line, Boolean(p.checked))}</>;
-      return <input className="mr-1 align-middle" {...p} disabled />;
+      return <input className={READ_BOX_CLASS} {...p} disabled />;
     },
   };
 }

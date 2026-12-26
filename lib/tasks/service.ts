@@ -244,11 +244,15 @@ export const listOpenTasksOfRender = cache(async (actor: Actor): Promise<readonl
   return listTasks(actor, { status: "open", limit: 1000, excludeProjectIds });
 });
 
-/** Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben. */
-export async function listOverviewTasks(actor: Actor, limit = 8): Promise<TaskItem[]> {
+/**
+ * Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben.
+ * `excludeIds` (schon unter „Heute“ gezeigte) fällt vor jeder Begrenzung weg:
+ * Sonst bliebe die Liste leer, sobald die ersten Aufgaben alle dort stehen.
+ */
+export async function listOverviewTasks(actor: Actor, limit = 8, excludeIds: ReadonlySet<string> = new Set()): Promise<TaskItem[]> {
   // Wie „Heute“: nichts aus ausgeblendeten oder archivierten Projekten. Wie
   // bisher nur unter den ersten 300 (vorher eine eigene Abfrage mit take 300).
-  const all = (await listOpenTasksOfRender(actor)).slice(0, 300);
+  const all = (await listOpenTasksOfRender(actor)).filter((t) => !excludeIds.has(t.id)).slice(0, 300);
   const mine = all.filter((t) => t.mine);
   const rest = all.filter((t) => !t.mine);
   return [...mine, ...rest].slice(0, limit);

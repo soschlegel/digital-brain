@@ -15,7 +15,7 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects, type Actor } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
-import { Section } from "@/components/ui/rows";
+import { RowList, Section } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
 import { getDropUsage, latestDrop } from "@/lib/drops/service";
 import { mailInboxNavState } from "@/lib/mail/account";
@@ -124,13 +124,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const start = await startPrefsOfRender(actor.userId);
   // Ruhig nur mit Einstellung und ohne `?ansicht=alles` (Link „Ganze Übersicht“, Lesezeichen).
   if (showCalm(start.startView, sp.ansicht)) return <CalmPage actor={actor} sp={sp} similar={start.similarShown} now={now} />;
-  const [projects, recent, drops, lastDrop, openTasks, today, mail, resurfacing, quick] = await Promise.all([
+  const loadToday = todayOverview(actor, now);
+  const [projects, recent, drops, lastDrop, today, otherTasks, mail, resurfacing, quick] = await Promise.all([
     listVisibleProjects(actor),
     listRecentChanges(actor, { limit: 15 }),
     getDropUsage(actor),
     latestDrop(actor),
-    listOverviewTasks(actor, 8),
-    todayOverview(actor, now),
+    loadToday,
+    // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
+    // Derselbe Bestand (React `cache`), also keine zweite Abfrage.
+    loadToday.then((t) => listOverviewTasks(actor, 8, new Set([...t.overdue, ...t.today].map((x) => x.id)))),
     mailInboxNavState(actor),
     // „Wieder da“: eigene fällige Wiedervorlagen, nur lesbare Quellen; ein Fehler blendet den Abschnitt nur aus.
     listResurfacing(actor, { due: true, now, limit: 100 }).catch(() => ({ items: [], total: 0 })),
@@ -142,11 +145,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const inbox = mail.enabled && mail.connected;
   const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
   const editable = new Set(targets.map((t) => t.value));
-  // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
   const dueRows = [...today.overdue, ...today.today];
-  const todayIds = new Set(dueRows.map((t) => t.id));
-  const otherTasks = openTasks.filter((t) => !todayIds.has(t.id));
-  const calendar = await taskCalendarButtons(actor, [...today.overdue, ...today.today, ...otherTasks]);
+  const calendar = await taskCalendarButtons(actor, [...dueRows, ...otherTasks]);
   const dateLabel = DATE_LABEL.format(now);
   const due = dueRows.length;
 
@@ -223,21 +223,21 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
             <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="section-label">{todayIds.size > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
+              <h2 className="section-label">{due > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
               <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">
                 Alle Aufgaben →
               </Link>
             </div>
-            {openTasks.length === 0 ? (
-              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
-            ) : otherTasks.length === 0 ? (
+            {otherTasks.length === 0 && due > 0 ? (
               <p className="muted">Keine weiteren.</p>
+            ) : otherTasks.length === 0 ? (
+              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
             ) : (
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent">
+              <RowList>
                 {otherTasks.map((t) => (
-                  <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
+                  <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" flat extra={calendar(t)} />
                 ))}
-              </ul>
+              </RowList>
             )}
           </section>
         </>

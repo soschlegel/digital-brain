@@ -78,6 +78,10 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Zahl heute fällig und überfällig, diese Aufgaben (höchstens 6, abhakbar),
   „Als Nächstes“ — meine und, wenn eingestellt, nicht zugewiesene aus Orten,
   an denen ich mitarbeite (`todayOverview`, [erinnerungen.md](erinnerungen.md)).
+  Sind es mehr als 6, führt „… und n weitere unter „Aufgaben““
+  (`overview-today-more`) auf die Sammelseite: mit Filter „Überfällig“ bzw.
+  „Heute“, wenn es nur die eine Art gibt, sonst ungefiltert (sie beginnt mit
+  beiden Gruppen). Dort stehen auch Aufgaben anderer.
   Link zu den Einstellungen der Erinnerungen.
 - **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
   `#wieder-da`, über „Zuletzt geändert“ — am Handy also direkt unter der Schnellnotiz —, nur wenn es etwas gibt): eigene fällige
@@ -89,7 +93,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
 - **Offene Aufgaben** (darunter, mit „Heute“ als „Weitere offene Aufgaben“):
   die nächsten 8 offenen Aufgaben aller lesbaren Orte
   (`listOverviewTasks`, Rechtefilter `readableWhere` in der Abfrage) ohne die
-  unter „Heute“ gezeigten, eigene (`@Name`) zuerst, darin fällige oben;
+  unter „Heute“ gezeigten (als `excludeIds` vor dem Kürzen weggelassen, sonst
+  bliebe die Liste bei viel Fälligem leer), eigene (`@Name`) zuerst, darin fällige oben;
   Checkbox nur mit Schreibrecht, Link zur Notiz an der Zeile
   ([aufgaben.md](aufgaben.md)). Rechts neben der Überschrift „Alle
   Aufgaben →“ (`overview-all-tasks`) zur Sammelseite `/aufgaben`
@@ -101,7 +106,7 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
 - **Kosten:** „Heute“ und „Offene Aufgaben“ teilen sich einen Bestand
   offener Aufgaben (`listOpenTasksOfRender`, `lib/tasks/service.ts`: eine
   Abfrage, höchstens 1000, ohne ausgeblendete und archivierte Projekte);
-  „Offene Aufgaben“ wählt wie bisher unter den ersten 300. Ausgeblendete
+  „Offene Aufgaben“ wählt unter den ersten 300, die nicht unter „Heute“ stehen. Ausgeblendete
   Projekte (`quietProjectIdsOfRender`) und Einstellungen der Erinnerungen
   lädt die Darstellung je einmal (React `cache`), die Rechte ebenso
   ([rechte.md](rechte.md#wo-geprüft-wird)). Der Zähler im Layout bleibt eine

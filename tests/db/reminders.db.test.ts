@@ -22,6 +22,7 @@ import { testMessage } from "@/lib/reminders/plan";
 import { runForUser, runReminders } from "@/lib/reminders/run";
 import { listMutablePlaces, setPlaceMuted, setReminderPrefs, getReminderPrefs } from "@/lib/reminders/settings";
 import { overdueCount, todayOverview } from "@/lib/reminders/today";
+import { listOverviewTasks } from "@/lib/tasks/service";
 import { setUserBlocked } from "@/lib/users/service";
 
 import { startPushFake } from "../../scripts/push-fake.mjs";
@@ -224,5 +225,19 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await setPlaceMuted(anna.actor, `p:${project.id}`, true);
     expect((await overdueCount(anna.actor, now)).count).toBe(0);
     expect((await todayOverview(anna.actor, now)).overdue).toHaveLength(1);
+  });
+
+  it("Übersicht: „Weitere offene Aufgaben“ bleibt gefüllt, auch wenn die ersten alle unter „Heute“ stehen", async () => {
+    const anna = await named("Anna");
+    const project = await makeProject(anna.user.id);
+    const due = Array.from({ length: 10 }, (_, i) => `- [ ] Alt ${i} @${anna.name} ${i + 1}.12.2030`);
+    const later = Array.from({ length: 9 }, (_, i) => `- [ ] Offen ${i}`);
+    await createNote(anna.actor, { projectId: project.id, title: "Viel", content: [...due, ...later].join("\n") });
+    const today = await todayOverview(anna.actor, berlinWinter("2030-12-10 12:00"));
+    const shown = new Set([...today.overdue, ...today.today].map((t) => t.id));
+    expect(shown.size).toBe(10);
+    // Ohne Ausschluss stehen die fälligen vorn, erst ausschließen, dann auf 8 kürzen.
+    expect((await listOverviewTasks(anna.actor, 8)).every((t) => shown.has(t.id))).toBe(true);
+    expect((await listOverviewTasks(anna.actor, 8, shown)).map((t) => t.text)).toEqual(later.slice(0, 8).map((l) => l.slice("- [ ] ".length)));
   });
 });

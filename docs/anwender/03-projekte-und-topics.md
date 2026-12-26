@@ -57,7 +57,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 | Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts. Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und die nächsten offenen Aufgaben dieses Orts, die du dort gleich abhaken oder öffnen kannst (siehe [Aufgaben](15-aufgaben.md)). Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |

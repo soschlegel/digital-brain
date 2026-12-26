@@ -176,7 +176,7 @@ export function RemarkEditor({
           </p>
           {error.conflict && (
             <div>
-              <button type="button" className="btn text-ink" onClick={close}>
+              <button type="button" className="btn" onClick={close}>
                 Neu laden (verwirft deinen Text)
               </button>
             </div>

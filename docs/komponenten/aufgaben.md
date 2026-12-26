@@ -196,6 +196,12 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   Schlüssel je Tag (`li-0` …), sonst erbte der nachrückende Eintrag Zustand
   und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
   in Editor-Vorschau, Versionen, Teilen-Seite, Dateien und Suche.
+  **Hängender Einzug** (überall, wo Markdown Kästchen zeigt): Einträge mit
+  Kästchen rücken um dessen Spalte ein, das Kästchen um dasselbe Maß zurück
+  (Konstanten in `markdown-tasks.tsx`; am Handy in der gelesenen Notiz 32,
+  sonst 24 px) — Folgezeilen, weitere Absätze und Unterlisten stehen bündig
+  mit dem Text. Unterlisten und ihr Archiv brauchen deshalb keinen eigenen
+  Einzug.
 - **Zeile** (`TaskRow`): Checkbox, Text, darunter eine Zeile mit
   Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz), dem Link in
   die Detailansicht („Details“ bzw. mit Sprechblase „Anmerkung“) sowie
@@ -208,6 +214,10 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   [erinnerungen.md](erinnerungen.md)) und darunter **Offene Aufgaben** (8,
   meine zuerst, darin fällige oben, ohne die unter „Heute“) mit Link „Alle
   Aufgaben“ auf die Sammelseite.
+- Übersicht von Projekt und Topic: **Offene Aufgaben** (die ersten 5,
+  Reihenfolge wie `listTasks`) mit derselben Zeile (`TaskRow` mit `flat`),
+  Kalender-Knöpfen und Checkbox nach Schreibrecht am Ort der Aufgabe
+  (`components/places/place-overview.tsx`).
 
 **Rechte:** Lesen über `readableWhere` (lib/access) direkt in der Abfrage
 über die Notiz; Topic-Rolle NONE → keine Aufgaben von dort, Topic-Liste 404.
@@ -225,7 +235,9 @@ Zuordnung, Abgleich bei Einfügen/Umstellen/Umbenennen/Duplikaten, Herkunft,
 Gruppen), `tests/tasks/markdown-tasks.test.ts` (Checkboxen, Archiv:
 gemischt, ganz erledigt, verschachtelt, `ol`, Leerzeilen, ohne `taskBox`;
 Feld „+ Eintrag“: Platz vor dem Archiv, nur oberste Aufgabenliste, nicht
-ohne Kästchen oder Renderer),
+ohne Kästchen oder Renderer; hängender Einzug),
+`tests/db/place-overview.db.test.ts` (Zeile und Schreibrecht in der
+Projekt- und Topic-Übersicht),
 `tests/db/tasks.db.test.ts`
 (Index, stabile Id, Bezug, Abhaken mit Konflikt und Zusammenfassen, Rechte
 VIEWER/NONE/API-Key, Sammel-Notiz, Zuständigkeit und Verschieben, Bestand,
@@ -308,7 +320,7 @@ Währenddessen ruht die Live-Aktualisierung: Entfernte jemand die Zeile,
 würde die Seite sonst zur 404 und der Text ginge verloren. Bei einem
 Konflikt bleibt der Text im Feld.
 
-**Wege dorthin:** jede `TaskRow` (Reiter, Sammelseite, Übersicht) und ein
+**Wege dorthin:** jede `TaskRow` (Reiter, Sammelseite, Übersichten) und ein
 kleines Symbol rechts an jeder Aufgabenzeile der gelesenen Notiz
 (`note-task-boxes.tsx`), farbig, wenn es eine Anmerkung gibt.
 
