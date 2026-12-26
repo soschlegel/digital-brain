@@ -399,7 +399,7 @@ Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
 
 ## Oberfläche
 Liste je Projekt/Topic (Art, Indexstatus, letzter Push/Abruf, Clone-URL zum
-Kopieren mit Hinweis „Passwort = API-Key oder Zugriffstoken des Repos“, Formular „Neues Repo“). Repo-Seite:
+Kopieren mit Hinweis „Passwort = API-Key oder Zugriffstoken des Repos“, „+ Repo“ im Kopf, darunter „ZIP importieren“). Repo-Seite:
 Branch/Tag-Auswahl, Dateibaum mit letztem Commit, README (Markdown wie bei
 Notizen, sanitisiert, mit Mermaid-Diagrammen und hervorgehobenen
 Codeblöcken — Optionen `diagrams`/`renderCode` der Markdown-Komponente, siehe
@@ -584,7 +584,9 @@ EDITOR am Ort, HOSTED, nicht archiviert.
   (`changed: false`), ein neuer Branch entsteht dann nicht.
 - **Anzeige:** Verlauf und Commit-Seite zeigen bei solchen Commits dezent
   „über API-Key „<Name>““ — aus dem AuditLog (`repoCommitOrigins`), nicht
-  aus dem Trailer, den jeder per Hand schreiben könnte.
+  aus dem Trailer, den jeder per Hand schreiben könnte. Diese Einträge
+  bleiben deshalb über die Frist des Protokolls hinaus, solange es das Repo
+  gibt ([betrieb.md](betrieb.md#protokoll-auditlog)).
 
 **README und Markdown-Dateien: relative Pfade** (`lib/git/markdown-links.ts`,
 rein): Links und Bilder relativ zum Ordner der Markdown-Datei (`/pfad` =

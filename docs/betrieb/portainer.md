@@ -44,7 +44,8 @@ Die Schritte im Überblick:
 ## 1. Image erreichbar machen (einmalig)
 
 GitHub Actions (`.github/workflows/images.yml`) prüft bei jedem Push auf
-`main` Typen, Lint und Unit-Tests, baut dann das Image
+`main` Typen, Lint und Tests (auch gegen eine Test-Datenbank; schlägt
+etwas fehl, entsteht kein Image), baut dann das Image
 `ghcr.io/<owner>/digital-brain` und legt es mit den Tags `latest` und
 `sha-<7 Zeichen>` ab (bei Git-Tags `v*` zusätzlich die Version). Neue
 Pakete sind auf ghcr.io zunächst privat. Zwei Wege:

@@ -57,7 +57,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 | Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und offene Aufgaben dieses Orts. Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und die nächsten offenen Aufgaben dieses Orts, die du dort gleich abhaken oder öffnen kannst (siehe [Aufgaben](15-aufgaben.md)). Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -71,15 +71,17 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile, die du seitlich wischst. Die Einstellungen stecken dort hinter **Einstellungen**; darunter erscheint dann eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung.
 
-Am Projekt siehst du nur die Inhalte, die direkt dort liegen. Die Inhalte eines Topics liegen im Topic. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
+Alle Reiter mit Inhalten sind gleich aufgebaut: links der Name, rechts das **?** zur Hilfe, **Auswählen** (wo es das gibt) und der Knopf zum Anlegen, zum Beispiel **+ Notiz**, **+ Link** oder **+ Datei**. Filter stehen darunter, sobald es etwas zu filtern gibt.
+
+Am Projekt siehst du nur die Inhalte, die direkt dort liegen; nur **Aufgaben** zeigt auch die aus allen Topics. Die Inhalte eines Topics liegen im Topic. Damit ein leerer Reiter am Projekt nicht täuscht, steht dort eine Zeile wie „6 Notizen in Topics: Garten (5), Keller (1)“. Ein Tipp auf ein Topic führt in dessen Reiter. Genannt wird nur, was du sehen darfst. Auch die Zahl an **Notizen** zählt am Projekt nur die Notizen direkt dort, die Zahl an **Aufgaben** alle. Wer nur für einzelne Topics eingetragen ist, sieht vom Projekt nur diese Topics.
 
 Neben dem Namen des Projekts oder Topics steht ein Etikett mit deiner Rolle dort, zum Beispiel **Deine Rolle: Verwalten**. Bist du nur für einzelne Topics eingetragen, steht am Projekt **Deine Rolle: nur einzelne Topics**. In der Liste der Topics steht die Rolle nur, wenn sie dort anders ist als im Projekt, etwa **Deine Rolle: Lesen** in einem Topic, in dem du nur lesen darfst. In der Liste **Projekte** trägt jedes Projekt ein kleines Etikett wie **Rolle: Verwalten** (oder **Rolle: einzelne Topics**). Am Handy fehlt das Etikett, solange du eine einzelne Notiz, einen Link, eine Datei oder eine Grafik ansiehst, damit der Inhalt höher beginnt. Bei Notizen, Links und Dateien steht die Rolle dann unter **Mehr**.
 
-Im Kopf des Projekts steht außerdem **Anheften** (am Handy nicht, während du einen einzelnen Inhalt ansiehst). Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
+Im Kopf des Projekts steht außerdem **Anheften** (am Handy hinter dem Knopf mit den drei Punkten **…**, und gar nicht, während du einen einzelnen Inhalt ansiehst). Damit holst du das Projekt in der Seitenleiste nach oben unter **Angeheftet**; ein zweiter Klick löst es wieder. Das gilt nur für dich. Daneben steht **Ausblenden** (siehe unten).
 
 ## Ausblenden
 
-Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf im Kopf des Projekts. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
+Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf **…** im Kopf des Projekts und dann **Ausblenden**. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.
 
 Unten erscheint danach für ein paar Sekunden die Meldung **„Name“ ausgeblendet** mit **Rückgängig**. Hast du dich vertippt, holst du das Projekt damit sofort zurück.
 
@@ -210,7 +212,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 ### Mehrere auf einmal verschieben
 
-Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht über der Liste der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
+Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
 
 1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen.
 2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.
@@ -247,7 +249,7 @@ Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Such
 
 ## Exportieren
 
-Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben als Übersicht.
+Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben mit ihren Anmerkungen als Übersicht.
 
 1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **Export und Sicherung**. Den siehst du überall, wo du etwas lesen darfst.
 2. Drück in der Zeile **Als ZIP exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.

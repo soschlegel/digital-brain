@@ -108,14 +108,18 @@ describe.skipIf(!hasTestDb)("Excalidraw: automatische Stände zusammenfassen", (
     expect(JSON.parse((await getDiagram(actor, d.id)).content).elements[0].x).toBe(2);
   });
 
-  it("Audit: jeder automatische Stand wird protokolliert, mit ersetzter Version", async () => {
+  it("Audit: automatische Stände schreiben EINEN Eintrag fort, explizites Speichern einen eigenen", async () => {
     const { actor, d } = await setup();
     await updateDiagramContent(actor, d.id, { content: scene(1), autosave: true });
     await updateDiagramContent(actor, d.id, { content: scene(2), autosave: true });
+    await updateDiagramContent(actor, d.id, { content: scene(3), autosave: true });
+    await updateDiagramContent(actor, d.id, { content: scene(4) });
+    await updateDiagramContent(actor, d.id, { content: scene(5), autosave: true });
     const logs = await prisma.auditLog.findMany({ where: { entityId: d.id, action: "diagram.update" }, orderBy: { createdAt: "asc" } });
     expect(logs.map((l) => l.details)).toEqual([
-      expect.objectContaining({ version: 2, autosave: true, replacedVersion: null }),
-      expect.objectContaining({ version: 3, autosave: true, replacedVersion: 2 }),
+      expect.objectContaining({ version: 4, autosave: true, replacedVersion: 3, saves: 3, since: expect.any(String), size: expect.any(Number) }),
+      { version: 5, size: expect.any(Number) },
+      expect.objectContaining({ version: 6, autosave: true, replacedVersion: null, saves: 1 }),
     ]);
   });
 });

@@ -10,12 +10,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 
 import { createDbSession } from "@/lib/auth/session-token";
-import { createNote } from "@/lib/content/notes";
+import { createNote, setNoteChecklist } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { setProjectMember } from "@/lib/projects/service";
+import { withChangeId } from "@/lib/realtime/change-id";
 import { publish } from "@/lib/realtime/events";
 import { createRealtimeServer, type RealtimeServer } from "@/lib/realtime/hub";
 import type { ServerMessage } from "@/lib/realtime/protocol";
+
+import { setTaskDone } from "@/lib/tasks/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -170,6 +173,26 @@ describe.skipIf(!hasTestDb)("Echtzeitkanal (WebSocket)", () => {
     // Nur Kennungen, kein Inhalt.
     expect(JSON.stringify(o.messages)).not.toContain('"content"');
     for (const c of [o, x, v]) c.ws.close();
+  });
+
+  it("Abhaken mit Kennung: Das Ereignis trägt sie bis zum Browser, ein fremdes mit gleicher Version nicht", async () => {
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id);
+    const note = await createNote(actor, { projectId: project.id, title: "Liste", content: "- [ ] Milch" });
+    const task = await prisma.task.findFirstOrThrow({ where: { noteId: note.id } });
+    const c = await connected((await createDbSession(user.id)).token);
+    await waitForListen(c, user.id);
+
+    await withChangeId("tab-a-12345678", () => setTaskDone(actor, task.id, true));
+    await setNoteChecklist(actor, note.id, true);
+    const updates = () => events(c).filter((e) => e.type === "note.updated");
+    await expect.poll(() => updates().length, { timeout: 5000 }).toBe(2);
+    // Gleiche Version: Nur die Kennung unterscheidet eigenes und fremdes Ereignis.
+    expect(updates().map((e) => [(e.data as { version?: number }).version, e.changeId])).toEqual([
+      [2, "tab-a-12345678"],
+      [2, undefined],
+    ]);
+    c.ws.close();
   });
 
   it("Protokoll: ping → pong, alles andere schließt (1008/1003)", async () => {

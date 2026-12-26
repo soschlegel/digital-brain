@@ -1,4 +1,5 @@
 import { TasksListPage } from "@/components/tasks/tasks-pages";
+import { parsePlaceTaskFilter, type PlaceTaskParams } from "@/lib/tasks/place-filter";
 
 import { topicContentCtx } from "../../../content";
 
@@ -7,9 +8,8 @@ export default async function TopicTasksPage({
   searchParams,
 }: {
   params: Promise<{ projectSlug: string; topicSlug: string }>;
-  searchParams: Promise<{ wer?: string | string[]; erledigt?: string | string[]; checklisten?: string | string[] }>;
+  searchParams: Promise<PlaceTaskParams>;
 }) {
   const { projectSlug, topicSlug } = await params;
-  const sp = await searchParams;
-  return <TasksListPage ctx={await topicContentCtx(projectSlug, topicSlug)} mine={sp.wer === "meine"} showDone={sp.erledigt === "1"} showChecklists={sp.checklisten === "1"} />;
+  return <TasksListPage ctx={await topicContentCtx(projectSlug, topicSlug)} filter={parsePlaceTaskFilter(await searchParams)} />;
 }

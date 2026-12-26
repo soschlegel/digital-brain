@@ -22,7 +22,7 @@ import { createQuickBookmark, listRecentChanges, targetValue } from "@/lib/overv
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 

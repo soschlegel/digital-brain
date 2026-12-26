@@ -195,7 +195,8 @@ Zeile, nur Web-Sitzung.
 
 - **„Heute“** (`components/reminders/today-summary.tsx`, Anker `#heute`)
   oben in der Aufgaben-Kachel der Übersicht: Zahl heute fällig und
-  überfällig, diese Aufgaben (abhakbar, höchstens 6), „Als Nächstes“. Gleiche
+  überfällig, diese Aufgaben (abhakbar, höchstens 6, der Rest über einen Link
+  auf die Seite „Aufgaben“), „Als Nächstes“. Gleiche
   Auswahl wie die Erinnerungen, Stummschaltung ausgenommen. Die Liste darunter
   („Weitere offene Aufgaben“) lässt diese Aufgaben weg.
 - **Zähler** am Navigationspunkt „Übersicht“ (oben und in der unteren

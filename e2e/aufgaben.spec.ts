@@ -81,9 +81,12 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   // Abhaken in der Liste → Zeile in der Notiz geändert
   await task(page, "Milch kaufen").getByTestId("task-checkbox").check();
   await expect(task(page, "Milch kaufen")).toHaveCount(0);
-  await page.getByRole("link", { name: "Erledigte zeigen" }).click();
+  await page.getByTestId("filter-status").getByRole("link", { name: "Alle", exact: true }).click();
+  await expect(page).toHaveURL(`${topicUrl}/aufgaben?erledigt=1`);
   await expect(page.getByTestId("task-group-done")).toContainText("Milch kaufen");
   await expect(page.getByTestId("task-group-done")).toContainText("Brot");
+  await page.getByTestId("filter-status").getByRole("link", { name: "Erledigt", exact: true }).click();
+  await expect(page.getByTestId("task-item")).toHaveCount(2);
   await page.goto(`${noteUrl}/bearbeiten`);
   expect(await noteText(page)).toContain("- [x] Milch kaufen bis morgen\n- [ ] Geschenk besorgen");
 

@@ -48,7 +48,9 @@ JavaScript schickt der Browser das Formular als gewöhnliches POST an die
 Server Action (Next.js rendert die Seite mit dem Ergebnis neu; die
 Eingaben stehen dann wieder auf ihren Vorgaben). `confirm` fragt vorher
 nach — als Text oder, aus Client-Komponenten, als Funktion der Eingaben
-(Beispiel: `components/place-edit-form.tsx`). E2E:
+(Beispiel: `components/place-edit-form.tsx`). Bricht die Verbindung ab, steht
+die Meldung am Formular statt der Fehlerseite (`guardFormAction`,
+`components/connection.ts`). E2E:
 `e2e/formulare.spec.ts` (mit und ohne JavaScript).
 
 ## Rezept: neue Inhaltsart
@@ -83,7 +85,8 @@ liegt.
 6. **Live-Aktualisierung:** nach dem Schreiben `publish(…)` mit
    `projectId`/`topicId` in den Daten; Listen im Browser hören mit
    `useRealtime(type, handler)` bzw. `LiveRefresh`
-   ([server-worker-ereignisse.md](server-worker-ereignisse.md)).
+   ([server-worker-ereignisse.md](server-worker-ereignisse.md); dort auch,
+   wie der auslösende Tab nur einmal lädt).
 7. **Übersicht:** in `lib/overview/service.ts` (`listRecentChanges`) eine
    weitere Quelle ergänzen, wenn die Inhaltsart unter „Zuletzt geändert“
    erscheinen soll.

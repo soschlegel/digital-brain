@@ -36,10 +36,10 @@ In jedem Projekt und Topic gibt es den Reiter **Aufgaben** gleich nach **Notizen
 
 Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig** (rot), **Heute**, **Nächste 7 Tage**, **Später** und **Ohne Datum**. **Nächste 7 Tage** reicht von morgen bis heute in einer Woche, egal welcher Wochentag gerade ist. Am Sonntag steht eine Aufgabe für Montag also dort und nicht unter **Später**. Oben wählst du:
 
+- **Offen**, **Erledigt** oder **Alle**.
 - **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
-- **Erledigte zeigen** bzw. **Erledigte ausblenden**.
 
-Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
+Die Zeilen sehen in allen Aufgabenlisten gleich aus. Unter dem Text stehen grau Datum, Zuständige und Ort. Ein Tipp auf den Ort springt in die Notiz, direkt an die Zeile der Aufgabe. Rechts trägt das Kalender-Symbol eine Aufgabe mit Datum in den Kalender ein, und **Details** öffnet die Aufgabe selbst (siehe [Anmerkungen zu einer Aufgabe](#anmerkungen-zu-einer-aufgabe)).
 
 ![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit, darüber die Zeile „8 Einträge aus Checklisten ausgeblendet“](../../public/hilfe-bilder/aufgaben.png)
 
@@ -63,7 +63,33 @@ Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die S
 
 Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
 
-Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und daneben steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
+Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und darunter steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
+
+## Anmerkungen zu einer Aufgabe
+
+Eine Aufgabe ist nur eine Zeile. Was dort keinen Platz hat, schreibst du in ihre **Anmerkung**: erst eine Idee, später Einzelheiten, eine Anleitung oder Verweise auf andere Inhalte.
+
+So öffnest du eine Aufgabe:
+
+- Am Computer klickst du in einer Aufgabenliste auf den Text der Aufgabe oder auf **Details**.
+- Am Handy tippst du auf die kleine Sprechblase unter der Aufgabe. Ein Tipp auf den Text hakt dort weiterhin ab.
+- In der gelesenen Notiz steht die Sprechblase rechts neben jeder Aufgabe.
+
+Hat eine Aufgabe schon eine Anmerkung, ist die Sprechblase farbig, und am Computer steht in den Listen daneben **Anmerkung** statt **Details**.
+
+Auf der Seite der Aufgabe siehst du Fälligkeit, Zuständige und Ort, kannst sie abhaken und mit **In der Notiz … zeigen** zu ihrer Zeile springen. Darunter schreibst du mit **Anmerkung hinzufügen** oder **Anmerkung bearbeiten**. Der Text versteht dieselben Zeichen wie eine [Notiz](05-notizen.md#der-editor). **Verweis einfügen** verlinkt Notizen, Dateien, Links und Grafiken, **Projekt verlinken** ein Projekt oder Topic. Drück am Ende auf **Speichern**: Anders als eine Notiz speichert die Anmerkung nicht von selbst, und es gibt keine älteren Versionen. Speicherst du sie leer, wird sie gelöscht.
+
+Gut zu wissen:
+
+- Die Anmerkung steht nicht im Text der Notiz, gehört aber zu ihr: Wer die Notiz lesen darf, sieht auch die Anmerkung. Bearbeiten darf sie, wer die Notiz bearbeiten darf. Auf öffentlich geteilten Seiten erscheint sie nicht.
+- Die Suche findet auch den Text der Anmerkungen. Beim Treffer steht dann **Aus der Anmerkung zur Aufgabe**, und ein Klick führt dich gleich zu ihr.
+- Verweist eine Anmerkung auf eine Notiz, eine Datei, einen Link oder eine Grafik, steht die Aufgabe dort unter [Verwendet in](05-notizen.md#verwendet-in).
+- Kästchen in einer Anmerkung werden nicht zu Aufgaben.
+- Hat jemand die Anmerkung geändert, während du schreibst, überschreibt die App nichts. Sie sagt dir das beim Speichern, und dein Text bleibt im Feld stehen.
+
+### Wenn die Aufgabe verschwindet
+
+Verschiebst du die Zeile in der Notiz, hakst sie ab oder formulierst sie etwas um, bleibt die Anmerkung an der Aufgabe. Löschst du die Zeile oder schreibst sie ganz neu, geht die Anmerkung nicht verloren: In der Notiz erscheint unter dem Text **Anmerkungen ohne Aufgabe** mit dem alten Wortlaut. Dort wählst du eine andere Aufgabe dieser Notiz und drückst auf **Zuordnen**, oder du nimmst **Löschen**. Kommt die Zeile mit demselben Wortlaut zurück, zum Beispiel weil du sie ausgeschnitten und an anderer Stelle wieder eingefügt hast, hängt die App die Anmerkung von selbst wieder an. Löschst du die ganze Notiz, sind auch ihre Anmerkungen weg.
 
 ## Checklisten: Kästchen, die keine Aufgaben sind
 
@@ -85,11 +111,11 @@ Umstellen darf, wer die Notiz bearbeiten darf. In archivierten Projekten geht es
 
 ## Abhaken
 
-Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Am Handy reicht es, ungefähr auf das Kästchen zu tippen; in den Aufgabenlisten hakt auch ein Tipp auf den Text der Aufgabe ab. Der Name der Notiz darunter führt dagegen in die Notiz.
+Tipp auf das Kästchen vor der Aufgabe, im Reiter **Aufgaben**, auf der Seite **Aufgaben**, auf der Übersicht, auf der Übersicht eines Projekts oder Topics oder in der gelesenen Notiz. Die App setzt das Häkchen in der Zeile der Notiz. Ein zweiter Tipp nimmt es wieder weg. Am Handy reicht es, ungefähr auf das Kästchen zu tippen; in den Aufgabenlisten hakt auch ein Tipp auf den Text der Aufgabe ab. Der Name der Notiz darunter führt dagegen in die Notiz.
 
 ### Rückgängig
 
-Hakst du in einer Aufgabenliste ab, verschwindet die Aufgabe aus der Liste der offenen. Unten erscheint dann für einige Sekunden **Erledigt** mit dem Text der Aufgabe und dem Knopf **Rückgängig**. Ein Tipp darauf macht die Aufgabe wieder offen, sie steht dann wieder in der Liste. Ist die Meldung schon weg, findest du die Aufgabe unter **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt**) und nimmst das Häkchen dort weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
+Hakst du in einer Aufgabenliste ab, verschwindet die Aufgabe aus der Liste der offenen. Unten erscheint dann für einige Sekunden **Erledigt** mit dem Text der Aufgabe und dem Knopf **Rückgängig**. Ein Tipp darauf macht die Aufgabe wieder offen, sie steht dann wieder in der Liste. Ist die Meldung schon weg, findest du die Aufgabe über den Filter **Erledigt** und nimmst das Häkchen dort weg. Im Editor bleibt es Text: Dort änderst du `[ ]` und `[x]` selbst.
 
 Jedes Abhaken ist eine Änderung der Notiz. Hakst du mehrere Aufgaben kurz nacheinander ab, fasst die App das zu einer Version zusammen, wie beim automatischen Speichern (siehe [Versionen](05-notizen.md#versionen)). Hat jemand die Zeile inzwischen geändert oder gelöscht, hakt die App nichts ab und sagt dir das. Lade die Seite dann neu.
 
@@ -102,7 +128,7 @@ In der gelesenen Notiz stehen abgehakte Aufgaben nicht zwischen den offenen. Sie
 - Hakst du eine Aufgabe ab, wandert sie samt ihren Unterpunkten nach unten unter **Erledigt**. Nimmst du dort das Häkchen weg, kommt sie zurück in die Liste.
 - Ein aufgeklapptes **Erledigt** bleibt offen, während du weiter abhakst.
 - Führt dich ein Link zu einer erledigten Aufgabe, etwa aus dem Reiter **Aufgaben**, klappt die App **Erledigt** von selbst auf und hebt die Zeile hervor.
-- Nummerierte Listen (`1. [ ] …`) bleiben, wie sie sind. Zeilen ohne Kästchen bleiben an ihrem Platz.
+- Nummerierte Listen (`1. [ ] …`) bleiben, wie sie sind, mit ihren Nummern. Zeilen ohne Kästchen bleiben mit ihrem Aufzählungspunkt an ihrem Platz.
 
 Das betrifft nur die Anzeige. Im Text der Notiz, im Editor und in Versionen bleibt jede Zeile, wo du sie geschrieben hast.
 
@@ -130,7 +156,7 @@ Oben auf der Seite **Aufgaben** steht **+ Aufgabe**. Er klappt das Feld **Neue A
 
 ### Im Reiter Aufgaben
 
-Oben im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
+Oben rechts im Reiter **Aufgaben** steht der Knopf **+ Aufgabe**. Er klappt das Feld **Neue Aufgabe** auf (ist die Liste noch leer, ist es schon offen). Schreib die Aufgabe hinein, gern mit Fälligkeit und @Name, und drück auf **Aufgabe anlegen**. Unter **In Notiz** wählst du, wohin die Zeile kommt:
 
 - **Sammel-Notiz „Aufgaben“**: Die App hängt die Zeile an die Notiz „Aufgaben“ dieses Ortes an. Gibt es sie noch nicht, legt die App sie an.
 - Eine bestimmte Notiz: Die Zeile kommt ans Ende dieser Notiz.
@@ -141,17 +167,19 @@ Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die 
 
 ## Mit KI-Assistenten
 
-Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ihre Anmerkungen lesen und schreiben, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
 
 ## Typische Stolpersteine
 
 - **„Meine Zeile erscheint nicht als Aufgabe.“** Sie muss genau mit `- [ ] ` beginnen: Bindestrich, Leerzeichen, eckige Klammern mit Leerzeichen dazwischen, Leerzeichen. Zeilen in Codeblöcken zählen nicht.
 - **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
-- **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: **Erledigte zeigen** und das Häkchen dort wegnehmen.
+- **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: Stell den Filter auf **Erledigt** und nimm das Häkchen dort weg.
 - **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
+- **„Die Anmerkung zu meiner Aufgabe ist weg.“** Wurde die Zeile gelöscht oder ganz neu geschrieben? Dann steht die Anmerkung in der Notiz unter **Anmerkungen ohne Aufgabe**.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
-- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**). In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
+- **„Keine Verbindung – nicht gespeichert.“** Das Netz war kurz weg. Tipp noch einmal, sobald du wieder online bist. Dein Text bleibt so lange stehen. Steht dort **wahrscheinlich nicht gespeichert**, schau vorher kurz in die Liste, damit der Eintrag nicht doppelt dasteht.
+- **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Stell den Filter auf **Erledigt** oder **Alle**. In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
 - **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).
 - **„Eine Aufgabe fehlt in der Liste.“** Steht sie in einer Notiz mit dem Etikett **Checkliste**? Dann ist sie ausgeblendet. **Einblenden** zeigt sie.
 - **„Ein Datum von neulich wurde nicht erkannt.“** Absicht: Ein Datum ohne Jahr, das beim Schreiben höchstens 90 Tage zurücklag, gilt als vergangen. Schreib das Jahr dazu, wenn du das nächste Jahr meinst.

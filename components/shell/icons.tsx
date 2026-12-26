@@ -44,6 +44,8 @@ export const HelpIcon = svg(
     <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 16.8v.01" />
   </>,
 );
+/** Sprechblase mit Zeilen: Aufgabe öffnen bzw. Anmerkung (components/tasks). */
+export const RemarkIcon = svg(<path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 4v-4h-2A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5zM8 9h8M8 12h5" />, 18);
 export const CalendarAddIcon = svg(<path d="M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M12 13v4.5M9.75 15.25h4.5" />, 18);
 export const PlusIcon =svg(<path d="M12 5v14M5 12h14" />);
 export const ChevronIcon = svg(<path d="m9 6 6 6-6 6" />, 16);

@@ -21,7 +21,10 @@ import {
   updateRepoAction,
 } from "@/app/(app)/projekte/repo-actions";
 import { ActionForm } from "@/components/action-form";
+import { TopicContentsHint } from "@/components/content/topic-contents";
 import { HelpLink } from "@/components/HelpLink";
+import { SectionHeader } from "@/components/ui/section-header";
+import { countInTopics } from "@/lib/content/topic-counts";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge, IndexPanel } from "@/components/content/index-status";
 import { IndexHint } from "@/components/content/more-menu";
@@ -267,7 +270,7 @@ async function RepoTokensSection({ ctx, repo, cloneUrl }: { ctx: ContentCtx; rep
     <section className="card flex scroll-mt-4 flex-col gap-3" id="zugriffstokens" data-testid="repo-tokens">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Zugriffstokens</h3>
-        <HelpLink to="repoTokens" />
+        <HelpLink to="repoTokens" compact />
       </div>
       <p className="muted text-sm">
         Für Git über HTTPS an genau diesem Repo — etwa für die Cloud-Sitzung eines KI-Assistenten, ohne einen API-Key herzugeben, der auch MCP darf. Ein Token
@@ -414,12 +417,24 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
   );
   const base = await publicBase();
   const pending = repos.some((r) => r.sync?.state === "running" || r.sync?.state === "queued");
+  const inTopics = ctx.topic ? null : await countInTopics(ctx.view, "repo");
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Repos</h2>
-        <HelpLink to="repos" />
-      </div>
+      <SectionHeader
+        title="Repos"
+        help="repos"
+        create={
+          ctx.canEdit
+            ? {
+                label: "+ Repo",
+                testId: "new-repo",
+                defaultOpen: repos.length === 0 && !inTopics?.total,
+                panelClassName: "card mt-3",
+                form: <NewRepoForm action={createRepoAction.bind(null, placeOf(ctx))} />,
+              }
+            : undefined
+        }
+      />
       {repos.length === 0 ? (
         <p className="muted" data-testid="repos-empty">
           Noch keine Repos{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
@@ -446,21 +461,14 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
           ))}
         </ul>
       )}
+      <TopicContentsHint contents={inTopics} kind="repo" projectSlug={ctx.project.slug} href={reposHref} />
       <p className="text-xs text-muted">Clone-URLs: Benutzername beliebig, Passwort = API-Key (Einstellungen → API-Keys) oder ein Zugriffstoken des Repos (auf der Repo-Seite unter „Einstellungen“ bzw. „Zugriffstokens“).</p>
-      {ctx.canEdit && (
-        <details className="card" open={repos.length === 0}>
-          <summary className="cursor-pointer font-semibold">Neues Repo</summary>
-          <div className="mt-3">
-            <NewRepoForm action={createRepoAction.bind(null, placeOf(ctx))} />
-          </div>
-        </details>
-      )}
       {ctx.canEdit && (
         <details className="card" data-testid="zip-import">
           <summary className="cursor-pointer font-semibold">ZIP importieren</summary>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             Ein ZIP (z. B. ein Export aus abapGit oder von GitHub) als neues Repo anlegen oder als neuen Stand in ein vorhandenes eigenes Repo übernehmen.
-            <HelpLink to="zipImport" />
+            <HelpLink to="zipImport" compact />
           </p>
           <div className="mt-3">
             <ZipImportForm
@@ -1189,7 +1197,7 @@ export async function RepoAbapPage({ ctx, slug, gitRef, pkg }: { ctx: ContentCtx
             </p>
             <div className="flex w-full items-center gap-2 sm:w-auto">
               <AbapTreeFilter targetId="abap-objects" />
-              <HelpLink to="abap" />
+              <HelpLink to="abap" compact />
             </div>
           </div>
           {hasRelative && (

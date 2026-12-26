@@ -44,7 +44,11 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
   bewusst: fremder Inhalt, oft groß, jederzeit neu abrufbar.
 - **Aufgaben:** `aufgaben.md` mit offenen und erledigten Aufgaben aus dem
   Index (Fälligkeit, Link auf die Notiz im ZIP); die Wahrheit steht ohnehin
-  in den Notizen.
+  in den Notizen. [Anmerkungen](aufgaben.md#anmerkungen) stehen eingerückt bei
+  ihrer Aufgabe, verwaiste unter „Anmerkungen ohne Aufgabe (n)“ (dann gibt es
+  die Datei auch ohne Aufgaben); interne Verweise darin werden umgeschrieben
+  und zählen im README mit. Geladen erst beim Öffnen des Eintrags. Ohne
+  Anmerkungen bleibt die Datei Byte für Byte gleich.
 - **Repos:** nur `repos.md` mit Name, Art, Standard-Branch und
   Clone-Adresse (`AUTH_URL` bzw. Adresse der Anfrage + `/git/…`), bei
   Spiegeln die Quelle. Das Repository selbst kommt nicht hinein — es kann
@@ -197,6 +201,7 @@ vollständig (SHA-256 der Datei im ZIP gleich dem Hash in der Datenbank).
 Länge, Kollisionen mit Groß-/Kleinschreibung und Normalform, bösartige
 Titel/Ordner, relative Pfade), `tests/export/rewrite.test.ts` (Fundstellen,
 Umschreiben, Nicht-Exportiertes, eigene Herkunft),
+`tests/db/task-remarks.db.test.ts` (Anmerkungen),
 `tests/db/export.db.test.ts` (Archiv im Prozess entpackt mit `yauzl`:
 Aufbau, Kopf, Verweise relativ und Ziel vorhanden, Kompression, UTF-8;
 Rechte: VIEWER mit Topic-Rolle NONE, nur Topic-Recht, Fremder 404, API-Key

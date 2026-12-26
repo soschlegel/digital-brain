@@ -16,7 +16,7 @@ import type { Note } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
-import { audit } from "@/lib/audit";
+import { audit, auditAutosave } from "@/lib/audit";
 import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -253,7 +253,7 @@ export async function createNote(actor: Actor, raw: CreateNoteInput): Promise<No
       tx,
     );
     await publish("note.created", { noteId: n.id, projectId: n.projectId, topicId: n.topicId, version: n.version }, tx);
-    await syncNoteTasks(tx, n);
+    await syncNoteTasks(tx, n, { actor });
     return n;
   });
   await requestIndex("NOTE", note.id);
@@ -283,8 +283,10 @@ export type SaveNoteResult = {
  * Nummer), damit `baseVersion` jede Änderung erkennt (zweiter Tab,
  * Live-Hinweis, MCP); in der Versionsliste entstehen dadurch Lücken.
  * Explizites Speichern ohne Änderung macht eine eigene automatische letzte
- * Version zur festen. Die Indexierung wird bei automatischen Ständen
- * verzögert eingestellt (ein Job sammelt die Stände der nächsten Sekunden).
+ * Version zur festen. Das AuditLog folgt derselben Regel: Ein ersetzender
+ * Stand schreibt den Eintrag des ersetzten fort. Die Indexierung wird bei
+ * automatischen Ständen verzögert eingestellt (ein Job sammelt die Stände
+ * der nächsten Sekunden).
  */
 export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInput): Promise<SaveNoteResult> {
   const input = updateNoteInput.parse(raw);
@@ -341,17 +343,11 @@ export async function saveNote(actor: Actor, noteId: string, raw: UpdateNoteInpu
     if (!coalesced) {
       await tx.noteVersion.create({ data: { noteId, version, title: nextTitle, content: nextContent, authorId: actor.userId, autosave } });
     }
-    await audit(
-      {
-        actor,
-        action: "note.update",
-        ...auditBase(note),
-        details: { version, title: nextTitle, ...(autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
-      },
-      tx,
-    );
+    const entry = { actor, action: "note.update", ...auditBase(note), details: { version, title: nextTitle } };
+    if (autosave) await auditAutosave(entry, { replacedVersion: coalesced ? current.version : null, now }, tx);
+    else await audit(entry, tx);
     await publish("note.updated", { noteId, projectId: note.projectId, topicId: note.topicId, version }, tx);
-    await syncNoteTasks(tx, note, { at: now });
+    await syncNoteTasks(tx, note, { at: now, actor });
     return { note, changed: true, coalesced };
   });
   if (result.changed) await requestIndex("NOTE", noteId, autosave ? { delayMs: NOTE_AUTOSAVE_INDEX_DELAY_MS } : {});
@@ -431,7 +427,7 @@ export async function moveNote(actor: Actor, noteId: string, target: MoveTarget,
     await endPublicSharesOnMove(tx, "NOTE", note.id, actor);
     await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishNoteMoved(note.id, from, n, tx);
-    await syncNoteTasks(tx, n);
+    await syncNoteTasks(tx, n, { actor });
     return n;
   });
   await requestIndex("NOTE", note.id);

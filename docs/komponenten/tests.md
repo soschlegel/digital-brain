@@ -4,9 +4,10 @@
   DB-Tests (`*.db.test.ts`) nur mit `TEST_DATABASE_URL` (Name `*_test`).
   `tests/setup/db-global.ts` legt die Datenbank bei Bedarf an und wendet
   fehlende Migrationen an (setzt sie nie zurück — Tests legen eindeutige
-  Datensätze an). Ohne Variable (CI) überspringen sich DB-Tests. Parallele
+  Datensätze an). Ohne Variable überspringen sich DB-Tests. Parallele
   Worktrees setzen in ihrer `.env` einen eigenen Namen (z. B.
-  `digitalbrain_rag_test`).
+  `digitalbrain_rag_test`). Welche Dateien nebeneinander laufen:
+  [Zwei Vitest-Projekte](#zwei-vitest-projekte).
 - Testdateien ohne Zusatzpakete: `tests/support/fixtures.ts` (`makePdf`
   mit beliebig vielen Seiten, optional Link-Anmerkungen, gut sichtbarer
   Kopfzeile und JavaScript beim Öffnen; `makeDocx`, `makeZip`), auch von
@@ -126,13 +127,58 @@ Testdaten (`e2eMailboxes`: „Brain“, „Brain/Rechnungen“ mit derselben Mai
 ein Verlauf aus drei Mails mit wiederholter PDF aus `buildThreadMails`) und gibt `MAIL_IMAP_TEST_ORIGIN`/`MAIL_IMAP_TEST_CA` an Server und
 Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenbank.
 
+## Zwei Vitest-Projekte
+
+`vitest.config.ts` teilt die Tests auf; `npx vitest run --maxWorkers=4` und
+`npx vitest run <pfad>` funktionieren ohne weitere Angaben.
+
+| Projekt | Dateien | Ablauf |
+|---|---|---|
+| `logik` | alles ohne Datenbank, dazu die Tests der Agenten-Skills | parallel, höchstens `--maxWorkers` Dateien zugleich |
+| `nacheinander` | `tests/**/*.db.test.ts` und die Liste `EXKLUSIV` | nach `logik`, immer eine Datei nach der anderen |
+
+- **Datenbanktests** teilen sich Testdatenbank, Job-Warteschlange,
+  instanzweite Einstellungen und Datenordner (`data/test-app`), deshalb nie
+  nebeneinander. `--maxWorkers` ändert daran nichts.
+- Ein Test, der die Datenbank braucht, muss auf `.db.test.ts` enden. In
+  `logik` zeigt `DATABASE_URL` ins Leere: Ein falsch benannter Test scheitert
+  dort, statt andere zu stören. `logik` braucht keine laufende Datenbank und
+  hat einen eigenen Datenordner (`data/test-logik`).
+- **Tests mit Zeitmessung** (`EXKLUSIV`) messen nur für sich allein etwas
+  Sinnvolles. Neue gehören in die Liste, wenn sie knapp messen; großzügige
+  Grenzen gegen Ausreißer („unter 1,5 s“ bei wenigen Millisekunden) nicht.
+- Nur ein Teil: `npx vitest run --project logik`.
+
+**Zeitgrenzen unter Fremdlast:** Feste Millisekunden messen auf einem
+ausgelasteten Rechner den Rechner. `tests/rag/compute-thread.test.ts`
+vergleicht die Blockade der Ereignisschleife deshalb mit derselben Rechnung
+ohne Auslagerung, direkt davor gemessen, und wiederholt das Messpaar bis zu
+dreimal. `tests/db/worker-responsive.db.test.ts` prüft den Median der
+Blockade und die Wartezeit von neun aus zehn Proben statt der einen längsten.
+
+## Prüfung in GitHub Actions
+
+`.github/workflows/pruefen.yml` läuft bei Pull Requests gegen `aufbau` und
+`main` und als erster Schritt von `images.yml`: typecheck, lint, alle
+Vitest-Tests mit einer frischen `pgvector/pgvector:pg17`. Der Lauf hat nur
+Leserechte und kennt keine Geheimnisse; er baut kein Image. Kein E2E.
+
+| Was Tests brauchen | In der CI |
+|---|---|
+| Datenbank | Service-Container; `TEST_DATABASE_URL` ist gesetzt. Fehlt sie in der CI, bricht der Lauf ab (`tests/setup/db-global.ts`), statt die Rechte-Tests still zu überspringen |
+| `AUTH_SECRET`, `AUTH_URL` | ohne `.env` setzt `vitest.config.ts` Testwerte |
+| `git` | auf dem Runner vorhanden |
+| ffmpeg, whisper.cpp, tesseract, pdftoppm | nicht nötig, die Tests nutzen die Schein-Programme (`scripts/media-fake/`, `scripts/ocr-fake/`) |
+| KI-Endpunkte, Google, GitHub, IMAP, Push | nicht nötig, Schein-Server |
+| Sprachmodell `multilingual-e5-small` (`TRANSFORMERS_CACHE_DIR`) | fehlt; es wird nicht heruntergeladen. **Übersprungen:** `tests/db/worker-responsive.db.test.ts` und „Einbetten im Thread“ in `tests/rag/compute-thread.test.ts`. Der Lauf zeigt dazu einen Hinweis; beide laufen nur lokal |
+
 ## Befehle auf einen Blick
 
 | Befehl | Was läuft | Braucht |
 |---|---|---|
 | `npm run typecheck` | TypeScript (`tsc --noEmit`) | — |
 | `npm run lint` | ESLint | — |
-| `npm test` | Vitest: reine Logik immer, `*.db.test.ts` nur mit `TEST_DATABASE_URL` | Dev-Datenbank (Port 5433) für DB-Tests |
+| `npm test` | Vitest: reine Logik immer, `*.db.test.ts` nur mit `TEST_DATABASE_URL` ([Aufteilung](#zwei-vitest-projekte)) | Dev-Datenbank (Port 5433) für DB-Tests |
 | `npm run test:e2e` | alle Playwright-Specs in `e2e/` mit eigenem Server und Worker | Dev-Datenbank, Build (macht das Skript) |
 | `npm run test:e2e -- e2e/links.spec.ts` | nur eine Spec | wie oben |
 | `npm run test:e2e -- --rebuild e2e/hilfe.spec.ts` | neu bauen, dann eine Spec | wie oben |

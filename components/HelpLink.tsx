@@ -31,9 +31,12 @@ export function HelpLink({
         href={href}
         title={label}
         data-testid="help-link"
-        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-accent-700 ring-1 ring-line hover:bg-bg max-md:h-11 max-md:w-11 ${className}`}
+        className={`group/help inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-accent-700 max-md:h-11 max-md:w-11 ${className}`}
       >
-        <span aria-hidden>?</span>
+        {/* Der Kreis bleibt klein, nur die Trefferfläche wächst am Handy auf 44 px. */}
+        <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full ring-1 ring-line group-hover/help:bg-bg">
+          ?
+        </span>
         <span className="sr-only">{label}</span>
       </Link>
     );

@@ -16,7 +16,6 @@ import { Suspense } from "react";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";
-import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { AutoRefresh } from "@/components/content/auto-refresh";
@@ -48,13 +47,15 @@ import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
 import { hasMoveTarget } from "@/lib/content/move-text";
+import { countInTopics } from "@/lib/content/topic-counts";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkTranscriptPanel } from "./transcript-panel";
-import { CreateDisclosure } from "@/components/create-disclosure";
+import { TopicContentsHint } from "@/components/content/topic-contents";
+import { DETAIL_TITLE, SectionHeader } from "@/components/ui/section-header";
 
 import { BookmarkQuickAdd } from "./quick-add";
 
@@ -105,6 +106,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
   ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
+  const inTopics = ctx.topic || archive || showingNew || q ? null : await countInTopics(ctx.view, "link");
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <SelectionProvider
@@ -115,17 +117,23 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
       >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Links</h2>
-        <HelpLink to="links" />
-      </div>
-
-      {ctx.canEdit && !archive && (
-        <CreateDisclosure label="+ Link" defaultOpen={items.length === 0 && !q} testId="new-bookmark" panelClassName="mt-3">
-          <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />
-        </CreateDisclosure>
-      )}
-
+      <SectionHeader
+        title="Links"
+        help="links"
+        select={<SelectModeButton />}
+        create={
+          ctx.canEdit && !archive
+            ? {
+                label: "+ Link",
+                testId: "new-bookmark",
+                defaultOpen: items.length === 0 && !q && !inTopics?.total,
+                form: <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />,
+              }
+            : undefined
+        }
+      >
+      {/* Nur mit etwas zum Filtern — oder um einen Filter ohne Treffer wieder loszuwerden. */}
+      {(found.length > 0 || q) && (
       <form method="get" action={listHref} role="search" className="flex gap-2" data-testid="bookmark-filter">
         <label htmlFor="bookmark-filter-q" className="sr-only">
           Links filtern
@@ -142,6 +150,8 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
           </Link>
         )}
       </form>
+      )}
+      </SectionHeader>
 
       {inbox && <InboxFilter newCount={inbox.newCounts.link} showingNew={showingNew} hrefNew={`${listHref}?eingang=neu`} hrefAll={listHref} />}
       {archive && <ArchiveListLink count={archivedCount} showing hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
@@ -154,11 +164,9 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
             ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert."
             : q
             ? `Keine Links zu „${q}“.`
-            : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
+            : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit && !inTopics?.total ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
       ) : (
-        <>
-        <SelectModeButton />
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
           {items.map((b) => {
             const host = bookmarkHost(b.url);
@@ -191,8 +199,8 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
             );
           })}
         </ul>
-        </>
       )}
+      <TopicContentsHint contents={inTopics} kind="link" projectSlug={ctx.project.slug} href={(p) => bookmarkHref(p)} />
       {!archive && <ArchiveListLink count={archivedCount} showing={false} hrefArchive={`${listHref}?archiv=1`} hrefActive={listHref} />}
       </SelectionProvider>
       <AutoRefresh active={pending} />
@@ -281,7 +289,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
             </ContentMoreMenu>
           </div>
         </div>
-        <h2 className="break-words text-xl font-semibold" data-testid="bookmark-title">
+        <h2 className={`${DETAIL_TITLE} break-words`} data-testid="bookmark-title">
           {b.title}
           {b.archivedAt && <ArchivedBadge className="ml-2 align-middle" />}
         </h2>

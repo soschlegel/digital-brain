@@ -71,8 +71,8 @@ JavaScript; am Handy kommt eine Ebene nach der anderen.
 
 ![Notizen in drei Spalten: Projekte und Topics, Notizen im Topic, die Notiz](public/hilfe-bilder/notizen-spalten.png)
 
-**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für heute
-fällige Aufgaben und den Transfer, zuletzt geänderte Notizen, Links,
+**Übersicht und Schnellnotiz.** Die Startseite zeigt Kacheln für fällige
+Aufgaben und den Transfer, was heute ansteht, zuletzt geänderte Notizen, Links,
 Dateien, Grafiken und Pushes aus allem, was man lesen darf (mit
 Projektfarbe und relativer Zeit), eine Schnelleingabe mit Zielauswahl, die
 wahlweise eine Notiz oder eine Aufgabe anlegt, und die offenen Aufgaben.
@@ -101,7 +101,8 @@ untergliedert werden können (eine Ebene). Links neben dem Inhalt eines
 Projekts oder Topics steht eine Abschnittsleiste: Inhalt (Übersicht,
 Notizen, Aufgaben, Links, Dateien, Grafiken, Repos) und Einstellungen
 (Profil mit Farbe, Symbol und Privat, Mitglieder, KI-Auswertung, Export und
-Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Notizen, Links, Dateien, Grafiken
+Sicherung) — jeweils nur, was die Person sehen oder ändern darf. Am Projekt
+sagt jeder Reiter dazu, was in den Topics liegt. Notizen, Links, Dateien, Grafiken
 und Repos lassen sich verschieben — auch in ein anderes Projekt, wenn man an
 beiden Orten bearbeiten darf. Versionen, Aufgaben und Suchindex ziehen mit,
 Verweise bleiben gültig; vorher sagt eine Rückfrage, wer den Inhalt danach
@@ -175,14 +176,14 @@ ansehen und wiederherstellen. Bei Konflikten wird nichts überschrieben.
 Bilder und Dateien lassen sich einfügen (Anhänge); über „Verweis einfügen“
 lassen sich vorhandene Notizen, Dateien, Links und Grafiken verlinken — die
 Verweise überleben Umbenennen und Verschieben, und jedes Ziel zeigt unter
-„Verwendet in“, welche Notizen darauf verweisen.
+„Verwendet in“, welche Notizen und Aufgaben darauf verweisen.
 Mermaid-Blöcke werden als Diagramm dargestellt, Codeblöcke hervorgehoben.
 Bilder öffnen per Klick bildschirmfüllend.
 
 **Aufgaben aus Notizen.** Jede Zeile `- [ ] …` in einer Notiz ist eine
 Aufgabe — die Notiz bleibt das Original. Der Reiter „Aufgaben“ je Projekt und
 Topic sammelt sie nach Fälligkeit (überfällig, heute, nächste 7 Tage, später),
-mit Filter „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
+mit Filtern nach Status und „Meine“ (`@Name` in der Zeile — der Editor schlägt beim Tippen von
 `@` die Personen des Ortes vor) und Schnelleingabe; die Übersicht
 zeigt die nächsten offenen. Die Seite „Aufgaben“ sammelt alle lesbaren
 Aufgaben über Projekte und Topics hinweg — mit Filtern nach Projekt, Topic,
@@ -199,7 +200,11 @@ erkennt die App selbst; ein Datum ohne Jahr, das gerade vorbei ist („Stand vom
 2.12.“), wird kein Termin im nächsten Jahr. Packlisten und Sammlungen lassen sich
 **als Checkliste führen**: Ihre Kästchen bleiben in der Notiz abhakbar, stehen aber
 nicht unter den Aufgaben, in „Heute“ und in Erinnerungen — die Seite „Aufgaben“
-weist auf Notizen mit vielen Kästchen ohne Datum hin.
+weist auf Notizen mit vielen Kästchen ohne Datum hin. Jede Aufgabe hat eine
+**eigene Ansicht mit Anmerkung**: erst eine kurze Idee, später ausführlicher
+Text mit Verweisen auf Notizen, Dateien, Links und Projekte. Die Anmerkung liegt
+neben der Notiz, ist durchsuchbar und bleibt erhalten, auch wenn die Zeile in der
+Notiz verschwindet.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
@@ -272,7 +277,8 @@ PDFs andere Hintergrundarbeit nicht aufhalten.
 **Semantische Suche.** Text aus Notizen, Textdateien, Code, PDF, DOCX,
 Transkripten, Grafiken und Git-Repos wird lokal zerlegt und eingebettet. Die Suche
 kombiniert Bedeutung (Vektoren) und Volltext und liefert nur, was der
-Suchende lesen darf. Die Embeddings entstehen im eigenen Container, es gehen
+Suchende lesen darf. Fällt das Einbettungsmodell aus, liefert der Volltext
+allein weiter Treffer, mit Hinweis. Die Embeddings entstehen im eigenen Container, es gehen
 keine Daten nach außen. Die Trefferliste bündelt Fundstellen je Quelle,
 zeigt lesbare Auszüge mit hervorgehobenen Suchwörtern und springt bei
 Notizen direkt zum Abschnitt. Treffer, die nur entfernt ähnlich sind,
@@ -372,7 +378,7 @@ API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
-anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
+anlegen, abhaken und mit Anmerkungen versehen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
 ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
 Vorschau als Standard) und Auskunft, mit
@@ -434,7 +440,7 @@ einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
 ein Topic lässt sich als ZIP herunterladen — ohne die App nutzbar: Notizen
 als Markdown mit Kopfdaten, Dateien im Original in ihrer Ordnerstruktur,
 Links als Liste und JSON, Grafiken als Mermaid- bzw. Excalidraw-Quelltext,
-Aufgaben als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
+Aufgaben mit Anmerkungen als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
 zeigen im ZIP auf die passende Datei. Das Archiv entsteht beim Herunterladen
 (auch sehr große Exports brauchen kaum Speicher).
 
@@ -583,7 +589,7 @@ eingerichtete Sicherung nach GitHub lässt sich mit `backup_to_github`
 auslösen (Schreib-Key), ihr Stand mit `get_github_backup_status` lesen;
 einrichten lässt sie sich nur in der Oberfläche. Löschen und
 Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
-Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
+Änderung steht im Audit-Log (Kanal API-Key; Frist `AUDIT_RETENTION_DAYS`, Standard 365 Tage); Notizen, Dateien und Grafiken
 behalten ältere Versionen, und Änderungen verlangen eine `base_version`,
 damit nichts überschrieben wird. Widerrufen oder Einschränken auf der
 API-Key-Seite wirkt beim nächsten Aufruf. Reverse-Proxy: den `Authorization`-Header durchreichen,

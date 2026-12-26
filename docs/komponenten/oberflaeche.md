@@ -308,7 +308,8 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
   Flächen mindestens 3:1, ihr Buchstabe 4,5:1 — geprüft in
   `tests/misc/project-colors.test.ts` (liest `globals.css`).
 - **Klassen:** `.card` (Fläche, hell mit feiner Linie, dunkel ohne),
-  `.btn`, `.btn-primary`, `.btn-danger`, `.input`, `.link` (jetzt
+  `.btn` (eigene Textfarbe `ink`, erbt also kein `muted` der Umgebung; eine
+  Farb-Klasse am Knopf gewinnt), `.btn-primary`, `.btn-danger`, `.input`, `.link` (jetzt
   `accent-700`), `.section-label` (Abschnittsüberschrift klein, gesperrt,
   Großbuchstaben).
 - **Schrift:** System-Schriften (Inter, falls installiert). Keine
@@ -321,10 +322,44 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
 die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
 mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
 `Section` (kleine Überschrift + Inhalt). Eingesetzt in „Zuletzt
-geändert“, Projektliste, Topic-Liste, „Zuletzt geändert“ und „Offene
-Aufgaben“ der Projekt- und Topic-Übersicht und den Einstellungsseiten
+geändert“, Projektliste, Topic-Liste und den Einstellungsseiten
 („Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
-„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen).
+„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen). Aufgabenlisten
+(Übersichten, Reiter „Aufgaben“, Sammelseite): `RowList` mit `TaskRow`
+([aufgaben.md](aufgaben.md)).
+
+## Kopf eines Reiters
+
+`SectionHeader` (`components/ui/section-header.tsx`) ist der gemeinsame Kopf
+von Notizen, Aufgaben, Links, Dateien, Grafiken und Repos, auf Projekt- und
+Topic-Ebene gleich: Titel links; rechts Hilfe als „?“ (`HelpLink compact`),
+„Auswählen“ (`select`) und als letztes **die** Hauptaktion (`btn-primary`,
+`SECTION_ACTION`): „+ Notiz“ (Link), „+ Aufgabe“, „+ Link“, „+ Grafik“,
+„+ Repo“ (aufklappbares Formular, `create`), „+ Datei“ (`FilePickButton`
+öffnet die Auswahl der Ablagefläche). Darunter (`children`) Filter und
+Schnelleingaben — Filter nur, wenn es etwas zu filtern gibt (Links: Einträge
+oder ein gesetzter Filter; Aufgaben: Einträge, ein gesetzter Filter oder
+Erledigtes).
+
+- Das Formular bleibt ein `<details>` (`CreateDisclosure`, geht ohne
+  JavaScript). Damit der Knopf in der Zeile sitzt und das Formular darunter in
+  voller Breite aufgeht, liegen Kopfzeile und `<details>` in derselben
+  Rasterzelle; ein unsichtbarer Platzhalter hält rechts den Platz frei.
+- Offen startet es bei leerer Liste, am Projekt nur, wenn auch die Topics
+  nichts haben (sonst stünde ein Formular vor dem Hinweis auf deren Inhalte).
+- Am Handy weichen „?“ und Hauptaktion im Auswahlmodus den Knöpfen
+  „Alle/Keine/Fertig“.
+
+**Hilfe:** ausgeschrieben („Wie funktioniert das?“) höchstens einmal je Seite,
+im Seitenkopf; an Abschnitten und Reitern immer `compact`.
+
+**Überschriften einer Detailseite:** Der Titel des Inhalts (Notiz, Link,
+Datei, Grafik, Aufgabe) ist die größte Überschrift (`DETAIL_TITLE`). Der Name
+des Orts darüber tritt zurück (`COMPACT_TITLE`, greift über
+`data-compact-head`), Überschriften im Markdown-Text stehen eine Stufe
+darunter (`Markdown` mit `underTitle`: gelesene Notiz, Markdown-Datei,
+Anmerkung). Ohne `underTitle` unverändert: Editor-Vorschau, Versionen,
+Teilen-Seite, Hilfe, Suche-Antwort, README der Repos.
 
 ## Abschnittsleiste von Projekt und Topic
 
@@ -415,7 +450,8 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
 - `SelectionProvider` umschließt Liste und Kopf (nur mit
   Bearbeitungsrecht am Ort aktiv), `SelectableItem` ersetzt `<li>` bzw.
   `<tr>` der Zeile, `SelectHeaderCell` die Kopfzelle der Dateitabelle,
-  `SelectModeButton` steht in einer eigenen Zeile direkt über der Liste.
+  `SelectModeButton` steht im Kopf des Reiters
+  ([Kopf eines Reiters](#kopf-eines-reiters)).
 - **Ohne JavaScript** bleibt alles wie vorher: Server-HTML ohne Kästchen
   und ohne „Auswählen“ (der Knopf erscheint erst nach der Hydration).
 - **Modus:** „Auswählen“ → „Alle“ (bzw. „Keine“, wenn alles gewählt ist),

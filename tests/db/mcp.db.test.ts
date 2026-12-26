@@ -16,7 +16,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as route from "@/app/api/mcp/route";
 import { actorFromApiKey, createApiKey, revokeApiKey } from "@/lib/auth/api-keys";
@@ -85,7 +85,7 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
   return { ...res, text };
 }
 
-const WRITE_TOOLS = ["update_tags", "set_resurface", "mark_inbox_reviewed", "create_note", "update_note", "create_task", "set_task_done", "create_link", "update_link", "refetch_link", "backup_to_github", "upload_file", "replace_file", "request_file_upload", "transcribe_file", "create_diagram", "update_diagram", "move_item", "move_items", "set_archived"];
+const WRITE_TOOLS = ["update_tags", "set_resurface", "mark_inbox_reviewed", "create_note", "update_note", "create_task", "set_task_done", "set_task_remark", "create_link", "update_link", "refetch_link", "backup_to_github", "upload_file", "replace_file", "request_file_upload", "transcribe_file", "create_diagram", "update_diagram", "move_item", "move_items", "set_archived"];
 const TRANSFER_READ_TOOLS = ["list_transfer", "get_transfer_item"];
 const READ_TOOLS = [
   "list_projects",
@@ -279,6 +279,27 @@ describe.skipIf(!hasTestDb)("MCP-Endpunkt", () => {
     // Fundstelle auch in den strukturierten Daten (manche Clients geben nur diese weiter), als Daten gekennzeichnet.
     expect(sc.hits[0].content).toContain("Wärmepumpe");
     expect(sc.contentIsUntrustedData).toBe(true);
+
+    // Embedding ausgefallen: Worttreffer kommen weiter, der Client erfährt es — auch ohne Treffer.
+    expect(hits.structuredContent).not.toHaveProperty("textOnly");
+    expect(hits.text).not.toContain("Semantic search is temporarily unavailable");
+    const works = searchDeps.embedQuery;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    searchDeps.embedQuery = async () => {
+      throw new Error("Modell fehlt");
+    };
+    try {
+      const wordsOnly = await call(client, "search", { query: "Wärmepumpe" });
+      expect(wordsOnly.text).toContain("Heizung Wartung");
+      expect(wordsOnly.text).toContain("Semantic search is temporarily unavailable");
+      expect(wordsOnly.structuredContent).toMatchObject({ textOnly: true, hits: [{ sourceId: noteA.id }] });
+      const nothing = await call(client, "search", { query: "Unauffindbarkeit" });
+      expect(nothing.text).toContain("Semantic search is temporarily unavailable");
+      expect(nothing.structuredContent).toMatchObject({ textOnly: true, hits: [] });
+    } finally {
+      searchDeps.embedQuery = works;
+      log.mockRestore();
+    }
 
     // Fremdes Topic: wie nicht vorhanden
     const other = await call(client, "get_note", { note_id: noteB.id });

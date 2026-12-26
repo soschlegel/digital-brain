@@ -21,7 +21,7 @@ Bei mittlerer Fensterbreite stehen nur die Liste und die Notiz nebeneinander. Mi
 ## Eine Notiz anlegen
 
 1. Öffne ein Projekt oder Topic und dann links **Notizen** (oder wähl in **Notizen** den Ort und drück **+ Notiz**).
-2. Drück auf **Neue Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
+2. Drück oben rechts auf **+ Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
 3. Gib einen **Titel** ein und schreib los.
 4. Drück auf **Anlegen**.
 
@@ -57,7 +57,7 @@ Rechts über dem Text wählst du die Ansicht:
 
 Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
-Am Handy steht die Ansicht ganz oben, über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
+Am Handy ist der Kopf der Seite beim Schreiben klein: Die Reiter des Projekts fehlen, damit mehr Platz für den Text bleibt. Zurück kommst du mit **Fertig** (beim Anlegen unten mit **Abbrechen**). Die Ansicht steht dort über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
 
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
@@ -163,7 +163,7 @@ Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein andere
 
 ### Verwendet in
 
-Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
+Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Steht der Verweis in der [Anmerkung zu einer Aufgabe](15-aufgaben.md#anmerkungen-zu-einer-aufgabe), erscheint dort die Aufgabe, und ein Klick öffnet sie. Du siehst nur Notizen und Aufgaben, die du lesen darfst.
 
 Mit **Verweis kopieren** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein (am Handy: lange tippen, **Einfügen**).
 
@@ -213,7 +213,7 @@ Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auf
 
 ## Typische Stolpersteine
 
-- **„Der Knopf Neue Notiz fehlt.“** Du darfst an diesem Ort nur lesen.
+- **„Der Knopf + Notiz fehlt.“** Du darfst an diesem Ort nur lesen.
 - **„Meine Änderung ist weg.“** Schau unter **Versionen**. Automatische Stände sind dort zusammengefasst, aber nicht verloren.
 - **„Der Editor speichert nicht mehr.“** Steht ein Hinweis, dass die Notiz woanders geändert wurde, wähl eine der beiden Möglichkeiten im Hinweis. Steht **Offline**, warte auf die Verbindung und lass das Fenster offen.
 - **„Das Diagramm zeigt eine Fehlermeldung.“** Im Mermaid-Text steckt ein Tippfehler. Probier ihn unter **Grafiken** aus, dort siehst du die Fehlermeldung direkt neben dem Text.
@@ -226,7 +226,7 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 ### Einen Link speichern
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Links**.
-2. Drück oben auf **+ Link**. Das Formular klappt auf (ist die Liste noch leer, ist es schon offen).
+2. Drück oben rechts auf **+ Link**. Das Formular klappt auf (gibt es hier und in den Topics noch keinen Link, ist es schon offen).
 3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
 4. Drück auf **Link speichern**.
 

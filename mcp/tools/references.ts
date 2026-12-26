@@ -2,26 +2,37 @@
  * Verweise für die Lese-Werkzeuge (keine eigene Werkzeuggruppe):
  * - get_note nennt die internen Verweise der Notiz strukturiert (Titel nur
  *   für Ziele, die der Key lesen darf — lib/content/references.ts),
- * - get_file / get_link / get_diagram nennen „verwendet in“ (nur Notizen,
- *   die der Key lesen darf).
+ * - get_file / get_link / get_diagram nennen „verwendet in“ (nur Notizen und
+ *   Anmerkungen zu Aufgaben, die der Key lesen darf).
  * Rechte ausschließlich über lib/access (readableWhere in den Diensten).
  */
 import type { ContentReference } from "@/lib/content/reference-parse";
-import { listReferencingNotes, referencesOf, resolveReferences } from "@/lib/content/references";
+import { listReferencingNotes, listReferencingRemarks, referencesOf, resolveReferences } from "@/lib/content/references";
 
 import type { ToolContext } from "../context";
 import { absoluteUrl } from "./common";
 
-export type UsedInEntry = { id: string; title: string; place: string; url: string };
+/** `id`/`title` = Notiz; steht der Verweis in einer Anmerkung, nennt `task` die Aufgabe (id null = verwaist) und `url` führt dorthin. */
+export type UsedInEntry = { id: string; title: string; place: string; url: string; task?: { id: string | null; text: string } };
 
-/** „Verwendet in“ als Kopfzeile und Daten (höchstens 50 Notizen). */
+/** „Verwendet in“ als Kopfzeile und Daten (höchstens je 50 Notizen und Anmerkungen). */
 export async function usedIn(ctx: ToolContext, target: ContentReference): Promise<{ line: string; data: UsedInEntry[] }> {
-  const notes = await listReferencingNotes(ctx.actor, target, { limit: 50 });
-  const data = notes.map((n) => ({ id: n.id, title: n.title, place: n.place, url: absoluteUrl(ctx, n.href) }));
-  const line = data.length
-    ? `used in ${data.length} note(s): ${data.map((n) => `"${n.title}" (note ${n.id})`).join("; ")}`
-    : "used in: no readable note links here";
-  return { line, data };
+  const [notes, remarks] = await Promise.all([listReferencingNotes(ctx.actor, target, { limit: 50 }), listReferencingRemarks(ctx.actor, target, { limit: 50 })]);
+  const parts: string[] = [];
+  if (notes.length) parts.push(`used in ${notes.length} note(s): ${notes.map((n) => `"${n.title}" (note ${n.id})`).join("; ")}`);
+  if (remarks.length)
+    parts.push(
+      `used in ${remarks.length} task remark(s): ${remarks
+        .map((r) => `"${r.taskText}" (${r.taskId ? `task ${r.taskId}` : "task no longer exists"}, note ${r.noteId})`)
+        .join("; ")}`,
+    );
+  return {
+    line: parts.join(" · ") || "used in: no readable note links here",
+    data: [
+      ...notes.map((n) => ({ id: n.id, title: n.title, place: n.place, url: absoluteUrl(ctx, n.href) })),
+      ...remarks.map((r) => ({ id: r.noteId, title: r.noteTitle, place: r.place, url: absoluteUrl(ctx, r.href), task: { id: r.taskId, text: r.taskText } })),
+    ],
+  };
 }
 
 export type NoteReferenceEntry = { type: string; id: string; accessible: boolean; title?: string; url?: string };

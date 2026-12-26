@@ -43,7 +43,7 @@ import { createQuickNote, listRecentChanges, targetValue } from "@/lib/overview/
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
 import { deleteTopic, setProjectMember, setTopicMember, updateTopic } from "@/lib/projects/service";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { loadReminderTasks } from "@/lib/reminders/tasks";
 import { listResurfacing, setResurface } from "@/lib/resurface/service";
@@ -62,7 +62,8 @@ const URL_MCP = "http://localhost:3721/api/mcp";
 async function connect(secret: string): Promise<Client> {
   const client = new Client({ name: "vitest", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(URL_MCP), {
-    fetch: (input, init) => handleMcpPost(new Request(input, init)),
+    // Ohne Sprachmodell: Die Treffer kommen hier aus der Volltextsuche.
+    fetch: (input, init) => handleMcpPost(new Request(input, init), { searchDeps: { embedQuery: async () => new Array(384).fill(0) as number[] } }),
     requestInit: { headers: { Authorization: `Bearer ${secret}` } },
   });
   await client.connect(transport);

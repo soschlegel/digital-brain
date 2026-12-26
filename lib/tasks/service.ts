@@ -21,6 +21,7 @@ import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 
+import { taskDetailHref } from "./links";
 import { appendToTaskList } from "./list-append";
 import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
 
@@ -47,6 +48,9 @@ export type TaskItem = {
   place: ContentPlace;
   /** Notiz an der Zeile der Aufgabe. */
   href: string;
+  /** Detailansicht der Aufgabe mit ihrer Anmerkung (lib/tasks/remarks.ts). */
+  detailHref: string;
+  hasRemark: boolean;
   /** Stammt aus einer als Checkliste geführten Notiz (nur mit `includeChecklists` bzw. `noteId`). */
   checklist: boolean;
 };
@@ -112,6 +116,7 @@ export const TASK_ROW_INCLUDE = {
       topic: { select: { slug: true, name: true } },
     },
   },
+  remark: { select: { id: true } },
 } as const satisfies Prisma.TaskInclude;
 
 type TaskRowWithNote = Prisma.TaskGetPayload<{ include: typeof TASK_ROW_INCLUDE }>;
@@ -142,6 +147,8 @@ export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promis
       topicName: r.note.topic?.name ?? null,
       place,
       href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
+      detailHref: taskDetailHref(r.id),
+      hasRemark: r.remark !== null,
       checklist: r.note.checklist,
     };
   });
@@ -234,11 +241,15 @@ export const listOpenTasksOfRender = cache(async (actor: Actor): Promise<readonl
   return listTasks(actor, { status: "open", limit: 1000, excludeProjectIds });
 });
 
-/** Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben. */
-export async function listOverviewTasks(actor: Actor, limit = 8): Promise<TaskItem[]> {
+/**
+ * Offene Aufgaben für die Übersicht: meine zuerst, darin fällige oben.
+ * `excludeIds` (schon unter „Heute“ gezeigte) fällt vor jeder Begrenzung weg:
+ * Sonst bliebe die Liste leer, sobald die ersten Aufgaben alle dort stehen.
+ */
+export async function listOverviewTasks(actor: Actor, limit = 8, excludeIds: ReadonlySet<string> = new Set()): Promise<TaskItem[]> {
   // Wie „Heute“: nichts aus ausgeblendeten oder archivierten Projekten. Wie
   // bisher nur unter den ersten 300 (vorher eine eigene Abfrage mit take 300).
-  const all = (await listOpenTasksOfRender(actor)).slice(0, 300);
+  const all = (await listOpenTasksOfRender(actor)).filter((t) => !excludeIds.has(t.id)).slice(0, 300);
   const mine = all.filter((t) => t.mine);
   const rest = all.filter((t) => !t.mine);
   return [...mine, ...rest].slice(0, limit);
@@ -399,13 +410,13 @@ export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Prom
 }
 
 /** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */
-export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean }>> {
+export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean; hasRemark: boolean }>> {
   const items = await listTasks(actor, { status: "all", noteId: note.id });
   const parsed = parseTasks(note.content);
-  const out = new Map<number, { id: string; done: boolean }>();
+  const out = new Map<number, { id: string; done: boolean; hasRemark: boolean }>();
   for (const p of parsed) {
     const t = items.find((i) => i.line === p.line && i.text === p.text);
-    if (t) out.set(p.line, { id: t.id, done: p.done });
+    if (t) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark });
   }
   return out;
 }

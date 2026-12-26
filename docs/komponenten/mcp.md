@@ -164,7 +164,7 @@ Ausschnitt (gleiche Grenzen und Seiten, dazu `nextOffset`) auch dort —
 `get_transfer_item`: `text` (`content` ist dort die Art: `text`, `image`,
 `none`); `get_link`: `fetch.pageText`, `pageTitle`, `pageDescription`;
 `get_repo_commit`: `message`, `diff`; `get_abap_object`: `parts[].content`; `search`: `hits[].content`;
-Listen: Beschreibungen, Aufgabentexte, Vorschauen. Links sind absolut (`AUTH_URL`). Lesewerkzeuge:
+Listen: Beschreibungen, Aufgabentexte und Anmerkungen, Vorschauen. Links sind absolut (`AUTH_URL`). Lesewerkzeuge:
 `readOnlyHint`; Anlegen: `destructiveHint: false`; Ändern:
 `destructiveHint: true` (überschreibt den aktuellen Stand, ältere bleiben
 als Version).
@@ -176,7 +176,7 @@ als Version).
 | `move_items` | schreiben, Ursprung **und** Ziel | `items` (1–100 × `{ type: note\|file\|link\|diagram, id }`), `target_project`, optional `target_topic`, `preview` (Standard `true` = nur Vorschau), `take_attachments` (Standard `true`); Rückgabe je Eintrag `status` (`move` in der Vorschau, `moved`, `here`, `rejected` mit `code` und `reason`), `effects` (Art und deutscher Text), `attachments` (`moving`/`staying` mit Grund, nach dem Lauf `moved`/`failed`), dazu `counts`, Ziel, `bulkId` (nur echter Lauf). Ein Ziel ohne Schreibrecht lehnt den ganzen Aufruf mit `[NOT_FOUND]` ab, ein archiviertes mit `[ARCHIVED]` |
 | `move_item` | schreiben, Ursprung **und** Ziel | `type` (`note`, `file`, `link`, `diagram`, `repo`), `id`, `target_project` (Id oder Kurzname), optional `target_topic`, `base_version` (nicht bei Repos), `folder` (nur Dateien); Rückgabe neuer Ort, Adresse, `crossProject`, bei Repos neue Clone-Adresse, Hinweise auf zurückbleibende Verweise (`referencesLeftBehind`: Verweise/Anhänge der Notiz ins alte Projekt; `usedInNotesLeftBehind`: Notizen im alten Projekt, die auf den Inhalt zeigen — beides nur Lesbares) |
 | `create_topic` | Schalter am Key + Projekt-`WRITE` + Projektverwaltung | neues Topic (`project`, `name`, optional `slug`, `description`) über `createTopic`; Rückgabe Id, Kurzname, Adresse — direkt nutzbar als `topic` für `create_note`, `upload_file` usw. Umbenennen/Löschen gibt es nicht |
-| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`) und `tags` (Stichworte, alle genannten), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen „from the fetched target page (third-party website)“ (auch in der Daten-Markierung, `fromFetchedPage: true`); reine Bedeutungstreffer unter 0,85 tragen „weak match“ bzw. `weakMatch: true` (Schwelle bleibt 0,80, Begründung in [rag-suche.md](rag-suche.md), Abschnitt „Suche“) |
+| `search` | lesen | Kernwerkzeug: hybride Suche (`lib/rag/search`), optional Projekt/Topic/Quellarten (`note`, `file`, `diagram`, `repo`, `link`) und `tags` (Stichworte, alle genannten), `limit` 8 (≤ 30); je Treffer Quelle, Titel, Ort, Position, Link, Ids, Abschnittstext; Treffer aus dem abgerufenen Text einer Link-Zielseite heißen „from the fetched target page (third-party website)“ (auch in der Daten-Markierung, `fromFetchedPage: true`); reine Bedeutungstreffer unter 0,85 tragen „weak match“ bzw. `weakMatch: true` (Schwelle bleibt 0,80, Begründung in [rag-suche.md](rag-suche.md), Abschnitt „Suche“); fällt die Bedeutungssuche aus, kommen nur Worttreffer mit Hinweis im Text und `textOnly: true` in den Daten (auch ohne Treffer), damit der Assistent nicht auf „gibt es nicht“ schließt; Fundstelle in der Anmerkung einer Aufgabe: `fromTaskRemark` (`taskId`, `taskText`), `url` führt zur Aufgabe |
 | `list_tags` | lesen | Stichworte, die der Key lesen darf, mit Anzahl lesbarer Quellen; optional `query`, `project`; Namen in Daten-Markierung ([stichworte.md](stichworte.md)) |
 | `list_tagged` | lesen | Notizen, Links und Dateien mit ALLEN genannten `tags` über alle lesbaren Orte, neueste zuerst, optional `types`, geblättert |
 | `update_tags` | schreiben | Stichworte einer Notiz, eines Links oder einer Datei: `tags` (ganze Liste) oder `add_tags`/`remove_tags`; keine Version, ohne `base_version` |
@@ -185,9 +185,10 @@ als Version).
 | `list_note_versions` | lesen | Versionen, neueste zuerst; geblättert in der Datenbank (`pageNoteVersions`) — anders als die Versionsseite der App ohne Obergrenze, jede Version über `offset` erreichbar |
 | `create_note` | schreiben | am Projekt oder Topic; optional `checklist`, `tags` (dazu kommen `#wort` aus dem Inhalt) |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title`; `checklist` (Eigenschaft über `setNoteChecklist`, keine neue Version — allein angegeben wird `base_version` trotzdem geprüft); Stichworte `tags` (ganze Liste) oder `add_tags`/`remove_tags` (ebenso keine Version, `base_version` geprüft) |
-| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); Texte in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
+| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); je Aufgabe die Anmerkung `remark` (`version`, `content` bis 2000 Zeichen, `length`, `nextOffset`), mit `task_id` nur diese Aufgabe mit ganzer Anmerkung (Ausschnitte zu 20 000 Zeichen, `remark_offset`); Texte und Anmerkungen in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
 | `create_task` | schreiben | Zeile am Ende einer Notiz bzw. der Sammel-Notiz „Aufgaben“ des Ortes |
 | `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
+| `set_task_remark` | schreiben | Anmerkung einer Aufgabe ganz ersetzen (`task_id`, `content` Markdown, leer = löschen, `base_version` Pflicht, 0 = noch keine); keine Notizversion, kein Versionsverlauf ([aufgaben.md](aufgaben.md#anmerkungen)) |
 | `list_date_suggestions` | lesen | erkannte Termine einer Notiz mit Schlüssel ([kalender.md](kalender.md)) |
 | `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
 | `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse), `tags` und `inbox`; je Link `tags`, im Eingang `inbox`; ohne die frühere Grenze von 500 je Ort (geblättert wird über `offset`); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
@@ -500,7 +501,7 @@ vorhandener Key).
 
 `list_projects` meldet je Projekt `archived` (Text: „ARCHIVED (read-only for
 everyone)“); Zugriff dort ist höchstens `read` (lib/access Regel 7). Jedes
-Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
+Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `set_task_remark`, `upload_file`,
 `replace_file`, `request_file_upload`, `refetch_link`, `move_item`/`move_items` hinein und heraus,
 `create_topic`, `backup_to_github`, `commit_repo_files`) liefert dort `[ARCHIVED]`
 (`toolErrorText`, `ArchivedProjectError` vor `AccessDeniedError`);

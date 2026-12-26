@@ -5,12 +5,12 @@ Unter **Dateien** legst du alles ab, was keine Notiz ist: PDFs, Fotos, Tabellen,
 ## Dateien hochladen
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Dateien**.
-2. Zieh Dateien in das gestrichelte Feld oder drück auf **Dateien auswählen**. Du kannst mehrere auf einmal wählen. Am Handy gibt es zusätzlich **Foto aufnehmen**: Das öffnet die Kamera, das Foto landet als „Foto“ mit Datum und Uhrzeit im Namen hier.
+2. Zieh Dateien in das gestrichelte Feld oder drück oben rechts auf **+ Datei**. Du kannst mehrere auf einmal wählen. Am Handy gibt es zusätzlich **Foto aufnehmen**: Das öffnet die Kamera, das Foto landet als „Foto“ mit Datum und Uhrzeit im Namen hier.
 3. Für jede Datei läuft ein Fortschrittsbalken. Danach steht sie in der Liste.
 
 Ist ein Projekt oder Topic noch ganz leer, stehen auf seiner Übersicht die Knöpfe **Neue Notiz** und **Datei hochladen**. **Datei hochladen** führt hierher.
 
-Unter dem Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Grenze legt der Betreiber fest. Hochladen darfst du nur, wenn du dort bearbeiten darfst.
+Im Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Grenze legt der Betreiber fest. Hochladen darfst du nur, wenn du dort bearbeiten darfst.
 
 ![Der Reiter „Dateien“ mit dem Feld zum Hochladen und einer Datei in der Liste](../../public/hilfe-bilder/dateien.png)
 
@@ -18,7 +18,7 @@ Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App si
 
 ## Ordner
 
-Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Ordner** einen Namen ein und drück auf **Ordner anlegen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. Oben zeigt dir ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
+Mit Ordnern bringst du Ordnung in die Dateien. Gib im Feld **Neuer Ordner** einen Namen ein und drück auf **Ordner anlegen**. Der Ordner ist dann geöffnet und leer. Er bleibt erst bestehen, sobald du die erste Datei hineinlegst. In einem Ordner zeigt dir oben ein Pfad, wo du bist. Ein Klick darauf bringt dich zurück.
 
 Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Dateien, die du in eine Notiz einfügst (siehe [Notizen](05-notizen.md#bilder-und-dateien-einfuegen)).
 

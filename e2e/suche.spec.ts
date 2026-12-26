@@ -38,11 +38,17 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   await page.goto(`${projectUrl}/notizen`);
   await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
 
+  // Lädt das Modell noch, liefert die Suche nur Worttreffer (`textOnly`) — sinngemäße Fragen erst danach stellen.
+  await expect
+    .poll(async () => ((await (await page.request.get("/api/search?q=Aufwärmen&limit=1")).json()) as { textOnly: boolean }).textOnly, { timeout: 60_000 })
+    .toBe(false);
+
   // Sinngemäße Fragen (andere Wörter als im Text)
   await searchFor(page, "Wann bekommt das Haustier sein Essen?", project);
   const first = page.getByTestId("search-hit").first();
   await expect(first.getByTestId("search-hit-title")).toHaveText("Fütterung der Katze");
   await expect(first).toContainText("Trockenfutter");
+  await expect(page.getByTestId("search-text-only")).toHaveCount(0);
   // Rangangaben stehen hinter „Details“
   await expect(first.getByTestId("search-hit-details")).toBeHidden();
   await first.getByText("Details", { exact: true }).click();

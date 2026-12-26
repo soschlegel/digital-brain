@@ -1,7 +1,7 @@
 /**
  * GET /api/search?q=…[&projectId=…][&topicId=…][&type=NOTE&type=FILE][&tag=beikost][&limit=10]
  * Anmeldung über die Web-Sitzung; Rechte filtert `search` (lib/rag/search.ts)
- * direkt im SQL.
+ * direkt im SQL. Antwort: `{ hits, textOnly }` — `textOnly` = nur Wortsuche.
  */
 import { requireActor } from "@/lib/auth/session";
 import { apiError, intParam } from "@/lib/content/http";
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       .flatMap((t) => t.split(","))
       .map((t) => t.trim().toUpperCase())
       .filter((t): t is (typeof SOURCE_TYPES)[number] => (SOURCE_TYPES as readonly string[]).includes(t));
-    const hits = await search(actor, {
+    const { hits, textOnly } = await search(actor, {
       query: p.get("q") ?? "",
       projectId: p.get("projectId") || undefined,
       topicId: p.get("topicId") || undefined,
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       tags: p.getAll("tag").length ? p.getAll("tag").slice(0, 10) : undefined,
       limit: Math.min(intParam(p.get("limit")) ?? 10, 50),
     });
-    return Response.json({ hits });
+    return Response.json({ hits, textOnly });
   } catch (err) {
     return apiError(err);
   }

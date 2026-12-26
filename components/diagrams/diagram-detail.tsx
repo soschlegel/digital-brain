@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { DETAIL_TITLE } from "@/components/ui/section-header";
 import type { Actor } from "@/lib/access";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/diagrams/service";
@@ -84,7 +85,7 @@ export async function DiagramDetail({
             Grafiken
           </Link>
         </p>
-        <h2 className="text-xl font-semibold" data-testid="diagram-heading">
+        <h2 className={`${DETAIL_TITLE} [overflow-wrap:anywhere]`} data-testid="diagram-heading">
           {diagram.title}
         </h2>
         <p className="text-xs text-muted">

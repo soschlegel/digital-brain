@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { MAYBE_ADDED } from "@/components/connection";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
+import { ownFormAction } from "@/components/realtime/own-form-action";
 import type { ActionState } from "@/lib/action";
 
 function Submit() {
@@ -27,9 +29,15 @@ export function TaskQuickAdd({
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   notes: Array<{ id: string; title: string }>;
 }) {
-  const [state, formAction] = useActionState(action, { ok: false });
+  const [state, formAction] = useActionState(ownFormAction(action, MAYBE_ADDED), { ok: false });
   const [text, setText] = useState("");
   const [noteId, setNoteId] = useState("");
+  const noteRef = useRef<HTMLSelectElement>(null);
+  // React setzt das Formular nach jeder Action zurück, auch nach einem Fehler:
+  // Die Auswahl spränge auf „Sammel-Notiz“ und der nächste Versuch landete dort.
+  useEffect(() => {
+    if (noteRef.current && noteRef.current.value !== noteId) noteRef.current.value = noteId;
+  }, [state.seq, noteId]);
   const [lastSeq, setLastSeq] = useState(state.seq);
   if (state.seq !== lastSeq) {
     setLastSeq(state.seq);
@@ -59,7 +67,7 @@ export function TaskQuickAdd({
           <label htmlFor="task-note" className="label">
             In Notiz
           </label>
-          <select id="task-note" name="noteId" className="input" value={noteId} onChange={(e) => setNoteId(e.target.value)}>
+          <select ref={noteRef} id="task-note" name="noteId" className="input" value={noteId} onChange={(e) => setNoteId(e.target.value)}>
             <option value="">Sammel-Notiz „Aufgaben“</option>
             {notes.map((n) => (
               <option key={n.id} value={n.id}>
@@ -101,7 +109,7 @@ export function TaskQuickAddAnywhere({
   places: PickerProject[];
   defaultTarget: string;
 }) {
-  const [state, formAction] = useActionState(action, { ok: false });
+  const [state, formAction] = useActionState(ownFormAction(action, MAYBE_ADDED), { ok: false });
   const [text, setText] = useState("");
   const [target, setTarget] = useState(defaultTarget);
   const [lastSeq, setLastSeq] = useState(state.seq);

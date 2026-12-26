@@ -61,7 +61,7 @@ test("Kontextlinks führen zum passenden Abschnitt", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Filter", level: 2 })).toBeInViewport();
 
   await page.goto("/");
-  // Die Übersicht hat zwei: oben zur Seite, im Bereich „Heute“ zu den Erinnerungen.
+  // Die Übersicht hat zwei: oben ausgeschrieben zur Seite, als „?“ im Bereich „Heute“ zu den Erinnerungen.
   await page.getByTestId("help-link").first().click();
   await expect(page).toHaveURL(/\/hilfe\/erste-schritte#die-uebersicht$/);
   await expect(page.locator("#die-uebersicht")).toBeInViewport();
@@ -73,7 +73,7 @@ test("Kontextlinks führen zum passenden Abschnitt", async ({ page }) => {
   // Im Notiz-Editor führt das „?“ zum Abschnitt über den Editor.
   await createProject(page, `E2E Hilfe ${uid()}`);
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
-  await page.getByRole("link", { name: "Neue Notiz" }).click();
+  await page.getByRole("link", { name: "+ Notiz" }).click();
   // Erst die Editor-Seite abwarten — sonst trifft der Klick noch das „?“ der Notizliste.
   await expect(page).toHaveURL(/\/notizen\/neu$/);
   await expect(page.getByLabel("Titel")).toBeVisible();

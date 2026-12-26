@@ -8,9 +8,8 @@ import Link from "next/link";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { createTaskAction } from "@/app/(app)/projekte/task-actions";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
-import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { LockIcon } from "@/components/shell/icons";
+import { LockIcon, RemarkIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
@@ -19,13 +18,27 @@ import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
 import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, type TaskItem } from "@/lib/tasks/service";
 
-import { CreateDisclosure } from "@/components/create-disclosure";
+import type { TaskLock } from "@/lib/tasks/collection";
+import { TASK_STATUS, TASK_STATUS_LABEL } from "@/lib/tasks/collection-filter";
+import { placeTaskHref, type PlaceTaskFilter } from "@/lib/tasks/place-filter";
+
+import { RowList } from "@/components/ui/rows";
+import { SectionHeader } from "@/components/ui/section-header";
 
 import { TaskQuickAdd } from "./quick-add";
+import { Segmented } from "./segmented";
 import { TaskCheckbox, TaskTextToggle } from "./task-checkbox";
 
 /** Ereignisse, nach denen Aufgabenlisten neu laden (Aufgaben ändern sich nur mit ihrer Notiz). */
 export const TASK_EVENTS = ["note.created", "note.updated", "note.moved", "note.deleted"] as const;
+
+/** Warum eine Aufgabe nicht bearbeitbar ist, in Worten. */
+export const LOCK_LABEL = { archived: "Archiviert – nur lesen", readonly: "Nur Leserecht" } as const;
+
+/** Grund der Sperre für Listen eines Orts (die Sammelseite kennt ihn je Aufgabe aus lib/tasks/collection.ts). */
+export function lockOf(canEdit: boolean, archived: boolean): TaskLock {
+  return canEdit ? null : archived ? "archived" : "readonly";
+}
 
 export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Date()): string | null {
   const d = t.dueDate ? parseIsoDate(t.dueDate) : null;
@@ -34,11 +47,15 @@ export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Dat
 }
 
 /**
- * Zeile einer Aufgabe: Checkbox, Text, darunter in EINER Zeile Fälligkeit,
- * Zuständige und Ort (Notiz an der Zeile), ggf. Kalender. Am Handy kompakt:
- * Der Ort wird gekürzt statt umzubrechen, „In den Kalender“ ist ein Symbol;
- * die Ortszeile ist selbst 44 px hoch (ihr Innenabstand ist der untere Rand
- * der Zeile), so bleiben alle Trefferflächen groß, ohne die Zeile zu strecken. Der Text zeigt die erkannte Zeitangabe nicht (lib/tasks/display.ts).
+ * Zeile einer Aufgabe in einer `RowList`, überall gleich: Checkbox, Text,
+ * darunter in EINER Zeile Fälligkeit, Zuständige, Sperrgrund und Ort (Notiz
+ * an der Zeile), rechts an fester Stelle Kalender und Detailansicht (mit
+ * farbigem Zeichen, wenn es eine Anmerkung gibt). Auffällig ist nur der Text,
+ * alles darunter gedämpft. Am Handy kompakt: Der Ort wird gekürzt statt
+ * umzubrechen, die Detailansicht ist ein Symbol; die Ortszeile ist selbst
+ * 44 px hoch (ihr Innenabstand ist der untere Rand der Zeile), so bleiben alle
+ * Trefferflächen groß, ohne die Zeile zu strecken. Der Text zeigt die
+ * erkannte Zeitangabe nicht (lib/tasks/display.ts).
  */
 export function TaskRow({
   t,
@@ -46,8 +63,7 @@ export function TaskRow({
   showPlace,
   now,
   extra,
-  flat = false,
-  lock = null,
+  lock = lockOf(canEdit, false),
   undo = true,
   calm = false,
 }: {
@@ -56,11 +72,10 @@ export function TaskRow({
   /** true = Topic vor dem Notiztitel (Projekt-Ebene), "full" = Projekt › Topic (Übersicht). */
   showPlace: boolean | "full";
   now: Date;
+  /** Kalender-Knopf (taskCalendarButtons). */
   extra?: React.ReactNode;
-  /** Als Zeile einer Liste mit Trennlinien (RowList) statt als eigene Karte. */
-  flat?: boolean;
-  /** Grund der Sperre, sichtbar neben dem Text (Sammelseite). */
-  lock?: "archived" | "readonly" | null;
+  /** Grund der Sperre, sichtbar unter dem Text; ohne Angabe „Nur Leserecht“, wenn `canEdit` fehlt. */
+  lock?: TaskLock;
   /** Nach dem Abhaken „Erledigt · Rückgängig“ zeigen (die Zeile verschwindet dann meist). */
   undo?: boolean;
   /** Ruhige Startansicht: Fälligkeit als „seit gestern“ statt rot „überfällig“. */
@@ -69,7 +84,7 @@ export function TaskRow({
   const group = taskGroupOf(t, now);
   const due = calm ? calmDueLabel(t, now) : dueLabel(t, now);
   const alarm = !calm && group === "overdue";
-  const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
+  const lockText = lock ? LOCK_LABEL[lock] : null;
   const text = taskDisplayText(t);
   const boxId = `aufgabe-box-${t.id}`;
   const noteLabel = t.checklist ? `${t.noteTitle} (Checkliste)` : t.noteTitle;
@@ -81,7 +96,7 @@ export function TaskRow({
         : noteLabel;
   return (
     <li
-      className={`flex min-w-0 items-start gap-2 px-4 pt-3 sm:pb-3 ${flat ? "" : "rounded-lg border border-line bg-surface"}`}
+      className="flex min-w-0 flex-wrap items-start gap-2 px-4 pt-3 sm:pb-3"
       data-testid="task-item"
       data-task-id={t.id}
       data-group={group}
@@ -99,6 +114,7 @@ export function TaskRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
         <TaskTextToggle
           htmlFor={boxId}
+          href={t.detailHref}
           disabled={!canEdit}
           className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`}
         >
@@ -106,34 +122,50 @@ export function TaskRow({
             {text}
           </span>
         </TaskTextToggle>
-        <span className="flex min-w-0 items-center gap-x-3 gap-y-1 text-xs text-muted max-sm:gap-x-2 sm:flex-wrap">
-          {due && (
-            <span className={`shrink-0 ${alarm ? "font-semibold text-danger" : ""}`} data-testid="task-due">
-              {alarm ? "überfällig · " : ""}
-              {due}
-            </span>
-          )}
-          {t.assignees.length > 0 && (
-            <span className="max-sm:max-w-[40%] max-sm:truncate" data-testid="task-assignees">
-              @ {t.assignees.map((a) => a.name).join(", ")}
-            </span>
-          )}
-          {lockText && (
-            <span className="inline-flex shrink-0 items-center gap-1" data-testid="task-lock" title={lockText}>
-              <LockIcon />
-              <span className="max-sm:sr-only">{lockText}</span>
-            </span>
-          )}
-          {/* Schmal: gekürzt in derselben Zeile, 44 px hoch — der Innenabstand ersetzt den unteren Rand der Zeile. */}
-          <Link
-            href={t.href}
-            className="link min-w-0 max-sm:flex-1 max-sm:truncate max-sm:py-3.5"
-            data-testid="task-note-link"
-          >
-            {place}
-          </Link>
-          {extra}
-        </span>
+        <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
+          <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-1 sm:flex-wrap sm:gap-x-3">
+            {due && (
+              <span className={`shrink-0 ${alarm ? "font-semibold text-danger" : ""}`} data-testid="task-due">
+                {alarm ? "überfällig · " : ""}
+                {due}
+              </span>
+            )}
+            {t.assignees.length > 0 && (
+              <span className="max-sm:max-w-[40%] max-sm:truncate" data-testid="task-assignees">
+                @ {t.assignees.map((a) => a.name).join(", ")}
+              </span>
+            )}
+            {lockText && (
+              <span className="inline-flex shrink-0 items-center gap-1" data-testid="task-lock" title={lockText}>
+                <LockIcon />
+                <span className="max-sm:sr-only">{lockText}</span>
+              </span>
+            )}
+            {/* Schmal: gekürzt in derselben Zeile, 44 px hoch — der Innenabstand ersetzt den unteren Rand der Zeile. */}
+            <Link
+              href={t.href}
+              className="min-w-0 hover:text-ink hover:underline focus-visible:underline max-sm:flex-1 max-sm:truncate max-sm:py-3.5"
+              data-testid="task-note-link"
+            >
+              {place}
+            </Link>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 max-sm:-mr-3 max-sm:gap-0 sm:-my-1">
+            {extra}
+            {/* Weg in die Detailansicht; am Handy als Symbol, weil ein Tipp auf den Text dort abhakt. Feste Breite: Kalender und Zeichen stehen in jeder Zeile in derselben Spalte. */}
+            <Link
+              href={t.detailHref}
+              className="inline-flex shrink-0 items-center gap-1.5 hover:text-ink hover:underline focus-visible:underline max-sm:h-11 max-sm:w-11 max-sm:justify-center sm:h-7 sm:w-[5.75rem]"
+              title={t.hasRemark ? "Aufgabe öffnen – mit Anmerkung" : "Aufgabe öffnen"}
+              aria-label={`${t.hasRemark ? "Anmerkung" : "Details"} zur Aufgabe: ${text}`}
+              data-testid="task-detail-link"
+              data-remark={t.hasRemark ? "1" : undefined}
+            >
+              <RemarkIcon size={18} className={`shrink-0 ${t.hasRemark ? "text-accent-700" : ""}`} />
+              <span className="max-sm:hidden">{t.hasRemark ? "Anmerkung" : "Details"}</span>
+            </Link>
+          </div>
+        </div>
       </div>
     </li>
   );
@@ -143,88 +175,82 @@ export async function editablePlaceSet(ctx: Pick<ContentCtx, "actor">): Promise<
   return new Set((await listNoteTargets(ctx.actor)).map((t) => t.value));
 }
 
-export async function TasksListPage({
-  ctx,
-  mine,
-  showDone,
-  showChecklists = false,
-}: {
-  ctx: ContentCtx;
-  mine: boolean;
-  showDone: boolean;
-  /** Auch Kästchen aus Notizen, die als Checkliste geführt werden (`?checklisten=1`). */
-  showChecklists?: boolean;
-}) {
+export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: PlaceTaskFilter }) {
+  const { status, mine, checklists: showChecklists } = filter;
   const place = { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
   // Projekt-Ebene: auch alle sichtbaren Topics (beschriftet); Topic-Ebene: nur dieses.
   // Checklisten wie auf der Sammelseite ausgeblendet, mit Zahl und „Einblenden“.
-  const filter = { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status: showDone ? ("all" as const) : ("open" as const), mine };
+  const query = { projectId: ctx.project.id, ...(ctx.topic ? { topicId: ctx.topic.id } : {}), status, mine };
   const [items, checklistHidden] = await Promise.all([
-    listTasks(ctx.actor, { ...filter, includeChecklists: showChecklists }),
-    showChecklists ? Promise.resolve(0) : countHiddenChecklistTasks(ctx.actor, filter),
+    listTasks(ctx.actor, { ...query, includeChecklists: showChecklists }),
+    showChecklists ? Promise.resolve(0) : countHiddenChecklistTasks(ctx.actor, query),
   ]);
   const editable = await editablePlaceSet(ctx);
   const calendar = await taskCalendarButtons(ctx.actor, items);
   const notes = ctx.canEdit ? await listTaskTargetNotes(ctx.actor, place) : [];
   const now = new Date();
   const groups = groupTasks(items, now);
-  const base = `${contentBase(ctx.place)}/aufgaben`;
-  const href = (m: boolean, d: boolean, c = showChecklists) => {
-    const q = new URLSearchParams();
-    if (m) q.set("wer", "meine");
-    if (d) q.set("erledigt", "1");
-    if (c) q.set("checklisten", "1");
-    const s = q.toString();
-    return s ? `${base}?${s}` : base;
-  };
+  const archived = ctx.project.archivedAt !== null || (ctx.topic?.archivedAt ?? null) !== null;
+  // Leer und ungefiltert: Die Filter bleiben nur, wenn es unter „Erledigt“ etwas zu sehen gibt.
+  const filterable = items.length > 0 || status !== "open" || mine || (await listTasks(ctx.actor, { ...query, status: "done", includeChecklists: showChecklists, limit: 1 })).length > 0;
+  const href = (change: Partial<PlaceTaskFilter>) => placeTaskHref(`${contentBase(ctx.place)}/aufgaben`, { ...filter, ...change });
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Aufgaben</h2>
-        <HelpLink to="aufgaben" />
+      <SectionHeader
+        title="Aufgaben"
+        help="aufgaben"
+        create={
+          ctx.canEdit
+            ? {
+                label: "+ Aufgabe",
+                testId: "new-task",
+                defaultOpen: items.length === 0 && !mine && status !== "done",
+                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />,
+              }
+            : undefined
+        }
+      >
+      {filterable && (
+      <div className="flex flex-wrap items-center gap-2" data-testid="task-filter">
+        <Segmented label="Status" testId="filter-status" options={TASK_STATUS.map((s) => ({ label: TASK_STATUS_LABEL[s], href: href({ status: s }), current: status === s }))} />
+        <Segmented
+          label="Zuständig"
+          testId="filter-who"
+          options={[
+            { label: "Alle", href: href({ mine: false }), current: !mine },
+            { label: "Meine", href: href({ mine: true }), current: mine },
+          ]}
+        />
       </div>
-      {ctx.canEdit && (
-        <CreateDisclosure label="+ Aufgabe" defaultOpen={items.length === 0 && !mine} testId="new-task" panelClassName="mt-3">
-          <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={notes} />
-        </CreateDisclosure>
       )}
-      <nav aria-label="Aufgaben filtern" className="flex flex-wrap items-center gap-2 text-sm" data-testid="task-filter">
-        <Link href={href(false, showDone)} aria-current={!mine ? "page" : undefined} className="btn aria-[current=page]:border-accent-600 aria-[current=page]:text-accent-700">
-          Alle
-        </Link>
-        <Link href={href(true, showDone)} aria-current={mine ? "page" : undefined} className="btn aria-[current=page]:border-accent-600 aria-[current=page]:text-accent-700">
-          Meine
-        </Link>
-        <Link href={href(mine, !showDone)} className="link ml-auto inline-flex min-h-11 items-center sm:min-h-0">
-          {showDone ? "Erledigte ausblenden" : "Erledigte zeigen"}
-        </Link>
-      </nav>
+      </SectionHeader>
       {(checklistHidden > 0 || showChecklists) && (
         <p className="text-sm text-muted" data-testid="tasks-checklists">
           {showChecklists
             ? "Mit Einträgen aus Checklisten. "
             : `${checklistHidden === 1 ? "1 Eintrag aus Checklisten" : `${checklistHidden} Einträge aus Checklisten`} ausgeblendet. `}
-          <Link href={href(mine, showDone, !showChecklists)} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
+          <Link href={href({ checklists: !showChecklists })} className="link inline-flex min-h-11 items-center sm:min-h-0" data-testid="tasks-checklists-toggle">
             {showChecklists ? "Checklisten ausblenden" : "Einblenden"}
           </Link>
         </p>
       )}
       {items.length === 0 ? (
         <p className="muted" data-testid="tasks-empty">
-          {mine ? "Keine Aufgaben für dich." : "Keine offenen Aufgaben."} Aufgaben sind Zeilen wie <code>- [ ] Milch kaufen</code> in einer Notiz
+          {status === "done" ? "Keine erledigten Aufgaben." : mine ? "Keine Aufgaben für dich." : "Keine offenen Aufgaben."} Aufgaben sind Zeilen wie <code>- [ ] Milch kaufen</code> in einer Notiz
           {ctx.canEdit ? " — oder oben schnell eine anlegen." : "."}
         </p>
       ) : (
         groups.map((g) => (
           <section key={g.key} className="flex min-w-0 flex-col gap-2" data-testid={`task-group-${g.key}`}>
-            <h3 className={`text-sm font-semibold ${g.key === "overdue" ? "text-danger" : "text-muted"}`}>
-              {TASK_GROUP_LABEL[g.key]} <span className="font-normal">({g.items.length})</span>
+            <h3 className={`section-label ${g.key === "overdue" ? "!text-danger" : ""}`}>
+              {TASK_GROUP_LABEL[g.key]} <span className="font-normal normal-case tracking-normal">({g.items.length})</span>
             </h3>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3" data-testid="task-list">
-              {g.items.map((t) => (
-                <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace={!ctx.topic} extra={calendar(t)} />
-              ))}
-            </ul>
+            <RowList testId="task-list">
+              {g.items.map((t) => {
+                const canEdit = editable.has(targetValue(t.projectId, t.topicId));
+                return <TaskRow key={t.id} t={t} now={now} canEdit={canEdit} lock={lockOf(canEdit, archived)} showPlace={!ctx.topic} extra={calendar(t)} />;
+              })}
+            </RowList>
           </section>
         ))
       )}

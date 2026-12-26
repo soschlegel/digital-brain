@@ -15,7 +15,7 @@ import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects, type Actor } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
-import { Section } from "@/components/ui/rows";
+import { RowList, Section } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
 import { getDropUsage, latestDrop } from "@/lib/drops/service";
 import { mailInboxNavState } from "@/lib/mail/account";
@@ -36,6 +36,12 @@ import { createProjectAction } from "./projekte/actions";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
+/** Zählweise der Kachel „Heute“ — dieselben zwei Zahlen wie der Abschnitt „Heute“ (nie deren Summe). */
+function dueText(today: number, overdue: number): string {
+  if (today === 0 && overdue === 0) return "Nichts fällig";
+  return [today > 0 ? `${today} fällig` : null, overdue > 0 ? `${overdue} überfällig` : null].filter(Boolean).join(" · ");
+}
+
 /** Kachel oben auf der Übersicht (Entwurf: drei Kacheln, schmal kompakt). */
 function Tile({ href, label, value, short, detail, testId }: { href: string; label: string; value: string; short: string; detail: string; testId: string }) {
   return (
@@ -50,7 +56,7 @@ function Tile({ href, label, value, short, detail, testId }: { href: string; lab
         <span className="sm:hidden">{short.split(" ")[0]}</span>
         <span className="hidden sm:inline">{value}</span>
       </span>
-      <span className="truncate text-xs text-muted sm:hidden">{short.split(" ").slice(1).join(" ")}</span>
+      <span className="text-xs text-muted sm:hidden">{short.split(" ").slice(1).join(" ")}</span>
       <span className="hidden truncate text-[0.8125rem] text-muted sm:block">{detail}</span>
     </Link>
   );
@@ -71,6 +77,9 @@ function Welcome() {
     </section>
   );
 }
+
+/** Zeilen unter „Zuletzt geändert“ — kurz, damit die Aufgaben darunter nicht verschwinden. */
+const RECENT_SHOWN = 8;
 
 const fundParam = z.coerce.number().int().min(0).max(FIND_SHIFT_MAX).catch(0);
 
@@ -111,8 +120,8 @@ const DATE_LABEL = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "num
 
 /**
  * Startseite nach der Anmeldung (docs/komponenten/uebersicht.md): Kacheln
- * (heute fällig, Posteingang falls verbunden, Transfer), zuletzt Geändertes (nur Lesbares, gefiltert in
- * lib/overview über lib/access), Schnellnotiz, Aufgaben. Neue Nutzer ohne
+ * (Heute, Posteingang falls verbunden, Transfer), „Heute“, zuletzt Geändertes (nur Lesbares, gefiltert in
+ * lib/overview über lib/access), Schnellnotiz, weitere offene Aufgaben. Neue Nutzer ohne
  * Projekt sehen stattdessen den Einstieg „Erstes Projekt anlegen“. Mit der
  * persönlichen Startansicht „Ruhig“ zeigt `/` stattdessen `CalmPage`; die
  * volle Ansicht bleibt unter `/?ansicht=alles`.
@@ -124,13 +133,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const start = await startPrefsOfRender(actor.userId);
   // Ruhig nur mit Einstellung und ohne `?ansicht=alles` (Link „Ganze Übersicht“, Lesezeichen).
   if (showCalm(start.startView, sp.ansicht)) return <CalmPage actor={actor} sp={sp} similar={start.similarShown} now={now} />;
-  const [projects, recent, drops, lastDrop, openTasks, today, mail, resurfacing, quick] = await Promise.all([
+  const loadToday = todayOverview(actor, now);
+  const [projects, recent, drops, lastDrop, today, otherTasks, mail, resurfacing, quick] = await Promise.all([
     listVisibleProjects(actor),
-    listRecentChanges(actor, { limit: 15 }),
+    listRecentChanges(actor, { limit: RECENT_SHOWN }),
     getDropUsage(actor),
     latestDrop(actor),
-    listOverviewTasks(actor, 8),
-    todayOverview(actor, now),
+    loadToday,
+    // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
+    // Derselbe Bestand (React `cache`), also keine zweite Abfrage.
+    loadToday.then((t) => listOverviewTasks(actor, 8, new Set([...t.overdue, ...t.today].map((x) => x.id)))),
     mailInboxNavState(actor),
     // „Wieder da“: eigene fällige Wiedervorlagen, nur lesbare Quellen; ein Fehler blendet den Abschnitt nur aus.
     listResurfacing(actor, { due: true, now, limit: 100 }).catch(() => ({ items: [], total: 0 })),
@@ -142,11 +154,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const inbox = mail.enabled && mail.connected;
   const pendingMail = inbox ? await cachedPendingMail(actor).catch(() => null) : null;
   const editable = new Set(targets.map((t) => t.value));
-  // „Heute“ (überfällig + heute fällig) steht oben; die Liste darunter doppelt sie nicht.
   const dueRows = [...today.overdue, ...today.today];
-  const todayIds = new Set(dueRows.map((t) => t.id));
-  const otherTasks = openTasks.filter((t) => !todayIds.has(t.id));
-  const calendar = await taskCalendarButtons(actor, [...today.overdue, ...today.today, ...otherTasks]);
+  const calendar = await taskCalendarButtons(actor, [...dueRows, ...otherTasks]);
   const dateLabel = DATE_LABEL.format(now);
   const due = dueRows.length;
 
@@ -165,10 +174,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       <div className={`grid gap-2 sm:gap-3.5 ${inbox ? "grid-cols-3" : "grid-cols-2"}`} data-testid="overview-tiles">
         <Tile
           href="#heute"
-          label="Heute fällig"
-          value={due === 1 ? "1 Aufgabe" : `${due} Aufgaben`}
-          short={`${due} heute fällig`}
-          detail={due === 0 ? "Nichts fällig" : dueRows.slice(0, 2).map((t) => taskDisplayText(t)).join(" · ")}
+          label="Heute"
+          value={dueText(today.today.length, today.overdue.length)}
+          short={`${today.today.length} fällig${today.overdue.length ? ` · ${today.overdue.length} überfällig` : ""}`}
+          detail={due === 0 ? "Keine Aufgabe für heute" : dueRows.slice(0, 2).map((t) => taskDisplayText(t)).join(" · ")}
           testId="tile-today"
         />
         {inbox && (
@@ -204,9 +213,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
-            {/* Links bzw. am Handy direkt unter der Schnellnotiz: „Wieder da“ (ruhig, ohne Zähler,
-                nur wenn es etwas gibt — was man sich zum Wiedersehen gemerkt hat), dann „Zuletzt geändert“. */}
+            {/* Links bzw. am Handy direkt unter der Schnellnotiz: zuerst „Heute“ (was drängt), dann „Wieder da“
+                (ruhig, ohne Zähler, nur wenn es etwas gibt), dann „Zuletzt geändert“ (zum Nachschlagen). */}
             <div className="flex min-w-0 flex-col gap-6">
+              <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
               <ResurfaceSection items={resurfacing.items} now={now} />
               <Section title="Zuletzt geändert">
                 <RecentList items={recent} now={now} selfId={actor.userId} />
@@ -221,23 +231,22 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
           {/* Auf breiten Schirmen nicht über die ganze Breite ziehen (Lesbarkeit). */}
           <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
-            <TodaySummary today={today} now={now} editable={editable} calendar={calendar} />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="section-label">{todayIds.size > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="section-label">{due > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
               <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">
                 Alle Aufgaben →
               </Link>
             </div>
-            {openTasks.length === 0 ? (
-              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
-            ) : otherTasks.length === 0 ? (
+            {otherTasks.length === 0 && due > 0 ? (
               <p className="muted">Keine weiteren.</p>
+            ) : otherTasks.length === 0 ? (
+              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
             ) : (
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent">
+              <RowList>
                 {otherTasks.map((t) => (
                   <TaskRow key={t.id} t={t} now={now} canEdit={editable.has(targetValue(t.projectId, t.topicId))} showPlace="full" extra={calendar(t)} />
                 ))}
-              </ul>
+              </RowList>
             )}
           </section>
         </>

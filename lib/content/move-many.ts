@@ -327,7 +327,12 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
         AND: [
           readable,
           oldScope,
-          { references: { some: { targetType: REF_TYPE[entry.type], targetId: entry.id } } },
+          {
+            OR: [
+              { references: { some: { targetType: REF_TYPE[entry.type], targetId: entry.id } } },
+              { taskRemarks: { some: { references: { some: { targetType: REF_TYPE[entry.type], targetId: entry.id } } } } },
+            ],
+          },
           { id: { notIn: [...moving].filter((k) => k.startsWith("note:")).map((k) => k.slice(5)) } },
         ],
       },
@@ -389,7 +394,9 @@ async function assessAttachments(
     // Selbst ausgewählt oder schon bei einer anderen Notiz dieses Vorgangs: dort erledigt.
     if (moving.has(`file:${f.id}`) || claimed.has(f.id)) continue;
     const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: { notIn: [noteId, ...movingNotes] } } });
-    if (others > 0) {
+    // Auch Anmerkungen zu Aufgaben anderer Notizen können den Anhang verlinken.
+    const remarks = others > 0 ? 0 : await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: { notIn: [noteId, ...movingNotes] } } } });
+    if (others + remarks > 0) {
       out.staying.push({ ...f, why: "shared", reason: `Anhang „${f.name}“ wird auch in anderen Notizen verwendet und bleibt am alten Ort. ${STAYS_HINT}` });
       continue;
     }

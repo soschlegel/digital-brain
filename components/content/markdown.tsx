@@ -7,7 +7,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
-import { rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
+import { isTaskItem, rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, TASK_BOX_CLASS, TASK_ITEM_INDENT, taskListClass, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -36,9 +36,9 @@ const components: Components = {
     ) : (
       <a className="link" rel="noopener noreferrer nofollow" target="_blank" href={href} {...p} />
     ),
-  ul: ({ node: _n, ...p }) => <ul className="my-3 max-w-[75ch] list-disc pl-6" {...p} />,
-  ol: ({ node: _n, ...p }) => <ol className="my-3 max-w-[75ch] list-decimal pl-6" {...p} />,
-  li: ({ node: _n, ...p }) => <li className="my-1" {...p} />,
+  ul: ({ node: _n, className, ...p }) => <ul {...p} className={taskListClass("ul", className) ?? "my-3 max-w-[75ch] list-disc pl-6"} />,
+  ol: ({ node: _n, className, ...p }) => <ol {...p} className={taskListClass("ol", className) ?? "my-3 max-w-[75ch] list-decimal pl-6"} />,
+  li: ({ node: _n, className, ...p }) => <li {...p} className={isTaskItem(className) ? `my-1 ${TASK_ITEM_INDENT} ${className}` : "my-1"} />,
   blockquote: ({ node: _n, ...p }) => <blockquote className="my-3 max-w-[75ch] border-l-4 border-line pl-3 text-muted" {...p} />,
   hr: () => <hr className="my-4 border-line" />,
   pre: ({ node: _n, ...p }) => <pre className="my-3 overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm" {...p} />,
@@ -77,7 +77,21 @@ const components: Components = {
       />
     );
   },
-  input: ({ node: _n, ...p }) => <input className="mr-1 align-middle" {...p} disabled />,
+  input: ({ node: _n, ...p }) => <input className={TASK_BOX_CLASS} {...p} disabled />,
+};
+
+/**
+ * Überschriften eine Stufe kleiner — wo der Inhalt unter seinem eigenen
+ * Titel steht (`underTitle`), damit ein `#` im Text ihn nicht überragt. Nur
+ * die Größe: Die Elemente h1–h6 (Anker, Gliederung) bleiben.
+ */
+const HEADINGS_UNDER_TITLE: Components = {
+  h1: ({ node: _n, ...p }) => <h1 className="mb-3 mt-6 text-xl font-semibold first:mt-0" {...p} />,
+  h2: ({ node: _n, ...p }) => <h2 className="mb-2 mt-5 text-lg font-semibold first:mt-0" {...p} />,
+  h3: ({ node: _n, ...p }) => <h3 className="mb-2 mt-4 font-semibold first:mt-0" {...p} />,
+  h4: ({ node: _n, ...p }) => <h4 className="mb-2 mt-4 text-sm font-semibold first:mt-0" {...p} />,
+  h5: ({ node: _n, ...p }) => <h5 className="mb-2 mt-3 text-sm font-semibold first:mt-0" {...p} />,
+  h6: ({ node: _n, ...p }) => <h6 className="mb-2 mt-3 text-sm font-medium text-muted first:mt-0" {...p} />,
 };
 
 /**
@@ -191,6 +205,8 @@ export type MarkdownProps = {
   taskListAdd?: TaskListAddRenderer;
   /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
   headingIds?: boolean;
+  /** Steht unter dem Titel des Inhalts (Notiz, Datei, Anmerkung einer Aufgabe): Überschriften eine Stufe kleiner. */
+  underTitle?: boolean;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -210,10 +226,11 @@ function codeBlockOf(pre: HastNode | undefined): { code: string; lang: string | 
   return { code: hastText(code).replace(/\n$/, ""), lang };
 }
 
-function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): Components {
-  if (!opts.diagrams && !opts.renderCode) return components;
+function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode" | "underTitle">): Components {
+  const base = opts.underTitle ? { ...components, ...HEADINGS_UNDER_TITLE } : components;
+  if (!opts.diagrams && !opts.renderCode) return base;
   return {
-    ...components,
+    ...base,
     pre: ({ node, ...p }) => {
       const block = codeBlockOf(node as HastNode | undefined);
       const line = (p as Record<string, unknown>)["data-line"] as number | undefined;
@@ -230,7 +247,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode">): 
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds, underTitle }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -243,7 +260,7 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, ...(taskListAdd ? [rehypeTaskListAdd] : []), rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
-        components={withTaskBoxes(blockComponents({ diagrams, renderCode }), taskBox, taskListAdd)}
+        components={withTaskBoxes(blockComponents({ diagrams, renderCode, underTitle }), taskBox, taskListAdd)}
         urlTransform={urlTransform}
       >
         {children}
