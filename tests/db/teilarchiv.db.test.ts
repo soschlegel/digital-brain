@@ -62,7 +62,8 @@ const URL_MCP = "http://localhost:3721/api/mcp";
 async function connect(secret: string): Promise<Client> {
   const client = new Client({ name: "vitest", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(URL_MCP), {
-    fetch: (input, init) => handleMcpPost(new Request(input, init)),
+    // Ohne Sprachmodell: Die Treffer kommen hier aus der Volltextsuche.
+    fetch: (input, init) => handleMcpPost(new Request(input, init), { searchDeps: { embedQuery: async () => new Array(384).fill(0) as number[] } }),
     requestInit: { headers: { Authorization: `Bearer ${secret}` } },
   });
   await client.connect(transport);

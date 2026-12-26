@@ -4,6 +4,8 @@
 # Tags: latest (main), sha-<7 Zeichen> (jeder Lauf), <version> und
 # <major>.<minor> (Git-Tags v*). Neue Pakete sind auf ghcr.io zunächst
 # privat — einmalig auf "Public" stellen oder Portainer anmelden.
+#
+# Läuft nie bei Pull Requests; dort prüft nur pruefen.yml.
 
 name: Images
 
@@ -21,28 +23,11 @@ concurrency:
 
 jobs:
   checks:
-    name: Prüfen (Typen, Lint, Unit-Tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Dieselbe Prüfung wie bei Pull Requests; ohne sie kein Image.
+    name: Prüfen
+    uses: ./.github/workflows/pruefen.yml
     permissions:
       contents: read
-    env:
-      # Nur für `prisma generate`; DB-Tests überspringen sich ohne TEST_DATABASE_URL.
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      NEXT_TELEMETRY_DISABLED: "1"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
 
   image:
     name: App-Image
