@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -95,17 +96,30 @@ export function TaskCheckbox({
 /**
  * Zeilentext einer Aufgabe in Listen. Am Handy hakt ein Tipp darauf ab (wie
  * die Checkbox, deren Beschriftung er ist) — der Text ist dort kein Link.
- * Breit bleibt er markierbarer Text: Ein Klick zum Kopieren soll nichts
- * abhaken.
+ * Breit öffnet ein Klick die Detailansicht (`href`), hakt aber nie ab; wer
+ * den Text markiert, bleibt auf der Seite. Ohne Schreibrecht gibt es nichts
+ * abzuhaken, dann ist der Text überall ein Link. Per Tastatur führt der
+ * eigene Link der Zeile dorthin (TaskRow).
  */
-export function TaskTextToggle({ htmlFor, disabled, className, children }: { htmlFor: string; disabled?: boolean; className?: string; children: React.ReactNode }) {
-  if (disabled) return <span className={className}>{children}</span>;
+export function TaskTextToggle({ htmlFor, href, disabled, className, children }: { htmlFor: string; href: string; disabled?: boolean; className?: string; children: React.ReactNode }) {
+  const router = useRouter();
+  if (disabled) {
+    return (
+      <Link href={href} className={`hover:underline ${className ?? ""}`}>
+        {children}
+      </Link>
+    );
+  }
   return (
     <label
       htmlFor={htmlFor}
-      className={`max-sm:cursor-pointer ${className ?? ""}`}
+      className={`cursor-pointer sm:hover:underline ${className ?? ""}`}
       onClick={(e) => {
-        if (window.matchMedia(WIDE).matches) e.preventDefault();
+        if (!window.matchMedia(WIDE).matches) return;
+        e.preventDefault();
+        if (window.getSelection()?.toString()) return;
+        if (e.ctrlKey || e.metaKey) window.open(href, "_blank", "noopener");
+        else router.push(href);
       }}
     >
       {children}

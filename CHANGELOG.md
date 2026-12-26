@@ -7,6 +7,25 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-26.1 — Aufgaben direkt öffnen und mit Anmerkungen versehen
+
+- **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die
+  Aufgabe statt nur in ihre Notiz: am Computer mit einem Klick auf den Text
+  oder auf **Details**, am Handy über die Sprechblase unter der Aufgabe (ein
+  Tipp auf den Text hakt dort weiter ab). Auch in der gelesenen Notiz führt
+  eine Sprechblase rechts neben der Aufgabe dorthin.
+- **Anmerkungen:** Zu jeder Aufgabe kannst du eine Anmerkung schreiben, von
+  der kurzen Idee bis zur ausführlichen Doku mit Verweisen auf Notizen,
+  Dateien, Links, Grafiken und Projekte. Sie steht neben der Notiz, nicht in
+  ihrem Text. Die Suche findet sie, der Export und die Sicherung nach GitHub
+  enthalten sie. Aufgaben mit Anmerkung tragen in den Listen ein Zeichen.
+- **Nichts geht still verloren:** Löschst du die Zeile der Aufgabe oder
+  schreibst sie ganz neu, bleibt die Anmerkung in der Notiz unter
+  **Anmerkungen ohne Aufgabe**. Dort ordnest du sie neu zu oder löschst sie.
+- **KI-Assistenten:** Verbundene Assistenten lesen die Anmerkungen beim
+  Auflisten der Aufgaben und können sie mit Schreibrecht setzen.
+- Für den Betrieb: Eine Migration (rein ergänzend), keine neuen Variablen.
+
 ## 2026-12-23.2 — Menü „Mehr“ am Handy ganz erreichbar, „Ähnliches“ bei kurzen Notizen ([#126](https://github.com/soschlegel/digital-brain/pull/126))
 
 - **Behoben, Menü „Mehr“ am Handy:** Bei einer kurzen Notiz lag das Ende

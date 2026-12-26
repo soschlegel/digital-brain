@@ -284,6 +284,7 @@ describe.skipIf(!hasTestDb)("Archivieren (Regel 7)", () => {
       ["update_note", { note_id: f.note.id, base_version: 1, append: "x" }],
       ["create_task", { project: f.project.slug, text: "x" }],
       ["set_task_done", { task_id: f.task.id, done: true }],
+      ["set_task_remark", { task_id: f.task.id, content: "x", base_version: 0 }],
       ["upload_file", { project: f.project.slug, name: "x.txt", text: "x" }],
       ["request_file_upload", { project: f.project.slug, name: "y.pdf" }],
       ["create_link", { project: f.project.slug, url: "https://example.org/c" }],

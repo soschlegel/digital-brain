@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
+import { ConflictError } from "@/lib/errors";
+import { assignOrphanRemark, deleteOrphanRemark, saveTaskRemark, type SaveTaskRemarkInput } from "@/lib/tasks/remarks";
 import { addTaskToList, createTask, setTaskDone } from "@/lib/tasks/service";
 
 /**
@@ -63,5 +65,41 @@ export async function createTaskAtAction(_s: ActionState, form: FormData): Promi
     (await cookies()).set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
     revalidatePath("/", "layout");
   }
+  return res;
+}
+
+/** Anmerkung einer Aufgabe speichern (leer = löschen). `conflict`: Sie wurde inzwischen anderswo geändert. */
+export async function saveTaskRemarkAction(taskId: string, input: SaveTaskRemarkInput): Promise<ActionState & { conflict?: boolean }> {
+  let conflict = false;
+  const res = await runAction(async () => {
+    try {
+      await saveTaskRemark(await requireActor(), taskId, input);
+    } catch (err) {
+      conflict = err instanceof ConflictError;
+      throw err;
+    }
+    return { message: "Gespeichert." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return { ...res, conflict };
+}
+
+/** Verwaiste Anmerkung einer Aufgabe derselben Notiz zuordnen. */
+export async function assignRemarkAction(remarkId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await assignOrphanRemark(await requireActor(), remarkId, field(form, "taskId"));
+    return { message: "Zugeordnet." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Verwaiste Anmerkung löschen. */
+export async function deleteRemarkAction(remarkId: string): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteOrphanRemark(await requireActor(), remarkId);
+    return { message: "Gelöscht." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
   return res;
 }

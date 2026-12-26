@@ -3,10 +3,14 @@
  * Schreibrecht anklickbar (ändert die Zeile im Markdown), sonst wie bisher
  * deaktiviert. Für die Markdown-Prop `taskBox`.
  */
+import Link from "next/link";
+import { Fragment } from "react";
+
+import { RemarkIcon } from "@/components/shell/icons";
 import type { TaskBoxRenderer, TaskListAddRenderer } from "@/components/content/markdown-tasks";
 import type { Actor } from "@/lib/access";
 import { listAnchor } from "@/lib/tasks/list-append";
-import { noteTasksByLine } from "@/lib/tasks/service";
+import { noteTasksByLine, taskDetailHref } from "@/lib/tasks/service";
 
 import { TaskCheckbox } from "./task-checkbox";
 import { TaskListAdd } from "./task-list-add";
@@ -19,7 +23,22 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
     // Schlüssel = Aufgabe: Wandert eine Zeile ins Archiv, rückt die nächste auf
     // ihren Listenplatz (react-markdown zählt Schlüssel je Tag: li-0, li-1 …).
     // Ohne eigenen Schlüssel erbte sie das Kästchen samt vorläufigem Häkchen.
-    return <TaskCheckbox key={t.id} taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />;
+    return (
+      <Fragment key={t.id}>
+        {/* Steht im Text vor der Aufgabe (nur dort ist Platz für eigene Bausteine), rechts durch float. */}
+        <Link
+          href={taskDetailHref(t.id)}
+          title={t.hasRemark ? "Aufgabe öffnen – mit Anmerkung" : "Aufgabe öffnen"}
+          aria-label={t.hasRemark ? "Aufgabe öffnen – mit Anmerkung" : "Aufgabe öffnen"}
+          className={`float-right ml-2 inline-flex h-6 items-center max-sm:-my-2.5 max-sm:h-11 max-sm:w-11 max-sm:justify-center ${t.hasRemark ? "text-accent-700" : "text-muted opacity-50 hover:opacity-100 focus-visible:opacity-100"}`}
+          data-testid="note-task-detail-link"
+          data-remark={t.hasRemark ? "1" : undefined}
+        >
+          <RemarkIcon size={16} />
+        </Link>
+        <TaskCheckbox taskId={t.id} checked={checked} disabled={!note.canEdit} label="Aufgabe erledigt" />
+      </Fragment>
+    );
   };
   return BoxFor;
 }

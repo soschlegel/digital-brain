@@ -39,7 +39,7 @@ Die offenen Aufgaben stehen nach Fälligkeit geordnet in Gruppen: **Überfällig
 - **Alle** oder **Meine**: Bei „Meine“ siehst du nur Aufgaben, bei denen du mit @Name zuständig bist.
 - **Erledigte zeigen** bzw. **Erledigte ausblenden**.
 
-Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe.
+Ein Tipp auf den Namen der Notiz springt in die Notiz, direkt an die Zeile der Aufgabe. **Details** öffnet die Aufgabe selbst (siehe [Anmerkungen zu einer Aufgabe](#anmerkungen-zu-einer-aufgabe)).
 
 ![Der Reiter „Aufgaben“ eines Projekts mit Gruppen nach Fälligkeit, darüber die Zeile „8 Einträge aus Checklisten ausgeblendet“](../../public/hilfe-bilder/aufgaben.png)
 
@@ -64,6 +64,31 @@ Projekte, die du selbst ausgeblendet hast, und archivierte Projekte lässt die S
 Sind es sehr viele Aufgaben, zeigt die Seite je 100 und unten **Weiter** und **Zurück**.
 
 Abhaken kannst du direkt in der Liste. Wo du nur lesen darfst, ist das Kästchen grau und daneben steht **Nur Leserecht**. In archivierten Projekten steht **Archiviert – nur lesen**: Dort lässt sich nichts abhaken, bis jemand das Projekt wiederherstellt.
+
+## Anmerkungen zu einer Aufgabe
+
+Eine Aufgabe ist nur eine Zeile. Was dort keinen Platz hat, schreibst du in ihre **Anmerkung**: erst eine Idee, später Einzelheiten, eine Anleitung oder Verweise auf andere Inhalte.
+
+So öffnest du eine Aufgabe:
+
+- Am Computer klickst du in einer Aufgabenliste auf den Text der Aufgabe oder auf **Details**.
+- Am Handy tippst du auf die kleine Sprechblase unter der Aufgabe. Ein Tipp auf den Text hakt dort weiterhin ab.
+- In der gelesenen Notiz steht die Sprechblase rechts neben jeder Aufgabe.
+
+Hat eine Aufgabe schon eine Anmerkung, ist die Sprechblase farbig, und am Computer steht in den Listen **Anmerkung** statt **Details**.
+
+Auf der Seite der Aufgabe siehst du Fälligkeit, Zuständige und Ort, kannst sie abhaken und mit **In der Notiz … zeigen** zu ihrer Zeile springen. Darunter schreibst du mit **Anmerkung hinzufügen** oder **Anmerkung bearbeiten**. Der Text versteht dieselben Zeichen wie eine [Notiz](05-notizen.md#der-editor). **Verweis einfügen** verlinkt Notizen, Dateien, Links und Grafiken, **Projekt verlinken** ein Projekt oder Topic. Drück am Ende auf **Speichern**: Anders als eine Notiz speichert die Anmerkung nicht von selbst, und es gibt keine älteren Versionen. Speicherst du sie leer, wird sie gelöscht.
+
+Gut zu wissen:
+
+- Die Anmerkung steht nicht im Text der Notiz, gehört aber zu ihr: Wer die Notiz lesen darf, sieht auch die Anmerkung. Bearbeiten darf sie, wer die Notiz bearbeiten darf. Auf öffentlich geteilten Seiten erscheint sie nicht.
+- Die Suche findet auch den Text der Anmerkungen und führt dich zur Notiz.
+- Kästchen in einer Anmerkung werden nicht zu Aufgaben.
+- Hat jemand die Anmerkung geändert, während du schreibst, überschreibt die App nichts. Sie sagt dir das beim Speichern, und dein Text bleibt im Feld stehen.
+
+### Wenn die Aufgabe verschwindet
+
+Verschiebst du die Zeile in der Notiz, hakst sie ab oder formulierst sie etwas um, bleibt die Anmerkung an der Aufgabe. Löschst du die Zeile oder schreibst sie ganz neu, geht die Anmerkung nicht verloren: In der Notiz erscheint unter dem Text **Anmerkungen ohne Aufgabe** mit dem alten Wortlaut. Dort wählst du eine andere Aufgabe dieser Notiz und drückst auf **Zuordnen**, oder du nimmst **Löschen**. Löschst du die ganze Notiz, sind auch ihre Anmerkungen weg.
 
 ## Checklisten: Kästchen, die keine Aufgaben sind
 
@@ -141,7 +166,7 @@ Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die 
 
 ## Mit KI-Assistenten
 
-Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ihre Anmerkungen lesen und schreiben, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
 
 ## Typische Stolpersteine
 
@@ -150,6 +175,7 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken, mit d
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
 - **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: **Erledigte zeigen** und das Häkchen dort wegnehmen.
 - **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
+- **„Die Anmerkung zu meiner Aufgabe ist weg.“** Wurde die Zeile gelöscht oder ganz neu geschrieben? Dann steht die Anmerkung in der Notiz unter **Anmerkungen ohne Aufgabe**.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Drück auf **Erledigte zeigen** (auf der Seite **Aufgaben**: **Erledigt** oder **Alle**). In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
 - **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).

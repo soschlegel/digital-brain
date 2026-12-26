@@ -73,6 +73,8 @@ model User {
   auditLogs             AuditLog[]
   notesCreated          Note[]                @relation("NoteCreatedBy")
   notesUpdated          Note[]                @relation("NoteUpdatedBy")
+  taskRemarksCreated    TaskRemark[]          @relation("TaskRemarkCreatedBy")
+  taskRemarksUpdated    TaskRemark[]          @relation("TaskRemarkUpdatedBy")
   noteVersions          NoteVersion[]
   filesCreated          FileEntry[]
   fileVersions          FileVersion[]
@@ -394,6 +396,8 @@ model Note {
   /// Abgeleiteter Aufgaben-Index (lib/tasks) — Wahrheit bleibt `content`.
   tasks           Task[]
   taskState       NoteTaskState?
+  /// Anmerkungen zu Aufgaben dieser Notiz, auch verwaiste (lib/tasks/remarks.ts).
+  taskRemarks     TaskRemark[]
   /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
   calendarEntries CalendarEntry[]
   /// Aus dem Posteingang übernommen (lib/mail/import.ts).
@@ -461,8 +465,37 @@ model Task {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  remark TaskRemark?
+
   @@index([noteId, position])
   @@index([done, dueDate])
+}
+
+/// Anmerkung zu einer Aufgabe (lib/tasks/remarks.ts): eigener Text neben der
+/// Notiz, höchstens einer je Aufgabe. Ort und Rechte kommen über die Notiz.
+/// Verschwindet die Aufgabenzeile, bleibt die Anmerkung mit `taskId` null an
+/// der Notiz („verwaist“) — der Index `Task` ist abgeleitet, dieser Text nicht.
+model TaskRemark {
+  id          String   @id @default(cuid())
+  noteId      String
+  note        Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  taskId      String?  @unique
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  /// Wortlaut der Aufgabe; folgt ihr beim Abgleich, danach der letzte bekannte Stand.
+  taskText    String
+  /// Markdown, nie leer (leer gespeichert = gelöscht).
+  content     String   @db.Text
+  /// Zählt je Speicherung hoch (`baseVersion`: Konflikt statt Überschreiben).
+  version     Int      @default(1)
+  createdById String?
+  createdBy   User?    @relation("TaskRemarkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?    @relation("TaskRemarkUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  /// Letzte Änderung des Inhalts — bewusst ohne `@updatedAt`, der Abgleich von `taskText` zählt nicht.
+  updatedAt   DateTime @default(now())
+
+  @@index([noteId])
 }
 
 /// Wie ein erkannter Termin behandelt wurde: über den vorausgefüllten Link

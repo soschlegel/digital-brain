@@ -47,6 +47,9 @@ export type TaskItem = {
   place: ContentPlace;
   /** Notiz an der Zeile der Aufgabe. */
   href: string;
+  /** Detailansicht der Aufgabe mit ihrer Anmerkung (lib/tasks/remarks.ts). */
+  detailHref: string;
+  hasRemark: boolean;
   /** Stammt aus einer als Checkliste geführten Notiz (nur mit `includeChecklists` bzw. `noteId`). */
   checklist: boolean;
 };
@@ -95,6 +98,10 @@ export function taskAnchor(line: number): string {
   return `aufgabe-z${line + 1}`;
 }
 
+export function taskDetailHref(taskId: string): string {
+  return `/aufgaben/${encodeURIComponent(taskId)}`;
+}
+
 function iso(d: Date | null): string | null {
   return d ? d.toISOString().slice(0, 10) : null;
 }
@@ -112,6 +119,7 @@ export const TASK_ROW_INCLUDE = {
       topic: { select: { slug: true, name: true } },
     },
   },
+  remark: { select: { id: true } },
 } as const satisfies Prisma.TaskInclude;
 
 type TaskRowWithNote = Prisma.TaskGetPayload<{ include: typeof TASK_ROW_INCLUDE }>;
@@ -142,6 +150,8 @@ export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promis
       topicName: r.note.topic?.name ?? null,
       place,
       href: `${noteHref(place, r.noteId)}#${taskAnchor(r.line)}`,
+      detailHref: taskDetailHref(r.id),
+      hasRemark: r.remark !== null,
       checklist: r.note.checklist,
     };
   });
@@ -399,13 +409,13 @@ export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Prom
 }
 
 /** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */
-export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean }>> {
+export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean; hasRemark: boolean }>> {
   const items = await listTasks(actor, { status: "all", noteId: note.id });
   const parsed = parseTasks(note.content);
-  const out = new Map<number, { id: string; done: boolean }>();
+  const out = new Map<number, { id: string; done: boolean; hasRemark: boolean }>();
   for (const p of parsed) {
     const t = items.find((i) => i.line === p.line && i.text === p.text);
-    if (t) out.set(p.line, { id: t.id, done: p.done });
+    if (t) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark });
   }
   return out;
 }

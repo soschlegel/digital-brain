@@ -31,6 +31,7 @@ export const HELP_LINKS = {
   stichworteUebernehmen: "/hilfe/stichworte#vorhandene-angaben-uebernehmen",
   aufgaben: "/hilfe/aufgaben",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
+  aufgabeAnmerkung: "/hilfe/aufgaben#anmerkungen-zu-einer-aufgabe",
   checkliste: "/hilfe/aufgaben#checklisten-kaestchen-die-keine-aufgaben-sind",
   wiedervorlage: "/hilfe/spaeter-wieder-zeigen",
   wiederDa: "/hilfe/spaeter-wieder-zeigen#wieder-da-auf-der-uebersicht",

@@ -90,6 +90,8 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date } 
         prev.assigneeIds.join("\n") === data.assigneeIds.join("\n");
       if (!same) {
         await db.task.update({ where: { id: prev.id }, data });
+        // Die Anmerkung (lib/tasks/remarks.ts) merkt sich den Wortlaut, falls die Zeile später verschwindet.
+        if (prev.text !== data.text) await db.taskRemark.updateMany({ where: { taskId: prev.id }, data: { taskText: data.text } });
         updated++;
       }
     } else {
@@ -98,6 +100,7 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date } 
     }
   }
   const gone = previous.filter((p) => !keep.has(p.id)).map((p) => p.id);
+  // Anmerkungen gehen nicht mit: Der Fremdschlüssel setzt `taskId` auf null, sie bleiben verwaist an der Notiz.
   if (gone.length) await db.task.deleteMany({ where: { id: { in: gone } } });
   await db.noteTaskState.upsert({
     where: { noteId: note.id },

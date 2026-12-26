@@ -199,7 +199,11 @@ erkennt die App selbst; ein Datum ohne Jahr, das gerade vorbei ist („Stand vom
 2.12.“), wird kein Termin im nächsten Jahr. Packlisten und Sammlungen lassen sich
 **als Checkliste führen**: Ihre Kästchen bleiben in der Notiz abhakbar, stehen aber
 nicht unter den Aufgaben, in „Heute“ und in Erinnerungen — die Seite „Aufgaben“
-weist auf Notizen mit vielen Kästchen ohne Datum hin.
+weist auf Notizen mit vielen Kästchen ohne Datum hin. Jede Aufgabe hat eine
+**eigene Ansicht mit Anmerkung**: erst eine kurze Idee, später ausführlicher
+Text mit Verweisen auf Notizen, Dateien, Links und Projekte. Die Anmerkung liegt
+neben der Notiz, ist durchsuchbar und bleibt erhalten, auch wenn die Zeile in der
+Notiz verschwindet.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
@@ -372,7 +376,7 @@ API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
-anlegen und abhaken, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
+anlegen, abhaken und mit Anmerkungen versehen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
 ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
 Vorschau als Standard) und Auskunft, mit
@@ -434,7 +438,7 @@ einer Notiz oder als Link). Inhalte speichert die App nicht auf dem Gerät.
 ein Topic lässt sich als ZIP herunterladen — ohne die App nutzbar: Notizen
 als Markdown mit Kopfdaten, Dateien im Original in ihrer Ordnerstruktur,
 Links als Liste und JSON, Grafiken als Mermaid- bzw. Excalidraw-Quelltext,
-Aufgaben als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
+Aufgaben mit Anmerkungen als Übersicht, Repos mit Clone-Adresse. Verweise zwischen Inhalten
 zeigen im ZIP auf die passende Datei. Das Archiv entsteht beim Herunterladen
 (auch sehr große Exports brauchen kaum Speicher).
 

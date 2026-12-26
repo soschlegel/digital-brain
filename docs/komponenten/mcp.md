@@ -164,7 +164,7 @@ Ausschnitt (gleiche Grenzen und Seiten, dazu `nextOffset`) auch dort —
 `get_transfer_item`: `text` (`content` ist dort die Art: `text`, `image`,
 `none`); `get_link`: `fetch.pageText`, `pageTitle`, `pageDescription`;
 `get_repo_commit`: `message`, `diff`; `get_abap_object`: `parts[].content`; `search`: `hits[].content`;
-Listen: Beschreibungen, Aufgabentexte, Vorschauen. Links sind absolut (`AUTH_URL`). Lesewerkzeuge:
+Listen: Beschreibungen, Aufgabentexte und Anmerkungen, Vorschauen. Links sind absolut (`AUTH_URL`). Lesewerkzeuge:
 `readOnlyHint`; Anlegen: `destructiveHint: false`; Ändern:
 `destructiveHint: true` (überschreibt den aktuellen Stand, ältere bleiben
 als Version).
@@ -185,9 +185,10 @@ als Version).
 | `list_note_versions` | lesen | Versionen, neueste zuerst; geblättert in der Datenbank (`pageNoteVersions`) — anders als die Versionsseite der App ohne Obergrenze, jede Version über `offset` erreichbar |
 | `create_note` | schreiben | am Projekt oder Topic; optional `checklist`, `tags` (dazu kommen `#wort` aus dem Inhalt) |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title`; `checklist` (Eigenschaft über `setNoteChecklist`, keine neue Version — allein angegeben wird `base_version` trotzdem geprüft); Stichworte `tags` (ganze Liste) oder `add_tags`/`remove_tags` (ebenso keine Version, `base_version` geprüft) |
-| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); Texte in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
+| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); je Aufgabe die Anmerkung `remark` (`version`, `content` bis 2000 Zeichen, `length`, `nextOffset`), mit `task_id` nur diese Aufgabe mit ganzer Anmerkung (Ausschnitte zu 20 000 Zeichen, `remark_offset`); Texte und Anmerkungen in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
 | `create_task` | schreiben | Zeile am Ende einer Notiz bzw. der Sammel-Notiz „Aufgaben“ des Ortes |
 | `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
+| `set_task_remark` | schreiben | Anmerkung einer Aufgabe ganz ersetzen (`task_id`, `content` Markdown, leer = löschen, `base_version` Pflicht, 0 = noch keine); keine Notizversion, kein Versionsverlauf ([aufgaben.md](aufgaben.md#anmerkungen)) |
 | `list_date_suggestions` | lesen | erkannte Termine einer Notiz mit Schlüssel ([kalender.md](kalender.md)) |
 | `calendar_link` | lesen | vorausgefüllter Google-Kalender-Link aus Notiz + Schlüssel oder eigenen Angaben — **kein** Werkzeug trägt selbst ein |
 | `list_links` | lesen | gesammelte Links wie Notizen (Projekt direkt + Topics oder ein Topic), optional `query` (Titel/Beschreibung/Adresse), `tags` und `inbox`; je Link `tags`, im Eingang `inbox`; ohne die frühere Grenze von 500 je Ort (geblättert wird über `offset`); Titel, Adresse, Beschreibung in Daten-Markierungen; Abrufzustand; Link auf den Eintrag in der App |
@@ -500,7 +501,7 @@ vorhandener Key).
 
 `list_projects` meldet je Projekt `archived` (Text: „ARCHIVED (read-only for
 everyone)“); Zugriff dort ist höchstens `read` (lib/access Regel 7). Jedes
-Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `upload_file`,
+Schreibwerkzeug (`create_*`, `update_*`, `set_task_done`, `set_task_remark`, `upload_file`,
 `replace_file`, `request_file_upload`, `refetch_link`, `move_item`/`move_items` hinein und heraus,
 `create_topic`, `backup_to_github`, `commit_repo_files`) liefert dort `[ARCHIVED]`
 (`toolErrorText`, `ArchivedProjectError` vor `AccessDeniedError`);

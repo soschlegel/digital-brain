@@ -26,6 +26,7 @@ import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
+import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
@@ -269,7 +270,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
               <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
-                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen.</p>
+                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen und den Anmerkungen zu ihren Aufgaben.</p>
                   <ActionForm
                     action={deleteNoteAction.bind(null, note.id, listHref ?? noteHref(ctx.place))}
                     submitLabel="Notiz löschen"
@@ -322,6 +323,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
           <p className="muted">Leere Notiz.</p>
         )}
       </div>
+      <OrphanRemarks actor={ctx.actor} note={note} />
 
       <div className="flex flex-col gap-3 max-sm:order-3 sm:gap-4">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />

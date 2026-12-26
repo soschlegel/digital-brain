@@ -2,8 +2,11 @@
 
 **Zweck:** Aufgaben aus Notizen sammeln und abhaken (Issue #40). Eine
 Aufgabe ist eine GFM-Aufgabenzeile `- [ ] …` bzw. `- [x] …` in einer Notiz;
-**die Notiz bleibt die einzige Wahrheit**. Die Tabelle `Task` ist nur ein
-Index, der beim Speichern abgeglichen wird.
+für die Aufgabe selbst (Text, Häkchen, Fälligkeit, Zuständige) **bleibt die
+Notiz die einzige Wahrheit**. Die Tabelle `Task` ist nur ein Index, der beim
+Speichern abgeglichen wird. Daneben kann eine Aufgabe eine
+[Anmerkung](#anmerkungen) tragen — eigener Text in eigener Tabelle, den der
+Index-Abgleich nie löscht.
 
 **Bausteine** (`lib/tasks/`):
 - `parse.ts` (rein): `parseTasks` (Listenzeichen `-`/`*`/`+`/`1.`/`1)`,
@@ -32,6 +35,7 @@ Index, der beim Speichern abgeglichen wird.
   (Zeilen → Anzeige, auch für die Sammelseite).
 - `collection.ts` und `collection-filter.ts`: Sammelseite `/aufgaben`
   ([unten](#sammelseite)).
+- `remarks.ts`, `remark-text.ts`: Anmerkungen ([unten](#anmerkungen)).
 - `display.ts` (rein): `taskDisplayText` — Anzeigetext in Listen ohne die
   erkannte Zeitangabe (unten, „Anzeige“).
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
@@ -107,7 +111,9 @@ Handy ist die Trefferfläche 44 × 44 px (`<label>` um das 20-px-Kästchen,
 negative Ränder halten die Zeilenhöhe) — in Listen und in der gelesenen
 Notiz. In Listen ist der Zeilentext die Beschriftung der Checkbox
 (`TaskTextToggle`): Am Handy hakt ein Tipp darauf ab (der Text ist dort kein
-Link), breit bleibt er markierbar (Klick wird verworfen). **Rückgängig**
+Link), breit öffnet ein Klick die [Detailansicht](#anmerkungen) (Markieren
+bleibt möglich, abgehakt wird dabei nie); ohne Schreibrecht ist er überall
+ein Link dorthin. **Rückgängig**
 (`components/tasks/task-undo.ts`): Nach erfolgreichem Abhaken in einer
 Liste (`TaskRow`, nicht in der Notiz) erscheint unten „Erledigt · <Text> ·
 Rückgängig“ (Text ab 60 Zeichen gekürzt) über den allgemeinen
@@ -191,10 +197,11 @@ in dieselbe Notiz, bei Dateien und Links in „Aufgaben“ am selben Ort.
   und vorläufiges Häkchen des abgewanderten. Nur mit `taskBox`, also nicht
   in Editor-Vorschau, Versionen, Teilen-Seite, Dateien und Suche.
 - **Zeile** (`TaskRow`): Checkbox, Text, darunter eine Zeile mit
-  Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz) sowie
+  Fälligkeit, Zuständigen, Sperrgrund und Ort (Link zur Notiz), dem Link in
+  die Detailansicht („Details“ bzw. mit Sprechblase „Anmerkung“) sowie
   „In den Kalender“ (nur offene Aufgaben mit Datum). Am Handy einzeilig:
   Ort gekürzt, Sperrgrund nur als Schloss (Text für Bildschirmleser),
-  Kalender als Symbol mit zugänglichem Namen; die Ortszeile ist 44 px hoch
+  Detailansicht und Kalender als Symbol (44 × 44 px) mit zugänglichem Namen; die Ortszeile ist 44 px hoch
   und ersetzt den unteren Innenabstand — etwa 80 px je Aufgabe. Breit wie
   bisher.
 - Übersicht: **Heute** (heute fällig, überfällig, als Nächstes —
@@ -210,7 +217,7 @@ WRITE schreibt (Minimum aus Scope und Nutzerrecht).
 **MCP** (`mcp/tools/tasks.ts`): `list_tasks` (Ort, Status, `mine`,
 `due_until`, `include_checklists`; Texte im `dataBlock`, Checklisten-Einträge
 mit `[checklist]`), `create_task`, `set_task_done` (beide nur mit
-Schreibrecht). Das Merkmal der Notiz lesen und setzen `list_notes`,
+Schreibrecht); Anmerkungen siehe [unten](#anmerkungen). Das Merkmal der Notiz lesen und setzen `list_notes`,
 `get_note`, `create_note`, `update_note` ([mcp.md](mcp.md)).
 
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
@@ -241,6 +248,83 @@ Leiste, eingeklappte Filter, Trefferfläche, Rückgängig); Checklisten:
 VIEWER/Archiv, Filter in Listen, Sammelseite, Zähler, „Heute“,
 Erinnerungen, MCP, Hinweis, Abhaken/„+ Eintrag“, Export, Nachziehen
 falscher Fälligkeiten), `e2e/checkliste.spec.ts`.
+
+## Anmerkungen
+
+Wunsch des Eigentümers (Dezember 2026): aus der Liste direkt in die Aufgabe
+statt in die Notiz, und dort Text, der mitwächst — erst eine Idee, später
+Einzelheiten mit Doku und Verweisen, auch auf Projekte. Entschieden für eine
+**eigene Tabelle** statt eingerückter Zeilen in der Notiz: Die Notiz bleibt
+kurz, der Preis ist die Bindung an eine Zeile, die sich ändern kann (unten,
+„Verwaist“).
+
+**Datenmodell** `TaskRemark` (Migration `20270108100000_aufgaben_anmerkung`,
+rein ergänzend): `noteId` (Kaskade; Ort und Rechte über die Notiz), `taskId`
+(eindeutig, **SetNull**), `taskText` (Wortlaut der Aufgabe, folgt ihr beim
+Abgleich), `content` (Markdown, höchstens 100 000 Zeichen, nie leer),
+`version`, angelegt/geändert von. `updatedAt` meint nur den Inhalt.
+Anmerkungen haben **keinen Versionsverlauf**; `version` dient nur der
+Konfliktprüfung.
+
+**Dienste** (`lib/tasks/remarks.ts`): `getTaskDetail` (Aufgabe samt
+Anmerkung), `saveTaskRemark` (anlegen/ändern; leer = löschen),
+`listOrphanRemarks`, `assignOrphanRemark`, `deleteOrphanRemark`,
+`listRemarksOfTasks`. Regeln:
+- `baseVersion` ist Pflicht (0 = es gab keine); weicht sie ab →
+  `ConflictError`. Die Oberfläche schickt zusätzlich die Id mit, weil die
+  Zählung nach Leeren und Neuanlegen wieder bei 1 beginnt.
+- Geschrieben wird unter der Zeilensperre der Notiz, wie `saveNote` samt
+  Abgleich — die Aufgabe kann nicht gleichzeitig verschwinden.
+- Notiztext, Notizversion und `Note.updatedAt` ändern sich nie. AuditLog
+  `task.remark`, `task.remark_delete`, `task.remark_assign`
+  (`entityType` `TaskRemark`, ohne Inhalt). Ereignis `note.updated` mit
+  unveränderter Version (wie der Checklisten-Schalter): Listen und
+  Detailseiten laden neu, der Editor ignoriert es.
+- Rechte: lesen ab VIEWER, schreiben ab EDITOR; archiviertes Projekt, Topic
+  oder archivierte Notiz → nur lesen (`requireEntryRole`).
+
+**Verwaist:** Verschwindet die Zeile (gelöscht oder so umformuliert, dass
+der Abgleich sie als neue Aufgabe zählt), löscht `syncNoteTasks` nur die
+`Task`-Zeile; die Anmerkung bleibt mit `taskId = null` an der Notiz. Die
+gelesene Notiz zeigt sie unter „Anmerkungen ohne Aufgabe“
+(`components/tasks/orphan-remarks.tsx`, nur wenn es welche gibt) mit altem
+Wortlaut, Inhalt, „Zuordnen“ (Aufgaben derselben Notiz ohne Anmerkung) und
+„Löschen“ mit Rückfrage. Nie automatisch neu zugeordnet — auch nicht, wenn
+eine Zeile ausgeschnitten, zwischendurch gespeichert und wieder eingefügt
+wird. Löschen der Notiz löscht ihre Anmerkungen mit.
+
+**Detailansicht** `/aufgaben/<id>` (`app/(app)/aufgaben/[id]/page.tsx`,
+unbekannt oder unsichtbar → 404): Text, Checkbox, Fälligkeit, Zuständige,
+Ort, „In der Notiz … zeigen“, „In den Kalender“, darunter die Anmerkung
+über die Markdown-Komponente (Verweise wie in Notizen, das Recht am Ziel
+prüft `/verweis/…`). Kästchen in einer Anmerkung sind keine Aufgaben. Die
+Adresse gilt, solange die Aufgabe ihre Id behält.
+**Bearbeiten** (`components/tasks/remark-editor.tsx`): Quelltextfeld,
+Werkzeugleiste und „Verweis einfügen“ des Notiz-Editors, dazu „Projekt
+verlinken“ (sichtbare Projekte und Topics als `/projekte/…`-Link — anders
+als `/verweis/…` nicht stabil, wenn der Kurzname geändert wird).
+Ausdrückliches Speichern, kein automatisches; kein Einfügen von Bildern.
+Währenddessen ruht die Live-Aktualisierung: Entfernte jemand die Zeile,
+würde die Seite sonst zur 404 und der Text ginge verloren. Bei einem
+Konflikt bleibt der Text im Feld.
+
+**Wege dorthin:** jede `TaskRow` (Reiter, Sammelseite, Übersicht) und ein
+kleines Symbol rechts an jeder Aufgabenzeile der gelesenen Notiz
+(`note-task-boxes.tsx`), farbig, wenn es eine Anmerkung gibt.
+
+**Suche:** Teil des Index-Texts der Notiz ([rag-suche.md](rag-suche.md)), auch
+für die KI-Auswertung am Ort; Treffer führen zur Notiz. **„Verwendet in“**
+zählt Verweise aus Anmerkungen nicht. **Export/GitHub-Sicherung:**
+`aufgaben.md` ([export.md](export.md)). **Öffentliche Links** zeigen
+Anmerkungen nicht.
+
+**MCP:** `list_tasks` liefert je Aufgabe `remark` (Version, Inhalt bis 2000
+Zeichen, im `dataBlock`), mit `task_id` eine Aufgabe mit ganzer Anmerkung
+(Ausschnitte zu 20 000 Zeichen über `remark_offset`); `set_task_remark`
+ersetzt sie (`base_version`, leer = löschen).
+
+**Tests:** `tests/db/task-remarks.db.test.ts` (alles Obige außer der
+Oberfläche), `e2e/aufgaben-anmerkung.spec.ts`.
 
 ## Checklisten
 

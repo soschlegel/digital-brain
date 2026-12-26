@@ -247,7 +247,7 @@ Am Handy öffnet sich die Ortswahl über den ganzen Bildschirm, mit großem Such
 
 ## Exportieren
 
-Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben als Übersicht.
+Du kannst ein Projekt oder ein Topic als ZIP-Datei herunterladen. Darin steht alles so, dass du es auch ohne Digital Brain nutzen kannst: Notizen als Markdown-Dateien, Dateien im Original, Links als Liste, Grafiken als Quelltext und deine Aufgaben mit ihren Anmerkungen als Übersicht.
 
 1. Öffne das Projekt oder Topic und links unter **Einstellungen** den Punkt **Export und Sicherung**. Den siehst du überall, wo du etwas lesen darfst.
 2. Drück in der Zeile **Als ZIP exportieren** auf **Exportieren …**. Die App zeigt dir, wie viele Notizen, Dateien, Links und Grafiken hineinkommen und wie groß das ungefähr wird.

@@ -10,7 +10,7 @@ import { createTaskAction } from "@/app/(app)/projekte/task-actions";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
-import { LockIcon } from "@/components/shell/icons";
+import { LockIcon, RemarkIcon } from "@/components/shell/icons";
 import { contentBase } from "@/lib/content/links";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import { listNoteTargets, targetValue } from "@/lib/overview/service";
@@ -27,6 +27,9 @@ import { TaskCheckbox, TaskTextToggle } from "./task-checkbox";
 /** Ereignisse, nach denen Aufgabenlisten neu laden (Aufgaben ändern sich nur mit ihrer Notiz). */
 export const TASK_EVENTS = ["note.created", "note.updated", "note.moved", "note.deleted"] as const;
 
+/** Warum eine Aufgabe nicht bearbeitbar ist, in Worten. */
+export const LOCK_LABEL = { archived: "Archiviert – nur lesen", readonly: "Nur Leserecht" } as const;
+
 export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Date()): string | null {
   const d = t.dueDate ? parseIsoDate(t.dueDate) : null;
   if (!d) return null;
@@ -35,7 +38,7 @@ export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Dat
 
 /**
  * Zeile einer Aufgabe: Checkbox, Text, darunter in EINER Zeile Fälligkeit,
- * Zuständige und Ort (Notiz an der Zeile), ggf. Kalender. Am Handy kompakt:
+ * Zuständige, Ort (Notiz an der Zeile), Detailansicht (mit Zeichen, wenn es eine Anmerkung gibt), ggf. Kalender. Am Handy kompakt:
  * Der Ort wird gekürzt statt umzubrechen, „In den Kalender“ ist ein Symbol;
  * die Ortszeile ist selbst 44 px hoch (ihr Innenabstand ist der untere Rand
  * der Zeile), so bleiben alle Trefferflächen groß, ohne die Zeile zu strecken. Der Text zeigt die erkannte Zeitangabe nicht (lib/tasks/display.ts).
@@ -69,7 +72,7 @@ export function TaskRow({
   const group = taskGroupOf(t, now);
   const due = calm ? calmDueLabel(t, now) : dueLabel(t, now);
   const alarm = !calm && group === "overdue";
-  const lockText = lock === "archived" ? "Archiviert – nur lesen" : lock === "readonly" ? "Nur Leserecht" : null;
+  const lockText = lock ? LOCK_LABEL[lock] : null;
   const text = taskDisplayText(t);
   const boxId = `aufgabe-box-${t.id}`;
   const noteLabel = t.checklist ? `${t.noteTitle} (Checkliste)` : t.noteTitle;
@@ -99,6 +102,7 @@ export function TaskRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
         <TaskTextToggle
           htmlFor={boxId}
+          href={t.detailHref}
           disabled={!canEdit}
           className={`[overflow-wrap:anywhere] ${t.done ? "text-muted line-through" : ""}`}
         >
@@ -131,6 +135,18 @@ export function TaskRow({
             data-testid="task-note-link"
           >
             {place}
+          </Link>
+          {/* Weg in die Detailansicht; am Handy als Symbol, weil ein Tipp auf den Text dort abhakt. */}
+          <Link
+            href={t.detailHref}
+            className={`link inline-flex shrink-0 items-center gap-1 max-sm:h-11 max-sm:w-11 max-sm:justify-center ${t.hasRemark ? "" : "max-sm:text-muted"}`}
+            title={t.hasRemark ? "Aufgabe öffnen – mit Anmerkung" : "Aufgabe öffnen"}
+            aria-label={`${t.hasRemark ? "Anmerkung" : "Details"} zur Aufgabe: ${text}`}
+            data-testid="task-detail-link"
+            data-remark={t.hasRemark ? "1" : undefined}
+          >
+            <RemarkIcon size={t.hasRemark ? 18 : 16} className={t.hasRemark ? "" : "sm:hidden"} />
+            <span className="max-sm:hidden">{t.hasRemark ? "Anmerkung" : "Details"}</span>
           </Link>
           {extra}
         </span>

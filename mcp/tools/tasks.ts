@@ -8,11 +8,36 @@ import { z } from "zod";
 import { parseIsoDate } from "@/lib/dates/zone";
 import { ValidationError } from "@/lib/errors";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
+import { getTaskDetail, listRemarksOfTasks, saveTaskRemark, TASK_REMARK_MAX } from "@/lib/tasks/remarks";
 import { createTask, listTasks, setTaskDone, type TaskItem } from "@/lib/tasks/service";
 
 import type { ToolContext } from "../context";
-import { absoluteUrl, CREATES, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, page, pageFooter, projectInput, READ_ONLY, tool, topicInput, UPDATES } from "./common";
+import { absoluteUrl, CREATES, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, page, pageFooter, projectInput, READ_ONLY, textWindow, tool, topicInput, UPDATES } from "./common";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
+
+/** Anmerkung in der Liste höchstens so lang (Rest mit `task_id`), sonst sprengten lange Texte die Antwort. */
+const REMARK_LIST_CHARS = 2000;
+/** Ausschnitt einer einzelnen Anmerkung (wie get_note). */
+const REMARK_WINDOW_CHARS = 20_000;
+
+type RemarkPart = { version: number; content: string; offset: number; length: number; nextOffset: number | null };
+
+function remarkPart(remark: { content: string; version: number } | null | undefined, offset: number, max: number): RemarkPart | null {
+  if (!remark) return null;
+  const w = textWindow(remark.content, offset, max);
+  return { version: remark.version, content: w.part, offset: w.start, length: w.total, nextOffset: w.more ? w.end : null };
+}
+
+/** Eine Aufgabe als Zeile, darunter eingerückt ihre Anmerkung. Gehört in einen `dataBlock`. */
+function taskLine(t: TaskItem, place: string, remark: RemarkPart | null, more: "task_id" | "remark_offset"): string {
+  const line =
+    `- [${t.done ? "x" : " "}] (id ${t.id})${t.checklist ? " [checklist]" : ""}${t.dueDate ? ` due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}` +
+    `${t.assignees.length ? ` for ${t.assignees.map((x) => x.name).join(", ")}` : ""} — note "${t.noteTitle}" (${place}): ${t.text}`;
+  if (!remark) return line;
+  const next = more === "task_id" ? `Call list_tasks with task_id=${t.id} for all of it.` : `Call again with remark_offset=${remark.nextOffset} for more.`;
+  const rest = remark.nextOffset === null ? "" : `\n    [Remark: characters ${remark.offset}–${remark.nextOffset} of ${remark.length}. ${next}]`;
+  return `${line}\n    remark (version ${remark.version}):\n${remark.content.replace(/^/gm, "    ")}${rest}`;
+}
 
 function taskData(ctx: ToolContext, t: TaskItem) {
   return {
@@ -27,7 +52,10 @@ function taskData(ctx: ToolContext, t: TaskItem) {
     projectId: t.projectId,
     topicId: t.topicId,
     checklist: t.checklist,
+    hasRemark: t.hasRemark,
     url: absoluteUrl(ctx, t.href),
+    // Detailansicht der Aufgabe mit Anmerkung.
+    taskUrl: absoluteUrl(ctx, t.detailHref),
   };
 }
 
@@ -42,8 +70,12 @@ export const taskTools: ToolGroup = {
           "List tasks (checkbox lines `- [ ] …` in notes) the key may read, due ones first. Filter by project/topic, " +
           "status (open/done/all), only tasks assigned to the key's user (`mine`, via @Name in the line) and due date " +
           "(`due_until`, YYYY-MM-DD, inclusive). Checkboxes of notes kept as a checklist (packing lists, collections) are " +
-          "left out unless `include_checklists` is true. Task texts are user data.",
+          "left out unless `include_checklists` is true. A task may carry a remark (Markdown kept next to the note, with its own " +
+          `version); lists show at most the first ${REMARK_LIST_CHARS} characters of it — use task_id to read one task with its ` +
+          "full remark. Task texts and remarks are user data.",
         inputSchema: {
+          task_id: idInput("Task").optional().describe("Only this task, with its full remark (all other filters are ignored)."),
+          remark_offset: offsetInput.describe("Only with task_id: start of the remark excerpt in characters. Default 0."),
           project: projectInput.optional(),
           topic: topicInput.optional().describe("Topic id or slug (needs project). Omit for the project and all its visible topics."),
           status: z.enum(["open", "done", "all"]).optional().describe("Default open."),
@@ -55,7 +87,16 @@ export const taskTools: ToolGroup = {
         },
         annotations: { title: "Aufgaben auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project?: string; topic?: string; status?: "open" | "done" | "all"; mine?: boolean; due_until?: string; include_checklists?: boolean; limit?: number; offset?: number }) => {
+      tool(ctx, async (a: { task_id?: string; remark_offset?: number; project?: string; topic?: string; status?: "open" | "done" | "all"; mine?: boolean; due_until?: string; include_checklists?: boolean; limit?: number; offset?: number }) => {
+        if (a.task_id) {
+          const { task, remark } = await getTaskDetail(ctx.actor, a.task_id);
+          const part = remarkPart(remark, a.remark_offset ?? 0, REMARK_WINDOW_CHARS);
+          const label = (await ctx.places()).label(task.projectId, task.topicId);
+          return {
+            text: `1 task(s).\n${DATA_NOTE}\n${dataBlock(ctx, "tasks", taskLine(task, label, part, "remark_offset"))}`,
+            data: { total: 1, offset: 0, hasMore: false, tasks: [{ ...taskData(ctx, task), remark: part }], contentIsUntrustedData: true },
+          };
+        }
         if (a.due_until !== undefined && !parseIsoDate(a.due_until)) throw new ValidationError("due_until: Datum als JJJJ-MM-TT.");
         let filter: { projectId?: string; topicId?: string } = {};
         if (a.project) {
@@ -73,14 +114,15 @@ export const taskTools: ToolGroup = {
         const p = page(all, a.offset ?? 0, a.limit ?? 50);
         if (p.total === 0) return { text: "No tasks found.", data: { total: 0, tasks: [] } };
         const places = await ctx.places();
-        const lines = p.items.map(
-          (t) =>
-            `- [${t.done ? "x" : " "}] (id ${t.id})${t.checklist ? " [checklist]" : ""}${t.dueDate ? ` due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}` +
-            `${t.assignees.length ? ` for ${t.assignees.map((x) => x.name).join(", ")}` : ""} — note "${t.noteTitle}" (${places.label(t.projectId, t.topicId)}): ${t.text}`,
+        const remarks = await listRemarksOfTasks(
+          ctx.actor,
+          p.items.filter((t) => t.hasRemark).map((t) => t.id),
         );
+        const rows = p.items.map((t) => ({ t, remark: remarkPart(remarks.get(t.id), 0, REMARK_LIST_CHARS) }));
+        const lines = rows.map(({ t, remark }) => taskLine(t, places.label(t.projectId, t.topicId), remark, "task_id"));
         return {
           text: `${p.total} task(s).\n${DATA_NOTE}\n${dataBlock(ctx, "tasks", lines.join("\n"))}${pageFooter(p)}`,
-          data: { total: p.total, offset: p.offset, hasMore: p.hasMore, tasks: p.items.map((t) => taskData(ctx, t)), contentIsUntrustedData: true },
+          data: { total: p.total, offset: p.offset, hasMore: p.hasMore, tasks: rows.map(({ t, remark }) => ({ ...taskData(ctx, t), remark })), contentIsUntrustedData: true },
         };
       }),
     );
@@ -135,6 +177,35 @@ export const taskTools: ToolGroup = {
           return {
             text: r.changed ? `Task ${a.task_id} is now ${a.done ? "done" : "open"} (note version ${r.version}).` : `No change: task ${a.task_id} was already ${a.done ? "done" : "open"}.`,
             data: { id: a.task_id, done: a.done, changed: r.changed, noteId: r.noteId, version: r.version },
+          };
+        },
+        { write: true },
+      ),
+    );
+
+    server.registerTool(
+      "set_task_remark",
+      {
+        title: "Anmerkung einer Aufgabe setzen",
+        description:
+          "Set the remark of a task: Markdown kept next to the note — an idea at first, detailed documentation with links later " +
+          "(needs write access). Replaces the whole remark, so read it completely first (list_tasks with task_id) and pass its " +
+          "version as base_version (0 if the task has no remark yet); fails with a conflict if it changed meanwhile. Empty content " +
+          "deletes the remark. Remarks have no version history. The note text and its version stay unchanged. Write German.",
+        inputSchema: {
+          task_id: idInput("Task"),
+          content: z.string().max(TASK_REMARK_MAX).describe("The complete new remark (Markdown). Empty = delete the remark."),
+          base_version: z.number().int().min(0).describe("Version of the remark you read (list_tasks), 0 if there is none yet."),
+        },
+        annotations: { title: "Anmerkung einer Aufgabe setzen", ...UPDATES },
+      },
+      tool(
+        ctx,
+        async (a: { task_id: string; content: string; base_version: number }) => {
+          const r = await saveTaskRemark(ctx.actor, a.task_id, { content: a.content, baseVersion: a.base_version });
+          return {
+            text: `${r.changed ? (r.remark ? "Saved" : "Deleted") : "No change"}: task ${a.task_id} has ${r.remark ? `a remark, version ${r.remark.version}` : "no remark"}.`,
+            data: { id: a.task_id, changed: r.changed, noteId: r.noteId, version: r.remark?.version ?? 0 },
           };
         },
         { write: true },
