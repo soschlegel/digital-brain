@@ -168,7 +168,7 @@ Grenzen: Über die Upload-Adresse so groß wie beim Hochladen in der App, über 
 - **Nichts sehen, was du nicht siehst** und nichts außerhalb des Zugriffs, den du dem Key gegeben hast.
 - **Nichts in archivierten Projekten ändern.** Ein [archiviertes Projekt](03-projekte-und-topics.md#archivieren) ist auch für Assistenten nur lesbar, selbst mit **Schreiben** am Key. Die Projektliste des Assistenten kennzeichnet es; versucht er trotzdem zu schreiben, bekommt er eine klare Absage.
 
-Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Links haben keine Versionen, ihre Änderungen stehen aber im Protokoll der App. Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
+Alles, was die KI ändert, bleibt nachvollziehbar: Notizen, Dateien und Grafiken behalten ihre alten Versionen. Links haben keine Versionen, ihre Änderungen stehen aber im Protokoll der App (in der Regel ein Jahr lang). Du kannst jede Änderung zurückholen (siehe [Notizen](05-notizen.md#versionen)).
 
 > **Gut zu wissen:** Die Zwei-Faktor-Anmeldung gilt für Keys nicht. Der Key allein genügt. Geh deshalb sparsam mit **Schreiben** um und wähl möglichst kurze Laufzeiten.
 

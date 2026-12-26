@@ -254,7 +254,9 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   API-Keys (MCP) legen immer eine feste Version an (API-Keys auch mit
   `autosave: true`); explizites Speichern ohne Änderung macht eine eigene
   automatische letzte Version fest. Die Versionsliste zeigt den Zeitpunkt
-  der letzten Änderung und markiert automatische Stände.
+  der letzten Änderung und markiert automatische Stände. Das AuditLog folgt
+  derselben Regel: Der ersetzende Stand schreibt den Eintrag `note.update`
+  fort ([betrieb.md](betrieb.md#protokoll-auditlog)).
 - **Indexierung:** Automatische Stände stellen den Index-Job **verzögert**
   ein (`requestIndex(…, { delayMs: 20 s })`, `NOTE_AUTOSAVE_INDEX_DELAY_MS`).
   Über den dedupeKey `index:NOTE:<id>` (höchstens ein offener Job) gehen

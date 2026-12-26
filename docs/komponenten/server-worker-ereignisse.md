@@ -106,7 +106,8 @@ Intervall selbst neu, siehe [git.md](git.md)), `git.mirror.ensure`
 (regelmäßig, verlorene Spiegel-Planung nachholen), `maintenance.purge-jobs`,
 `drops.cleanup` (abgelaufene Transfer-Einträge, siehe
 [transfer.md](transfer.md)), `maintenance.cleanup` (`{ reason? }`,
-verwaiste Dateien/Repos/Indexzeilen/Verweise, siehe [betrieb.md](betrieb.md)),
+verwaiste Dateien/Repos/Indexzeilen/Verweise und abgelaufene Einträge des
+AuditLog, siehe [betrieb.md](betrieb.md#protokoll-auditlog)),
 `content.note-references.backfill` (`{ parserVersion }`, beim Start des
 Workers eingestellt, solange der Bestand der Verweise nicht zur
 Parserversion passt, siehe [verweise.md](verweise.md)), `bookmark.fetch`

@@ -25,6 +25,21 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   **Ausblenden** stecken hinter **…**. Im Notiz-Editor beginnt der Text
   deutlich höher.
 
+## 2026-12-26.6 — Das interne Protokoll wächst nicht mehr unbegrenzt
+
+- **Weniger Einträge:** Das automatische Speichern von Notizen und Grafiken
+  schreibt nicht mehr bei jeder Änderung einen eigenen Eintrag ins interne
+  Protokoll. Was eine Person innerhalb von 10 Minuten am selben Inhalt
+  automatisch speichert, steht dort als ein Eintrag, so wie schon bei den
+  Versionen. Der Punkt **Neues** in der Seitenleiste funktioniert wie bisher.
+- **Alte Einträge verfallen:** Einträge, die älter als 365 Tage sind, löscht
+  die App von selbst. Wer zuletzt in ein Repo gepusht hat und welcher Commit
+  über einen API-Key kam, bleibt sichtbar.
+- Für den Betrieb: Neue Variable `AUDIT_RETENTION_DAYS` (Standard 365, `0` =
+  nie löschen, mindestens 14). Wer ältere Einträge behalten will, setzt sie
+  **vor** dem Update, denn der Worker löscht bald nach dem Start. Keine
+  Migration.
+
 ## 2026-12-26.5 — Notizen, Suche und Aufgaben laden schneller
 
 - **Notizen:** Beim Lesen lädt die App den Editor nicht mehr mit. Listen,

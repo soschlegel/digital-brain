@@ -589,7 +589,7 @@ eingerichtete Sicherung nach GitHub lässt sich mit `backup_to_github`
 auslösen (Schreib-Key), ihr Stand mit `get_github_backup_status` lesen;
 einrichten lässt sie sich nur in der Oberfläche. Löschen und
 Verwaltung (Projekte, Mitglieder, Keys) gehen nur in der Oberfläche. Jede
-Änderung steht im Audit-Log (Kanal API-Key); Notizen, Dateien und Grafiken
+Änderung steht im Audit-Log (Kanal API-Key; Frist `AUDIT_RETENTION_DAYS`, Standard 365 Tage); Notizen, Dateien und Grafiken
 behalten ältere Versionen, und Änderungen verlangen eine `base_version`,
 damit nichts überschrieben wird. Widerrufen oder Einschränken auf der
 API-Key-Seite wirkt beim nächsten Aufruf. Reverse-Proxy: den `Authorization`-Header durchreichen,

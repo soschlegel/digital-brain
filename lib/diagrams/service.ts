@@ -31,7 +31,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { readableWhereAtPlaces, requireContentRole, type Actor } from "@/lib/access";
-import { audit } from "@/lib/audit";
+import { audit, auditAutosave } from "@/lib/audit";
 import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -241,18 +241,18 @@ async function saveNewVersion(
         });
       }
       await publish("diagram.updated", { diagramId: current.id, projectId: current.projectId, topicId: current.topicId, version: next }, tx);
-      await audit(
-        {
-          actor,
-          action: auditAction,
-          entityType: "Diagram",
-          entityId: current.id,
-          projectId: current.projectId,
-          topicId: current.topicId,
-          details: { ...details, version: next, ...(opts.autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
-        },
-        tx,
-      );
+      const entry = {
+        actor,
+        action: auditAction,
+        entityType: "Diagram",
+        entityId: current.id,
+        projectId: current.projectId,
+        topicId: current.topicId,
+        details: { ...details, version: next },
+      };
+      // Wie die Versionen: Ein ersetzender Stand schreibt den Eintrag des ersetzten fort.
+      if (opts.autosave) await auditAutosave(entry, { replacedVersion: coalesced ? current.version : null, now }, tx);
+      else await audit(entry, tx);
     });
   } catch (err) {
     if (isUniqueViolation(err)) throw new ConflictError(CONFLICT);

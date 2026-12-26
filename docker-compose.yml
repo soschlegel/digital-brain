@@ -44,6 +44,8 @@ x-app-env: &app-env
   MAX_DROP_BYTES: ${MAX_DROP_BYTES:-}
   MAX_DROPS_PER_USER: ${MAX_DROPS_PER_USER:-200}
   MAX_DROP_TOTAL_BYTES: ${MAX_DROP_TOTAL_BYTES:-2147483648}
+  # AuditLog: Einträge nach so vielen Tagen löschen (leer = 365, 0 = nie). Der Worker löscht.
+  AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-}
   # MCP (KI-Assistenten): Connector-Gateway für claude.ai, weitere erlaubte Origins, Upload-Grenze.
   MCP_CONNECTOR_URL: ${MCP_CONNECTOR_URL:-}
   MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
