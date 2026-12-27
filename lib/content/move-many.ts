@@ -377,16 +377,18 @@ async function attachmentsOf(noteId: string, from: Place, movingNotes: readonly 
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
+  const left = files.filter((f) => !skip(f.id));
+  if (left.length === 0) return [];
+  // Je EINE Abfrage für alle Anhänge: Die Notizseite ruft das bei jedem Aufbau (ownAttachmentIds).
+  const where = { targetType: "FILE" as const, targetId: { in: left.map((f) => f.id) } };
   const stay = { notIn: [noteId, ...movingNotes] };
-  const out: Array<MoveManyAttachment & { shared: boolean }> = [];
-  for (const f of files) {
-    if (skip(f.id)) continue;
-    const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: stay } });
+  const [others, remarks] = await Promise.all([
+    prisma.noteReference.groupBy({ by: ["targetId"], where: { ...where, noteId: stay } }),
     // Auch Anmerkungen zu Aufgaben anderer Notizen können den Anhang verlinken.
-    const remarks = others > 0 ? 0 : await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: stay } } });
-    out.push({ ...f, shared: others + remarks > 0 });
-  }
-  return out;
+    prisma.taskRemarkReference.groupBy({ by: ["targetId"], where: { ...where, remark: { noteId: stay } } }),
+  ]);
+  const shared = new Set([...others, ...remarks].map((r) => r.targetId));
+  return left.map((f) => ({ ...f, shared: shared.has(f.id) }));
 }
 
 /**

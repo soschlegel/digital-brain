@@ -11,7 +11,8 @@ import { randomUUID } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import pg from "pg";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createBookmark } from "@/lib/bookmarks/service";
@@ -58,6 +59,17 @@ function shape(r: MoveManyReport) {
     title: e.title,
     attachments: e.attachments?.moved?.map((a) => a.id) ?? e.attachments?.moving.map((a) => a.id) ?? [],
   }));
+}
+
+/** Jede SQL-Anweisung zählen (Prisma spricht über `pg`). */
+async function countQueries(fn: () => Promise<unknown>): Promise<number> {
+  const query = vi.spyOn(pg.Client.prototype, "query");
+  try {
+    await fn();
+    return query.mock.calls.length;
+  } finally {
+    query.mockRestore();
+  }
 }
 
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
@@ -319,6 +331,37 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     expect(entry.attachments!.moving).toEqual([]);
     expect(entry.attachments!.staying.map((x) => x.why)).toEqual(["shared"]);
     expect(entry.effects.find((f) => f.kind === "used-in-left")).toMatchObject({ count: 1 });
+  });
+
+  it("viele Anhänge: gleiche Auswahl wie einzeln gezählt, und die Zahl der Abfragen wächst nicht mit", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id);
+    const att = (name: string) => createFile(actor, { projectId: a.id, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const embed = (files: Array<{ id: string }>) => files.map((f) => `![x](/api/files/${f.id}/content)`).join("\n");
+    const files = [];
+    for (let i = 0; i < 12; i++) files.push(await att(`bild-${i}.png`));
+    const many = await createNote(actor, { projectId: a.id, title: "Viele", content: embed(files) });
+    const single = await att("einzeln.png");
+    const one = await createNote(actor, { projectId: a.id, title: "Einer", content: embed([single]) });
+    // 0–2 nutzt eine andere Notiz, 2–4 die Anmerkung einer anderen Notiz.
+    await createNote(actor, { projectId: a.id, title: "Nutzt mit", content: embed(files.slice(0, 3)) });
+    const other = await createNote(actor, { projectId: a.id, title: "Mit Anmerkung", content: "- [ ] Bauen" });
+    const { id: taskId } = await prisma.task.findFirstOrThrow({ where: { noteId: other.id } });
+    await saveTaskRemark(actor, taskId, { content: files.slice(2, 5).map((f) => `[x](${referenceHref({ type: "FILE", id: f.id })})`).join(" "), baseVersion: 0 });
+
+    const expected: string[] = [];
+    for (const f of files) {
+      const stay = { notIn: [many.id] };
+      const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: stay } });
+      const remarks = await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: stay } } });
+      if (others + remarks === 0) expected.push(f.id);
+    }
+    expect(expected.sort()).toEqual(files.slice(5).map((f) => f.id).sort());
+    expect((await ownAttachmentIds(many)).sort()).toEqual(expected);
+
+    const forOne = await countQueries(() => ownAttachmentIds(one));
+    expect(forOne).toBeGreaterThan(0);
+    expect(await countQueries(() => ownAttachmentIds(many))).toBe(forOne);
   });
 
   it("zwei Notizen mit demselben Anhang wandern gemeinsam: der Anhang geht einmal mit", async () => {
