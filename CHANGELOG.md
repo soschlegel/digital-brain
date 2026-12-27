@@ -32,7 +32,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   das Gerät wie bisher zu diesem Konto. Du musst nichts tun.
 - **Suche:** Ohne **Archiv einschließen** antwortet die Suche in großen
   Beständen schneller. Außerdem übersieht die Suche nach Bedeutung seltener
-  passende Einträge. Für den Betrieb ist nichts zu tun: keine neuen Indizes,
+  passende Einträge.
+- Für den Betrieb: Für die Suche ist nichts zu tun, keine neuen Indizes und
   keine Wartezeit beim Update.
 
 ## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht

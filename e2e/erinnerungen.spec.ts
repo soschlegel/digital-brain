@@ -45,7 +45,9 @@ async function newPerson(page: Page, browser: Browser, opts: { mobile?: boolean 
   const id = uid();
   const email = `erinnerung-${id}@example.test`;
   const name = `Rita${id}`;
-  await loginAsAdmin(page);
+  // Beim zweiten Aufruf im selben Test ist der Admin schon angemeldet; /login leitet dann zur Übersicht weiter.
+  await page.goto("/login");
+  if (new URL(page.url()).pathname === "/login") await loginAsAdmin(page);
   await inviteNamed(page, email, name);
   const pixel = devices["Pixel 7"];
   const ctx = await browser.newContext({
