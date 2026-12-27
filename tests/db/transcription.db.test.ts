@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFile, replaceFile } from "@/lib/content/files";
 import { AccessDeniedError, ArchivedProjectError, ValidationError } from "@/lib/errors";
@@ -29,12 +29,30 @@ import { downloadModel } from "@/lib/transcription/models";
 import { runTranscriptionJob } from "@/lib/transcription/run";
 import { cancelTranscription, getTranscriptView, OPEN_STATES, requestTranscription, transcribedFileIds, transcriptToNote } from "@/lib/transcription/service";
 import { localStatus, setLocalSettings } from "@/lib/transcription/settings";
-import { resetToolAvailability, runTool, ToolError } from "@/lib/transcription/tools";
+import { resetToolAvailability } from "@/lib/transcription/availability";
+import { runTool, ToolError } from "@/lib/transcription/tools";
 import { startWorker } from "@/worker/runner";
 import { transcriptionLaneHandlers } from "@/worker/handlers/transcription";
 
 import { FAKE_MODEL, startLlmFake } from "../../scripts/llm-fake.mjs";
 import { hasTestDb, makeProject, makeUser } from "./helpers";
+
+/** Ausgänge der Probestarts von whisper-cli. */
+const probeKinds: string[] = [];
+
+// Echte Kindprozesse; nur ein absichtlich verzögerter Probestart bekommt ein
+// kurzes Zeitlimit, damit der Test nicht die echten 10 s abwartet.
+vi.mock("@/lib/transcription/tools", async (original) => {
+  const real = await original<typeof import("@/lib/transcription/tools")>();
+  const run: typeof real.runTool = async (bin, args, opts) => {
+    if (!args.includes("--help") || !process.env.TRANSCRIBE_TEST_PROBE_DELAY_MS) return real.runTool(bin, args, opts);
+    return real.runTool(bin, args, { ...opts, timeoutMs: 300 }).catch((err: unknown) => {
+      if (err instanceof real.ToolError) probeKinds.push(err.kind);
+      throw err;
+    });
+  };
+  return { ...real, runTool: run };
+});
 
 const FAKES = path.resolve("scripts", "media-fake");
 
@@ -71,7 +89,7 @@ function tone(seconds: number): Buffer {
 }
 
 let fake: Awaited<ReturnType<typeof startLlmFake>>;
-const ENV_KEYS = ["FFMPEG_BIN", "FFPROBE_BIN", "WHISPER_CPP_BIN", "TRANSCRIBE_TEST_WHISPER_DELAY_MS", "TRANSCRIBE_TEST_WHISPER_FAIL", "TRANSCRIPTION_MODEL_TEST_ORIGIN", "TRANSCRIPTION_MODEL_TEST_SHA256", "TRANSCRIPTION_MODEL_TEST_BYTES", "TRANSCRIPTION_MIN_TIMEOUT_SECONDS", "TRANSCRIPTION_TIMEOUT_FACTOR", "TRANSCRIPTION_QUEUE_MAX"] as const;
+const ENV_KEYS = ["FFMPEG_BIN", "FFPROBE_BIN", "WHISPER_CPP_BIN", "TRANSCRIBE_TEST_WHISPER_DELAY_MS", "TRANSCRIBE_TEST_WHISPER_FAIL", "TRANSCRIBE_TEST_PROBE_DELAY_MS", "TRANSCRIPTION_MODEL_TEST_ORIGIN", "TRANSCRIPTION_MODEL_TEST_SHA256", "TRANSCRIPTION_MODEL_TEST_BYTES", "TRANSCRIPTION_MIN_TIMEOUT_SECONDS", "TRANSCRIPTION_TIMEOUT_FACTOR", "TRANSCRIPTION_QUEUE_MAX"] as const;
 const saved: Record<string, string | undefined> = {};
 
 function endpointInput(mode: string, extra: Partial<EndpointInput> = {}): EndpointInput {
@@ -127,6 +145,9 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     await prisma.job.deleteMany({ where: { type: "transcription.run" } });
     resetRateLimits();
     delete process.env.TRANSCRIBE_TEST_WHISPER_FAIL;
+    delete process.env.TRANSCRIBE_TEST_PROBE_DELAY_MS;
+    probeKinds.length = 0;
+    resetToolAvailability();
     delete process.env.TRANSCRIPTION_MIN_TIMEOUT_SECONDS;
     delete process.env.TRANSCRIPTION_TIMEOUT_FACTOR;
     delete process.env.TRANSCRIPTION_QUEUE_MAX;
@@ -189,6 +210,30 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     expect(hit?.href).toMatch(/#t=0$/);
     const audit = await prisma.auditLog.findFirst({ where: { action: "transcription.request", entityId: file.id } });
     expect(audit).not.toBeNull();
+  });
+
+  it("ausgelasteter Rechner: Zeitlimit beim Probestart lässt den Auftrag nicht scheitern (#142)", async () => {
+    const { owner, file } = await setup();
+    await requestTranscription(owner.actor, file.id);
+    // Die Last kommt zwischen Anstoßen und Lauf; der Worker hat noch nichts gemerkt.
+    resetToolAvailability();
+    process.env.TRANSCRIBE_TEST_PROBE_DELAY_MS = "20000";
+    expect(await runQueued(file.id)).toBe("done");
+    expect(probeKinds).toContain("timeout");
+  });
+
+  it("hängendes Programm: das Zeitlimit des Laufs beendet den Auftrag endgültig, ohne Wiederholung", async () => {
+    const { owner, file } = await setup();
+    await requestTranscription(owner.actor, file.id);
+    resetToolAvailability();
+    process.env.TRANSCRIBE_TEST_PROBE_DELAY_MS = "20000";
+    process.env.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "20000";
+    process.env.TRANSCRIPTION_MIN_TIMEOUT_SECONDS = "1";
+    process.env.TRANSCRIPTION_TIMEOUT_FACTOR = "0.1";
+    // Der Lauf wirft nicht: Für die Warteschlange ist der Job damit erledigt.
+    expect(await runQueued(file.id)).toBe("failed");
+    expect(await prisma.transcript.findFirst({ where: { fileId: file.id } })).toMatchObject({ state: "FAILED", error: expect.stringMatching(/Zeitlimit/) });
+    expect(await runQueued(file.id)).toBe("failed");
   });
 
   it("Grenze der Warteschlange: volle ablehnen, schon Eingereihtes bleibt, danach ist wieder Platz", async () => {

@@ -15,8 +15,9 @@ import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma, type Db } from "@/lib/prisma";
 
+import { toolAvailable } from "./availability";
 import { isModelName, modelPresent, removeModel, WHISPER_MODEL_NAMES, WHISPER_MODELS, type WhisperModelName } from "./models";
-import { isLanguage, LANGUAGES, toolAvailable, type TranscriptionLanguage } from "./tools";
+import { isLanguage, LANGUAGES, type TranscriptionLanguage } from "./tools";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
