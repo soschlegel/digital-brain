@@ -23,15 +23,17 @@ import { ResurfaceForm } from "./resurface-form";
 
 const VISIBLE = 5;
 
+const KIND_LABEL = { NOTE: "Notiz", BOOKMARK: "Link", FILE: "Datei" } as const satisfies Record<ResurfaceItem["type"], string>;
+
 /** Eine Zeile „Wieder da“ — auch unter „Heute“ der ruhigen Startansicht (components/overview/calm-overview.tsx). */
 export function ResurfaceRow({ it, now, calm = false }: { it: ResurfaceItem; now: Date; /** Ruhige Startansicht: Datum statt „seit 3 Tagen“. */ calm?: boolean }) {
-  const kind = it.type === "NOTE" ? "Notiz" : "Link";
+  const kind = KIND_LABEL[it.type];
   return (
     <li className="px-4 py-3" data-testid="resurface-item" data-id={it.id}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2">
         <span role="img" aria-label={kind} title={kind}>
           <RowIcon>
-            <KindIcon kind={it.type} />
+            <KindIcon kind={it.type} name={it.title} />
           </RowIcon>
         </span>
         <div className="flex min-w-[10rem] flex-1 basis-0 flex-col gap-0.5">

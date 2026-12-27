@@ -28,8 +28,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
   jetzt ganz im Fenster. Ist es länger, scrollst du darin.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
-  von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist.
-- **Ruhige Startansicht:** Bei Notizen und Links, die wieder da sind, steht
+  von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
+  geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
+  Notizen, Links und Dateien steht der Tag klein am Eintrag, zum Beispiel
+  „ab 1.3.“. Nur du siehst ihn. KI-Assistenten können Dateien ebenso für
+  später vormerken.
+- **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
   Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.

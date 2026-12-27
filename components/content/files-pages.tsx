@@ -20,6 +20,8 @@ import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, pageFiles, readFileContent } from "@/lib/content/files";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
@@ -114,12 +116,17 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   // Unterordner stehen vor den Dateien, also nur auf der ersten Seite.
   const subfolders = showingNew || listed.page > 1 ? [] : childFolders(listed.folders, folder);
   const viewHref = showingNew ? `${fileHref(ctx.place)}?eingang=neu` : folderHref(ctx.place, folder);
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "FILE",
       files.map((f) => f.id),
     ),
     tagsOfSources(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "FILE",
       files.map((f) => f.id),
     ),
@@ -195,6 +202,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                         {f.name}
                       </Link>
                       {inboxStates.get(f.id) === "new" && <InboxNewBadge />}
+                      <ResurfaceListBadge current={resurfaces.get(f.id)} />
                     </span>
                     {showingNew && f.folder && <span className="block truncate text-xs text-muted" data-testid="file-folder"><FolderIcon size={14} className="mr-1 inline align-[-0.15em]" />{f.folder}</span>}
                     {transcribed.has(f.id) && (
@@ -300,9 +308,10 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const [statuses, moveChoices, inboxState] = await Promise.all([
+  const [statuses, moveChoices, resurface, inboxState] = await Promise.all([
     getIndexStatuses("FILE", [file.id]),
     file.canEdit ? ctx.moveChoices() : [],
+    getMyResurface(ctx.actor, "FILE", file.id),
     inboxStatesOf("file", [file.id]).then((m) => m.get(file.id)),
   ]);
   const status = statuses.get(file.id)!;
@@ -396,6 +405,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>
@@ -421,6 +432,9 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
       </div>
       <div className="empty:hidden" data-testid="file-tags">
         <SourceTags type="FILE" id={file.id} canEdit={file.canEdit} />
+      </div>
+      <div className="-mt-2 empty:hidden">
+        <ResurfaceBadge type="FILE" id={file.id} current={resurface} />
       </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />

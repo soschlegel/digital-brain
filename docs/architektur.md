@@ -330,7 +330,7 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   Inhaltsversion, `updatedAt` bleibt; nicht im Export
   ([komponenten/schnelleingang.md](komponenten/schnelleingang.md#eingang-durchsehen)).
 - **Resurface** (persönliche Wiedervorlage „Später wieder zeigen“: `userId`,
-  `sourceType` `NOTE` | `BOOKMARK`, `sourceId`, `showFrom` als Kalendertag,
+  `sourceType` `NOTE` | `BOOKMARK` | `FILE`, `sourceId`, `showFrom` als Kalendertag,
   `notify`; eindeutig je Person und Quelle). Ohne Ort und ohne Fremdschlüssel
   auf die Quelle — das Leserecht wird bei jedem Lesen an der Quelle geprüft;
   `removeIndex` löscht mit, Reste räumt `maintenance.cleanup` ab
@@ -519,7 +519,7 @@ Inhaltsversion. Seite `/stichworte/<key>` mit allem dazu, Filter in Suche,
 Listen und MCP. Details: [komponenten/stichworte.md](komponenten/stichworte.md).
 
 ### Wiedervorlage
-„Später wieder zeigen“ an Notizen und Links: ein persönlicher Tag je Person
+„Später wieder zeigen“ an Notizen, Links und Dateien: ein persönlicher Tag je Person
 und Eintrag (Schnellwahl oder freie Eingabe wie „ab Februar“). Ab dem Tag
 steht der Eintrag auf der eigenen Übersicht unter „Wieder da“, bis man ihn
 mit „Gesehen“ wegtut oder „Später“ verschiebt; auf Wunsch einmal als

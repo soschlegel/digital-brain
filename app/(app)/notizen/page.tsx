@@ -17,6 +17,7 @@ import { notesBrowserHref, parseNoteBrowserParams } from "@/lib/content/note-bro
 import { getNote } from "@/lib/content/notes";
 import { NotFoundError } from "@/lib/errors";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
+import { myResurfaceOfSources } from "@/lib/resurface/service";
 
 import { projectContentCtx, topicContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 
@@ -71,6 +72,13 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
         views.filter((v) => !hidden.has(v.project.id)),
         { sort: state.sort, page: state.seite },
       );
+
+  const resurfaces = await myResurfaceOfSources(
+    actor,
+    "NOTE",
+    list.items.map((n) => n.id),
+    now,
+  );
 
   const level = state.notiz ? "note" : place ? "list" : "tree";
   const placeName = place ? (place.topic?.name ?? place.project.name) : null;
@@ -145,6 +153,7 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
                 : null
             }
             now={now}
+            resurfaces={resurfaces}
           />
         }
         listKey={listHref}

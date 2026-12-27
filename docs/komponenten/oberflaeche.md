@@ -369,7 +369,7 @@ und Knöpfe in derselben Form gibt es `badgeClass({ tone, size, link: true })`.
 
 | Ton | Wofür | Beispiele |
 |---|---|---|
-| `neutral` | Zustand, der den Umgang erklärt oder einschränkt | Archiviert, Checkliste, Deine Rolle, Wieder ab … |
+| `neutral` | Zustand, der den Umgang erklärt oder einschränkt | Archiviert, Checkliste, Deine Rolle, Wieder ab … (in Listen „ab 1.3.“) |
 | `outline` | beiläufige Angabe zu Herkunft oder Art | Ausgeblendet, ohne KI, Spiegel, automatisch, Stand der Suche |
 | `accent` | fällt auf, ohne zu warnen | neu, aktuell, Privat, Öffentlich geteilt, KI-Vorschlag, Stichworte |
 | `danger` | Fehler oder Warnung | Fehler der Suche, fremder Dienst |

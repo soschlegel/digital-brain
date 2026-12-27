@@ -109,7 +109,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
   Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
   `LIMIT`/`OFFSET`, daneben ein `count(*)`, dazu je eine `groupBy` für offene Aufgaben und
-  Datei-Verweise der angezeigten Notizen. Auszug: `markdownToPlain` aus
+  Datei-Verweise der angezeigten Notizen und eine Abfrage für die eigenen
+  Wiedervorlagen (Etikett). Auszug: `markdownToPlain` aus
   `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
 - **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
   eines Orts über `requireContentRole`, Liste aller Orte mit den Listen aus
@@ -398,6 +399,7 @@ Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
 „Später wieder zeigen“ ([wiedervorlage.md](wiedervorlage.md)): Abschnitt im
 Menü „Mehr“ (Leserecht genügt) und ein Etikett „Wieder ab …“ unter den
 Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
+Liste und Notizen-Ansicht tragen dafür das kleine Etikett „ab 1.3.“.
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
 (Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`
