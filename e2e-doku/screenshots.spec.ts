@@ -417,8 +417,10 @@ flowchart LR
   await shot(page, "notiz-ansicht", undefined, true);
 
   // Menü „Mehr“ (Suchindex, Verschieben, Checkliste, Archiv, Später wieder
-  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Es ist länger als der
-  // sichtbare Bereich, deshalb als Ausschnitt der ganzen Seite (oben, nicht gescrollt).
+  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Im üblichen Fenster scrollt
+  // es in sich, deshalb für dieses Bild ein hohes Fenster: So ist es ganz zu sehen.
+  const usualSize = page.viewportSize()!;
+  await page.setViewportSize({ width: usualSize.width, height: 1600 });
   await openMoreMenu(page);
   {
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -427,6 +429,7 @@ flowchart LR
     const x = Math.max(0, panel.x - 16);
     await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 }, true);
   }
+  await page.setViewportSize(usualSize);
   // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
   {
     await page.getByTestId("move-note-target-button").click();

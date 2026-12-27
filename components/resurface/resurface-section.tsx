@@ -55,6 +55,7 @@ export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
           </ActionForm>
           <MenuDetails
             testId="resurface-later"
+            fitWindow
             summaryClassName="btn"
             summary="Später"
             panelClassName="menu-panel-clear-nav absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg"

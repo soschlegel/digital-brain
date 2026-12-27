@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 
 - **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
   besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
@@ -25,6 +25,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Verschieben mehrerer Einträge.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
+- **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
+  jetzt ganz im Fenster. Ist es länger, scrollst du darin.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 

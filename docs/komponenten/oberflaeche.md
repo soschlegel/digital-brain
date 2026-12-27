@@ -662,6 +662,19 @@ Titelsuche) nach hinten. Zeilen mit Knopf rechts (`Row aside`) dürfen
 höchstens so breit wie die Zeile werden (`max-w-full`), sodass eine Meldung
 neben „Wiederherstellen“ am Handy umbricht (Issue #121).
 
+## Aufklappmenüs
+
+`components/menu-details.tsx` (`<details>`, geht ohne JavaScript): Escape,
+Klick daneben und Navigieren schließen.
+
+- **Bleibt im Fenster** (`fitWindow`, Rechnung in `components/menu-fit.ts`):
+  „Mehr“ an Notiz, Link und Datei, „Neue Version“ und „Später“. Passt das
+  Menü unter dem Knopf nicht ins Fenster, wird es ab 640 px auf den Platz
+  begrenzt und scrollt in sich; ist über dem Knopf mehr Platz, öffnet es nach
+  oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
+  Rand hinausragen darf. Am Handy scrollt weiter die Seite
+  (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
+
 ## Meldungen
 
 `components/ui/toast.tsx`: kurze Meldung unten (am Handy über der unteren
@@ -714,6 +727,7 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Vorschau, Rückmeldung) und am Desktop.
 - `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
   Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
+- `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs.
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
