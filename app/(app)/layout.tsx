@@ -141,7 +141,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const cookieName = seenCookieName(actor.userId);
   const whatsNew = releasesSince(releases, jar.get(cookieName)?.value);
   // Am Handy: Hauptpunkte, die unten keinen Platz haben, stehen unter „Mehr“ vor dem Konto-Menü.
-  const overflow = bottom.more.map(toBottom);
+  // Ruhig heißt der erste Punkt unten „Heute“ — die ganze Übersicht steht dann zuerst unter „Mehr“
+  // (auch bei ausgeblendetem „Heute“: „Übersicht“ ist fest und unten sonst nicht zu finden).
+  const overflow = [...(calm ? [{ href: FULL_OVERVIEW_HREF, label: "Übersicht" }] : []), ...bottom.more.map(toBottom)];
   const moreItems: NavItem[] = [...overflow, ...accountItems.filter((a) => !overflow.some((o) => o.href === a.href))];
   const collapsed = jar.get(sidebarCookieName(actor.userId))?.value === SIDEBAR_COLLAPSED;
 

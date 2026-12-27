@@ -133,7 +133,7 @@ Du kannst Bilder und Dateien direkt in die Notiz legen:
 
 Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **Notizen-Anhänge** (siehe [Dateien](06-dateien.md)). In der Notiz erscheint sie als Bild oder als Link. Bilder wie Fotos und Screenshots werden eingebettet, andere Dateien wie PDFs als Link. Während des Hochladens steht ein Platzhalter im Text.
 
-Löschst oder verschiebst du später die Notiz einzeln über **Mehr**, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen. Verschiebst du Notizen über **Auswählen** in der Liste, nimmt die App ihre Bilder mit, solange keine andere Notiz sie verwendet (siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
+Löschst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen. Verschiebst du die Notiz, ziehen ihre Bilder und Dateien mit um, solange keine andere Notiz sie verwendet. Das gilt über **Mehr**, über **Auswählen** in der Liste und auch, wenn dein KI-Assistent sie verschiebt. Bleibt ein Bild am alten Ort, sehen es nur Leute, die auch dort lesen dürfen (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
 
 ### Bilder groß ansehen
 
@@ -186,7 +186,7 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Passt es nicht ganz auf den Bildschirm, scrollst du darin weiter. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Passt es nicht ganz auf den Bildschirm, scrollst du darin weiter. Hat eine Aktion geklappt, schließt sich das Menü von selbst, und unten steht kurz das Ergebnis; sonst bleibt es offen und sagt, warum. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
 ![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Archiv, Später wieder zeigen, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 

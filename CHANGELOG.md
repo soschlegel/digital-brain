@@ -23,12 +23,17 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
   Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über
-  der Notiz, was und warum.
+  der Notiz, was und warum. Verschiebt ein KI-Assistent eine einzelne Notiz,
+  gilt dasselbe, und er erfährt, was mitging und was blieb.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
   jetzt ganz im Fenster. Ist es länger, scrollst du darin. Die Ortswahl zum
   Verschieben ist auch dann ganz zu sehen.
+- **Menü „Mehr“ schließt sich nach jeder Aktion:** Ob Checkliste, Eingang,
+  Archiv, Umbenennen oder **Neu indexieren**: Das Menü geht zu, und unten steht
+  kurz das Ergebnis. Klappt etwas nicht, bleibt es offen und sagt, warum. Auch
+  **Wiederherstellen** meldet sich jetzt unten.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
   von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
   geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
@@ -39,7 +44,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
-  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
+  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**. Am Handy steht
+  **Übersicht** jetzt auch unten unter **Mehr**.
 - **Notizen in drei Spalten:** Neue Notizen in deinem Schnelleingang tragen jetzt
   auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
   **Alle**, wie in der normalen Liste. Mit **Auswählen** verschiebst oder

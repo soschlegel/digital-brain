@@ -224,8 +224,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
-  **Mitwandern** (über „Mehr“, Auswahlmodus der Liste, MCP `move_items`;
-  nicht MCP `move_item`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
+  **Mitwandern** (über „Mehr“, Auswahlmodus der Liste, MCP `move_item`
+  und `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
   diese Notiz verwendet, wandern mit (gesammelt abschaltbar); gemeinsam genutzte
   und am Ziel gleichnamige bleiben
   ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).

@@ -115,11 +115,28 @@ test.describe("Handy", () => {
     const bottom = user.getByRole("navigation", { name: "Hauptnavigation unten" });
     await expect(bottom.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
 
-    // Über die Schublade zur ganzen Übersicht: Sie schließt sich, unten ist „Heute“ nicht mehr markiert.
+    // Unter „Mehr“ zur ganzen Übersicht: Das Menü schließt sich, markiert sind „Mehr“ und darin „Übersicht“.
+    const more = bottom.getByText("Mehr", { exact: true });
+    const full = user.getByTestId("bottom-nav-more").getByRole("link", { name: "Übersicht" });
+    await more.click();
+    await expect(full).toHaveAttribute("href", "/?ansicht=alles");
+    await expect(full).not.toHaveAttribute("aria-current");
+    await full.click();
+    await expect(user.getByTestId("overview-tiles")).toBeVisible();
+    await expect(user.getByTestId("bottom-nav-more")).toBeHidden();
+    await expect(bottom.locator("summary")).toHaveAttribute("aria-current", "page");
+    await more.click();
+    await expect(full).toHaveAttribute("aria-current", "page");
+    await bottom.getByRole("link", { name: "Heute" }).click();
+    await expect(user.getByTestId("calm-overview")).toBeVisible();
+    await expect(bottom.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
+
+    // Über die Schublade ebenso: Sie schließt sich, unten ist „Heute“ nicht mehr markiert.
     await user.getByTestId("drawer-open").click();
     await user.getByTestId("drawer-nav").getByRole("link", { name: "Übersicht" }).click();
     await expect(user.getByTestId("overview-tiles")).toBeVisible();
     await expect(user.getByTestId("drawer")).not.toHaveAttribute("open");
-    await expect(bottom.locator("[aria-current=page]")).toHaveCount(0);
+    await expect(bottom.getByRole("link", { name: "Heute" })).not.toHaveAttribute("aria-current");
+    await expect(bottom.locator("summary")).toHaveAttribute("aria-current", "page");
   });
 });

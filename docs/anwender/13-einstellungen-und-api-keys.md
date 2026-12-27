@@ -67,7 +67,7 @@ Der Schalter **Ähnliches anzeigen** (Standard an) bestimmt, ob unter Notizen, L
 
 Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Aufgaben**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Freigaben** (wenn ein Admin öffentliche Links eingeschaltet hat), **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
 
-- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Aufgaben**, **Notizen**, **Projekte**, **Transfer**, **Suche**, **Posteingang**, **Freigaben**. Anfangs sind das also **Übersicht**, **Aufgaben** und **Notizen**. Schaltest du einen davon aus, rückt der nächste nach. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
+- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Aufgaben**, **Notizen**, **Projekte**, **Transfer**, **Suche**, **Posteingang**, **Freigaben**. Anfangs sind das also **Übersicht**, **Aufgaben** und **Notizen**. Schaltest du einen davon aus, rückt der nächste nach. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**. Mit der [ruhigen Startansicht](01-erste-schritte.md#ruhige-startansicht) heißt der erste Punkt **Heute**, und **Übersicht** steht zuerst unter **Mehr**.
 - **Ausgeblendet heißt nicht weg:** Jede Seite bleibt über ihre Adresse und über den Schnellwechsler (Strg+K) erreichbar.
 - Die Einstellung gilt nur für dich, auf allen deinen Geräten.
 

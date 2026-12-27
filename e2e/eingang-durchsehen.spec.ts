@@ -10,7 +10,7 @@
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, pickPlace, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expectMoreMenuDone, HOME_URL, inviteUser, loginAsAdmin, openMoreMenu, pickPlace, uid } from "./support/helpers";
 
 async function newUser(page: Page, prefix: string): Promise<string> {
   const email = `${prefix}-${uid()}@example.test`;
@@ -73,6 +73,7 @@ test.describe("Handy", () => {
     await page.getByTestId("content-more").locator("summary").tap();
     await expect(page.getByTestId("inbox-state")).toContainText("neu im Eingang");
     await page.getByRole("button", { name: "Als gesichtet markieren" }).tap();
+    await expectMoreMenuDone(page, "Als gesichtet markiert.");
     await expect(page.getByTestId("inbox-state")).toContainText("schon gesichtet");
 
     // Filter „Neu“ zeigt nur Ungesichtetes
@@ -226,8 +227,11 @@ test("Grafik im Eingang: neu, unter „Mehr“ gesichtet, wieder neu, per Auswah
 
   await page.getByTestId("content-more").locator("summary").click();
   await page.getByRole("button", { name: "Als gesichtet markieren" }).click();
+  await expectMoreMenuDone(page, "Als gesichtet markiert.");
   await expect(page.getByTestId("inbox-state")).toContainText("schon gesichtet");
+  await openMoreMenu(page);
   await page.getByRole("button", { name: "Wieder als neu" }).click();
+  await expectMoreMenuDone(page, "Wieder als neu markiert.");
   await expect(page.getByTestId("inbox-state")).toContainText("neu im Eingang");
 
   await page.goto("/einstellungen/eingang");

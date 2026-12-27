@@ -189,7 +189,7 @@ Zahlen und ohne Gesamtzähler.
 - **Adresse:** `/` zeigt mit „Ruhig“ die ruhige Ansicht
   (`components/overview/calm-overview.tsx`), `/?ansicht=alles` immer die
   volle (Link **Ganze Übersicht** unten, Lesezeichen, Menüpunkt
-  „Übersicht“). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
+  „Übersicht“, am Handy unter „Mehr“ und in der Schublade). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
   (Verknüpfungen der App, „Neu“), `&sprache=1` und der Anker `#heute`
   gelten für beide Ansichten.
 - **Tab-Titel** (`generateMetadata`) wie die Überschrift: „Heute“ in der
@@ -262,7 +262,9 @@ Zahlen und ohne Gesamtzähler.
   Punkte, zwei Ziele; markiert (`aria-current`) ist der, dessen Ansicht man
   sieht (`isSideItemCurrent` in `lib/preferences/nav.ts`, gilt auch in der
   Schublade am Handy). Ist „Heute“ ausgeblendet, bleibt „Übersicht“ auf `/`.
-  Am Handy heißt der erste Punkt unten **Heute**; auf der ganzen Übersicht
-  ist unten keiner markiert, weil sie dort keinen eigenen Punkt hat. Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
+  Am Handy heißt der erste Punkt unten **Heute**, und **Übersicht**
+  (`/?ansicht=alles`) steht zuerst unter „Mehr“, auch bei ausgeblendetem
+  „Heute“. Auf der ganzen Übersicht sind „Mehr“ und darin dieser Punkt
+  markiert (`bottomNavCurrent`). Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
   Er ist keine Zahl und keine Alarmfarbe, gehört zum Projektbaum (Orientierung
   statt Pensum) und ist nicht Teil des Wunsches.

@@ -1,6 +1,6 @@
 /**
  * Hauptpunkte der Navigation und ihre Schalter (docs/komponenten/oberflaeche.md#navigation-selbst-bestimmen).
- * Rein und ohne Abhängigkeiten außer zod — Layout, Einstellungsseite und
+ * Rein und ohne Abhängigkeiten außer zod und start-view — Layout, Einstellungsseite und
  * Tests nutzen dieselbe Liste.
  *
  * Gespeichert wird nur die Abweichung vom Standard (`navHidden` für
@@ -9,6 +9,8 @@
  * die schon etwas umgestellt haben.
  */
 import { z } from "zod";
+
+import { FULL_OVERVIEW_HREF } from "./start-view";
 
 export const NAV_KEYS = ["uebersicht", "heute", "aufgaben", "notizen", "posteingang", "projekte", "transfer", "freigaben", "suche", "hilfe"] as const;
 export type NavKey = (typeof NAV_KEYS)[number];
@@ -172,7 +174,7 @@ export function isQuickNewOpen(pathname: string, schnellnotiz: string | null | u
  *
  * `calmFull`: ruhige Startansicht eingestellt, aber die ganze Übersicht offen.
  * Der erste Punkt heißt dann „Heute“ und führt zur ruhigen Ansicht, die man
- * gerade nicht sieht — markiert ist deshalb keiner.
+ * gerade nicht sieht — markiert ist deshalb „Übersicht“ unter „Mehr“.
  */
 export function bottomNavCurrent(
   pathname: string,
@@ -182,7 +184,8 @@ export function bottomNavCurrent(
   calmFull = false,
 ): { bar: string | null; more: string | null } {
   // Schnelleingabe über „Neu“ offen: dann ist „Neu“ markiert, nicht „Übersicht“.
-  if (quickNew || calmFull) return { bar: null, more: null };
+  if (quickNew) return { bar: null, more: null };
+  if (calmFull) return { bar: null, more: more.find((h) => h === FULL_OVERVIEW_HREF) ?? null };
   if (bar.includes("/notizen") && NOTE_PAGE.test(pathname)) return { bar: "/notizen", more: null };
   const best = (hrefs: readonly string[]) => hrefs.filter((h) => isNavActive(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
   return { bar: best(bar), more: best(more) };

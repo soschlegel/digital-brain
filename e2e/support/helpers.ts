@@ -67,6 +67,13 @@ export async function expand(page: Page, testId: string) {
 /** Menü „Mehr“ einer Detailseite (Suchindex, Verschieben, Löschen). */
 export const openMoreMenu = (page: Page) => expand(page, "content-more");
 
+/** Nach einer Aktion unter „Mehr“: Menü zu, Ergebnis unten, Fokus auf dem Knopf. */
+export async function expectMoreMenuDone(page: Page, message: string | RegExp) {
+  await expect(page.getByTestId("toast")).toContainText(message);
+  await expect(page.getByTestId("content-more")).not.toHaveAttribute("open");
+  await expect(page.getByTestId("content-more").locator("summary")).toBeFocused();
+}
+
 /**
  * Abschnitte eines Projekts bzw. Topics (Leiste links bzw. schmal die
  * Reiterzeile; beide heißen „Bereiche“, sichtbar ist je Breite eine). Nötig,
