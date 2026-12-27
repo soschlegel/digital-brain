@@ -79,9 +79,12 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
     expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de/" })).toBe("https://brain.example.de");
     expect(await vapidSubject({ ...process.env, AUTH_URL: "http://192.168.1.5:3000" })).toBe(VAPID_FALLBACK_SUBJECT);
-    await prisma.instanceSetting.create({ data: { key: "legal.operator", value: { name: "", email: "betrieb@example.test", address: "" } } });
-    expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de" })).toBe("mailto:betrieb@example.test");
-    await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
+    try {
+      await prisma.instanceSetting.create({ data: { key: "legal.operator", value: { name: "", email: "betrieb@example.test", address: "" } } });
+      expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de" })).toBe("mailto:betrieb@example.test");
+    } finally {
+      await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
+    }
   });
 
   it("Abos: nur erlaubte Push-Dienste, nur Web-Sitzung, Gerätename grob, Gerätegrenze, Entfernen nur eigene", async () => {

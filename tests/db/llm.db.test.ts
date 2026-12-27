@@ -250,13 +250,16 @@ describe.skipIf(!hasTestDb)("KI-Auswertung mit Datenbank", () => {
   });
 
   it("DATENSCHUTZ: gemischte Suchtreffer — Antwort nur aus Treffern des gewählten Endpunkts", async () => {
-    const { user: admin, actor } = await makeUser("ADMIN");
+    const { actor: admin } = await makeUser("ADMIN");
+    // Es fragt der Eigentümer, nicht der Admin: Der läse auch die Notizen anderer Tests, und `word` trifft
+    // davon mit der Schein-Einbettung gelegentlich welche (docs/komponenten/tests.md) — die Listen unten sind genau.
+    const { user: owner, actor } = await makeUser();
     const word = `Zitronenbaum${uniq()}`;
-    const pLokal = await makeProject(admin.id);
-    const pExtern = await makeProject(admin.id);
-    const pOhne = await makeProject(admin.id);
-    const lokal = await createEndpoint(actor, input("lokal"));
-    const extern = await createEndpoint(actor, input("extern", { location: "EXTERNAL" }));
+    const pLokal = await makeProject(owner.id);
+    const pExtern = await makeProject(owner.id);
+    const pOhne = await makeProject(owner.id);
+    const lokal = await createEndpoint(admin, input("lokal"));
+    const extern = await createEndpoint(admin, input("extern", { location: "EXTERNAL" }));
     await setPlaceLlm(actor, { projectId: pLokal.id }, { mode: lokal.id, answers: true, summaries: false });
     await setPlaceLlm(actor, { projectId: pExtern.id }, { mode: extern.id, answers: true, summaries: false });
     await note(actor, pLokal.id, null, "Lokal 1", `${word} im Wintergarten braucht Licht. Lokalgeheimnis Alpha.`);
@@ -313,9 +316,11 @@ describe.skipIf(!hasTestDb)("KI-Auswertung mit Datenbank", () => {
   });
 
   it("Endpunkt nicht erreichbar: Antwort meldet es klar; Jobs warten ohne Versuch und laufen später nach", async () => {
-    const { user: admin, actor } = await makeUser("ADMIN");
-    const project = await makeProject(admin.id);
-    const ep = await createEndpoint(actor, input("ok", { baseUrl: "http://127.0.0.1:9/v1" }));
+    const { actor: admin } = await makeUser("ADMIN");
+    // Fragt der Eigentümer, steht kein fremder Treffer mit eigenem Endpunkt vor dem hier geprüften.
+    const { user: owner, actor } = await makeUser();
+    const project = await makeProject(owner.id);
+    const ep = await createEndpoint(admin, input("ok", { baseUrl: "http://127.0.0.1:9/v1" }));
     await setPlaceLlm(actor, { projectId: project.id }, { mode: ep.id, answers: true, summaries: true });
     const word = `Wasserwaage${uniq()}`;
     const n = await note(actor, project.id, null, "Werkzeug", `Die ${word} liegt in der zweiten Schublade der Werkbank im Keller.`);
