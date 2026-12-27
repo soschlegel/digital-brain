@@ -9,7 +9,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 
 import { withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, expand, loginAsAdmin, uid } from "./support/helpers";
 
 const slugOf = (url: string) => new URL(url).pathname.split("/")[2];
 
@@ -85,7 +85,7 @@ test("Desktop: Hinweis, als Checkliste führen, ausgeblendet und einblendbar, we
   await expect(page.getByTestId("tasks-checklists")).toContainText("ausgeblendet");
 
   // Schnelleingabe dort: Die Checkliste steht nicht zur Wahl, die neue Aufgabe ist sofort zu sehen.
-  await page.getByTestId("new-task").click();
+  await expand(page, "new-task");
   const form = page.getByTestId("task-quick-add");
   await expect(form.getByLabel("In Notiz").locator("option")).toHaveText(["Sammel-Notiz „Aufgaben“", "Haus"]);
   await form.getByLabel("Neue Aufgabe").fill("Rauchmelder testen");
