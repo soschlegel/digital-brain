@@ -296,3 +296,6 @@ Instanz-Schalter für die Datei ein und stellt ihn danach zurück; ruft die
 Passwort-Route direkt auf und rendert die öffentliche Ansicht mit
 `renderToStaticMarkup`), `e2e/teilen-link.spec.ts` (`@pflicht`: frischer
 Browser-Kontext ohne Anmeldung, Kopfzeilen, Bild, Widerruf, Schalter).
+Dateien, Grafiken und ganze Topics: `tests/db/public-topic-shares.db.test.ts`
+(gleicher Umgang mit dem Schalter) und `e2e/teilen-topic.spec.ts`
+(`@pflicht`).

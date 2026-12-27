@@ -60,7 +60,8 @@ eingeladene Nutzer finden sie über die Anmeldeseite.
   Dritter, wann ein Link endet, Löschen 30 Tage nach Ende. Dazu ein Punkt in
   den Nutzungsbedingungen („Deine Inhalte“). Die Seite `/s/…` verlinkt die
   Datenschutzerklärung ([teilen-links.md](teilen-links.md)). Seit Fassung 7
-  vom 08.12.2026.
+  vom 08.12.2026; seit Fassung 12 vom 27.12.2026 auch Dateien, Grafiken und
+  ganze Topics.
 - **Transkription** (`transcription`, aus `transcriptionLegalState` in
   `lib/transcription/settings.ts`: eingeschaltete OpenAI-kompatible
   Endpunkte mit Fähigkeit nach Art, ohne Namen, und ob der Server selbst

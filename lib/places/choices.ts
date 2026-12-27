@@ -12,6 +12,7 @@ import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
+import { publiclySharedTopicIds } from "@/lib/shares/service";
 
 import { placeKey, placeValue, type PickerProject, type PlaceFormat } from "./picker";
 
@@ -32,13 +33,19 @@ async function writableWithLooks(actor: Actor): Promise<Array<WritableProject & 
   });
 }
 
-/** Verschiebe-Ziele (`MoveForm`): alle Orte mit Schreibrecht samt Farbe, Symbol und „ausgeblendet“. */
+/**
+ * Verschiebe-Ziele (`MoveForm`): alle Orte mit Schreibrecht samt Farbe, Symbol
+ * und „ausgeblendet“; öffentlich geteilte Topics gekennzeichnet, damit die
+ * Rückfrage sagt, dass der Inhalt dort öffentlich wird.
+ */
 export async function listMoveChoices(actor: Actor): Promise<MoveChoiceProject[]> {
-  return (await writableWithLooks(actor)).map((p) => ({
+  const projects = await writableWithLooks(actor);
+  const shared = await publiclySharedTopicIds(projects.flatMap((p) => p.places.map((pl) => pl.topicId)));
+  return projects.map((p) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
-    places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName })),
+    places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName, ...(pl.topicId && shared.has(pl.topicId) ? { shared: true } : {}) })),
     color: p.color,
     icon: p.icon,
     hidden: p.hidden,

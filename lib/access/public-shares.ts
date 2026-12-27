@@ -1,11 +1,11 @@
 /**
  * Öffentliche Teilen-Links (Regel 8, lib/shares).
  */
-import type { MemberRole, Prisma } from "@/lib/generated/prisma/client";
+import type { MemberRole, Prisma, PublicShareKind } from "@/lib/generated/prisma/client";
 import { AccessDeniedError, ArchivedEntryError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 
-import { placeArchived, canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled } from "./rules";
+import { placeArchived, canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled, type PublicShareScope } from "./rules";
 import type { Actor, ProjectAccessContext } from "./types";
 import type { EntryTarget } from "./content";
 import { archivedPlaceError, loadProjectContext, loadReadable, type ContentTarget } from "./context";
@@ -26,9 +26,9 @@ export type PublicShareAccess = {
  * Ort eines Inhalts für die Teilen-Funktion: Leserecht nötig (unsichtbar →
  * 404); liefert, ob der Akteur hier teilen darf. Der Instanz-Schalter kommt
  * vom Aufrufer (lib/shares/settings.ts — lib/access hängt von keinem
- * Fachbereich ab).
+ * Fachbereich ab), ebenso die Art (`kind`: ein ganzes Topic verlangt mehr).
  */
-export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean }, db: Db = prisma): Promise<PublicShareAccess> {
+export async function publicShareAccess(actor: Actor, target: ContentTarget, opts: { enabled: boolean; kind: PublicShareKind }, db: Db = prisma): Promise<PublicShareAccess> {
   const { ctx, role } = await loadReadable(actor, target, db);
   return {
     role,
@@ -44,7 +44,7 @@ export async function publicShareAccess(actor: Actor, target: ContentTarget, opt
  * Anlegen eines öffentlichen Links; sonst 404 (unsichtbar), Archiv-Fehler
  * (Projekt, Topic oder — Regel 7b — der Eintrag selbst) bzw. 403 mit Grund.
  */
-export async function requirePublicShareCreator(actor: Actor, target: EntryTarget, opts: { enabled: boolean }): Promise<PublicShareAccess> {
+export async function requirePublicShareCreator(actor: Actor, target: EntryTarget, opts: { enabled: boolean; kind: PublicShareKind }): Promise<PublicShareAccess> {
   if (actor.kind !== "session") throw new AccessDeniedError("Öffentliche Links lassen sich nur in der Web-Oberfläche anlegen, nicht mit einem API-Key.");
   // Ausgeschaltet: wie „gibt es nicht“ — die Funktion ist dann unsichtbar.
   if (!opts.enabled) throw new NotFoundError();
@@ -53,7 +53,11 @@ export async function requirePublicShareCreator(actor: Actor, target: EntryTarge
   if (target.archivedAt !== null) throw new ArchivedEntryError();
   if (!access.canShare) {
     throw new AccessDeniedError(
-      access.isPrivate ? "In einem privaten Projekt teilt nur der Eigentümer öffentlich." : "Öffentlich teilen darf, wer hier bearbeiten darf.",
+      access.isPrivate
+        ? "In einem privaten Projekt teilt nur der Eigentümer öffentlich."
+        : opts.kind === "TOPIC"
+          ? "Ein ganzes Topic teilt öffentlich nur, wer es verwalten darf."
+          : "Öffentlich teilen darf, wer hier bearbeiten darf.",
     );
   }
   return access;
@@ -61,6 +65,21 @@ export async function requirePublicShareCreator(actor: Actor, target: EntryTarge
 
 /** Was zum Verwalten eines Links nötig ist. */
 export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
+
+/** Dazu die Art — nötig, wo zählt, ob der Ersteller den Link noch tragen darf (ein Topic verlangt mehr). */
+export type CarriedShareRef = ManagedShareRef & { kind: PublicShareKind };
+
+/**
+ * Einträge, die ein geteiltes Topic zeigt, als Prisma-Filter für Listen —
+ * dieselbe Entscheidung wie `publicShareCovers`: genau dieses Topic, einzeln
+ * Archiviertes (nur Notizen und Links kennen das) fehlt. Wirft bei jeder
+ * anderen Freigabe: Ein leeres `topicId` träfe sonst alles direkt am Projekt.
+ */
+export function publicTopicWhere(share: PublicShareScope): { archivable: { projectId: string; topicId: string; archivedAt: null }; plain: { projectId: string; topicId: string } } {
+  if (share.kind !== "TOPIC" || !share.topicId || share.topicId !== share.targetId) throw new NotFoundError();
+  const plain = { projectId: share.projectId, topicId: share.topicId };
+  return { archivable: { ...plain, archivedAt: null }, plain };
+}
 
 /** Kontext je Projekt des Akteurs, gleichzeitig geladen; unbekannte Projekte → null. */
 async function shareContexts(actor: Actor, projectIds: Iterable<string>): Promise<Map<string, ProjectAccessContext | null>> {
@@ -142,9 +161,9 @@ function creatorActor(creator: ShareCreator): Actor {
  * Einzel- und die Sammelprüfung gleich: gelöscht (kein Ersteller), Projekt
  * fehlt (kein Kontext) oder `publicShareCreatorEntitled` verneint → nein.
  */
-function creatorStillEntitled(creator: ShareCreator | undefined, ctx: ProjectAccessContext | null | undefined, topicId: string | null): boolean {
+function creatorStillEntitled(creator: ShareCreator | undefined, ctx: ProjectAccessContext | null | undefined, share: Pick<CarriedShareRef, "topicId" | "kind">): boolean {
   if (!creator || !ctx) return false;
-  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, ctx, topicId);
+  return publicShareCreatorEntitled({ userId: creator.id, userRole: creator.role, blocked: creator.status === "BLOCKED" }, ctx, share.topicId, share.kind);
 }
 
 /**
@@ -153,11 +172,11 @@ function creatorStillEntitled(creator: ShareCreator | undefined, ctx: ProjectAcc
  * (lib/shares/public.ts): bewertet den ERSTELLER mit seinen Rechten jetzt —
  * gelöscht oder gesperrt → nein.
  */
-export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = prisma): Promise<boolean> {
+export async function publicShareStillEntitled(share: CarriedShareRef, db: Db = prisma): Promise<boolean> {
   const creator = await db.user.findUnique({ where: { id: share.createdById }, select: SHARE_CREATOR_SELECT });
   if (!creator) return false;
   const loaded = await loadProjectContext(creatorActor(creator), share.projectId, db);
-  return creatorStillEntitled(creator, loaded?.ctx, share.topicId);
+  return creatorStillEntitled(creator, loaded?.ctx, share);
 }
 
 /**
@@ -166,7 +185,7 @@ export async function publicShareStillEntitled(share: ManagedShareRef, db: Db = 
  * (`creatorStillEntitled`), aber die Ersteller in einer Abfrage und der
  * Kontext nur einmal je (Ersteller, Projekt) statt je Link.
  */
-export async function stillEntitledPublicShareIds<T extends ManagedShareRef & { id: string }>(shares: T[], db: Db = prisma): Promise<Set<string>> {
+export async function stillEntitledPublicShareIds<T extends CarriedShareRef & { id: string }>(shares: T[], db: Db = prisma): Promise<Set<string>> {
   const ok = new Set<string>();
   if (shares.length === 0) return ok;
   const creators = new Map(
@@ -183,7 +202,7 @@ export async function stillEntitledPublicShareIds<T extends ManagedShareRef & { 
   const loaded = await Promise.all(entries.map(([, p]) => loadProjectContext(p.actor, p.projectId, db)));
   const contexts = new Map(entries.map(([k], i) => [k, loaded[i]?.ctx ?? null]));
   for (const s of shares) {
-    if (creatorStillEntitled(creators.get(s.createdById), contexts.get(`${s.createdById}|${s.projectId}`), s.topicId)) ok.add(s.id);
+    if (creatorStillEntitled(creators.get(s.createdById), contexts.get(`${s.createdById}|${s.projectId}`), s)) ok.add(s.id);
   }
   return ok;
 }

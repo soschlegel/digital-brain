@@ -24,7 +24,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   Editoren stört das nicht (Version bleibt gleich).
 - `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste. Am Handy
   ohne Rollen-Etikett im Orts-Kopf (`data-compact-head`); „nur lesen“
-  steht weiter in der Zeile zum Stand.
+  steht weiter in der Zeile zum Stand. „Mehr“ erscheint nur mit Inhalt: am
+  Eingang und, wo öffentliche Links erlaubt sind, „Öffentlich teilen …“
+  ([teilen-links.md](teilen-links.md)).
   `?version=N` zeigt eine ältere Version (nur lesen, „Wiederherstellen“).
   Liegt die Grafik inzwischen an einem anderen Ort, wird umgeleitet.
 

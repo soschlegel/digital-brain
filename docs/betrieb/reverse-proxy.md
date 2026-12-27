@@ -122,7 +122,8 @@ Anmeldung** aus dem Internet erreichbar, sobald die Instanz es ist:
 |---|---|
 | `/s/<token>` | Seite des geteilten Inhalts (oder dieselbe 404, wenn der Link nicht gilt) |
 | `/s/<token>/zugang` | Passwortformular (POST) |
-| `/s/<token>/datei/<id>` | Bilder und Anhänge der geteilten Notiz |
+| `/s/<token>/eintrag/<art>/<id>` | einzelner Eintrag eines geteilten Topics |
+| `/s/<token>/datei/<id>` | geteilte Datei bzw. Bilder und Anhänge |
 
 Der Proxy braucht dafür **keine eigene Regel** — wer die App ins Internet
 stellt, stellt auch diese Seiten hinein. Wer die App bewusst nur im eigenen

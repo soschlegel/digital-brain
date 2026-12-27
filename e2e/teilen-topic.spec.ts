@@ -1,0 +1,144 @@
+/**
+ * Öffentliche Links auf Topic, Datei und Grafik (Issue #158,
+ * docs/komponenten/teilen-links.md). Instanzweiter Schalter → @pflicht (läuft
+ * allein am Ende): Topic mit Notiz, Datei, Grafik und einer archivierten Notiz
+ * teilen → NICHT angemeldet: Liste ohne Archiviertes, Verweis nach innen
+ * klickbar, nach außen Text, Fremdes und Archiviertes 404 → später
+ * Hinzugefügtes erscheint → Rückfrage beim Verschieben ins geteilte Topic →
+ * Datei und Grafik einzeln teilen → Widerrufen.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+import { createProject, createTopic, expand, loginAsAdmin, openMoreMenu, pickPlace, setSwitch, uid } from "./support/helpers";
+
+// 1×1-PNG (rot).
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+
+async function setSharing(page: Page, on: boolean) {
+  await page.goto("/verwaltung");
+  await setSwitch(page.getByTestId("public-share-settings"), on);
+}
+
+/** Auf der Teilen-Seite einen Link ohne Passwort anlegen; liefert den Pfad. */
+async function createLink(page: Page): Promise<string> {
+  await expect(page.getByRole("heading", { name: "Öffentlich teilen", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Link anlegen" }).click();
+  const url = (await page.getByTestId("share-created").getByTestId("share-url").textContent()) ?? "";
+  expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+  return new URL(url).pathname;
+}
+
+async function shareFromMenu(page: Page, contentUrl: string): Promise<string> {
+  await page.goto(contentUrl);
+  await openMoreMenu(page);
+  await page.getByTestId("public-share-open").click();
+  return createLink(page);
+}
+
+test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const dialogs: string[] = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    void d.accept();
+  });
+  await loginAsAdmin(page);
+  try {
+    await setSharing(page, true);
+    const name = `E2E Topic teilen ${uid()}`;
+    await createProject(page, name);
+    const projectUrl = page.url();
+    const projectId = (await page.getByTestId("project-title").getAttribute("data-project-id"))!;
+    const headers = { Origin: new URL(projectUrl).origin };
+    await createTopic(page, "Heizung");
+    await page.getByTestId("topic-list").getByRole("link", { name: "Heizung", exact: true }).click();
+    await expect(page.getByTestId("topic-title")).toHaveText("Heizung");
+    const topicUrl = page.url();
+    // Projekte sind nicht teilbar, Topics unter „Einstellungen“.
+    const shareHref = (await page.getByTestId("section-teilen").first().getAttribute("href"))!;
+    const topicId = shareHref.split("/").pop()!;
+
+    const createNote = async (title: string, content: string, at: string | null = topicId) =>
+      (await (await page.request.post("/api/notizen", { data: { projectId, topicId: at, title, content }, headers })).json()).id as string;
+    const upload = await page.request.put(`/api/files?projectId=${projectId}&topicId=${topicId}&name=kessel.png`, { data: PNG, headers: { ...headers, "Content-Type": "image/png" } });
+    expect(upload.status()).toBe(201);
+    const fileId = (await upload.json()).id as string;
+    const outsideId = await createNote("Fremde Notiz", "geheim", null);
+    const noteId = await createNote("Planung", `[Zum Kessel](/verweis/datei/${fileId})\n\n[Nach draußen](/verweis/notiz/${outsideId})`);
+    const archivedId = await createNote("Alte Planung", "überholt");
+    await page.goto(`${topicUrl}/notizen/${archivedId}`);
+    await openMoreMenu(page);
+    await page.getByTestId("content-more").getByRole("button", { name: "Archivieren" }).click();
+    await expect(page.getByRole("button", { name: "Wiederherstellen" }).first()).toBeVisible();
+    await page.goto(`${topicUrl}/grafiken`);
+    await expand(page, "new-diagram");
+    await page.locator("#new-diagram-title").fill("Ablauf");
+    await page.getByRole("button", { name: "Grafik anlegen" }).click();
+    await expect(page.getByTestId("diagram-heading")).toHaveText("Ablauf");
+    const diagramUrl = page.url();
+
+    await page.goto(shareHref);
+    await expect(page.getByTestId("share-warning")).toContainText("alles lesen, was in diesem Topic liegt");
+    const topicPath = await createLink(page);
+    await page.goto(topicUrl);
+    await expect(page.getByTestId("public-share-badge")).toContainText("Öffentlich geteilt · bis");
+    await page.goto(`${topicUrl}/notizen/${noteId}`);
+    await expect(page.getByTestId("public-share-via-topic")).toBeVisible();
+
+    const anon = await browser.newContext();
+    const visitor = await anon.newPage();
+    const first = await visitor.goto(topicPath);
+    expect(first!.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(first!.headers()["referrer-policy"]).toBe("no-referrer");
+    await expect(visitor.getByTestId("public-share-title")).toHaveText("Heizung");
+    for (const t of ["Planung", "kessel.png", "Ablauf"]) await expect(visitor.getByRole("link", { name: t, exact: true })).toBeVisible();
+    const html = await visitor.content();
+    for (const bad of ["Alte Planung", "Fremde Notiz", archivedId, outsideId, projectId, name, "/projekte/"]) expect(html).not.toContain(bad);
+
+    // Notiz im Topic: nach innen klickbar, nach außen nur Text.
+    await visitor.getByRole("link", { name: "Planung", exact: true }).click();
+    await expect(visitor.getByText("Nach draußen")).toBeVisible();
+    await expect(visitor.getByRole("link", { name: "Nach draußen" })).toHaveCount(0);
+    await visitor.getByRole("link", { name: "Zum Kessel" }).click();
+    await expect.poll(() => visitor.getByTestId("public-share-image").evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(1);
+    await visitor.getByTestId("public-share-back").click();
+    await visitor.getByRole("link", { name: "Ablauf", exact: true }).click();
+    await expect(visitor.locator("[data-testid=markdown-mermaid][data-state=ok] img")).toBeVisible({ timeout: 20_000 });
+    // Ids raten hilft nicht.
+    for (const id of [outsideId, archivedId, "gibtesnicht"]) expect((await anon.request.get(`${topicPath}/eintrag/notiz/${id}`)).status()).toBe(404);
+
+    // Immer der aktuelle Inhalt; das Verschieben hierher fragt nach.
+    await createNote("Später dazu", "neu");
+    await page.goto(`${projectUrl}/notizen/${outsideId}`);
+    await openMoreMenu(page);
+    await pickPlace(page.getByTestId("content-more"), "Ziel", name, "Heizung");
+    await page.getByTestId("content-more").getByRole("button", { name: "Verschieben", exact: true }).click();
+    await expect(page).toHaveURL(`${topicUrl}/notizen/${outsideId}`);
+    expect(dialogs.at(-1)).toContain("Der Inhalt wird damit öffentlich");
+    await visitor.goto(topicPath);
+    await expect(visitor.getByRole("link", { name: "Später dazu" })).toBeVisible();
+    await expect(visitor.getByRole("link", { name: "Fremde Notiz" })).toBeVisible();
+
+    // Datei und Grafik einzeln.
+    const filePath = await shareFromMenu(page, `${topicUrl}/dateien/${fileId}`);
+    await visitor.goto(filePath);
+    await expect(visitor.getByTestId("public-share-title")).toHaveText("kessel.png");
+    const download = await anon.request.get(`${filePath}/datei/${fileId}?download=1`);
+    expect(download.headers()["content-disposition"]).toMatch(/^attachment/);
+    expect(download.headers()["x-content-type-options"]).toBe("nosniff");
+    expect((await anon.request.get(`${filePath}/eintrag/notiz/${noteId}`)).status()).toBe(404);
+    const diagramPath = await shareFromMenu(page, diagramUrl);
+    await visitor.goto(diagramPath);
+    await expect(visitor.getByTestId("public-share-title")).toHaveText("Ablauf");
+
+    // Widerrufen unter „Freigaben“ schließt auch die Einträge.
+    await page.goto("/freigaben");
+    const item = page.getByTestId("share-item").filter({ hasText: "Topic: Heizung" }).filter({ hasText: name });
+    await item.getByRole("button", { name: "Widerrufen" }).click();
+    await expect(item).toHaveCount(0);
+    for (const p of [topicPath, `${topicPath}/eintrag/notiz/${noteId}`, `${topicPath}/datei/${fileId}`]) expect((await anon.request.get(p)).status()).toBe(404);
+    await anon.close();
+  } finally {
+    await setSharing(page, false);
+  }
+});

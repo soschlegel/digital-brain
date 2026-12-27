@@ -14,6 +14,7 @@ export function DiagramCardActions({
   title,
   current,
   moveChoices,
+  publicShares,
   children,
 }: {
   diagramId: string;
@@ -22,6 +23,8 @@ export function DiagramCardActions({
   current: { projectId: string; projectName: string; topicId: string | null };
   /** Alle Orte mit Schreibrecht (auch andere Projekte). */
   moveChoices: MoveChoiceProject[];
+  /** Offene öffentliche Links der Grafik (erlöschen beim Verschieben). */
+  publicShares?: number;
   /** Weitere Abschnitte vor „Löschen“ (Eingang). */
   children?: ReactNode;
 }) {
@@ -41,6 +44,7 @@ export function DiagramCardActions({
           title={title}
           current={current}
           projects={moveChoices}
+          publicShares={publicShares}
           selectId={`move-${diagramId}`}
           label="Verschieben nach"
           labelHidden

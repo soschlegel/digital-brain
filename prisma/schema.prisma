@@ -699,6 +699,7 @@ model FileEntry {
   versions      FileVersion[]
   transcripts   Transcript[]
   uploadTickets UploadTicket[]
+  publicShares  PublicShare[]
   /// Ergebnis der Texterkennung (lib/ocr) für den aktuellen Inhalt.
   ocr         FileOcr?
   /// Letzter Versuch, die Datei mit dem Bildmodell eines KI-Endpunkts zu lesen (lib/llm/vision.ts).
@@ -759,7 +760,8 @@ model Diagram {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  versions DiagramVersion[]
+  versions     DiagramVersion[]
+  publicShares PublicShare[]
 
   @@index([projectId, topicId])
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Diagram_title_trgm_idx")
@@ -1580,10 +1582,14 @@ model UserPreference {
 // Öffentliche Teilen-Links (lib/shares, docs/komponenten/teilen-links.md)
 // ---------------------------------------------------------------------------
 
-/// Was ein öffentlicher Link zeigt: eine Notiz oder einen gespeicherten Link.
+/// Was ein öffentlicher Link zeigt: genau einen Inhalt oder — TOPIC — alle
+/// sichtbaren Inhalte eines Topics im jeweils aktuellen Stand.
 enum PublicShareKind {
   NOTE
   BOOKMARK
+  FILE
+  DIAGRAM
+  TOPIC
 }
 
 /// Warum ein Link vorzeitig erloschen ist (Ablauf steht in `expiresAt`).
@@ -1598,10 +1604,11 @@ enum PublicShareEnd {
   CREATOR_BLOCKED
 }
 
-/// Öffentlicher, nur lesender Link auf genau einen Inhalt — ohne Anmeldung
+/// Öffentlicher, nur lesender Link auf einen Inhalt oder ein Topic — ohne Anmeldung
 /// unter /s/<token> erreichbar. Das Token selbst wird NIE gespeichert, nur
-/// sein SHA-256; ein Passwort nur als scrypt mit Salt. Genau eines von
-/// noteId/bookmarkId ist gesetzt und passt zu `kind` (CHECK in der Migration).
+/// sein SHA-256; ein Passwort nur als scrypt mit Salt. Höchstens
+/// eines von noteId/bookmarkId/fileId/diagramId ist gesetzt und passt zu `kind`;
+/// bei TOPIC keines, dort ist `topicId` Pflicht (CHECK in der Migration).
 /// Ort (projectId/topicId) = Ort des Inhalts beim Anlegen: für Rechte beim
 /// Verwalten und als Prüfung beim Abruf (anderer Ort → Link gilt nicht).
 model PublicShare {
@@ -1611,6 +1618,10 @@ model PublicShare {
   note         Note?           @relation(fields: [noteId], references: [id], onDelete: Cascade)
   bookmarkId   String?
   bookmark     Bookmark?       @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  fileId       String?
+  file         FileEntry?      @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  diagramId    String?
+  diagram      Diagram?        @relation(fields: [diagramId], references: [id], onDelete: Cascade)
   projectId    String
   project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   topicId      String?
@@ -1637,6 +1648,8 @@ model PublicShare {
 
   @@index([noteId])
   @@index([bookmarkId])
+  @@index([fileId])
+  @@index([diagramId])
   @@index([projectId, topicId])
   @@index([createdById])
 }

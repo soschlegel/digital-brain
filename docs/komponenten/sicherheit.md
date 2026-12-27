@@ -42,7 +42,8 @@ Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,
 `robots.txt` und die PWA-Dateien (`/manifest.webmanifest`, `/sw.js`,
 `/offline.html`, `/icons/…`; ohne Nutzerdaten, siehe
 [mobil-pwa.md](mobil-pwa.md)), die Rechtstexte und — eng — die Seite
-öffentlicher Teilen-Links `/s/<token>` (ein Segment; ihre Unterpfade
+öffentlicher Teilen-Links `/s/<token>` samt den Einträgen eines geteilten
+Topics `/s/<token>/eintrag/<art>/<id>` (die Unterpfade
 `…/datei/<id>` und `…/zugang` sind Route-Handler mit eigenen Kopfzeilen und
 laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
 
@@ -327,14 +328,16 @@ Erste Funktion, die Inhalte ohne Anmeldung ausliefert (Standard aus;
 Bedrohungen und Maßnahmen als Tabelle in [teilen-links.md](teilen-links.md)).
 Für die Kopfzeilen gilt:
 
-- Seite `/s/<token>`: dieselbe Seiten-CSP mit Nonce wie überall, **keine
-  Ausnahme** (Mermaid zeichnet wie in der App im Browser als Bild);
+- Seiten `/s/<token>` und `/s/<token>/eintrag/<art>/<id>`: dieselbe Seiten-CSP mit Nonce wie überall, **keine
+  Ausnahme** (Mermaid und Excalidraw zeichnen wie in der App im Browser als Bild, das PDF
+  zeigt der eigene Betrachter; Chromium meldet bei Excalidraw dieselben
+  esm.sh-Ausweichadressen wie im Editor, siehe oben);
   zusätzlich `Referrer-Policy: no-referrer` und `X-Robots-Tag: noindex,
   nofollow` aus `next.config.mjs` (später eingetragen als der globale Wert
   `same-origin`, deshalb gilt er), `<meta name="robots">`,
   `<meta name="referrer">`; `Cache-Control` von Next.js mit `no-store`.
-- `/s/<token>/datei/<id>`: Rasterbilder inline mit
-  `default-src 'none'; … sandbox`, alles andere als Download
+- `/s/<token>/datei/<id>`: Rasterbilder (mit `?abspielen=1` auch Ton und
+  Video) inline mit `default-src 'none'; … sandbox`, alles andere als Download
   `application/octet-stream`; `nosniff`, `private, no-store`, `no-referrer`.
 - `/s/<token>/zugang`: nur POST, gleiche Herkunft, Weiterleitung 303 ohne
   Inhalt.

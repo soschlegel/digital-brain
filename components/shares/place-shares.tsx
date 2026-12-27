@@ -19,7 +19,7 @@ export async function PlacePublicShares({ actor, projectId, topicId }: { actor: 
         <h2 className="text-lg font-semibold">Öffentliche Links {topicId ? "in diesem Topic" : "direkt am Projekt"}</h2>
         <HelpLink to="freigaben" compact />
       </div>
-      <p className="text-sm muted">Aktive Links auf Notizen und Links dieses Orts — lesbar für jeden, der die Adresse hat.</p>
+      <p className="text-sm muted">Aktive Links auf Inhalte dieses Orts{topicId ? " oder das ganze Topic" : ""} — lesbar für jeden, der die Adresse hat.</p>
       <ShareList items={items} showContent empty="Keine aktiven öffentlichen Links." />
     </section>
   );

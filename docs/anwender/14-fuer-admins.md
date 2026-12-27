@@ -167,11 +167,11 @@ Schaltest du ihn aus, verschwindet der Posteingang wieder für alle. Gespeichert
 
 ## Öffentliche Links
 
-Im Reiter **Administration** erlaubst du mit dem Schalter **Öffentliche Teilen-Links** für die ganze Installation, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz oder eines Links dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
+Im Reiter **Administration** erlaubst du mit dem Schalter **Öffentliche Teilen-Links** für die ganze Installation, dass Notizen, gespeicherte Links, Dateien, Grafiken und ganze Topics über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz, eines Links, einer Datei oder einer Grafik dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
 
 Was du wissen solltest, bevor du einschaltest:
 
-- Teilen darf, wer den Inhalt bearbeiten darf. In privaten Projekten nur der Eigentümer — auch du als Admin nicht. KI-Assistenten (API-Keys) können nie teilen.
+- Teilen darf, wer den Inhalt bearbeiten darf, ein ganzes Topic nur, wer es verwaltet. Ein geteiltes Topic zeigt auch alles, was später dazukommt. In privaten Projekten nur der Eigentümer — auch du als Admin nicht. KI-Assistenten (API-Keys) können nie teilen.
 - Die Seiten unter `/s/…` sind aus dem Internet erreichbar, sobald deine Installation es ist. Steht vor der App eine zusätzliche Anmeldung des Reverse-Proxys, musst du `/s/` dort ausnehmen.
 - Die Zugriffslogs deines Reverse-Proxys enthalten die vollständige Adresse eines Links — und damit sein Geheimnis. Schütze diese Logs oder kürze dort den Pfad (Betriebsdoku, Abschnitt Reverse-Proxy).
 - Die Datenschutzerklärung nennt die Funktion, solange sie eingeschaltet ist.

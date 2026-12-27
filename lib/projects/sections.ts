@@ -8,7 +8,18 @@ import type { PlaceCounts } from "@/lib/content/place-counts";
 
 export type PlaceSectionItem = { href: string; label: string; exact?: boolean; count?: number; countLabel?: string; testId: string };
 
-export function placeSections({ base, counts, canManage }: { base: string; counts: PlaceCounts | null; canManage: boolean }): {
+export function placeSections({
+  base,
+  counts,
+  canManage,
+  shareHref = null,
+}: {
+  base: string;
+  counts: PlaceCounts | null;
+  canManage: boolean;
+  /** Teilen-Seite des Topics, wenn der Leser dort teilen oder Links verwalten darf (Projekte sind nicht teilbar). */
+  shareHref?: string | null;
+}): {
   content: PlaceSectionItem[];
   settings: PlaceSectionItem[];
 } {
@@ -39,5 +50,7 @@ export function placeSections({ base, counts, canManage }: { base: string; count
   }
   // Exportieren darf jeder, der etwas am Ort sieht; die Seite zeigt nur, was erlaubt ist.
   settings.push({ href: `${base}/sicherung`, label: "Export und Sicherung", testId: "section-sicherung" });
+  // Zuletzt: Schmal führt der Reiter „Einstellungen“ auf den ersten Eintrag, und der soll im Topic bleiben.
+  if (shareHref) settings.push({ href: shareHref, label: "Öffentlich teilen", testId: "section-teilen" });
   return { content, settings };
 }

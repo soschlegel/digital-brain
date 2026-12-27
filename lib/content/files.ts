@@ -24,6 +24,7 @@ import { addTagsInTx, taggedIdsWhere } from "@/lib/tags/service";
 import { inboxListWhere, type InboxStatus } from "@/lib/inbox/service";
 import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 import { publish } from "@/lib/realtime/events";
+import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 import { autoTranscribe } from "@/lib/transcription/service";
 
 import { publishFileMoved } from "./events";
@@ -498,7 +499,11 @@ export async function moveFile(
       where: { id: file.id },
       data: { folder, projectId: to.projectId, topicId: to.topicId, ...(placeChanged ? { inboxReviewedAt: null, inboxReviewedById: null } : {}) },
     });
-    if (placeChanged) await moveIndex("FILE", file.id, to, tx);
+    // Nur der Ordner wechselt: gleiche Leserschaft, öffentliche Links laufen weiter.
+    if (placeChanged) {
+      await moveIndex("FILE", file.id, to, tx);
+      await endPublicSharesOnMove(tx, "FILE", file.id, actor);
+    }
     await audit({ actor, action: "file.move", ...auditBase(f), details: moveDetails(from, to, { fromFolder: file.folder, toFolder: folder, ...bulkDetails(opts) }) }, tx);
     await publishFileMoved(file.id, from, f, tx);
     return f;
@@ -512,6 +517,7 @@ export async function deleteFile(actor: Actor, fileId: string): Promise<void> {
   const { file } = await requireFile(actor, fileId, "EDITOR");
   const hashes = await prisma.$transaction(async (tx) => {
     const versions = await tx.fileVersion.findMany({ where: { fileId: file.id }, select: { sha256: true } });
+    await auditPublicSharesOnDelete(tx, "FILE", file.id, actor);
     await tx.fileEntry.delete({ where: { id: file.id } });
     await removeIndex("FILE", file.id, tx);
     await audit({ actor, action: "file.delete", ...auditBase(file), details: { name: file.name, folder: file.folder } }, tx);

@@ -23,7 +23,7 @@ type Props = {
   referencesIntoCurrent?: number;
   /** Nur Notizen: Zahl der eigenen Anhänge, die mitwandern. */
   attachments?: number;
-  /** Notizen und Links: offene öffentliche Links (erlöschen beim Verschieben, Rückfrage nennt das). */
+  /** Offene öffentliche Links (erlöschen beim Verschieben, Rückfrage nennt das); nicht bei Repos. */
   publicShares?: number;
   /** Nur Repos: Kurzname und Anfang der Clone-Adresse (ohne `/git/…`). */
   repo?: { slug: string; base: string };
@@ -79,8 +79,10 @@ export function MoveForm(props: Props) {
         const option = byValue.get(String(new FormData(form).get("target") ?? ""));
         if (!option) return null;
         const project = names.get(option.projectId);
-        if (!project) return null;
-        const topicName = option.topicId ? project.places.find((p) => p.topicId === option.topicId)?.topicName : null;
+        // Derselbe Ort (bei Dateien nur ein anderer Ordner): Die Leserschaft bleibt.
+        if (!project || option.current) return null;
+        const place = option.topicId ? project.places.find((p) => p.topicId === option.topicId) : null;
+        const topicName = place?.topicName;
         return moveConfirmText({
           kind: props.kind,
           title: props.title,
@@ -89,6 +91,7 @@ export function MoveForm(props: Props) {
           referencesIntoOld: props.referencesIntoCurrent,
           attachments: props.attachments,
           publicShares: props.publicShares,
+          intoPublicTopic: place?.shared,
           newCloneUrl: props.repo ? `${props.repo.base}/git/${project.slug}/${props.repo.slug}.git` : undefined,
         });
       }}

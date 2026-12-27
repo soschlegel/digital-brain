@@ -59,6 +59,9 @@ ordnen, versionieren, herunterladen, durchsuchen.
   „Neu“ zeigt die neuen Dateien **aller Ordner** flach mit Ordnerangabe
   (Hilfsdateien wie Anhänge und Aufnahmen mit Notiz nie), dazu „Als
   gesichtet markieren“ im Auswahlmodus und unter „Mehr“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
+- **Öffentlich teilen:** Abschnitt unter „Mehr“, Etikett unter dem Stand
+  ([teilen-links.md](teilen-links.md)); ausgeliefert wird öffentlich nur die
+  aktuelle Version über `/s/<token>/datei/<id>`.
 
 **PDF-Betrachter** (`components/content/pdf-viewer.tsx`, Issue #42): Früher
 ein `<iframe>` auf die Inhaltsroute. Das ging nur mit dem eingebauten

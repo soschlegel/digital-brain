@@ -1,6 +1,6 @@
 # Inhalte öffentlich teilen
 
-Eine Notiz oder einen gespeicherten Link kannst du Menschen ohne Konto zeigen: Du erzeugst eine Adresse, und wer sie hat, kann den Inhalt lesen — nur lesen, immer im aktuellen Stand, auf Wunsch mit Passwort und Ablaufdatum. Die Funktion gibt es nur, wenn ein Admin sie eingeschaltet hat.
+Eine Notiz, einen gespeicherten Link, eine Datei, eine Grafik oder ein ganzes Topic kannst du Menschen ohne Konto zeigen: Du erzeugst eine Adresse, und wer sie hat, kann den Inhalt lesen — nur lesen, immer im aktuellen Stand, auf Wunsch mit Passwort und Ablaufdatum. Die Funktion gibt es nur, wenn ein Admin sie eingeschaltet hat.
 
 Solange sie ausgeschaltet ist, sehen nur Admins im Menü **Mehr** den Hinweis **Öffentlich teilen ist ausgeschaltet** mit einem Link zur Einstellung. Alle anderen sehen nichts davon.
 
@@ -8,19 +8,21 @@ Solange sie ausgeschaltet ist, sehen nur Admins im Menü **Mehr** den Hinweis **
 
 > **Gut zu wissen:** Jeder mit dem Link kann den aktuellen Inhalt lesen — auch spätere Änderungen und die Bilder und Anhänge, die in der Notiz stecken. Gib den Link nur weiter, wo das in Ordnung ist.
 
-- Geteilt wird **genau ein Inhalt**: eine Notiz oder ein gespeicherter Link. Projekte, Topics, Dateien oder Grafiken für sich kannst du nicht teilen.
+- Geteilt wird **genau ein Inhalt** — eine Notiz, ein gespeicherter Link, eine Datei oder eine Grafik — oder **ein ganzes Topic** (siehe [Ein ganzes Topic teilen](#ein-ganzes-topic-teilen)). Projekte und Repos kannst du nicht teilen.
 - Die Seite zeigt den **Titel** und den **Inhalt**. Sie zeigt nicht, wo der Inhalt liegt, wer ihn geschrieben hat, keine Versionen und keine anderen Inhalte.
-- **Verweise** auf andere Notizen, Dateien, Links oder Grafiken erscheinen dort nur als Text, ohne Adresse.
+- **Verweise** auf andere Notizen, Dateien, Links oder Grafiken erscheinen dort nur als Text, ohne Adresse. Nur in einem geteilten Topic lassen sich Verweise auf Inhalte desselben Topics anklicken.
 - **Bilder und Anhänge** erscheinen, wenn sie in der Notiz eingebunden sind und am selben Ort liegen wie die Notiz (so ist es bei allem, was du im Editor einfügst). Nimmst du ein Bild aus der Notiz heraus, ist es auch über den Link sofort weg.
 - Bilder von fremden Webseiten zeigt die öffentliche Seite nicht an, nur ihre Beschreibung.
 - Bei einem **gespeicherten Link** sieht man Titel, Adresse und Beschreibung — nicht den Text, den die App vielleicht von der Zielseite abgerufen hat.
+- Bei einer **Datei** sieht man Name, Größe und den Knopf **Herunterladen**. Bilder, PDFs, Ton, Videos und Texte zeigt die Seite gleich an, Word- und andere Office-Dateien lassen sich nur herunterladen. Es gibt immer nur die aktuelle Version, nie ältere.
+- Eine **Grafik** sieht man als Bild. Bearbeiten lässt sie sich dort nicht. Bei Mermaid bekommt der Browser auch den Quelltext — schreib also keine geheimen Kommentare hinein.
 - Aufgaben-Kästchen sind sichtbar, lassen sich dort aber nicht abhaken.
 
 ## Link anlegen
 
 Teilen darf, wer den Inhalt **bearbeiten** darf. In einem privaten Projekt darf das nur der Eigentümer, in einem archivierten Projekt niemand.
 
-1. Öffne die Notiz bzw. den Link und tippe oben rechts auf **Mehr**.
+1. Öffne die Notiz, den Link, die Datei oder die Grafik und tippe oben rechts auf **Mehr**.
 2. Wähle **Öffentlich teilen …**.
 3. Wähle unter **Gültig**, wie lange der Link gelten soll: **1 Tag**, **7 Tage** (Vorgabe), **30 Tage**, **Bis zu einem Datum …** oder **Unbegrenzt**. Unbegrenzt heißt: bis du ihn widerrufst.
 4. Wenn du willst, setze ein **Passwort** (mindestens 8 Zeichen). Gib es auf einem anderen Weg weiter als den Link.
@@ -31,6 +33,22 @@ Danach erscheint die Adresse hervorgehoben, das Formular klappt sich ein. In der
 Die Adresse musst du dir nicht sofort sichern: Unter **Freigaben** findest du sie wieder, solange der Link gilt (siehe unten).
 
 ![Die Seite „Öffentlich teilen“ nach dem Anlegen: oben der Hinweis, darunter die Adresse mit „Kopieren“ und „QR-Code“, unten „Aktive Links“](../../public/hilfe-bilder/teilen-dialog.png)
+
+## Ein ganzes Topic teilen
+
+Willst du mehrere Inhalte zusammen zeigen, teile das Topic. Das darf, wer das Topic **verwaltet**, denn der Link zeigt auch, was andere dort ablegen. In einem privaten Projekt darf es nur der Eigentümer.
+
+1. Öffne das Topic und wähle links unter **Einstellungen** den Punkt **Öffentlich teilen** (am Handy unter dem Reiter **Einstellungen**).
+2. Weiter geht es wie oben: Gültigkeit wählen, auf Wunsch ein Passwort setzen, **Link anlegen**.
+
+Besucher sehen Name und Beschreibung des Topics und darunter seine Notizen, Links, Dateien und Grafiken. Jeder Eintrag öffnet sich auf einer eigenen Seite.
+
+> **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich.
+
+- **Nicht zu sehen** sind archivierte Notizen und Links samt ihren Bildern, Repos und alles außerhalb des Topics. Stellst du einen archivierten Eintrag wieder her, erscheint er auch über den Link wieder.
+- Bilder und Anhänge einer Notiz stehen in der Notiz, nicht extra in der Liste der Dateien.
+- **Verschiebst** du etwas in ein geteiltes Topic, sagt die App vorher, dass es damit öffentlich wird, auch beim Verschieben mehrerer Einträge. Verschiebst du es wieder heraus, ist es über den Link weg.
+- Verschiebt ein KI-Assistent etwas dorthin, steht der Hinweis in seiner Antwort.
 
 ## So sieht es für andere aus
 
@@ -43,6 +61,8 @@ Ist ein Link abgelaufen, widerrufen oder gibt es ihn nicht, sieht man nur „Nic
 ## Woran du geteilte Inhalte erkennst
 
 Unter dem Titel eines geteilten Inhalts steht **Öffentlich geteilt** mit dem Ablaufdatum (oder „ohne Ablauf“). Das sieht jede Person, die den Inhalt lesen darf — so weiß jeder, dass er draußen lesbar ist. Wer teilen oder verwalten darf, kommt über dieses Etikett zur Liste der Links.
+
+Ist ein ganzes Topic geteilt, steht das Etikett neben dem Namen des Topics. An jedem Inhalt darin steht **Topic öffentlich geteilt**.
 
 ## Freigaben verwalten
 
@@ -59,9 +79,9 @@ Unter dem Titel eines geteilten Inhalts steht **Öffentlich geteilt** mit dem Ab
 ## Wann ein Link von selbst endet
 
 - wenn er abläuft,
-- wenn der Inhalt **gelöscht** oder **verschoben** wird — auch in ein anderes Topic desselben Projekts. Beim Verschieben fragt die App vorher nach. Willst du ihn danach wieder teilen, legst du einen neuen Link an,
+- wenn der Inhalt **gelöscht** oder **verschoben** wird — auch in ein anderes Topic desselben Projekts (eine Datei nur in einen anderen Ordner zu legen, ändert nichts). Beim Verschieben fragt die App vorher nach. Willst du ihn danach wieder teilen, legst du einen neuen Link an,
 - wenn das Projekt **privat** geschaltet wird und der Link nicht vom Eigentümer stammt,
-- wenn die Person, die ihn angelegt hat, gesperrt wird oder hier nicht mehr bearbeiten darf,
+- wenn die Person, die ihn angelegt hat, gesperrt wird oder hier nicht mehr bearbeiten darf (bei einem ganzen Topic: es nicht mehr verwaltet),
 - solange ein Admin die Funktion ausgeschaltet hat.
 
-In einem **archivierten** Projekt laufen bestehende Links bis zu ihrem Ablauf weiter.
+In einem **archivierten** Projekt oder Topic laufen bestehende Links bis zu ihrem Ablauf weiter.

@@ -40,10 +40,11 @@
  *     darf, wer am Ort bearbeiten darf (wirksam EDITOR, auch per API-Key mit
  *     WRITE); nicht in einem archivierten Projekt oder Topic — das
  *     übergeordnete Archiv hat Vorrang (`canArchiveEntry`).
- *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link): anlegen nur über
- *     Web-Sitzung, Instanz-Schalter an, nicht archiviert, EDITOR am Ort —
- *     privat nur der Eigentümer (`canSharePublicly`). Beim Abruf muss der
- *     Ersteller das noch dürfen, Archiv ausgenommen
+ *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link, Datei, Grafik,
+ *     ganzes Topic): anlegen nur über Web-Sitzung, Instanz-Schalter an, nicht
+ *     archiviert, EDITOR am Ort — ein ganzes Topic erst ab MANAGER —, privat
+ *     nur der Eigentümer (`canSharePublicly`). Was ein Link zeigt, entscheidet
+ *     `publicShareCovers`. Beim Abruf muss der Ersteller das noch dürfen, Archiv ausgenommen
  *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
  *     des Orts (`canManagePublicShare`). Adresse wieder anzeigen: nur der
  *     Ersteller per Web, solange er verwalten darf (`canSeePublicShareAddress`).
@@ -56,6 +57,8 @@
  *     (`repoTokenRole`). Anlegen nur über Web-Sitzung (`canCreateRepoToken`),
  *     verwalten wie Regel 8 (`canManageRepoToken`).
  */
+import type { PublicShareKind } from "@/lib/generated/prisma/client";
+
 import type { Actor, MemberRole, ProjectAccessContext, ScopeAccess, TransferAccess } from "./types";
 
 export const ROLE_ORDER = ["NONE", "VIEWER", "EDITOR", "MANAGER"] as const satisfies readonly MemberRole[];
@@ -506,22 +509,64 @@ export function canPullFromPushTarget(actor: Actor, ctx: ProjectAccessContext, r
 }
 
 /**
- * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für eine Notiz bzw.
- * einen gespeicherten Link am Ort (Projekt bzw. Topic `topicId`). Alle
- * Bedingungen zugleich:
+ * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für einen Inhalt
+ * (Notiz, gespeicherter Link, Datei, Grafik) am Ort (Projekt bzw. Topic
+ * `topicId`) oder für das Topic selbst (`kind: "TOPIC"`). Alle Bedingungen
+ * zugleich:
  * - nur über die Web-Sitzung (nie per API-Key/MCP: ein Assistent soll keine
  *   Inhalte ins offene Netz stellen können),
  * - der Instanz-Schalter ist an (`enabled`, Standard aus),
  * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER),
  * - wirksame Rolle am Ort mindestens EDITOR (wer ändern darf, darf auch
  *   zeigen) — in einem PRIVATEN Projekt nur der Eigentümer: Das Projekt
- *   verlässt damit die Instanz; das entscheidet nur, wem es gehört.
+ *   verlässt damit die Instanz; das entscheidet nur, wem es gehört,
+ * - ein ganzes Topic erst ab MANAGER: Der Link zeigt auch, was ANDERE dort
+ *   später ablegen — das entscheidet, wer den Ort verwaltet (die vorsichtigere
+ *   Auslegung, docs/komponenten/teilen-links.md).
  */
-export function canSharePublicly(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined, opts: { enabled: boolean }): boolean {
+export function canSharePublicly(
+  actor: Actor,
+  ctx: ProjectAccessContext,
+  topicId: string | null | undefined,
+  opts: { enabled: boolean; kind?: PublicShareKind },
+): boolean {
   if (actor.kind !== "session" || !opts.enabled || placeArchived(ctx, topicId)) return false;
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
+  if (opts.kind === "TOPIC" && !topicId) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
-  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
+  return atLeast(effectiveContentRole(actor, ctx, topicId), opts.kind === "TOPIC" ? "MANAGER" : "EDITOR");
+}
+
+/** Worauf eine Freigabe zeigt: Art, Ziel-Id (bei TOPIC die des Topics) und Ort beim Anlegen. */
+export type PublicShareScope = { kind: PublicShareKind; targetId: string; projectId: string; topicId: string | null };
+
+/** Ein Eintrag, den der öffentliche Pfad ausliefern will — Ort und Archiv, wie sie JETZT in der Datenbank stehen. */
+export type PublicEntryRef = {
+  type: Exclude<PublicShareKind, "TOPIC">;
+  id: string;
+  projectId: string;
+  topicId: string | null;
+  /** Dateien und Grafiken lassen sich nicht einzeln archivieren: null. */
+  archivedAt: Date | null;
+  /** Anhang (Ordner der Notiz-Anhänge), den keine sichtbare Notiz des Topics mehr einbindet. */
+  unusedAttachment?: boolean;
+};
+
+/**
+ * Regel 8 — WAS ein öffentlicher Link zeigt (die eine Entscheidung für jede
+ * öffentliche Auslieferung, je Anfrage neu):
+ * - Einzelner Inhalt: genau dieser, solange er noch am Ort der Freigabe liegt.
+ *   Ein später archivierter Eintrag bleibt sichtbar (bestehende Links laufen
+ *   weiter, wie im Archiv des Orts).
+ * - Topic: jeder Eintrag, der jetzt in genau diesem Topic liegt und nicht
+ *   einzeln archiviert ist. Anhänge nur, solange eine sichtbare Notiz sie
+ *   einbindet — sonst bliebe das Bild einer archivierten Notiz abrufbar.
+ *   Repos gibt es hier als Art nicht — sie sind nie öffentlich.
+ */
+export function publicShareCovers(share: PublicShareScope, entry: PublicEntryRef): boolean {
+  if (entry.projectId !== share.projectId || (entry.topicId ?? null) !== (share.topicId ?? null)) return false;
+  if (share.kind === "TOPIC") return share.topicId !== null && share.targetId === share.topicId && entry.archivedAt === null && !entry.unusedAttachment;
+  return entry.type === share.kind && entry.id === share.targetId;
 }
 
 /**
@@ -537,11 +582,12 @@ export function publicShareCreatorEntitled(
   creator: { userId: string; userRole: Actor["userRole"]; blocked: boolean },
   ctx: ProjectAccessContext,
   topicId: string | null | undefined,
+  kind?: PublicShareKind,
 ): boolean {
   if (creator.blocked) return false;
   const actor: Actor = { kind: "session", userId: creator.userId, userRole: creator.userRole };
   // Archiv (Projekt wie Topic) ausgenommen: bestehende Links laufen weiter.
-  return canSharePublicly(actor, { ...ctx, archived: false, archivedTopicIds: [] }, topicId, { enabled: true });
+  return canSharePublicly(actor, { ...ctx, archived: false, archivedTopicIds: [] }, topicId, { enabled: true, kind });
 }
 
 /**

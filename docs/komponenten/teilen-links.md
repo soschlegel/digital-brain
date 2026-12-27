@@ -1,15 +1,21 @@
 # Öffentliche Teilen-Links
 
-**Zweck:** Eine Notiz oder einen gespeicherten Link Menschen **ohne Konto**
-zeigen — über eine Adresse `/s/<token>` mit langer Zufallskennung, nur
-lesend, immer im aktuellen Stand, optional mit Passwort und Ablauf
-(Issue #96). Erste Funktion, die Inhalte ohne Anmeldung ausliefert:
+**Zweck:** Einen Inhalt (Notiz, gespeicherter Link, Datei, Grafik) oder ein
+ganzes Topic Menschen **ohne Konto** zeigen — über eine Adresse `/s/<token>`
+mit langer Zufallskennung, nur lesend, immer im aktuellen Stand, optional mit
+Passwort und Ablauf (Issues #96 und #158). Erste Funktion, die Inhalte ohne Anmeldung ausliefert:
 Sicherheit hat Vorrang vor Komfort.
 
 ## Entscheidungen des Eigentümers
 
-- Teilbar sind **Notizen** und **gespeicherte Links** (Modell Bookmark).
-  Dateien und Grafiken einzeln: nicht in diesem Paket.
+- Teilbar sind **Notizen**, **gespeicherte Links** (Modell Bookmark) und seit
+  dem 27.12.2026 (Issue #158) **Dateien**, **Grafiken** (Mermaid, Excalidraw)
+  und **Topics als Ganzes**. Nicht teilbar: Projekte und **Repositories** —
+  ein Repo erscheint auch im geteilten Topic nicht.
+- Ein geteiltes Topic zeigt **immer den aktuellen Inhalt**, auch später
+  Hinzugefügtes; **einzeln Archiviertes ist ausgeblendet**. Verweise zwischen
+  seinen Einträgen sind für Besucher klickbar, nach außen nicht. Wer etwas in
+  ein geteiltes Topic verschiebt, bekommt einen Hinweis.
 - Der Link zeigt **immer den aktuellen Stand**.
 - Anlegen darf, **wer bearbeiten darf**; in privaten Projekten nur der
   Eigentümer. **Nie per MCP/API-Key.**
@@ -33,12 +39,24 @@ Sicherheit hat Vorrang vor Komfort.
 ## Rechte (Regel 8, `lib/access`)
 
 - **Anlegen** (`canSharePublicly`, `requirePublicShareCreator`): Web-Sitzung
-  **und** Schalter an **und** Projekt nicht archiviert **und** wirksame Rolle
+  **und** Schalter an **und** Ort nicht archiviert **und** wirksame Rolle
   am Ort mindestens `EDITOR` — in einem privaten Projekt nur der Eigentümer
-  (auch kein Projekt-Manager, kein Admin).
+  (auch kein Projekt-Manager, kein Admin). Ein **ganzes Topic** (`TOPIC`)
+  verlangt `MANAGER` am Topic: Der Link zeigt auch, was andere dort später
+  ablegen. Das ist die vorsichtigere Auslegung der Umsetzung; der Eigentümer
+  hat die Schwelle nicht eigens festgelegt.
+- **Was ein Link zeigt** (`publicShareCovers`, für Listen `publicTopicWhere`):
+  die eine Entscheidung für jede öffentliche Auslieferung, je Anfrage am Stand
+  der Datenbank. Einzelner Inhalt: genau dieser, solange er am Ort der Freigabe
+  liegt (auch, wenn er später archiviert wird — bestehende Links laufen weiter).
+  Topic: jeder Eintrag, der jetzt in genau diesem Topic liegt und nicht einzeln
+  archiviert ist; Dateien im Ordner „Notizen-Anhänge“ nur, solange eine
+  sichtbare Notiz des Topics auf sie verweist — sonst bliebe das Bild einer
+  archivierten Notiz abrufbar.
 - **Gültig beim Abruf** (`publicShareCreatorEntitled`,
   `publicShareStillEntitled`): Der Ersteller muss den Link jetzt noch anlegen
-  dürfen — Archiv ausgenommen, gesperrt oder gelöscht nie. Verliert er sein
+  dürfen (beim Topic also `MANAGER` sein) — Archiv ausgenommen, gesperrt oder
+  gelöscht nie. Verliert er sein
   Recht, **ruht** der Link (404), solange das so ist. Listen (Freigaben,
   Mitglieder-Seite, Etikett) bewerten „ruht“ gesammelt
   (`stillEntitledPublicShareIds`: Ersteller in einer Abfrage, Kontext je
@@ -94,8 +112,8 @@ Hinweis „gilt, bis du widerrufst“).
 
 **Öffentlicher Lesepfad** (`lib/shares/public.ts`): eigener, enger Weg ohne
 Akteur des Lesers, ohne `readableWhere` und ohne die Dienste aus
-`lib/content`/`lib/bookmarks`. Er lädt nur das eine Objekt mit festen
-Feldern. Gültig nur, wenn alles stimmt: Token-Format, Schalter an, Eintrag
+`lib/content`/`lib/bookmarks`/`lib/diagrams`. Er lädt nur mit festen Feldern,
+und jeden Eintrag nur über `loadEntry`, das `publicShareCovers` fragt. Gültig nur, wenn alles stimmt: Token-Format, Schalter an, Eintrag
 gefunden, nicht widerrufen, nicht abgelaufen, Inhalt **noch am Ort der
 Freigabe**, Ersteller berechtigt. Jeder Fehlschlag ergibt dieselbe 404-Seite
 (`app/s/[token]/not-found.tsx`).
@@ -106,21 +124,41 @@ Freigabe**, Ersteller berechtigt. Jeder Fehlschlag ergibt dieselbe 404-Seite
 |---|---|---|
 | Notiz | Titel, Stand (Datum), Markdown über den vorhandenen Renderer (rehype-sanitize), Codeblöcke, Mermaid (im Browser, CSP unverändert), Checkboxen nur angezeigt | Autoren, E-Mail-Adressen, Projekt/Topic, Versionen, „Verwendet in“, Aufgaben-Zuweisungen, Anmerkungen zu Aufgaben, Termine, KI-Kurzfassung, interne Adressen |
 | Gespeicherter Link | Titel, Adresse (externer Link `noopener noreferrer nofollow`), Beschreibung | abgerufener Seitentext und -titel (fremder Inhalt, nicht vom Ersteller geprüft) |
+| Datei | Name, Größe, Stand, „Herunterladen“; Vorschau wie in der App: Rasterbild, PDF im eigenen Betrachter (pdf.js), Ton/Video, Text, Markdown, Quelltext (auch HTML und SVG — als Text, nie ausgeführt), höchstens 512 KB | Ordner, ältere Versionen, Transkript, Kurzfassung, erkannter Text |
+| Grafik | Titel, Stand, Bild: Mermaid wie in Notizen, Excalidraw im Browser zu einem PNG gezeichnet | Excalidraw: gelöschte Elemente, Adressen an Elementen, eigene Daten, ungenutzte Bilder (`publicScene`, serverseitig entfernt) |
+| Topic | Name, Beschreibung, je Art eine Liste (100 je Seite, `?notizen=2` usw.) mit Titel und Stand, Adresse bzw. Ordner und Größe; jeder Eintrag auf eigener Seite wie oben, mit Rücksprung | Projekt, Repos, einzeln Archiviertes (ohne Hinweis, dass es etwas gibt), Aufgabenliste, Personen; Anhänge stehen nur in ihrer Notiz, nicht in der Dateiliste |
+
+Mermaid zeichnet der Browser aus dem Quelltext — Besucher bekommen ihn also
+samt Kommentaren (`%%`), bei Grafiken wie bei Notizen.
+
+**Einträge eines Topics:** `/s/<token>/eintrag/<notiz|link|datei|grafik>/<id>`
+(`resolvePublicEntry`). Nur bei Freigaben der Art `TOPIC`; fremde, archivierte
+und unbekannte Ids sowie Ids unter falscher Art ergeben dieselbe 404. Fehlt das
+Passwort, leitet die Seite zum Formular auf `/s/<token>` um, ohne den Eintrag
+anzusehen — die Antwort verrät nicht, ob es ihn gibt. Das Zugangs-Cookie gilt
+über seinen Pfad auch hier. Jede geöffnete Seite zählt als Abruf.
 
 **Adressen in der Notiz** (`lib/shares/render.ts`): Verweise auf Dateien, die
-ausgeliefert werden dürfen, werden zu `/s/<token>/datei/<id>`; alle anderen
-internen Adressen (`/verweis/…`, `/projekte/…`, `/api/…`, relative Pfade,
+ausgeliefert werden dürfen, werden zu `/s/<token>/datei/<id>`, im geteilten
+Topic Verweise auf Einträge, die es selbst zeigt (`publicLinksOf`), zu deren
+Eintragsseite; alle anderen internen Adressen (`/verweis/…`, `/projekte/…`, `/api/…`, relative Pfade,
 absolute Adressen der eigenen Herkunft) werden **reiner Text** bzw. der
 Alternativtext eines Bildes. Externe Links bleiben, **externe Bilder werden
 nicht geladen** (Abrufende schicken Dritten nichts ungefragt).
 
-**Mitgelieferte Dateien** (streng): `GET /s/<token>/datei/<id>` liefert eine
-Datei nur, wenn (1) der **aktuelle** Notiztext auf sie verweist — bei jedem
+Der Linktext bleibt dabei stehen, wie ihn die Notiz enthält.
+
+**Dateien** (streng): `GET /s/<token>/datei/<id>` liefert bei einer geteilten
+Datei genau diese, bei einem Topic jede Datei, die es zeigt, bei einer
+einzeln geteilten **Notiz** eine Datei nur, wenn (1) der **aktuelle** Notiztext auf sie verweist — bei jedem
 Abruf neu über den Parser `referencesOf` — und (2) sie am **selben Ort** liegt
 wie die Notiz (gleiches Projekt und Topic). Damit ist ihre Leserschaft die der
 Notiz, und der Ersteller darf sie lesen. Nur die aktuelle Fassung. Rasterbilder
-inline mit Sandbox-CSP, alles andere (auch PDF, SVG, HTML) als Download
-`application/octet-stream`; immer `nosniff`, `no-store`, `no-referrer`.
+inline mit Sandbox-CSP (`?download=1`: als Download), Ton und Video nur mit
+`?abspielen=1` ebenso (für den Player, mit Range), alles andere (auch PDF, SVG,
+HTML) immer als Download `application/octet-stream` — das PDF holt der
+Betrachter der Seite per fetch, in einem Stück, damit nicht jedes Teilstück in
+die Abrufgrenze zählt; immer `nosniff`, `no-store`, `no-referrer`.
 
 **Kopfzeilen der Seite:** `X-Robots-Tag: noindex, nofollow` und
 `Referrer-Policy: no-referrer` (`next.config.mjs` für `/s/:path*`), dazu
@@ -131,7 +169,7 @@ dynamische Seite `Cache-Control: private, no-cache, no-store, …`. CSP wie
 Link zur Datenschutzerklärung.
 
 **Ratenbegrenzung** (`lib/rate-limit.ts`, je Client-Adresse nach
-`TRUST_PROXY`): `shareView` 240/min (Seite und Dateien), `shareMiss` 20 in 10
+`TRUST_PROXY`): `shareView` 240/min (Seiten, Einträge und Dateien), `shareMiss` 20 in 10
 min (danach ist für diese Adresse **jeder** Link 404 — Raten lohnt nicht,
 und die Antwort unterscheidet nichts), `sharePasswordLink` 10 in 15 min je
 Link, `sharePasswordClient` 20 in 15 min je Absender (danach „bitte warten“,
@@ -150,9 +188,11 @@ mehr als 10 *gleichzeitig* laufende Prüfungen auf einem Link bekämen
 | Widerrufen (Ersteller, Verwalter) | sofort erloschen (`REVOKED`), gespeicherte Adresse in derselben Änderung gelöscht, Audit `share.revoke` |
 | Abgelaufen | 404 ab dem Zeitpunkt; die Adresse wird nicht mehr ausgeliefert und beim nächsten täglichen Aufräumen gelöscht |
 | Inhalt gelöscht | Zeile per Kaskade weg, vorher Audit `share.end` (`DELETED`) |
-| Inhalt verschoben (auch im Projekt) | erloschen (`MOVED`) — andere Leserschaft, neu teilen ist eine bewusste Entscheidung; die Rückfrage des Verschiebens nennt es. Zusätzlich prüft der Abruf, dass der Inhalt noch am Ort der Freigabe liegt |
+| Inhalt verschoben (auch im Projekt; bei Dateien nicht der bloße Ordnerwechsel) | erloschen (`MOVED`) — andere Leserschaft, neu teilen ist eine bewusste Entscheidung; die Rückfrage des Verschiebens nennt es. Zusätzlich prüft der Abruf, dass der Inhalt noch am Ort der Freigabe liegt |
 | Projekt privat geschaltet | Links anderer als des Eigentümers erlöschen **endgültig** (`PROJECT_PRIVATE`) — sonst würden sie beim Wieder-Öffnen unbemerkt wieder gültig |
-| Projekt archiviert | bestehende Links laufen bis zum Ablauf weiter, neue nicht anlegbar |
+| Projekt oder Topic archiviert | bestehende Links (auch auf das Topic selbst) laufen bis zum Ablauf weiter, neue nicht anlegbar |
+| Eintrag im geteilten Topic archiviert, gelöscht, hinausverschoben | sofort nicht mehr über das Topic sichtbar; wiederhergestellt oder hineinverschoben: sofort sichtbar. Die Freigabe des Topics bleibt |
+| Topic gelöscht | Zeilen per Kaskade weg, vorher Audit `share.end` (`DELETED`) für den Link auf das Topic und die auf seine Inhalte |
 | Ersteller gesperrt | alle seine Links erlöschen (`CREATOR_BLOCKED`), Entsperren bringt sie nicht zurück |
 | Ersteller gelöscht | Zeilen per Kaskade weg |
 | Ersteller verliert sein Recht am Ort | Link ruht (404), solange das so ist; Listen zeigen „Ruht“ |
@@ -176,7 +216,10 @@ Zeile ohnehin.
 | Cookie eines Links für einen anderen nutzen | HMAC über Link-Id und Passwort-Hash, Pfad `/s/<token>`, 2 h | `shares.test.ts`, db-Test |
 | Öffentliche Seite verrät Struktur (Projekte, Ids, Autoren) | eigener Lesepfad mit festen Feldern; interne Adressen werden Text | db-Test „HTML … keine internen Adressen“, E2E |
 | Über die Datei-Route fremde Dateien laden | nur im aktuellen Text verwiesen und am selben Ort; Entfernen wirkt sofort | db-Test „Dateien“, E2E (fremde Id 404) |
-| Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder inline mit Sandbox-CSP, sonst Download, `nosniff` | E2E Kopfzeilen der Datei |
+| Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; Vorschau von HTML/SVG nur als Quelltext | db-Test „HTML- und SVG-Dateien“, E2E Kopfzeilen der Datei |
+| Über ein geteiltes Topic Fremdes, Archiviertes oder Repos lesen (Ids raten) | jede Seite und Datei je Anfrage über `publicShareCovers`; Repos sind keine Art; Anhänge archivierter Notizen gesperrt | `shares.test.ts` („was ein Link zeigt“), `public-topic-shares.db.test.ts` |
+| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); teilen nur ab `MANAGER` | db-Test „Hinweis beim Verschieben“, „MCP“ |
+| Excalidraw verrät Gelöschtes | `publicScene` entfernt es vor der Auslieferung | `shares.test.ts` („Excalidraw für Besucher“) |
 | XSS in der Notiz | vorhandener Renderer ohne rohes HTML, rehype-sanitize, strenge CSP ohne Ausnahme | db-Test (`<script>` fehlt), E2E-Auswertung der CSP-Verstöße |
 | Token wandert über Referrer zu Dritten | `Referrer-Policy: no-referrer` + Meta, externe Links `noreferrer`, keine externen Bilder | E2E Kopfzeilen und `rel` |
 | Suchmaschinen indexieren | `X-Robots-Tag` und `<meta name="robots">` | E2E |
@@ -187,7 +230,10 @@ Zeile ohnehin.
 | Gesperrte Person hält Inhalte offen | Sperren beendet ihre Links; Abruf prüft den Ersteller | db-Test Lebenszyklus |
 | Token in Logs | App schreibt keine Adressen ins Log, Fehler der Datei-Route werden verschluckt; **Proxy-Logs** enthalten die Adresse → Hinweis in [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#öffentliche-teilen-links-s) | — (Betrieb) |
 
-**Offene Grenzen:** Wer einen Datenbankauszug (oder eine Sicherung) **und**
+**Offene Grenzen:** Wer in ein geteiltes Topic schreiben darf — auch ein
+KI-Assistent mit Schreib-Key —, stellt damit Inhalte öffentlich; beim
+**Anlegen** und beim Wiederherstellen aus dem Archiv fragt die App nicht eigens
+nach, dort steht nur das Etikett. Wer einen Datenbankauszug (oder eine Sicherung) **und**
 `AUTH_SECRET` hat, kann die Adressen aller aktiven Links entschlüsseln — bis
 zum 15.12.2026 war das ausgeschlossen. Beides deshalb getrennt aufbewahren
 ([../betrieb/sicherung.md](../betrieb/sicherung.md)); im Ernstfall Links
@@ -201,13 +247,23 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 
 ## Oberfläche
 
-- **Kopf der Detailseite** (Notiz, Link): `publicShareHeader`
+- **Kopf der Detailseite** (Notiz, Link, Datei, Grafik): `publicShareHeader`
   (`lib/shares/service.ts`) liefert Abzeichen, Zahl offener Links für die
   Rückfrage beim Verschieben (nur mit Bearbeitungsrecht) und den Hinweis
   „ausgeschaltet“ in einem Aufruf; die Seite lädt ihn gleichzeitig mit
   Indexstand und Verschiebe-Zielen.
-- Menü **„Mehr“** von Notiz und Link: Abschnitt „Öffentlich teilen“ →
-  Seite `/oeffentlich-teilen/<notiz|link>/<id>` mit deutlichem Hinweis,
+- **Topic:** Eintrag „Öffentlich teilen“ am Ende der Gruppe „Einstellungen“ der
+  Abschnittsleiste (`placeSections`, nur wer teilen oder Links verwalten darf),
+  Etikett neben dem Namen. Auf Detailseiten im Topic steht statt dessen am
+  Inhalt „Topic öffentlich geteilt“ (`ShareBadge.viaTopic`; bei Archiviertem
+  nicht) — so auch in der Ansicht `/notizen` ohne Topic-Kopf.
+- **Hinweis „wird damit öffentlich“** (`INTO_PUBLIC_TOPIC_TEXT`, Ziele aus
+  `publiclySharedTopicIds` — nur Links, die jetzt etwas zeigen): Rückfrage des
+  Verschiebens (`moveConfirmText`), Folge `public-topic` des
+  Sammel-Verschiebens, `move_item`/`move_items` per MCP, Seite „Gesichert“ nach
+  dem Teilen vom Handy. Nicht bei Repos und nicht beim bloßen Ordnerwechsel.
+- Menü **„Mehr“** von Notiz, Link, Datei und Grafik: Abschnitt „Öffentlich
+  teilen“ → Seite `/oeffentlich-teilen/<notiz|link|datei|grafik|topic>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser
   es kann) „Teilen …“ und „QR-Code“ samt Hinweis, dass sie unter
   „Freigaben“ bleibt; darunter die aktiven Links mit Widerrufen. Nach dem
@@ -229,8 +285,8 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   Dienst, CSP unverändert (`img-src data:`). Download als PNG (640 px) und
   SVG; der Dateiname enthält den Titel, nie das Token.
 - **Ausgeschaltet:** Admins (`canAdministrate`, Prüfung in
-  `showPublicSharingOffHint`, `lib/shares/settings.ts`) sehen an Notiz und
-  Link, die sie bearbeiten dürfen, an derselben Stelle im Menü „Mehr“ den
+  `showPublicSharingOffHint`, `lib/shares/settings.ts`) sehen an Notiz, Link,
+  Datei und Grafik, die sie bearbeiten dürfen, an derselben Stelle im Menü „Mehr“ den
   dezenten Hinweis „Öffentlich teilen ist ausgeschaltet“ mit Link auf
   `/verwaltung#oeffentliche-links` (Anker am Abschnitt der Administration),
   denn sonst fände man die Einstellung nicht. Alle anderen sehen weiterhin
@@ -250,12 +306,17 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 
 ## Datenmodell
 
-`PublicShare` (`kind` `NOTE|BOOKMARK`, `noteId`/`bookmarkId` mit Kaskade und
-CHECK „genau eins“, `projectId`/`topicId` = Ort beim Anlegen, `tokenHash`
+`PublicShare` (`kind` `NOTE|BOOKMARK|FILE|DIAGRAM|TOPIC`, `noteId`/
+`bookmarkId`/`fileId`/`diagramId` mit Kaskade und CHECK „genau eins, passend
+zur Art“ — bei `TOPIC` keins, dort ist `topicId` Pflicht und selbst das Ziel;
+`projectId`/`topicId` = Ort beim Anlegen, `tokenHash`
 eindeutig, `passwordHash`, `expiresAt`, `createdById` mit Kaskade,
 `tokenSealed` (verschlüsselt, nullable), `createdAt`, `revokedAt`, `endReason`,
 `lastAccessAt`, `accessCount`). Migrationen `20261222100000_teilen_links` und
-`20261231200000_teilen_adressen` (neue Spalte), rein ergänzend. Schalter:
+`20261231200000_teilen_adressen` (neue Spalte), `20270113100000_teilen_arten`
+(Enum-Werte) und `20270113110000_teilen_ziele` (Spalten, weiter gefasster
+CHECK), rein ergänzend. Arten, Adress-Segmente und Spalten stehen in
+`lib/shares/kinds.ts`. Schalter:
 InstanceSetting `publicShares.enabled`.
 
 Audit-Aktionen: `share.create` (Art, Ziel, Ablauf, Passwort ja/nein),
@@ -265,10 +326,13 @@ Audit-Aktionen: `share.create` (Art, Ziel, Ablauf, Passwort ja/nein),
 
 `lib/access` (Regel 8), `lib/crypto/secret-box.ts`, Paket `qrcode`, `lib/content/reference-parse.ts`/`references.ts`
 (Verweise), `lib/content/storage.ts` (Auslieferung), `lib/rate-limit.ts`,
-`lib/client-ip.ts`, `components/content/markdown.tsx`. Eingehängt in
+`lib/client-ip.ts`, `components/content/markdown.tsx`, `pdf-viewer.tsx`,
+`components/diagrams/` (Mermaid, Excalidraw-Export). Eingehängt in
 `moveNote`/`deleteNote`, `moveBookmark`/`deleteBookmark`,
+`moveFile`/`deleteFile`, `moveDiagram`/`deleteDiagram`, `deleteTopic`,
 `setProjectPrivacy`, `setUserBlocked`, `maintenance.cleanup`. MCP: kein
-Werkzeug, kein Kennzeichen (nicht nötig).
+Werkzeug zum Teilen; die Verschiebe-Werkzeuge nennen ein öffentliches
+Ziel-Topic (`publicTopic`).
 
 ## Tests
 
@@ -279,7 +343,11 @@ für den Ersteller und sie öffnet den Link, leere und unlesbare Spalte,
 Löschen der Adresse bei jedem Ende und beim Aufräumen, Rechte, identisches „missing“, Abgrasen, Passwort samt Route und Grenzen (auch gleichzeitige Fehlversuche),
 Dateien, HTML ohne Interna, gespeicherter Link ohne Seitentext,
 Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen),
+`tests/db/public-topic-shares.db.test.ts` (Datei, Grafik, Topic: aktueller
+Inhalt, Negativfälle außerhalb/archiviert/Repo/abgelaufen/Passwort, Anhänge,
+Verweise, HTML ohne Interna, Hinweise beim Verschieben samt MCP),
 `tests/db/shares-batch.db.test.ts` (Sammelprüfungen ergeben je Zeile
 dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
-Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` (`@pflicht`).
+Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` und
+`e2e/teilen-topic.spec.ts` (`@pflicht`).

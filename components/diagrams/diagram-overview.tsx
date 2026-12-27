@@ -16,6 +16,7 @@ import { pageDiagrams } from "@/lib/diagrams/service";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { withPage } from "@/lib/pages";
 import { listMoveChoices } from "@/lib/places/choices";
+import { openPublicShareCounts } from "@/lib/shares/service";
 
 import { createDiagramAction } from "./actions";
 import { CreateDiagramForm } from "./create-diagram-form";
@@ -62,7 +63,7 @@ export async function DiagramOverview({
   const diagrams = listed.items;
   const inboxStates = inbox ? await inboxStatesOf("diagram", diagrams.map((d) => d.id)) : new Map<string, InboxStatus>();
   const hrefNew = `${basePath}?eingang=neu`;
-  const targets = canEdit ? await moveChoices(actor) : [];
+  const [targets, shareCounts] = canEdit ? await Promise.all([moveChoices(actor), openPublicShareCounts("DIAGRAM", diagrams.map((d) => d.id))]) : [[], new Map<string, number>()];
   const inTopics = topicId || showingNew ? null : await countInTopics(view, "diagram");
   const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
@@ -119,6 +120,7 @@ export async function DiagramOverview({
                   title={d.title}
                   current={{ projectId: d.projectId, projectName: view.project.name, topicId: d.topicId }}
                   moveChoices={targets}
+                  publicShares={shareCounts.get(d.id)}
                 >
                   <InboxMenuSection type="diagram" id={d.id} state={inboxStates.get(d.id)} canEdit={canEdit} />
                 </DiagramCardActions>

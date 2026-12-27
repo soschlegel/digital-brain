@@ -45,7 +45,7 @@ import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
-import { publicShareHeader } from "@/lib/shares/service";
+import { openPublicShareCounts, publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { Badge } from "@/components/ui/badge";
 import { RowList } from "@/components/ui/rows";
@@ -181,8 +181,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
     note.canEdit
-      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own) }))
-      : { attachments: [], staying: 0 },
+      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own), shares: [...(await openPublicShareCounts("FILE", own)).values()].reduce((a, b) => a + b, 0) }))
+      : { attachments: [], staying: 0, shares: 0 },
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
     getMyResurface(ctx.actor, "NOTE", note.id),
     inboxStatesOf("note", [note.id]).then((m) => m.get(note.id)),
@@ -241,7 +241,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
                     labelHidden
                     referencesIntoCurrent={moveRefs.staying}
                     attachments={moveRefs.attachments.length}
-                    publicShares={openShares}
+                    // Auch Links auf mitwandernde Anhänge erlöschen.
+                    publicShares={openShares + moveRefs.shares}
                   />
                 </MoreMenuSection>
               )}

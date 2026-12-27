@@ -1,10 +1,10 @@
 /**
  * Öffentliche Seite eines Teilen-Links: /s/<token> (ohne Anmeldung, in
  * PUBLIC_PATHS von proxy.ts). Zeigt GENAU den geteilten Inhalt im aktuellen
- * Stand — Notiz als Markdown (sicherer Renderer, interne Verweise als Text,
- * Bilder/Anhänge nur nach lib/shares/public.ts) bzw. gespeicherten Link mit
- * Titel, Adresse und Beschreibung. Keine Autoren, Orte, Versionen,
- * „Verwendet in“, Aufgaben-Zuweisungen oder abgerufener Seitentext.
+ * Stand (components/shares/public-entry.tsx) bzw. die Liste der Einträge
+ * eines geteilten Topics; deren Seiten liegen unter /s/<token>/eintrag/….
+ * Keine Autoren, Orte, Versionen, „Verwendet in“, Aufgaben-Zuweisungen oder
+ * abgerufener Seitentext.
  *
  * Kopfzeilen: `noindex`, kein Referrer (das Token steht in der Adresse),
  * `no-store` — next.config.mjs für /s/…, dazu die Meta-Angaben unten. CSP
@@ -14,12 +14,12 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { serverCodeRenderer } from "@/components/content/code-block-server";
+import { PublicEntry } from "@/components/shares/public-entry";
 import { PublicShareFrame } from "@/components/shares/public-frame";
-import { PublicBookmarkView, PublicNoteView } from "@/components/shares/public-view";
+import { PUBLIC_PAGE_PARAM, PublicTopicView } from "@/components/shares/public-view";
 import { clientIpFromRequest } from "@/lib/client-ip";
-import { referenceOrigins } from "@/lib/content/references";
-import { publicFilesOf, recordPublicAccess, resolvePublicView } from "@/lib/shares/public";
+import { parsePage } from "@/lib/pages";
+import { publicTopicContents, recordPublicAccess, resolvePublicView } from "@/lib/shares/public";
 import { SHARE_ACCESS_COOKIE } from "@/lib/shares/token";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ hinweis?: string | string[] }> };
+type Props = { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 function PasswordPage({ token, hint }: { token: string; hint?: string }) {
   return (
@@ -76,15 +76,8 @@ export default async function PublicSharePage({ params, searchParams }: Props) {
   }
   await recordPublicAccess(view.share.id);
 
-  if (view.state === "bookmark") return <PublicBookmarkView bookmark={view.bookmark} />;
-  const files = await publicFilesOf(view.note);
-  return (
-    <PublicNoteView
-      token={token}
-      note={view.note}
-      files={new Map([...files].map(([id, f]) => [id, f.kind]))}
-      origins={referenceOrigins()}
-      renderCode={serverCodeRenderer}
-    />
-  );
+  if (view.state !== "topic") return <PublicEntry token={token} view={view} />;
+  const page = (type: keyof typeof PUBLIC_PAGE_PARAM) => parsePage(query[PUBLIC_PAGE_PARAM[type]]);
+  const contents = await publicTopicContents(view.share, { NOTE: page("NOTE"), BOOKMARK: page("BOOKMARK"), FILE: page("FILE"), DIAGRAM: page("DIAGRAM") });
+  return <PublicTopicView token={token} topic={view.topic} contents={contents} />;
 }
