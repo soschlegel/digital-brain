@@ -20,6 +20,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Neue Aufgabe:** Mit **+ Aufgabe** angelegte Aufgaben landen nicht mehr in
   einer Checkliste, wo sie gleich ausgeblendet wären. Ist die Notiz
   „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
+- **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
+  jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
+  Verschieben mehrerer Einträge.
 
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 

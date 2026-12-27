@@ -168,8 +168,9 @@ nicht (mögliche Folge).
   nur ein Hinweis).
 - **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
   wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
-  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben; nur
-  das Sammel-Verschieben nimmt eigene Anhänge mit, siehe unten).
+  verweist oder einbettet, bleibt, wo es ist. Ausnahme: eigene Anhänge
+  einer Notiz wandern in der Oberfläche mit, einzeln wie gesammelt
+  („Anhänge“ unten); das MCP-Werkzeug `move_item` nimmt keine mit.
 - **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
@@ -235,12 +236,16 @@ Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durch
   scheitert das, bleibt der Anhang (Folge „attachment-failed“). Die
   Einbettung bleibt gültig, weil sie die Datei-Id nutzt
   (`/api/files/<id>/content`); Notiztext und Verweise ändern sich nicht.
-  Beim Einzel-Verschieben über „Mehr“ bleibt es beim bisherigen Verhalten
-  (kein Mitnehmen, nur der Hinweis beim Projektwechsel).
+  Das Einzel-Verschieben über „Mehr“ geht denselben Weg
+  (`moveNoteWithAttachments`: gleiche Auswahl, gleiche Prüfung am Ziel, immer
+  mit Anhängen). Weil das Ziel dort erst gewählt wird, nennt ein Hinweis
+  unter der Ortswahl die Zahl (`ownAttachmentIds`) und die Ausnahme
+  „gleicher Name am Ziel“; die Rückfrage zählt sie nicht als zurückbleibend.
 - **AuditLog:** je Eintrag die gewohnte Zeile (`note.move`, `file.move`,
   `bookmark.move`, `diagram.move`) mit `bulk: true` und gemeinsamer
   `bulkId`; mitgenommene Anhänge zusätzlich `attachmentOf: <notizId>`
-  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts).
+  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts). Ebenso beim
+  Einzel-Verschieben einer Notiz mit Anhängen.
 - **Tests:** `tests/db/move-many.db.test.ts` (gemischte Auswahl mit
   Teilfehlern, Vorschau = Lauf, Ziel ohne Recht/archiviert, privates
   Projekt und öffentlicher Link, Anhänge, MCP mit Topic-Key),

@@ -31,6 +31,7 @@ import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes
 import { noteHref } from "@/lib/content/links";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
+import { ownAttachmentIds } from "@/lib/content/move-many";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { countArchivedNotes, getNoteVersion, pageNotes, pageNoteVersions } from "@/lib/content/notes";
@@ -170,10 +171,12 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
   // Archivieren darf, wer am Ort bearbeiten darf (Rolle schon durch Projekt-/Topic-Archiv gedeckelt, lib/access).
   const canArchive = atLeast(note.role, "EDITOR");
-  const [statuses, moveChoices, refsHere, share, resurface, inboxState] = await Promise.all([
+  const [statuses, moveChoices, moveRefs, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
-    note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
+    note.canEdit
+      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own.length, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own) }))
+      : { attachments: 0, staying: 0 },
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
     getMyResurface(ctx.actor, "NOTE", note.id),
     inboxStatesOf("note", [note.id]).then((m) => m.get(note.id)),
@@ -229,7 +232,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                     projects={moveChoices}
                     selectId="move-note-target"
                     labelHidden
-                    referencesIntoCurrent={refsHere}
+                    referencesIntoCurrent={moveRefs.staying}
+                    attachments={moveRefs.attachments}
                     publicShares={openShares}
                   />
                 </MoreMenuSection>
