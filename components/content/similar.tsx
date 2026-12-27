@@ -31,10 +31,18 @@ export async function Similar({ actor, type, id }: { actor: Actor; type: Similar
     console.error("[aehnliches]", err instanceof Error ? err.message : err);
     return null;
   }
-  if (items.length === 0) return null;
+  return items.length === 0 ? null : <SimilarSection items={items} />;
+}
+
+/**
+ * Der Abschnitt selbst — bewusst ohne `id`: Beim Einstreamen steht er kurz
+ * zweimal im Dokument (versteckt angeliefert, dann an seinem Platz), eine id
+ * wäre so lange doppelt. Der Name kommt deshalb aus `aria-label`.
+ */
+export function SimilarSection({ items }: { items: SimilarItem[] }) {
   return (
-    <section className="flex flex-col gap-2" data-testid="similar" aria-labelledby={`similar-${id}`}>
-      <h3 id={`similar-${id}`} className="flex items-center gap-2 font-semibold">
+    <section className="flex flex-col gap-2" data-testid="similar" aria-label="Ähnliches">
+      <h3 className="flex items-center gap-2 font-semibold">
         Ähnliches
         <HelpLink to="aehnliches" compact />
       </h3>
