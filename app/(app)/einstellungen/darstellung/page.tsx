@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ChoiceForm } from "@/components/settings/choice-form";
-import { SwitchRow } from "@/components/settings/nav-switch";
+import { SettingSwitch } from "@/components/ui/switch";
 import { requirePageActor } from "@/lib/auth/session";
 import { getPreferences, getStartPrefs } from "@/lib/preferences/service";
 import { START_VIEW_LABEL, START_VIEWS } from "@/lib/preferences/start-view";
@@ -65,13 +65,16 @@ export default async function AppearancePage() {
       </div>
       <section className="flex flex-col gap-2.5" id="aehnliches">
         <h2 className="section-label">Ähnliches</h2>
-        <SwitchRow
-          id="aehnliches"
-          label="Ähnliches anzeigen"
-          hint="Unter Notizen, Links, Dateien und Grafiken sehr ähnliche Einträge zeigen, und nach dem Sichern in der Schnelleingabe den Hinweis „Ähnlich: …“."
-          on={start.similarShown}
-          action={setSimilarShownAction}
-        />
+        <div className="rounded-xl border border-line bg-surface px-4 py-2.5 dark:border-transparent">
+          <SettingSwitch
+            id="schalter-aehnliches"
+            label="Ähnliches anzeigen"
+            hint="Unter Notizen, Links, Dateien und Grafiken sehr ähnliche Einträge zeigen, und nach dem Sichern in der Schnelleingabe den Hinweis „Ähnlich: …“."
+            on={start.similarShown}
+            action={setSimilarShownAction.bind(null, !start.similarShown)}
+            testId="switch-aehnliches"
+          />
+        </div>
       </section>
     </div>
   );

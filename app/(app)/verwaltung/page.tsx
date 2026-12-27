@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { Guide } from "@/components/ui/guide";
+import { SettingSwitch } from "@/components/ui/switch";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
 import { OcrSettings } from "@/components/insights/ocr-settings-section";
 import { MailInboxSettings } from "@/components/mail/mail-settings-section";
@@ -20,6 +21,35 @@ import { googleCalendarAvailability } from "@/lib/calendar/google/config";
 import { setCalendarEnabledAction, setConnectorUrlAction, setMfaRequiredAction, setOperatorAction } from "./actions";
 
 export const metadata: Metadata = { title: "Administration" };
+
+/**
+ * Gliederung der Seite: Reihenfolge der Gruppen und ihrer Abschnitte, zugleich
+ * die Sprungleiste. Die Anker sind Adressen (`/verwaltung#betreiber`,
+ * `/verwaltung#oeffentliche-links` stehen in Einstellungsleiste und Hinweisen)
+ * und bleiben deshalb, auch wenn ein Abschnitt umzieht.
+ */
+const GROUPS = {
+  anmeldung: { title: "Anmeldung und Rechtliches", links: [["mfa", "MFA-Pflicht"], ["betreiber", "Betreiber"]] },
+  dienste: { title: "Verbindungen", links: [["ki-connector", "KI-Connector"], ["google-kalender", "Google Kalender"], ["posteingang", "Posteingang"]] },
+  inhalte: { title: "Inhalte auswerten", links: [["zielseiten", "Zielseiten von Links"], ["texterkennung", "Texterkennung"], ["transkription", "Transkription"]] },
+  teilen: { title: "Teilen", links: [["oeffentliche-links", "Öffentliche Links"]] },
+} as const;
+
+/** Abstand beim Anspringen: Am Handy klebt oben die Kopfzeile. */
+const CARD = "card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6";
+
+/** Gruppe mit Überschrift; ihre Karten stehen je nach Breite nebeneinander. */
+function Group({ of, children }: { of: keyof typeof GROUPS; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2.5" aria-labelledby={`gruppe-${of}`} data-testid={`admin-group-${of}`}>
+      <h2 id={`gruppe-${of}`} className="section-label">
+        {GROUPS[of].title}
+      </h2>
+      {/* Ohne Abstand der letzten Karte: Den hält schon die nächste Gruppe. */}
+      <div className="card-columns [&>:last-child]:mb-0">{children}</div>
+    </section>
+  );
+}
 
 /** Administration: Einstellungen der ganzen Instanz. Nutzer stehen unter /verwaltung/benutzer. */
 export default async function AdminPage() {
@@ -50,32 +80,48 @@ export default async function AdminPage() {
         </p>
       </div>
 
-      <div className="card-columns">
-      <section className="card flex max-w-xl flex-col gap-3">
-        <h2 className="font-semibold">Zwei-Faktor-Anmeldung (MFA)</h2>
-        <p className="text-sm" data-testid="mfa-required-status">
-          {mfaRequired
-            ? "MFA ist für alle Pflicht. Wer sie noch nicht hat, richtet sie bei der nächsten Anmeldung ein."
-            : "MFA ist freiwillig."}
-        </p>
-        {mfaRequired ? (
-          <ActionForm action={setMfaRequiredAction.bind(null, false)} submitLabel="Pflicht aufheben" submitClassName="btn" confirm="MFA-Pflicht für alle aufheben?">
-            {null}
-          </ActionForm>
-        ) : (
-          <ActionForm
-            action={setMfaRequiredAction.bind(null, true)}
-            submitLabel="MFA für alle Pflicht machen"
-            submitClassName="btn"
-            confirm="MFA für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie nach der nächsten Anmeldung einrichten."
-          >
-            {!selfHasMfa && <p className="muted">Dafür musst du zuerst deine eigene MFA einrichten (Einstellungen → Sicherheit).</p>}
-          </ActionForm>
-        )}
+      <nav aria-label="Auf dieser Seite" className="card grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4" data-testid="admin-toc">
+        {Object.values(GROUPS).map((g) => (
+          <div key={g.title} className="flex flex-col gap-0.5">
+            <p className="text-muted">{g.title}</p>
+            <ul className="flex flex-wrap gap-x-4 sm:flex-col">
+              {g.links.map(([id, label]) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="link inline-flex items-center max-md:min-h-11">
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <Group of="anmeldung">
+      <section id="mfa" className={CARD} data-testid="mfa-settings">
+        <SettingSwitch
+          heading
+          id="schalter-mfa"
+          label="Zwei-Faktor-Anmeldung (MFA) für alle Pflicht"
+          hintTestId="mfa-required-status"
+          hint={
+            mfaRequired
+              ? "MFA ist für alle Pflicht. Wer sie noch nicht hat, richtet sie bei der nächsten Anmeldung ein."
+              : `MFA ist freiwillig.${selfHasMfa ? "" : " Vor dem Einschalten musst du zuerst deine eigene MFA einrichten (Einstellungen → Sicherheit)."}`
+          }
+          on={mfaRequired}
+          action={setMfaRequiredAction.bind(null, !mfaRequired)}
+          confirm={
+            mfaRequired
+              ? "MFA-Pflicht für alle aufheben?"
+              : "MFA für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie nach der nächsten Anmeldung einrichten."
+          }
+          testId="mfa-switch"
+        />
       </section>
 
-      <section id="betreiber" className="card flex max-w-xl scroll-mt-6 flex-col gap-3" data-testid="operator-settings">
-        <h2 className="font-semibold">Betreiber (Datenschutz und Nutzungsbedingungen)</h2>
+      <section id="betreiber" className={CARD} data-testid="operator-settings">
+        <h3 className="font-semibold">Betreiber (Datenschutz und Nutzungsbedingungen)</h3>
         {/* Der Hinweis auf die Öffentlichkeit bleibt immer sichtbar — er gehört nicht hinter einen Klick. */}
         <p className="text-sm">
           <strong>Diese Angaben sind öffentlich sichtbar</strong>, auch ohne Anmeldung.
@@ -97,6 +143,7 @@ export default async function AdminPage() {
         </p>
         </Guide>
         <ActionForm action={setOperatorAction} submitLabel="Speichern" submitClassName="btn" resetOnSuccess={false}>
+          <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="operator-name">
               Name
@@ -109,17 +156,21 @@ export default async function AdminPage() {
             </label>
             <input id="operator-email" name="operatorEmail" type="email" defaultValue={operator.email} maxLength={254} className="input" autoComplete="off" />
           </div>
+          </div>
           <div>
             <label className="label" htmlFor="operator-address">
               Anschrift <span className="font-normal text-muted">(optional)</span>
             </label>
-            <textarea id="operator-address" name="operatorAddress" defaultValue={operator.address} maxLength={OPERATOR_ADDRESS_MAX} rows={3} className="input" />
+            <textarea id="operator-address" name="operatorAddress" defaultValue={operator.address} maxLength={OPERATOR_ADDRESS_MAX} rows={2} className="input" />
           </div>
         </ActionForm>
       </section>
 
-      <section className="card flex max-w-xl flex-col gap-3" data-testid="connector-settings">
-        <h2 className="font-semibold">Adresse des KI-Connectors</h2>
+      </Group>
+
+      <Group of="dienste">
+      <section id="ki-connector" className={CARD} data-testid="connector-settings">
+        <h3 className="font-semibold">Adresse des KI-Connectors</h3>
         <Guide title="Erläuterung: Wofür ist die Adresse?">
           <p className="muted">
           Öffentliche Adresse des OAuth-Gateways vor <code>/api/mcp</code> für claude.ai, Claude Desktop und die Handy-App. Nutzer sehen
@@ -154,8 +205,24 @@ export default async function AdminPage() {
         </ActionForm>
       </section>
 
-      <section className="card flex max-w-xl flex-col gap-3" data-testid="calendar-settings">
-        <h2 className="font-semibold">Google Kalender (direkt eintragen)</h2>
+      <section id="google-kalender" className={CARD} data-testid="calendar-settings">
+        <SettingSwitch
+          heading
+          id="schalter-google-kalender"
+          label="Google Kalender (direkt eintragen)"
+          hintTestId="calendar-settings-status"
+          hint={
+            !calendar.credentials
+              ? "Nicht möglich: AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET sind nicht gesetzt."
+              : calendar.enabled
+                ? "Eingeschaltet. Jede Person verbindet ihr Google-Konto unter Einstellungen → Kalender."
+                : "Ausgeschaltet (Standard) — für Nutzer unsichtbar."
+          }
+          on={calendar.credentials && calendar.enabled}
+          disabled={!calendar.credentials}
+          action={setCalendarEnabledAction.bind(null, !calendar.enabled)}
+          testId="calendar-switch"
+        />
         <Guide title="Anleitung: Was muss in Google eingerichtet sein?">
           <p className="muted">
           Termine aus Notizen kann jede Person ohne Einrichtung über einen vorausgefüllten Google-Link oder als .ics übernehmen. Zusätzlich lässt sich
@@ -165,35 +232,20 @@ export default async function AdminPage() {
           docs/betrieb/zugangsdaten.md, Abschnitt 9).
         </p>
         </Guide>
-        <p className="text-sm" data-testid="calendar-settings-status">
-          {!calendar.credentials
-            ? "Nicht möglich: AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET sind nicht gesetzt."
-            : calendar.enabled
-              ? "Eingeschaltet. Jede Person verbindet ihr Google-Konto unter Einstellungen → Kalender."
-              : "Ausgeschaltet (Standard) — für Nutzer unsichtbar."}
-        </p>
-        {calendar.credentials &&
-          (calendar.enabled ? (
-            <ActionForm action={setCalendarEnabledAction.bind(null, false)} submitLabel="Ausschalten" submitClassName="btn">
-              {null}
-            </ActionForm>
-          ) : (
-            <ActionForm action={setCalendarEnabledAction.bind(null, true)} submitLabel="Einschalten" submitClassName="btn">
-              {null}
-            </ActionForm>
-          ))}
       </section>
 
-      <BookmarkFetchSettings />
-
-      <OcrSettings />
-
-      <LocalTranscriptionSettings />
-
       <MailInboxSettings />
+      </Group>
 
-      <PublicSharingSettings />
-      </div>
+      <Group of="inhalte">
+        <BookmarkFetchSettings />
+        <OcrSettings />
+        <LocalTranscriptionSettings />
+      </Group>
+
+      <Group of="teilen">
+        <PublicSharingSettings />
+      </Group>
     </div>
   );
 }

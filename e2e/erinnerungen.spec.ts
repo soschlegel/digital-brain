@@ -16,7 +16,7 @@ import { devices, expect, test, type Browser, type Page } from "@playwright/test
 
 import { berlinDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { devLogin, expand, HOME_URL, loginAsAdmin, uid } from "./support/helpers";
+import { devLogin, expand, HOME_URL, loginAsAdmin, uid, setSwitch } from "./support/helpers";
 import { fakeMessages, fakeSubscription, stubPushManager } from "./support/push";
 
 const SETTINGS = "/einstellungen/erinnerungen";
@@ -94,7 +94,7 @@ test("Push einschalten, Testmitteilung beim Push-Dienst, ausschalten und entfern
   await p.reload();
   await expect(p.getByTestId("push-device")).toHaveAttribute("data-state", "off");
   await expect(p.getByTestId("reminder-devices")).toContainText("Noch kein Gerät");
-  await p.getByTestId("push-enable").click();
+  await p.getByTestId("push-switch").click();
   await expect(p.getByTestId("push-on")).toBeVisible();
   await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
   await expect(p.getByTestId("reminder-device-item")).toContainText("Chrome");
@@ -110,12 +110,12 @@ test("Push einschalten, Testmitteilung beim Push-Dienst, ausschalten und entfern
 
   // Nach dem Neuladen weiter „an“; Ausschalten entfernt das Gerät.
   await expect(p.getByTestId("push-on")).toBeVisible();
-  await p.getByTestId("push-disable").click();
+  await p.getByTestId("push-switch").click();
   await expect(p.getByTestId("push-device")).toHaveAttribute("data-state", "off");
   await expect(p.getByTestId("reminder-device-item")).toHaveCount(0);
 
   // Wieder an, dann über „Entfernen“ in der Liste.
-  await p.getByTestId("push-enable").click();
+  await p.getByTestId("push-switch").click();
   await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
   p.on("dialog", (d) => void d.accept());
   await p.getByTestId("reminder-device-item").getByRole("button", { name: "Entfernen" }).click();
@@ -131,7 +131,7 @@ test("Abgelaufenes Abo (410) verschwindet nach der Testmitteilung", async ({ pag
   await p.goto(SETTINGS);
   await waitForWorker(p);
   await p.reload();
-  await p.getByTestId("push-enable").click();
+  await p.getByTestId("push-switch").click();
   await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
   await p.getByTestId("reminder-device-item").getByRole("button", { name: "Testmitteilung senden" }).click();
   await expect(p.getByRole("alert").filter({ hasText: "nicht mehr angemeldet" })).toBeVisible();
@@ -145,7 +145,7 @@ test("Echter Abo-Versuch im Headless-Browser: verständliche Meldung statt Abstu
   await p.goto(SETTINGS);
   await waitForWorker(p);
   await p.reload();
-  await p.getByTestId("push-enable").click();
+  await p.getByTestId("push-switch").click();
   // Ohne Push-Dienst (kein FCM im Headless-Chromium) scheitert subscribe — die Seite sagt es.
   // Gelingt es doch, wäre die Adresse ein echter FCM-Host: dann ist das Gerät gelistet.
   await expect(p.getByTestId("push-message").or(p.getByTestId("push-on"))).toBeVisible({ timeout: 20_000 });
@@ -214,14 +214,18 @@ test("Heute auf der Übersicht, Zähler, Zeiten speichern, Ort stumm schalten", 
   const prefs = p.getByTestId("reminder-prefs");
   await prefs.getByLabel("Erinnerungszeit am Morgen").fill("07:30");
   await prefs.getByLabel("Vorlauf bei Aufgaben mit Uhrzeit").selectOption("15");
-  await prefs.getByLabel("Inhalt in der Mitteilung zeigen").uncheck();
-  await prefs.getByLabel("Auch nicht zugewiesene Aufgaben aus meinen Projekten").uncheck();
   await prefs.getByRole("button", { name: "Speichern" }).click();
   await expect(prefs.getByText("Gespeichert.")).toBeVisible();
+  for (const key of ["showContent", "includeUnassigned"]) {
+    const sw = prefs.getByTestId(`reminder-switch-${key}`);
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+    await expect(sw).not.toHaveAttribute("aria-busy", "true");
+  }
   await p.reload();
   await expect(prefs.getByLabel("Erinnerungszeit am Morgen")).toHaveValue("07:30");
   await expect(prefs.getByLabel("Vorlauf bei Aufgaben mit Uhrzeit")).toHaveValue("15");
-  await expect(prefs.getByLabel("Inhalt in der Mitteilung zeigen")).not.toBeChecked();
+  await expect(prefs.getByRole("switch", { name: "Inhalt in der Mitteilung zeigen" })).toHaveAttribute("aria-checked", "false");
 
   // Ohne nicht zugewiesene: „Fenster putzen“ fällt aus „Heute“.
   await p.goto("/");
@@ -230,13 +234,13 @@ test("Heute auf der Übersicht, Zähler, Zeiten speichern, Ort stumm schalten", 
   // Ort stumm: Zähler weg, „Heute“ zeigt weiter.
   await p.goto(SETTINGS);
   const place = p.getByTestId("reminder-place").filter({ hasText: project });
-  await place.getByRole("button", { name: "Stumm schalten" }).click();
+  await setSwitch(place, true);
   await expect(place).toHaveAttribute("data-muted", "1");
   await p.goto("/");
   await expect(p.getByTestId("nav-badge")).toHaveCount(0);
   await expect(p.getByTestId("overview-today").getByTestId("today-overdue-count")).toHaveText("1 überfällig");
   await p.goto(SETTINGS);
-  await p.getByTestId("reminder-place").filter({ hasText: project }).getByRole("button", { name: "Wieder erinnern" }).click();
+  await setSwitch(p.getByTestId("reminder-place").filter({ hasText: project }), false);
   await expect(p.getByTestId("reminder-place").filter({ hasText: project })).toHaveAttribute("data-muted", "0");
   await p.context().close();
 });

@@ -27,7 +27,7 @@ import {
   THREAD_ATTACHMENT_NAME,
   THREAD_CORRECTION_NAME,
 } from "../scripts/imap-fake.mjs";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid, setSwitch } from "./support/helpers";
 
 const ORIGIN = process.env.IMAP_FAKE_ORIGIN ?? "";
 
@@ -35,8 +35,7 @@ async function setInbox(page: Page, on: boolean) {
   await page.goto("/verwaltung");
   const box = page.getByTestId("mail-inbox-settings");
   const status = box.getByTestId("mail-inbox-settings-status");
-  if (on && (await status.textContent())?.includes("Ausgeschaltet")) await box.getByRole("button", { name: "Einschalten" }).click();
-  if (!on && (await status.textContent())?.includes("Eingeschaltet")) await box.getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(box, on);
   await expect(status).toContainText(on ? "Eingeschaltet" : "Ausgeschaltet");
 }
 

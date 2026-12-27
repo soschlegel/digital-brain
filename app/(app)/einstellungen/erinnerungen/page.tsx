@@ -4,12 +4,13 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { PushDevice } from "@/components/reminders/push-device";
+import { SettingSwitch } from "@/components/ui/switch";
 import { requirePageActor } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { listMyDevices, pushPublicKey } from "@/lib/push/subscriptions";
 import { getReminderPrefs, LEAD_CHOICES, listMutablePlaces } from "@/lib/reminders/settings";
 
-import { removeDeviceAction, savePrefsAction, setMuteAction, testPushAction } from "./actions";
+import { removeDeviceAction, savePrefsAction, setMuteAction, setReminderSwitchAction, testPushAction } from "./actions";
 
 export const metadata: Metadata = { title: "Erinnerungen" };
 
@@ -18,6 +19,20 @@ function leadLabel(n: number): string {
   if (n < 60) return `${n} Minuten vorher`;
   return n === 60 ? "1 Stunde vorher" : `${n / 60} Stunden vorher`;
 }
+
+const SWITCHES = [
+  {
+    key: "showContent",
+    label: "Inhalt in der Mitteilung zeigen",
+    hint: "Titel der Aufgabe und Ort. Aus: nur „Du hast fällige Aufgaben“ — sicherer auf dem Sperrbildschirm.",
+  },
+  {
+    key: "includeUnassigned",
+    label: "Auch nicht zugewiesene Aufgaben aus meinen Projekten",
+    hint: "Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst — nur in der Zusammenfassung am Morgen.",
+  },
+  { key: "appBadge", label: "Zähler am App-Symbol", hint: "Zahl überfälliger Aufgaben am Symbol der installierten App (wo das Gerät es kann)." },
+] as const;
 
 /**
  * Erinnerungen an Aufgaben: Push je Gerät, Geräteliste mit Testmitteilung,
@@ -109,48 +124,37 @@ export default async function ReminderSettingsPage() {
               <span className="text-xs text-muted">In der Ruhezeit kommt nichts; danach gebündelt. Gleiche Zeiten = keine Ruhezeit.</span>
             </label>
           </div>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="showContent" defaultChecked={prefs.showContent} className="mt-1 h-5 w-5 sm:h-4 sm:w-4" />
-            <span>
-              <span className="font-medium">Inhalt in der Mitteilung zeigen</span>
-              <span className="block text-xs text-muted">Titel der Aufgabe und Ort. Aus: nur „Du hast fällige Aufgaben“ — sicherer auf dem Sperrbildschirm.</span>
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="includeUnassigned" defaultChecked={prefs.includeUnassigned} className="mt-1 h-5 w-5 sm:h-4 sm:w-4" />
-            <span>
-              <span className="font-medium">Auch nicht zugewiesene Aufgaben aus meinen Projekten</span>
-              <span className="block text-xs text-muted">Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst — nur in der Zusammenfassung am Morgen.</span>
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="appBadge" defaultChecked={prefs.appBadge} className="mt-1 h-5 w-5 sm:h-4 sm:w-4" />
-            <span>
-              <span className="font-medium">Zähler am App-Symbol</span>
-              <span className="block text-xs text-muted">Zahl überfälliger Aufgaben am Symbol der installierten App (wo das Gerät es kann).</span>
-            </span>
-          </label>
         </ActionForm>
+        {/* Schalter speichern sofort und stehen deshalb außerhalb des Formulars. */}
+        <ul className="flex flex-col divide-y divide-line border-t border-line">
+          {SWITCHES.map((o) => (
+            <li key={o.key} className="py-2.5 last:pb-0">
+              <SettingSwitch id={`schalter-${o.key}`} label={o.label} hint={o.hint} on={prefs[o.key]} action={setReminderSwitchAction.bind(null, o.key, !prefs[o.key])} testId={`reminder-switch-${o.key}`} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="card flex flex-col gap-3" data-testid="reminder-mutes">
         <h2 className="font-semibold">Hier nicht erinnern</h2>
-        <p className="text-sm muted">Für einzelne Projekte oder Topics stumm schalten — gilt nur für dich. „Heute“ auf der Übersicht zeigt sie weiter.</p>
+        <p className="text-sm muted">Eingeschaltet ist ein Projekt oder Topic stumm — gilt nur für dich. „Heute“ auf der Übersicht zeigt sie weiter.</p>
         {places.length === 0 ? (
           <p className="text-sm muted">Keine Projekte.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {places.map((p) => (
-              // Knopf rechts neben dem Namen, auch am Handy (lange Namen brechen um) —
-              // sonst stand unter jedem Ort ein eigener Knopf.
-              <li key={p.key} className="flex items-center gap-3 py-2" data-testid="reminder-place" data-muted={p.muted ? "1" : "0"}>
-                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-                  {p.label}
-                  {p.muted && <span className="ml-2 text-xs text-muted">· stumm</span>}
-                </span>
-                <ActionForm action={setMuteAction.bind(null, p.key, !p.muted)} submitLabel={p.muted ? "Wieder erinnern" : "Stumm schalten"} submitClassName="btn" resetOnSuccess={false} className="shrink-0">
-                  {null}
-                </ActionForm>
+              <li key={p.key} className="py-1" data-testid="reminder-place" data-muted={p.muted ? "1" : "0"}>
+                <SettingSwitch
+                  id={`stumm-${p.key}`}
+                  label={
+                    <>
+                      <span className="sr-only">Nicht erinnern: </span>
+                      {p.label}
+                    </>
+                  }
+                  on={p.muted}
+                  action={setMuteAction.bind(null, p.key, !p.muted)}
+                />
               </li>
             ))}
           </ul>

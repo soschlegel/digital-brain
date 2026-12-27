@@ -90,17 +90,17 @@ Web-Sitzung (keine API-Keys), immer für die angemeldete Person; meldet sich
 im selben Browser ein anderes Konto an, gehört die Adresse danach diesem.
 Höchstens 20 Geräte je Person (das am längsten nicht zugestellte fällt weg).
 Gelöscht werden Abos bei **404/410** vom Push-Dienst, bei unzulässiger
-Adresse oder kaputten Schlüsseln, mit **Ausschalten/Entfernen**, beim
+Adresse oder kaputten Schlüsseln, mit **Ausschalten** (Schalter) oder **Entfernen**, beim
 **Sperren** der Person (`setUserBlocked`) und beim Löschen des Nutzers
 (Cascade). Vorübergehende Fehler (Netz, Zeitlimit, 429, 5xx) werden nur
 vermerkt. Audit: `push.subscribe`, `push.unsubscribe`.
 
 **Einschalten im Browser** (`push-device.tsx`): Feature-Erkennung
 (`serviceWorker`, `PushManager`, `Notification`); iPhone/iPad außerhalb der
-Home-Bildschirm-App → Erklärung statt Knopf; `Notification.permission ===
+Home-Bildschirm-App → Erklärung statt Schalter; `Notification.permission ===
 "denied"` → Erklärung, wie man es freigibt; ohne aktiven Service Worker
 (Entwicklungsserver) → Hinweis. Die Berechtigung fragt der Browser **nur
-nach dem Klick** auf „Push auf diesem Gerät einschalten“. „Eingeschaltet“
+nach dem Umlegen** des Schalters „Push auf diesem Gerät“. „Eingeschaltet“
 heißt: der Browser hat ein Abo **und** der Server kennt es. Kein
 `pushsubscriptionchange`: Ändert der Browser die Adresse, läuft die alte mit
 410 aus und das Gerät verschwindet aus der Liste — dann neu einschalten.
@@ -186,8 +186,9 @@ seinem Push-Dienst an), Mitteilungen zeigt der Worker (`worker-src 'self'`).
 Gerät, **Meine Geräte** (Testmitteilung, Entfernen), Erinnerungszeit,
 Vorlauf (0, 5, 10, 15, 30, 60, 120 min), Ruhezeit, Inhalt zeigen, nicht
 zugewiesene Aufgaben, Zähler am App-Symbol, **Hier nicht erinnern** je Ort
-(Name links, Knopf „Stumm schalten“/„Wieder erinnern“ rechts daneben, auch
-am Handy; lange Namen brechen um).
+(eingeschaltet = stumm). Ein/Aus steht als
+[Schalter](oberflaeche.md#schalter) da und speichert sofort, Zeiten und
+Vorlauf speichert das Formular; `setReminderPrefs` nimmt Teilangaben.
 Fehlt die Zeile, gelten die Standardwerte. Eingaben mit zod; nur die eigene
 Zeile, nur Web-Sitzung.
 

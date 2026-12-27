@@ -146,6 +146,16 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     return runTranscriptionJob({ transcriptId: t.id }, opts);
   }
 
+  it("Schalter und Formular speichern getrennt (nur Admin, mit Audit)", async () => {
+    const user = await makeUser("USER");
+    await expect(setLocalSettings(user.actor, { enabled: false })).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(await setLocalSettings(admin.actor, { enabled: false })).toEqual({ enabled: false, model: "base", language: "de" });
+    expect(await setLocalSettings(admin.actor, { model: "tiny", language: "en" })).toEqual({ enabled: false, model: "tiny", language: "en" });
+    const last = await prisma.auditLog.findFirst({ where: { action: "settings.transcription" }, orderBy: { createdAt: "desc" } });
+    expect(last?.details).toEqual({ enabled: false, model: "tiny", language: "en" });
+    expect(await setLocalSettings(admin.actor, { enabled: true, model: "base", language: "de" })).toEqual({ enabled: true, model: "base", language: "de" });
+  });
+
   it("Server bereit (Schein-Programme, geprüftes Modell)", async () => {
     const s = await localStatus();
     expect(s).toMatchObject({ enabled: true, ffmpeg: true, whisper: true, modelReady: true, ready: true });

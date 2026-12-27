@@ -46,7 +46,8 @@ export const endpointInput = z.object({
   maxOutputTokens: z.number().int().min(64).max(128_000),
   timeoutSeconds: z.number().int().min(5).max(900),
   maxConcurrent: z.number().int().min(1).max(16),
-  enabled: z.boolean(),
+  /** Fehlt = beim Anlegen eingeschaltet, beim Bearbeiten unverändert (dort schaltet `setEndpointEnabled`). */
+  enabled: z.boolean().optional(),
   selectable: z.boolean(),
   /** Fähigkeit „Transkription“ (POST …/audio/transcriptions) — nur OpenAI-kompatibel. */
   supportsTranscription: z.boolean().default(false),
@@ -121,7 +122,7 @@ export async function createEndpoint(actor: Actor, raw: EndpointInput): Promise<
   await uniqueName(data.name);
   const key = cleanKey(apiKey);
   const row = await prisma.$transaction(async (tx) => {
-    const created = await tx.llmEndpoint.create({ data: { ...data, apiKeyEnc: key ? sealSecret(key, SECRET_PURPOSE) : null } });
+    const created = await tx.llmEndpoint.create({ data: { ...data, enabled: data.enabled ?? true, apiKeyEnc: key ? sealSecret(key, SECRET_PURPOSE) : null } });
     await audit(
       { actor, action: "llm.endpoint.create", entityType: "LlmEndpoint", entityId: created.id, details: { name: data.name, provider: data.provider, location: data.location, apiKey: Boolean(key) } },
       tx,
@@ -141,7 +142,9 @@ export async function createEndpoint(actor: Actor, raw: EndpointInput): Promise<
  */
 export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInput): Promise<{ privatePlacesReset: number }> {
   requireAdminSession(actor);
-  const { apiKey, clearApiKey, ...data } = parse(raw);
+  const { apiKey, clearApiKey, enabled, ...rest } = parse(raw);
+  // Nur wenn angegeben: Sonst überschriebe ein länger offenes Formular den Schalter.
+  const data = enabled === undefined ? rest : { ...rest, enabled };
   const before = await prisma.llmEndpoint.findUnique({ where: { id } });
   if (!before) throw new NotFoundError("KI-Endpunkt nicht gefunden.");
   await uniqueName(data.name, id);
@@ -172,6 +175,17 @@ export async function updateEndpoint(actor: Actor, id: string, raw: EndpointInpu
       tx,
     );
     return { privatePlacesReset };
+  });
+}
+
+/** Schalter an der Karte: Endpunkt ein- bzw. ausschalten, alles andere bleibt. Zuweisungen bleiben bestehen. */
+export async function setEndpointEnabled(actor: Actor, id: string, enabled: boolean): Promise<void> {
+  requireAdminSession(actor);
+  const value = z.boolean().parse(enabled);
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.llmEndpoint.updateMany({ where: { id }, data: { enabled: value } });
+    if (count === 0) throw new NotFoundError("KI-Endpunkt nicht gefunden.");
+    await audit({ actor, action: "llm.endpoint.update", entityType: "LlmEndpoint", entityId: id, details: { changed: ["enabled"], enabled: value } }, tx);
   });
 }
 

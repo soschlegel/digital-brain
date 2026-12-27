@@ -41,6 +41,10 @@ test("Einstellungsleiste: Gruppen, Suche filtert, Instanz nur für Admins, alte 
   await settingsNav(page).getByRole("link", { name: "Betreiber und Rechtliches" }).click();
   await expect(page).toHaveURL(/\/verwaltung#betreiber$/);
   await expect(page.getByTestId("operator-settings")).toBeInViewport();
+  // Sprungleiste der Administration.
+  await page.getByTestId("admin-toc").getByRole("link", { name: "Öffentliche Links" }).click();
+  await expect(page).toHaveURL(/\/verwaltung#oeffentliche-links$/);
+  await expect(page.getByTestId("public-share-settings")).toBeInViewport();
 
   // Normale Person: keine Instanz-Gruppe, Verwaltung nicht erreichbar.
   await user.goto("/einstellungen/api-keys");

@@ -156,3 +156,11 @@ export async function pickPlace(scope: Page | Locator, field: string, project: s
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+/** Schalter (`role="switch"`) in `scope` auf den gewünschten Stand bringen und das Speichern abwarten. */
+export async function setSwitch(scope: Locator, on: boolean) {
+  const sw = scope.getByRole("switch");
+  if ((await sw.getAttribute("aria-checked")) !== String(on)) await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", String(on));
+  await expect(sw).not.toHaveAttribute("aria-busy", "true");
+}

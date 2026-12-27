@@ -12,7 +12,7 @@
  */
 import { expect, test, type APIResponse, type Locator, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, expand, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
+import { acceptDialogs, createProject, expand, loginAsAdmin, openMoreMenu, uid, setSwitch } from "./support/helpers";
 
 // 1×1-PNG (rot).
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
@@ -21,8 +21,7 @@ async function setSharing(page: Page, on: boolean) {
   await page.goto("/verwaltung");
   const box = page.getByTestId("public-share-settings");
   const status = box.getByTestId("public-share-settings-status");
-  if (on && (await status.textContent())?.includes("Ausgeschaltet")) await box.getByRole("button", { name: "Einschalten" }).click();
-  if (!on && (await status.textContent())?.includes("Eingeschaltet")) await box.getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(box, on);
   await expect(status).toContainText(on ? "Eingeschaltet" : "Ausgeschaltet");
 }
 

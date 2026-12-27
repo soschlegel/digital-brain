@@ -15,7 +15,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid, setSwitch } from "./support/helpers";
 
 const FAKE = process.env.LLM_FAKE_URL ?? "";
 
@@ -67,7 +67,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await expect(lokalCard.getByTestId("llm-location")).toHaveText("im eigenen Netz");
     await expect(lokalCard.getByTestId("llm-key-state")).toHaveText("nicht gesetzt");
     await lokalCard.getByRole("button", { name: "Verbindung testen" }).click();
-    await expect(lokalCard.getByRole("status")).toContainText("Verbindung in Ordnung");
+    await expect(lokalCard.getByRole("status").filter({ hasText: "Verbindung in Ordnung" })).toBeVisible();
     await expect(lokalCard.getByTestId("llm-status")).toContainText("erreichbar");
 
     const externCard = await createEndpoint(page, { name: extern, provider: "ANTHROPIC", url: `${FAKE}/ok`, key: "sk-e2e-geheim", external: true });
@@ -164,7 +164,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await card.locator("summary", { hasText: "Bearbeiten" }).click();
     await card.getByLabel("Adresse").fill("http://127.0.0.1:9/v1");
     await card.getByRole("button", { name: "Speichern" }).click();
-    await expect(card.getByRole("status")).toContainText("Gespeichert");
+    await expect(card.getByText("Gespeichert.")).toBeVisible();
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
     await page.getByTestId("llm-answer-start").click();
     await expect(page.getByTestId("llm-answer-error")).toContainText("nicht erreichbar", { timeout: 30_000 });
@@ -174,9 +174,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
 
     // Ausgeschaltet: der Ort zeigt es, kein Rückfall
     const card2 = page.locator(`[data-testid=llm-endpoint][data-name="${lokal}"]`);
-    await card2.locator("summary", { hasText: "Bearbeiten" }).click();
-    await card2.getByLabel("Eingeschaltet").uncheck();
-    await card2.getByRole("button", { name: "Speichern" }).click();
+    await setSwitch(card2, false);
     await expect(card2.getByTestId("llm-status")).toContainText("ausgeschaltet");
     await page.goto(`${projectUrl}/ki`);
     await expect(page.getByTestId("llm-place-effective")).toContainText("ausgeschaltet");
