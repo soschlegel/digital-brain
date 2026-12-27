@@ -75,14 +75,14 @@ function samePlace(a: InboxPlace, b: InboxPlace): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * Alle Eingang-Orte (optional nur eines Projekts). Gesperrte Personen zählen
+ * Alle Eingang-Orte (optional nur eines oder mehrerer Projekte). Gesperrte Personen zählen
  * nicht. Ob die Person dort noch schreiben darf, prüft erst ihr eigener
  * Schnelleingang (lib/capture/settings) — der Status am Eintrag hängt nur
  * daran, dass jemand den Ort als Eingang führt.
  */
-export async function inboxPlaces(opts: { projectId?: string } = {}, db: Db = prisma): Promise<InboxPlace[]> {
+export async function inboxPlaces(opts: { projectId?: string | string[] } = {}, db: Db = prisma): Promise<InboxPlace[]> {
   const rows = await db.userPreference.findMany({
-    where: { captureProjectId: opts.projectId ?? { not: null }, user: { status: { not: "BLOCKED" } } },
+    where: { captureProjectId: Array.isArray(opts.projectId) ? { in: opts.projectId } : (opts.projectId ?? { not: null }), user: { status: { not: "BLOCKED" } } },
     select: { captureProjectId: true, captureTopicId: true },
     distinct: ["captureProjectId", "captureTopicId"],
   });
@@ -192,7 +192,7 @@ export async function inboxStatesOf(type: InboxType, ids: readonly string[], db:
   if (ids.length === 0) return out;
   const rows = await stateRows(type, ids, db);
   const projectIds = [...new Set(rows.map((r) => r.projectId))];
-  const places = (await Promise.all(projectIds.map((projectId) => inboxPlaces({ projectId }, db)))).flat();
+  const places = await inboxPlaces({ projectId: projectIds }, db);
   const inside = rows.filter((r) => places.some((p) => samePlace(p, r)));
   if (inside.length === 0) return out;
   let voice = new Set<string>();

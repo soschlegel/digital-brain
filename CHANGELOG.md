@@ -37,6 +37,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
   Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
+- **Notizen in drei Spalten:** Neue Notizen in deinem Schnelleingang tragen jetzt
+  auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
+  **Alle**, wie in der normalen Liste.
 - **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
   zwischen **Heute** und **Übersicht**.
 - **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite

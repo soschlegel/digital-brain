@@ -124,6 +124,11 @@ describe.skipIf(!hasTestDb)("Geblätterte Listen", () => {
       expect(r).toMatchObject({ total: 4, page: 1, pages: 1 });
       expect(r.items).toHaveLength(4);
     }
+    // Dieselbe Regel in der Notizen-Ansicht (`/notizen`).
+    const browser = await listNotesAt(actor, { ...place, topicId: null }, { sort: "geaendert", inbox: "new" });
+    expect(browser).toMatchObject({ total: 4, page: 1, pages: 1 });
+    expect(browser.items.map((n) => n.title).sort()).toEqual(["N0", "N1", "N2", "N3"]);
+    expect((await listNotesAt(owner.actor, { ...here, topicId: null }, { sort: "geaendert", inbox: "new" })).total).toBe(0);
     // Kein Eingang → nichts „neu“.
     expect((await pageNotes(owner.actor, here, { inbox: "new" })).total).toBe(0);
   });

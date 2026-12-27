@@ -138,3 +138,34 @@ test("Desktop: Umschalter und Sammelaktion mit voller Beschriftung", async ({ pa
   await page.getByTestId("bulk-reviewed").click();
   await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (0)");
 });
+
+test("Notizen-Ansicht (drei Spalten): „neu“, Neu | Alle; an anderen Orten kein Umschalter", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-s");
+  const project = `Durchsehen S ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  const ort = topicUrl.split("/projekte/")[1].replace("/topics/", "/");
+  await capture(page, "Spalten eins");
+  await capture(page, "Spalten zwei");
+
+  await page.goto(`/notizen?ort=${ort}`);
+  const items = page.getByTestId("note-browser-item");
+  await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (2)");
+  await expect(items.getByTestId("inbox-new-badge")).toHaveCount(2);
+
+  // Öffnen und unter „Mehr“ gesichtet: Etikett weg, „Neu“ zeigt nur noch die andere. Die Notiz bleibt offen.
+  await items.filter({ hasText: "Spalten eins" }).click();
+  await page.getByTestId("content-more").locator("summary").click();
+  await page.getByRole("button", { name: "Als gesichtet markieren" }).click();
+  await expect(items.getByTestId("inbox-new-badge")).toHaveCount(1);
+  await page.getByTestId("inbox-filter-new").click();
+  await expect(page).toHaveURL(/eingang=neu/);
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText("Spalten zwei");
+  await expect(page.getByTestId("note-title")).toHaveText("Spalten eins");
+
+  // Alle Orte: Etikett ja, Umschalter nein.
+  await page.goto("/notizen");
+  await expect(items.filter({ hasText: "Spalten zwei" }).getByTestId("inbox-new-badge")).toBeVisible();
+  await expect(page.getByTestId("inbox-filter")).toHaveCount(0);
+});

@@ -16,6 +16,7 @@ import { buildNoteTree, countReadableNotes, listNotesAt, listReadableNotes, type
 import { notesBrowserHref, parseNoteBrowserParams } from "@/lib/content/note-browser-url";
 import { getNote } from "@/lib/content/notes";
 import { NotFoundError } from "@/lib/errors";
+import { inboxStatesOf, inboxSummaryAt } from "@/lib/inbox/service";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { myResurfaceOfSources } from "@/lib/resurface/service";
 
@@ -28,7 +29,7 @@ type Place = { project: NoteTreeProject; topic: NoteTreeProject["topics"][number
 /**
  * Notizen in drei Spalten (docs/komponenten/notizen.md#notizen-ansicht):
  * Baum aller lesbaren Orte → Notizen eines Orts → Notiz. Der Zustand steht
- * ausschließlich in der Adresse (`?ort=…&notiz=…&sort=…&seite=…`); geladen
+ * ausschließlich in der Adresse (`?ort=…&notiz=…&sort=…&eingang=neu&seite=…`); geladen
  * wird nur der gewählte Ort und die gewählte Notiz. Unsichtbares (Ort oder
  * Notiz, auch per direkter Adresse) → 404 wie überall.
  */
@@ -65,24 +66,26 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
     noteCtx = topic ? await topicContentCtx(project.slug, topic.slug) : await projectContentCtx(project.slug);
   }
 
-  const list = place
-    ? await listNotesAt(actor, { projectId: place.project.id, topicId: place.topic?.id ?? null }, { sort: state.sort, page: state.seite })
+  // Eingang (lib/inbox): „Neu | Alle“ nur an einem Ort, den jemand als Schnelleingang führt; sonst bleibt der Parameter ohne Wirkung.
+  const placeRef = place ? { projectId: place.project.id, topicId: place.topic?.id ?? null } : null;
+  const inbox = placeRef ? await inboxSummaryAt(actor, placeRef) : null;
+  const nurNeues = inbox !== null && state.nurNeues;
+
+  const list = placeRef
+    ? await listNotesAt(actor, placeRef, { sort: state.sort, page: state.seite, inbox: nurNeues ? "new" : undefined })
     : // „Zuletzt geändert“ über alle Orte: ohne selbst ausgeblendete Projekte (wie auf der Übersicht).
       await listReadableNotes(
         views.filter((v) => !hidden.has(v.project.id)),
         { sort: state.sort, page: state.seite },
       );
 
-  const resurfaces = await myResurfaceOfSources(
-    actor,
-    "NOTE",
-    list.items.map((n) => n.id),
-    now,
-  );
+  const ids = list.items.map((n) => n.id);
+  // Etiketten der Zeilen je in einer Sammelabfrage; „neu“ gilt auch in der Liste aller Orte (Status des Eintrags).
+  const [resurfaces, inboxStates] = await Promise.all([myResurfaceOfSources(actor, "NOTE", ids, now), inboxStatesOf("note", ids)]);
 
   const level = state.notiz ? "note" : place ? "list" : "tree";
   const placeName = place ? (place.topic?.name ?? place.project.name) : null;
-  const listHref = notesBrowserHref({ ort: state.ort, sort: state.sort, seite: list.page });
+  const listHref = notesBrowserHref({ ort: state.ort, sort: state.sort, nurNeues, seite: list.page });
   const canEditHere = place ? (place.topic ? place.topic.canEdit : (place.project.direct?.canEdit ?? false)) : false;
   const newHref = place && canEditHere ? noteHref({ projectSlug: place.project.slug, topicSlug: place.topic?.slug ?? null }, "neu") : null;
 
@@ -130,14 +133,14 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
         tree={
           <NoteTree
             tree={tree}
-            current={place ? { projectId: place.project.id, topicId: place.topic?.id ?? null } : null}
+            current={placeRef}
             openProjectId={place?.project.id ?? noteProjectId}
             sort={state.sort}
           />
         }
         list={
           <NoteList
-            state={{ ...state, seite: list.page }}
+            state={{ ...state, nurNeues, seite: list.page }}
             title={place ? (place.topic ? place.topic.name : `${place.project.name} · direkt`) : "Zuletzt geändert"}
             total={place ? (place.topic ? place.topic.count : (place.project.direct?.count ?? 0)) : null}
             page={list}
@@ -154,6 +157,8 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
             }
             now={now}
             resurfaces={resurfaces}
+            inboxStates={inboxStates}
+            inboxNewCount={inbox?.newCounts.note ?? null}
           />
         }
         listKey={listHref}

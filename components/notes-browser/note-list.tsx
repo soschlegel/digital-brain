@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { InboxFilter, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { formatDateTime } from "@/components/labels";
 import { PlusIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
@@ -9,6 +10,7 @@ import { Pager } from "@/components/ui/pager";
 import type { NoteListItem } from "@/lib/content/note-browser";
 import { notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-browser-url";
 import { relativeTime } from "@/lib/dates/relative";
+import type { InboxStatus } from "@/lib/inbox/service";
 import type { ListPage } from "@/lib/pages";
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ResurfaceView } from "@/lib/resurface/service";
@@ -30,6 +32,8 @@ export function NoteList({
   now,
   archive = null,
   resurfaces,
+  inboxStates,
+  inboxNewCount,
 }: {
   state: NoteBrowserState;
   title: string;
@@ -45,6 +49,10 @@ export function NoteList({
   archive?: { count: number; href: string } | null;
   /** Eigene Wiedervorlagen der gezeigten Notizen (je Notiz-Id). */
   resurfaces: ReadonlyMap<string, ResurfaceView>;
+  /** Eingang-Status der gezeigten Notizen (nur solche, die in einem Eingang liegen). */
+  inboxStates: ReadonlyMap<string, InboxStatus>;
+  /** Neue Notizen am Ort für „Neu (n) | Alle“; null = der Ort ist kein Eingang. */
+  inboxNewCount: number | null;
 }) {
   const { items } = page;
   const sortLink = (sort: NoteBrowserState["sort"], label: string) => (
@@ -76,9 +84,19 @@ export function NoteList({
           )}
         </div>
       </div>
+      {inboxNewCount !== null && (
+        <div className="border-b border-line px-4 py-2">
+          <InboxFilter
+            newCount={inboxNewCount}
+            showingNew={state.nurNeues}
+            hrefNew={notesBrowserHref({ ...state, nurNeues: true, seite: 1 })}
+            hrefAll={notesBrowserHref({ ...state, nurNeues: false, seite: 1 })}
+          />
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="muted px-4 py-6 text-sm" data-testid="notes-list-empty">
-          {total === null ? "Noch keine Notizen." : "Hier gibt es noch keine Notizen."}
+          {state.nurNeues ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert." : total === null ? "Noch keine Notizen." : "Hier gibt es noch keine Notizen."}
         </p>
       ) : (
         <ul className="divide-y divide-line" data-testid="note-browser-list">
@@ -99,7 +117,10 @@ export function NoteList({
                   data-testid="note-browser-item"
                   data-note-id={n.id}
                 >
-                  <span className="font-semibold text-ink [overflow-wrap:anywhere]">{n.title}</span>
+                  <span className="font-semibold text-ink [overflow-wrap:anywhere]">
+                    {n.title}
+                    {inboxStates.get(n.id) === "new" && <InboxNewBadge className="ml-1.5 align-middle" />}
+                  </span>
                   {n.excerpt && <span className="line-clamp-2 text-[0.8125rem] leading-snug text-muted">{n.excerpt}</span>}
                   <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
                     {place && (

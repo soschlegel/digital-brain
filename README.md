@@ -91,7 +91,7 @@ und sichern — auch ohne festen Eingang, eine Aufnahme speichert die App
 nicht.
 Was im Eingang liegt, ist **neu**, bis es jemand als gesichtet markiert oder
 an einen anderen Ort einsortiert: Die Listen zeigen dort ein dezentes „neu“
-und „Neu (n) | Alle“, im Auswahlmodus geht „Als gesichtet markieren“ für
+und „Neu (n) | Alle“ (auch in der dreispaltigen Notizen-Ansicht), im Auswahlmodus geht „Als gesichtet markieren“ für
 mehrere auf einmal. Ein KI-Assistent sieht per MCP nur das Neue
 (`list_inbox`, `mark_inbox_reviewed`, Merkmal `inbox` in `list_notes` & Co.)
 statt jedes Mal alles zu lesen.

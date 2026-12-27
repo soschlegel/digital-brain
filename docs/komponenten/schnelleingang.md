@@ -268,8 +268,11 @@ lädt neu. Abgelehnte Einträge nennen nur Id und Grund, nie einen Titel.
   Zahlen). In Einstellungen → Schnelleingang: „n neue Einträge im
   Eingang: x Notizen · y Links“ mit Links auf die gefilterten Listen und
   „Alles bisherige als gesichtet markieren“ (mit Rückfrage).
-- Nicht in der Notizen-Ansicht `/notizen` (drei Spalten) — dort fehlt
-  der Status bewusst; durchgesehen wird in den Listen des Orts.
+- **Notizen-Ansicht `/notizen`** (drei Spalten): dasselbe Etikett hinter dem
+  Titel, auch in der Liste aller Orte (der Status gehört zum Eintrag); an
+  einem Eingang „Neu (n) | Alle“ über der Liste (`?eingang=neu`, ohne Wirkung
+  an anderen Orten). Status je Seite in einer Sammelabfrage
+  (`inboxStatesOf`, auch über mehrere Projekte).
 
 **MCP:** `list_inbox` und `mark_inbox_reviewed`, `inbox` in `list_notes`,
 `list_links`, `list_files` ([mcp.md](mcp.md)). Ein Assistent geht so vor:
@@ -305,7 +308,7 @@ Text. Keine neue Regel.
 Version, Audit, Bearbeiten, wieder neu; Rechte EDITOR/VIEWER/Fremde/Archiv,
 außerhalb eines Eingangs; Verschieben heraus und zurück, Ordnerwechsel,
 `moveMany`, Löschen; Ort wird/ist nicht mehr Eingang, zweite Person,
-gesperrte Person; Hilfsdateien; „Alles bisherige“; Listenfilter; Export;
+gesperrte Person; Hilfsdateien; „Alles bisherige“; Listenfilter; Status über mehrere Projekte; Export;
 MCP mit Lese- und Schreib-Key im Topic-Scope ohne fremde Titel),
 `tests/misc/inbox-text.test.ts` (Rückmeldung des Auswahlmodus),
 `tests/db/capture.db.test.ts` (Einstellung: Rechte, API-Key, Rechteverlust,

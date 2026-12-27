@@ -219,6 +219,19 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
     expect((await listNotesAtPlaces(s.anna.actor, { ...all, topicIds: [s.ablage.id] }, { inbox: "new" })).total).toBe(0);
   });
 
+  it("Status vieler Notizen auf einmal, auch aus mehreren Projekten (Notizen-Ansicht, alle Orte)", async () => {
+    const s = await setup();
+    const second = await makeProject(s.anna.user.id, ["eingang2", "sonst"]);
+    const place = { projectId: second.id, topicId: second.topics[0].id };
+    const carl = await makeUser();
+    await setProjectMember(s.anna.actor, second.id, carl.user.id, "EDITOR");
+    await setCaptureInbox(carl.actor, targetValue(place.projectId, place.topicId));
+    const there = await createNote(s.anna.actor, { ...place, title: "Zweiter Eingang", content: "" });
+    const other = await createNote(s.anna.actor, { projectId: second.id, topicId: second.topics[1].id, title: "Kein Eingang", content: "" });
+    await markInbox(s.anna.actor, { items: [{ type: "note", id: there.id }], reviewed: true });
+    expect(await inboxStatesOf("note", [s.note.id, there.id, other.id])).toEqual(new Map([[s.note.id, "new"], [there.id, "reviewed"]]));
+  });
+
   it("Export enthält den Status nicht (Arbeitszustand)", async () => {
     const s = await setup();
     await markInbox(s.anna.actor, { items: [{ type: "note", id: s.note.id }], reviewed: true });
