@@ -20,6 +20,11 @@
  *     Listenzeichen („Morgen Besuch Eltern“ → „Besuch Eltern“).
  *
  * Codeblöcke und Inline-Code werden übergangen.
+ *
+ * **Regel geändert?** Notizen rechnen bei jedem Aufruf neu, Fälligkeiten
+ * zieht `tasks.backfill` nach. Dateien und Links aber speichern ihre Termine:
+ * Dafür `RULES_VERSION` in lib/insights/analyze.ts erhöhen, sonst bleiben die
+ * alten Ergebnisse stehen (Wächter: tests/insights/rules-version.test.ts).
  */
 import {
   addDays,
