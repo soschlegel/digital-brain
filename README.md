@@ -208,7 +208,10 @@ weist auf Notizen mit vielen Kästchen ohne Datum hin. Jede Aufgabe hat eine
 **eigene Ansicht mit Anmerkung**: erst eine kurze Idee, später ausführlicher
 Text mit Verweisen auf Notizen, Dateien, Links und Projekte. Die Anmerkung liegt
 neben der Notiz, ist durchsuchbar und bleibt erhalten, auch wenn die Zeile in der
-Notiz verschwindet.
+Notiz verschwindet. Wird aus einer Idee mehr, lässt sich die Aufgabe dort mit
+**Projekten und Topics verknüpfen**; diese zeigen sie unter „Verknüpfte
+Aufgaben“. Ziele, die jemand nicht lesen darf, erscheinen nur als „nicht
+freigegeben“.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
@@ -382,7 +385,7 @@ API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
-anlegen, abhaken und mit Anmerkungen versehen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
+anlegen, abhaken, mit Anmerkungen versehen und mit Projekten verknüpfen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
 ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
 Vorschau als Standard) und Auskunft, mit

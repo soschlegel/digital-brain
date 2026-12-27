@@ -20,6 +20,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Neue Aufgabe:** Mit **+ Aufgabe** angelegte Aufgaben landen nicht mehr in
   einer Checkliste, wo sie gleich ausgeblendet wären. Ist die Notiz
   „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
+- **Verknüpfte Projekte:** Wird aus einer Aufgabe ein eigenes Projekt, kannst
+  du beides verbinden. Öffne die Aufgabe und wähle unter **Verknüpfte
+  Projekte** ein Projekt oder Topic. Auf dessen Übersicht steht die Aufgabe
+  dann unter **Verknüpfte Aufgaben**. Darf jemand die Aufgabe sehen, das
+  Projekt aber nicht, steht dort nur **nicht freigegeben**, ohne Namen.
+  KI-Assistenten können die Verknüpfungen lesen und mit Schreibrecht setzen.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
   Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über

@@ -27,6 +27,7 @@ import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
+import { OrphanPlaceLinkGroups } from "@/components/tasks/place-links";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countInTopics } from "@/lib/content/topic-counts";
@@ -269,7 +270,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
               <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
-                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen und den Anmerkungen zu ihren Aufgaben.</p>
+                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen, den Anmerkungen zu ihren Aufgaben und deren Verknüpfungen mit Projekten.</p>
                   <ActionForm
                     action={deleteNoteAction.bind(null, note.id, listHref ?? noteHref(ctx.place))}
                     submitLabel="Notiz löschen"
@@ -323,6 +324,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
         )}
       </div>
       <OrphanRemarks actor={ctx.actor} note={note} />
+      <OrphanPlaceLinkGroups actor={ctx.actor} note={note} />
 
       <div className="flex flex-col gap-3 max-sm:order-3 sm:gap-4">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />

@@ -504,6 +504,7 @@ Komponente für jede Wahl von Projekt/Topic:
 | Übernahme aus dem Posteingang | `target` | wie Schnellnotiz |
 | Übernahme aus Transfer | Index des Ziels (JSON-Abruf) | Ziele der Seite |
 | Filter der Suche „Ort“ | `projekt` und `topic` wie bisher (`renderFields`) | `loadReadableChoices` |
+| „Verknüpfte Projekte“ an einer Aufgabe | `place` = `projektId\|topicId` | `loadLinkChoices` (lesbare, ohne schon verknüpfte; nichts vorbelegt) |
 
 Bewusst nicht: Repo anlegen und ZIP-Import (Ort ist der aktuelle, keine
 Auswahl), Zielkalender und Scopes von API-Keys (je Ort eine Einstellung,
