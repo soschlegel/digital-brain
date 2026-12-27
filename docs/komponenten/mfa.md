@@ -30,7 +30,7 @@ Gilt **nicht** für API-Keys (MCP, Git).
   zur Übersicht. Ebenso `/mfa/einrichten?ziel=` (Pflicht-Einrichtung).
 - **Verwalten:** neue Wiederherstellungscodes (alte ungültig) und Abschalten
   jeweils nur mit gültigem Code; Abschalten nicht, solange Pflicht gilt.
-- **Verwaltung (Admin):** Schalter „MFA für alle Pflicht“ im Reiter
+- **Verwaltung (Admin):** Schalter „Zwei-Faktor-Anmeldung (MFA) für alle Pflicht“ im Reiter
   Administration (`InstanceSetting` `mfa.required`), nur einschaltbar, wenn
   der Admin selbst MFA hat; MFA-Status in der Benutzerverwaltung (Liste und
   Detailseite); „MFA zurücksetzen“ löscht Secret und

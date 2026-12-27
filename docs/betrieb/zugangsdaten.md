@@ -25,7 +25,7 @@ nie in einem Screenshot.
 | [API-Keys](#6-api-keys-für-mcp-und-git) | KI-Assistenten (MCP) und Git | bei Bedarf | in der App | im jeweiligen Client |
 | [Token für Git-Spiegel](#7-token-für-spiegel-privater-repositories) | private Repos spiegeln | bei Bedarf | GitHub (o. a.) | in der App am Spiegel |
 | [claude.ai-Connector](#8-claudeai-connector-gateway) | Claude im Browser/Handy | bei Bedarf | eigenes Gateway | Verwaltung bzw. `MCP_CONNECTOR_URL` |
-| [Google Kalender](#9-google-kalender) | Termine aus Notizen direkt eintragen (der vorausgefüllte Link braucht nichts) | bei Bedarf | Google Cloud Console (Projekt aus Abschnitt 4) | dieselben `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, Weiterleitungs-URI ergänzen, Verwaltung → Einschalten |
+| [Google Kalender](#9-google-kalender) | Termine aus Notizen direkt eintragen (der vorausgefüllte Link braucht nichts) | bei Bedarf | Google Cloud Console (Projekt aus Abschnitt 4) | dieselben `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, Weiterleitungs-URI ergänzen, Verwaltung → Administration, Schalter bei „Google Kalender (direkt eintragen)“ |
 | [Claude als KI-Endpunkt](#11-claude-als-ki-endpunkt-anthropic-api) | Antworten und Kurzfassungen durch Claude (fremder Dienst, kostenpflichtig) | bei Bedarf | Anthropic Console | Verwaltung → KI-Endpunkte (verschlüsselt gespeichert) |
 | [Entwicklung: GitHub CLI](#10-für-die-entwicklung-github-cli) | Pull Requests, Project | nur Entwicklung | `gh auth login` | lokal im Schlüsselbund |
 

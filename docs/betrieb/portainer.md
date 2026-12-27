@@ -197,9 +197,11 @@ Manifest brauchen keine weitere Einstellung
 4. **Zwei-Faktor-Anmeldung:** unter **Einstellungen → Sicherheit** selbst
    einrichten (**Einrichtung starten**, QR-Code mit einer
    Authenticator-App scannen, Code bestätigen, die zehn
-   Wiederherstellungscodes sicher ablegen). Danach unter **Verwaltung** auf
-   **MFA für alle Pflicht machen** — das geht nur, wenn man selbst MFA hat.
-   Einzelne Nutzer setzt der Admin dort zurück. MFA gilt nicht für
+   Wiederherstellungscodes sicher ablegen). Danach unter
+   **Verwaltung → Administration** den Schalter **Zwei-Faktor-Anmeldung (MFA)
+   für alle Pflicht** einschalten (speichert sofort, fragt vorher nach) — das
+   geht nur, wenn man selbst MFA hat. Einzelne Nutzer setzt der Admin unter
+   **Verwaltung → Benutzerverwaltung** zurück. MFA gilt nicht für
    API-Keys (MCP, Git).
 5. Optional: Adresse des claude.ai-Connectors unter **Verwaltung**
    eintragen ([claude-connector.md](claude-connector.md)).
