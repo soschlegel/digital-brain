@@ -12,6 +12,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
   besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
   schon gespeichert, führt dich die App zum vorhandenen Link.
+- **Export und Sicherung nach GitHub** enthalten jetzt auch die Stichworte
+  von Dateien, gesammelt in `dateien.json`.
 
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 

@@ -154,8 +154,8 @@ Stichwort-Seite und den Hinweis in der Suche.
 
 Notizen: Kopfzeile `tags: ["…"]` (nur wenn vorhanden — Exporte ohne
 Stichworte bleiben Byte für Byte gleich). Links: `links.json` mit `tags`,
-`links.md` mit „Stichworte: …“. Dateien: noch nicht (der Export schreibt
-für Dateien keine Metadaten).
+`links.md` mit „Stichworte: …“. Dateien: `dateien.json` je Ort (nur Dateien
+mit Stichworten). Die Sicherung nach GitHub nutzt dieselbe Eintragsliste.
 
 ## Tests
 

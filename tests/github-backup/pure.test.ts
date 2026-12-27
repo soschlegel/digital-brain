@@ -212,4 +212,17 @@ describe("Zu große Dateien", () => {
     expect(r.plan.entries).toBe(5);
     expect(omitLargeFiles(plan, 1000).plan).toBe(plan);
   });
+
+  it("dateien.json entfällt, wenn nur ausgelassene Dateien Stichworte hatten", () => {
+    const file = (id: string, size: number, tags: string[]) => ({ id, name: id, folder: "", size, sha256: "", updatedAt: new Date(0), tags, path: `dateien/${id}` });
+    const plan = (files: unknown[]) =>
+      ({ places: [{ files, filesJson: "dateien.json" }], counts: { files: files.length }, estimatedBytes: 0, entries: 4 }) as unknown as ExportPlan;
+    const gone = omitLargeFiles(plan([file("klein", 10, []), file("gross", 500, ["Haus"])]), 100).plan;
+    expect(gone.places[0].filesJson).toBeNull();
+    // Ohne die Datei und dateien.json, dafür mit der Liste der ausgelassenen.
+    expect(gone.entries).toBe(3);
+    const kept = omitLargeFiles(plan([file("klein", 10, ["Haus"]), file("gross", 500, [])]), 100).plan;
+    expect(kept.places[0].filesJson).toBe("dateien.json");
+    expect(kept.entries).toBe(4);
+  });
 });

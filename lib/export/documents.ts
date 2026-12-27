@@ -1,12 +1,12 @@
 /**
  * Begleitdateien des Exports (README, Links, Aufgaben, Repos, Kopf der
  * Notizen) — rein, damit testbar. Alles ist für Menschen ohne die App
- * lesbar; maschinenlesbar zusätzlich links.json.
+ * lesbar; maschinenlesbar zusätzlich links.json und dateien.json.
  */
 import { formatBytes } from "@/lib/content/storage";
 
 import { markdownUrl, relativeHref } from "./names";
-import type { ExportBookmark, ExportNote, ExportPlace, ExportPlan, ExportRemark } from "./types";
+import type { ExportBookmark, ExportFile, ExportNote, ExportPlace, ExportPlan, ExportRemark } from "./types";
 
 const dateTime = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
@@ -74,6 +74,19 @@ export function linksJson(place: ExportPlace): string {
     ...(b.tags?.length ? { tags: b.tags } : {}),
     ...(b.archived ? { archived: true } : {}),
   }));
+  return `${JSON.stringify(items, null, 2)}\n`;
+}
+
+/**
+ * Stichworte der Dateien eines Orts: nur Dateien mit Stichworten, `path`
+ * relativ zu dateien.json. Eigene Datei, weil das Original im Export
+ * unverändert bleibt und keinen Kopf wie eine Notiz tragen kann.
+ */
+export function filesJson(place: Pick<ExportPlace, "dir" | "files">): string {
+  const prefix = place.dir ? `${place.dir}/` : "";
+  const items = place.files
+    .filter((f: ExportFile) => f.tags.length > 0)
+    .map((f) => ({ id: f.id, name: f.name, path: f.path.slice(prefix.length), tags: f.tags }));
   return `${JSON.stringify(items, null, 2)}\n`;
 }
 
@@ -242,6 +255,8 @@ export function readmeMarkdown(plan: ExportPlan, stats: ArchiveStats, opts: Read
     "",
     "- `notizen/<titel>.md` — Markdown mit Kopf (Titel, Id, angelegt, geändert, Autor, Version); nur die aktuelle Fassung.",
     "- `dateien/<ordner>/<name>` — Originaldateien der aktuellen Version in der Ordnerstruktur der App.",
+    // Nur wenn es die Datei gibt (Sicherung ohne Scheinänderungen).
+    ...(plan.places.some((p) => p.filesJson) ? ["- `dateien.json` — Stichworte der Dateien (nur Dateien mit Stichworten)."] : []),
     "- `links.md` und `links.json` — gesammelte Links (lesbar bzw. vollständig).",
     "- `grafiken/<titel>.mmd` (Mermaid) bzw. `<titel>.excalidraw` (Excalidraw, in excalidraw.com zu öffnen), dazu `<titel>.png`, falls eine Vorschau gespeichert war.",
     "- `aufgaben.md` — offene und erledigte Aufgaben als Übersicht.",
