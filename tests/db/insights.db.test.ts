@@ -13,7 +13,7 @@ import { recordSourceCalendarEntry } from "@/lib/calendar/source-entries";
 import { createFile } from "@/lib/content/files";
 import { insightHook } from "@/lib/insights/hook";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
-import { RULES_VERSION_KEY, runInsightAnalyze, runInsightBackfill } from "@/lib/insights/backfill";
+import { BACKFILL_BATCH, RULES_VERSION_KEY, runInsightAnalyze, runInsightBackfill, setOcr, type InsightBackfillPayload } from "@/lib/insights/backfill";
 import { getSourceInsight } from "@/lib/insights/view";
 import { dateKey, RULES_VERSION, type FoundDate } from "@/lib/insights/analyze";
 import { getSourceSummary } from "@/lib/llm/summary";
@@ -378,6 +378,176 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     await prisma.job.deleteMany({});
     await index("FILE", file.id);
     expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
+  });
+
+  describe("Texterkennung nach dem Wiederherstellen (Issue #148)", () => {
+    const scanPdf = (mark: string) => Buffer.concat([makePdf([[], []]), Buffer.from(`\n% OCR-TEST ${mark}\n`)]);
+    const setup = async () => {
+      const { user, actor } = await makeUser();
+      const { actor: admin } = await makeUser("ADMIN");
+      const project = await makeProject(user.id, ["aktiv", "archiv"]);
+      const [active, topic] = project.topics;
+      const scan = async (topicId: string | null, name: string) => {
+        const f = await createFile(actor, { projectId: project.id, topicId, name, content: scanPdf(`${project.id} ${name}`) });
+        await index("FILE", f.id);
+        expect((await getSourceInsight(actor, "FILE", f.id))?.facts.scan).toBe(true);
+        return f;
+      };
+      return { actor, admin, project, active, topic, scan };
+    };
+    type OcrPayload = { fileId: string; sha256: string; pages?: number[] };
+    const ocrJobs = async () => (await prisma.job.findMany({ where: { type: "ocr.run", status: "PENDING" }, orderBy: { runAt: "asc" } })).map((j) => ({ ...j, payload: j.payload as OcrPayload }));
+    /** Wie der Worker: alle wartenden Bestandsläufe, auch die dabei neu entstehenden. */
+    const runBackfills = async (now?: Date) => {
+      for (let round = 0; round < 20; round++) {
+        const job = await prisma.job.findFirst({ where: { type: "insight.backfill", status: "PENDING" }, orderBy: { createdAt: "asc" } });
+        if (!job) return;
+        await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+        await runInsightBackfill(job.payload as InsightBackfillPayload, now);
+      }
+      throw new Error("Der Bestandslauf stellt sich endlos neu ein.");
+    };
+
+    it("eingeschaltet, während das Topic archiviert war: Wiederherstellen holt die Scans dort nach", async () => {
+      process.env.INSIGHT_BACKFILL_SPACING_SECONDS = "30";
+      const { actor, admin, active, topic, scan } = await setup();
+      await setOcr(admin, false);
+      const scans = [await scan(topic.id, "a.pdf"), await scan(topic.id, "b.pdf")];
+      const outside = await scan(active.id, "aktiv.pdf");
+      await prisma.instanceSetting.create({ data: { key: RULES_VERSION_KEY, value: RULES_VERSION } });
+      await prisma.job.deleteMany({});
+      await setTopicArchived(actor, topic.id, true);
+      await setOcr(admin, true);
+      await runBackfills();
+      // Der Lauf beim Einschalten lässt das Archiv aus.
+      const first = (await ocrJobs()).map((j) => j.payload.fileId);
+      expect(first).toContain(outside.id);
+      for (const s of scans) expect(first).not.toContain(s.id);
+
+      await prisma.job.deleteMany({});
+      await setTopicArchived(actor, topic.id, false);
+      const now = new Date();
+      await runBackfills(now);
+      const queued = await ocrJobs();
+      // Nur dieses Topic, je Scan einmal, mit Abstand.
+      expect(queued.map((j) => j.payload.fileId).sort()).toEqual(scans.map((s) => s.id).sort());
+      expect(queued.map((j) => j.runAt.getTime() - now.getTime())).toEqual([0, 30_000]);
+      // Ohne Seitenliste liest der Lauf bis zum Ende des PDFs (zwei Seiten).
+      process.env.OCR_TEST_PAGES = "2";
+      expect(await runOcrJob(queued[0].payload)).toBe("done");
+      delete process.env.OCR_TEST_PAGES;
+
+      // Noch einmal archiviert und zurück: weder Wartendes noch Erkanntes doppelt.
+      await prisma.job.update({ where: { id: queued[0].id }, data: { status: "DONE", dedupeKey: null } });
+      await setTopicArchived(actor, topic.id, true);
+      await setTopicArchived(actor, topic.id, false);
+      await runBackfills(now);
+      expect((await ocrJobs()).map((j) => j.id)).toEqual([queued[1].id]);
+      // Auch ein laufender Auftrag (ohne dedupeKey, wie im Worker) zählt.
+      await prisma.job.update({ where: { id: queued[1].id }, data: { status: "RUNNING", dedupeKey: null } });
+      await setTopicArchived(actor, topic.id, true);
+      await setTopicArchived(actor, topic.id, false);
+      await runBackfills(now);
+      expect(await ocrJobs()).toEqual([]);
+      await prisma.job.deleteMany({});
+      delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
+    });
+
+    it("Projekt: holt nach, aber kein weiter archiviertes Topic; stellt sich hinter Wartendes; ausgeschaltet nichts", async () => {
+      process.env.INSIGHT_BACKFILL_SPACING_SECONDS = "30";
+      const { actor, admin, project, topic, active, scan } = await setup();
+      await setOcr(admin, false);
+      const direct = await scan(null, "projekt.pdf");
+      const inActive = await scan(active.id, "aktiv.pdf");
+      const inArchive = await scan(topic.id, "archiv.pdf");
+      await setTopicArchived(actor, topic.id, true);
+      await setProjectArchived(actor, project.id, true);
+      await prisma.job.deleteMany({});
+      const now = new Date();
+      await setProjectArchived(actor, project.id, false);
+      await runBackfills(now);
+      expect(await ocrJobs()).toEqual([]);
+
+      await setProjectArchived(actor, project.id, true);
+      await setOcr(admin, true);
+      await prisma.job.deleteMany({});
+      const waiting = await prisma.job.create({ data: { type: "ocr.run", payload: { fileId: "andere", sha256: "x" }, runAt: new Date(now.getTime() + 60_000) } });
+      await setProjectArchived(actor, project.id, false);
+      await runBackfills(now);
+      const queued = (await ocrJobs()).filter((j) => j.id !== waiting.id);
+      expect(queued.map((j) => j.payload.fileId).sort()).toEqual([direct.id, inActive.id].sort());
+      expect(queued.map((j) => j.payload.fileId)).not.toContain(inArchive.id);
+      expect(queued.map((j) => j.runAt.getTime() - now.getTime())).toEqual([90_000, 120_000]);
+      await prisma.job.deleteMany({});
+      delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
+    });
+
+    it("Auswertung veraltet und Scan ohne Erkennung: genau ein Auftrag, aus der Auswertung mit Seitenliste", async () => {
+      const { actor, admin, topic, scan } = await setup();
+      await setOcr(admin, false);
+      const file = await scan(topic.id, "alt.pdf");
+      await prisma.sourceInsight.update({ where: { sourceType_sourceId: { sourceType: "FILE", sourceId: file.id } }, data: { rulesVersion: 1 } });
+      await setTopicArchived(actor, topic.id, true);
+      await setOcr(admin, true);
+      await prisma.job.deleteMany({});
+      await setTopicArchived(actor, topic.id, false);
+      await runBackfills();
+      expect(await ocrJobs()).toEqual([]);
+      const analyze = await prisma.job.findMany({ where: { type: "insight.analyze", status: "PENDING" } });
+      expect(analyze.map((j) => (j.payload as { sourceId: string }).sourceId)).toEqual([file.id]);
+      await runInsightAnalyze({ sourceType: "FILE", sourceId: file.id });
+      expect((await ocrJobs()).map((j) => [j.payload.fileId, j.payload.pages])).toEqual([[file.id, [1, 2]]]);
+      await prisma.job.deleteMany({});
+    });
+
+    it("Erkennung war durchgehend an: Ein beim Archivieren wartender Auftrag verfällt und kommt nach dem Wiederherstellen neu", async () => {
+      const { actor, topic, scan } = await setup();
+      await prisma.job.deleteMany({});
+      const file = await scan(topic.id, "wartend.pdf");
+      const [job] = await ocrJobs();
+      expect(job.payload.fileId).toBe(file.id);
+      await setTopicArchived(actor, topic.id, true);
+      expect(await runOcrJob(job.payload)).toBe("gone");
+      await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+      await setTopicArchived(actor, topic.id, false);
+      await runBackfills();
+      expect((await ocrJobs()).map((j) => j.payload.fileId)).toEqual([file.id]);
+      await prisma.job.deleteMany({});
+    });
+
+    it("mehr Scans als ein Schub: der Rest folgt am selben Ort; ohne Tesseract stellt sich der Lauf nicht endlos neu ein", async () => {
+      const { user, actor } = await makeUser();
+      const project = await makeProject(user.id);
+      const count = BACKFILL_BATCH + 3;
+      const ids = Array.from({ length: count }, (_, i) => `${project.id}-${i}`);
+      await prisma.fileEntry.createMany({ data: ids.map((id, i) => ({ id, projectId: project.id, name: `scan-${i}.pdf`, mimeType: "application/pdf", size: 10, sha256: id.padEnd(64, "0").slice(0, 64), createdById: user.id })) });
+      await prisma.sourceInsight.createMany({ data: ids.map((sourceId) => ({ sourceType: "FILE" as const, sourceId, rulesVersion: RULES_VERSION, sourceHash: "x", facts: { scan: true }, dates: [], amounts: [], ibans: [] })) });
+      const restore = async () => {
+        await prisma.job.deleteMany({});
+        await setProjectArchived(actor, project.id, true);
+        await setProjectArchived(actor, project.id, false);
+        await runBackfills();
+      };
+      try {
+        const bin = process.env.TESSERACT_BIN;
+        process.env.TESSERACT_BIN = path.join(FAKES, "gibt-es-nicht");
+        resetOcrAvailability();
+        try {
+          await restore();
+          expect(await ocrJobs()).toEqual([]);
+        } finally {
+          process.env.TESSERACT_BIN = bin;
+          resetOcrAvailability();
+        }
+        await restore();
+        expect((await ocrJobs()).map((j) => j.payload.fileId).sort()).toEqual([...ids].sort());
+      } finally {
+        // Dateizeilen ohne Inhalt nicht für andere Tests liegen lassen.
+        await prisma.job.deleteMany({});
+        await prisma.sourceInsight.deleteMany({ where: { sourceId: { in: ids } } });
+        await prisma.fileEntry.deleteMany({ where: { id: { in: ids } } });
+      }
+    });
   });
 
   it("Texterkennung ausgeschaltet: kein Auftrag; ein schon eingereihter endet ohne Lauf", async () => {

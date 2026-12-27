@@ -147,6 +147,13 @@ Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenba
   `logik` zeigt `DATABASE_URL` ins Leere: Ein falsch benannter Test scheitert
   dort, statt andere zu stören. `logik` braucht keine laufende Datenbank und
   hat einen eigenen Datenordner (`data/test-logik`).
+- **Fremde Daten in der Testdatenbank:** Wer viel lesen darf (Admin), bekommt
+  auch die Daten anderer Tests. Eine leere Gesamtliste zu verlangen, gilt dann
+  nur zufällig: Mit der Schein-Einbettung ist jedes Wort eines von 384 Fächern,
+  ein Zufallswort trifft also gelegentlich fremde Texte als Bedeutungstreffer
+  (Issue #147). Erwartungen auf den geprüften Ort beziehen (kein Treffer mit
+  dessen `projectId`, Id, Titel, Text). „Gar kein Treffer“ nur, wo der Akteur
+  nichts Fremdes liest. Vorbild: `tests/db/private-projects.db.test.ts`.
 - **Tests mit Zeitmessung** (`EXKLUSIV`) messen nur für sich allein etwas
   Sinnvolles. Neue gehören in die Liste, wenn sie knapp messen; großzügige
   Grenzen gegen Ausreißer („unter 1,5 s“ bei wenigen Millisekunden) nicht.

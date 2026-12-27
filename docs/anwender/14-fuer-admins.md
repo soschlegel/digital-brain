@@ -233,7 +233,7 @@ Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Ander
 Gescannte PDFs ohne Textebene und Fotos liest der Server selbst (Programm Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den Server). Der Text kommt in die Suche und in die [Erstauswertung](23-erstauswertung.md#texterkennung). Der Abschnitt **Texterkennung für Scans und Fotos** in der **Administration** ist zunächst **eingeschaltet** und zeigt, ob die nötigen Programme auf dem Server vorhanden sind.
 
 - Ausschalten stoppt neue Läufe sofort. Schon erkannter Text bleibt.
-- Wieder einschalten liest auch die schon vorhandenen Scans, nach und nach.
+- Wieder einschalten liest auch die schon vorhandenen Scans, nach und nach. Scans in archivierten Projekten und Topics folgen, sobald jemand sie wiederherstellt.
 - Ist die Texterkennung aus oder findet sie nichts, kann an Orten mit **Scans und Fotos lesen** das Bildmodell eines KI-Endpunkts einspringen (siehe [KI-Auswertung](18-ki-auswertung.md#scans-und-fotos-lesen)). Dann gehen die Seitenbilder an diesen Endpunkt.
 
 Es läuft immer nur eine Datei zugleich, mit niedriger Priorität, auf derselben Warteschlange wie die Transkription. Je Datei liest die App höchstens 20 Seiten und arbeitet höchstens 15 Minuten. Beide Grenzen lassen sich für den Betrieb ändern: `docs/betrieb/variablen.md`.
