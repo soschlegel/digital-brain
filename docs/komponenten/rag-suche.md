@@ -68,7 +68,9 @@ Status); Dateien über 50 MB werden nicht indexiert.
 Im Worker laufen PDF- und DOCX-Auszug in einem eigenen Thread
 (`lib/rag/extract-safe.ts` → `lib/compute/host.ts`, Zeitlimit 180 s,
 Speichergrenze 1 GB; Zeitlimit/Speicher = „nicht indexierbar“ mit Grund),
-Issue #60. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
+Issue #60. Die Speichergrenze wirkt nur, solange der Worker ohne
+`--max-old-space-size` (auch in `NODE_OPTIONS`) läuft: Der Schalter gilt in
+Node für alle Threads und geht vor; der Stack setzt ihn nicht. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
 das Kennzeichen „Scan“ samt Seiten ohne Textebene; daraus entstehen
 Erstauswertung und Texterkennung ([erstauswertung.md](erstauswertung.md)).
 Erkannter Text (`FileOcr`) füllt beim Laden die leeren Seiten
