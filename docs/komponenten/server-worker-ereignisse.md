@@ -176,7 +176,10 @@ version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
 Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`),
 `github.backup` (`{ targetId, projectId, topicId, state: queued | running |
 done, ok? }`, Sicherung nach GitHub), `transcript.updated` (`{ fileId,
-projectId, topicId, state }`, Zustand eines Transkripts). Verschieben an einen anderen Ort meldet je ein
+projectId, topicId, state }`, Zustand eines Transkripts), `task.linked`
+(`lib/tasks/events.ts`, `{ noteId, projectId, topicId, targetProjectId,
+targetTopicId }`: am Ziel hat sich geändert, welche Aufgaben mit ihm verknüpft
+sind; `projectId`/`topicId` ist der Ort der Aufgabe). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
@@ -216,6 +219,12 @@ Ereignis nur Berechtigten zu:
 - sonst `data.userId` → nur Verbindungen dieses Nutzers (`drop.*`);
 - Sonderfälle mit eigener Auflösung: `rag.indexed` → Ort der Quelle über die
   RAG-Registry (`getSource(type).scope(id)`), dann wie oben;
+- **zwei Orte** (`task.linked`, `Audience.alsoScope`): nur Verbindungen, deren
+  Akteur **beide** lesen darf. Wer nur das Ziel liest, bekommt gar nichts,
+  auch kein leeres Ereignis (es verriete, dass gerade eine unsichtbare Aufgabe
+  verknüpft wurde); wer nur die Aufgabe liest, bekommt `note.updated` ohne ein
+  Wort über das Ziel. Fehlt einer der Orte im Ereignis, geht es an niemanden.
+  Nicht durch zwei Ereignisse mit je einem Ort ersetzen;
 - alles andere (z. B. `job.enqueued`) geht nicht hinaus.
 Neue Bereiche brauchen für ihre Ereignisse also nichts zu registrieren,
 wenn sie `projectId`/`topicId` bzw. `userId` mitschicken. Mehrere
@@ -248,7 +257,8 @@ ohne Pong nach 10 s neu verbinden).
 `<LiveRefresh types={[…]} ids? projectId? topicId? />` ruft bei passenden
 Ereignissen entprellt `router.refresh()` auf (Server-Komponenten neu, Zustand
 der Client-Komponenten bleibt) und ebenso nach einem Wiederverbinden.
-Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen); ohne beides
+Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen), `task.linked`
+nach dem Ziel (`linkedTo`); ohne beides
 reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
 Notiz-/Dateiliste und -detail, Notiz-Versionen, Linkliste und -detail, Grafik-Übersicht und
 Nur-Lese-Ansicht einer Grafik, Repo-Liste, -Dateien, -Datei, -Verlauf und
@@ -322,7 +332,8 @@ der Aufräumlauf laut `pg_locks` auf die Sperre des Inhalts wartet),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Kennung einer Änderung kommt an; Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
-Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
+`task.linked` nur bei Leserecht an Aufgabe und Ziel, sonst kein Frame, auch für
+Admins an privaten Projekten; Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
 `tests/db/realtime-order.db.test.ts` (Reihenfolge unter Last: 630 gemischte
 Ereignisse einzeln, in einer Transaktion und parallel, ohne Rechte-Cache —
 jede Verbindung sieht sie in Meldereihenfolge).

@@ -531,6 +531,9 @@ model TaskPlaceLink {
   task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
   /// Wortlaut der Aufgabe; folgt ihr beim Abgleich, danach der letzte bekannte Stand.
   taskText    String
+  /// Nur verwaist: Id der verschwundenen Aufgabe (kein Fremdschlüssel). Hält beim
+  /// Wiederanhängen zusammen, was an derselben von mehreren gleichen Zeilen hing.
+  formerTaskId String?
   projectId   String
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   /// null = das Projekt selbst.

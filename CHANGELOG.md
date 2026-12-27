@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen
+## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen, verknüpfte Aufgaben erscheinen sofort
 
 - **Scans in archivierten Projekten und Topics:** Hat ein Admin die
   Texterkennung eingeschaltet, während ein Projekt oder Topic archiviert war,
@@ -17,6 +17,13 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Was du schon früher wiederhergestellt hast, holt die App nicht von selbst
   nach. Dafür kann ein Admin die Texterkennung einmal aus- und wieder
   einschalten.
+- **Verknüpfte Aufgaben:** Verknüpfst du eine Aufgabe mit einem Projekt oder
+  Topic, erscheint sie dort jetzt auch in einem schon offenen Fenster ohne
+  Neuladen. Löst du die Verknüpfung, verschwindet sie. Wer die Aufgabe nicht
+  lesen darf, bekommt davon weiterhin nichts mit.
+- **Gleichlautende Aufgaben:** Schneidest du mehrere Zeilen mit demselben
+  Wortlaut aus und fügst sie wieder ein, bekommt jede Zeile wieder eigene
+  Verknüpfungen. Bisher landeten alle bei der ersten.
 
 ## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 

@@ -23,6 +23,7 @@ import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 
 import { lockNote, publishNote, recordBeside, requireWritableNote } from "./beside-note";
 import type { TaskLock } from "./collection";
+import { publishTaskLinked } from "./events";
 import { normalizeTaskText } from "./parse";
 import { TASK_ORDER, TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
 import { attachOrphanPlaceLinks } from "./sync";
@@ -127,6 +128,7 @@ export async function setTaskPlaceLink(actor: Actor, taskId: string, rawTarget: 
       entityId: link.id,
       details: { text: task.text, taskId: task.id, targetProjectId: target.projectId, targetTopicId: target.topicId },
     });
+    await publishTaskLinked(tx, note, [target]);
     return { changed: true, noteId: note.id };
   });
 }
@@ -174,7 +176,9 @@ export async function listOrphanPlaceLinks(actor: Actor, noteId: string): Promis
   });
   if (rows.length === 0) return [];
   const views = await listVisibleProjects(actor);
-  return [...Map.groupBy(rows, (r) => normalizeTaskText(r.taskText)).values()].map((group) => ({ taskText: group[0].taskText, ...toPlaceLinks(views, group) }));
+  // Hingen mehrere gleichlautende Zeilen am selben Ziel, steht es hier einmal.
+  const distinct = (group: readonly LinkTarget[]) => [...new Map(group.map((t) => [`${t.projectId}/${t.topicId ?? ""}`, t])).values()];
+  return [...Map.groupBy(rows, (r) => normalizeTaskText(r.taskText)).values()].map((group) => ({ taskText: group[0].taskText, ...toPlaceLinks(views, distinct(group)) }));
 }
 
 const orphanText = z.string().min(1).max(100_000);
@@ -214,6 +218,7 @@ export async function deleteOrphanPlaceLinks(actor: Actor, noteId: string, taskT
         entityId: row.id,
         details: { text: row.taskText, targetProjectId: row.projectId, targetTopicId: row.topicId },
       });
+      await publishTaskLinked(tx, note, [row]);
     }
   });
 }

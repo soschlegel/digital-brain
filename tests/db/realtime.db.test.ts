@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 
 import { createDbSession } from "@/lib/auth/session-token";
-import { createNote, setNoteChecklist } from "@/lib/content/notes";
+import { createNote, moveNote, setNoteChecklist, updateNote } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { setProjectMember } from "@/lib/projects/service";
 import { withChangeId } from "@/lib/realtime/change-id";
@@ -18,6 +18,7 @@ import { publish } from "@/lib/realtime/events";
 import { createRealtimeServer, type RealtimeServer } from "@/lib/realtime/hub";
 import type { ServerMessage } from "@/lib/realtime/protocol";
 
+import { assignOrphanPlaceLinks, deleteOrphanPlaceLinks, setTaskPlaceLink } from "@/lib/tasks/place-links";
 import { setTaskDone } from "@/lib/tasks/service";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -193,6 +194,120 @@ describe.skipIf(!hasTestDb)("Echtzeitkanal (WebSocket)", () => {
       [2, undefined],
     ]);
     c.ws.close();
+  });
+
+  describe("Verknüpfte Aufgaben: das Ereignis fürs Ziel braucht Leserecht an beiden Orten", () => {
+    const linked = (c: Client) => events(c).filter((e) => e.type === "task.linked").map((e) => e.data);
+
+    /** Aufgabe in `source`, Ziel `target` (Projekt und Topic); je eine Verbindung pro Rolle. */
+    async function fixture() {
+      const owner = await makeUser();
+      const source = await makeProject(owner.user.id, ["aufgaben"]);
+      const target = await makeProject(owner.user.id, ["beete"]);
+      const note = await createNote(owner.actor, { projectId: source.id, topicId: source.topics[0].id, title: "Ideen", content: "- [ ] Zaun streichen\n- [ ] Heizung entlüften\n" });
+      const task = await prisma.task.findFirstOrThrow({ where: { noteId: note.id }, orderBy: { position: "asc" } });
+      return { owner, source, target, note, task };
+    }
+    const open = async (userId: string) => connected((await createDbSession(userId)).token);
+    const member = async (...projectIds: string[]) => {
+      const m = await makeUser();
+      await prisma.projectMember.createMany({ data: projectIds.map((projectId) => ({ projectId, userId: m.user.id, role: "VIEWER" as const })) });
+      return m;
+    };
+
+    it("beide Orte lesbar: Ereignis; nur Ziel: gar nichts; nur Aufgabe: nichts über das Ziel", async () => {
+      const { owner, source, target, note, task } = await fixture();
+      const both = await open((await member(source.id, target.id)).user.id);
+      const targetOnly = await open((await member(target.id)).user.id);
+      const taskOnly = await open((await member(source.id)).user.id);
+      // Projekt der Aufgabe lesbar, ihr Topic aber gesperrt.
+      const lockedOut = await member(source.id, target.id);
+      await prisma.topicMember.create({ data: { topicId: source.topics[0].id, userId: lockedOut.user.id, role: "NONE" } });
+      const topicLocked = await open(lockedOut.user.id);
+      const o = await open(owner.user.id);
+      await waitForListen(o, owner.user.id);
+
+      const topic = { projectId: target.id, topicId: target.topics[0].id };
+      const place = { noteId: note.id, projectId: source.id, topicId: source.topics[0].id };
+      await setTaskPlaceLink(owner.actor, task.id, { projectId: target.id, topicId: null }, true);
+      await setTaskPlaceLink(owner.actor, task.id, { projectId: target.id, topicId: null }, true); // schon so: kein Ereignis
+      await setTaskPlaceLink(owner.actor, task.id, topic, true);
+      await setTaskPlaceLink(owner.actor, task.id, topic, false);
+      await setTaskDone(owner.actor, task.id, true);
+      const expected = [null, topic.topicId, topic.topicId].map((targetTopicId) => ({ ...place, targetProjectId: target.id, targetTopicId }));
+      await expect.poll(() => events(both).length, { timeout: 5000 }).toBe(7);
+      await expect.poll(() => events(taskOnly).length, { timeout: 5000 }).toBe(4);
+      await sleep(400);
+      for (const c of [o, both]) expect(linked(c)).toEqual(expected);
+      // Kein einziges Frame, auch kein leeres.
+      for (const c of [targetOnly, topicLocked]) expect(c.messages.filter((m) => m.type !== "hello")).toEqual([]);
+      expect(linked(taskOnly)).toEqual([]);
+      for (const leak of [target.id, target.name, target.slug, topic.topicId, "target"]) expect(JSON.stringify(taskOnly.messages)).not.toContain(leak);
+      for (const c of [o, both, targetOnly, taskOnly, topicLocked]) c.ws.close();
+    });
+
+    it("Admin ohne Mitgliedschaft: privates Ziel bleibt verborgen, private Aufgabe ebenso", async () => {
+      const { owner, source, target, task } = await fixture();
+      const admin = await open((await makeUser("ADMIN")).user.id);
+      const o = await open(owner.user.id);
+      await waitForListen(o, owner.user.id);
+      const goal = { projectId: target.id, topicId: null };
+
+      await prisma.project.update({ where: { id: target.id }, data: { isPrivate: true } });
+      await setTaskPlaceLink(owner.actor, task.id, goal, true);
+      await expect.poll(() => linked(o).length, { timeout: 5000 }).toBe(1);
+      await expect.poll(() => events(admin).length, { timeout: 5000 }).toBe(1);
+      await sleep(300);
+      expect(events(admin).map((e) => e.type)).toEqual(["note.updated"]);
+      expect(JSON.stringify(admin.messages)).not.toContain(target.id);
+      admin.ws.close();
+      await admin.closed;
+
+      // Umgekehrt (neue Verbindung, damit keine gemerkte Rechte-Antwort gilt): Aufgabe privat, Ziel für Admins offen.
+      await prisma.project.update({ where: { id: target.id }, data: { isPrivate: false } });
+      await prisma.project.update({ where: { id: source.id }, data: { isPrivate: true } });
+      const again = await open((await makeUser("ADMIN")).user.id);
+      await setTaskPlaceLink(owner.actor, task.id, goal, false);
+      await expect.poll(() => linked(o).length, { timeout: 5000 }).toBe(2);
+      await sleep(300);
+      expect(again.messages.map((m) => m.type)).toEqual(["hello"]);
+      for (const c of [o, again]) c.ws.close();
+    });
+
+    it("Zeile verschwindet, kommt zurück, wird zugeordnet oder gelöscht; Notiz zieht um", async () => {
+      const { owner, source, target, note, task } = await fixture();
+      const other = await makeProject(owner.user.id);
+      const o = await open(owner.user.id);
+      const newPlaceOnly = await open((await member(other.id, target.id)).user.id);
+      await waitForListen(o, owner.user.id);
+      const goal = { projectId: target.id, topicId: null };
+      const at = { noteId: note.id, projectId: source.id, topicId: source.topics[0].id, targetProjectId: target.id, targetTopicId: null };
+      let n = 0;
+      const step = async (what: string, run: () => Promise<unknown>, data: object = at) => {
+        await run();
+        n++;
+        await expect.poll(() => linked(o).length, { timeout: 5000, message: what }).toBe(n);
+        await sleep(150);
+        expect(linked(o), what).toHaveLength(n);
+        expect(linked(o).at(-1), what).toEqual(data);
+      };
+      const rest = "- [ ] Heizung entlüften\n";
+      await step("verknüpft", () => setTaskPlaceLink(owner.actor, task.id, goal, true));
+      await step("Zeile weg", () => updateNote(owner.actor, note.id, { content: rest }));
+      await step("Zeile zurück", () => updateNote(owner.actor, note.id, { content: `- [ ] Zaun streichen\n${rest}` }));
+      await step("wieder weg", () => updateNote(owner.actor, note.id, { content: rest }));
+      const heating = await prisma.task.findFirstOrThrow({ where: { noteId: note.id } });
+      await step("zugeordnet", () => assignOrphanPlaceLinks(owner.actor, note.id, "Zaun streichen", heating.id));
+      expect(newPlaceOnly.messages.filter((m) => m.type !== "hello")).toEqual([]);
+      // Wer erst am neuen Ort lesen darf, erfährt vom Ziel aus davon — ohne den alten Ort.
+      await step("verschoben", () => moveNote(owner.actor, note.id, { projectId: other.id, topicId: null }), { ...at, projectId: other.id, topicId: null });
+      await expect.poll(() => linked(newPlaceOnly).length, { timeout: 5000 }).toBe(1);
+      expect(JSON.stringify(newPlaceOnly.messages)).not.toContain(source.id);
+      const moved = { ...at, projectId: other.id, topicId: null };
+      await step("verwaist", () => updateNote(owner.actor, note.id, { content: "- [ ] ganz anderes Vorhaben\n" }), moved);
+      await step("gelöscht", () => deleteOrphanPlaceLinks(owner.actor, note.id, "Heizung entlüften"), moved);
+      for (const c of [o, newPlaceOnly]) c.ws.close();
+    });
   });
 
   it("Protokoll: ping → pong, alles andere schließt (1008/1003)", async () => {

@@ -17,6 +17,7 @@ import { audit } from "@/lib/audit";
 import { findFirstDate } from "@/lib/dates/parse";
 import type { Db } from "@/lib/prisma";
 
+import { publishTaskLinked } from "./events";
 import { lineOrigin, normalizeTaskText, parseTasks, reconcileTasks, resolveMentions, versionLines } from "./parse";
 
 type NoteLike = { id: string; projectId: string; topicId: string | null; content: string; version: number; updatedAt?: Date };
@@ -66,30 +67,34 @@ async function reattachRemarks(db: Db, note: NoteLike, fresh: ReadonlyArray<{ id
  * Hängt die verwaisten Verknüpfungen (lib/tasks/place-links.ts) mit diesem
  * Wortlaut an eine Aufgabe derselben Notiz. Hat sie das Ziel schon, fällt die
  * verwaiste weg — je Aufgabe und Ziel gibt es nur eine. Wie viele es waren.
+ * `formerTaskId` grenzt auf die einer verschwundenen Zeile ein (null = von
+ * früher, Zeile unbekannt); ohne Angabe alle mit dem Wortlaut.
  */
 export async function attachOrphanPlaceLinks(
   db: Db,
   note: { id: string; projectId: string; topicId: string | null },
   orphanText: string,
   task: { id: string; text: string },
-  opts: { actor: Actor | null; automatic: boolean },
+  opts: { actor: Actor | null; automatic: boolean; formerTaskId?: string | null },
 ): Promise<number> {
   const norm = normalizeTaskText(orphanText);
   const links = await db.taskPlaceLink.findMany({
     where: { noteId: note.id, OR: [{ taskId: null }, { taskId: task.id }] },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, taskId: true, taskText: true, projectId: true, topicId: true },
+    select: { id: true, taskId: true, taskText: true, formerTaskId: true, projectId: true, topicId: true },
   });
   const target = (l: { projectId: string; topicId: string | null }) => `${l.projectId}/${l.topicId ?? ""}`;
   const taken = new Set(links.filter((l) => l.taskId !== null).map(target));
-  const orphans = links.filter((l) => l.taskId === null && normalizeTaskText(l.taskText) === norm);
+  const orphans = links.filter((l) => l.taskId === null && normalizeTaskText(l.taskText) === norm && (opts.formerTaskId === undefined || l.formerTaskId === opts.formerTaskId));
+  const attached: typeof orphans = [];
   for (const link of orphans) {
     if (taken.has(target(link))) {
       await db.taskPlaceLink.delete({ where: { id: link.id } });
       continue;
     }
     taken.add(target(link));
-    await db.taskPlaceLink.update({ where: { id: link.id }, data: { taskId: task.id, taskText: task.text } });
+    attached.push(link);
+    await db.taskPlaceLink.update({ where: { id: link.id }, data: { taskId: task.id, taskText: task.text, formerTaskId: null } });
     await audit(
       {
         actor: opts.actor,
@@ -103,16 +108,24 @@ export async function attachOrphanPlaceLinks(
       db,
     );
   }
+  await publishTaskLinked(db, note, attached);
   return orphans.length;
 }
 
-/** Wie `reattachRemarks`, für Verknüpfungen: Bei mehreren gleichen Zeilen bekommt die erste alle. */
+/**
+ * Wie `reattachRemarks`, für Verknüpfungen: Was an derselben Zeile hing, bleibt
+ * zusammen. Bei mehreren gleichen Zeilen bekommt die erste Aufgabe die
+ * Verknüpfungen, die am längsten bestehen, die nächste die folgenden.
+ */
 async function reattachPlaceLinks(db: Db, note: NoteLike, fresh: ReadonlyArray<{ id: string; text: string; normText: string }>, actor: Actor | null): Promise<void> {
   if (fresh.length === 0) return;
-  const orphans = await db.taskPlaceLink.findMany({ where: { noteId: note.id, taskId: null }, select: { taskText: true } });
-  const waiting = new Set(orphans.map((o) => normalizeTaskText(o.taskText)));
+  const orphans = await db.taskPlaceLink.findMany({ where: { noteId: note.id, taskId: null }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { taskText: true, formerTaskId: true } });
+  const waiting = [...new Map(orphans.map((o) => [JSON.stringify([o.formerTaskId, normalizeTaskText(o.taskText)]), o])).values()];
   for (const task of fresh) {
-    if (waiting.delete(task.normText)) await attachOrphanPlaceLinks(db, note, task.text, task, { actor, automatic: true });
+    const i = waiting.findIndex((o) => normalizeTaskText(o.taskText) === task.normText);
+    if (i < 0) continue;
+    const [group] = waiting.splice(i, 1);
+    await attachOrphanPlaceLinks(db, note, task.text, task, { actor, automatic: true, formerTaskId: group.formerTaskId });
   }
 }
 
@@ -193,7 +206,13 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
   }
   const gone = previous.filter((p) => !keep.has(p.id)).map((p) => p.id);
   // Anmerkungen und Verknüpfungen gehen nicht mit: Der Fremdschlüssel setzt `taskId` auf null, sie bleiben verwaist an der Notiz.
-  if (gone.length) await db.task.deleteMany({ where: { id: { in: gone } } });
+  if (gone.length) {
+    // Vorher merken, welche zusammengehörten: Danach unterscheidet gleichlautende Zeilen nichts mehr.
+    const orphaned = await db.$queryRaw<Array<{ projectId: string; topicId: string | null }>>`
+      UPDATE "TaskPlaceLink" SET "formerTaskId" = "taskId" WHERE "taskId" = ANY(${gone}) RETURNING "projectId", "topicId"`;
+    await db.task.deleteMany({ where: { id: { in: gone } } });
+    await publishTaskLinked(db, note, orphaned);
+  }
   await reattachRemarks(db, note, fresh, opts.actor ?? null);
   await reattachPlaceLinks(db, note, fresh, opts.actor ?? null);
   await db.noteTaskState.upsert({

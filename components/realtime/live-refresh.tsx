@@ -21,6 +21,8 @@ const ID_FIELDS = ["noteId", "fileId", "repoId", "diagramId", "bookmarkId"] as c
  *  - sonst `projectId` (+ `topicId`; `null` = direkt am Projekt): Ort passt
  *    (Listen),
  *  - ohne beides: jedes Ereignis der genannten Typen (Übersicht).
+ * `linkedTo` gilt neben `ids`: `task.linked` zählt nur für dieses Ziel
+ * (lib/tasks/events.ts), alle anderen Typen wie oben.
  * Ereignisse eigener Änderungen (own-changes.ts) laden nicht noch einmal: Die
  * Antwort der Server Action hat die neue Seite schon gebracht.
  * Nach einem Wiederverbinden wird ebenfalls neu geladen (verpasste
@@ -32,12 +34,14 @@ export function LiveRefresh({
   ids,
   projectId,
   topicId,
+  linkedTo,
   delayMs = 400,
 }: {
   types: RealtimeEventType[];
   ids?: string[];
   projectId?: string;
   topicId?: string | null;
+  linkedTo?: { projectId: string; topicId: string | null };
   delayMs?: number;
 }) {
   const router = useRouter();
@@ -70,6 +74,10 @@ export function LiveRefresh({
   useRealtime<RealtimeEventType>("*", (raw, event) => {
     if (!types.includes(event.type)) return;
     const data = raw as unknown as Record<string, unknown>;
+    if (event.type === "task.linked") {
+      if (linkedTo && data.targetProjectId === linkedTo.projectId && data.targetTopicId === linkedTo.topicId) onEvent(event.changeId);
+      return;
+    }
     if (ids && ids.length > 0) {
       if (ID_FIELDS.some((f) => typeof data[f] === "string" && ids.includes(data[f] as string))) onEvent(event.changeId);
       return;
