@@ -12,6 +12,10 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   der Server `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient
   Next. Der WebSocket läuft nur über `server.ts` — `next start`/`next dev`
   allein haben keinen.
+- **Umgebung im Dev-Modus** (`lib/next-env.ts`, `trackNextEnv` um `next()` und
+  `prepare()`): Eine geänderte `.env` lädt Next bei laufendem Server neu, ohne
+  seine eigenen Startwerte zu verlieren ([entwickeln.md](entwickeln.md)). In
+  Produktion wirkungslos.
 - **Verbindungsabbruch** (`lib/http-abort.ts`, `guardClientAbort` je
   Anfrage): Next.js entfernt beim Lesen des Rumpfs einer Server Action alle
   'error'-Listener des Requests, die Antwort (Redirect-Rendern) läuft aber
@@ -298,6 +302,7 @@ Werte, Ereignis vor der Antwort, gescheiterte Änderung, Verfall),
 `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
 je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
 `accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
+`tests/misc/next-env.test.ts` (geänderte `.env` im Dev-Modus),
 `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und

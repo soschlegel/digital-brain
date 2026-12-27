@@ -47,6 +47,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   liegen, erscheinen nach dem Update einmal als neu.
 - **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
   zwischen **Heute** und **Übersicht**.
+- **Transkription auf dem Server:** Ist der Server gerade stark ausgelastet,
+  scheitert ein Auftrag nicht mehr mit der falschen Meldung, whisper.cpp oder
+  ffmpeg sei nicht verfügbar.
 - **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite
   eines Nutzers sind jetzt so breit wie die persönlichen Einstellungen. Beim
   Wechsel springt nichts mehr. Nur die Nutzerliste nutzt die ganze Breite.

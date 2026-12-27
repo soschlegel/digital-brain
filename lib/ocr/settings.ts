@@ -11,7 +11,7 @@ import { canAdministrate, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { AccessDeniedError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
-import { runTool, ToolError } from "@/lib/transcription/tools";
+import { programStarts, resetToolAvailability } from "@/lib/transcription/availability";
 
 import { ocrBin, type OcrTool } from "./config";
 
@@ -33,32 +33,13 @@ export async function writeOcrEnabled(actor: Actor, enabled: boolean): Promise<b
   });
 }
 
-const availability = new Map<string, { ok: boolean; at: number }>();
-
-/** Ist das Programm vorhanden und startbar? (`--version`/`-v`, 60 s zwischengespeichert.) */
-export async function ocrToolAvailable(tool: OcrTool, env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  const bin = ocrBin(tool, env);
-  const cached = availability.get(bin);
-  if (cached && Date.now() - cached.at < 60_000) return cached.ok;
-  let ok = false;
-  try {
-    await runTool(bin, [tool === "tesseract" ? "--version" : "-v"], { timeoutMs: 10_000, env, maxStdout: 4096 });
-    ok = true;
-  } catch (err) {
-    // Ältere pdftoppm-Versionen beenden `-v` mit Code ≠ 0 — gestartet ist es trotzdem.
-    // Dasselbe gilt für das Zeitlimit: Mit nice 19 braucht der Start auf einem
-    // ausgelasteten Rechner auch mal über 10 s (#142). „Nicht verfügbar“ ließe
-    // die Erkennung des Scans aus bzw. gäbe ihn gleich an das Bildmodell.
-    ok = err instanceof ToolError && (err.kind === "failed" || err.kind === "timeout");
-  }
-  availability.set(bin, { ok, at: Date.now() });
-  return ok;
+/** Ist das Programm vorhanden und startbar? (Regeln: lib/transcription/availability.ts.) */
+export function ocrToolAvailable(tool: OcrTool, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  return programStarts(ocrBin(tool, env), [tool === "tesseract" ? "--version" : "-v"], env);
 }
 
 /** Nur für Tests. */
-export function resetOcrAvailability(): void {
-  availability.clear();
-}
+export const resetOcrAvailability = resetToolAvailability;
 
 export type OcrStatus = { enabled: boolean; tesseract: boolean; pdftoppm: boolean; ready: boolean; reason: string | null };
 

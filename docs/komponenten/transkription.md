@@ -8,7 +8,7 @@ KI-Kurzfassung (Issue #95). Entscheidung des Eigentümers: **beides** —
 direkt auf dem Server.
 
 Code: `lib/transcription/` (rein: `format.ts`, `parse.ts`, `rules.ts`;
-Prozesse: `tools.ts`; Endpunkt: `endpoint.ts`; Modelle: `models.ts`,
+Prozesse: `tools.ts`, Probestart `availability.ts`; Endpunkt: `endpoint.ts`; Modelle: `models.ts`,
 `model-job.ts`; Einstellungen: `settings.ts`, `config.ts`; Dienst:
 `service.ts`; Lauf: `run.ts`), Worker `worker/handlers/transcription.ts`,
 Oberfläche `components/transcription/`.
@@ -84,6 +84,14 @@ Zeitlimit (lokal: Dauer × `TRANSCRIPTION_TIMEOUT_FACTOR`, mindestens
 älter als 24 h räumt der nächste Lauf weg. Programmpfade: `FFMPEG_BIN`,
 `FFPROBE_BIN`, `WHISPER_CPP_BIN`; fehlt ein Programm, ist der Server-Weg
 „nicht verfügbar“ (Meldung in Administration und auf der Datei-Seite).
+Ob ffmpeg und whisper-cli da sind, zeigt ein Probestart (`availability.ts`,
+10 s Zeitlimit, 60 s gemerkt; gemeinsam mit der
+[Texterkennung](erstauswertung.md)). Nur „nicht gefunden“ zählt als fehlend.
+Ein Zeitlimit beim Probestart heißt „Rechner ausgelastet“ und zählt als
+vorhanden (#142): Sonst endete ein eingereihter Auftrag ohne Endpunkt
+endgültig mit „nicht verfügbar“. Hängt ein Programm wirklich, beendet es das
+Zeitlimit des eigentlichen Laufs; das Transkript wird `FAILED`, der Job ist
+erledigt und wiederholt sich nicht.
 `.mjs`-Pfade startet Node — nur für die Schein-Programme der Tests.
 
 **Dauer unbekannt** (z. B. Aufnahmen aus dem Browser als WebM ohne
@@ -228,8 +236,10 @@ passenden Absatz hervor.
   Fortschritt), Absätze, Notiz-Markdown, Chunks mit Zeitmarke,
   Argumentlisten (Pfade, Zahlen, Sprache, Umgebung), Modell-Host-Liste und
   Prüfsummenprüfung (mit Schein-`fetch`).
+- `tests/transcription/availability.test.ts`: Probestart mit echten Prozessen
+  (langsam, Fehlercode, fehlt).
 - `tests/db/transcription.db.test.ts`: Server-Weg (Erfolg, Programmfehler,
-  Zeitlimit, Abbruch), Endpunkt (verbose_json, Rückfall json, nicht
+  Zeitlimit, Abbruch, langsamer Probestart, hängendes Programm), Endpunkt (verbose_json, Rückfall json, nicht
   erreichbar → wartet bzw. Server), Rechte, Archiv, Rate-Limit, neue
   Version und Automatik, Grenze der Warteschlange, Index mit Zeitmarke,
   Notiz, eigene Bahn. Räumt offene Transkripte nach jedem Test ab (sie
