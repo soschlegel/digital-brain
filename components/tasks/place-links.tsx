@@ -85,10 +85,15 @@ export async function TaskPlaceLinks({ actor, taskId, canEdit }: { actor: Actor;
   );
 }
 
-/** Rückverweis „Verknüpfte Aufgaben“ auf der Übersicht eines Projekts bzw. Topics; ohne lesbare Aufgabe entfällt er. */
+/**
+ * Rückverweis „Verknüpfte Aufgaben“ auf der Übersicht eines Projekts bzw.
+ * Topics. Ohne lesbare Aufgabe entfällt der Abschnitt, die Aktualisierung
+ * bleibt: Die erste Verknüpfung soll auch im offenen Fenster erscheinen.
+ */
 export async function LinkedTasks({ actor, projectId, topicId = null }: { actor: Actor; projectId: string; topicId?: string | null }) {
   const { items, total } = await listTasksLinkedTo(actor, { projectId, topicId });
-  if (items.length === 0) return null;
+  const linkedTo = { projectId, topicId };
+  if (items.length === 0) return <LiveRefresh types={["task.linked"]} linkedTo={linkedTo} />;
   const now = new Date();
   const calendar = await taskCalendarButtons(actor, items);
   return (
@@ -104,7 +109,7 @@ export async function LinkedTasks({ actor, projectId, topicId = null }: { actor:
         </p>
       )}
       {/* Die Aufgaben liegen meist in anderen Projekten, die Aktualisierung der Übersicht erfasst sie nicht. */}
-      <LiveRefresh types={[...TASK_EVENTS]} ids={[...new Set(items.map((t) => t.noteId))]} />
+      <LiveRefresh types={[...TASK_EVENTS, "task.linked"]} ids={[...new Set(items.map((t) => t.noteId))]} linkedTo={linkedTo} />
     </Section>
   );
 }

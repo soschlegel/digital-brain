@@ -4,6 +4,8 @@
  * privaten Projekt und einem Topic verknüpfen, Rückverweis auf beiden
  * Übersichten, entfernen; eine zweite Person ohne Leserecht am Ziel sieht nur
  * „nicht freigegeben“; verschwundene Zeile → Verknüpfungen in der Notiz.
+ * Live: Das offene Fenster des Ziels zieht nach, und wer dort mitliest, die
+ * Aufgabe aber nicht lesen darf, bekommt kein einziges Ereignis.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -91,4 +93,50 @@ test("Aufgabe mit Projekt und Topic verknüpfen, Rückverweis, nicht freigegeben
   await expect(page.getByTestId("orphan-place-links")).toHaveCount(0);
   await page.getByTestId("note-task-detail-link").click();
   await expect(page.getByTestId("place-link")).toHaveCount(1);
+});
+
+test("offenes Zielprojekt zieht live nach; ohne Leserecht an der Aufgabe kommt kein Ereignis an", async ({ page, browser }) => {
+  await loginAsAdmin(page);
+  const id = uid();
+  const [ideas, shed] = [`E2E Quelle ${id}`, `E2E Ziel ${id}`];
+  await createProject(page, shed);
+  const shedUrl = page.url();
+  const email = `mitleser-${id}@example.test`;
+  await inviteUser(page, email);
+  await page.goto(`${shedUrl}/mitglieder`);
+  await page.locator("#add-member-user").selectOption({ label: email });
+  await page.locator("#add-member-role").selectOption("VIEWER");
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(page.getByTestId(`member-${email}`)).toBeVisible();
+  await createProject(page, ideas);
+  await page.goto(`${page.url()}/notizen/neu`);
+  await page.getByLabel("Titel").fill("Einfälle");
+  await fillNote(page, `- [ ] Gartenhaus bauen ${id}\n`);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await page.getByTestId("note-task-detail-link").click();
+  await expect(page.getByTestId("place-links-empty")).toBeVisible();
+
+  const live = (p: Page) => expect(p.getByTestId("realtime-status").first()).toHaveAttribute("data-status", "open", { timeout: 10_000 });
+  const target = await page.context().newPage();
+  await target.goto(shedUrl);
+  await live(target);
+  await expect(target.getByTestId("linked-tasks")).toHaveCount(0);
+  const reader = await loggedInPage(browser, email);
+  const frames: string[] = [];
+  reader.on("websocket", (ws) => ws.on("framereceived", (f) => frames.push(String(f.payload))));
+  await reader.goto(shedUrl);
+  await live(reader);
+
+  await link(page, shed);
+  const row = target.getByTestId("linked-tasks").getByText(`Gartenhaus bauen ${id}`);
+  await expect(row).toBeVisible();
+  await page.getByRole("checkbox").first().click();
+  await expect(target.getByTestId("linked-tasks").getByRole("checkbox")).toBeChecked();
+  await page.getByRole("button", { name: `Verknüpfung mit ${shed} entfernen` }).click();
+  await expect(target.getByTestId("linked-tasks")).toHaveCount(0);
+
+  await expect(reader.getByTestId("linked-tasks")).toHaveCount(0);
+  expect(frames.filter((f) => f.includes('"hello"'))).toHaveLength(1);
+  expect(frames.filter((f) => f.includes('"event"'))).toEqual([]);
+  await reader.context().close();
 });

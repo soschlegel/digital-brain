@@ -410,7 +410,9 @@ Anmerkung (`noteId` mit Kaskade, `taskId` mit **SetNull**, `taskText`), Ziel
 `projectId` und `topicId` (null = das Projekt selbst), beide mit Kaskade:
 Gelöschtes Ziel oder gelöschte Notiz nehmen die Verknüpfung mit. Zwei
 Teilindizes (wie `PlaceVisit`) erlauben je Aufgabe und Ziel nur eine. Wer
-verknüpft hat, steht nur im AuditLog.
+verknüpft hat, steht nur im AuditLog. `formerTaskId` (Migration
+`20270112100000_verknuepfung_fruehere_aufgabe`) ist nur bei verwaisten gesetzt:
+die Id der verschwundenen Aufgabe, ohne Fremdschlüssel.
 
 **Dienste** (`lib/tasks/place-links.ts`; Schreibrecht, Zeilensperre, Audit und
 Ereignis teilen sie mit den Anmerkungen in `lib/tasks/beside-note.ts`):
@@ -429,6 +431,12 @@ Ereignis teilen sie mit den Anmerkungen in `lib/tasks/beside-note.ts`):
 - Notiztext, Notizversion und `updatedAt` bleiben. AuditLog `task.link`,
   `task.unlink`, `task.link_assign` (`entityType` `TaskPlaceLink`, Ziel nur als
   Id). Ereignis `note.updated` mit unveränderter Version.
+- **Ereignis fürs Ziel** `task.linked` (`lib/tasks/events.ts`), je Ziel eins:
+  beim Setzen und Lösen, wenn die Zeile verschwindet oder zurückkommt, beim
+  Zuordnen und Löschen verwaister, und wenn die Notiz an einen anderen Ort
+  zieht (mit dem neuen Ort). Es geht nur an Personen, die die Aufgabe **und**
+  das Ziel lesen dürfen
+  ([Verteilung](server-worker-ereignisse.md#echtzeitkanal-librealtimehubts-apiws)).
 
 **Oberfläche** (`components/tasks/place-links.tsx`, `place-link-form.tsx`):
 - Detailansicht, unter der Anmerkung: Zeilen mit Projektkachel und Name als
@@ -441,9 +449,11 @@ Ereignis teilen sie mit den Anmerkungen in `lib/tasks/beside-note.ts`):
   diesem Ort, das Projekt sammelt die seiner Topics nicht ein. Offene zuerst,
   auch erledigte, Checklisten und archivierte Notizen (gesperrt), höchstens
   100. Nur lesbare Aufgaben; unlesbare fehlen ohne Hinweis. Ohne Aufgabe
-  entfällt der Abschnitt. Er lädt bei Änderungen der gezeigten Aufgaben neu;
-  eine neue Verknüpfung erscheint in schon offenen Fenstern erst beim
-  nächsten Laden.
+  entfällt der Abschnitt. Offene Fenster laden von selbst neu: bei
+  Änderungen an den Notizen der gezeigten Aufgaben und bei `task.linked` für
+  diesen Ort (auch ohne Abschnitt, für die erste Verknüpfung). Nicht live:
+  geänderte Rechte und das Löschen oder Archivieren ganzer Projekte und Topics,
+  dafür gibt es kein Ereignis.
 
 **Verwaist:** wie bei der Anmerkung. Verschwindet die Zeile, stehen ihre
 Verknüpfungen in der gelesenen Notiz unter „Verknüpfungen ohne Aufgabe“,
@@ -452,8 +462,13 @@ hängen sie wieder daran (`reattachPlaceLinks` in `sync.ts`). „Zuordnen“ nim
 alle mit, auch nicht freigegebene (nur die Zeile ändert sich, nicht das
 Ziel), und überspringt Doppelte; wer eine verwaiste Anmerkung zuordnet, nimmt
 die Verknüpfungen desselben Wortlauts mit. „Löschen“ entfernt nur Ziele, die
-man lesen darf. Grenze: Verschwinden mehrere Zeilen mit gleichem Wortlaut,
-bekommt die erste zurückkehrende alle Verknüpfungen.
+man lesen darf. Verschwinden **mehrere Zeilen mit gleichem Wortlaut**, bleibt
+über `formerTaskId` zusammen, was an derselben Zeile hing: Die erste
+zurückkehrende bekommt den ältesten Satz, die nächste den folgenden, wie bei den
+Anmerkungen. Grenze (ebenfalls wie dort): Welche der gleichen Zeilen welche war,
+ist nicht erkennbar; hing nur an der zweiten etwas, bekommt es die erste. Vor
+der Migration verwaiste gehen weiter zusammen an die erste. Die Notiz zeigt
+gleichlautende zusammengefasst, „Zuordnen“ und „Löschen“ gelten für alle.
 
 **Sonst:** Verschieben der Notiz nimmt sie mit. Suche, Export/GitHub-Sicherung
 und öffentliche Links enthalten sie **nicht** — im Export stünden sonst Namen
@@ -462,8 +477,8 @@ von Projekten, die Empfänger nicht lesen dürfen.
 **MCP:** `list_tasks` nennt `linkedPlaces` und `linkedNotShared`,
 `set_task_link` setzt und löst ([mcp.md](mcp.md)).
 
-**Tests:** `tests/db/task-place-links.db.test.ts`,
-`e2e/aufgaben-verknuepfung.spec.ts`.
+**Tests:** `tests/db/task-place-links.db.test.ts`, `tests/db/realtime.db.test.ts`
+(wer `task.linked` bekommt und wer nichts), `e2e/aufgaben-verknuepfung.spec.ts`.
 
 ## Checklisten
 

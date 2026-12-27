@@ -22,6 +22,7 @@ import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
 // Aufgaben-Index (lib/tasks): je ein Aufruf in der Transaktion von Anlegen, Speichern, Verschieben.
+import { publishLinksOfMovedNote } from "@/lib/tasks/events";
 import { syncNoteTasks } from "@/lib/tasks/sync";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
@@ -432,6 +433,7 @@ export async function moveNote(actor: Actor, noteId: string, target: MoveTarget,
     await endPublicSharesOnMove(tx, "NOTE", note.id, actor);
     await audit({ actor, action: "note.move", ...auditBase(n), details: moveDetails(from, to, bulkDetails(opts)) }, tx);
     await publishNoteMoved(note.id, from, n, tx);
+    await publishLinksOfMovedNote(tx, n);
     await syncNoteTasks(tx, n, { actor });
     return n;
   });

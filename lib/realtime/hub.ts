@@ -184,8 +184,9 @@ export function createRealtimeServer(opts: RealtimeServerOptions = {}): Realtime
     const audience = await audienceOf(event);
     if (!audience) return null;
     const candidates = audience.userId ? [...(byUser.get(audience.userId) ?? [])] : [...all()];
-    const scope = audience.scope;
-    const allowed = scope ? await Promise.all(candidates.map((conn) => mayRead(conn, scope))) : candidates.map(() => true);
+    // Bei zwei Orten müssen beide lesbar sein (audience.ts).
+    const scopes = [audience.scope, audience.alsoScope].filter((s) => s !== undefined);
+    const allowed = await Promise.all(candidates.map(async (conn) => (await Promise.all(scopes.map((s) => mayRead(conn, s)))).every(Boolean)));
     const message: ServerMessage = { type: "event", event: { type: event.type, data: event.data, at: event.at, ...(event.changeId ? { changeId: event.changeId } : {}) } };
     return { targets: candidates.filter((_, i) => allowed[i]), message };
   };
