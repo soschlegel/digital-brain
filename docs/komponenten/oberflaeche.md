@@ -689,11 +689,27 @@ Klick daneben und Navigieren schließen.
 
 - **Bleibt im Fenster** (`fitWindow`, Rechnung in `components/menu-fit.ts`):
   „Mehr“ an Notiz, Link, Datei und Grafik (dort nur am Eingang), „Neue Version“ und „Später“. Passt das
-  Menü unter dem Knopf nicht ins Fenster, wird es ab 640 px auf den Platz
+  Menü unter dem Knopf nicht in den freien Bereich, wird es auf den Platz
   begrenzt und scrollt in sich; ist über dem Knopf mehr Platz, öffnet es nach
   oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
-  Rand hinausragen darf. Am Handy scrollt weiter die Seite
-  (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
+  Rand hinausragen darf.
+- **Freier Bereich:** das Fenster ohne Bildschirmtastatur (`visualViewport`),
+  schmaler als 640 px auch ohne Kopfzeile (`.mobile-bar`) und untere Leiste
+  (`.bottom-nav`, samt sicherem Bereich). Neu gerechnet wird bei geänderter
+  Fenstergröße, Tastatur und wenn der Inhalt wächst; die Scrollstelle bleibt.
+- **Die Seite dahinter bleibt stehen:** Das begrenzte Menü reicht am Ende
+  nichts an die Seite weiter (`overscroll-behavior: contain`); ein kurzes Menü
+  nimmt am Handy Wischen gar nicht an (`touch-action: pinch-zoom`). Ein Tipp
+  daneben schließt das Menü. Nur wenn nicht einmal 160 px frei sind
+  (`MENU_MIN_HEIGHT`), scrollt die Seite mit.
+- **Ohne JavaScript** verlängert das Menü die Seite, und die Seite scrollt;
+  `menu-panel-clear-nav` hält das Ende über der unteren Leiste (mit JavaScript
+  abgeschaltet über `data-fitted`).
+- **Reihenfolge unter „Mehr“** (Entscheidung des Eigentümers, Issue #157), auf
+  allen Detailseiten gleich, soweit es den Abschnitt dort gibt:
+  Details/Suchindex, Öffentlich teilen, Später wieder zeigen, Umbenennen (nur
+  Datei), Verschieben, Checkliste, Eingang, Archiv, Löschen. Tests:
+  `tests/misc/menu-fit.test.ts`, `e2e/mehr-menue.spec.ts`.
 - **Schließen nach einer Aktion:** gilt für jedes `ActionForm` in einem
   Aufklappmenü von selbst (`closingAction` in `components/menu-action.ts`,
   `useMenuClose()`): Nach Erfolg schließt das Menü, der Fokus geht auf seinen

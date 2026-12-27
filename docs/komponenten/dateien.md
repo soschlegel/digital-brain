@@ -32,10 +32,10 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Vorschau. Knöpfe: „Herunterladen“, „Neue Version“ (aufklappbares Feld,
   `MenuDetails`; Drag & Drop/Auswahl → neue Version, Name bleibt; am Handy
   am Rand der Knopfzeile ausgerichtet) und „Mehr“ (`ContentMoreMenu`:
-  Suchindex mit „Neu indexieren“, Umbenennen, Verschieben — Ordner und/oder
+  Suchindex mit „Neu indexieren“, Später wieder zeigen, Umbenennen, Verschieben — Ordner und/oder
   Ort, auch in ein anderes Projekt ([projekte-topics.md](projekte-topics.md#verschieben));
   gleicher Name im Zielordner → abgelehnt; die Ablage nach SHA-256 kennt
-  keinen Ort, Inhalt und Versionen bleiben unberührt —, Später wieder zeigen, Löschen). Wartet der Index oder ist er
+  keinen Ort, Inhalt und Versionen bleiben unberührt —, Eingang, Löschen). Wartet der Index oder ist er
   fehlgeschlagen, steht daneben der Hinweis `IndexHint` (am Handy nur bei
   einem Fehler). Am Handy fehlt das Rollen-Etikett im Orts-Kopf
   (`data-compact-head`), es steht unter „Mehr“; die Zeile mit Größe,

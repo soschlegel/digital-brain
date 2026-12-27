@@ -375,6 +375,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               canEdit={file.canEdit}
               details={<RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />}
             >
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
@@ -405,8 +407,6 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
-              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
-              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>

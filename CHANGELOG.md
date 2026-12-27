@@ -7,6 +7,17 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.7 — Menü „Mehr“ am Handy
+
+- **Scrollen im Menü:** Ist das Menü **Mehr** an einer Notiz, einem Link oder
+  einer Datei länger als der Bildschirm, scrollst du jetzt nur noch darin. Es
+  endet über der unteren Leiste, und die Seite dahinter bleibt stehen. Dasselbe
+  gilt für **Neue Version** an Dateien und **Später** auf der Übersicht.
+- **Neue Reihenfolge:** **Öffentlich teilen** steht jetzt weit oben im Menü,
+  gleich nach dem Suchindex. Danach kommen **Später wieder zeigen**,
+  **Verschieben**, **Checkliste**, **Eingang**, **Archiv** und zuletzt das
+  Löschen, überall in derselben Reihenfolge.
+
 ## 2026-12-27.5 — Hilfe mit aktuellen Bildern ([#155](https://github.com/soschlegel/digital-brain/pull/155))
 
 - **Bilder in der Hilfe:** Alle Bilder zeigen jetzt die aktuelle Oberfläche.

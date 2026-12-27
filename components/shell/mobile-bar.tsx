@@ -39,7 +39,7 @@ export function MobileBar({ projects, items }: { projects: SidebarProject[]; ite
   }
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-sidebar/95 px-[max(0.75rem,env(safe-area-inset-left))] pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:hidden" data-testid="mobile-bar">
+    <header className="mobile-bar sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-sidebar/95 px-[max(0.75rem,env(safe-area-inset-left))] pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:hidden" data-testid="mobile-bar">
       <button
         ref={opener}
         type="button"
