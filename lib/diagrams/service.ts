@@ -35,6 +35,7 @@ import { audit, auditAutosave } from "@/lib/audit";
 import { onePlace, type ListPlaces, type PlacesPage } from "@/lib/content/list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { inboxListWhere, type InboxStatus } from "@/lib/inbox/service";
 import { readPage, type ListPage } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
@@ -278,10 +279,10 @@ export const DIAGRAM_PAGE_SIZE = 24;
  * einem Topic), zuletzt geänderte zuerst, mit allem, was eine Karte zeigt.
  * Mindestens VIEWER am Ort. Der Quelltext kommt nur für die Mermaid-Grafiken
  * dieser Seite aus der Datenbank (Excalidraw-Szenen nie, sie sind groß und
- * haben ein eigenes Vorschaubild).
+ * haben ein eigenes Vorschaubild). `inbox` nur an einem Eingang (sonst leer).
  */
-export async function pageDiagrams(actor: Actor, target: DiagramTarget, opts: { page?: number } = {}): Promise<ListPage<DiagramSummary>> {
-  const page = await readPage(opts.page ?? 1, DIAGRAM_PAGE_SIZE, (w) => listDiagramsAtPlaces(actor, onePlace(target, w)));
+export async function pageDiagrams(actor: Actor, target: DiagramTarget, opts: { page?: number; inbox?: InboxStatus } = {}): Promise<ListPage<DiagramSummary>> {
+  const page = await readPage(opts.page ?? 1, DIAGRAM_PAGE_SIZE, (w) => listDiagramsAtPlaces(actor, onePlace(target, w), { inbox: opts.inbox }));
   const idsOf = (kind: DiagramKind) => page.items.filter((d) => d.kind === kind).map((d) => d.id);
   const mermaid = idsOf("MERMAID");
   const [sources, previews] = await Promise.all([
@@ -302,9 +303,16 @@ export async function pageDiagrams(actor: Actor, target: DiagramTarget, opts: { 
  * Rechte: VIEWER je Ort (`readableWhereAtPlaces`). Ohne
  * Vorschau-Kennzeichen und Mermaid-Quelltext.
  */
-export async function listDiagramsAtPlaces(actor: Actor, places: ListPlaces): Promise<PlacesPage<Prisma.DiagramGetPayload<{ select: typeof summarySelect }>>> {
+export async function listDiagramsAtPlaces(
+  actor: Actor,
+  places: ListPlaces,
+  opts: { inbox?: InboxStatus } = {},
+): Promise<PlacesPage<Prisma.DiagramGetPayload<{ select: typeof summarySelect }>>> {
   if (places.topicIds.length === 0) return { items: [], total: 0 };
-  const where = await readableWhereAtPlaces(actor, idSchema.parse(places.projectId), places.topicIds);
+  // Eingang-Filter (lib/inbox) steht unter AND: immer nur als Schnittmenge mit den lesbaren Orten.
+  const where: Prisma.DiagramWhereInput = {
+    AND: [await readableWhereAtPlaces(actor, idSchema.parse(places.projectId), places.topicIds), (await inboxListWhere("diagram", places.projectId, places.topicIds, opts.inbox)) ?? {}],
+  };
   const [items, total] = await Promise.all([
     prisma.diagram.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.diagram.count({ where }),
@@ -529,7 +537,8 @@ export async function moveDiagram(actor: Actor, diagramId: string, target: strin
   const to = planned;
   await prisma.$transaction(async (tx) => {
     await lockAtPlace(tx, "diagram", diagram.id, from, opts);
-    await tx.diagram.update({ where: { id: diagram.id }, data: { projectId: to.projectId, topicId: to.topicId } });
+    // Anderer Ort = einsortiert: der Gesichtet-Vermerk des Eingangs verfällt (lib/inbox).
+    await tx.diagram.update({ where: { id: diagram.id }, data: { projectId: to.projectId, topicId: to.topicId, inboxReviewedAt: null, inboxReviewedById: null } });
     // Suchabschnitte in derselben Transaktion: der Rechtefilter stimmt sofort.
     await moveIndex("DIAGRAM", diagram.id, to, tx);
     await publishDiagramMoved(diagram.id, from, to, tx);

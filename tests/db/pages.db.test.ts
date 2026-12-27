@@ -119,11 +119,17 @@ describe.skipIf(!hasTestDb)("Geblätterte Listen", () => {
     await prisma.note.createMany({ data: data.map((d, i) => ({ ...d, title: `N${i}` })) });
     await prisma.bookmark.createMany({ data: data.map((d, i) => ({ ...d, title: `L${i}`, url: `https://example.org/${i}` })) });
     await prisma.fileEntry.createMany({ data: data.map((d, i) => ({ ...d, name: `z${1000 - i}.txt`, mimeType: "text/plain", size: 1, sha256: "0".repeat(64) })) });
+    await prisma.diagram.createMany({ data: data.map((d, i) => ({ ...d, title: `G${i}`, kind: "MERMAID" as const })) });
     const place = { projectId: p.id };
-    for (const r of [await pageNotes(actor, place, { inbox: "new" }), await pageBookmarks(actor, place, { inbox: "new" }), await pageFiles(actor, place, { inbox: "new" })]) {
+    for (const r of [await pageNotes(actor, place, { inbox: "new" }), await pageBookmarks(actor, place, { inbox: "new" }), await pageFiles(actor, place, { inbox: "new" }), await pageDiagrams(actor, place, { inbox: "new" })]) {
       expect(r).toMatchObject({ total: 4, page: 1, pages: 1 });
       expect(r.items).toHaveLength(4);
     }
+    // Dieselbe Regel in der Notizen-Ansicht (`/notizen`).
+    const browser = await listNotesAt(actor, { ...place, topicId: null }, { sort: "geaendert", inbox: "new" });
+    expect(browser).toMatchObject({ total: 4, page: 1, pages: 1 });
+    expect(browser.items.map((n) => n.title).sort()).toEqual(["N0", "N1", "N2", "N3"]);
+    expect((await listNotesAt(owner.actor, { ...here, topicId: null }, { sort: "geaendert", inbox: "new" })).total).toBe(0);
     // Kein Eingang → nichts „neu“.
     expect((await pageNotes(owner.actor, here, { inbox: "new" })).total).toBe(0);
   });

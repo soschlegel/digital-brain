@@ -64,7 +64,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
 
 - **Adresse trägt den Zustand** (`lib/content/note-browser-url.ts`, rein):
   `?ort=<projekt>` (Notizen direkt am Projekt) bzw. `?ort=<projekt>/<topic>`,
-  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&seite=2`
+  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&eingang=neu`
+  (nur Neues, wirkt nur an einem Eingang), `&seite=2`
   (50 je Seite, die Spalte ist schmal; [Listen blättern](oberflaeche.md#listen-blättern)
   — das frühere `anzahl` („Mehr laden“, bei 500 zu Ende) wird übergangen).
   Eine geöffnete Notiz bleibt beim Blättern offen. Alles sind Links bzw. ein
@@ -88,7 +89,13 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   offene Aufgaben, Anhänge (Verweise der Notiz auf Dateien), Sortierung,
   „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), darunter die
   Seitenleiste (`Pager`, `compact`). Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
-  Ortsangabe.
+  Ortsangabe. Neue Notizen in einem Eingang tragen „neu“ hinter dem Titel, am
+  Eingang selbst steht „Neu (n) | Alle“ darüber
+  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)). Mit
+  Bearbeitungsrecht am gewählten Ort „Auswählen“ für Verschieben,
+  Archivieren und am Eingang „Gesichtet“ (derselbe
+  [Auswahlmodus](oberflaeche.md#auswahlmodus) wie in den Listen; nicht in der
+  Liste aller Orte).
 - **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
   `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
   Löschen zurück in die Liste; `safeReturn` der Server Actions lässt
@@ -100,7 +107,7 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
   Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
   Scrollleiste; nach Blättern oder Ortswechsel steht die Liste wieder oben,
-  `listKey`).
+  `listKey`; bewusst kein React-`key`, der beendete den Auswahlmodus).
 - **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
   stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
   laden neu.
@@ -109,8 +116,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
   Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
   `LIMIT`/`OFFSET`, daneben ein `count(*)`, dazu je eine `groupBy` für offene Aufgaben und
-  Datei-Verweise der angezeigten Notizen und eine Abfrage für die eigenen
-  Wiedervorlagen (Etikett). Auszug: `markdownToPlain` aus
+  Datei-Verweise der angezeigten Notizen und je eine Sammelabfrage für die eigenen
+  Wiedervorlagen und den Eingang-Status (Etiketten; keine Abfrage je Zeile). Auszug: `markdownToPlain` aus
   `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
 - **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
   eines Orts über `requireContentRole`, Liste aller Orte mit den Listen aus

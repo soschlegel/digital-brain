@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { errorMessage, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
-import { markAllInboxReviewed, markInbox, markInboxInput, markInboxOne, type InboxType, type MarkInboxReport } from "@/lib/inbox/service";
+import { inboxTotal, markAllInboxReviewed, markInbox, markInboxInput, markInboxOne, type InboxType, type MarkInboxReport } from "@/lib/inbox/service";
 
 /**
  * Server Actions „Eingang durchsehen“ (lib/inbox): lesen nur die Eingabe und
@@ -42,7 +42,7 @@ export async function markInboxManyAction(raw: unknown): Promise<MarkInboxAction
 export async function markAllInboxReviewedAction(_s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {
     const r = await markAllInboxReviewed(await requireActor());
-    const n = r.counts.note + r.counts.link + r.counts.file;
+    const n = inboxTotal(r.counts);
     return { message: n === 0 ? "Es gab nichts Neues." : n === 1 ? "1 Eintrag als gesichtet markiert." : `${n} Einträge als gesichtet markiert.` };
   });
   if (res.ok) {

@@ -5,11 +5,12 @@ import { noteExcerpt } from "@/lib/content/note-browser";
 
 describe("Adresse der Notizen-Ansicht", () => {
   it("liest Ort, Notiz, Sortierung und Seite tolerant", () => {
-    expect(parseNoteBrowserParams({})).toEqual({ ort: null, notiz: null, sort: "geaendert", seite: 1, badOrt: false });
+    expect(parseNoteBrowserParams({})).toEqual({ ort: null, notiz: null, sort: "geaendert", nurNeues: false, seite: 1, badOrt: false });
     expect(parseNoteBrowserParams({ ort: "haus/heizung", notiz: "abc123", sort: "titel", seite: "3" })).toEqual({
       ort: { projectSlug: "haus", topicSlug: "heizung" },
       notiz: "abc123",
       sort: "titel",
+      nurNeues: false,
       seite: 3,
       badOrt: false,
     });
@@ -31,6 +32,10 @@ describe("Adresse der Notizen-Ansicht", () => {
       "/notizen?ort=haus/heizung&notiz=n1&sort=titel&seite=2",
     );
     expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: null }, sort: "geaendert", seite: 1 })).toBe("/notizen?ort=haus");
+    // „Neu“ am Eingang heißt wie in den Listen der Orte; anderes als `neu` gilt als „Alle“.
+    expect(notesBrowserHref({ ort: { projectSlug: "haus", topicSlug: null }, nurNeues: true, seite: 2 })).toBe("/notizen?ort=haus&eingang=neu&seite=2");
+    expect(parseNoteBrowserParams({ ort: "haus", eingang: "neu" }).nurNeues).toBe(true);
+    expect(parseNoteBrowserParams({ ort: "haus", eingang: "alt" }).nurNeues).toBe(false);
     // Rundweg: was geschrieben wird, liest sich gleich zurück.
     const href = notesBrowserHref({ ort: { projectSlug: "a-1", topicSlug: "b-2" }, notiz: "x9" });
     const sp = Object.fromEntries(new URL(href, "http://h").searchParams);

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { TopicContentsHint } from "@/components/content/topic-contents";
+import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
@@ -12,6 +13,7 @@ import { diagramHref } from "@/lib/content/links";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { pageDiagrams } from "@/lib/diagrams/service";
+import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { withPage } from "@/lib/pages";
 import { listMoveChoices } from "@/lib/places/choices";
 
@@ -39,6 +41,7 @@ export async function DiagramOverview({
   topicId,
   basePath,
   canEdit,
+  inboxNew = false,
   page = 1,
 }: {
   actor: Actor;
@@ -47,17 +50,25 @@ export async function DiagramOverview({
   /** Adresse dieser Übersicht, z. B. /projekte/x/grafiken. */
   basePath: string;
   canEdit: boolean;
+  /** `?eingang=neu`: nur Neues, wirkt nur an einem Eingang. */
+  inboxNew?: boolean;
   page?: number;
 }) {
-  const listed = await pageDiagrams(actor, { projectId: view.project.id, topicId }, { page });
+  const place = { projectId: view.project.id, topicId };
+  // Eingang (lib/inbox): nur an Orten, die jemand als Schnelleingang führt; sonst bleibt die Übersicht, wie sie ist.
+  const inbox = await inboxSummaryAt(actor, place);
+  const showingNew = inbox !== null && inboxNew;
+  const listed = await pageDiagrams(actor, place, { page, inbox: showingNew ? "new" : undefined });
   const diagrams = listed.items;
+  const inboxStates = inbox ? await inboxStatesOf("diagram", diagrams.map((d) => d.id)) : new Map<string, InboxStatus>();
+  const hrefNew = `${basePath}?eingang=neu`;
   const targets = canEdit ? await moveChoices(actor) : [];
-  const inTopics = topicId ? null : await countInTopics(view, "diagram");
+  const inTopics = topicId || showingNew ? null : await countInTopics(view, "diagram");
   const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
   return (
     <section className="flex flex-col gap-4">
-      <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={{ projectId: view.project.id, topicId }} enabled={canEdit} page={listed.page} pages={listed.pages}>
+      <SelectionProvider kind="diagram" items={diagrams.map((d) => ({ type: "diagram", id: d.id, title: d.title }))} current={place} enabled={canEdit} inbox={inbox !== null} page={listed.page} pages={listed.pages}>
       <SectionHeader
         title="Grafiken"
         help="grafiken"
@@ -67,16 +78,17 @@ export async function DiagramOverview({
             ? {
                 label: "+ Grafik",
                 testId: "new-diagram",
-                defaultOpen: diagrams.length === 0 && !inTopics?.total,
+                defaultOpen: diagrams.length === 0 && !showingNew && !inTopics?.total,
                 panelClassName: "card mt-3 max-w-3xl",
-                form: <CreateDiagramForm action={createDiagramAction.bind(null, { projectId: view.project.id, topicId })} />,
+                form: <CreateDiagramForm action={createDiagramAction.bind(null, place)} />,
               }
             : undefined
         }
       />
+      {inbox && <InboxFilter newCount={inbox.newCounts.diagram} showingNew={showingNew} hrefNew={hrefNew} hrefAll={basePath} />}
       {diagrams.length === 0 ? (
         <p className="muted" data-testid="diagram-empty">
-          Noch keine Grafiken{topicId ? " in diesem Topic" : " direkt am Projekt"}.
+          {showingNew ? "Nichts Neues im Eingang — alles gesichtet oder einsortiert." : `Noch keine Grafiken${topicId ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="diagram-list">
@@ -93,7 +105,10 @@ export async function DiagramOverview({
                 <Link href={`${basePath}/${d.id}`} className="link font-medium break-words" data-testid="diagram-title">
                   {d.title}
                 </Link>
-                <Badge tone="outline" size="sm">{KIND_LABEL[d.kind]}</Badge>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {inboxStates.get(d.id) === "new" && <InboxNewBadge />}
+                  <Badge tone="outline" size="sm">{KIND_LABEL[d.kind]}</Badge>
+                </span>
               </div>
               <p className="text-xs text-muted">
                 Version {d.version} · geändert {dateFmt.format(d.updatedAt)}
@@ -104,13 +119,15 @@ export async function DiagramOverview({
                   title={d.title}
                   current={{ projectId: d.projectId, projectName: view.project.name, topicId: d.topicId }}
                   moveChoices={targets}
-                />
+                >
+                  <InboxMenuSection type="diagram" id={d.id} state={inboxStates.get(d.id)} canEdit={canEdit} />
+                </DiagramCardActions>
               )}
             </SelectableItem>
           ))}
         </ul>
       )}
-      <Pager page={listed} href={(p) => withPage(basePath, p)} />
+      <Pager page={listed} href={(p) => withPage(showingNew ? hrefNew : basePath, p)} />
       <TopicContentsHint contents={inTopics} kind="diagram" projectSlug={view.project.slug} href={(p) => diagramHref(p)} />
       </SelectionProvider>
       {/* Andere Tabs, Nutzer oder MCP ändern hier etwas → Liste neu laden. */}
