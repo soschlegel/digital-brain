@@ -25,7 +25,8 @@ import { chromium, expect, request, test, type APIRequestContext, type BrowserCo
 import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
 
-import { noteSource } from "../e2e/support/editor";
+import { berlinDay, withDb } from "../e2e/support/db";
+import { fillNote, noteSource } from "../e2e/support/editor";
 import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace, setSwitch } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
@@ -280,7 +281,16 @@ flowchart LR
   await callTool(api, key, "create_note", { project, topic: "garten", title: "Bewässerung", content: WATER_NOTE, tags: ["Winter"] });
   // Eine Checkliste (wird unten über „Mehr“ umgestellt): Kästchen, die keine Aufgaben sind.
   const shedId = idOf(await callTool(api, key, "create_note", { project, topic: "garten", title: "Gartenhaus winterfest", content: SHED_NOTE, tags: ["Winter"] }));
-  await callTool(api, key, "create_note", { project, topic: "kueche", title: "Ideen für die neue Küche", content: "- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n" });
+  // Eine Aufgabe für heute und eine überfällige, damit Übersicht und Aufgaben beides zeigen.
+  // Hier in der Küche: Die Notiz wird unten archiviert, „mobil-ruhig“ zeigt dann nur „Wieder da“.
+  await callTool(api, key, "create_note", {
+    project,
+    topic: "kueche",
+    title: "Ideen für die neue Küche",
+    content: `- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n\n## Zu erledigen\n\n- [ ] Angebot vom Küchenstudio prüfen heute\n- [ ] Fliesenmuster zurückgeben morgen\n`,
+  });
+  // „morgen“ von vorgestern geschrieben: seit gestern überfällig (über die Oberfläche nicht herstellbar).
+  await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = $1::date WHERE "text" LIKE 'Fliesenmuster%'`, [berlinDay(-1)]));
   await callTool(api, key, "send_to_devices", { text: "Einkaufsliste Baumarkt: Tropfschlauch 25 m, Kabelbinder, Blumenerde 3 Sack" });
   await api.dispose();
 
@@ -408,7 +418,11 @@ flowchart LR
   await expect(page.getByTestId("checklist-badge")).toBeVisible();
   await openMoreMenu(page);
   await expect(page.getByTestId("checklist-explain")).toBeVisible();
+  // Breiter als sonst, damit das offene Menü das Etikett neben dem Titel nicht verdeckt.
+  const normalSize = page.viewportSize()!;
+  await page.setViewportSize({ width: 1440, height: 860 });
   await shot(page, "notiz-checkliste");
+  await page.setViewportSize(normalSize);
   await page.keyboard.press("Escape");
 
   const heizung = `${projectUrl}/topics/heizung`;
@@ -662,7 +676,6 @@ flowchart LR
   await phone.keyboard.press("Escape");
   await phone.goto(`${heizung}/notizen/${thermeId}`);
   await expect(phone.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
-  await shot(phone, "mobil-notiz");
   // Ortswahl am Handy: Vollbild-Blatt, erst Projekte, dann ihre Orte.
   await openMoreMenu(phone);
   await phone.getByTestId("move-note-target-button").tap();
@@ -700,6 +713,12 @@ flowchart LR
     const bottom = (await phone.getByTestId("task-archive-summary").boundingBox())!;
     await clipShot(phone, "mobil-eintrag", { x: 0, y: Math.max(0, top.y - 12), width: 390, height: bottom.y + bottom.height - top.y + 24 });
   }
+  // Editor am Handy: kleiner Kopf, Ansicht, Speicherstand und „Fertig“ in einer Zeile (nichts geändert).
+  await phone.goto(`${projectUrl}/topics/garten/notizen/${plantId}/bearbeiten`);
+  await noteSource(phone);
+  await expect(phone.getByRole("button", { name: "Fertig", exact: true })).toBeVisible();
+  await shot(phone, "mobil-editor");
+  await phone.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
   // „Neu“ unten: Schnelleingabe, umgestellt auf „Aufgabe“.
   await phone.getByTestId("bottom-nav").getByRole("link", { name: "Neu" }).tap();
   await expect(phone.getByTestId("quick-note")).toBeVisible();
@@ -854,6 +873,9 @@ flowchart LR
     await expect(page.getByTestId("move-many-dialog")).toHaveCount(0);
   }
 
+  // Das Fundstück der ruhigen Ansicht ist mindestens zwei Wochen alt: eine Notiz zurückdatieren.
+  await withDb((c) => c.query(`UPDATE "Note" SET "createdAt" = now() - interval '40 days' WHERE "id" = $1`, [plantId]));
+
   // Ruhige Startansicht einschalten (gilt für Anna, auch am Handy).
   await page.goto("/einstellungen/darstellung");
   await page.getByTestId("start-view-form").getByLabel("Ruhig").check();
@@ -960,5 +982,61 @@ flowchart LR
     await expect(form.getByTestId("dictation-state")).toContainText("erkennt");
     await shot(p, "mobil-diktat");
     await ctx.close();
+  }
+
+  // Aufgabe mit Anmerkung und verknüpftem Projekt, dazu der Rückverweis auf
+  // dessen Übersicht. Ganz am Ende: neues Projekt und neue Notiz.
+  await createProject(page, "Gartenhaus");
+  const shedProjectUrl = page.url();
+  {
+    const later = await request.newContext({ baseURL });
+    await callTool(later, key, "create_note", { project, topic: "garten", title: "Ideen für den Garten", content: "- [ ] Gartenhaus zum Büro ausbauen @anna\n- [ ] Kräuterspirale anlegen\n" });
+    await later.dispose();
+  }
+  await page.goto(`${projectUrl}/topics/garten/aufgaben`);
+  await page.getByTestId("task-item").filter({ hasText: "Gartenhaus zum Büro ausbauen" }).getByTestId("task-detail-link").click();
+  await expect(page.getByTestId("task-detail-text")).toContainText("Gartenhaus zum Büro ausbauen");
+  await page.getByTestId("remark-edit").click();
+  await fillNote(page, "Soll **vor dem Winter** benutzbar sein.\n\n1. Wände dämmen\n2. Strom vom Haus herüberlegen\n3. Fenster nach Süden\n\nMaße und Kosten kommen ins eigene Projekt.");
+  await page.getByTestId("remark-save").click();
+  await expect(page.getByTestId("remark-editor")).toHaveCount(0);
+  {
+    const form = page.getByTestId("place-link-form");
+    await pickPlace(form, "Projekt oder Topic", "Gartenhaus");
+    await form.getByRole("button", { name: "Verknüpfen" }).click();
+    await expect(page.getByTestId("place-link")).toHaveCount(1);
+  }
+  await page.reload();
+  await shot(page, "aufgabe-anmerkung", undefined, true);
+  await page.goto(shedProjectUrl);
+  await expect(page.getByTestId("linked-tasks")).toContainText("Gartenhaus zum Büro ausbauen");
+  await shot(page, "verknuepfte-aufgaben", page.getByTestId("linked-tasks"));
+
+  // Blättern: viele Links direkt in der Datenbank (über die Oberfläche dauerte
+  // es Minuten), im Bild das Ende der Liste mit der Seitenleiste darunter.
+  const dishes = ["Kürbissuppe", "Kartoffelgratin", "Linseneintopf", "Pfannkuchen", "Nudelauflauf", "Gemüsecurry", "Flammkuchen", "Apfelkuchen", "Rührei", "Risotto", "Quiche", "Eintopf"];
+  const extras = ["Ingwer", "Kräutern", "Lauch", "Pilzen", "Möhren", "Spinat", "Nüssen", "Zwiebeln", "Käse", "Paprika", "Tomaten", "Birnen", "Rosmarin", "Zimt", "Fenchel", "Bohnen", "Sellerie", "Mais", "Joghurt", "Honig"];
+  const titles = extras.flatMap((e) => dishes.map((d) => `${d} mit ${e}`));
+  const recipes = await page.getByTestId("sidebar").getByTestId("sidebar-project").filter({ hasText: "Rezepte" }).getByRole("link").first().getAttribute("href");
+  await withDb(async (c) => {
+    await c.query(
+      `INSERT INTO "Bookmark" ("id", "projectId", "createdById", "url", "title", "createdAt", "updatedAt")
+       SELECT 'doku' || substr(md5(p."id" || t.n), 1, 21), p."id", p."ownerId", 'https://example.org/rezepte/' || t.n, t.title,
+              now() - t.n * interval '1 minute', now() - t.n * interval '1 minute'
+       FROM "Project" p, unnest($2::text[]) WITH ORDINALITY AS t(title, n) WHERE p."slug" = $1`,
+      [recipes!.split("/").pop(), titles],
+    );
+    // Ohne Job stünde sonst „noch nicht durchsuchbar“ an jeder Zeile.
+    await c.query(`INSERT INTO "IndexStatus" ("sourceType", "sourceId", "state", "updatedAt") SELECT 'BOOKMARK', "id", 'INDEXED', now() FROM "Bookmark" WHERE "id" LIKE 'doku%'`);
+  });
+  await page.goto(`${recipes}/links?seite=2`);
+  await expect(page.getByTestId("pager-current")).toHaveText("Seite 2 von 3");
+  {
+    await page.getByTestId("pager").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const row = (await page.getByTestId("bookmark-item").nth(-2).boundingBox())!;
+    const pager = (await page.getByTestId("pager").boundingBox())!;
+    const x = Math.max(0, pager.x - 16);
+    await clipShot(page, "blaettern", { x, y: row.y - 8, width: Math.min(1280 - x, pager.width + 32), height: pager.y + pager.height - row.y + 24 });
   }
 });

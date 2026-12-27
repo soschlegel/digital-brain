@@ -48,7 +48,7 @@ Passen mehrere Stellen derselben Quelle, stehen die weiteren darunter als kurze 
 
 Unter der Überschrift **Weniger passend** stehen Treffer, die nur entfernt ähnlich sind: Keines deiner Wörter kommt darin vor, und auch dem Sinn nach liegen sie nicht nah an deiner Frage. Oft ist trotzdem das Gesuchte dabei, besonders wenn du ganz andere Wörter benutzt hast als im Text. Steht über der Überschrift nichts, beginnt der Abschnitt mit „Nichts passt genau.“
 
-![Die Seite „Suche“ mit Filtern und Treffern aus einer Notiz und einem PDF](../../public/hilfe-bilder/suche.png)
+![Die Seite „Suche“ mit Filtern und einem Treffer aus einer Notiz, darunter „Weniger passend“ mit einem PDF und einer weiteren Notiz](../../public/hilfe-bilder/suche.png)
 
 Unter **Details** auf jeder Karte steht eine kleine Zeile wie „Relevanz 32.8 · Bedeutung #1 · Wortlaut #1“. Sie zeigt, warum der Treffer oben steht: **Bedeutung** ist sein Platz in der Suche nach dem Sinn, **Wortlaut** sein Platz in der Suche nach den Wörtern. Fehlt eine Angabe, hat ihn nur die andere Suche gefunden. Für die Bedienung brauchst du diese Zeile nicht.
 

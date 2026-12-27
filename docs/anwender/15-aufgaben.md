@@ -79,6 +79,8 @@ Hat eine Aufgabe schon eine Anmerkung, ist die Sprechblase farbig, und am Comput
 
 Auf der Seite der Aufgabe siehst du Fälligkeit, Zuständige und Ort, kannst sie abhaken und mit **In der Notiz … zeigen** zu ihrer Zeile springen. Darunter schreibst du mit **Anmerkung hinzufügen** oder **Anmerkung bearbeiten**. Der Text versteht dieselben Zeichen wie eine [Notiz](05-notizen.md#der-editor). **Verweis einfügen** verlinkt Notizen, Dateien, Links und Grafiken, **Projekt verlinken** ein Projekt oder Topic. Drück am Ende auf **Speichern**: Anders als eine Notiz speichert die Anmerkung nicht von selbst, und es gibt keine älteren Versionen. Speicherst du sie leer, wird sie gelöscht.
 
+![Die Seite einer Aufgabe: oben Text und Ort, darunter die Anmerkung mit „Anmerkung bearbeiten“ und das verknüpfte Projekt „Gartenhaus“](../../public/hilfe-bilder/aufgabe-anmerkung.png)
+
 Gut zu wissen:
 
 - Die Anmerkung steht nicht im Text der Notiz, gehört aber zu ihr: Wer die Notiz lesen darf, sieht auch die Anmerkung. Bearbeiten darf sie, wer die Notiz bearbeiten darf. Auf öffentlich geteilten Seiten erscheint sie nicht.
@@ -100,6 +102,8 @@ Aus einer Idee wird manchmal ein eigenes Projekt. Damit du beides wiederfindest,
 3. Drück auf **Verknüpfen**.
 
 Das Projekt steht dann mit Farbe und Namen an der Aufgabe, ein Klick führt hin. Umgekehrt zeigt die **Übersicht** des Projekts oder Topics die Aufgabe unter **Verknüpfte Aufgaben**. Eine Aufgabe kann mit mehreren Projekten und Topics verknüpft sein. **Entfernen** löst die Verknüpfung, am Projekt und an der Aufgabe ändert sich sonst nichts.
+
+![Der Abschnitt „Verknüpfte Aufgaben“ auf der Übersicht des Projekts „Gartenhaus“ mit der Aufgabe aus dem Topic Garten](../../public/hilfe-bilder/verknuepfte-aufgaben.png)
 
 Gut zu wissen:
 

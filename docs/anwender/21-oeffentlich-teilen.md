@@ -30,7 +30,7 @@ Danach erscheint die Adresse hervorgehoben, das Formular klappt sich ein. In der
 
 Die Adresse musst du dir nicht sofort sichern: Unter **Freigaben** findest du sie wieder, solange der Link gilt (siehe unten).
 
-![Dialog „Öffentlich teilen“ mit Hinweis, Gültigkeit und Passwort](../../public/hilfe-bilder/teilen-dialog.png)
+![Die Seite „Öffentlich teilen“ nach dem Anlegen: oben der Hinweis, darunter die Adresse mit „Kopieren“ und „QR-Code“, unten „Aktive Links“](../../public/hilfe-bilder/teilen-dialog.png)
 
 ## So sieht es für andere aus
 

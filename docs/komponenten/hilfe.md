@@ -163,6 +163,13 @@ Nur einzelne Bilder neu schreiben: `$env:DOKU_BILDER = "verwaltung,benutzer-rech
 (Namen ohne `.png`, durch Komma getrennt). Der Ablauf läuft trotzdem ganz,
 weil die Bilder aufeinander aufbauen; die übrigen Dateien bleiben unberührt.
 
+**Einbettungsmodell:** Der Lauf wartet, bis der Worker die Beispielinhalte
+eingelesen hat, und braucht dafür das Modell unter `TRANSFORMERS_CACHE_DIR`.
+Der Wert `./data/models` gilt ab dem Arbeitsordner; in einem frischen Worktree
+fehlt das Modell dort. In dessen `.env` den absoluten Pfad zum Modellordner des
+Hauptrepos eintragen ([tests.md](tests.md#zwei-vitest-projekte), „Modell-Tests
+im Worktree“).
+
 `scripts/e2e.mjs` stellt wie gewohnt frische Datenbank, Server und Worker
 bereit (eigene `E2E_DATABASE_NAME`/`E2E_PORT` beachten). Danach jedes Bild
 ansehen (keine Fehlermeldung, keine echten Daten) und committen. Neue
@@ -197,6 +204,22 @@ eingeschalteter ruhiger Startansicht am Handy `mobil-ruhig`, `mobil-wieder-da`
 `mobil-eingang-neu` (drei gesicherte Gedanken im Eingang, einer gesichtet) und
 `mobil-diktat` (Attrappe der Web Speech API per `addInitScript` wie in
 `e2e/diktieren.spec.ts`, ein fertiges und ein vorläufiges Stück).
+
+## Bilder zu Anmerkung, verknüpften Projekten, Blättern und Editor am Handy
+
+`mobil-editor` (Editor mit „Fertig“, nichts geändert) entsteht bei den
+Handy-Bildern. Ganz am Ende des Doku-Laufs, weil ein Projekt und viele Links
+dazukommen: `aufgabe-anmerkung` (Aufgabe „Gartenhaus zum Büro ausbauen“ mit
+Anmerkung und dem verknüpften Projekt „Gartenhaus“), `verknuepfte-aufgaben`
+(Abschnitt auf dessen Übersicht) und `blaettern` (Ende der zweiten von drei
+Seiten; die 240 Links legt der Lauf direkt in der E2E-Datenbank an).
+
+Eine heute fällige und eine überfällige Aufgabe stehen in der Notiz „Ideen für
+die neue Küche“, damit `uebersicht` und `aufgaben` beides zeigen. Sie wird vor
+den Bildern der ruhigen Startansicht archiviert, dort stehen dann nur die
+Wiedervorlagen. Was sich über die Oberfläche nicht herstellen lässt
+(überfällige Aufgabe, ältere Notiz fürs „Fundstück“), setzt der Lauf direkt in
+der E2E-Datenbank.
 
 ## Bilder zum öffentlichen Teilen
 
