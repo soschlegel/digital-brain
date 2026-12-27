@@ -72,6 +72,8 @@ test("Desktop: setzen, ändern, „Wieder da“ mit Später und Gesehen", async 
   await item.getByTestId("resurface-later").locator("summary").click();
   await item.getByTestId("resurface-later-form").getByTestId("resurface-choice-1w").click();
   await expect(item).toHaveCount(0);
+  // Der Fokus fällt nicht auf die Seite zurück, sondern auf die nächste Zeile bzw. Überschrift.
+  await expect(page.locator("main :focus")).toHaveCount(1);
 
   // Wieder heute, dann Gesehen.
   await page.goto(`/projekte/${slug}/notizen`);
@@ -83,6 +85,7 @@ test("Desktop: setzen, ändern, „Wieder da“ mit Später und Gesehen", async 
   await page.goto("/");
   await item.getByRole("button", { name: "Gesehen" }).click();
   await expect(item).toHaveCount(0);
+  await expect(page.locator("main :focus")).toHaveCount(1);
 
   // Unverständliches → Meldung, nichts gesetzt.
   await page.goto(`/projekte/${slug}/notizen`);

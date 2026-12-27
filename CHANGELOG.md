@@ -34,7 +34,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
   Notizen, Links und Dateien steht der Tag klein am Eintrag, zum Beispiel
   „ab 1.3.“. Nur du siehst ihn. KI-Assistenten können Dateien ebenso für
-  später vormerken.
+  später vormerken. Mit der Tastatur geht es nach **Gesehen** und **Später**
+  gleich beim nächsten Eintrag weiter.
 - **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der

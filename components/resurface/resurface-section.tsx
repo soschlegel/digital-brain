@@ -20,6 +20,7 @@ import type { ResurfaceItem } from "@/lib/resurface/service";
 import { calmSinceLabel, sinceLabel } from "@/lib/resurface/when";
 
 import { ResurfaceForm } from "./resurface-form";
+import { ResurfaceItemRow } from "./resurface-item";
 
 const VISIBLE = 5;
 
@@ -29,7 +30,7 @@ const KIND_LABEL = { NOTE: "Notiz", BOOKMARK: "Link", FILE: "Datei" } as const s
 export function ResurfaceRow({ it, now, calm = false }: { it: ResurfaceItem; now: Date; /** Ruhige Startansicht: Datum statt „seit 3 Tagen“. */ calm?: boolean }) {
   const kind = KIND_LABEL[it.type];
   return (
-    <li className="px-4 py-3" data-testid="resurface-item" data-id={it.id}>
+    <ResurfaceItemRow id={it.id}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2">
         <span role="img" aria-label={kind} title={kind}>
           <RowIcon>
@@ -66,7 +67,7 @@ export function ResurfaceRow({ it, now, calm = false }: { it: ResurfaceItem; now
           </MenuDetails>
         </div>
       </div>
-    </li>
+    </ResurfaceItemRow>
   );
 }
 
