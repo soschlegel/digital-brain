@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatIsoDate } from "@/lib/dates/zone";
 import { composeResurfaceMessage } from "@/lib/resurface/message";
-import { choiceDate, formatResurfaceDate, parseResurfaceInput, sinceLabel, RESURFACE_CHOICES } from "@/lib/resurface/when";
+import { choiceDate, calmSinceLabel, formatResurfaceDate, parseResurfaceInput, sinceLabel, RESURFACE_CHOICES } from "@/lib/resurface/when";
 
 /** Berliner Wanduhrzeit → Zeitpunkt (Winter +1 h, Sommer +2 h). */
 const at = (s: string, offset = "+01:00") => new Date(`${s.replace(" ", "T")}:00${offset}`);
@@ -104,6 +104,14 @@ describe("Anzeige und Mitteilung", () => {
     expect(sinceLabel({ y: 2027, m: 2, d: 9 }, today)).toBe("seit gestern");
     expect(sinceLabel({ y: 2027, m: 2, d: 7 }, today)).toBe("seit 3 Tagen");
     expect(sinceLabel({ y: 2027, m: 2, d: 1 }, today)).toBe("seit 1.2.2027");
+  });
+
+  it("„seit“ in der ruhigen Startansicht: Datum statt Anzahl, Jahr nur wenn es ein anderes ist", () => {
+    const today = { y: 2027, m: 2, d: 10 };
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 10 }, today)).toBe("seit heute");
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 9 }, today)).toBe("seit gestern");
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 7 }, today)).toBe("seit 7.2.");
+    expect(calmSinceLabel({ y: 2026, m: 12, d: 30 }, today)).toBe("seit 30.12.2026");
   });
 
   it("Text: einzeln mit Titel und Ort, mehrere gebündelt, ohne Inhalt neutral", () => {

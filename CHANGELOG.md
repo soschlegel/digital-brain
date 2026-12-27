@@ -29,6 +29,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   jetzt ganz im Fenster. Ist es länger, scrollst du darin.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
   von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist.
+- **Ruhige Startansicht:** Bei Notizen und Links, die wieder da sind, steht
+  jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
+  Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
+  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
+- **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
+  zwischen **Heute** und **Übersicht**.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 

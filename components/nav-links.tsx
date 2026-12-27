@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 
 import { CountBadge } from "@/components/ui/badge";
-import { bottomNavCurrent, isNavActive, isQuickNewOpen } from "@/lib/preferences/nav";
+import { bottomNavCurrent, isFullOverviewOpen, isNavActive, isQuickNewOpen } from "@/lib/preferences/nav";
 
 import { MenuDetails } from "./menu-details";
 import { useInstallMode } from "./pwa/install-state";
@@ -161,12 +161,15 @@ export function BottomNav({
   more: allMore,
   signOut,
   newHref,
+  calm = false,
 }: {
   items: NavItem[];
   more: NavItem[];
   signOut: () => Promise<void>;
   /** Knopf „Neu“ in der Mitte (Schnellnotiz) — nur wenn es ein Ziel gibt. */
   newHref?: string;
+  /** Ruhige Startansicht eingestellt: Der erste Punkt ist „Heute“ und gilt nicht für die ganze Übersicht. */
+  calm?: boolean;
 }) {
   const pathname = usePathname();
   // Der Bereich (app) rendert ohnehin dynamisch (Sitzungs-Cookie): Der Parameter
@@ -181,6 +184,7 @@ export function BottomNav({
     items.map((it) => it.href),
     more.map((m) => m.href),
     quickNew,
+    calm && isFullOverviewOpen(pathname, search.get("ansicht")),
   );
   const moreActive = current.more !== null;
   const moreCurrent = current.more;

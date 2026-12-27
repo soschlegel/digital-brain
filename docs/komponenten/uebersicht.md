@@ -192,6 +192,8 @@ Zahlen und ohne Gesamtzähler.
   „Übersicht“). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
   (Verknüpfungen der App, „Neu“), `&sprache=1` und der Anker `#heute`
   gelten für beide Ansichten.
+- **Tab-Titel** (`generateMetadata`) wie die Überschrift: „Heute“ in der
+  ruhigen, „Übersicht“ in der ganzen Ansicht.
 - **Aufbau:** Kopf „Heute“ mit Datum und Kontexthilfe
   (`ruhigeStartansicht`); das **Eingabefeld** ist dieselbe `QuickNote`
   (fester Eingang, Diktieren, Notiz | Aufgabe — Daten aus
@@ -218,7 +220,9 @@ Zahlen und ohne Gesamtzähler.
   Wiedervorlagen `ResurfaceRow` (Gesehen, Später).
 - **Ohne Alarm:** `calmDueLabel` (`lib/tasks/calm-due.ts`) schreibt „heute“,
   „heute 15:00“, „seit gestern“, „seit 12.12.“ statt rot „überfällig · …“;
-  keine Zahlen. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
+  keine Zahlen. Wiedervorlagen ebenso (`calmSinceLabel` in
+  `lib/resurface/when.ts`): „seit 12.12.“ statt „seit 3 Tagen“ wie auf der
+  ganzen Übersicht. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
   ohne Anzahl (`/?ansicht=alles#heute` bzw. `#wieder-da`). Gibt es nichts:
   „Heute steht nichts an.“
 - **Fundstück** (`pickFind`): **ein** zufälliger **eigener**
@@ -254,9 +258,11 @@ Zahlen und ohne Gesamtzähler.
   Abzeichen an „Übersicht“ unten, keine Mail-Zahl am Posteingang (auch kein
   Blick in deren Zwischenspeicher), das **App-Abzeichen** der installierten
   App wird nicht gesetzt (ein altes löscht `AppBadge`). Der Menüpunkt
-  **Heute** führt auf `/` (aktuell markiert), **Übersicht** auf
-  `/?ansicht=alles` — zwei Punkte, zwei Ziele; ist „Heute“ ausgeblendet,
-  bleibt „Übersicht“ auf `/`. Am Handy heißt der erste Punkt unten
-  **Heute**. Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
+  **Heute** führt auf `/`, **Übersicht** auf `/?ansicht=alles` — zwei
+  Punkte, zwei Ziele; markiert (`aria-current`) ist der, dessen Ansicht man
+  sieht (`isSideItemCurrent` in `lib/preferences/nav.ts`, gilt auch in der
+  Schublade am Handy). Ist „Heute“ ausgeblendet, bleibt „Übersicht“ auf `/`.
+  Am Handy heißt der erste Punkt unten **Heute**; auf der ganzen Übersicht
+  ist unten keiner markiert, weil sie dort keinen eigenen Punkt hat. Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
   Er ist keine Zahl und keine Alarmfarbe, gehört zum Projektbaum (Orientierung
   statt Pensum) und ist nicht Teil des Wunsches.

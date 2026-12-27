@@ -204,3 +204,14 @@ export function sinceLabel(showFrom: LocalDate, today: LocalDate): string {
   if (days < 7) return `seit ${days} Tagen`;
   return `seit ${formatResurfaceDate(showFrom)}`;
 }
+
+/**
+ * Dasselbe für die ruhige Startansicht: Dort stehen keine Zahlen, die etwas
+ * zählen — statt „seit 3 Tagen“ also das Datum, geschrieben wie bei den
+ * Aufgaben daneben („seit 12.12.“, lib/tasks/calm-due.ts).
+ */
+export function calmSinceLabel(showFrom: LocalDate, today: LocalDate): string {
+  const days = diffDays(showFrom, today);
+  if (days <= 0) return "seit heute";
+  return days === 1 ? "seit gestern" : `seit ${showFrom.d}.${showFrom.m}.${showFrom.y !== today.y ? showFrom.y : ""}`;
+}

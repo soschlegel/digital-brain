@@ -295,7 +295,9 @@ bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
   ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
   neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
   „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
-  Markierung und kein anderer Punkt. Den Parameter liest `BottomNav` mit
+  Markierung und kein anderer Punkt. Mit der ruhigen Startansicht ist auf der
+  ganzen Übersicht unten keiner markiert
+  ([uebersicht.md](uebersicht.md#ruhige-startansicht)). Die Parameter liest `BottomNav` mit
   `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
   dynamisch, die Markierung steht also schon im Server-HTML (kein
   Flackern). Tests in `tests/misc/preferences.test.ts`.
@@ -747,7 +749,7 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
   überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
 - `tests/misc/preferences.test.ts`: Navigation (Standard, Abweichungen,
-  Übersicht fest, untere Leiste, „Freigaben“ nur mit Schalter und unter
+  Übersicht fest, untere Leiste, Markierung bei ruhiger Startansicht, „Freigaben“ nur mit Schalter und unter
   „Mehr“, alte Suchwörter im Schnellwechsler), Einstellungsleiste (Gruppen nach Recht,
   Suche mit Stichworten, aktueller Eintrag), Farbschema (Cookie, gleiche
   Werte für System- und festes Dunkel), Symbole (Liste, Eingabe, Formen),

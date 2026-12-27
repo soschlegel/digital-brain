@@ -66,6 +66,9 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
   const nav = user.getByRole("navigation", { name: "Hauptnavigation", exact: true });
   await expect(nav.getByRole("link", { name: "Heute" })).toHaveAttribute("href", "/");
   await expect(nav.getByRole("link", { name: "Übersicht" })).toHaveAttribute("href", "/?ansicht=alles");
+  // Markiert ist der Punkt, dessen Ansicht man sieht; der Tab heißt wie die Überschrift.
+  await expect(nav.locator("[aria-current=page]")).toHaveText(["Heute"]);
+  await expect(user).toHaveTitle(/^Heute/);
 
   // Abhaken mit Rückgängig.
   await rows.first().getByRole("checkbox").check();
@@ -75,6 +78,8 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
   await user.getByTestId("calm-full-overview").click();
   await expect(user).toHaveURL(/\/\?ansicht=alles$/);
   await expect(user.getByTestId("overview-tiles")).toBeVisible();
+  await expect(nav.locator("[aria-current=page]")).toHaveText(["Übersicht"]);
+  await expect(user).toHaveTitle(/^Übersicht/);
 
   // Ähnliches ausschalten und wieder an.
   await user.goto("/einstellungen/darstellung");
@@ -107,6 +112,14 @@ test.describe("Handy", () => {
     const overflow = await user.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(user.getByTestId("nav-badge")).toHaveCount(0);
-    await expect(user.getByRole("navigation", { name: "Hauptnavigation unten" }).getByRole("link", { name: "Heute" })).toBeVisible();
+    const bottom = user.getByRole("navigation", { name: "Hauptnavigation unten" });
+    await expect(bottom.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
+
+    // Über die Schublade zur ganzen Übersicht: Sie schließt sich, unten ist „Heute“ nicht mehr markiert.
+    await user.getByTestId("drawer-open").click();
+    await user.getByTestId("drawer-nav").getByRole("link", { name: "Übersicht" }).click();
+    await expect(user.getByTestId("overview-tiles")).toBeVisible();
+    await expect(user.getByTestId("drawer")).not.toHaveAttribute("open");
+    await expect(bottom.locator("[aria-current=page]")).toHaveCount(0);
   });
 });
