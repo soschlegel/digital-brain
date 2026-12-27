@@ -25,7 +25,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
 | Private Projekte | Der Eigentümer kann ein Projekt privat schalten. Dann sieht selbst ein Admin nur, DASS es das Projekt gibt (Name, Eigentümer, Anlagedatum), und kann es nach Bestätigung durch den Projektnamen löschen — alle Inhalte bleiben ihm verborgen, außer er ist ausdrücklich Mitglied. Schutz in der Anwendung, keine Verschlüsselung (Betreiber von Server und zugewiesenen KI-Endpunkten bleiben außen vor). |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
-| Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit über die Aufgabe, die App führt nur einen Index. Anmerkungen zu einer Aufgabe liegen daneben in einer eigenen Tabelle (nicht als Text in der Notiz) und überleben das Verschwinden der Zeile. Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
+| Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit über die Aufgabe, die App führt nur einen Index. Anmerkungen zu einer Aufgabe liegen daneben in einer eigenen Tabelle (nicht als Text in der Notiz) und überleben das Verschwinden der Zeile, ebenso Verknüpfungen mit Projekten und Topics (Rückverweis am Ziel; unlesbare Ziele nur als „nicht freigegeben“). Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
@@ -360,6 +360,9 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   [komponenten/aufgaben.md](komponenten/aufgaben.md#anmerkungen)) +
   **TaskRemarkReference** (interne Verweise ihres Texts, wie NoteReference;
   `remarkId` mit Kaskade; [komponenten/verweise.md](komponenten/verweise.md)).
+- **TaskPlaceLink** (Verknüpfung einer Aufgabe mit einem Projekt oder Topic:
+  verankert wie TaskRemark, Ziel `projectId`/`topicId` mit Kaskade, je Aufgabe
+  und Ziel eine; [komponenten/aufgaben.md](komponenten/aufgaben.md#verknüpfte-projekte)).
 - **PushSubscription** (Web-Push-Abo je Gerät: Adresse beim Push-Dienst,
   Schlüssel `p256dh`/`auth`, grobe Gerätebezeichnung, zuletzt zugestellt),
   **ReminderSettings** (persönliche Einstellungen der Erinnerungen, stumme
@@ -465,8 +468,9 @@ Marker im Text), Fälligkeit aus der Zeile relativ zu ihrer Entstehung,
 gelesener Notiz ändert genau die Zeile über den Notiz-Dienst
 (`baseVersion`, Konflikt statt falscher Zeile). Reiter „Aufgaben“ nach
 „Notizen“, Kachel auf der Übersicht, MCP. Jede Aufgabe hat eine
-Detailansicht (`/aufgaben/<id>`) mit einer Anmerkung (`TaskRemark`), die
-weder Notiztext noch Notizversion ändert. Details:
+Detailansicht (`/aufgaben/<id>`) mit einer Anmerkung (`TaskRemark`) und
+verknüpften Projekten (`TaskPlaceLink`), die weder Notiztext noch
+Notizversion ändern. Details:
 [komponenten/aufgaben.md](komponenten/aufgaben.md).
 
 ### Erinnerungen
@@ -698,7 +702,7 @@ Einbetten laufen im Worker in eigenen Threads (Issue #60). Details:
 
 ### MCP
 Werkzeuge: Projekte/Topics auflisten, `search`, Notizen
-lesen/anlegen/ändern (samt erkannter Termine), Aufgaben auflisten/anlegen/abhaken/mit Anmerkung versehen,
+lesen/anlegen/ändern (samt erkannter Termine), Aufgaben auflisten/anlegen/abhaken/mit Anmerkung versehen/mit Projekten verknüpfen,
 Terminvorschläge auflisten und vorausgefüllten Kalender-Link bilden (nie selbst
 eintragen), Links auflisten/lesen/anlegen/ändern (samt abgerufenem Seitentext
 als fremdem Inhalt und „Zielseite neu abrufen“), Dateien auflisten/lesen/hochladen/ersetzen (Binärdateien ohne Umweg über das

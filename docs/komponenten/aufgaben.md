@@ -6,7 +6,8 @@ für die Aufgabe selbst (Text, Häkchen, Fälligkeit, Zuständige) **bleibt die
 Notiz die einzige Wahrheit**. Die Tabelle `Task` ist nur ein Index, der beim
 Speichern abgeglichen wird. Daneben kann eine Aufgabe eine
 [Anmerkung](#anmerkungen) tragen — eigener Text in eigener Tabelle, den der
-Index-Abgleich nie löscht.
+Index-Abgleich nie löscht — und mit Projekten oder Topics
+[verknüpft](#verknüpfte-projekte) sein, ebenfalls in eigener Tabelle.
 
 **Bausteine** (`lib/tasks/`):
 - `parse.ts` (rein): `parseTasks` (Listenzeichen `-`/`*`/`+`/`1.`/`1)`,
@@ -268,7 +269,8 @@ WRITE schreibt (Minimum aus Scope und Nutzerrecht).
 **MCP** (`mcp/tools/tasks.ts`): `list_tasks` (Ort, Status, `mine`,
 `due_until`, `include_checklists`; Texte im `dataBlock`, Checklisten-Einträge
 mit `[checklist]`), `create_task`, `set_task_done` (beide nur mit
-Schreibrecht); Anmerkungen siehe [unten](#anmerkungen). Das Merkmal der Notiz lesen und setzen `list_notes`,
+Schreibrecht); Anmerkungen siehe [unten](#anmerkungen), Verknüpfungen
+[hier](#verknüpfte-projekte). Das Merkmal der Notiz lesen und setzen `list_notes`,
 `get_note`, `create_note`, `update_note` ([mcp.md](mcp.md)).
 
 **Tests:** `tests/tasks/parse.test.ts` (Parser, Abhaken, Mentions,
@@ -395,6 +397,73 @@ einer Fehlerseite).
 
 **Tests:** `tests/db/task-remarks.db.test.ts` (alles Obige außer der
 Oberfläche), `tests/tasks/remark-text.test.ts` (Index-Text), `e2e/aufgaben-anmerkung.spec.ts`.
+
+## Verknüpfte Projekte
+
+Issue #139, Entscheidungen des Eigentümers vom 27.12.2026: Eine Aufgabe lässt
+sich mit Projekten und Topics verknüpfen (Idee → ausgearbeitet → eigenes
+Projekt), mit Rückverweis am Ziel.
+
+**Datenmodell** `TaskPlaceLink` (Migration
+`20270111100000_aufgaben_verknuepfung`, rein ergänzend): verankert wie die
+Anmerkung (`noteId` mit Kaskade, `taskId` mit **SetNull**, `taskText`), Ziel
+`projectId` und `topicId` (null = das Projekt selbst), beide mit Kaskade:
+Gelöschtes Ziel oder gelöschte Notiz nehmen die Verknüpfung mit. Zwei
+Teilindizes (wie `PlaceVisit`) erlauben je Aufgabe und Ziel nur eine. Wer
+verknüpft hat, steht nur im AuditLog.
+
+**Dienste** (`lib/tasks/place-links.ts`; Schreibrecht, Zeilensperre, Audit und
+Ereignis teilen sie mit den Anmerkungen in `lib/tasks/beside-note.ts`):
+- `setTaskPlaceLink` (setzen/lösen, wiederholbar), `getTaskPlaceLinks`,
+  `listPlaceLinksOfTasks`, `listTasksLinkedTo` (Rückverweis),
+  `listOrphanPlaceLinks`, `assignOrphanPlaceLinks`, `deleteOrphanPlaceLinks`.
+- **Setzen und Lösen:** EDITOR an der Notiz der Aufgabe (nicht im Archiv von
+  Projekt, Topic oder Notiz) **und** Leserecht am Ziel. Unlesbares und
+  unbekanntes Ziel melden denselben Fehler. Das Ziel ändert sich nicht und
+  darf deshalb archiviert sein. Wer nur einzelne Topics lesen darf, kann das
+  Projekt selbst nicht verknüpfen.
+- **Nicht freigegeben:** Wer die Aufgabe sieht, das Ziel aber nicht lesen darf,
+  bekommt nur die Zahl solcher Ziele (`notShared`) — kein Name, keine Farbe,
+  kein Symbol, kein Link, keine Id. Lösen kann er sie folglich nicht
+  ([rechte.md](rechte.md#nicht-freigegebene-verknüpfungen-von-aufgaben)).
+- Notiztext, Notizversion und `updatedAt` bleiben. AuditLog `task.link`,
+  `task.unlink`, `task.link_assign` (`entityType` `TaskPlaceLink`, Ziel nur als
+  Id). Ereignis `note.updated` mit unveränderter Version.
+
+**Oberfläche** (`components/tasks/place-links.tsx`, `place-link-form.tsx`):
+- Detailansicht, unter der Anmerkung: Zeilen mit Projektkachel und Name als
+  Link, „Entfernen“ je Zeile, nicht freigegebene als graue Zeile „nicht
+  freigegeben“; darunter die Ortswahl (`loadLinkChoices`, ohne schon
+  verknüpfte, nichts vorbelegt) und „Verknüpfen“. Kein Etikett in
+  Aufgabenlisten (entschieden).
+- Übersicht des Projekts bzw. Topics: **„Verknüpfte Aufgaben“** mit `TaskRow`
+  (abhaken nach Schreibrecht am Ort der Aufgabe). Nur Verknüpfungen mit genau
+  diesem Ort, das Projekt sammelt die seiner Topics nicht ein. Offene zuerst,
+  auch erledigte, Checklisten und archivierte Notizen (gesperrt), höchstens
+  100. Nur lesbare Aufgaben; unlesbare fehlen ohne Hinweis. Ohne Aufgabe
+  entfällt der Abschnitt. Er lädt bei Änderungen der gezeigten Aufgaben neu;
+  eine neue Verknüpfung erscheint in schon offenen Fenstern erst beim
+  nächsten Laden.
+
+**Verwaist:** wie bei der Anmerkung. Verschwindet die Zeile, stehen ihre
+Verknüpfungen in der gelesenen Notiz unter „Verknüpfungen ohne Aufgabe“,
+zusammengefasst nach altem Wortlaut. Kommt sie mit gleichem Wortlaut zurück,
+hängen sie wieder daran (`reattachPlaceLinks` in `sync.ts`). „Zuordnen“ nimmt
+alle mit, auch nicht freigegebene (nur die Zeile ändert sich, nicht das
+Ziel), und überspringt Doppelte; wer eine verwaiste Anmerkung zuordnet, nimmt
+die Verknüpfungen desselben Wortlauts mit. „Löschen“ entfernt nur Ziele, die
+man lesen darf. Grenze: Verschwinden mehrere Zeilen mit gleichem Wortlaut,
+bekommt die erste zurückkehrende alle Verknüpfungen.
+
+**Sonst:** Verschieben der Notiz nimmt sie mit. Suche, Export/GitHub-Sicherung
+und öffentliche Links enthalten sie **nicht** — im Export stünden sonst Namen
+von Projekten, die Empfänger nicht lesen dürfen.
+
+**MCP:** `list_tasks` nennt `linkedPlaces` und `linkedNotShared`,
+`set_task_link` setzt und löst ([mcp.md](mcp.md)).
+
+**Tests:** `tests/db/task-place-links.db.test.ts`,
+`e2e/aufgaben-verknuepfung.spec.ts`.
 
 ## Checklisten
 

@@ -62,6 +62,60 @@ async function reattachRemarks(db: Db, note: NoteLike, fresh: ReadonlyArray<{ id
   }
 }
 
+/**
+ * Hängt die verwaisten Verknüpfungen (lib/tasks/place-links.ts) mit diesem
+ * Wortlaut an eine Aufgabe derselben Notiz. Hat sie das Ziel schon, fällt die
+ * verwaiste weg — je Aufgabe und Ziel gibt es nur eine. Wie viele es waren.
+ */
+export async function attachOrphanPlaceLinks(
+  db: Db,
+  note: { id: string; projectId: string; topicId: string | null },
+  orphanText: string,
+  task: { id: string; text: string },
+  opts: { actor: Actor | null; automatic: boolean },
+): Promise<number> {
+  const norm = normalizeTaskText(orphanText);
+  const links = await db.taskPlaceLink.findMany({
+    where: { noteId: note.id, OR: [{ taskId: null }, { taskId: task.id }] },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, taskId: true, taskText: true, projectId: true, topicId: true },
+  });
+  const target = (l: { projectId: string; topicId: string | null }) => `${l.projectId}/${l.topicId ?? ""}`;
+  const taken = new Set(links.filter((l) => l.taskId !== null).map(target));
+  const orphans = links.filter((l) => l.taskId === null && normalizeTaskText(l.taskText) === norm);
+  for (const link of orphans) {
+    if (taken.has(target(link))) {
+      await db.taskPlaceLink.delete({ where: { id: link.id } });
+      continue;
+    }
+    taken.add(target(link));
+    await db.taskPlaceLink.update({ where: { id: link.id }, data: { taskId: task.id, taskText: task.text } });
+    await audit(
+      {
+        actor: opts.actor,
+        action: "task.link_assign",
+        entityType: "TaskPlaceLink",
+        entityId: link.id,
+        projectId: note.projectId,
+        topicId: note.topicId,
+        details: { noteId: note.id, text: task.text, taskId: task.id, automatic: opts.automatic },
+      },
+      db,
+    );
+  }
+  return orphans.length;
+}
+
+/** Wie `reattachRemarks`, für Verknüpfungen: Bei mehreren gleichen Zeilen bekommt die erste alle. */
+async function reattachPlaceLinks(db: Db, note: NoteLike, fresh: ReadonlyArray<{ id: string; text: string; normText: string }>, actor: Actor | null): Promise<void> {
+  if (fresh.length === 0) return;
+  const orphans = await db.taskPlaceLink.findMany({ where: { noteId: note.id, taskId: null }, select: { taskText: true } });
+  const waiting = new Set(orphans.map((o) => normalizeTaskText(o.taskText)));
+  for (const task of fresh) {
+    if (waiting.delete(task.normText)) await attachOrphanPlaceLinks(db, note, task.text, task, { actor, automatic: true });
+  }
+}
+
 /** `actor`: wer die Notiz speichert (nur fürs AuditLog); fehlt = System (Nachziehen des Bestands). */
 export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; actor?: Actor } = {}): Promise<{ created: number; updated: number; deleted: number }> {
   const at = opts.at ?? new Date();
@@ -126,8 +180,11 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
         prev.assigneeIds.join("\n") === data.assigneeIds.join("\n");
       if (!same) {
         await db.task.update({ where: { id: prev.id }, data });
-        // Die Anmerkung (lib/tasks/remarks.ts) merkt sich den Wortlaut, falls die Zeile später verschwindet.
-        if (prev.text !== data.text) await db.taskRemark.updateMany({ where: { taskId: prev.id }, data: { taskText: data.text } });
+        // Anmerkung (remarks.ts) und Verknüpfungen (place-links.ts) merken sich den Wortlaut, falls die Zeile später verschwindet.
+        if (prev.text !== data.text) {
+          await db.taskRemark.updateMany({ where: { taskId: prev.id }, data: { taskText: data.text } });
+          await db.taskPlaceLink.updateMany({ where: { taskId: prev.id }, data: { taskText: data.text } });
+        }
         updated++;
       }
     } else {
@@ -135,9 +192,10 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
     }
   }
   const gone = previous.filter((p) => !keep.has(p.id)).map((p) => p.id);
-  // Anmerkungen gehen nicht mit: Der Fremdschlüssel setzt `taskId` auf null, sie bleiben verwaist an der Notiz.
+  // Anmerkungen und Verknüpfungen gehen nicht mit: Der Fremdschlüssel setzt `taskId` auf null, sie bleiben verwaist an der Notiz.
   if (gone.length) await db.task.deleteMany({ where: { id: { in: gone } } });
   await reattachRemarks(db, note, fresh, opts.actor ?? null);
+  await reattachPlaceLinks(db, note, fresh, opts.actor ?? null);
   await db.noteTaskState.upsert({
     where: { noteId: note.id },
     create: { noteId: note.id, version: note.version },

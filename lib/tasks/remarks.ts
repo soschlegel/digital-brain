@@ -12,16 +12,16 @@
 import type { TaskRemark } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
-import { atLeast, readableWhere, requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
-import { audit } from "@/lib/audit";
+import { atLeast, readableWhere, requireContentRole, type Actor } from "@/lib/access";
 import { syncRemarkReferences } from "@/lib/content/references";
-import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
-import { publish } from "@/lib/realtime/events";
 
+import { lockNote, recordBeside, requireWritableNote, type LockedNote } from "./beside-note";
 import type { TaskLock } from "./collection";
 import { TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
+import { attachOrphanPlaceLinks } from "./sync";
 
 /** Länge einer Anmerkung: reicht für ausführliche Doku, hält Listen (MCP) und Index handhabbar. */
 export const TASK_REMARK_MAX = 100_000;
@@ -43,8 +43,6 @@ export type TaskDetail = {
   /** Warum nicht bearbeitbar (wie auf der Sammelseite). */
   lock: TaskLock;
 };
-
-const NOTE_SELECT = { id: true, projectId: true, topicId: true, archivedAt: true, version: true } as const;
 
 /** Aufgabe samt Anmerkung (Leserecht an der Notiz). Fehlendes und Unsichtbares → NotFoundError. */
 export async function getTaskDetail(actor: Actor, taskId: string): Promise<TaskDetail> {
@@ -105,41 +103,9 @@ export type SaveTaskRemarkResult = {
 
 const CONFLICT = "Die Anmerkung wurde inzwischen geändert. Bitte neu laden und die Änderung erneut vornehmen.";
 
-/** Schreibrecht an der Notiz samt Archiv (Projekt, Topic, Notiz) — vor der Transaktion wie in saveNote. */
-async function requireWritableNote(actor: Actor, noteId: string) {
-  const note = await prisma.note.findUnique({ where: { id: noteId }, select: NOTE_SELECT });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  await requireEntryRole(actor, note, "EDITOR");
-  return note;
-}
-
-/** Notiz sperren; der geprüfte Stand (Ort, nicht archiviert) muss unter der Sperre noch gelten. */
-async function lockNote(tx: Db, checked: { id: string; projectId: string; topicId: string | null }) {
-  await tx.$executeRaw`SELECT 1 FROM "Note" WHERE "id" = ${checked.id} FOR UPDATE`;
-  const note = await tx.note.findUnique({ where: { id: checked.id }, select: NOTE_SELECT });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
-  if (note.archivedAt) throw new ArchivedEntryError();
-  if (note.projectId !== checked.projectId || note.topicId !== checked.topicId) throw new ConflictError("Die Notiz wurde inzwischen verschoben. Bitte neu laden.");
-  return note;
-}
-
-type LockedNote = Awaited<ReturnType<typeof lockNote>>;
-
-/** AuditLog und Ereignis: `note.updated` mit unveränderter Version lässt Listen und Detailseiten neu laden, der Editor ignoriert sie. */
+/** AuditLog und Ereignis einer geänderten Anmerkung (`recordBeside`). */
 async function record(tx: Db, actor: Actor, note: LockedNote, action: string, remark: Pick<TaskRemark, "id" | "taskText">, details: Record<string, string | number | null> = {}) {
-  await audit(
-    {
-      actor,
-      action,
-      entityType: "TaskRemark",
-      entityId: remark.id,
-      projectId: note.projectId,
-      topicId: note.topicId,
-      details: { noteId: note.id, text: remark.taskText, ...details },
-    },
-    tx,
-  );
-  await publish("note.updated", { noteId: note.id, projectId: note.projectId, topicId: note.topicId, version: note.version }, tx);
+  await recordBeside(tx, actor, note, { action, entityType: "TaskRemark", entityId: remark.id, details: { text: remark.taskText, ...details } });
 }
 
 /**
@@ -222,6 +188,8 @@ export async function assignOrphanRemark(actor: Actor, remarkId: string, taskId:
     if (task.remark) throw new ConflictError("Die Aufgabe hat schon eine Anmerkung.");
     await tx.taskRemark.update({ where: { id: remark.id }, data: { taskId: task.id, taskText: task.text } });
     await record(tx, actor, note, "task.remark_assign", { id: remark.id, taskText: task.text }, { taskId: task.id, previousText: remark.taskText });
+    // Verknüpfungen derselben verschwundenen Zeile gehen mit — sonst müsste man sie ein zweites Mal zuordnen.
+    await attachOrphanPlaceLinks(tx, note, remark.taskText, task, { actor, automatic: false });
   });
 }
 
