@@ -56,7 +56,9 @@ räumt `maintenance.cleanup` ab (Sicherheitsnetz).
 
 - `#wort`: davor Zeilenanfang, Leerraum, öffnende Klammer, Anführungszeichen,
   Komma oder Semikolon; danach ein Buchstabe; Wort aus Buchstaben, Ziffern,
-  `-`, `_` (nicht am Ende). Nicht in Code-Blöcken, Inline-Code,
+  `-`, `_` (nicht am Ende). Nicht in Code-Blöcken (umzäunt oder
+  eingerückt, dieselbe Regel wie bei den Verweisen: `stripCode`; Eingerücktes
+  innerhalb einer Liste ist kein Code), Inline-Code,
   Link-Zielen `](…)`, `<…>`, Adressen; nicht `# Überschrift`, `#123`,
   `seite.html#anker`, `\#wort`, `C#`, Farben mit Ziffer (`#ff0000`); länger
   als 40 Zeichen zählt gar nicht.

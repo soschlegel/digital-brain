@@ -95,6 +95,23 @@ describe("#wort im Text", () => {
     expect(names("````\n```\n#Beikost\n````\n#Brei")).toEqual(["Brei"]);
   });
 
+  it("nicht in eingerückten Code-Blöcken (vier Leerzeichen bzw. Tab)", () => {
+    expect(names("Text\n\n    #kommentar\n    echo #zwei\n\nDanach #Brei")).toEqual(["Brei"]);
+    expect(names("Text\n\n\t#kommentar\n\nDanach #Brei")).toEqual(["Brei"]);
+    // Leerzeile innerhalb des Blocks beendet ihn nicht; am Textanfang ist er auch Code.
+    expect(names("    #eins\n\n    #zwei\n#Brei")).toEqual(["Brei"]);
+    expect(names("Text\n\n    Tags: Beikost")).toEqual([]);
+  });
+
+  it("Einrückung ohne Code: Fortsetzung von Listen und Absätzen", () => {
+    expect(names("- Punkt\n\n    Absatz dazu #Beikost\n    - Unterpunkt #Brei")).toEqual(["Beikost", "Brei"]);
+    expect(names("1. Punkt\n\n\tAbsatz dazu #Beikost")).toEqual(["Beikost"]);
+    // Ohne Leerzeile davor gehört die Zeile zum Absatz.
+    expect(names("Absatz\n    geht weiter #Beikost")).toEqual(["Beikost"]);
+    // Nach dem Ende der Liste ist Eingerücktes wieder Code.
+    expect(names("- Punkt\n\nAbsatz\n\n    #kommentar")).toEqual([]);
+  });
+
   it("keine Farben mit Ziffern, Wörter aus Hex-Buchstaben schon", () => {
     expect(names("Farbe #ff0000 und #fff3")).toEqual([]);
     expect(names("#Cafe und #bad")).toEqual(["Cafe", "bad"]);
