@@ -13,7 +13,7 @@ import { isPublicSharingEnabled } from "@/lib/shares/settings";
 export async function PublicSharingSettings() {
   const [enabled, open] = await Promise.all([isPublicSharingEnabled(), prisma.publicShare.count({ where: openShareWhere() })]);
   return (
-    <section id="oeffentliche-links" className="card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="public-share-settings">
+    <section id="oeffentliche-links" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="public-share-settings">
       <SettingSwitch
         heading
         id="schalter-oeffentliche-links"

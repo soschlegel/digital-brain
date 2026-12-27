@@ -405,14 +405,19 @@ gehören zum Text und bleiben.
   breite Monitore ausnutzen); sie brauchen keine Klasse. Auch Aufgaben,
   Dateien, Projekte, Stichworte und Freigaben gehen über die volle Breite.
 - **Formulare und Lesetexte** mit `FORM_WIDTH` (48 rem): alle persönlichen
-  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`),
+  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`), die
+  Verwaltung (Administration, KI-Endpunkte, private Projekte, Detailseite
+  eines Nutzers; je Seite gesetzt),
   Einstellungen von Projekt und Topic, Hilfe, Neuigkeiten, Teilen-Ziel,
   Öffentlich teilen. Karten darin bekommen keine eigene Breite.
+- **Ausnahme Nutzerliste** (`/verwaltung/benutzer`): Listenbreite, weil eine
+  Zeile bis zu fünf Bedienelemente trägt und die E-Mail-Adresse sonst mitten
+  im Wort umbricht; nur „Nutzer einladen“ endet bei `FORM_WIDTH`. Regel: Listen,
+  deren Zeilen dadurch umbrechen, behalten die Listenbreite.
 
 Eigene Breite behalten bewusst: ruhige Startansicht (`max-w-2xl`,
 [uebersicht.md](uebersicht.md#ruhige-startansicht)), aufklappende
-Anlege-Formulare, Hinweiskästen, Fließtext in Markdown (75 Zeichen) und die
-Seiten der Verwaltung (Spaltensatz `card-columns`).
+Anlege-Formulare, Hinweiskästen und Fließtext in Markdown (75 Zeichen).
 
 ## Zeilenmuster
 

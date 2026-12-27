@@ -6,6 +6,7 @@ import { formatDateTime } from "@/components/labels";
 import { EndpointFields } from "@/components/llm/endpoint-fields";
 import { Badge } from "@/components/ui/badge";
 import { SettingSwitch } from "@/components/ui/switch";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requireAdminPage } from "@/lib/auth/session";
 import { unavailableUntil, USAGE_FEATURE_LABEL, type UsageFeature, type UsageSummary } from "@/lib/llm/availability";
 import { listEndpoints, type EndpointView } from "@/lib/llm/endpoints";
@@ -108,13 +109,13 @@ export default async function LlmEndpointsPage() {
   const endpoints = await listEndpoints(actor);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`${FORM_WIDTH} flex flex-col gap-6`}>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">KI-Endpunkte</h1>
           <HelpLink to="kiEndpunkte" />
         </div>
-        <p className="muted max-w-2xl">
+        <p className="muted">
           Sprachmodelle, die Fragen in der Suche beantworten, Inhalte im Hintergrund zusammenfassen, Termine und Aufgaben vorschlagen und Scans
           lesen können — etwa ein lokales Modell auf
           einem Rechner im eigenen Netz (Ollama, LM Studio) oder Claude als fremder Dienst. Standard ist „keine KI“: Ein Endpunkt wirkt nur an
@@ -127,7 +128,7 @@ export default async function LlmEndpointsPage() {
 
       <ul className="flex flex-col gap-4" data-testid="llm-endpoints">
         {endpoints.map((e) => (
-          <li key={e.id} className="card flex max-w-2xl flex-col gap-3" data-testid="llm-endpoint" data-name={e.name}>
+          <li key={e.id} className="card flex flex-col gap-3" data-testid="llm-endpoint" data-name={e.name}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-semibold break-all">{e.name}</h2>
               <Badge tone={e.location === "EXTERNAL" ? "danger" : "neutral"} data-testid="llm-location">
@@ -195,7 +196,7 @@ export default async function LlmEndpointsPage() {
         ))}
       </ul>
 
-      <section className="card flex max-w-2xl flex-col gap-3" data-testid="llm-new">
+      <section className="card flex flex-col gap-3" data-testid="llm-new">
         <h2 className="font-semibold">Neuer KI-Endpunkt</h2>
         <p className="text-sm text-muted">
           Anleitung für ein lokales Modell auf einem Windows-Rechner: docs/betrieb/lokales-llm.md im Repository. Der API-Schlüssel wird verschlüsselt

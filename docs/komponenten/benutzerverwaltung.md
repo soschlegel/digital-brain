@@ -42,6 +42,8 @@ Eine Seite mit Sprungleiste „Auf dieser Seite“ (`nav`,
   `/verwaltung#betreiber` und `/verwaltung#oeffentliche-links`. Der Server
   sieht den Teil hinter `#` nicht und könnte solche Adressen nicht umleiten.
   Anker deshalb nicht umbenennen.
+- **Breite:** wie die persönlichen Einstellungen
+  ([oberflaeche.md](oberflaeche.md#inhaltsbreite)), Karten untereinander.
 - **Kurz gehalten:** Lange Erklärungen stehen eingeklappt (`Guide`),
   sichtbar bleibt der Zustand. „Modell und Sprache“ der Transkription ist
   nur eingeschaltet aufgeklappt.

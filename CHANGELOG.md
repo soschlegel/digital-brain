@@ -35,6 +35,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
 - **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
   zwischen **Heute** und **Übersicht**.
+- **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite
+  eines Nutzers sind jetzt so breit wie die persönlichen Einstellungen. Beim
+  Wechsel springt nichts mehr. Nur die Nutzerliste nutzt die ganze Breite.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 

@@ -19,7 +19,7 @@ export async function LocalTranscriptionSettings() {
   const [s, models] = await Promise.all([localStatus(), modelOverview()]);
   const downloading = models.some((m) => m.state?.state === "downloading");
   return (
-    <section id="transkription" className="card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="transcription-settings">
+    <section id="transkription" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="transcription-settings">
       <SettingSwitch
         heading
         id="schalter-transkription"

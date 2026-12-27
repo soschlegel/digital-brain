@@ -15,7 +15,7 @@ export async function OcrSettings() {
   const s = await ocrStatus();
   const tools = s.tesseract ? (s.pdftoppm ? "Tesseract und pdftoppm sind verfügbar." : "Tesseract ist verfügbar, pdftoppm fehlt — nur Fotos, keine PDFs.") : "Tesseract ist auf diesem Server nicht verfügbar (TESSERACT_BIN).";
   return (
-    <section id="texterkennung" className="card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="ocr-settings">
+    <section id="texterkennung" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="ocr-settings">
       <SettingSwitch
         heading
         id="schalter-texterkennung"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requireAdminPage } from "@/lib/auth/session";
 import { userSearchText } from "@/lib/users/filter";
 import { listUsers } from "@/lib/users/service";
@@ -21,6 +22,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const users = await listUsers(actor);
 
   return (
+    // Listenbreite: Bis zu fünf Bedienelemente je Zeile ließen bei FORM_WIDTH E-Mail-Adressen umbrechen.
     <div className="flex flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -39,7 +41,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </p>
       )}
 
-      <section className="card max-w-xl">
+      <section className={`card ${FORM_WIDTH}`}>
         <h2 className="mb-3 font-semibold">Nutzer einladen</h2>
         <ActionForm action={inviteUserAction} submitLabel="Einladen">
           <div>
