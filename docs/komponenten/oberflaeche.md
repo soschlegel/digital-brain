@@ -295,7 +295,9 @@ bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
   ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
   neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
   „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
-  Markierung und kein anderer Punkt. Den Parameter liest `BottomNav` mit
+  Markierung und kein anderer Punkt. Mit der ruhigen Startansicht ist auf der
+  ganzen Übersicht unten keiner markiert
+  ([uebersicht.md](uebersicht.md#ruhige-startansicht)). Die Parameter liest `BottomNav` mit
   `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
   dynamisch, die Markierung steht also schon im Server-HTML (kein
   Flackern). Tests in `tests/misc/preferences.test.ts`.
@@ -403,14 +405,19 @@ gehören zum Text und bleiben.
   breite Monitore ausnutzen); sie brauchen keine Klasse. Auch Aufgaben,
   Dateien, Projekte, Stichworte und Freigaben gehen über die volle Breite.
 - **Formulare und Lesetexte** mit `FORM_WIDTH` (48 rem): alle persönlichen
-  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`),
+  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`), die
+  Verwaltung (Administration, KI-Endpunkte, private Projekte, Detailseite
+  eines Nutzers; je Seite gesetzt),
   Einstellungen von Projekt und Topic, Hilfe, Neuigkeiten, Teilen-Ziel,
   Öffentlich teilen. Karten darin bekommen keine eigene Breite.
+- **Ausnahme Nutzerliste** (`/verwaltung/benutzer`): Listenbreite, weil eine
+  Zeile bis zu fünf Bedienelemente trägt und die E-Mail-Adresse sonst mitten
+  im Wort umbricht; nur „Nutzer einladen“ endet bei `FORM_WIDTH`. Regel: Listen,
+  deren Zeilen dadurch umbrechen, behalten die Listenbreite.
 
 Eigene Breite behalten bewusst: ruhige Startansicht (`max-w-2xl`,
 [uebersicht.md](uebersicht.md#ruhige-startansicht)), aufklappende
-Anlege-Formulare, Hinweiskästen, Fließtext in Markdown (75 Zeichen) und die
-Seiten der Verwaltung (Spaltensatz `card-columns`).
+Anlege-Formulare, Hinweiskästen und Fließtext in Markdown (75 Zeichen).
 
 ## Zeilenmuster
 
@@ -662,6 +669,24 @@ Titelsuche) nach hinten. Zeilen mit Knopf rechts (`Row aside`) dürfen
 höchstens so breit wie die Zeile werden (`max-w-full`), sodass eine Meldung
 neben „Wiederherstellen“ am Handy umbricht (Issue #121).
 
+## Aufklappmenüs
+
+`components/menu-details.tsx` (`<details>`, geht ohne JavaScript): Escape,
+Klick daneben und Navigieren schließen.
+
+- **Bleibt im Fenster** (`fitWindow`, Rechnung in `components/menu-fit.ts`):
+  „Mehr“ an Notiz, Link und Datei, „Neue Version“ und „Später“. Passt das
+  Menü unter dem Knopf nicht ins Fenster, wird es ab 640 px auf den Platz
+  begrenzt und scrollt in sich; ist über dem Knopf mehr Platz, öffnet es nach
+  oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
+  Rand hinausragen darf. Am Handy scrollt weiter die Seite
+  (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
+- **Schließen nach einer Aktion:** Formulare im Menü holen sich mit
+  `useMenuClose()` das Schließen (Fokus zurück auf den Knopf) und melden den
+  Erfolg über [`showToast`](#meldungen), bisher die Wiedervorlage
+  ([wiedervorlage.md](wiedervorlage.md#oberfläche)). Bei einem Fehler bleibt
+  das Menü mit der Meldung offen.
+
 ## Meldungen
 
 `components/ui/toast.tsx`: kurze Meldung unten (am Handy über der unteren
@@ -714,6 +739,7 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Vorschau, Rückmeldung) und am Desktop.
 - `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
   Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
+- `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs.
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
@@ -728,7 +754,7 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
   überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
 - `tests/misc/preferences.test.ts`: Navigation (Standard, Abweichungen,
-  Übersicht fest, untere Leiste, „Freigaben“ nur mit Schalter und unter
+  Übersicht fest, untere Leiste, Markierung bei ruhiger Startansicht, „Freigaben“ nur mit Schalter und unter
   „Mehr“, alte Suchwörter im Schnellwechsler), Einstellungsleiste (Gruppen nach Recht,
   Suche mit Stichworten, aktueller Eintrag), Farbschema (Cookie, gleiche
   Werte für System- und festes Dunkel), Symbole (Liste, Eingabe, Formen),

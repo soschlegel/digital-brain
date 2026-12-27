@@ -11,7 +11,7 @@ import { isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
 export async function BookmarkFetchSettings() {
   const enabled = await isBookmarkFetchEnabled();
   return (
-    <section id="zielseiten" className="card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="bookmark-fetch-settings">
+    <section id="zielseiten" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="bookmark-fetch-settings">
       <SettingSwitch
         heading
         id="schalter-zielseiten"

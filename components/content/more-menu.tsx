@@ -32,6 +32,7 @@ export function ContentMoreMenu({
   return (
     <MenuDetails
       testId="content-more"
+      fitWindow
       summaryClassName="btn inline-flex items-center gap-1"
       summary={
         <>

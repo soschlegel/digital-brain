@@ -113,7 +113,7 @@ export function CalmOverview({
                   e.kind === "task" ? (
                     <TaskRow key={`t:${e.task.id}`} t={e.task} now={now} canEdit={editable.has(targetValue(e.task.projectId, e.task.topicId))} showPlace="full" calm />
                   ) : (
-                    <ResurfaceRow key={`r:${e.item.type}:${e.item.id}`} it={e.item} now={now} />
+                    <ResurfaceRow key={`r:${e.item.type}:${e.item.id}`} it={e.item} now={now} calm />
                   ),
                 )}
               </RowList>

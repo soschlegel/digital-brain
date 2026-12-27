@@ -6,15 +6,39 @@
  * „Später“ auf der Übersicht — der Haken „auch als Mitteilung“. Kein
  * Autofokus: Am Handy käme sonst ungefragt die Tastatur, obwohl meist eine
  * Schnellwahl reicht.
+ *
+ * Im Aufklappmenü („Mehr“, „Später“) schließt sich das Menü nach dem Setzen,
+ * der Fokus geht an seinen Knopf zurück, und die Rückmeldung steht unten als
+ * Meldung — im geschlossenen Menü sähe sie niemand.
  */
 import { useId } from "react";
 
 import { ActionForm } from "@/components/action-form";
+import { useMenuClose } from "@/components/menu-details";
+import { showToast } from "@/components/ui/toast";
 import type { ActionState } from "@/lib/action";
 import { RESURFACE_CHOICES, RESURFACE_INPUT_MAX } from "@/lib/resurface/when";
 
 export const CHOICE_CLASS =
   "inline-flex min-h-10 items-center rounded-full bg-surface-2 px-3 text-sm ring-1 ring-line hover:ring-accent-500 disabled:opacity-50 sm:min-h-8 sm:px-2.5";
+
+type ResurfaceAction = (state: ActionState, form: FormData) => Promise<ActionState>;
+
+/**
+ * Schon in der Action statt in einem Effekt: „Später“ entfernt die Zeile samt
+ * Formular, ein Effekt darin liefe nicht mehr. Auf dem Server bleibt es die
+ * Server Action selbst (Formular ohne JavaScript, wie `guardFormAction`).
+ */
+function closingAction(action: ResurfaceAction, close: (() => void) | null): ResurfaceAction {
+  if (!close || typeof window === "undefined") return action;
+  return async (state, form) => {
+    const res = await action(state, form);
+    if (!res.ok) return res;
+    close();
+    if (res.message) showToast({ message: res.message });
+    return { ...res, message: undefined };
+  };
+}
 
 export function ResurfaceForm({
   action,
@@ -22,7 +46,7 @@ export function ResurfaceForm({
   later = false,
   testId = "resurface-form",
 }: {
-  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+  action: ResurfaceAction;
   /** Bisherige Wahl „auch als Mitteilung“. */
   notify?: boolean;
   /** „Später“ auf der Übersicht: nur Schnellwahl und Feld, kein Haken. */
@@ -31,9 +55,10 @@ export function ResurfaceForm({
 }) {
   const inputId = useId();
   const notifyId = useId();
+  const close = useMenuClose();
   return (
     <div data-testid={testId}>
-      <ActionForm action={action} submitLabel="Setzen" submitClassName="btn" className="flex flex-col gap-2.5">
+      <ActionForm action={closingAction(action, close)} submitLabel="Setzen" submitClassName="btn" className="flex flex-col gap-2.5">
         {/* Erster Absende-Knopf im Formular = der, den Enter im Feld auslöst. Sonst
             wäre es die erste Schnellwahl („morgen“) statt des getippten Datums. */}
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">

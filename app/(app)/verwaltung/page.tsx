@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { Guide } from "@/components/ui/guide";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { SettingSwitch } from "@/components/ui/switch";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
 import { OcrSettings } from "@/components/insights/ocr-settings-section";
@@ -36,17 +37,16 @@ const GROUPS = {
 } as const;
 
 /** Abstand beim Anspringen: Am Handy klebt oben die Kopfzeile. */
-const CARD = "card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6";
+const CARD = "card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6";
 
-/** Gruppe mit Überschrift; ihre Karten stehen je nach Breite nebeneinander. */
+/** Gruppe mit Überschrift; Karten untereinander. */
 function Group({ of, children }: { of: keyof typeof GROUPS; children: React.ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-2.5" aria-labelledby={`gruppe-${of}`} data-testid={`admin-group-${of}`}>
       <h2 id={`gruppe-${of}`} className="section-label">
         {GROUPS[of].title}
       </h2>
-      {/* Ohne Abstand der letzten Karte: Den hält schon die nächste Gruppe. */}
-      <div className="card-columns [&>:last-child]:mb-0">{children}</div>
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   );
 }
@@ -65,7 +65,7 @@ export default async function AdminPage() {
   const selfHasMfa = Boolean(self.totpEnabledAt);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`${FORM_WIDTH} flex flex-col gap-6`}>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Administration</h1>
@@ -80,7 +80,7 @@ export default async function AdminPage() {
         </p>
       </div>
 
-      <nav aria-label="Auf dieser Seite" className="card grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4" data-testid="admin-toc">
+      <nav aria-label="Auf dieser Seite" className="card flex flex-col gap-x-10 gap-y-3 text-sm sm:flex-row sm:flex-wrap" data-testid="admin-toc">
         {Object.values(GROUPS).map((g) => (
           <div key={g.title} className="flex flex-col gap-0.5">
             <p className="text-muted">{g.title}</p>

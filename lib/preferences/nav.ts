@@ -121,6 +121,34 @@ export function isNavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Wann ein Punkt der Seitenleiste als aktuelle Seite gilt:
+ * - `prefix` (Standard): die Adresse und alles darunter, `exact`: nur sie, `never`: nie (Sprung `/#heute`),
+ * - `calm` / `full`: ruhige bzw. ganze Übersicht. Mit der ruhigen Startansicht
+ *   teilen sich beide den Pfad `/`; welche zu sehen ist, sagt `?ansicht=alles`.
+ */
+export type NavMatch = "prefix" | "exact" | "never" | "calm" | "full";
+
+/** Ist die ganze Übersicht ausdrücklich gewählt (`/?ansicht=alles`, wie `showCalm` in start-view.ts)? */
+export function isFullOverviewOpen(pathname: string, ansicht: string | null | undefined): boolean {
+  return pathname === "/" && ansicht === "alles";
+}
+
+export function isSideItemCurrent(pathname: string, ansicht: string | null | undefined, it: { href: string; current?: NavMatch }): boolean {
+  switch (it.current) {
+    case "never":
+      return false;
+    case "exact":
+      return pathname === it.href;
+    case "calm":
+      return pathname === "/" && !isFullOverviewOpen(pathname, ansicht);
+    case "full":
+      return isFullOverviewOpen(pathname, ansicht);
+    default:
+      return isNavActive(pathname, it.href);
+  }
+}
+
 /** Seiten einer einzelnen Notiz in einem Projekt oder Topic (lesen, bearbeiten, Versionen, neu). */
 const NOTE_PAGE = /^\/projekte\/[^/]+(?:\/topics\/[^/]+)?\/notizen\/[^/]+/;
 
@@ -141,15 +169,20 @@ export function isQuickNewOpen(pathname: string, schnellnotiz: string | null | u
  * dem „Mehr“-Knopf der Notiz verwirrend; steht „Notizen“ in der Leiste, gilt
  * deshalb dieser Punkt — und „Mehr“ bleibt unmarkiert. Listen, Dateien und
  * alles andere im Projekt bleiben bei „Projekte“.
+ *
+ * `calmFull`: ruhige Startansicht eingestellt, aber die ganze Übersicht offen.
+ * Der erste Punkt heißt dann „Heute“ und führt zur ruhigen Ansicht, die man
+ * gerade nicht sieht — markiert ist deshalb keiner.
  */
 export function bottomNavCurrent(
   pathname: string,
   bar: readonly string[],
   more: readonly string[],
   quickNew = false,
+  calmFull = false,
 ): { bar: string | null; more: string | null } {
   // Schnelleingabe über „Neu“ offen: dann ist „Neu“ markiert, nicht „Übersicht“.
-  if (quickNew) return { bar: null, more: null };
+  if (quickNew || calmFull) return { bar: null, more: null };
   if (bar.includes("/notizen") && NOTE_PAGE.test(pathname)) return { bar: "/notizen", more: null };
   const best = (hrefs: readonly string[]) => hrefs.filter((h) => isNavActive(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
   return { bar: best(bar), more: best(more) };

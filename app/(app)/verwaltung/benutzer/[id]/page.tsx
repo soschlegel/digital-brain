@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime, USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/components/labels";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requireAdminPage } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors";
 import { getUserAssignments } from "@/lib/users/assignments";
@@ -49,7 +50,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`${FORM_WIDTH} flex flex-col gap-6`}>
       <div className="flex flex-col gap-1">
         <Link href="/verwaltung/benutzer" className="link text-sm">
           ← Alle Nutzer

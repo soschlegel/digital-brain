@@ -11,7 +11,7 @@ import { isMailInboxEnabled } from "@/lib/mail/settings";
 export async function MailInboxSettings() {
   const enabled = await isMailInboxEnabled();
   return (
-    <section id="posteingang" className="card flex max-w-xl scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="mail-inbox-settings">
+    <section id="posteingang" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="mail-inbox-settings">
       <SettingSwitch
         heading
         id="schalter-posteingang"

@@ -38,9 +38,12 @@ test("Desktop: setzen, ändern, „Wieder da“ mit Später und Gesehen", async 
   // Keine neue Version.
   await expect(page.getByTestId("note-meta")).toContainText("Version 1");
 
-  // Über das Etikett auf heute ändern → „Wieder da“. Neu laden: Das Menü „Mehr“ ist noch offen,
-  // der erste Klick daneben schließt nur das Menü.
-  await page.reload();
+  // Das Menü ist zu, die Rückmeldung steht unten, der Fokus auf „Mehr“.
+  await expect(page.getByTestId("content-more")).not.toHaveAttribute("open");
+  await expect(page.getByTestId("toast")).toContainText(/Wieder ab 1\.2\.\d{4}/);
+  await expect(page.getByTestId("content-more").locator("summary")).toBeFocused();
+
+  // Über das Etikett auf heute ändern → „Wieder da“ (der erste Klick trifft gleich das Etikett).
   await page.getByTestId("resurface-label").click();
   const change = page.getByTestId("resurface-change-form");
   await change.getByTestId("resurface-input").fill("heute");
@@ -96,8 +99,8 @@ test.describe("Handy", () => {
     await form.getByTestId("resurface-choice-1m").tap();
     await expect(page.getByTestId("resurface-label")).toContainText("Wieder ab");
 
-    // Am Handy liegt das noch offene Menü „Mehr“ über dem Etikett.
-    await page.reload();
+    // Das Menü „Mehr“ ist zu und verdeckt das Etikett nicht.
+    await expect(page.getByTestId("content-more")).not.toHaveAttribute("open");
     await page.getByTestId("resurface-label").tap();
     await page.getByTestId("resurface-change-form").getByTestId("resurface-input").fill("heute");
     await page.getByTestId("resurface-change-form").getByRole("button", { name: "Setzen" }).tap();

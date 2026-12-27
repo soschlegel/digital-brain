@@ -57,6 +57,10 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
   await openMoreMenu(page);
   await expect(page.getByTestId("content-more").getByRole("button", { name: "Neu indexieren" })).toBeVisible();
+  // Das Menü bleibt ganz im Fenster und scrollt in sich.
+  await expect
+    .poll(() => page.getByTestId("content-more").locator(":scope > div").evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom))
+    .toBeGreaterThanOrEqual(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
 

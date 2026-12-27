@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 
 - **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
   besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
@@ -25,6 +25,19 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Verschieben mehrerer Einträge.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
+- **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
+  jetzt ganz im Fenster. Ist es länger, scrollst du darin.
+- **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
+  von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist.
+- **Ruhige Startansicht:** Bei Notizen und Links, die wieder da sind, steht
+  jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
+  Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
+  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
+- **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
+  zwischen **Heute** und **Übersicht**.
+- **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite
+  eines Nutzers sind jetzt so breit wie die persönlichen Einstellungen. Beim
+  Wechsel springt nichts mehr. Nur die Nutzerliste nutzt die ganze Breite.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 

@@ -17,14 +17,14 @@ import { ProjectTile } from "@/components/shell/project-color";
 import { RowIcon, RowList } from "@/components/ui/rows";
 import { zonedDate } from "@/lib/dates/zone";
 import type { ResurfaceItem } from "@/lib/resurface/service";
-import { sinceLabel } from "@/lib/resurface/when";
+import { calmSinceLabel, sinceLabel } from "@/lib/resurface/when";
 
 import { ResurfaceForm } from "./resurface-form";
 
 const VISIBLE = 5;
 
 /** Eine Zeile „Wieder da“ — auch unter „Heute“ der ruhigen Startansicht (components/overview/calm-overview.tsx). */
-export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
+export function ResurfaceRow({ it, now, calm = false }: { it: ResurfaceItem; now: Date; /** Ruhige Startansicht: Datum statt „seit 3 Tagen“. */ calm?: boolean }) {
   const kind = it.type === "NOTE" ? "Notiz" : "Link";
   return (
     <li className="px-4 py-3" data-testid="resurface-item" data-id={it.id}>
@@ -40,7 +40,7 @@ export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
           </Link>
           {/* Eine Zeile: „seit …“ vorn, der Ort (oft lang) wird gekürzt, ganz im Tooltip. */}
           <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted">
-            <span className="shrink-0 whitespace-nowrap">{sinceLabel(it.showFrom, zonedDate(now))}</span>
+            <span className="shrink-0 whitespace-nowrap">{(calm ? calmSinceLabel : sinceLabel)(it.showFrom, zonedDate(now))}</span>
             <span aria-hidden="true">·</span>
             <ProjectTile color={it.projectColor} size="dot" />
             <span className="min-w-0 truncate" title={`${it.projectName}${it.topicName ? ` › ${it.topicName}` : ""}`}>
@@ -55,6 +55,7 @@ export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
           </ActionForm>
           <MenuDetails
             testId="resurface-later"
+            fitWindow
             summaryClassName="btn"
             summary="Später"
             panelClassName="menu-panel-clear-nav absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg"

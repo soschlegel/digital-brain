@@ -340,6 +340,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
             {file.canEdit && (
               <MenuDetails
                 testId="file-replace-menu"
+                fitWindow
                 className="sm:relative"
                 summaryClassName="btn inline-flex items-center gap-1"
                 summary={

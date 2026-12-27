@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
-import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, isQuickNewOpen, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, isFullOverviewOpen, isQuickNewOpen, isSideItemCurrent, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -86,6 +86,27 @@ describe("Navigation selbst bestimmen", () => {
     expect(bottomNavCurrent("/verwaltung/benutzer/1", bar, more)).toEqual({ bar: null, more: "/verwaltung/benutzer" });
     expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
     expect(bottomNavCurrent("/notizen", bar, more)).toEqual({ bar: "/notizen", more: null });
+    // Ruhig eingestellt, ganze Übersicht offen: „Heute“ (= „/“) ist nicht, was man sieht.
+    expect(bottomNavCurrent("/", bar, more, false, true)).toEqual({ bar: null, more: null });
+  });
+
+  it("Seitenleiste mit ruhiger Startansicht: markiert ist die Ansicht, die man sieht", () => {
+    const heute = { href: "/", current: "calm" } as const;
+    const uebersicht = { href: "/?ansicht=alles", current: "full" } as const;
+    const marked = (pathname: string, ansicht: string | null) => [heute, uebersicht].filter((it) => isSideItemCurrent(pathname, ansicht, it));
+    expect(marked("/", null)).toEqual([heute]);
+    expect(marked("/", "alles")).toEqual([uebersicht]);
+    // Unbekannter Wert zeigt die ruhige Ansicht (wie `showCalm`).
+    expect(marked("/", "sonstwas")).toEqual([heute]);
+    expect(marked("/aufgaben", "alles")).toEqual([]);
+    expect(isFullOverviewOpen("/aufgaben", "alles")).toBe(false);
+  });
+
+  it("Seitenleiste sonst: genau, darunterliegende Seiten oder nie", () => {
+    expect(isSideItemCurrent("/", "alles", { href: "/", current: "exact" })).toBe(true);
+    expect(isSideItemCurrent("/", null, { href: "/#heute", current: "never" })).toBe(false);
+    expect(isSideItemCurrent("/projekte/haus", null, { href: "/projekte", current: "exact" })).toBe(false);
+    expect(isSideItemCurrent("/hilfe/notizen", null, { href: "/hilfe" })).toBe(true);
   });
 });
 

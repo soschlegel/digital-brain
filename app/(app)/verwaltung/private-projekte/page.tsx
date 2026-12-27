@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { listHiddenPrivateProjects } from "@/lib/access";
 import { requireAdminPage } from "@/lib/auth/session";
 
@@ -20,13 +21,13 @@ export default async function PrivateProjectsPage() {
   const projects = await listHiddenPrivateProjects(actor);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`${FORM_WIDTH} flex flex-col gap-6`}>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Private Projekte</h1>
           <HelpLink to="privateProjekteAdmin" />
         </div>
-        <p className="muted max-w-2xl">
+        <p className="muted">
           Projekte, die ihr Eigentümer privat geschaltet hat und in denen du nicht Mitglied bist. Du siehst nur, dass es sie gibt — Inhalte, Topics und
           Mitglieder sind für dich <strong>nicht einsehbar</strong>, auch nicht in Suche, Übersicht, Export oder über KI-Assistenten. Löschen kannst du ein
           solches Projekt trotzdem, etwa wenn es verwaist ist. Das löscht <strong>alle Inhalte unwiderruflich</strong>, ohne dass du sie vorher ansehen
@@ -41,7 +42,7 @@ export default async function PrivateProjectsPage() {
       ) : (
         <ul className="flex flex-col gap-4" data-testid="private-projects">
           {projects.map((p) => (
-            <li key={p.id} className="card flex max-w-2xl flex-col gap-3" data-testid="private-project" data-name={p.name}>
+            <li key={p.id} className="card flex flex-col gap-3" data-testid="private-project" data-name={p.name}>
               <h2 className="break-all font-semibold">{p.name}</h2>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt className="text-muted">Eigentümer</dt>
