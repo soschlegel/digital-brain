@@ -5,12 +5,13 @@
  */
 import Link from "next/link";
 
+import { badgeClass } from "@/components/ui/badge";
 import { tagHref } from "@/lib/tags/normalize";
 
 export type TagChip = { key: string; name: string };
 
-export const TAG_CHIP_CLASS =
-  "inline-flex max-w-full items-center rounded-full bg-accent-50 text-accent-700 ring-1 ring-accent-100 hover:ring-accent-500";
+/** Stichwort ohne eigene Größe — die gibt die Stelle vor (Liste, Editor, Stichwort-Seite). */
+export const TAG_CHIP_CLASS = badgeClass({ tone: "accent", size: null, link: true });
 
 export function TagChips({ tags, compact = false, max = 3, className = "" }: { tags: readonly TagChip[]; compact?: boolean; max?: number; className?: string }) {
   if (tags.length === 0) return null;
@@ -19,13 +20,13 @@ export function TagChips({ tags, compact = false, max = 3, className = "" }: { t
   return (
     <ul className={`flex min-w-0 flex-wrap items-center gap-1 ${className}`} aria-label="Stichworte" data-testid="tag-chips">
       {shown.map((t) => (
-        <li key={t.key} className="min-w-0">
+        <li key={t.key} className="flex min-w-0">
           <Link
             href={tagHref(t.key)}
-            className={`${TAG_CHIP_CLASS} ${compact ? "px-1.5 text-[0.6875rem]" : "px-2 py-0.5 text-xs"} truncate`}
+            className={badgeClass({ tone: "accent", size: compact ? "sm" : "md", link: true })}
             data-testid="tag-chip"
           >
-            {t.name}
+            <span className="truncate">{t.name}</span>
           </Link>
         </li>
       ))}

@@ -142,7 +142,7 @@ export default async function ApiKeysPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
-      <section className="card max-w-2xl">
+      <section className="card">
         <h2 className="mb-3 font-semibold">Neuer Key</h2>
         <NewKeyForm action={createApiKeyAction} targets={targets} mcpUrl={mcpUrl} />
       </section>

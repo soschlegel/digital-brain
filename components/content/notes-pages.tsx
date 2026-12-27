@@ -16,21 +16,23 @@ import {
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
-import { formatDateTime } from "@/components/labels";
+import { formatDateTime, who } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
-import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
+import { OrphanPlaceLinkGroups } from "@/components/tasks/place-links";
 import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
+import { ownAttachmentIds } from "@/lib/content/move-many";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { countArchivedNotes, getNoteVersion, pageNotes, pageNoteVersions } from "@/lib/content/notes";
@@ -41,10 +43,12 @@ import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/sec
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { getMyResurface } from "@/lib/resurface/service";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
+import { Badge } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/rows";
 
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "./archive-parts";
 import { AutoRefresh } from "./auto-refresh";
@@ -53,16 +57,13 @@ import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
+import { LeftAttachmentsNotice } from "./left-attachments";
 import { MoveForm } from "./move-form";
-import { orNotFound } from "./not-found";
-import { loadNoteHere, placeOf } from "./note-here";
+import { orNotFound, placeOf } from "./not-found";
+import { loadNoteHere } from "./note-here";
 import { Similar } from "./similar";
 import { TopicContentsHint } from "./topic-contents";
 import { UsedIn } from "./used-in";
-
-function who(u: { email: string; name: string | null } | null | undefined): string {
-  return u ? (u.name ?? u.email) : "—";
-}
 
 export async function NotesListPage({ ctx, inboxNew = false, archive = false, page = 1 }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean; page?: number }) {
   // Archivierte Notizen (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`), sonst fehlen sie.
@@ -77,12 +78,17 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
   const inboxStates = inbox ? await inboxStatesOf("note", notes.map((n) => n.id)) : new Map<string, InboxStatus>();
   const listHref = noteHref(ctx.place);
   const viewHref = archive ? `${listHref}?archiv=1` : showingNew ? `${listHref}?eingang=neu` : listHref;
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "NOTE",
       notes.map((n) => n.id),
     ),
     tagsOfSources(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "NOTE",
       notes.map((n) => n.id),
     ),
@@ -126,7 +132,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
+        <RowList testId="note-list">
           {notes.map((n) => (
             // Schmal: Titel in voller Länge (umbrechend), Status und Stand
             // rechtsbündig in einer zweiten Zeile. Breit: alles in einer Zeile.
@@ -137,6 +143,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               {inboxStates.get(n.id) === "new" && <InboxNewBadge className="self-start sm:self-auto" />}
               {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
               {n.archivedAt && <ArchivedBadge compact className="self-start sm:self-auto" />}
+              <ResurfaceListBadge current={resurfaces.get(n.id)} className="self-start sm:self-auto" />
               <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
                 <IndexBadge status={statuses.get(n.id)!} quiet />
@@ -146,7 +153,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               </div>
             </SelectableItem>
           ))}
-        </ul>
+        </RowList>
       )}
       <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="note" projectSlug={ctx.project.slug} href={(p) => noteHref(p)} />
@@ -163,17 +170,19 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
  * steht der Rücksprung im Kopf der Seite (`backHref: null`), und nach dem
  * Löschen geht es zurück in deren Liste (`listHref`).
  */
-export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
+export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string; /** Beim Verschieben zurückgebliebene Anhänge (`?geblieben=`). */ leftIds?: string[] }) {
   const note = await loadNoteHere(ctx, noteId);
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const href = noteHref(ctx.place, note.id);
   // Alles Weitere hängt nur an der Notiz: gleichzeitig laden statt nacheinander.
   // Archivieren darf, wer am Ort bearbeiten darf (Rolle schon durch Projekt-/Topic-Archiv gedeckelt, lib/access).
   const canArchive = atLeast(note.role, "EDITOR");
-  const [statuses, moveChoices, refsHere, share, resurface, inboxState] = await Promise.all([
+  const [statuses, moveChoices, moveRefs, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
-    note.canEdit ? countNoteReferencesInto(ctx.actor, note.id, note.projectId) : 0,
+    note.canEdit
+      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own) }))
+      : { attachments: [], staying: 0 },
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
     getMyResurface(ctx.actor, "NOTE", note.id),
     inboxStatesOf("note", [note.id]).then((m) => m.get(note.id)),
@@ -184,6 +193,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   return (
     // data-compact-head: Am Handy blendet der Orts-Kopf darüber das Rollen-Etikett aus (es steht hier unter „Mehr“).
     <article className="flex flex-col gap-3 sm:gap-4" data-compact-head>
+      {leftIds.length > 0 && <LeftAttachmentsNotice actor={ctx.actor} note={note} ids={leftIds} closeHref={href} />}
       {/* Kompakt, damit der Text am Handy direkt unter dem Titel beginnt:
           Rücksprung und Knöpfe in einer Zeile, darunter nur der Titel. Rolle,
           Stand und Versionen stehen schmal unter „Mehr“ → Details. */}
@@ -222,14 +232,15 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
               {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
-                    action={moveNoteAction.bind(null, note.id)}
+                    action={moveNoteAction.bind(null, note.id, moveRefs.attachments)}
                     kind="note"
                     title={note.title}
                     current={{ projectId: note.projectId, projectName: ctx.project.name, topicId: note.topicId }}
                     projects={moveChoices}
                     selectId="move-note-target"
                     labelHidden
-                    referencesIntoCurrent={refsHere}
+                    referencesIntoCurrent={moveRefs.staying}
+                    attachments={moveRefs.attachments.length}
                     publicShares={openShares}
                   />
                 </MoreMenuSection>
@@ -259,7 +270,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
               <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
-                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen und den Anmerkungen zu ihren Aufgaben.</p>
+                  <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen, den Anmerkungen zu ihren Aufgaben und deren Verknüpfungen mit Projekten.</p>
                   <ActionForm
                     action={deleteNoteAction.bind(null, note.id, listHref ?? noteHref(ctx.place))}
                     submitLabel="Notiz löschen"
@@ -313,6 +324,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
         )}
       </div>
       <OrphanRemarks actor={ctx.actor} note={note} />
+      <OrphanPlaceLinkGroups actor={ctx.actor} note={note} />
 
       <div className="flex flex-col gap-3 max-sm:order-3 sm:gap-4">
         <UsedIn actor={ctx.actor} target={{ type: "NOTE", id: note.id }} copy={{ markdown: referenceMarkdown({ type: "NOTE", id: note.id, title: note.title }) }} />
@@ -346,7 +358,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <div className="flex flex-col gap-2">
-        <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">
+        <RowList ordered className="text-sm" testId="version-list">
           {versions.map((v) => (
             <li key={v.version}>
               <Link
@@ -355,19 +367,19 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                 className="block px-3 py-2 hover:bg-bg aria-[current=true]:bg-accent-50"
               >
                 <span className="font-medium">Version {v.version}</span>
-                {v.version === note.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+                {v.version === note.version && <Badge tone="accent" size="sm" className="ml-1.5">aktuell</Badge>}
                 <span className="block text-xs text-muted">
                   {formatDateTime(v.updatedAt)} · {who(v.author)}
                   {v.autosave && (
-                    <span className="ml-1 rounded bg-bg px-1" data-testid="version-autosave" title="Automatisch gespeichert — wird bis zu 10 Minuten lang durch weitere automatische Stände ersetzt">
+                    <Badge tone="outline" size="sm" className="ml-1" data-testid="version-autosave" title="Automatisch gespeichert — wird bis zu 10 Minuten lang durch weitere automatische Stände ersetzt">
                       automatisch
-                    </span>
+                    </Badge>
                   )}
                 </span>
               </Link>
             </li>
           ))}
-        </ol>
+        </RowList>
         {versionsTotal > versions.length && (
           <p className="text-xs text-muted" data-testid="version-list-truncated">
             Angezeigt werden die neuesten {versions.length} von {versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
@@ -395,7 +407,11 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
               <div className="card">{selected.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
             </>
           ) : (
-            <p className="muted">Version links auswählen, um sie anzusehen.</p>
+            // Schmal steht die Liste darüber, ab `md` links daneben.
+            <p className="muted" data-testid="version-hint">
+              Version <span className="md:hidden">oben</span>
+              <span className="hidden md:inline">links</span> auswählen, um sie anzusehen.
+            </p>
           )}
         </div>
       </div>

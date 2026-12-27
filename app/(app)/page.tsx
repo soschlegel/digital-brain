@@ -13,7 +13,7 @@ import { ResurfaceSection } from "@/components/resurface/resurface-section";
 import { ProjectFields } from "@/components/project-fields";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { listVisibleProjects, type Actor } from "@/lib/access";
-import { requirePageActor } from "@/lib/auth/session";
+import { getSessionActor, requirePageActor } from "@/lib/auth/session";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import { RowList, Section } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
@@ -34,7 +34,12 @@ import { listOverviewTasks } from "@/lib/tasks/service";
 
 import { createProjectAction } from "./projekte/actions";
 
-export const metadata: Metadata = { title: "Übersicht" };
+/** Tab-Titel wie die Überschrift: „Heute“ in der ruhigen Ansicht, sonst „Übersicht“. Umleiten (nicht angemeldet) überlässt es der Seite. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<OverviewSearch> }): Promise<Metadata> {
+  const actor = await getSessionActor();
+  const calm = actor !== null && showCalm((await startPrefsOfRender(actor.userId)).startView, (await searchParams).ansicht);
+  return { title: calm ? "Heute" : "Übersicht" };
+}
 
 /** Zählweise der Kachel „Heute“ — dieselben zwei Zahlen wie der Abschnitt „Heute“ (nie deren Summe). */
 function dueText(today: number, overdue: number): string {
@@ -229,8 +234,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             </section>
           </div>
 
-          {/* Auf breiten Schirmen nicht über die ganze Breite ziehen (Lesbarkeit). */}
-          <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
+          <section className="flex min-w-0 flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="section-label">{due > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
               <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">

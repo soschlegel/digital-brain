@@ -15,7 +15,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, uid, setSwitch } from "./support/helpers";
 
 const FAKE = process.env.LLM_FAKE_URL ?? "";
 
@@ -60,6 +60,8 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
   const extern = `E2E Extern ${id}`;
   const word = `Quittengelee${id}`;
   const secret = `Topicgeheimnis${id}`;
+  // Treffer der eigenen Notiz — die Suche des Admins liefert daneben Bedeutungstreffer aus anderen Specs.
+  const ownHit = page.getByTestId("search-hit").filter({ hasText: word }).first();
 
   try {
     // 1. Endpunkte anlegen und testen
@@ -67,7 +69,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await expect(lokalCard.getByTestId("llm-location")).toHaveText("im eigenen Netz");
     await expect(lokalCard.getByTestId("llm-key-state")).toHaveText("nicht gesetzt");
     await lokalCard.getByRole("button", { name: "Verbindung testen" }).click();
-    await expect(lokalCard.getByRole("status")).toContainText("Verbindung in Ordnung");
+    await expect(lokalCard.getByRole("status").filter({ hasText: "Verbindung in Ordnung" })).toBeVisible();
     await expect(lokalCard.getByTestId("llm-status")).toContainText("erreichbar");
 
     const externCard = await createEndpoint(page, { name: extern, provider: "ANTHROPIC", url: `${FAKE}/ok`, key: "sk-e2e-geheim", external: true });
@@ -131,7 +133,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
 
     // 7. Suche: Antwort nur auf Wunsch, gestreamt, mit Quellen; Topic-Treffer nicht berücksichtigt
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     const answer = page.getByTestId("llm-answer");
     await expect(answer).toHaveAttribute("data-state", "idle");
     await expect(answer.getByTestId("llm-answer-text")).toHaveCount(0);
@@ -164,24 +166,22 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await card.locator("summary", { hasText: "Bearbeiten" }).click();
     await card.getByLabel("Adresse").fill("http://127.0.0.1:9/v1");
     await card.getByRole("button", { name: "Speichern" }).click();
-    await expect(card.getByRole("status")).toContainText("Gespeichert");
+    await expect(card.getByText("Gespeichert.")).toBeVisible();
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
     await page.getByTestId("llm-answer-start").click();
     await expect(page.getByTestId("llm-answer-error")).toContainText("nicht erreichbar", { timeout: 30_000 });
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     await page.goto("/verwaltung/ki");
     await expect(page.locator(`[data-testid=llm-endpoint][data-name="${lokal}"]`).getByTestId("llm-status")).toContainText("nicht erreichbar");
 
     // Ausgeschaltet: der Ort zeigt es, kein Rückfall
     const card2 = page.locator(`[data-testid=llm-endpoint][data-name="${lokal}"]`);
-    await card2.locator("summary", { hasText: "Bearbeiten" }).click();
-    await card2.getByLabel("Eingeschaltet").uncheck();
-    await card2.getByRole("button", { name: "Speichern" }).click();
+    await setSwitch(card2, false);
     await expect(card2.getByTestId("llm-status")).toContainText("ausgeschaltet");
     await page.goto(`${projectUrl}/ki`);
     await expect(page.getByTestId("llm-place-effective")).toContainText("ausgeschaltet");
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     await expect(page.getByTestId("llm-answer")).toHaveCount(0);
 
     // 9. Nicht-Admin: keine Endpunkt-Verwaltung

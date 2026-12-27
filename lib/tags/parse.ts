@@ -9,7 +9,9 @@
  *     „https://x.de/#abschnitt“, „&#38;“, „\#wort“, „C#“),
  *   - direkt danach ein Buchstabe folgt (nicht „#123“, nicht die
  *     Markdown-Überschrift „# Titel“),
- *   - es nicht in einem Code-Block (``` bzw. ~~~), in Inline-Code, im Ziel
+ *   - es nicht in einem Code-Block (``` bzw. ~~~, oder nach einer Leerzeile
+ *     um vier Leerzeichen bzw. einen Tab eingerückt — außer in Listen, dort
+ *     ist Einrückung die Fortsetzung des Punkts), in Inline-Code, im Ziel
  *     eines Markdown-Links „](…)“, in „<…>“ oder in einer Adresse steht,
  *   - es keine Farbangabe wie „#ff0000“ ist (Hex mit Ziffer).
  * Das Wort besteht aus Buchstaben, Ziffern, „-“ und „_“ (Bindestrich und
@@ -23,35 +25,14 @@
  * Stichwort aus höchstens vier Wörtern ist — sonst ist es eher ein Satz
  * („Tags: Wir müssen noch klären, ob …“) und die ganze Zeile zählt nicht.
  */
+import { stripCode } from "@/lib/content/reference-parse";
+
 import { TAG_NAME_MAX, TAGS_PER_SOURCE_MAX, cleanTagName, tagNameProblem, type TagName } from "./normalize";
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const LABEL_LINE = /^\s*(?:[-*]\s+)?(?:\*\*|__)?(?:stichworte|stichwörter|schlagworte|schlagwörter|tags|keywords)(?:\*\*|__)?\s*:(?:\*\*|__)?\s*(.*)$/iu;
 // Davor erlaubt: Zeilenanfang, Leerraum, öffnende Klammern, Anführungszeichen, Komma, Semikolon.
 const HASHTAG = /(^|[\s(\[{"'„“‚‘«»,;])#([\p{L}][\p{L}\p{N}_-]*)/gu;
 const HEX_COLOR = /^(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-
-/** Text ohne Code-Blöcke: je Zeile entweder der Text oder null (Zeile gehört zu Code). */
-function proseLines(text: string): Array<string | null> {
-  const out: Array<string | null> = [];
-  let fence: string | null = null;
-  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
-    const m = FENCE.exec(line);
-    if (fence) {
-      // Schließt nur ein Zaun derselben Art und mindestens derselben Länge.
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && line.trim() === m[1]) fence = null;
-      out.push(null);
-      continue;
-    }
-    if (m) {
-      fence = m[1];
-      out.push(null);
-      continue;
-    }
-    out.push(line);
-  }
-  return out;
-}
 
 /** Inline-Code, Link-Ziele, spitze Klammern und Adressen durch Leerzeichen ersetzen (Positionen egal). */
 function stripNonProse(line: string): string {
@@ -111,14 +92,14 @@ export function labelLineTags(line: string): string[] | null {
  */
 export function extractTextTags(text: string, max = TAGS_PER_SOURCE_MAX): TagName[] {
   if (!text || (!text.includes("#") && !/:/.test(text))) return [];
-  const lines = proseLines(text);
+  // Dieselbe Regel für Code wie bei den Verweisen; Code-Zeilen kommen leer zurück.
+  const lines = stripCode(text).split("\n");
   const names: string[] = [];
   // Zeile „Stichworte: …“ unter den ersten/letzten drei nicht leeren Prosazeilen.
-  const filled = lines.map((l, i) => ({ l, i })).filter((x): x is { l: string; i: number } => x.l !== null && x.l.trim() !== "");
+  const filled = lines.map((l, i) => ({ l, i })).filter((x) => x.l.trim() !== "");
   const edge = new Set([...filled.slice(0, 3), ...filled.slice(-3)].map((x) => x.i));
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (line === null) continue;
     if (edge.has(i)) {
       const listed = labelLineTags(line);
       if (listed) names.push(...listed);

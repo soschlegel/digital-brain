@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HelpLink } from "@/components/HelpLink";
+import { AttachmentIcon } from "@/components/shell/icons";
+import { Badge, badgeClass } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { errorMessage } from "@/lib/action";
 import { listMailAccounts } from "@/lib/mail/account";
@@ -202,7 +205,7 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
       )}
 
       {inbox && inbox.items.length > 0 && (
-        <ul className="card flex flex-col divide-y divide-line p-0" data-testid="mail-list">
+        <RowList testId="mail-list">
           {inbox.items.map((m) => {
             const sender = m.count > 1 ? sendersLabel(m.senders) : m.from[0] ? m.from[0].name || m.from[0].address : "(unbekannt)";
             return (
@@ -213,26 +216,26 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
                       {m.subject || "(ohne Betreff)"}
                     </span>
                     {m.count > 1 && (
-                      <span className="shrink-0 rounded bg-bg px-1.5 text-xs font-medium text-ink" title={`Verlauf mit ${m.count} Mails`} data-testid="mail-item-count">
+                      <Badge size="sm" title={`Verlauf mit ${m.count} Mails`} data-testid="mail-item-count">
                         {m.count}
                         {m.omitted > 0 ? "+" : ""}
-                      </span>
+                      </Badge>
                     )}
                   </span>
                   <span className="truncate text-sm text-muted">{sender}</span>
                   <span className="truncate text-xs text-muted">
                     {multi && (
-                      <span className="mr-1 rounded bg-bg px-1 font-medium text-ink" data-testid="mail-item-account">
+                      <Badge tone="outline" size="sm" className="mr-1" data-testid="mail-item-account">
                         {m.accountLabel}
-                      </span>
+                      </Badge>
                     )}
                     <span data-testid="mail-item-folders">{m.folderLabels.join(" · ")}</span>
                   </span>
                 </Link>
                 <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-muted">
                   {m.hasAttachments && (
-                    <span title="Mit Anhängen" aria-label="Mit Anhängen" data-testid="mail-item-attachments">
-                      📎
+                    <span role="img" title="Mit Anhängen" aria-label="Mit Anhängen" data-testid="mail-item-attachments">
+                      <AttachmentIcon />
                     </span>
                   )}
                   <span>{formatMailDate(m.date)}</span>
@@ -240,7 +243,7 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
                   {m.imported && (
                     <Link
                       href={`/verweis/notiz/${encodeURIComponent(m.imported.noteId)}`}
-                      className="rounded bg-accent-50 px-1.5 py-0.5 text-accent-700 hover:underline"
+                      className={badgeClass({ tone: "accent", size: "sm", link: true })}
                       data-testid={m.importState === "partial" ? "mail-item-partial" : "mail-item-imported"}
                     >
                       {m.importState === "partial" ? "teilweise übernommen (neue Mails)" : "übernommen → Notiz"}
@@ -250,7 +253,7 @@ export default async function InboxPageView({ searchParams }: { searchParams: Pr
               </li>
             );
           })}
-        </ul>
+        </RowList>
       )}
 
       {inbox && inbox.pageCount > 1 && (

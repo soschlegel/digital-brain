@@ -2,7 +2,8 @@
  * Erinnerungen gegen die Testdatenbank und einen Schein-Push-Dienst
  * (scripts/push-fake.mjs, freigegeben über PUSH_TEST_ORIGIN — wirkt nur mit
  * dieser *_test-Datenbank): VAPID-Schlüssel (anlegen, verschlüsselt,
- * ersetzen), Kontakt, Abos (erlaubte Hosts, nur Web-Sitzung, Gerätegrenze),
+ * ersetzen), Kontakt, Abos (erlaubte Hosts, nur Web-Sitzung, Gerätegrenze,
+ * Besitzerwechsel nur mit den Schlüsseln des Abos),
  * Lauf mit Idempotenz, Rechte zum Zeitpunkt des Sendens, nicht zugewiesene
  * Aufgaben nur als Bearbeiter, Admin ohne Mitgliedschaft, 410 löscht,
  * vorübergehender Fehler nimmt Vermerke zurück, Sperren löscht Abos.
@@ -16,9 +17,9 @@ import { createNote, moveNote } from "@/lib/content/notes";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { listMyDevices, MAX_DEVICES, removeMyDevice, savePushSubscription, sendTestNotification } from "@/lib/push/subscriptions";
+import { listMyDevices, MAX_DEVICES, PUSH_REJECTED_MESSAGE, removeMyDevice, savePushSubscription, sendTestNotification } from "@/lib/push/subscriptions";
 import { getVapidKeys, VAPID_FALLBACK_SUBJECT, VAPID_SETTING_KEY, vapidSubject } from "@/lib/push/vapid";
-import { testMessage } from "@/lib/reminders/plan";
+import { DEFAULT_PREFS, testMessage } from "@/lib/reminders/plan";
 import { runForUser, runReminders } from "@/lib/reminders/run";
 import { listMutablePlaces, setPlaceMuted, setReminderPrefs, getReminderPrefs } from "@/lib/reminders/settings";
 import { overdueCount, todayOverview } from "@/lib/reminders/today";
@@ -78,9 +79,12 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
     expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de/" })).toBe("https://brain.example.de");
     expect(await vapidSubject({ ...process.env, AUTH_URL: "http://192.168.1.5:3000" })).toBe(VAPID_FALLBACK_SUBJECT);
-    await prisma.instanceSetting.create({ data: { key: "legal.operator", value: { name: "", email: "betrieb@example.test", address: "" } } });
-    expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de" })).toBe("mailto:betrieb@example.test");
-    await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
+    try {
+      await prisma.instanceSetting.create({ data: { key: "legal.operator", value: { name: "", email: "betrieb@example.test", address: "" } } });
+      expect(await vapidSubject({ ...process.env, AUTH_URL: "https://brain.example.de" })).toBe("mailto:betrieb@example.test");
+    } finally {
+      await prisma.instanceSetting.deleteMany({ where: { key: "legal.operator" } });
+    }
   });
 
   it("Abos: nur erlaubte Push-Dienste, nur Web-Sitzung, Gerätename grob, Gerätegrenze, Entfernen nur eigene", async () => {
@@ -100,6 +104,58 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
 
     const other = await makeUser();
     await expect(removeMyDevice(other.actor, { id: devices[0].id })).rejects.toThrow();
+  });
+
+  it("Fremdes Abo: Adresse allein reicht nicht — Besitzer, Schlüssel und Zustellung bleiben, Meldung verrät nichts", async () => {
+    const anna = await makeUser();
+    const ben = await makeUser();
+    const sub = await subscribe(anna.actor);
+    const before = await prisma.pushSubscription.findUniqueOrThrow({ where: { endpoint: sub.endpoint } });
+
+    const foreign = fake.subscribe().keys;
+    // Ganz fremde Schlüssel und je nur einer richtig: immer dieselbe Meldung wie bei unbekanntem Push-Dienst.
+    for (const keys of [foreign, { p256dh: sub.keys.p256dh, auth: foreign.auth }, { p256dh: foreign.p256dh, auth: sub.keys.auth }]) {
+      const err = await savePushSubscription(ben.actor, { endpoint: sub.endpoint, keys }, null).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ValidationError);
+      expect((err as Error).message).toBe(PUSH_REJECTED_MESSAGE);
+    }
+    await expect(savePushSubscription(ben.actor, { endpoint: "https://evil.example.org/push", keys: foreign }, null)).rejects.toThrow(PUSH_REJECTED_MESSAGE);
+    expect(PUSH_REJECTED_MESSAGE).not.toMatch(/Konto|Person|Nutzer|vergeben|gehört/i);
+
+    expect(await prisma.pushSubscription.findUniqueOrThrow({ where: { endpoint: sub.endpoint } })).toEqual(before);
+    expect(await listMyDevices(ben.actor)).toEqual([]);
+    expect(await prisma.auditLog.count({ where: { userId: ben.user.id, action: "push.subscribe" } })).toBe(0);
+    expect((await sendTestNotification(anna.actor, before.id, testMessage())).ok).toBe(true);
+    expect(fake.messages(sub.id)).toHaveLength(1);
+  });
+
+  it("Kontowechsel im selben Browser: gleiches Abo mit gleichen Schlüsseln gehört danach dem neuen Konto", async () => {
+    const anna = await makeUser();
+    const ben = await makeUser();
+    const sub = await subscribe(anna.actor);
+    const { id } = await savePushSubscription(ben.actor, { endpoint: sub.endpoint, keys: sub.keys }, null);
+    expect(await listMyDevices(anna.actor)).toEqual([]);
+    expect((await listMyDevices(ben.actor)).map((d) => d.id)).toEqual([id]);
+    expect(await prisma.auditLog.count({ where: { userId: ben.user.id, action: "push.subscribe", entityId: id } })).toBe(1);
+    await expect(sendTestNotification(anna.actor, id, testMessage())).rejects.toThrow();
+    expect((await sendTestNotification(ben.actor, id, testMessage())).ok).toBe(true);
+    expect(fake.messages(sub.id)).toHaveLength(1);
+  });
+
+  it("Eigenes Abo erneut anmelden: bleibt eines, auch mit neuen Schlüsseln; gleichzeitige Anmeldungen vertragen sich", async () => {
+    const { actor } = await makeUser();
+    const sub = await subscribe(actor);
+    const [first] = await listMyDevices(actor);
+    expect((await savePushSubscription(actor, { endpoint: sub.endpoint, keys: sub.keys }, null)).id).toBe(first.id);
+    const fresh = fake.subscribe().keys;
+    expect((await savePushSubscription(actor, { endpoint: sub.endpoint, keys: fresh }, null)).id).toBe(first.id);
+    expect(await prisma.pushSubscription.findUniqueOrThrow({ where: { endpoint: sub.endpoint } })).toMatchObject(fresh);
+
+    const twice = fake.subscribe();
+    const save = () => savePushSubscription(actor, { endpoint: twice.endpoint, keys: twice.keys }, null);
+    const [a, b] = await Promise.all([save(), save()]);
+    expect(a.id).toBe(b.id);
+    expect(await listMyDevices(actor)).toHaveLength(2);
   });
 
   it("Testmitteilung kommt entschlüsselt an; abgelaufenes Abo (410) wird gelöscht", async () => {
@@ -179,6 +235,15 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await setReminderPrefs(anna.actor, { ...(await getReminderPrefs(anna.user.id)), includeUnassigned: false });
     expect(await runForUser(anna.actor, berlinWinter("2030-12-20 08:00"))).toBe("nothing");
     await expect(setPlaceMuted(viewer.actor, "p:gibtsnicht", true)).rejects.toThrow();
+  });
+
+  it("Zeiten und Schalter speichern getrennt, der Rest bleibt", async () => {
+    const anna = await named("Anna");
+    // Erster Schalter ohne gespeicherte Zeile: sonst Standardwerte.
+    expect(await setReminderPrefs(anna.actor, { appBadge: true })).toEqual({ ...DEFAULT_PREFS, appBadge: true });
+    await setReminderPrefs(anna.actor, { dailyTime: "07:30", leadMinutes: 15 });
+    expect(await getReminderPrefs(anna.user.id)).toEqual({ ...DEFAULT_PREFS, appBadge: true, dailyTime: "07:30", leadMinutes: 15 });
+    await expect(setReminderPrefs(anna.actor, { dailyTime: "25:00" })).rejects.toThrow();
   });
 
   it("vorübergehender Fehler: Vermerke zurück, nächster Lauf versucht erneut", async () => {

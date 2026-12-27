@@ -11,6 +11,7 @@ import { DismissButton } from "@/components/calendar/dismiss-button";
 import { markLabel, whenLabel } from "@/components/calendar/note-dates";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { Badge } from "@/components/ui/badge";
 import { formatDateShort, parseIsoDate, zonedDate } from "@/lib/dates/zone";
 import type { AiDateView, AiSuggestionsView, AiTaskView, SuggestSourceType } from "@/lib/llm/suggest";
 
@@ -18,9 +19,9 @@ import { AiTaskButtons } from "./ai-task-buttons";
 
 export function AiBadge() {
   return (
-    <span className="ml-1 rounded-full border border-accent-700/40 px-1.5 py-0.5 text-[0.7rem] text-accent-700" data-testid="ai-badge" title="Von einem KI-Endpunkt vorgeschlagen — bitte prüfen">
+    <Badge tone="accent" size="sm" className="ml-1" data-testid="ai-badge" title="Von einem KI-Endpunkt vorgeschlagen — bitte prüfen">
       KI-Vorschlag
-    </span>
+    </Badge>
   );
 }
 

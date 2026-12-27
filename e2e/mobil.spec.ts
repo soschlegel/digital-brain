@@ -6,7 +6,7 @@
  * Jeder Test hat einen eigenen Browser-Kontext — der Service Worker startet
  * dort frisch und kann andere Specs nicht verfälschen.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { devices, expect, request as apiRequest, test, type Page } from "@playwright/test";
@@ -42,8 +42,22 @@ async function newUser(page: Page, prefix: string): Promise<string> {
   return email;
 }
 
-function sharedEntries(): string[] {
-  return existsSync(SHARE_DIR) ? readdirSync(SHARE_DIR) : [];
+/**
+ * Ordner der Zwischenablage, in denen `mark` steht (Text in meta.json oder Dateiinhalt), auch halb geschriebene.
+ * Nur eigene zählen: Andere Specs teilen gleichzeitig (links, ortswahl, schnelleingang) in denselben Ordner.
+ */
+function sharedEntries(mark: string): string[] {
+  if (!existsSync(SHARE_DIR)) return [];
+  return readdirSync(SHARE_DIR).filter((entry) => {
+    try {
+      return readdirSync(path.join(SHARE_DIR, entry)).some((file) => readFileSync(path.join(SHARE_DIR, entry, file)).includes(mark));
+    } catch (err) {
+      // Zwischen Auflisten und Lesen kann eine andere Spec ihren Ordner übernommen (gelöscht) haben.
+      // (unter Windows meldet ein Ordner, der gerade verschwindet, EPERM oder EBUSY).
+      if (["ENOENT", "EPERM", "EBUSY"].includes((err as NodeJS.ErrnoException).code ?? "")) return false;
+      throw err;
+    }
+  });
 }
 
 test("Navigation per Daumen, kein waagerechtes Scrollen auf den Hauptseiten", async ({ page }) => {
@@ -215,13 +229,13 @@ function shareForm(extra: Record<string, string> = {}, files: Array<{ name: stri
 
 test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestätigung", async ({ page }) => {
   // Ohne Sitzung: Weiterleitung zur Anmeldung, nichts abgelegt
-  const before = sharedEntries().length;
+  const anonMark = `anonym-${uid()}`;
   const anon = await apiRequest.newContext({ baseURL: BASE });
-  const r0 = await anon.post("/api/teilen", { multipart: shareForm(), maxRedirects: 0 });
+  const r0 = await anon.post("/api/teilen", { multipart: shareForm({ text: anonMark }), maxRedirects: 0 });
   expect(r0.status()).toBe(303);
   expect(r0.headers().location).toMatch(/^\/login\?callbackUrl=/);
   await anon.dispose();
-  expect(sharedEntries().length).toBe(before);
+  expect(sharedEntries(anonMark)).toEqual([]);
 
   const email = await newUser(page, "mobil-teilen");
   const name = `Teilen ${uid()}`;
@@ -231,13 +245,16 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
 
   // Mit Sitzung: Zwischenablage, Bestätigungsseite, noch kein Transfer-Eintrag
   const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+  const mark = `geteilt-${uid()}`;
   const r1 = await page.request.post("/api/teilen", {
-    multipart: shareForm({}, [{ name: "bild.png", mimeType: "image/png", buffer: png }]),
+    multipart: shareForm({ text: `Lesenswert ${mark}` }, [{ name: "bild.png", mimeType: "image/png", buffer: png }]),
     maxRedirects: 0,
   });
   expect(r1.status()).toBe(303);
   const location = r1.headers().location;
   expect(location).toMatch(/^\/teilen\/[0-9a-f]{32}$/);
+  // Gegenprobe zu „nichts abgelegt“: Was abgelegt ist, findet `sharedEntries`.
+  expect(sharedEntries(mark)).toEqual([location.split("/").pop()]);
   const drops = (await (await page.request.get("/api/drops")).json()) as { drops: unknown[] };
   expect(drops.drops).toHaveLength(0);
 
@@ -261,6 +278,7 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
   // Einmal übernommen → weg
   await page.goto(location);
   await expect(page.getByTestId("share-status")).toHaveAttribute("data-status", "weg");
+  expect(sharedEntries(mark)).toEqual([]);
 
   // Als Notiz in ein Projekt; Ziel wird gemerkt
   const r2 = await page.request.post("/api/teilen", { multipart: shareForm({ title: "", text: "Idee für später", url: "" }), maxRedirects: 0 });
@@ -270,17 +288,17 @@ test("Teilen-Ziel: ohne Sitzung nichts gespeichert, mit Sitzung erst nach Bestä
   await expect(page.getByTestId("note-title")).toHaveText("Idee für später");
 
   // Zu groß: abgelehnt, nichts abgelegt
-  const count = sharedEntries().length;
+  const refused = `abgelehnt-${uid()}`;
   // Zu viele Dateien: abgelehnt
-  const many = Array.from({ length: 11 }, (_, i) => ({ name: `f${i}.txt`, mimeType: "text/plain", buffer: Buffer.from("x") }));
-  const r4 = await page.request.post("/api/teilen", { multipart: shareForm({}, many), maxRedirects: 0 });
+  const many = Array.from({ length: 11 }, (_, i) => ({ name: `f${i}.txt`, mimeType: "text/plain", buffer: Buffer.from(refused) }));
+  const r4 = await page.request.post("/api/teilen", { multipart: shareForm({ text: refused }, many), maxRedirects: 0 });
   expect(r4.headers().location).toBe("/teilen?status=zu-gross");
   // Zu groß (angegebene Länge): ebenso
-  const big = Buffer.alloc(101 * 1024 * 1024, 1);
-  const r3 = await page.request.post("/api/teilen", { multipart: shareForm({}, [{ name: "riesig.bin", mimeType: "application/octet-stream", buffer: big }]), maxRedirects: 0 });
+  const big = Buffer.concat([Buffer.from(refused), Buffer.alloc(101 * 1024 * 1024, 1)]);
+  const r3 = await page.request.post("/api/teilen", { multipart: shareForm({ text: refused }, [{ name: "riesig.bin", mimeType: "application/octet-stream", buffer: big }]), maxRedirects: 0 });
   expect(r3.status()).toBe(303);
   expect(r3.headers().location).toBe("/teilen?status=zu-gross");
-  expect(sharedEntries().length).toBe(count);
+  expect(sharedEntries(refused)).toEqual([]);
   await page.goto("/teilen?status=zu-gross");
   await expect(page.getByTestId("share-status")).toBeVisible();
 });

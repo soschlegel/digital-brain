@@ -204,17 +204,18 @@ Mal alles zu lesen.“ Code: `lib/inbox/service.ts`, Oberfläche
   selbst, ein Mitglied und ihr KI-Assistent sehen denselben Stand.
 - **Einsortiert** = an einen anderen Ort verschoben. Er liegt dann nicht
   mehr im Eingang und hat keinen Status; `moveNote`, `moveBookmark`,
-  `moveFile` (nur bei Ortswechsel, nicht beim Ordnerwechsel) und damit auch
+  `moveDiagram`, `moveFile` (nur bei Ortswechsel, nicht beim Ordnerwechsel) und damit auch
   „Woanders ablegen“, `move_item` und `move_items` leeren den Vermerk.
   Kommt er zurück, ist er wieder neu (er soll dann ja wieder durchgesehen
   werden).
 - **Bestand:** Was vor der Einführung schon im Eingang lag, gilt als neu
-  (kein Backfill in der Migration) — einmal durchgehen oder „Alles
+  (kein Backfill in den Migrationen, auch nicht für Grafiken) — einmal durchgehen oder „Alles
   bisherige als gesichtet markieren“.
 
 **Datenmodell:** je zwei Spalten `inboxReviewedAt`, `inboxReviewedById` an
 `Note`, `Bookmark`, `FileEntry` (Migration
-`20270105100000_eingang_gesichtet`, rein ergänzend). Abweichend von der
+`20270105100000_eingang_gesichtet`) und `Diagram`
+(`20270110100000_eingang_grafiken`), rein ergänzend. Abweichend von der
 Alternative „eigene Tabelle wie SourceTag“: Die Zeile trägt ihren Ort
 schon selbst (Rechtefilter ohne zweite Ortsspalte), Löschen nimmt den
 Vermerk ohne Aufräumen mit, und Verschieben ist eine Zeile im
@@ -239,7 +240,9 @@ AuditLog). Der Export liest mit festen Feldlisten und enthält den Status
   Aufnahmen entstehen dort nicht mehr; die Regel gilt dem Bestand. Eine
   Aufnahme ohne Notiz ist neu.
 - **Archiv:** Status sichtbar, Markieren gesperrt (`ArchivedProjectError`).
-- Grafiken haben keinen Status (der Schnelleingang legt keine an).
+- **Grafiken** haben denselben Status, obwohl der Schnelleingang keine
+  anlegt: Wer im Eingang zeichnet oder eine Grafik dorthin verschiebt, sieht
+  sie als neu. Einzeln archivieren lassen sie sich nicht.
 
 **Regeln und Rechte** (alles über `lib/access`): Status lesen mit Leserecht
 am Ort; markieren (`markInbox`, höchstens 100 je Vorgang, je Eintrag für
@@ -249,7 +252,7 @@ Einträge, die vor dem Zeitpunkt angelegt wurden. Keine Inhaltsversion,
 `updatedAt` bleibt (Raw-SQL; Prisma setzte `@updatedAt` sonst neu). Audit
 `inbox.reviewed`, `inbox.unreviewed` (je Eintrag, `bulk: true` bei
 mehreren), `inbox.reviewAll` (ein Eintrag mit Zahlen). Einzel- und
-Sammel-Markieren schicken `note.updated`/`bookmark.updated`/`file.updated`
+Sammel-Markieren schicken `note.updated`/`bookmark.updated`/`file.updated`/`diagram.updated`
 mit unveränderter Version, damit offene Listen neu laden; „Alles
 bisherige“ schickt keine (bei Tausenden zu viele), die auslösende Seite
 lädt neu. Abgelehnte Einträge nennen nur Id und Grund, nie einen Titel.
@@ -260,19 +263,25 @@ lädt neu. Abgelehnte Einträge nennen nur Id und Grund, nie einen Titel.
   Farbe allein) und darüber „Neu (n) | Alle“ als Links (`?eingang=neu`,
   ohne JavaScript nutzbar, Tippflächen 44 px am Handy; Standard „Alle“).
   Dateien: „Neu“ zeigt die neuen Dateien aller Ordner flach mit Ordner.
+  Grafiken: ebenso, das Etikett steht auf der Karte neben der Art.
 - Auswahlmodus: zweite Aktion „Als gesichtet markieren“
   ([oberflaeche.md](oberflaeche.md#auswahlmodus)).
 - Detailseiten: unter „Mehr“ Abschnitt „Eingang“ mit „Als gesichtet
-  markieren“ bzw. „Wieder als neu“ (nur mit Bearbeitungsrecht).
+  markieren“ bzw. „Wieder als neu“ (nur mit Bearbeitungsrecht). Die Seite
+  einer Grafik hat „Mehr“ nur dafür, also nur am Eingang; derselbe Abschnitt
+  steht auf der Karte unter „Bearbeiten“.
 - **Kein Zähler auf der Übersicht** (die Anwenderin will keine roten
   Zahlen). In Einstellungen → Schnelleingang: „n neue Einträge im
   Eingang: x Notizen · y Links“ mit Links auf die gefilterten Listen und
   „Alles bisherige als gesichtet markieren“ (mit Rückfrage).
-- Nicht in der Notizen-Ansicht `/notizen` (drei Spalten) — dort fehlt
-  der Status bewusst; durchgesehen wird in den Listen des Orts.
+- **Notizen-Ansicht `/notizen`** (drei Spalten): dasselbe Etikett hinter dem
+  Titel, auch in der Liste aller Orte (der Status gehört zum Eintrag); an
+  einem Eingang „Neu (n) | Alle“ über der Liste (`?eingang=neu`, ohne Wirkung
+  an anderen Orten). Status je Seite in einer Sammelabfrage
+  (`inboxStatesOf`, auch über mehrere Projekte).
 
 **MCP:** `list_inbox` und `mark_inbox_reviewed`, `inbox` in `list_notes`,
-`list_links`, `list_files` ([mcp.md](mcp.md)). Ein Assistent geht so vor:
+`list_links`, `list_files`, `list_diagrams` ([mcp.md](mcp.md)). Ein Assistent geht so vor:
 `list_inbox` (nur Neues) → lesen → auf Wunsch der Person einsortieren
 (`move_items` mit Vorschau) oder `mark_inbox_reviewed`.
 
@@ -305,7 +314,7 @@ Text. Keine neue Regel.
 Version, Audit, Bearbeiten, wieder neu; Rechte EDITOR/VIEWER/Fremde/Archiv,
 außerhalb eines Eingangs; Verschieben heraus und zurück, Ordnerwechsel,
 `moveMany`, Löschen; Ort wird/ist nicht mehr Eingang, zweite Person,
-gesperrte Person; Hilfsdateien; „Alles bisherige“; Listenfilter; Export;
+gesperrte Person; Hilfsdateien; „Alles bisherige“; Listenfilter; Status über mehrere Projekte; Grafiken samt MCP; Export;
 MCP mit Lese- und Schreib-Key im Topic-Scope ohne fremde Titel),
 `tests/misc/inbox-text.test.ts` (Rückmeldung des Auswahlmodus),
 `tests/db/capture.db.test.ts` (Einstellung: Rechte, API-Key, Rechteverlust,
@@ -328,7 +337,7 @@ doppelte Endergebnisse, Neustart nach Pause, Stopp ohne Sichern, dann
 Sichern; Fehler keine Erlaubnis/kein Netz/nichts verstanden; Verknüpfung
 ohne Autostart; Aufgabe; ohne API kein Knopf; `@pflicht`),
 `e2e/eingang-durchsehen.spec.ts` (Handy: „neu“, „Neu | Alle“, Markieren
-einzeln und per Auswahl, Einstellungen „Alles bisherige“; Desktop).
+einzeln und per Auswahl, Einstellungen „Alles bisherige“; Desktop; Notizen-Ansicht mit Auswahlmodus; Grafiken).
 
 **Nur auf echtem Gerät prüfbar:** ob Android-Chrome beim Teilen-Ziel
 wirklich `Sec-Fetch-Site: none` schickt (sonst greift still der Rückfall

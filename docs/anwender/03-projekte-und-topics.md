@@ -57,7 +57,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 
 | Abschnitt | Was du dort findest |
 |---|---|
-| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und die nächsten offenen Aufgaben dieses Orts, die du dort gleich abhaken oder öffnen kannst (siehe [Aufgaben](15-aufgaben.md)). Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
+| **Übersicht** | Beschreibung, bei einem Projekt die Topics mit **+ Topic**, zuletzt Geändertes und die nächsten offenen Aufgaben dieses Orts, die du dort gleich abhaken oder öffnen kannst (siehe [Aufgaben](15-aufgaben.md)), und darunter Aufgaben, die [mit diesem Ort verknüpft](15-aufgaben.md#verknuepfte-projekte) sind. Ist noch nichts da und darfst du dort schreiben, stehen dort **Neue Notiz** und **Datei hochladen** |
 | **Notizen** | Deine Texte, siehe [Notizen](05-notizen.md) |
 | **Aufgaben** | Alle offenen Aufgaben aus den Notizen, siehe [Aufgaben](15-aufgaben.md) |
 | **Links** | Gesammelte Adressen von Webseiten, siehe [Links sammeln](05-notizen.md#links-sammeln) |
@@ -186,7 +186,7 @@ Als Verwalter findest du links unter **Einstellungen** den Punkt **Profil**. Dor
 
 Ein Projekt hat außerdem eine **Farbe**. Sie steht als Kästchen in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte** und als Punkt neben dem Ort in „Zuletzt geändert“ und in den Suchtreffern. So erkennst du auf einen Blick, wohin etwas gehört. Neue Projekte bekommen von selbst eine Farbe, die in deiner Installation gerade am seltensten vorkommt — so sehen die ersten Projekte gleich verschieden aus; unter **Projekt bearbeiten**, **Farbe** wählst du eine der zehn Farben aus (mit der Maus oder mit den Pfeiltasten) und drückst **Speichern**. Die Farbe gilt für alle, die das Projekt sehen. Neben jeder Farbe steht immer auch der Name, du musst die Farben also nicht unterscheiden können.
 
-Zusätzlich kannst du dem Projekt ein **Symbol** geben, zum Beispiel ein Haus, einen Koffer für die Arbeit oder ein Flugzeug für eine Reise. Unter **Projekt bearbeiten**, **Symbol** wählst du eines aus rund zwei Dutzend Symbolen (jedes hat einen Namen, den du beim Zeigen mit der Maus siehst) oder **Kein Symbol** und drückst **Speichern**. Das Symbol steht dann auf dem farbigen Kästchen: in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte**, im Baum unter **Notizen** und im Schnellwechsler. Ohne Symbol bleibt es beim Kästchen, in der schmalen Leiste und der Projektliste mit dem Anfangsbuchstaben. Wie die Farbe gilt das Symbol für alle.
+Zusätzlich kannst du dem Projekt ein **Symbol** geben, zum Beispiel ein Haus, einen Koffer für die Arbeit oder ein Flugzeug für eine Reise. Unter **Projekt bearbeiten**, **Symbol** wählst du eines aus rund zwei Dutzend Symbolen (jedes hat einen Namen, den du beim Zeigen mit der Maus siehst) oder **Kein Symbol** und drückst **Speichern**. Das Symbol steht dann auf dem farbigen Kästchen: in der Seitenleiste, im Kopf des Projekts, in der Liste **Projekte**, im Baum unter **Notizen**, bei der Wahl eines Orts und im Schnellwechsler. Ohne Symbol steht dort überall der Anfangsbuchstabe. Wie die Farbe gilt das Symbol für alle.
 
 ![Die Symbolwahl unter „Projekt bearbeiten“: „Kein Symbol“ und die Symbole zur Auswahl](../../public/hilfe-bilder/projekt-symbol.png)
 
@@ -207,7 +207,8 @@ Den neuen Ort wählst du mit der Ortswahl (siehe [Ort wählen](#ort-waehlen)). S
 Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
 
 - **Verweise bleiben gültig.** Verweise auf den Inhalt führen an den neuen Ort. Wer ihn dort nicht lesen darf, sieht ihn nicht.
-- **Was eine Notiz verlinkt oder einbettet, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt (auch eingefügte Bilder und Dateien), nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
+- **Eingefügte Bilder und Dateien einer Notiz ziehen mit um**, wenn nur diese Notiz sie verwendet. Gibt es am Ziel schon eine Datei mit demselben Namen, bleibt der Anhang am alten Ort. Unter der Ortswahl steht, wie viele Anhänge es betrifft. Blieb einer zurück, steht das nach dem Umzug über der Notiz, mit Grund und Link zur Datei.
+- **Was eine Notiz sonst verlinkt, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt, nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
 - **Gleiche Namen:** Gibt es am Ziel im selben Ordner schon eine Datei mit diesem Namen oder im Zielprojekt schon ein Repo mit diesem Kurznamen, lehnt die App ab. Benenne vorher um.
 - **Repos:** Die Clone-Adresse enthält den Kurznamen des Projekts. Beim Wechsel des Projekts ändert sie sich deshalb. Die Rückfrage nennt die neue Adresse. Wer schon geklont hat, muss sie in seiner Kopie anpassen.
 - **Sicherung nach GitHub und KI-Auswertung** gehören zum Ort, nicht zum Inhalt. Der Inhalt erscheint ab dem nächsten Lauf in der Sicherung des neuen Orts.
@@ -216,7 +217,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 ### Mehrere auf einmal verschieben
 
-Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
+Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst). Unter **Notizen** in der Seitenleiste gibt es ihn auch, sobald du links einen Ort gewählt hast:
 
 1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen. Hat die Liste mehrere Seiten, heißt der Knopf **Alle auf dieser Seite**: Ausgewählt und verschoben wird nur, was du gerade siehst. Blätterst du weiter, beginnt die Auswahl neu.
 2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.
@@ -230,7 +231,7 @@ Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintra
 
 Jeder Eintrag zieht für sich um, mit denselben Regeln wie oben. Klappt einer nicht, ziehen die anderen trotzdem um.
 
-**Eingefügte Bilder und Dateien:** Bilder, die du in eine Notiz eingefügt hast, liegen im Ordner **Notizen-Anhänge** am Ort der Notiz (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)). Beim Verschieben mehrerer Einträge nimmt die App sie mit, wenn nur diese Notiz sie verwendet. Den Schalter dafür (**Eingebettete Bilder und Anhänge mitnehmen**) siehst du in der Vorschau; er ist von Anfang an an. Verwendet auch eine andere Notiz das Bild, bleibt es am alten Ort, und die Vorschau sagt das. Das Bild erscheint in der Notiz weiter, nur sieht es dann nicht, wer ausschließlich den neuen Ort lesen darf.
+**Eingefügte Bilder und Dateien:** Bilder, die du in eine Notiz eingefügt hast, liegen im Ordner **Notizen-Anhänge** am Ort der Notiz (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)). Die App nimmt sie mit, wenn nur diese Notiz sie verwendet. Beim Verschieben mehrerer Einträge kannst du das abschalten: Den Schalter dafür (**Eingebettete Bilder und Anhänge mitnehmen**) siehst du in der Vorschau; er ist von Anfang an an. Verwendet auch eine andere Notiz das Bild, bleibt es am alten Ort, und die Vorschau sagt das. Das Bild erscheint in der Notiz weiter, nur sieht es dann nicht, wer ausschließlich den neuen Ort lesen darf.
 
 > **Gut zu wissen:** Ohne JavaScript gibt es den Knopf **Auswählen** nicht. Einzelne Einträge verschiebst du dann wie gewohnt über **Mehr**.
 

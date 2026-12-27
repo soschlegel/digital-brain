@@ -16,7 +16,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, loginAsAdmin, openSettings, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, openSettings, uid, setSwitch } from "./support/helpers";
 
 const FAKE = process.env.LLM_FAKE_URL ?? "";
 
@@ -56,12 +56,12 @@ async function upload(page: Page, projectUrl: string, name: string) {
 async function setLocal(page: Page, enabled: boolean) {
   await page.goto("/verwaltung");
   const box = page.getByTestId("transcription-settings");
-  const cb = box.getByTestId("transcription-enabled");
-  if (enabled) await cb.check();
-  else await cb.uncheck();
+  await setSwitch(box, enabled);
+  // Ausgeschaltet ist „Modell und Sprache“ eingeklappt.
+  if (!enabled) return;
   await box.getByTestId("transcription-model").selectOption("tiny");
   await box.getByRole("button", { name: "Speichern" }).click();
-  await expect(box.getByRole("status")).toContainText("Gespeichert");
+  await expect(box.getByTestId("transcription-setup").getByRole("status")).toContainText("Gespeichert");
 }
 
 test("Transkription: Endpunkt und Server, Player, Zeitmarken, Suche, Notiz, Automatik @pflicht", async ({ page }) => {
@@ -191,7 +191,8 @@ test("Transkription: Endpunkt und Server, Player, Zeitmarken, Suche, Notiz, Auto
       .poll(
         async () => {
           await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-          return page.getByTestId("search-hit").count();
+          // Nur die eigene Notiz zählt: Bedeutungstreffer aus anderen Specs bewiesen nichts.
+          return page.getByTestId("search-hit").filter({ hasText: `Nebenher ${id}` }).count();
         },
         { timeout: 30_000 },
       )

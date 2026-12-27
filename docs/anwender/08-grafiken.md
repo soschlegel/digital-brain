@@ -18,6 +18,8 @@ Unter **Grafiken** legst du Diagramme und Zeichnungen ab. Es gibt zwei Arten: Me
 
 In der Übersicht erscheint jede Grafik als Karte mit Vorschaubild. Ein Klick öffnet sie. Unter **Bearbeiten** auf der Karte kannst du sie **Umbenennen**, **Verschieben** oder **Löschen**. Verschieben geht in ein anderes Topic, ans Projekt oder in ein anderes Projekt; alle Versionen ziehen mit, und danach öffnet sich die Grafik am neuen Ort. Beim Wechsel des Projekts fragt die App vorher nach, siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
+Liegt eine Grafik in deinem Schnelleingang, trägt sie ein kleines **neu**, bis du sie als gesichtet markierst oder verschiebst (siehe [Eingang durchsehen](13-einstellungen-und-api-keys.md#eingang-durchsehen)).
+
 ## Mermaid
 
 Links steht der Text (**Quelltext**), rechts das fertige Bild (**Vorschau**). Das Bild aktualisiert sich kurz nach jeder Eingabe. Ein einfaches Beispiel:

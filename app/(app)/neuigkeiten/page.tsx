@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ReleaseList } from "@/components/release-notes/release-list";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { canAdministrate } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { releaseNotes } from "@/lib/release-notes-data";
@@ -16,7 +17,7 @@ export default async function NewsPage() {
   const actor = await requirePageActor();
   const releases = releaseNotes();
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className={`${FORM_WIDTH} flex flex-col gap-6`}>
       <div>
         <h1 className="text-2xl font-semibold">Neuigkeiten</h1>
         <p className="muted mt-1">Was sich mit den neuen Versionen von Digital Brain geändert hat — das Neueste zuerst.</p>

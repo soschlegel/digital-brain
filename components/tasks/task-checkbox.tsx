@@ -66,7 +66,7 @@ export function TaskCheckbox({
         <input
           type="checkbox"
           id={inputId}
-          className="h-5 w-5 cursor-pointer accent-accent-600 disabled:cursor-default sm:h-4 sm:w-4"
+          className="h-5 w-5 cursor-pointer disabled:cursor-default sm:h-4 sm:w-4"
           checked={shown}
           disabled={disabled || pending}
           aria-label={label}

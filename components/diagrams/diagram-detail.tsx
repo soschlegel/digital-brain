@@ -2,14 +2,17 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { MoreMenu } from "@/components/content/more-menu";
 import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
+import { InboxMenuSection } from "@/components/inbox/inbox-parts";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { DETAIL_TITLE } from "@/components/ui/section-header";
 import type { Actor } from "@/lib/access";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/diagrams/service";
 import { NotFoundError } from "@/lib/errors";
+import { inboxStatesOf } from "@/lib/inbox/service";
 import { prisma } from "@/lib/prisma";
 
 import { DiagramWorkspace } from "./diagram-workspace";
@@ -57,6 +60,8 @@ export async function DiagramDetail({
     redirect(actual ? `/projekte/${projectSlug}/topics/${actual.slug}/grafiken/${diagram.id}` : `/projekte/${projectSlug}/grafiken/${diagram.id}`);
   }
 
+  const inboxState = diagram.canEdit ? (await inboxStatesOf("diagram", [diagram.id])).get(diagram.id) : undefined;
+
   const detailBase = topic ? `/projekte/${projectSlug}/topics/${topic.slug}/grafiken` : `/projekte/${projectSlug}/grafiken`;
   const detailPath = `${detailBase}/${diagram.id}`;
 
@@ -80,11 +85,19 @@ export async function DiagramDetail({
     // data-compact-head: am Handy ohne Rollen-Etikett im Orts-Kopf („nur lesen“ steht unten in der Zeile zum Stand).
     <div className="flex flex-col gap-4" data-compact-head>
       <div>
-        <p className="text-sm text-muted">
-          <Link href={detailBase} className="hover:underline">
-            Grafiken
-          </Link>
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm text-muted">
+            <Link href={detailBase} className="hover:underline">
+              Grafiken
+            </Link>
+          </p>
+          {/* „Mehr“ nur am Eingang: Umbenennen, Verschieben und Löschen stehen auf der Karte in der Übersicht. */}
+          {inboxState && (
+            <MoreMenu>
+              <InboxMenuSection type="diagram" id={diagram.id} state={inboxState} canEdit={diagram.canEdit} />
+            </MoreMenu>
+          )}
+        </div>
         <h2 className={`${DETAIL_TITLE} [overflow-wrap:anywhere]`} data-testid="diagram-heading">
           {diagram.title}
         </h2>

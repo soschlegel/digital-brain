@@ -64,7 +64,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
 
 - **Adresse trägt den Zustand** (`lib/content/note-browser-url.ts`, rein):
   `?ort=<projekt>` (Notizen direkt am Projekt) bzw. `?ort=<projekt>/<topic>`,
-  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&seite=2`
+  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&eingang=neu`
+  (nur Neues, wirkt nur an einem Eingang), `&seite=2`
   (50 je Seite, die Spalte ist schmal; [Listen blättern](oberflaeche.md#listen-blättern)
   — das frühere `anzahl` („Mehr laden“, bei 500 zu Ende) wird übergangen).
   Eine geöffnete Notiz bleibt beim Blättern offen. Alles sind Links bzw. ein
@@ -88,7 +89,13 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   offene Aufgaben, Anhänge (Verweise der Notiz auf Dateien), Sortierung,
   „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), darunter die
   Seitenleiste (`Pager`, `compact`). Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
-  Ortsangabe.
+  Ortsangabe. Neue Notizen in einem Eingang tragen „neu“ hinter dem Titel, am
+  Eingang selbst steht „Neu (n) | Alle“ darüber
+  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)). Mit
+  Bearbeitungsrecht am gewählten Ort „Auswählen“ für Verschieben,
+  Archivieren und am Eingang „Gesichtet“ (derselbe
+  [Auswahlmodus](oberflaeche.md#auswahlmodus) wie in den Listen; nicht in der
+  Liste aller Orte).
 - **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
   `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
   Löschen zurück in die Liste; `safeReturn` der Server Actions lässt
@@ -100,7 +107,7 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
   Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
   Scrollleiste; nach Blättern oder Ortswechsel steht die Liste wieder oben,
-  `listKey`).
+  `listKey`; bewusst kein React-`key`, der beendete den Auswahlmodus).
 - **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
   stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
   laden neu.
@@ -109,7 +116,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
   Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
   `LIMIT`/`OFFSET`, daneben ein `count(*)`, dazu je eine `groupBy` für offene Aufgaben und
-  Datei-Verweise der angezeigten Notizen. Auszug: `markdownToPlain` aus
+  Datei-Verweise der angezeigten Notizen und je eine Sammelabfrage für die eigenen
+  Wiedervorlagen und den Eingang-Status (Etiketten; keine Abfrage je Zeile). Auszug: `markdownToPlain` aus
   `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
 - **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
   eines Orts über `requireContentRole`, Liste aller Orte mit den Listen aus
@@ -211,15 +219,15 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Auslieferungsroute — Rechte wie bei jeder Datei (wer die Datei nicht
   lesen darf, sieht kein Bild; im Normalfall gleicher Ort, also gleiche
   Rechte), inline nur Rasterbilder (SVG nie), `nosniff` + Sandbox-CSP.
-- **Löschen/Verschieben der Notiz:** Anhänge bleiben eigenständige Dateien
-  am ursprünglichen Ort (kein automatisches Mitverschieben oder Löschen).
+- **Löschen/Verschieben der Notiz:** Anhänge sind eigenständige Dateien;
+  Löschen der Notiz lässt sie stehen, Verschieben nur die nicht mitwandernden.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
-  **Ausnahme Sammel-Verschieben** (Auswahlmodus der Liste, MCP
-  `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
-  diese Notiz verwendet, wandern mit (abschaltbar); gemeinsam genutzte
-  bleiben mit Hinweis in der Vorschau
+  **Mitwandern** (über „Mehr“, Auswahlmodus der Liste, MCP `move_item`
+  und `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
+  diese Notiz verwendet, wandern mit (gesammelt abschaltbar); gemeinsam genutzte
+  und am Ziel gleichnamige bleiben
   ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - **Verweis einfügen** (früher „Notiz verlinken“): Dialog mit Suche über
   Notizen, Dateien, Links und Grafiken (nur lesbare, derselbe Ort zuerst),
@@ -278,8 +286,8 @@ zum Alternativtext. **Lesebreite:** Absätze, Listen und Zitate sind auf etwa
 75 Zeichen (`max-w-[75ch]`) begrenzt, damit Text auf breiten Schirmen lesbar
 bleibt; Tabellen, Code, Bilder und Diagramme bleiben voll breit. Das gilt
 überall, wo die Komponente rendert (Notiz, Editor-Vorschau, öffentliche
-Teilen-Seite, Hilfe). Ähnlich begrenzt: die Dateiliste (`max-w-5xl`) und der
-Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`). Nur die
+Teilen-Seite, Hilfe). Listen sind nicht begrenzt
+([oberflaeche.md](oberflaeche.md#inhaltsbreite)). Nur die
 gelesene Notiz (Prop `taskBox`) stellt erledigte Aufgaben in ein
 eingeklapptes Archiv „Erledigt (n)“ unter ihrer Liste
 ([aufgaben.md](aufgaben.md)). Lange Einträge mit Kästchen haben überall einen
@@ -398,6 +406,7 @@ Notizenliste und die Notizen-Ansicht zeigen die Stichworte dezent.
 „Später wieder zeigen“ ([wiedervorlage.md](wiedervorlage.md)): Abschnitt im
 Menü „Mehr“ (Leserecht genügt) und ein Etikett „Wieder ab …“ unter den
 Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
+Liste und Notizen-Ansicht tragen dafür das kleine Etikett „ab 1.3.“.
 
 **Tests:** `tests/db/content-rag.db.test.ts`, `tests/db/version-limits.db.test.ts`
 (Obergrenze der Versionslisten, Blättern bis zur ältesten), `tests/db/notes-autosave.db.test.ts`

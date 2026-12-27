@@ -43,8 +43,8 @@ An jedem Eintrag findest du:
 Mit **In Projekt übernehmen** machst du aus dem Zettel einen dauerhaften Inhalt:
 
 1. Wähle bei **Ziel** das Projekt oder Topic. Du siehst nur Orte, an denen du bearbeiten darfst.
-2. Bei Text wählst du, ob er eine **Notiz** oder eine **Textdatei** werden soll. Eine Datei bleibt, was sie ist.
-3. Gib bei Bedarf einen **Titel** oder **Dateinamen** an. Sonst nimmt die App die erste Zeile bzw. den Namen der Datei.
+2. Bei Text wählst du, ob er eine **Notiz** oder eine **Textdatei** werden soll. Eine Datei bleibt, was sie ist. Besteht der Text nur aus einer Web-Adresse, steht dort **als Link** statt **als Notiz**: Er landet dann bei den [Links](05-notizen.md#links-sammeln). Ist die Adresse am Ziel schon gespeichert, legt die App nichts doppelt an und führt dich zum vorhandenen Link.
+3. Gib bei Bedarf einen **Titel** oder **Dateinamen** an. Sonst nimmt die App die erste Zeile, bei Links einen Titel aus der Adresse und bei Dateien deren Namen.
 4. Setz den Haken bei **danach aus Transfer entfernen**, wenn der Zettel danach weg soll.
 5. Drück auf **Übernehmen**.
 

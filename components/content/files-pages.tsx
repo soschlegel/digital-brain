@@ -20,6 +20,8 @@ import { RoleTag } from "@/components/role-tag";
 import { formatDateTime } from "@/components/labels";
 import { getFile, pageFiles, readFileContent } from "@/lib/content/files";
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
@@ -38,6 +40,9 @@ import { getIndexStatuses } from "@/lib/rag/indexing";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { MediaPlayer } from "@/components/transcription/media-player";
 import { TranscriptPanel } from "@/components/transcription/transcript-panel";
+import { FolderIcon } from "@/components/shell/icons";
+import { Badge } from "@/components/ui/badge";
+import { ROW_SURFACE, RowList } from "@/components/ui/rows";
 import { transcribedFileIds } from "@/lib/transcription/service";
 
 import { AutoRefresh } from "./auto-refresh";
@@ -48,7 +53,7 @@ import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
-import { orNotFound, samePlace } from "./not-found";
+import { orNotFound, placeOf, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
 import { Similar } from "./similar";
 import { TopicContentsHint } from "./topic-contents";
@@ -60,10 +65,6 @@ const PREVIEW_BYTES = 512 * 1024;
 const MEDIA_PLAYER_ID = "datei-player";
 /** Dateiauswahl der Ablagefläche — „+ Datei“ im Kopf öffnet sie. */
 const UPLOAD_INPUT_ID = "dateien-hochladen";
-
-function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
 
 function Breadcrumbs({ ctx, folder }: { ctx: ContentCtx; folder: string }) {
   const parts = folder ? folder.split("/") : [];
@@ -115,12 +116,17 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
   // Unterordner stehen vor den Dateien, also nur auf der ersten Seite.
   const subfolders = showingNew || listed.page > 1 ? [] : childFolders(listed.folders, folder);
   const viewHref = showingNew ? `${fileHref(ctx.place)}?eingang=neu` : folderHref(ctx.place, folder);
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "FILE",
       files.map((f) => f.id),
     ),
     tagsOfSources(
+      "FILE",
+      files.map((f) => f.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "FILE",
       files.map((f) => f.id),
     ),
@@ -163,7 +169,7 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
             : `Noch keine Dateien${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit && !inTopics?.total ? " Lade mit „+ Datei“ die erste hoch." : ""}`}
         </p>
       ) : (
-        <div className="max-w-5xl overflow-x-auto rounded-lg border border-line bg-surface">
+        <div className={`overflow-x-auto ${ROW_SURFACE}`}>
           {/* Schmal: nur die Namensspalte, Größe/Version/Datum/Index als Zeile darunter. Der Suchindex hat
               keine eigene Spalte (meist wäre sie leer): Solange er arbeitet oder scheitert, steht der
               Hinweis unter dem Namen — so springt beim Fertigwerden keine Spalte weg. */}
@@ -182,7 +188,8 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                 <tr key={`d-${sf}`}>
                   <td className="px-3 py-2" colSpan={5}>
                     <Link href={folderHref(ctx.place, folder ? `${folder}/${sf}` : sf)} className="link flex min-h-8 items-center">
-                      📁 {sf}
+                      <FolderIcon size={16} className="mr-1.5" />
+                      {sf}
                     </Link>
                   </td>
                 </tr>
@@ -195,8 +202,9 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
                         {f.name}
                       </Link>
                       {inboxStates.get(f.id) === "new" && <InboxNewBadge />}
+                      <ResurfaceListBadge current={resurfaces.get(f.id)} />
                     </span>
-                    {showingNew && f.folder && <span className="block truncate text-xs text-muted" data-testid="file-folder">📁 {f.folder}</span>}
+                    {showingNew && f.folder && <span className="block truncate text-xs text-muted" data-testid="file-folder"><FolderIcon size={14} className="mr-1 inline align-[-0.15em]" />{f.folder}</span>}
                     {transcribed.has(f.id) && (
                       <span className="text-xs text-muted" title="Transkript vorhanden" data-testid="file-transcribed">
                         Transkript vorhanden
@@ -300,9 +308,10 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const [statuses, moveChoices, inboxState] = await Promise.all([
+  const [statuses, moveChoices, resurface, inboxState] = await Promise.all([
     getIndexStatuses("FILE", [file.id]),
     file.canEdit ? ctx.moveChoices() : [],
+    getMyResurface(ctx.actor, "FILE", file.id),
     inboxStatesOf("file", [file.id]).then((m) => m.get(file.id)),
   ]);
   const status = statuses.get(file.id)!;
@@ -340,6 +349,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
             {file.canEdit && (
               <MenuDetails
                 testId="file-replace-menu"
+                fitWindow
                 className="sm:relative"
                 summaryClassName="btn inline-flex items-center gap-1"
                 summary={
@@ -395,6 +405,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>
@@ -421,6 +433,9 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
       <div className="empty:hidden" data-testid="file-tags">
         <SourceTags type="FILE" id={file.id} canEdit={file.canEdit} />
       </div>
+      <div className="-mt-2 empty:hidden">
+        <ResurfaceBadge type="FILE" id={file.id} current={resurface} />
+      </div>
       <SourceSummaryPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="FILE" sourceId={file.id} />
 
@@ -440,12 +455,12 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Versionen</h3>
         {/* Liste statt Tabelle: schmal brechen die Angaben um, der Download bleibt erreichbar. */}
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="file-versions">
+        <RowList className="text-sm" testId="file-versions">
           {file.versions.map((v) => (
-            <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid={`file-version-${v.version}`}>
+            <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" data-testid={`file-version-${v.version}`}>
               <span className="font-medium">
                 Version {v.version}
-                {v.version === file.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+                {v.version === file.version && <Badge tone="accent" size="sm" className="ml-1.5">aktuell</Badge>}
               </span>
               <span className="min-w-0 max-w-full truncate sm:max-w-xs">{v.name}</span>
               <span className="whitespace-nowrap text-muted">{formatBytes(v.size)}</span>
@@ -464,7 +479,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               </span>
             </li>
           ))}
-        </ul>
+        </RowList>
         {file.versionsTotal > file.versions.length && (
           <p className="text-sm text-muted" data-testid="file-versions-truncated">
             Angezeigt werden die neuesten {file.versions.length} von {file.versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.

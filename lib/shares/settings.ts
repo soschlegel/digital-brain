@@ -26,7 +26,7 @@ export const PUBLIC_SHARES_ENABLED_KEY = "publicShares.enabled";
  * Darstellung (Actions, Route-Handler, MCP, Worker, Tests) merkt React
  * nichts, dort wird jedes Mal frisch gelesen; Umschalten wirkt also ab der
  * nächsten Darstellung. Mit `db` (Transaktion) nie gemerkt. Gleiche Regel wie
- * `listVisibleProjects` in lib/access/db.ts.
+ * `listVisibleProjects` in lib/access/views.ts.
  */
 export async function isPublicSharingEnabled(db: Db = prisma): Promise<boolean> {
   if (db === prisma) return publicSharingOfRender();

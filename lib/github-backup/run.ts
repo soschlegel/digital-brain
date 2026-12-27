@@ -98,13 +98,17 @@ export function backupWorkDir(targetId: string): string {
 /** Dateien über der Grenze aus dem Plan nehmen (Verweise darauf bleiben App-Adressen). */
 export function omitLargeFiles(plan: ExportPlan, maxFileBytes: number): { plan: ExportPlan; omitted: Array<{ path: string; size: number }> } {
   const omitted: Array<{ path: string; size: number }> = [];
+  // Hatte nur eine ausgelassene Datei Stichworte, entfällt auch dateien.json.
+  let dropped = 0;
   const places = plan.places.map((p) => {
     const keep = p.files.filter((f) => {
       if (f.size <= maxFileBytes) return true;
       omitted.push({ path: f.path, size: f.size });
       return false;
     });
-    return { ...p, files: keep };
+    const filesJson = keep.some((f) => f.tags?.length) ? p.filesJson : null;
+    if (p.filesJson && !filesJson) dropped++;
+    return { ...p, files: keep, filesJson };
   });
   if (omitted.length === 0) return { plan, omitted };
   const bytes = omitted.reduce((n, f) => n + f.size, 0);
@@ -114,7 +118,7 @@ export function omitLargeFiles(plan: ExportPlan, maxFileBytes: number): { plan: 
       places,
       counts: { ...plan.counts, files: plan.counts.files - omitted.length },
       estimatedBytes: plan.estimatedBytes - bytes,
-      entries: plan.entries - omitted.length + 1,
+      entries: plan.entries - omitted.length - dropped + 1,
     },
     omitted,
   };

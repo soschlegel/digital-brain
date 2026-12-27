@@ -39,7 +39,7 @@ export function MembersPanel(props: {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="muted max-w-2xl">{props.hint}</p>
+        <p className="muted min-w-0 flex-1 basis-60">{props.hint}</p>
         <HelpLink to="mitglieder" compact />
       </div>
       <p className="text-sm">
@@ -106,13 +106,13 @@ export function MembersPanel(props: {
       </section>
 
       {props.readOnly ? (
-        <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
+        <p className="muted rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
           {props.readOnlyTopic
             ? "Mitglieder ändern geht nicht, solange das Topic archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil des Topics wieder her."
             : "Mitglieder ändern geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her."}
         </p>
       ) : (
-      <section className="card max-w-xl">
+      <section className="card">
         <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
         {free && free.length === 0 ? (
           <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung → Benutzerverwaltung“ ein.</p>

@@ -13,6 +13,7 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 
 import { atLeast, listVisibleProjects, readableWhereOfViews, requireContentRole, scopeOfViews, type Actor, type ProjectView } from "@/lib/access";
+import { isInboxPlace } from "@/lib/inbox/service";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { readPage, type ListPage, type PageWindow } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
@@ -197,18 +198,23 @@ async function listRows(where: Prisma.Sql, sort: NoteSort, w: PageWindow): Promi
   };
 }
 
-/** Eine Seite der Notizen eines Orts (`topicId` null = direkt am Projekt); VIEWER, sonst NotFound. */
+/**
+ * Eine Seite der Notizen eines Orts (`topicId` null = direkt am Projekt);
+ * VIEWER, sonst NotFound. `inbox: "new"` = nur Ungesichtetes, nur an einem
+ * Eingang (sonst leer) — wie `pageNotes`.
+ */
 export async function listNotesAt(
   actor: Actor,
   place: { projectId: string; topicId: string | null },
-  opts: { sort: NoteSort; page?: number; archived?: boolean },
+  opts: { sort: NoteSort; page?: number; archived?: boolean; inbox?: "new" },
 ): Promise<ListPage<NoteListItem>> {
   await requireContentRole(actor, place, "VIEWER");
   const at = place.topicId
     ? Prisma.sql`n."projectId" = ${place.projectId} AND n."topicId" = ${place.topicId}`
     : Prisma.sql`n."projectId" = ${place.projectId} AND n."topicId" IS NULL`;
   // Einzeln archivierte (Regel 7b) nur mit `archived` — dann ausschließlich diese („Archiv (n)“).
-  const where = opts.archived ? Prisma.sql`${at} AND n."archivedAt" IS NOT NULL` : Prisma.sql`${at} AND n."archivedAt" IS NULL`;
+  const active = opts.archived ? Prisma.sql`${at} AND n."archivedAt" IS NOT NULL` : Prisma.sql`${at} AND n."archivedAt" IS NULL`;
+  const where = !opts.inbox ? active : (await isInboxPlace(place)) ? Prisma.sql`${active} AND n."inboxReviewedAt" IS NULL` : Prisma.sql`FALSE`;
   return readPage(opts.page ?? 1, NOTE_PAGE_SIZE, (w) => listRows(where, opts.sort, w));
 }
 

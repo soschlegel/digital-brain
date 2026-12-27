@@ -8,6 +8,8 @@ import Link from "next/link";
 
 import { MoreMenuSection } from "@/components/content/more-menu";
 import { formatDateTime } from "@/components/labels";
+import { GlobeIcon } from "@/components/shell/icons";
+import { Badge, badgeClass } from "@/components/ui/badge";
 import type { ShareBadge } from "@/lib/shares/service";
 
 export function sharePageHref(kind: "NOTE" | "BOOKMARK", id: string): string {
@@ -17,18 +19,17 @@ export function sharePageHref(kind: "NOTE" | "BOOKMARK", id: string): string {
 export function PublicShareBadge({ badge, kind, id }: { badge: ShareBadge | null; kind: "NOTE" | "BOOKMARK"; id: string }) {
   if (!badge || badge.count === 0) return null;
   const text = `Öffentlich geteilt · ${badge.until ? `bis ${formatDateTime(badge.until)}` : "ohne Ablauf"}${badge.count > 1 ? ` · ${badge.count} Links` : ""}`;
-  const cls = "inline-flex items-center gap-1 rounded-full border border-accent-500 px-2 py-0.5 text-xs";
   if (badge.canShare || badge.manageable.length > 0) {
     return (
-      <Link href={sharePageHref(kind, id)} className={`${cls} hover:bg-accent-50`} data-testid="public-share-badge" title="Öffentliche Links verwalten">
-        🌐 {text}
+      <Link href={sharePageHref(kind, id)} className={badgeClass({ tone: "accent", link: true })} data-testid="public-share-badge" title="Öffentliche Links verwalten">
+        <GlobeIcon /> {text}
       </Link>
     );
   }
   return (
-    <span className={cls} data-testid="public-share-badge">
-      🌐 {text}
-    </span>
+    <Badge tone="accent" data-testid="public-share-badge">
+      <GlobeIcon /> {text}
+    </Badge>
   );
 }
 

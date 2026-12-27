@@ -4,11 +4,7 @@ import { notFound } from "next/navigation";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { getNote } from "@/lib/content/notes";
 
-import { orNotFound, samePlace } from "./not-found";
-
-export function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
+import { orNotFound, placeOf, samePlace } from "./not-found";
 
 /** Notiz laden; gehört sie nicht an diesen Ort → 404. */
 export async function loadNoteHere(ctx: ContentCtx, noteId: string) {

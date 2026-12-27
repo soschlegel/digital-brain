@@ -29,7 +29,8 @@ ersetzen, Status setzen, Ereignis `rag.indexed`.
 **Indexstatus** (Tabelle `IndexStatus`, `INDEX_STATE_LABEL`): `PENDING`
 (wartet), `INDEXED` (indexiert), `UNSUPPORTED` (nicht indexierbar, z. B.
 Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
-„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR)
+„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR; im
+Archiv — Projekt, Topic, einzelner Eintrag — lehnt `reindexSource` ab)
 und laden sich neu, solange er „wartet“ (`AutoRefresh`): auf das
 Echtzeit-Ereignis `rag.indexed` und nach jedem Verbinden; ohne
 WebSocket-Verbindung als Rückfall alle 2,5 s (nur, wenn der Server antwortet),
@@ -67,7 +68,9 @@ Status); Dateien über 50 MB werden nicht indexiert.
 Im Worker laufen PDF- und DOCX-Auszug in einem eigenen Thread
 (`lib/rag/extract-safe.ts` → `lib/compute/host.ts`, Zeitlimit 180 s,
 Speichergrenze 1 GB; Zeitlimit/Speicher = „nicht indexierbar“ mit Grund),
-Issue #60. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
+Issue #60. Die Speichergrenze wirkt nur, solange der Worker ohne
+`--max-old-space-size` (auch in `NODE_OPTIONS`) läuft: Der Schalter gilt in
+Node für alle Threads und geht vor; der Stack setzt ihn nicht. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
 das Kennzeichen „Scan“ samt Seiten ohne Textebene; daraus entstehen
 Erstauswertung und Texterkennung ([erstauswertung.md](erstauswertung.md)).
 Erkannter Text (`FileOcr`) füllt beim Laden die leeren Seiten
@@ -141,7 +144,8 @@ lineStart?, lineEnd?, page? }`, `score`, `vectorRank`, `textRank`,
   selbst stehen nicht in den Chunks.
 - Zwei Abfragen mit je 50 Kandidaten: Vektor (`embedding <=> $q`,
   HNSW-Teilindex, `WHERE embedding IS NOT NULL`, `hnsw.iterative_scan =
-  relaxed_order`) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
+  relaxed_order`, `hnsw.ef_search = 200`, `jit = off` — Gründe unter
+  [Gemessen](#gemessen-am-27122026-suche-mit-archiv-filter)) und Volltext (`tsv @@ to_tsquery('simple', …)`, Wörter mit
   ODER, ab 4 Zeichen Präfix, Füllwörter entfernt, Rang `ts_rank_cd`).
 - **Ausfall der Bedeutungssuche** (Issue #130): Der Volltext startet sofort,
   neben dem Embedding der Anfrage. Scheitert dieses oder dauert es länger
@@ -333,6 +337,9 @@ Anfrage liefert nichts, ohne Schwelle schon; Ähnlichkeit am Treffer, `null`
 bei reinem Wortlaut; Titel im Volltext; Embedding wirft bzw. hängt:
 Volltext-Treffer mit `textOnly`, Rechtefilter gilt; Normalfall mit Rängen
 und Score der Fusion),
+`tests/db/search-archive.db.test.ts` (2000 ähnlichere Abschnitte scheitern am
+Filter: Archiv, Ort und Leserecht verdecken den passenden Eintrag nicht; über
+den Vektorindex erzwungen, mit Gegenprobe),
 `e2e/suche.spec.ts` (echtes Modell, sinngemäße deutsche Fragen, unpassende
 Fragen ohne Treffer, zweiter Nutzer ohne Recht, „Details“; Auszug ohne
 Markdown, Hervorhebung, gebündelte Fundstellen mit Sprung zum Abschnitt), `e2e/grafiken-suche.spec.ts`
@@ -365,8 +372,64 @@ einschließen“ aus, MCP `include_archived=false`) kommen drei Bedingungen in
 beide Abfragen: Projekt-Ids und Topic-Ids als Parameterlisten (wenige
 Zeilen) und für Notizen/Links `NOT EXISTS (… "Note"/"Bookmark" … WHERE id =
 "Chunk"."sourceId" AND "archivedAt" IS NOT NULL)` — je Kandidat ein
-Primärschlüssel-Zugriff. Bewusst kein Merkmal am Chunk: Archivieren bettet
+Primärschlüssel-Zugriff oder, nach Wahl des Planers, einmal die Liste der
+archivierten Ids. Bewusst kein Merkmal am Chunk: Archivieren bettet
 so nichts neu ein und ändert keine Chunk-Zeile; der HNSW-Weg filtert wie
 bisher iterativ (`iterative_scan`), die Bedingung kommt nur mit dem Filter
 dazu. „Ähnliches“ (lib/rag/similar.ts) liest dafür `topicId` am Chunk und
 einmal die archivierten Ids der Kandidaten.
+
+### Gemessen am 27.12.2026: Suche mit Archiv-Filter
+
+`scripts/measure-search.ts` (Issue #125) legt in einer eigenen
+Paket-Datenbank einen künstlichen Bestand an, schneidet die Abfragen von
+`search()` mit und wiederholt sie mit `EXPLAIN (ANALYZE, BUFFERS)`:
+`npx tsx scripts/measure-search.ts --db digitalbrain_<paket> [--notizen
+50000]`. Es leert die Datenbank und verweigert deshalb alles außer einer
+Paket-Datenbank auf localhost ohne fremde Inhalte.
+
+Bestand **klein**: 5000 Notizen, 1000 Links, 417 Dateien, 8 Repos = 17 948
+Abschnitte. **Groß**: das Zehnfache, 179 066 Abschnitte. 12 Projekte mit je
+8 Topics; 12 Anfragen, je 5 Wiederholungen. PostgreSQL 17.12, pgvector 1.0.0.
+Vektorabfrage warm, Median / p95 in ms, Zugriff auf alles, „ohne Archiv“
+(der Filter ist an); „vorher“ ist der Stand mit JIT und `ef_search` 100:
+
+| Archiviert (Anteil der Abschnitte klein/groß) | klein vorher | klein jetzt | groß vorher | groß jetzt |
+|---|---|---|---|---|
+| nichts | 16 / 127 | 2,3 / 110 | 37 / 285 | 18 / 247 |
+| üblich: 2 Projekte, 5 Topics, 5 % der Notizen und Links (21/23 %) | 54 / 57 | 43 / 45 | **258 / 468** | **3,2 / 207** |
+| fast alles, über Projekte und Topics (98/97 %) | 21 / 23 | 10 / 11 | 322 / 331 | 120 / 150 |
+| fast alles, 97 % der Notizen und Links einzeln (66 %) | 18 / 128 | 4,9 / 120 | 71 / 314 | 46 / 279 |
+
+Zum Vergleich „mit Archiv“ (Standard), unabhängig vom Archiv-Zustand: klein
+43 / 46, groß 2 / 215. Person mit nur drei Topics: klein höchstens 2, groß
+höchstens 20, in jeder Stellung. Volltext: klein höchstens 2,2 / 6, groß
+höchstens 22 / 85.
+
+- **Plan:** Im großen Bestand bleibt der Vektorindex mit Archiv-Filter in
+  Gebrauch. Exakt gelesen wird, wenn fast alle Orte archiviert sind (richtig
+  so: wenige Zeilen bleiben übrig) und bei wenigen lesbaren Topics (Index
+  `projectId, topicId`). Im kleinen Bestand liegen beide Wege in den
+  geschätzten Kosten nah beieinander; der Planer liest dort auch ohne
+  Archiv-Filter meist alles, vollständig und in rund 45 ms.
+- **JIT:** Der Filter hebt die geschätzten Kosten über die Schwelle, ab der
+  PostgreSQL die Abfrage zur Laufzeit übersetzt. Das dauerte bis gut 200 ms
+  bei 4 ms Arbeit, daher `SET LOCAL jit = off` in der Vektorabfrage.
+- **`ef_search` 200:** Mit 100 traf der Index vereinzelt die falsche Gegend
+  und verfehlte fast alle nahen Treffer, mit und ohne Archiv-Filter. Je 240
+  Anfragen gegen das exakte Ergebnis, dieselben Indexbauten: groß 88–89 %
+  der Treffer mit 100, 95–96 % mit 200 (zwei Bauten; Anfragen mit weniger
+  als der Hälfte: 10 von 480, danach 3), klein 99,5–99,8 % gegen 100 %
+  (fünf Bauten). Kosten etwa 1 ms je Suche.
+- **Fremde Anfragen** ohne 50 Treffer über der Schwelle sind die p95-Werte:
+  Der Index sucht weiter bis `hnsw.max_scan_tuples` (20 000 Abschnitte).
+- **Grenze:** Stehen mehr als rund 20 000 *ähnlichere* Abschnitte vor dem
+  Ziel, die alle am Filter scheitern, findet der Vektorindex es nicht mehr
+  (geprüft: 15 000 gefunden, 25 000 nicht). Erst Bestände oberhalb dieser
+  Größe können das treffen; der Volltext findet Wörter weiterhin. Die Grenze
+  auf 200 000 zu heben kostete im großen Bestand gut 3 s je fremder Anfrage
+  und ist deshalb nicht geschehen.
+- **Aussagekraft:** Künstliche Vektoren (Kosinuswerte wie bei e5 gemessen,
+  Themen aber gleichmäßig verteilt) und erfundene Wörter; vier schnelle Kerne
+  statt eines NAS. Übertragbar sind Pläne und Verhältnisse, nicht die
+  Millisekunden und Trefferquoten.

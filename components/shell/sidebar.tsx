@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type ComponentType } from "react";
 
+import { CountBadge } from "@/components/ui/badge";
 import { SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED, sidebarCookieName } from "@/lib/navigation/cookie";
 import type { SidebarProject } from "@/lib/navigation/service";
+import { isSideItemCurrent, type NavMatch } from "@/lib/preferences/nav";
 
-import { AccountMenu, isActive, type NavItem } from "../nav-links";
+import { AccountMenu, type NavItem } from "../nav-links";
 import { FolderIcon, HelpIcon, HomeIcon, InboxIcon, NotesIcon, SearchIcon, ShareLinkIcon, SidebarIcon, TasksIcon, TodayIcon, TransferIcon } from "./icons";
 import { useSeenPlaces } from "./places";
 import { ProjectTile } from "./project-color";
@@ -30,20 +32,14 @@ const ICON: Record<IconKey, ComponentType<{ className?: string; size?: number }>
 
 export type ShellNavItem = NavItem & {
   icon: IconKey;
-  /** Nur genau diese Adresse ist „aktuell“ (z. B. „Heute“ als Sprung auf der Übersicht: nie). */
-  current?: "exact" | "prefix" | "never";
+  /** Wann der Punkt „aktuell“ ist (lib/preferences/nav.ts). */
+  current?: NavMatch;
   /** Neutrale Zahl rechts (z. B. heute fällig). */
   count?: number;
   countLabel?: string;
 };
 
 export type AccountProps = { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> };
-
-export function itemIsCurrent(pathname: string, it: ShellNavItem): boolean {
-  if (it.current === "never") return false;
-  if (it.current === "exact") return pathname === it.href;
-  return isActive(pathname, it.href);
-}
 
 /** Zähler am Punkt: rot für Überfälliges (`badge`), sonst grau (`count`). */
 function Counts({ it }: { it: ShellNavItem }) {
@@ -56,10 +52,10 @@ function Counts({ it }: { it: ShellNavItem }) {
         </span>
       ) : null}
       {it.badge ? (
-        <span className={`${it.count ? "" : "ml-auto"} inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1.5 text-[0.6875rem] font-semibold leading-[1.125rem] text-white dark:text-black`} data-testid="nav-badge">
+        <CountBadge tone="danger" className={it.count ? "" : "ml-auto"} data-testid="nav-badge">
           <span aria-hidden="true">{it.badge > 99 ? "99+" : it.badge}</span>
           <span className="sr-only">{` (${it.badgeLabel ?? it.badge})`}</span>
-        </span>
+        </CountBadge>
       ) : null}
     </>
   );
@@ -69,13 +65,13 @@ const NAV_ROW =
   "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink/85 hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
 
 /** Hauptpunkte als Zeilen mit Symbol und Zähler — breite Seitenleiste und Handy-Schublade. */
-export function NavRows({ items, pathname }: { items: ShellNavItem[]; pathname: string }) {
+export function NavRows({ items, pathname, ansicht }: { items: ShellNavItem[]; pathname: string; ansicht: string | null }) {
   return (
     <>
       {items.map((it) => {
         const Icon = ICON[it.icon];
         return (
-          <Link key={it.href} href={it.href} aria-current={itemIsCurrent(pathname, it) ? "page" : undefined} className={NAV_ROW}>
+          <Link key={it.href} href={it.href} aria-current={isSideItemCurrent(pathname, ansicht, it) ? "page" : undefined} className={NAV_ROW}>
             <Icon size={18} className="text-muted" />
             <span>{it.label}</span>
             <Counts it={it} />
@@ -106,6 +102,8 @@ export function Sidebar({
   account: AccountProps;
 }) {
   const pathname = usePathname();
+  // Steht wie in `BottomNav` schon beim Rendern auf dem Server fest.
+  const ansicht = useSearchParams().get("ansicht");
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const { current, projectNew, topicNew } = useSeenPlaces(projects);
 
@@ -181,7 +179,7 @@ export function Sidebar({
       <nav aria-label="Hauptnavigation" className={`flex flex-col gap-0.5 ${collapsed ? "items-center" : ""}`}>
         {items.map((it) => {
           const Icon = ICON[it.icon];
-          const cur = itemIsCurrent(pathname, it);
+          const cur = isSideItemCurrent(pathname, ansicht, it);
           return collapsed ? (
             <Link key={it.href} href={it.href} aria-current={cur ? "page" : undefined} title={it.label} className={`${NAV_ROW} relative h-10 w-10 justify-center !px-0`}>
               <Icon />
@@ -217,7 +215,7 @@ export function Sidebar({
                   data-testid="sidebar-project"
                   data-slug={p.slug}
                 >
-                  <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />
+                  <ProjectTile color={p.color} icon={p.icon} name={p.name} size="md" />
                   <span className="sr-only">
                     {p.name}
                     {p.archived ? " (archiviert)" : p.hidden ? " (ausgeblendet)" : ""}

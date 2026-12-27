@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, loginAsAdmin, openSettings, sections, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expectMoreMenuDone, loginAsAdmin, openMoreMenu, openSettings, sections, uid } from "./support/helpers";
 
 test("Topic archivieren: Hinweis, Übersicht „Archivierte Topics“, Schreibsperre, Wiederherstellen", async ({ page }) => {
   test.setTimeout(150_000);
@@ -84,6 +84,13 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   await page.getByTestId("content-more").locator("summary").click();
   await page.getByTestId("archive-explain").waitFor();
   await page.getByRole("button", { name: "Archivieren", exact: true }).click();
+  await expectMoreMenuDone(page, "Die Notiz ist archiviert");
+  // Wiederherstellen im Hinweis meldet sich genauso; danach wieder archivieren.
+  await page.getByTestId("archived-entry-notice").getByRole("button", { name: "Wiederherstellen" }).click();
+  await expectMoreMenuDone(page, "Die Notiz ist wiederhergestellt.");
+  await expect(page.getByTestId("archived-entry-notice")).toHaveCount(0);
+  await openMoreMenu(page);
+  await page.getByRole("button", { name: "Archivieren", exact: true }).click();
   await expect(page.getByTestId("archived-entry-notice")).toBeVisible();
   // exact: In der Seitenleiste kann ein Projekt eines anderen Tests „… bearbeiten …“ heißen.
   await expect(page.getByRole("link", { name: "Bearbeiten", exact: true })).toHaveCount(0);
@@ -109,8 +116,11 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   // Nur die Treffer mit dem eigenen Wort zählen: Die Suche liefert daneben auch
   // Bedeutungstreffer aus den Daten anderer Tests.
   const own = () => page.getByTestId("search-hit").filter({ hasText: word });
-  await page.goto(`/suche?q=${word}`);
-  await expect(own()).toHaveCount(3);
+  // Die Warteschlange teilen sich alle Specs: Der Index kann noch hinterherhinken, deshalb neu laden.
+  await expect(async () => {
+    await page.goto(`/suche?q=${word}`);
+    await expect(own()).toHaveCount(3, { timeout: 2000 });
+  }).toPass({ timeout: 60_000 });
   await expect(own().first()).not.toContainText("archiviert");
   await expect(own().last().getByTestId("search-hit-mark")).toHaveText("archiviert");
   await page.goto(`/suche?q=${word}&f=1`);

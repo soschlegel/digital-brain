@@ -12,6 +12,7 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { TranscriptText } from "@/components/transcription/transcript-text";
+import { Badge } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { getBookmarkTranscript, YOUTUBE_FETCH_DISABLED, youtubeOriginLine } from "@/lib/bookmarks/transcript";
 import { chooseTrack, trackLabel } from "@/lib/bookmarks/youtube";
@@ -29,9 +30,9 @@ export async function BookmarkTranscriptPanel({ actor, bookmarkId }: { actor: Ac
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Transkript</h3>
         {t && (
-          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="bookmark-transcript-kind">
+          <Badge tone="outline" data-testid="bookmark-transcript-kind">
             {t.kind === "AUTO" ? "automatisch erzeugt" : "Untertitel des Kanals"}
-          </span>
+          </Badge>
         )}
         <HelpLink to="linkTranskript" compact label="Wie funktioniert das Transkript?" className="ml-auto" />
       </div>

@@ -16,7 +16,7 @@ const HEADING_CLASS = {
  */
 export function HelpBody({ doc }: { doc: HelpDoc }) {
   return (
-    <div className="max-w-3xl" data-testid="help-body">
+    <div data-testid="help-body">
       {doc.parts.map((part, i) => {
         if (part.type === "markdown")
           return (

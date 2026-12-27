@@ -17,7 +17,7 @@ export const insightHandlers: JobHandlerMap = {
   "insight.backfill": async (payload, job, ctx) => {
     await prisma.job.update({ where: { id: job.id }, data: { dedupeKey: null } }).catch(() => undefined);
     const n = await runInsightBackfill(payload);
-    if (n) ctx.log(`${n} Quellen zur Erstauswertung eingereiht${payload.ocrOnly ? " (Texterkennung)" : ""}`);
+    if (n) ctx.log(`${n} Quellen zur Erstauswertung eingereiht${payload.ocrOnly ? " (Texterkennung)" : payload.projectId || payload.topicId ? " (wiederhergestellter Ort)" : ""}`);
   },
 };
 

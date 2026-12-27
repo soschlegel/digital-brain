@@ -16,6 +16,7 @@ import { GithubBackupSection } from "@/components/github-backup/github-backup-se
 import { PlaceLlmSettings } from "@/components/llm/place-llm-settings";
 import { PlaceEditForm } from "@/components/place-edit-form";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/shell/icons";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { Row, RowIcon, RowList, Section } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import type { ActionState } from "@/lib/action";
@@ -46,7 +47,7 @@ export function SettingsHeading({ title, help, testId }: { title: string; help?:
 
 function DangerZone({ title, sub, label, confirm, action }: { title: string; sub: string; label: string; confirm: string; action: (state: ActionState, form: FormData) => Promise<ActionState> }) {
   return (
-    <Section title="Gefahrenbereich" className="max-w-3xl">
+    <Section title="Gefahrenbereich">
       <RowList>
         <Row
           icon={
@@ -73,7 +74,7 @@ function DangerZone({ title, sub, label, confirm, action }: { title: string; sub
  */
 export function ArchivedFormNotice({ what, place = "project" }: { what: string; place?: "project" | "topic" }) {
   return (
-    <p className="muted max-w-xl rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
+    <p className="muted rounded-lg border border-line px-4 py-3" data-testid="archived-form-notice">
       {place === "topic"
         ? `${what} geht nicht, solange das Topic archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil des Topics wieder her.`
         : `${what} geht nicht, solange das Projekt archiviert ist. Wer es verwalten darf, stellt es unter Einstellungen → Profil wieder her.`}
@@ -124,7 +125,7 @@ function ArchiveSection({
 }) {
   const t = ARCHIVE_TEXT[kind];
   return (
-    <Section title="Archiv" className="max-w-3xl" id="archiv">
+    <Section title="Archiv" id="archiv">
       <RowList>
         <Row
           testId={t.testId}
@@ -174,12 +175,12 @@ export function ProjectProfile({
   canArchive?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className={`${FORM_WIDTH} flex flex-col gap-7`}>
       <SettingsHeading title="Profil" help="projektEinstellungen" testId="settings-title" />
       {archived ? (
         <ArchivedFormNotice what="Das Projekt bearbeiten" />
       ) : (
-        <section className="card max-w-xl">
+        <section className="card">
           <h3 className="mb-3 font-semibold">Projekt bearbeiten</h3>
           <PlaceEditForm
             action={updateProjectAction.bind(null, project.id)}
@@ -196,7 +197,7 @@ export function ProjectProfile({
       {canArchive && <ArchiveSection kind="project" name={project.name} archived={archived} action={setProjectArchivedAction.bind(null, project.id, !archived)} />}
 
       {!archived && (
-        <Section title="Stichworte" className="max-w-3xl">
+        <Section title="Stichworte">
           <RowList>
             <Row
               testId="project-adopt-tags"
@@ -218,7 +219,7 @@ export function ProjectProfile({
       )}
 
       {showPrivacy && (
-        <Section title="Sichtbarkeit" className="max-w-3xl">
+        <Section title="Sichtbarkeit">
           <RowList>
             <Row
               testId="project-privacy"
@@ -296,14 +297,14 @@ export function TopicProfile({
   canArchive?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className={`${FORM_WIDTH} flex flex-col gap-7`}>
       <SettingsHeading title="Profil" help="projektEinstellungen" testId="settings-title" />
       {archived ? (
         <ArchivedFormNotice what="Das Topic bearbeiten oder löschen" />
       ) : topicArchived ? (
         <ArchivedFormNotice what="Das Topic bearbeiten" place="topic" />
       ) : (
-        <section className="card max-w-xl">
+        <section className="card">
           <h3 className="mb-3 font-semibold">Topic bearbeiten</h3>
           <PlaceEditForm
             action={updateTopicAction.bind(null, topic.id)}
@@ -346,7 +347,7 @@ export async function PlaceLlmPage({
 }) {
   if (archived) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className={`${FORM_WIDTH} flex flex-col gap-5`}>
         <SettingsHeading title="KI-Auswertung" help="kiOrt" testId="settings-title" />
         <ArchivedFormNotice what="Die KI-Zuweisung ändern" place={archivedPlace} />
       </div>
@@ -354,10 +355,10 @@ export async function PlaceLlmPage({
   }
   const settings: ReactNode = await PlaceLlmSettings({ actor, projectId, topicId });
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`${FORM_WIDTH} flex flex-col gap-5`}>
       <SettingsHeading title="KI-Auswertung" help="kiOrt" testId="settings-title" />
       {settings ?? (
-        <p className="muted max-w-xl" data-testid="llm-place-none">
+        <p className="muted" data-testid="llm-place-none">
           Es ist noch kein KI-Endpunkt eingerichtet. Ein Admin richtet ihn unter Verwaltung → KI-Endpunkte ein; danach lässt er sich hier für
           diesen Ort einschalten.
         </p>
@@ -369,9 +370,9 @@ export async function PlaceLlmPage({
 /** Export als ZIP (alle mit Leserecht) und Sicherung nach GitHub (Stand ab Leserecht am Ort, Einrichten nur Verwalter). */
 export function PlaceBackupPage({ actor, projectId, topicId, kind, showGithub }: { actor: Actor; projectId: string; topicId?: string; kind: "Projekt" | "Topic"; showGithub: boolean }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`${FORM_WIDTH} flex flex-col gap-5`}>
       <SettingsHeading title="Export und Sicherung" help="export" testId="settings-title" />
-      <RowList className="max-w-3xl">
+      <RowList>
         <ExportPanel projectId={projectId} topicId={topicId} kind={kind} />
         {showGithub && <GithubBackupSection actor={actor} projectId={projectId} topicId={topicId} kind={kind} />}
       </RowList>

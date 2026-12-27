@@ -26,7 +26,7 @@ import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace, setSwitch } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -417,8 +417,10 @@ flowchart LR
   await shot(page, "notiz-ansicht", undefined, true);
 
   // Menü „Mehr“ (Suchindex, Verschieben, Checkliste, Archiv, Später wieder
-  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Es ist länger als der
-  // sichtbare Bereich, deshalb als Ausschnitt der ganzen Seite (oben, nicht gescrollt).
+  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Im üblichen Fenster scrollt
+  // es in sich, deshalb für dieses Bild ein hohes Fenster: So ist es ganz zu sehen.
+  const usualSize = page.viewportSize()!;
+  await page.setViewportSize({ width: usualSize.width, height: 1600 });
   await openMoreMenu(page);
   {
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -427,6 +429,7 @@ flowchart LR
     const x = Math.max(0, panel.x - 16);
     await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 }, true);
   }
+  await page.setViewportSize(usualSize);
   // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
   {
     await page.getByTestId("move-note-target-button").click();
@@ -553,7 +556,7 @@ flowchart LR
     await p.goto("/einstellungen/erinnerungen");
     await p.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("/").then((r) => r?.active)), undefined, { timeout: 20_000 });
     await p.reload();
-    await p.getByTestId("push-enable").click();
+    await p.getByTestId("push-switch").click();
     await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
     await p.reload();
     await expect(p.getByTestId("push-on")).toBeVisible();
@@ -610,7 +613,7 @@ flowchart LR
     await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
     const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
     await card.getByRole("button", { name: "Verbindung testen" }).click();
-    await expect(card.getByRole("status")).toContainText("Verbindung");
+    await expect(card.getByRole("status").filter({ hasText: "Verbindung" })).toBeVisible();
     await page.reload();
     await maskFake();
     await shot(page, "ki-endpunkte", card);
@@ -724,7 +727,7 @@ flowchart LR
   // Öffentlich teilen: Funktion kurz einschalten, Link anlegen, Seite ohne Anmeldung.
   {
     await page.goto("/verwaltung");
-    await page.getByTestId("public-share-settings").getByRole("button", { name: "Einschalten" }).click();
+    await setSwitch(page.getByTestId("public-share-settings"), true);
     await expect(page.getByTestId("public-share-settings-status")).toContainText("Eingeschaltet");
     await page.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
     await openMoreMenu(page);
@@ -739,7 +742,7 @@ flowchart LR
     await shot(visitor, "teilen-oeffentlich");
     await outside.close();
     await page.goto("/verwaltung");
-    await page.getByTestId("public-share-settings").getByRole("button", { name: "Ausschalten" }).click();
+    await setSwitch(page.getByTestId("public-share-settings"), false);
     await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
   }
 

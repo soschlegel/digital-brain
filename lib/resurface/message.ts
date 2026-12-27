@@ -5,7 +5,11 @@
  */
 import type { PushMessage } from "@/lib/reminders/plan";
 
-export type ResurfaceMessageItem = { type: "NOTE" | "BOOKMARK"; id: string; title: string; href: string; placeLabel: string };
+import type { ResurfaceSourceType } from "./service";
+
+export type ResurfaceMessageItem = { type: ResurfaceSourceType; id: string; title: string; href: string; placeLabel: string };
+
+const KIND_LABEL = { NOTE: "Notiz", BOOKMARK: "Link", FILE: "Datei" } as const satisfies Record<ResurfaceSourceType, string>;
 
 const TITLE_MAX = 120;
 const BODY_LINES = 4;
@@ -27,7 +31,7 @@ export function composeResurfaceMessage(items: readonly ResurfaceMessageItem[], 
     const it = items[0];
     return {
       title: cut(`Wieder da: ${it.title}`, TITLE_MAX),
-      body: `${it.type === "NOTE" ? "Notiz" : "Link"} · ${it.placeLabel}`,
+      body: `${KIND_LABEL[it.type]} · ${it.placeLabel}`,
       url: it.href,
       tag: `db-wieder-${it.id}`,
     };

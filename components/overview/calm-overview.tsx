@@ -10,9 +10,10 @@ import Link from "next/link";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { ResurfaceRow } from "@/components/resurface/resurface-section";
+import { KindIcon } from "@/components/shell/kind-icon";
 import { ProjectTile } from "@/components/shell/project-color";
 import { TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
-import { RowIcon } from "@/components/ui/rows";
+import { RowIcon, RowList } from "@/components/ui/rows";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import type { CalmEntry, CalmMore, FindItem } from "@/lib/overview/calm";
 import { targetValue } from "@/lib/overview/service";
@@ -20,8 +21,6 @@ import { FULL_OVERVIEW_HREF } from "@/lib/preferences/start-view";
 
 import { QuickNoteBox } from "./quick-note-box";
 import type { QuickNoteProps } from "./quick-note-props";
-
-const LIST = "divide-y divide-line rounded-xl border border-line bg-surface dark:border-transparent";
 
 function Find({ find, shift }: { find: FindItem | null; shift: number }) {
   return (
@@ -31,7 +30,9 @@ function Find({ find, shift }: { find: FindItem | null; shift: number }) {
         <>
           <article className="flex min-w-0 gap-3.5 rounded-xl border border-line bg-surface p-4 dark:border-transparent" data-testid="calm-find-item" data-id={find.id}>
             <span role="img" aria-label={find.type === "NOTE" ? "Notiz" : "Link"} title={find.type === "NOTE" ? "Notiz" : "Link"}>
-              <RowIcon>{find.type === "NOTE" ? "N" : "L"}</RowIcon>
+              <RowIcon>
+                <KindIcon kind={find.type} />
+              </RowIcon>
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Link href={find.href} className="line-clamp-2 text-[0.9375rem] font-medium text-ink [overflow-wrap:anywhere] hover:underline" data-testid="calm-find-title">
@@ -106,16 +107,16 @@ export function CalmOverview({
                 Heute steht nichts an.
               </p>
             ) : (
-              // Ohne overflow-hidden: das Menü „Später“ darf über die Liste hinausragen.
-              <ul className={LIST} data-testid="calm-today-list">
+              // Das Menü „Später“ darf über die Liste hinausragen.
+              <RowList clip={false} testId="calm-today-list">
                 {entries.map((e) =>
                   e.kind === "task" ? (
                     <TaskRow key={`t:${e.task.id}`} t={e.task} now={now} canEdit={editable.has(targetValue(e.task.projectId, e.task.topicId))} showPlace="full" calm />
                   ) : (
-                    <ResurfaceRow key={`r:${e.item.type}:${e.item.id}`} it={e.item} now={now} />
+                    <ResurfaceRow key={`r:${e.item.type}:${e.item.id}`} it={e.item} now={now} calm />
                   ),
                 )}
-              </ul>
+              </RowList>
             )}
             {more && (
               <Link href={`${FULL_OVERVIEW_HREF}#${more}`} className="link inline-flex min-h-11 items-center self-start text-sm sm:min-h-0" data-testid="calm-today-more">

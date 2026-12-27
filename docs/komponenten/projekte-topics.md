@@ -13,7 +13,7 @@ Projekt und optional an einem Topic.
 |---|---|---|
 | `/` | Übersicht ([uebersicht.md](uebersicht.md)) | alle |
 | `/projekte` | Liste der sichtbaren Projekte (Zeilenmuster mit Farbkachel), Formular „Neues Projekt“ hinter „+ Projekt“ (`?neu=1`: offen, Ziel von „+ Projekt“ in der Seitenleiste) | alle |
-| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5; Aufgaben mit derselben Zeile wie im Reiter „Aufgaben“, abhakbar mit Schreibrecht); ist „Zuletzt geändert“ leer, steht dort „Hier ist noch nichts.“ und mit Schreibrecht (Rolle ≥ EDITOR, durch das Archiv schon gedeckelt) die Knöpfe „Neue Notiz“ (`…/notizen/neu`) und „Datei hochladen“ (`…/dateien`), `createBase`; ohne offene Aufgaben steht der Tipp „- [ ] … in einer Notiz wird zur Aufgabe“ nur mit `createBase`, sonst (Archiv, reine Leser) nur „Keine offenen Aufgaben.“; ebenso auf der Topic-Übersicht (dort ohne „Keine Beschreibung.“) | Lesen; „+ Topic“ nur Manager |
+| `/projekte/<slug>` | **Übersicht** (nur Inhalt): Beschreibung, Topics (Zeilenliste), „Neues Topic“ hinter „+ Topic“ (`?neu=topic`: offen, Ziel von „+ Topic“ in der Notizen-Ansicht), „Zuletzt geändert“ und „Offene Aufgaben“ dieses Orts (`PlaceActivity`, je höchstens 6 bzw. 5; Aufgaben mit derselben Zeile wie im Reiter „Aufgaben“, abhakbar mit Schreibrecht); ist „Zuletzt geändert“ leer, steht dort „Hier ist noch nichts.“ und mit Schreibrecht (Rolle ≥ EDITOR, durch das Archiv schon gedeckelt) die Knöpfe „Neue Notiz“ (`…/notizen/neu`) und „Datei hochladen“ (`…/dateien`), `createBase`; ohne offene Aufgaben steht der Tipp „- [ ] … in einer Notiz wird zur Aufgabe“ nur mit `createBase`, sonst (Archiv, reine Leser) nur „Keine offenen Aufgaben.“; darunter „Verknüpfte Aufgaben“, wenn Aufgaben mit genau diesem Ort verknüpft sind (`LinkedTasks`, [aufgaben.md](aufgaben.md#verknüpfte-projekte)); ebenso auf der Topic-Übersicht (dort ohne „Keine Beschreibung.“) | Lesen; „+ Topic“ nur Manager |
 | `/projekte/<slug>/<abschnitt>` | Inhalt: Notizen, Aufgaben, Links, Dateien, Grafiken, Repos | Lesen; Anlegen ab Editor |
 | `/projekte/<slug>/profil` | Einstellungen → **Profil**: Projekt bearbeiten (Name, Kurzname, Beschreibung, Farbe, Symbol), „Sichtbarkeit“ mit Privat (nur Eigentümer), „Gefahrenbereich“ (Löschen) | nur Manager, sonst 404 |
 | `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
@@ -168,8 +168,9 @@ nicht (mögliche Folge).
   nur ein Hinweis).
 - **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
   wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
-  verweist oder einbettet, bleibt, wo es ist (kein Mitverschieben; nur
-  das Sammel-Verschieben nimmt eigene Anhänge mit, siehe unten).
+  verweist oder einbettet, bleibt, wo es ist. Ausnahme: eigene Anhänge
+  einer Notiz wandern mit, einzeln wie gesammelt, in der Oberfläche wie
+  über MCP („Anhänge“ unten).
 - **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
@@ -235,12 +236,21 @@ Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durch
   scheitert das, bleibt der Anhang (Folge „attachment-failed“). Die
   Einbettung bleibt gültig, weil sie die Datei-Id nutzt
   (`/api/files/<id>/content`); Notiztext und Verweise ändern sich nicht.
-  Beim Einzel-Verschieben über „Mehr“ bleibt es beim bisherigen Verhalten
-  (kein Mitnehmen, nur der Hinweis beim Projektwechsel).
+  Das Einzel-Verschieben über „Mehr“ geht denselben Weg
+  (`moveNoteWithAttachments`: gleiche Auswahl, gleiche Prüfung am Ziel, immer
+  mit Anhängen). Weil das Ziel dort erst gewählt wird, nennt ein Hinweis
+  unter der Ortswahl die Zahl (`ownAttachmentIds`) und die Ausnahme
+  „gleicher Name am Ziel“; die Rückfrage zählt sie nicht als zurückbleibend.
+  Blieb danach doch einer zurück (`failed`; `shared` nur, wenn das Formular
+  sein Mitwandern angekündigt hatte), leitet `moveNoteAction` mit
+  `?geblieben=<ids>` an den neuen Ort. Dort nennt `LeftAttachmentsNotice` Name
+  und Grund bis „Schließen“ — bestimmt aus dem jetzigen Stand
+  (`leftAttachments`, nur Lesbares), nicht aus der Adresse.
 - **AuditLog:** je Eintrag die gewohnte Zeile (`note.move`, `file.move`,
   `bookmark.move`, `diagram.move`) mit `bulk: true` und gemeinsamer
   `bulkId`; mitgenommene Anhänge zusätzlich `attachmentOf: <notizId>`
-  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts).
+  (`MoveOptions.bulk`, `bulkDetails` in lib/content/move.ts). Ebenso beim
+  Einzel-Verschieben einer Notiz mit Anhängen.
 - **Tests:** `tests/db/move-many.db.test.ts` (gemischte Auswahl mit
   Teilfehlern, Vorschau = Lauf, Ziel ohne Recht/archiviert, privates
   Projekt und öffentlicher Link, Anhänge, MCP mit Topic-Key),
@@ -336,6 +346,9 @@ Tabelle aller Schreibwege.
   Link-Abruf (`runBookmarkFetch` → `skipped`, Nachzieh-Lauf ohne), neue
   Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
   Suchindex bleibt; Echtzeit-Ereignisse unverändert.
+  Wiederherstellen (Projekt wie Topic) stellt `insight.backfill` für den Ort
+  ein: Änderten sich inzwischen die Regeln der Erstauswertung oder fehlt
+  Scans die Texterkennung, holt der Worker das dort nach ([erstauswertung.md](erstauswertung.md#ablauf)).
 
 ### Topics, Notizen und Links einzeln
 
@@ -378,7 +391,8 @@ Note, Bookmark; keine Indizes — Listen filtern über `projectId, topicId`,
 - **Hintergrundarbeit ruht** für archivierte Topics wie fürs Projekt
   (Spiegel, Push-Ziel, Sicherung am Topic, OCR, Bild-KI, Transkription,
   Erstauswertung) und für archivierte Einträge zusätzlich KI-Kurzfassung,
-  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe).
+  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe). „Neu
+  indexieren“ von Hand ist für beide gesperrt (`reindexSource`).
 - **Schnelleingang** in einem archivierten Topic: „nicht verfügbar“ (lib/capture).
 - Tests: `tests/access/teilarchiv.test.ts`, `tests/db/teilarchiv.db.test.ts`, `e2e/teilarchiv.spec.ts`.
 

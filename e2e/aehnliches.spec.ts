@@ -1,16 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, pickPlace, uid } from "./support/helpers";
+import { createProject, freshUser, pickPlace, uid } from "./support/helpers";
 
 /**
  * „Ähnliches“ (docs/komponenten/aehnliches.md) mit dem echten Modell:
  * fast doppelte Notiz zeigt die andere unter „Ähnliches“, eine fremde nicht;
  * Schnelleingabe meldet nach dem Sichern „Ähnlich: …“.
  */
-test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach dem Sichern", async ({ page }) => {
+test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach dem Sichern", async ({ page: admin, browser }) => {
   test.setTimeout(240_000);
-  await loginAsAdmin(page);
+  // Eigene Person: „Ähnliches“ sucht in allem Lesbaren, der gemeinsame Admin bekäme auch Notizen anderer Specs.
+  const { user: page } = await freshUser(admin, browser, "aehnlich");
   const project = `E2E Ähnliches ${uid()}`;
   await createProject(page, project);
   const projectUrl = page.url();
@@ -40,6 +41,8 @@ test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach
   // Dokument (versteckt eingestreamt, dann an seinem Platz).
   const similar = page.locator('[data-testid="similar"]:visible');
   await expect(similar).toBeVisible({ timeout: 90_000 });
+  // Deshalb trägt er keine id (sie wäre so lange doppelt).
+  await expect(page.locator('[data-testid="similar"][id], [data-testid="similar"] [id]')).toHaveCount(0);
   await expect(similar.getByTestId("similar-link")).toHaveText(["Heizkörper entlüften – so geht's"]);
   await similar.getByTestId("similar-link").first().click();
   await expect(page.getByTestId("note-title")).toHaveText("Heizkörper entlüften – so geht's");
@@ -56,4 +59,5 @@ test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach
   await page.getByTestId("quick-note-submit").click();
   await expect(page.getByTestId("quick-similar")).toContainText("Ähnlich:", { timeout: 60_000 });
   await expect(page.getByTestId("quick-similar-link")).toHaveText(/Heiz/);
+  await page.context().close();
 });

@@ -78,6 +78,8 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
   });
   afterAll(async () => {
     await fake.close();
+    // Sonst bliebe „Texterkennung aus“ für die nächste Testdatei stehen, wenn der letzte Test sie ausschaltet.
+    await prisma.instanceSetting.deleteMany({ where: { key: OCR_ENABLED_KEY } });
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;

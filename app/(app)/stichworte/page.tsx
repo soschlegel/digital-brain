@@ -25,7 +25,7 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
   if (byName) tags.sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
   const sortHref = (name: boolean) => `/stichworte?${new URLSearchParams({ ...(q ? { q } : {}), ...(name ? { sort: "name" } : {}) }).toString()}`;
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Stichworte</h1>
         <HelpLink to="stichworte" />

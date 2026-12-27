@@ -28,7 +28,7 @@ export async function PlaceLlmSettings({ actor, projectId, topicId }: { actor: A
   const initialMode = s.own ? (s.own.endpointId ?? "none") : s.kind === "topic" ? "inherit" : "none";
   const inheritedLabel = s.inherited ? (s.inherited.endpoint ? s.inherited.endpoint.name : "keine") : null;
   return (
-    <section className="card flex max-w-xl flex-col gap-3" data-testid="llm-place-settings">
+    <section className="card flex flex-col gap-3" data-testid="llm-place-settings">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">KI-Auswertung</h2>
         <HelpLink to="kiOrt" compact />

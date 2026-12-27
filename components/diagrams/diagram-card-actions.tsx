@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { ActionForm } from "@/components/action-form";
 import { MoveForm } from "@/components/content/move-form";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
@@ -12,6 +14,7 @@ export function DiagramCardActions({
   title,
   current,
   moveChoices,
+  children,
 }: {
   diagramId: string;
   title: string;
@@ -19,6 +22,8 @@ export function DiagramCardActions({
   current: { projectId: string; projectName: string; topicId: string | null };
   /** Alle Orte mit Schreibrecht (auch andere Projekte). */
   moveChoices: MoveChoiceProject[];
+  /** Weitere Abschnitte vor „Löschen“ (Eingang). */
+  children?: ReactNode;
 }) {
   return (
     <details className="text-sm">
@@ -41,6 +46,7 @@ export function DiagramCardActions({
           labelHidden
           className="flex flex-col gap-3"
         />
+        {children}
         <ActionForm
           action={deleteDiagramAction.bind(null, diagramId)}
           submitLabel="Löschen"

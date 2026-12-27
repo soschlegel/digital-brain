@@ -7,6 +7,142 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen, verknüpfte Aufgaben erscheinen sofort ([#151](https://github.com/soschlegel/digital-brain/pull/151))
+
+- **Scans in archivierten Projekten und Topics:** Hat ein Admin die
+  Texterkennung eingeschaltet, während ein Projekt oder Topic archiviert war,
+  blieben die Scans dort auch nach dem Wiederherstellen ohne Text. Jetzt liest
+  die App sie nach dem Wiederherstellen von selbst, nach und nach. Dasselbe
+  gilt für Scans, die beim Archivieren noch auf die Texterkennung warteten.
+  Was du schon früher wiederhergestellt hast, holt die App nicht von selbst
+  nach. Dafür kann ein Admin die Texterkennung einmal aus- und wieder
+  einschalten.
+- **Verknüpfte Aufgaben:** Verknüpfst du eine Aufgabe mit einem Projekt oder
+  Topic, erscheint sie dort jetzt auch in einem schon offenen Fenster ohne
+  Neuladen. Löst du die Verknüpfung, verschwindet sie. Wer die Aufgabe nicht
+  lesen darf, bekommt davon weiterhin nichts mit.
+- **Gleichlautende Aufgaben:** Schneidest du mehrere Zeilen mit demselben
+  Wortlaut aus und fügst sie wieder ein, bekommt jede Zeile wieder eigene
+  Verknüpfungen. Bisher landeten alle bei der ersten.
+- **Sicherheit, Push-Mitteilungen:** Wer die geheime Push-Adresse eines
+  fremden Geräts kannte, konnte es auf sein eigenes Konto umschreiben und so
+  die Erinnerungen dort abstellen. Lesen konnte er sie nicht. Jetzt geht das
+  nur noch aus dem Browser, zu dem die Adresse gehört. Meldest du dich im
+  selben Browser mit einem anderen Konto an und schaltest Push ein, wechselt
+  das Gerät wie bisher zu diesem Konto. Du musst nichts tun.
+- **Suche:** Ohne **Archiv einschließen** antwortet die Suche in großen
+  Beständen schneller. Außerdem übersieht die Suche nach Bedeutung seltener
+  passende Einträge.
+- Für den Betrieb: Für die Suche ist nichts zu tun, keine neuen Indizes und
+  keine Wartezeit beim Update.
+
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht ([#151](https://github.com/soschlegel/digital-brain/pull/151))
+
+- **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
+  besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
+  schon gespeichert, führt dich die App zum vorhandenen Link.
+- **Export und Sicherung nach GitHub** enthalten jetzt auch die Stichworte
+  von Dateien, gesammelt in `dateien.json`.
+- **Stichworte im Text:** `#wort` in eingerückten Code-Blöcken (vier
+  Leerzeichen oder Tab) zählt nicht mehr als Stichwort. Eingerückter Text in
+  Listen zählt weiter.
+- **Neue Aufgabe:** Mit **+ Aufgabe** angelegte Aufgaben landen nicht mehr in
+  einer Checkliste, wo sie gleich ausgeblendet wären. Ist die Notiz
+  „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
+- **Verknüpfte Projekte:** Wird aus einer Aufgabe ein eigenes Projekt, kannst
+  du beides verbinden. Öffne die Aufgabe und wähle unter **Verknüpfte
+  Projekte** ein Projekt oder Topic. Auf dessen Übersicht steht die Aufgabe
+  dann unter **Verknüpfte Aufgaben**. Darf jemand die Aufgabe sehen, das
+  Projekt aber nicht, steht dort nur **nicht freigegeben**, ohne Namen.
+  KI-Assistenten können die Verknüpfungen lesen und mit Schreibrecht setzen.
+- **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
+  jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
+  Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über
+  der Notiz, was und warum. Verschiebt ein KI-Assistent eine einzelne Notiz,
+  gilt dasselbe, und er erfährt, was mitging und was blieb.
+- **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
+  auch auf dem Server gesperrt, nicht nur in der Oberfläche.
+- **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
+  jetzt ganz im Fenster. Ist es länger, scrollst du darin. Die Ortswahl zum
+  Verschieben ist auch dann ganz zu sehen.
+- **Menü „Mehr“ schließt sich nach jeder Aktion:** Ob Checkliste, Eingang,
+  Archiv, Umbenennen oder **Neu indexieren**: Das Menü geht zu, und unten steht
+  kurz das Ergebnis. Klappt etwas nicht, bleibt es offen und sagt, warum. Auch
+  **Wiederherstellen** meldet sich jetzt unten.
+- **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
+  von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
+  geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
+  Notizen, Links und Dateien steht der Tag klein am Eintrag, zum Beispiel
+  „ab 1.3.“. Nur du siehst ihn. KI-Assistenten können Dateien ebenso für
+  später vormerken. Mit der Tastatur geht es nach **Gesehen** und **Später**
+  gleich beim nächsten Eintrag weiter.
+- **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
+  jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
+  Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
+  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**. Am Handy steht
+  **Übersicht** jetzt auch unten unter **Mehr**.
+- **Notizen in drei Spalten:** Neue Notizen in deinem Schnelleingang tragen jetzt
+  auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
+  **Alle**, wie in der normalen Liste. Mit **Auswählen** verschiebst oder
+  archivierst du mehrere Notizen auf einmal oder markierst sie als gesichtet.
+- **Grafiken im Schnelleingang** gelten jetzt auch als **neu**, bis du sie als
+  gesichtet markierst oder verschiebst. Die Einstellungen zählen sie mit, und
+  KI-Assistenten sehen sie beim Durchsehen. Grafiken, die schon im Eingang
+  liegen, erscheinen nach dem Update einmal als neu.
+- **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
+  zwischen **Heute** und **Übersicht**.
+- **Transkription auf dem Server:** Ist der Server gerade stark ausgelastet,
+  scheitert ein Auftrag nicht mehr mit der falschen Meldung, whisper.cpp oder
+  ffmpeg sei nicht verfügbar.
+- **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite
+  eines Nutzers sind jetzt so breit wie die persönlichen Einstellungen. Beim
+  Wechsel springt nichts mehr. Nur die Nutzerliste nutzt die ganze Breite.
+- **Termine aus Dateien und Links:** Ein vergangenes Datum ohne Jahr wie
+  „Stand vom 2.12.“ stand bei älteren Dateien und Links noch als Termin im
+  nächsten Jahr. Die App wertet sie nach dem Update neu aus. Was du schon
+  eingetragen oder mit **Kein Termin** ausgeblendet hast, bleibt so.
+  In archivierten Projekten und Topics geschieht das erst, wenn du sie
+  wiederherstellst.
+- Für den Betrieb: Nach dem Update wertet der Worker einmal alle vorhandenen
+  Dateien und Links außerhalb des Archivs neu aus, eine Quelle alle
+  15 Sekunden (`INSIGHT_BACKFILL_SPACING_SECONDS`), also rund 25 Minuten je
+  100 und gut 4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
+  Zu tun ist nichts.
+
+## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter ([#151](https://github.com/soschlegel/digital-brain/pull/151))
+
+- **Ein Schalter für jedes Ein/Aus:** In der **Verwaltung** und in den
+  persönlichen Einstellungen stellst du alles, was nur an oder aus sein kann,
+  jetzt mit demselben Schalter um. Er speichert sofort und bestätigt das.
+  Klappt es nicht, springt er zurück, und die App sagt, warum. Zeiten, Texte
+  und Auswahllisten speicherst du weiter mit **Speichern**.
+- **Erinnerungen:** **Push auf diesem Gerät**, die Einstellungen zum Inhalt der
+  Mitteilung und **Hier nicht erinnern** sind jetzt ebenfalls Schalter.
+- **Administration schneller finden:** Oben steht eine Liste aller Abschnitte,
+  ein Klick springt hin. Die Abschnitte sind in vier Gruppen geordnet, lange
+  Erklärungen sind eingeklappt. **Einstellung suchen** findet die
+  Administration jetzt auch über „Transkription“ oder „Texterkennung“.
+  Gespeicherte Adressen funktionieren weiter.
+- **KI-Endpunkte:** Einen Endpunkt schaltest du direkt auf seiner Karte aus und
+  ein, ohne ihn zu bearbeiten. Wer was einstellen darf, ist unverändert.
+- **Etiketten sehen überall gleich aus:** „Archiviert“, „Privat“, „neu“,
+  „aktuell“, „Checkliste“, deine Rolle, Stichworte und alle übrigen Etiketten
+  haben jetzt dieselbe Form und wenige feste Farben. Die Texte sind geblieben.
+- **Eine Symbolsprache:** Statt Emojis und Kürzeln wie „N“ oder „PDF“ zeigen
+  Listen und Verweise in Notizen jetzt überall dasselbe Strichsymbol für
+  Notiz, Datei, Bild, Link, Grafik und Repo.
+- **Projekte erkennst du leichter:** Das farbige Kästchen zeigt überall dein
+  gewähltes Symbol oder den Anfangsbuchstaben, auch in der Seitenleiste, im
+  Kopf des Projekts und bei der Wahl eines Orts.
+- **Gleiche Listen:** Notizen, Links, Repos, Freigaben, Posteingang,
+  Stichworte, Versionen und „Verwendet in“ haben dieselbe Fläche und dieselben
+  Trennlinien wie Aufgaben und Projekte.
+- **Die Breite springt nicht mehr:** Listen nutzen immer die ganze Breite,
+  Einstellungen und Hilfe haben alle dieselbe.
+- **Kleinigkeiten:** Kästchen haben überall die Akzentfarbe, die Filter der
+  Suche stehen am Computer auf einer Linie, und der Hinweis bei den Versionen
+  einer Notiz stimmt jetzt auch am Handy.
+
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 
 - **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die

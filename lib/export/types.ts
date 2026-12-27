@@ -25,6 +25,8 @@ export type ExportFile = {
   size: number;
   sha256: string;
   updatedAt: Date;
+  /** Stichworte (lib/tags), nach Name; stehen in dateien.json, die Datei selbst bleibt das Original. */
+  tags: string[];
   path: string;
 };
 
@@ -104,6 +106,8 @@ export type ExportPlace = {
   /** Pfade der festen Dateien dieses Orts (nur wenn es Inhalte gibt). */
   linksMd: string | null;
   linksJson: string | null;
+  /** Stichworte der Dateien — nur, wenn mindestens eine welche hat. */
+  filesJson: string | null;
   tasksMd: string | null;
   reposMd: string | null;
 };

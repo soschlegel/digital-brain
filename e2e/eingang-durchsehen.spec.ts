@@ -10,7 +10,7 @@
  */
 import { devices, expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, devLogin, HOME_URL, inviteUser, loginAsAdmin, pickPlace, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expectMoreMenuDone, HOME_URL, inviteUser, loginAsAdmin, openMoreMenu, pickPlace, uid } from "./support/helpers";
 
 async function newUser(page: Page, prefix: string): Promise<string> {
   const email = `${prefix}-${uid()}@example.test`;
@@ -73,6 +73,7 @@ test.describe("Handy", () => {
     await page.getByTestId("content-more").locator("summary").tap();
     await expect(page.getByTestId("inbox-state")).toContainText("neu im Eingang");
     await page.getByRole("button", { name: "Als gesichtet markieren" }).tap();
+    await expectMoreMenuDone(page, "Als gesichtet markiert.");
     await expect(page.getByTestId("inbox-state")).toContainText("schon gesichtet");
 
     // Filter „Neu“ zeigt nur Ungesichtetes
@@ -137,4 +138,121 @@ test("Desktop: Umschalter und Sammelaktion mit voller Beschriftung", async ({ pa
   await expect(page.getByTestId("bulk-reviewed").getByText("Gesichtet", { exact: true })).toBeHidden();
   await page.getByTestId("bulk-reviewed").click();
   await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (0)");
+});
+
+test("Notizen-Ansicht (drei Spalten): „neu“, Neu | Alle; an anderen Orten kein Umschalter", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-s");
+  const project = `Durchsehen S ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  const ort = topicUrl.split("/projekte/")[1].replace("/topics/", "/");
+  await capture(page, "Spalten eins");
+  await capture(page, "Spalten zwei");
+
+  await page.goto(`/notizen?ort=${ort}`);
+  const items = page.getByTestId("note-browser-item");
+  await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (2)");
+  await expect(items.getByTestId("inbox-new-badge")).toHaveCount(2);
+
+  // Öffnen und unter „Mehr“ gesichtet: Etikett weg, „Neu“ zeigt nur noch die andere. Die Notiz bleibt offen.
+  await items.filter({ hasText: "Spalten eins" }).click();
+  await page.getByTestId("content-more").locator("summary").click();
+  await page.getByRole("button", { name: "Als gesichtet markieren" }).click();
+  await expect(items.getByTestId("inbox-new-badge")).toHaveCount(1);
+  await page.getByTestId("inbox-filter-new").click();
+  await expect(page).toHaveURL(/eingang=neu/);
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText("Spalten zwei");
+  await expect(page.getByTestId("note-title")).toHaveText("Spalten eins");
+
+  // Alle Orte: Etikett ja, Umschalter nein.
+  await page.goto("/notizen");
+  await expect(items.filter({ hasText: "Spalten zwei" }).getByTestId("inbox-new-badge")).toBeVisible();
+  await expect(page.getByTestId("inbox-filter")).toHaveCount(0);
+});
+
+test("Notizen-Ansicht: Auswahlmodus — gesichtet, verschieben mit Vorschau, archivieren; alle Orte ohne Auswahl", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-a");
+  const project = `Durchsehen A ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  const ort = topicUrl.split("/projekte/")[1].replace("/topics/", "/");
+  for (const t of ["Wahl eins", "Wahl zwei", "Wahl drei"]) await capture(page, t);
+
+  await page.goto(`/notizen?ort=${ort}`);
+  const items = page.getByTestId("note-browser-item");
+  await items.filter({ hasText: "Wahl eins" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Wahl eins");
+
+  // Ein Klick wählt aus, statt zu öffnen; die Leiste steht ganz im Fenster.
+  await page.getByTestId("select-mode").click();
+  await expect(page.getByRole("navigation", { name: "Sortierung" })).toBeHidden();
+  await items.filter({ hasText: "Wahl zwei" }).click();
+  await expect(page.getByTestId("bulk-count")).toHaveText("1 ausgewählt");
+  await expect(page.getByTestId("note-title")).toHaveText("Wahl eins");
+  await expect(page.getByTestId("bulk-move")).toBeInViewport({ ratio: 1 });
+  await page.getByTestId("bulk-reviewed").click();
+  await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (2)");
+
+  await page.getByTestId("select-mode").click();
+  await items.filter({ hasText: "Wahl zwei" }).click();
+  await page.getByTestId("bulk-move").click();
+  await page.getByTestId("move-many-target-panel").getByRole("combobox").fill("Ablage");
+  await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(`${project} › Ablage`)}]`).first().click();
+  await expect(page.getByTestId("move-many-summary")).toContainText("1 lässt sich verschieben");
+  await page.getByTestId("move-many-run").click();
+  await expect(items).toHaveCount(2);
+
+  await page.getByTestId("select-mode").click();
+  await items.filter({ hasText: "Wahl drei" }).click();
+  await page.getByTestId("bulk-archive").click();
+  await expect(items).toHaveCount(1);
+  await expect(page.getByTestId("notes-list-archive")).toHaveText("Archiv (1)");
+
+  await page.goto("/notizen");
+  await expect(items.first()).toBeVisible();
+  await expect(page.getByTestId("select-mode")).toHaveCount(0);
+});
+
+test("Grafik im Eingang: neu, unter „Mehr“ gesichtet, wieder neu, per Auswahl gesichtet, verschoben", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-g");
+  const project = `Durchsehen G ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  await page.goto(`${topicUrl}/grafiken`);
+  // Noch keine Grafik: Das Formular ist schon offen.
+  await page.getByLabel("Titel").fill("Skizze");
+  await page.getByRole("button", { name: "Grafik anlegen" }).click();
+  await expect(page.getByTestId("diagram-heading")).toHaveText("Skizze");
+
+  await page.getByTestId("content-more").locator("summary").click();
+  await page.getByRole("button", { name: "Als gesichtet markieren" }).click();
+  await expectMoreMenuDone(page, "Als gesichtet markiert.");
+  await expect(page.getByTestId("inbox-state")).toContainText("schon gesichtet");
+  await openMoreMenu(page);
+  await page.getByRole("button", { name: "Wieder als neu" }).click();
+  await expectMoreMenuDone(page, "Wieder als neu markiert.");
+  await expect(page.getByTestId("inbox-state")).toContainText("neu im Eingang");
+
+  await page.goto("/einstellungen/eingang");
+  await page.getByTestId("inbox-review-count").getByRole("link", { name: "1 Grafik" }).click();
+  await expect(page).toHaveURL(/grafiken\?eingang=neu/);
+  const cards = page.getByTestId("diagram-card");
+  await expect(cards.getByTestId("inbox-new-badge")).toHaveCount(1);
+  await page.getByTestId("select-mode").click();
+  await cards.first().getByTestId("select-box").check();
+  await page.getByTestId("bulk-reviewed").click();
+  await expect(page.getByTestId("diagram-empty")).toContainText("Nichts Neues im Eingang");
+
+  await page.getByTestId("inbox-filter-all").click();
+  await page.getByTestId("select-mode").click();
+  await cards.first().getByTestId("select-box").check();
+  await page.getByTestId("bulk-move").click();
+  await page.getByTestId("move-many-target-panel").getByRole("combobox").fill("Ablage");
+  await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(`${project} › Ablage`)}]`).first().click();
+  await page.getByTestId("move-many-run").click();
+  await expect(cards).toHaveCount(0);
+  await page.goto(topicUrl.replace(/braindump$/, "ablage") + "/grafiken");
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByTestId("inbox-new-badge")).toHaveCount(0);
 });

@@ -48,9 +48,10 @@ export async function getReminderPrefs(userId: string): Promise<ReminderPrefs> {
   };
 }
 
-export async function setReminderPrefs(actor: Actor, raw: PrefsInput): Promise<ReminderPrefs> {
+/** Speichert nur, was übergeben wird: Zeiten kommen aus dem Formular, jeder Schalter für sich. */
+export async function setReminderPrefs(actor: Actor, raw: Partial<PrefsInput>): Promise<ReminderPrefs> {
   requireSession(actor);
-  const data = prefsInput.parse(raw);
+  const data = prefsInput.partial().parse(raw);
   await prisma.reminderSettings.upsert({ where: { userId: actor.userId }, create: { userId: actor.userId, ...data }, update: data });
   return getReminderPrefs(actor.userId);
 }

@@ -5,7 +5,9 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { ProjectTile } from "@/components/shell/project-color";
 import { TagChips } from "@/components/tags/tag-chips";
+import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
+import { RowList } from "@/components/ui/rows";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { LIST_PAGE_SIZE, parsePage, withPage } from "@/lib/pages";
@@ -58,7 +60,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
   const filterHref = (t: TagSourceType | null) => (t ? `${base}?typ=${t}` : base);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm">
@@ -106,7 +108,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
               Darin suchen
             </Link>
           </div>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="tag-items">
+          <RowList testId="tag-items">
             {result.items.map((i) => (
               <li key={`${i.type}:${i.id}`} className="flex min-w-0 flex-col gap-1 px-4 py-3" data-testid="tag-item">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -121,14 +123,14 @@ export default async function TagPage({ params, searchParams }: { params: Promis
                     {i.projectName}
                     {i.topicName ? ` › ${i.topicName}` : ""}
                   </span>
-                  {i.archived && <span className="rounded-full px-1.5 ring-1 ring-line">archiviert</span>}
+                  {i.archived && <Badge size="sm">archiviert</Badge>}
                   <span aria-hidden="true">·</span>
                   <span>{formatDateTime(i.updatedAt)}</span>
                 </div>
                 <TagChips tags={i.tags.filter((t) => t.key !== key)} compact max={5} />
               </li>
             ))}
-          </ul>
+          </RowList>
           <Pager page={result} href={(p) => withPage(filterHref(type), p)} />
         </>
       )}

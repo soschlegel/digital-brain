@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Spalten der Notizen-Ansicht. Welche Spalte sichtbar ist, folgt aus der
@@ -30,7 +30,15 @@ export function NotesColumns({
 }) {
   const [treeOpen, setTreeOpen] = useState(false);
   const hasNote = note !== null;
+  // Kein `key` an der Spalte: Der würde den Auswahlmodus der Liste beim Blättern beenden (in den anderen Listen bleibt er an).
+  const listColumn = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    listColumn.current?.scrollTo(0, 0);
+  }, [listKey]);
   const sticky = "md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto";
+  // Die Spalte beginnt unter dem Seitenkopf und reicht ungescrollt unter den Fensterrand. Im Auswahlmodus kürzer,
+  // damit die an ihrem Ende klebende Leiste mit den Aktionen immer ganz zu sehen ist.
+  const selecting = "md:has-[[data-testid=bulk-bar]]:max-h-[calc(100dvh-9rem)]";
   return (
     <div className="flex flex-col gap-3">
       {hasNote && (
@@ -54,10 +62,10 @@ export function NotesColumns({
         >
           {tree}
         </nav>
-        {/* Eigene Scrollleiste: Ohne neuen `key` bliebe sie nach dem Blättern am Ende der Liste stehen. */}
+        {/* Eigene Scrollleiste: Ohne Zurücksetzen (oben) bliebe sie nach dem Blättern am Ende der Liste stehen. */}
         <div
-          key={listKey}
-          className={`w-full min-w-0 ${sticky} ${level === "list" ? "" : "max-md:hidden"} ${hasNote ? "md:w-64 md:shrink-0 lg:w-80" : "md:flex-1 xl:w-80 xl:flex-none"}`}
+          ref={listColumn}
+          className={`w-full min-w-0 ${sticky} ${selecting} ${level === "list" ? "" : "max-md:hidden"} ${hasNote ? "md:w-64 md:shrink-0 lg:w-80" : "md:flex-1 xl:w-80 xl:flex-none"}`}
           data-testid="notes-column-list"
         >
           {list}

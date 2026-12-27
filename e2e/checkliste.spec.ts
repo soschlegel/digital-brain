@@ -9,7 +9,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 
 import { withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, expand, expectMoreMenuDone, loginAsAdmin, uid } from "./support/helpers";
 
 const slugOf = (url: string) => new URL(url).pathname.split("/")[2];
 
@@ -61,6 +61,7 @@ test("Desktop: Hinweis, als Checkliste führen, ausgeblendet und einblendbar, we
   // Schalter unter „Mehr“: Etikett erscheint, keine neue Version.
   await page.getByTestId("content-more").locator("summary").click();
   await page.getByTestId("content-more").getByRole("button", { name: "Als Checkliste führen" }).click();
+  await expectMoreMenuDone(page, "Als Checkliste geführt.");
   await expect(page.getByTestId("checklist-badge")).toBeVisible();
   await expect.poll(() => checklistFlag(slug, "Packliste")).toBe(true);
   await expect(page.getByTestId("note-meta")).toContainText("Version 1");
@@ -83,6 +84,14 @@ test("Desktop: Hinweis, als Checkliste führen, ausgeblendet und einblendbar, we
   await page.goto(`/projekte/${slug}/aufgaben`);
   await expect(page.getByTestId("task-item")).toHaveCount(1);
   await expect(page.getByTestId("tasks-checklists")).toContainText("ausgeblendet");
+
+  // Schnelleingabe dort: Die Checkliste steht nicht zur Wahl, die neue Aufgabe ist sofort zu sehen.
+  await expand(page, "new-task");
+  const form = page.getByTestId("task-quick-add");
+  await expect(form.getByLabel("In Notiz").locator("option")).toHaveText(["Sammel-Notiz „Aufgaben“", "Haus"]);
+  await form.getByLabel("Neue Aufgabe").fill("Rauchmelder testen");
+  await form.getByRole("button", { name: "Aufgabe anlegen" }).click();
+  await expect(page.getByTestId("task-text").filter({ hasText: "Rauchmelder testen" })).toBeVisible();
 });
 
 test("Zeit-Erkennung: kürzlich vergangenes Datum ohne Jahr ergibt keinen Termin, späteres schon", async ({ page }) => {
@@ -110,6 +119,7 @@ test.describe("Handy", () => {
     await newNote(page, slug, "Packliste", PACKLISTE);
     await page.getByTestId("content-more").locator("summary").tap();
     await page.getByTestId("content-more").getByRole("button", { name: "Als Checkliste führen" }).tap();
+    await expectMoreMenuDone(page, "Als Checkliste geführt.");
     await expect(page.getByTestId("checklist-badge")).toBeVisible();
     await page.goto(`/aufgaben?projekt=${slug}`);
     // Die Zeile steht außerhalb der eingeklappten Filter.

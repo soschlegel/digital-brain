@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/rows";
 import type { DiagramKind } from "@/lib/generated/prisma/browser";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -139,28 +141,28 @@ export function DiagramWorkspace({
         />
       )}
 
-      <section className="card" aria-labelledby="versions-heading">
-        <h2 id="versions-heading" className="mb-2 text-lg font-semibold">
+      <section className="flex flex-col gap-2" aria-labelledby="versions-heading">
+        <h2 id="versions-heading" className="text-lg font-semibold">
           Versionen
         </h2>
         {loadError && <p className="text-sm text-danger">{loadError}</p>}
         {!versions && !loadError && <p className="muted">Wird geladen…</p>}
         {versions && (
-          <ol className="flex flex-col divide-y divide-line" data-testid="version-list">
+          <RowList ordered className="text-sm" testId="version-list">
             {versions.map((v) => {
               const isLatest = v.version === versions[0]?.version;
               const isViewed = viewing ? v.version === viewing.version : isLatest;
               return (
-                <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm" data-testid={`version-${v.version}`}>
+                <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" data-testid={`version-${v.version}`}>
                   <span className="font-medium">Version {v.version}</span>
                   <span className="text-muted">{dateFmt.format(new Date(v.updatedAt))}</span>
                   <span className="text-muted">{v.author ?? "unbekannt"}</span>
                   {v.autosave && (
-                    <span className="text-xs text-muted" title="Automatisch gespeichert; weitere automatische Stände innerhalb von 10 Minuten ersetzen diese Version.">
+                    <Badge tone="outline" size="sm" title="Automatisch gespeichert; weitere automatische Stände innerhalb von 10 Minuten ersetzen diese Version.">
                       automatisch
-                    </span>
+                    </Badge>
                   )}
-                  {isLatest && <span className="rounded bg-accent-50 px-1.5 text-xs text-accent-700">aktuell</span>}
+                  {isLatest && <Badge tone="accent" size="sm">aktuell</Badge>}
                   <span className="ml-auto flex gap-2">
                     {!isViewed && (
                       <Link href={isLatest ? detailPath : `${detailPath}?version=${v.version}`} className="link">
@@ -176,7 +178,7 @@ export function DiagramWorkspace({
                 </li>
               );
             })}
-          </ol>
+          </RowList>
         )}
       </section>
     </div>

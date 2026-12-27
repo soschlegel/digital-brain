@@ -28,16 +28,24 @@ import { getUserAssignments, resetUserTopicOverrides, setUserProjectRole, setUse
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
+/** Fach (0–383), in das `fakeVector` ein Wort zählt. */
+function bucket(word: string): number {
+  let h = 7;
+  for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 384;
+}
+
 /** Deterministisches „Embedding“ wie in content-rag.db.test.ts — ohne Modell. */
 function fakeVector(text: string): number[] {
   const v = new Array<number>(384).fill(0);
-  for (const w of text.toLowerCase().replace(/^(query|passage): /, "").match(/[\p{L}\p{N}]+/gu) ?? []) {
-    let h = 7;
-    for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    v[h % 384] += 1;
-  }
+  for (const w of text.toLowerCase().replace(/^(query|passage): /, "").match(/[\p{L}\p{N}]+/gu) ?? []) v[bucket(w)] += 1;
   const n = Math.hypot(...v);
   return n === 0 ? v.map((_, i) => (i === 0 ? 1 : 0)) : v.map((x) => x / n);
+}
+
+/** Ein anderes Wort im selben Fach: für `fakeVector` gleichbedeutend, im Volltext verschieden. */
+function sameMeaning(word: string): string {
+  for (let i = 0; ; i++) if (bucket(`fremd${i}`) === bucket(word)) return `fremd${i}`;
 }
 
 async function makePrivate(ownerId: string, topics: string[] = ["a", "b"]) {
@@ -53,8 +61,17 @@ describe.skipIf(!hasTestDb)("Private Projekte", () => {
     const project = await makePrivate(owner.id);
     const open = await makeProject(owner.id);
     const word = `okapi${randomBytes(4).toString("hex")}`;
-    const n = await createNote(ownerActor, { projectId: project.id, topicId: project.topics[0].id, title: "Geheim", content: `Der ${word} wohnt hier.` });
-    await runIndexJob("NOTE", n.id, { embed: async (texts) => texts.map(fakeVector) });
+    const secretTitle = `Geheim ${randomBytes(4).toString("hex")}`;
+    const n = await createNote(ownerActor, { projectId: project.id, topicId: project.topics[0].id, title: secretTitle, content: `Der ${word} wohnt hier.` });
+    const embed = async (texts: string[]) => texts.map(fakeVector);
+    await runIndexJob("NOTE", n.id, { embed });
+    // Lesbares von anderen, das der Suche nach `word` als Bedeutungstreffer gilt. In der gemeinsamen
+    // Testdatenbank liegt so etwas zufällig (Issue #147); hier immer, damit die Prüfung es aushalten muss.
+    const twin = sameMeaning(word);
+    const { user: other, actor: otherActor } = await makeUser();
+    const elsewhere = await makeProject(other.id);
+    const foreign = await createNote(otherActor, { projectId: elsewhere.id, title: twin, content: `${twin} ${twin}` });
+    await runIndexJob("NOTE", foreign.id, { embed });
 
     const visible = (await listVisibleProjects(admin)).map((v) => v.project.id);
     expect(visible).not.toContain(project.id);
@@ -71,7 +88,16 @@ describe.skipIf(!hasTestDb)("Private Projekte", () => {
     expect(notes).toHaveLength(0);
 
     const deps = { embedQuery: async (q: string) => fakeVector(q) };
-    expect(await search(admin, { query: word }, deps)).toEqual([]);
+    // Der Admin sucht wirklich über Fremdes (sonst bewiese die Prüfung nichts), bekommt aus dem privaten
+    // Projekt aber nichts: weder Ort noch Id noch Titel noch Textstück. Der Volltexttreffer auf das nur dort
+    // stehende Wort stünde ganz vorn, läge also nie hinter der Grenze der Liste.
+    const found = await search(admin, { query: word, limit: 50 }, deps);
+    expect(found.length).toBeGreaterThan(0);
+    expect((await search(admin, { query: word, projectId: elsewhere.id }, deps)).map((h) => h.sourceId)).toEqual([foreign.id]);
+    expect(found.filter((h) => h.projectId === project.id)).toEqual([]);
+    for (const secret of [project.id, project.slug, n.id, secretTitle, word]) expect(JSON.stringify(found)).not.toContain(secret);
+    // Nur in diesem Projekt gesucht, stört nichts Fremdes: gar kein Treffer.
+    expect(await search(admin, { query: word, projectId: project.id }, deps)).toEqual([]);
     expect((await search(ownerActor, { query: word }, deps)).map((h) => h.sourceId)).toEqual([n.id]);
 
     // API-Key des Admins mit (früher angelegtem) Projekt-Scope: ebenfalls nichts.
@@ -80,6 +106,7 @@ describe.skipIf(!hasTestDb)("Private Projekte", () => {
     await prisma.project.update({ where: { id: project.id }, data: { isPrivate: true } });
     const keyActor = (await actorFromApiKey(key.secret))!;
     expect((await listVisibleProjects(keyActor)).map((v) => v.project.id)).not.toContain(project.id);
+    // Hier gilt „gar kein Treffer“: Der Key reicht nur in dieses Projekt, Fremdes liest er nie.
     expect(await search(keyActor, { query: word }, deps)).toEqual([]);
   });
 

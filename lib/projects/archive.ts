@@ -13,7 +13,20 @@ import { z } from "zod";
 
 import { requireProjectArchiver, requireTopicArchiver, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { enqueue } from "@/lib/jobs/queue";
 import { prisma, type Db } from "@/lib/prisma";
+
+/**
+ * Nach dem Wiederherstellen: Ist die Erstauswertung (lib/insights) von
+ * Dateien und Links hier noch auf einem alten Regelstand, zieht der Worker
+ * sie gedrosselt nach — der Lauf nach einem Update lässt Archiviertes aus.
+ * Derselbe Lauf holt die Texterkennung für Scans ohne Ergebnis nach (Issue #148).
+ * In der Transaktion des Wiederherstellens, deshalb ohne `dedupeKey`: Ein
+ * zweiter Job fände nur nichts mehr zu tun.
+ */
+async function catchUpInsights(place: { projectId: string } | { topicId: string }, tx: Db): Promise<void> {
+  await enqueue("insight.backfill", place, { maxAttempts: 3, db: tx });
+}
 
 /**
  * Archivieren (`true`) bzw. wiederherstellen (`false`). Nur, wer es darf
@@ -40,6 +53,7 @@ export async function setProjectArchived(actor: Actor, projectId: string, rawArc
       },
       tx,
     );
+    if (!archived) await catchUpInsights({ projectId }, tx);
   });
   return { changed: true };
 }
@@ -96,6 +110,7 @@ export async function setTopicArchived(actor: Actor, topicId: string, rawArchive
       },
       tx,
     );
+    if (!archived) await catchUpInsights({ topicId: topic.id }, tx);
   });
   return { changed: true };
 }

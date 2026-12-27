@@ -7,10 +7,10 @@ Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, format
 **Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
 
 1. **Links** deine Projekte mit ihren Topics, daneben die Zahl der Notizen. Aufgeklappt ist nur das Projekt, in dem du gerade bist; der Pfeil vor einem Projekt klappt es zu und auf. Darin stehen die Topics und **Direkt am Projekt**, wenn dort Notizen liegen (oder das Projekt keine Topics hat). Darfst du das gewählte Projekt verwalten, steht darunter **+ Topic**. Öffnest du hier einen Ort, gilt das als Besuch: Der Punkt „Neues“ in der Seitenleiste verschwindet.
-2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es mehr als 50, blätterst du unten mit den Pfeilen.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es mehr als 50, blätterst du unten mit den Pfeilen. Ist der Ort dein Schnelleingang, steht an neuen Notizen ein kleines **neu**, und darüber wählst du **Neu** oder **Alle** (siehe [Eingang durchsehen](13-einstellungen-und-api-keys.md#eingang-durchsehen)). Mit **Auswählen** verschiebst oder archivierst du mehrere Notizen auf einmal (nur mit Recht **Bearbeiten**, siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
 3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
 
-Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
+Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Zum Auswählen mehrerer Notizen wählst du zuerst einen Ort. Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
 
 Was du gerade siehst, steht in der Adresse im Browser. Du kannst die Seite also neu laden, mit **Zurück** im Browser einen Schritt zurückgehen oder die Adresse jemandem schicken. Wer den Ort nicht lesen darf, bekommt „Nicht gefunden“. Ändert jemand eine Notiz, ziehen Spalten und Zahlen nach kurzer Zeit von selbst nach.
 
@@ -133,7 +133,7 @@ Du kannst Bilder und Dateien direkt in die Notiz legen:
 
 Die Datei wird hochgeladen und landet im selben Projekt oder Topic im Ordner **Notizen-Anhänge** (siehe [Dateien](06-dateien.md)). In der Notiz erscheint sie als Bild oder als Link. Bilder wie Fotos und Screenshots werden eingebettet, andere Dateien wie PDFs als Link. Während des Hochladens steht ein Platzhalter im Text.
 
-Löschst oder verschiebst du später die Notiz einzeln über **Mehr**, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen oder einzeln hinterherschieben. Verschiebst du die Notiz in ein anderes Projekt, sehen dort nur Leute die Bilder, die auch das alte Projekt lesen dürfen. Verschiebst du Notizen über **Auswählen** in der Liste, nimmt die App ihre Bilder mit, solange keine andere Notiz sie verwendet (siehe [Mehrere auf einmal verschieben](03-projekte-und-topics.md#mehrere-auf-einmal-verschieben)).
+Löschst du später die Notiz, bleiben die Dateien liegen. Du kannst sie unter **Dateien** von Hand aufräumen. Verschiebst du die Notiz, ziehen ihre Bilder und Dateien mit um, solange keine andere Notiz sie verwendet. Das gilt über **Mehr**, über **Auswählen** in der Liste und auch, wenn dein KI-Assistent sie verschiebt. Bleibt ein Bild am alten Ort, sehen es nur Leute, die auch dort lesen dürfen (siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen)).
 
 ### Bilder groß ansehen
 
@@ -155,7 +155,7 @@ Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffe
 
 Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst. Mit **Abbrechen** oder Esc schließt du den Dialog, ohne etwas einzufügen.
 
-Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: 📝 Notiz, 📄 Datei, 🔗 Link, 📐 Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
+Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: beschriebenes Blatt für eine Notiz, leeres Blatt für eine Datei, Lesezeichen für einen Link, verbundene Kästen für eine Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
 
 ![Eine gelesene Notiz mit Terminhinweis, Aufgaben, Diagramm, drei Verweisen unter „Unterlagen“ und „Verwendet in“](../../public/hilfe-bilder/notiz-ansicht.png)
 
@@ -186,7 +186,7 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 ## Verschieben und Löschen
 
-Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
+Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv**, **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)) und **Notiz löschen**. Passt es nicht ganz auf den Bildschirm, scrollst du darin weiter. Hat eine Aktion geklappt, schließt sich das Menü von selbst, und unten steht kurz das Ergebnis; sonst bleibt es offen und sagt, warum. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
 ![Das geöffnete Menü „Mehr“ einer Notiz mit Suchindex, Verschieben, Checkliste, Archiv, Später wieder zeigen, Öffentlich teilen und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 

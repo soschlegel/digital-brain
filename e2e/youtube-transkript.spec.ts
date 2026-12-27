@@ -13,14 +13,13 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, expand, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, expand, loginAsAdmin, uid, setSwitch } from "./support/helpers";
 
 async function setFetch(page: Page, on: boolean) {
   await page.goto("/verwaltung");
   const box = page.getByTestId("bookmark-fetch-settings");
   const status = box.getByTestId("bookmark-fetch-settings-status");
-  if (on && (await status.textContent())?.includes("Ausgeschaltet")) await box.getByRole("button", { name: "Einschalten" }).click();
-  if (!on && (await status.textContent())?.includes("Eingeschaltet")) await box.getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(box, on);
   await expect(status).toContainText(on ? "Eingeschaltet" : "Ausgeschaltet");
 }
 

@@ -1,0 +1,240 @@
+{
+  "protokoll": {
+    "summary": "Die Eigentümer haben die Sanierung des Daches mit großer Mehrheit beschlossen. Die Verwaltung holt für die Sanierung drei Angebote ein und berichtet darüber.",
+    "keywords": [
+      "Sanierung",
+      "Protokoll",
+      "Angebot",
+      "Eigentümer",
+      "Eigentümerversammlung",
+      "Unterlagen"
+    ],
+    "language": "de",
+    "words": 61,
+    "readingMinutes": 1,
+    "amounts": [],
+    "ibans": [],
+    "dates": [
+      {
+        "key": "text:7ebd51619890f842",
+        "date": "2027-12-02",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Stand",
+        "text": "vom 2.12.",
+        "excerpt": "Stand vom 2.12."
+      },
+      {
+        "key": "text:8cff759a7b7ea774",
+        "date": "2027-12-16",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Lieferant geklärt",
+        "text": "16.12.",
+        "excerpt": "- Lieferant geklärt (16.12.)"
+      },
+      {
+        "key": "text:2a48cc4c8d5d6aeb",
+        "date": "2027-10-01",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Angebot liegt vor",
+        "text": "vom 1. Oktober",
+        "excerpt": "- Angebot vom 1. Oktober liegt vor"
+      },
+      {
+        "key": "text:0043a306e47ca231",
+        "date": "2027-01-12",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Abnahme erledigt",
+        "text": "am 12.01.2027",
+        "excerpt": "- Abnahme erledigt am 12.01.2027"
+      },
+      {
+        "key": "text:e9d5e90035d9f488",
+        "date": "2027-01-20",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": true,
+        "title": "Unterlagen erledigt",
+        "text": "bis 20.01.2027",
+        "excerpt": "- Unterlagen erledigt bis 20.01.2027"
+      },
+      {
+        "key": "text:71e01d9b7eb8fab5",
+        "date": "2027-03-12",
+        "startTime": "18:00",
+        "endTime": null,
+        "allDay": false,
+        "deadline": false,
+        "title": "Nächste Versammlung",
+        "text": "am 12.3. um 18 Uhr",
+        "excerpt": "Nächste Versammlung am 12.3. um 18 Uhr"
+      },
+      {
+        "key": "text:41a9eb532b04f13f",
+        "date": "2027-01-15",
+        "startTime": "14:00",
+        "endTime": "16:00",
+        "allDay": false,
+        "deadline": false,
+        "title": "Begehung",
+        "text": "Freitag, 15.01.2027 von 14 bis 16 Uhr",
+        "excerpt": "Begehung Freitag, 15.01.2027 von 14 bis 16 Uhr"
+      },
+      {
+        "key": "text:6a7292f4a791ef93",
+        "date": "2027-01-15",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": true,
+        "title": "Zahlbar",
+        "text": "bis 15. Januar",
+        "excerpt": "Zahlbar bis 15. Januar"
+      },
+      {
+        "key": "text:941fe422c5d0ebd8",
+        "date": "2026-12-24",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Vorauszahlung",
+        "text": "am 24.12.",
+        "excerpt": "Vorauszahlung am 24.12."
+      }
+    ]
+  },
+  "rechnung": {
+    "summary": "Wir bedanken uns für Ihren Auftrag und berechnen die folgenden Leistungen.",
+    "keywords": [
+      "Leistung",
+      "Auftrag",
+      "DE89",
+      "berechnen",
+      "folgenden",
+      "bedanken"
+    ],
+    "language": "de",
+    "words": 25,
+    "readingMinutes": 1,
+    "amounts": [
+      {
+        "text": "1.234,56 €",
+        "currency": "EUR",
+        "value": 1234.56
+      },
+      {
+        "text": "EUR 19,00",
+        "currency": "EUR",
+        "value": 19
+      }
+    ],
+    "ibans": [
+      "DE89370400440532013000"
+    ],
+    "dates": [
+      {
+        "key": "text:1ccc8c0689bffd36",
+        "date": "2027-12-28",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Leistung",
+        "text": "am 28.12.",
+        "excerpt": "Leistung am 28.12."
+      },
+      {
+        "key": "text:e384e6e397c7316f",
+        "date": "2027-01-31",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": true,
+        "title": "Zahlbar auf DE89 3704 0044 0532 0130 00.",
+        "text": "bis 2027-01-31",
+        "excerpt": "Zahlbar bis 2027-01-31 auf DE89 3704 0044 0532 0130 00."
+      },
+      {
+        "key": "text:5d76ccd6f29351d8",
+        "date": "2027-09-01",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Wartung",
+        "text": "am 1.9.",
+        "excerpt": "Wartung am 1.9. und am 5. Februar"
+      },
+      {
+        "key": "text:7ab273fc97cd04b4",
+        "date": "2027-02-05",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Wartung",
+        "text": "am 5. Februar",
+        "excerpt": "Wartung am 1.9. und am 5. Februar"
+      }
+    ]
+  },
+  "article": {
+    "summary": "The city council has approved the new heating prices for all of the households in the region. The prices for heating will rise by $12.50 for each of the households, and the council expects complaints.",
+    "keywords": [
+      "heating",
+      "prices",
+      "households",
+      "council",
+      "complaints",
+      "Published"
+    ],
+    "language": "en",
+    "words": 37,
+    "readingMinutes": 1,
+    "amounts": [
+      {
+        "text": "$12.50",
+        "currency": "USD",
+        "value": 12.5
+      }
+    ],
+    "ibans": [],
+    "dates": [
+      {
+        "key": "text:ae0e1c0da2467b84",
+        "date": "2026-11-30",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Published , next meeting .",
+        "text": "2026-11-30",
+        "excerpt": "Published 2026-11-30, next meeting 2027-02-10."
+      },
+      {
+        "key": "text:88775966b55ce56b",
+        "date": "2027-02-10",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "deadline": false,
+        "title": "Published , next meeting .",
+        "text": "2027-02-10",
+        "excerpt": "Published 2026-11-30, next meeting 2027-02-10."
+      }
+    ]
+  }
+}

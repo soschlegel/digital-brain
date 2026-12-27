@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { addTagAction, removeTagAction } from "@/app/(app)/stichworte/actions";
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
+import { CloseIcon } from "@/components/shell/icons";
 import { TAG_NAME_MAX, tagHref, tagKey } from "@/lib/tags/normalize";
 
 import { TAG_CHIP_CLASS } from "./tag-chips";
@@ -114,14 +115,14 @@ export function TagEditor({ type, id, initial, canEdit }: { type: "NOTE" | "BOOK
             {canEdit && (
               <button
                 type="button"
-                className="-my-1 inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-base leading-none text-muted hover:text-ink disabled:opacity-50"
+                className="-my-1 inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-muted hover:text-ink disabled:opacity-50"
                 aria-label={`Stichwort „${t.name}“ entfernen`}
                 title={t.fromText ? "Entfernen — steht es noch als #wort im Text, kommt es beim nächsten Speichern wieder." : "Entfernen"}
                 onClick={() => remove(t)}
                 disabled={pending}
                 data-testid="tag-remove"
               >
-                ×
+                <CloseIcon size={14} />
               </button>
             )}
           </li>

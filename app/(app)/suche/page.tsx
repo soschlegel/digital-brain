@@ -14,6 +14,7 @@ import { loadReadableChoices } from "@/lib/places/choices";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
 import { SearchAnswer } from "@/components/llm/search-answer";
+import { Badge, badgeClass } from "@/components/ui/badge";
 import { PAGE_CONTENT_HEADING } from "@/lib/bookmarks/source";
 import { effectiveLlmMany } from "@/lib/llm/placement";
 import { endpointFor } from "@/lib/llm/rules";
@@ -179,9 +180,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             {best.topicId ? ` › ${names.get(best.topicId) ?? "Topic"}` : ""}
           </span>
           {mark && (
-            <span className="rounded-full px-1.5 text-[0.6875rem] text-muted ring-1 ring-line" data-testid="search-hit-mark">
+            <Badge tone="outline" size="sm" data-testid="search-hit-mark">
               {mark}
-            </span>
+            </Badge>
           )}
         </div>
         {where.label && (
@@ -254,7 +255,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="search-tag-filter">
             <input type="hidden" name="stichwort" value={tagParam} />
             <span className="text-muted">Nur mit Stichwort</span>
-            <Link href={tagHref(tagParam)} className="rounded-full bg-accent-50 px-2 py-0.5 text-accent-700 ring-1 ring-accent-100">
+            <Link href={tagHref(tagParam)} className={badgeClass({ tone: "accent", link: true })}>
               {tagFilter?.name ?? tagParam}
             </Link>
             <Link href={`/suche${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="link text-xs" aria-label="Stichwort-Filter entfernen">
@@ -305,7 +306,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </div>
             }
           />
-          <div className="flex items-center gap-2 pb-2">
+          <div className="flex min-h-10 items-center gap-2">
             {/* Merker, dass das Formular abgeschickt wurde: dann zählt ein fehlender Haken als „ohne Archiv“. */}
             <input type="hidden" name="f" value="1" />
             <label className="flex items-center gap-1.5">
@@ -313,14 +314,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               Archiv einschließen
             </label>
           </div>
-          <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <fieldset className="min-w-0">
             <legend className="label">Art</legend>
+            {/* So hoch wie das Feld „Ort“: Alle drei Filter stehen auf einer Grundlinie. */}
+            <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1">
             {typeOptions.map((t) => (
               <label key={t} className="flex items-center gap-1">
                 <input type="checkbox" name="typ" value={t} defaultChecked={selectedTypes.includes(t)} />
                 {TYPE_LABEL[t] ?? t}
               </label>
             ))}
+            </div>
           </fieldset>
         </SearchFilters>
       </form>

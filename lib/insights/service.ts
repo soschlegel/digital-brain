@@ -25,7 +25,7 @@ import { prisma } from "@/lib/prisma";
 import type { DocumentMeta, ExtractedDocument } from "@/lib/rag/extract";
 import type { LoadedSource } from "@/lib/rag/sources";
 
-import { analyzeText, RULES_VERSION, type FoundAmount, type FoundDate } from "./analyze";
+import { analyzeText, keepMarkedDates, RULES_VERSION, type FoundAmount, type FoundDate } from "./analyze";
 
 export const INSIGHT_SOURCE_TYPES = ["FILE", "BOOKMARK"] as const satisfies readonly ChunkSourceType[];
 export type InsightSourceType = (typeof INSIGHT_SOURCE_TYPES)[number];
@@ -148,16 +148,30 @@ function inputHash(input: AnalysisInput): string {
 
 export type InsightOutcome = "saved" | "unchanged";
 
+function jsonArray<T>(v: Prisma.JsonValue | undefined): T[] {
+  return Array.isArray(v) ? (v as unknown as T[]) : [];
+}
+
+/** Gespeicherte Termine, zu denen es einen Merker gibt (eingetragen oder „Kein Termin“). */
+async function markedDates(sourceType: InsightSourceType, sourceId: string, dates: FoundDate[]): Promise<FoundDate[]> {
+  if (dates.length === 0) return [];
+  const marks = await prisma.sourceCalendarEntry.findMany({ where: { sourceType, sourceId }, select: { key: true } });
+  const keys = new Set(marks.map((m) => m.key));
+  return dates.filter((d) => keys.has(d.key));
+}
+
 /**
  * Wertet aus und speichert. Gleicher Text, gleiche Eckdaten, gleiche Regeln
  * → nichts (kein Schreiben, damit Index-Läufe billig bleiben).
+ * Schon bearbeitete Termine bleiben erhalten (`keepMarkedDates`).
  */
 export async function storeAnalysis(sourceType: InsightSourceType, sourceId: string, input: AnalysisInput): Promise<InsightOutcome> {
   const hash = inputHash(input);
-  const existing = await prisma.sourceInsight.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } }, select: { sourceHash: true, rulesVersion: true } });
+  const existing = await prisma.sourceInsight.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } }, select: { sourceHash: true, rulesVersion: true, dates: true } });
   if (existing?.sourceHash === hash && existing.rulesVersion === RULES_VERSION) return "unchanged";
 
   const a = analyzeText(input.text, { title: input.title, reference: input.reference, fallbackTitle: input.fallbackTitle });
+  const dates = keepMarkedDates(input.text, a.dates, await markedDates(sourceType, sourceId, jsonArray<FoundDate>(existing?.dates)));
   const facts: InsightFacts = { ...input.facts };
   if (a.words > 0) {
     facts.words = a.words;
@@ -168,7 +182,7 @@ export async function storeAnalysis(sourceType: InsightSourceType, sourceId: str
     rulesVersion: RULES_VERSION,
     sourceHash: hash,
     facts: facts as Prisma.InputJsonObject,
-    dates: a.dates as unknown as Prisma.InputJsonArray,
+    dates: dates as unknown as Prisma.InputJsonArray,
     amounts: a.amounts as unknown as Prisma.InputJsonArray,
     ibans: a.ibans,
     analyzedAt: new Date(),
@@ -219,7 +233,6 @@ export type StoredInsight = {
 export async function storedInsight(sourceType: InsightSourceType, sourceId: string): Promise<StoredInsight | null> {
   const row = await prisma.sourceInsight.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } } });
   if (!row) return null;
-  const arr = <T>(v: Prisma.JsonValue): T[] => (Array.isArray(v) ? (v as unknown as T[]) : []);
   const facts = row.facts && typeof row.facts === "object" && !Array.isArray(row.facts) ? (row.facts as InsightFacts) : {};
-  return { facts, dates: arr<FoundDate>(row.dates), amounts: arr<FoundAmount>(row.amounts), ibans: row.ibans, analyzedAt: row.analyzedAt };
+  return { facts, dates: jsonArray<FoundDate>(row.dates), amounts: jsonArray<FoundAmount>(row.amounts), ibans: row.ibans, analyzedAt: row.analyzedAt };
 }

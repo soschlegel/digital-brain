@@ -163,7 +163,25 @@ Festlegungen darüber hinaus:
   des Servers (Datenbank, `DATA_DIR`, Sicherungen) oder eines zugewiesenen
   KI-Endpunkts; es ist keine Verschlüsselung ([sicherheit.md](sicherheit.md)).
 
-**DB-Helfer** (`lib/access/db.ts`):
+**Dateien** (`lib/access/`): Eingang für alle anderen Bereiche ist
+`@/lib/access` (`index.ts`); reine Regeln `rules.ts`, Typen `types.ts`. Die
+DB-Helfer liegen je Thema in einer Datei:
+
+| Datei | Inhalt |
+|---|---|
+| `context.ts` | Kontext laden (`loadProjectContext`), gemeinsamer Unterbau; das übrige daraus nur für die Nachbardateien |
+| `views.ts` | Rollen, `ProjectView`, sichtbare Projekte und Topics |
+| `content.ts` | Rechte an Inhalten und Einträgen, Ziele des Verschiebens |
+| `management.ts` | Projekte und Topics verwalten, anlegen, archivieren |
+| `read-filter.ts` | Lesefilter für Listen und Suche, Lesbarkeit eines verknüpften Orts (`readablePlaceOfViews`) |
+| `members.ts` | Mitglieder eines Ortes, Rechte eines anderen Nutzers |
+| `private-projects.ts` | Privat-Schalter, Aufsicht durch Admins |
+| `repos.ts` | Commit über die App, Git über HTTPS, Repo-Zugriffstokens |
+| `github-backup.ts`, `push-target.ts` | Sicherung nach GitHub, Push-Ziel |
+| `public-shares.ts` | öffentliche Teilen-Links |
+| `transfer.ts` | Export als ZIP, Transfer-Ablage |
+
+**DB-Helfer:**
 - `loadProjectContext(actor, projectId)` — Kontext für die Regeln. Intern
   baut `buildContext` den Kontext aus einer Projektzeile (eine Stelle für
   alle Ladewege), und `loadReadable`/`readableRole` bündeln die Lese-Folge
@@ -284,6 +302,28 @@ seiner eingetragenen Rolle (oder keine).
 `EDITOR`, und nie die Zeilen ab „Mitglieder“. „Jetzt sichern“ geht per
 MCP (`backup_to_github`) mit wirksamem `EDITOR`.
 
+## Nicht freigegebene Verknüpfungen von Aufgaben
+
+Sonst gilt überall: Was jemand nicht lesen darf, wird nicht erwähnt. **Eine
+Ausnahme**, bewusst vom Eigentümer entschieden (27.12.2026): Wer eine Aufgabe
+sieht, erfährt, dass sie mit einem Projekt oder Topic
+[verknüpft](aufgaben.md#verknüpfte-projekte) ist, das er nicht lesen darf —
+als „nicht freigegeben“ (MCP: „not shared“).
+
+- Heraus geht nur die **Zahl** (`notShared` in `lib/tasks/place-links.ts`), nie
+  Name, Farbe, Symbol, Adresse oder Id. Das gilt auch für Admins bei fremden
+  privaten Projekten und für API-Keys außerhalb ihrer Scopes.
+- Maßstab ist `readablePlaceOfViews` (`lib/access/read-filter.ts`), derselbe wie
+  `requireContentRole(…, "VIEWER")`.
+- Setzen, Lösen und Löschen brauchen Leserecht am Ziel; ein unlesbares Ziel
+  antwortet wie ein unbekanntes.
+- Nur an dieser Stelle: an der Aufgabe und bei ihren verwaisten Verknüpfungen
+  in der Notiz. In der Gegenrichtung (Rückverweis am Projekt), bei Verweisen in
+  Notizen und bei „Verwendet in“ fehlt Unlesbares weiter ohne Hinweis.
+- Das Echtzeit-Ereignis fürs Ziel (`task.linked`) geht nur an Verbindungen mit
+  Leserecht an **beiden** Orten, sonst verriete schon sein Eintreffen etwas
+  ([server-worker-ereignisse.md](server-worker-ereignisse.md#echtzeitkanal-librealtimehubts-apiws)).
+
 ## Archivierte Projekte (Regel 7)
 
 Jeder Schreibweg und woher die Sperre kommt. „Zentral“ heißt: Die
@@ -299,6 +339,7 @@ API-Key (`WRITE`).
 | Notiz anlegen, speichern, Version wiederherstellen, löschen | `lib/content/notes.ts` (Web, MCP `create_note`, `update_note`) | zentral (`requireContentRole … EDITOR`) |
 | Aufgabe abhaken, Aufgabe anlegen | `lib/tasks/service.ts` (Web, MCP `set_task_done`, `create_task`) | zentral |
 | Anmerkung einer Aufgabe speichern, zuordnen, löschen | `lib/tasks/remarks.ts` (Web, MCP `set_task_remark`) | zentral |
+| Aufgabe mit Projekt/Topic verknüpfen, lösen, verwaiste zuordnen/löschen | `lib/tasks/place-links.ts` (Web, MCP `set_task_link`) | zentral, am Ort der Aufgabe; das verknüpfte Ziel darf archiviert sein (es ändert sich nicht) |
 | Datei hochladen, ersetzen, umbenennen, löschen | `lib/content/files.ts`, `PUT /api/files` (MCP `upload_file`, `replace_file`) | zentral |
 | Link anlegen, ändern, löschen, neu abrufen | `lib/bookmarks/service.ts`, `fetch.ts` (MCP `create_link`, `update_link`, `refetch_link`) | zentral |
 | Grafik anlegen, speichern, umbenennen, Vorschau, löschen | `lib/diagrams/service.ts` (MCP `create_diagram`, `update_diagram`) | zentral |
@@ -364,7 +405,7 @@ Note, Bookmark).
 | Schreibweg | Topic archiviert | Eintrag archiviert |
 |---|---|---|
 | Notiz anlegen/speichern/löschen/Version wiederherstellen, Checkliste, Abhaken, „+ Eintrag“, Aufgabe anlegen | zentral (`requireContentRole` → `placeArchived`) | `requireNote` → `requireEntryRole`; `saveNote`/`updateBookmark` prüfen zusätzlich in der gesperrten Transaktion |
-| Anmerkung einer Aufgabe | zentral | `requireEntryRole`, erneut in der gesperrten Transaktion |
+| Anmerkung und Verknüpfungen einer Aufgabe | zentral | `requireEntryRole`, erneut in der gesperrten Transaktion |
 | Link ändern/löschen/verschieben/neu abrufen, Transkript holen | zentral | `requireBookmark`, `refetchBookmark`, `fetchBookmarkTranscript` → `requireEntryRole` |
 | Stichworte | zentral | `requireSource` (lib/tags) → `requireEntryRole` |
 | Termin eintragen / „Kein Termin“ (Notiz, Link) | zentral | `requireEntryRole(…, { changes: true })` |

@@ -16,7 +16,7 @@ import { Suspense } from "react";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";
-import { formatDateTime } from "@/components/labels";
+import { formatDateTime, who } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
@@ -28,12 +28,12 @@ import { UsedIn } from "@/components/content/used-in";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { orNotFound, samePlace } from "@/components/content/not-found";
+import { orNotFound, placeOf, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
-import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
-import { getMyResurface } from "@/lib/resurface/service";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { TagChips } from "@/components/tags/tag-chips";
 import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
@@ -57,17 +57,10 @@ import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkTranscriptPanel } from "./transcript-panel";
 import { TopicContentsHint } from "@/components/content/topic-contents";
 import { Pager } from "@/components/ui/pager";
+import { RowList } from "@/components/ui/rows";
 import { DETAIL_TITLE, SectionHeader } from "@/components/ui/section-header";
 
 import { BookmarkQuickAdd } from "./quick-add";
-
-function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
-
-function who(u: { email: string; name: string | null } | null | undefined): string {
-  return u ? (u.name ?? u.email) : "—";
-}
 
 /** Gekürzte Beschreibung für die Liste (der Rest auf der Detailseite). */
 function shortText(s: string, max = 240): string {
@@ -96,12 +89,17 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
   ]);
   const items = listed.items;
   const inboxStates = inbox ? await inboxStatesOf("link", items.map((b) => b.id)) : new Map<string, InboxStatus>();
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "BOOKMARK",
       items.map((b) => b.id),
     ),
     tagsOfSources(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "BOOKMARK",
       items.map((b) => b.id),
     ),
@@ -172,7 +170,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
             : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit && !inTopics?.total ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
+        <RowList testId="bookmark-list">
           {items.map((b) => {
             const host = bookmarkHost(b.url);
             return (
@@ -186,6 +184,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
                   </span>
                   {inboxStates.get(b.id) === "new" && <InboxNewBadge className="self-center" />}
                   {b.archivedAt && <ArchivedBadge compact className="self-center" />}
+                  <ResurfaceListBadge current={resurfaces.get(b.id)} className="self-center" />
                 </div>
                 {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
                 {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}
@@ -203,7 +202,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
               </SelectableItem>
             );
           })}
-        </ul>
+        </RowList>
       )}
       <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="link" projectSlug={ctx.project.slug} href={(p) => bookmarkHref(p)} />

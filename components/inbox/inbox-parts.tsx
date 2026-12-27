@@ -10,6 +10,7 @@ import { setInboxReviewedAction } from "@/app/(app)/projekte/inbox-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MoreMenuSection } from "@/components/content/more-menu";
+import { Badge } from "@/components/ui/badge";
 import type { InboxStatus, InboxType } from "@/lib/inbox/service";
 
 /** Parameter der Listen-Adresse für den Filter „Neu“. */
@@ -23,13 +24,15 @@ export function wantsInboxNew(v: string | string[] | undefined): boolean {
 
 export function InboxNewBadge({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full bg-accent-50 px-1.5 text-[0.6875rem] font-medium text-accent-700 ring-1 ring-accent-100 ${className}`}
+    <Badge
+      tone="accent"
+      size="sm"
+      className={className}
       title="Neu im Eingang: noch nicht gesichtet"
       data-testid="inbox-new-badge"
     >
       neu
-    </span>
+    </Badge>
   );
 }
 

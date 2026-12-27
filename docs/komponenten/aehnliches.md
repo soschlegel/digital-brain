@@ -24,8 +24,8 @@ Code: `lib/rag/similar.ts` (Dienst, SQL), `lib/rag/similar-pick.ts`
 - **Abfrage:** Bis zu 8 Abschnitte der Quelle (nach Position, ohne den
   Abschnitt „Automatische Kurzfassung“) fragen je per `CROSS JOIN LATERAL`
   die 20 nächsten Abschnitte anderer Quellen (`embedding <=> src.embedding`,
-  HNSW-Teilindex, `hnsw.iterative_scan = relaxed_order`, `ef_search` 100 —
-  wie die Suche). Je Zielquelle zählt das beste Abschnitt-Paar. Die
+  HNSW-Teilindex, `hnsw.iterative_scan = relaxed_order`, `ef_search` 100;
+  die Suche nimmt inzwischen 200). Je Zielquelle zählt das beste Abschnitt-Paar. Die
   Schwelle gilt erst danach in `pickSimilar`: im SQL ließe sie den
   iterativen Scan bei Quellen ohne nahe Nachbarn bis zur Obergrenze laufen.
 - **Kurzfassungen** zählen auf beiden Seiten nicht: Ihr gemeinsamer Aufbau
@@ -111,7 +111,9 @@ fremder Orte erscheinen nie — auch nicht über MCP oder den API-Endpunkt.
   umbrechen), „Art · Ort“ und ggf. „archiviert“. Nur sichtbar, wenn es
   etwas gibt; solange die Quelle nicht indexiert ist, nichts (die Seite lädt
   sich bei „wartet“ ohnehin selbst neu). Kontexthilfe `aehnliches`.
-- **Nachgeladen:** `<Suspense fallback={null}>` innerhalb der Seite. Die
+- **Nachgeladen:** `<Suspense fallback={null}>` innerhalb der Seite. Der
+  Abschnitt steht dabei kurz zweimal im Dokument und trägt deshalb keine `id`
+  (Name über `aria-label`, `tests/misc/similar-section.test.ts`). Die
   Seite prüft Rechte und ruft `notFound()` vor dem Rendern dieses Bereichs
   — die Antwort bleibt 404 (geprüft); nur der Abschnitt wird nachgestreamt.
   Fehler im Abschnitt werden protokolliert und zeigen nichts.

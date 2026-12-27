@@ -17,7 +17,7 @@ import type { ContentReference } from "@/lib/content/reference-parse";
 import { blobPath } from "@/lib/content/storage";
 import { prisma } from "@/lib/prisma";
 
-import { linksJson, linksMarkdown, noteDocument, readmeMarkdown, reposMarkdown, tasksMarkdown, type ArchiveStats, type ReadmeOptions } from "./documents";
+import { filesJson, linksJson, linksMarkdown, noteDocument, readmeMarkdown, reposMarkdown, tasksMarkdown, type ArchiveStats, type ReadmeOptions } from "./documents";
 import { assertSafeZipPath, isPrecompressed } from "./names";
 import { rewriteReferences, type ExportTarget } from "./rewrite";
 import type { ExportPlan } from "./types";
@@ -147,6 +147,7 @@ export function exportEntries(plan: ExportPlan, stats: ArchiveStats, readme: Rea
         );
       }
     }
+    if (place.filesJson) add(place.filesJson, async () => text(filesJson(place)), { compress: true, mtime: plan.createdAt });
     if (place.linksMd) add(place.linksMd, async () => text(linksMarkdown(place)), { compress: true, mtime: plan.createdAt });
     if (place.linksJson) add(place.linksJson, async () => text(linksJson(place)), { compress: true, mtime: plan.createdAt });
     const tasksMd = place.tasksMd;

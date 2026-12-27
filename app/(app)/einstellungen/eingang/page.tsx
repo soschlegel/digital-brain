@@ -6,8 +6,8 @@ import { HelpLink } from "@/components/HelpLink";
 import { PlacePicker } from "@/components/places/place-picker";
 import { requirePageActor } from "@/lib/auth/session";
 import { getCaptureInbox } from "@/lib/capture/settings";
-import { bookmarkHref, fileHref, noteHref } from "@/lib/content/links";
-import { inboxSummaryAt } from "@/lib/inbox/service";
+import { bookmarkHref, diagramHref, fileHref, noteHref } from "@/lib/content/links";
+import { inboxSummaryAt, inboxTotal } from "@/lib/inbox/service";
 import { loadWritableChoices } from "@/lib/places/choices";
 import { markAllInboxReviewedAction } from "@/app/(app)/projekte/inbox-actions";
 
@@ -27,10 +27,10 @@ export default async function CaptureSettingsPage() {
   const [inbox, places] = await Promise.all([getCaptureInbox(actor), loadWritableChoices(actor, "colon")]);
   const review = inbox.state === "ok" ? await inboxSummaryAt(actor, { projectId: inbox.projectId, topicId: inbox.topicId }) : null;
   const place = inbox.state === "ok" ? { projectSlug: inbox.projectSlug, topicSlug: inbox.topicSlug } : null;
-  const newTotal = review ? review.newCounts.note + review.newCounts.link + review.newCounts.file : 0;
+  const newTotal = review ? inboxTotal(review.newCounts) : 0;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Schnelleingang</h1>
@@ -103,6 +103,7 @@ export default async function CaptureSettingsPage() {
                   ["note", review.newCounts.note, review.newCounts.note === 1 ? "Notiz" : "Notizen", noteHref(place)],
                   ["link", review.newCounts.link, review.newCounts.link === 1 ? "Link" : "Links", bookmarkHref(place)],
                   ["file", review.newCounts.file, review.newCounts.file === 1 ? "Datei" : "Dateien", fileHref(place)],
+                  ["diagram", review.newCounts.diagram, review.newCounts.diagram === 1 ? "Grafik" : "Grafiken", diagramHref(place)],
                 ] as const
               )
                 .filter(([, n]) => n > 0)

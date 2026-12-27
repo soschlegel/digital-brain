@@ -9,7 +9,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, loginAsAdmin, uid, expand } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, expand, setSwitch } from "./support/helpers";
 
 const TARGET = process.env.LINK_TARGET_URL ?? "";
 
@@ -17,8 +17,7 @@ async function setFetch(page: Page, on: boolean) {
   await page.goto("/verwaltung");
   const box = page.getByTestId("bookmark-fetch-settings");
   const status = box.getByTestId("bookmark-fetch-settings-status");
-  if (on && (await status.textContent())?.includes("Ausgeschaltet")) await box.getByRole("button", { name: "Einschalten" }).click();
-  if (!on && (await status.textContent())?.includes("Eingeschaltet")) await box.getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(box, on);
   await expect(status).toContainText(on ? "Eingeschaltet" : "Ausgeschaltet");
 }
 

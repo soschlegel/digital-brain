@@ -111,9 +111,9 @@ sonst `PUBLIC_URL`.
 |---|---|---|
 | **Testmitteilung** kommt an, Erinnerungen nicht | Worker läuft nicht, Ruhezeit der Person, Aufgabe ohne `@Name` der Person bzw. ohne Datum, Ort stumm geschaltet. | Container `worker` prüfen (Log `[worker] reminders.run …`); Einstellungen der Person ansehen ([Hilfe → Erinnerungen](../anwender/17-erinnerungen.md#wann-erinnert-wird)). |
 | Testmitteilung meldet „nicht gesendet“ mit Zeitüberschreitung oder „nicht erreichbar“ | Container erreichen die Push-Dienste nicht (Firewall, DNS). | Ausgehend 443 zu den Hosts oben freigeben; testen z. B. mit `docker exec digitalbrain-app-1 node -e "fetch('https://fcm.googleapis.com').then(r=>console.log(r.status))"`. |
-| „Dieser Push-Dienst wird nicht unterstützt“ beim Einschalten | Der Browser nutzt einen Dienst, der nicht in der Liste steht (z. B. ein exotischer Browser). | Mit Chrome, Edge, Firefox oder Safari einschalten; neue Dienste nimmt `lib/push/hosts.ts` auf. |
+| „Push ließ sich auf diesem Gerät nicht einschalten. Versuche es noch einmal …“, auch beim zweiten Versuch | Der Browser nutzt einen Dienst, der nicht in der Liste steht (z. B. ein exotischer Browser). | Mit Chrome, Edge, Firefox oder Safari einschalten; neue Dienste nimmt `lib/push/hosts.ts` auf. |
 | Testmitteilung „gesendet“, auf dem Android-Handy erscheint nichts | Mitteilungen für Chrome bzw. die App abgeschaltet, Akku-Optimierung, „Bitte nicht stören“. | Am Handy: App-Info → Benachrichtigungen erlauben; Chrome unter **Akku** von der Optimierung ausnehmen; die App über Chrome installieren (nicht nur als Lesezeichen). |
-| iPhone/iPad: Knopf zum Einschalten fehlt | Push geht dort nur in der App vom Home-Bildschirm (ab iOS 16.4). | In Safari **Teilen → Zum Home-Bildschirm**, App von dort öffnen und einschalten. |
+| iPhone/iPad: Schalter für Push fehlt | Push geht dort nur in der App vom Home-Bildschirm (ab iOS 16.4). | In Safari **Teilen → Zum Home-Bildschirm**, App von dort öffnen und einschalten. |
 | Alle Geräte sind aus der Liste verschwunden | `AUTH_SECRET` geändert (neues Schlüsselpaar) oder die Person wurde gesperrt. | Push auf den Geräten neu einschalten ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). |
 | Ein Gerät verschwindet nach einiger Zeit von selbst | Der Push-Dienst meldet das Abo als abgelaufen (410), z. B. nach dem Löschen der Browserdaten. | Push auf dem Gerät neu einschalten. |
 
@@ -199,7 +199,7 @@ gefüllt und muss nicht gesichert werden. Im Log erscheinen die Läufe als
 | Fehlerbild | Ursache | Abhilfe |
 |---|---|---|
 | Kalender-Verbindungen stehen nach rund einer Woche auf „getrennt“ | Die Google-App ist im Status „Test“; Refresh-Tokens laufen dann nach 7 Tagen ab. | App veröffentlichen ([zugangsdaten.md](zugangsdaten.md#9-google-kalender), Abschnitt 9.1 Schritt 3). |
-| Unter **Einstellungen** fehlt der Reiter **Kalender** | Direktes Eintragen ist nicht eingeschaltet. | Als Admin **Verwaltung → Google Kalender (direkt eintragen) → Einschalten**; vorher Abschnitt 9.1. |
+| Unter **Einstellungen** fehlt der Reiter **Kalender** | Direktes Eintragen ist nicht eingeschaltet. | Als Admin **Verwaltung → Google Kalender (direkt eintragen)** einschalten; vorher Abschnitt 9.1. |
 | Google meldet „redirect_uri_mismatch“, „Zugriff blockiert“ o. Ä. | Einrichtung bei Google unvollständig. | Tabelle „Fehlerbilder“ in [zugangsdaten.md](zugangsdaten.md#94-fehlerbilder). |
 
 ## Start und Aktualisieren

@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { ROW_SURFACE } from "@/components/ui/rows";
+
 const ROW =
   "relative flex min-h-[3.25rem] cursor-pointer items-center gap-3.5 px-4 py-3 hover:bg-surface-2/60 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent-500";
 
@@ -45,7 +47,7 @@ export function ChoiceForm<V extends string>({
     <form ref={form} action={action} className="flex flex-col gap-3" data-testid={testId}>
       <fieldset>
         <legend className="section-label mb-2.5">{legend}</legend>
-        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent">
+        <div className={`divide-y divide-line overflow-hidden ${ROW_SURFACE}`}>
           {options.map((o) => (
             <label key={o.value} className={ROW}>
               <input
@@ -53,7 +55,7 @@ export function ChoiceForm<V extends string>({
                 name={name}
                 value={o.value}
                 checked={selected === o.value}
-                className="h-4 w-4 shrink-0 accent-accent-600"
+                className="h-4 w-4 shrink-0"
                 aria-describedby={o.hint ? `${name}-${o.value}-hint` : undefined}
                 onChange={() => {
                   setSelected(o.value);

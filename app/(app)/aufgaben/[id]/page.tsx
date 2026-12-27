@@ -9,6 +9,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { LockIcon } from "@/components/shell/icons";
+import { TaskPlaceLinks } from "@/components/tasks/place-links";
 import { RemarkEditor, type PlaceLink } from "@/components/tasks/remark-editor";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { dueLabel, LOCK_LABEL, TASK_EVENTS } from "@/components/tasks/tasks-pages";
@@ -35,7 +36,7 @@ async function placeLinksOf(actor: Actor): Promise<PlaceLink[]> {
 }
 
 /**
- * Detailansicht einer Aufgabe mit ihrer Anmerkung
+ * Detailansicht einer Aufgabe mit ihrer Anmerkung und den verknüpften Projekten
  * (docs/komponenten/aufgaben.md#anmerkungen). Rechte: lib/tasks/remarks.ts
  * über lib/access; Unbekanntes und Unsichtbares → 404.
  */
@@ -48,7 +49,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const overdue = taskGroupOf(task, now) === "overdue";
   const boxId = "aufgabe-erledigt";
   return (
-    <div className="flex min-w-0 max-w-4xl flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0">
           ← Alle Aufgaben
@@ -126,6 +127,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           )}
         </RemarkEditor>
       </section>
+
+      <TaskPlaceLinks key={`ziele-${task.id}`} actor={actor} taskId={task.id} canEdit={canEdit} />
     </div>
   );
 }

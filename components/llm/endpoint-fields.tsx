@@ -100,9 +100,12 @@ export function EndpointFields({ idPrefix, current }: { idPrefix: string; curren
         </div>
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="enabled" defaultChecked={current?.enabled ?? true} /> Eingeschaltet
-        </label>
+        {/* Beim Bearbeiten steht dafür der Schalter an der Karte (speichert sofort). */}
+        {!current && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="enabled" defaultChecked /> Eingeschaltet
+          </label>
+        )}
         <label className="flex items-center gap-2">
           <input type="checkbox" name="selectable" defaultChecked={current?.selectable ?? true} /> Allgemein wählbar (Verwalter von Projekten und Topics dürfen ihn zuweisen)
         </label>

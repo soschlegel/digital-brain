@@ -126,10 +126,10 @@ export function moveDetails(from: Place, to: Place, extra: Record<string, string
  * Verweise einer Notiz (auch eingebettete Bilder/Dateien) auf Inhalte in
  * `projectId`, die der Akteur lesen darf — für den Hinweis „… verweist auf
  * N Inhalte in ‚Altprojekt‘ – die bleiben dort“. Unlesbares zählt nicht mit
- * (keine Auskunft über Unsichtbares).
+ * (keine Auskunft über Unsichtbares). `exclude`: Ids mitwandernder Anhänge.
  */
-export async function countNoteReferencesInto(actor: Actor, noteId: string, projectId: string): Promise<number> {
-  const refs = await prisma.noteReference.findMany({ where: { noteId: id.parse(noteId) }, select: { targetType: true, targetId: true } });
+export async function countNoteReferencesInto(actor: Actor, noteId: string, projectId: string, exclude: readonly string[] = []): Promise<number> {
+  const refs = await prisma.noteReference.findMany({ where: { noteId: id.parse(noteId), targetId: { notIn: [...exclude] } }, select: { targetType: true, targetId: true } });
   if (refs.length === 0) return 0;
   const readable = await readableWhere(actor, { projectId });
   const ids = (t: string) => refs.filter((r) => r.targetType === t).map((r) => r.targetId);

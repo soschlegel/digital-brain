@@ -31,8 +31,9 @@ entsprechend langsamer.
 
 ## Auf dem Server einschalten
 
-1. **Administration** → **Transkription auf diesem Server**: einschalten,
-   **Modellgröße** und **Sprache der Aufnahmen** wählen, **Speichern**.
+1. **Administration** → **Transkription auf diesem Server**: einschalten
+   (speichert sofort). Darunter unter **Modell und Sprache** **Modellgröße**
+   und **Sprache der Aufnahmen** wählen, **Speichern**.
 2. Bei der Größe **Modell laden** drücken. Der Worker lädt die Datei einmalig
    und prüft Größe und SHA-256 (fest im Code hinterlegt).
 3. Steht dort **Bereit**, wählen Verwalter je Projekt/Topic unter

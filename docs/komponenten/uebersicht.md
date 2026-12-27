@@ -24,8 +24,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Kurzwort.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`, Zeilenmuster
   `Row`): die jüngsten 8 (`RECENT_SHOWN`) Notizen, Links, Dateien, Grafiken und Pushes in
-  eigene Repos über alle lesbaren Orte — Art als Kachel mit Kurzzeichen
-  (`N`, `L`, `G`, `R`, bei Dateien die Endung wie `PDF`; `role="img"` mit
+  eigene Repos über alle lesbaren Orte — Art als Kachel mit
+  Strichsymbol (`KindIcon`, Bilddateien mit eigenem; `role="img"` mit
   Artnamen), Titel (die ganze Zeile führt hin; bei Links auf den Eintrag in
   der App, nie die Zieladresse), Ort mit **Farbpunkt des Projekts**
   (`projectColor`) und eigenen Links auf Projekt › Topic, Aktion
@@ -91,7 +91,7 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Link zu den Einstellungen der Erinnerungen.
 - **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
   `#wieder-da`, zwischen „Heute“ und „Zuletzt geändert“, nur wenn es etwas gibt): eigene fällige
-  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen und Links aus
+  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen, Links und Dateien aus
   `listResurfacing` (höchstens 100 geladen, 5 sichtbar, Rest hinter „n
   weitere“), je Zeile **Gesehen** und **Später**; ruhig, ohne Zähler, nicht
   in „Heute“ ([wiedervorlage.md](wiedervorlage.md)). Ein Fehler blendet den
@@ -189,9 +189,11 @@ Zahlen und ohne Gesamtzähler.
 - **Adresse:** `/` zeigt mit „Ruhig“ die ruhige Ansicht
   (`components/overview/calm-overview.tsx`), `/?ansicht=alles` immer die
   volle (Link **Ganze Übersicht** unten, Lesezeichen, Menüpunkt
-  „Übersicht“). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
+  „Übersicht“, am Handy unter „Mehr“ und in der Schublade). Ein Parameter statt eigener Route: `/?schnellnotiz=1`
   (Verknüpfungen der App, „Neu“), `&sprache=1` und der Anker `#heute`
   gelten für beide Ansichten.
+- **Tab-Titel** (`generateMetadata`) wie die Überschrift: „Heute“ in der
+  ruhigen, „Übersicht“ in der ganzen Ansicht.
 - **Aufbau:** Kopf „Heute“ mit Datum und Kontexthilfe
   (`ruhigeStartansicht`); das **Eingabefeld** ist dieselbe `QuickNote`
   (fester Eingang, Diktieren, Notiz | Aufgabe — Daten aus
@@ -218,7 +220,9 @@ Zahlen und ohne Gesamtzähler.
   Wiedervorlagen `ResurfaceRow` (Gesehen, Später).
 - **Ohne Alarm:** `calmDueLabel` (`lib/tasks/calm-due.ts`) schreibt „heute“,
   „heute 15:00“, „seit gestern“, „seit 12.12.“ statt rot „überfällig · …“;
-  keine Zahlen. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
+  keine Zahlen. Wiedervorlagen ebenso (`calmSinceLabel` in
+  `lib/resurface/when.ts`): „seit 12.12.“ statt „seit 3 Tagen“ wie auf der
+  ganzen Übersicht. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
   ohne Anzahl (`/?ansicht=alles#heute` bzw. `#wieder-da`). Gibt es nichts:
   „Heute steht nichts an.“
 - **Fundstück** (`pickFind`): **ein** zufälliger **eigener**
@@ -254,9 +258,13 @@ Zahlen und ohne Gesamtzähler.
   Abzeichen an „Übersicht“ unten, keine Mail-Zahl am Posteingang (auch kein
   Blick in deren Zwischenspeicher), das **App-Abzeichen** der installierten
   App wird nicht gesetzt (ein altes löscht `AppBadge`). Der Menüpunkt
-  **Heute** führt auf `/` (aktuell markiert), **Übersicht** auf
-  `/?ansicht=alles` — zwei Punkte, zwei Ziele; ist „Heute“ ausgeblendet,
-  bleibt „Übersicht“ auf `/`. Am Handy heißt der erste Punkt unten
-  **Heute**. Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
+  **Heute** führt auf `/`, **Übersicht** auf `/?ansicht=alles` — zwei
+  Punkte, zwei Ziele; markiert (`aria-current`) ist der, dessen Ansicht man
+  sieht (`isSideItemCurrent` in `lib/preferences/nav.ts`, gilt auch in der
+  Schublade am Handy). Ist „Heute“ ausgeblendet, bleibt „Übersicht“ auf `/`.
+  Am Handy heißt der erste Punkt unten **Heute**, und **Übersicht**
+  (`/?ansicht=alles`) steht zuerst unter „Mehr“, auch bei ausgeblendetem
+  „Heute“. Auf der ganzen Übersicht sind „Mehr“ und darin dieser Punkt
+  markiert (`bottomNavCurrent`). Der **Punkt „Neues seit letztem Besuch“** an Projekten bleibt:
   Er ist keine Zahl und keine Alarmfarbe, gehört zum Projektbaum (Orientierung
   statt Pensum) und ist nicht Teil des Wunsches.

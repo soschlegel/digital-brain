@@ -32,9 +32,9 @@ Darfst du am Eingang nicht mehr schreiben, wurde er gelöscht oder das Projekt a
 
 Alles, was im Eingang landet, ist erst einmal **neu**. Das bleibt so, bis du es als gesichtet markierst oder an einen anderen Ort verschiebst. Verschoben gilt es als einsortiert. Gesichtet heißt nur: Du hast es gesehen, es darf noch im Eingang liegen bleiben.
 
-- In den Listen **Notizen**, **Links** und **Dateien** des Eingangs steht an neuen Einträgen ein kleines **neu**. Darüber wählst du **Neu** (mit der Zahl) oder **Alle**. Bei **Dateien** zeigt **Neu** die neuen Dateien aus allen Ordnern auf einmal.
-- Mehrere auf einmal: **Auswählen**, Einträge antippen, dann **Als gesichtet markieren** (am Handy steht kurz **Gesichtet**). Daneben bleibt **Verschieben …**, um sie gleich einzusortieren.
-- Einzeln: Auf der Seite eines Eintrags unter **Mehr** im Abschnitt **Eingang** auf **Als gesichtet markieren**. Mit **Wieder als neu** nimmst du das zurück.
+- In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** des Eingangs steht an neuen Einträgen ein kleines **neu**. Darüber wählst du **Neu** (mit der Zahl) oder **Alle**. Bei **Dateien** zeigt **Neu** die neuen Dateien aus allen Ordnern auf einmal. Genauso geht es unter **Notizen** in der Seitenleiste (drei Spalten), wenn du dort den Eingang wählst.
+- Mehrere auf einmal: **Auswählen**, Einträge antippen, dann **Als gesichtet markieren** (am Handy und in der Ansicht mit drei Spalten steht kurz **Gesichtet**). Daneben bleibt **Verschieben …**, um sie gleich einzusortieren.
+- Einzeln: Auf der Seite eines Eintrags unter **Mehr** im Abschnitt **Eingang** auf **Als gesichtet markieren**. Mit **Wieder als neu** nimmst du das zurück. Bei Grafiken geht es auch in der Übersicht auf der Karte unter **Bearbeiten**.
 - Hier in den Einstellungen steht, wie viele neue Einträge im Eingang liegen, mit Links auf die Listen. **Alles bisherige als gesichtet markieren** markiert auf einmal alles, was bis jetzt angekommen ist. Was danach kommt, ist wieder neu.
 
 ![Die Notizen im Eingang „Braindump“ am Handy: oben „Neu (2) | Alle“, an zwei Einträgen das Etikett „neu“](../../public/hilfe-bilder/mobil-eingang-neu.png)
@@ -67,7 +67,7 @@ Der Schalter **Ähnliches anzeigen** (Standard an) bestimmt, ob unter Notizen, L
 
 Hier bestimmst du, was in deiner Seitenleiste steht. Jeder Hauptpunkt hat einen Schalter: **Übersicht** (immer an), **Heute**, **Aufgaben**, **Notizen**, **Posteingang** (wenn dein Postfach verbunden ist), **Projekte**, **Transfer**, **Freigaben** (wenn ein Admin öffentliche Links eingeschaltet hat), **Suche** und — zum Dazunehmen — **Hilfe**. Ein Klick oder die Leertaste schaltet um, die Seitenleiste ändert sich sofort.
 
-- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Aufgaben**, **Notizen**, **Projekte**, **Transfer**, **Suche**, **Posteingang**, **Freigaben**. Anfangs sind das also **Übersicht**, **Aufgaben** und **Notizen**. Schaltest du einen davon aus, rückt der nächste nach. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**.
+- **Am Handy** zeigt die Leiste unten bis zu drei eingeschaltete Punkte, in dieser Reihenfolge: **Übersicht**, **Aufgaben**, **Notizen**, **Projekte**, **Transfer**, **Suche**, **Posteingang**, **Freigaben**. Anfangs sind das also **Übersicht**, **Aufgaben** und **Notizen**. Schaltest du einen davon aus, rückt der nächste nach. Was nicht mehr passt, steht unter **Mehr**. **Heute** steht dort nie, es steckt in der **Übersicht**. Mit der [ruhigen Startansicht](01-erste-schritte.md#ruhige-startansicht) heißt der erste Punkt **Heute**, und **Übersicht** steht zuerst unter **Mehr**.
 - **Ausgeblendet heißt nicht weg:** Jede Seite bleibt über ihre Adresse und über den Schnellwechsler (Strg+K) erreichbar.
 - Die Einstellung gilt nur für dich, auf allen deinen Geräten.
 

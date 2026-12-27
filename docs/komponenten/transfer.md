@@ -26,7 +26,7 @@ Benachrichtigung über den Echtzeitkanal (siehe
   Programme, Texte als `text/plain`; wo der Browser das nicht kann (Firefox,
   Safari, Mobilgeräte), bleibt der Download-Knopf. Verlängern (Frist neu ab
   jetzt), In Projekt übernehmen (nur Ziele mit Schreibrecht; Text als Notiz
-  oder Textdatei, Datei als Datei; optional danach entfernen), Löschen,
+  oder Textdatei, eine reine Adresse als Link statt als Notiz, Datei als Datei; optional danach entfernen), Löschen,
   Alle löschen.
 - Links in Texten sind klickbar, aber nur `http`/`https`
   (`lib/drops/links.ts`), mit `target="_blank" rel="noopener noreferrer"`.
@@ -56,7 +56,7 @@ Für den MCP-Server (Einträge anlegen/lesen) sind das die Schnittstellen:
 | `readDropContent(actor, id, { maxBytes? })` → `{ meta, content: Buffer, truncated }` | Inhalt als Buffer (MCP) |
 | `extendDrop(actor, id)` | Ablauf neu ab jetzt („behalten“) |
 | `deleteDrop(actor, id)`, `deleteAllDrops(actor)` → Anzahl | löschen samt Datei |
-| `importDrop(actor, id, { projectId, topicId?, folder?, as?: "note" \| "file", name?, title?, deleteAfter? })` → `{ kind, id, projectId, topicId, deleted }` | in Projekt/Topic übernehmen |
+| `importDrop(actor, id, { projectId, topicId?, folder?, as?: "note" \| "file", name?, title?, deleteAfter? })` → `{ kind: "note" \| "link" \| "file", id, projectId, topicId, deleted, duplicate? }` | in Projekt/Topic übernehmen |
 | `purgeExpiredDrops(now?)`, `runDropCleanup({ jobId? })` | Aufräumen (Worker) |
 
 `DropSummary` = `{ id, kind: "TEXT" | "FILE", text, fileName, mimeType,
@@ -68,11 +68,14 @@ Dienst): ablegen ab „ablegen“, lesen nur „lesen und ablegen“, verlänger
 löschen und übernehmen nur über die Web-Sitzung (AccessDeniedError). Siehe
 [mcp.md](mcp.md#transfer).
 
-**Übernahme:** Rechte prüfen `createFile` bzw. `createNote` über
+**Übernahme:** Rechte prüfen `createFile`, `createNote` bzw. `createBookmark` über
 `lib/access` (EDITOR am Ziel) — ohne Recht bleibt der Eintrag unverändert.
 Text wird standardmäßig Notiz (Titel = erste Zeile ohne `#`, höchstens 80
 Zeichen), mit `as: "file"` eine Datei (`text-<datum>.txt` oder eigener
-Name). Dateien behalten Namen und Typ; ihr Größenlimit ist
+Name). Besteht der Text nur aus einer http(s)-Adresse (`singleUrlIn`, wie im
+Schnelleingang), entsteht statt der Notiz ein Link; ist die Adresse am Ziel
+schon gespeichert, zeigt das Ergebnis auf den vorhandenen (`duplicate`).
+Dateien behalten Namen und Typ; ihr Größenlimit ist
 `max(MAX_UPLOAD_BYTES, Größe des Eintrags)`.
 
 ## Ablage und Ablauf
@@ -122,7 +125,7 @@ AuditLog: `drop.create`, `drop.delete`, `drop.delete_all`, `drop.import`
 
 ## Tests
 `tests/db/drops.db.test.ts` (Besitzer-Isolation, Datei-Ablage, Limits,
-Kontingent, Ablauf/Aufräumen, Übernahme mit/ohne Recht, Ereignisse),
+Kontingent, Ablauf/Aufräumen, Übernahme mit/ohne Recht, Adresse als Link, Ereignisse),
 `tests/misc/transfer-pure.test.ts` (Gerät, Links, Titel),
 `e2e/transfer.spec.ts` (zwei Browser-Kontexte desselben Nutzers: Text und
 Datei per Drag & Drop erscheinen ohne Neuladen, Download identisch, Löschen

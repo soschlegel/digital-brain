@@ -12,6 +12,10 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   der Server `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient
   Next. Der WebSocket läuft nur über `server.ts` — `next start`/`next dev`
   allein haben keinen.
+- **Umgebung im Dev-Modus** (`lib/next-env.ts`, `trackNextEnv` um `next()` und
+  `prepare()`): Eine geänderte `.env` lädt Next bei laufendem Server neu, ohne
+  seine eigenen Startwerte zu verlieren ([entwickeln.md](entwickeln.md)). In
+  Produktion wirkungslos.
 - **Verbindungsabbruch** (`lib/http-abort.ts`, `guardClientAbort` je
   Anfrage): Next.js entfernt beim Lesen des Rumpfs einer Server Action alle
   'error'-Listener des Requests, die Antwort (Redirect-Rendern) läuft aber
@@ -138,9 +142,9 @@ Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
 [github-sicherung.md](github-sicherung.md)), `insight.analyze`
 (`{ sourceType, sourceId }`, Erstauswertung einer Datei bzw. eines Links
-ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly? }`, beim Start des
-Workers bei neuem Regelstand bzw. beim Einschalten der Texterkennung:
-Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
+ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly?, projectId?, topicId? }`, beim Start des
+Workers bei neuem Regelstand, beim Einschalten der Texterkennung bzw. für
+einen Ort nach dem Wiederherstellen: Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
 dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,
 siehe [erstauswertung.md](erstauswertung.md)).
 
@@ -172,7 +176,10 @@ version }`; auch Umbenennen), `diagram.moved` / `diagram.deleted`, Links
 Zielseite abgeschlossen, vom Worker) (`{ bookmarkId, projectId, topicId }`),
 `github.backup` (`{ targetId, projectId, topicId, state: queued | running |
 done, ok? }`, Sicherung nach GitHub), `transcript.updated` (`{ fileId,
-projectId, topicId, state }`, Zustand eines Transkripts). Verschieben an einen anderen Ort meldet je ein
+projectId, topicId, state }`, Zustand eines Transkripts), `task.linked`
+(`lib/tasks/events.ts`, `{ noteId, projectId, topicId, targetProjectId,
+targetTopicId }`: am Ziel hat sich geändert, welche Aufgaben mit ihm verknüpft
+sind; `projectId`/`topicId` ist der Ort der Aufgabe). Verschieben an einen anderen Ort meldet je ein
 Ereignis mit altem und neuem Ort (beide Listen aktualisieren sich, niemand
 erfährt vom jeweils anderen Ort ohne Leserecht dort). Veröffentlicht wird in
 der Transaktion der Änderung.
@@ -212,6 +219,12 @@ Ereignis nur Berechtigten zu:
 - sonst `data.userId` → nur Verbindungen dieses Nutzers (`drop.*`);
 - Sonderfälle mit eigener Auflösung: `rag.indexed` → Ort der Quelle über die
   RAG-Registry (`getSource(type).scope(id)`), dann wie oben;
+- **zwei Orte** (`task.linked`, `Audience.alsoScope`): nur Verbindungen, deren
+  Akteur **beide** lesen darf. Wer nur das Ziel liest, bekommt gar nichts,
+  auch kein leeres Ereignis (es verriete, dass gerade eine unsichtbare Aufgabe
+  verknüpft wurde); wer nur die Aufgabe liest, bekommt `note.updated` ohne ein
+  Wort über das Ziel. Fehlt einer der Orte im Ereignis, geht es an niemanden.
+  Nicht durch zwei Ereignisse mit je einem Ort ersetzen;
 - alles andere (z. B. `job.enqueued`) geht nicht hinaus.
 Neue Bereiche brauchen für ihre Ereignisse also nichts zu registrieren,
 wenn sie `projectId`/`topicId` bzw. `userId` mitschicken. Mehrere
@@ -244,7 +257,8 @@ ohne Pong nach 10 s neu verbinden).
 `<LiveRefresh types={[…]} ids? projectId? topicId? />` ruft bei passenden
 Ereignissen entprellt `router.refresh()` auf (Server-Komponenten neu, Zustand
 der Client-Komponenten bleibt) und ebenso nach einem Wiederverbinden.
-Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen); ohne beides
+Eingegrenzt wird nach Ids (Detailseiten) oder Ort (Listen), `task.linked`
+nach dem Ziel (`linkedTo`); ohne beides
 reagiert die Übersicht auf alle zugestellten Ereignisse. Eingebaut in
 Notiz-/Dateiliste und -detail, Notiz-Versionen, Linkliste und -detail, Grafik-Übersicht und
 Nur-Lese-Ansicht einer Grafik, Repo-Liste, -Dateien, -Datei, -Verlauf und
@@ -298,6 +312,7 @@ Werte, Ereignis vor der Antwort, gescheiterte Änderung, Verfall),
 `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
 je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
 `accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
+`tests/misc/next-env.test.ts` (geänderte `.env` im Dev-Modus),
 `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und
@@ -317,7 +332,8 @@ der Aufräumlauf laut `pg_locks` auf die Sperre des Inhalts wartet),
 `tests/db/realtime.db.test.ts` (echter `ws`-Client: ohne Cookie / fremder
 oder fehlender Origin / halbe MFA-Sitzung / gesperrt abgelehnt;
 Kennung einer Änderung kommt an; Nutzer-Ereignisse nur beim Nutzer; Inhalts-Ereignisse nur bei Leserecht;
-Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
+`task.linked` nur bei Leserecht an Aufgabe und Ziel, sonst kein Frame, auch für
+Admins an privaten Projekten; Protokollverstöße; Verbindungslimit; ungültige Sitzung → 4401; Schließen),
 `tests/db/realtime-order.db.test.ts` (Reihenfolge unter Last: 630 gemischte
 Ereignisse einzeln, in einer Transaktion und parallel, ohne Rechte-Cache —
 jede Verbindung sieht sie in Meldereihenfolge).

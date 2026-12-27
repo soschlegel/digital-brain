@@ -4,25 +4,26 @@
  * Id, schon dort), Vorschau = Ergebnis des echten Laufs, Ziel ohne Recht,
  * privates Projekt, Anhänge mitnehmen/gemeinsam genutzte Anhänge, Verweise
  * und Stichworte danach intakt, AuditLog mit Sammel-Kennzeichen,
- * MCP mit Vorschau als Standard und Topic-Key.
+ * MCP mit Vorschau als Standard und Topic-Key, MCP `move_item` mit Anhängen.
  */
 import { randomUUID } from "node:crypto";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import pg from "pg";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createBookmark } from "@/lib/bookmarks/service";
-import { createFile } from "@/lib/content/files";
-import { moveMany, previewMoveMany, type MoveManyEntry, type MoveManyReport } from "@/lib/content/move-many";
+import { createFile, moveFile } from "@/lib/content/files";
+import { leftAttachments, moveMany, moveNoteWithAttachments, ownAttachmentIds, previewMoveMany, type MoveManyEntry, type MoveManyReport } from "@/lib/content/move-many";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { createNote } from "@/lib/content/notes";
 import { referenceHref } from "@/lib/content/reference-parse";
 import { listReferencingNotes, referenceTarget } from "@/lib/content/references";
 import { createDiagram } from "@/lib/diagrams/service";
-import { ArchivedProjectError, NotFoundError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
 import { setProjectMember } from "@/lib/projects/service";
@@ -58,6 +59,17 @@ function shape(r: MoveManyReport) {
     title: e.title,
     attachments: e.attachments?.moved?.map((a) => a.id) ?? e.attachments?.moving.map((a) => a.id) ?? [],
   }));
+}
+
+/** Jede SQL-Anweisung zählen (Prisma spricht über `pg`). */
+async function countQueries(fn: () => Promise<unknown>): Promise<number> {
+  const query = vi.spyOn(pg.Client.prototype, "query");
+  try {
+    await fn();
+    return query.mock.calls.length;
+  } finally {
+    query.mockRestore();
+  }
 }
 
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
@@ -260,6 +272,73 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     expect(log.details).toMatchObject({ bulk: true, bulkId: r.bulkId, attachmentOf: note.id });
   });
 
+  it("Einzel-Verschieben nimmt eigene Anhänge mit (gleiches und anderes Projekt); ohne Recht am Ziel bleibt alles", async () => {
+    const owner = await makeUser();
+    const me = await makeUser();
+    const a = await makeProject(owner.user.id, ["eins", "gesperrt"]);
+    const b = await makeProject(owner.user.id);
+    const fremd = await makeProject(owner.user.id);
+    for (const p of [a, b]) await setProjectMember(owner.actor, p.id, me.user.id, "EDITOR");
+    const eins = a.topics.find((t) => t.slug === "eins")!;
+    const gesperrt = a.topics.find((t) => t.slug === "gesperrt")!;
+    await prisma.topicMember.create({ data: { topicId: gesperrt.id, userId: me.user.id, role: "VIEWER" } });
+    const att = (name: string) => createFile(me.actor, { projectId: a.id, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const own = await att("eigen.png");
+    const shared = await att("gemeinsam.png");
+    const clash = await att("gleich.png");
+    await createFile(me.actor, { projectId: b.id, folder: NOTE_ATTACHMENT_FOLDER, name: "gleich.png", content: PNG });
+    const note = await createNote(me.actor, { projectId: a.id, title: "Mit Bildern", content: [own, shared, clash].map((f) => `![x](/api/files/${f.id}/content)`).join("\n") });
+    await createNote(me.actor, { projectId: a.id, title: "Nutzt mit", content: `![x](/api/files/${shared.id}/content)` });
+    const places = async () => {
+      const rows = await prisma.fileEntry.findMany({ where: { id: { in: [own.id, shared.id, clash.id] } }, select: { id: true, projectId: true, topicId: true } });
+      const n = await prisma.note.findUniqueOrThrow({ where: { id: note.id } });
+      const at = (r: { projectId: string; topicId: string | null }) => `${r.projectId}|${r.topicId ?? ""}`;
+      const of = (id: string) => at(rows.find((r) => r.id === id)!);
+      return { note: at(n), own: of(own.id), shared: of(shared.id), clash: of(clash.id) };
+    };
+    expect((await ownAttachmentIds(note)).sort()).toEqual([own.id, clash.id].sort());
+
+    // Kein Schreibrecht am Ziel: Fehler wie bisher, nichts bewegt.
+    const start = await places();
+    await expect(moveNoteWithAttachments(me.actor, note.id, { topicId: gesperrt.id })).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(moveNoteWithAttachments(me.actor, note.id, { projectId: fremd.id, topicId: null })).rejects.toBeInstanceOf(NotFoundError);
+    expect(await places()).toEqual(start);
+
+    // Im selben Projekt (Formular ohne Projekt): eigene wandern mit, gemeinsam genutzte bleiben.
+    const r1 = await moveNoteWithAttachments(me.actor, note.id, { topicId: eins.id });
+    expect(r1.moved.map((x) => x.id).sort()).toEqual([own.id, clash.id].sort());
+    expect(r1.failed).toEqual([]);
+    expect(r1.shared.map((x) => x.id)).toEqual([shared.id]);
+    expect((await leftAttachments(me.actor, { id: note.id, projectId: a.id, topicId: eins.id }, [own.id, shared.id])).map((x) => [x.id, x.why])).toEqual([[shared.id, "shared"]]);
+    const atEins = `${a.id}|${eins.id}`;
+    expect(await places()).toEqual({ note: atEins, own: atEins, shared: `${a.id}|`, clash: atEins });
+
+    // Anderes Projekt: Namensgleiches am Ziel bleibt, hält die Notiz aber nicht auf.
+    const r2 = await moveNoteWithAttachments(me.actor, note.id, { projectId: b.id, topicId: null });
+    expect(r2.moved.map((x) => x.id)).toEqual([own.id]);
+    expect(r2.failed).toMatchObject([{ id: clash.id, name: "gleich.png", reason: expect.stringContaining("gibt es am Ziel") }]);
+    expect(r2.shared).toEqual([]);
+    expect(await places()).toEqual({ note: `${b.id}|`, own: `${b.id}|`, shared: `${a.id}|`, clash: atEins });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id }, orderBy: { createdAt: "desc" } });
+    expect(log.details).toMatchObject({ attachmentOf: note.id, crossProject: true });
+
+    // Meldung am neuen Ort: nur, was die Notiz nutzt und wirklich woanders liegt, mit Grund — für Leser beider Orte.
+    const at = { id: note.id, projectId: b.id, topicId: null };
+    const foreign = await att("fremd.png");
+    const asked = [own.id, shared.id, clash.id, foreign.id, "gibtesnicht"];
+    const left = await leftAttachments(me.actor, at, asked);
+    expect(left.map((x) => [x.name, x.why])).toEqual([["gemeinsam.png", "shared"], ["gleich.png", "name"]]);
+    expect(left[1].href).toBe(`/projekte/${a.slug}/topics/eins/dateien/${clash.id}`);
+    const onlyTarget = await makeUser();
+    await setProjectMember(owner.actor, b.id, onlyTarget.user.id, "VIEWER");
+    expect(await leftAttachments(onlyTarget.actor, at, asked)).toEqual([]);
+    // Nachgezogen (umbenannt und verschoben): Die Meldung fällt beim nächsten Laden weg.
+    await prisma.fileEntry.update({ where: { id: clash.id }, data: { name: "anders.png" } });
+    expect((await leftAttachments(me.actor, at, [clash.id])).map((x) => x.why)).toEqual(["error"]);
+    await moveFile(me.actor, clash.id, { projectId: b.id, topicId: null });
+    expect(await leftAttachments(me.actor, at, [clash.id])).toEqual([]);
+  });
+
   it("Anhang, den die Anmerkung einer anderen Notiz verlinkt, gilt als gemeinsam genutzt; „used-in-left“ zählt sie mit", async () => {
     const { user, actor } = await makeUser();
     const a = await makeProject(user.id);
@@ -275,6 +354,37 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     expect(entry.effects.find((f) => f.kind === "used-in-left")).toMatchObject({ count: 1 });
   });
 
+  it("viele Anhänge: gleiche Auswahl wie einzeln gezählt, und die Zahl der Abfragen wächst nicht mit", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id);
+    const att = (name: string) => createFile(actor, { projectId: a.id, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const embed = (files: Array<{ id: string }>) => files.map((f) => `![x](/api/files/${f.id}/content)`).join("\n");
+    const files = [];
+    for (let i = 0; i < 12; i++) files.push(await att(`bild-${i}.png`));
+    const many = await createNote(actor, { projectId: a.id, title: "Viele", content: embed(files) });
+    const single = await att("einzeln.png");
+    const one = await createNote(actor, { projectId: a.id, title: "Einer", content: embed([single]) });
+    // 0–2 nutzt eine andere Notiz, 2–4 die Anmerkung einer anderen Notiz.
+    await createNote(actor, { projectId: a.id, title: "Nutzt mit", content: embed(files.slice(0, 3)) });
+    const other = await createNote(actor, { projectId: a.id, title: "Mit Anmerkung", content: "- [ ] Bauen" });
+    const { id: taskId } = await prisma.task.findFirstOrThrow({ where: { noteId: other.id } });
+    await saveTaskRemark(actor, taskId, { content: files.slice(2, 5).map((f) => `[x](${referenceHref({ type: "FILE", id: f.id })})`).join(" "), baseVersion: 0 });
+
+    const expected: string[] = [];
+    for (const f of files) {
+      const stay = { notIn: [many.id] };
+      const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: stay } });
+      const remarks = await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: stay } } });
+      if (others + remarks === 0) expected.push(f.id);
+    }
+    expect(expected.sort()).toEqual(files.slice(5).map((f) => f.id).sort());
+    expect((await ownAttachmentIds(many)).sort()).toEqual(expected);
+
+    const forOne = await countQueries(() => ownAttachmentIds(one));
+    expect(forOne).toBeGreaterThan(0);
+    expect(await countQueries(() => ownAttachmentIds(many))).toBe(forOne);
+  });
+
   it("zwei Notizen mit demselben Anhang wandern gemeinsam: der Anhang geht einmal mit", async () => {
     const { user, actor } = await makeUser();
     const a = await makeProject(user.id);
@@ -285,6 +395,62 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     const r = await moveMany(actor, { items: [{ type: "note", id: n1.id }, { type: "note", id: n2.id }], target: { projectId: b.id, topicId: null } });
     expect(r.counts).toMatchObject({ move: 2, attachments: 1 });
     expect((await prisma.fileEntry.findUniqueOrThrow({ where: { id: img.id } })).projectId).toBe(b.id);
+  });
+
+  it("MCP move_item: Notiz nimmt eigene Anhänge mit; gemeinsam genutzte (auch von unlesbaren Notizen) und namensgleiche bleiben, mit Grund", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id, ["eins", "zwei", "geheim"]);
+    const topic = (slug: string) => a.topics.find((t) => t.slug === slug)!;
+    const [eins, zwei, geheim] = ["eins", "zwei", "geheim"].map(topic);
+    const att = (name: string, topicId = eins.id) => createFile(actor, { projectId: a.id, topicId, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const own = await att("eigen.png");
+    const shared = await att("gemeinsam.png");
+    const clash = await att("gleich.png");
+    await att("gleich.png", zwei.id);
+    const embed = (...files: Array<{ id: string }>) => files.map((f) => `![x](/api/files/${f.id}/content)`).join("\n");
+    const note = await createNote(actor, { projectId: a.id, topicId: eins.id, title: "Mit Bildern", content: embed(own, shared, clash) });
+    // Die andere Notiz liegt außerhalb der Key-Scopes: Sie zählt trotzdem (Entscheidung des Eigentümers).
+    await createNote(actor, { projectId: a.id, topicId: geheim.id, title: "Unlesbar für den Key", content: embed(shared) });
+
+    const key = await createApiKey(actor, { name: "topics", expiresAt: null, scopes: [{ topicId: eins.id, access: "WRITE" }, { topicId: zwei.id, access: "WRITE" }] });
+    const client = await connect(key.secret);
+    expect(client.getInstructions()).toContain("A note takes along the attachments only it uses");
+    const topics = async () => {
+      const files = await prisma.fileEntry.findMany({ where: { id: { in: [own.id, shared.id, clash.id] } }, select: { id: true, topicId: true } });
+      const n = await prisma.note.findUniqueOrThrow({ where: { id: note.id } });
+      return [n.topicId, ...[own, shared, clash].map((f) => files.find((x) => x.id === f.id)!.topicId)];
+    };
+
+    // Ziel außerhalb der Scopes oder veraltete Version: nichts bewegt, auch kein Anhang.
+    const args = { type: "note", id: note.id, target_project: a.slug };
+    expect((await call(client, "move_item", { ...args, target_topic: "geheim" })).text).toContain("[NOT_FOUND]");
+    expect((await call(client, "move_item", { ...args, target_topic: "zwei", base_version: 9 })).text).toContain("[CONFLICT]");
+    expect(await topics()).toEqual([eins.id, eins.id, eins.id, eins.id]);
+
+    const ok = await call(client, "move_item", { ...args, target_topic: "zwei", base_version: note.version });
+    expect(ok.isError).toBeFalsy();
+    expect(await topics()).toEqual([zwei.id, zwei.id, eins.id, eins.id]);
+    expect(ok.structuredContent).toMatchObject({
+      attachments: {
+        moved: [{ id: own.id, name: "eigen.png" }],
+        stayed: [
+          { id: shared.id, name: "gemeinsam.png", why: "shared", reason: expect.stringContaining("auch in anderen Notizen") },
+          { id: clash.id, name: "gleich.png", why: "failed", reason: expect.stringContaining("gibt es am Ziel") },
+        ],
+      },
+    });
+    expect(ok.text).toContain(`Attachments moved along: "eigen.png" (id ${own.id}).`);
+    expect(ok.text).toContain(`Attachment stayed at the old place (id ${shared.id}): Anhang „gemeinsam.png“`);
+    // Der Grund verrät nichts über die unlesbare Notiz.
+    expect(ok.text).not.toContain("Unlesbar für den Key");
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id } });
+    expect(log).toMatchObject({ channel: "API_KEY", details: { attachmentOf: note.id } });
+
+    // Andere Arten: ohne Angabe zu Anhängen.
+    const link = await createBookmark(actor, { projectId: a.id, topicId: eins.id, url: "https://example.org/x", title: "Link" });
+    const r = await call(client, "move_item", { type: "link", id: link.id, target_project: a.slug, target_topic: "zwei" });
+    expect(r.structuredContent).not.toHaveProperty("attachments");
+    await client.close();
   });
 
   it("MCP move_items: Vorschau als Standard, echtes Verschieben nur mit preview=false; Topic-Key", async () => {
