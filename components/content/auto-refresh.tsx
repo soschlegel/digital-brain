@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { serverReachable } from "@/components/connection";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus } from "@/components/realtime/realtime-provider";
@@ -26,6 +26,21 @@ export function AutoRefresh({ active, intervalMs = 2500, sourceId }: { active: b
   useRealtimeConnect(() => {
     if (active) router.refresh();
   });
+  // Aufholen nach dem Einhängen: Wird der Index fertig, nachdem der Server die
+  // Seite gerendert hat, aber bevor diese Komponente zuhört, käme das Ereignis
+  // nie an und das Abzeichen bliebe bis zum Minuten-Netz stehen. Nur beim
+  // Einhängen mit `active` — wird `active` später wahr (Häkchen in der
+  // offenen Notiz), hört die Komponente schon zu und es bleibt bei einer Ladung.
+  const mountedActive = useRef(active && Boolean(sourceId));
+  useEffect(() => {
+    if (!mountedActive.current) return;
+    const t = setTimeout(() => {
+      void serverReachable().then((ok) => {
+        if (ok) router.refresh();
+      });
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [router]);
   useEffect(() => {
     if (!active) return;
     // Bei offener Verbindung nur noch selten als Sicherheitsnetz.

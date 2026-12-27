@@ -70,19 +70,19 @@ test("Desktop: Detailansicht, Anmerkung, Konflikt, verwaist und wieder zugeordne
   await expect(task(page, `Zaun streichen ${id}`).getByTestId("task-detail-link")).toHaveText("Anmerkung");
   await expect(task(page, `Heizung entlüften ${id}`).getByTestId("task-detail-link")).toHaveText("Details");
 
-  // Zeile ganz neu geschrieben: verwaist in der Notiz, dort neu zuordnen.
+  // Zeile ganz neu geschrieben (ohne die gemeinsame Kennung, sonst gälte sie dem Abgleich als umbenannt): verwaist in der Notiz, dort neu zuordnen.
   await page.goto(`${noteUrl}/bearbeiten`);
-  await fillNote(page, `- [ ] Quartalsbericht ${id}\n- [ ] Heizung entlüften ${id}\n`);
+  await fillNote(page, `- [ ] Protokoll der Sitzung abtippen\n- [ ] Heizung entlüften ${id}\n`);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect.poll(async () => (await remark(`Zaun streichen ${id}`))?.taskId).toBeNull();
   await page.goto(noteUrl);
   const orphan = page.getByTestId("orphan-remark");
   await expect(orphan).toContainText(`Zaun streichen ${id}`);
-  await orphan.getByLabel("Aufgabe in dieser Notiz").selectOption({ label: `Quartalsbericht ${id}` });
+  await orphan.getByLabel("Aufgabe in dieser Notiz").selectOption({ label: `Protokoll der Sitzung abtippen` });
   await orphan.getByRole("button", { name: "Zuordnen" }).click();
   await expect(page.getByTestId("orphan-remarks")).toHaveCount(0);
   await page.locator('[data-testid="note-task-detail-link"][data-remark="1"]').click();
-  await expect(page.getByTestId("task-detail-text")).toHaveText(`Quartalsbericht ${id}`);
+  await expect(page.getByTestId("task-detail-text")).toHaveText(`Protokoll der Sitzung abtippen`);
   await expect(page.getByTestId("task-remark")).toContainText("Anderer Stand");
 
   // Unbekannte Aufgabe: 404.

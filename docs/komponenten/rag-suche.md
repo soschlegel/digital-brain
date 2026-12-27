@@ -36,7 +36,10 @@ WebSocket-Verbindung als Rückfall alle 2,5 s (nur, wenn der Server antwortet),
 mit Verbindung als Sicherheitsnetz einmal je Minute. Es zählt nur das
 Ereignis der gezeigten Quelle (`sourceId`): Ein Häkchen oder „+ Eintrag“
 verschiebt den Index um 20 s, danach lädt die Notiz genau einmal nach (Stand
-der Suche, „Ähnliches“). Andere Nutzer von `AutoRefresh` (Listen, Abruf,
+der Suche, „Ähnliches“). Wird die Seite schon „wartend“ geöffnet, lädt sie
+einmal nach 3 s nach: Ein Ereignis zwischen dem Rendern auf dem Server und dem
+Zuhören im Browser ginge sonst verloren (im E2E-Gesamtlauf aufgefallen, das
+Abzeichen blieb bis zum Minuten-Netz stehen). Andere Nutzer von `AutoRefresh` (Listen, Abruf,
 Transkript) behalten das Netz alle 15 s. `INDEX_STATE_LABEL` bleibt für MCP und Technik;
 die Oberfläche beschriftet ohne Fachwort (`INDEX_STATE_TEXT` in
 `components/content/index-status.tsx`: „wird für die Suche vorbereitet“,
