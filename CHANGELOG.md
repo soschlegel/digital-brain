@@ -17,6 +17,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Was du schon früher wiederhergestellt hast, holt die App nicht von selbst
   nach. Dafür kann ein Admin die Texterkennung einmal aus- und wieder
   einschalten.
+- **Sicherheit, Push-Mitteilungen:** Wer die geheime Push-Adresse eines
+  fremden Geräts kannte, konnte es auf sein eigenes Konto umschreiben und so
+  die Erinnerungen dort abstellen. Lesen konnte er sie nicht. Jetzt geht das
+  nur noch aus dem Browser, zu dem die Adresse gehört. Meldest du dich im
+  selben Browser mit einem anderen Konto an und schaltest Push ein, wechselt
+  das Gerät wie bisher zu diesem Konto. Du musst nichts tun.
 
 ## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 

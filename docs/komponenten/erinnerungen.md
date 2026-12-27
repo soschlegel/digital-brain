@@ -70,8 +70,8 @@ notifications in web apps and browsers“, Mozilla-Autopush-Doku):
 
 Nicht dabei: `android.googleapis.com` (altes GCM, abgeschaltet). Geprüft
 beim Speichern **und** vor jedem Versand; ein unzulässiges Abo wird gelöscht.
-Taucht ein neuer Dienst auf, sagt die Seite „Dieser Push-Dienst wird nicht
-unterstützt“ — dann die Liste ergänzen.
+Taucht ein neuer Dienst auf, sagt die Seite auch beim zweiten Versuch „Push
+ließ sich auf diesem Gerät nicht einschalten“ — dann die Liste ergänzen.
 
 **Test-Ausnahme:** `PUSH_TEST_ORIGIN=http://127.0.0.1:<port>` gibt genau
 diesen Ursprung frei, nur mit einer Datenbank `*_e2e`/`*_test`
@@ -86,14 +86,30 @@ unabhängig).
 Je Gerät/Browser ein Abo: Adresse (eindeutig), `p256dh`, `auth`, grobe
 Gerätebezeichnung (`deviceLabel` aus `lib/drops/device.ts`, nie der volle
 User-Agent), angelegt, zuletzt zugestellt, letzter Fehler. Nur über die
-Web-Sitzung (keine API-Keys), immer für die angemeldete Person; meldet sich
-im selben Browser ein anderes Konto an, gehört die Adresse danach diesem.
+Web-Sitzung (keine API-Keys), immer für die angemeldete Person.
 Höchstens 20 Geräte je Person (das am längsten nicht zugestellte fällt weg).
 Gelöscht werden Abos bei **404/410** vom Push-Dienst, bei unzulässiger
 Adresse oder kaputten Schlüsseln, mit **Ausschalten** (Schalter) oder **Entfernen**, beim
 **Sperren** der Person (`setUserBlocked`) und beim Löschen des Nutzers
 (Cascade). Vorübergehende Fehler (Netz, Zeitlimit, 429, 5xx) werden nur
-vermerkt. Audit: `push.subscribe`, `push.unsubscribe`.
+vermerkt. Audit: `push.subscribe`, `push.unsubscribe` (Ablehnungen nicht).
+
+**Besitzerwechsel nur mit Beweis** (Issue #123): Schaltet im selben Browser
+ein anderes Konto Push ein, meldet der Browser sein vorhandenes Abo, und es
+gehört danach diesem Konto; das alte bekommt dort nichts mehr. Dafür müssen
+außer der Adresse auch **`p256dh` und `auth`** mit den gespeicherten
+übereinstimmen (`claimSubscription`, zeitkonstanter Vergleich). Beide
+entstehen mit dem Abo im Browser und ändern sich nicht, solange es besteht;
+ein neues Abo hat auch eine neue Adresse. Wer nur die Adresse kennt, wird
+abgelehnt, und am Abo ändert sich nichts — sonst ließe sich ein fremdes Gerät
+stumm schalten. Die Meldung ist dieselbe wie bei einem unbekannten
+Push-Dienst (`PUSH_REJECTED_MESSAGE`) und nennt kein anderes Konto. Dass eine
+Adresse hier schon angemeldet ist, kann jemand, der sie kennt, trotzdem aus
+der Ablehnung schließen (eine freie würde angenommen), aber nicht, bei wem.
+Das **eigene** Abo nimmt neue Schlüssel ohne Beweis an: Die Person könnte es
+auch entfernen und neu anlegen. Nach einer Ablehnung meldet die Seite das Abo
+im Browser ab; der nächste Versuch legt ein neues mit neuer Adresse an, ein
+echtes Gerät bleibt also nie ausgesperrt.
 
 **Einschalten im Browser** (`push-device.tsx`): Feature-Erkennung
 (`serviceWorker`, `PushManager`, `Notification`); iPhone/iPad außerhalb der
@@ -240,7 +256,8 @@ Migration `20261207100000_erinnerungen` (rein ergänzend, nur neue Tabellen):
   Adresse ohne Anfrage, zu groß, 5xx/429/400, Weiterleitung nicht verfolgt,
   Zeitlimit, kaputte Schlüssel.
 - `tests/db/reminders.db.test.ts`: VAPID (einmal, verschlüsselt, ersetzen
-  löscht Abos), Kontakt, Abos (Hosts, nur Sitzung, Gerätename, Grenze),
+  löscht Abos), Kontakt, Abos (Hosts, nur Sitzung, Gerätename, Grenze;
+  fremde Adresse mit falschen Schlüsseln, Kontowechsel, eigenes erneut),
   Testmitteilung und 410, Lauf (zur Zeit, einmal, Rechte beim Senden,
   erledigt), nicht zugewiesene nur als Bearbeiter, Admin ohne Mitgliedschaft,
   Inhalt aus, stumm, vorübergehender Fehler nimmt Vermerke zurück, Sperren,
@@ -249,7 +266,8 @@ Migration `20261207100000_erinnerungen` (rein ergänzend, nur neue Tabellen):
   nachgebildeten Worker-Umgebung (nur interne Ziele, kaputte Nutzlast).
 - `e2e/erinnerungen.spec.ts`: Einschalten mit erteilter Berechtigung (das
   Abo im Browser ist nachgebildet, Server Action, Versand und Entschlüsselung
-  echt), Testmitteilung, Ausschalten, Entfernen, 410, echter Abo-Versuch im
+  echt), Testmitteilung, Ausschalten, Entfernen, Kontowechsel und fremde
+  Adresse, 410, echter Abo-Versuch im
   Headless-Browser (Meldung statt Absturz), Push-Nachricht über CDP an den
   Service Worker → Mitteilung, „Heute“ und Zähler, Einstellungen, stumm,
   Mobilprofil ohne Überlauf.
