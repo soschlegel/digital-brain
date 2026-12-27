@@ -54,7 +54,7 @@ export type Actor =
 
 /**
  * Alles, was für Rechteentscheidungen innerhalb EINES Projekts nötig ist —
- * aus der Datenbank geladen von lib/access/db.ts, ausgewertet von den reinen
+ * aus der Datenbank geladen von lib/access/context.ts, ausgewertet von den reinen
  * Funktionen in lib/access/rules.ts.
  */
 export type ProjectAccessContext = {
