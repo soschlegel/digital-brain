@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-27.7 — Menü „Mehr“ am Handy
+## 2026-12-27.7 — Menü „Mehr“ am Handy ([#159](https://github.com/soschlegel/digital-brain/pull/159))
 
 - **Scrollen im Menü:** Ist das Menü **Mehr** an einer Notiz, einem Link oder
   einer Datei länger als der Bildschirm, scrollst du jetzt nur noch darin. Es
@@ -18,7 +18,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   **Verschieben**, **Checkliste**, **Eingang**, **Archiv** und zuletzt das
   Löschen, überall in derselben Reihenfolge.
 
-## 2026-12-27.6 — Dateien, Grafiken und ganze Topics öffentlich teilen
+## 2026-12-27.6 — Dateien, Grafiken und ganze Topics öffentlich teilen ([#159](https://github.com/soschlegel/digital-brain/pull/159))
 
 - **Dateien und Grafiken teilen:** Wie Notizen und Links kannst du jetzt auch
   Dateien (Bilder, PDF, Office und andere) und Grafiken (Mermaid, Excalidraw)
