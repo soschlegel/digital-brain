@@ -169,3 +169,46 @@ test("Notizen-Ansicht (drei Spalten): „neu“, Neu | Alle; an anderen Orten ke
   await expect(items.filter({ hasText: "Spalten zwei" }).getByTestId("inbox-new-badge")).toBeVisible();
   await expect(page.getByTestId("inbox-filter")).toHaveCount(0);
 });
+
+test("Notizen-Ansicht: Auswahlmodus — gesichtet, verschieben mit Vorschau, archivieren; alle Orte ohne Auswahl", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-a");
+  const project = `Durchsehen A ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  const ort = topicUrl.split("/projekte/")[1].replace("/topics/", "/");
+  for (const t of ["Wahl eins", "Wahl zwei", "Wahl drei"]) await capture(page, t);
+
+  await page.goto(`/notizen?ort=${ort}`);
+  const items = page.getByTestId("note-browser-item");
+  await items.filter({ hasText: "Wahl eins" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText("Wahl eins");
+
+  // Ein Klick wählt aus, statt zu öffnen; die Leiste steht ganz im Fenster.
+  await page.getByTestId("select-mode").click();
+  await expect(page.getByRole("navigation", { name: "Sortierung" })).toBeHidden();
+  await items.filter({ hasText: "Wahl zwei" }).click();
+  await expect(page.getByTestId("bulk-count")).toHaveText("1 ausgewählt");
+  await expect(page.getByTestId("note-title")).toHaveText("Wahl eins");
+  await expect(page.getByTestId("bulk-move")).toBeInViewport({ ratio: 1 });
+  await page.getByTestId("bulk-reviewed").click();
+  await expect(page.getByTestId("inbox-filter-new")).toHaveText("Neu (2)");
+
+  await page.getByTestId("select-mode").click();
+  await items.filter({ hasText: "Wahl zwei" }).click();
+  await page.getByTestId("bulk-move").click();
+  await page.getByTestId("move-many-target-panel").getByRole("combobox").fill("Ablage");
+  await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(`${project} › Ablage`)}]`).first().click();
+  await expect(page.getByTestId("move-many-summary")).toContainText("1 lässt sich verschieben");
+  await page.getByTestId("move-many-run").click();
+  await expect(items).toHaveCount(2);
+
+  await page.getByTestId("select-mode").click();
+  await items.filter({ hasText: "Wahl drei" }).click();
+  await page.getByTestId("bulk-archive").click();
+  await expect(items).toHaveCount(1);
+  await expect(page.getByTestId("notes-list-archive")).toHaveText("Archiv (1)");
+
+  await page.goto("/notizen");
+  await expect(items.first()).toBeVisible();
+  await expect(page.getByTestId("select-mode")).toHaveCount(0);
+});

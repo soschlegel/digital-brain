@@ -217,7 +217,7 @@ Ganze Topics lassen sich nicht in ein anderes Projekt verschieben.
 
 ### Mehrere auf einmal verschieben
 
-Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst):
+Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintrag einzeln öffnen. In den Listen **Notizen**, **Links**, **Dateien** und **Grafiken** steht oben rechts der Knopf **Auswählen** (nur wenn du dort bearbeiten darfst). Unter **Notizen** in der Seitenleiste gibt es ihn auch, sobald du links einen Ort gewählt hast:
 
 1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen. Hat die Liste mehrere Seiten, heißt der Knopf **Alle auf dieser Seite**: Ausgewählt und verschoben wird nur, was du gerade siehst. Blätterst du weiter, beginnt die Auswahl neu.
 2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.

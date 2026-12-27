@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { InboxFilter, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { formatDateTime } from "@/components/labels";
 import { PlusIcon } from "@/components/shell/icons";
@@ -15,12 +16,18 @@ import type { ListPage } from "@/lib/pages";
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ResurfaceView } from "@/lib/resurface/service";
 
+/** Im Auswahlmodus weicht das Übrige im Kopf „Alle/Keine/Fertig“ — hier in jeder Breite, die Spalte ist schmal. */
+const SELECT_HIDE = "group-has-[[data-testid=select-controls]]/head:hidden";
+
 export type PlaceLabel = { projectName: string; projectColor: ProjectColor; topicName: string | null };
 
 /**
  * Zweite Spalte der Notizen-Ansicht: Notizen eines Orts (oder aller Orte,
  * zuletzt geändert) mit Titel, zwei Zeilen Auszug und Meta; Sortierung und
- * Blättern als Links (Zustand in der Adresse, geht ohne JavaScript).
+ * Blättern als Links (Zustand in der Adresse, geht ohne JavaScript). Mit
+ * Bearbeitungsrecht am gewählten Ort der Auswahlmodus der Listen
+ * (components/content/bulk); in der Liste aller Orte nicht — die
+ * Sammelaktionen gelten je Ort, wie überall.
  */
 export function NoteList({
   state,
@@ -28,6 +35,8 @@ export function NoteList({
   total,
   page,
   newHref,
+  place,
+  canEdit,
   placeOf,
   now,
   archive = null,
@@ -42,6 +51,10 @@ export function NoteList({
   page: ListPage<NoteListItem>;
   /** „+ Notiz“ — nur mit Schreibrecht am Ort. */
   newHref: string | null;
+  /** Gewählter Ort; null = alle Orte. */
+  place: { projectId: string; topicId: string | null } | null;
+  /** Bearbeitungsrecht am gewählten Ort: Auswahlmodus. */
+  canEdit: boolean;
   /** Ort je Notiz (nur in der Liste aller Orte). */
   placeOf?: (n: NoteListItem) => PlaceLabel | null;
   now: Date;
@@ -64,24 +77,25 @@ export function NoteList({
       {label}
     </Link>
   );
-  return (
+  const list = (
     <section aria-labelledby="notes-list-title" className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent" data-testid="notes-list">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+      <div className="group/head flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 id="notes-list-title" className="section-label min-w-0 truncate">
           {title}
           {total !== null && <span data-testid="notes-list-total">{` · ${total === 1 ? "1 Notiz" : `${total} Notizen`}`}</span>}
         </h2>
-        <div className="flex items-center gap-1">
-          <nav aria-label="Sortierung" className="flex items-center gap-0.5">
+        <div className="flex flex-wrap items-center gap-1">
+          <nav aria-label="Sortierung" className={`flex items-center gap-0.5 ${SELECT_HIDE}`}>
             {sortLink("geaendert", "Zuletzt geändert")}
             {sortLink("titel", "Titel")}
           </nav>
           {newHref && (
-            <Link href={newHref} className="ml-1 flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent-700 hover:bg-surface-2 max-md:min-h-11" data-testid="notes-list-new">
+            <Link href={newHref} className={`ml-1 flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent-700 hover:bg-surface-2 max-md:min-h-11 ${SELECT_HIDE}`} data-testid="notes-list-new">
               <PlusIcon size={14} />
               Notiz
             </Link>
           )}
+          <SelectModeButton />
         </div>
       </div>
       {inboxNewCount !== null && (
@@ -101,7 +115,7 @@ export function NoteList({
       ) : (
         <ul className="divide-y divide-line" data-testid="note-browser-list">
           {items.map((n) => {
-            const place = placeOf?.(n) ?? null;
+            const label = placeOf?.(n) ?? null;
             const meta = [
               // Checkliste: offene Kästchen sind keine Aufgaben (stehen nicht unter „Aufgaben“).
               n.checklist ? `Checkliste${n.openTasks > 0 ? ` · ${n.openTasks} offen` : ""}` : null,
@@ -109,11 +123,11 @@ export function NoteList({
               n.attachments > 0 ? (n.attachments === 1 ? "1 Anhang" : `${n.attachments} Anhänge`) : null,
             ].filter(Boolean);
             return (
-              <li key={n.id}>
+              <SelectableItem key={n.id} item={{ type: "note", id: n.id, title: n.title }} className="group/row">
                 <Link
                   href={notesBrowserHref({ ...state, notiz: n.id })}
                   aria-current={state.notiz === n.id ? "page" : undefined}
-                  className="flex flex-col gap-1 px-4 py-3 hover:bg-surface-2/60 aria-[current=page]:bg-accent-50"
+                  className="flex flex-col gap-1 px-4 py-3 hover:bg-surface-2/60 aria-[current=page]:bg-accent-50 group-data-[selected=false]/row:aria-[current=page]:bg-transparent"
                   data-testid="note-browser-item"
                   data-note-id={n.id}
                 >
@@ -123,12 +137,12 @@ export function NoteList({
                   </span>
                   {n.excerpt && <span className="line-clamp-2 text-[0.8125rem] leading-snug text-muted">{n.excerpt}</span>}
                   <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-                    {place && (
+                    {label && (
                       <span className="inline-flex min-w-0 items-center gap-1.5">
-                        <ProjectTile color={place.projectColor} size="dot" />
+                        <ProjectTile color={label.projectColor} size="dot" />
                         <span className="truncate">
-                          {place.projectName}
-                          {place.topicName ? ` › ${place.topicName}` : ""}
+                          {label.projectName}
+                          {label.topicName ? ` › ${label.topicName}` : ""}
                         </span>
                         <span aria-hidden="true">·</span>
                       </span>
@@ -153,7 +167,7 @@ export function NoteList({
                     </span>
                   )}
                 </Link>
-              </li>
+              </SelectableItem>
             );
           })}
         </ul>
@@ -171,5 +185,23 @@ export function NoteList({
         </div>
       )}
     </section>
+  );
+  if (!place) return list;
+  return (
+    // `key`: Ein anderer Ort beginnt ohne Auswahl; beim Blättern und Filtern am selben Ort bleibt der Modus an.
+    <SelectionProvider
+      key={`${place.projectId}:${place.topicId ?? ""}`}
+      kind="note"
+      items={items.map((n) => ({ type: "note", id: n.id, title: n.title }))}
+      current={place}
+      enabled={canEdit}
+      inbox={inboxNewCount !== null}
+      archive="archive"
+      page={page.page}
+      pages={page.pages}
+      narrow
+    >
+      {list}
+    </SelectionProvider>
   );
 }

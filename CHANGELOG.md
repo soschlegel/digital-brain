@@ -39,7 +39,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
 - **Notizen in drei Spalten:** Neue Notizen in deinem Schnelleingang tragen jetzt
   auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
-  **Alle**, wie in der normalen Liste.
+  **Alle**, wie in der normalen Liste. Mit **Auswählen** verschiebst oder
+  archivierst du mehrere Notizen auf einmal oder markierst sie als gesichtet.
 - **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
   zwischen **Heute** und **Übersicht**.
 - **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite

@@ -91,7 +91,11 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Seitenleiste (`Pager`, `compact`). Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
   Ortsangabe. Neue Notizen in einem Eingang tragen „neu“ hinter dem Titel, am
   Eingang selbst steht „Neu (n) | Alle“ darüber
-  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
+  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)). Mit
+  Bearbeitungsrecht am gewählten Ort „Auswählen“ für Verschieben,
+  Archivieren und am Eingang „Gesichtet“ (derselbe
+  [Auswahlmodus](oberflaeche.md#auswahlmodus) wie in den Listen; nicht in der
+  Liste aller Orte).
 - **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
   `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
   Löschen zurück in die Liste; `safeReturn` der Server Actions lässt
@@ -103,7 +107,7 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
   Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
   Scrollleiste; nach Blättern oder Ortswechsel steht die Liste wieder oben,
-  `listKey`).
+  `listKey`; bewusst kein React-`key`, der beendete den Auswahlmodus).
 - **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
   stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
   laden neu.

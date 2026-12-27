@@ -145,6 +145,8 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
             total={place ? (place.topic ? place.topic.count : (place.project.direct?.count ?? 0)) : null}
             page={list}
             newHref={newHref}
+            place={placeRef}
+            canEdit={canEditHere}
             placeOf={place ? undefined : (n) => labels.get(`${n.projectId}:${n.topicId ?? ""}`) ?? null}
             // Archivierte Notizen (Regel 7b) stehen in der Notizen-Liste des Orts unter „Archiv (n)“.
             archive={

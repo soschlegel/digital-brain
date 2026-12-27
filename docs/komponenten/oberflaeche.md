@@ -636,8 +636,15 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
   nicht mitgenommene Anhänge) bis „Schließen“.
 - **Erweitern:** Weitere Sammelaktionen (etwa Stichwort vergeben) kommen
   als weitere Knöpfe in die Leiste (`BulkBar`); Auswahl und Zeilen bleiben.
-- Nicht in der Notizen-Ansicht `/notizen` (dreispaltig) — dort gibt es den
-  Modus noch nicht.
+- **Notizen-Ansicht `/notizen`** (dreispaltig): derselbe Modus in der
+  mittleren Spalte (`narrow`: Leiste in jeder Breite knapp wie am Handy,
+  Zähler in eigener Zeile, „Gesichtet“ kurz). Im Kopf der Spalte weichen
+  Sortierung und „+ Notiz“ in jeder Breite den Knöpfen „Alle/Keine/Fertig“.
+  Die Spalte wird im Modus kürzer, damit die Leiste ganz im Fenster steht.
+  Die offene Notiz bleibt offen, ist in der Liste aber nicht hinterlegt
+  (hinterlegt heißt hier ausgewählt). Nicht in der Liste aller Orte: Die
+  Sammelaktionen gehen von einem Ort aus. Der Dialog hängt per Portal am
+  `body`, sonst läge er unter den Nachbarspalten.
 
 ### Sammelaktion „Archivieren“
 
