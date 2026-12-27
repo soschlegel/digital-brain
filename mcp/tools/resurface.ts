@@ -16,9 +16,10 @@ import { RESURFACE_INPUT_MAX } from "@/lib/resurface/when";
 import { absoluteUrl, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, READ_ONLY, tool, UPDATES } from "./common";
 import type { ToolGroup } from "./types";
 
-const TYPES = { note: "NOTE", link: "BOOKMARK" } as const satisfies Record<string, ResurfaceSourceType>;
+const TYPES = { note: "NOTE", link: "BOOKMARK", file: "FILE" } as const satisfies Record<string, ResurfaceSourceType>;
+const TYPE_NAME = { NOTE: "note", BOOKMARK: "link", FILE: "file" } as const satisfies Record<ResurfaceSourceType, keyof typeof TYPES>;
 
-/** Zeile für get_note/get_link (null = keine eigene Wiedervorlage). */
+/** Zeile für get_note/get_link/get_file (null = keine eigene Wiedervorlage). */
 export function resurfaceLine(v: ResurfaceView | null): string | null {
   if (!v) return null;
   return `resurface (yours only): ${v.due ? `due since ${v.iso} — shown under "Wieder da" on your overview` : `from ${v.iso}`}${v.notify ? " · with notification" : ""}`;
@@ -28,7 +29,7 @@ export function resurfaceData(v: ResurfaceView | null): { date: string; due: boo
   return v ? { date: v.iso, due: v.due, notify: v.notify } : null;
 }
 
-/** Für get_note/get_link: die eigene Wiedervorlage; Fehler (z. B. keine) blenden sie nur aus. */
+/** Für get_note/get_link/get_file: die eigene Wiedervorlage; Fehler (z. B. keine) blenden sie nur aus. */
 export async function myResurface(actor: Actor, type: ResurfaceSourceType, id: string): Promise<ResurfaceView | null> {
   return getMyResurface(actor, type, id).catch(() => null);
 }
@@ -41,7 +42,7 @@ export const resurfaceTools: ToolGroup = {
       {
         title: "Wiedervorlagen auflisten",
         description:
-          "List YOUR resurface reminders (\"show me this again later\") on notes and links: personal dates from which an item " +
+          "List YOUR resurface reminders (\"show me this again later\") on notes, links and files: personal dates from which an item " +
           "appears again on your overview under \"Wieder da\". They are no tasks and never overdue. `due` (default) lists the " +
           "ones whose date has come, newest first; `all` also the upcoming ones, next first. Only items this key may read.",
         inputSchema: {
@@ -59,10 +60,10 @@ export const resurfaceTools: ToolGroup = {
         const places = await ctx.places();
         const lines = [`${total} resurface reminder(s)${due ? " due" : ""}. ${DATA_NOTE}`];
         const data = items.map((i) => {
-          const type = i.type === "NOTE" ? "note" : "link";
+          const type = TYPE_NAME[i.type];
           const url = absoluteUrl(ctx, i.href);
           lines.push(
-            `- ${type} ${JSON.stringify(i.title)} (${type === "note" ? "note_id" : "link_id"} ${i.id}) — ${places.label(i.projectId, i.topicId)}${i.archived ? " (archived)" : ""} — ` +
+            `- ${type} ${JSON.stringify(i.title)} (${type}_id ${i.id}) — ${places.label(i.projectId, i.topicId)}${i.archived ? " (archived)" : ""} — ` +
               `${i.due ? `due since ${i.iso}` : `from ${i.iso}`}${i.notify ? " · with notification" : ""} — load: get_${type} — ${url}`,
           );
           return { type, id: i.id, title: i.title, date: i.iso, due: i.due, notify: i.notify, projectId: i.projectId, topicId: i.topicId, url };
@@ -82,14 +83,14 @@ export const resurfaceTools: ToolGroup = {
       {
         title: "Später wieder zeigen",
         description:
-          "Set, change or clear YOUR resurface reminder on a note or link (\"show me this again later\"): from that day the " +
+          "Set, change or clear YOUR resurface reminder on a note, link or file (\"show me this again later\"): from that day the " +
           "item appears on your overview under \"Wieder da\" until you dismiss it — no task, no calendar entry, never overdue. " +
           "Personal: other members don't see it. Read access to the item is enough (also in archived projects). Give `date` " +
           "(YYYY-MM-DD) or `expression` in German as the user said it (\"in 3 Monaten\", \"ab Februar\" = 1st of the next " +
           "February, \"15.3.\", \"nächsten Sommer\"), or `clear: true`. Only on the user's request.",
         inputSchema: {
-          type: z.enum(["note", "link"]).describe("Kind of item."),
-          id: idInput("Note or link"),
+          type: z.enum(["note", "link", "file"]).describe("Kind of item."),
+          id: idInput("Note, link or file"),
           date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Day it should resurface (YYYY-MM-DD, Europe/Berlin). Today or later."),
           expression: z.string().trim().min(1).max(RESURFACE_INPUT_MAX).optional().describe("German date expression instead of `date`."),
           notify: z.boolean().optional().describe("Also send a push notification on that day (if the user enabled push). Default: unchanged (new: off)."),

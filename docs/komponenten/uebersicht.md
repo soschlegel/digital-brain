@@ -91,7 +91,7 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Link zu den Einstellungen der Erinnerungen.
 - **Wieder da** (`components/resurface/resurface-section.tsx`, Anker
   `#wieder-da`, zwischen „Heute“ und „Zuletzt geändert“, nur wenn es etwas gibt): eigene fällige
-  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen und Links aus
+  Wiedervorlagen („Später wieder zeigen“) lesbarer Notizen, Links und Dateien aus
   `listResurfacing` (höchstens 100 geladen, 5 sichtbar, Rest hinter „n
   weitere“), je Zeile **Gesehen** und **Später**; ruhig, ohne Zähler, nicht
   in „Heute“ ([wiedervorlage.md](wiedervorlage.md)). Ein Fehler blendet den

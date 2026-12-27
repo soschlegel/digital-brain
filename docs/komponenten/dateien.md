@@ -35,7 +35,7 @@ ordnen, versionieren, herunterladen, durchsuchen.
   Suchindex mit „Neu indexieren“, Umbenennen, Verschieben — Ordner und/oder
   Ort, auch in ein anderes Projekt ([projekte-topics.md](projekte-topics.md#verschieben));
   gleicher Name im Zielordner → abgelehnt; die Ablage nach SHA-256 kennt
-  keinen Ort, Inhalt und Versionen bleiben unberührt —, Löschen). Wartet der Index oder ist er
+  keinen Ort, Inhalt und Versionen bleiben unberührt —, Später wieder zeigen, Löschen). Wartet der Index oder ist er
   fehlgeschlagen, steht daneben der Hinweis `IndexHint` (am Handy nur bei
   einem Fehler). Am Handy fehlt das Rollen-Etikett im Orts-Kopf
   (`data-compact-head`), es steht unter „Mehr“; die Zeile mit Größe,
@@ -196,6 +196,11 @@ und neuer Ort), `file.deleted`; Liste und Detailseite laden sich daraufhin neu.
 mit Schreibrecht „+ Stichwort“; die Liste zeigt sie unter dem Namen. Keine
 neue Version (nur Audit); `createFile` nimmt optional `tags` (MCP
 `upload_file`), Verschieben trägt sie mit, Löschen nimmt sie mit.
+
+**Später wieder zeigen** ([wiedervorlage.md](wiedervorlage.md)): Abschnitt
+im Menü „Mehr“ (Leserecht genügt, auch im Archiv), Etikett „Wieder ab …“
+unter den Stichworten, in der Liste klein „ab 1.3.“ hinter dem Namen;
+persönlich, keine neue Version. `removeIndex` nimmt sie beim Löschen mit.
 
 **Erstauswertung und Texterkennung:** Auf der Detailseite stehen unter der
 Kurzfassung (regelbasiert, KI hat Vorrang) Eckdaten, Beträge, IBANs und

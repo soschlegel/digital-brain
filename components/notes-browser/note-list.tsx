@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatDateTime } from "@/components/labels";
 import { PlusIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
+import { ResurfaceListBadge } from "@/components/resurface/resurface-parts";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
 import type { NoteListItem } from "@/lib/content/note-browser";
@@ -10,6 +11,7 @@ import { notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-brow
 import { relativeTime } from "@/lib/dates/relative";
 import type { ListPage } from "@/lib/pages";
 import type { ProjectColor } from "@/lib/projects/colors";
+import type { ResurfaceView } from "@/lib/resurface/service";
 
 export type PlaceLabel = { projectName: string; projectColor: ProjectColor; topicName: string | null };
 
@@ -27,6 +29,7 @@ export function NoteList({
   placeOf,
   now,
   archive = null,
+  resurfaces,
 }: {
   state: NoteBrowserState;
   title: string;
@@ -40,6 +43,8 @@ export function NoteList({
   now: Date;
   /** Archivierte Notizen am Ort (Regel 7b): Zahl und Liste des Orts mit `?archiv=1`. */
   archive?: { count: number; href: string } | null;
+  /** Eigene Wiedervorlagen der gezeigten Notizen (je Notiz-Id). */
+  resurfaces: ReadonlyMap<string, ResurfaceView>;
 }) {
   const { items } = page;
   const sortLink = (sort: NoteBrowserState["sort"], label: string) => (
@@ -114,6 +119,7 @@ export function NoteList({
                       <span key={m}>· {m}</span>
                     ))}
                   </span>
+                  <ResurfaceListBadge current={resurfaces.get(n.id)} className="self-start" />
                   {n.tags.length > 0 && (
                     // Kein Link im Link: Die Etiketten führen erst auf der Notiz selbst zur Stichwort-Seite.
                     <span className="flex flex-wrap gap-1" data-testid="note-browser-tags">

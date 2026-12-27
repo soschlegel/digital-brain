@@ -20,7 +20,7 @@ import { formatDateTime, who } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
-import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { ChecklistBadge } from "@/components/tasks/checklist-badge";
@@ -42,7 +42,7 @@ import { DETAIL_TITLE, SECTION_ACTION, SectionHeader } from "@/components/ui/sec
 import { inboxStatesOf, inboxSummaryAt, type InboxStatus } from "@/lib/inbox/service";
 import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { getMyResurface } from "@/lib/resurface/service";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
@@ -76,12 +76,17 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
   const inboxStates = inbox ? await inboxStatesOf("note", notes.map((n) => n.id)) : new Map<string, InboxStatus>();
   const listHref = noteHref(ctx.place);
   const viewHref = archive ? `${listHref}?archiv=1` : showingNew ? `${listHref}?eingang=neu` : listHref;
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "NOTE",
       notes.map((n) => n.id),
     ),
     tagsOfSources(
+      "NOTE",
+      notes.map((n) => n.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "NOTE",
       notes.map((n) => n.id),
     ),
@@ -136,6 +141,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               {inboxStates.get(n.id) === "new" && <InboxNewBadge className="self-start sm:self-auto" />}
               {n.checklist && <ChecklistBadge compact className="self-start sm:self-auto" />}
               {n.archivedAt && <ArchivedBadge compact className="self-start sm:self-auto" />}
+              <ResurfaceListBadge current={resurfaces.get(n.id)} className="self-start sm:self-auto" />
               <TagChips tags={tags.get(n.id) ?? []} compact className="sm:max-w-[40%] sm:justify-end" />
               <div className="flex items-center justify-end gap-3 sm:shrink-0">
                 <IndexBadge status={statuses.get(n.id)!} quiet />

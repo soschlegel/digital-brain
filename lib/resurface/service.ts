@@ -1,5 +1,5 @@
 /**
- * Persönliche Wiedervorlage „Später wieder zeigen“ an Notizen und Links
+ * Persönliche Wiedervorlage „Später wieder zeigen“ an Notizen, Links und Dateien
  * (docs/komponenten/wiedervorlage.md).
  *
  * Eine Wiedervorlage gehört EINER Person (Zeile je Person und Quelle). Sie
@@ -19,7 +19,7 @@ import { z } from "zod";
 
 import { readableWhere, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { bookmarkHref, noteHref, type ContentPlace } from "@/lib/content/links";
+import { bookmarkHref, fileHref, noteHref, type ContentPlace } from "@/lib/content/links";
 import { formatIsoDate, parseIsoDate, zonedDate, DEFAULT_TIME_ZONE, type LocalDate } from "@/lib/dates/zone";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -37,8 +37,8 @@ import {
   type ResurfaceChoice,
 } from "./when";
 
-/** Quellarten mit Wiedervorlage (Dateien noch nicht, siehe Doku). */
-export const RESURFACE_SOURCE_TYPES = ["NOTE", "BOOKMARK"] as const;
+/** Quellarten mit Wiedervorlage (Aufräumen: RESURFACE_TYPES in lib/maintenance/cleanup.ts). */
+export const RESURFACE_SOURCE_TYPES = ["NOTE", "BOOKMARK", "FILE"] as const;
 export type ResurfaceSourceType = (typeof RESURFACE_SOURCE_TYPES)[number];
 
 /** Obergrenze je Person beim Laden einer Liste (Schutz, keine fachliche Grenze). */
@@ -89,6 +89,10 @@ type SourceRef = { id: string; title: string; projectId: string; topicId: string
 
 async function loadSource(type: ResurfaceSourceType, id: string): Promise<SourceRef | null> {
   if (type === "NOTE") return prisma.note.findUnique({ where: { id }, select: { id: true, title: true, projectId: true, topicId: true } });
+  if (type === "FILE") {
+    const f = await prisma.fileEntry.findUnique({ where: { id }, select: { id: true, name: true, projectId: true, topicId: true } });
+    return f ? { id: f.id, title: f.name, projectId: f.projectId, topicId: f.topicId } : null;
+  }
   const b = await prisma.bookmark.findUnique({ where: { id }, select: { id: true, title: true, url: true, projectId: true, topicId: true } });
   return b ? { id: b.id, title: b.title || b.url, projectId: b.projectId, topicId: b.topicId } : null;
 }
@@ -119,8 +123,11 @@ export function resolveWhen(when: ResurfaceWhen, now: Date): LocalDate {
   return r.date;
 }
 
+/** Wie die übrigen Audit-Einträge der jeweiligen Quelle. */
+const AUDIT_ENTITY = { NOTE: "Note", BOOKMARK: "Bookmark", FILE: "FileEntry" } as const satisfies Record<ResurfaceSourceType, string>;
+
 function auditBase(type: ResurfaceSourceType, s: SourceRef) {
-  return { entityType: type === "NOTE" ? "Note" : "Bookmark", entityId: s.id, projectId: s.projectId, topicId: s.topicId };
+  return { entityType: AUDIT_ENTITY[type], entityId: s.id, projectId: s.projectId, topicId: s.topicId };
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +179,22 @@ export async function clearResurface(actor: Actor, type: string, id: string, opt
 // Listen
 // ---------------------------------------------------------------------------
 
+/**
+ * Eigene Wiedervorlagen mehrerer Quellen einer Art (Etikett in den Listen,
+ * eine Abfrage je Seite). OHNE Rechteprüfung an der Quelle: nur für Quellen
+ * aufrufen, deren Leserecht der Aufrufer schon geprüft hat (gefilterte
+ * Listen). Fremde Wiedervorlagen kommen nie zurück (`userId`).
+ */
+export async function myResurfaceOfSources(actor: Actor, type: ResurfaceSourceType, ids: readonly string[], now = new Date()): Promise<Map<string, ResurfaceView>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.resurface.findMany({
+    where: { userId: actor.userId, sourceType: type, sourceId: { in: [...ids] } },
+    select: { sourceId: true, showFrom: true, notify: true },
+  });
+  const today = todayOf(now);
+  return new Map(rows.map((r) => [r.sourceId, viewOf(r, today)]));
+}
+
 export type ResurfaceItem = ResurfaceView & {
   type: ResurfaceSourceType;
   id: string;
@@ -190,7 +213,8 @@ type PlaceRow = {
   id: string;
   projectId: string;
   topicId: string | null;
-  archivedAt: Date | null;
+  /** Fehlt bei Dateien: Sie lassen sich nicht einzeln archivieren. */
+  archivedAt?: Date | null;
   project: { slug: string; name: string; color: string | null; archivedAt: Date | null };
   topic: { slug: string; name: string; archivedAt: Date | null } | null;
 };
@@ -199,10 +223,11 @@ const placeSelect = {
   id: true,
   projectId: true,
   topicId: true,
-  archivedAt: true,
   project: { select: { slug: true, name: true, color: true, archivedAt: true } },
   topic: { select: { slug: true, name: true, archivedAt: true } },
 } as const;
+
+const HREF = { NOTE: noteHref, BOOKMARK: bookmarkHref, FILE: fileHref } as const satisfies Record<ResurfaceSourceType, (place: ContentPlace, id: string) => string>;
 
 function itemOf(type: ResurfaceSourceType, src: PlaceRow & { title: string }, row: { showFrom: Date; notify: boolean }, today: LocalDate): ResurfaceItem {
   const place: ContentPlace = { projectSlug: src.project.slug, topicSlug: src.topic?.slug ?? null };
@@ -211,7 +236,7 @@ function itemOf(type: ResurfaceSourceType, src: PlaceRow & { title: string }, ro
     type,
     id: src.id,
     title: src.title,
-    href: type === "NOTE" ? noteHref(place, src.id) : bookmarkHref(place, src.id),
+    href: HREF[type](place, src.id),
     projectId: src.projectId,
     topicId: src.topicId,
     projectName: src.project.name,
@@ -219,7 +244,7 @@ function itemOf(type: ResurfaceSourceType, src: PlaceRow & { title: string }, ro
     topicName: src.topic?.name ?? null,
     place,
     // Projekt, Topic oder der Eintrag selbst archiviert (Regel 7/7a/7b): bleibt in der Liste, gekennzeichnet; Mitteilungen ruhen.
-    archived: src.project.archivedAt !== null || (src.topic?.archivedAt ?? null) !== null || src.archivedAt !== null,
+    archived: src.project.archivedAt !== null || (src.topic?.archivedAt ?? null) !== null || (src.archivedAt ?? null) !== null,
   };
 }
 
@@ -245,14 +270,17 @@ export async function listResurfacing(
   const idsOf = (t: ResurfaceSourceType) => rows.filter((r) => r.sourceType === t).map((r) => r.sourceId);
   const noteIds = idsOf("NOTE");
   const bookmarkIds = idsOf("BOOKMARK");
+  const fileIds = idsOf("FILE");
   // Rechtefilter IN der Abfrage — Quellen ohne Leserecht kommen gar nicht erst zurück.
   const where = await readableWhere(actor);
-  const [notes, bookmarks] = await Promise.all([
-    noteIds.length ? prisma.note.findMany({ where: { id: { in: noteIds }, AND: [where] }, select: { ...placeSelect, title: true } }) : [],
-    bookmarkIds.length ? prisma.bookmark.findMany({ where: { id: { in: bookmarkIds }, AND: [where] }, select: { ...placeSelect, title: true, url: true } }) : [],
+  const [notes, bookmarks, files] = await Promise.all([
+    noteIds.length ? prisma.note.findMany({ where: { id: { in: noteIds }, AND: [where] }, select: { ...placeSelect, archivedAt: true, title: true } }) : [],
+    bookmarkIds.length ? prisma.bookmark.findMany({ where: { id: { in: bookmarkIds }, AND: [where] }, select: { ...placeSelect, archivedAt: true, title: true, url: true } }) : [],
+    fileIds.length ? prisma.fileEntry.findMany({ where: { id: { in: fileIds }, AND: [where] }, select: { ...placeSelect, name: true } }) : [],
   ]);
   const noteById = new Map(notes.map((n) => [n.id, n]));
   const bookmarkById = new Map(bookmarks.map((b) => [b.id, b]));
+  const fileById = new Map(files.map((f) => [f.id, f]));
   const all: ResurfaceItem[] = [];
   for (const r of rows) {
     if (r.sourceType === "NOTE") {
@@ -261,6 +289,9 @@ export async function listResurfacing(
     } else if (r.sourceType === "BOOKMARK") {
       const b = bookmarkById.get(r.sourceId);
       if (b) all.push(itemOf("BOOKMARK", { ...b, title: b.title || b.url }, r, today));
+    } else if (r.sourceType === "FILE") {
+      const f = fileById.get(r.sourceId);
+      if (f) all.push(itemOf("FILE", { ...f, title: f.name }, r, today));
     }
   }
   const offset = Math.max(0, opts.offset ?? 0);

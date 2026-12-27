@@ -32,8 +32,8 @@ import { orNotFound, placeOf, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
-import { ResurfaceBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
-import { getMyResurface } from "@/lib/resurface/service";
+import { ResurfaceBadge, ResurfaceListBadge, ResurfaceMenuSection } from "@/components/resurface/resurface-parts";
+import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { TagChips } from "@/components/tags/tag-chips";
 import { tagsOfSources } from "@/lib/tags/service";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
@@ -89,12 +89,17 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
   ]);
   const items = listed.items;
   const inboxStates = inbox ? await inboxStatesOf("link", items.map((b) => b.id)) : new Map<string, InboxStatus>();
-  const [statuses, tags] = await Promise.all([
+  const [statuses, tags, resurfaces] = await Promise.all([
     getIndexStatuses(
       "BOOKMARK",
       items.map((b) => b.id),
     ),
     tagsOfSources(
+      "BOOKMARK",
+      items.map((b) => b.id),
+    ),
+    myResurfaceOfSources(
+      ctx.actor,
       "BOOKMARK",
       items.map((b) => b.id),
     ),
@@ -179,6 +184,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
                   </span>
                   {inboxStates.get(b.id) === "new" && <InboxNewBadge className="self-center" />}
                   {b.archivedAt && <ArchivedBadge compact className="self-center" />}
+                  <ResurfaceListBadge current={resurfaces.get(b.id)} className="self-center" />
                 </div>
                 {/* Nur den Titel wiederholende Beschreibung (Titel aus dem Text) nicht doppelt zeigen. */}
                 {b.description && !descriptionRepeatsTitle(b.description, b.title) && <p className="break-words text-sm text-muted">{shortText(b.description)}</p>}

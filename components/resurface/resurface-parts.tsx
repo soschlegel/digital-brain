@@ -1,6 +1,6 @@
 /**
- * „Später wieder zeigen“ an Notiz und Link (docs/komponenten/wiedervorlage.md):
- * Abschnitt im Menü „Mehr“ und dezentes Etikett am Eintrag. Die Seite hat das
+ * „Später wieder zeigen“ an Notiz, Link und Datei (docs/komponenten/wiedervorlage.md):
+ * Abschnitt im Menü „Mehr“, dezentes Etikett am Eintrag und in den Listen. Die Seite hat das
  * Leserecht schon geprüft; die Actions prüfen es erneut (lib/access).
  * Leserecht genügt — auch im archivierten Projekt.
  */
@@ -9,7 +9,9 @@ import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MoreMenuSection } from "@/components/content/more-menu";
 import { Badge } from "@/components/ui/badge";
+import { zonedDate } from "@/lib/dates/zone";
 import type { ResurfaceSourceType, ResurfaceView } from "@/lib/resurface/service";
+import { listLabel } from "@/lib/resurface/when";
 
 import { ResurfaceForm } from "./resurface-form";
 
@@ -27,6 +29,22 @@ export function ResurfaceMenuSection({ type, id, current }: { type: ResurfaceSou
       </p>
       <ResurfaceForm action={setResurfaceAction.bind(null, type, id)} notify={current?.notify ?? false} />
     </MoreMenuSection>
+  );
+}
+
+/** Kleines Etikett „ab 1.3.“ in Listenzeilen — nur die eigene Wiedervorlage (`myResurfaceOfSources`). */
+export function ResurfaceListBadge({ current, className = "" }: { current: ResurfaceView | undefined; className?: string }) {
+  if (!current) return null;
+  return (
+    <Badge
+      size="sm"
+      className={className}
+      title={current.due ? "Steht auf deiner Übersicht unter „Wieder da“ (nur für dich)" : `Später wieder zeigen: kommt am ${current.label} auf deine Übersicht (nur für dich)`}
+      data-testid="resurface-list-badge"
+    >
+      {!current.due && <span className="sr-only">wieder </span>}
+      {listLabel(current.showFrom, zonedDate(new Date()))}
+    </Badge>
   );
 }
 

@@ -1700,7 +1700,7 @@ model Resurface {
   id         String          @id @default(cuid())
   userId     String
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Bisher nur NOTE und BOOKMARK (lib/resurface/service.ts).
+  /// Nur NOTE, BOOKMARK und FILE (RESURFACE_SOURCE_TYPES, lib/resurface/service.ts).
   sourceType ChunkSourceType
   sourceId   String
   showFrom   DateTime        @db.Date
