@@ -22,7 +22,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
-  Verschieben mehrerer Einträge.
+  Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über
+  der Notiz, was und warum.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt

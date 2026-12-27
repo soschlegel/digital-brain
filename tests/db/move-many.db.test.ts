@@ -16,8 +16,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
 import { createBookmark } from "@/lib/bookmarks/service";
-import { createFile } from "@/lib/content/files";
-import { moveMany, moveNoteWithAttachments, ownAttachmentIds, previewMoveMany, type MoveManyEntry, type MoveManyReport } from "@/lib/content/move-many";
+import { createFile, moveFile } from "@/lib/content/files";
+import { leftAttachments, moveMany, moveNoteWithAttachments, ownAttachmentIds, previewMoveMany, type MoveManyEntry, type MoveManyReport } from "@/lib/content/move-many";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { createNote } from "@/lib/content/notes";
 import { referenceHref } from "@/lib/content/reference-parse";
@@ -307,15 +307,36 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     // Im selben Projekt (Formular ohne Projekt): eigene wandern mit, gemeinsam genutzte bleiben.
     const r1 = await moveNoteWithAttachments(me.actor, note.id, { topicId: eins.id });
     expect(r1.moved.map((x) => x.id).sort()).toEqual([own.id, clash.id].sort());
+    expect(r1.failed).toEqual([]);
+    expect(r1.shared.map((x) => x.id)).toEqual([shared.id]);
+    expect((await leftAttachments(me.actor, { id: note.id, projectId: a.id, topicId: eins.id }, [own.id, shared.id])).map((x) => [x.id, x.why])).toEqual([[shared.id, "shared"]]);
     const atEins = `${a.id}|${eins.id}`;
     expect(await places()).toEqual({ note: atEins, own: atEins, shared: `${a.id}|`, clash: atEins });
 
     // Anderes Projekt: Namensgleiches am Ziel bleibt, hält die Notiz aber nicht auf.
     const r2 = await moveNoteWithAttachments(me.actor, note.id, { projectId: b.id, topicId: null });
     expect(r2.moved.map((x) => x.id)).toEqual([own.id]);
+    expect(r2.failed).toMatchObject([{ id: clash.id, name: "gleich.png", reason: expect.stringContaining("gibt es am Ziel") }]);
+    expect(r2.shared).toEqual([]);
     expect(await places()).toEqual({ note: `${b.id}|`, own: `${b.id}|`, shared: `${a.id}|`, clash: atEins });
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id }, orderBy: { createdAt: "desc" } });
     expect(log.details).toMatchObject({ attachmentOf: note.id, crossProject: true });
+
+    // Meldung am neuen Ort: nur, was die Notiz nutzt und wirklich woanders liegt, mit Grund — für Leser beider Orte.
+    const at = { id: note.id, projectId: b.id, topicId: null };
+    const foreign = await att("fremd.png");
+    const asked = [own.id, shared.id, clash.id, foreign.id, "gibtesnicht"];
+    const left = await leftAttachments(me.actor, at, asked);
+    expect(left.map((x) => [x.name, x.why])).toEqual([["gemeinsam.png", "shared"], ["gleich.png", "name"]]);
+    expect(left[1].href).toBe(`/projekte/${a.slug}/topics/eins/dateien/${clash.id}`);
+    const onlyTarget = await makeUser();
+    await setProjectMember(owner.actor, b.id, onlyTarget.user.id, "VIEWER");
+    expect(await leftAttachments(onlyTarget.actor, at, asked)).toEqual([]);
+    // Nachgezogen (umbenannt und verschoben): Die Meldung fällt beim nächsten Laden weg.
+    await prisma.fileEntry.update({ where: { id: clash.id }, data: { name: "anders.png" } });
+    expect((await leftAttachments(me.actor, at, [clash.id])).map((x) => x.why)).toEqual(["error"]);
+    await moveFile(me.actor, clash.id, { projectId: b.id, topicId: null });
+    expect(await leftAttachments(me.actor, at, [clash.id])).toEqual([]);
   });
 
   it("Anhang, den die Anmerkung einer anderen Notiz verlinkt, gilt als gemeinsam genutzt; „used-in-left“ zählt sie mit", async () => {

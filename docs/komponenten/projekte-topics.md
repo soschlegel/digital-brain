@@ -241,6 +241,11 @@ Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durch
   mit Anhängen). Weil das Ziel dort erst gewählt wird, nennt ein Hinweis
   unter der Ortswahl die Zahl (`ownAttachmentIds`) und die Ausnahme
   „gleicher Name am Ziel“; die Rückfrage zählt sie nicht als zurückbleibend.
+  Blieb danach doch einer zurück (`failed`; `shared` nur, wenn das Formular
+  sein Mitwandern angekündigt hatte), leitet `moveNoteAction` mit
+  `?geblieben=<ids>` an den neuen Ort. Dort nennt `LeftAttachmentsNotice` Name
+  und Grund bis „Schließen“ — bestimmt aus dem jetzigen Stand
+  (`leftAttachments`, nur Lesbares), nicht aus der Adresse.
 - **AuditLog:** je Eintrag die gewohnte Zeile (`note.move`, `file.move`,
   `bookmark.move`, `diagram.move`) mit `bulk: true` und gemeinsamer
   `bulkId`; mitgenommene Anhänge zusätzlich `attachmentOf: <notizId>`

@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { hasMoveTarget, moveConfirmText, moveGroups, type MoveChoiceProject } from "@/lib/content/move-text";
+import { hasMoveTarget, leftAttachmentsQuery, moveConfirmText, moveGroups, parseLeftAttachments, type MoveChoiceProject } from "@/lib/content/move-text";
 
 const projects: MoveChoiceProject[] = [
   { id: "b", name: "Beta", slug: "beta", places: [{ topicId: null, topicName: null }, { topicId: "tb", topicName: "Ziel" }] },
   { id: "a", name: "Alpha", slug: "alpha", places: [{ topicId: null, topicName: null }, { topicId: "ta", topicName: "Ablage" }] },
 ];
+
+describe("Zurückgebliebene Anhänge in der Adresse", () => {
+  it("hin und zurück; ohne Anhänge kein Zusatz; Unbrauchbares fällt weg", () => {
+    expect(leftAttachmentsQuery([])).toBe("");
+    expect(parseLeftAttachments(new URLSearchParams(leftAttachmentsQuery(["a1", "b2"])).get("geblieben")!)).toEqual(["a1", "b2"]);
+    expect(parseLeftAttachments(undefined)).toEqual([]);
+    expect(parseLeftAttachments(["a1", "a1,<b>,,../x"])).toEqual(["a1"]);
+    expect(parseLeftAttachments(Array.from({ length: 150 }, (_, i) => `x${i}`).join(","))).toHaveLength(100);
+  });
+});
 
 describe("Auswahl beim Verschieben", () => {
   it("aktuelles Projekt zuerst, aktueller Ort ausgenommen, Beschriftungen eindeutig", () => {

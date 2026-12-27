@@ -56,6 +56,7 @@ import { serverCodeRenderer } from "./code-block-server";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
+import { LeftAttachmentsNotice } from "./left-attachments";
 import { MoveForm } from "./move-form";
 import { orNotFound, placeOf } from "./not-found";
 import { loadNoteHere } from "./note-here";
@@ -168,7 +169,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
  * steht der Rücksprung im Kopf der Seite (`backHref: null`), und nach dem
  * Löschen geht es zurück in deren Liste (`listHref`).
  */
-export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string }) {
+export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }: { ctx: ContentCtx; noteId: string; backHref?: string | null; listHref?: string; /** Beim Verschieben zurückgebliebene Anhänge (`?geblieben=`). */ leftIds?: string[] }) {
   const note = await loadNoteHere(ctx, noteId);
   const back = backHref === undefined ? noteHref(ctx.place) : backHref;
   const href = noteHref(ctx.place, note.id);
@@ -179,8 +180,8 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
     getIndexStatuses("NOTE", [note.id]),
     note.canEdit ? ctx.moveChoices() : [],
     note.canEdit
-      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own.length, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own) }))
-      : { attachments: 0, staying: 0 },
+      ? ownAttachmentIds(note).then(async (own) => ({ attachments: own, staying: await countNoteReferencesInto(ctx.actor, note.id, note.projectId, own) }))
+      : { attachments: [], staying: 0 },
     publicShareHeader(ctx.actor, "NOTE", note.id, note.canEdit),
     getMyResurface(ctx.actor, "NOTE", note.id),
     inboxStatesOf("note", [note.id]).then((m) => m.get(note.id)),
@@ -191,6 +192,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
   return (
     // data-compact-head: Am Handy blendet der Orts-Kopf darüber das Rollen-Etikett aus (es steht hier unter „Mehr“).
     <article className="flex flex-col gap-3 sm:gap-4" data-compact-head>
+      {leftIds.length > 0 && <LeftAttachmentsNotice actor={ctx.actor} note={note} ids={leftIds} closeHref={href} />}
       {/* Kompakt, damit der Text am Handy direkt unter dem Titel beginnt:
           Rücksprung und Knöpfe in einer Zeile, darunter nur der Titel. Rolle,
           Stand und Versionen stehen schmal unter „Mehr“ → Details. */}
@@ -229,7 +231,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
               {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
-                    action={moveNoteAction.bind(null, note.id)}
+                    action={moveNoteAction.bind(null, note.id, moveRefs.attachments)}
                     kind="note"
                     title={note.title}
                     current={{ projectId: note.projectId, projectName: ctx.project.name, topicId: note.topicId }}
@@ -237,7 +239,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref }: { ctx: Conte
                     selectId="move-note-target"
                     labelHidden
                     referencesIntoCurrent={moveRefs.staying}
-                    attachments={moveRefs.attachments}
+                    attachments={moveRefs.attachments.length}
                     publicShares={openShares}
                   />
                 </MoreMenuSection>
