@@ -92,8 +92,8 @@ greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
    - **Anlegen** (`canSharePublicly`, `requirePublicShareCreator`): nur über
      die Web-Sitzung, Instanz-Schalter an, Projekt nicht archiviert, wirksame
      Rolle am Ort mindestens `EDITOR` — in einem privaten Projekt **nur der
-     Eigentümer** (kein Manager, kein Admin). Ein **ganzes Topic** erst ab
-     `MANAGER` am Topic. Nie per API-Key oder MCP.
+     Eigentümer** (kein Manager, kein Admin). Gilt ebenso für ein **ganzes
+     Topic**. Nie per API-Key oder MCP.
    - **Was ein Link zeigt** (`publicShareCovers`, `publicTopicWhere`): den einen
      Inhalt am Ort der Freigabe bzw. alles einzeln nicht Archivierte genau
      dieses Topics; nie Repos. Je Anfrage neu entschieden.
@@ -296,8 +296,7 @@ seiner eingetragenen Rolle (oder keine).
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
-| Notiz, Link, Datei, Grafik öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
-| Ganzes Topic öffentlich teilen (Bedingungen wie oben) | — | — | ja | ja |
+| Notiz, Link, Datei, Grafik, ganzes Topic öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
 | Öffentliche Links eines Orts ansehen und widerrufen (eigene immer) | — | eigene | ja | ja |
 | Zugriffstoken für ein Repo anlegen (nur Web): Lesen / Schreiben | ja / — | ja / ja | ja / ja | ja / ja |
 | Zugriffstokens eines Repos ansehen und widerrufen (eigene immer, nie Klartext) | eigene | eigene | ja | ja |

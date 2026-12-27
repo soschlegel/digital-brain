@@ -127,7 +127,7 @@ export function shareTargetHref(kind: PublicShareKind, targetId: string, place: 
 /** Titel und Seite des Ziels für die Teilen-Seite; Leserecht am Ort nötig (unsichtbar → 404). */
 export async function publicShareTarget(actor: Actor, kind: PublicShareKind, targetId: string): Promise<{ title: string; href: string }> {
   const target = await loadTarget(kind, id.parse(targetId));
-  await publicShareAccess(actor, { projectId: target.projectId, topicId: target.topicId }, { enabled: true, kind });
+  await publicShareAccess(actor, { projectId: target.projectId, topicId: target.topicId }, { enabled: true });
   const [project, topic] = await Promise.all([
     prisma.project.findUniqueOrThrow({ where: { id: target.projectId }, select: { slug: true } }),
     target.topicId ? prisma.topic.findUnique({ where: { id: target.topicId }, select: { slug: true } }) : null,
@@ -166,7 +166,7 @@ export async function createPublicShare(actor: Actor, raw: CreateShareInput): Pr
   const target = await loadTarget(input.kind, input.targetId);
   const place = { projectId: target.projectId, topicId: target.topicId };
   // Archivierter Eintrag (Regel 7b): kein neuer Link — bestehende laufen weiter wie im Archiv des Projekts.
-  await requirePublicShareCreator(actor, { ...place, archivedAt: target.archivedAt }, { enabled: await isPublicSharingEnabled(), kind: input.kind });
+  await requirePublicShareCreator(actor, { ...place, archivedAt: target.archivedAt }, { enabled: await isPublicSharingEnabled() });
   const limited = checkRate("shareCreate", actor.userId);
   if (!limited.ok) throw new RateLimitError(limited.retryAfter);
   const expiresAt = shareExpiry(input.validity, input.date);
@@ -375,7 +375,7 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
   if (!(await isPublicSharingEnabled())) return null;
   const target = await loadTarget(kind, id.parse(targetId));
   const place = { projectId: target.projectId, topicId: target.topicId };
-  const access = await publicShareAccess(actor, place, { enabled: true, kind });
+  const access = await publicShareAccess(actor, place, { enabled: true });
   const rows = await prisma.publicShare.findMany({
     where: { ...targetWhere(kind, targetId), ...openShareWhere(), projectId: place.projectId, topicId: place.topicId },
     orderBy: { createdAt: "desc" },
@@ -434,7 +434,7 @@ export async function publiclySharedTopicIds(topicIds: ReadonlyArray<string | nu
   if (ids.length === 0 || !(await isPublicSharingEnabled())) return new Set();
   const rows = await prisma.publicShare.findMany({
     where: { kind: "TOPIC", topicId: { in: ids }, ...openShareWhere() },
-    select: { id: true, kind: true, createdById: true, projectId: true, topicId: true },
+    select: { id: true, createdById: true, projectId: true, topicId: true },
   });
   const effective = await stillEntitledPublicShareIds(rows);
   return new Set(rows.filter((r) => effective.has(r.id)).map((r) => r.topicId!));

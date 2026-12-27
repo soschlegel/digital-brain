@@ -36,14 +36,14 @@ Die Adresse musst du dir nicht sofort sichern: Unter **Freigaben** findest du si
 
 ## Ein ganzes Topic teilen
 
-Willst du mehrere Inhalte zusammen zeigen, teile das Topic. Das darf, wer das Topic **verwaltet**, denn der Link zeigt auch, was andere dort ablegen. In einem privaten Projekt darf es nur der Eigentümer.
+Willst du mehrere Inhalte zusammen zeigen, teile das Topic. Das darf, wer dort **bearbeiten** darf. In einem privaten Projekt darf es nur der Eigentümer.
 
 1. Öffne das Topic und wähle links unter **Einstellungen** den Punkt **Öffentlich teilen** (am Handy unter dem Reiter **Einstellungen**).
 2. Weiter geht es wie oben: Gültigkeit wählen, auf Wunsch ein Passwort setzen, **Link anlegen**.
 
 Besucher sehen Name und Beschreibung des Topics und darunter seine Notizen, Links, Dateien und Grafiken. Jeder Eintrag öffnet sich auf einer eigenen Seite.
 
-> **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich.
+> **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich. Arbeiten andere in dem Topic mit, sag ihnen vorher Bescheid.
 
 - **Nicht zu sehen** sind archivierte Notizen und Links samt ihren Bildern, Repos und alles außerhalb des Topics. Stellst du einen archivierten Eintrag wieder her, erscheint er auch über den Link wieder.
 - Bilder und Anhänge einer Notiz stehen in der Notiz, nicht extra in der Liste der Dateien.
@@ -81,7 +81,7 @@ Ist ein ganzes Topic geteilt, steht das Etikett neben dem Namen des Topics. An j
 - wenn er abläuft,
 - wenn der Inhalt **gelöscht** oder **verschoben** wird — auch in ein anderes Topic desselben Projekts (eine Datei nur in einen anderen Ordner zu legen, ändert nichts). Beim Verschieben fragt die App vorher nach. Willst du ihn danach wieder teilen, legst du einen neuen Link an,
 - wenn das Projekt **privat** geschaltet wird und der Link nicht vom Eigentümer stammt,
-- wenn die Person, die ihn angelegt hat, gesperrt wird oder hier nicht mehr bearbeiten darf (bei einem ganzen Topic: es nicht mehr verwaltet),
+- wenn die Person, die ihn angelegt hat, gesperrt wird oder hier nicht mehr bearbeiten darf,
 - solange ein Admin die Funktion ausgeschaltet hat.
 
 In einem **archivierten** Projekt oder Topic laufen bestehende Links bis zu ihrem Ablauf weiter.

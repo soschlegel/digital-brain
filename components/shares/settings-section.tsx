@@ -21,7 +21,7 @@ export async function PublicSharingSettings() {
         hintTestId="public-share-settings-status"
         hint={
           enabled
-            ? `Eingeschaltet. Wer bearbeiten darf, kann Notizen, Links, Dateien und Grafiken über eine Adresse ohne Anmeldung zeigen, wer ein Topic verwaltet, auch das ganze Topic (zurzeit ${open} aktiv).`
+            ? `Eingeschaltet. Wer bearbeiten darf, kann Notizen, Links, Dateien, Grafiken und ganze Topics über eine Adresse ohne Anmeldung zeigen (zurzeit ${open} aktiv).`
             : `Ausgeschaltet (Standard) — für Nutzer unsichtbar${open > 0 ? `; ${open} vorhandene Links liefern „nicht gefunden“` : ""}.`
         }
         help={<HelpLink to="oeffentlichTeilenAdmin" compact />}
@@ -38,8 +38,8 @@ export async function PublicSharingSettings() {
         <p className="muted">
           Eingeschaltet erscheint an Notizen, gespeicherten Links, Dateien und Grafiken unter „Mehr“ der Punkt „Öffentlich teilen …“ — für alle, die
           dort bearbeiten dürfen, in privaten Projekten nur für den Eigentümer, nie per API-Key. Der Link zeigt den jeweils aktuellen Stand, nur
-          lesend, optional mit Passwort und Ablauf, eingebundene Bilder und Anhänge vom selben Ort eingeschlossen. Wer ein Topic verwaltet, kann es
-          als Ganzes teilen: Der Link zeigt dann alles, was gerade darin liegt, auch später Hinzugefügtes — ohne Archiviertes und Repos. Die Seite unter <code>/s/…</code> ist{" "}
+          lesend, optional mit Passwort und Ablauf, eingebundene Bilder und Anhänge vom selben Ort eingeschlossen. Auch ein ganzes Topic lässt sich
+          so teilen: Der Link zeigt dann alles, was gerade darin liegt, auch später Hinzugefügtes — ohne Archiviertes und Repos. Die Seite unter <code>/s/…</code> ist{" "}
           <strong>ohne Anmeldung aus dem Internet erreichbar</strong>, sobald die Instanz es ist.
         </p>
         <p className="muted">

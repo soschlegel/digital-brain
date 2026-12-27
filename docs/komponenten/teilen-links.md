@@ -41,10 +41,10 @@ Sicherheit hat Vorrang vor Komfort.
 - **Anlegen** (`canSharePublicly`, `requirePublicShareCreator`): Web-Sitzung
   **und** Schalter an **und** Ort nicht archiviert **und** wirksame Rolle
   am Ort mindestens `EDITOR` — in einem privaten Projekt nur der Eigentümer
-  (auch kein Projekt-Manager, kein Admin). Ein **ganzes Topic** (`TOPIC`)
-  verlangt `MANAGER` am Topic: Der Link zeigt auch, was andere dort später
-  ablegen. Das ist die vorsichtigere Auslegung der Umsetzung; der Eigentümer
-  hat die Schwelle nicht eigens festgelegt.
+  (auch kein Projekt-Manager, kein Admin). Für ein
+  **ganzes Topic** gilt dieselbe Schwelle (Entscheidung des Eigentümers vom
+  27.12.2026), obwohl der Link auch zeigt, was andere dort später ablegen; der
+  Hinweis auf der Teilen-Seite sagt das deutlich.
 - **Was ein Link zeigt** (`publicShareCovers`, für Listen `publicTopicWhere`):
   die eine Entscheidung für jede öffentliche Auslieferung, je Anfrage am Stand
   der Datenbank. Einzelner Inhalt: genau dieser, solange er am Ort der Freigabe
@@ -55,7 +55,7 @@ Sicherheit hat Vorrang vor Komfort.
   archivierten Notiz abrufbar.
 - **Gültig beim Abruf** (`publicShareCreatorEntitled`,
   `publicShareStillEntitled`): Der Ersteller muss den Link jetzt noch anlegen
-  dürfen (beim Topic also `MANAGER` sein) — Archiv ausgenommen, gesperrt oder
+  dürfen — Archiv ausgenommen, gesperrt oder
   gelöscht nie. Verliert er sein
   Recht, **ruht** der Link (404), solange das so ist. Listen (Freigaben,
   Mitglieder-Seite, Etikett) bewerten „ruht“ gesammelt
@@ -218,7 +218,7 @@ Zeile ohnehin.
 | Über die Datei-Route fremde Dateien laden | nur im aktuellen Text verwiesen und am selben Ort; Entfernen wirkt sofort | db-Test „Dateien“, E2E (fremde Id 404) |
 | Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; Vorschau von HTML/SVG nur als Quelltext | db-Test „HTML- und SVG-Dateien“, E2E Kopfzeilen der Datei |
 | Über ein geteiltes Topic Fremdes, Archiviertes oder Repos lesen (Ids raten) | jede Seite und Datei je Anfrage über `publicShareCovers`; Repos sind keine Art; Anhänge archivierter Notizen gesperrt | `shares.test.ts` („was ein Link zeigt“), `public-topic-shares.db.test.ts` |
-| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); teilen nur ab `MANAGER` | db-Test „Hinweis beim Verschieben“, „MCP“ |
+| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“ |
 | Excalidraw verrät Gelöschtes | `publicScene` entfernt es vor der Auslieferung | `shares.test.ts` („Excalidraw für Besucher“) |
 | XSS in der Notiz | vorhandener Renderer ohne rohes HTML, rehype-sanitize, strenge CSP ohne Ausnahme | db-Test (`<script>` fehlt), E2E-Auswertung der CSP-Verstöße |
 | Token wandert über Referrer zu Dritten | `Referrer-Policy: no-referrer` + Meta, externe Links `noreferrer`, keine externen Bilder | E2E Kopfzeilen und `rel` |

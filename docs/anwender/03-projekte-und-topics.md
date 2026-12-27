@@ -68,7 +68,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 | **Mitglieder** (Einstellungen) | Wer mitarbeiten darf, nur für Verwalter |
 | **KI-Auswertung** (Einstellungen) | Welches Sprachmodell hier arbeiten darf, nur für Verwalter, siehe [KI-Auswertung](18-ki-auswertung.md) |
 | **Export und Sicherung** (Einstellungen) | Als ZIP herunterladen und die Sicherung nach GitHub, für alle, die hier etwas sehen |
-| **Öffentlich teilen** (Einstellungen, nur Topics) | Das ganze Topic Menschen ohne Konto zeigen, für alle, die das Topic verwalten. Nur wenn ein Admin öffentliche Links eingeschaltet hat |
+| **Öffentlich teilen** (Einstellungen, nur Topics) | Das ganze Topic Menschen ohne Konto zeigen, für alle, die dort bearbeiten dürfen (im privaten Projekt nur der Eigentümer). Nur wenn ein Admin öffentliche Links eingeschaltet hat |
 
 Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile, die du seitlich wischst. Die Einstellungen stecken dort hinter **Einstellungen**; darunter erscheint dann eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung.
 

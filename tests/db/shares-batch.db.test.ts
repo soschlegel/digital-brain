@@ -20,27 +20,18 @@ import {
   stillEntitledPublicShareIds,
   type Actor,
 } from "@/lib/access";
-import type { PublicShareKind } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
-type Ref = { id: string; kind: PublicShareKind; createdById: string; projectId: string; topicId: string | null };
+type Ref = { id: string; createdById: string; projectId: string; topicId: string | null };
 
 /** Zeile direkt in der Datenbank (ohne Rechteprüfung beim Anlegen — geprüft wird hier nur die Bewertung). */
 async function share(createdById: string, projectId: string, topicId: string | null): Promise<Ref> {
   const note = await prisma.note.create({ data: { projectId, topicId, title: "geteilt" }, select: { id: true } });
   return prisma.publicShare.create({
     data: { kind: "NOTE", noteId: note.id, projectId, topicId, createdById, tokenHash: randomUUID() },
-    select: { id: true, kind: true, createdById: true, projectId: true, topicId: true },
-  });
-}
-
-/** Dasselbe für ein ganzes Topic (Art TOPIC, verlangt MANAGER). */
-async function shareTopic(createdById: string, projectId: string, topicId: string): Promise<Ref> {
-  return prisma.publicShare.create({
-    data: { kind: "TOPIC", projectId, topicId, createdById, tokenHash: randomUUID() },
-    select: { id: true, kind: true, createdById: true, projectId: true, topicId: true },
+    select: { id: true, createdById: true, projectId: true, topicId: true },
   });
 }
 
@@ -74,9 +65,6 @@ describe.skipIf(!hasTestDb)("Teilen-Links: Sammelprüfung wie Einzelprüfung", (
       await share(privOwner.user.id, priv.id, priv.topics[0].id),
       await share(editor.user.id, priv.id, null),
       await share(admin.user.id, priv.id, null),
-      // Ganzes Topic: Eigentümer ja, Editor nein.
-      await shareTopic(owner.user.id, project.id, alpha.id),
-      await shareTopic(editor.user.id, project.id, alpha.id),
     ];
     // Recht verloren und gesperrt NACH dem Anlegen.
     await prisma.projectMember.update({ where: { projectId_userId: { projectId: project.id, userId: demoted.user.id } }, data: { role: "VIEWER" } });
@@ -84,15 +72,15 @@ describe.skipIf(!hasTestDb)("Teilen-Links: Sammelprüfung wie Einzelprüfung", (
     // Ersteller gelöscht bzw. Projekt weg: nur als Verweis (die Zeilen verschwänden per Kaskade).
     const refs: Ref[] = [
       ...rows,
-      { id: "geist-1", kind: "NOTE", createdById: "gibt-es-nicht", projectId: project.id, topicId: null },
-      { id: "geist-2", kind: "NOTE", createdById: owner.user.id, projectId: "gibt-es-nicht", topicId: null },
+      { id: "geist-1", createdById: "gibt-es-nicht", projectId: project.id, topicId: null },
+      { id: "geist-2", createdById: owner.user.id, projectId: "gibt-es-nicht", topicId: null },
     ];
 
     const single = await Promise.all(refs.map((r) => publicShareStillEntitled(r)));
     const batch = await stillEntitledPublicShareIds(refs);
     expect(refs.map((r) => batch.has(r.id))).toEqual(single);
     // Und inhaltlich die erwarteten Antworten (Reihenfolge wie `refs`).
-    expect(single).toEqual([true, true, true, false, false, true, false, true, true, false, false, true, false, false, false]);
+    expect(single).toEqual([true, true, true, false, false, true, false, true, true, false, false, false, false]);
     expect(await stillEntitledPublicShareIds([])).toEqual(new Set());
   });
 

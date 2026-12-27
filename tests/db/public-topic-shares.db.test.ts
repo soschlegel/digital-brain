@@ -127,21 +127,30 @@ describe.skipIf(!hasTestDb)("Öffentliche Links: Datei, Grafik, Topic", () => {
     expect(await prisma.auditLog.count({ where: { entityId: s2.id, action: "share.end" } })).toBe(1);
   });
 
-  it("Rechte: ein ganzes Topic nur Verwalter, einzelne Inhalte weiter ab Editor; im Archiv niemand", async () => {
+  it("Rechte: ein ganzes Topic ab Editor, Leser nie, privat nur der Eigentümer; im Archiv niemand", async () => {
     const f = await fixture();
     const asEditor = () => createPublicShare(f.editor.actor, { kind: "TOPIC", targetId: f.alpha.id, validity: "7" });
-    await expect(asEditor()).rejects.toBeInstanceOf(AccessDeniedError);
-    expect((await publicShareBadge(f.editor.actor, "TOPIC", f.alpha.id))?.canShare).toBe(false);
-    expect((await publicShareBadge(f.editor.actor, "FILE", f.file.id))?.canShare).toBe(true);
-    await prisma.topicMember.create({ data: { topicId: f.alpha.id, userId: f.editor.user.id, role: "MANAGER" } });
+    const reader = await makeUser();
+    await setProjectMember(f.owner.actor, f.project.id, reader.user.id, "VIEWER");
+    await expect(createPublicShare(reader.actor, { kind: "TOPIC", targetId: f.alpha.id, validity: "7" })).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(await publicShareBadge(reader.actor, "TOPIC", f.alpha.id)).toMatchObject({ canShare: false, manageable: [] });
+    expect((await publicShareBadge(f.editor.actor, "TOPIC", f.alpha.id))?.canShare).toBe(true);
     const s = await asEditor();
     expect((await resolvePublicView(tokenOf(s.path), undefined, IP)).state).toBe("topic");
-    // Nur noch Editor: der Link ruht — die Schwelle gilt auch beim Abruf.
-    await prisma.topicMember.updateMany({ where: { topicId: f.alpha.id, userId: f.editor.user.id }, data: { role: "EDITOR" } });
+    // Verwalter sehen und widerrufen ihn, andere Bearbeiter nicht.
+    const second = await makeUser();
+    await setProjectMember(f.owner.actor, f.project.id, second.user.id, "EDITOR");
+    expect((await publicShareBadge(f.owner.actor, "TOPIC", f.alpha.id))?.manageable.map((x) => x.id)).toEqual([s.id]);
+    expect((await publicShareBadge(second.actor, "TOPIC", f.alpha.id))?.manageable).toEqual([]);
+    // Nur noch Leser im Topic: der Link ruht — die Schwelle gilt auch beim Abruf.
+    await prisma.topicMember.create({ data: { topicId: f.alpha.id, userId: f.editor.user.id, role: "VIEWER" } });
     expect(await resolvePublicView(tokenOf(s.path), undefined, IP)).toEqual(MISSING);
     expect((await listMyPublicShares(f.editor.actor)).find((x) => x.id === s.id)).toMatchObject({ kind: "TOPIC", title: "alpha", dormant: true });
     expect(await publiclySharedTopicIds([f.alpha.id])).toEqual(new Set());
 
+    await prisma.topicMember.deleteMany({ where: { topicId: f.alpha.id } });
+    await setProjectPrivacy(f.owner.actor, f.project.id, true);
+    await expect(asEditor()).rejects.toBeInstanceOf(AccessDeniedError);
     const mine = await shareTopic(f);
     await setTopicArchived(f.owner.actor, f.alpha.id, true);
     await expect(shareTopic(f)).rejects.toBeInstanceOf(ArchivedProjectError);
@@ -253,7 +262,6 @@ describe.skipIf(!hasTestDb)("Öffentliche Links: Datei, Grafik, Topic", () => {
 
   it("abgelaufen, widerrufen, ausgeschaltet, privat geschaltet, gelöscht: alles „missing“ — auch Einträge und Dateien", async () => {
     const f = await fixture();
-    await setProjectMember(f.owner.actor, f.project.id, f.editor.user.id, "MANAGER");
     const nothing = async (token: string) => {
       expect(await resolvePublicView(token, undefined, IP)).toEqual(MISSING);
       expect(await entry(token, "NOTE", f.note.id)).toEqual(MISSING);
@@ -277,9 +285,9 @@ describe.skipIf(!hasTestDb)("Öffentliche Links: Datei, Grafik, Topic", () => {
     }
     expect((await entry(active.token, "NOTE", f.note.id)).state).toBe("note");
 
-    const byManager = tokenOf((await createPublicShare(f.editor.actor, { kind: "TOPIC", targetId: f.alpha.id, validity: "7" })).path);
+    const byEditor = tokenOf((await createPublicShare(f.editor.actor, { kind: "TOPIC", targetId: f.alpha.id, validity: "7" })).path);
     await setProjectPrivacy(f.owner.actor, f.project.id, true);
-    await nothing(byManager);
+    await nothing(byEditor);
     expect((await resolvePublicView(active.token, undefined, IP)).state).toBe("topic");
 
     await deleteTopic(f.owner.actor, f.alpha.id);

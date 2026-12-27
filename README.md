@@ -371,8 +371,8 @@ Postfächer nicht.
 **Inhalte öffentlich teilen (optional).** Hat ein Admin es eingeschaltet,
 erzeugt, wer eine Notiz, einen gespeicherten Link, eine Datei oder eine
 Grafik bearbeiten darf (in privaten Projekten nur der Eigentümer), eine
-Adresse für Menschen ohne Konto. Wer ein Topic verwaltet, teilt es auch als
-Ganzes: Der Link zeigt dann, was gerade darin liegt, auch später
+Adresse für Menschen ohne Konto. Auch ein ganzes Topic lässt sich so
+teilen: Der Link zeigt dann, was gerade darin liegt, auch später
 Hinzugefügtes — ohne Archiviertes und Repos. Immer gilt: nur lesend, immer der aktuelle Stand, optional mit Passwort und
 Ablauf (1, 7, 30 Tage, Datum oder unbegrenzt). Die Seite zeigt Titel und
 Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur

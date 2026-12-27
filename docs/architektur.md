@@ -29,7 +29,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
-| Öffentliche Teilen-Links | Notizen, gespeicherte Links, Dateien, Grafiken und ganze Topics über `/s/<token>` an Dritte ohne Konto zeigen (Issues #96, #158): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Ein geteiltes Topic zeigt auch später Hinzugefügtes, nicht aber einzeln Archiviertes. Projekte und Repos sind nicht teilbar. Anlegen darf, wer bearbeiten darf, ein ganzes Topic, wer es verwaltet (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). Eigener Hauptmenüpunkt „Freigaben“: der Ersteller sieht dort seine Adressen samt QR-Code (seit 15.12.2026 verschlüsselt gespeichert). |
+| Öffentliche Teilen-Links | Notizen, gespeicherte Links, Dateien, Grafiken und ganze Topics über `/s/<token>` an Dritte ohne Konto zeigen (Issues #96, #158): nur lesend, immer aktueller Stand, optional Passwort und Ablauf. Ein geteiltes Topic zeigt auch später Hinzugefügtes, nicht aber einzeln Archiviertes. Projekte und Repos sind nicht teilbar. Anlegen darf, wer bearbeiten darf, auch ein ganzes Topic (privat: nur Eigentümer), nie per API-Key/MCP. Instanz-Schalter, Standard aus (aus = unsichtbar, alle Links 404). Eigener Hauptmenüpunkt „Freigaben“: der Ersteller sieht dort seine Adressen samt QR-Code (seit 15.12.2026 verschlüsselt gespeichert). |
 | Erstauswertung | Dateien und Links bekommen ohne Sprachmodell immer eine Erstauswertung (Issue #61): Kurzauszug und Stichworte (als „regelbasiert“, KI-Kurzfassung hat Vorrang), Eckdaten, Termine (nur ausdrückliche Daten, Bestätigung wie bei Notizen), Beträge, IBANs. Gescannte PDFs und Fotos liest Tesseract lokal im Image (Deutsch/Englisch, kleine Sprachdaten), abschaltbar in der Administration, Grenzen für Seiten und Laufzeit. Bestand gedrosselt, ohne Neuindizierung. |
 | Termine | Regelbasiert erkannt (kein Sprachmodell), eingetragen nur nach Bestätigung. Zwei Wege: vorausgefüllter Google-Link/.ics (ohne Einrichtung) und direkte Google-Anbindung mit Zielkalender je Person und Ort (vom Admin einzuschalten). Kein MCP-Werkzeug schreibt in Kalender. |
 
@@ -432,7 +432,7 @@ Rollen, aufsteigend: `NONE` < `VIEWER` (lesen) < `EDITOR` (Inhalte
    (dasselbe für alle Inhalte des Topics), 7b. einzeln archivierte Notizen
    und Links (nur dieser Eintrag schreibgeschützt; übergeordnetes Archiv hat
    Vorrang) und 8. öffentliche
-   Teilen-Links (anlegen ab `EDITOR`, ganzes Topic ab `MANAGER`, privat nur
+   Teilen-Links (anlegen ab `EDITOR`, auch ein ganzes Topic, privat nur
    Eigentümer, nur Web): siehe
    [komponenten/rechte.md](komponenten/rechte.md).
 

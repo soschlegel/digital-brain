@@ -42,8 +42,8 @@
  *     übergeordnete Archiv hat Vorrang (`canArchiveEntry`).
  *  8. Öffentliche Teilen-Links (Notiz, gespeicherter Link, Datei, Grafik,
  *     ganzes Topic): anlegen nur über Web-Sitzung, Instanz-Schalter an, nicht
- *     archiviert, EDITOR am Ort — ein ganzes Topic erst ab MANAGER —, privat
- *     nur der Eigentümer (`canSharePublicly`). Was ein Link zeigt, entscheidet
+ *     archiviert, EDITOR am Ort — auch für das ganze Topic —, privat nur der
+ *     Eigentümer (`canSharePublicly`). Was ein Link zeigt, entscheidet
  *     `publicShareCovers`. Beim Abruf muss der Ersteller das noch dürfen, Archiv ausgenommen
  *     (`publicShareCreatorEntitled`). Verwalten: Ersteller und Verwalter
  *     des Orts (`canManagePublicShare`). Adresse wieder anzeigen: nur der
@@ -511,30 +511,23 @@ export function canPullFromPushTarget(actor: Actor, ctx: ProjectAccessContext, r
 /**
  * Regel 8 — Öffentlicher Teilen-Link (lib/shares) ANLEGEN für einen Inhalt
  * (Notiz, gespeicherter Link, Datei, Grafik) am Ort (Projekt bzw. Topic
- * `topicId`) oder für das Topic selbst (`kind: "TOPIC"`). Alle Bedingungen
- * zugleich:
+ * `topicId`) oder für das Topic selbst. Alle Bedingungen zugleich:
  * - nur über die Web-Sitzung (nie per API-Key/MCP: ein Assistent soll keine
  *   Inhalte ins offene Netz stellen können),
  * - der Instanz-Schalter ist an (`enabled`, Standard aus),
  * - das Projekt ist nicht archiviert (Regel 7 deckelt ohnehin auf VIEWER),
  * - wirksame Rolle am Ort mindestens EDITOR (wer ändern darf, darf auch
  *   zeigen) — in einem PRIVATEN Projekt nur der Eigentümer: Das Projekt
- *   verlässt damit die Instanz; das entscheidet nur, wem es gehört,
- * - ein ganzes Topic erst ab MANAGER: Der Link zeigt auch, was ANDERE dort
- *   später ablegen — das entscheidet, wer den Ort verwaltet (die vorsichtigere
- *   Auslegung, docs/komponenten/teilen-links.md).
+ *   verlässt damit die Instanz; das entscheidet nur, wem es gehört.
+ * Für ein ganzes Topic gilt bewusst dieselbe Schwelle, obwohl der Link auch
+ * zeigt, was andere dort später ablegen (Entscheidung des Eigentümers vom
+ * 27.12.2026); die Teilen-Seite warnt davor.
  */
-export function canSharePublicly(
-  actor: Actor,
-  ctx: ProjectAccessContext,
-  topicId: string | null | undefined,
-  opts: { enabled: boolean; kind?: PublicShareKind },
-): boolean {
+export function canSharePublicly(actor: Actor, ctx: ProjectAccessContext, topicId: string | null | undefined, opts: { enabled: boolean }): boolean {
   if (actor.kind !== "session" || !opts.enabled || placeArchived(ctx, topicId)) return false;
   if (topicId && !ctx.topicIds.includes(topicId)) return false;
-  if (opts.kind === "TOPIC" && !topicId) return false;
   if (ctx.isPrivate) return actor.userId === ctx.ownerId;
-  return atLeast(effectiveContentRole(actor, ctx, topicId), opts.kind === "TOPIC" ? "MANAGER" : "EDITOR");
+  return atLeast(effectiveContentRole(actor, ctx, topicId), "EDITOR");
 }
 
 /** Worauf eine Freigabe zeigt: Art, Ziel-Id (bei TOPIC die des Topics) und Ort beim Anlegen. */
@@ -582,12 +575,11 @@ export function publicShareCreatorEntitled(
   creator: { userId: string; userRole: Actor["userRole"]; blocked: boolean },
   ctx: ProjectAccessContext,
   topicId: string | null | undefined,
-  kind?: PublicShareKind,
 ): boolean {
   if (creator.blocked) return false;
   const actor: Actor = { kind: "session", userId: creator.userId, userRole: creator.userRole };
   // Archiv (Projekt wie Topic) ausgenommen: bestehende Links laufen weiter.
-  return canSharePublicly(actor, { ...ctx, archived: false, archivedTopicIds: [] }, topicId, { enabled: true, kind });
+  return canSharePublicly(actor, { ...ctx, archived: false, archivedTopicIds: [] }, topicId, { enabled: true });
 }
 
 /**

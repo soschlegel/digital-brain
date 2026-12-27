@@ -50,8 +50,9 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
       <div className="rounded-md border border-danger p-3 text-sm" role="note" data-testid="share-warning">
         {kind === "TOPIC" ? (
           <>
-            <strong>Jeder mit dem Link kann alles lesen, was in diesem Topic liegt</strong> — Beschreibung, Notizen, Links, Dateien und Grafiken, auch
-            was später dazukommt und egal, wer es ablegt, ohne Konto und ohne Anmeldung. Nicht gezeigt werden archivierte Einträge, Repos und
+            <strong>Jeder mit dem Link kann alles lesen, was in diesem Topic liegt</strong> — Beschreibung, Notizen, Links, Dateien und Grafiken, ohne
+            Konto und ohne Anmeldung. <strong>Das gilt auch für alles, was du oder andere später hier ablegen</strong> — es ist sofort
+            öffentlich. Sag den anderen Bescheid, die hier mitarbeiten. Nicht gezeigt werden archivierte Einträge, Repos und
             alles außerhalb des Topics. Löschen oder Widerrufen beenden den Link sofort.
           </>
         ) : (
@@ -72,7 +73,7 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
           <CreateShareForm action={createPublicShareAction.bind(null, kind, id)} baseUrl={publicBaseUrl()} title={item.title} />
         ) : (
           <p className="muted" data-testid="share-not-allowed">
-            Hier kannst du nicht öffentlich teilen: Das darf, wer {kind === "TOPIC" ? "das Topic verwaltet" : "bearbeiten darf"} — in privaten Projekten
+            Hier kannst du nicht öffentlich teilen: Das darf, wer bearbeiten darf — in privaten Projekten
             nur der Eigentümer, im Archiv niemand.
           </p>
         )}

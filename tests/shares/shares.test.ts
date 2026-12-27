@@ -206,21 +206,14 @@ describe("Regel 8 (lib/access)", () => {
     expect(canSharePublicly(admin, ctx("adm", { isPrivate: true, projectRole: "MANAGER" }), null, on)).toBe(false);
   });
 
-  it("ganzes Topic: erst ab Verwalter, privat nur der Eigentümer, nie ohne Topic", () => {
-    const topic = { enabled: true, kind: "TOPIC" as const };
-    const mgr: Actor = { kind: "session", userId: "mgr", userRole: "USER" };
-    expect(canSharePublicly(owner, ctx("owner"), "t", topic)).toBe(true);
-    expect(canSharePublicly(mgr, ctx("mgr"), "t", topic)).toBe(true);
-    expect(canSharePublicly(editor, ctx("ed", { topicRoles: new Map([["t", "MANAGER" as const]]) }), "t", topic)).toBe(true);
-    expect(canSharePublicly(editor, ctx("ed"), "t", topic)).toBe(false);
-    expect(canSharePublicly(mgr, ctx("mgr", { isPrivate: true }), "t", topic)).toBe(false);
-    expect(canSharePublicly(owner, ctx("owner"), null, topic)).toBe(false);
-    expect(canSharePublicly(owner, ctx("owner", { archivedTopicIds: ["t"] }), "t", topic)).toBe(false);
-    expect(canSharePublicly(key, ctx("owner"), "t", topic)).toBe(false);
-    // Beim Abruf dieselbe Schwelle, Archiv ausgenommen.
+  it("im Topic (Inhalt wie ganzes Topic): die Topic-Rolle zählt, archiviertes Topic nie, bestehende Links laufen weiter", () => {
+    const topicRole = (role: "VIEWER" | "EDITOR") => ({ topicRoles: new Map([["t", role]]) });
+    expect(canSharePublicly(viewer, ctx("vi", topicRole("EDITOR")), "t", on)).toBe(true);
+    expect(canSharePublicly(editor, ctx("ed", topicRole("VIEWER")), "t", on)).toBe(false);
+    expect(canSharePublicly(owner, ctx("owner", { archivedTopicIds: ["t"] }), "t", on)).toBe(false);
     const c = { userId: "ed", userRole: "USER" as const, blocked: false };
-    expect(publicShareCreatorEntitled(c, ctx("ed"), "t", "TOPIC")).toBe(false);
-    expect(publicShareCreatorEntitled({ ...c, userId: "mgr" }, ctx("mgr", { archivedTopicIds: ["t"] }), "t", "TOPIC")).toBe(true);
+    expect(publicShareCreatorEntitled(c, ctx("ed", { archivedTopicIds: ["t"] }), "t")).toBe(true);
+    expect(publicShareCreatorEntitled(c, ctx("ed", topicRole("VIEWER")), "t")).toBe(false);
   });
 
   it("was ein Link zeigt: genau der Inhalt bzw. nur Unarchiviertes genau dieses Topics", () => {

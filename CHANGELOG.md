@@ -14,9 +14,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   Menschen ohne Konto zeigen: Menü **Mehr** → **Öffentlich teilen …**, auf
   Wunsch mit Passwort und Ablauf. Bilder, PDFs, Texte, Ton und Videos zeigt
   die Seite gleich an, alles lässt sich herunterladen.
-- **Ganzes Topic teilen:** Wer ein Topic verwaltet, findet unter dessen
-  **Einstellungen** den Punkt **Öffentlich teilen**. Der Link zeigt immer, was
-  gerade im Topic liegt, also auch alles, was später dazukommt. Archivierte
+- **Ganzes Topic teilen:** Wer in einem Topic bearbeiten darf, findet unter
+  dessen **Einstellungen** den Punkt **Öffentlich teilen** (in privaten
+  Projekten nur der Eigentümer). Der Link zeigt immer, was gerade im Topic
+  liegt, also auch alles, was du oder andere später dort ablegen. Archivierte
   Einträge und Repos sind nicht zu sehen. Verweise zwischen Inhalten des
   Topics lassen sich anklicken, alle anderen bleiben Text.
 - **Hinweis beim Verschieben:** Verschiebst du etwas in ein öffentlich

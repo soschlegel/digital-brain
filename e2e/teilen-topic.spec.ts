@@ -5,11 +5,12 @@
  * teilen → NICHT angemeldet: Liste ohne Archiviertes, Verweis nach innen
  * klickbar, nach außen Text, Fremdes und Archiviertes 404 → später
  * Hinzugefügtes erscheint → Rückfrage beim Verschieben ins geteilte Topic →
- * Datei und Grafik einzeln teilen → Widerrufen.
+ * Datei und Grafik einzeln teilen → Widerrufen → ein Bearbeiter (nicht
+ * Verwalter) teilt das Topic, nach Herabstufung zum Leser nicht mehr.
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { createProject, createTopic, expand, loginAsAdmin, openMoreMenu, pickPlace, setSwitch, uid } from "./support/helpers";
+import { createProject, createTopic, expand, inviteUser, loggedInPage, loginAsAdmin, openMoreMenu, pickPlace, setSwitch, uid } from "./support/helpers";
 
 // 1×1-PNG (rot).
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
@@ -79,6 +80,7 @@ test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, brows
 
     await page.goto(shareHref);
     await expect(page.getByTestId("share-warning")).toContainText("alles lesen, was in diesem Topic liegt");
+    await expect(page.getByTestId("share-warning")).toContainText("was du oder andere später hier ablegen");
     const topicPath = await createLink(page);
     await page.goto(topicUrl);
     await expect(page.getByTestId("public-share-badge")).toContainText("Öffentlich geteilt · bis");
@@ -137,6 +139,34 @@ test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, brows
     await item.getByRole("button", { name: "Widerrufen" }).click();
     await expect(item).toHaveCount(0);
     for (const p of [topicPath, `${topicPath}/eintrag/notiz/${noteId}`, `${topicPath}/datei/${fileId}`]) expect((await anon.request.get(p)).status()).toBe(404);
+
+    // Bearbeiter teilen auch das ganze Topic, Leser nicht (und ihr alter Link ruht).
+    const email = `teilen-${uid()}@example.test`;
+    await inviteUser(page, email);
+    const setRole = async (role: string) => {
+      await page.goto(`${projectUrl}/mitglieder`);
+      const select = page.getByLabel("Nutzer");
+      if ((await select.count()) > 0) await select.selectOption({ label: email });
+      else await page.getByLabel("E-Mail-Adresse").fill(email);
+      await page.getByLabel("Rolle", { exact: true }).selectOption(role);
+      await page.getByRole("button", { name: "Hinzufügen" }).click();
+      await expect(page.getByTestId(`member-${email}`)).toBeVisible();
+    };
+    await setRole("EDITOR");
+    const editor = await loggedInPage(browser, email);
+    await editor.goto(topicUrl);
+    await expect(editor.getByTestId("section-mitglieder")).toHaveCount(0);
+    await editor.getByTestId("section-teilen").click();
+    const editorPath = await createLink(editor);
+    expect((await anon.request.get(editorPath)).status()).toBe(200);
+    await page.getByTestId(`member-${email}`).getByRole("button", { name: "Entfernen" }).click();
+    await expect(page.getByTestId(`member-${email}`)).toHaveCount(0);
+    await setRole("VIEWER");
+    await editor.goto(shareHref);
+    await expect(editor.getByTestId("share-not-allowed")).toBeVisible();
+    await expect(editor.getByTestId("share-create-form")).toHaveCount(0);
+    expect((await anon.request.get(editorPath)).status()).toBe(404);
+    await editor.context().close();
     await anon.close();
   } finally {
     await setSharing(page, false);
