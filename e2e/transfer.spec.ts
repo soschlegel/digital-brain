@@ -140,6 +140,18 @@ test("Transfer zwischen zwei Geräten desselben Nutzers; anderer Nutzer sieht ni
   // Ohne „danach entfernen“ bleibt der Eintrag.
   await expect(fileInA).toBeVisible();
 
+  // Eine reine Adresse wird ein Link statt einer Notiz.
+  const address = `https://example.org/transfer-${id}`;
+  await a.getByTestId("transfer-text").fill(address);
+  await a.getByRole("button", { name: "Text ablegen" }).click();
+  const linkInA = item(a, address);
+  await linkInA.getByRole("button", { name: "In Projekt übernehmen" }).click();
+  await expect(linkInA.getByLabel("als Link")).toBeChecked();
+  await pickPlace(linkInA, "Ziel", project, "Eingang");
+  await linkInA.getByTestId("drop-import-form").getByRole("button", { name: "Übernehmen" }).click();
+  await expect(notice).toContainText("Übernommen als Link");
+  await expect(notice.getByRole("link", { name: "Öffnen" })).toHaveAttribute("href", /\/links\//);
+
   await a.goto(noteHref!);
   await expect(a.getByTestId("note-title")).toHaveText(`Notiz aus Transfer ${id}`);
   await expect(a.getByTestId("markdown")).toContainText(`Hallo von A ${id}`);

@@ -7,6 +7,12 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben
+
+- **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
+  besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
+  schon gespeichert, führt dich die App zum vorhandenen Link.
+
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 
 - **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die

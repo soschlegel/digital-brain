@@ -15,6 +15,7 @@ import { PlacePicker, type PickerProject } from "@/components/places/place-picke
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ProjectIcon } from "@/lib/projects/icons";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus } from "@/components/realtime/realtime-provider";
+import { singleUrlIn } from "@/lib/bookmarks/url";
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
 import { formatBytes } from "@/lib/format-bytes";
@@ -47,7 +48,9 @@ function importPickerProjects(targets: readonly ImportTarget[]): PickerProject[]
   });
   return [...byProject.values()];
 }
-type ImportNotice = { kind: "note" | "file"; href: string | null; target: string; deleted: boolean };
+type ImportNotice = { kind: "note" | "link" | "file"; href: string | null; target: string; deleted: boolean; duplicate?: boolean };
+
+const IMPORT_LABEL = { note: "Notiz", link: "Link", file: "Datei" } as const;
 
 /** Markiert Ziehvorgänge aus der eigenen Liste (die Ablagefläche ignoriert sie). */
 const INTERNAL_DRAG = "application/x-digitalbrain-drop";
@@ -490,7 +493,8 @@ export function TransferBoard({ initialDrops, initialUsage, targets }: { initial
       {notice && (
         <p className="card flex flex-wrap items-center gap-2 text-sm" role="status" data-testid="drop-import-done">
           <span>
-            Übernommen als {notice.kind === "note" ? "Notiz" : "Datei"} nach „{notice.target}“{notice.deleted ? " und aus Transfer entfernt" : ""}.
+            {notice.duplicate ? `Als Link schon vorhanden in „${notice.target}“` : `Übernommen als ${IMPORT_LABEL[notice.kind]} nach „${notice.target}“`}
+            {notice.deleted ? " und aus Transfer entfernt" : ""}.
           </span>
           {notice.href && (
             <a className="link" href={notice.href}>
@@ -748,6 +752,8 @@ function ImportForm({
 }) {
   const [target, setTarget] = useState(0);
   const [as, setAs] = useState<"note" | "file">(drop.kind === "TEXT" ? "note" : "file");
+  // Eine reine Adresse wird ein Link (dieselbe Erkennung wie im Dienst).
+  const isLink = drop.kind === "TEXT" && singleUrlIn(drop.text ?? "") !== null;
   const [name, setName] = useState("");
   const [deleteAfter, setDeleteAfter] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -776,8 +782,8 @@ function ImportForm({
             deleteAfter,
           }),
         }),
-      )) as { result: { kind: "note" | "file"; deleted: boolean }; href: string | null };
-      onImported({ kind: body.result.kind, href: body.href, target: t.label, deleted: body.result.deleted });
+      )) as { result: { kind: ImportNotice["kind"]; deleted: boolean; duplicate?: boolean }; href: string | null };
+      onImported({ kind: body.result.kind, href: body.href, target: t.label, deleted: body.result.deleted, duplicate: body.result.duplicate });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -813,7 +819,7 @@ function ImportForm({
         <fieldset className="flex flex-wrap gap-3 text-sm">
           <legend className="sr-only">Übernehmen als</legend>
           <label className="flex items-center gap-1">
-            <input type="radio" name={`as-${drop.id}`} checked={as === "note"} onChange={() => setAs("note")} /> als Notiz
+            <input type="radio" name={`as-${drop.id}`} checked={as === "note"} onChange={() => setAs("note")} /> {isLink ? "als Link" : "als Notiz"}
           </label>
           <label className="flex items-center gap-1">
             <input type="radio" name={`as-${drop.id}`} checked={as === "file"} onChange={() => setAs("file")} /> als Textdatei
@@ -826,7 +832,7 @@ function ImportForm({
           className="input"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={as === "note" ? "erste Zeile des Texts" : drop.kind === "FILE" ? (drop.fileName ?? "") : "text-….txt"}
+          placeholder={as === "note" ? (isLink ? "sonst automatisch" : "erste Zeile des Texts") : drop.kind === "FILE" ? (drop.fileName ?? "") : "text-….txt"}
         />
       </label>
       <label className="flex items-center gap-2 text-sm">

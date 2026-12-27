@@ -25,6 +25,8 @@ import { z } from "zod";
 
 import { requireTransferAccess, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { createBookmark, DuplicateBookmarkError } from "@/lib/bookmarks/service";
+import { singleUrlIn } from "@/lib/bookmarks/url";
 import { createFile } from "@/lib/content/files";
 import { guessMimeType } from "@/lib/content/mime";
 import { normalizeFileName } from "@/lib/content/names";
@@ -393,18 +395,26 @@ export const importDropInput = z.object({
   topicId: z.string().min(1).max(100).nullish(),
   /** Nur für Dateien: Ordnerpfad "a/b". */
   folder: z.string().max(500).optional(),
-  /** Text als Notiz (Standard) oder als Datei; Dateien immer als Datei. */
+  /** Text als Notiz (Standard; eine reine Web-Adresse wird ein Link) oder als Datei; Dateien immer als Datei. */
   as: z.enum(["note", "file"]).optional(),
   /** Dateiname (Datei) — Standard: Originalname bzw. text-<datum>.txt. */
   name: z.string().max(200).optional(),
-  /** Titel (Notiz) — Standard: erste Zeile des Texts. */
+  /** Titel (Notiz, Link) — Standard: erste Zeile des Texts bzw. aus der Adresse gebildet. */
   title: z.string().max(NOTE_TITLE_MAX).optional(),
   /** Eintrag nach erfolgreicher Übernahme löschen. */
   deleteAfter: z.boolean().optional(),
 });
 export type ImportDropInput = z.input<typeof importDropInput>;
 
-export type ImportDropResult = { kind: "note" | "file"; id: string; projectId: string; topicId: string | null; deleted: boolean };
+export type ImportDropResult = {
+  kind: "note" | "link" | "file";
+  id: string;
+  projectId: string;
+  topicId: string | null;
+  deleted: boolean;
+  /** Nur Link: Die Adresse war am Ziel schon gespeichert, `id` ist der vorhandene Link. */
+  duplicate?: boolean;
+};
 
 /** Titel aus der ersten nicht leeren Zeile (Markdown-Überschrift ohne #). */
 export function titleFromText(text: string, fallback: string): string {
@@ -415,14 +425,17 @@ export function titleFromText(text: string, fallback: string): string {
 
 /**
  * Übernimmt einen Eintrag in ein Projekt/Topic. Die Rechte (EDITOR am Ziel)
- * prüfen createFile bzw. createNote über lib/access; ohne Recht bleibt der
- * Eintrag unverändert.
+ * prüfen createFile, createNote bzw. createBookmark über lib/access; ohne
+ * Recht bleibt der Eintrag unverändert. Besteht der Text nur aus einer
+ * Web-Adresse, wird er ein Link statt einer Notiz — dieselbe Erkennung wie
+ * im Schnelleingang (singleUrlIn).
  */
 export async function importDrop(actor: Actor, id: string, raw: ImportDropInput): Promise<ImportDropResult> {
   requireTransferAccess(actor, "manage");
   const input = importDropInput.parse(raw);
   const drop = await requireOwnDrop(actor, id);
   const topicId = input.topicId ?? null;
+  const url = drop.kind === "TEXT" ? singleUrlIn(drop.text ?? "") : null;
   let result: ImportDropResult;
 
   if (drop.kind === "FILE") {
@@ -453,6 +466,16 @@ export async function importDrop(actor: Actor, id: string, raw: ImportDropInput)
       content: Buffer.from(drop.text ?? "", "utf8"),
     });
     result = { kind: "file", id: f.id, projectId: f.projectId, topicId: f.topicId, deleted: false };
+  } else if (url) {
+    try {
+      const b = await createBookmark(actor, { projectId: input.projectId, topicId, url, title: input.title?.trim() ?? "" });
+      result = { kind: "link", id: b.id, projectId: b.projectId, topicId: b.topicId, deleted: false, duplicate: false };
+    } catch (err) {
+      // Schon gespeichert: nichts doppelt anlegen, den vorhandenen Link nennen
+      // (wie beim Teilen). Das Schreibrecht hat createBookmark da schon geprüft.
+      if (!(err instanceof DuplicateBookmarkError)) throw err;
+      result = { kind: "link", id: err.existing.id, projectId: input.projectId, topicId, deleted: false, duplicate: true };
+    }
   } else {
     const fallback = `Aus Transfer ${drop.createdAt.toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}`;
     const n = await createNote(actor, {

@@ -209,6 +209,35 @@ describe.skipIf(!hasTestDb)("Transfer-Ablage mit Datenbank", () => {
     expect(audit.map((a) => a.action).sort()).toEqual(["drop.create", "drop.import"]);
   }, 30_000);
 
+  it("Übernahme: eine reine Adresse wird ein Link, nicht doppelt und nur mit Schreibrecht", async () => {
+    const owner = await makeUser();
+    const viewer = await makeUser();
+    const project = await makeProject(owner.user.id, ["eingang"]);
+    const place = { projectId: project.id, topicId: project.topics[0].id };
+    await setProjectMember(owner.actor, project.id, viewer.user.id, "VIEWER");
+    const url = "https://example.org/anleitung?teil=2";
+
+    const vDrop = await createTextDrop(viewer.actor, { text: url });
+    await expect(importDrop(viewer.actor, vDrop.id, place)).rejects.toBeInstanceOf(AccessDeniedError);
+
+    // „as: note“ schickt die Oberfläche; Leerraum um die Adresse stört nicht.
+    const drop = await createTextDrop(owner.actor, { text: `  ${url}\n` });
+    const asLink = await importDrop(owner.actor, drop.id, { ...place, as: "note", title: "Anleitung" });
+    expect(asLink).toMatchObject({ kind: "link", ...place, duplicate: false, deleted: false });
+    expect(await prisma.bookmark.findUniqueOrThrow({ where: { id: asLink.id } })).toMatchObject({ url, title: "Anleitung", ...place });
+
+    const again = await importDrop(owner.actor, drop.id, { ...place, deleteAfter: true });
+    expect(again).toMatchObject({ kind: "link", id: asLink.id, duplicate: true, deleted: true });
+    expect(await prisma.bookmark.count({ where: { projectId: project.id } })).toBe(1);
+    expect(await prisma.note.count({ where: { projectId: project.id } })).toBe(0);
+
+    // Ausdrücklich als Datei bleibt Datei; Text um die Adresse bleibt Notiz.
+    const file = await createTextDrop(owner.actor, { text: url });
+    expect((await importDrop(owner.actor, file.id, { ...place, as: "file" })).kind).toBe("file");
+    const text = await createTextDrop(owner.actor, { text: `Bitte lesen: ${url}` });
+    expect((await importDrop(owner.actor, text.id, place)).kind).toBe("note");
+  }, 30_000);
+
   it("Ereignisse: drop.created und drop.deleted tragen nur Kennungen", async () => {
     const { user, actor } = await makeUser();
     const seen: RealtimeEnvelope[] = [];
