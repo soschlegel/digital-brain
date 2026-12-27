@@ -263,6 +263,10 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
                 </>
               }
             >
+              <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
+              <PublicShareOffHint show={shareOffHint} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="BOOKMARK" id={b.id} current={resurface} />
               {b.canEdit && hasMoveTarget(moveChoices, b) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -279,10 +283,6 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
               )}
               <InboxMenuSection type="link" id={b.id} state={inboxState} canEdit={b.canEdit} />
               <ArchiveMenuSection type="link" id={b.id} archived={b.archivedAt !== null} canArchive={canArchive} />
-              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
-              <ResurfaceMenuSection type="BOOKMARK" id={b.id} current={resurface} />
-              <PublicShareMenuSection badge={shareBadge} kind="BOOKMARK" id={b.id} />
-              <PublicShareOffHint show={shareOffHint} />
               {b.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Entfernt den Link aus der Sammlung. Die Seite selbst bleibt unberührt.</p>

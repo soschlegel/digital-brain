@@ -378,6 +378,10 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               canEdit={file.canEdit}
               details={<RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />}
             >
+              <PublicShareMenuSection badge={share.badge} kind="FILE" id={file.id} />
+              <PublicShareOffHint show={share.offHint} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
@@ -409,10 +413,6 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
-              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
-              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
-              <PublicShareMenuSection badge={share.badge} kind="FILE" id={file.id} />
-              <PublicShareOffHint show={share.offHint} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>

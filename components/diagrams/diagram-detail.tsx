@@ -100,9 +100,9 @@ export async function DiagramDetail({
           {/* „Mehr“ nur mit Inhalt (Eingang, Teilen): Umbenennen, Verschieben und Löschen stehen auf der Karte in der Übersicht. */}
           {(inboxState || sharing) && (
             <MoreMenu>
-              <InboxMenuSection type="diagram" id={diagram.id} state={inboxState} canEdit={diagram.canEdit} />
               <PublicShareMenuSection badge={share.badge} kind="DIAGRAM" id={diagram.id} />
               <PublicShareOffHint show={share.offHint} />
+              <InboxMenuSection type="diagram" id={diagram.id} state={inboxState} canEdit={diagram.canEdit} />
             </MoreMenu>
           )}
         </div>

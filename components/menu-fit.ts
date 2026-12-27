@@ -7,19 +7,27 @@
 
 /** Abstand zum Knopf (wie `mt-2`) und zum Fensterrand. */
 export const MENU_GAP = 8;
-/** Kleiner wird das Menü nie; in noch niedrigeren Fenstern scrollt die Seite mit. */
-export const MENU_MIN_HEIGHT = 240;
+/** Kleiner wird das Menü nie; in noch niedrigeren Fenstern scrollt die Seite mit. Klein genug für ein Handy im Querformat. */
+export const MENU_MIN_HEIGHT = 160;
 
-export type MenuFit = { up: boolean; /** null = passt ganz, keine Grenze (und kein Beschnitt). */ maxHeight: number | null };
+export type MenuFit = {
+  up: boolean;
+  /** null = passt ganz, keine Grenze (und kein Beschnitt). */
+  maxHeight: number | null;
+  /** Selbst mit Mindesthöhe ragt es über den Rand: Dann muss die Seite scrollen dürfen, sonst wäre das Ende unerreichbar. */
+  beyond: boolean;
+};
 
-export function fitMenu({ buttonTop, buttonBottom, windowHeight, menuHeight }: { buttonTop: number; buttonBottom: number; windowHeight: number; menuHeight: number }): MenuFit {
-  const below = Math.floor(windowHeight - buttonBottom - 2 * MENU_GAP);
-  const above = Math.floor(buttonTop - 2 * MENU_GAP);
-  if (menuHeight <= below) return { up: false, maxHeight: null };
+/** `top`/`bottom`: Grenzen des freien Bereichs — am Handy ohne Kopfzeile, untere Leiste und Tastatur. */
+export function fitMenu({ buttonTop, buttonBottom, top = 0, bottom, menuHeight }: { buttonTop: number; buttonBottom: number; top?: number; bottom: number; menuHeight: number }): MenuFit {
+  const below = Math.floor(bottom - buttonBottom - 2 * MENU_GAP);
+  const above = Math.floor(buttonTop - top - 2 * MENU_GAP);
+  if (menuHeight <= below) return { up: false, maxHeight: null, beyond: false };
   // Nach oben nur, wenn auch die Mindesthöhe hineinpasst: Über den Seitenanfang hinaus ließe sich nicht scrollen.
   const up = above > below && above >= Math.min(menuHeight, MENU_MIN_HEIGHT);
   const space = up ? above : below;
-  return { up, maxHeight: menuHeight <= space ? null : Math.max(space, MENU_MIN_HEIGHT) };
+  if (menuHeight <= space) return { up, maxHeight: null, beyond: false };
+  return { up, maxHeight: Math.max(space, MENU_MIN_HEIGHT), beyond: space < MENU_MIN_HEIGHT };
 }
 
 /**

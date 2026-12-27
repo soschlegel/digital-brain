@@ -229,6 +229,10 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
                 </>
               }
             >
+              <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
+              <PublicShareOffHint show={shareOffHint} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="NOTE" id={note.id} current={resurface} />
               {note.canEdit && hasMoveTarget(moveChoices, note) && (
                 <MoreMenuSection title="Verschieben">
                   <MoveForm
@@ -265,10 +269,6 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
               )}
               <InboxMenuSection type="note" id={note.id} state={inboxState} canEdit={note.canEdit} />
               <ArchiveMenuSection type="note" id={note.id} archived={note.archivedAt !== null} canArchive={canArchive} />
-              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
-              <ResurfaceMenuSection type="NOTE" id={note.id} current={resurface} />
-              <PublicShareMenuSection badge={shareBadge} kind="NOTE" id={note.id} />
-              <PublicShareOffHint show={shareOffHint} />
               {note.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Notiz mit allen Versionen, den Anmerkungen zu ihren Aufgaben und deren Verknüpfungen mit Projekten.</p>

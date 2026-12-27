@@ -430,8 +430,8 @@ flowchart LR
   await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await shot(page, "notiz-ansicht", undefined, true);
 
-  // Menü „Mehr“ (Suchindex, Verschieben, Checkliste, Archiv, Später wieder
-  // zeigen, Teilen, Löschen) mit dem Knopf darüber. Im üblichen Fenster scrollt
+  // Menü „Mehr“ (Suchindex, Teilen, Später wieder zeigen, Verschieben,
+  // Checkliste, Archiv, Löschen) mit dem Knopf darüber. Im üblichen Fenster scrollt
   // es in sich, deshalb für dieses Bild ein hohes Fenster: So ist es ganz zu sehen.
   const usualSize = page.viewportSize()!;
   await page.setViewportSize({ width: usualSize.width, height: 1600 });

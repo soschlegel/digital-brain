@@ -328,7 +328,7 @@ Bestätigung, andere Sitzung sieht nichts, Übernahme in Transfer und als
 Notiz, zu groß und zu viele Dateien abgelehnt; gelesene Notiz: kein
 Kopf-Suchfeld, Text in der oberen Bildschirmhälfte ohne Rollen-Etikett,
 Stand und „Versionen“ im Kopf, diese stattdessen unter „Mehr“, Menü „Mehr“
-im Fenster).
+im Fenster; dessen Scrollen prüft `e2e/mehr-menue.spec.ts`).
 
 `e2e/bilder-app.spec.ts`: Manifest mit `launch_handler`; Einstellungen →
 App (Anleitung, nachgebildetes `beforeinstallprompt`, nachgebildetes
