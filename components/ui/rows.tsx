@@ -1,17 +1,37 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+/** Fläche einer Zeilenliste — auch für Gruppen, die kein `<ul>` sein können (Tabelle, Radio-Gruppe). */
+export const ROW_SURFACE = "rounded-xl border border-line bg-surface dark:border-transparent";
+
 /**
  * Einheitliche Listenzeilen (docs/komponenten/oberflaeche.md): eine Fläche
  * mit Trennlinien, je Zeile Symbolkachel, Titel, graue Unterzeile und rechts
  * Aktion bzw. Meta. Genutzt für „Zuletzt geändert“, Projekt- und Topic-Liste
  * und die Einstellungszeilen der Projekt-Übersicht.
  */
-export function RowList({ children, className = "", testId, label }: { children: ReactNode; className?: string; testId?: string; label?: string }) {
+export function RowList({
+  children,
+  className = "",
+  testId,
+  label,
+  ordered = false,
+  clip = true,
+}: {
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+  label?: string;
+  /** `<ol>`: Die Reihenfolge zählt (Versionen, Commits). */
+  ordered?: boolean;
+  /** `false`, wenn ein aufklappendes Menü einer Zeile über die Liste hinausragen muss. */
+  clip?: boolean;
+}) {
+  const List = ordered ? "ol" : "ul";
   return (
-    <ul aria-label={label} className={`divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent ${className}`} data-testid={testId}>
+    <List aria-label={label} className={`divide-y divide-line ${clip ? "overflow-hidden" : ""} ${ROW_SURFACE} ${className}`} data-testid={testId}>
       {children}
-    </ul>
+    </List>
   );
 }
 

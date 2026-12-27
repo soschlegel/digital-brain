@@ -20,7 +20,7 @@ export default async function SharesPage() {
   if (!(await isPublicSharingEnabled())) notFound();
   const items = await listMyPublicShares(actor);
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Freigaben</h1>

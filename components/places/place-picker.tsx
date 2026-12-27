@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 
 import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
-import { ChevronIcon, CloseIcon, SearchIcon } from "@/components/shell/icons";
+import { CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
 
 import { useRecentPlaces } from "./recent-places";
@@ -271,7 +271,7 @@ export function PlacePicker(props: Props) {
 
   if (!hydrated) return <>{props.fallback ?? <NativeSelect {...props} value={value} />}</>;
 
-  const tile = selected ? <ProjectTile color={selected.project.color} icon={selected.project.icon} size="md" /> : null;
+  const tile = selected ? <ProjectTile color={selected.project.color} icon={selected.project.icon} name={selected.project.name} size="md" /> : null;
   const shownLabel = selected ? placeLabel(selected) : props.empty && value === props.empty.value ? props.empty.label : "Ort wählen …";
 
   return (
@@ -481,7 +481,7 @@ function Row({
         data-name={p.name}
       >
         {!narrow && <ChevronIcon className={`-ml-1 text-muted transition-transform ${row.expanded ? "rotate-90" : ""}`} />}
-        <ProjectTile color={p.color} icon={p.icon} size="md" />
+        <ProjectTile color={p.color} icon={p.icon} name={p.name} size="md" />
         <span className="min-w-0 flex-1 truncate">
           <Highlighted text={p.name} query={query} />
         </span>
@@ -507,7 +507,7 @@ function Row({
       data-value={place.value}
       data-label={placeLabel(place)}
     >
-      {row.level === 1 && <ProjectTile color={place.project.color} icon={place.project.icon} size="md" />}
+      {row.level === 1 && <ProjectTile color={place.project.color} icon={place.project.icon} name={place.project.name} size="md" />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={`truncate text-sm ${!place.topic && row.level === 2 ? "italic" : ""}`}>
           <Highlighted text={name} query={query} />
@@ -520,9 +520,7 @@ function Row({
       </span>
       {row.level === 1 && (place.project.archived ? <ArchivedBadge compact /> : place.project.hidden ? <HiddenBadge compact /> : null)}
       {selected && (
-        <span aria-hidden="true" className="text-accent-700">
-          ✓
-        </span>
+        <CheckIcon className="text-accent-700" />
       )}
     </div>
   );

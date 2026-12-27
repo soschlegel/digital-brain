@@ -12,8 +12,9 @@ import { clearResurfaceAction, laterResurfaceAction } from "@/app/(app)/resurfac
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MenuDetails } from "@/components/menu-details";
+import { KindIcon } from "@/components/shell/kind-icon";
 import { ProjectTile } from "@/components/shell/project-color";
-import { RowIcon } from "@/components/ui/rows";
+import { RowIcon, RowList } from "@/components/ui/rows";
 import { zonedDate } from "@/lib/dates/zone";
 import type { ResurfaceItem } from "@/lib/resurface/service";
 import { sinceLabel } from "@/lib/resurface/when";
@@ -29,7 +30,9 @@ export function ResurfaceRow({ it, now }: { it: ResurfaceItem; now: Date }) {
     <li className="px-4 py-3" data-testid="resurface-item" data-id={it.id}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2">
         <span role="img" aria-label={kind} title={kind}>
-          <RowIcon>{it.type === "NOTE" ? "N" : "L"}</RowIcon>
+          <RowIcon>
+            <KindIcon kind={it.type} />
+          </RowIcon>
         </span>
         <div className="flex min-w-[10rem] flex-1 basis-0 flex-col gap-0.5">
           <Link href={it.href} className="line-clamp-2 min-w-0 text-[0.9375rem] font-medium text-ink [overflow-wrap:anywhere] hover:underline" data-testid="resurface-title">
@@ -68,30 +71,29 @@ export function ResurfaceSection({ items, now }: { items: ResurfaceItem[]; now: 
   if (items.length === 0) return null;
   const shown = items.slice(0, VISIBLE);
   const rest = items.slice(VISIBLE);
-  const listClass = "divide-y divide-line rounded-xl border border-line bg-surface dark:border-transparent";
   return (
-    <section className="flex min-w-0 max-w-4xl scroll-mt-20 flex-col gap-2.5" id="wieder-da" data-testid="overview-resurface">
+    <section className="flex min-w-0 scroll-mt-20 flex-col gap-2.5" id="wieder-da" data-testid="overview-resurface">
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
         <h2 className="section-label">Wieder da</h2>
         <HelpLink to="wiederDa" compact />
       </div>
-      {/* Bewusst ohne overflow-hidden: das Menü „Später“ darf über die Liste hinausragen. */}
-      <ul className={listClass} data-testid="resurface-list">
+      {/* Bewusst ohne Beschnitt: das Menü „Später“ darf über die Liste hinausragen. */}
+      <RowList clip={false} testId="resurface-list">
         {shown.map((it) => (
           <ResurfaceRow key={`${it.type}:${it.id}`} it={it} now={now} />
         ))}
-      </ul>
+      </RowList>
       {rest.length > 0 && (
         <details className="group" data-testid="resurface-more">
           <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center text-sm sm:min-h-0 [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">{rest.length === 1 ? "1 weiterer" : `${rest.length} weitere`}</span>
             <span className="hidden group-open:inline">Weniger zeigen</span>
           </summary>
-          <ul className={`mt-2 ${listClass}`}>
+          <RowList clip={false} className="mt-2">
             {rest.map((it) => (
               <ResurfaceRow key={`${it.type}:${it.id}`} it={it} now={now} />
             ))}
-          </ul>
+          </RowList>
         </details>
       )}
     </section>

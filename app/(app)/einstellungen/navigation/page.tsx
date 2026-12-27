@@ -35,7 +35,7 @@ export default async function NavigationSettingsPage() {
   const items = availableNavItems({ inbox: mail.enabled && mail.connected, shares });
 
   return (
-    <div className="flex max-w-3xl flex-col gap-7">
+    <div className="flex flex-col gap-7">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Navigation</h1>
@@ -48,7 +48,7 @@ export default async function NavigationSettingsPage() {
       </div>
 
       <Section title="Seitenleiste" testId="nav-switches">
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent">
+        <RowList>
           {items.map((it) => {
             const on = isNavOn(it, prefs);
             return (
@@ -66,7 +66,7 @@ export default async function NavigationSettingsPage() {
               </li>
             );
           })}
-        </ul>
+        </RowList>
       </Section>
 
       <Section title="Projekte in der Seitenleiste" testId="nav-projects">
@@ -81,7 +81,7 @@ export default async function NavigationSettingsPage() {
               {pinned.map((p) => (
                 <Row
                   key={p.id}
-                  icon={<ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="lg" />}
+                  icon={<ProjectTile color={p.color} icon={p.icon} name={p.name} size="lg" />}
                   title={p.name}
                   href={`/projekte/${p.slug}`}
                   aside={
@@ -114,7 +114,7 @@ export default async function NavigationSettingsPage() {
               {hidden.map((p) => (
                 <Row
                   key={p.id}
-                  icon={<ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="lg" />}
+                  icon={<ProjectTile color={p.color} icon={p.icon} name={p.name} size="lg" />}
                   title={p.name}
                   href={`/projekte/${p.slug}`}
                   aside={

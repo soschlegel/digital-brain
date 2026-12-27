@@ -50,8 +50,8 @@ Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer,
 nutzt ihn nicht mehr.
 
 **Darstellung** (`components/content/markdown.tsx`): Interne Links, die der
-Parser erkennt, bekommen ein kleines Art-Symbol (📝 Notiz, 📄 Datei, 🔗 Link,
-📐 Grafik) und `data-ref-type` — allein aus der Adresse, ohne Datenbank.
+Parser erkennt, bekommen das Strichsymbol ihrer Art (`KindIcon`: Notiz, Datei, Link,
+Grafik) und `data-ref-type` — allein aus der Adresse, ohne Datenbank.
 Gilt überall, wo Markdown gerendert wird (Notiz, Versionen, Vorschau im
 Editor, Markdown-Dateien). Keine Titel fremder Inhalte: Angezeigt wird nur
 der Linktext, den die Notiz selbst enthält. Keine aufklappbare Vorschau.

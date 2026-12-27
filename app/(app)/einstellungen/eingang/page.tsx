@@ -30,7 +30,7 @@ export default async function CaptureSettingsPage() {
   const newTotal = review ? review.newCounts.note + review.newCounts.link + review.newCounts.file : 0;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Schnelleingang</h1>

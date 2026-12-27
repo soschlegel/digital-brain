@@ -5,6 +5,7 @@ import { CreateDisclosure } from "@/components/create-disclosure";
 import { PlaceActivity } from "@/components/places/place-overview";
 import { ProjectFields } from "@/components/project-fields";
 import { RoleTag } from "@/components/role-tag";
+import { TopicIcon } from "@/components/shell/icons";
 import { Row, RowIcon, RowList, Section } from "@/components/ui/rows";
 
 import { createTopicAction } from "../../actions";
@@ -37,7 +38,11 @@ export default async function ProjectOverviewPage({
       <Row
         key={t.id}
         href={`/projekte/${project.slug}/topics/${t.slug}`}
-        icon={<RowIcon>{initialOf(t.name)}</RowIcon>}
+        icon={
+          <RowIcon>
+            <TopicIcon size={18} />
+          </RowIcon>
+        }
         title={<span className="[overflow-wrap:anywhere]">{t.name}</span>}
         sub={t.description ? <span className="line-clamp-2">{t.description}</span> : undefined}
         // Nur wenn das Recht hier anders ist als im Projekt (das steht im Kopf); archiviert mit Etikett.
@@ -89,8 +94,4 @@ export default async function ProjectOverviewPage({
       />
     </div>
   );
-}
-
-function initialOf(name: string): string {
-  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
 }

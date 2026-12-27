@@ -15,6 +15,8 @@ import { PlacePicker, type PickerProject } from "@/components/places/place-picke
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ProjectIcon } from "@/lib/projects/icons";
 import { useRealtime, useRealtimeConnect, useRealtimeStatus, type RealtimeStatus } from "@/components/realtime/realtime-provider";
+import { GripIcon } from "@/components/shell/icons";
+import { Badge } from "@/components/ui/badge";
 import type { DropDto } from "@/lib/drops/http";
 import { splitLinks } from "@/lib/drops/links";
 import { formatBytes } from "@/lib/format-bytes";
@@ -628,9 +630,9 @@ function DropItem({
           title="Herausziehen: auf den Desktop oder in ein anderes Programm"
           aria-label="Herausziehen"
           data-testid="drop-drag-handle"
-          className="hide-on-touch mt-0.5 cursor-grab select-none rounded border border-line px-1.5 text-muted active:cursor-grabbing"
+          className="hide-on-touch mt-0.5 cursor-grab select-none rounded border border-line p-1 text-muted active:cursor-grabbing"
         >
-          ⠿
+          <GripIcon />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -651,7 +653,7 @@ function DropItem({
             <span suppressHydrationWarning title={new Date(drop.expiresAt).toLocaleString("de-DE")}>
               {formatRemaining(drop.expiresAt, now)}
             </span>
-            {fresh && <span className="ml-1 rounded bg-accent-100 px-1 text-accent-700">neu</span>}
+            {fresh && <Badge tone="accent" size="sm" className="ml-1">neu</Badge>}
           </p>
         </div>
       </div>

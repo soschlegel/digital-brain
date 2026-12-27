@@ -61,6 +61,8 @@
 }
 
 html {
+  /* Kästchen, Auswahlpunkte und Regler überall in der Akzentfarbe statt im Blau des Browsers. */
+  accent-color: rgb(var(--accent-600));
   /* Querformat auf iOS: Schrift nicht eigenmächtig vergrößern. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

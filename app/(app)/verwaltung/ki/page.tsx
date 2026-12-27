@@ -4,6 +4,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { EndpointFields } from "@/components/llm/endpoint-fields";
+import { Badge } from "@/components/ui/badge";
 import { SettingSwitch } from "@/components/ui/switch";
 import { requireAdminPage } from "@/lib/auth/session";
 import { unavailableUntil, USAGE_FEATURE_LABEL, type UsageFeature, type UsageSummary } from "@/lib/llm/availability";
@@ -129,9 +130,9 @@ export default async function LlmEndpointsPage() {
           <li key={e.id} className="card flex max-w-2xl flex-col gap-3" data-testid="llm-endpoint" data-name={e.name}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-semibold break-all">{e.name}</h2>
-              <span className={`rounded px-2 py-0.5 text-xs ${e.location === "EXTERNAL" ? "bg-danger/10 text-danger" : "bg-bg text-muted"}`} data-testid="llm-location">
+              <Badge tone={e.location === "EXTERNAL" ? "danger" : "neutral"} data-testid="llm-location">
                 {LOCATION_LABEL[e.location]}
-              </span>
+              </Badge>
             </div>
             <SettingSwitch
               id={`schalter-${e.id}`}

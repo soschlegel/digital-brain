@@ -155,7 +155,7 @@ Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffe
 
 Der Editor setzt einen fertigen Link in den Text. Bilder werden eingebettet. Du findest nur, was du lesen darfst. Mit **Abbrechen** oder Esc schließt du den Dialog, ohne etwas einzufügen.
 
-Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: 📝 Notiz, 📄 Datei, 🔗 Link, 📐 Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
+Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein anderes Topic verschoben wird. In der gelesenen Notiz erkennst du Verweise an einem kleinen Zeichen vor dem Text: beschriebenes Blatt für eine Notiz, leeres Blatt für eine Datei, Lesezeichen für einen Link, verbundene Kästen für eine Grafik. Wer das Ziel nicht sehen darf oder wenn es gelöscht wurde, landet auf der Seite „Nicht gefunden“.
 
 ![Eine gelesene Notiz mit Terminhinweis, Aufgaben, Diagramm, drei Verweisen unter „Unterlagen“ und „Verwendet in“](../../public/hilfe-bilder/notiz-ansicht.png)
 

@@ -190,9 +190,10 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Wählen:** „Projekt bearbeiten“ (`components/shell/icon-field.tsx`):
   Radio-Gruppe „Symbol“ mit „Kein Symbol“ zuerst, Name jedes Symbols als
   Label und `title`. Nur Verwalter (`updateProject`, Audit wie die Farbe).
-- **Sichtbar:** `ProjectTile` mit `icon` zeigt das Symbol statt des
-  Anfangsbuchstabens — Seitenleiste (breit und schmal), Schublade,
-  Projektkopf, Projektliste, Baum der Notizen-Ansicht, Schnellwechsler. Im
+- **Sichtbar:** `ProjectTile` zeigt überall das gewählte Symbol, sonst den
+  Anfangsbuchstaben des Projekts (deshalb ist `name` Pflicht; der Buchstabe
+  kommt per CSS und steht nicht im Text der Zeile) — Seitenleiste (breit und schmal), Schublade,
+  Projektkopf, Projektliste, Ortswahl, Baum der Notizen-Ansicht, Schnellwechsler. Im
   Punkt (`size="dot"`, Unterzeilen) nie: zu klein zum Erkennen.
 
 ## Einstellungen
@@ -352,9 +353,69 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
 - **Schrift:** System-Schriften (Inter, falls installiert). Keine
   Webfont: kein Abruf fremder Server, keine CSP-Änderung.
 
+- **Kästchen und Auswahlpunkte:** `accent-color` steht einmal an `html`
+  (`accent-600`); einzelne Eingaben bekommen keine eigene Farbe.
+- **Editor** (`components/content/editor/codemirror.ts`): Links und
+  Listentext in `accent-700`, nie in `accent-600` (Flächenfarbe, als Text im
+  dunklen Design nur rund 3:1). Der Test liest die Farben aus der Datei.
+
+## Etiketten
+
+`components/ui/badge.tsx` ist der einzige Baustein für Pillen: `Badge`
+(Zustand, Herkunft, Stichwort) und `CountBadge` (runder Zähler). Für Links
+und Knöpfe in derselben Form gibt es `badgeClass({ tone, size, link: true })`.
+
+| Ton | Wofür | Beispiele |
+|---|---|---|
+| `neutral` | Zustand, der den Umgang erklärt oder einschränkt | Archiviert, Checkliste, Deine Rolle, Wieder ab … |
+| `outline` | beiläufige Angabe zu Herkunft oder Art | Ausgeblendet, ohne KI, Spiegel, automatisch, Stand der Suche |
+| `accent` | fällt auf, ohne zu warnen | neu, aktuell, Privat, Öffentlich geteilt, KI-Vorschlag, Stichworte |
+| `danger` | Fehler oder Warnung | Fehler der Suche, fremder Dienst |
+
+Größe `sm` in Listenzeilen, `md` neben Überschriften. `CountBadge`: `accent`
+(gesetzte Filter) und `danger` (Überfälliges in der Navigation). Regeln: Der
+Text trägt die Bedeutung, nie die Farbe allein; `title` erklärt kurz; keine
+eigenen Klassen für Farbe oder Größe an der Stelle selbst (nur Abstand).
+Bedienelemente sind keine Etiketten und bleiben eigen: Filterpillen
+(Stichwort-Seite, „Verweis einfügen“), Anheften/Ausblenden, „+ Stichwort“.
+
+## Symbole
+
+Eine Symbolsprache: eigene Strichsymbole (`components/shell/icons.tsx`,
+24er-Raster, `currentColor`, `aria-hidden`). **Keine Emojis** und keine
+Buchstabenkürzel als Bedienelement oder Listensymbol; Emojis in Inhalten der
+Anwender bleiben. Textpfeile in Beschriftungen („← Notizen“, „Öffnen ↗“)
+gehören zum Text und bleiben.
+
+- **Art eines Inhalts:** immer `KindIcon` (`components/shell/kind-icon.tsx`):
+  Notiz, Datei, Bild, Link (Lesezeichen), Grafik, Repo — in „Zuletzt
+  geändert“, „Wieder da“, Fundstück, „Verwendet in“, „Ähnliches“, „Verweis
+  einfügen“ und vor Verweisen im Text. Kettenglieder (`ShareLinkIcon`)
+  stehen nur für öffentliche Links.
+- **Topic:** `TopicIcon` (gestapelte Ebenen). Ein Buchstabe auf einer Kachel
+  heißt damit immer: Projekt.
+
+## Inhaltsbreite
+
+`components/ui/page-width.ts` ist die einzige Stelle, die sie festlegt:
+
+- **Listen, Übersichten und Inhalte** ohne Grenze (Wunsch des Eigentümers:
+  breite Monitore ausnutzen); sie brauchen keine Klasse. Auch Aufgaben,
+  Dateien, Projekte, Stichworte und Freigaben gehen über die volle Breite.
+- **Formulare und Lesetexte** mit `FORM_WIDTH` (48 rem): alle persönlichen
+  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`),
+  Einstellungen von Projekt und Topic, Hilfe, Neuigkeiten, Teilen-Ziel,
+  Öffentlich teilen. Karten darin bekommen keine eigene Breite.
+
+Eigene Breite behalten bewusst: ruhige Startansicht (`max-w-2xl`,
+[uebersicht.md](uebersicht.md#ruhige-startansicht)), aufklappende
+Anlege-Formulare, Hinweiskästen, Fließtext in Markdown (75 Zeichen) und die
+Seiten der Verwaltung (Spaltensatz `card-columns`).
+
 ## Zeilenmuster
 
-`components/ui/rows.tsx`: `RowList` (Fläche mit Trennlinien), `Row`
+`components/ui/rows.tsx`: `RowList` (Fläche mit Trennlinien; `ordered` =
+`<ol>`, `clip={false}`, wenn ein Menü einer Zeile hinausragen darf), `Row`
 (Symbolkachel, Titel, graue Unterzeile, rechts Aktion/Meta; mit `href` ist
 die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
 mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
@@ -363,7 +424,14 @@ geändert“, Projektliste, Topic-Liste und den Einstellungsseiten
 („Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
 „Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen). Aufgabenlisten
 (Übersichten, Reiter „Aufgaben“, Sammelseite): `RowList` mit `TaskRow`
-([aufgaben.md](aufgaben.md)).
+([aufgaben.md](aufgaben.md)). Ebenfalls `RowList`, mit eigenem
+Zeileninhalt: Notizen, Links, Repos, Stichwort-Seite, Freigaben, Posteingang,
+„Wieder da“, „Verwendet in“, „Ähnliches“, Versionen (Notiz, Datei, Grafik),
+Dateibaum, Commits und ABAP-Objekte eines Repos. Die Dateitabelle und
+Radio-Gruppen nutzen dieselbe Fläche über `ROW_SURFACE`. Bewusst anders:
+Listen **in** einer Karte (Mitglieder, API-Keys, Erinnerungen — nur
+Trennlinien, sonst Fläche in Fläche), Karten mit viel Inhalt oder Vorschau
+(Suchtreffer, Transfer, Grafiken) und rollende Listen in Dialogen.
 
 ## Kopf eines Reiters
 
@@ -649,7 +717,11 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
-  Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben.
+  Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben, dazu
+  Farben des Editors.
+- `tests/misc/ui-bausteine.test.ts`: Etiketten nur aus der Tabelle der Töne,
+  Projektkachel mit Buchstabe oder Symbol, keine Emojis im Code der
+  Oberfläche.
 - `tests/db/navigation.db.test.ts`: Punkt nur für Änderungen anderer,
   weg nach Besuch, wieder da nach neuer Änderung, nie für gesperrte Topics
   oder Fremde, reine Topic-Mitglieder ohne Projekt-Punkt, Fenster ohne
