@@ -231,7 +231,9 @@ passenden Absatz hervor.
 - `tests/db/transcription.db.test.ts`: Server-Weg (Erfolg, Programmfehler,
   Zeitlimit, Abbruch), Endpunkt (verbose_json, Rückfall json, nicht
   erreichbar → wartet bzw. Server), Rechte, Archiv, Rate-Limit, neue
-  Version und Automatik, Index mit Zeitmarke, Notiz, eigene Bahn.
+  Version und Automatik, Grenze der Warteschlange, Index mit Zeitmarke,
+  Notiz, eigene Bahn. Räumt offene Transkripte nach jedem Test ab (sie
+  zählen für die Grenze der ganzen Test-Datenbank).
 - `tests/misc/legal.test.ts`: Datenschutz.
 - `e2e/transkription.spec.ts` (`@pflicht`): siehe Kopf der Datei.
 - Schein-Programme `scripts/media-fake/` (ffprobe, ffmpeg, whisper),

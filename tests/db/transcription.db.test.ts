@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createFile, replaceFile } from "@/lib/content/files";
 import { AccessDeniedError, ArchivedProjectError, ValidationError } from "@/lib/errors";
@@ -27,7 +27,7 @@ import { runIndexJob } from "@/lib/rag/indexing";
 import { searchHits as search } from "./search-hits";
 import { downloadModel } from "@/lib/transcription/models";
 import { runTranscriptionJob } from "@/lib/transcription/run";
-import { cancelTranscription, getTranscriptView, requestTranscription, transcribedFileIds, transcriptToNote } from "@/lib/transcription/service";
+import { cancelTranscription, getTranscriptView, OPEN_STATES, requestTranscription, transcribedFileIds, transcriptToNote } from "@/lib/transcription/service";
 import { localStatus, setLocalSettings } from "@/lib/transcription/settings";
 import { resetToolAvailability, runTool, ToolError } from "@/lib/transcription/tools";
 import { startWorker } from "@/worker/runner";
@@ -109,6 +109,8 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     process.env.TRANSCRIPTION_MODEL_TEST_BYTES = String(FAKE_MODEL.length);
     resetToolAvailability();
     admin = await makeUser("ADMIN");
+    // Reste abgebrochener und früherer Läufe.
+    await clearOpen();
     // Modell über den Schein-Modellspeicher laden (prüft Größe und Prüfsumme).
     await downloadModel("base");
     await setLocalSettings(admin.actor, { enabled: true, model: "base", language: "de" });
@@ -127,12 +129,20 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     delete process.env.TRANSCRIBE_TEST_WHISPER_FAIL;
     delete process.env.TRANSCRIPTION_MIN_TIMEOUT_SECONDS;
     delete process.env.TRANSCRIPTION_TIMEOUT_FACTOR;
+    delete process.env.TRANSCRIPTION_QUEUE_MAX;
     process.env.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "100";
-    // Die Warteschlange zählt alle offenen Transkripte der Test-Datenbank, auch
-    // Reste anderer Testdateien und früherer Läufe. Ohne hohe Grenze heißt es
-    // nach genügend Läufen „Warteschlange voll“.
-    process.env.TRANSCRIPTION_QUEUE_MAX = "100000";
   });
+  afterEach(clearOpen);
+
+  /**
+   * Die Warteschlange zählt alle offenen Transkripte der Instanz. Bliebe hier
+   * etwas offen, hieße es nach genügend Läufen „Warteschlange voll“.
+   * Datenbanktests laufen einzeln, es trifft also keine andere Testdatei.
+   */
+  async function clearOpen() {
+    await prisma.job.deleteMany({ where: { type: "transcription.run" } });
+    await prisma.transcript.deleteMany({ where: { state: { in: [...OPEN_STATES] } } });
+  }
 
   async function setup() {
     const owner = await makeUser();
@@ -169,6 +179,28 @@ describe.skipIf(!hasTestDb)("Transkription mit Datenbank", () => {
     expect(hit?.href).toMatch(/#t=0$/);
     const audit = await prisma.auditLog.findFirst({ where: { action: "transcription.request", entityId: file.id } });
     expect(audit).not.toBeNull();
+  });
+
+  it("Grenze der Warteschlange: volle ablehnen, schon Eingereihtes bleibt, danach ist wieder Platz", async () => {
+    const { owner, project, file } = await setup();
+    const more = async (name: string) => (await createFile(owner.actor, { projectId: project.id, name, content: tone(1) })).id;
+    const second = await more("zweite.wav");
+    const third = await more("dritte.wav");
+    process.env.TRANSCRIPTION_QUEUE_MAX = "2";
+    await requestTranscription(owner.actor, file.id);
+    await requestTranscription(owner.actor, second);
+    await expect(requestTranscription(owner.actor, third)).rejects.toThrow(/Warteschlange der Transkription ist voll/);
+    expect(await prisma.transcript.count({ where: { fileId: third } })).toBe(0);
+    expect(await prisma.job.count({ where: { type: "transcription.run" } })).toBe(2);
+    // Ein schon eingereihter Auftrag ist kein neuer.
+    expect((await requestTranscription(owner.actor, file.id)).already).toBe(true);
+    // Die Automatik lehnt ebenso ab, das Hochladen gelingt trotzdem.
+    await setPlaceLlm(owner.actor, { projectId: project.id }, { mode: "none", answers: false, summaries: false, transcriptionMode: "LOCAL_ONLY", autoTranscribe: true });
+    const fourth = await more("vierte.wav");
+    expect(await prisma.transcript.count({ where: { fileId: fourth } })).toBe(0);
+    // Erledigtes macht Platz.
+    expect(await runQueued(file.id)).toBe("done");
+    expect((await requestTranscription(owner.actor, third)).already).toBe(false);
   });
 
   it("Server-Weg: Programmfehler, Zeitlimit, Abbruch", async () => {
