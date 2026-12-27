@@ -33,7 +33,7 @@ import { countOpenPublicShares } from "@/lib/shares/service";
 
 import { moveFile, planFileMove } from "./files";
 import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "./links";
-import type { MoveTarget, Place } from "./move";
+import type { MoveOptions, MoveTarget, Place } from "./move";
 import type { LeftAttachmentReason } from "./move-text";
 import { NOTE_ATTACHMENT_FOLDER } from "./names";
 import { moveNote, planNoteMove } from "./notes";
@@ -476,26 +476,29 @@ async function moveAttachments(actor: Actor, noteId: string, list: readonly Move
 }
 
 /**
- * Eine Notiz samt ihren eigenen Anhängen verschieben („Mehr“ → Verschieben):
+ * Eine Notiz samt ihren eigenen Anhängen verschieben („Mehr“ → Verschieben,
+ * MCP `move_item`):
  * dieselbe Auswahl und dieselben Prüfungen am Ziel wie beim Sammel-Verschieben.
  * Fehler der Notiz selbst wirft es wie `moveNote`; ein Anhang, der nicht
  * mitkann, hält sie nicht auf: `failed` = eigener Anhang, der am alten Ort
  * blieb (gleicher Name am Ziel, Fehler beim Verschieben), `shared` = blieb,
- * weil andere Notizen ihn nutzen.
+ * weil andere Notizen ihn nutzen. `reason` ist je ein ganzer Satz.
  */
 export async function moveNoteWithAttachments(
   actor: Actor,
   noteId: string,
   target: MoveTarget,
-): Promise<{ moved: MoveManyAttachment[]; failed: Array<MoveManyAttachment & { reason: string }>; shared: MoveManyAttachment[] }> {
+  opts: Pick<MoveOptions, "baseVersion"> = {},
+): Promise<{ moved: MoveManyAttachment[]; failed: Array<MoveManyAttachment & { reason: string }>; shared: Array<MoveManyAttachment & { reason: string }> }> {
   const { from, to } = await planNoteMove(actor, noteId, target);
   if (!to) return { moved: [], failed: [], shared: [] };
   // Vor dem Verschieben bestimmen: Danach liegt die Notiz nicht mehr bei ihren Anhängen.
   const { moving, staying } = await assessAttachments(actor, noteId, from, to, true, new Set([`note:${noteId}`]), new Set());
   const bulkId = randomUUID();
-  await moveNote(actor, noteId, target, moving.length > 0 ? { bulk: { id: bulkId } } : {});
+  await moveNote(actor, noteId, target, moving.length > 0 ? { ...opts, bulk: { id: bulkId } } : opts);
   const { moved, failed } = await moveAttachments(actor, noteId, moving, to, bulkId);
-  return { moved, failed: [...staying.filter((s) => s.why !== "shared"), ...failed], shared: staying.filter((s) => s.why === "shared") };
+  const late = failed.map((f) => ({ ...f, reason: `Anhang „${f.name}“ blieb am alten Ort: ${f.reason}` }));
+  return { moved, failed: [...staying.filter((s) => s.why !== "shared"), ...late], shared: staying.filter((s) => s.why === "shared") };
 }
 
 /**

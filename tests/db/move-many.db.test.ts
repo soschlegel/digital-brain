@@ -4,7 +4,7 @@
  * Id, schon dort), Vorschau = Ergebnis des echten Laufs, Ziel ohne Recht,
  * privates Projekt, Anhänge mitnehmen/gemeinsam genutzte Anhänge, Verweise
  * und Stichworte danach intakt, AuditLog mit Sammel-Kennzeichen,
- * MCP mit Vorschau als Standard und Topic-Key.
+ * MCP mit Vorschau als Standard und Topic-Key, MCP `move_item` mit Anhängen.
  */
 import { randomUUID } from "node:crypto";
 
@@ -395,6 +395,62 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     const r = await moveMany(actor, { items: [{ type: "note", id: n1.id }, { type: "note", id: n2.id }], target: { projectId: b.id, topicId: null } });
     expect(r.counts).toMatchObject({ move: 2, attachments: 1 });
     expect((await prisma.fileEntry.findUniqueOrThrow({ where: { id: img.id } })).projectId).toBe(b.id);
+  });
+
+  it("MCP move_item: Notiz nimmt eigene Anhänge mit; gemeinsam genutzte (auch von unlesbaren Notizen) und namensgleiche bleiben, mit Grund", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id, ["eins", "zwei", "geheim"]);
+    const topic = (slug: string) => a.topics.find((t) => t.slug === slug)!;
+    const [eins, zwei, geheim] = ["eins", "zwei", "geheim"].map(topic);
+    const att = (name: string, topicId = eins.id) => createFile(actor, { projectId: a.id, topicId, folder: NOTE_ATTACHMENT_FOLDER, name, content: PNG });
+    const own = await att("eigen.png");
+    const shared = await att("gemeinsam.png");
+    const clash = await att("gleich.png");
+    await att("gleich.png", zwei.id);
+    const embed = (...files: Array<{ id: string }>) => files.map((f) => `![x](/api/files/${f.id}/content)`).join("\n");
+    const note = await createNote(actor, { projectId: a.id, topicId: eins.id, title: "Mit Bildern", content: embed(own, shared, clash) });
+    // Die andere Notiz liegt außerhalb der Key-Scopes: Sie zählt trotzdem (Entscheidung des Eigentümers).
+    await createNote(actor, { projectId: a.id, topicId: geheim.id, title: "Unlesbar für den Key", content: embed(shared) });
+
+    const key = await createApiKey(actor, { name: "topics", expiresAt: null, scopes: [{ topicId: eins.id, access: "WRITE" }, { topicId: zwei.id, access: "WRITE" }] });
+    const client = await connect(key.secret);
+    expect(client.getInstructions()).toContain("A note takes along the attachments only it uses");
+    const topics = async () => {
+      const files = await prisma.fileEntry.findMany({ where: { id: { in: [own.id, shared.id, clash.id] } }, select: { id: true, topicId: true } });
+      const n = await prisma.note.findUniqueOrThrow({ where: { id: note.id } });
+      return [n.topicId, ...[own, shared, clash].map((f) => files.find((x) => x.id === f.id)!.topicId)];
+    };
+
+    // Ziel außerhalb der Scopes oder veraltete Version: nichts bewegt, auch kein Anhang.
+    const args = { type: "note", id: note.id, target_project: a.slug };
+    expect((await call(client, "move_item", { ...args, target_topic: "geheim" })).text).toContain("[NOT_FOUND]");
+    expect((await call(client, "move_item", { ...args, target_topic: "zwei", base_version: 9 })).text).toContain("[CONFLICT]");
+    expect(await topics()).toEqual([eins.id, eins.id, eins.id, eins.id]);
+
+    const ok = await call(client, "move_item", { ...args, target_topic: "zwei", base_version: note.version });
+    expect(ok.isError).toBeFalsy();
+    expect(await topics()).toEqual([zwei.id, zwei.id, eins.id, eins.id]);
+    expect(ok.structuredContent).toMatchObject({
+      attachments: {
+        moved: [{ id: own.id, name: "eigen.png" }],
+        stayed: [
+          { id: shared.id, name: "gemeinsam.png", why: "shared", reason: expect.stringContaining("auch in anderen Notizen") },
+          { id: clash.id, name: "gleich.png", why: "failed", reason: expect.stringContaining("gibt es am Ziel") },
+        ],
+      },
+    });
+    expect(ok.text).toContain(`Attachments moved along: "eigen.png" (id ${own.id}).`);
+    expect(ok.text).toContain(`Attachment stayed at the old place (id ${shared.id}): Anhang „gemeinsam.png“`);
+    // Der Grund verrät nichts über die unlesbare Notiz.
+    expect(ok.text).not.toContain("Unlesbar für den Key");
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id } });
+    expect(log).toMatchObject({ channel: "API_KEY", details: { attachmentOf: note.id } });
+
+    // Andere Arten: ohne Angabe zu Anhängen.
+    const link = await createBookmark(actor, { projectId: a.id, topicId: eins.id, url: "https://example.org/x", title: "Link" });
+    const r = await call(client, "move_item", { type: "link", id: link.id, target_project: a.slug, target_topic: "zwei" });
+    expect(r.structuredContent).not.toHaveProperty("attachments");
+    await client.close();
   });
 
   it("MCP move_items: Vorschau als Standard, echtes Verschieben nur mit preview=false; Topic-Key", async () => {

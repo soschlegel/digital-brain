@@ -23,7 +23,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
   Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über
-  der Notiz, was und warum.
+  der Notiz, was und warum. Verschiebt ein KI-Assistent eine einzelne Notiz,
+  gilt dasselbe, und er erfährt, was mitging und was blieb.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt

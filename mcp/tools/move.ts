@@ -1,7 +1,7 @@
 /**
  * `move_item`: Notiz, Datei, Link, Grafik oder Repo an einen anderen Ort
  * verschieben — auch in ein anderes Projekt. Dieselben Dienste wie die
- * Oberfläche (moveNote, moveFile, moveBookmark, moveDiagram, moveRepo);
+ * Oberfläche (moveNoteWithAttachments, moveFile, moveBookmark, moveDiagram, moveRepo);
  * Rechte (EDITOR am Ursprung UND am Ziel, Key mit WRITE an beiden Orten),
  * Atomarität und Audit liegen dort (lib/content/move.ts).
  *
@@ -19,8 +19,8 @@ import { moveBookmark, getBookmark } from "@/lib/bookmarks/service";
 import { getFile, moveFile } from "@/lib/content/files";
 import { bookmarkHref, diagramHref, fileHref, noteHref } from "@/lib/content/links";
 import { countNoteReferencesInto } from "@/lib/content/move";
-import { MOVE_MANY_MAX, MOVE_MANY_TYPES, moveMany, previewMoveMany, type MoveManyEntry } from "@/lib/content/move-many";
-import { getNote, moveNote } from "@/lib/content/notes";
+import { MOVE_MANY_MAX, MOVE_MANY_TYPES, moveMany, moveNoteWithAttachments, previewMoveMany, type MoveManyEntry } from "@/lib/content/move-many";
+import { getNote } from "@/lib/content/notes";
 import { listReferencingNotes } from "@/lib/content/references";
 import { getDiagram, moveDiagram } from "@/lib/diagrams/service";
 import { ArchivedProjectError, ArchivedTopicError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -98,7 +98,9 @@ export const moveTools: ToolGroup = {
           "title or a document suggests it. Moving changes who can see the item: afterwards the members of the target place " +
           "see it, no longer those of the old one. Needs write access at the old AND the new place (targets without write " +
           "access count as not found). Everything attached moves along (versions, tasks, search index, summaries); the id " +
-          "stays, so links /verweis/… keep working. Items referenced by a note stay where they are. Repos: the clone URL " +
+          "stays, so links /verweis/… keep working. A note takes its own attachments along (files in the folder \"Notizen-Anhänge\" at " +
+          "its old place that only this note uses); attachments other notes use too, and those whose name is taken at the " +
+          "target, stay — the result lists what moved and what stayed and why. Everything else a note references stays where it is. Repos: the clone URL " +
           "changes when the project changes, and the repo short name must be free in the target project. Read the item " +
           "first and pass its version as base_version (not for repos). Returns the new place and link.",
         inputSchema: {
@@ -127,10 +129,11 @@ export const moveTools: ToolGroup = {
           const opts = { baseVersion: a.base_version };
           let url = "";
           let extra: Record<string, unknown> = {};
+          let attachments: Awaited<ReturnType<typeof moveNoteWithAttachments>> = { moved: [], failed: [], shared: [] };
           const slugs = { projectSlug: project.slug, topicSlug: topic?.slug ?? null };
           switch (a.type) {
             case "note":
-              await moveNote(ctx.actor, a.id, to, opts);
+              attachments = await moveNoteWithAttachments(ctx.actor, a.id, to, opts);
               url = noteHref(slugs, a.id);
               break;
             case "file": {
@@ -163,10 +166,17 @@ export const moveTools: ToolGroup = {
             cross && a.type !== "repo"
               ? (await listReferencingNotes(ctx.actor, { type: REF_TYPE[a.type], id: a.id })).filter((n) => n.projectId === from.projectId).length
               : 0;
+          // Wie in der Oberfläche: was mitging, was am alten Ort blieb und warum.
+          const stayed = [
+            ...attachments.shared.map((f) => ({ id: f.id, name: f.name, why: "shared", reason: f.reason })),
+            ...attachments.failed.map((f) => ({ id: f.id, name: f.name, why: "failed", reason: f.reason })),
+          ];
           const label = places.label(to.projectId, to.topicId);
           const lines = [
             `Moved ${a.type} (id ${a.id}) to ${label}.`,
             cross ? `It is now visible to the members of "${project.name}", no longer to those of "${oldName}".` : null,
+            attachments.moved.length > 0 ? `Attachments moved along: ${attachments.moved.map((f) => `"${f.name}" (id ${f.id})`).join(", ")}.` : null,
+            ...stayed.map((f) => `Attachment stayed at the old place (id ${f.id}): ${f.reason}`),
             refsLeft > 0 ? `Note: it references ${refsLeft} item(s) that stay in "${oldName}" (links, embedded images or files) — readers of the new place may not see them.` : null,
             usedLeft > 0 ? `Note: ${usedLeft} note(s) in "${oldName}" link to this item; their readers may no longer be able to open it.` : null,
             a.type === "repo" && cross ? `The clone URL changed: ${String(extra.cloneUrl)}` : null,
@@ -185,6 +195,7 @@ export const moveTools: ToolGroup = {
               url: absoluteUrl(ctx, url),
               referencesLeftBehind: refsLeft,
               usedInNotesLeftBehind: usedLeft,
+              ...(a.type === "note" ? { attachments: { moved: attachments.moved.map((f) => ({ id: f.id, name: f.name })), stayed } } : {}),
               ...extra,
             },
           });

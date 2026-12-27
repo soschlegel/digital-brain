@@ -169,8 +169,8 @@ nicht (mögliche Folge).
 - **Verweise:** Ids bleiben, `/verweis/<art>/<id>` führt an den neuen Ort;
   wer das Ziel nicht lesen darf, bekommt wie sonst 404. Was eine Notiz
   verweist oder einbettet, bleibt, wo es ist. Ausnahme: eigene Anhänge
-  einer Notiz wandern in der Oberfläche mit, einzeln wie gesammelt
-  („Anhänge“ unten); das MCP-Werkzeug `move_item` nimmt keine mit.
+  einer Notiz wandern mit, einzeln wie gesammelt, in der Oberfläche wie
+  über MCP („Anhänge“ unten).
 - **Repos:** Beim Projektwechsel ändert sich die Clone-Adresse
   (`/git/<zielprojekt>/<kurzname>.git`); die Rückfrage nennt die neue,
   die Einstellungen danach ebenfalls (`?verschoben=projekt`).
