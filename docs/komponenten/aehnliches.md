@@ -24,8 +24,8 @@ Code: `lib/rag/similar.ts` (Dienst, SQL), `lib/rag/similar-pick.ts`
 - **Abfrage:** Bis zu 8 Abschnitte der Quelle (nach Position, ohne den
   Abschnitt „Automatische Kurzfassung“) fragen je per `CROSS JOIN LATERAL`
   die 20 nächsten Abschnitte anderer Quellen (`embedding <=> src.embedding`,
-  HNSW-Teilindex, `hnsw.iterative_scan = relaxed_order`, `ef_search` 100 —
-  wie die Suche). Je Zielquelle zählt das beste Abschnitt-Paar. Die
+  HNSW-Teilindex, `hnsw.iterative_scan = relaxed_order`, `ef_search` 100;
+  die Suche nimmt inzwischen 200). Je Zielquelle zählt das beste Abschnitt-Paar. Die
   Schwelle gilt erst danach in `pickSimilar`: im SQL ließe sie den
   iterativen Scan bei Quellen ohne nahe Nachbarn bis zur Obergrenze laufen.
 - **Kurzfassungen** zählen auf beiden Seiten nicht: Ihr gemeinsamer Aufbau

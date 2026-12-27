@@ -105,7 +105,7 @@ Gut zu wissen:
 
 - Verknüpfen und entfernen kannst du, wenn du die Notiz der Aufgabe bearbeiten und das Projekt oder Topic lesen darfst.
 - Steht dort **nicht freigegeben**, ist die Aufgabe mit etwas verknüpft, das du nicht lesen darfst, zum Beispiel mit einem privaten Projekt. Mehr verrät die App nicht. Denk daran, wenn du selbst ein privates Projekt verknüpfst: Andere sehen, dass es eine Verknüpfung gibt, aber nicht womit.
-- Unter **Verknüpfte Aufgaben** siehst du nur Aufgaben, die du lesen darfst, auch erledigte. Gibt es keine, fehlt der Abschnitt.
+- Unter **Verknüpfte Aufgaben** siehst du nur Aufgaben, die du lesen darfst, auch erledigte. Gibt es keine, fehlt der Abschnitt. Ist die Übersicht schon offen, erscheinen neue Verknüpfungen von selbst, gelöste verschwinden.
 - Löschst du die Zeile der Aufgabe, stehen ihre Verknüpfungen in der Notiz unter **Verknüpfungen ohne Aufgabe**. Du ordnest sie dort einer anderen Aufgabe zu oder löschst sie. Kommt die Zeile mit demselben Wortlaut zurück, sind sie von selbst wieder da.
 - Export, Sicherung nach GitHub und öffentlich geteilte Seiten enthalten die Verknüpfungen nicht.
 

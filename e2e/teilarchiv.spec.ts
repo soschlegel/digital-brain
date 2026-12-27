@@ -116,8 +116,11 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   // Nur die Treffer mit dem eigenen Wort zählen: Die Suche liefert daneben auch
   // Bedeutungstreffer aus den Daten anderer Tests.
   const own = () => page.getByTestId("search-hit").filter({ hasText: word });
-  await page.goto(`/suche?q=${word}`);
-  await expect(own()).toHaveCount(3);
+  // Die Warteschlange teilen sich alle Specs: Der Index kann noch hinterherhinken, deshalb neu laden.
+  await expect(async () => {
+    await page.goto(`/suche?q=${word}`);
+    await expect(own()).toHaveCount(3, { timeout: 2000 });
+  }).toPass({ timeout: 60_000 });
   await expect(own().first()).not.toContainText("archiviert");
   await expect(own().last().getByTestId("search-hit-mark")).toHaveText("archiviert");
   await page.goto(`/suche?q=${word}&f=1`);

@@ -240,6 +240,29 @@ describe.skipIf(!hasTestDb)("Verknüpfte Projekte an Aufgaben", () => {
     expect(await prisma.auditLog.count({ where: { action: "task.link_assign", details: { path: ["automatic"], equals: true }, projectId: note.projectId } })).toBe(2);
   });
 
+  it("mehrere verschwundene Zeilen mit gleichem Wortlaut: jede zurückkehrende bekommt ihren eigenen Satz", async () => {
+    const { actor, target, topic, note, tasks } = await fixture("- [ ] Gießen\n- [ ] Gießen\n- [ ] Heizung entlüften\n");
+    const beds = { projectId: target.id, topicId: topic.id };
+    await setTaskPlaceLink(actor, tasks[0].id, whole(target.id), true);
+    await setTaskPlaceLink(actor, tasks[1].id, beds, true);
+    // Dasselbe Ziel an beiden: Früher fiel eine davon beim Wiederanhängen weg.
+    await setTaskPlaceLink(actor, tasks[1].id, whole(target.id), true);
+    const targetsOf = async (taskId: string) => (await getTaskPlaceLinks(actor, taskId)).places.map((p) => p.topicId);
+    for (let round = 0; round < 2; round++) {
+      await updateNote(actor, note.id, { content: "- [ ] Heizung entlüften\n" });
+      expect(await listOrphanPlaceLinks(actor, note.id)).toMatchObject([{ taskText: "Gießen", places: [{ topicId: null }, { topicId: topic.id }] }]);
+      await updateNote(actor, note.id, { content: "- [ ] Gießen\n- [ ] Gießen\n- [ ] Heizung entlüften\n" });
+      const [first, second] = await tasksOf(actor, note.id);
+      expect(await targetsOf(first.id)).toEqual([null]);
+      expect(await targetsOf(second.id)).toEqual([null, topic.id]);
+    }
+    // Kommt nur eine zurück, wartet der andere Satz weiter in der Notiz.
+    await updateNote(actor, note.id, { content: "- [ ] Heizung entlüften\n" });
+    await updateNote(actor, note.id, { content: "- [ ] Heizung entlüften\n- [ ] Gießen\n" });
+    expect(await targetsOf((await tasksOf(actor, note.id))[1].id)).toEqual([null]);
+    expect(await listOrphanPlaceLinks(actor, note.id)).toMatchObject([{ taskText: "Gießen", places: [{ topicId: null }, { topicId: topic.id }] }]);
+  });
+
   it("verwaiste zuordnen (ohne Doppelte, auch nicht freigegebene) und löschen (nur lesbare)", async () => {
     const { user, actor, project, target, note, tasks } = await fixture();
     const secret = await prisma.project.update({ where: { id: (await makeProject(user.id)).id }, data: { isPrivate: true } });

@@ -133,6 +133,13 @@ export async function createProject(page: Page, name: string) {
   await expect(page.getByTestId("project-title")).toHaveText(name);
 }
 
+/** Kennung des gerade geöffneten Projekts (nur auf Seiten am Projekt) — z. B. um eine Suche auf den eigenen Ort einzugrenzen. */
+export async function openProjectId(page: Page): Promise<string> {
+  const id = await page.getByTestId("project-title").getAttribute("data-project-id");
+  expect(id).toBeTruthy();
+  return id!;
+}
+
 export async function createTopic(page: Page, name: string) {
   await expand(page, "new-topic");
   await page.locator("#new-topic-name").fill(name);

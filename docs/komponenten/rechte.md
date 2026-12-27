@@ -320,6 +320,9 @@ als „nicht freigegeben“ (MCP: „not shared“).
 - Nur an dieser Stelle: an der Aufgabe und bei ihren verwaisten Verknüpfungen
   in der Notiz. In der Gegenrichtung (Rückverweis am Projekt), bei Verweisen in
   Notizen und bei „Verwendet in“ fehlt Unlesbares weiter ohne Hinweis.
+- Das Echtzeit-Ereignis fürs Ziel (`task.linked`) geht nur an Verbindungen mit
+  Leserecht an **beiden** Orten, sonst verriete schon sein Eintreffen etwas
+  ([server-worker-ereignisse.md](server-worker-ereignisse.md#echtzeitkanal-librealtimehubts-apiws)).
 
 ## Archivierte Projekte (Regel 7)
 

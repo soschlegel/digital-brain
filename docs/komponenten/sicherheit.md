@@ -210,7 +210,7 @@ Frist und Einmaligkeit.
 Der **Worker** (Erinnerungen) und der **Server** („Testmitteilung senden“)
 schicken Web-Push-Nachrichten an die Adresse, die der Browser beim
 Einschalten angelegt hat. Diese Adresse kommt von außen — deshalb
-(`lib/push/hosts.ts`, `lib/push/send.ts`):
+(`lib/push/hosts.ts`, `lib/push/send.ts`, `lib/push/subscriptions.ts`):
 
 | Prüfung | Wirkung |
 |---|---|
@@ -218,6 +218,7 @@ Einschalten angelegt hat. Diese Adresse kommt von außen — deshalb
 | Host nur aus der Liste: `fcm.googleapis.com`, `push.services.mozilla.com` und `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com` | kein SSRF über erfundene Abo-Adressen; geprüft beim Speichern und vor jedem Versand |
 | keine Weiterleitungen, Zeitlimit 10 s, keine Proxy-Variablen, Antwort wird verworfen | keine Umleitung, kein Hängenlassen |
 | Nutzlast `aes128gcm` mit den Schlüsseln des Abos verschlüsselt, VAPID-Signatur (ES256) | der Push-Dienst sieht Geräteadresse und Größe, nie den Inhalt |
+| ein Abo wechselt das Konto nur, wenn Adresse **und** beide Schlüssel (`p256dh`, `auth`) stimmen; Ablehnung mit derselben Meldung wie bei unbekanntem Push-Dienst | wer nur die Adresse kennt, kann ein fremdes Gerät nicht stumm schalten ([erinnerungen.md](erinnerungen.md#abos-tabelle-pushsubscription)) |
 | privater VAPID-Schlüssel nur verschlüsselt in der Datenbank (secret-box, Zweck `push.vapid`) | |
 
 **CSP unverändert:** Das Abo legt der Browser selbst bei seinem Push-Dienst

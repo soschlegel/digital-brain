@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid } from "./support/helpers";
+import { createProject, inviteUser, loggedInPage, loginAsAdmin, openProjectId, pickPlace, uid } from "./support/helpers";
 
 async function searchFor(page: Page, query: string, projectName?: string) {
   await page.goto("/suche");
@@ -16,6 +16,7 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   const project = `E2E Suche ${uid()}`;
   await createProject(page, project);
   const projectUrl = page.url();
+  const projectId = await openProjectId(page);
 
   // Notiz
   await page.goto(`${projectUrl}/notizen/neu`);
@@ -64,8 +65,8 @@ test("Suche findet Notiz- und Dateiinhalt nach Bedeutung; Nutzer ohne Recht find
   await page.goto(`/suche?q=${encodeURIComponent("Heizung Wartung")}&typ=NOTE`);
   await expect(page.getByTestId("search-hit").getByRole("link", { name: "haustechnik.txt" })).toHaveCount(0);
 
-  // API mit Sitzung
-  const api = await page.request.get(`/api/search?q=${encodeURIComponent("Futter für die Katze")}&limit=5`);
+  // API mit Sitzung, im eigenen Projekt: „für“ und „die“ stehen auch in den Texten anderer Specs, und es gibt nur fünf Plätze.
+  const api = await page.request.get(`/api/search?q=${encodeURIComponent("Futter für die Katze")}&projectId=${projectId}&limit=5`);
   expect(api.status()).toBe(200);
   const body = (await api.json()) as { hits: Array<{ title: string; sourceType: string; href: string }> };
   expect(body.hits.some((h) => h.title === "Fütterung der Katze" && h.sourceType === "NOTE")).toBe(true);
@@ -96,6 +97,7 @@ test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen ei
   const project = `E2E Suche Auszug ${uid()}`;
   await createProject(page, project);
   const projectUrl = page.url();
+  const projectId = await openProjectId(page);
   await page.goto(`${projectUrl}/notizen/neu`);
   await page.getByLabel("Titel").fill("Pflanzenpflege");
   await fillNote(
@@ -107,7 +109,7 @@ test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen ei
   const noteUrl = page.url();
   await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
 
-  await page.goto(`/suche?q=${encodeURIComponent("Zitronenbaum")}&projekt=${encodeURIComponent((await projectIdOf(page, project))!)}`);
+  await page.goto(`/suche?q=${encodeURIComponent("Zitronenbaum")}&projekt=${projectId}`);
   // Eine Karte für die Notiz, die zweite Fundstelle als kurze Zeile darin
   const card = page.getByTestId("search-hit");
   await expect(card).toHaveCount(1);
@@ -124,17 +126,6 @@ test("Trefferliste: Auszug ohne Markdown, Suchwort hervorgehoben, Fundstellen ei
   await expect(page).toHaveURL(`${noteUrl}${href.slice(href.indexOf("#"))}`);
   await expect(page.locator(href.slice(href.indexOf("#")))).toBeVisible();
 });
-
-/** Kennung eines Projekts über die Auswahl der Suchseite. */
-async function projectIdOf(page: Page, name: string) {
-  await page.goto("/suche");
-  // Wert der Ortswahl „ganzes Projekt“ ist `p:<id>`.
-  await page.getByTestId("search-place-button").click();
-  await page.getByTestId("search-place-search").fill(name);
-  const value = await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(name)}]`).first().getAttribute("data-value");
-  await page.keyboard.press("Escape");
-  return value?.replace(/^p:/, "") ?? null;
-}
 
 test.describe("Handy", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

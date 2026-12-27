@@ -47,14 +47,16 @@
   `settingsNav` für die Leiste der Einstellungen und Verwaltung (`nav`
   „Einstellungen“), `freshUser` (neue Person einladen und in eigenem
   Kontext anmelden — für Specs, die persönliche Einstellungen ändern; der
-  geteilte Admin bleibt beim Standard),
+  geteilte Admin bleibt beim Standard), `openProjectId` (Kennung des
+  geöffneten Projekts, um eine Suche auf den eigenen Ort einzugrenzen),
   `openAccountMenu` und `signOut` für das Konto-Menü unten in der
   Seitenleiste — die Test-IDs `account-menu`, `current-user`, `nav-badge`
   und das Navigations-Label „Hauptnavigation“ blieben beim Umbau auf die
   Seitenleiste gleich, [oberflaeche.md](oberflaeche.md)), `e2e/support/editor.ts` (Eingaben in den
   Notiz-Editor: `fillNote`, `typeInNote`, `expectNoteText`), `e2e/support/git.ts` (git-Client mit leerer
   Konfiguration in einem Temp-Ordner). Jede Spec legt ihre Daten mit
-  eindeutigen Namen selbst an.
+  eindeutigen Namen selbst an
+  ([Erwartungen in der gemeinsamen Datenbank](#tests-teilen-sich-eine-datenbank-so-schreibt-man-erwartungen)).
 - Tests mit instanzweiten Schaltern (z. B. MFA-Pflicht) tragen `@pflicht` im
   Titel und laufen im Playwright-Projekt `instanzweit` erst nach allen
   anderen Specs (`playwright.config.ts`) und untereinander nacheinander
@@ -147,6 +149,13 @@ Worker, `IMAP_FAKE_ORIGIN` an Playwright. Wirksam nur mit `_e2e`/`_test`-Datenba
   `logik` zeigt `DATABASE_URL` ins Leere: Ein falsch benannter Test scheitert
   dort, statt andere zu stören. `logik` braucht keine laufende Datenbank und
   hat einen eigenen Datenordner (`data/test-logik`).
+- **Fremde Daten in der Testdatenbank:** Wer viel lesen darf (Admin), bekommt
+  auch die Daten anderer Tests. Eine leere Gesamtliste zu verlangen, gilt dann
+  nur zufällig: Mit der Schein-Einbettung ist jedes Wort eines von 384 Fächern,
+  ein Zufallswort trifft also gelegentlich fremde Texte als Bedeutungstreffer
+  (Issue #147). Erwartungen auf den geprüften Ort beziehen (kein Treffer mit
+  dessen `projectId`, Id, Titel, Text). „Gar kein Treffer“ nur, wo der Akteur
+  nichts Fremdes liest. Vorbild: `tests/db/private-projects.db.test.ts`.
 - **Tests mit Zeitmessung** (`EXKLUSIV`) messen nur für sich allein etwas
   Sinnvolles. Neue gehören in die Liste, wenn sie knapp messen; großzügige
   Grenzen gegen Ausreißer („unter 1,5 s“ bei wenigen Millisekunden) nicht.
@@ -171,6 +180,60 @@ dem Arbeitsordner, und `data/` ist nicht eingecheckt. In einem frischen
 Worktree fehlt das Modell, die beiden Modell-Tests (Tabelle unten)
 überspringen sich. Damit sie laufen, in der `.env` des Worktrees den
 absoluten Pfad zum Modellordner des Hauptrepos eintragen.
+
+## Tests teilen sich eine Datenbank: so schreibt man Erwartungen
+
+| | E2E | Vitest `*.db.test.ts` |
+|---|---|---|
+| Datenbank | je Lauf frisch (`scripts/e2e.mjs`) | bleibt über Läufe bestehen, Altes sammelt sich |
+| Gleichzeitig | zwei Worker: zwei Spec-Dateien laufen nebeneinander, meist beide als derselbe Admin; `@pflicht` danach allein | nie, eine Datei nach der anderen |
+| Fremdes im Weg | Daten aller früheren und der parallelen Spec | Daten aller früheren Läufe, stehen gebliebene Einstellungen |
+
+**Regeln**
+
+1. Ist die Zahl selbst das Geprüfte (Zähler, Blättern, „n Treffer“, „genau
+   dieser eine“), bleibt sie genau und der **Bereich** wird enger: eigenes
+   Projekt (`?projekt=`, `projectId`), eindeutiges Wort (`uid()`), Filter auf
+   die eigene Zeile. Aus „genau N“ wird nicht „mindestens N“.
+2. Sucht die Funktion immer in allem Lesbaren und hat keinen Ortsfilter
+   („Ähnliches“, KI-Antwort ohne Ort, „Zuletzt benutzt“), handelt eine
+   **eigene Person**, die nichts Fremdes liest: `freshUser` in E2E, `makeUser()`
+   statt `makeUser("ADMIN")` in Vitest.
+3. „Mein Eintrag ist da“ prüft **meinen** Eintrag, nicht `.first()` oder
+   `count() > 0`: Bedeutungstreffer aus fremden Texten erfüllen das auch, wenn
+   der eigene fehlt.
+4. „Nichts von mir ist da“ sucht nach dem eigenen eindeutigen Wort und hat
+   eine Gegenprobe, dass die Suche es fände. Zahlen vorher und nachher zu
+   vergleichen, geht schief, sobald nebenan jemand schreibt.
+5. Listen mit fester Länge (Übersicht 8, Schnellwechsler 6, „Zuletzt benutzt“
+   5, Stichwort-Vorschläge 8) gehören je Konto allen Specs des Admins. Direkt
+   nach der eigenen Änderung prüfen oder Regel 2.
+6. Instanzweite Einstellungen stellt der Test selbst zurück, auch nach einem
+   Fehlschlag (`afterAll`/`afterEach`/`finally`); in E2E trägt er `@pflicht`.
+7. Der Suchindex hat eine Warteschlange für alle: auf `index-status` warten
+   oder die Suche mit `toPass` neu laden.
+
+**Durchsicht vom 27.12.2026** (alle Specs und Datenbanktests; Issue #125):
+
+| Stelle | Abhängigkeit | Stand |
+|---|---|---|
+| `llm.db.test.ts`: gemischte Suchtreffer, Endpunkt nicht erreichbar | Admin fragt über alles, genaue Trefferlisten | behoben (Regel 2) |
+| `llm-stufe2.db.test.ts`, `reminders.db.test.ts` | Einstellung blieb nach einem Fehlschlag stehen | behoben (Regel 6) |
+| `aehnliches.spec.ts` | „genau dieser eine“, „kein Abschnitt“ als Admin | behoben (Regel 2) |
+| `ortswahl.spec.ts`: „Zuletzt benutzt“ | fünf Orte je Konto, parallele Spec besucht andere | behoben (Regel 2) |
+| `mobil.spec.ts`: Teilen-Ziel | Zahl der Ordner in der gemeinsamen Zwischenablage | behoben (Regel 4) |
+| `suche.spec.ts`: API mit `limit=5` | „für“, „die“ treffen fremde Texte | behoben (Regel 1) |
+| `transkription.spec.ts`, `llm.spec.ts`: Suche | irgendein Treffer genügte | behoben (Regel 3) |
+| `teilarchiv.spec.ts`: Suche | Index-Warteschlange | behoben (Regel 7) |
+| `kalender.spec.ts`, `rechtliches.spec.ts` | Schalter bzw. Angaben blieben nach einem Fehlschlag stehen | behoben (Regel 6) |
+| `uebersicht`, `links` („Zuletzt geändert“), `schnellwechsler` („Zuletzt besucht“) | feste Länge je Konto | gelassen: Prüfung folgt direkt auf die eigene Änderung |
+| `stichworte.spec.ts`: Vorschläge | acht häufigste Stichworte des Admins | gelassen: keine andere Spec vergibt Stichworte. Wer das ändert, tippt hier das Wort |
+| `api-keys.spec.ts` („Nur dieses“), `mcp.spec.ts` („Wissen“) | Auswahl je Topic-Name über alle Projekte | gelassen: Namen kommen nur einmal vor; neue Specs meiden sie |
+| `insights.db.test.ts`: Bestandslauf | arbeitet alle Dateien der Testdatenbank ab | gelassen: Schub für Schub, dauert mit dem Bestand länger |
+
+Einen automatischen Wächter gibt es dafür nicht: Ob eine Liste nur Eigenes
+zeigt, hängt daran, wer angemeldet ist, nicht am Aufruf — die Suche nach
+Mustern träfe überwiegend richtige Stellen.
 
 ## Prüfung in GitHub Actions
 

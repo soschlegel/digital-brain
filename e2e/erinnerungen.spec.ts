@@ -3,7 +3,8 @@
  * Push einschalten mit erteilter Berechtigung (Abo im Browser nachgebildet,
  * siehe support/push.ts — Headless-Chromium hat keinen Push-Dienst),
  * Testmitteilung kommt entschlüsselt beim Schein-Push-Dienst an, Ausschalten
- * und Entfernen, Service Worker zeigt eine zugestellte Push-Nachricht als
+ * und Entfernen, Kontowechsel im selben Browser und fremde Adresse mit
+ * falschen Schlüsseln, Service Worker zeigt eine zugestellte Push-Nachricht als
  * Mitteilung (über CDP), Bereich „Heute“ und Zähler, Zeiten speichern, Ort
  * stumm schalten, Mobilprofil ohne Überlauf.
  *
@@ -44,7 +45,9 @@ async function newPerson(page: Page, browser: Browser, opts: { mobile?: boolean 
   const id = uid();
   const email = `erinnerung-${id}@example.test`;
   const name = `Rita${id}`;
-  await loginAsAdmin(page);
+  // Beim zweiten Aufruf im selben Test ist der Admin schon angemeldet; /login leitet dann zur Übersicht weiter.
+  await page.goto("/login");
+  if (new URL(page.url()).pathname === "/login") await loginAsAdmin(page);
   await inviteNamed(page, email, name);
   const pixel = devices["Pixel 7"];
   const ctx = await browser.newContext({
@@ -123,6 +126,48 @@ test("Push einschalten, Testmitteilung beim Push-Dienst, ausschalten und entfern
   await p.reload();
   await expect(p.getByTestId("push-device")).toHaveAttribute("data-state", "off");
   await p.context().close();
+});
+
+test("Kontowechsel im selben Browser übernimmt das Abo; die Adresse allein reicht nicht", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const enable = async (p: Page) => {
+    await p.goto(SETTINGS);
+    await waitForWorker(p);
+    await p.reload();
+    await expect(p.getByTestId("push-device")).toHaveAttribute("data-state", "off");
+    await p.getByTestId("push-switch").click();
+  };
+  const { page: a } = await newPerson(page, browser);
+  const sub = await fakeSubscription();
+  await stubPushManager(a, sub);
+  await enable(a);
+  await expect(a.getByTestId("push-on")).toBeVisible();
+
+  // Anderer Browser, der nur die Adresse kennt: abgelehnt, A bleibt angemeldet.
+  const { page: b } = await newPerson(page, browser);
+  await stubPushManager(b, { ...sub, keys: (await fakeSubscription()).keys });
+  await enable(b);
+  await expect(b.getByTestId("push-message")).toContainText("Push ließ sich auf diesem Gerät nicht einschalten");
+  await expect(b.getByTestId("reminder-device-item")).toHaveCount(0);
+  await a.reload();
+  await expect(a.getByTestId("push-on")).toBeVisible();
+  await b.context().close();
+
+  // Selber Browser, anderes Konto: dasselbe Abo mit denselben Schlüsseln wechselt.
+  const email = `erinnerung-${uid()}@example.test`;
+  await inviteNamed(page, email, "Zweitkonto");
+  await a.context().clearCookies();
+  await devLogin(a, email);
+  await expect(a).toHaveURL(HOME_URL);
+  await enable(a);
+  await expect(a.getByTestId("push-on")).toBeVisible();
+  await a.getByTestId("reminder-device-item").getByRole("button", { name: "Testmitteilung senden" }).click();
+  await expect.poll(async () => (await fakeMessages(sub.id)).length).toBe(1);
+  await withDb(async (c) => {
+    const { rows } = await c.query(`SELECT u."email" FROM "PushSubscription" s JOIN "User" u ON u."id" = s."userId" WHERE s."endpoint" = $1`, [sub.endpoint]);
+    expect(rows).toEqual([{ email }]);
+  });
+  await a.context().close();
 });
 
 test("Abgelaufenes Abo (410) verschwindet nach der Testmitteilung", async ({ page, browser }) => {

@@ -60,6 +60,8 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
   const extern = `E2E Extern ${id}`;
   const word = `Quittengelee${id}`;
   const secret = `Topicgeheimnis${id}`;
+  // Treffer der eigenen Notiz — die Suche des Admins liefert daneben Bedeutungstreffer aus anderen Specs.
+  const ownHit = page.getByTestId("search-hit").filter({ hasText: word }).first();
 
   try {
     // 1. Endpunkte anlegen und testen
@@ -131,7 +133,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
 
     // 7. Suche: Antwort nur auf Wunsch, gestreamt, mit Quellen; Topic-Treffer nicht berücksichtigt
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     const answer = page.getByTestId("llm-answer");
     await expect(answer).toHaveAttribute("data-state", "idle");
     await expect(answer.getByTestId("llm-answer-text")).toHaveCount(0);
@@ -168,7 +170,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
     await page.getByTestId("llm-answer-start").click();
     await expect(page.getByTestId("llm-answer-error")).toContainText("nicht erreichbar", { timeout: 30_000 });
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     await page.goto("/verwaltung/ki");
     await expect(page.locator(`[data-testid=llm-endpoint][data-name="${lokal}"]`).getByTestId("llm-status")).toContainText("nicht erreichbar");
 
@@ -179,7 +181,7 @@ test("KI-Endpunkte: anlegen, zuweisen, Kurzfassung, Antwort in der Suche, Ausfal
     await page.goto(`${projectUrl}/ki`);
     await expect(page.getByTestId("llm-place-effective")).toContainText("ausgeschaltet");
     await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-    await expect(page.getByTestId("search-hit").first()).toBeVisible();
+    await expect(ownHit).toBeVisible();
     await expect(page.getByTestId("llm-answer")).toHaveCount(0);
 
     // 9. Nicht-Admin: keine Endpunkt-Verwaltung

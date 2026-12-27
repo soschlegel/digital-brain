@@ -347,8 +347,8 @@ Tabelle aller Schreibwege.
   Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
   Suchindex bleibt; Echtzeit-Ereignisse unverändert.
   Wiederherstellen (Projekt wie Topic) stellt `insight.backfill` für den Ort
-  ein: Änderten sich inzwischen die Regeln der Erstauswertung, holt der
-  Worker sie dort nach ([erstauswertung.md](erstauswertung.md#ablauf)).
+  ein: Änderten sich inzwischen die Regeln der Erstauswertung oder fehlt
+  Scans die Texterkennung, holt der Worker das dort nach ([erstauswertung.md](erstauswertung.md#ablauf)).
 
 ### Topics, Notizen und Links einzeln
 

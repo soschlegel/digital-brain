@@ -7,7 +7,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, loginAsAdmin, openMoreMenu, openSettings, pickPlace, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, freshUser, loginAsAdmin, openMoreMenu, openSettings, pickPlace, uid } from "./support/helpers";
 
 async function newNote(page: Page, projectUrl: string, title: string) {
   await page.goto(`${projectUrl}/notizen/neu`);
@@ -17,10 +17,11 @@ async function newNote(page: Page, projectUrl: string, title: string) {
   await expect(page.getByTestId("note-title")).toHaveText(title);
 }
 
-test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; archiviertes Ziel fehlt", async ({ page }) => {
+test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; archiviertes Ziel fehlt", async ({ page: admin, browser }) => {
   test.setTimeout(150_000);
+  // Eigene Person: „Zuletzt benutzt“ zeigt fünf Orte je Konto — beim gemeinsamen Admin verdrängen Besuche paralleler Specs den eigenen.
+  const { user: page } = await freshUser(admin, browser, "ortswahl");
   acceptDialogs(page);
-  await loginAsAdmin(page);
   const id = uid();
   const a = `E2E Ort A ${id}`;
   const b = `E2E Ort B ${id}`;
@@ -88,7 +89,7 @@ test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; a
   await openMoreMenu(page);
   await page.getByTestId("move-note-target-button").click();
   await expect(page.getByTestId("move-note-target-tree").getByText("Zuletzt benutzt")).toBeVisible();
-  // Unter „Zuletzt benutzt“ (Zeilen-Id mit „-z-“; parallele Specs besuchen andere Orte).
+  // Unter „Zuletzt benutzt“ (Zeilen-Id mit „-z-“).
   await expect(page.getByTestId("move-note-target-tree").locator(`[id*="-z-"][data-label="${b} › Garten ${id}"]`)).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -104,6 +105,7 @@ test("Verschieben per Suche, per Baum und per Tastatur; „Zuletzt benutzt“; a
   await page.getByTestId("move-note-target-search").fill(c);
   // Nur Zeilen des archivierten Projekts zählen: Die Suche trifft wortweise, und das „C“ kann auch in der zufälligen Kennung eines anderen Projekts vorkommen.
   await expect(page.getByTestId("move-note-target-tree").locator(`[data-label^="${c}"]`)).toHaveCount(0);
+  await page.context().close();
 });
 
 test("Schnellnotiz und Teilen-Ziel schreiben in dasselbe Feld wie bisher", async ({ page }) => {

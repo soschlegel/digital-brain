@@ -35,6 +35,8 @@ Unter **Meine Geräte** stehen alle Geräte, auf denen du Push eingeschaltet has
 
 Ein Gerät, das sich beim Push-Dienst abgemeldet hat (zum Beispiel weil du die Browserdaten gelöscht hast), entfernt die App von selbst.
 
+Teilt ihr euch einen Browser, gehört Push dort immer nur einem Konto: Meldet sich jemand anderes an und schaltet **Push auf diesem Gerät** ein, bekommt ab dann dieses Konto die Mitteilungen. Das Gerät verschwindet aus der Liste des vorigen Kontos.
+
 ## Wann erinnert wird
 
 | Aufgabe | Erinnerung |
@@ -86,5 +88,6 @@ Mitteilungen laufen über den Push-Dienst deines Browsers (bei Chrome von Google
   - Manche Android-Handys stellen Apps zum Stromsparen schlafen. Nimm Chrome in den Einstellungen des Handys unter **Akku** von der Optimierung aus.
   - Am PC kommen Mitteilungen nur, solange der Browser läuft.
 - **„Der Schalter für Push fehlt.“** Die Seite sagt, warum: Der Browser kann kein Push, auf dem iPhone fehlt die App auf dem Home-Bildschirm, oder Mitteilungen sind im Browser blockiert. Dann gib sie in den Website-Einstellungen des Browsers frei.
+- **„Push ließ sich auf diesem Gerät nicht einschalten.“** Schalte noch einmal ein, der Browser meldet sich dann neu an. Klappt es wieder nicht, nimm Chrome, Edge, Firefox oder Safari.
 - **„Ich werde an eine Aufgabe nicht erinnert.“** Steht `@`dein Name in der Zeile und wird er dir zugeordnet (siehe [Aufgaben](15-aufgaben.md#zustaendig-name))? Hat die Aufgabe ein Datum? Ist der Ort stumm geschaltet?
 - **„Zu viele Mitteilungen.“** Schalte **Auch nicht zugewiesene Aufgaben** aus oder einzelne Orte unter **Hier nicht erinnern** stumm.

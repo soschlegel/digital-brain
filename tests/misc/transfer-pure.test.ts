@@ -91,6 +91,10 @@ describe("audienceOf", () => {
       scope: { projectId: "p1", topicId: "t1" },
     });
     expect(await audienceOf({ type: "x.changed" as never, data: { projectId: "p1" } as never })).toEqual({ scope: { projectId: "p1", topicId: null } });
+    // Zwei Orte: beide zählen; fehlt einer, geht nichts hinaus (nie nur der andere).
+    const linked = { noteId: "n", projectId: "p1", topicId: "t1", targetProjectId: "p2", targetTopicId: null };
+    expect(await audienceOf({ type: "task.linked", data: linked })).toEqual({ scope: { projectId: "p1", topicId: "t1" }, alsoScope: { projectId: "p2", topicId: null } });
+    for (const missing of ["projectId", "targetProjectId"]) expect(await audienceOf({ type: "task.linked", data: { ...linked, [missing]: undefined } })).toBeNull();
     expect(await audienceOf({ type: "job.enqueued", data: { jobType: "rag.index" } })).toBeNull();
     expect(await audienceOf({ type: "x.unknown" as never, data: { foo: 1 } as never })).toBeNull();
   });
