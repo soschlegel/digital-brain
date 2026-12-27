@@ -19,7 +19,7 @@ Auf der Seite **Transfer** hast du mehrere Wege:
 - **Einfügen:** Drück irgendwo auf der Seite Strg+V. Text wird zu einem Eintrag, Bilder und Dateien aus der Zwischenablage werden hochgeladen.
 - **Am Handy:** Zusätzlich gibt es **Foto aufnehmen**, das die Kamera-App öffnet, und **Einfügen**, das die Zwischenablage ausliest.
 
-Über dem Eintrag steht, von welchem Gerät er kam, zum Beispiel „Windows · Chrome“. Wie viel du ablegen darfst, ist begrenzt (Größe je Datei, Zahl der Einträge und Gesamtgröße). Die aktuellen Grenzen und wie viel du schon belegst, stehen unter den Knöpfen, etwa „Höchstens 100.0 MB je Datei · belegt 0 B von 2.0 GB, 2 von 200 Einträgen“. Wird es zu viel, meldet die App das.
+Über dem Eintrag steht, von welchem Gerät er kam, zum Beispiel „Windows · Chrome“. Wie viel du ablegen darfst, ist begrenzt (Größe je Datei, Zahl der Einträge und Gesamtgröße). Die aktuellen Grenzen und wie viel du schon belegst, stehen unter den Knöpfen, etwa „Höchstens 100 MB je Datei · belegt 0 B von 2 GB, 2 von 200 Einträgen“. Wird es zu viel, meldet die App das.
 
 ![Die Seite „Transfer“ mit zwei Text-Einträgen, einer vom Computer und einer vom KI-Assistenten](../../public/hilfe-bilder/transfer.png)
 

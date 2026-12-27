@@ -59,6 +59,8 @@ Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dor
 
 Am Handy ist der Kopf der Seite beim Schreiben klein: Die Reiter des Projekts fehlen, damit mehr Platz für den Text bleibt. Zurück kommst du mit **Fertig** (beim Anlegen unten mit **Abbrechen**). Die Ansicht steht dort über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
 
+![Der Notiz-Editor am Handy mit Titel, Ansicht, Speicherstand, „Fertig“, Werkzeugleiste und Text](../../public/hilfe-bilder/mobil-editor.png)
+
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
 > **Tipp:** Kommst du mit der Tastatur in den Editor hinein, aber nicht mehr heraus, drück Esc und danach Tab.

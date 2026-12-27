@@ -83,6 +83,8 @@ Im Kopf des Projekts steht außerdem **Anheften** (am Handy hinter dem Knopf mit
 
 Hat ein Reiter mehr als 100 Einträge (bei **Grafiken** mehr als 24), zeigt er sie seitenweise. Unten steht dann zum Beispiel „Seite 2 von 7“ und darunter, welche Einträge du gerade siehst und wie viele es insgesamt sind. Mit **Zurück** und **Weiter** blätterst du. Filter gelten immer für die ganze Liste, nicht nur für die gezeigte Seite. Wechselst du einen Filter, beginnst du wieder auf Seite 1.
 
+![Das Ende einer langen Liste: „Zurück“, „Seite 2 von 3“ mit „101–200 von 240“ und „Weiter“](../../public/hilfe-bilder/blaettern.png)
+
 ## Ausblenden
 
 Ein Projekt, das dich gerade nicht betrifft, kannst du **für dich ausblenden**: Drück im Kopf des Projekts auf **Ausblenden** oder am Computer in der Seitenleiste auf das Auge neben dem Projekt (es erscheint, wenn du mit der Maus darauf zeigst). In der Schublade am Handy gibt es das Auge nicht, dort nimmst du den Knopf **…** im Kopf des Projekts und dann **Ausblenden**. Für alle anderen ändert sich nichts, auch nicht an Rechten und Inhalten.

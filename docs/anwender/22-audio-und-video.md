@@ -28,7 +28,7 @@ Steht dort „Transkribieren ist hier nicht eingerichtet“, fehlt für diesen O
 
 ## Diktieren
 
-Statt zu tippen, kannst du einen Gedanken einsprechen. Neben dem Textfeld der Schnelleingabe auf der Übersicht steht dann **Diktieren**, bei Notizen und bei Aufgaben, mit und ohne Schnelleingang.
+Statt zu tippen, kannst du einen Gedanken einsprechen. Neben dem Textfeld der Schnelleingabe auf der Übersicht steht dann **Diktieren** (am Handy nur ein Mikrofon), bei Notizen und bei Aufgaben, mit und ohne Schnelleingang.
 
 1. Tippe auf **Diktieren**. Beim ersten Mal fragt der Browser, ob Digital Brain das Mikrofon nutzen darf. Die Bildschirmtastatur bleibt zu.
 2. Sprich. Der Text erscheint gleich im Feld. Solange dort **erkennt …** steht, ist das letzte Stück noch vorläufig und kann sich noch ändern. Vorhandener Text bleibt stehen. Warst du gerade im Feld, kommt das Gesagte an die Stelle des Cursors, sonst ans Ende.

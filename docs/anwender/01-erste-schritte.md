@@ -53,7 +53,7 @@ Die **Übersicht** ist deine Startseite. Du erreichst sie jederzeit über das Lo
 - **Wieder da:** Nur wenn es etwas gibt: Notizen, Links und Dateien, die du dir mit **Später wieder zeigen** für heute oder früher gemerkt hast, mit **Gesehen** und **Später** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)).
 - **Weitere offene Aufgaben:** Ganz unten die übrigen offenen Aufgaben aus allen Notizen, die du sehen darfst, deine eigenen zuerst. **Alle Aufgaben** führt zur Seite mit allen Aufgaben (siehe [Aufgaben](15-aufgaben.md)).
 
-![Die Übersicht mit Seitenleiste, Kacheln, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
+![Die Übersicht mit Seitenleiste, Kacheln, „Heute“ mit einer fälligen und einer überfälligen Aufgabe, „Zuletzt geändert“ und Schnellnotiz](../../public/hilfe-bilder/uebersicht.png)
 
 Am Handy sind die Kacheln kleiner, und die Schnellnotiz ist zuerst nur eine Zeile. Direkt darunter steht **Heute**. Tippst du hinein, klappt sie mit **Ablegen in** und dem Knopf auf.
 
@@ -65,7 +65,7 @@ Die Listen aktualisieren sich von selbst. Hat jemand anderes oder ein anderes Ge
 
 Noch schneller geht es mit einem festen **Schnelleingang**: Du legst unter **Einstellungen → Schnelleingang** einen Ort fest, zum Beispiel ein Topic „Braindump“. Dann fragt die Schnellnotiz weder nach Titel noch nach Ort. Du schreibst und drückst **Sichern**, fertig. Darunter steht **Landet in: …** mit **ändern**, falls du ausnahmsweise woandershin willst. Ins Feld **Wofür?** kannst du ein Stichwort schreiben, es darf auch leer bleiben. Unten erscheint kurz **Gesichert in …** mit **Öffnen** und **Rückgängig**. Wie das am Handy aussieht, auch mit Teilen, steht unter [Schnelleingang ohne Rückfrage](11-am-handy.md#schnelleingang-ohne-rueckfrage).
 
-Statt zu tippen kannst du auch sprechen: Neben dem Feld steht **Diktieren**, wenn dein Browser Spracherkennung anbietet (zum Beispiel Chrome). Der Text erscheint beim Sprechen im Feld, gesichert wird erst mit dem Knopf. Mehr unter [Diktieren](22-audio-und-video.md#diktieren).
+Statt zu tippen kannst du auch sprechen: Neben dem Feld steht **Diktieren** (am Handy nur ein Mikrofon), wenn dein Browser Spracherkennung anbietet (zum Beispiel Chrome). Der Text erscheint beim Sprechen im Feld, gesichert wird erst mit dem Knopf. Mehr unter [Diktieren](22-audio-und-video.md#diktieren).
 
 ## Ruhige Startansicht
 
@@ -77,7 +77,7 @@ Dir ist die Übersicht zu voll? Unter **Einstellungen → Darstellung** stellst 
 
 Zahlen gibt es in dieser Ansicht nicht, auch nicht in der Navigation: Die Zähler an **Heute**, **Übersicht** und **Posteingang** fallen weg, die installierte App zeigt am Symbol keine Zahl. Der Punkt **Heute** führt auf diese Startseite, **Übersicht** zur ganzen Übersicht; am Handy heißt der erste Punkt unten **Heute**, und **Übersicht** steht unter **Mehr**. Die ganze Übersicht erreichst du außerdem jederzeit über **Ganze Übersicht** unten auf der Seite. Mit **Übersicht (alles)** ist alles wieder wie vorher.
 
-![Die ruhige Startansicht „Heute“ am Handy: Eingabefeld mit „Diktieren“, unter „Heute“ zwei Einträge, die wieder da sind, darunter „Fundstück“ und „Ganze Übersicht“](../../public/hilfe-bilder/mobil-ruhig.png)
+![Die ruhige Startansicht „Heute“ am Handy: Eingabefeld mit Mikrofon, unter „Heute“ zwei Einträge, die wieder da sind, darunter „Fundstück“ mit einer älteren Notiz](../../public/hilfe-bilder/mobil-ruhig.png)
 
 ## Suchen
 
@@ -114,10 +114,11 @@ Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem
 |---|---|
 | **Einstellungen** | Profil, Darstellung (hell oder dunkel), Navigation, Erinnerungen, Sicherheit, API-Keys und mehr (siehe [Einstellungen](13-einstellungen-und-api-keys.md)) |
 | **Hilfe** | Diese Seiten |
+| **App installieren** | Digital Brain als App einrichten, solange du sie noch nicht installiert hast (siehe [Als App installieren](11-am-handy.md#als-app-installieren)) |
 | **Verwaltung** und **Benutzerverwaltung** | Nur für Admins |
 | **Abmelden** | Sitzung auf diesem Gerät beenden |
 
-![Das geöffnete Konto-Menü unten in der Seitenleiste mit Einstellungen, Hilfe, Verwaltung und Abmelden](../../public/hilfe-bilder/konto-menue.png)
+![Das geöffnete Konto-Menü unten in der Seitenleiste mit Einstellungen, Hilfe, App installieren, Verwaltung, Benutzerverwaltung und Abmelden](../../public/hilfe-bilder/konto-menue.png)
 
 ![Die eingeklappte Seitenleiste mit Symbolen und farbigen Projektkästchen](../../public/hilfe-bilder/leiste-schmal.png)
 

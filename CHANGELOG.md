@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.5 — Hilfe mit aktuellen Bildern ([#155](https://github.com/soschlegel/digital-brain/pull/155))
+
+- **Bilder in der Hilfe:** Alle Bilder zeigen jetzt die aktuelle Oberfläche.
+  Neu dazu kamen Bilder zur Anmerkung an einer Aufgabe, zu verknüpften
+  Projekten, zum Blättern in langen Listen, zum Notiz-Editor am Handy und zu
+  den Einstellungen unter **Darstellung**.
+
 ## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen, verknüpfte Aufgaben erscheinen sofort ([#151](https://github.com/soschlegel/digital-brain/pull/151))
 
 - **Scans in archivierten Projekten und Topics:** Hat ein Admin die

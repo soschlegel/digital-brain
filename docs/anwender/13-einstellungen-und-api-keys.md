@@ -61,6 +61,10 @@ Unter **Startansicht** wählst du, was deine Startseite zeigt: **Übersicht (all
 
 Der Schalter **Ähnliches anzeigen** (Standard an) bestimmt, ob unter Notizen, Links, Dateien und Grafiken der Abschnitt **Ähnliches** erscheint und ob die Schnelleingabe nach dem Sichern „Ähnlich: …“ meldet (siehe [Ähnliches](07-suchen.md#aehnliches)). Ausgeschaltet sucht die App für dich gar nicht erst danach. Was dein KI-Assistent über einen API-Key abfragt, bleibt davon unberührt.
 
+![Einstellungen → Darstellung mit Farbschema, Startansicht und dem Schalter „Ähnliches anzeigen“](../../public/hilfe-bilder/einstellungen-darstellung.png)
+
+So sieht die App dunkel aus:
+
 ![Einstellungen → Navigation im dunklen Design](../../public/hilfe-bilder/einstellungen-navigation-dunkel.png)
 
 ## Navigation
