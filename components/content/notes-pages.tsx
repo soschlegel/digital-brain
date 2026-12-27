@@ -45,6 +45,8 @@ import { getMyResurface } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
 import { publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
+import { Badge } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/rows";
 
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "./archive-parts";
 import { AutoRefresh } from "./auto-refresh";
@@ -126,7 +128,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               : `Noch keine Notizen${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.`}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="note-list">
+        <RowList testId="note-list">
           {notes.map((n) => (
             // Schmal: Titel in voller Länge (umbrechend), Status und Stand
             // rechtsbündig in einer zweiten Zeile. Breit: alles in einer Zeile.
@@ -146,7 +148,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
               </div>
             </SelectableItem>
           ))}
-        </ul>
+        </RowList>
       )}
       <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="note" projectSlug={ctx.project.slug} href={(p) => noteHref(p)} />
@@ -346,7 +348,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
       </div>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <div className="flex flex-col gap-2">
-        <ol className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="version-list">
+        <RowList ordered className="text-sm" testId="version-list">
           {versions.map((v) => (
             <li key={v.version}>
               <Link
@@ -355,19 +357,19 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                 className="block px-3 py-2 hover:bg-bg aria-[current=true]:bg-accent-50"
               >
                 <span className="font-medium">Version {v.version}</span>
-                {v.version === note.version && <span className="ml-1 text-xs text-muted">(aktuell)</span>}
+                {v.version === note.version && <Badge tone="accent" size="sm" className="ml-1.5">aktuell</Badge>}
                 <span className="block text-xs text-muted">
                   {formatDateTime(v.updatedAt)} · {who(v.author)}
                   {v.autosave && (
-                    <span className="ml-1 rounded bg-bg px-1" data-testid="version-autosave" title="Automatisch gespeichert — wird bis zu 10 Minuten lang durch weitere automatische Stände ersetzt">
+                    <Badge tone="outline" size="sm" className="ml-1" data-testid="version-autosave" title="Automatisch gespeichert — wird bis zu 10 Minuten lang durch weitere automatische Stände ersetzt">
                       automatisch
-                    </span>
+                    </Badge>
                   )}
                 </span>
               </Link>
             </li>
           ))}
-        </ol>
+        </RowList>
         {versionsTotal > versions.length && (
           <p className="text-xs text-muted" data-testid="version-list-truncated">
             Angezeigt werden die neuesten {versions.length} von {versionsTotal} Versionen; ältere Versionen sind nicht aufgeführt.
@@ -395,7 +397,11 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
               <div className="card">{selected.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
             </>
           ) : (
-            <p className="muted">Version links auswählen, um sie anzusehen.</p>
+            // Schmal steht die Liste darüber, ab `md` links daneben.
+            <p className="muted" data-testid="version-hint">
+              Version <span className="md:hidden">oben</span>
+              <span className="hidden md:inline">links</span> auswählen, um sie anzusehen.
+            </p>
           )}
         </div>
       </div>

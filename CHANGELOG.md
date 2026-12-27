@@ -7,6 +7,26 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.2 — Einheitliche Etiketten, Symbole, Listen und Breiten
+
+- **Etiketten sehen überall gleich aus:** „Archiviert“, „Privat“, „neu“,
+  „aktuell“, „Checkliste“, deine Rolle, Stichworte und alle übrigen Etiketten
+  haben jetzt dieselbe Form und wenige feste Farben. Die Texte sind geblieben.
+- **Eine Symbolsprache:** Statt Emojis und Kürzeln wie „N“ oder „PDF“ zeigen
+  Listen und Verweise in Notizen jetzt überall dasselbe Strichsymbol für
+  Notiz, Datei, Bild, Link, Grafik und Repo.
+- **Projekte erkennst du leichter:** Das farbige Kästchen zeigt überall dein
+  gewähltes Symbol oder den Anfangsbuchstaben, auch in der Seitenleiste, im
+  Kopf des Projekts und bei der Wahl eines Orts.
+- **Gleiche Listen:** Notizen, Links, Repos, Freigaben, Posteingang,
+  Stichworte, Versionen und „Verwendet in“ haben dieselbe Fläche und dieselben
+  Trennlinien wie Aufgaben und Projekte.
+- **Die Breite springt nicht mehr:** Listen nutzen immer die ganze Breite,
+  Einstellungen und Hilfe haben alle dieselbe.
+- **Kleinigkeiten:** Kästchen haben überall die Akzentfarbe, die Filter der
+  Suche stehen am Computer auf einer Linie, und der Hinweis bei den Versionen
+  einer Notiz stimmt jetzt auch am Handy.
+
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 
 - **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die

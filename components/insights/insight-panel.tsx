@@ -19,6 +19,7 @@ import { DismissButton } from "@/components/calendar/dismiss-button";
 import { dialogEvent, markLabel, suggestionsSummary, whenLabel } from "@/components/calendar/note-dates";
 import { HelpLink } from "@/components/HelpLink";
 import { AutoRefresh } from "@/components/content/auto-refresh";
+import { Badge, badgeClass } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { sourceAbsoluteUrl, subjectOf } from "@/lib/calendar/source-entries";
 import type { InsightFacts } from "@/lib/insights/service";
@@ -92,9 +93,9 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
           Erstauswertung
         </h2>
         {/* Mit KI-Anteilen (gelesener Text, Vorschläge) nicht mehr „ohne KI“ — die Einträge sind einzeln gekennzeichnet. */}
-        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="insight-badge">
+        <Badge tone="outline" data-testid="insight-badge">
           {v.ocr?.engine === "LLM" || aiDates.length > 0 || aiTasks.length > 0 ? "regelbasiert, mit KI-Ergänzungen" : "ohne KI"}
-        </span>
+        </Badge>
         <HelpLink to="erstauswertung" compact label="Was zeigt die Erstauswertung?" className="ml-auto" />
       </div>
 
@@ -130,7 +131,7 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
             <div className="flex flex-wrap items-center gap-2" data-testid="insight-amounts">
               <span className="text-muted">Beträge:</span>
               {v.amounts.map((a) => (
-                <mark key={`${a.currency}-${a.value}`} className="rounded bg-accent-50 px-1.5 py-0.5 font-medium text-ink" data-testid="insight-amount">
+                <mark key={`${a.currency}-${a.value}`} className={badgeClass({ tone: "accent" })} data-testid="insight-amount">
                   {a.text}
                 </mark>
               ))}
@@ -140,7 +141,7 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
             <div className="flex flex-wrap items-center gap-2" data-testid="insight-ibans">
               <span className="text-muted">IBAN:</span>
               {v.ibans.map((i) => (
-                <mark key={i} className="rounded bg-accent-50 px-1.5 py-0.5 font-mono text-xs text-ink" data-testid="insight-iban">
+                <mark key={i} className={`${badgeClass({ tone: "accent" })} font-mono`} data-testid="insight-iban">
                   {i}
                 </mark>
               ))}

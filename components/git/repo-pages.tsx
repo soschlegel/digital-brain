@@ -35,6 +35,9 @@ import { samePlace } from "@/components/content/not-found";
 import { PdfViewer } from "@/components/content/pdf-viewer";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { ChevronIcon } from "@/components/shell/icons";
+import { Badge, badgeClass } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/rows";
 import { hasMoveTarget } from "@/lib/content/move-text";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { formatBytes } from "@/lib/format-bytes";
@@ -138,9 +141,9 @@ function decodePath(parts: string[] | undefined): string {
 
 function KindBadge({ kind }: { kind: RepoSummary["kind"] }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="repo-kind">
+    <Badge tone="outline" data-testid="repo-kind">
       {kind === "HOSTED" ? "Eigenes Repo" : "Spiegel"}
-    </span>
+    </Badge>
   );
 }
 
@@ -440,9 +443,9 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
           Noch keine Repos{ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.
         </p>
       ) : (
-        <ul className="flex flex-col gap-3" data-testid="repo-list">
+        <RowList testId="repo-list">
           {repos.map((r) => (
-            <li key={r.id} className="card flex flex-col gap-2" data-testid={`repo-row-${r.slug}`}>
+            <li key={r.id} className="flex flex-col gap-2 px-4 py-3" data-testid={`repo-row-${r.slug}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={repoHref(ctx.place, r.slug)} className="link font-medium">
                   {r.name}
@@ -459,7 +462,7 @@ export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
               <CopyField value={`${base}${r.gitPath}`} label={`Clone-URL ${r.name}`} />
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
       <TopicContentsHint contents={inTopics} kind="repo" projectSlug={ctx.project.slug} href={reposHref} />
       <p className="text-xs text-muted">Clone-URLs: Benutzername beliebig, Passwort = API-Key (Einstellungen → API-Keys) oder ein Zugriffstoken des Repos (auf der Repo-Seite unter „Einstellungen“ bzw. „Zugriffstokens“).</p>
@@ -585,7 +588,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
               </p>
             )}
           </div>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="tree">
+          <RowList className="text-sm" testId="tree">
             {path && (
               <li className="px-4 py-2">
                 <Link href={repoTreeHref(ctx.place, repo.slug, refParam, path.split("/").slice(0, -1).join("/"))} className="link">
@@ -610,7 +613,7 @@ export async function RepoTreePage({ ctx, slug, path: rawPath, gitRef, imported 
                 {e.size !== null && <span className="text-xs text-muted">{formatBytes(e.size)}</span>}
               </li>
             ))}
-          </ul>
+          </RowList>
           {readme && readmeFile?.text != null && (
             <article className="card" data-testid="readme">
               <h3 className="mb-3 font-mono text-sm text-muted">{readme.name}</h3>
@@ -754,7 +757,7 @@ export async function RepoLogPage({ ctx, slug, gitRef, path, page }: { ctx: Cont
       {!result || result.commits.length === 0 ? (
         <p className="muted">Keine Commits.</p>
       ) : (
-        <ol className="divide-y divide-line rounded-lg border border-line bg-surface text-sm" data-testid="commit-list">
+        <RowList ordered className="text-sm" testId="commit-list">
           {result.commits.map((c) => (
             <li key={c.oid} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2" data-testid="commit-row">
               <Link href={repoCommitHref(ctx.place, repo.slug, c.oid)} className="link min-w-0 flex-1 truncate font-medium">
@@ -767,7 +770,7 @@ export async function RepoLogPage({ ctx, slug, gitRef, path, page }: { ctx: Cont
               <span className="font-mono text-xs text-muted">{shortOid(c.oid)}</span>
             </li>
           ))}
-        </ol>
+        </RowList>
       )}
       {result && (result.page > 1 || result.hasMore) && (
         <div className="flex gap-2">
@@ -1046,9 +1049,9 @@ function PackageNameHint({ kind }: { kind: AbapOverviewPackage["nameKind"] }) {
         ? { label: "Startordner", title: "Der Name des Wurzelpakets steht nicht im Repo; er entsteht erst beim Verknüpfen im SAP-System." }
         : { label: "aus Ordner abgeleitet", title: "Für diesen Ordner lässt sich kein Paketname sicher ableiten." };
   return (
-    <span className="rounded-full border border-line px-1.5 text-[0.7rem] text-muted" title={text.title} data-testid="abap-package-hint">
+    <Badge tone="outline" size="sm" title={text.title} data-testid="abap-package-hint">
       {text.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -1085,7 +1088,7 @@ function AbapPackageNodeView({
       <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md px-2 py-1.5 hover:bg-bg [&::-webkit-details-marker]:hidden">
         {/* Eigener Pfeil: die Zusammenfassung ist flex, der Standard-Marker fehlt dann. Gilt nur für dieses <details>. */}
         <span aria-hidden="true" className="inline-block w-3 shrink-0 text-xs text-muted transition-transform [details[open]>summary>&]:rotate-90">
-          ▸
+          <ChevronIcon size={12} />
         </span>
         <span className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]" data-testid="abap-package-name">
           {pkg.name}
@@ -1103,7 +1106,7 @@ function AbapPackageNodeView({
             <h4 className="mb-1 mt-1 text-xs font-semibold uppercase tracking-wide text-muted">
               {group.label} ({group.objects.length})
             </h4>
-            <ul className="divide-y divide-line rounded-md border border-line bg-surface text-sm">
+            <RowList className="text-sm">
               {group.objects.map((o) => (
                 <li key={o.key} className="flex flex-col gap-x-3 gap-y-0.5 px-3 py-1.5 sm:flex-row sm:items-baseline" data-abap-obj data-filter-text={`${o.name} ${o.description ?? ""}`.toLowerCase()} data-testid="abap-object">
                   <Link href={repoAbapHref(ctx.place, repo.slug, refParam, o.key)} className="link min-w-0 font-mono font-medium [overflow-wrap:anywhere]">
@@ -1112,7 +1115,7 @@ function AbapPackageNodeView({
                   {o.description && <span className="min-w-0 text-muted [overflow-wrap:anywhere] sm:flex-1">{o.description}</span>}
                 </li>
               ))}
-            </ul>
+            </RowList>
           </div>
         ))}
         {children.map((c) => (
@@ -1353,7 +1356,7 @@ export async function RepoAbapObjectPage({ ctx, slug, path: rawPath, gitRef }: {
                   {l.items.length ? (
                     <ul className="flex flex-wrap gap-1.5" data-testid="abap-baseinfo-list">
                       {l.items.map((item, j) => (
-                        <li key={j} className="rounded border border-line px-1.5 font-mono text-xs [overflow-wrap:anywhere]">
+                        <li key={j} className={`${badgeClass({ tone: "outline", size: "sm" })} font-mono [overflow-wrap:anywhere]`}>
                           {item}
                         </li>
                       ))}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 
+import { CountBadge } from "@/components/ui/badge";
 import { bottomNavCurrent, isNavActive, isQuickNewOpen } from "@/lib/preferences/nav";
 
 import { MenuDetails } from "./menu-details";
@@ -29,10 +30,10 @@ function useMenuItems(items: NavItem[]): NavItem[] {
 function Badge({ n, label, className = "" }: { n?: number; label?: string; className?: string }) {
   if (!n) return null;
   return (
-    <span className={`inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-danger px-1 text-[0.65rem] font-semibold leading-4 text-white dark:text-black ${className}`} data-testid="nav-badge">
+    <CountBadge tone="danger" className={className} data-testid="nav-badge">
       <span aria-hidden="true">{n > 99 ? "99+" : n}</span>
       <span className="sr-only">{` (${label ?? n})`}</span>
-    </span>
+    </CountBadge>
   );
 }
 

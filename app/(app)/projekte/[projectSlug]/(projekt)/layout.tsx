@@ -35,7 +35,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
         </p>
         <RoleTag role={view.role} archivedManager={view.archived && view.canManage} testId="project-role" className={`sm:order-2 ${COMPACT_HIDE}`} />
         <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:flex-1 max-sm:basis-[calc(100%-4rem)] sm:order-1">
-          <ProjectTile color={projectColorOf(view.project)} icon={projectIconOf(view.project)} size="lg" />
+          <ProjectTile color={projectColorOf(view.project)} icon={projectIconOf(view.project)} name={view.project.name} size="lg" />
           <h1 className={`min-w-0 text-xl font-semibold [overflow-wrap:anywhere] max-sm:flex-1 sm:text-[1.375rem] ${COMPACT_TITLE}`} data-testid="project-title" data-project-id={view.project.id}>
             {view.project.name}
           </h1>

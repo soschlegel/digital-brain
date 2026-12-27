@@ -31,9 +31,6 @@ export const REFERENCE_LABEL: Record<ReferenceType, string> = { NOTE: "Notiz", F
 /** So viele Treffer zeigt „Verweis einfügen“ höchstens (der Dialog sagt es, wenn es so viele sind). */
 export const REFERENCE_HITS_MAX = 30;
 
-/** Kleines Art-Symbol (Auswahl-Dialog, gelesene Notiz). */
-export const REFERENCE_ICON: Record<ReferenceType, string> = { NOTE: "📝", FILE: "📄", BOOKMARK: "🔗", DIAGRAM: "📐" };
-
 /** Stabile, Id-basierte Adresse — überlebt Umbenennen und Verschieben (Weiterleitung über /verweis/…). */
 export function referenceHref(ref: ContentReference): string {
   return `/verweis/${REFERENCE_SEGMENT[ref.type]}/${encodeURIComponent(ref.id)}`;

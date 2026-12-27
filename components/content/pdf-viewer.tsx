@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useFullscreen } from "@/components/fullscreen";
+import { FitWidthIcon } from "@/components/shell/icons";
 import { formatBytes } from "@/lib/format-bytes";
 
 /**
@@ -390,7 +391,7 @@ export function PdfViewer({
           +
         </button>
         <button type="button" className={toolBtn} aria-pressed={zoom === "fit"} aria-label="An Breite anpassen" disabled={!ready} onClick={() => setZoomKeepingPlace("fit")} title="An Breite anpassen">
-          ↔
+          <FitWidthIcon />
         </button>
         <div className="flex w-full items-center justify-between gap-1 sm:ml-auto sm:w-auto sm:justify-end">
           <button type="button" className={toolBtn} aria-pressed={fullscreen} onClick={toggleFullscreen}>

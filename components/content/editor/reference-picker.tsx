@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
-import { REFERENCE_HITS_MAX, REFERENCE_ICON, REFERENCE_LABEL, referenceMarkdown, type ReferenceType } from "@/lib/content/reference-parse";
+import { KindIcon } from "@/components/shell/kind-icon";
+import { REFERENCE_HITS_MAX, REFERENCE_LABEL, referenceMarkdown, type ReferenceType } from "@/lib/content/reference-parse";
 
 export type ReferenceHit = { type: ReferenceType; id: string; title: string; place: string; rank: 0 | 1 | 2; href: string; fileKind?: string };
 
@@ -16,11 +17,6 @@ const FILTERS: Array<{ value: ReferenceType | "ALL"; label: string }> = [
 ];
 
 const RANK_LABEL = ["Hier", "Im Projekt", "Andere Projekte"] as const;
-
-export function referenceIcon(hit: Pick<ReferenceHit, "type" | "fileKind">): string {
-  if (hit.type === "FILE" && hit.fileKind === "image") return "🖼️";
-  return REFERENCE_ICON[hit.type];
-}
 
 /**
  * Dialog „Verweis einfügen“: Suche über Notizen, Dateien, Links und Grafiken
@@ -155,7 +151,7 @@ export function ReferencePicker({
                 data-type={h.type}
                 onClick={() => onPick(referenceMarkdown(h), h)}
               >
-                <span aria-hidden>{referenceIcon(h)}</span>
+                <KindIcon kind={h.type} image={h.fileKind === "image"} className="text-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{h.title}</span>
                   <span className="block truncate text-xs text-muted">

@@ -12,9 +12,9 @@ Eigentümers, breite Monitore auszunutzen); ab `sm` steht links die
 Seitenleiste ([oberflaeche.md](oberflaeche.md)). Der Seitenrand wächst mit
 — 3 % der Fensterbreite, mindestens 1rem bzw. der sichere Bereich
 (`env(safe-area-inset-*)`, `PAGE_GUTTER`); am Handy bleibt es dadurch bei
-1rem. Kachel-Listen (Übersicht, Projekte, Topics) füllen die
-Breite mit so vielen Spalten, wie passen (`auto-fill`); schmale
-Formular-Karten (`max-w-xl` usw.) behalten ihre Breite. Fließtext von
+1rem. Listen und Übersichten füllen die Breite; Einstellungen
+und Lesetexte enden bei einer gemeinsamen Breite
+([oberflaeche.md](oberflaeche.md#inhaltsbreite)). Fließtext von
 Notizen ist nicht eigens begrenzt.
 
 ## Bedienung auf schmalen Bildschirmen

@@ -229,8 +229,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             </section>
           </div>
 
-          {/* Auf breiten Schirmen nicht über die ganze Breite ziehen (Lesbarkeit). */}
-          <section className="flex min-w-0 max-w-4xl flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
+          <section className="flex min-w-0 flex-col gap-3 scroll-mt-4" data-testid="overview-tasks">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="section-label">{due > 0 ? "Weitere offene Aufgaben" : "Offene Aufgaben"}</h2>
               <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0" data-testid="overview-all-tasks">

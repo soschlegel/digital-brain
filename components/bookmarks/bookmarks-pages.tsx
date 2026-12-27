@@ -57,6 +57,7 @@ import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
 import { BookmarkTranscriptPanel } from "./transcript-panel";
 import { TopicContentsHint } from "@/components/content/topic-contents";
 import { Pager } from "@/components/ui/pager";
+import { RowList } from "@/components/ui/rows";
 import { DETAIL_TITLE, SectionHeader } from "@/components/ui/section-header";
 
 import { BookmarkQuickAdd } from "./quick-add";
@@ -172,7 +173,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
             : `Noch keine Links${ctx.topic ? " in diesem Topic" : " direkt am Projekt"}.${ctx.canEdit && !inTopics?.total ? " Füg oben eine Adresse ein, um den ersten zu speichern." : ""}`}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="bookmark-list">
+        <RowList testId="bookmark-list">
           {items.map((b) => {
             const host = bookmarkHost(b.url);
             return (
@@ -203,7 +204,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
               </SelectableItem>
             );
           })}
-        </ul>
+        </RowList>
       )}
       <Pager page={listed} href={(p) => withPage(viewHref, p)} />
       <TopicContentsHint contents={inTopics} kind="link" projectSlug={ctx.project.slug} href={(p) => bookmarkHref(p)} />

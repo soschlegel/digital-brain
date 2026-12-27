@@ -1,21 +1,13 @@
 import Link from "next/link";
 
 import { formatDateTime } from "@/components/labels";
+import { KindIcon } from "@/components/shell/kind-icon";
 import { ProjectTile } from "@/components/shell/project-color";
 import { Row, RowIcon, RowList } from "@/components/ui/rows";
 import { relativeTime } from "@/lib/dates/relative";
 import type { RecentItem, RecentKind } from "@/lib/overview/service";
 
 export const RECENT_KIND_LABEL: Record<RecentKind, string> = { NOTE: "Notiz", FILE: "Datei", DIAGRAM: "Grafik", REPO: "Repo", BOOKMARK: "Link" };
-
-/** Kurzzeichen der Art in der Symbolkachel (Entwurf: „N“, „PDF“, „G“ …). */
-function kindCode(it: RecentItem): string {
-  if (it.kind === "FILE") {
-    const ext = /\.([a-z0-9]{1,4})$/i.exec(it.title)?.[1];
-    return ext ? ext.toUpperCase() : "D";
-  }
-  return { NOTE: "N", DIAGRAM: "G", REPO: "R", BOOKMARK: "L" }[it.kind];
-}
 
 /**
  * Liste „Zuletzt geändert“ im einheitlichen Zeilenmuster: Art als Kachel,
@@ -51,7 +43,9 @@ export function RecentList({ items, now, selfId, empty }: { items: RecentItem[];
             href={it.href}
             icon={
               <span role="img" aria-label={RECENT_KIND_LABEL[it.kind]} title={RECENT_KIND_LABEL[it.kind]} data-testid="recent-kind">
-                <RowIcon>{kindCode(it)}</RowIcon>
+                <RowIcon>
+                  <KindIcon kind={it.kind} name={it.title} />
+                </RowIcon>
               </span>
             }
             title={it.title}

@@ -3,16 +3,18 @@ import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 import { reindexAction } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import type { IndexStatusView } from "@/lib/rag/indexing";
 
 import { AutoRefresh } from "./auto-refresh";
 
-const TONE: Record<IndexStatusView["state"], string> = {
-  NONE: "border-line text-muted",
-  PENDING: "border-accent-500/40 text-accent-700",
-  INDEXED: "border-line text-muted",
-  UNSUPPORTED: "border-line text-muted",
-  FAILED: "border-danger/40 text-danger",
+const TONE: Record<IndexStatusView["state"], BadgeTone> = {
+  NONE: "outline",
+  // Vorübergehend und ohne Handlungsbedarf: ruhig, auch wenn es in jeder Zeile steht.
+  PENDING: "outline",
+  INDEXED: "outline",
+  UNSUPPORTED: "outline",
+  FAILED: "danger",
 };
 
 /**
@@ -37,14 +39,15 @@ export const INDEX_STATE_TEXT: Record<IndexStatusView["state"], string> = {
 export function IndexBadge({ status, testId = "index-status", quiet = false }: { status: IndexStatusView; testId?: string; quiet?: boolean }) {
   if (quiet && status.state === "INDEXED") return <span hidden data-testid={testId} data-state={status.state} />;
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${TONE[status.state]}`}
+    <Badge
+      tone={TONE[status.state]}
+      size={quiet ? "sm" : "md"}
       title={status.message ?? undefined}
       data-testid={testId}
       data-state={status.state}
     >
       {INDEX_STATE_TEXT[status.state]}
-    </span>
+    </Badge>
   );
 }
 

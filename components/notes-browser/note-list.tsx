@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatDateTime } from "@/components/labels";
 import { PlusIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
+import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
 import type { NoteListItem } from "@/lib/content/note-browser";
 import { notesBrowserHref, type NoteBrowserState } from "@/lib/content/note-browser-url";
@@ -117,9 +118,9 @@ export function NoteList({
                     // Kein Link im Link: Die Etiketten führen erst auf der Notiz selbst zur Stichwort-Seite.
                     <span className="flex flex-wrap gap-1" data-testid="note-browser-tags">
                       {n.tags.slice(0, 4).map((t) => (
-                        <span key={t} className="rounded-full bg-accent-50 px-1.5 text-[0.6875rem] text-accent-700 ring-1 ring-accent-100">
+                        <Badge key={t} tone="accent" size="sm">
                           {t}
-                        </span>
+                        </Badge>
                       ))}
                       {n.tags.length > 4 && <span className="text-[0.6875rem] text-muted">+{n.tags.length - 4}</span>}
                     </span>

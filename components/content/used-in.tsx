@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
 import { RemarkIcon } from "@/components/shell/icons";
+import { KindIcon } from "@/components/shell/kind-icon";
+import { RowList } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import type { ContentReference } from "@/lib/content/reference-parse";
 import { listReferencingNotes, listReferencingRemarks } from "@/lib/content/references";
@@ -30,10 +32,10 @@ export async function UsedIn({ actor, target, copy }: { actor: Actor; target: Co
           Noch keine Notiz verweist hierher.{copy ? " Mit „Verweis kopieren“ holst du einen Verweis, den du in eine Notiz einfügen kannst." : ""}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
+        <RowList className="text-sm">
           {notes.map((n) => (
-            <li key={n.id} className="flex flex-wrap items-baseline gap-x-2 px-3 py-2">
-              <span aria-hidden>📝</span>
+            <li key={n.id} className="flex flex-wrap items-baseline gap-x-2 px-4 py-2">
+              <KindIcon kind="NOTE" size={16} className="self-center text-muted" />
               <Link href={n.href} className="link font-medium" data-testid="used-in-note">
                 {n.title}
               </Link>
@@ -41,7 +43,7 @@ export async function UsedIn({ actor, target, copy }: { actor: Actor; target: Co
             </li>
           ))}
           {remarks.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 px-3 py-2">
+            <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 px-4 py-2">
               <RemarkIcon size={16} className="shrink-0 self-center text-muted" />
               <Link href={r.href} className="link font-medium [overflow-wrap:anywhere]" data-testid="used-in-task">
                 {r.taskText}
@@ -51,7 +53,7 @@ export async function UsedIn({ actor, target, copy }: { actor: Actor; target: Co
               </span>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
     </section>
   );

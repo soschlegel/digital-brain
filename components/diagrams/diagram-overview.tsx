@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SelectableItem, SelectionProvider, SelectModeButton } from "@/components/content/bulk/selection";
 import { TopicContentsHint } from "@/components/content/topic-contents";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
 import { SectionHeader } from "@/components/ui/section-header";
 
@@ -92,7 +93,7 @@ export async function DiagramOverview({
                 <Link href={`${basePath}/${d.id}`} className="link font-medium break-words" data-testid="diagram-title">
                   {d.title}
                 </Link>
-                <span className="shrink-0 rounded bg-accent-50 px-1.5 py-0.5 text-xs text-accent-700">{KIND_LABEL[d.kind]}</span>
+                <Badge tone="outline" size="sm">{KIND_LABEL[d.kind]}</Badge>
               </div>
               <p className="text-xs text-muted">
                 Version {d.version} · geändert {dateFmt.format(d.updatedAt)}

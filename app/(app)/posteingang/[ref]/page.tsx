@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { HelpLink } from "@/components/HelpLink";
 import { MailImportForm } from "@/components/mail/mail-import-form";
 import { MailBody } from "@/components/mail/mail-text";
+import { AttachmentIcon } from "@/components/shell/icons";
+import { Badge } from "@/components/ui/badge";
 import { listWritablePlaces } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
@@ -195,8 +197,8 @@ export default async function MailPage({ params, searchParams }: { params: Promi
                   <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 text-sm">
                     <span className="font-medium [overflow-wrap:anywhere]">{m.from[0] ? m.from[0].name || m.from[0].address : "(unbekannt)"}</span>
                     <span className="text-muted">{formatMailDate(m.date)}</span>
-                    {m.imported.length > 0 && <span className="rounded bg-accent-50 px-1.5 py-0.5 text-xs text-accent-700">übernommen</span>}
-                    {m.message?.attachments.length ? <span aria-label="Mit Anhängen">📎</span> : null}
+                    {m.imported.length > 0 && <Badge tone="accent" size="sm">übernommen</Badge>}
+                    {m.message?.attachments.length ? <span role="img" title="Mit Anhängen" aria-label="Mit Anhängen"><AttachmentIcon /></span> : null}
                   </summary>
                   <div className="mt-2 flex flex-col gap-2">
                     {m.message && m.message.to.length > 0 && <p className="text-xs text-muted [overflow-wrap:anywhere]">An: {m.message.to.map(formatAddress).join(", ")}</p>}
@@ -223,7 +225,8 @@ export default async function MailPage({ params, searchParams }: { params: Promi
           <ul className="flex flex-col gap-1 text-sm">
             {thread.attachments.map((a) => (
               <li key={a.hash} className="[overflow-wrap:anywhere]" data-testid="mail-attachment">
-                📎 {a.name}{" "}
+                <AttachmentIcon className="mr-1 inline align-[-0.15em] text-muted" />
+                {a.name}{" "}
                 <span className="text-muted">
                   ({formatBytes(a.size)}
                   {a.inline ? ", im Text eingebettet" : a.signature ? ", vermutlich Signatur oder Logo" : ""}

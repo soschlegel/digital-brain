@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
+import { ChevronIcon } from "@/components/shell/icons";
 import { Row, RowList, Section } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import { getOwnProfile } from "@/lib/preferences/service";
@@ -15,7 +16,7 @@ const DATE = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Eu
 export async function ProfileSettings({ actor }: { actor: Actor }) {
   const me = await getOwnProfile(actor);
   return (
-    <div className="flex max-w-3xl flex-col gap-7">
+    <div className="flex flex-col gap-7">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Profil</h1>
@@ -37,7 +38,7 @@ export async function ProfileSettings({ actor }: { actor: Actor }) {
             title="Zwei-Faktor-Anmeldung"
             href="/einstellungen/sicherheit"
             sub={me.totpEnabledAt ? "Eingerichtet" : "Nicht eingerichtet"}
-            aside={<span aria-hidden="true">›</span>}
+            aside={<ChevronIcon />}
           />
         </RowList>
       </Section>

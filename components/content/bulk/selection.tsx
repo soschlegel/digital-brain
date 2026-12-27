@@ -394,7 +394,7 @@ const BOX_PLACE = {
 function SelectBox({ item, checked, onToggle, place }: { item: SelectItem; checked: boolean; onToggle: () => void; place: keyof typeof BOX_PLACE }) {
   return (
     <label data-select-box className={`flex h-11 w-11 cursor-pointer items-center justify-center ${BOX_PLACE[place]}`}>
-      <input type="checkbox" className="h-5 w-5 cursor-pointer accent-accent-600" checked={checked} onChange={onToggle} aria-label={`„${item.title}“ auswählen`} data-testid="select-box" />
+      <input type="checkbox" className="h-5 w-5 cursor-pointer" checked={checked} onChange={onToggle} aria-label={`„${item.title}“ auswählen`} data-testid="select-box" />
     </label>
   );
 }

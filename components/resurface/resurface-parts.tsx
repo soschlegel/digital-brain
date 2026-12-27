@@ -8,6 +8,7 @@ import { clearResurfaceAction, setResurfaceAction } from "@/app/(app)/resurface-
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MoreMenuSection } from "@/components/content/more-menu";
+import { Badge } from "@/components/ui/badge";
 import type { ResurfaceSourceType, ResurfaceView } from "@/lib/resurface/service";
 
 import { ResurfaceForm } from "./resurface-form";
@@ -38,13 +39,13 @@ export function ResurfaceBadge({ type, id, current }: { type: ResurfaceSourceTyp
   return (
     <details className="group min-w-0 text-xs text-muted" data-testid="resurface-badge">
       <summary className="flex min-h-8 min-w-0 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 [&::-webkit-details-marker]:hidden">
-        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 ring-1 ring-line" data-testid="resurface-label">
+        <Badge data-testid="resurface-label">
           <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3" />
           </svg>
           {current.due ? `Wieder da seit ${current.label}` : `Wieder ab ${current.label}`}
           {current.notify && <span className="sr-only"> (mit Mitteilung)</span>}
-        </span>
+        </Badge>
         <span className="link group-open:hidden">Ändern</span>
         <span className="link hidden group-open:inline">Schließen</span>
       </summary>

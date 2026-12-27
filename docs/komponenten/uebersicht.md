@@ -24,8 +24,8 @@ Oberfläche ([oberflaeche.md](oberflaeche.md)):
   Kurzwort.
 - **Zuletzt geändert** (`components/overview/recent-list.tsx`, Zeilenmuster
   `Row`): die jüngsten 8 (`RECENT_SHOWN`) Notizen, Links, Dateien, Grafiken und Pushes in
-  eigene Repos über alle lesbaren Orte — Art als Kachel mit Kurzzeichen
-  (`N`, `L`, `G`, `R`, bei Dateien die Endung wie `PDF`; `role="img"` mit
+  eigene Repos über alle lesbaren Orte — Art als Kachel mit
+  Strichsymbol (`KindIcon`, Bilddateien mit eigenem; `role="img"` mit
   Artnamen), Titel (die ganze Zeile führt hin; bei Links auf den Eintrag in
   der App, nie die Zieladresse), Ort mit **Farbpunkt des Projekts**
   (`projectColor`) und eigenen Links auf Projekt › Topic, Aktion

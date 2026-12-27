@@ -125,7 +125,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
   }, [q, open]);
 
   const groups = useMemo<Group[]>(() => {
-    const projectTile = (p: SidebarProject) => <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />;
+    const projectTile = (p: SidebarProject) => <ProjectTile color={p.color} icon={p.icon} name={p.name} size="md" />;
     const placeHref = (p: SidebarProject, t: { slug: string } | null) => `/projekte/${encodeURIComponent(p.slug)}${t ? `/topics/${encodeURIComponent(t.slug)}` : ""}`;
     // Ausgeblendet/archiviert: erreichbar, aber gekennzeichnet und nachrangig.
     const mark = (p: SidebarProject, base: string) => {
@@ -189,7 +189,7 @@ export function QuickSwitcher({ projects, pages }: { projects: SidebarProject[];
           href: h.href,
           label: h.title,
           sub: `${TYPE_LABEL[h.type]} · ${h.place}${h.mark ? ` · ${h.mark}` : ""}`,
-          tile: <ProjectTile color={h.color} icon={h.icon} letter name={h.place} size="md" />,
+          tile: <ProjectTile color={h.color} icon={h.icon} name={h.place} size="md" />,
           kind: "content",
         })),
       });

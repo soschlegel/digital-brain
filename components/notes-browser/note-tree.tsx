@@ -110,7 +110,7 @@ function TreeList({
                   <details open={open} className="group/proj">
                     <summary className={`${PLACE} cursor-pointer list-none font-semibold text-ink [&::-webkit-details-marker]:hidden`}>
                       <ChevronIcon className="-ml-1 text-muted transition-transform group-open/proj:rotate-90" />
-                      <ProjectTile color={p.color} icon={p.icon} />
+                      <ProjectTile color={p.color} icon={p.icon} name={p.name} />
                       <span className="truncate">{p.name}</span>
                       {p.archived && <ArchivedBadge compact />}
                       {p.isPrivate && (

@@ -48,7 +48,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const overdue = taskGroupOf(task, now) === "overdue";
   const boxId = "aufgabe-erledigt";
   return (
-    <div className="flex min-w-0 max-w-4xl flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Link href="/aufgaben" className="link inline-flex min-h-11 items-center text-sm sm:min-h-0">
           ← Alle Aufgaben

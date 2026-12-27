@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { ActionForm } from "@/components/action-form";
 import { PlacePicker } from "@/components/places/place-picker";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requirePageActor, getSessionState } from "@/lib/auth/session";
 import { formatBytes } from "@/lib/content/storage";
 import { splitLinks } from "@/lib/drops/links";
@@ -61,7 +62,7 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
   const parts = (text ? 1 : 0) + meta.files.length;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4" data-testid="share-confirm">
+    <div className={`${FORM_WIDTH} flex flex-col gap-4`} data-testid="share-confirm">
       <h1 className="text-2xl font-semibold">Geteiltes übernehmen</h1>
 
       {meta.directError && (

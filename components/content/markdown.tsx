@@ -3,8 +3,9 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
+import { KindIcon } from "@/components/shell/kind-icon";
 import { headingAnchor } from "@/lib/content/heading-anchor";
-import { REFERENCE_ICON, REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
+import { REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
 import { isTaskItem, rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, TASK_BOX_CLASS, TASK_ITEM_INDENT, taskListClass, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
@@ -112,9 +113,7 @@ function InternalLink({ href, children, ...p }: React.ComponentProps<"a">) {
   }
   return (
     <a className="link" href={href} data-ref-type={ref.type} title={REFERENCE_LABEL[ref.type]} {...p}>
-      <span aria-hidden className="mr-0.5 no-underline">
-        {REFERENCE_ICON[ref.type]}
-      </span>
+      <KindIcon kind={ref.type} size={15} className="mr-1 inline align-[-0.15em]" />
       {children}
     </a>
   );

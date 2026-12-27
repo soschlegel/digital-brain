@@ -13,6 +13,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { formatDateTime } from "@/components/labels";
+import { Badge, badgeClass } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { getSourceSummary, type SummarySourceType } from "@/lib/llm/summary";
 
@@ -23,9 +24,9 @@ export async function SourceSummaryPanel({ actor, sourceType, sourceId }: { acto
     <section className="card flex flex-col gap-2" data-testid="llm-summary" data-state={s.summary ? "done" : s.pending ? "pending" : "none"}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">Kurzfassung</h2>
-        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="llm-summary-badge">
+        <Badge tone="outline" data-testid="llm-summary-badge">
           {s.origin === "RULES" ? "regelbasiert, ohne KI" : "automatisch erzeugt"}
-        </span>
+        </Badge>
         <HelpLink to={s.origin === "RULES" ? "erstauswertung" : "kiKurzfassung"} compact label="Was ist die automatische Kurzfassung?" className="ml-auto" />
       </div>
       {s.summary ? (
@@ -37,7 +38,7 @@ export async function SourceSummaryPanel({ actor, sourceType, sourceId }: { acto
             <ul className="flex flex-wrap gap-2" aria-label="Stichworte" data-testid="llm-summary-keywords">
               {s.keywords.map((k) => (
                 <li key={k}>
-                  <Link href={`/suche?q=${encodeURIComponent(k)}`} className="inline-flex min-h-8 items-center rounded-full bg-bg px-2 text-xs text-accent-700 hover:underline max-md:min-h-11">
+                  <Link href={`/suche?q=${encodeURIComponent(k)}`} className={`${badgeClass({ tone: "accent", link: true })} min-h-8 max-md:min-h-11`}>
                     {k}
                   </Link>
                 </li>

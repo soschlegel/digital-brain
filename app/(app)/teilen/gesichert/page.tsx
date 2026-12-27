@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { PlacePicker } from "@/components/places/place-picker";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requirePageActor } from "@/lib/auth/session";
 import { decodeCaptureRef, describeCapture, encodeCaptureRef, type CaptureItem } from "@/lib/capture/service";
 import { loadWritableChoices } from "@/lib/places/choices";
@@ -39,7 +40,7 @@ export default async function SharedSavedPage({ searchParams }: { searchParams: 
   const places = items.length > 0 && !duplicate ? await loadWritableChoices(actor, "colon", { exclude: { projectId: first.projectId, topicId: first.topicId } }) : [];
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4" data-testid="share-saved">
+    <div className={`${FORM_WIDTH} flex flex-col gap-4`} data-testid="share-saved">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{items.length === 0 ? "Geteiltes" : moved ? "Verschoben" : duplicate ? "Schon gespeichert" : "Gesichert"}</h1>
         <HelpLink to="eingangTeilen" />

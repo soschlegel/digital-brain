@@ -32,7 +32,7 @@ export default async function AppearancePage() {
   const actor = await requirePageActor();
   const [prefs, start] = await Promise.all([getPreferences(actor.userId), getStartPrefs(actor.userId)]);
   return (
-    <div className="flex max-w-3xl flex-col gap-7">
+    <div className="flex flex-col gap-7">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Darstellung</h1>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType } from "react";
 
+import { CountBadge } from "@/components/ui/badge";
 import { SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED, sidebarCookieName } from "@/lib/navigation/cookie";
 import type { SidebarProject } from "@/lib/navigation/service";
 
@@ -56,10 +57,10 @@ function Counts({ it }: { it: ShellNavItem }) {
         </span>
       ) : null}
       {it.badge ? (
-        <span className={`${it.count ? "" : "ml-auto"} inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1.5 text-[0.6875rem] font-semibold leading-[1.125rem] text-white dark:text-black`} data-testid="nav-badge">
+        <CountBadge tone="danger" className={it.count ? "" : "ml-auto"} data-testid="nav-badge">
           <span aria-hidden="true">{it.badge > 99 ? "99+" : it.badge}</span>
           <span className="sr-only">{` (${it.badgeLabel ?? it.badge})`}</span>
-        </span>
+        </CountBadge>
       ) : null}
     </>
   );
@@ -217,7 +218,7 @@ export function Sidebar({
                   data-testid="sidebar-project"
                   data-slug={p.slug}
                 >
-                  <ProjectTile color={p.color} icon={p.icon} name={p.name} letter size="md" />
+                  <ProjectTile color={p.color} icon={p.icon} name={p.name} size="md" />
                   <span className="sr-only">
                     {p.name}
                     {p.archived ? " (archiviert)" : p.hidden ? " (ausgeblendet)" : ""}
