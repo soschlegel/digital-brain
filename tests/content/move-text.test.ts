@@ -41,6 +41,10 @@ describe("Rückfrage beim Projektwechsel", () => {
     expect(text).toContain("Notiz „Plan“ nach „Beta › Ziel“ verschieben?");
     expect(text).toContain("die Mitglieder von „Beta“, nicht mehr die von „Alpha“");
     expect(text).toContain("verweist auf 2 Inhalte in „Alpha“");
+    expect(text).not.toContain("Anhang");
+    const withAttachment = moveConfirmText({ ...base, to: { projectId: "b", projectName: "Beta", placeLabel: "Beta" }, attachments: 1 })!;
+    expect(withAttachment).toContain("Der eingebettete Anhang dieser Notiz wandert mit");
+    expect(withAttachment).not.toContain("verweist auf");
     const repo = moveConfirmText({ kind: "repo", title: "R", from: base.from, to: { projectId: "b", projectName: "Beta", placeLabel: "Beta" }, newCloneUrl: "https://x/git/beta/r.git" })!;
     expect(repo).toContain("https://x/git/beta/r.git");
     expect(repo).not.toContain("verweist");

@@ -98,6 +98,13 @@ function inhalte(n: number): string {
   return n === 1 ? "1 Inhalt" : `${n} Inhalte`;
 }
 
+/** Hinweis an „Verschieben“ einer Notiz mit eigenen Anhängen (vor der Wahl des Ziels, deshalb mit der Ausnahme). */
+export function moveAttachmentsText(n: number): string {
+  return n === 1
+    ? "Der eingebettete Anhang dieser Notiz wandert mit, außer am Ziel gibt es schon eine Datei mit diesem Namen."
+    : `Die ${n} eingebetteten Anhänge dieser Notiz wandern mit, außer am Ziel gibt es schon eine Datei mit demselben Namen.`;
+}
+
 /**
  * Rückfrage beim Wechsel des Projekts: wer den Inhalt danach sieht, was am
  * alten Ort bleibt, bei Repos die neue Clone-Adresse. Innerhalb des
@@ -111,6 +118,8 @@ export function moveConfirmText(input: {
   to: { projectId: string; projectName: string; placeLabel: string };
   /** Nur Notizen: Verweise/eingebettete Anhänge auf Inhalte des alten Projekts. */
   referencesIntoOld?: number;
+  /** Nur Notizen: eigene Anhänge, die mitwandern. */
+  attachments?: number;
   /** Nur Repos: neue Clone-Adresse. */
   newCloneUrl?: string;
   /** Notizen und Links: Zahl offener öffentlicher Links (erlöschen beim Verschieben). */
@@ -129,6 +138,7 @@ export function moveConfirmText(input: {
     `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?`,
     `Danach sehen sie die Mitglieder von „${input.to.projectName}“, nicht mehr die von „${input.from.projectName}“.`,
   ];
+  if (input.attachments) parts.push(moveAttachmentsText(input.attachments));
   if (input.referencesIntoOld && input.referencesIntoOld > 0) {
     parts.push(
       `Diese Notiz verweist auf ${inhalte(input.referencesIntoOld)} in „${input.from.projectName}“ (Verweise, eingebettete Bilder oder Dateien) – die bleiben dort. Wer nur „${input.to.projectName}“ lesen darf, sieht sie nicht.`,

@@ -103,7 +103,7 @@ Neben dem Titel steht dann **Checkliste**. Die Kästchen bleiben in der Notiz, w
 
 ![Eine Notiz als Checkliste: Etikett „Checkliste“ neben dem Titel, im geöffneten Menü „Mehr“ der Knopf „Wieder als Aufgaben führen“](../../public/hilfe-bilder/notiz-checkliste.png)
 
-Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz.
+Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz. Legst du mit **+ Aufgabe** eine neue Aufgabe an, stehen Checklisten nicht zur Wahl, damit sie gleich in der Liste erscheint. Neue Punkte für eine Checkliste trägst du in ihrer Notiz ein.
 
 Stammen auf der Seite **Aufgaben** viele offene Kästchen ohne Datum aus einer Notiz, weist die App darauf hin: **Packliste oder Sammlung?** mit einem Link auf die Notiz. Umstellen musst du selbst, die App stellt nie von allein um.
 

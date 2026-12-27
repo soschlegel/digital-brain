@@ -15,6 +15,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import path from "node:path";
+
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { listVisibleProjects, listWritablePlaces, type Actor } from "@/lib/access";
@@ -34,15 +36,22 @@ import { createDiagram } from "@/lib/diagrams/service";
 import { AccessDeniedError, ArchivedEntryError, ArchivedProjectError, ArchivedTopicError, NotFoundError } from "@/lib/errors";
 import { noteDocument, linksJson } from "@/lib/export/documents";
 import { buildExportPlan } from "@/lib/export/service";
+import { ensureMirrorSchedules, runMirrorSync } from "@/lib/git/mirror";
 import { createRepo } from "@/lib/git/service";
+import { runGithubBackup } from "@/lib/github-backup/run";
 import { listInbox } from "@/lib/inbox/service";
+import { runInsightAnalyze } from "@/lib/insights/backfill";
 import { runSummaryJob } from "@/lib/llm/summary";
+import { runVisionJob } from "@/lib/llm/vision";
 import { quickSwitchSearch } from "@/lib/navigation/quick-switch";
 import { loadSidebar } from "@/lib/navigation/service";
+import { requestOcr, runOcrJob } from "@/lib/ocr/run";
+import { resetOcrAvailability } from "@/lib/ocr/settings";
 import { createQuickNote, listRecentChanges, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
 import { deleteTopic, setProjectMember, setTopicMember, updateTopic } from "@/lib/projects/service";
+import { reindexSource } from "@/lib/rag/indexing";
 import { searchHits as search } from "./search-hits";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { loadReminderTasks } from "@/lib/reminders/tasks";
@@ -53,6 +62,7 @@ import { addSourceTags } from "@/lib/tags/service";
 import { listTaskCollection } from "@/lib/tasks/collection";
 import { DEFAULT_TASK_FILTER } from "@/lib/tasks/collection-filter";
 import { addTaskToList, createTask, listTasks, setTaskDone } from "@/lib/tasks/service";
+import { runTranscriptionJob } from "@/lib/transcription/run";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -162,6 +172,8 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
       ["Grafik anlegen", (a) => createDiagram(a, { ...f.inAlpha, title: "g", kind: "MERMAID", content: "flowchart TD\n  A" })],
       ["Stichwort", (a) => addSourceTags(a, "NOTE", f.noteA.id, ["x"])],
       ["Kalender", (a) => recordCalendarEntry(a, { noteId: f.noteA.id, key: "text:0123456789abcdef", way: "LINK", event: { title: "T", date: "2030-12-20", allDay: true } })],
+      ["Neu indexieren", (a) => reindexSource(a, "NOTE", f.noteA.id)],
+      ["Datei neu indexieren", (a) => reindexSource(a, "FILE", f.fileA.id)],
       ["Verschieben heraus", (a) => moveNote(a, f.noteA.id, f.inBeta)],
       ["Verschieben hinein", (a) => moveNote(a, f.noteB.id, f.inAlpha)],
       ["Link hinein", (a) => moveBookmark(a, f.linkB.id, f.inAlpha)],
@@ -259,6 +271,48 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
     expect(plan.places.find((p) => p.topicId === f.alpha.id)?.notes.map((n) => n.title)).toEqual(["Alpha-Notiz"]);
   });
 
+  it("Hintergrundjobs ruhen: Texterkennung, Bild-KI, Transkription, Erstauswertung, Spiegel, GitHub-Sicherung", async () => {
+    const f = await fixture();
+    const scan = await createFile(f.owner.actor, { ...f.inAlpha, name: "scan.png", content: Buffer.from("89504e470d0a1a0a", "hex") });
+    const audio = await createFile(f.owner.actor, { ...f.inAlpha, name: "aufnahme.wav", content: Buffer.from("RIFF") });
+    const version = await prisma.fileVersion.findFirstOrThrow({ where: { fileId: audio.id } });
+    const transcript = await prisma.transcript.create({ data: { fileId: audio.id, fileVersionId: version.id, version: version.version, state: "QUEUED" } });
+    const mirror = await prisma.repo.create({ data: { ...f.inAlpha, slug: "spiegel", name: "Spiegel", kind: "MIRROR", remoteUrl: "https://example.org/x.git", syncIntervalMinutes: 15 } });
+    const target = await prisma.githubBackupTarget.create({
+      data: { placeKey: `topic:${f.alpha.id}`, ...f.inAlpha, repoOwner: "a", repoName: "b", tokenEnc: "x", configuredById: f.owner.user.id, lastSkipped: [] },
+    });
+    const jobsOf = (type: string, field: string, value: string) => prisma.job.count({ where: { type, payload: { path: [field], equals: value }, status: "PENDING" } });
+    const saved = process.env.TESSERACT_BIN;
+    process.env.TESSERACT_BIN = path.resolve("scripts", "ocr-fake", "tesseract.mjs");
+    resetOcrAvailability();
+    try {
+      // Gegenprobe: Ohne Archiv würden Texterkennung und Spiegel eingereiht.
+      expect(await requestOcr(scan.id)).toBe(true);
+      await ensureMirrorSchedules([mirror.id]);
+      expect(await jobsOf("git.mirror.sync", "repoId", mirror.id)).toBe(1);
+      await prisma.job.deleteMany({ where: { type: { in: ["ocr.run", "git.mirror.sync"] } } });
+
+      await setTopicArchived(f.owner.actor, f.alpha.id, true);
+      const file = { fileId: scan.id, sha256: scan.sha256 };
+      expect(await requestOcr(scan.id)).toBe(false);
+      expect(await runOcrJob(file)).toBe("gone");
+      expect(await prisma.fileOcr.count({ where: { fileId: scan.id } })).toBe(0);
+      expect(await runVisionJob({ ...file, force: true })).toBe("archived");
+      expect(await runInsightAnalyze({ sourceType: "FILE", sourceId: f.fileA.id })).toBe("archived");
+      expect(await runTranscriptionJob({ transcriptId: transcript.id })).toBe("archived");
+      expect(await prisma.transcript.findUniqueOrThrow({ where: { id: transcript.id } })).toMatchObject({ state: "FAILED", error: expect.stringContaining("Das Topic ist archiviert") });
+      expect(await runMirrorSync(mirror.id)).toEqual({ result: "skipped" });
+      await ensureMirrorSchedules([mirror.id]);
+      expect(await jobsOf("git.mirror.sync", "repoId", mirror.id)).toBe(0);
+      expect(await runGithubBackup(target.id)).toEqual({ result: "skipped" });
+      expect((await prisma.githubBackupTarget.findUniqueOrThrow({ where: { id: target.id } })).lastError).toBeNull();
+    } finally {
+      if (saved === undefined) delete process.env.TESSERACT_BIN;
+      else process.env.TESSERACT_BIN = saved;
+      resetOcrAvailability();
+    }
+  });
+
   it("MCP: list_projects kennzeichnet das Topic, Schreibwerkzeuge scheitern mit [ARCHIVED], kein Topic-Archiv per Key", async () => {
     const f = await fixture();
     await setTopicArchived(f.owner.actor, f.alpha.id, true);
@@ -323,6 +377,8 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Notizen und Links (Regel 7b)", () => {
         ["Link ändern", (a) => updateBookmark(a, f.linkB.id, { title: "neu" })],
         ["Link löschen", (a) => deleteBookmark(a, f.linkB.id)],
         ["Link verschieben", (a) => moveBookmark(a, f.linkB.id, { projectId: f.project.id, topicId: null })],
+        ["Neu indexieren", (a) => reindexSource(a, "NOTE", f.noteB.id)],
+        ["Link neu indexieren", (a) => reindexSource(a, "BOOKMARK", f.linkB.id)],
         ["Link neu abrufen", (a) => refetchBookmark(a, f.linkB.id)],
         ["Link-Stichworte", (a) => addSourceTags(a, "BOOKMARK", f.linkB.id, ["x"])],
       ];

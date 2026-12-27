@@ -40,6 +40,8 @@ test("Ähnliches: fast doppelte Notizen finden sich, Fremdes nicht; Hinweis nach
   // Dokument (versteckt eingestreamt, dann an seinem Platz).
   const similar = page.locator('[data-testid="similar"]:visible');
   await expect(similar).toBeVisible({ timeout: 90_000 });
+  // Deshalb trägt er keine id (sie wäre so lange doppelt).
+  await expect(page.locator('[data-testid="similar"][id], [data-testid="similar"] [id]')).toHaveCount(0);
   await expect(similar.getByTestId("similar-link")).toHaveText(["Heizkörper entlüften – so geht's"]);
   await similar.getByTestId("similar-link").first().click();
   await expect(page.getByTestId("note-title")).toHaveText("Heizkörper entlüften – so geht's");

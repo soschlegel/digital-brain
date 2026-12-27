@@ -179,7 +179,9 @@ und „Verwerfen“.
 **Anlegen** (`createTask`): Zeile `- [ ] Text` am Ende der gewählten Notiz
 des Ortes (direkt unter eine abschließende Aufgabenliste, sonst nach einer
 Leerzeile) oder der ältesten Notiz „Aufgaben“ des Ortes; fehlt sie, wird sie
-angelegt. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
+angelegt. Als Checkliste geführte Notizen stehen nicht zur Wahl und zählen
+auch nicht als Sammel-Notiz, sonst wäre die neue Aufgabe gleich ausgeblendet;
+nur ausdrücklich über `noteId` (MCP) bleiben sie ein Ziel. Text eine Zeile, höchstens 500 Zeichen, getipptes `- [ ]` fällt weg.
 Wege dorthin: Reiter „Aufgaben“ (Ort fest, Notiz wählbar), Sammelseite
 `/aufgaben` („+ Aufgabe“ mit Ortswahl, `createTaskAtAction`) und die
 Schnelleingabe der Übersicht mit „Aufgabe“ (`createQuickTask` in

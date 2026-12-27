@@ -18,7 +18,8 @@ import { createBookmark, deleteBookmark, listBookmarksAtPlaces, updateBookmark }
 import { createFile, deleteFile, listFilesAtPlaces } from "@/lib/content/files";
 import { createNote, deleteNote, listNotesAtPlaces, moveNote, saveNote } from "@/lib/content/notes";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
-import { linksJson, noteDocument } from "@/lib/export/documents";
+import { filesJson, linksJson, noteDocument } from "@/lib/export/documents";
+import { exportEntries, newArchiveStats } from "@/lib/export/entries";
 import { buildExportPlan } from "@/lib/export/service";
 import { runOrphanCleanup } from "@/lib/maintenance/cleanup";
 import { quickSwitchSearch } from "@/lib/navigation/quick-switch";
@@ -336,7 +337,7 @@ describe.skipIf(!hasTestDb)("Stichworte mit Datenbank", () => {
     await expect(editSourceTags(s.anna.actor, "NOTE", id, { add: ["z"] })).rejects.toBeInstanceOf(ArchivedProjectError);
   });
 
-  it("Export: Stichworte im Kopf der Notiz und in links.json", async () => {
+  it("Export: Stichworte im Kopf der Notiz, in links.json und dateien.json", async () => {
     const s = await setup();
     const plan = await buildExportPlan(s.anna.actor, { projectId: s.family.id });
     const place = plan.places.find((p) => p.topicId === s.kind.id)!;
@@ -345,6 +346,15 @@ describe.skipIf(!hasTestDb)("Stichworte mit Datenbank", () => {
     expect(noteDocument(note, "x")).toContain(`tags: ["${s.beikost}"]`);
     const root = plan.places.find((p) => p.topicId === null)!;
     expect(JSON.parse(linksJson(root))[0].tags).toEqual([s.beikost]);
+    // Dateien: eigene Datei je Ort, Pfad relativ dazu; das Original bleibt unverändert.
+    expect(place.filesJson).toBe(`${place.dir}/dateien.json`);
+    expect(JSON.parse(filesJson(place))).toEqual([{ id: s.file.id, name: s.file.name, path: `dateien/${s.file.name}`, tags: [s.beikost] }]);
+    // Gemeinsame Eintragsliste von ZIP und Sicherung nach GitHub.
+    const paths = exportEntries(plan, newArchiveStats(), { target: "git" }).map((e) => e.path);
+    expect(paths).toContain(place.filesJson);
+    expect(paths).toHaveLength(plan.entries);
+    // Ohne Stichworte an Dateien gibt es sie nicht (bisherige Exporte bleiben gleich).
+    expect(root.filesJson).toBeNull();
     // Ohne Stichworte: Kopf wie bisher (keine Zeile).
     expect(noteDocument({ ...note, tags: [] }, "x")).not.toContain("tags:");
   });

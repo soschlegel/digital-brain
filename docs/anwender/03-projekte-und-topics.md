@@ -207,7 +207,8 @@ Den neuen Ort wählst du mit der Ortswahl (siehe [Ort wählen](#ort-waehlen)). S
 Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
 
 - **Verweise bleiben gültig.** Verweise auf den Inhalt führen an den neuen Ort. Wer ihn dort nicht lesen darf, sieht ihn nicht.
-- **Was eine Notiz verlinkt oder einbettet, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt (auch eingefügte Bilder und Dateien), nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
+- **Eingefügte Bilder und Dateien einer Notiz ziehen mit um**, wenn nur diese Notiz sie verwendet. Gibt es am Ziel schon eine Datei mit demselben Namen, bleibt der Anhang am alten Ort. Unter der Ortswahl steht, wie viele Anhänge es betrifft.
+- **Was eine Notiz sonst verlinkt, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt, nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
 - **Gleiche Namen:** Gibt es am Ziel im selben Ordner schon eine Datei mit diesem Namen oder im Zielprojekt schon ein Repo mit diesem Kurznamen, lehnt die App ab. Benenne vorher um.
 - **Repos:** Die Clone-Adresse enthält den Kurznamen des Projekts. Beim Wechsel des Projekts ändert sie sich deshalb. Die Rückfrage nennt die neue Adresse. Wer schon geklont hat, muss sie in seiner Kopie anpassen.
 - **Sicherung nach GitHub und KI-Auswertung** gehören zum Ort, nicht zum Inhalt. Der Inhalt erscheint ab dem nächsten Lauf in der Sicherung des neuen Orts.
@@ -230,7 +231,7 @@ Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintra
 
 Jeder Eintrag zieht für sich um, mit denselben Regeln wie oben. Klappt einer nicht, ziehen die anderen trotzdem um.
 
-**Eingefügte Bilder und Dateien:** Bilder, die du in eine Notiz eingefügt hast, liegen im Ordner **Notizen-Anhänge** am Ort der Notiz (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)). Beim Verschieben mehrerer Einträge nimmt die App sie mit, wenn nur diese Notiz sie verwendet. Den Schalter dafür (**Eingebettete Bilder und Anhänge mitnehmen**) siehst du in der Vorschau; er ist von Anfang an an. Verwendet auch eine andere Notiz das Bild, bleibt es am alten Ort, und die Vorschau sagt das. Das Bild erscheint in der Notiz weiter, nur sieht es dann nicht, wer ausschließlich den neuen Ort lesen darf.
+**Eingefügte Bilder und Dateien:** Bilder, die du in eine Notiz eingefügt hast, liegen im Ordner **Notizen-Anhänge** am Ort der Notiz (siehe [Bilder und Dateien einfügen](05-notizen.md#bilder-und-dateien-einfuegen)). Die App nimmt sie mit, wenn nur diese Notiz sie verwendet. Beim Verschieben mehrerer Einträge kannst du das abschalten: Den Schalter dafür (**Eingebettete Bilder und Anhänge mitnehmen**) siehst du in der Vorschau; er ist von Anfang an an. Verwendet auch eine andere Notiz das Bild, bleibt es am alten Ort, und die Vorschau sagt das. Das Bild erscheint in der Notiz weiter, nur sieht es dann nicht, wer ausschließlich den neuen Ort lesen darf.
 
 > **Gut zu wissen:** Ohne JavaScript gibt es den Knopf **Auswählen** nicht. Einzelne Einträge verschiebst du dann wie gewohnt über **Mehr**.
 

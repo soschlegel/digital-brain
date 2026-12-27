@@ -349,7 +349,9 @@ export type CreateTaskInput = z.input<typeof createTaskInput>;
 /**
  * Neue Aufgabe als Zeile `- [ ] …` am Ende einer Notiz des Ortes (EDITOR
  * nötig, prüft der Notiz-Dienst). Ohne `noteId` in die älteste Notiz mit dem
- * Titel „Aufgaben“ am Ort — gibt es keine, wird sie angelegt.
+ * Titel „Aufgaben“ am Ort — gibt es keine, wird sie angelegt. Eine als
+ * Checkliste geführte zählt dabei nicht: Ihre Kästchen sind in den
+ * Aufgabenlisten ausgeblendet, die neue Aufgabe wäre sofort unsichtbar.
  */
 export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ task: TaskItem; noteId: string; createdNote: boolean }> {
   const input = createTaskInput.parse(raw);
@@ -365,7 +367,7 @@ export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ 
     if (n.projectId !== place.projectId || (n.topicId ?? null) !== place.topicId) throw new ValidationError("Die Notiz liegt an einem anderen Ort.");
   } else {
     // Archivierte Sammel-Notiz zählt nicht (sie ist schreibgeschützt) — dann entsteht eine neue.
-    const existing = await prisma.note.findFirst({ where: { ...place, title: TASK_COLLECTION_TITLE, archivedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    const existing = await prisma.note.findFirst({ where: { ...place, title: TASK_COLLECTION_TITLE, ...NOT_ARCHIVED_NOTE, ...NOT_CHECKLIST }, orderBy: { createdAt: "asc" }, select: { id: true } });
     noteId = existing?.id ?? null;
   }
 
@@ -459,10 +461,14 @@ export async function noteTasksByLine(actor: Actor, note: { id: string; content:
 /** So viele Notizen stehen in der Schnelleingabe zur Wahl — ein Auswahlfeld mit Hunderten Einträgen hilft niemandem. */
 const TARGET_NOTES_MAX = 50;
 
-/** Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst, höchstens 50); `total` zählt alle. */
+/**
+ * Notizen eines Ortes zur Auswahl in der Schnelleingabe (neueste zuerst,
+ * höchstens 50); `total` zählt alle wählbaren. Ohne Checklisten: Dort wäre die
+ * neue Aufgabe gleich ausgeblendet (Einträge kommen dort über „+ Eintrag“ dazu).
+ */
 export async function listTaskTargetNotes(actor: Actor, place: { projectId: string; topicId: string | null }) {
   await requireContentRole(actor, place, "EDITOR");
-  const where = { projectId: place.projectId, topicId: place.topicId, archivedAt: null };
+  const where = { projectId: place.projectId, topicId: place.topicId, ...NOT_ARCHIVED_NOTE, ...NOT_CHECKLIST };
   const [notes, total] = await Promise.all([
     prisma.note.findMany({ where, orderBy: { updatedAt: "desc" }, take: TARGET_NOTES_MAX, select: { id: true, title: true } }),
     prisma.note.count({ where }),

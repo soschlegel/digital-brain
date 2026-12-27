@@ -211,15 +211,15 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Auslieferungsroute — Rechte wie bei jeder Datei (wer die Datei nicht
   lesen darf, sieht kein Bild; im Normalfall gleicher Ort, also gleiche
   Rechte), inline nur Rasterbilder (SVG nie), `nosniff` + Sandbox-CSP.
-- **Löschen/Verschieben der Notiz:** Anhänge bleiben eigenständige Dateien
-  am ursprünglichen Ort (kein automatisches Mitverschieben oder Löschen).
+- **Löschen/Verschieben der Notiz:** Anhänge sind eigenständige Dateien;
+  Löschen der Notiz lässt sie stehen, Verschieben nur die nicht mitwandernden.
   Die Verweise bleiben gültig, weil sie die Datei-Id nutzen; nach dem
   Verschieben in ein Topic mit anderen Rechten gilt für das Bild weiterhin
   das Recht am Ort der Datei. Aufräumen geschieht von Hand in „Dateien“.
-  **Ausnahme Sammel-Verschieben** (Auswahlmodus der Liste, MCP
-  `move_items`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
-  diese Notiz verwendet, wandern mit (abschaltbar); gemeinsam genutzte
-  bleiben mit Hinweis in der Vorschau
+  **Mitwandern** (über „Mehr“, Auswahlmodus der Liste, MCP `move_items`;
+  nicht MCP `move_item`): Anhänge im Ordner „Notizen-Anhänge“ am alten Ort, die nur
+  diese Notiz verwendet, wandern mit (gesammelt abschaltbar); gemeinsam genutzte
+  und am Ziel gleichnamige bleiben
   ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - **Verweis einfügen** (früher „Notiz verlinken“): Dialog mit Suche über
   Notizen, Dateien, Links und Grafiken (nur lesbare, derselbe Ort zuerst),

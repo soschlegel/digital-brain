@@ -9,8 +9,9 @@ import { requireActor } from "@/lib/auth/session";
 import { deleteFile, moveFile, renameFile } from "@/lib/content/files";
 import { fileHref, noteHref } from "@/lib/content/links";
 import { parseMoveTargetField } from "@/lib/content/move";
+import { moveNoteWithAttachments } from "@/lib/content/move-many";
 // Bearbeiten speichert der Editor über PUT /api/notizen/<id> (automatisch und explizit).
-import { createNote, deleteNote, moveNote, restoreNoteVersion, setNoteChecklist } from "@/lib/content/notes";
+import { createNote, deleteNote, restoreNoteVersion, setNoteChecklist } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { reindexSource } from "@/lib/rag/indexing";
 
@@ -76,7 +77,8 @@ export async function deleteNoteAction(noteId: string, listPath: string, _s: Act
 
 export async function moveNoteAction(noteId: string, _s: ActionState, form: FormData): Promise<ActionState> {
   const res = await runAction(async () => {
-    await moveNote(await requireActor(), noteId, moveTargetOf(form));
+    // Eigene Anhänge wandern mit, wie beim Sammel-Verschieben.
+    await moveNoteWithAttachments(await requireActor(), noteId, moveTargetOf(form));
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");

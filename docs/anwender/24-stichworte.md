@@ -73,7 +73,7 @@ Suchst du nach einem Wort, das genau einem Stichwort entspricht, zeigt die Suche
 
 ## Im Export
 
-Beim [Export](03-projekte-und-topics.md#exportieren) und in der [Sicherung nach GitHub](19-sicherung-nach-github.md) stehen die Stichworte im Kopf jeder Notiz (`tags:`) und in der Linkliste. Die Stichworte von Dateien gehen dort noch nicht mit.
+Beim [Export](03-projekte-und-topics.md#exportieren) und in der [Sicherung nach GitHub](19-sicherung-nach-github.md) stehen die Stichworte im Kopf jeder Notiz (`tags:`) und in der Linkliste. Die Stichworte von Dateien stehen gesammelt in `dateien.json`, denn die Dateien selbst bleiben unverändert.
 
 ## Typische Stolpersteine
 

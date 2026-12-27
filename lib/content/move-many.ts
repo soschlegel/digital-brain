@@ -33,7 +33,7 @@ import { countOpenPublicShares } from "@/lib/shares/service";
 
 import { moveFile, planFileMove } from "./files";
 import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "./links";
-import type { Place } from "./move";
+import type { MoveTarget, Place } from "./move";
 import { NOTE_ATTACHMENT_FOLDER } from "./names";
 import { moveNote, planNoteMove } from "./notes";
 
@@ -364,11 +364,44 @@ async function countReadableAt(
   return notes + files + bookmarks + diagrams;
 }
 
+/**
+ * Anhänge einer Notiz: Dateien, auf die sie verweist und die an ihrem Ort im
+ * Ordner „Notizen-Anhänge“ liegen. `shared` = auch von einer Notiz genutzt,
+ * die nicht in `movingNotes` steht. Unabhängig vom Ziel.
+ */
+async function attachmentsOf(noteId: string, from: Place, movingNotes: readonly string[] = [], skip: (fileId: string) => boolean = () => false): Promise<Array<MoveManyAttachment & { shared: boolean }>> {
+  const refs = await prisma.noteReference.findMany({ where: { noteId, targetType: "FILE" }, select: { targetId: true } });
+  if (refs.length === 0) return [];
+  const files = await prisma.fileEntry.findMany({
+    where: { id: { in: refs.map((r) => r.targetId) }, projectId: from.projectId, topicId: from.topicId, folder: NOTE_ATTACHMENT_FOLDER },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  const stay = { notIn: [noteId, ...movingNotes] };
+  const out: Array<MoveManyAttachment & { shared: boolean }> = [];
+  for (const f of files) {
+    if (skip(f.id)) continue;
+    const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: stay } });
+    // Auch Anmerkungen zu Aufgaben anderer Notizen können den Anhang verlinken.
+    const remarks = others > 0 ? 0 : await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: stay } } });
+    out.push({ ...f, shared: others + remarks > 0 });
+  }
+  return out;
+}
+
+/**
+ * Eigene Anhänge, die beim Einzel-Verschieben mitwandern (moveNoteWithAttachments),
+ * soweit am Ziel nichts dagegen spricht — für den Hinweis unter „Mehr“, bevor
+ * das Ziel feststeht. Der Aufrufer hat das Recht an der Notiz geprüft.
+ */
+export async function ownAttachmentIds(note: Place & { id: string }): Promise<string[]> {
+  return (await attachmentsOf(note.id, { projectId: note.projectId, topicId: note.topicId })).filter((a) => !a.shared).map((a) => a.id);
+}
+
 const STAYS_HINT = "Wer nur den neuen Ort lesen darf, sieht ihn in der Notiz nicht.";
 
 /**
- * Anhänge einer Notiz: Dateien, auf die sie verweist, die am alten Ort der
- * Notiz im Ordner „Notizen-Anhänge“ liegen. Mitgenommen wird nur, was keine
+ * Welche Anhänge einer Notiz mitwandern. Mitgenommen wird nur, was keine
  * andere (nicht mitwandernde) Notiz nutzt und am Ziel verschoben werden
  * kann — geprüft über planFileMove (Rechte, gleicher Name am Ziel).
  */
@@ -381,22 +414,12 @@ async function assessAttachments(
   moving: Set<string>,
   claimed: Set<string>,
 ): Promise<NonNullable<MoveManyEntry["attachments"]>> {
-  const refs = await prisma.noteReference.findMany({ where: { noteId, targetType: "FILE" }, select: { targetId: true } });
   const out: NonNullable<MoveManyEntry["attachments"]> = { moving: [], staying: [] };
-  if (refs.length === 0) return out;
-  const files = await prisma.fileEntry.findMany({
-    where: { id: { in: refs.map((r) => r.targetId) }, projectId: from.projectId, topicId: from.topicId, folder: NOTE_ATTACHMENT_FOLDER },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
   const movingNotes = [...moving].filter((k) => k.startsWith("note:")).map((k) => k.slice(5));
-  for (const f of files) {
-    // Selbst ausgewählt oder schon bei einer anderen Notiz dieses Vorgangs: dort erledigt.
-    if (moving.has(`file:${f.id}`) || claimed.has(f.id)) continue;
-    const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: { notIn: [noteId, ...movingNotes] } } });
-    // Auch Anmerkungen zu Aufgaben anderer Notizen können den Anhang verlinken.
-    const remarks = others > 0 ? 0 : await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: { notIn: [noteId, ...movingNotes] } } } });
-    if (others + remarks > 0) {
+  // Selbst ausgewählt oder schon bei einer anderen Notiz dieses Vorgangs: dort erledigt.
+  const done = (fileId: string) => moving.has(`file:${fileId}`) || claimed.has(fileId);
+  for (const { shared, ...f } of await attachmentsOf(noteId, from, movingNotes, done)) {
+    if (shared) {
       out.staying.push({ ...f, why: "shared", reason: `Anhang „${f.name}“ wird auch in anderen Notizen verwendet und bleibt am alten Ort. ${STAYS_HINT}` });
       continue;
     }
@@ -424,6 +447,39 @@ function countsOf(entries: MoveManyEntry[]): MoveManyReport["counts"] {
     rejected: entries.filter((e) => e.status === "rejected").length,
     attachments: entries.reduce((n, e) => n + (e.attachments?.moved?.length ?? e.attachments?.moving.length ?? 0), 0),
   };
+}
+
+/** Anhänge einer schon verschobenen Notiz nachziehen; was nicht geht, bleibt mit Grund am alten Ort. */
+async function moveAttachments(actor: Actor, noteId: string, list: readonly MoveManyAttachment[], to: Place, bulkId: string) {
+  const moved: MoveManyAttachment[] = [];
+  const failed: Array<MoveManyAttachment & { reason: string }> = [];
+  for (const a of list) {
+    try {
+      await moveFile(actor, a.id, to, { bulk: { id: bulkId, attachmentOf: noteId } });
+      moved.push(a);
+    } catch (err) {
+      if (!(err instanceof AppError)) console.error("[move-many]", err);
+      failed.push({ ...a, reason: rejectionOf(err).reason });
+    }
+  }
+  return { moved, failed };
+}
+
+/**
+ * Eine Notiz samt ihren eigenen Anhängen verschieben („Mehr“ → Verschieben):
+ * dieselbe Auswahl und dieselben Prüfungen am Ziel wie beim Sammel-Verschieben.
+ * Fehler der Notiz selbst wirft es wie `moveNote`; ein Anhang, der nicht
+ * mitkann (gleicher Name am Ziel, gemeinsam genutzt), hält sie nicht auf.
+ */
+export async function moveNoteWithAttachments(actor: Actor, noteId: string, target: MoveTarget): Promise<{ moved: MoveManyAttachment[] }> {
+  const { from, to } = await planNoteMove(actor, noteId, target);
+  if (!to) return { moved: [] };
+  // Vor dem Verschieben bestimmen: Danach liegt die Notiz nicht mehr bei ihren Anhängen.
+  const { moving } = await assessAttachments(actor, noteId, from, to, true, new Set([`note:${noteId}`]), new Set());
+  const bulkId = randomUUID();
+  await moveNote(actor, noteId, target, moving.length > 0 ? { bulk: { id: bulkId } } : {});
+  const { moved } = await moveAttachments(actor, noteId, moving, to, bulkId);
+  return { moved };
 }
 
 /** Vorschau: was ginge, was nicht und warum, besondere Folgen — ändert nichts. */
@@ -470,19 +526,8 @@ export async function moveMany(actor: Actor, raw: MoveManyInput): Promise<MoveMa
       continue;
     }
     if (entry.attachments && entry.attachments.moving.length > 0) {
-      entry.attachments.moved = [];
-      entry.attachments.failed = [];
-      for (const a of entry.attachments.moving) {
-        try {
-          await moveFile(actor, a.id, to, { bulk: { id: bulkId, attachmentOf: entry.id } });
-          entry.attachments.moved.push(a);
-        } catch (err) {
-          if (!(err instanceof AppError)) console.error("[move-many]", err);
-          const reason = rejectionOf(err).reason;
-          entry.attachments.failed.push({ ...a, reason });
-          entry.effects.push({ kind: "attachment-failed", text: `Anhang „${a.name}“ blieb am alten Ort: ${reason}` });
-        }
-      }
+      Object.assign(entry.attachments, await moveAttachments(actor, entry.id, entry.attachments.moving, to, bulkId));
+      for (const a of entry.attachments.failed ?? []) entry.effects.push({ kind: "attachment-failed", text: `Anhang „${a.name}“ blieb am alten Ort: ${a.reason}` });
     }
   }
   return { preview: false, bulkId, target, entries, counts: countsOf(entries) };

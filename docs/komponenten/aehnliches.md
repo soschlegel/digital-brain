@@ -111,7 +111,9 @@ fremder Orte erscheinen nie — auch nicht über MCP oder den API-Endpunkt.
   umbrechen), „Art · Ort“ und ggf. „archiviert“. Nur sichtbar, wenn es
   etwas gibt; solange die Quelle nicht indexiert ist, nichts (die Seite lädt
   sich bei „wartet“ ohnehin selbst neu). Kontexthilfe `aehnliches`.
-- **Nachgeladen:** `<Suspense fallback={null}>` innerhalb der Seite. Die
+- **Nachgeladen:** `<Suspense fallback={null}>` innerhalb der Seite. Der
+  Abschnitt steht dabei kurz zweimal im Dokument und trägt deshalb keine `id`
+  (Name über `aria-label`, `tests/misc/similar-section.test.ts`). Die
   Seite prüft Rechte und ruft `notFound()` vor dem Rendern dieses Bereichs
   — die Antwort bleibt 404 (geprüft); nur der Abschnitt wird nachgestreamt.
   Fehler im Abschnitt werden protokolliert und zeigen nichts.

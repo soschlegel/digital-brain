@@ -7,6 +7,25 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben
+
+- **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
+  besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
+  schon gespeichert, führt dich die App zum vorhandenen Link.
+- **Export und Sicherung nach GitHub** enthalten jetzt auch die Stichworte
+  von Dateien, gesammelt in `dateien.json`.
+- **Stichworte im Text:** `#wort` in eingerückten Code-Blöcken (vier
+  Leerzeichen oder Tab) zählt nicht mehr als Stichwort. Eingerückter Text in
+  Listen zählt weiter.
+- **Neue Aufgabe:** Mit **+ Aufgabe** angelegte Aufgaben landen nicht mehr in
+  einer Checkliste, wo sie gleich ausgeblendet wären. Ist die Notiz
+  „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
+- **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
+  jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
+  Verschieben mehrerer Einträge.
+- **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
+  auch auf dem Server gesperrt, nicht nur in der Oberfläche.
+
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 
 - **Ein Schalter für jedes Ein/Aus:** In der **Verwaltung** und in den
