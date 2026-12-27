@@ -7,12 +7,15 @@
  * Adresse werden beim Senden gelöscht; beim Sperren eines Nutzers
  * verschwinden alle seine Abos (lib/users/service.ts).
  */
+import { createHash, timingSafeEqual } from "node:crypto";
+
 import { z } from "zod";
 
 import type { Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { deviceLabel } from "@/lib/drops/device";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 import { checkPushEndpoint, PUSH_ENDPOINT_MAX, testPushOrigins } from "./hosts";
@@ -46,21 +49,69 @@ export async function pushPublicKey(): Promise<string> {
 }
 
 /**
- * Speichert das Abo dieses Geräts. Gibt es dieselbe Adresse schon (anderes
- * Konto im selben Browser), gehört sie ab jetzt der angemeldeten Person —
- * nur dieser Browser kennt die Schlüssel dazu.
+ * Eine Meldung für jede abgelehnte Adresse: unbekannter Push-Dienst ebenso wie
+ * eine Adresse, die schon einem anderen Konto gehört. Der Text darf den
+ * zweiten Fall nicht nennen; er stimmt für beide.
+ */
+export const PUSH_REJECTED_MESSAGE =
+  "Push ließ sich auf diesem Gerät nicht einschalten. Versuche es noch einmal. Klappt es dann auch nicht, wird der Push-Dienst dieses Browsers nicht unterstützt.";
+
+/** Zeitkonstanter Vergleich; der Hash gleicht unterschiedliche Längen aus. */
+function sameSecret(a: string, b: string): boolean {
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+type SubscriptionData = { endpoint: string; p256dh: string; auth: string; deviceLabel: string | null };
+
+/**
+ * Abo anlegen, das eigene auffrischen oder ein fremdes übernehmen. `null` =
+ * die Adresse gehört einem anderen Konto und die Schlüssel passen nicht.
+ * Jeder Schritt schreibt nur, wenn der gelesene Stand noch gilt; ändert ein
+ * gleichzeitiger Aufruf ihn, beginnt der nächste Versuch von vorn.
+ */
+async function claimSubscription(userId: string, data: SubscriptionData): Promise<{ id: string } | null> {
+  const { endpoint, p256dh, auth, deviceLabel } = data;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const existing = await prisma.pushSubscription.findUnique({ where: { endpoint } });
+    if (!existing) {
+      try {
+        return await prisma.pushSubscription.create({ data: { userId, ...data }, select: { id: true } });
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") continue;
+        throw err;
+      }
+    }
+    // Beide Vergleiche immer ausführen, damit die Dauer nicht sagt, welcher Schlüssel falsch ist.
+    const sameP256dh = sameSecret(existing.p256dh, p256dh);
+    const sameAuth = sameSecret(existing.auth, auth);
+    if (existing.userId !== userId && !(sameP256dh && sameAuth)) return null;
+    const res = await prisma.pushSubscription.updateMany({
+      where: { id: existing.id, userId: existing.userId, p256dh: existing.p256dh, auth: existing.auth },
+      data: { userId, p256dh, auth, deviceLabel, lastError: null, lastErrorAt: null },
+    });
+    if (res.count > 0) return { id: existing.id };
+  }
+  return null;
+}
+
+/**
+ * Speichert das Abo dieses Geräts. Gibt es dieselbe Adresse schon bei einem
+ * anderen Konto (Kontowechsel im selben Browser), wechselt sie nur dann den
+ * Besitzer, wenn auch beide Schlüssel stimmen: Sie entstehen mit dem Abo im
+ * Browser und bleiben, solange es besteht. Die Adresse allein kennen auch
+ * andere (Push-Dienst, Protokolle) — mit ihr ließe sich sonst ein fremdes
+ * Gerät stumm schalten. Das eigene Abo darf neue Schlüssel bekommen: Es lässt
+ * sich ohnehin entfernen und neu anlegen, ein Beweis brächte nichts.
  */
 export async function savePushSubscription(actor: Actor, raw: SubscriptionInput, userAgent: string | null): Promise<{ id: string }> {
   requireSession(actor);
   const input = subscriptionInput.parse(raw);
   const endpoint = checkPushEndpoint(input.endpoint, { allowOrigins: testPushOrigins() });
-  if (!endpoint) throw new ValidationError("Dieser Push-Dienst wird nicht unterstützt.");
+  if (!endpoint) throw new ValidationError(PUSH_REJECTED_MESSAGE);
   const label = deviceLabel(userAgent);
-  const sub = await prisma.pushSubscription.upsert({
-    where: { endpoint },
-    create: { userId: actor.userId, endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, deviceLabel: label },
-    update: { userId: actor.userId, p256dh: input.keys.p256dh, auth: input.keys.auth, deviceLabel: label, lastError: null, lastErrorAt: null },
-  });
+  const sub = await claimSubscription(actor.userId, { endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, deviceLabel: label });
+  if (!sub) throw new ValidationError(PUSH_REJECTED_MESSAGE);
   const all = await prisma.pushSubscription.findMany({ where: { userId: actor.userId }, orderBy: [{ lastSuccessAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], select: { id: true } });
   const surplus = all.filter((s) => s.id !== sub.id).slice(MAX_DEVICES - 1);
   if (surplus.length) await prisma.pushSubscription.deleteMany({ where: { id: { in: surplus.map((s) => s.id) } } });
