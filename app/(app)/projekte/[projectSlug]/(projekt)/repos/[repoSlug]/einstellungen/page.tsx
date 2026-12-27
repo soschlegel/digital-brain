@@ -1,4 +1,4 @@
-import { RepoSettingsPage } from "@/components/git/repo-pages";
+import { RepoSettingsPage } from "@/components/git/repo-settings-page";
 
 import { projectContentCtx } from "../../../../content";
 

@@ -24,7 +24,14 @@ externer Repos — mit Anzeige im Browser und Indexierung für die Suche.
 | `abap/` | ABAP-Ansicht: `files.ts` (abapGit-Namen, Erkennung, Gruppierung, Reihenfolge der Teile, Ordnerstatistik), `xml.ts` (schlanker, sicherer XML-Leser), `metadata.ts` (Eckdaten), `packages.ts` (`.abapgit.xml`, Ordnerlogik, Paketbaum), `i18n.ts` (PO-Leser, CDS-Basisinfo), `service.ts` (Dienste mit Akteur) — alle außer `service` rein |
 
 Oberfläche: `components/git/` (Seiten, Code-/Diff-Ansicht mit shiki,
-Formulare), Routen unter `…/(projekt)/repos/…` und
+Formulare). Je Seite eine Datei: `repo-list-page.tsx`, `repo-tree-page.tsx`
+(Übersicht und Ordner), `repo-file-page.tsx`, `repo-log-page.tsx`,
+`repo-commit-page.tsx`, `repo-settings-page.tsx`, `repo-abap-page.tsx`
+(Paketbaum), `repo-abap-object-page.tsx`; Gemeinsames (Kopf mit Reitern,
+Pfadleiste, Laden) in `repo-parts.tsx`. Dessen `orNotFound` macht anders als
+das der übrigen Inhalte auch ungültige Refs, Pfade und Commit-Ids
+(`ValidationError`) zur 404-Seite, weil sie hier aus der Adresse kommen.
+Routen unter `…/(projekt)/repos/…` und
 `…/topics/[topicSlug]/repos/…` (dünne Hüllen), Server Actions
 `app/(app)/projekte/repo-actions.ts`, Download
 `GET /api/repos/<id>/raw?ref=&path=` (Sitzung, Anhang, `nosniff`,
@@ -229,7 +236,7 @@ Format rein in `lib/auth/repo-token-format.ts`.
   <Name>“ erkennbar — wie bei „über API-Key“ aus dem AuditLog, nicht aus
   Git. Eine Anzeige im Verlauf gibt es für Pushes nicht (auch nicht bei
   API-Keys; der Verlauf kennzeichnet nur `commit_repo_files`).
-- **Oberfläche** (`components/git/repo-pages.tsx` `RepoTokensSection`,
+- **Oberfläche** (`components/git/repo-settings-page.tsx` `RepoTokensSection`,
   `components/git/repo-token-form.tsx`, Actions `createRepoTokenAction`,
   `revokeRepoTokenAction`, `deleteRepoTokenAction`,
   `deleteEndedRepoTokensAction`): Abschnitt „Zugriffstokens“ in den Einstellungen
