@@ -80,7 +80,10 @@ Alles über `lib/access`:
   Mitteilung** (Standard aus), Feld für freie Eingabe mit **Setzen**. Ein
   unsichtbarer erster Absende-Knopf sorgt dafür, dass Enter im Feld das
   Getippte setzt und nicht die erste Schnellwahl. Kein Autofokus (am Handy
-  sonst ungefragt die Tastatur).
+  sonst ungefragt die Tastatur). Nach dem Setzen schließt sich das Menü, der
+  Fokus geht auf **Mehr** zurück, und unten steht „Wieder ab 1.2.2027.“
+  ([Meldung](oberflaeche.md#meldungen)); ebenso bei **Später**. Bei einem
+  Fehler bleibt es offen.
 - **Etikett** am Eintrag (`ResurfaceBadge`): „Wieder ab 1.2.2027“ bzw.
   „Wieder da seit 1.2.2027“, mit **Ändern** (klappt dasselbe Formular und **Wiedervorlage
   entfernen** auf). Notiz: unter den Stichworten (am Handy unter dem Text);
@@ -156,5 +159,5 @@ hält die andere nicht auf; Zähler `resurfaced` im Lauf).
   Tag, Rechte beim Senden, stumm, ausgeblendet, archiviert, gebündelt, ohne
   Inhalt), MCP (Werkzeuge je Key, Lese-/Schreib-Key, Scopes, fremde
   Wiedervorlagen unsichtbar).
-- `e2e/wiedervorlage.spec.ts`: Setzen über „Mehr“, Etikett, „Wieder da“ mit
+- `e2e/wiedervorlage.spec.ts`: Setzen über „Mehr“ (Menü zu, Meldung, Fokus), Etikett, „Wieder da“ mit
   Gesehen und Später, am Handy ohne waagerechten Überlauf.

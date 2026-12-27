@@ -6,7 +6,7 @@ Manche Notiz oder manchen Link brauchst du erst in ein paar Monaten wieder: das 
 
 1. Öffne die Notiz oder den Link.
 2. Tipp oben auf **Mehr** und such den Abschnitt **Später wieder zeigen**.
-3. Tipp auf eine Schnellwahl: **morgen**, **in 1 Woche**, **in 1 Monat**, **in 3 Monaten**, **in 6 Monaten** oder **in 1 Jahr**. Das war's schon.
+3. Tipp auf eine Schnellwahl: **morgen**, **in 1 Woche**, **in 1 Monat**, **in 3 Monaten**, **in 6 Monaten** oder **in 1 Jahr**. Das Menü schließt sich, und unten steht kurz, ab wann der Eintrag wieder da ist.
 
 ![Der Abschnitt „Später wieder zeigen“ im Menü „Mehr“ einer Notiz: Schnellwahl, der Haken „Am Tag auch als Mitteilung“ und das Feld für einen eigenen Tag](../../public/hilfe-bilder/spaeter-wieder-zeigen.png)
 

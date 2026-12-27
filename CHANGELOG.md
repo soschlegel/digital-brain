@@ -27,6 +27,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
   jetzt ganz im Fenster. Ist es länger, scrollst du darin.
+- **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
+  von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
 

@@ -674,6 +674,11 @@ Klick daneben und Navigieren schließen.
   oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
   Rand hinausragen darf. Am Handy scrollt weiter die Seite
   (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
+- **Schließen nach einer Aktion:** Formulare im Menü holen sich mit
+  `useMenuClose()` das Schließen (Fokus zurück auf den Knopf) und melden den
+  Erfolg über [`showToast`](#meldungen), bisher die Wiedervorlage
+  ([wiedervorlage.md](wiedervorlage.md#oberfläche)). Bei einem Fehler bleibt
+  das Menü mit der Meldung offen.
 
 ## Meldungen
 
