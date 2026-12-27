@@ -17,7 +17,11 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   (an ein anderes Topic, ans Projekt oder in ein anderes Projekt —
   [projekte-topics.md](projekte-topics.md#verschieben); Versionen und
   Vorschaubild wandern mit, danach öffnet sich die Grafik am neuen Ort),
-  löschen.
+  löschen. Ist der Ort ein Eingang: Etikett „neu“, „Neu (n) | Alle“
+  (`?eingang=neu`), „Als gesichtet markieren“ im Auswahlmodus, auf der Karte
+  unter „Bearbeiten“ und auf der Seite der Grafik unter „Mehr“
+  ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)); offene
+  Editoren stört das nicht (Version bleibt gleich).
 - `…/grafiken/<id>` — Editor bzw. Ansicht mit Versionsliste. Am Handy
   ohne Rollen-Etikett im Orts-Kopf (`data-compact-head`); „nur lesen“
   steht weiter in der Zeile zum Stand.

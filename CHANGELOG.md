@@ -41,6 +41,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
   **Alle**, wie in der normalen Liste. Mit **Auswählen** verschiebst oder
   archivierst du mehrere Notizen auf einmal oder markierst sie als gesichtet.
+- **Grafiken im Schnelleingang** gelten jetzt auch als **neu**, bis du sie als
+  gesichtet markierst oder verschiebst. Die Einstellungen zählen sie mit, und
+  KI-Assistenten sehen sie beim Durchsehen. Grafiken, die schon im Eingang
+  liegen, erscheinen nach dem Update einmal als neu.
 - **Navigation am Handy:** Die Schublade schließt sich jetzt auch beim Wechsel
   zwischen **Heute** und **Übersicht**.
 - **Verwaltung:** Administration, KI-Endpunkte, private Projekte und die Seite

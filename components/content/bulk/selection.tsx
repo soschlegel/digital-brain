@@ -184,7 +184,7 @@ export function SelectionProvider({
   }
 
   function markReviewed() {
-    const items = chosen.filter((i) => i.type !== "diagram").map(({ type, id }) => ({ type: type as "note" | "link" | "file", id }));
+    const items = chosen.map(({ type, id }) => ({ type, id }));
     if (items.length === 0) return;
     startMarking(async () => {
       const res = await markInboxManyAction({ items });

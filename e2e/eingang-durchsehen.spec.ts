@@ -212,3 +212,43 @@ test("Notizen-Ansicht: Auswahlmodus — gesichtet, verschieben mit Vorschau, arc
   await expect(items.first()).toBeVisible();
   await expect(page.getByTestId("select-mode")).toHaveCount(0);
 });
+
+test("Grafik im Eingang: neu, unter „Mehr“ gesichtet, wieder neu, per Auswahl gesichtet, verschoben", async ({ page }) => {
+  acceptDialogs(page);
+  await newUser(page, "durchsehen-g");
+  const project = `Durchsehen G ${uid()}`;
+  const topicUrl = await setupInbox(page, project);
+  await page.goto(`${topicUrl}/grafiken`);
+  // Noch keine Grafik: Das Formular ist schon offen.
+  await page.getByLabel("Titel").fill("Skizze");
+  await page.getByRole("button", { name: "Grafik anlegen" }).click();
+  await expect(page.getByTestId("diagram-heading")).toHaveText("Skizze");
+
+  await page.getByTestId("content-more").locator("summary").click();
+  await page.getByRole("button", { name: "Als gesichtet markieren" }).click();
+  await expect(page.getByTestId("inbox-state")).toContainText("schon gesichtet");
+  await page.getByRole("button", { name: "Wieder als neu" }).click();
+  await expect(page.getByTestId("inbox-state")).toContainText("neu im Eingang");
+
+  await page.goto("/einstellungen/eingang");
+  await page.getByTestId("inbox-review-count").getByRole("link", { name: "1 Grafik" }).click();
+  await expect(page).toHaveURL(/grafiken\?eingang=neu/);
+  const cards = page.getByTestId("diagram-card");
+  await expect(cards.getByTestId("inbox-new-badge")).toHaveCount(1);
+  await page.getByTestId("select-mode").click();
+  await cards.first().getByTestId("select-box").check();
+  await page.getByTestId("bulk-reviewed").click();
+  await expect(page.getByTestId("diagram-empty")).toContainText("Nichts Neues im Eingang");
+
+  await page.getByTestId("inbox-filter-all").click();
+  await page.getByTestId("select-mode").click();
+  await cards.first().getByTestId("select-box").check();
+  await page.getByTestId("bulk-move").click();
+  await page.getByTestId("move-many-target-panel").getByRole("combobox").fill("Ablage");
+  await page.locator(`[data-testid="picker-place"][data-label=${JSON.stringify(`${project} › Ablage`)}]`).first().click();
+  await page.getByTestId("move-many-run").click();
+  await expect(cards).toHaveCount(0);
+  await page.goto(topicUrl.replace(/braindump$/, "ablage") + "/grafiken");
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByTestId("inbox-new-badge")).toHaveCount(0);
+});

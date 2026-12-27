@@ -322,8 +322,9 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   Stichwort nur über Zuordnungen an lesbaren Quellen
   ([komponenten/stichworte.md](komponenten/stichworte.md)).
 - **Eingang-Vermerk** (kein eigenes Modell): `inboxReviewedAt` und
-  `inboxReviewedById` an **Note**, **Bookmark** und **FileEntry**
-  (Migration `20270105100000_eingang_gesichtet`, leer = „neu“). Gilt nur,
+  `inboxReviewedById` an **Note**, **Bookmark**, **FileEntry** und
+  **Diagram** (Migrationen `20270105100000_eingang_gesichtet` und
+  `20270110100000_eingang_grafiken`, leer = „neu“). Gilt nur,
   solange der Ort ein Eingang ist (ein Ort, den mindestens eine nicht
   gesperrte Person als Schnelleingang führt, `UserPreference.capture…`);
   Verschieben an einen anderen Ort leert ihn, Löschen nimmt ihn mit. Keine

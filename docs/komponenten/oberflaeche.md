@@ -591,9 +591,8 @@ Stichworts zeigen Listen seitenweise (Issue #132).
 `components/content/bulk/selection.tsx` (Texte rein in
 `selection-text.ts`): Sammelaktionen in den Listen Notizen, Links,
 Dateien (Tabelle) und Grafiken (Karten) eines Orts: **Verschieben**
-([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur in
-Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
-— **Als gesichtet markieren**
+([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur an
+einem Eingang (`inbox` am `SelectionProvider`) — **Als gesichtet markieren**
 ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 - `SelectionProvider` umschließt Liste und Kopf (nur mit
@@ -682,7 +681,7 @@ neben „Wiederherstellen“ am Handy umbricht (Issue #121).
 Klick daneben und Navigieren schließen.
 
 - **Bleibt im Fenster** (`fitWindow`, Rechnung in `components/menu-fit.ts`):
-  „Mehr“ an Notiz, Link und Datei, „Neue Version“ und „Später“. Passt das
+  „Mehr“ an Notiz, Link, Datei und Grafik (dort nur am Eingang), „Neue Version“ und „Später“. Passt das
   Menü unter dem Knopf nicht ins Fenster, wird es ab 640 px auf den Platz
   begrenzt und scrollt in sich; ist über dem Knopf mehr Platz, öffnet es nach
   oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den

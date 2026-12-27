@@ -6,7 +6,7 @@
  * - **Eingang** ist ein Ort (Projekt direkt oder Topic), den mindestens eine
  *   nicht gesperrte Person als Schnelleingang eingestellt hat
  *   (`UserPreference.captureProjectId/captureTopicId`, lib/capture/settings).
- * - Ein Eintrag dort (Notiz, Link, Datei) ist **neu**, solange
+ * - Ein Eintrag dort (Notiz, Link, Datei, Grafik) ist **neu**, solange
  *   `inboxReviewedAt` leer ist, sonst **gesichtet**. Der Vermerk gehört zum
  *   Eintrag, nicht zur Person: Wer dort arbeitet — die Person oder ihr
  *   Assistent —, sieht denselben Stand.
@@ -30,13 +30,13 @@ import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { AccessDeniedError, ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
-import type { Prisma } from "@/lib/generated/prisma/client";
+import type { DiagramKind, Prisma } from "@/lib/generated/prisma/client";
 import { MAIL_ATTACHMENT_FOLDER } from "@/lib/mail/text";
 import { prisma, type Db } from "@/lib/prisma";
 import { publish } from "@/lib/realtime/events";
 import { tagsOfSources, type SourceTagView } from "@/lib/tags/service";
 
-export const INBOX_TYPES = ["note", "link", "file"] as const;
+export const INBOX_TYPES = ["note", "link", "file", "diagram"] as const;
 export type InboxType = (typeof INBOX_TYPES)[number];
 export const INBOX_STATUSES = ["new", "reviewed"] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
@@ -45,8 +45,16 @@ export type InboxPlace = { projectId: string; topicId: string | null };
 /** Höchstens so viele Einträge je Markier-Vorgang (Oberfläche und MCP). */
 export const INBOX_MARK_MAX = 100;
 
-const SOURCE: Record<InboxType, "NOTE" | "BOOKMARK" | "FILE"> = { note: "NOTE", link: "BOOKMARK", file: "FILE" };
-const ENTITY: Record<InboxType, string> = { note: "Note", link: "Bookmark", file: "FileEntry" };
+/** Quellen mit Stichworten (Grafiken haben keine). */
+const TAG_SOURCE = { note: "NOTE", link: "BOOKMARK", file: "FILE" } as const;
+const ENTITY: Record<InboxType, string> = { note: "Note", link: "Bookmark", file: "FileEntry", diagram: "Diagram" };
+
+const noCounts = (): Record<InboxType, number> => ({ note: 0, link: 0, file: 0, diagram: 0 });
+
+/** Summe über alle Arten. */
+export function inboxTotal(counts: Record<InboxType, number>): number {
+  return INBOX_TYPES.reduce((n, t) => n + counts[t], 0);
+}
 
 /** Ordner, deren Dateien nur Beiwerk einer Notiz sind (samt Unterordnern). */
 const ATTACHMENT_FOLDERS = [NOTE_ATTACHMENT_FOLDER, MAIL_ATTACHMENT_FOLDER] as const;
@@ -126,7 +134,8 @@ export async function inboxItemWhere(type: InboxType, places: InboxPlace[], stat
   if (places.length === 0) return null;
   const at = { OR: places.map((p) => ({ projectId: p.projectId, topicId: p.topicId })) };
   // Einzeln archivierte Notizen und Links (Regel 7b) liegen nicht mehr „im Eingang“.
-  if (type !== "file") return { AND: [at, statusWhere(status), { archivedAt: null }] };
+  if (type === "note" || type === "link") return { AND: [at, statusWhere(status), { archivedAt: null }] };
+  if (type === "diagram") return { AND: [at, statusWhere(status)] };
   const voice = await voiceFilesWithNote(places, db);
   return {
     AND: [at, statusWhere(status), { NOT: { OR: ATTACHMENT_FOLDERS.flatMap(folderWhere) } }, ...(voice.length ? [{ id: { notIn: voice } }] : [])],
@@ -161,14 +170,17 @@ async function findIds(type: InboxType, where: Record<string, unknown>, db: Db =
       ? await db.note.findMany(args as Prisma.NoteFindManyArgs)
       : type === "link"
         ? await db.bookmark.findMany(args as Prisma.BookmarkFindManyArgs)
-        : await db.fileEntry.findMany(args as Prisma.FileEntryFindManyArgs);
+        : type === "file"
+          ? await db.fileEntry.findMany(args as Prisma.FileEntryFindManyArgs)
+          : await db.diagram.findMany(args as Prisma.DiagramFindManyArgs);
   return rows.map((r) => r.id);
 }
 
 async function countWhere(type: InboxType, where: Record<string, unknown>, db: Db = prisma): Promise<number> {
   if (type === "note") return db.note.count({ where: where as Prisma.NoteWhereInput });
   if (type === "link") return db.bookmark.count({ where: where as Prisma.BookmarkWhereInput });
-  return db.fileEntry.count({ where: where as Prisma.FileEntryWhereInput });
+  if (type === "file") return db.fileEntry.count({ where: where as Prisma.FileEntryWhereInput });
+  return db.diagram.count({ where: where as Prisma.DiagramWhereInput });
 }
 
 type StateRow = { id: string; projectId: string; topicId: string | null; inboxReviewedAt: Date | null; folder?: string };
@@ -179,7 +191,8 @@ async function stateRows(type: InboxType, ids: readonly string[], db: Db = prism
   // Archivierte Notizen und Links haben keinen Eingang-Status (wie inboxItemWhere).
   if (type === "note") return db.note.findMany({ where: { ...where, archivedAt: null }, select });
   if (type === "link") return db.bookmark.findMany({ where: { ...where, archivedAt: null }, select });
-  return db.fileEntry.findMany({ where, select: { ...select, folder: true } });
+  if (type === "file") return db.fileEntry.findMany({ where, select: { ...select, folder: true } });
+  return db.diagram.findMany({ where, select });
 }
 
 /**
@@ -224,7 +237,7 @@ export async function inboxSummaryAt(actor: Actor, place: InboxPlace): Promise<{
       return where ? countWhere(type, where) : 0;
     }),
   );
-  return { newCounts: { note: counts[0], link: counts[1], file: counts[2] } };
+  return { newCounts: { note: counts[0], link: counts[1], file: counts[2], diagram: counts[3] } };
 }
 
 // ---------------------------------------------------------------------------
@@ -283,11 +296,13 @@ export type InboxEntry = {
   folder?: string;
   mimeType?: string;
   size?: number;
+  /** Nur Grafiken. */
+  kind?: DiagramKind;
 };
 
 export const listInboxInput = z.object({
   status: z.enum(["new", "reviewed", "all"]).default("new"),
-  types: z.array(z.enum(INBOX_TYPES)).min(1).max(3).optional(),
+  types: z.array(z.enum(INBOX_TYPES)).min(1).max(INBOX_TYPES.length).optional(),
   limit: z.number().int().min(1).max(100).default(30),
   offset: z.number().int().min(0).max(10_000).default(0),
 });
@@ -310,7 +325,7 @@ export async function listInbox(
 ): Promise<{ inbox: MyInbox; items: InboxEntry[]; total: number; totals: Record<InboxType, number>; offset: number }> {
   const input = listInboxInput.parse(raw);
   const inbox = await readMyInbox(actor);
-  const empty = { note: 0, link: 0, file: 0 };
+  const empty = noCounts();
   if (inbox.state !== "ok") return { inbox, items: [], total: 0, totals: empty, offset: input.offset };
   // Den eigenen Eingang führt die Person selbst — er ist Eingang, solange sie ihn eingestellt hat.
   const types = input.types ?? [...INBOX_TYPES];
@@ -351,7 +366,7 @@ export async function listInbox(
           url: r.url,
         });
       }
-    } else {
+    } else if (type === "file") {
       const rows = await prisma.fileEntry.findMany({
         where: where as Prisma.FileEntryWhereInput,
         orderBy: order,
@@ -373,17 +388,25 @@ export async function listInbox(
           size: r.size,
         });
       }
+    } else {
+      const rows = await prisma.diagram.findMany({
+        where: where as Prisma.DiagramWhereInput,
+        orderBy: order,
+        take,
+        select: { id: true, title: true, kind: true, createdAt: true, inboxReviewedAt: true },
+      });
+      for (const r of rows) pool.push({ type, id: r.id, title: r.title, status: r.inboxReviewedAt ? "reviewed" : "new", createdAt: r.createdAt, reviewedAt: r.inboxReviewedAt, tags: [], excerpt: "", kind: r.kind });
     }
   }
   pool.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const items = pool.slice(input.offset, take);
-  for (const type of INBOX_TYPES) {
+  for (const type of ["note", "link", "file"] as const) {
     const ids = items.filter((i) => i.type === type).map((i) => i.id);
     if (ids.length === 0) continue;
-    const tags = await tagsOfSources(SOURCE[type], ids);
+    const tags = await tagsOfSources(TAG_SOURCE[type], ids);
     for (const i of items) if (i.type === type) i.tags = tags.get(i.id) ?? [];
   }
-  return { inbox, items, total: totals.note + totals.link + totals.file, totals, offset: input.offset };
+  return { inbox, items, total: inboxTotal(totals), totals, offset: input.offset };
 }
 
 // ---------------------------------------------------------------------------
@@ -421,6 +444,7 @@ async function markRow(type: InboxType, id: string): Promise<MarkRow | null> {
   const select = { id: true, projectId: true, topicId: true, inboxReviewedAt: true, version: true } as const;
   if (type === "note") return prisma.note.findUnique({ where: { id }, select: { ...select, title: true } });
   if (type === "link") return prisma.bookmark.findUnique({ where: { id }, select: { ...select, title: true } });
+  if (type === "diagram") return prisma.diagram.findUnique({ where: { id }, select: { ...select, title: true } });
   const f = await prisma.fileEntry.findUnique({ where: { id }, select: { ...select, name: true, folder: true } });
   return f ? { ...f, title: f.name } : null;
 }
@@ -444,6 +468,11 @@ async function writeMark(db: Db, type: InboxType, ids: readonly string[], review
       ? db.$executeRaw`UPDATE "Bookmark" SET "inboxReviewedAt" = ${at}, "inboxReviewedById" = ${userId} WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NULL`
       : db.$executeRaw`UPDATE "Bookmark" SET "inboxReviewedAt" = NULL, "inboxReviewedById" = NULL WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NOT NULL`;
   }
+  if (type === "diagram") {
+    return reviewed
+      ? db.$executeRaw`UPDATE "Diagram" SET "inboxReviewedAt" = ${at}, "inboxReviewedById" = ${userId} WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NULL`
+      : db.$executeRaw`UPDATE "Diagram" SET "inboxReviewedAt" = NULL, "inboxReviewedById" = NULL WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NOT NULL`;
+  }
   return reviewed
     ? db.$executeRaw`UPDATE "FileEntry" SET "inboxReviewedAt" = ${at}, "inboxReviewedById" = ${userId} WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NULL`
     : db.$executeRaw`UPDATE "FileEntry" SET "inboxReviewedAt" = NULL, "inboxReviewedById" = NULL WHERE "id" = ANY(${list}) AND "inboxReviewedAt" IS NOT NULL`;
@@ -453,6 +482,7 @@ async function publishChange(db: Db, type: InboxType, r: MarkRow): Promise<void>
   // Gleiche Version: offene Listen laden neu, der Editor ignoriert gleiche Versionen (wie Stichworte, Checkliste).
   if (type === "note") await publish("note.updated", { noteId: r.id, projectId: r.projectId, topicId: r.topicId, version: r.version }, db);
   else if (type === "link") await publish("bookmark.updated", { bookmarkId: r.id, projectId: r.projectId, topicId: r.topicId }, db);
+  else if (type === "diagram") await publish("diagram.updated", { diagramId: r.id, projectId: r.projectId, topicId: r.topicId, version: r.version }, db);
   else await publish("file.updated", { fileId: r.id, projectId: r.projectId, topicId: r.topicId, version: r.version }, db);
 }
 
@@ -534,7 +564,7 @@ export async function markAllInboxReviewed(actor: Actor, before: Date = new Date
   if (inbox.state === "none") throw new ValidationError("Kein Eingang eingestellt (Einstellungen → Schnelleingang).");
   if (inbox.state !== "ok") throw new NotFoundError();
   await requireContentRole(actor, inbox.place, "EDITOR");
-  const counts: Record<InboxType, number> = { note: 0, link: 0, file: 0 };
+  const counts = noCounts();
   for (const type of INBOX_TYPES) {
     const where = await inboxItemWhere(type, [inbox.place], "new");
     if (!where) continue;
@@ -554,7 +584,7 @@ export async function markAllInboxReviewed(actor: Actor, before: Date = new Date
     entityId: inbox.place.topicId ?? inbox.place.projectId,
     projectId: inbox.place.projectId,
     topicId: inbox.place.topicId,
-    details: { before: before.toISOString(), notes: counts.note, links: counts.link, files: counts.file },
+    details: { before: before.toISOString(), notes: counts.note, links: counts.link, files: counts.file, diagrams: counts.diagram },
   });
   return { counts, label: inbox.label };
 }

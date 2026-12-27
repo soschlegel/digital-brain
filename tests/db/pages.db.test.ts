@@ -119,8 +119,9 @@ describe.skipIf(!hasTestDb)("Geblätterte Listen", () => {
     await prisma.note.createMany({ data: data.map((d, i) => ({ ...d, title: `N${i}` })) });
     await prisma.bookmark.createMany({ data: data.map((d, i) => ({ ...d, title: `L${i}`, url: `https://example.org/${i}` })) });
     await prisma.fileEntry.createMany({ data: data.map((d, i) => ({ ...d, name: `z${1000 - i}.txt`, mimeType: "text/plain", size: 1, sha256: "0".repeat(64) })) });
+    await prisma.diagram.createMany({ data: data.map((d, i) => ({ ...d, title: `G${i}`, kind: "MERMAID" as const })) });
     const place = { projectId: p.id };
-    for (const r of [await pageNotes(actor, place, { inbox: "new" }), await pageBookmarks(actor, place, { inbox: "new" }), await pageFiles(actor, place, { inbox: "new" })]) {
+    for (const r of [await pageNotes(actor, place, { inbox: "new" }), await pageBookmarks(actor, place, { inbox: "new" }), await pageFiles(actor, place, { inbox: "new" }), await pageDiagrams(actor, place, { inbox: "new" })]) {
       expect(r).toMatchObject({ total: 4, page: 1, pages: 1 });
       expect(r.items).toHaveLength(4);
     }

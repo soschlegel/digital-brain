@@ -44,6 +44,7 @@ import {
   when,
   who,
 } from "./common";
+import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { usedIn } from "./references";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
@@ -66,23 +67,25 @@ export const diagramTools: ToolGroup = {
         title: "Grafiken auflisten",
         description:
           "List diagrams (Mermaid and Excalidraw) of a project (directly at the project and in all visible topics) or of " +
-          "one topic, newest change first, with ids, kinds, versions and links. Use get_diagram for the source.",
-        inputSchema: { project: projectInput, topic: topicInput.optional(), limit: limitInput(50, 200), offset: offsetInput },
+          "one topic, newest change first, with ids, kinds, versions and links. Diagrams lying in an inbox carry `inbox` (new|reviewed); `inbox` filters by it. " +
+          "Use get_diagram for the source.",
+        inputSchema: { project: projectInput, topic: topicInput.optional(), inbox: inboxFilterInput, limit: limitInput(50, 200), offset: offsetInput },
         annotations: { title: "Grafiken auflisten", ...READ_ONLY },
       },
-      tool(ctx, async (a: { project: string; topic?: string; limit?: number; offset?: number }) => {
-        const p = await listAtPlaces(ctx, a, 50, (q) => listDiagramsAtPlaces(ctx.actor, q));
-        if (p.total === 0) return { text: "No diagrams here.", data: { total: 0, diagrams: [] } };
+      tool(ctx, async (a: { project: string; topic?: string; inbox?: "new" | "reviewed"; limit?: number; offset?: number }) => {
+        const p = await listAtPlaces(ctx, a, 50, (q) => listDiagramsAtPlaces(ctx.actor, q, { inbox: a.inbox }));
+        if (p.total === 0) return { text: a.inbox ? "No matching diagrams here." : "No diagrams here.", data: { total: 0, diagrams: [] } };
         const rows = await Promise.all(p.items.map(async (d) => ({ ...d, url: await diagramUrl(ctx, d) })));
+        const inbox = await inboxStates("diagram", rows.map((d) => d.id));
         const lines = [`${p.total} diagram(s):`];
-        for (const d of rows) lines.push(`- "${d.title}" (id ${d.id}, ${KIND_WORD[d.kind]}, v${d.version}, ${when(d.updatedAt)}) — ${d.place} — ${d.url}`);
+        for (const d of rows) lines.push(`- "${d.title}" (id ${d.id}, ${KIND_WORD[d.kind]}, v${d.version}, ${when(d.updatedAt)}${inboxWord(inbox.get(d.id))}) — ${d.place} — ${d.url}`);
         return {
           text: lines.join("\n") + pageFooter(p),
           data: {
             total: p.total,
             offset: p.offset,
             hasMore: p.hasMore,
-            diagrams: rows.map((d) => ({ id: d.id, title: d.title, kind: d.kind, version: d.version, updatedAt: d.updatedAt.toISOString(), place: d.place, projectId: d.projectId, topicId: d.topicId, url: d.url })),
+            diagrams: rows.map((d) => ({ id: d.id, title: d.title, kind: d.kind, version: d.version, updatedAt: d.updatedAt.toISOString(), place: d.place, projectId: d.projectId, topicId: d.topicId, ...(inbox.has(d.id) ? { inbox: inbox.get(d.id) } : {}), url: d.url })),
           },
         };
       }),

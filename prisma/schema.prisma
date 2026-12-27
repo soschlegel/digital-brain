@@ -715,6 +715,12 @@ model Diagram {
   /// Wiederherstellen oder Änderung über MCP). Gilt für den aktuellen Stand.
   previewPng  Bytes?
   version     Int         @default(1)
+  /// Eingang durchsehen (lib/inbox): wann als gesichtet markiert
+  /// (null = „neu“, solange der Ort ein Eingang ist). Arbeitszustand, keine
+  /// Inhaltsversion; verfällt beim Verschieben an einen anderen Ort.
+  inboxReviewedAt   DateTime?
+  /// Wer gesichtet hat — ohne Fremdschlüssel, nur zur Anzeige (Wahrheit: AuditLog).
+  inboxReviewedById String?
   createdById String?
   createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime    @default(now())
