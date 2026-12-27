@@ -46,7 +46,10 @@ export async function ocrToolAvailable(tool: OcrTool, env: Record<string, string
     ok = true;
   } catch (err) {
     // Ältere pdftoppm-Versionen beenden `-v` mit Code ≠ 0 — gestartet ist es trotzdem.
-    ok = err instanceof ToolError && err.kind === "failed";
+    // Dasselbe gilt für das Zeitlimit: Mit nice 19 braucht der Start auf einem
+    // ausgelasteten Rechner auch mal über 10 s (#142). „Nicht verfügbar“ ließe
+    // die Erkennung des Scans aus bzw. gäbe ihn gleich an das Bildmodell.
+    ok = err instanceof ToolError && (err.kind === "failed" || err.kind === "timeout");
   }
   availability.set(bin, { ok, at: Date.now() });
   return ok;
