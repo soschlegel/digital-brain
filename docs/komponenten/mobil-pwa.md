@@ -26,7 +26,7 @@ Notizen ist nicht eigens begrenzt.
   Aufgaben (Sammelseite `/aufgaben`), Notizen (Ansicht `/notizen`, schmal eine Ebene nach der anderen,
   [notizen.md](notizen.md#notizen-ansicht)); die Suche steckt in der Lupe oben), **Neu**
   (Mitte, führt zu `/?schnellnotiz=1`: Schnelleingabe mit Fokus, Umschalter „Notiz | Aufgabe“), „Mehr“
-  (zuerst die Hauptpunkte ohne Platz unten, dann Einstellungen, Hilfe, für
+  (bei ruhiger Startansicht zuerst „Übersicht“, dann die Hauptpunkte ohne Platz unten, dann Einstellungen, Hilfe, für
   Admins Verwaltung und Benutzerverwaltung, Abmelden; `details/summary`,
   geht auch ohne JavaScript). Oben eine
   schmale **Leiste** (`components/shell/mobile-bar.tsx`, klebt oben):

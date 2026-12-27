@@ -40,7 +40,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   „Heute“, „Übersicht“ (unten) und „Posteingang“, kein App-Abzeichen, keine
   Abfrage dafür; „Heute“ führt dann auf `/` (die ruhige Startseite),
   „Übersicht“ auf `/?ansicht=alles` (ist „Heute“ ausgeblendet, bleibt
-  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“. Der
+  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“,
+  und „Übersicht“ (`/?ansicht=alles`) steht zuerst unter „Mehr“. Der
   Punkt „Neues seit letztem Besuch“ im Projektbaum bleibt (keine Zahl).
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
@@ -295,8 +296,8 @@ bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
   ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
   neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
   „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
-  Markierung und kein anderer Punkt. Mit der ruhigen Startansicht ist auf der
-  ganzen Übersicht unten keiner markiert
+  Markierung und kein anderer Punkt. Mit der ruhigen Startansicht sind auf der
+  ganzen Übersicht „Mehr“ und darin „Übersicht“ markiert
   ([uebersicht.md](uebersicht.md#ruhige-startansicht)). Die Parameter liest `BottomNav` mit
   `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
   dynamisch, die Markierung steht also schon im Server-HTML (kein

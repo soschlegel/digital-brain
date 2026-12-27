@@ -44,7 +44,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
-  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**.
+  Seitenleiste **Übersicht** markiert, nicht mehr **Heute**. Am Handy steht
+  **Übersicht** jetzt auch unten unter **Mehr**.
 - **Notizen in drei Spalten:** Neue Notizen in deinem Schnelleingang tragen jetzt
   auch hier ein kleines **neu**, und am Eingang wählst du darüber **Neu** oder
   **Alle**, wie in der normalen Liste. Mit **Auswählen** verschiebst oder

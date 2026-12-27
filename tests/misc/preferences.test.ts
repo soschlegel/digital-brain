@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { fullTextHref, likeEscape, matchPages, matchProjects, matchTopics, recentPlaces } from "@/lib/navigation/switcher";
 import { availableNavItems, BOTTOM_MAX, bottomNavCurrent, isFullOverviewOpen, isQuickNewOpen, isSideItemCurrent, NAV_ITEMS, splitBottomNav, toggleNav, visibleNavKeys } from "@/lib/preferences/nav";
+import { FULL_OVERVIEW_HREF } from "@/lib/preferences/start-view";
 import { currentSettingsHref, filterSettings, settingsEntries } from "@/lib/preferences/settings-entries";
 import { themeAttribute, themeOf } from "@/lib/preferences/theme";
 import { PROJECT_ICON_LABEL, PROJECT_ICONS, projectIconField, projectIconOf } from "@/lib/projects/icons";
@@ -86,8 +87,13 @@ describe("Navigation selbst bestimmen", () => {
     expect(bottomNavCurrent("/verwaltung/benutzer/1", bar, more)).toEqual({ bar: null, more: "/verwaltung/benutzer" });
     expect(bottomNavCurrent("/", bar, more)).toEqual({ bar: "/", more: null });
     expect(bottomNavCurrent("/notizen", bar, more)).toEqual({ bar: "/notizen", more: null });
-    // Ruhig eingestellt, ganze Übersicht offen: „Heute“ (= „/“) ist nicht, was man sieht.
-    expect(bottomNavCurrent("/", bar, more, false, true)).toEqual({ bar: null, more: null });
+    // Ruhig eingestellt, ganze Übersicht offen: „Heute“ (= „/“) ist nicht, was man sieht, sondern „Übersicht“ unter „Mehr“.
+    const calmMore = [FULL_OVERVIEW_HREF, ...more];
+    expect(bottomNavCurrent("/", bar, calmMore, false, true)).toEqual({ bar: null, more: FULL_OVERVIEW_HREF });
+    // Auf der ruhigen Ansicht und anderswo markiert der Punkt nichts; „Neu“ geht vor.
+    expect(bottomNavCurrent("/", bar, calmMore)).toEqual({ bar: "/", more: null });
+    expect(bottomNavCurrent("/transfer", bar, calmMore)).toEqual({ bar: null, more: "/transfer" });
+    expect(bottomNavCurrent("/", bar, calmMore, true, true)).toEqual({ bar: null, more: null });
   });
 
   it("Seitenleiste mit ruhiger Startansicht: markiert ist die Ansicht, die man sieht", () => {

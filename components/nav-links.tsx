@@ -175,6 +175,7 @@ export function BottomNav({
   // Der Bereich (app) rendert ohnehin dynamisch (Sitzungs-Cookie): Der Parameter
   // steht schon beim Rendern auf dem Server fest — die Markierung flackert nicht.
   const search = useSearchParams();
+  const ansicht = search.get("ansicht");
   const quickNew = Boolean(newHref) && isQuickNewOpen(pathname, search.get("schnellnotiz"));
   const more = useMenuItems(allMore);
   const details = useRef<HTMLDetailsElement>(null);
@@ -184,14 +185,15 @@ export function BottomNav({
     items.map((it) => it.href),
     more.map((m) => m.href),
     quickNew,
-    calm && isFullOverviewOpen(pathname, search.get("ansicht")),
+    calm && isFullOverviewOpen(pathname, ansicht),
   );
   const moreActive = current.more !== null;
   const moreCurrent = current.more;
 
   useEffect(() => {
     if (details.current) details.current.open = false;
-  }, [pathname]);
+    // Auch zwischen ruhiger und ganzer Übersicht (gleicher Pfad).
+  }, [pathname, ansicht]);
   useEffect(() => {
     const close = (e: PointerEvent) => {
       const d = details.current;
