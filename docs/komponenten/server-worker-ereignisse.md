@@ -143,8 +143,8 @@ lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
 [github-sicherung.md](github-sicherung.md)), `insight.analyze`
 (`{ sourceType, sourceId }`, Erstauswertung einer Datei bzw. eines Links
 ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly?, projectId?, topicId? }`, beim Start des
-Workers bei neuem Regelstand bzw. beim Einschalten der Texterkennung:
-Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
+Workers bei neuem Regelstand, beim Einschalten der Texterkennung bzw. für
+einen Ort nach dem Wiederherstellen: Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
 dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,
 siehe [erstauswertung.md](erstauswertung.md)).
 

@@ -7,6 +7,17 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen
+
+- **Scans in archivierten Projekten und Topics:** Hat ein Admin die
+  Texterkennung eingeschaltet, während ein Projekt oder Topic archiviert war,
+  blieben die Scans dort auch nach dem Wiederherstellen ohne Text. Jetzt liest
+  die App sie nach dem Wiederherstellen von selbst, nach und nach. Dasselbe
+  gilt für Scans, die beim Archivieren noch auf die Texterkennung warteten.
+  Was du schon früher wiederhergestellt hast, holt die App nicht von selbst
+  nach. Dafür kann ein Admin die Texterkennung einmal aus- und wieder
+  einschalten.
+
 ## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 
 - **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse

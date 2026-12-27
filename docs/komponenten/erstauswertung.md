@@ -66,7 +66,15 @@ sequenceDiagram
    (`lib/projects/archive.ts`) `insight.backfill` mit `projectId` bzw.
    `topicId` ein: nur Quellen dieses Orts ohne aktuelle Auswertung, gleicher
    Abstand, hinter schon wartenden Einzeljobs; der gemerkte Regelstand bleibt
-   unberührt.
+   unberührt. Ist der Ort durch, reiht derselbe Lauf dessen **Scans ohne
+   Texterkennung** ein (Issue #148), nur bei eingeschalteter Erkennung,
+   gleicher Abstand, hinter schon wartenden `ocr.run`. Das betrifft Scans,
+   deren Erkennung im Archiv eingeschaltet wurde, und solche, deren
+   wartender Auftrag im Archiv verfiel (`runOcrJob` → `gone`).
+   Keine doppelten Aufträge: Dateien mit wartendem oder laufendem `ocr.run`
+   oder `insight.analyze` lässt der Teil „Scans erkennen“ aus; die
+   Auswertung stellt den Auftrag selbst ein, mit Seitenliste. Lässt sich
+   nichts einreihen (Tesseract fehlt), stellt er sich nicht erneut ein.
 
 ## Regelstand erhöhen (`RULES_VERSION`)
 
@@ -235,7 +243,9 @@ Texterkennung läuft ohnehin in Kindprozessen.
   der Test-Datenbank, etwa eine Datei ohne Inhalt in der Ablage, enden wie
   im Worker als FAILED und halten den Lauf nicht auf), neuer Regelstand mit eingetragenen, verworfenen und
   offenen Terminen, gescheiterte Jobs je Regelstand, Texterkennung mit
-  Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet.
+  Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet, nach dem
+  Wiederherstellen von Topic und Projekt (Abstand, keine doppelten Aufträge,
+  verfallener Auftrag, mehr als ein Schub, ohne Tesseract).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
