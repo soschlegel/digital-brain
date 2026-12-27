@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen, verknüpfte Aufgaben erscheinen sofort
+## 2026-12-27.4 — Texterkennung nach dem Wiederherstellen, verknüpfte Aufgaben erscheinen sofort ([#151](https://github.com/soschlegel/digital-brain/pull/151))
 
 - **Scans in archivierten Projekten und Topics:** Hat ein Admin die
   Texterkennung eingeschaltet, während ein Projekt oder Topic archiviert war,
@@ -36,7 +36,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - Für den Betrieb: Für die Suche ist nichts zu tun, keine neuen Indizes und
   keine Wartezeit beim Update.
 
-## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
+## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht ([#151](https://github.com/soschlegel/digital-brain/pull/151))
 
 - **Transfer:** Übernimmst du einen Eintrag, der nur aus einer Web-Adresse
   besteht, wird er jetzt ein Link statt einer Notiz. Ist die Adresse dort
@@ -109,7 +109,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   100 und gut 4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
   Zu tun ist nichts.
 
-## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter
+## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter ([#151](https://github.com/soschlegel/digital-brain/pull/151))
 
 - **Ein Schalter für jedes Ein/Aus:** In der **Verwaltung** und in den
   persönlichen Einstellungen stellst du alles, was nur an oder aus sein kann,
