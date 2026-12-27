@@ -40,7 +40,8 @@ sequenceDiagram
 3. **Texterkennung:** meldet der Auszug „Scan“ (PDF ohne Textebene bzw.
    ≥ 80 % Seiten mit weniger als 25 Zeichen; Rasterbild), reiht der Hook
    `ocr.run` ein — nur wenn eingeschaltet, Tesseract (und für PDFs
-   pdftoppm) vorhanden und für diesen Inhalt (SHA-256) noch kein Ergebnis da
+   pdftoppm) vorhanden (Probestart, 60 s gemerkt; ein Zeitlimit beim
+   Probestart zählt als vorhanden, der Rechner ist dann nur ausgelastet) und für diesen Inhalt (SHA-256) noch kein Ergebnis da
    ist. Der Lauf speichert `FileOcr` und stellt nur bei gefundenem Text
    `rag.index` ein; `fileSource.load` setzt den Text in die leeren Seiten
    (vorhandene Textebene geht vor, `mergeOcr`).

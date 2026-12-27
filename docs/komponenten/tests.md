@@ -158,6 +158,19 @@ vergleicht die Blockade der Ereignisschleife deshalb mit derselben Rechnung
 ohne Auslagerung, direkt davor gemessen, und wiederholt das Messpaar bis zu
 dreimal. `tests/db/worker-responsive.db.test.ts` prüft den Median der
 Blockade und die Wartezeit von neun aus zehn Proben statt der einen längsten.
+`tests/db/git-push-mirror.db.test.ts` hat 120 s Zeitlimit: Die Tests warten
+nirgends fest, starten aber bis zu rund 80 git-Prozesse nacheinander.
+
+**Speichergrenze der Rechen-Threads:** `--max-old-space-size` in
+`NODE_OPTIONS` sticht `resourceLimits` jedes Threads. Der Test in
+`compute-thread.test.ts` setzt den Schalter für seinen Prozess zurück und
+prüft die Grenze damit unabhängig von der Umgebung.
+
+**Modell-Tests im Worktree:** `TRANSFORMERS_CACHE_DIR="./data/models"` gilt ab
+dem Arbeitsordner, und `data/` ist nicht eingecheckt. In einem frischen
+Worktree fehlt das Modell, die beiden Modell-Tests (Tabelle unten)
+überspringen sich. Damit sie laufen, in der `.env` des Worktrees den
+absoluten Pfad zum Modellordner des Hauptrepos eintragen.
 
 ## Prüfung in GitHub Actions
 

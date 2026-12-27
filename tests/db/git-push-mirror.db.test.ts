@@ -130,7 +130,11 @@ afterAll(() => {
   rmSync(work, { recursive: true, force: true });
 });
 
-describe.skipIf(!hasTestDb)("Push-Spiegel", () => {
+// Reine Laufzeit, keine Wartezeit: Der längste Test startet rund 80 git-Prozesse
+// (dazu deren Kindprozesse) nacheinander; die Dauer wächst gleichmäßig mit der
+// Last des Rechners (0,9 s frei, 10 s bei zwölffacher Überlast unter Linux;
+// unter Windows kostet jeder Prozessstart ein Vielfaches). Issue #142.
+describe.skipIf(!hasTestDb)("Push-Spiegel", { timeout: 120_000 }, () => {
   it("erster Push in ein leeres Ziel, Fast-Forward, nur der Standard-Branch", async () => {
     const { actor, repo, gitDir, wd, target } = await setup();
     // Andere Branches/Tags im Brain bleiben im Brain …
