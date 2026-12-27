@@ -23,6 +23,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
   Verschieben mehrerer Einträge.
+- **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
+  auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 

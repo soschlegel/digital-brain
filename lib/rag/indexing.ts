@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma, type ChunkSourceType, type IndexState } from "@/lib/generated/prisma/client";
 
-import { requireContentRole, type Actor } from "@/lib/access";
+import { requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { enqueue } from "@/lib/jobs/queue";
 import { SUMMARY_HEADING, summaryChunkText } from "@/lib/llm/summary-index";
@@ -290,11 +290,14 @@ export async function getIndexStatus(actor: Actor, sourceType: SourceType, sourc
   return (await getIndexStatuses(sourceType, [sourceId])).get(sourceId)!;
 }
 
-/** „Neu indexieren“ von Hand — braucht EDITOR am Ort der Quelle. */
+/**
+ * „Neu indexieren“ von Hand — braucht EDITOR am Ort der Quelle und ist im
+ * Archiv gesperrt (Projekt, Topic und einzeln archivierte Notizen/Links).
+ */
 export async function reindexSource(actor: Actor, sourceType: SourceType, sourceId: string): Promise<void> {
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError();
-  await requireContentRole(actor, scope, "EDITOR");
+  await requireEntryRole(actor, { ...scope, archivedAt: scope.archivedAt ?? null }, "EDITOR");
   await requestIndex(sourceType, sourceId);
   await audit({
     actor,

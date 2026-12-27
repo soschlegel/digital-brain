@@ -29,7 +29,8 @@ ersetzen, Status setzen, Ereignis `rag.indexed`.
 **Indexstatus** (Tabelle `IndexStatus`, `INDEX_STATE_LABEL`): `PENDING`
 (wartet), `INDEXED` (indexiert), `UNSUPPORTED` (nicht indexierbar, z. B.
 Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
-„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR)
+„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR; im
+Archiv — Projekt, Topic, einzelner Eintrag — lehnt `reindexSource` ab)
 und laden sich neu, solange er „wartet“ (`AutoRefresh`): auf das
 Echtzeit-Ereignis `rag.indexed` und nach jedem Verbinden; ohne
 WebSocket-Verbindung als Rückfall alle 2,5 s (nur, wenn der Server antwortet),

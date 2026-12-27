@@ -383,7 +383,8 @@ Note, Bookmark; keine Indizes — Listen filtern über `projectId, topicId`,
 - **Hintergrundarbeit ruht** für archivierte Topics wie fürs Projekt
   (Spiegel, Push-Ziel, Sicherung am Topic, OCR, Bild-KI, Transkription,
   Erstauswertung) und für archivierte Einträge zusätzlich KI-Kurzfassung,
-  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe).
+  Vorschläge und Link-Abruf (Einzeljobs und Nachzieh-Läufe). „Neu
+  indexieren“ von Hand ist für beide gesperrt (`reindexSource`).
 - **Schnelleingang** in einem archivierten Topic: „nicht verfügbar“ (lib/capture).
 - Tests: `tests/access/teilarchiv.test.ts`, `tests/db/teilarchiv.db.test.ts`, `e2e/teilarchiv.spec.ts`.
 
