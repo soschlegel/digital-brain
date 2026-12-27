@@ -12,6 +12,7 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { setFlagsFromString } from "node:v8";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -109,6 +110,11 @@ describe("Rechen-Threads (Worker)", () => {
   });
 
   it("Speichergrenze: zu wenig Speicher endet als bekannte Ergebnisart", async () => {
+    // Steht --max-old-space-size in NODE_OPTIONS (Cloud-Umgebungen, manche
+    // Rechner), gilt der Wert für jeden Thread und sticht `resourceLimits`: Der
+    // Auszug liefe mit z. B. 8 GB durch. 0 = nicht gesetzt; wirkt nur auf
+    // Threads, die ab jetzt in diesem Testprozess entstehen.
+    setFlagsFromString("--max-old-space-size=0");
     const res = await runCompute("extract", { data: new Uint8Array(bigPdf()), ...pdfMeta }, { timeoutMs: 60_000, maxMemoryMb: 4 });
     expect(res.ok).toBe(false);
     if (!res.ok) expect(["memory", "crash"]).toContain(res.kind);

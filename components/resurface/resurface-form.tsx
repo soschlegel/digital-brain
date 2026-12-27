@@ -6,11 +6,14 @@
  * „Später“ auf der Übersicht — der Haken „auch als Mitteilung“. Kein
  * Autofokus: Am Handy käme sonst ungefragt die Tastatur, obwohl meist eine
  * Schnellwahl reicht.
+ *
+ * Im Aufklappmenü („Mehr“, „Später“) schließt `ActionForm` das Menü nach dem
+ * Setzen und meldet das Ergebnis unten.
  */
 import { useId } from "react";
 
 import { ActionForm } from "@/components/action-form";
-import type { ActionState } from "@/lib/action";
+import type { FormStateAction } from "@/components/menu-action";
 import { RESURFACE_CHOICES, RESURFACE_INPUT_MAX } from "@/lib/resurface/when";
 
 export const CHOICE_CLASS =
@@ -22,7 +25,7 @@ export function ResurfaceForm({
   later = false,
   testId = "resurface-form",
 }: {
-  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+  action: FormStateAction;
   /** Bisherige Wahl „auch als Mitteilung“. */
   notify?: boolean;
   /** „Später“ auf der Übersicht: nur Schnellwahl und Feld, kein Haken. */

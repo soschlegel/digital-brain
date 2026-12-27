@@ -178,7 +178,7 @@ const SOURCE_TABLES: Record<ChunkSourceType, string> = {
 const TAGGED_TYPES = new Set<ChunkSourceType>(["NOTE", "FILE", "BOOKMARK"]);
 
 /** Quellarten mit Wiedervorlage (lib/resurface/service.ts, RESURFACE_SOURCE_TYPES). */
-const RESURFACE_TYPES = new Set<ChunkSourceType>(["NOTE", "BOOKMARK"]);
+const RESURFACE_TYPES = new Set<ChunkSourceType>(["NOTE", "BOOKMARK", "FILE"]);
 
 async function removeOrphanIndexRows(olderThan: Date): Promise<{ status: number; chunks: number; tags: number; resurface: number }> {
   let status = 0;

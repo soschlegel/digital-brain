@@ -137,4 +137,14 @@ describe("Design-Tokens: Textkontrast ≥ 4,5:1", () => {
       expect(contrastRatio("#ffffff", v["accent-600"])).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  it("Editor: jede Textfarbe der Hervorhebung auf der Editorfläche", () => {
+    const src = readFileSync(path.join(process.cwd(), "components/content/editor/codemirror.ts"), "utf8");
+    const styles = src.slice(src.indexOf("HighlightStyle.define("), src.indexOf("function toTransaction"));
+    const colors = [...styles.matchAll(/color: "rgb\(var\(--([a-z0-9-]+)\)\)"/g)].map((m) => m[1]);
+    expect(colors).toContain("accent-700");
+    for (const tone of ["light", "dark"] as const) {
+      for (const c of colors) expect(contrastRatio(t[tone][c], t[tone].surface), `${c} (${tone})`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

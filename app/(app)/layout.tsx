@@ -82,9 +82,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // „Übersicht“ auf „/“, sonst wäre die ruhige Startseite nur übers Logo erreichbar).
   const calmHeute = calm && visible.includes("heute");
   const SIDE: Record<NavKey, ShellNavItem> = {
-    uebersicht: calmHeute ? { href: FULL_OVERVIEW_HREF, label: "Übersicht", icon: "home", current: "never" } : { href: "/", label: "Übersicht", icon: "home", current: "exact" },
+    uebersicht: calmHeute ? { href: FULL_OVERVIEW_HREF, label: "Übersicht", icon: "home", current: "full" } : { href: "/", label: "Übersicht", icon: "home", current: "exact" },
     heute: calm
-      ? { href: "/", label: "Heute", icon: "today", current: "exact" }
+      ? { href: "/", label: "Heute", icon: "today", current: "calm" }
       : {
           href: "/#heute",
           label: "Heute",
@@ -141,7 +141,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const cookieName = seenCookieName(actor.userId);
   const whatsNew = releasesSince(releases, jar.get(cookieName)?.value);
   // Am Handy: Hauptpunkte, die unten keinen Platz haben, stehen unter „Mehr“ vor dem Konto-Menü.
-  const overflow = bottom.more.map(toBottom);
+  // Ruhig heißt der erste Punkt unten „Heute“ — die ganze Übersicht steht dann zuerst unter „Mehr“
+  // (auch bei ausgeblendetem „Heute“: „Übersicht“ ist fest und unten sonst nicht zu finden).
+  const overflow = [...(calm ? [{ href: FULL_OVERVIEW_HREF, label: "Übersicht" }] : []), ...bottom.more.map(toBottom)];
   const moreItems: NavItem[] = [...overflow, ...accountItems.filter((a) => !overflow.some((o) => o.href === a.href))];
   const collapsed = jar.get(sidebarCookieName(actor.userId))?.value === SIDEBAR_COLLAPSED;
 
@@ -184,7 +186,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <RecentPlacesProvider keys={recentPlaceKeysOf(projects)}>{children}</RecentPlacesProvider>
         </RealtimeProvider>
       </main>
-      <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" />
+      <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" calm={calm} />
       {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}
       <Suspense fallback={null}>
         <VisitTracker projects={projects} />

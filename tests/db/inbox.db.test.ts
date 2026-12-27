@@ -20,6 +20,7 @@ import { createFile, deleteFile, listFilesAtPlaces, moveFile } from "@/lib/conte
 import { moveMany } from "@/lib/content/move-many";
 import { createNote, deleteNote, listNotesAtPlaces, moveNote, updateNote } from "@/lib/content/notes";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
+import { createDiagram, listDiagramsAtPlaces, moveDiagram, pageDiagrams, renameDiagram } from "@/lib/diagrams/service";
 import { buildExportPlan } from "@/lib/export/service";
 import { inboxStatesOf, inboxSummaryAt, listInbox, markAllInboxReviewed, markInbox, markInboxOne } from "@/lib/inbox/service";
 import { targetValue } from "@/lib/overview/service";
@@ -70,7 +71,7 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
   it("neu bis gesichtet: keine Version, updatedAt bleibt, Audit; wieder neu; Bearbeiten lässt gesichtet", async () => {
     const s = await setup();
     expect([...(await inboxStatesOf("note", [s.note.id])).values()]).toEqual(["new"]);
-    expect((await inboxSummaryAt(s.anna.actor, s.inbox))?.newCounts).toEqual({ note: 1, link: 1, file: 1 });
+    expect((await inboxSummaryAt(s.anna.actor, s.inbox))?.newCounts).toEqual({ note: 1, link: 1, file: 1, diagram: 0 });
     const before = await prisma.note.findUniqueOrThrow({ where: { id: s.note.id } });
 
     const r = await markInbox(s.anna.actor, { items: [{ type: "note", id: s.note.id }, { type: "link", id: s.link.id }, { type: "file", id: s.file.id }], reviewed: true });
@@ -81,7 +82,7 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
     expect(after.version).toBe(before.version);
     expect(after.updatedAt.getTime()).toBe(before.updatedAt.getTime());
     expect(await prisma.auditLog.count({ where: { action: "inbox.reviewed", entityId: { in: [s.note.id, s.link.id, s.file.id] } } })).toBe(3);
-    expect((await inboxSummaryAt(s.anna.actor, s.inbox))?.newCounts).toEqual({ note: 0, link: 0, file: 0 });
+    expect((await inboxSummaryAt(s.anna.actor, s.inbox))?.newCounts).toEqual({ note: 0, link: 0, file: 0, diagram: 0 });
 
     // Noch einmal: nichts geändert, kein weiterer Audit-Eintrag.
     const again = await markInbox(s.anna.actor, { items: [{ type: "note", id: s.note.id }], reviewed: true });
@@ -194,7 +195,7 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
     await new Promise((r) => setTimeout(r, 1100));
     const later = await createNote(s.anna.actor, { ...s.inbox, title: "Später", content: "" });
     const r = await markAllInboxReviewed(s.anna.actor, cut);
-    expect(r.counts).toEqual({ note: 1, link: 1, file: 1 });
+    expect(r.counts).toEqual({ note: 1, link: 1, file: 1, diagram: 0 });
     expect((await inboxStatesOf("note", [s.note.id, later.id])).get(later.id)).toBe("new");
     expect((await inboxStatesOf("note", [s.note.id])).get(s.note.id)).toBe("reviewed");
     expect((await inboxStatesOf("note", [foreign.id])).get(foreign.id)).toBe("new");
@@ -217,6 +218,88 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
     expect((await listNotesAtPlaces(s.anna.actor, all)).total).toBe(2);
     // Ohne Eingang an den Orten: nichts.
     expect((await listNotesAtPlaces(s.anna.actor, { ...all, topicIds: [s.ablage.id] }, { inbox: "new" })).total).toBe(0);
+  });
+
+  it("Status vieler Notizen auf einmal, auch aus mehreren Projekten (Notizen-Ansicht, alle Orte)", async () => {
+    const s = await setup();
+    const second = await makeProject(s.anna.user.id, ["eingang2", "sonst"]);
+    const place = { projectId: second.id, topicId: second.topics[0].id };
+    const carl = await makeUser();
+    await setProjectMember(s.anna.actor, second.id, carl.user.id, "EDITOR");
+    await setCaptureInbox(carl.actor, targetValue(place.projectId, place.topicId));
+    const there = await createNote(s.anna.actor, { ...place, title: "Zweiter Eingang", content: "" });
+    const other = await createNote(s.anna.actor, { projectId: second.id, topicId: second.topics[1].id, title: "Kein Eingang", content: "" });
+    await markInbox(s.anna.actor, { items: [{ type: "note", id: there.id }], reviewed: true });
+    expect(await inboxStatesOf("note", [s.note.id, there.id, other.id])).toEqual(new Map([[s.note.id, "new"], [there.id, "reviewed"]]));
+  });
+
+  it("Grafiken: neu/gesichtet ohne Version, Zähler, Filter, Rechte, Archiv; Verschieben = einsortiert, zurück = neu", async () => {
+    const s = await setup();
+    const make = (title: string, topicId = s.braindump.id) => createDiagram(s.anna.actor, { projectId: s.project.id, topicId, title, kind: "MERMAID", content: "flowchart LR\n A-->B" });
+    const d = await make("Skizze");
+    const second = await make("Zweite");
+    const elsewhere = await make("Ablage", s.ablage.id);
+    expect((await inboxSummaryAt(s.bert.actor, s.inbox))?.newCounts.diagram).toBe(2);
+    expect(await inboxStatesOf("diagram", [d.id, second.id, elsewhere.id])).toEqual(new Map([[d.id, "new"], [second.id, "new"]]));
+
+    const before = await prisma.diagram.findUniqueOrThrow({ where: { id: d.id } });
+    const ref = { type: "diagram" as const, id: d.id };
+    expect((await markInbox(s.anna.actor, { items: [ref, { type: "diagram", id: elsewhere.id }], reviewed: true })).rejected.map((r) => [r.id, r.code])).toEqual([[elsewhere.id, "NOT_IN_INBOX"]]);
+    const after = await prisma.diagram.findUniqueOrThrow({ where: { id: d.id } });
+    expect(after.inboxReviewedById).toBe(s.anna.user.id);
+    expect([after.version, after.updatedAt.getTime()]).toEqual([before.version, before.updatedAt.getTime()]);
+    expect(await prisma.auditLog.count({ where: { action: "inbox.reviewed", entityType: "Diagram", entityId: d.id } })).toBe(1);
+
+    // Filter der Übersicht und der Liste über Orte (MCP); ohne Eingang nichts.
+    expect((await pageDiagrams(s.anna.actor, s.inbox, { inbox: "new" })).items.map((x) => x.id)).toEqual([second.id]);
+    expect((await pageDiagrams(s.anna.actor, s.inbox)).total).toBe(2);
+    const places = { projectId: s.project.id, topicIds: [null, s.ablage.id, s.braindump.id], skip: 0, take: 50 };
+    expect((await listDiagramsAtPlaces(s.anna.actor, places, { inbox: "reviewed" })).items.map((x) => x.id)).toEqual([d.id]);
+    expect((await pageDiagrams(s.anna.actor, { projectId: s.project.id, topicId: s.ablage.id }, { inbox: "new" })).total).toBe(0);
+
+    // Umbenennen lässt den Vermerk stehen; Leser und Fremde markieren nicht.
+    await renameDiagram(s.anna.actor, d.id, "Skizze neu");
+    expect((await inboxStatesOf("diagram", [d.id])).get(d.id)).toBe("reviewed");
+    expect((await markInbox(s.bert.actor, { items: [ref], reviewed: false })).rejected[0].code).toBe("FORBIDDEN");
+    expect((await markInbox((await makeUser()).actor, { items: [ref], reviewed: false })).rejected[0].code).toBe("NOT_FOUND");
+
+    // Einzeln und gesammelt aus dem Eingang heraus = einsortiert.
+    const ablage = { projectId: s.project.id, topicId: s.ablage.id };
+    await moveDiagram(s.anna.actor, d.id, ablage);
+    expect((await prisma.diagram.findUniqueOrThrow({ where: { id: d.id } })).inboxReviewedAt).toBeNull();
+    expect((await inboxStatesOf("diagram", [d.id])).size).toBe(0);
+    await moveDiagram(s.anna.actor, d.id, s.inbox);
+    expect((await inboxStatesOf("diagram", [d.id])).get(d.id)).toBe("new");
+    await markInbox(s.anna.actor, { items: [ref], reviewed: true });
+    expect((await moveMany(s.anna.actor, { items: [ref], target: ablage })).counts.move).toBe(1);
+    expect((await prisma.diagram.findUniqueOrThrow({ where: { id: d.id } })).inboxReviewedAt).toBeNull();
+
+    // „Alles bisherige“ nimmt Grafiken mit; im Archiv ist Markieren gesperrt.
+    expect((await markAllInboxReviewed(s.anna.actor, new Date(Date.now() + 1000))).counts.diagram).toBe(1);
+    expect((await inboxStatesOf("diagram", [second.id])).get(second.id)).toBe("reviewed");
+    await setProjectArchived(s.anna.actor, s.project.id, true);
+    expect((await markInbox(s.anna.actor, { items: [{ type: "diagram", id: second.id }], reviewed: false })).rejected[0].code).toBe("ARCHIVED");
+  });
+
+  it("MCP: list_inbox, mark_inbox_reviewed und list_diagrams kennen Grafiken", async () => {
+    const s = await setup();
+    const d = await createDiagram(s.anna.actor, { ...s.inbox, title: `Plan ${s.u}`, kind: "MERMAID", content: "flowchart LR\n A-->B" });
+    const hidden = await createDiagram(s.anna.actor, { projectId: s.project.id, topicId: s.ablage.id, title: `Anderswo ${s.u}`, kind: "MERMAID", content: "flowchart LR\n A-->B" });
+    const client = await connect((await createApiKey(s.anna.actor, { name: "g", expiresAt: null, scopes: [{ topicId: s.braindump.id, access: "WRITE" }] })).secret);
+
+    const listed = await call(client, "list_inbox", { types: ["diagram"] });
+    expect(listed.data?.items).toEqual([expect.objectContaining({ type: "diagram", id: d.id, status: "new", kind: "MERMAID", url: expect.stringContaining(`/grafiken/${d.id}`) })]);
+    expect(listed.text).toContain("load: get_diagram");
+    expect((await call(client, "list_inbox", {})).data?.totals).toEqual({ note: 1, link: 1, file: 1, diagram: 1 });
+
+    const marked = await call(client, "mark_inbox_reviewed", { items: [{ type: "diagram", id: d.id }, { type: "diagram", id: hidden.id }] });
+    expect(marked.data?.changed).toEqual([{ type: "diagram", id: d.id }]);
+    expect(marked.data?.rejected).toEqual([{ type: "diagram", id: hidden.id, code: "NOT_FOUND" }]);
+    expect(marked.text).not.toContain("Anderswo");
+
+    const rows = (await call(client, "list_diagrams", { project: s.project.slug })).data?.diagrams as Array<{ id: string; inbox?: string }>;
+    expect(rows.map((r) => [r.id, r.inbox])).toEqual([[d.id, "reviewed"]]);
+    expect((await call(client, "list_diagrams", { project: s.project.slug, inbox: "new" })).data?.total).toBe(0);
   });
 
   it("Export enthält den Status nicht (Arbeitszustand)", async () => {
@@ -260,7 +343,7 @@ describe.skipIf(!hasTestDb)("Eingang durchsehen mit Datenbank", () => {
     const notes = await call(write, "list_notes", { project: s.project.slug });
     expect((notes.data?.notes as Array<{ id: string; inbox?: string }>).map((n) => [n.id, n.inbox])).toEqual([[s.note.id, "reviewed"]]);
     const all = await call(write, "mark_inbox_reviewed", { all_before: new Date(Date.now() + 1000).toISOString() });
-    expect(all.data?.counts).toEqual({ note: 0, link: 1, file: 1 });
+    expect(all.data?.counts).toEqual({ note: 0, link: 1, file: 1, diagram: 0 });
 
     // Projekt-Key von Bert (nur lesen, „geheim“ unsichtbar): kein eigener Eingang, Filter verrät nichts.
     const bertKey = await connect((await createApiKey(s.bert.actor, { name: "b", expiresAt: null, scopes: [{ projectId: s.project.id, access: "READ" }] })).secret);

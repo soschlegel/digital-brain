@@ -15,8 +15,15 @@ import { findDates, type DateHit } from "@/lib/dates/parse";
 /**
  * Stand der Regeln. Erhöhen, wenn sich das Ergebnis für denselben Text
  * ändert — der Bestandslauf (lib/insights/backfill.ts) wertet dann neu aus.
+ * Das gilt auch für Regeln außerhalb dieser Datei, vor allem die
+ * Datumserkennung (lib/dates). `tests/insights/rules-version.test.ts` hält
+ * das Ergebnis fester Beispieltexte je Stand fest und schlägt sonst an.
+ *
+ * - 1: erste Fassung
+ * - 2: Daten ohne Jahr bis 90 Tage vor dem Bezugstag und Daten nach „Stand“,
+ *   „erledigt“ … sind vergangen (lib/dates, 22.12.2026)
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 /** Höchstens so viel Text vom Anfang wird ausgewertet. */
 export const ANALYZE_MAX_CHARS = 150_000;
@@ -375,6 +382,29 @@ function excerptOf(line: string): string {
   return s.length > 300 ? `${s.slice(0, 299)}…` : s;
 }
 
+/** Zeilen, in denen Termine gesucht werden. Lange Zeilen (ganze Absätze, z. B. aus Webseiten) satzweise: Titel und Auszug bleiben kurz. */
+function dateLines(text: string): string[] {
+  return text
+    .split("\n")
+    .slice(0, MAX_DATE_LINES)
+    .flatMap((l) => (l.length > 200 ? splitSentences(l) : [l]));
+}
+
+/**
+ * Bearbeitete Termine (eingetragen oder „Kein Termin“) über eine
+ * Neuauswertung retten: Erkennt die Regel eine Angabe nicht mehr, deren Zeile
+ * noch im Text steht, bleibt der bisherige Eintrag. Sonst verschwände der
+ * Hinweis „Im Kalender“ samt Link zum Termin, obwohl der Termin dort steht,
+ * und ein verworfener Tag käme als KI-Vorschlag wieder (gleiche Tage zeigt
+ * nur die Regel). `marked`: bisherige Termine mit Merker.
+ */
+export function keepMarkedDates(text: string, fresh: readonly FoundDate[], marked: readonly FoundDate[]): FoundDate[] {
+  const missing = marked.filter((m) => !fresh.some((f) => f.key === m.key));
+  if (missing.length === 0) return [...fresh];
+  const lines = dateLines(text.slice(0, ANALYZE_MAX_CHARS)).filter((l) => /\d/.test(l));
+  return [...fresh, ...missing.filter((m) => lines.some((l) => dateKey(l, m.text) === m.key))];
+}
+
 /**
  * Termine aus dem Text eines Dokuments oder einer Seite: nur Zeilen mit
  * einem ausdrücklichen Datum, Bezug für fehlende Jahreszahlen ist
@@ -383,11 +413,7 @@ function excerptOf(line: string): string {
 export function findDocumentDates(text: string, opts: { reference: Date; fallbackTitle: string; max?: number }): FoundDate[] {
   const out: FoundDate[] = [];
   const max = opts.max ?? MAX_DATES;
-  // Lange Zeilen (ganze Absätze, z. B. aus Webseiten) satzweise: Titel und Auszug bleiben kurz.
-  const lines = text
-    .split("\n")
-    .slice(0, MAX_DATE_LINES)
-    .flatMap((l) => (l.length > 200 ? splitSentences(l) : [l]));
+  const lines = dateLines(text);
   for (let i = 0; i < lines.length && out.length < max; i++) {
     const line = lines[i];
     if (!/\d/.test(line) || line.length > 2000) continue;

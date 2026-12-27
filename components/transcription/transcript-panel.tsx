@@ -9,6 +9,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { formatDateTime } from "@/components/labels";
+import { Badge } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { formatClock } from "@/lib/transcription/format";
 import { getTranscriptView, originLine, type TranscriptInfo } from "@/lib/transcription/service";
@@ -36,9 +37,9 @@ export async function TranscriptPanel({ actor, fileId, version, playerId }: { ac
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">Transkript</h2>
         {t && (
-          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted" data-testid="transcript-state">
+          <Badge tone="outline" data-testid="transcript-state">
             {STATE_LABEL[t.state]}
-          </span>
+          </Badge>
         )}
         <HelpLink to="transkript" compact label="Wie funktioniert das Transkript?" className="ml-auto" />
       </div>

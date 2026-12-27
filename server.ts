@@ -19,6 +19,7 @@ import { stampRemoteAddress } from "./lib/client-ip";
 import { guardClientAbort } from "./lib/http-abort";
 import { restoreContentLength } from "./lib/http/content-length";
 import { GIT_PATH_PREFIX, handleGitHttp } from "./lib/git/http";
+import { trackNextEnv } from "./lib/next-env";
 import { closeRealtime, handleRealtimeUpgrade, REALTIME_PATH } from "./lib/realtime/upgrade";
 
 const dev = process.env.NODE_ENV !== "production";
@@ -34,9 +35,12 @@ function pathOf(url: string | undefined): string {
 }
 
 async function main() {
+  // Nur Dev: Eine geänderte .env darf Next nicht aus dem Tritt bringen (lib/next-env.ts).
+  const keepNextEnv = trackNextEnv(dev);
   const app = next({ dev, hostname, port });
   const handle = app.getRequestHandler();
   await app.prepare();
+  keepNextEnv();
 
   const server = createServer((req, res) => {
     const path = pathOf(req.url);

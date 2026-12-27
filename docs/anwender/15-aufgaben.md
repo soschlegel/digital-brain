@@ -91,6 +91,24 @@ Gut zu wissen:
 
 Verschiebst du die Zeile in der Notiz, hakst sie ab oder formulierst sie etwas um, bleibt die Anmerkung an der Aufgabe. Löschst du die Zeile oder schreibst sie ganz neu, geht die Anmerkung nicht verloren: In der Notiz erscheint unter dem Text **Anmerkungen ohne Aufgabe** mit dem alten Wortlaut. Dort wählst du eine andere Aufgabe dieser Notiz und drückst auf **Zuordnen**, oder du nimmst **Löschen**. Kommt die Zeile mit demselben Wortlaut zurück, zum Beispiel weil du sie ausgeschnitten und an anderer Stelle wieder eingefügt hast, hängt die App die Anmerkung von selbst wieder an. Löschst du die ganze Notiz, sind auch ihre Anmerkungen weg.
 
+## Verknüpfte Projekte
+
+Aus einer Idee wird manchmal ein eigenes Projekt. Damit du beides wiederfindest, verknüpfst du die Aufgabe damit:
+
+1. Öffne die Aufgabe (siehe [Anmerkungen zu einer Aufgabe](#anmerkungen-zu-einer-aufgabe)).
+2. Wähle unter **Verknüpfte Projekte** ein Projekt oder ein Topic.
+3. Drück auf **Verknüpfen**.
+
+Das Projekt steht dann mit Farbe und Namen an der Aufgabe, ein Klick führt hin. Umgekehrt zeigt die **Übersicht** des Projekts oder Topics die Aufgabe unter **Verknüpfte Aufgaben**. Eine Aufgabe kann mit mehreren Projekten und Topics verknüpft sein. **Entfernen** löst die Verknüpfung, am Projekt und an der Aufgabe ändert sich sonst nichts.
+
+Gut zu wissen:
+
+- Verknüpfen und entfernen kannst du, wenn du die Notiz der Aufgabe bearbeiten und das Projekt oder Topic lesen darfst.
+- Steht dort **nicht freigegeben**, ist die Aufgabe mit etwas verknüpft, das du nicht lesen darfst, zum Beispiel mit einem privaten Projekt. Mehr verrät die App nicht. Denk daran, wenn du selbst ein privates Projekt verknüpfst: Andere sehen, dass es eine Verknüpfung gibt, aber nicht womit.
+- Unter **Verknüpfte Aufgaben** siehst du nur Aufgaben, die du lesen darfst, auch erledigte. Gibt es keine, fehlt der Abschnitt.
+- Löschst du die Zeile der Aufgabe, stehen ihre Verknüpfungen in der Notiz unter **Verknüpfungen ohne Aufgabe**. Du ordnest sie dort einer anderen Aufgabe zu oder löschst sie. Kommt die Zeile mit demselben Wortlaut zurück, sind sie von selbst wieder da.
+- Export, Sicherung nach GitHub und öffentlich geteilte Seiten enthalten die Verknüpfungen nicht.
+
 ## Checklisten: Kästchen, die keine Aufgaben sind
 
 Eine Packliste, eine Einkaufsliste für den Urlaub oder ein Forschungsstand mit vielen Punkten hat Kästchen, ist aber keine Liste von Dingen, die anstehen. Damit solche Punkte die echten Aufgaben nicht verdecken, führst du die Notiz als **Checkliste**:
@@ -103,7 +121,7 @@ Neben dem Titel steht dann **Checkliste**. Die Kästchen bleiben in der Notiz, w
 
 ![Eine Notiz als Checkliste: Etikett „Checkliste“ neben dem Titel, im geöffneten Menü „Mehr“ der Knopf „Wieder als Aufgaben führen“](../../public/hilfe-bilder/notiz-checkliste.png)
 
-Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz.
+Auf der Seite **Aufgaben** und im Reiter **Aufgaben** steht, wie viele Einträge aus Checklisten ausgeblendet sind. **Einblenden** zeigt sie doch, mit „(Checkliste)“ hinter dem Namen der Notiz. Legst du mit **+ Aufgabe** eine neue Aufgabe an, stehen Checklisten nicht zur Wahl, damit sie gleich in der Liste erscheint. Neue Punkte für eine Checkliste trägst du in ihrer Notiz ein.
 
 Stammen auf der Seite **Aufgaben** viele offene Kästchen ohne Datum aus einer Notiz, weist die App darauf hin: **Packliste oder Sammlung?** mit einem Link auf die Notiz. Umstellen musst du selbst, die App stellt nie von allein um.
 
@@ -167,7 +185,7 @@ Ganz oben steht **Heute**: was heute fällig und was überfällig ist, dazu die 
 
 ## Mit KI-Assistenten
 
-Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ihre Anmerkungen lesen und schreiben, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
+Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ihre Anmerkungen lesen und schreiben und sie mit Projekten verknüpfen, mit denselben Rechten wie dein API-Key (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md)).
 
 ## Typische Stolpersteine
 

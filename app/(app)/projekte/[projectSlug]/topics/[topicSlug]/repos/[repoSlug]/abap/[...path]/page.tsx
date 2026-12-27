@@ -1,4 +1,4 @@
-import { RepoAbapObjectPage } from "@/components/git/repo-pages";
+import { RepoAbapObjectPage } from "@/components/git/repo-abap-object-page";
 
 import { topicContentCtx } from "../../../../../../content";
 

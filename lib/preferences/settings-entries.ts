@@ -66,7 +66,7 @@ export function settingsEntries(ctx: SettingsContext): SettingsEntry[] {
         href: "/verwaltung",
         label: "Administration",
         exact: true,
-        keywords: ["Instanz", "MFA-Pflicht", "Connector", "Kalender", "Links abrufen", "Posteingang", "Verwaltung", "öffentlich teilen"],
+        keywords: ["Instanz", "MFA-Pflicht", "Connector", "Kalender", "Links abrufen", "Posteingang", "Verwaltung", "öffentlich teilen", "Teilen-Links", "Texterkennung", "OCR", "Transkription", "Whisper", "Zielseiten"],
       },
       { group: "instanz", href: "/verwaltung/benutzer", label: "Benutzerverwaltung", keywords: ["Nutzer", "Benutzer", "einladen", "sperren", "Rolle", "Rechte", "Admin"] },
       { group: "instanz", href: "/verwaltung/ki", label: "KI-Endpunkte", keywords: ["LLM", "Modell", "Ollama", "OpenAI", "Anthropic", "Endpunkt"] },

@@ -18,7 +18,7 @@ import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { listMyDevices, MAX_DEVICES, removeMyDevice, savePushSubscription, sendTestNotification } from "@/lib/push/subscriptions";
 import { getVapidKeys, VAPID_FALLBACK_SUBJECT, VAPID_SETTING_KEY, vapidSubject } from "@/lib/push/vapid";
-import { testMessage } from "@/lib/reminders/plan";
+import { DEFAULT_PREFS, testMessage } from "@/lib/reminders/plan";
 import { runForUser, runReminders } from "@/lib/reminders/run";
 import { listMutablePlaces, setPlaceMuted, setReminderPrefs, getReminderPrefs } from "@/lib/reminders/settings";
 import { overdueCount, todayOverview } from "@/lib/reminders/today";
@@ -179,6 +179,15 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await setReminderPrefs(anna.actor, { ...(await getReminderPrefs(anna.user.id)), includeUnassigned: false });
     expect(await runForUser(anna.actor, berlinWinter("2030-12-20 08:00"))).toBe("nothing");
     await expect(setPlaceMuted(viewer.actor, "p:gibtsnicht", true)).rejects.toThrow();
+  });
+
+  it("Zeiten und Schalter speichern getrennt, der Rest bleibt", async () => {
+    const anna = await named("Anna");
+    // Erster Schalter ohne gespeicherte Zeile: sonst Standardwerte.
+    expect(await setReminderPrefs(anna.actor, { appBadge: true })).toEqual({ ...DEFAULT_PREFS, appBadge: true });
+    await setReminderPrefs(anna.actor, { dailyTime: "07:30", leadMinutes: 15 });
+    expect(await getReminderPrefs(anna.user.id)).toEqual({ ...DEFAULT_PREFS, appBadge: true, dailyTime: "07:30", leadMinutes: 15 });
+    await expect(setReminderPrefs(anna.actor, { dailyTime: "25:00" })).rejects.toThrow();
   });
 
   it("vorübergehender Fehler: Vermerke zurück, nächster Lauf versucht erneut", async () => {

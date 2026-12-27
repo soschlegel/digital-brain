@@ -15,8 +15,8 @@ Browser genutzt):
   404-Seite. Beim Verschieben in ein anderes Projekt bleiben verwiesene und
   eingebettete Inhalte, wo sie sind; die Rückfrage nennt ihre Zahl
   (`countNoteReferencesInto`, nur Lesbares — [projekte-topics.md](projekte-topics.md#verschieben)).
-  Das Sammel-Verschieben nimmt eigene Anhänge einer Notiz mit und nutzt
-  die Tabelle `NoteReference`, um gemeinsam genutzte zu erkennen
+  Eigene Anhänge einer Notiz wandern mit (einzeln und gesammelt); dafür dient
+  die Tabelle `NoteReference` dazu, gemeinsam genutzte zu erkennen
   ([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)).
 - Bilder werden weiterhin eingebettet: `![name](/api/files/<id>/content)`
   (wie die Anhänge des Editors).
@@ -50,8 +50,8 @@ Ratenbegrenzung `lookup` 300/min je Nutzer, höchstens 30 Treffer,
 nutzt ihn nicht mehr.
 
 **Darstellung** (`components/content/markdown.tsx`): Interne Links, die der
-Parser erkennt, bekommen ein kleines Art-Symbol (📝 Notiz, 📄 Datei, 🔗 Link,
-📐 Grafik) und `data-ref-type` — allein aus der Adresse, ohne Datenbank.
+Parser erkennt, bekommen das Strichsymbol ihrer Art (`KindIcon`: Notiz, Datei, Link,
+Grafik) und `data-ref-type` — allein aus der Adresse, ohne Datenbank.
 Gilt überall, wo Markdown gerendert wird (Notiz, Versionen, Vorschau im
 Editor, Markdown-Dateien). Keine Titel fremder Inhalte: Angezeigt wird nur
 der Linktext, den die Notiz selbst enthält. Keine aufklappbare Vorschau.

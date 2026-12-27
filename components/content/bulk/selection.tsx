@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 
 import { archiveManyAction } from "@/app/(app)/projekte/archive-actions";
@@ -29,6 +30,8 @@ import { archiveToast, inboxMarkToast, selectionCountText, toastOfReport, type S
  * Geblätterte Listen: Die Auswahl gilt immer nur für die gezeigte Seite —
  * eine Sammelaktion trifft nie einen Eintrag, den man gerade nicht sieht.
  * „Alle“ heißt dann „Alle auf dieser Seite“, Blättern leert die Auswahl.
+ *
+ * Auch in der mittleren Spalte der Notizen-Ansicht (`narrow`).
  */
 
 type Ctx = {
@@ -76,6 +79,7 @@ export function SelectionProvider({
   archive,
   page = 1,
   pages = 1,
+  narrow = false,
   children,
 }: {
   /** Alle Einträge der gezeigten Seite in Anzeigereihenfolge (für „Alle“). */
@@ -97,6 +101,8 @@ export function SelectionProvider({
   /** Gezeigte Seite und Zahl der Seiten (lib/pages.ts). */
   page?: number;
   pages?: number;
+  /** Liste in einer schmalen Spalte: Die Leiste ist in jeder Breite so knapp wie am Handy. */
+  narrow?: boolean;
   children: ReactNode;
 }) {
   const hydrated = useHydrated() && enabled;
@@ -178,7 +184,7 @@ export function SelectionProvider({
   }
 
   function markReviewed() {
-    const items = chosen.filter((i) => i.type !== "diagram").map(({ type, id }) => ({ type: type as "note" | "link" | "file", id }));
+    const items = chosen.map(({ type, id }) => ({ type, id }));
     if (items.length === 0) return;
     startMarking(async () => {
       const res = await markInboxManyAction({ items });
@@ -219,10 +225,12 @@ export function SelectionProvider({
               onArchive={archive ? setArchived : undefined}
               archiveLabel={archive === "restore" ? "Wiederherstellen" : "Archivieren"}
               busy={marking}
+              narrow={narrow}
             />
           </>
         )}
-        {dialog && chosen.length > 0 && <MoveManyDialog items={chosen} current={current} onClose={() => setDialog(false)} onDone={finished} />}
+        {/* Am Ende der Seite: In einer klebenden Spalte (Notizen-Ansicht) läge der Dialog sonst unter den Nachbarn. */}
+        {dialog && chosen.length > 0 && createPortal(<MoveManyDialog items={chosen} current={current} onClose={() => setDialog(false)} onDone={finished} />, document.body)}
       </SelectionContext.Provider>
     </ControlContext.Provider>
   );
@@ -269,6 +277,7 @@ function BulkBar({
   onArchive,
   archiveLabel,
   busy,
+  narrow,
 }: {
   count: number;
   paged: boolean;
@@ -278,6 +287,7 @@ function BulkBar({
   onArchive?: () => void;
   archiveLabel: string;
   busy: boolean;
+  narrow: boolean;
 }) {
   // Drei Aktionen passen am Handy (390 px) nicht neben den Zähler: dann steht er in einer eigenen Zeile.
   const many = [onMove, onReviewed, onArchive].filter(Boolean).length >= 3;
@@ -286,20 +296,20 @@ function BulkBar({
       className="fixed inset-x-0 bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-surface/95 px-4 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:sticky sm:bottom-4 sm:mt-2 sm:rounded-xl sm:border sm:shadow-lg"
       data-testid="bulk-bar"
     >
-      <div className={`mx-auto flex max-w-3xl items-center gap-2 ${many ? "max-sm:flex-wrap" : ""}`}>
-        <p className={`min-w-0 flex-1 truncate text-sm font-medium ${many ? "max-sm:basis-full" : ""}`} role="status" aria-live="polite" data-testid="bulk-count">
+      <div className={`mx-auto flex max-w-3xl items-center gap-2 ${narrow ? "flex-wrap" : many ? "max-sm:flex-wrap" : ""}`}>
+        <p className={`min-w-0 flex-1 truncate text-sm font-medium ${narrow ? "basis-full" : many ? "max-sm:basis-full" : ""}`} role="status" aria-live="polite" data-testid="bulk-count">
           {selectionCountText(count)}
           {/* Am Handy fehlt dafür der Platz; dort sagt es der Knopf „Alle auf dieser Seite“. */}
-          {paged && count > 0 && <span className="font-normal text-muted max-sm:hidden"> · nur auf dieser Seite</span>}
+          {paged && count > 0 && <span className={`font-normal text-muted ${narrow ? "hidden" : "max-sm:hidden"}`}> · nur auf dieser Seite</span>}
         </p>
-        <button type="button" className="btn max-sm:hidden" onClick={onCancel}>
+        <button type="button" className={`btn ${narrow ? "hidden" : "max-sm:hidden"}`} onClick={onCancel}>
           Abbrechen
         </button>
         {onReviewed && (
-          // Am Handy kurz („Gesichtet“), damit Zähler und beide Knöpfe in eine Zeile passen.
+          // Am Handy und in schmalen Spalten kurz („Gesichtet“), damit Zähler und beide Knöpfe in eine Zeile passen.
           <button type="button" className="btn" onClick={onReviewed} disabled={count === 0 || busy} aria-label="Als gesichtet markieren" data-testid="bulk-reviewed">
-            <span className="sm:hidden">Gesichtet</span>
-            <span className="max-sm:hidden">Als gesichtet markieren</span>
+            <span className={narrow ? "" : "sm:hidden"}>Gesichtet</span>
+            <span className={narrow ? "hidden" : "max-sm:hidden"}>Als gesichtet markieren</span>
           </button>
         )}
         {onArchive && (
@@ -394,7 +404,7 @@ const BOX_PLACE = {
 function SelectBox({ item, checked, onToggle, place }: { item: SelectItem; checked: boolean; onToggle: () => void; place: keyof typeof BOX_PLACE }) {
   return (
     <label data-select-box className={`flex h-11 w-11 cursor-pointer items-center justify-center ${BOX_PLACE[place]}`}>
-      <input type="checkbox" className="h-5 w-5 cursor-pointer accent-accent-600" checked={checked} onChange={onToggle} aria-label={`„${item.title}“ auswählen`} data-testid="select-box" />
+      <input type="checkbox" className="h-5 w-5 cursor-pointer" checked={checked} onChange={onToggle} aria-label={`„${item.title}“ auswählen`} data-testid="select-box" />
     </label>
   );
 }

@@ -91,7 +91,7 @@ und sichern — auch ohne festen Eingang, eine Aufnahme speichert die App
 nicht.
 Was im Eingang liegt, ist **neu**, bis es jemand als gesichtet markiert oder
 an einen anderen Ort einsortiert: Die Listen zeigen dort ein dezentes „neu“
-und „Neu (n) | Alle“, im Auswahlmodus geht „Als gesichtet markieren“ für
+und „Neu (n) | Alle“ (auch in der dreispaltigen Notizen-Ansicht), im Auswahlmodus geht „Als gesichtet markieren“ für
 mehrere auf einmal. Ein KI-Assistent sieht per MCP nur das Neue
 (`list_inbox`, `mark_inbox_reviewed`, Merkmal `inbox` in `list_notes` & Co.)
 statt jedes Mal alles zu lesen.
@@ -123,12 +123,13 @@ tauchen nirgends auf. Filter in Suche und MCP (`list_tags`, `list_tagged`,
 `tags` in Listen, Suche und beim Anlegen/Ändern); Stichworte ändern ist
 keine neue Version.
 
-**Später wieder zeigen.** Eine Notiz oder einen Link für sich selbst
-weglegen: „in 3 Monaten“, „ab Februar“, „nächsten Sommer“ oder eine
+**Später wieder zeigen.** Eine Notiz, einen Link oder eine Datei für sich
+selbst weglegen: „in 3 Monaten“, „ab Februar“, „nächsten Sommer“ oder eine
 Schnellwahl. An dem Tag steht der Eintrag auf der Übersicht unter „Wieder
 da“, bis man „Gesehen“ oder „Später“ wählt — auf Wunsch einmal als
 Mitteilung. Persönlich (andere sehen es nicht), Leserecht genügt, keine
-Aufgabe und nie überfällig. Per MCP: `list_resurfacing`, `set_resurface`.
+Aufgabe und nie überfällig; in den Listen zeigt ein kleines Etikett den Tag.
+Per MCP: `list_resurfacing`, `set_resurface`.
 
 **Rechte und Mitglieder.** Rechte lassen sich pro Projekt und pro Topic
 vergeben (lesen, bearbeiten, verwalten). Mitglieder werden per E-Mail-Adresse
@@ -161,7 +162,9 @@ Tastaturbedienung, am Handy als Vollbild mit Ebenen; ohne JavaScript bleibt
 das native Auswahlfeld.
 
 **Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
-Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
+Betreiberangaben, Adresse des KI-Connectors, Google Kalender und weitere
+Funktionen der Instanz; in Gruppen mit Sprungleiste, Ein/Aus überall als
+Schalter, der sofort speichert),
 *Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen, Einladungen ohne
 Spuren löschen; Liste mit Suche und Statusfilter, Gesperrte eingeklappt), *KI-Endpunkte* und *Private Projekte* (nur Name und
 Eigentümer, löschen). Je Person zeigt
@@ -205,7 +208,10 @@ weist auf Notizen mit vielen Kästchen ohne Datum hin. Jede Aufgabe hat eine
 **eigene Ansicht mit Anmerkung**: erst eine kurze Idee, später ausführlicher
 Text mit Verweisen auf Notizen, Dateien, Links und Projekte. Die Anmerkung liegt
 neben der Notiz, ist durchsuchbar und bleibt erhalten, auch wenn die Zeile in der
-Notiz verschwindet.
+Notiz verschwindet. Wird aus einer Idee mehr, lässt sich die Aufgabe dort mit
+**Projekten und Topics verknüpfen**; diese zeigen sie unter „Verknüpfte
+Aufgaben“. Ziele, die jemand nicht lesen darf, erscheinen nur als „nicht
+freigegeben“.
 
 **Erinnerungen.** Fällige Aufgaben melden sich als Push-Mitteilung auf dem
 Handy (installierte App) oder am PC — je Gerät selbst eingeschaltet, mit
@@ -379,7 +385,7 @@ API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)
 Anlegen und Ändern von Notizen, Links, Dateien und Grafiken, Aufgaben auflisten,
-anlegen, abhaken und mit Anmerkungen versehen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
+anlegen, abhaken, mit Anmerkungen versehen und mit Projekten verknüpfen, erkannte Termine und vorausgefüllte Kalender-Links (eintragen
 muss immer der Mensch), Lesen von Repos, Verschieben von Inhalten (nur auf
 ausdrücklichen Wunsch, Schreibrecht an beiden Orten; mehrere auf einmal mit
 Vorschau als Standard) und Auskunft, mit

@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
+import { KindIcon } from "@/components/shell/kind-icon";
+import { RowList } from "@/components/ui/rows";
 import type { Actor } from "@/lib/access";
 import { startPrefsOfRender } from "@/lib/preferences/service";
 import { findSimilar, type SimilarItem, type SimilarSourceType } from "@/lib/rag/similar";
 
 export const SIMILAR_KIND_LABEL: Record<SimilarSourceType, string> = { NOTE: "Notiz", FILE: "Datei", BOOKMARK: "Link", DIAGRAM: "Grafik" };
-const KIND_ICON: Record<SimilarSourceType, string> = { NOTE: "📝", FILE: "📄", BOOKMARK: "🔗", DIAGRAM: "📊" };
 
 function mark(item: SimilarItem): string | null {
   return item.archived ? "archiviert" : item.hidden ? "ausgeblendet" : null;
@@ -31,18 +32,26 @@ export async function Similar({ actor, type, id }: { actor: Actor; type: Similar
     console.error("[aehnliches]", err instanceof Error ? err.message : err);
     return null;
   }
-  if (items.length === 0) return null;
+  return items.length === 0 ? null : <SimilarSection items={items} />;
+}
+
+/**
+ * Der Abschnitt selbst — bewusst ohne `id`: Beim Einstreamen steht er kurz
+ * zweimal im Dokument (versteckt angeliefert, dann an seinem Platz), eine id
+ * wäre so lange doppelt. Der Name kommt deshalb aus `aria-label`.
+ */
+export function SimilarSection({ items }: { items: SimilarItem[] }) {
   return (
-    <section className="flex flex-col gap-2" data-testid="similar" aria-labelledby={`similar-${id}`}>
-      <h3 id={`similar-${id}`} className="flex items-center gap-2 font-semibold">
+    <section className="flex flex-col gap-2" data-testid="similar" aria-label="Ähnliches">
+      <h3 className="flex items-center gap-2 font-semibold">
         Ähnliches
         <HelpLink to="aehnliches" compact />
       </h3>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
+      <RowList className="text-sm">
         {items.map((it) => (
-          <li key={`${it.sourceType}:${it.sourceId}`} className="flex min-w-0 flex-col px-3 py-2" data-testid="similar-item">
+          <li key={`${it.sourceType}:${it.sourceId}`} className="flex min-w-0 flex-col px-4 py-2" data-testid="similar-item">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span aria-hidden>{KIND_ICON[it.sourceType]}</span>
+              <KindIcon kind={it.sourceType} name={it.title} size={16} className="self-center text-muted" />
               <Link href={it.href} className="link min-w-0 font-medium [overflow-wrap:anywhere]" data-testid="similar-link">
                 {it.title}
               </Link>
@@ -54,7 +63,7 @@ export async function Similar({ actor, type, id }: { actor: Actor; type: Similar
             </span>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

@@ -175,7 +175,7 @@ dezent. Keine neue Version (nur Audit).
 
 **Später wieder zeigen** ([wiedervorlage.md](wiedervorlage.md)): Abschnitt
 im Menü „Mehr“ (Leserecht genügt), Etikett „Wieder ab …“ unter den
-Stichworten; persönlich, ändert den Link nicht.
+Stichworten, in der Liste klein „ab 1.3.“; persönlich, ändert den Link nicht.
 
 **Datenmodell:** `Bookmark` (`projectId`, `topicId?` mit Kaskaden wie bei
 Notizen, `url`, `title`, `titleAuto`, `description`, `version`, `createdById`,

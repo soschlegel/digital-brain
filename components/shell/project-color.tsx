@@ -30,8 +30,8 @@ const SIZE = {
   /** Punkt in Unterzeilen (Ort eines Inhalts). */
   dot: "h-2 w-2 rounded-[3px]",
   /** Seitenleiste ausgeklappt. */
-  sm: "h-5 w-5 rounded-md",
-  /** Schmale Leiste: mit Anfangsbuchstaben. */
+  sm: "h-5 w-5 rounded-md text-[0.6875rem] font-semibold leading-none",
+  /** Schmale Leiste, Ortswahl, Schnellwechsler. */
   md: "h-8 w-8 rounded-lg text-sm font-semibold",
   /** Projektkopf, Projektliste. */
   lg: "h-9 w-9 rounded-[10px] text-sm font-semibold",
@@ -43,35 +43,34 @@ const ICON_SIZE = { dot: 0, sm: 13, md: 18, lg: 20 } as const;
 /**
  * Farbkachel eines Projekts. Rein schmückend (`aria-hidden`) — der Name
  * steht daneben bzw. am Link. Mit Symbol (lib/projects/icons.ts) steht es
- * auf der Kachel, sonst zeigt `letter` den Anfangsbuchstaben (schmale
- * Leiste, Projektliste); Kontrast ≥ 4,5:1 (tests/misc/project-colors.test.ts).
+ * auf der Kachel, sonst immer der Anfangsbuchstabe — nur der Punkt
+ * (`size="dot"`) bleibt leer, er ist zu klein; Kontrast ≥ 4,5:1 (tests/misc/project-colors.test.ts).
  */
 export function ProjectTile({
   color,
   icon = null,
   name,
   size = "sm",
-  letter = false,
   className = "",
 }: {
   color: ProjectColor;
   icon?: ProjectIcon | null;
-  name?: string;
-  size?: keyof typeof SIZE;
-  letter?: boolean;
   className?: string;
-}) {
+  // Der Name ist Pflicht, sobald die Kachel groß genug für den Buchstaben ist.
+} & ({ size: "dot"; name?: undefined } | { size?: Exclude<keyof typeof SIZE, "dot">; name: string })) {
   const showIcon = icon && size !== "dot";
-  const initial = !showIcon && letter && name ? (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase() : null;
+  const initial = !showIcon && name ? (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase() : null;
   return (
     <span
       aria-hidden="true"
       data-color={color}
       data-icon={showIcon ? icon : undefined}
+      // Der Buchstabe kommt per CSS: So steht er nicht im Text der Zeile (Kopieren, Suche im Browser).
+      data-letter={initial ?? undefined}
       data-testid="project-color"
-      className={`inline-flex shrink-0 items-center justify-center ${SIZE[size]} ${TILE[color]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${SIZE[size]} ${TILE[color]} ${initial ? "before:content-[attr(data-letter)]" : ""} ${className}`}
     >
-      {showIcon ? <ProjectIconShape icon={icon} size={ICON_SIZE[size]} /> : initial}
+      {showIcon && <ProjectIconShape icon={icon} size={ICON_SIZE[size]} />}
     </span>
   );
 }

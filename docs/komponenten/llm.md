@@ -335,6 +335,9 @@ und Bilder.
   „gesetzt/nicht gesetzt“, Status, „Genutzt von n Orten“, Verbrauch heute
   und 30 Tage; „Verbindung testen“ (Modellliste + Mini-Anfrage),
   Bearbeiten, Löschen (Rückfrage nennt die Zahl der Orte); Anlegen.
+  „Eingeschaltet“ ist an der Karte ein [Schalter](oberflaeche.md#schalter)
+  (`setEndpointEnabled`, AuditLog `llm.endpoint.update`); das Formular
+  „Bearbeiten“ enthält es nicht und lässt es unverändert.
 - **Projekt- bzw. Topic-Übersicht** (Verwalter): Abschnitt
   **KI-Auswertung** (`PlaceLlmSettings`) mit Auswahl erben (Topic) / keine
   / Endpunkt, deutlicher Hinweis bei fremdem Dienst, Schalter der

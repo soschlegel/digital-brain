@@ -3,7 +3,7 @@
 import { ActionForm } from "@/components/action-form";
 import { PlacePicker } from "@/components/places/place-picker";
 import type { ActionState } from "@/lib/action";
-import { moveConfirmText, moveGroups, moveOptionValue, movePickerProjects, type MoveChoiceProject, type MoveKind } from "@/lib/content/move-text";
+import { moveAttachmentsText, moveConfirmText, moveGroups, moveOptionValue, movePickerProjects, type MoveChoiceProject, type MoveKind } from "@/lib/content/move-text";
 
 type Props = {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
@@ -21,6 +21,8 @@ type Props = {
   includeCurrent?: boolean;
   /** Nur Notizen: Zahl der Verweise auf Inhalte des aktuellen Projekts. */
   referencesIntoCurrent?: number;
+  /** Nur Notizen: Zahl der eigenen Anhänge, die mitwandern. */
+  attachments?: number;
   /** Notizen und Links: offene öffentliche Links (erlöschen beim Verschieben, Rückfrage nennt das). */
   publicShares?: number;
   /** Nur Repos: Kurzname und Anfang der Clone-Adresse (ohne `/git/…`). */
@@ -85,6 +87,7 @@ export function MoveForm(props: Props) {
           from: { projectId: props.current.projectId, projectName: props.current.projectName },
           to: { projectId: project.id, projectName: project.name, placeLabel: topicName ? `${project.name} › ${topicName}` : project.name },
           referencesIntoOld: props.referencesIntoCurrent,
+          attachments: props.attachments,
           publicShares: props.publicShares,
           newCloneUrl: props.repo ? `${props.repo.base}/git/${project.slug}/${props.repo.slug}.git` : undefined,
         });
@@ -101,6 +104,11 @@ export function MoveForm(props: Props) {
         fallback={fallback}
         testId={props.selectId}
       />
+      {props.attachments ? (
+        <p className="text-xs text-muted" data-testid="move-attachments-hint">
+          {moveAttachmentsText(props.attachments)}
+        </p>
+      ) : null}
     </ActionForm>
   );
 }

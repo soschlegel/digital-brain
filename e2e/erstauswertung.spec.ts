@@ -13,7 +13,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { makePdf } from "../tests/support/fixtures";
 
-import { acceptDialogs, createProject, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, setSwitch } from "./support/helpers";
 
 // Zeilen kurz genug für die Seitenbreite des Test-PDFs; das Test-PDF kennt kein €-Zeichen.
 const LETTER = [
@@ -109,10 +109,10 @@ test("Administration: Texterkennung aus- und wieder einschalten @pflicht", async
   // Schein-Programme des E2E-Laufs: beide „vorhanden“.
   await expect(status).toContainText("Tesseract und pdftoppm sind verfügbar.");
   try {
-    await box.getByRole("button", { name: "Ausschalten" }).click();
+    await setSwitch(box, false);
     await expect(status).toContainText("Ausgeschaltet");
   } finally {
-    if ((await status.textContent())?.includes("Ausgeschaltet")) await box.getByRole("button", { name: "Einschalten" }).click();
+    await setSwitch(box, true);
     await expect(status).toContainText("Eingeschaltet.");
   }
 });

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { actionFailure } from "@/components/connection";
+import { SwitchButton } from "@/components/ui/switch";
 import { registerPushAction, unregisterPushAction } from "@/app/(app)/einstellungen/erinnerungen/actions";
 
 type State =
@@ -50,7 +52,7 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
 
 /**
  * „Push auf diesem Gerät“: ein- und ausschalten. Die Berechtigung des
- * Browsers wird NUR nach dem Klick auf „Einschalten“ angefragt, nie beim
+ * Browsers wird NUR nach dem Umlegen des Schalters angefragt, nie beim
  * Laden. Ein Gerät gilt als eingeschaltet, wenn der Browser ein Abo hat UND
  * der Server es kennt (`knownEndpoints`, nur die eigenen).
  */
@@ -130,12 +132,18 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       if (sub) {
-        await unregisterPushAction(sub.endpoint);
+        const res = await unregisterPushAction(sub.endpoint);
+        if (!res.ok) {
+          setMessage({ ok: false, text: res.error ?? "Fehler." });
+          return;
+        }
         await sub.unsubscribe().catch(() => undefined);
       }
       setState("off");
       setMessage({ ok: true, text: "Push ist auf diesem Gerät ausgeschaltet." });
       router.refresh();
+    } catch (err) {
+      setMessage({ ok: false, text: actionFailure(err, { result: "Push ist weiter eingeschaltet" }) });
     } finally {
       setBusy(false);
     }
@@ -167,22 +175,28 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
           App-Symbol tippen → App-Info → Benachrichtigungen) und lade die Seite neu.
         </p>
       )}
-      {state === "off" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm">Auf diesem Gerät aus.</p>
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => void enable()} data-testid="push-enable">
-            {busy ? "…" : "Push auf diesem Gerät einschalten"}
-          </button>
-        </div>
-      )}
-      {state === "on" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm" data-testid="push-on">
-            Auf diesem Gerät eingeschaltet.
-          </p>
-          <button type="button" className="btn" disabled={busy} onClick={() => void disable()} data-testid="push-disable">
-            {busy ? "…" : "Ausschalten"}
-          </button>
+      {(state === "off" || state === "on") && (
+        <div className="flex items-center gap-3.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <label htmlFor="push-schalter" className="cursor-pointer text-[0.9375rem] font-medium">
+              Push auf diesem Gerät
+            </label>
+            <p id="push-schalter-hint" className="text-[0.8125rem] text-muted" data-testid={state === "on" ? "push-on" : undefined}>
+              {state === "on" ? "Auf diesem Gerät eingeschaltet." : "Auf diesem Gerät aus. Beim Einschalten fragt der Browser nach der Erlaubnis."}
+            </p>
+          </div>
+          <SwitchButton
+            id="push-schalter"
+            type="button"
+            // Während des Umschaltens (samt Rückfrage des Browsers) schon den gewünschten Zustand zeigen.
+            on={busy ? state === "off" : state === "on"}
+            busy={busy}
+            describedBy="push-schalter-hint"
+            onClick={() => {
+              if (!busy) void (state === "on" ? disable() : enable());
+            }}
+            testId="push-switch"
+          />
         </div>
       )}
       {message && (

@@ -40,7 +40,9 @@ sequenceDiagram
 3. **Texterkennung:** meldet der Auszug „Scan“ (PDF ohne Textebene bzw.
    ≥ 80 % Seiten mit weniger als 25 Zeichen; Rasterbild), reiht der Hook
    `ocr.run` ein — nur wenn eingeschaltet, Tesseract (und für PDFs
-   pdftoppm) vorhanden und für diesen Inhalt (SHA-256) noch kein Ergebnis da
+   pdftoppm) vorhanden (Probestart, 60 s gemerkt; ein Zeitlimit beim
+   Probestart zählt als vorhanden, der Rechner ist dann nur ausgelastet;
+   gemeinsam mit der [Transkription](transkription.md)) und für diesen Inhalt (SHA-256) noch kein Ergebnis da
    ist. Der Lauf speichert `FileOcr` und stellt nur bei gefundenem Text
    `rag.index` ein; `fileSource.load` setzt den Text in die leeren Seiten
    (vorhandene Textebene geht vor, `mergeOcr`).
@@ -55,9 +57,40 @@ sequenceDiagram
    Einbettungs-Abschnitt). Der Kurzauszug erscheint sofort auf der
    Detailseite, im Suchindex erst beim nächsten Index-Lauf der Quelle. Neu
    indexiert wird nur, wo die Texterkennung wirklich neuen Text liefert.
-   Scheiternde Einzeljobs (FAILED) werden nicht erneut eingereiht.
+   Scheiternde Einzeljobs (FAILED) werden im selben Regelstand nicht erneut
+   eingereiht (`rulesVersion` im Job); ein neuer Stand versucht es wieder.
    Einschalten der Texterkennung reiht die bekannten Scans ohne Ergebnis
    ein (`insight.backfill` mit `ocrOnly`, gleicher Abstand).
+   **Archiviertes** Projekt oder Topic lässt der Lauf aus und merkt sich den
+   Regelstand trotzdem. Deshalb stellt das Wiederherstellen
+   (`lib/projects/archive.ts`) `insight.backfill` mit `projectId` bzw.
+   `topicId` ein: nur Quellen dieses Orts ohne aktuelle Auswertung, gleicher
+   Abstand, hinter schon wartenden Einzeljobs; der gemerkte Regelstand bleibt
+   unberührt.
+
+## Regelstand erhöhen (`RULES_VERSION`)
+
+Dateien und Links speichern ihr Ergebnis; Notizen rechnen Termine bei jedem
+Aufruf neu. Ändert sich eine Regel — auch in `lib/dates` —, muss
+`RULES_VERSION` steigen, sonst bleibt der Bestand auf dem alten Ergebnis
+(so geschehen am 22.12.2026 mit „Datum ohne Jahr“; Stand 2 holt das nach,
+Issue #123). Der Wächter `tests/insights/rules-version.test.ts` vergleicht
+feste Beispieltexte mit dem festgehaltenen Ergebnis des Standes
+(`tests/insights/rules-version/<Stand>.json`) und schlägt sonst an; Ablauf im
+Kopf der Datei.
+
+Was die Neuauswertung mit Vorhandenem macht:
+
+- **Bearbeitete Termine** (eingetragen oder „Kein Termin“) bleiben. Merker
+  hängen am Schlüssel aus Zeile und Textstelle, nicht am Regelstand.
+  Erkennt die neue Regel die Angabe nicht mehr, bleibt der gespeicherte
+  Termin trotzdem, solange seine Zeile im Text steht (`keepMarkedDates`) —
+  sonst fehlten „Im Kalender“ und der Link zum Termin, und ein verworfener
+  Tag könnte als KI-Vorschlag wiederkommen. Er zählt nicht zu den höchstens 10.
+- **Unbearbeitete** Vorschläge ersetzt das neue Ergebnis.
+- **Kurzauszug und Stichworte** mit `origin: "RULES"` werden ersetzt; sie
+  lassen sich nicht von Hand ändern. Die KI-Kurzfassung (`LLM`, auch eine
+  gelöschte) ist eine eigene Zeile und bleibt.
 
 ## Regeln (`lib/insights/analyze.ts`, rein, getestet)
 
@@ -191,6 +224,8 @@ Texterkennung läuft ohnehin in Kindprozessen.
 
 - `tests/insights/analyze.test.ts`: Sätze, Kurzauszug, Stichworte, Sprache,
   Beträge, IBAN-Prüfziffer, Termine, Laufzeit bei sehr langem Text.
+- `tests/insights/rules-version.test.ts`: Ergebnis fester Beispieltexte je
+  Regelstand (Wächter für `RULES_VERSION`), Unterschied Stand 1 → 2.
 - `tests/insights/pure.test.ts`: Eckdaten der Zielseite, Argumente und
   Bereinigung der Texterkennung, Zusammenführen mit der Textebene,
   Gegenstand im Kalender-Dialog.
@@ -198,7 +233,8 @@ Texterkennung läuft ohnehin in Kindprozessen.
   selben Lauf im Index), Vorrang LLM, Link-Eckdaten, Rechte und Merker der
   Termine, Aufräumen, Bestandslauf ohne Neuindizierung (fremde Altlasten
   der Test-Datenbank, etwa eine Datei ohne Inhalt in der Ablage, enden wie
-  im Worker als FAILED und halten den Lauf nicht auf), Texterkennung mit
+  im Worker als FAILED und halten den Lauf nicht auf), neuer Regelstand mit eingetragenen, verworfenen und
+  offenen Terminen, gescheiterte Jobs je Regelstand, Texterkennung mit
   Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet.
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,

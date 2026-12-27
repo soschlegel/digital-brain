@@ -10,6 +10,7 @@ import Link from "next/link";
 import { revokePublicShareAction } from "@/app/(app)/oeffentlich-teilen/actions";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
+import { RowList } from "@/components/ui/rows";
 import { bookmarkHref, noteHref } from "@/lib/content/links";
 import type { ShareListItem } from "@/lib/shares/service";
 import { publicBaseUrl } from "@/mcp/context";
@@ -31,7 +32,7 @@ export function ShareList({ items, showContent, empty }: { items: ShareListItem[
     );
   }
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="share-list">
+    <RowList testId="share-list">
       {items.map((s) => (
         <li key={s.id} className="flex min-w-0 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start" data-testid="share-item">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
@@ -76,6 +77,6 @@ export function ShareList({ items, showContent, empty }: { items: ShareListItem[
           </ActionForm>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }

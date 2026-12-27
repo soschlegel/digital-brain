@@ -3,14 +3,17 @@
 import type { ChunkSourceType } from "@/lib/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { deleteFile, moveFile, renameFile } from "@/lib/content/files";
 import { fileHref, noteHref } from "@/lib/content/links";
 import { parseMoveTargetField } from "@/lib/content/move";
+import { moveNoteWithAttachments } from "@/lib/content/move-many";
+import { leftAttachmentsQuery } from "@/lib/content/move-text";
 // Bearbeiten speichert der Editor über PUT /api/notizen/<id> (automatisch und explizit).
-import { createNote, deleteNote, moveNote, restoreNoteVersion, setNoteChecklist } from "@/lib/content/notes";
+import { createNote, deleteNote, restoreNoteVersion, setNoteChecklist } from "@/lib/content/notes";
 import { prisma } from "@/lib/prisma";
 import { reindexSource } from "@/lib/rag/indexing";
 
@@ -74,13 +77,19 @@ export async function deleteNoteAction(noteId: string, listPath: string, _s: Act
   redirect(safeReturn(listPath));
 }
 
-export async function moveNoteAction(noteId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+/** `announced`: Anhänge, deren Mitwandern das Formular angekündigt hat. */
+export async function moveNoteAction(noteId: string, announced: string[], _s: ActionState, form: FormData): Promise<ActionState> {
+  let left: string[] = [];
   const res = await runAction(async () => {
-    await moveNote(await requireActor(), noteId, moveTargetOf(form));
+    const promised = new Set(z.array(z.string().max(100)).parse(announced));
+    // Eigene Anhänge wandern mit, wie beim Sammel-Verschieben.
+    const { failed, shared } = await moveNoteWithAttachments(await requireActor(), noteId, moveTargetOf(form));
+    // Gemeinsam genutzte bleiben immer — zu melden ist das nur, wenn es vorher anders hieß.
+    left = [...failed, ...shared.filter((a) => promised.has(a.id))].map((a) => a.id);
   });
   if (!res.ok) return res;
   revalidatePath("/projekte", "layout");
-  redirect(await notePath(noteId));
+  redirect(`${await notePath(noteId)}${leftAttachmentsQuery(left)}`);
 }
 
 /** Notiz als Checkliste führen bzw. wieder nicht (Rechte: setNoteChecklist über lib/access). */

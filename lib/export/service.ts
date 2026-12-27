@@ -146,8 +146,8 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     }),
   ]);
 
-  // Stichworte (lib/tags) der lesbaren Notizen und Links — die Zeilen oben sind schon gefiltert.
-  const [noteTags, bookmarkTags] = await Promise.all([
+  // Stichworte (lib/tags) der lesbaren Notizen, Links und Dateien — die Zeilen oben sind schon gefiltert.
+  const [noteTags, bookmarkTags, fileTags] = await Promise.all([
     tagsOfSources(
       "NOTE",
       notes.map((n) => n.id),
@@ -155,6 +155,10 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     tagsOfSources(
       "BOOKMARK",
       bookmarks.map((b) => b.id),
+    ),
+    tagsOfSources(
+      "FILE",
+      files.map((f) => f.id),
     ),
   ]);
   const names = (list: Array<{ name: string }> | undefined) => (list ?? []).map((t) => t.name);
@@ -172,6 +176,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     const filesDir = alloc.reserveDir(dir, "dateien");
     const diagramsDir = alloc.reserveDir(dir, "grafiken");
     const placeBookmarks = here(bookmarks);
+    const placeFiles = here(files);
     const placeRepos = here(repos);
     const placeTasks = tasks.filter((t) => t.note.topicId === s.topicId);
     const remarkIds = remarks.filter((r) => r.note.topicId === s.topicId).map((r) => r.id);
@@ -195,13 +200,14 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         tags: names(noteTags.get(n.id)),
         path: alloc.file(notesDir, n.title, ".md", "Notiz"),
       })),
-      files: here(files).map((f) => ({
+      files: placeFiles.map((f) => ({
         id: f.id,
         name: f.name,
         folder: f.folder,
         size: f.size,
         sha256: f.sha256,
         updatedAt: f.updatedAt,
+        tags: names(fileTags.get(f.id)),
         path: alloc.fileFromName(alloc.dirPath(filesDir, f.folder), f.name),
       })),
       diagrams: here(diagrams).map((d) => {
@@ -233,6 +239,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
       })),
       linksMd: placeBookmarks.length ? alloc.reserve(dir, "links.md") : null,
       linksJson: placeBookmarks.length ? alloc.reserve(dir, "links.json") : null,
+      filesJson: placeFiles.some((f) => fileTags.get(f.id)?.length) ? alloc.reserve(dir, "dateien.json") : null,
       // Auch nur mit verwaisten Anmerkungen: Sie stehen sonst nirgends im Export.
       tasksMd: placeTasks.length || remarkIds.length ? alloc.reserve(dir, "aufgaben.md") : null,
       reposMd: placeRepos.length ? alloc.reserve(dir, "repos.md") : null,
@@ -246,7 +253,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     sumBytes("TaskRemark", "content", remarks.map((r) => r.id)),
   ]);
   const fileBytes = files.reduce((n, f) => n + f.size, 0);
-  const fixed = places.reduce((n, p) => n + [p.linksMd, p.linksJson, p.tasksMd, p.reposMd].filter(Boolean).length, 1);
+  const fixed = places.reduce((n, p) => n + [p.filesJson, p.linksMd, p.linksJson, p.tasksMd, p.reposMd].filter(Boolean).length, 1);
 
   return {
     scope: topic ? "topic" : "project",

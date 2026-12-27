@@ -12,6 +12,10 @@ Angabe `NODE_ENV=production` setzt). Zwei Andockstellen, die server.ts nie
   der Server `closeRealtime()`. Andere Upgrades (HMR im Dev-Modus) bedient
   Next. Der WebSocket läuft nur über `server.ts` — `next start`/`next dev`
   allein haben keinen.
+- **Umgebung im Dev-Modus** (`lib/next-env.ts`, `trackNextEnv` um `next()` und
+  `prepare()`): Eine geänderte `.env` lädt Next bei laufendem Server neu, ohne
+  seine eigenen Startwerte zu verlieren ([entwickeln.md](entwickeln.md)). In
+  Produktion wirkungslos.
 - **Verbindungsabbruch** (`lib/http-abort.ts`, `guardClientAbort` je
   Anfrage): Next.js entfernt beim Lesen des Rumpfs einer Server Action alle
   'error'-Listener des Requests, die Antwort (Redirect-Rendern) läuft aber
@@ -138,7 +142,7 @@ Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
 [github-sicherung.md](github-sicherung.md)), `insight.analyze`
 (`{ sourceType, sourceId }`, Erstauswertung einer Datei bzw. eines Links
-ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly? }`, beim Start des
+ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly?, projectId?, topicId? }`, beim Start des
 Workers bei neuem Regelstand bzw. beim Einschalten der Texterkennung:
 Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
 dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,
@@ -298,6 +302,7 @@ Werte, Ereignis vor der Antwort, gescheiterte Änderung, Verfall),
 `tests/realtime/hub-cache.test.ts` (Rechte-Cache: eine Prüfung
 je Nutzer statt je Verbindung, geteilte laufende Prüfung, Ablauf nach
 `accessCacheMs`, Rollenwechsel, Fehlschlag nicht gemerkt),
+`tests/misc/next-env.test.ts` (geänderte `.env` im Dev-Modus),
 `tests/misc/http-abort.test.ts` (Abbruch nach entfernten
 Listenern), `tests/misc/stage-abort.test.ts` (temporäre Datei weg),
 `tests/db/content-events.db.test.ts` (Ereignisse der Notizen und

@@ -21,7 +21,7 @@ export default async function AppSettingsPage() {
           und unter Android „Teilen an Digital Brain“.
         </p>
       </div>
-      <section className="card flex flex-col gap-3 max-w-2xl">
+      <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">App installieren</h2>
         <InstallApp />
       </section>

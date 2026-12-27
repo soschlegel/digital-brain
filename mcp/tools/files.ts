@@ -46,6 +46,7 @@ import {
 } from "./common";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
+import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
 import { tagsData, tagsFilterInput, tagsLine, tagsSetInput } from "./tags";
 import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
@@ -222,7 +223,7 @@ export const fileTools: ToolGroup = {
       {
         title: "Datei lesen",
         description:
-          "Read a file: metadata, versions and its text — plain text, Markdown and code directly, PDF and Word (DOCX) as " +
+          "Read a file: metadata, versions, your own resurface reminder (if any) and its text — plain text, Markdown and code directly, PDF and Word (DOCX) as " +
           "extracted text (PDF pages marked '--- Seite n ---'). Long text is paged by characters (offset/max_chars). " +
           "Small images (PNG/JPEG/GIF/WebP up to 1 MB) are returned as image. Audio and video: the automatic transcript " +
           "(if one exists), optionally with timestamps. Other binary files: metadata only. " +
@@ -249,6 +250,7 @@ export const fileTools: ToolGroup = {
         const size = v?.size ?? file.size;
         const status = await getIndexStatus(ctx.actor, "FILE", file.id).catch(() => null);
         const tags = (await tagsOfSources("FILE", [file.id])).get(file.id) ?? [];
+        const resurface = await myResurface(ctx.actor, "FILE", file.id);
         const head = [
           `File "${file.folder ? `${file.folder}/` : ""}${name}" (id ${file.id})`,
           `place: ${places.label(file.projectId, file.topicId)} · access: ${accessWord(file.role)}`,
@@ -259,6 +261,7 @@ export const fileTools: ToolGroup = {
             : `version: ${file.version} (current — use as base_version for replace_file) · updated ${when(file.updatedAt)}`,
           `versions: ${file.versions.slice(0, 10).map((x) => `v${x.version} ${when(x.createdAt)} by ${who(x.author)}`).join("; ")}${file.versions.length > 10 ? " …" : ""}`,
           status ? `search index: ${INDEX_STATE_LABEL[status.state]}${status.message ? ` (${status.message})` : ""}` : null,
+          resurfaceLine(resurface),
           `link: ${url}`,
         ].filter(Boolean) as string[];
         const used = await usedIn(ctx, { type: "FILE", id: file.id });
@@ -275,6 +278,7 @@ export const fileTools: ToolGroup = {
           version: v?.version ?? file.version,
           currentVersion: file.version,
           tags: tagsData(tags),
+          resurface: resurfaceData(resurface),
           projectId: file.projectId,
           topicId: file.topicId,
           place: places.label(file.projectId, file.topicId),

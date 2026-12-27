@@ -29,7 +29,8 @@ ersetzen, Status setzen, Ereignis `rag.indexed`.
 **Indexstatus** (Tabelle `IndexStatus`, `INDEX_STATE_LABEL`): `PENDING`
 (wartet), `INDEXED` (indexiert), `UNSUPPORTED` (nicht indexierbar, z. B.
 Bild, Archiv, gescanntes PDF — kein Fehler), `FAILED` (Fehler), ohne Zeile
-„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR)
+„nicht indexiert“. Detailseiten zeigen ihn mit „Neu indexieren“ (EDITOR; im
+Archiv — Projekt, Topic, einzelner Eintrag — lehnt `reindexSource` ab)
 und laden sich neu, solange er „wartet“ (`AutoRefresh`): auf das
 Echtzeit-Ereignis `rag.indexed` und nach jedem Verbinden; ohne
 WebSocket-Verbindung als Rückfall alle 2,5 s (nur, wenn der Server antwortet),
@@ -67,7 +68,9 @@ Status); Dateien über 50 MB werden nicht indexiert.
 Im Worker laufen PDF- und DOCX-Auszug in einem eigenen Thread
 (`lib/rag/extract-safe.ts` → `lib/compute/host.ts`, Zeitlimit 180 s,
 Speichergrenze 1 GB; Zeitlimit/Speicher = „nicht indexierbar“ mit Grund),
-Issue #60. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
+Issue #60. Die Speichergrenze wirkt nur, solange der Worker ohne
+`--max-old-space-size` (auch in `NODE_OPTIONS`) läuft: Der Schalter gilt in
+Node für alle Threads und geht vor; der Stack setzt ihn nicht. Der Auszug liefert zusätzlich PDF-Eckdaten (`DocumentMeta`) und
 das Kennzeichen „Scan“ samt Seiten ohne Textebene; daraus entstehen
 Erstauswertung und Texterkennung ([erstauswertung.md](erstauswertung.md)).
 Erkannter Text (`FileOcr`) füllt beim Laden die leeren Seiten

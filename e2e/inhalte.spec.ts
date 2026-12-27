@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makePdf } from "../tests/support/fixtures";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, expand, loginAsAdmin, openMoreMenu, pickPlace, sections, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expand, expectMoreMenuDone, loginAsAdmin, openMoreMenu, pickPlace, sections, uid } from "./support/helpers";
 
 /** Wartet, bis das (erste) Indexstatus-Abzeichen den Zustand erreicht (Seite lädt sich selbst neu). */
 async function expectIndexState(page: Page, state: string) {
@@ -57,6 +57,10 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
   await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
   await openMoreMenu(page);
   await expect(page.getByTestId("content-more").getByRole("button", { name: "Neu indexieren" })).toBeVisible();
+  // Das Menü bleibt ganz im Fenster und scrollt in sich.
+  await expect
+    .poll(() => page.getByTestId("content-more").locator(":scope > div").evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom))
+    .toBeGreaterThanOrEqual(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Notiz löschen" })).toBeHidden();
 
@@ -149,6 +153,7 @@ test("Datei hochladen (Auswahl und Drag & Drop), ersetzen, herunterladen, umbene
   await openMoreMenu(page);
   await page.getByLabel("Name", { exact: true }).fill("abschluss.txt");
   await page.getByRole("button", { name: "Umbenennen" }).click();
+  await expectMoreMenuDone(page, "Umbenannt.");
   await expect(page.getByTestId("file-title")).toHaveText("abschluss.txt");
 
   // Löschen über „Mehr“ → zurück in den Ordner, Inhalt weg

@@ -6,7 +6,7 @@ Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (s
 
 Die **Verwaltung** steht in derselben Leiste wie deine persönlichen Einstellungen, in der Gruppe **Instanz (Admin)** (siehe [Aufbau der Einstellungen](13-einstellungen-und-api-keys.md#aufbau-der-einstellungen)). Die Adressen sind dieselben geblieben (`/verwaltung`, `/verwaltung/benutzer` …). Die Gruppe hat fünf Einträge — im Folgenden heißen sie wie bisher Reiter:
 
-- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender und der Abruf der Zielseiten gespeicherter Links. Diese Seite öffnet **Verwaltung** im Konto-Menü.
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender, Posteingang, Abruf von Zielseiten, Texterkennung, Transkription und öffentliche Links (siehe [Aufbau der Administration](#aufbau-der-administration)). Diese Seite öffnet **Verwaltung** im Konto-Menü.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
 - **KI-Endpunkte:** Sprachmodelle für die KI-Auswertung (siehe [KI-Endpunkte](#ki-endpunkte)).
 - **Private Projekte:** Projekte, in die du nicht hineinsehen darfst, nur mit Name und Eigentümer.
@@ -14,7 +14,20 @@ Die **Verwaltung** steht in derselben Leiste wie deine persönlichen Einstellung
 
 Mit **Einstellung suchen** findest du auch hier schnell hin, zum Beispiel mit „einladen“ oder „Impressum“. Nicht-Admins sehen die Gruppe **Instanz** nicht.
 
-![Der Reiter Administration mit den Abschnitten Zwei-Faktor-Anmeldung, Betreiber, Adresse des KI-Connectors und Google Kalender](../../public/hilfe-bilder/verwaltung.png)
+![Der Reiter Administration mit den ersten Abschnitten](../../public/hilfe-bilder/verwaltung.png)
+
+## Aufbau der Administration
+
+Oben auf der Seite steht eine Liste aller Abschnitte. Ein Klick springt direkt hin. Die Abschnitte sind in vier Gruppen geordnet:
+
+- **Anmeldung und Rechtliches:** MFA-Pflicht, Betreiber
+- **Verbindungen:** KI-Connector, Google Kalender, Posteingang
+- **Inhalte auswerten:** Zielseiten von Links, Texterkennung, Transkription
+- **Teilen:** Öffentliche Links
+
+Alles, was nur an oder aus sein kann, hat einen **Schalter** rechts neben dem Namen. Er **speichert sofort**, einen Knopf **Speichern** gibt es dafür nicht. Darunter steht der Zustand und nach dem Umschalten eine kurze Bestätigung. Klappt es nicht, springt der Schalter zurück, und die App sagt, warum. Bei weitreichenden Änderungen fragt sie vorher nach. Texte und Auswahllisten speicherst du wie bisher mit **Speichern**.
+
+Was eine Einstellung genau bewirkt, steht jeweils eingeklappt unter **Erläuterung**.
 
 ## Benutzerverwaltung
 
@@ -99,10 +112,10 @@ Auf dem Reiter **Mitglieder** eines Projekts oder Topics ist jede E-Mail-Adresse
 
 ## Zwei-Faktor-Anmeldung für alle zur Pflicht machen
 
-Im Reiter **Administration**, Abschnitt **Zwei-Faktor-Anmeldung (MFA)**, siehst du, ob die MFA freiwillig oder Pflicht ist.
+Im Reiter **Administration** steht der Schalter **Zwei-Faktor-Anmeldung (MFA) für alle Pflicht**.
 
-- **MFA für alle Pflicht machen:** Wer noch keine hat, richtet sie bei der nächsten Anmeldung ein.
-- **Pflicht aufheben:** Macht sie wieder freiwillig.
+- **Eingeschaltet:** Wer noch keine MFA hat, richtet sie bei der nächsten Anmeldung ein.
+- **Ausgeschaltet:** Die MFA ist freiwillig.
 
 Du kannst die Pflicht nur einschalten, wenn du selbst die MFA eingerichtet hast (unter **Einstellungen**, **Sicherheit**). Bei Pflicht kann niemand sie mehr abschalten. Wie sie funktioniert, steht unter [Zwei-Faktor-Anmeldung](02-zwei-faktor-anmeldung.md).
 
@@ -124,11 +137,11 @@ Die Texte passen sich an: Der Abschnitt zu Google Kalender erscheint nur, wenn d
 
 ## Google Kalender einschalten
 
-Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach drückst du im Reiter **Administration**, Abschnitt **Google Kalender (direkt eintragen)**, auf **Einschalten**. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Mit **Ausschalten** blendest du alles wieder aus.
+Termine aus Notizen kann jeder ohne Einrichtung über den Google-Link oder als .ics-Datei übernehmen. Das direkte Eintragen in einen Zielkalender je Topic (siehe [Termine in den Kalender](16-termine-und-kalender.md#direkt-eintragen-mit-google)) ist zuerst ausgeschaltet und für alle unsichtbar. Erst muss der Betreiber das Google-Cloud-Projekt vorbereiten (Anleitung `docs/betrieb/zugangsdaten.md`, Abschnitt 9). Danach schaltest du im Reiter **Administration** den Schalter **Google Kalender (direkt eintragen)** ein. Vorher ist er gesperrt. Dort steht auch die Weiterleitungsadresse, die bei Google eingetragen sein muss. Schaltest du ihn aus, verschwindet alles wieder.
 
 ## Zielseiten gespeicherter Links abrufen
 
-Normalerweise kennt Digital Brain von einem Link nur Titel, Beschreibung und Adresse. Im Reiter **Administration**, Abschnitt **Zielseiten gespeicherter Links abrufen**, schaltest du mit **Einschalten** für die ganze Installation ein, dass der Server die Seite hinter jedem Link abruft und ihren Text in die Suche aufnimmt (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Danach holt er auch alle bisher gespeicherten Links nach und nach ab, etwa einen alle drei Sekunden.
+Normalerweise kennt Digital Brain von einem Link nur Titel, Beschreibung und Adresse. Im Reiter **Administration** legst du mit dem Schalter **Zielseiten gespeicherter Links abrufen** für die ganze Installation fest, dass der Server die Seite hinter jedem Link abruft und ihren Text in die Suche aufnimmt (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Nach dem Einschalten holt er auch alle bisher gespeicherten Links nach und nach ab, etwa einen alle drei Sekunden.
 
 Was du wissen solltest, bevor du einschaltest:
 
@@ -137,11 +150,11 @@ Was du wissen solltest, bevor du einschaltest:
 - Die Datenschutzerklärung nennt den Abruf, solange er eingeschaltet ist.
 - Der Schalter gibt außerdem frei, dass KI-Assistenten Dateien von Internetadressen in Digital Brain ablegen lassen, aber nur mit einem Key, bei dem der Haken **Darf Dateien von Adressen laden** gesetzt ist (siehe [Dateien übergeben](12-ki-assistenten-verbinden.md#dateien-uebergeben)). Ausschalten sperrt auch das sofort.
 
-Mit **Ausschalten** stoppst du alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
+Schaltest du ihn aus, enden alle weiteren Abrufe sofort. Schon gelesener Text bleibt gespeichert und durchsuchbar.
 
 ## Posteingang
 
-Im Reiter **Administration**, Abschnitt **Posteingang (E-Mail per IMAP)**, schaltest du mit **Einschalten** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person bis zu fünf eigene Postfächer verbinden und Mails als Notiz übernehmen.
+Im Reiter **Administration** schaltest du mit dem Schalter **Posteingang (E-Mail per IMAP)** für die ganze Installation den Posteingang ein (siehe [Posteingang](20-posteingang.md)). Zuerst ist er aus und für alle unsichtbar. Eingeschaltet kann jede Person bis zu fünf eigene Postfächer verbinden und Mails als Notiz übernehmen.
 
 Was du wissen solltest, bevor du einschaltest:
 
@@ -150,11 +163,11 @@ Was du wissen solltest, bevor du einschaltest:
 - Du als Admin siehst fremde Postfächer nicht, auch nicht in der Verwaltung.
 - Die Datenschutzerklärung nennt den Posteingang, solange er eingeschaltet ist.
 
-Mit **Ausschalten** verschwindet der Posteingang wieder für alle. Gespeicherte Verbindungen bleiben erhalten, werden aber nicht mehr benutzt.
+Schaltest du ihn aus, verschwindet der Posteingang wieder für alle. Gespeicherte Verbindungen bleiben erhalten, werden aber nicht mehr benutzt.
 
 ## Öffentliche Links
 
-Im Reiter **Administration**, Abschnitt **Öffentliche Teilen-Links**, schaltest du mit **Einschalten** für die ganze Installation ein, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz oder eines Links dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
+Im Reiter **Administration** erlaubst du mit dem Schalter **Öffentliche Teilen-Links** für die ganze Installation, dass Notizen und gespeicherte Links über eine Adresse **ohne Anmeldung** gezeigt werden können (siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)). Zuerst ist das aus und für die meisten unsichtbar. Du als Admin findest im Menü **Mehr** einer Notiz oder eines Links dann den Hinweis **Öffentlich teilen ist ausgeschaltet** mit Link hierher.
 
 Was du wissen solltest, bevor du einschaltest:
 
@@ -164,7 +177,7 @@ Was du wissen solltest, bevor du einschaltest:
 - Die Datenschutzerklärung nennt die Funktion, solange sie eingeschaltet ist.
 - Eingeschaltet erscheint für alle der Menüpunkt **Freigaben**. Dort sieht jede Person die Adressen **ihrer eigenen** Links. Dafür speichert die App die Adressen verschlüsselt. Den Schlüssel leitet sie aus dem Server-Geheimnis ab (Betriebsdoku, `AUTH_SECRET`). Wer eine Sicherung der Datenbank **und** dieses Geheimnis hat, kann die Adressen aller aktiven Links lesen — bewahre beides getrennt auf. Auch du als Admin siehst fremde Adressen in der App nicht.
 
-Mit **Ausschalten** liefern sofort **alle** vorhandenen Links „Nicht gefunden“. Sie bleiben aber gespeichert: Schaltest du wieder ein, gelten sie wieder, sofern sie nicht abgelaufen oder widerrufen sind. Einzelne Links beendet man mit **Widerrufen**.
+Schaltest du aus, liefern sofort **alle** vorhandenen Links „Nicht gefunden“. Sie bleiben aber gespeichert: Schaltest du wieder ein, gelten sie wieder, sofern sie nicht abgelaufen oder widerrufen sind. Einzelne Links beendet man mit **Widerrufen**.
 
 ## KI-Endpunkte
 
@@ -182,6 +195,8 @@ Unter **Neuer KI-Endpunkt** trägst du ein:
 - **Versteht Bilder (Scans und Fotos lesen)**, wenn das Modell Bilder lesen kann (zum Beispiel ein Vision-Modell in Ollama oder Claude). Nur dann können Verwalter an ihren Orten **Scans und Fotos lesen** einschalten.
 
 Danach **Verbindung testen**. Die Karte zeigt den Status (erreichbar, letzter Fehler, nächster Versuch), von wie vielen Orten der Endpunkt genutzt wird und den Verbrauch.
+
+Später schaltest du einen Endpunkt mit dem Schalter **Eingeschaltet** auf seiner Karte aus und wieder ein. Er speichert sofort. Die Orte, die ihn nutzen, bleiben zugewiesen und arbeiten so lange ohne KI-Auswertung.
 
 ### Verbrauch je Endpunkt
 
@@ -201,7 +216,7 @@ Soll ein Endpunkt auch **transkribieren** (Audio und Video in Text, siehe [Audio
 
 Ohne KI-Endpunkt kann der Server selbst transkribieren. Der Abschnitt **Transkription auf diesem Server** in der **Administration** ist zunächst aus.
 
-1. Hake **Transkription auf diesem Server einschalten** an, wähle die **Modellgröße** und die **Sprache der Aufnahmen** und **Speichern**.
+1. Schalte **Transkription auf diesem Server** ein. Darunter klappt **Modell und Sprache** auf: Wähle die **Modellgröße** und die **Sprache der Aufnahmen** und drück auf **Speichern**.
 2. Drücke bei der gewählten Größe **Modell laden**. Die App holt die Modelldatei einmalig aus dem offiziellen Speicher des whisper.cpp-Projekts bei Hugging Face und prüft ihre Prüfsumme. Der Fortschritt steht in der Liste.
 3. Steht oben **Bereit**, können Verwalter in ihren Projekten und Topics unter **KI-Auswertung** den Weg wählen und die Automatik einschalten.
 
@@ -217,13 +232,13 @@ Es läuft immer nur eine Transkription zugleich, mit niedriger Priorität. Ander
 
 Gescannte PDFs ohne Textebene und Fotos liest der Server selbst (Programm Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den Server). Der Text kommt in die Suche und in die [Erstauswertung](23-erstauswertung.md#texterkennung). Der Abschnitt **Texterkennung für Scans und Fotos** in der **Administration** ist zunächst **eingeschaltet** und zeigt, ob die nötigen Programme auf dem Server vorhanden sind.
 
-- **Ausschalten** stoppt neue Läufe sofort. Schon erkannter Text bleibt.
-- **Einschalten** liest danach auch die schon vorhandenen Scans, nach und nach.
+- Ausschalten stoppt neue Läufe sofort. Schon erkannter Text bleibt.
+- Wieder einschalten liest auch die schon vorhandenen Scans, nach und nach.
 - Ist die Texterkennung aus oder findet sie nichts, kann an Orten mit **Scans und Fotos lesen** das Bildmodell eines KI-Endpunkts einspringen (siehe [KI-Auswertung](18-ki-auswertung.md#scans-und-fotos-lesen)). Dann gehen die Seitenbilder an diesen Endpunkt.
 
 Es läuft immer nur eine Datei zugleich, mit niedriger Priorität, auf derselben Warteschlange wie die Transkription. Je Datei liest die App höchstens 20 Seiten und arbeitet höchstens 15 Minuten. Beide Grenzen lassen sich für den Betrieb ändern: `docs/betrieb/variablen.md`.
 
-Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen.
+Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen. Archivierte Projekte und Topics lässt sie dabei aus und holt sie nach, sobald jemand sie wiederherstellt.
 
 ## Private Projekte
 
@@ -246,7 +261,7 @@ Privat schalten oder wieder öffnen kann nur der Eigentümer, du nicht. Auch üb
 ## Checkliste für eine neue Installation
 
 1. Unter **Einstellungen**, **Sicherheit** die eigene Zwei-Faktor-Anmeldung einrichten.
-2. In der **Verwaltung**, Reiter **Administration**, **MFA für alle Pflicht machen**.
+2. In der **Verwaltung**, Reiter **Administration**, **Zwei-Faktor-Anmeldung (MFA) für alle Pflicht** einschalten.
 3. Im Reiter **Benutzerverwaltung** die Personen einladen, die mitarbeiten sollen.
 4. Ein erstes Projekt anlegen und den Eingeladenen auf ihrer Seite unter **Projekte und Topics** eine **Rolle im Projekt** geben.
 5. Wenn gewünscht: die Adresse des KI-Connectors eintragen, Google Kalender einschalten, den Abruf der Zielseiten gespeicherter Links einschalten und KI-Endpunkte einrichten.
@@ -254,7 +269,7 @@ Privat schalten oder wieder öffnen kann nur der Eigentümer, du nicht. Auch üb
 ## Typische Stolpersteine
 
 - **„Jemand kommt trotz Einladung nicht hinein.“** Die eingeladene Adresse muss genau die sein, die das Konto bei GitHub oder Google meldet. Lade im Zweifel die andere Adresse ein.
-- **„MFA für alle Pflicht machen geht nicht.“** Du musst die Zwei-Faktor-Anmeldung zuerst selbst einrichten.
+- **„Der Schalter für die MFA-Pflicht springt zurück.“** Du musst die Zwei-Faktor-Anmeldung zuerst selbst einrichten.
 - **„Ich kann einen Admin nicht zum Nutzer machen.“** Der letzte aktive Admin bleibt immer Admin, damit sich niemand aussperrt.
 - **„Ein neuer Nutzer sieht keine Projekte.“** Einladen allein gibt noch keinen Zugriff. Gib der Person auf ihrer Seite eine **Rolle im Projekt**.
 - **„Jemand sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Bei diesem Topic steht eine eigene Rolle **Kein Zugriff**. Stell es auf **Wie Projekt (geerbt)** oder drück auf **Topic-Abweichungen entfernen**.

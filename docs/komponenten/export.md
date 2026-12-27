@@ -20,6 +20,7 @@ README.md                       was das ist, Zeitpunkt, Zahlen, Aufbau, Ausgelas
 notizen/<titel>.md              Projekt-Wurzel (bzw. das Topic beim Topic-Export)
 dateien/<ordner>/<name>
 grafiken/<titel>.mmd | .excalidraw | .png
+dateien.json                    nur wenn Dateien Stichworte haben
 links.md, links.json
 aufgaben.md
 repos.md
@@ -35,6 +36,10 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
   eigenen Abschnitt „Aus Checklisten (n)“. Englische Schlüssel, weil Werkzeuge wie
   Obsidian, Hugo oder Pandoc sie so lesen.
 - **Dateien:** Originalinhalt der aktuellen Version, Ordnerstruktur der App.
+  Stichworte stehen daneben in `dateien.json` je Ort, weil das Original keinen
+  Kopf tragen kann: `[{ id, name, path, tags }]`, `path` relativ zu dieser
+  Datei, nur Dateien mit Stichworten. Hat keine welche, fehlt die Datei
+  (bisherige Exporte und GitHub-Sicherungen bleiben unverändert).
 - **Grafiken:** Mermaid-Quelltext (`.mmd`) bzw. Excalidraw-Szene
   (`.excalidraw`, in excalidraw.com zu öffnen); gespeicherte Vorschau als
   `<titel>.png` mit demselben Stamm.
@@ -49,6 +54,8 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
   die Datei auch ohne Aufgaben); interne Verweise darin werden umgeschrieben
   und zählen im README mit. Geladen erst beim Öffnen des Eintrags. Ohne
   Anmerkungen bleibt die Datei Byte für Byte gleich.
+  [Verknüpfte Projekte](aufgaben.md#verknüpfte-projekte) fehlen bewusst: Ihre
+  Namen gehen Empfänger des Exports womöglich nichts an.
 - **Repos:** nur `repos.md` mit Name, Art, Standard-Branch und
   Clone-Adresse (`AUTH_URL` bzw. Adresse der Anfrage + `/git/…`), bei
   Spiegeln die Quelle. Das Repository selbst kommt nicht hinein — es kann

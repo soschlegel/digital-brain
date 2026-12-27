@@ -91,3 +91,27 @@ export async function loadReadableChoices(actor: Actor): Promise<PickerProject[]
     topics: v.topics.map((t) => ({ id: t.id, name: t.archivedAt ? `${t.name} (archiviert)` : t.name, value: `${v.project.id}:${t.id}` })),
   }));
 }
+
+/**
+ * Lesbare Orte als Ziel einer Verknüpfung (Aufgabe → Projekt/Topic), Werte im
+ * Format `pipe`. Anders als beim Filter der Suche ist das Projekt selbst nur
+ * mit Leserecht dort wählbar; schon verknüpfte (`exclude`) fehlen.
+ */
+export async function loadLinkChoices(actor: Actor, exclude: ReadonlyArray<{ projectId: string; topicId: string | null }>): Promise<PickerProject[]> {
+  const [views, hidden] = await Promise.all([listVisibleProjects(actor), hiddenProjectIds(actor.userId)]);
+  const skip = new Set(exclude.map((e) => placeKey(e.projectId, e.topicId)));
+  return views
+    .map((v) => ({
+      id: v.project.id,
+      name: v.project.name,
+      color: projectColorOf(v.project),
+      icon: projectIconOf(v.project),
+      hidden: hidden.has(v.project.id),
+      archived: v.archived,
+      direct: atLeast(v.role, "VIEWER") && !skip.has(placeKey(v.project.id, null)) ? placeValue("pipe", v.project.id, null) : null,
+      topics: v.topics
+        .filter((t) => !skip.has(placeKey(v.project.id, t.id)))
+        .map((t) => ({ id: t.id, name: t.archivedAt ? `${t.name} (archiviert)` : t.name, value: placeValue("pipe", v.project.id, t.id) })),
+    }))
+    .filter((p) => p.direct !== null || p.topics.length > 0);
+}

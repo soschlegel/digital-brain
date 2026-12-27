@@ -1,6 +1,6 @@
 /**
- * „Später wieder zeigen“ an Notiz und Link (docs/komponenten/wiedervorlage.md):
- * Abschnitt im Menü „Mehr“ und dezentes Etikett am Eintrag. Die Seite hat das
+ * „Später wieder zeigen“ an Notiz, Link und Datei (docs/komponenten/wiedervorlage.md):
+ * Abschnitt im Menü „Mehr“, dezentes Etikett am Eintrag und in den Listen. Die Seite hat das
  * Leserecht schon geprüft; die Actions prüfen es erneut (lib/access).
  * Leserecht genügt — auch im archivierten Projekt.
  */
@@ -8,7 +8,10 @@ import { clearResurfaceAction, setResurfaceAction } from "@/app/(app)/resurface-
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { MoreMenuSection } from "@/components/content/more-menu";
+import { Badge } from "@/components/ui/badge";
+import { zonedDate } from "@/lib/dates/zone";
 import type { ResurfaceSourceType, ResurfaceView } from "@/lib/resurface/service";
+import { listLabel } from "@/lib/resurface/when";
 
 import { ResurfaceForm } from "./resurface-form";
 
@@ -29,6 +32,22 @@ export function ResurfaceMenuSection({ type, id, current }: { type: ResurfaceSou
   );
 }
 
+/** Kleines Etikett „ab 1.3.“ in Listenzeilen — nur die eigene Wiedervorlage (`myResurfaceOfSources`). */
+export function ResurfaceListBadge({ current, className = "" }: { current: ResurfaceView | undefined; className?: string }) {
+  if (!current) return null;
+  return (
+    <Badge
+      size="sm"
+      className={className}
+      title={current.due ? "Steht auf deiner Übersicht unter „Wieder da“ (nur für dich)" : `Später wieder zeigen: kommt am ${current.label} auf deine Übersicht (nur für dich)`}
+      data-testid="resurface-list-badge"
+    >
+      {!current.due && <span className="sr-only">wieder </span>}
+      {listLabel(current.showFrom, zonedDate(new Date()))}
+    </Badge>
+  );
+}
+
 /**
  * Etikett „Wieder ab 1.2.2027“ mit Ändern (klappt das Formular auf) und
  * Entfernen. Nur wenn eine eigene Wiedervorlage besteht.
@@ -38,13 +57,13 @@ export function ResurfaceBadge({ type, id, current }: { type: ResurfaceSourceTyp
   return (
     <details className="group min-w-0 text-xs text-muted" data-testid="resurface-badge">
       <summary className="flex min-h-8 min-w-0 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 [&::-webkit-details-marker]:hidden">
-        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 ring-1 ring-line" data-testid="resurface-label">
+        <Badge data-testid="resurface-label">
           <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3" />
           </svg>
           {current.due ? `Wieder da seit ${current.label}` : `Wieder ab ${current.label}`}
           {current.notify && <span className="sr-only"> (mit Mitteilung)</span>}
-        </span>
+        </Badge>
         <span className="link group-open:hidden">Ändern</span>
         <span className="link hidden group-open:inline">Schließen</span>
       </summary>

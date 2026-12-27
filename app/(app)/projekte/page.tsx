@@ -33,12 +33,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const hiddenList = projects.filter((v) => hidden.has(v.project.id));
 
   const rows = (list: ProjectView[], testId: string, opts: { unhide?: boolean } = {}) => (
-    <RowList testId={testId} className="max-w-4xl">
+    <RowList testId={testId}>
       {list.map((v) => (
         <Row
           key={v.project.id}
           href={`/projekte/${v.project.slug}`}
-          icon={<ProjectTile color={projectColorOf(v.project)} icon={projectIconOf(v.project)} name={v.project.name} letter size="lg" />}
+          icon={<ProjectTile color={projectColorOf(v.project)} icon={projectIconOf(v.project)} name={v.project.name} size="lg" />}
           title={v.project.name}
           sub={
             <span className="flex flex-col gap-1">
@@ -88,7 +88,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       )}
 
       {archived.length > 0 && (
-        <details className="group max-w-4xl" data-testid="project-archive-section">
+        <details className="group" data-testid="project-archive-section">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
             <ChevronIcon className="transition-transform group-open:rotate-90" />
             Archiv ({archived.length})
@@ -99,7 +99,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       )}
 
       {hiddenList.length > 0 && (
-        <details className="group max-w-4xl" data-testid="project-hidden-section">
+        <details className="group" data-testid="project-hidden-section">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
             <ChevronIcon className="transition-transform group-open:rotate-90" />
             Ausgeblendet ({hiddenList.length})

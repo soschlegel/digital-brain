@@ -7,6 +7,7 @@ import { orNotFound } from "@/components/content/not-found";
 import { CreateShareForm } from "@/components/shares/create-share-form";
 import { CreatedShareProvider } from "@/components/shares/created-share";
 import { ShareList } from "@/components/shares/share-list";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requirePageActor } from "@/lib/auth/session";
 import { getBookmark } from "@/lib/bookmarks/service";
 import { bookmarkHref, noteHref } from "@/lib/content/links";
@@ -37,7 +38,7 @@ export default async function SharePage({ params }: { params: Promise<{ art: str
   const backHref = kind === "NOTE" ? noteHref(contentPlace, item.id) : bookmarkHref(contentPlace, item.id);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className={`${FORM_WIDTH} flex flex-col gap-5`}>
       <div className="flex flex-col gap-1">
         <Link href={backHref} className="link text-sm">
           ← {item.title}

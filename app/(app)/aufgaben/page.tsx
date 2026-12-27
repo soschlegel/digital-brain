@@ -98,7 +98,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         }`;
 
   return (
-    <div className="flex min-w-0 max-w-5xl flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Aufgaben</h1>
         <HelpLink to="aufgabenSeite" />

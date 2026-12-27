@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import type { SidebarProject } from "@/lib/navigation/service";
@@ -21,16 +21,17 @@ import { NavRows, type ShellNavItem } from "./sidebar";
  */
 export function MobileBar({ projects, items }: { projects: SidebarProject[]; items: ShellNavItem[] }) {
   const pathname = usePathname();
+  const ansicht = useSearchParams().get("ansicht");
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const { current, projectNew, topicNew } = useSeenPlaces(projects);
   const anyNew = projects.some(projectNew);
 
-  // Nach dem Navigieren (Tippen auf ein Projekt) zu.
+  // Nach dem Navigieren (Tippen auf ein Projekt) zu — auch zwischen ruhiger und ganzer Übersicht (gleicher Pfad).
   useEffect(() => {
     dialog.current?.close();
-  }, [pathname]);
+  }, [pathname, ansicht]);
 
   function show() {
     dialog.current?.showModal();
@@ -98,7 +99,7 @@ export function MobileBar({ projects, items }: { projects: SidebarProject[]; ite
           {/* Dieselben Bereiche wie in der Seitenleiste am Desktop — die Leiste unten zeigt nur die ersten davon. */}
           {open && (
             <nav aria-label="Bereiche" className="flex flex-col gap-0.5 [&>a]:min-h-11" data-testid="drawer-nav">
-              <NavRows items={items} pathname={pathname} />
+              <NavRows items={items} pathname={pathname} ansicht={ansicht} />
             </nav>
           )}
           {/* Nur geöffnet im DOM: Sonst stünde jeder Eintrag doppelt (Leiste und Schublade). */}

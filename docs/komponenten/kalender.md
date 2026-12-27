@@ -89,7 +89,9 @@ weder in Terminvorschlägen noch in iCal oder Google
 ## Terminvorschläge (`lib/calendar/suggest.ts`)
 
 Vorschläge aus Dateien und abgerufenen Links entstehen in der
-Erstauswertung (nur ausdrückliche Daten, Merker in `SourceCalendarEntry`,
+Erstauswertung und sind dort **gespeichert**: Eine geänderte Erkennungsregel
+wirkt erst mit neuem [Regelstand](erstauswertung.md#regelstand-erhöhen-rules_version)
+(nur ausdrückliche Daten, Merker in `SourceCalendarEntry`,
 Dialog mit Gegenstand `file:<id>`/`bookmark:<id>`):
 [erstauswertung.md](erstauswertung.md#termine-an-dateien-und-links).
 

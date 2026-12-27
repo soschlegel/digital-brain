@@ -54,7 +54,7 @@ export default async function EditApiKeyPage({ params }: { params: Promise<{ id:
           Angelegt {formatDateTime(key.createdAt)} · Zuletzt genutzt {formatDateTime(key.lastUsedAt)}
         </p>
       </div>
-      <section className="card max-w-2xl">
+      <section className="card">
         {key.revokedAt ? (
           <p className="muted" role="status">
             Dieser Key ist widerrufen und lässt sich nicht mehr bearbeiten. Leg bei Bedarf einen neuen an.

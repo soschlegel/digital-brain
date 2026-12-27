@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { canAdministrate } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { listHelpTopics } from "@/lib/help/content";
@@ -18,10 +20,10 @@ export default async function HelpIndexPage() {
   const topics = listHelpTopics({ isAdmin: canAdministrate(actor) });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`${FORM_WIDTH} flex flex-col gap-5`}>
       <div>
         <h1 className="text-2xl font-semibold">Hilfe</h1>
-        <p className="muted mt-1 max-w-3xl">
+        <p className="muted mt-1">
           Erklärungen für alle, die mit Digital Brain arbeiten — ohne Technik. Such dir ein Thema aus. An vielen Stellen der App führt dich außerdem ein
           kleines „?“ direkt zur passenden Erklärung.
         </p>
@@ -37,7 +39,7 @@ export default async function HelpIndexPage() {
             <Link href={`/hilfe/${t.slug}`} className="card block h-full hover:border-accent-500" data-testid="help-topic-link">
               <span className="block font-medium">
                 {t.title}
-                {t.adminOnly && <span className="ml-2 rounded bg-bg px-1.5 py-0.5 text-xs font-normal text-muted">nur für Admins</span>}
+                {t.adminOnly && <Badge size="sm" className="ml-2">nur für Admins</Badge>}
               </span>
               <span className="mt-1 block text-sm text-muted">{t.summary}</span>
             </Link>

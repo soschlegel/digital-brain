@@ -100,6 +100,67 @@ test("Notiz mit Aufgabe in ein anderes Projekt verschieben; Nutzer ohne Recht am
   await other.context().close();
 });
 
+test("Notiz über „Mehr“ verschieben nimmt ihr eingebettetes Bild mit", async ({ page }) => {
+  await loginAsAdmin(page);
+  const id = uid();
+  await createProject(page, `E2E Anhang ${id}`);
+  const url = page.url();
+  await createTopic(page, "Ziel");
+  const folder = `dateien?ordner=${encodeURIComponent("Notizen-Anhänge")}`;
+  await page.goto(`${url}/${folder}`);
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "bild.png", mimeType: "image/png", buffer: png });
+  const row = page.getByTestId("file-row-bild.png");
+  await expect(row).toBeVisible();
+  const fileId = (await row.getByRole("link").first().getAttribute("href"))!.split("/").pop()!;
+  await page.goto(`${url}/notizen/neu`);
+  await page.getByLabel("Titel").fill(`Mit Bild ${id}`);
+  await fillNote(page, `![bild](/api/files/${fileId}/content)`);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByTestId("note-title")).toHaveText(`Mit Bild ${id}`);
+
+  await openMoreMenu(page);
+  await expect(page.getByTestId("move-attachments-hint")).toContainText("wandert mit");
+  await pickPlace(page, "Ziel", `E2E Anhang ${id}`, "Ziel");
+  await page.getByRole("button", { name: "Verschieben" }).click();
+  await expect(page).toHaveURL(/\/topics\/ziel\/notizen\/[a-z0-9]+$/);
+  await page.goto(`${url}/topics/ziel/${folder}`);
+  await expect(page.getByTestId("file-row-bild.png")).toBeVisible();
+  await page.goto(`${url}/${folder}`);
+  await expect(page.getByTestId("file-row-bild.png")).toHaveCount(0);
+});
+
+test("Bleibt ein Anhang zurück, steht das nach dem Verschieben über der Notiz", async ({ page }) => {
+  await loginAsAdmin(page);
+  const id = uid();
+  await createProject(page, `E2E Bleibt ${id}`);
+  const url = page.url();
+  await createTopic(page, "Ziel");
+  const folder = `dateien?ordner=${encodeURIComponent("Notizen-Anhänge")}`;
+  const upload = async (base: string) => {
+    await page.goto(`${base}/${folder}`);
+    await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "bild.txt", mimeType: "text/plain", buffer: Buffer.from(base) });
+    const row = page.getByTestId("file-row-bild.txt");
+    await expect(row).toBeVisible();
+    return (await row.getByRole("link").first().getAttribute("href"))!.split("/").pop()!;
+  };
+  await upload(`${url}/topics/ziel`);
+  const fileId = await upload(url);
+  await page.goto(`${url}/notizen/neu`);
+  await page.getByLabel("Titel").fill(`Mit Anhang ${id}`);
+  await fillNote(page, `[bild](/api/files/${fileId}/content)`);
+  await page.getByRole("button", { name: "Anlegen" }).click();
+  await openMoreMenu(page);
+  await pickPlace(page, "Ziel", `E2E Bleibt ${id}`, "Ziel");
+  await page.getByRole("button", { name: "Verschieben" }).click();
+  const notice = page.getByTestId("left-attachments");
+  await expect(notice).toContainText("bild.txt — Am neuen Ort gibt es schon eine Datei mit diesem Namen.");
+  await expect(notice.getByRole("link", { name: "bild.txt" })).toHaveAttribute("href", new RegExp(`/dateien/${fileId}$`));
+  await notice.getByRole("link", { name: "Schließen" }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page).toHaveURL(/\/topics\/ziel\/notizen\/[a-z0-9]+$/);
+});
+
 test("Datei in ein anderes Projekt verschieben", async ({ page }) => {
   await loginAsAdmin(page);
   const id = uid();

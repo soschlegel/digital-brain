@@ -252,30 +252,3 @@ export function runTool(bin: string, args: readonly string[], opts: RunToolOptio
     });
   });
 }
-
-const availability = new Map<string, { ok: boolean; at: number }>();
-
-/**
- * Ist das Programm vorhanden und startbar? (`-version` bzw. `--help`, kurzes
- * Zeitlimit, 60 s zwischengespeichert.)
- */
-export async function toolAvailable(name: ToolName, env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  const bin = toolBin(name, env);
-  const cached = availability.get(bin);
-  if (cached && Date.now() - cached.at < 60_000) return cached.ok;
-  let ok = false;
-  try {
-    await runTool(bin, name === "whisper" ? ["--help"] : ["-version"], { timeoutMs: 10_000, env, maxStdout: 4096 });
-    ok = true;
-  } catch (err) {
-    // whisper-cli --help endet je nach Version mit Code ≠ 0 — gestartet ist es trotzdem.
-    ok = err instanceof ToolError && err.kind === "failed";
-  }
-  availability.set(bin, { ok, at: Date.now() });
-  return ok;
-}
-
-/** Nur für Tests. */
-export function resetToolAvailability(): void {
-  availability.clear();
-}

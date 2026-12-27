@@ -17,6 +17,27 @@ häufigsten Aufgaben als Rezept. Grundregeln stehen in
 Lokal starten: README, Abschnitt „Lokal entwickeln“ (Datenbank auf Port
 5433, Dev-Login mit `ENABLE_DEV_LOGIN=true`).
 
+### Entwicklungsserver: lädt neu oder antwortet mit 500
+
+- **Seite lädt endlos neu:** Der Browser erreicht die HMR-Verbindung
+  (`/_next/hmr`) nicht und lädt nach 12 Fehlversuchen neu, rund alle 40 s.
+  Next lehnt sie bei fremder Herkunft ab; erlaubt sind `localhost` und
+  `127.0.0.1` (`allowedDevOrigins` in `next.config.mjs`, #144). Bei anderen
+  Adressen (etwa der IP im Heimnetz) steht „Blocked cross-origin request“
+  im Server-Log: `localhost` verwenden.
+- **`.env` bei laufendem Server ändern** geht: Next lädt sie neu („Reload
+  env“ im Log). Dabei setzt es die Umgebung auf den Stand des ersten Ladens
+  zurück; `lib/next-env.ts` trägt dort nach, was Next beim Start selbst
+  gesetzt hat (sonst Fehler 500 auf jeder Seite, #144). Werte, die ein Modul
+  schon beim Laden gelesen hat (etwa `PORT`), gelten erst nach einem Neustart,
+  ebenso alles im Worker.
+- **Jede Seite antwortet mit 500** („ENOENT … `required-server-files.json`“):
+  `.next` wurde bei laufendem Server gelöscht. Server neu starten.
+- Ein einzelnes Neuladen nach einer Änderung („Fast Refresh … full reload“)
+  ist normal.
+- Vor einem Neustart auf Verdacht festhalten: Server-Log, Browser-Konsole
+  und Netzwerkprotokoll (Dokument erneut mit 200 = Neuladen, 30x = Umleitung).
+
 ## Wie ein Bereich aufgebaut ist
 
 Jeder Fachbereich folgt demselben Muster (Beispiel Links,

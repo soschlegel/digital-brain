@@ -8,6 +8,7 @@
  *    `<projekt>/<topic>`; fehlt = zuletzt geänderte Notizen aller Orte,
  *  - `notiz`: Id der geöffneten Notiz,
  *  - `sort`: `titel` (sonst zuletzt geändert),
+ *  - `eingang`: `neu` = nur Ungesichtetes, wirkt nur an einem Eingang (lib/inbox),
  *  - `seite`: Seite der Liste ab 1 (lib/pages.ts).
  */
 import { PAGE_PARAM, parsePage } from "@/lib/pages";
@@ -22,6 +23,8 @@ export type NoteBrowserState = {
   ort: { projectSlug: string; topicSlug: string | null } | null;
   notiz: string | null;
   sort: NoteSort;
+  /** „Neu“ am Eingang (`?eingang=neu`, wie in den Listen der Orte); an anderen Orten ohne Wirkung. */
+  nurNeues: boolean;
   seite: number;
 };
 
@@ -49,7 +52,8 @@ export function parseNoteBrowserParams(sp: Record<string, string | string[] | un
   const rawNote = first(sp.notiz)?.trim() ?? "";
   const notiz = ID.test(rawNote) ? rawNote : null;
   const sort: NoteSort = first(sp.sort) === "titel" ? "titel" : "geaendert";
-  return { ort, notiz, sort, seite: parsePage(sp[PAGE_PARAM]), badOrt: badOrt || (rawNote !== "" && notiz === null) };
+  const nurNeues = first(sp.eingang) === "neu";
+  return { ort, notiz, sort, nurNeues, seite: parsePage(sp[PAGE_PARAM]), badOrt: badOrt || (rawNote !== "" && notiz === null) };
 }
 
 /** Wert des Parameters `ort`. */
@@ -64,6 +68,7 @@ export function notesBrowserHref(state: Partial<NoteBrowserState>): string {
   if (state.ort) q.push(`ort=${encodeURIComponent(ortValue(state.ort)).replace(/%2F/g, "/")}`);
   if (state.notiz) q.push(`notiz=${encodeURIComponent(state.notiz)}`);
   if (state.sort === "titel") q.push("sort=titel");
+  if (state.nurNeues) q.push("eingang=neu");
   if (state.seite && state.seite > 1) q.push(`${PAGE_PARAM}=${state.seite}`);
   return q.length ? `/notizen?${q.join("&")}` : "/notizen";
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { CountBadge } from "@/components/ui/badge";
 
 /**
  * Auswahlfeld eines Filters der Sammelseite „Aufgaben“. Jede Option kennt
@@ -71,10 +72,10 @@ export function FilterPanel({ active, before, children }: { active: number; /** 
       >
         Filter
         {active > 0 ? (
-          <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-accent-600 px-1.5 text-xs font-semibold text-white">
+          <CountBadge className="ml-1">
             {active}
             <span className="sr-only">{active === 1 ? " aktiver Filter" : " aktive Filter"}</span>
-          </span>
+          </CountBadge>
         ) : (
           <span className="sr-only"> (keine aktiven Filter)</span>
         )}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { z } from "zod";
 
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
@@ -65,13 +66,21 @@ export async function savePrefsAction(_s: ActionState, form: FormData): Promise<
       leadMinutes: Number(field(form, "leadMinutes")),
       quietStart: field(form, "quietStart"),
       quietEnd: field(form, "quietEnd"),
-      showContent: field(form, "showContent") === "on",
-      includeUnassigned: field(form, "includeUnassigned") === "on",
-      appBadge: field(form, "appBadge") === "on",
     });
     return { message: "Gespeichert." };
   });
   // Zähler und „Heute“ hängen an den Einstellungen.
+  revalidatePath("/", "layout");
+  return res;
+}
+
+const switchKey = z.enum(["showContent", "includeUnassigned", "appBadge"]);
+
+/** Einen der Schalter unter „Wann und wie“ umstellen (Zeiten bleiben, wie sie sind). */
+export async function setReminderSwitchAction(key: z.infer<typeof switchKey>, on: boolean, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setReminderPrefs(await requireActor(), { [switchKey.parse(key)]: on });
+  });
   revalidatePath("/", "layout");
   return res;
 }

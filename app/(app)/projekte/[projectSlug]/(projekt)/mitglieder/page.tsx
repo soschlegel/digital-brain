@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { MembersPanel } from "@/components/members-panel";
 import { PlacePublicShares } from "@/components/shares/place-shares";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { canAdministrate } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { listMemberCandidates, listProjectMembers, PROJECT_MEMBER_ROLES } from "@/lib/projects/service";
@@ -23,7 +24,7 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   const projectId = view.project.id;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={`${FORM_WIDTH} flex flex-col gap-8`}>
     <MembersPanel
       title="Projektmitglieder"
       hint="Die Projekt-Rolle gilt für Inhalte am Projekt und für alle Topics — auch für später angelegte —, sofern dort keine eigene Topic-Rolle gesetzt ist."

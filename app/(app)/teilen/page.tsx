@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HelpLink } from "@/components/HelpLink";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requirePageActor } from "@/lib/auth/session";
 import { formatBytes } from "@/lib/content/storage";
 import { MAX_SHARE_FILES, shareLimits } from "@/lib/share/staging";
@@ -32,7 +33,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
   const limits = shareLimits();
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className={`${FORM_WIDTH} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Teilen an Digital Brain</h1>
         <HelpLink to="handy" />

@@ -196,6 +196,15 @@ export function columnOfLocalDate(d: LocalDate): Date {
   return new Date(`${formatIsoDate(d)}T00:00:00.000Z`);
 }
 
+/**
+ * Etikett in den Listen: „ab 1.3.“ bzw. „wieder da seit 1.3.“ — knapp, das
+ * Jahr nur, wenn es ein anderes ist.
+ */
+export function listLabel(showFrom: LocalDate, today: LocalDate): string {
+  const day = `${showFrom.d}.${showFrom.m}.${showFrom.y !== today.y ? showFrom.y : ""}`;
+  return compareDates(showFrom, today) <= 0 ? `wieder da seit ${day}` : `ab ${day}`;
+}
+
 /** „heute“, „seit gestern“, „seit 3 Tagen“, „seit 1.2.2027“ für „Wieder da“. */
 export function sinceLabel(showFrom: LocalDate, today: LocalDate): string {
   const days = diffDays(showFrom, today);
@@ -203,4 +212,15 @@ export function sinceLabel(showFrom: LocalDate, today: LocalDate): string {
   if (days === 1) return "seit gestern";
   if (days < 7) return `seit ${days} Tagen`;
   return `seit ${formatResurfaceDate(showFrom)}`;
+}
+
+/**
+ * Dasselbe für die ruhige Startansicht: Dort stehen keine Zahlen, die etwas
+ * zählen — statt „seit 3 Tagen“ also das Datum, geschrieben wie bei den
+ * Aufgaben daneben („seit 12.12.“, lib/tasks/calm-due.ts).
+ */
+export function calmSinceLabel(showFrom: LocalDate, today: LocalDate): string {
+  const days = diffDays(showFrom, today);
+  if (days <= 0) return "seit heute";
+  return days === 1 ? "seit gestern" : `seit ${showFrom.d}.${showFrom.m}.${showFrom.y !== today.y ? showFrom.y : ""}`;
 }

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatIsoDate } from "@/lib/dates/zone";
 import { composeResurfaceMessage } from "@/lib/resurface/message";
-import { choiceDate, formatResurfaceDate, parseResurfaceInput, sinceLabel, RESURFACE_CHOICES } from "@/lib/resurface/when";
+import { choiceDate, calmSinceLabel, formatResurfaceDate, listLabel, parseResurfaceInput, sinceLabel, RESURFACE_CHOICES } from "@/lib/resurface/when";
 
 /** Berliner Wanduhrzeit → Zeitpunkt (Winter +1 h, Sommer +2 h). */
 const at = (s: string, offset = "+01:00") => new Date(`${s.replace(" ", "T")}:00${offset}`);
@@ -106,12 +106,30 @@ describe("Anzeige und Mitteilung", () => {
     expect(sinceLabel({ y: 2027, m: 2, d: 1 }, today)).toBe("seit 1.2.2027");
   });
 
+  it("„seit“ in der ruhigen Startansicht: Datum statt Anzahl, Jahr nur wenn es ein anderes ist", () => {
+    const today = { y: 2027, m: 2, d: 10 };
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 10 }, today)).toBe("seit heute");
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 9 }, today)).toBe("seit gestern");
+    expect(calmSinceLabel({ y: 2027, m: 2, d: 7 }, today)).toBe("seit 7.2.");
+    expect(calmSinceLabel({ y: 2026, m: 12, d: 30 }, today)).toBe("seit 30.12.2026");
+  });
+
+  it("Etikett in den Listen: knapp, Jahr nur wenn es ein anderes ist", () => {
+    const today = { y: 2027, m: 2, d: 10 };
+    expect(listLabel({ y: 2027, m: 3, d: 1 }, today)).toBe("ab 1.3.");
+    expect(listLabel({ y: 2028, m: 3, d: 1 }, today)).toBe("ab 1.3.2028");
+    expect(listLabel({ y: 2027, m: 2, d: 10 }, today)).toBe("wieder da seit 10.2.");
+    expect(listLabel({ y: 2026, m: 12, d: 30 }, today)).toBe("wieder da seit 30.12.2026");
+  });
+
   it("Text: einzeln mit Titel und Ort, mehrere gebündelt, ohne Inhalt neutral", () => {
     const a = { type: "NOTE" as const, id: "n1", title: "Kita-Anmeldung", href: "/projekte/f/notizen/n1", placeLabel: "Familie › Kind" };
     const b = { type: "BOOKMARK" as const, id: "b1", title: "Rezept Brei", href: "/projekte/f/links/b1", placeLabel: "Familie" };
     expect(composeResurfaceMessage([], true)).toBeNull();
     expect(composeResurfaceMessage([a], true)).toEqual({ title: "Wieder da: Kita-Anmeldung", body: "Notiz · Familie › Kind", url: a.href, tag: "db-wieder-n1" });
     expect(composeResurfaceMessage([a, b], true)).toEqual({ title: "Wieder da: 2 Einträge", body: "• Kita-Anmeldung\n• Rezept Brei", url: "/#wieder-da", tag: "db-wieder-da" });
+    const f = { type: "FILE" as const, id: "f1", title: "Garantie.pdf", href: "/projekte/f/dateien/f1", placeLabel: "Familie" };
+    expect(composeResurfaceMessage([f], true)).toEqual({ title: "Wieder da: Garantie.pdf", body: "Datei · Familie", url: f.href, tag: "db-wieder-f1" });
     const neutral = composeResurfaceMessage([a], false)!;
     expect(neutral.title).toBe("Digital Brain");
     expect(JSON.stringify(neutral)).not.toContain("Kita");

@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, createProject, loginAsAdmin, openSettings } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, openSettings, setSwitch } from "../e2e/support/helpers";
 
 function tone(seconds: number): Buffer {
   const n = Math.floor(seconds * 16000);
@@ -39,10 +39,10 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto("/verwaltung");
   const box = page.getByTestId("transcription-settings");
-  await box.getByTestId("transcription-enabled").check();
+  await setSwitch(box, true);
   await box.getByTestId("transcription-model").selectOption("tiny");
   await box.getByRole("button", { name: "Speichern" }).click();
-  await expect(box.getByRole("status")).toContainText("Gespeichert");
+  await expect(box.getByTestId("transcription-setup").getByRole("status")).toContainText("Gespeichert");
   const tiny = box.getByTestId("transcription-model-tiny");
   if ((await tiny.getByTestId("transcription-model-state").textContent())?.trim() !== "geladen") {
     await tiny.getByRole("button", { name: "Modell laden" }).click();
@@ -74,6 +74,5 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   await page.screenshot({ path: path.join(process.cwd(), "public", "hilfe-bilder", "transkript.png"), fullPage: false, animations: "disabled", caret: "hide" });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/verwaltung");
-  await page.getByTestId("transcription-settings").getByTestId("transcription-enabled").uncheck();
-  await page.getByTestId("transcription-settings").getByRole("button", { name: "Speichern" }).click();
+  await setSwitch(page.getByTestId("transcription-settings"), false);
 });

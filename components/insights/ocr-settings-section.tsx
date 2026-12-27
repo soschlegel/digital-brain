@@ -5,8 +5,9 @@
  * (lib/ocr/settings.ts).
  */
 import { setOcrAction } from "@/app/(app)/verwaltung/ocr-actions";
-import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
+import { Guide } from "@/components/ui/guide";
+import { SettingSwitch } from "@/components/ui/switch";
 import { ocrMaxPages, ocrTimeoutMs } from "@/lib/ocr/config";
 import { ocrStatus } from "@/lib/ocr/settings";
 
@@ -14,28 +15,26 @@ export async function OcrSettings() {
   const s = await ocrStatus();
   const tools = s.tesseract ? (s.pdftoppm ? "Tesseract und pdftoppm sind verfügbar." : "Tesseract ist verfügbar, pdftoppm fehlt — nur Fotos, keine PDFs.") : "Tesseract ist auf diesem Server nicht verfügbar (TESSERACT_BIN).";
   return (
-    <section className="card flex max-w-xl flex-col gap-3" data-testid="ocr-settings">
-      <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Texterkennung für Scans und Fotos</h2>
-        <HelpLink to="texterkennungAdmin" compact label="Wie funktioniert die Texterkennung?" className="ml-auto" />
-      </div>
-      <p className="text-sm muted">
-        Gescannte PDFs ohne Textebene und Fotos werden auf diesem Server gelesen (Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den
-        Server). Der Text kommt in die Suche und in die Erstauswertung. Je Datei höchstens {ocrMaxPages()} Seiten und {Math.round(ocrTimeoutMs() / 60_000)}{" "}
-        Minuten, immer nur eine Datei gleichzeitig mit niedriger Priorität.
-      </p>
-      <p className="text-sm" data-testid="ocr-settings-status">
-        {s.enabled ? "Eingeschaltet." : "Ausgeschaltet — Scans bleiben ohne Text."} {tools}
-      </p>
-      {s.enabled ? (
-        <ActionForm action={setOcrAction.bind(null, false)} submitLabel="Ausschalten" submitClassName="btn">
-          {null}
-        </ActionForm>
-      ) : (
-        <ActionForm action={setOcrAction.bind(null, true)} submitLabel="Einschalten" submitClassName="btn" confirm="Texterkennung einschalten? Vorhandene Scans werden nach und nach gelesen.">
-          {null}
-        </ActionForm>
-      )}
+    <section id="texterkennung" className="card flex scroll-mt-20 flex-col gap-3 sm:scroll-mt-6" data-testid="ocr-settings">
+      <SettingSwitch
+        heading
+        id="schalter-texterkennung"
+        label="Texterkennung für Scans und Fotos"
+        hintTestId="ocr-settings-status"
+        hint={`${s.enabled ? "Eingeschaltet." : "Ausgeschaltet — Scans bleiben ohne Text."} ${tools}`}
+        help={<HelpLink to="texterkennungAdmin" compact label="Wie funktioniert die Texterkennung?" />}
+        on={s.enabled}
+        action={setOcrAction.bind(null, !s.enabled)}
+        confirm={s.enabled ? undefined : "Texterkennung einschalten? Vorhandene Scans werden nach und nach gelesen."}
+        testId="ocr-switch"
+      />
+      <Guide title="Erläuterung: Was wird gelesen?">
+        <p className="muted">
+          Gescannte PDFs ohne Textebene und Fotos werden auf diesem Server gelesen (Tesseract, Deutsch und Englisch, ohne KI, nichts verlässt den
+          Server). Der Text kommt in die Suche und in die Erstauswertung. Je Datei höchstens {ocrMaxPages()} Seiten und{" "}
+          {Math.round(ocrTimeoutMs() / 60_000)} Minuten, immer nur eine Datei gleichzeitig mit niedriger Priorität.
+        </p>
+      </Guide>
     </section>
   );
 }

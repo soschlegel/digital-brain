@@ -15,8 +15,9 @@ import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma, type Db } from "@/lib/prisma";
 
+import { toolAvailable } from "./availability";
 import { isModelName, modelPresent, removeModel, WHISPER_MODEL_NAMES, WHISPER_MODELS, type WhisperModelName } from "./models";
-import { isLanguage, LANGUAGES, toolAvailable, type TranscriptionLanguage } from "./tools";
+import { isLanguage, LANGUAGES, type TranscriptionLanguage } from "./tools";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
@@ -51,14 +52,16 @@ export const localSettingsInput = z.object({
   language: z.enum(LANGUAGES, { error: "Sprache wählen." }),
 });
 
-export async function setLocalSettings(actor: Actor, raw: z.input<typeof localSettingsInput>): Promise<LocalSettings> {
+/** Ändert nur, was übergeben wird: Der Schalter und das Formular (Modell, Sprache) speichern getrennt. */
+export async function setLocalSettings(actor: Actor, raw: Partial<z.input<typeof localSettingsInput>>): Promise<LocalSettings> {
   requireAdminSession(actor);
-  const input = localSettingsInput.parse(raw);
-  await prisma.$transaction(async (tx) => {
+  const patch = localSettingsInput.partial().parse(raw);
+  return prisma.$transaction(async (tx) => {
+    const input: LocalSettings = { ...(await getLocalSettings(tx)), ...patch };
     await tx.instanceSetting.upsert({ where: { key: LOCAL_KEY }, create: { key: LOCAL_KEY, value: input }, update: { value: input } });
     await audit({ actor, action: "settings.transcription", entityType: "InstanceSetting", entityId: LOCAL_KEY, details: input }, tx);
+    return input;
   });
-  return input;
 }
 
 // ---------------------------------------------------------------------------

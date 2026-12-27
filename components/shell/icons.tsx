@@ -38,6 +38,46 @@ export const TransferIcon = svg(<path d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V
 export const InboxIcon = svg(<path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19zM3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5" />);
 /** Notizblatt mit Zeilen (Notizen-Ansicht). */
 export const NotesIcon = svg(<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM14.5 3.5v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />);
+/** Leeres Blatt: Datei. */
+export const FileIcon = svg(<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM14.5 3.5v4h4" />);
+/** Bild (Datei mit Vorschau). */
+export const ImageIcon = svg(
+  <>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <circle cx="8.5" cy="9.5" r="1.5" />
+    <path d="m4 17 4.5-4 3.5 3 3.5-4 5 5" />
+  </>,
+);
+/** Verbundene Kästen: Grafik (Diagramm). */
+export const DiagramIcon = svg(<path d="M9 4h6v4.5H9zM3.5 15.5h6V20h-6zM14.5 15.5h6V20h-6zM12 8.5V12M6.5 15.5V12h11v3.5" />);
+/** Verzweigung: Git-Repo. */
+export const BranchIcon = svg(
+  <>
+    <circle cx="7" cy="5.5" r="2" />
+    <circle cx="7" cy="18.5" r="2" />
+    <circle cx="17" cy="8.5" r="2" />
+    <path d="M7 7.5v9M17 10.5c0 3.5-3.5 3.5-10 4.5" />
+  </>,
+);
+/** Lesezeichen: gespeicherter Link (Kettenglieder stehen für öffentliche Links). */
+export const LinkIcon = svg(<path d="M6.5 4h11v16.5L12 16.5l-5.5 4z" />);
+/** Gestapelte Ebenen: Topic (Bereich eines Projekts). */
+export const TopicIcon = svg(<path d="m12 4-8.5 4.5L12 13l8.5-4.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />);
+/** Büroklammer: Anhänge. */
+export const AttachmentIcon = svg(<path d="m19 11.5-7.4 7.4a4.6 4.6 0 0 1-6.5-6.5l7.8-7.8a3 3 0 0 1 4.3 4.3l-7.7 7.7a1.5 1.5 0 0 1-2.2-2.1l7-7" />, 16);
+/** Weltkugel: für alle im Netz lesbar. */
+export const GlobeIcon = svg(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17" />
+  </>,
+  14,
+);
+export const CheckIcon = svg(<path d="m5 12.5 4.5 4.5L19 7.5" />, 16);
+/** Sechs Punkte: Ziehgriff. */
+export const GripIcon = svg(<path strokeWidth="2.6" d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" />, 16);
+/** Pfeil nach links und rechts: an die Breite anpassen. */
+export const FitWidthIcon = svg(<path d="M3.5 12h17M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5" />, 18);
 export const HelpIcon = svg(
   <>
     <circle cx="12" cy="12" r="8.5" />

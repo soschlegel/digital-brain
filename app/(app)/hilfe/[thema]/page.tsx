@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HelpBody } from "@/components/help/help-body";
+import { FORM_WIDTH } from "@/components/ui/page-width";
 import { canAdministrate } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
 import { getHelpTopic, listHelpTopics } from "@/lib/help/content";
@@ -32,7 +33,7 @@ export default async function HelpTopicPage({ params }: { params: Promise<{ them
   const sections = doc.parts.flatMap((p) => (p.type === "heading" && p.level === 2 ? [p] : []));
 
   return (
-    <article className="flex flex-col gap-4" aria-labelledby="help-title">
+    <article className={`${FORM_WIDTH} flex flex-col gap-4`} aria-labelledby="help-title">
       <p className="text-sm">
         <Link href="/hilfe" className="link">
           ← Alle Hilfethemen
@@ -42,7 +43,7 @@ export default async function HelpTopicPage({ params }: { params: Promise<{ them
         {doc.title}
       </h1>
       {sections.length > 1 && (
-        <nav aria-label="Auf dieser Seite" className="card max-w-3xl text-sm" data-testid="help-toc">
+        <nav aria-label="Auf dieser Seite" className="card text-sm" data-testid="help-toc">
           <p className="mb-1 font-medium">Auf dieser Seite</p>
           <ul className="flex flex-col gap-1">
             {sections.map((s) => (
@@ -57,7 +58,7 @@ export default async function HelpTopicPage({ params }: { params: Promise<{ them
       )}
       <HelpBody doc={doc} />
       {(prev || next) && (
-        <nav aria-label="Weitere Hilfethemen" className="flex max-w-3xl flex-wrap justify-between gap-3 border-t border-line pt-4 text-sm">
+        <nav aria-label="Weitere Hilfethemen" className="flex flex-wrap justify-between gap-3 border-t border-line pt-4 text-sm">
           {prev ? (
             <Link href={`/hilfe/${prev.slug}`} className="btn max-w-full whitespace-normal" rel="prev">
               ← {prev.title}

@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from "@playwright/test";
 
-import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, loginAsAdmin, uid, expand } from "./support/helpers";
+import { acceptDialogs, ADMIN_EMAIL, devLogin, formAlert, HOME_URL, loginAsAdmin, uid, expand, setSwitch } from "./support/helpers";
 import { completeMfaSetup, freshCode, loginWithMfa, logout } from "./support/mfa";
 
 /** Neuer Nutzer (vom Standard-Admin eingeladen) in eigenem Browser-Kontext, noch ohne MFA. */
@@ -164,8 +164,9 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
   await loginAsAdmin(page);
   await page.goto("/verwaltung");
   await expect(page.getByTestId("mfa-required-status")).toContainText("freiwillig");
-  await page.getByRole("button", { name: "MFA für alle Pflicht machen" }).click();
+  await page.getByTestId("mfa-switch").click();
   await expect(formAlert(page)).toContainText("zuerst deine eigene MFA");
+  await expect(page.getByTestId("mfa-switch")).toHaveAttribute("aria-checked", "false");
 
   // Zweiter Admin richtet MFA ein und schaltet die Pflicht ein.
   const { email: adminEmail, ctx: adminCtx, page: admin } = await invitedUser(browser, "admin2", "ADMIN");
@@ -174,7 +175,7 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
   await admin.goto("/einstellungen/sicherheit");
   const { secret: adminSecret } = await completeMfaSetup(admin);
   await admin.goto("/verwaltung");
-  await admin.getByRole("button", { name: "MFA für alle Pflicht machen" }).click();
+  await setSwitch(admin.getByTestId("mfa-settings"), true);
   await expect(admin.getByTestId("mfa-required-status")).toContainText("für alle Pflicht");
 
   try {
@@ -210,7 +211,7 @@ test("@pflicht Pflicht-Schalter erzwingt Einrichtung, Admin setzt zurück", asyn
     await admin.goto("/verwaltung");
     if (!admin.url().endsWith("/verwaltung")) await loginWithMfa(admin, adminEmail, adminSecret);
     await admin.goto("/verwaltung");
-    await admin.getByRole("button", { name: "Pflicht aufheben" }).click();
+    await setSwitch(admin.getByTestId("mfa-settings"), false);
     await expect(admin.getByTestId("mfa-required-status")).toContainText("freiwillig");
   }
   await page.goto("/verwaltung/benutzer");

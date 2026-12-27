@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { moveManyAction, moveManyChoicesAction, previewMoveManyAction } from "@/app/(app)/projekte/move-many-actions";
 import { HelpLink } from "@/components/HelpLink";
-import { CloseIcon } from "@/components/shell/icons";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
+import { CheckIcon, CloseIcon } from "@/components/shell/icons";
 import type { MoveManyReport } from "@/lib/content/move-many";
 import { movePickerProjects } from "@/lib/content/move-text";
 
@@ -154,7 +154,7 @@ export function MoveManyDialog({
               <label className="flex min-h-11 items-center gap-3 text-sm">
                 <input
                   type="checkbox"
-                  className="h-5 w-5 accent-accent-600"
+                  className="h-5 w-5"
                   checked={take}
                   onChange={(e) => {
                     setTake(e.target.checked);
@@ -169,8 +169,8 @@ export function MoveManyDialog({
               {preview.entries.map((e) => (
                 <li key={`${e.type}:${e.id}`} className="flex flex-col gap-1 px-3 py-2" data-status={e.status} data-testid="move-many-entry">
                   <div className="flex min-w-0 items-baseline gap-2">
-                    <span aria-hidden="true" className={e.status === "rejected" ? "text-red-700 dark:text-red-300" : e.status === "here" ? "text-muted" : "text-accent-700"}>
-                      {e.status === "rejected" ? "✕" : e.status === "here" ? "–" : "✓"}
+                    <span aria-hidden="true" className={`flex w-3.5 shrink-0 justify-center self-center ${e.status === "rejected" ? "text-red-700 dark:text-red-300" : e.status === "here" ? "text-muted" : "text-accent-700"}`}>
+                      {e.status === "rejected" ? <CloseIcon size={14} /> : e.status === "here" ? "–" : <CheckIcon size={14} />}
                     </span>
                     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <span className="font-medium">{e.title ?? "Unbekannter Eintrag"}</span> <span className="text-xs text-muted">({KIND_WORD[e.type]})</span>

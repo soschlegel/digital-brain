@@ -40,7 +40,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   „Heute“, „Übersicht“ (unten) und „Posteingang“, kein App-Abzeichen, keine
   Abfrage dafür; „Heute“ führt dann auf `/` (die ruhige Startseite),
   „Übersicht“ auf `/?ansicht=alles` (ist „Heute“ ausgeblendet, bleibt
-  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“. Der
+  „Übersicht“ auf `/`); am Handy heißt der erste Punkt unten „Heute“,
+  und „Übersicht“ (`/?ansicht=alles`) steht zuerst unter „Mehr“. Der
   Punkt „Neues seit letztem Besuch“ im Projektbaum bleibt (keine Zahl).
 - **Aufgaben** (nach „Heute“): Sammelseite `/aufgaben`
   ([aufgaben.md](aufgaben.md#sammelseite)), Symbol `TasksIcon`; am Handy
@@ -190,9 +191,10 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
 - **Wählen:** „Projekt bearbeiten“ (`components/shell/icon-field.tsx`):
   Radio-Gruppe „Symbol“ mit „Kein Symbol“ zuerst, Name jedes Symbols als
   Label und `title`. Nur Verwalter (`updateProject`, Audit wie die Farbe).
-- **Sichtbar:** `ProjectTile` mit `icon` zeigt das Symbol statt des
-  Anfangsbuchstabens — Seitenleiste (breit und schmal), Schublade,
-  Projektkopf, Projektliste, Baum der Notizen-Ansicht, Schnellwechsler. Im
+- **Sichtbar:** `ProjectTile` zeigt überall das gewählte Symbol, sonst den
+  Anfangsbuchstaben des Projekts (deshalb ist `name` Pflicht; der Buchstabe
+  kommt per CSS und steht nicht im Text der Zeile) — Seitenleiste (breit und schmal), Schublade,
+  Projektkopf, Projektliste, Ortswahl, Baum der Notizen-Ansicht, Schnellwechsler. Im
   Punkt (`size="dot"`, Unterzeilen) nie: zu klein zum Erkennen.
 
 ## Einstellungen
@@ -224,8 +226,47 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Liste.
 - **Profil:** Name, E-Mail, Rolle, Anlagedatum, MFA-Stand — nur Zeilen,
   Name und E-Mail kommen vom Anmeldeanbieter.
-- **Formulare** der bestehenden Seiten sind unverändert (keine
-  Logikänderung); neue Seiten nutzen das Zeilenmuster.
+- **Administration** (`/verwaltung`): eine Seite mit Sprungleiste
+  ([benutzerverwaltung.md](benutzerverwaltung.md#gliederung-der-administration)).
+
+## Schalter
+
+`components/ui/switch.tsx` ist das einzige Bedienmuster für Ein/Aus in
+Einstellungen und Verwaltung; frühere Formen (Knopf
+„Einschalten“/„Ausschalten“, Kästchen mit „Speichern“) sind dort abgelöst.
+
+**Wann was:**
+
+| Fall | Baustein |
+|---|---|
+| Etwas ist an oder aus und wirkt für sich | `SettingSwitch`, speichert sofort |
+| Zahl, Text, Auswahl aus Listen | `ActionForm` mit „Speichern“ |
+| Wenige feste Werte | `ChoiceForm` (speichert bei Wahl) |
+| Angabe, die erst mit dem übrigen Formular gilt (neuer KI-Endpunkt, Fähigkeiten eines Modells, Scopes eines Keys) | Kästchen im Formular |
+
+Hat eine Einstellung beides (Transkription, Erinnerungen), steht der
+Schalter außerhalb des Formulars; der Dienst speichert dann nur, was er
+bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
+
+- **`SettingSwitch`:** Zeile aus Beschriftung (`<label>`, ein Klick darauf
+  schaltet), Erklärung oder Zustand (`aria-describedby`), optional „?“ und
+  Schalter; mit `heading` ist die Beschriftung zugleich Überschrift der
+  Karte. Eigenes Formular mit Server Action, geht auch ohne JavaScript.
+- **Zielwert statt Umschalten:** Der Aufrufer bindet den neuen Wert
+  (`setXAction.bind(null, !on)`). Aus einem veralteten Fenster geschieht so
+  nie das Gegenteil des Gezeigten. Rechte, Herkunft und AuditLog prüft bzw.
+  schreibt die Action samt Dienst wie bei jedem Formular.
+- **Rückmeldung:** Während des Speicherns zeigt er schon den neuen Stand,
+  danach immer den vom Server. Lehnt der Server ab oder fehlt die
+  Verbindung, springt er zurück und der Fehler steht darunter
+  (`role="alert"`); Erfolg meldet eine Live-Region (`role="status"`). Regel
+  rein in `components/ui/switch-state.ts`.
+- **Rückfrage** (`confirm`) nur, wo das Umschalten weit reicht (MFA-Pflicht,
+  öffentliche Links, Abruf des Bestands).
+- **`SwitchButton`:** nur der Knopf (`role="switch"`, `aria-checked`, 44 px,
+  Leertaste und Enter, sichtbarer Fokus) — für Fälle ohne Server Action wie
+  Push auf diesem Gerät. Während des Speicherns `aria-busy` statt
+  `disabled`, sonst verlöre er den Tastaturfokus.
 
 ## Navigation selbst bestimmen
 
@@ -242,9 +283,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Standardpunkte auch bei Personen erscheinen, die schon umgestellt haben.
   Unbekannte Schlüssel fallen beim Lesen weg. Dienst
   `lib/preferences/service.ts` (zod, nur Web-Sitzung, kein Audit).
-- **Einstellungen → Navigation:** je Punkt eine Zeile mit Schalter (Knopf
-  `role="switch"`, `aria-checked`, Erklärung per `aria-describedby`, eigenes
-  Formular je Schalter — auch ohne JavaScript; Übersicht gesperrt). Darunter
+- **Einstellungen → Navigation:** je Punkt eine Zeile mit
+  [Schalter](#schalter) (Übersicht gesperrt). Darunter
   „Projekte in der Seitenleiste“: Angeheftete mit „Lösen“ und die
   Reihenfolge (Radio-Gruppe, speichert bei Wahl). Actions in
   `app/(app)/einstellungen/preferences-actions.ts`, danach
@@ -256,7 +296,9 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   ist dann dieser Punkt markiert und „Mehr“ nicht (das markierte „Mehr“
   neben dem „Mehr“-Knopf der Notiz verwirrte). Ist die Schnelleingabe über
   „Neu“ offen (`/?schnellnotiz=…`, `isQuickNewOpen`), trägt „Neu“ die
-  Markierung und kein anderer Punkt. Den Parameter liest `BottomNav` mit
+  Markierung und kein anderer Punkt. Mit der ruhigen Startansicht sind auf der
+  ganzen Übersicht „Mehr“ und darin „Übersicht“ markiert
+  ([uebersicht.md](uebersicht.md#ruhige-startansicht)). Die Parameter liest `BottomNav` mit
   `useSearchParams`; der Bereich `(app)` rendert wegen des Sitzungs-Cookies
   dynamisch, die Markierung steht also schon im Server-HTML (kein
   Flackern). Tests in `tests/misc/preferences.test.ts`.
@@ -276,8 +318,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   (Standard), „Hell“, „Dunkel“ (`UserPreference.theme`,
   `lib/preferences/theme.ts`). Auf derselben Seite: **Startansicht**
   („Übersicht (alles)“ | „Ruhig“, [uebersicht.md](uebersicht.md#ruhige-startansicht))
-  und der Schalter **Ähnliches anzeigen** (`SwitchRow` aus
-  `components/settings/nav-switch.tsx`, [aehnliches.md](aehnliches.md)).
+  und der Schalter **Ähnliches anzeigen** ([aehnliches.md](aehnliches.md)).
 - **Ohne Flackern:** Die Action setzt zusätzlich das Cookie `db_design`
   (ein Jahr, `SameSite=Lax`, nicht `HttpOnly`). Das Wurzel-Layout liest es
   und setzt `data-theme="hell|dunkel"` schon im ersten HTML an `<html>`
@@ -315,9 +356,74 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
 - **Schrift:** System-Schriften (Inter, falls installiert). Keine
   Webfont: kein Abruf fremder Server, keine CSP-Änderung.
 
+- **Kästchen und Auswahlpunkte:** `accent-color` steht einmal an `html`
+  (`accent-600`); einzelne Eingaben bekommen keine eigene Farbe.
+- **Editor** (`components/content/editor/codemirror.ts`): Links und
+  Listentext in `accent-700`, nie in `accent-600` (Flächenfarbe, als Text im
+  dunklen Design nur rund 3:1). Der Test liest die Farben aus der Datei.
+
+## Etiketten
+
+`components/ui/badge.tsx` ist der einzige Baustein für Pillen: `Badge`
+(Zustand, Herkunft, Stichwort) und `CountBadge` (runder Zähler). Für Links
+und Knöpfe in derselben Form gibt es `badgeClass({ tone, size, link: true })`.
+
+| Ton | Wofür | Beispiele |
+|---|---|---|
+| `neutral` | Zustand, der den Umgang erklärt oder einschränkt | Archiviert, Checkliste, Deine Rolle, Wieder ab … (in Listen „ab 1.3.“) |
+| `outline` | beiläufige Angabe zu Herkunft oder Art | Ausgeblendet, ohne KI, Spiegel, automatisch, Stand der Suche |
+| `accent` | fällt auf, ohne zu warnen | neu, aktuell, Privat, Öffentlich geteilt, KI-Vorschlag, Stichworte |
+| `danger` | Fehler oder Warnung | Fehler der Suche, fremder Dienst |
+
+Größe `sm` in Listenzeilen, `md` neben Überschriften. `CountBadge`: `accent`
+(gesetzte Filter) und `danger` (Überfälliges in der Navigation). Regeln: Der
+Text trägt die Bedeutung, nie die Farbe allein; `title` erklärt kurz; keine
+eigenen Klassen für Farbe oder Größe an der Stelle selbst (nur Abstand).
+Bedienelemente sind keine Etiketten und bleiben eigen: Filterpillen
+(Stichwort-Seite, „Verweis einfügen“), Anheften/Ausblenden, „+ Stichwort“.
+
+## Symbole
+
+Eine Symbolsprache: eigene Strichsymbole (`components/shell/icons.tsx`,
+24er-Raster, `currentColor`, `aria-hidden`). **Keine Emojis** und keine
+Buchstabenkürzel als Bedienelement oder Listensymbol; Emojis in Inhalten der
+Anwender bleiben. Textpfeile in Beschriftungen („← Notizen“, „Öffnen ↗“)
+gehören zum Text und bleiben.
+
+- **Art eines Inhalts:** immer `KindIcon` (`components/shell/kind-icon.tsx`):
+  Notiz, Datei, Bild, Link (Lesezeichen), Grafik, Repo — in „Zuletzt
+  geändert“, „Wieder da“, Fundstück, „Verwendet in“, „Ähnliches“, „Verweis
+  einfügen“ und vor Verweisen im Text. Kettenglieder (`ShareLinkIcon`)
+  stehen nur für öffentliche Links.
+- **Topic:** `TopicIcon` (gestapelte Ebenen). Ein Buchstabe auf einer Kachel
+  heißt damit immer: Projekt.
+
+## Inhaltsbreite
+
+`components/ui/page-width.ts` ist die einzige Stelle, die sie festlegt:
+
+- **Listen, Übersichten und Inhalte** ohne Grenze (Wunsch des Eigentümers:
+  breite Monitore ausnutzen); sie brauchen keine Klasse. Auch Aufgaben,
+  Dateien, Projekte, Stichworte und Freigaben gehen über die volle Breite.
+- **Formulare und Lesetexte** mit `FORM_WIDTH` (48 rem): alle persönlichen
+  Einstellungen (gesetzt in `app/(app)/einstellungen/layout.tsx`), die
+  Verwaltung (Administration, KI-Endpunkte, private Projekte, Detailseite
+  eines Nutzers; je Seite gesetzt),
+  Einstellungen von Projekt und Topic, Hilfe, Neuigkeiten, Teilen-Ziel,
+  Öffentlich teilen. Karten darin bekommen keine eigene Breite.
+- **Ausnahme Nutzerliste** (`/verwaltung/benutzer`): Listenbreite, weil eine
+  Zeile bis zu fünf Bedienelemente trägt und die E-Mail-Adresse sonst mitten
+  im Wort umbricht; nur „Nutzer einladen“ endet bei `FORM_WIDTH`. Regel: Listen,
+  deren Zeilen dadurch umbrechen, behalten die Listenbreite.
+
+Eigene Breite behalten bewusst: ruhige Startansicht (`max-w-2xl`,
+[uebersicht.md](uebersicht.md#ruhige-startansicht)), aufklappende
+Anlege-Formulare, Hinweiskästen und Fließtext in Markdown (75 Zeichen).
+
 ## Zeilenmuster
 
-`components/ui/rows.tsx`: `RowList` (Fläche mit Trennlinien), `Row`
+`components/ui/rows.tsx`: `RowList` (Fläche mit Trennlinien; `ordered` =
+`<ol>`, `clip={false}`, wenn ein Menü einer Zeile hinausragen darf), `Row`
 (Symbolkachel, Titel, graue Unterzeile, rechts Aktion/Meta; mit `href` ist
 die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
 mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
@@ -326,7 +432,14 @@ geändert“, Projektliste, Topic-Liste und den Einstellungsseiten
 („Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
 „Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen). Aufgabenlisten
 (Übersichten, Reiter „Aufgaben“, Sammelseite): `RowList` mit `TaskRow`
-([aufgaben.md](aufgaben.md)).
+([aufgaben.md](aufgaben.md)). Ebenfalls `RowList`, mit eigenem
+Zeileninhalt: Notizen, Links, Repos, Stichwort-Seite, Freigaben, Posteingang,
+„Wieder da“, „Verwendet in“, „Ähnliches“, Versionen (Notiz, Datei, Grafik),
+Dateibaum, Commits und ABAP-Objekte eines Repos. Die Dateitabelle und
+Radio-Gruppen nutzen dieselbe Fläche über `ROW_SURFACE`. Bewusst anders:
+Listen **in** einer Karte (Mitglieder, API-Keys, Erinnerungen — nur
+Trennlinien, sonst Fläche in Fläche), Karten mit viel Inhalt oder Vorschau
+(Suchtreffer, Transfer, Grafiken) und rollende Listen in Dialogen.
 
 ## Kopf eines Reiters
 
@@ -392,6 +505,7 @@ Komponente für jede Wahl von Projekt/Topic:
 | Übernahme aus dem Posteingang | `target` | wie Schnellnotiz |
 | Übernahme aus Transfer | Index des Ziels (JSON-Abruf) | Ziele der Seite |
 | Filter der Suche „Ort“ | `projekt` und `topic` wie bisher (`renderFields`) | `loadReadableChoices` |
+| „Verknüpfte Projekte“ an einer Aufgabe | `place` = `projektId\|topicId` | `loadLinkChoices` (lesbare, ohne schon verknüpfte; nichts vorbelegt) |
 
 Bewusst nicht: Repo anlegen und ZIP-Import (Ort ist der aktuelle, keine
 Auswahl), Zielkalender und Scopes von API-Keys (je Ort eine Einstellung,
@@ -422,6 +536,11 @@ keine Ortswahl).
   (`focusSearchOrList`, `typedCharacter`), ebenso im Dialog „Verweis
   einfügen“ ([verweise.md](verweise.md)). Der Schnellwechsler (Lupe) fokussiert sein
   Suchfeld bewusst weiter sofort.
+- **Im begrenzten Menü** („Mehr“, das in sich scrollt) rollt das Öffnen das
+  Menü so weit, dass das Feld in seiner größten Höhe hineinpasst
+  (`revealScroll` in `components/menu-fit.ts`); beim Aufklappen eines Projekts
+  bleibt alles stehen. Die Scrollleiste des Menüs zu greifen schließt die
+  Ortswahl nicht.
 - **`autoOpen`:** öffnet die Ortswahl gleich beim Erscheinen (einmal, nach
   der Hydration) mit demselben Fokusverhalten — genutzt im Dialog
   „Verschieben …“ des Auswahlmodus.
@@ -479,9 +598,8 @@ Stichworts zeigen Listen seitenweise (Issue #132).
 `components/content/bulk/selection.tsx` (Texte rein in
 `selection-text.ts`): Sammelaktionen in den Listen Notizen, Links,
 Dateien (Tabelle) und Grafiken (Karten) eines Orts: **Verschieben**
-([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur in
-Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
-— **Als gesichtet markieren**
+([projekte-topics.md](projekte-topics.md#mehrere-auf-einmal)) und — nur an
+einem Eingang (`inbox` am `SelectionProvider`) — **Als gesichtet markieren**
 ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
 
 - `SelectionProvider` umschließt Liste und Kopf (nur mit
@@ -524,8 +642,15 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
   nicht mitgenommene Anhänge) bis „Schließen“.
 - **Erweitern:** Weitere Sammelaktionen (etwa Stichwort vergeben) kommen
   als weitere Knöpfe in die Leiste (`BulkBar`); Auswahl und Zeilen bleiben.
-- Nicht in der Notizen-Ansicht `/notizen` (dreispaltig) — dort gibt es den
-  Modus noch nicht.
+- **Notizen-Ansicht `/notizen`** (dreispaltig): derselbe Modus in der
+  mittleren Spalte (`narrow`: Leiste in jeder Breite knapp wie am Handy,
+  Zähler in eigener Zeile, „Gesichtet“ kurz). Im Kopf der Spalte weichen
+  Sortierung und „+ Notiz“ in jeder Breite den Knöpfen „Alle/Keine/Fertig“.
+  Die Spalte wird im Modus kürzer, damit die Leiste ganz im Fenster steht.
+  Die offene Notiz bleibt offen, ist in der Liste aber nicht hinterlegt
+  (hinterlegt heißt hier ausgewählt). Nicht in der Liste aller Orte: Die
+  Sammelaktionen gehen von einem Ort aus. Der Dialog hängt per Portal am
+  `body`, sonst läge er unter den Nachbarspalten.
 
 ### Sammelaktion „Archivieren“
 
@@ -556,6 +681,29 @@ kennzeichnet sie und stellt sie (wie archivierte Notizen und Links in der
 Titelsuche) nach hinten. Zeilen mit Knopf rechts (`Row aside`) dürfen
 höchstens so breit wie die Zeile werden (`max-w-full`), sodass eine Meldung
 neben „Wiederherstellen“ am Handy umbricht (Issue #121).
+
+## Aufklappmenüs
+
+`components/menu-details.tsx` (`<details>`, geht ohne JavaScript): Escape,
+Klick daneben und Navigieren schließen.
+
+- **Bleibt im Fenster** (`fitWindow`, Rechnung in `components/menu-fit.ts`):
+  „Mehr“ an Notiz, Link, Datei und Grafik (dort nur am Eingang), „Neue Version“ und „Später“. Passt das
+  Menü unter dem Knopf nicht ins Fenster, wird es ab 640 px auf den Platz
+  begrenzt und scrollt in sich; ist über dem Knopf mehr Platz, öffnet es nach
+  oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
+  Rand hinausragen darf. Am Handy scrollt weiter die Seite
+  (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
+- **Schließen nach einer Aktion:** gilt für jedes `ActionForm` in einem
+  Aufklappmenü von selbst (`closingAction` in `components/menu-action.ts`,
+  `useMenuClose()`): Nach Erfolg schließt das Menü, der Fokus geht auf seinen
+  Knopf, das Ergebnis steht unten als [Meldung](#meldungen). Unter „Mehr“
+  also Neu indexieren, Umbenennen, Checkliste, Eingang, Archivieren und
+  Wiedervorlage. Bei einem Fehler bleibt das Menü mit der Meldung offen.
+  Verschieben und Löschen wechseln die Seite und schließen damit ohnehin.
+  „Wiederherstellen“ steht im Hinweis über dem archivierten Eintrag, der danach
+  verschwindet: gleiche Meldung, Fokus auf „Mehr“
+  (`components/content/restore-entry-form.tsx`).
 
 ## Meldungen
 
@@ -607,17 +755,27 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   `e2e/mehrere-verschieben.spec.ts`: Auswahl am Handy (Tippen wählt,
   Leiste über der Navigation, kein Überlauf, Ortswahl ohne Tastatur,
   Vorschau, Rückmeldung) und am Desktop.
+- `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
+  Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
+- `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs, Rollen
+  für die Ortswahl darin.
+- `tests/misc/menu-action.test.ts`: Aktion im Menü (zu und gemeldet nach
+  Erfolg, offen bei Fehler, Abbruch und Weiterleitung).
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),
-  Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben.
+  Standardfarbe stabil und gestreut, Kontraste der Tokens und Farben, dazu
+  Farben des Editors.
+- `tests/misc/ui-bausteine.test.ts`: Etiketten nur aus der Tabelle der Töne,
+  Projektkachel mit Buchstabe oder Symbol, keine Emojis im Code der
+  Oberfläche.
 - `tests/db/navigation.db.test.ts`: Punkt nur für Änderungen anderer,
   weg nach Besuch, wieder da nach neuer Änderung, nie für gesperrte Topics
   oder Fremde, reine Topic-Mitglieder ohne Projekt-Punkt, Fenster ohne
   Besuch; Besuch nur an Sichtbarem, ein Datensatz je Ort, älterer Zeitpunkt
   überschreibt nicht; Anheften je Person; Farbe nur aus der Palette.
 - `tests/misc/preferences.test.ts`: Navigation (Standard, Abweichungen,
-  Übersicht fest, untere Leiste, „Freigaben“ nur mit Schalter und unter
+  Übersicht fest, untere Leiste, Markierung bei ruhiger Startansicht, „Freigaben“ nur mit Schalter und unter
   „Mehr“, alte Suchwörter im Schnellwechsler), Einstellungsleiste (Gruppen nach Recht,
   Suche mit Stichworten, aktueller Eintrag), Farbschema (Cookie, gleiche
   Werte für System- und festes Dunkel), Symbole (Liste, Eingabe, Formen),

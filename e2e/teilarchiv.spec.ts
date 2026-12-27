@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { acceptDialogs, createProject, createTopic, loginAsAdmin, openSettings, sections, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expectMoreMenuDone, loginAsAdmin, openMoreMenu, openSettings, sections, uid } from "./support/helpers";
 
 test("Topic archivieren: Hinweis, Übersicht „Archivierte Topics“, Schreibsperre, Wiederherstellen", async ({ page }) => {
   test.setTimeout(150_000);
@@ -83,6 +83,13 @@ test("Notizen archivieren: einzeln über „Mehr“, per Auswahl, „Archiv (n)�
   await page.getByTestId("note-row").filter({ hasText: "Eins" }).getByRole("link").click();
   await page.getByTestId("content-more").locator("summary").click();
   await page.getByTestId("archive-explain").waitFor();
+  await page.getByRole("button", { name: "Archivieren", exact: true }).click();
+  await expectMoreMenuDone(page, "Die Notiz ist archiviert");
+  // Wiederherstellen im Hinweis meldet sich genauso; danach wieder archivieren.
+  await page.getByTestId("archived-entry-notice").getByRole("button", { name: "Wiederherstellen" }).click();
+  await expectMoreMenuDone(page, "Die Notiz ist wiederhergestellt.");
+  await expect(page.getByTestId("archived-entry-notice")).toHaveCount(0);
+  await openMoreMenu(page);
   await page.getByRole("button", { name: "Archivieren", exact: true }).click();
   await expect(page.getByTestId("archived-entry-notice")).toBeVisible();
   // exact: In der Seitenleiste kann ein Projekt eines anderen Tests „… bearbeiten …“ heißen.

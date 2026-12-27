@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { MemberRole } from "@/lib/generated/prisma/client";
 
 import { MEMBER_ROLE_LABEL } from "./labels";
@@ -47,15 +48,16 @@ export function RoleTag({
   archivedManager?: boolean;
 }) {
   return (
-    <span
-      className={`inline-flex w-fit items-center gap-1 rounded-full bg-surface-2 text-xs text-muted ${compact ? "px-2" : "px-2.5 py-0.5"} ${className}`}
+    <Badge
+      size={compact ? "sm" : "md"}
+      className={`w-fit ${className}`}
       data-testid={testId}
       data-role={role}
     >
       {compact ? "Rolle:" : "Deine Rolle:"}{" "}
-      <span className="font-medium text-ink">
+      <span className="text-ink">
         {archivedManager ? ARCHIVED_MANAGER_LABEL : role === "NONE" ? (compact ? "einzelne Topics" : "nur einzelne Topics") : MEMBER_ROLE_LABEL[role]}
       </span>
-    </span>
+    </Badge>
   );
 }

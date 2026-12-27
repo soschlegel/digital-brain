@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 import { field, runAction, type ActionState } from "@/lib/action";
 import { requireActor } from "@/lib/auth/session";
 import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
-import { ConflictError } from "@/lib/errors";
+import { ConflictError, ValidationError } from "@/lib/errors";
 import { withChangeId } from "@/lib/realtime/change-id";
+import { assignOrphanPlaceLinks, deleteOrphanPlaceLinks, setTaskPlaceLink, type LinkTarget } from "@/lib/tasks/place-links";
 import { assignOrphanRemark, deleteOrphanRemark, saveTaskRemark, type SaveTaskRemarkInput } from "@/lib/tasks/remarks";
 import { addTaskToList, createTask, setTaskDone } from "@/lib/tasks/service";
 
@@ -104,6 +105,48 @@ export async function assignRemarkAction(remarkId: string, _s: ActionState, form
 export async function deleteRemarkAction(remarkId: string): Promise<ActionState> {
   const res = await runAction(async () => {
     await deleteOrphanRemark(await requireActor(), remarkId);
+    return { message: "Gelöscht." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Aufgabe mit dem gewählten Projekt oder Topic verknüpfen (Wert der Ortswahl: `projektId|topicId`). */
+export async function linkTaskPlaceAction(taskId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const [projectId = "", topicId = ""] = field(form, "place").split("|");
+    if (!projectId) throw new ValidationError("Bitte ein Projekt oder Topic wählen.");
+    const r = await withChangeId(field(form, "changeId"), async () => setTaskPlaceLink(await requireActor(), taskId, { projectId, topicId: topicId || null }, true));
+    return { message: r.changed ? "Verknüpft." : "War schon verknüpft." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Verknüpfung einer Aufgabe lösen. */
+export async function unlinkTaskPlaceAction(taskId: string, target: LinkTarget, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await withChangeId(field(form, "changeId"), async () => setTaskPlaceLink(await requireActor(), taskId, target, false));
+    return { message: "Entfernt." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Verwaiste Verknüpfungen (nach Wortlaut der früheren Zeile) einer Aufgabe derselben Notiz zuordnen. */
+export async function assignPlaceLinksAction(noteId: string, taskText: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await assignOrphanPlaceLinks(await requireActor(), noteId, taskText, field(form, "taskId"));
+    return { message: "Zugeordnet." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Verwaiste Verknüpfungen löschen. */
+export async function deletePlaceLinksAction(noteId: string, taskText: string): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteOrphanPlaceLinks(await requireActor(), noteId, taskText);
     return { message: "Gelöscht." };
   });
   if (res.ok) revalidatePath("/", "layout");

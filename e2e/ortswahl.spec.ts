@@ -147,6 +147,29 @@ test("ohne JavaScript: natives <select> mit denselben Feldnamen", async ({ page,
   await ctx.close();
 });
 
+test("Im begrenzten Menü „Mehr“ (1280×720) ist die geöffnete Ortswahl ganz zu sehen", async ({ page }) => {
+  await loginAsAdmin(page);
+  const id = uid();
+  await createProject(page, `E2E Ort Menü ${id}`);
+  const url = page.url();
+  for (const t of ["a", "b", "c", "d", "e", "f"]) {
+    await page.goto(url);
+    await createTopic(page, `Fach ${t}`);
+  }
+  await newNote(page, url, `Menü ${id}`);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openMoreMenu(page);
+  await page.getByTestId("move-note-target-button").click();
+  const panel = page.getByTestId("move-note-target-panel");
+  await expect(panel).toBeVisible();
+  const menu = page.getByTestId("content-more").locator("> div");
+  const bottom = async (l: typeof menu) => {
+    const b = (await l.boundingBox())!;
+    return b.y + b.height;
+  };
+  expect(await bottom(panel)).toBeLessThanOrEqual(await bottom(menu));
+});
+
 test.describe("Handy", () => {
   const pixel = devices["Pixel 7"];
   test.use({ viewport: { width: 360, height: 740 }, userAgent: pixel.userAgent, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true });

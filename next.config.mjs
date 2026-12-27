@@ -9,6 +9,10 @@ const nextConfig = {
   // neben dem Dev-Server laufen kann.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
+  // Nur Entwicklungsserver: Next lehnt HMR-Verbindungen fremder Herkunft ab, und
+  // für Next ist auch 127.0.0.1 fremd (es kennt nur localhost). Der Browser lädt
+  // die Seite dann nach 12 Fehlversuchen neu, rund alle 40 s, endlos (#144).
+  allowedDevOrigins: ["127.0.0.1"],
   // Pakete mit nativen Teilen bzw. großen Node-Abhängigkeiten nicht
   // mitbündeln; sie werden zur Laufzeit aus node_modules geladen.
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node", "pg", "unpdf", "mammoth", "shiki"],
