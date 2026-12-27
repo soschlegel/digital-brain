@@ -5,7 +5,14 @@ import type { IndexStatusView } from "@/lib/rag/indexing";
 
 import { IndexBadge, IndexPanel } from "./index-status";
 
-/** Hülle des Menüs „Mehr“: Knopf und Feld; darin Abschnitte (`MoreMenuSection`). */
+/**
+ * Hülle des Menüs „Mehr“: Knopf und Feld; darin Abschnitte (`MoreMenuSection`).
+ *
+ * Reihenfolge auf allen Detailseiten gleich (Entscheidung des Eigentümers,
+ * Issue #157), je nachdem, was es dort gibt: Details/Suchindex, Öffentlich
+ * teilen (bzw. `PublicShareOffHint`), Später wieder zeigen, Umbenennen (nur
+ * Datei), Verschieben, Checkliste, Eingang, Archiv, Löschen.
+ */
 export function MoreMenu({ children }: { children: React.ReactNode }) {
   return (
     <MenuDetails
@@ -29,8 +36,8 @@ export function MoreMenu({ children }: { children: React.ReactNode }) {
 
 /**
  * Knopf „Mehr“ neben „Bearbeiten“/„Versionen“ einer Detailseite (Notiz,
- * Link, Datei): Suchindex mit „Neu indexieren“ und, wer darf, Verschieben
- * und Löschen (`children`). So beginnt die Seite mit dem Inhalt; selten
+ * Link, Datei): Suchindex mit „Neu indexieren“ und die übrigen Abschnitte
+ * (`children`, Reihenfolge siehe `MoreMenu`). So beginnt die Seite mit dem Inhalt; selten
  * Gebrauchtes ist einen Klick entfernt (ohne JavaScript per `<details>`).
  *
  * `details`: Angaben, die am Handy aus dem Seitenkopf hierher wandern

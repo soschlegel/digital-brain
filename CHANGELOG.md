@@ -7,6 +7,45 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.7 — Menü „Mehr“ am Handy ([#159](https://github.com/soschlegel/digital-brain/pull/159))
+
+- **Scrollen im Menü:** Ist das Menü **Mehr** an einer Notiz, einem Link oder
+  einer Datei länger als der Bildschirm, scrollst du jetzt nur noch darin. Es
+  endet über der unteren Leiste, und die Seite dahinter bleibt stehen. Dasselbe
+  gilt für **Neue Version** an Dateien und **Später** auf der Übersicht.
+- **Neue Reihenfolge:** **Öffentlich teilen** steht jetzt weit oben im Menü,
+  gleich nach dem Suchindex. Danach kommen **Später wieder zeigen**,
+  **Verschieben**, **Checkliste**, **Eingang**, **Archiv** und zuletzt das
+  Löschen, überall in derselben Reihenfolge.
+
+## 2026-12-27.6 — Dateien, Grafiken und ganze Topics öffentlich teilen ([#159](https://github.com/soschlegel/digital-brain/pull/159))
+
+- **Dateien und Grafiken teilen:** Wie Notizen und Links kannst du jetzt auch
+  Dateien (Bilder, PDF, Office und andere) und Grafiken (Mermaid, Excalidraw)
+  Menschen ohne Konto zeigen: Menü **Mehr** → **Öffentlich teilen …**, auf
+  Wunsch mit Passwort und Ablauf. Bilder, PDFs, Texte, Ton und Videos zeigt
+  die Seite gleich an, alles lässt sich herunterladen.
+- **Ganzes Topic teilen:** Wer in einem Topic bearbeiten darf, findet unter
+  dessen **Einstellungen** den Punkt **Öffentlich teilen** (in privaten
+  Projekten nur der Eigentümer). Der Link zeigt immer, was gerade im Topic
+  liegt, also auch alles, was du oder andere später dort ablegen. Archivierte
+  Einträge und Repos sind nicht zu sehen. Verweise zwischen Inhalten des
+  Topics lassen sich anklicken, alle anderen bleiben Text.
+- **Hinweis beim Verschieben:** Verschiebst du etwas in ein öffentlich
+  geteiltes Topic, sagt die App vorher, dass es damit öffentlich wird, auch
+  beim Verschieben mehrerer Einträge. KI-Assistenten bekommen denselben
+  Hinweis.
+- **Etikett:** An jedem Inhalt in einem geteilten Topic steht jetzt **Topic
+  öffentlich geteilt**.
+- **Freigaben:** Die Übersicht zeigt auch die Links auf Dateien, Grafiken und
+  Topics.
+- **Datenschutzerklärung:** Sie nennt die neuen Arten (Fassung 12), solange
+  öffentliche Links eingeschaltet sind.
+- Für den Betrieb: Sind öffentliche Links eingeschaltet, gilt der Schalter
+  sofort auch für Dateien, Grafiken und Topics. Nimmt dein Reverse-Proxy den
+  Pfad `/s/` von einer eigenen Anmeldung aus, muss das auch für die
+  Unterpfade gelten (neu: `/s/<token>/eintrag/…`).
+
 ## 2026-12-27.5 — Hilfe mit aktuellen Bildern ([#155](https://github.com/soschlegel/digital-brain/pull/155))
 
 - **Bilder in der Hilfe:** Alle Bilder zeigen jetzt die aktuelle Oberfläche.

@@ -42,17 +42,17 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** PNG der sichtbaren Elemente oder null (leere Zeichnung). */
-export async function renderScenePng(scene: Scene): Promise<Blob | null> {
+/** PNG der sichtbaren Elemente oder null (leere Zeichnung). `edge`: längste Kante, `scale`: Vergrößerung kleiner Zeichnungen (Schärfe). */
+export async function renderScenePng(scene: Scene, { edge = PREVIEW_EDGE, scale }: { edge?: number; scale?: number } = {}): Promise<Blob | null> {
   const live = scene.elements.filter((e) => !(e as { isDeleted?: boolean }).isDeleted);
   if (live.length === 0) return null;
   const mod = await import("@excalidraw/excalidraw");
   return mod.exportToBlob({
     elements: live as never,
-    appState: { ...scene.appState, exportBackground: true, exportWithDarkMode: false } as never,
+    appState: { ...scene.appState, exportBackground: true, exportWithDarkMode: false, ...(scale ? { exportScale: scale } : {}) } as never,
     files: scene.files as never,
     mimeType: "image/png",
-    maxWidthOrHeight: PREVIEW_EDGE,
+    maxWidthOrHeight: edge,
   });
 }
 

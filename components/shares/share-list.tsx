@@ -11,15 +11,14 @@ import { revokePublicShareAction } from "@/app/(app)/oeffentlich-teilen/actions"
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { RowList } from "@/components/ui/rows";
-import { bookmarkHref, noteHref } from "@/lib/content/links";
-import type { ShareListItem } from "@/lib/shares/service";
+import { SHARE_LABEL } from "@/lib/shares/kinds";
+import { shareTargetHref, type ShareListItem } from "@/lib/shares/service";
 import { publicBaseUrl } from "@/mcp/context";
 
 import { ShareAddress, ShareAddressMissing } from "./share-address";
 
 export function shareContentHref(s: ShareListItem): string {
-  const place = { projectSlug: s.project.slug, topicSlug: s.topic?.slug ?? null };
-  return s.kind === "NOTE" ? noteHref(place, s.targetId) : bookmarkHref(place, s.targetId);
+  return shareTargetHref(s.kind, s.targetId, { projectSlug: s.project.slug, topicSlug: s.topic?.slug ?? null });
 }
 
 export function ShareList({ items, showContent, empty }: { items: ShareListItem[]; showContent?: boolean; empty: string }) {
@@ -38,14 +37,14 @@ export function ShareList({ items, showContent, empty }: { items: ShareListItem[
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
             {showContent && (
               <p className="min-w-0 [overflow-wrap:anywhere]">
-                <span className="text-xs text-muted">{s.kind === "NOTE" ? "Notiz" : "Link"}: </span>
+                <span className="text-xs text-muted">{SHARE_LABEL[s.kind]}: </span>
                 <Link href={shareContentHref(s)} className="link font-medium">
                   {s.title}
                 </Link>
                 <span className="text-xs text-muted">
                   {" "}
                   · {s.project.name}
-                  {s.topic ? ` › ${s.topic.name}` : ""}
+                  {s.topic && s.kind !== "TOPIC" ? ` › ${s.topic.name}` : ""}
                 </span>
               </p>
             )}

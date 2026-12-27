@@ -29,12 +29,12 @@ import { planBookmarkMove, moveBookmark } from "@/lib/bookmarks/service";
 import { planDiagramMove, moveDiagram } from "@/lib/diagrams/service";
 import { AccessDeniedError, AppError, ArchivedProjectError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { countOpenPublicShares } from "@/lib/shares/service";
+import { openPublicShareCounts, publiclySharedTopicIds } from "@/lib/shares/service";
 
 import { moveFile, planFileMove } from "./files";
 import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "./links";
 import type { MoveOptions, MoveTarget, Place } from "./move";
-import type { LeftAttachmentReason } from "./move-text";
+import { INTO_PUBLIC_TOPIC_TEXT, type LeftAttachmentReason } from "./move-text";
 import { NOTE_ATTACHMENT_FOLDER } from "./names";
 import { moveNote, planNoteMove } from "./notes";
 
@@ -65,6 +65,7 @@ export type MoveManyEffectKind =
   | "topic-access"
   | "private-project"
   | "public-shares-end"
+  | "public-topic"
   | "attachments-move"
   | "attachment-stays"
   | "references-left"
@@ -250,6 +251,7 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
     return projectNames.get(pid)!;
   };
   const readable = planned.size > 0 ? await readableWhere(actor) : null;
+  const intoPublicTopic = planned.size > 0 && (await publiclySharedTopicIds([to.topicId])).size > 0;
   const ownRolesCache = new Map<string, boolean>();
   const ownRoles = async (a: string | null, b: string | null) => {
     const k = `${a ?? ""}|${b ?? ""}`;
@@ -280,15 +282,14 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
       });
     }
 
-    if (entry.type === "note" || entry.type === "link") {
-      const shares = await countOpenPublicShares(entry.type === "note" ? "NOTE" : "BOOKMARK", entry.id);
-      if (shares > 0)
-        entry.effects.push({
-          kind: "public-shares-end",
-          count: shares,
-          text: plural(shares, "Der öffentliche Link erlischt — wer ihn hat, sieht danach nichts mehr.", "Die {n} öffentlichen Links erlöschen — wer sie hat, sieht danach nichts mehr."),
-        });
-    }
+    if (intoPublicTopic) entry.effects.push({ kind: "public-topic", text: INTO_PUBLIC_TOPIC_TEXT });
+    const shares = (await openPublicShareCounts(REF_TYPE[entry.type], [entry.id])).get(entry.id) ?? 0;
+    if (shares > 0)
+      entry.effects.push({
+        kind: "public-shares-end",
+        count: shares,
+        text: plural(shares, "Der öffentliche Link erlischt — wer ihn hat, sieht danach nichts mehr.", "Die {n} öffentlichen Links erlöschen — wer sie hat, sieht danach nichts mehr."),
+      });
 
     const movingAttachments = new Set<string>();
     if (entry.type === "note") {
@@ -303,6 +304,14 @@ async function assessAll(actor: Actor, input: z.output<typeof moveManyInput>): P
             `Nimmt den eingebetteten Anhang „${entry.attachments.moving[0]?.name}“ mit (Ordner „${NOTE_ATTACHMENT_FOLDER}“).`,
             `Nimmt {n} eingebettete Anhänge mit (Ordner „${NOTE_ATTACHMENT_FOLDER}“).`,
           ),
+        });
+      // Auch ein mitwandernder Anhang kann einzeln geteilt sein; sein Link erlischt genauso.
+      const attachmentShares = [...(await openPublicShareCounts("FILE", [...movingAttachments])).values()].reduce((a, b) => a + b, 0);
+      if (attachmentShares > 0)
+        entry.effects.push({
+          kind: "public-shares-end",
+          count: attachmentShares,
+          text: plural(attachmentShares, "Der öffentliche Link auf einen mitwandernden Anhang erlischt.", "{n} öffentliche Links auf mitwandernde Anhänge erlöschen."),
         });
       for (const s of entry.attachments.staying) entry.effects.push({ kind: "attachment-stays", text: s.reason });
       if (entry.attachments.moving.length === 0 && entry.attachments.staying.length === 0) delete entry.attachments;

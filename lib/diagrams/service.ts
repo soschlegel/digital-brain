@@ -40,6 +40,7 @@ import { readPage, type ListPage } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
+import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
 import { EMPTY_EXCALIDRAW_SCENE, checkPreviewPng, kindSchema, normalizeDiagramContent, titleSchema } from "./content";
 import { publishDiagramMoved } from "./events";
@@ -541,6 +542,7 @@ export async function moveDiagram(actor: Actor, diagramId: string, target: strin
     await tx.diagram.update({ where: { id: diagram.id }, data: { projectId: to.projectId, topicId: to.topicId, inboxReviewedAt: null, inboxReviewedById: null } });
     // Suchabschnitte in derselben Transaktion: der Rechtefilter stimmt sofort.
     await moveIndex("DIAGRAM", diagram.id, to, tx);
+    await endPublicSharesOnMove(tx, "DIAGRAM", diagram.id, actor);
     await publishDiagramMoved(diagram.id, from, to, tx);
     await audit(
       {
@@ -563,6 +565,7 @@ export async function moveDiagram(actor: Actor, diagramId: string, target: strin
 export async function deleteDiagram(actor: Actor, diagramId: string): Promise<void> {
   const { diagram } = await loadWithRole(actor, diagramId, "EDITOR");
   await prisma.$transaction(async (tx) => {
+    await auditPublicSharesOnDelete(tx, "DIAGRAM", diagram.id, actor);
     await tx.diagram.delete({ where: { id: diagram.id } });
     await publish("diagram.deleted", { diagramId: diagram.id, projectId: diagram.projectId, topicId: diagram.topicId }, tx);
     await audit(

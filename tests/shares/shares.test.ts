@@ -4,10 +4,10 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled, type Actor, type ProjectAccessContext } from "@/lib/access";
+import { canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCovers, publicShareCreatorEntitled, publicTopicWhere, type Actor, type ProjectAccessContext } from "@/lib/access";
 import { moveConfirmText } from "@/lib/content/move-text";
 import { SHARE_QR_OPTIONS, shareQr, shareQrFileName } from "@/lib/shares/qr";
-import { publicUrlResolver } from "@/lib/shares/render";
+import { publicScene, publicUrlResolver } from "@/lib/shares/render";
 import {
   generateShareToken,
   hashShareToken,
@@ -106,6 +106,16 @@ describe("Adressen in der öffentlichen Notiz", () => {
     expect(resolve("/api/files/fremd/content", "image")).toBeNull();
     expect(resolve("/verweis/datei/fremd", "link")).toBeNull();
   });
+  it("im geteilten Topic: Verweise auf gezeigte Einträge klickbar, alles andere Text", () => {
+    const inTopic = publicUrlResolver({ token, files: new Map([["bild1", "image"]]), entries: new Set(["NOTE:n1", "FILE:bild1", "DIAGRAM:g1"]), origins: ["https://brain.example.de"] });
+    expect(inTopic("/verweis/notiz/n1", "link")).toBe(`/s/${token}/eintrag/notiz/n1`);
+    expect(inTopic("https://brain.example.de/projekte/p/topics/t/notizen/n1", "link")).toBe(`/s/${token}/eintrag/notiz/n1`);
+    expect(inTopic("/verweis/grafik/g1", "link")).toBe(`/s/${token}/eintrag/grafik/g1`);
+    expect(inTopic("/verweis/datei/bild1", "link")).toBe(`/s/${token}/eintrag/datei/bild1`);
+    expect(inTopic("/api/files/bild1/content", "image")).toBe(`/s/${token}/datei/bild1`);
+    // Dieselbe Id als andere Art, fremde Ids, Orte: Text.
+    for (const u of ["/verweis/link/n1", "/verweis/notiz/fremd", "/projekte/p/topics/t", "/projekte/p/repos/r"]) expect(inTopic(u, "link")).toBeNull();
+  });
   it("interne Adressen, eigene Herkunft und Relatives werden Text", () => {
     for (const u of ["/verweis/notiz/abc", "/projekte/geheim/topics/x/notizen/abc", "/api/grafiken/g/vorschau", "https://brain.example.de/projekte/geheim", "../x", "javascript:alert(1)", "data:text/html,x", "/s/anderer"]) {
       expect(resolve(u, "link")).toBeNull();
@@ -119,12 +129,44 @@ describe("Adressen in der öffentlichen Notiz", () => {
   });
 });
 
+describe("Excalidraw für Besucher", () => {
+  it("ohne gelöschte Elemente, Adressen, eigene Daten und ungenutzte Bilder", () => {
+    const scene = publicScene(
+      JSON.stringify({
+        type: "excalidraw",
+        elements: [
+          { id: "a", type: "text", text: "sichtbar", link: "https://brain.example.de/projekte/geheim", customData: { wer: "intern" } },
+          { id: "b", type: "text", text: "GELÖSCHT", isDeleted: true },
+          { id: "c", type: "image", fileId: "f1" },
+          { id: "d", type: "image", fileId: "f2", isDeleted: true },
+        ],
+        appState: { viewBackgroundColor: "#fff", lockedMultiSelections: { x: true } },
+        files: { f1: { id: "f1" }, f2: { id: "f2" }, f3: { id: "f3" } },
+      }),
+    );
+    expect(scene.elements.map((e) => (e as { id: string }).id)).toEqual(["a", "c"]);
+    expect(Object.keys(scene.files)).toEqual(["f1"]);
+    expect(scene.appState).toEqual({ viewBackgroundColor: "#fff" });
+    for (const bad of ["GELÖSCHT", "geheim", "intern"]) expect(JSON.stringify(scene)).not.toContain(bad);
+    expect(publicScene("kaputt")).toEqual({ elements: [], appState: {}, files: {} });
+    expect(publicScene("null").elements).toEqual([]);
+  });
+});
+
 describe("Rückfrage beim Verschieben", () => {
   const base = { kind: "note" as const, title: "N", from: { projectId: "p", projectName: "P" } };
   it("nennt erlöschende öffentliche Links — auch innerhalb des Projekts", () => {
     expect(moveConfirmText({ ...base, to: { projectId: "p", projectName: "P", placeLabel: "P › T" } })).toBeNull();
     expect(moveConfirmText({ ...base, to: { projectId: "p", projectName: "P", placeLabel: "P › T" }, publicShares: 1 })).toContain("öffentliche Link erlischt");
     expect(moveConfirmText({ ...base, to: { projectId: "q", projectName: "Q", placeLabel: "Q" }, publicShares: 2 })).toContain("2 öffentlichen Links erlöschen");
+  });
+  it("nennt ein öffentlich geteiltes Ziel-Topic — auch im selben Projekt, nicht bei Repos", () => {
+    const to = { projectId: "p", projectName: "P", placeLabel: "P › T" };
+    const text = moveConfirmText({ ...base, to, intoPublicTopic: true, publicShares: 1 })!;
+    expect(text).toContain("Der Inhalt wird damit öffentlich");
+    expect(text).toContain("öffentliche Link erlischt");
+    expect(moveConfirmText({ ...base, to: { projectId: "q", projectName: "Q", placeLabel: "Q › T" }, intoPublicTopic: true })).toContain("Der Inhalt wird damit öffentlich");
+    expect(moveConfirmText({ ...base, kind: "repo", to, intoPublicTopic: true })).toBeNull();
   });
 });
 
@@ -162,6 +204,38 @@ describe("Regel 8 (lib/access)", () => {
     expect(canSharePublicly(owner, ctx("owner", { isPrivate: true }), null, on)).toBe(true);
     expect(canSharePublicly(editor, ctx("ed", { isPrivate: true }), null, on)).toBe(false);
     expect(canSharePublicly(admin, ctx("adm", { isPrivate: true, projectRole: "MANAGER" }), null, on)).toBe(false);
+  });
+
+  it("im Topic (Inhalt wie ganzes Topic): die Topic-Rolle zählt, archiviertes Topic nie, bestehende Links laufen weiter", () => {
+    const topicRole = (role: "VIEWER" | "EDITOR") => ({ topicRoles: new Map([["t", role]]) });
+    expect(canSharePublicly(viewer, ctx("vi", topicRole("EDITOR")), "t", on)).toBe(true);
+    expect(canSharePublicly(editor, ctx("ed", topicRole("VIEWER")), "t", on)).toBe(false);
+    expect(canSharePublicly(owner, ctx("owner", { archivedTopicIds: ["t"] }), "t", on)).toBe(false);
+    const c = { userId: "ed", userRole: "USER" as const, blocked: false };
+    expect(publicShareCreatorEntitled(c, ctx("ed", { archivedTopicIds: ["t"] }), "t")).toBe(true);
+    expect(publicShareCreatorEntitled(c, ctx("ed", topicRole("VIEWER")), "t")).toBe(false);
+  });
+
+  it("was ein Link zeigt: genau der Inhalt bzw. nur Unarchiviertes genau dieses Topics", () => {
+    const entry = { type: "NOTE" as const, id: "n", projectId: "p", topicId: "t", archivedAt: null };
+    const topic = { kind: "TOPIC" as const, targetId: "t", projectId: "p", topicId: "t" };
+    expect(publicShareCovers(topic, entry)).toBe(true);
+    expect(publicShareCovers(topic, { ...entry, topicId: "u" })).toBe(false);
+    expect(publicShareCovers(topic, { ...entry, topicId: null })).toBe(false);
+    expect(publicShareCovers(topic, { ...entry, projectId: "q" })).toBe(false);
+    expect(publicShareCovers(topic, { ...entry, archivedAt: new Date() })).toBe(false);
+    expect(publicShareCovers(topic, { ...entry, type: "FILE", unusedAttachment: true })).toBe(false);
+    // Kaputte Freigabe ohne Topic: nie alles direkt am Projekt.
+    expect(publicShareCovers({ ...topic, topicId: null }, { ...entry, topicId: null })).toBe(false);
+    expect(() => publicTopicWhere({ ...topic, topicId: null })).toThrow();
+    expect(() => publicTopicWhere({ ...topic, kind: "NOTE" })).toThrow();
+    const single = { kind: "NOTE" as const, targetId: "n", projectId: "p", topicId: "t" };
+    expect(publicShareCovers(single, entry)).toBe(true);
+    // Einzeln geteilt und später archiviert: läuft weiter.
+    expect(publicShareCovers(single, { ...entry, archivedAt: new Date() })).toBe(true);
+    expect(publicShareCovers(single, { ...entry, id: "m" })).toBe(false);
+    expect(publicShareCovers(single, { ...entry, type: "FILE" })).toBe(false);
+    expect(publicShareCovers(single, { ...entry, topicId: "u" })).toBe(false);
   });
 
   it("beim Abruf: Archiv beendet nicht, Sperre und Rechteverlust schon", () => {

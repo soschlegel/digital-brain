@@ -141,6 +141,6 @@ describe("Öffentliche Seiten: Datenschutz und Nutzungsbedingungen", () => {
     expect(s).toContain("gespeicherte Adresse gelöscht");
     expect(s).toContain("30 Tage");
     expect(flat(termsSections({ ...base, publicShares: true }))).toContain("öffentlichen Link");
-    expect(LEGAL_VERSION).toContain("Fassung 11");
+    expect(LEGAL_VERSION).toContain("Fassung 12");
   });
 });

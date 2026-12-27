@@ -43,12 +43,13 @@ const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
  * mobil-pwa.md): Manifest, Service Worker, Offline-Seite und Icons lädt der
  * Browser ohne Cookies bzw. auch nach dem Abmelden — keine Nutzerdaten.
  * Öffentliche Teilen-Links (docs/komponenten/teilen-links.md): genau die
- * Seite `/s/<token>` (ein Segment, kein Unterpfad); ob der Link gilt,
- * entscheidet die Seite selbst (immer dieselbe 404). Ihre Unterpfade
+ * Seite `/s/<token>` und die Einträge eines geteilten Topics
+ * (`/s/<token>/eintrag/<art>/<id>`); ob der Link gilt und den Eintrag zeigt,
+ * entscheiden die Seiten selbst (immer dieselbe 404). Die Unterpfade
  * `/s/<token>/datei/<id>` und `/s/<token>/zugang` sind Route-Handler mit
  * eigenen Kopfzeilen und laufen am Proxy vorbei (matcher unten).
  */
-const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/|s\/[A-Za-z0-9_-]{1,100}$)/;
+const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/|s\/[A-Za-z0-9_-]{1,100}(?:\/eintrag\/(?:notiz|datei|link|grafik)\/[A-Za-z0-9_-]{1,100})?$)/;
 
 function withSecurityHeaders(request: NextRequest, build: (headers: Headers) => NextResponse): NextResponse {
   const mode = cspMode();

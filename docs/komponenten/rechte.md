@@ -92,12 +92,17 @@ greifen nicht. Eine Sonderform des API-Keys hätte dagegen jede Stelle mit
    - **Anlegen** (`canSharePublicly`, `requirePublicShareCreator`): nur über
      die Web-Sitzung, Instanz-Schalter an, Projekt nicht archiviert, wirksame
      Rolle am Ort mindestens `EDITOR` — in einem privaten Projekt **nur der
-     Eigentümer** (kein Manager, kein Admin). Nie per API-Key oder MCP.
+     Eigentümer** (kein Manager, kein Admin). Gilt ebenso für ein **ganzes
+     Topic**. Nie per API-Key oder MCP.
+   - **Was ein Link zeigt** (`publicShareCovers`, `publicTopicWhere`): den einen
+     Inhalt am Ort der Freigabe bzw. alles einzeln nicht Archivierte genau
+     dieses Topics; nie Repos. Je Anfrage neu entschieden.
    - **Beim Abruf** (`publicShareCreatorEntitled`, `publicShareStillEntitled`):
      Der Link gilt nur, solange sein Ersteller ihn jetzt noch anlegen dürfte —
      Archivieren ausgenommen (bestehende Links laufen weiter); gesperrt oder
      gelöscht nie. Der öffentliche Abruf selbst hat keinen Akteur und kein
-     `readableWhere`; er lädt nur das eine Objekt (`lib/shares/public.ts`).
+     `readableWhere`; er lädt nur, was `publicShareCovers` erlaubt
+     (`lib/shares/public.ts`).
    - **Verwalten** (`canManagePublicShare`, `filterManageablePublicShares`,
      `requirePublicShareManager`): der Ersteller, solange er den Ort lesen
      darf, und wer den Ort verwaltet (`MANAGER`). Nur Web-Sitzung; auch im
@@ -291,7 +296,7 @@ seiner eingetragenen Rolle (oder keine).
 | Topic bearbeiten | — | — | ja (Topic-Rolle) | ja |
 | Topics anlegen/löschen, Projekt bearbeiten/löschen | — | — | ja (Projekt-Rolle) | ja |
 | Nutzer einladen, sperren, MFA-Pflicht, Instanz-Einstellungen, Rechte je Nutzer (Benutzerverwaltung), KI-Endpunkte | — | — | — | ja |
-| Notiz bzw. Link öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
+| Notiz, Link, Datei, Grafik, ganzes Topic öffentlich teilen (Schalter an, nur Web; privat: nur Eigentümer; nicht im Archiv) | — | ja | ja | ja |
 | Öffentliche Links eines Orts ansehen und widerrufen (eigene immer) | — | eigene | ja | ja |
 | Zugriffstoken für ein Repo anlegen (nur Web): Lesen / Schreiben | ja / — | ja / ja | ja / ja | ja / ja |
 | Zugriffstokens eines Repos ansehen und widerrufen (eigene immer, nie Klartext) | eigene | eigene | ja | ja |
@@ -476,7 +481,7 @@ Topic/Projekt, Spiegel, Archiv, fremd/privat) `tests/db/mcp-repo-write.db.test.t
 Push-Ziel (Regeln, Leser/Bearbeiter/Verwalter/fremd/API-Key/privat,
 Rechteverlust der einrichtenden Person, Archiv) `tests/git/push-mirror.test.ts`,
 `tests/db/git-push-mirror.db.test.ts`;
-öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `e2e/teilen-link.spec.ts`,
+öffentliche Teilen-Links (Regel 8) `tests/shares/shares.test.ts`, `tests/db/public-shares.db.test.ts`, `tests/db/public-topic-shares.db.test.ts`, `e2e/teilen-link.spec.ts`, `e2e/teilen-topic.spec.ts`,
 Sammelprüfungen gleich Einzelprüfung (Recht verloren, gesperrt, nur Topic, privat, Admin, unbekannt) `tests/db/shares-batch.db.test.ts`;
 Lesefilter über mehrere Orte (MCP-Listen gegen den früheren Weg je Ort) `tests/db/mcp-lists.db.test.ts`;
 Repo-Zugriffstokens (Regel 9, Ablehnung überall sonst) `tests/access/repo-tokens.test.ts`, `tests/db/repo-tokens.db.test.ts`, `e2e/repo-tokens.spec.ts`;

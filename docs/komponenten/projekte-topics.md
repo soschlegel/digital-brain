@@ -19,6 +19,7 @@ Projekt und optional an einem Topic.
 | `/projekte/<slug>/mitglieder` | Einstellungen → **Mitglieder** | nur Manager |
 | `/projekte/<slug>/ki` | Einstellungen → **KI-Auswertung** (`PlaceLlmSettings`, [llm.md](llm.md); ohne Endpunkte ein Hinweis) | nur Manager |
 | `/projekte/<slug>/sicherung` | Einstellungen → **Export und Sicherung**: ZIP-Export, Sicherung nach GitHub | alle, die das Projekt sehen (GitHub ab Leserecht am Projekt) |
+| `/oeffentlich-teilen/topic/<id>` | nur Topics: Einstellungen → **Öffentlich teilen** ([teilen-links.md](teilen-links.md)) | wer das Topic öffentlich teilen oder seine Links verwalten darf, nur bei eingeschalteten öffentlichen Links |
 | `/projekte/<slug>/topics/<topic>[/…]` | dasselbe für das Topic (Profil ohne Farbe und Privat; „Topic löschen“ nur für Projekt-Manager) | wirksame Topic-Rolle |
 | `/verwaltung` | Administration: MFA-Pflicht, Betreiber, Adresse des KI-Connectors, Google Kalender | nur Admin |
 | `/verwaltung/benutzer`, `/verwaltung/benutzer/<id>` | Benutzerverwaltung: einladen, Rolle, sperren, MFA zurücksetzen; Rechte je Nutzer in allen Projekten und Topics ([benutzerverwaltung.md](benutzerverwaltung.md)) | nur Admin |
@@ -218,7 +219,8 @@ Gesichtet-Vermerk verfällt ([schnelleingang.md](schnelleingang.md#eingang-durch
 - **Folgen** (Texte deutsch): Projektwechsel (wer es danach sieht), Wechsel
   im selben Projekt, wenn am alten oder neuen Topic eigene Topic-Rollen
   gelten (`topicsHaveOwnRoles` in `lib/access`; ohne Namen und Zahl), Ziel
-  ist ein privates Projekt, öffentliche Links erlöschen (Zahl), Anhänge
+  ist ein privates Projekt, das Ziel-Topic ist öffentlich geteilt (der Inhalt
+  wird damit öffentlich), öffentliche Links erlöschen (Zahl), Anhänge
   wandern mit bzw. bleiben (mit Grund), Verweise einer Notiz auf Inhalte
   am alten Ort (beim Projektwechsel: altes Projekt), die nicht mitwandern
   („references-left“, nur Lesbares), Notizen am alten Ort, die auf den

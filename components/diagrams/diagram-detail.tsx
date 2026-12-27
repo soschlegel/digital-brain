@@ -7,6 +7,7 @@ import { Similar } from "@/components/content/similar";
 import { UsedIn } from "@/components/content/used-in";
 import { InboxMenuSection } from "@/components/inbox/inbox-parts";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { offersSharing, PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { DETAIL_TITLE } from "@/components/ui/section-header";
 import type { Actor } from "@/lib/access";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -14,6 +15,7 @@ import { getDiagram, getDiagramVersion, type DiagramVersionDetail } from "@/lib/
 import { NotFoundError } from "@/lib/errors";
 import { inboxStatesOf } from "@/lib/inbox/service";
 import { prisma } from "@/lib/prisma";
+import { publicShareHeader } from "@/lib/shares/service";
 
 import { DiagramWorkspace } from "./diagram-workspace";
 
@@ -60,7 +62,11 @@ export async function DiagramDetail({
     redirect(actual ? `/projekte/${projectSlug}/topics/${actual.slug}/grafiken/${diagram.id}` : `/projekte/${projectSlug}/grafiken/${diagram.id}`);
   }
 
-  const inboxState = diagram.canEdit ? (await inboxStatesOf("diagram", [diagram.id])).get(diagram.id) : undefined;
+  const [inboxState, share] = await Promise.all([
+    diagram.canEdit ? inboxStatesOf("diagram", [diagram.id]).then((m) => m.get(diagram.id)) : undefined,
+    publicShareHeader(actor, "DIAGRAM", diagram.id, diagram.canEdit),
+  ]);
+  const sharing = share.offHint || (share.badge !== null && offersSharing(share.badge));
 
   const detailBase = topic ? `/projekte/${projectSlug}/topics/${topic.slug}/grafiken` : `/projekte/${projectSlug}/grafiken`;
   const detailPath = `${detailBase}/${diagram.id}`;
@@ -91,9 +97,11 @@ export async function DiagramDetail({
               Grafiken
             </Link>
           </p>
-          {/* „Mehr“ nur am Eingang: Umbenennen, Verschieben und Löschen stehen auf der Karte in der Übersicht. */}
-          {inboxState && (
+          {/* „Mehr“ nur mit Inhalt (Eingang, Teilen): Umbenennen, Verschieben und Löschen stehen auf der Karte in der Übersicht. */}
+          {(inboxState || sharing) && (
             <MoreMenu>
+              <PublicShareMenuSection badge={share.badge} kind="DIAGRAM" id={diagram.id} />
+              <PublicShareOffHint show={share.offHint} />
               <InboxMenuSection type="diagram" id={diagram.id} state={inboxState} canEdit={diagram.canEdit} />
             </MoreMenu>
           )}
@@ -105,6 +113,9 @@ export async function DiagramDetail({
           {KIND_LABEL[diagram.kind]} · Version {diagram.version}
           {diagram.canEdit ? "" : " · nur lesen"}
         </p>
+        <div className="mt-1 empty:hidden">
+          <PublicShareBadge badge={share.badge} kind="DIAGRAM" id={diagram.id} />
+        </div>
       </div>
       <DiagramWorkspace
         // Neu aufbauen, wenn eine andere Version gezeigt oder wiederhergestellt wurde.

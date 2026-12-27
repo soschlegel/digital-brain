@@ -23,7 +23,7 @@ import { requestCleanup } from "@/lib/maintenance/cleanup";
 import { prisma } from "@/lib/prisma";
 import { leastUsedColor, projectColorField } from "@/lib/projects/colors";
 import { projectIconField } from "@/lib/projects/icons";
-import { endPublicSharesOnPrivacy } from "@/lib/shares/service";
+import { auditPublicSharesOnDelete, endPublicSharesOnPrivacy } from "@/lib/shares/service";
 import { SLUG_MAX, SLUG_PATTERN, uniqueSlug } from "@/lib/slug";
 
 const slugField = z
@@ -246,6 +246,7 @@ export async function deleteTopic(actor: Actor, topicId: string) {
   if (!topic) throw new NotFoundError("Topic nicht gefunden.");
   await requireProjectManager(actor, topic.projectId);
   await prisma.$transaction(async (tx) => {
+    await auditPublicSharesOnDelete(tx, "TOPIC", topicId, actor);
     await tx.topic.delete({ where: { id: topicId } });
     await audit(
       { actor, action: "topic.delete", entityType: "Topic", entityId: topicId, projectId: topic.projectId, topicId, details: { name: topic.name } },

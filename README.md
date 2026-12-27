@@ -369,18 +369,21 @@ Mails selbst werden nicht gespeichert. Admins und KI-Assistenten sehen fremde
 Postfächer nicht.
 
 **Inhalte öffentlich teilen (optional).** Hat ein Admin es eingeschaltet,
-erzeugt, wer eine Notiz oder einen gespeicherten Link bearbeiten darf
-(in privaten Projekten nur der Eigentümer), eine Adresse für Menschen ohne
-Konto: nur lesend, immer der aktuelle Stand, optional mit Passwort und
+erzeugt, wer eine Notiz, einen gespeicherten Link, eine Datei oder eine
+Grafik bearbeiten darf (in privaten Projekten nur der Eigentümer), eine
+Adresse für Menschen ohne Konto. Auch ein ganzes Topic lässt sich so
+teilen: Der Link zeigt dann, was gerade darin liegt, auch später
+Hinzugefügtes — ohne Archiviertes und Repos. Immer gilt: nur lesend, immer der aktuelle Stand, optional mit Passwort und
 Ablauf (1, 7, 30 Tage, Datum oder unbegrenzt). Die Seite zeigt Titel und
-Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur als
-Text, und sonst nichts über die Installation. Ein Etikett „Öffentlich
+Inhalt samt Bildern und Anhängen vom selben Ort, interne Verweise nur
+innerhalb des geteilten Topics als Link, sonst als Text, und sonst nichts über die Installation. Ein Etikett „Öffentlich
 geteilt“ zeigt allen Lesern, was draußen lesbar ist. Der eigene Menüpunkt
 **Freigaben** zeigt jedem seine aktiven Links samt Adresse, „Kopieren“,
 „Teilen …“ und QR-Code (als PNG oder SVG herunterladbar) — die Adresse nur
 der Person, die den Link angelegt hat, gespeichert verschlüsselt. Dort und
 für Verwalter auf der Mitglieder-Seite lassen sich Links jederzeit
-widerrufen. Verschieben, Löschen und Sperren beenden Links; per
+widerrufen. Verschieben, Löschen und Sperren beenden Links; beim Verschieben
+in ein geteiltes Topic weist die App darauf hin. Per
 API-Key bzw. MCP lässt sich nichts teilen.
 
 **MCP für KI-Assistenten.** Suchen sowie Lesen und (mit Schreibrecht)

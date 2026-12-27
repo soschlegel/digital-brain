@@ -16,29 +16,59 @@ export function useMenuClose(): (() => void) | null {
   return useContext(CloseContext);
 }
 
-/** Ab hier schwebt das Menü im Fenster; schmaler scrollt die Seite (`menu-panel-clear-nav`, app/globals.css). */
-const FIT_FROM = "(min-width: 640px)";
+/** Schmal liegen Kopfzeile und untere Leiste fest über der Seite (wie `sm:` in den Klassen). */
+const NARROW = "(max-width: 639.98px)";
 
-/** Richtung und Höhe an den Platz im Fenster anpassen (components/menu-fit.ts). */
+/** Freier Bereich des Fensters: ohne Bildschirmtastatur, am Handy ohne Kopfzeile und untere Leiste (samt sicherem Bereich). */
+function freeArea(narrow: boolean): { top: number; bottom: number } {
+  const vv = window.visualViewport;
+  // Hineingezoomt ist der sichtbare Ausschnitt auch kleiner — das ist keine Tastatur.
+  const visible = vv && vv.scale < 1.01 ? vv.offsetTop + vv.height : window.innerHeight;
+  const area = { top: 0, bottom: Math.min(window.innerHeight, visible) };
+  if (!narrow) return area;
+  const head = document.querySelector(".mobile-bar")?.getBoundingClientRect();
+  const nav = document.querySelector(".bottom-nav")?.getBoundingClientRect();
+  if (head?.height) area.top = Math.max(0, head.bottom);
+  // Bei offener Tastatur ist die Leiste ausgeblendet (Höhe 0).
+  if (nav?.height) area.bottom = Math.min(area.bottom, nav.top);
+  return area;
+}
+
+/** Richtung und Höhe an den freien Platz anpassen (components/menu-fit.ts). */
 function placePanel(details: HTMLDetailsElement, panel: HTMLElement) {
+  if (!details.open) return;
   const st = panel.style;
+  const scrolled = panel.scrollTop;
   // Erst zurücksetzen: Gemessen wird die natürliche Höhe.
-  for (const p of ["top", "bottom", "margin-top", "margin-bottom", "max-height", "overflow-y", "overscroll-behavior"]) st.removeProperty(p);
-  const summary = details.querySelector("summary");
-  if (!details.open || !summary || !window.matchMedia(FIT_FROM).matches) return;
-  const button = summary.getBoundingClientRect();
-  const fit = fitMenu({ buttonTop: button.top, buttonBottom: button.bottom, windowHeight: window.innerHeight, menuHeight: panel.offsetHeight });
+  for (const p of ["top", "bottom", "margin-top", "margin-bottom", "max-height", "overflow-y", "overscroll-behavior", "touch-action"]) st.removeProperty(p);
+  // Der Fortsatz unter dem Menü (app/globals.css) ist nur ohne JavaScript nötig.
+  panel.dataset.fitted = "";
+  const narrow = window.matchMedia(NARROW).matches;
+  // Bezug ist der Kasten, an dem das Feld hängt — meist der Knopf, bei „Neue Version“ am Handy die ganze Knopfzeile.
+  const anchor = (panel.offsetParent ?? details).getBoundingClientRect();
+  const fit = fitMenu({ buttonTop: anchor.top, buttonBottom: anchor.bottom, ...freeArea(narrow), menuHeight: panel.offsetHeight });
   if (fit.up) {
     st.top = "auto";
     st.bottom = "100%";
     st.marginTop = "0";
     st.marginBottom = `${MENU_GAP}px`;
   }
+  if (fit.maxHeight === null) {
+    // Nichts zu scrollen: Ein Wischen auf dem Menü verschöbe sonst die Seite dahinter (`overscroll-behavior`
+    // wirkt nur an Feldern, die selbst scrollen). Breit bleibt es frei, dort ragt die Ortswahl über das Menü hinaus.
+    if (narrow) st.touchAction = "pinch-zoom";
+    return;
+  }
   // Nur bei Bedarf scrollen: Sonst schnitte ein kurzes Menü die Ortswahl darin ab, die darüber hinausragt.
-  if (fit.maxHeight !== null) {
-    st.maxHeight = `${fit.maxHeight}px`;
-    st.overflowY = "auto";
-    st.setProperty("overscroll-behavior", "contain");
+  st.maxHeight = `${fit.maxHeight}px`;
+  st.overflowY = "auto";
+  if (!fit.beyond) st.setProperty("overscroll-behavior", "contain");
+  panel.scrollTop = scrolled;
+  // Die Tastatur hat das Menü verkleinert: Das Feld, in dem man schreibt, bleibt sichtbar.
+  const active = document.activeElement;
+  if (active && active !== panel && panel.contains(active)) {
+    const hidden = active.getBoundingClientRect().bottom + MENU_GAP - panel.getBoundingClientRect().bottom;
+    if (hidden > 0) panel.scrollTop += Math.ceil(hidden);
   }
 }
 
@@ -49,8 +79,10 @@ function placePanel(details: HTMLDetailsElement, panel: HTMLElement) {
  * `aria-expanded` am Knopf folgt dem Zustand, damit Screenreader ihn auch
  * dort ansagen, wo `<summary>` es nicht von selbst tut.
  *
- * `fitWindow` (Menüs, die unter dem Knopf aufklappen): Ab Tablet-Breite
- * bleibt das Menü ganz im Fenster — es scrollt in sich oder öffnet nach oben.
+ * `fitWindow` (Menüs, die unter dem Knopf aufklappen): Das Menü bleibt ganz
+ * im freien Bereich des Fensters (am Handy über der unteren Leiste) — es
+ * scrollt in sich, ohne die Seite mitzunehmen, oder öffnet nach oben. Ohne
+ * JavaScript verlängert es wie jedes `<details>` die Seite.
  */
 export function MenuDetails({
   summary,
@@ -114,8 +146,23 @@ export function MenuDetails({
       if (ref.current && panel.current) placePanel(ref.current, panel.current);
     };
     place();
+    // Wächst der Inhalt im offenen Menü (etwa eine Fehlermeldung), gilt eine neue Höhe.
+    // Erst im nächsten Bild: Im Beobachter selbst die Größe zu ändern meldet der Browser als Fehler.
+    let frame = 0;
+    const grown = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    });
+    if (panel.current) grown.observe(panel.current);
+    const vv = window.visualViewport;
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    vv?.addEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(frame);
+      grown.disconnect();
+      window.removeEventListener("resize", place);
+      vv?.removeEventListener("resize", place);
+    };
   }, [fitWindow, open]);
 
   return (

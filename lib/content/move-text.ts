@@ -12,7 +12,8 @@ export type MoveChoiceProject = {
   id: string;
   name: string;
   slug: string;
-  places: Array<{ topicId: string | null; topicName: string | null }>;
+  /** `shared`: Das Topic ist gerade als Ganzes öffentlich geteilt (lib/shares). */
+  places: Array<{ topicId: string | null; topicName: string | null; shared?: boolean }>;
   /** Für die Ortswahl (Farbkachel, Symbol, „ausgeblendet“); fehlt = Rückfall. */
   color?: ProjectColor;
   icon?: ProjectIcon | null;
@@ -130,11 +131,15 @@ export function parseLeftAttachments(v: string | string[] | undefined): string[]
   return [...new Set(list)].slice(0, 100);
 }
 
+/** Folge des Verschiebens in ein öffentlich geteiltes Topic — Rückfrage, Sammel-Vorschau und MCP sagen dasselbe. */
+export const INTO_PUBLIC_TOPIC_TEXT = "Das Ziel-Topic ist öffentlich geteilt: Der Inhalt wird damit öffentlich — wer den Link hat, sieht ihn ohne Anmeldung.";
+
 /**
  * Rückfrage beim Wechsel des Projekts: wer den Inhalt danach sieht, was am
  * alten Ort bleibt, bei Repos die neue Clone-Adresse. Innerhalb des
  * Projekts: keine Rückfrage (null) — außer es gibt öffentliche Links, die
- * beim Verschieben erlöschen (lib/shares).
+ * beim Verschieben erlöschen, oder das Ziel-Topic ist öffentlich geteilt
+ * (lib/shares).
  */
 export function moveConfirmText(input: {
   kind: MoveKind;
@@ -147,8 +152,10 @@ export function moveConfirmText(input: {
   attachments?: number;
   /** Nur Repos: neue Clone-Adresse. */
   newCloneUrl?: string;
-  /** Notizen und Links: Zahl offener öffentlicher Links (erlöschen beim Verschieben). */
+  /** Zahl offener öffentlicher Links (erlöschen beim Verschieben); nicht bei Repos. */
   publicShares?: number;
+  /** Das Ziel-Topic ist öffentlich geteilt. Repos zeigt es nie, dort ohne Hinweis. */
+  intoPublicTopic?: boolean;
 }): string | null {
   const sharesNote =
     input.publicShares && input.publicShares > 0
@@ -156,8 +163,9 @@ export function moveConfirmText(input: {
         ? "Der öffentliche Link erlischt dabei — wer ihn hat, sieht danach nichts mehr. Bei Bedarf danach neu teilen."
         : `Die ${input.publicShares} öffentlichen Links erlöschen dabei — wer sie hat, sieht danach nichts mehr. Bei Bedarf danach neu teilen.`
       : null;
+  const publicNotes = [input.intoPublicTopic && input.kind !== "repo" ? INTO_PUBLIC_TOPIC_TEXT : null, sharesNote].filter((n) => n !== null);
   if (input.to.projectId === input.from.projectId) {
-    return sharesNote ? `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?\n\n${sharesNote}` : null;
+    return publicNotes.length > 0 ? [`${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?`, ...publicNotes].join("\n\n") : null;
   }
   const parts = [
     `${KIND_WORD[input.kind]} „${input.title}“ nach „${input.to.placeLabel}“ verschieben?`,
@@ -172,6 +180,6 @@ export function moveConfirmText(input: {
   if (input.newCloneUrl) {
     parts.push(`Die Clone-Adresse ändert sich auf ${input.newCloneUrl} — wer geklont hat, muss die Adresse anpassen (git remote set-url).`);
   }
-  if (sharesNote) parts.push(sharesNote);
+  parts.push(...publicNotes);
   return parts.join("\n\n");
 }

@@ -27,8 +27,8 @@ export default async function SharesPage() {
           <HelpLink to="freigaben" />
         </div>
         <p className="muted">
-          Deine aktiven öffentlichen Links: Wer die Adresse hat, kann den Inhalt ohne Konto lesen. Neue Links legst du an der Notiz oder am
-          gespeicherten Link an (Menü „Mehr“ → „Öffentlich teilen …“).
+          Deine aktiven öffentlichen Links: Wer die Adresse hat, kann den Inhalt ohne Konto lesen. Neue Links legst du am Inhalt an (Menü
+          „Mehr“ → „Öffentlich teilen …“), für ein ganzes Topic unter dessen Einstellungen.
         </p>
       </div>
       <ShareList items={items} showContent empty="Du hast zurzeit keine aktiven öffentlichen Links." />

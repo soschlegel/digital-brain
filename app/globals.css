@@ -235,13 +235,14 @@ body {
       padding-bottom: 1.5rem;
     }
   }
-  /* Aufklappende Menüs (z. B. „Mehr“ an der Notiz) schweben über dem Inhalt
-     und verlängern die Seite nur um ihre eigene Höhe. Bei kurzem Inhalt lag
+  /* Nur ohne JavaScript — sonst passt MenuDetails das Menü ins Fenster ein
+     (`data-fitted`). Aufklappende Menüs (z. B. „Mehr“ an der Notiz) schweben
+     dann über dem Inhalt und verlängern die Seite nur um ihre eigene Höhe. Bei kurzem Inhalt lag
      ihr Ende deshalb unter der festen unteren Leiste und war nicht
      erreichbar (unten „Löschen“). Der unsichtbare Fortsatz verlängert den
      scrollbaren Bereich am Handy um die Höhe der Leiste. */
   @media (max-width: 639.98px) {
-    .menu-panel-clear-nav::after {
+    .menu-panel-clear-nav:not([data-fitted])::after {
       content: "";
       position: absolute;
       top: 100%;

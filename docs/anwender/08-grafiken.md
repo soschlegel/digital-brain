@@ -63,6 +63,10 @@ Excalidraw ist eine Zeichenfläche mit Formen, Pfeilen, Text und Freihand. Die W
 
 Excalidraw speichert von selbst, etwa zwei Sekunden nach deiner letzten Änderung. Der Stand steht neben den Knöpfen, zum Beispiel **Gespeichert (Version 3)**. Mit **Speichern** legst du bewusst eine feste Version an. **Export PNG** und **Export SVG** liefern die Zeichnung als Bild.
 
+## Eine Grafik öffentlich teilen
+
+Hat ein Admin öffentliche Links eingeschaltet, findest du auf der Seite der Grafik oben rechts unter **Mehr** den Punkt **Öffentlich teilen …**. Damit zeigst du sie Menschen ohne Konto als Bild, siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md).
+
 ## Vollbild
 
 Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Seitenleiste und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.

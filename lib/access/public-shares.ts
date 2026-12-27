@@ -5,7 +5,7 @@ import type { MemberRole, Prisma } from "@/lib/generated/prisma/client";
 import { AccessDeniedError, ArchivedEntryError, ArchivedProjectError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 
-import { placeArchived, canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled } from "./rules";
+import { placeArchived, canManagePublicShare, canSeePublicShareAddress, canSharePublicly, publicShareCreatorEntitled, type PublicShareScope } from "./rules";
 import type { Actor, ProjectAccessContext } from "./types";
 import type { EntryTarget } from "./content";
 import { archivedPlaceError, loadProjectContext, loadReadable, type ContentTarget } from "./context";
@@ -61,6 +61,18 @@ export async function requirePublicShareCreator(actor: Actor, target: EntryTarge
 
 /** Was zum Verwalten eines Links nötig ist. */
 export type ManagedShareRef = { createdById: string; projectId: string; topicId: string | null };
+
+/**
+ * Einträge, die ein geteiltes Topic zeigt, als Prisma-Filter für Listen —
+ * dieselbe Entscheidung wie `publicShareCovers`: genau dieses Topic, einzeln
+ * Archiviertes (nur Notizen und Links kennen das) fehlt. Wirft bei jeder
+ * anderen Freigabe: Ein leeres `topicId` träfe sonst alles direkt am Projekt.
+ */
+export function publicTopicWhere(share: PublicShareScope): { archivable: { projectId: string; topicId: string; archivedAt: null }; plain: { projectId: string; topicId: string } } {
+  if (share.kind !== "TOPIC" || !share.topicId || share.topicId !== share.targetId) throw new NotFoundError();
+  const plain = { projectId: share.projectId, topicId: share.topicId };
+  return { archivable: { ...plain, archivedAt: null }, plain };
+}
 
 /** Kontext je Projekt des Akteurs, gleichzeitig geladen; unbekannte Projekte → null. */
 async function shareContexts(actor: Actor, projectIds: Iterable<string>): Promise<Map<string, ProjectAccessContext | null>> {

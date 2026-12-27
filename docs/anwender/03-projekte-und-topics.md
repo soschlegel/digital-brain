@@ -68,6 +68,7 @@ Ein Projekt und jedes Topic haben links eine Leiste mit zwei Gruppen. Unter **In
 | **Mitglieder** (Einstellungen) | Wer mitarbeiten darf, nur für Verwalter |
 | **KI-Auswertung** (Einstellungen) | Welches Sprachmodell hier arbeiten darf, nur für Verwalter, siehe [KI-Auswertung](18-ki-auswertung.md) |
 | **Export und Sicherung** (Einstellungen) | Als ZIP herunterladen und die Sicherung nach GitHub, für alle, die hier etwas sehen |
+| **Öffentlich teilen** (Einstellungen, nur Topics) | Das ganze Topic Menschen ohne Konto zeigen, für alle, die dort bearbeiten dürfen (im privaten Projekt nur der Eigentümer). Nur wenn ein Admin öffentliche Links eingeschaltet hat |
 
 Ist das Fenster schmaler (oder am Handy), steht statt der Leiste oben eine Zeile, die du seitlich wischst. Die Einstellungen stecken dort hinter **Einstellungen**; darunter erscheint dann eine zweite Zeile mit Profil, Mitglieder, KI-Auswertung sowie Export und Sicherung.
 
@@ -164,7 +165,7 @@ Eine archivierte Notiz bzw. ein archivierter Link
 - ist für alle nur lesbar: Bearbeiten, Kästchen abhaken, Stichworte, Verschieben und Löschen gehen nicht,
 - nimmt ihre Kästchen aus **Aufgaben**, **Heute** und den Erinnerungen,
 - steht in der [Suche](07-suchen.md) weiter unten, gekennzeichnet mit **archiviert**,
-- behält ihre öffentlichen Links. Neue lassen sich nicht anlegen.
+- behält ihre öffentlichen Links. Neue lassen sich nicht anlegen. Ist das ganze Topic öffentlich geteilt, verschwindet sie dort.
 
 Deine eigene Wiedervorlage kannst du weiter setzen. **Wiederherstellen** steht im Hinweis oben auf der Seite, für mehrere in der Liste **Archiv** über **Auswählen** → **Wiederherstellen**.
 
@@ -208,6 +209,8 @@ Den neuen Ort wählst du mit der Ortswahl (siehe [Ort wählen](#ort-waehlen)). S
 
 Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
 
+Ist das neue Topic **öffentlich geteilt**, fragt die App ebenfalls nach: Der Inhalt wird dort öffentlich (siehe [Ein ganzes Topic teilen](21-oeffentlich-teilen.md#ein-ganzes-topic-teilen)). Repos sind davon ausgenommen.
+
 - **Verweise bleiben gültig.** Verweise auf den Inhalt führen an den neuen Ort. Wer ihn dort nicht lesen darf, sieht ihn nicht.
 - **Eingefügte Bilder und Dateien einer Notiz ziehen mit um**, wenn nur diese Notiz sie verwendet. Gibt es am Ziel schon eine Datei mit demselben Namen, bleibt der Anhang am alten Ort. Unter der Ortswahl steht, wie viele Anhänge es betrifft. Blieb einer zurück, steht das nach dem Umzug über der Notiz, mit Grund und Link zur Datei.
 - **Was eine Notiz sonst verlinkt, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt, nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
@@ -224,7 +227,7 @@ Räumst du ein Sammel-Topic wie „Braindump“ auf, musst du nicht jeden Eintra
 1. Drück auf **Auswählen**. Jede Zeile bekommt ein Kästchen. Ein Tipp auf die Zeile wählt sie aus, statt sie zu öffnen. **Alle** wählt die ganze Liste, **Keine** hebt die Auswahl auf, **Fertig** beendet das Auswählen. Hat die Liste mehrere Seiten, heißt der Knopf **Alle auf dieser Seite**: Ausgewählt und verschoben wird nur, was du gerade siehst. Blätterst du weiter, beginnt die Auswahl neu.
 2. Unten steht eine Leiste mit der Zahl, etwa „3 ausgewählt“, und **Verschieben …**.
 3. **Verschieben …** öffnet gleich die Ortswahl (siehe [Ort wählen](#ort-waehlen)). Am Handy kommt die Tastatur erst, wenn du ins Suchfeld tippst.
-4. Danach siehst du eine kurze Vorschau: was sich verschieben lässt, was schon dort liegt und was nicht geht und warum (zum Beispiel „Am bisherigen Ort darfst du nur lesen“ oder eine gleichnamige Datei am Ziel). Darunter stehen besondere Folgen, etwa wer die Einträge danach sieht oder dass ein öffentlicher Link erlischt.
+4. Danach siehst du eine kurze Vorschau: was sich verschieben lässt, was schon dort liegt und was nicht geht und warum (zum Beispiel „Am bisherigen Ort darfst du nur lesen“ oder eine gleichnamige Datei am Ziel). Darunter stehen besondere Folgen, etwa wer die Einträge danach sieht, dass ein öffentlicher Link erlischt oder dass das Ziel-Topic öffentlich geteilt ist.
 5. **3 Einträge verschieben** führt es aus. Unten erscheint „3 verschoben nach …“ mit **Öffnen**. Was nicht ging, steht danach über der Liste, bis du **Schließen** drückst.
 
 ![Auswählen am Handy: zwei Notizen mit Haken, unten die Leiste mit „2 ausgewählt“, „Archivieren“ und „Verschieben …“](../../public/hilfe-bilder/mobil-auswahl.png)

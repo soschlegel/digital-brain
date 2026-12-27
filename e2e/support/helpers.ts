@@ -64,7 +64,7 @@ export async function expand(page: Page, testId: string) {
   await expect(details).toHaveAttribute("open", "");
 }
 
-/** Menü „Mehr“ einer Detailseite (Suchindex, Verschieben, Löschen). */
+/** Menü „Mehr“ einer Detailseite (Suchindex, Teilen, Verschieben, Löschen …). */
 export const openMoreMenu = (page: Page) => expand(page, "content-more");
 
 /** Nach einer Aktion unter „Mehr“: Menü zu, Ergebnis unten, Fokus auf dem Knopf. */

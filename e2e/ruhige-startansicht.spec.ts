@@ -85,7 +85,10 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
   await user.goto("/einstellungen/darstellung");
   const sw = user.getByTestId("switch-aehnliches");
   await expect(sw).toHaveAttribute("aria-checked", "true");
+  // Der Schalter zeigt den neuen Stand sofort; erst nach der Antwort ist er gespeichert.
+  const switched = user.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
   await sw.click();
+  await switched;
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await user.reload();
   await expect(user.getByTestId("switch-aehnliches")).toHaveAttribute("aria-checked", "false");

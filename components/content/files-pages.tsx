@@ -33,11 +33,13 @@ import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { ValidationError } from "@/lib/errors";
 import { lightboxProps } from "@/lib/lightbox";
+import { publicShareHeader } from "@/lib/shares/service";
 import { parsePage, withPage } from "@/lib/pages";
 import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { MediaPlayer } from "@/components/transcription/media-player";
 import { TranscriptPanel } from "@/components/transcription/transcript-panel";
 import { FolderIcon } from "@/components/shell/icons";
@@ -308,9 +310,10 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
 export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; fileId: string; version?: number }) {
   const file = await orNotFound(getFile(ctx.actor, fileId, { version }));
   if (!samePlace(file, placeOf(ctx))) notFound();
-  const [statuses, moveChoices, resurface, inboxState] = await Promise.all([
+  const [statuses, moveChoices, share, resurface, inboxState] = await Promise.all([
     getIndexStatuses("FILE", [file.id]),
     file.canEdit ? ctx.moveChoices() : [],
+    publicShareHeader(ctx.actor, "FILE", file.id, file.canEdit),
     getMyResurface(ctx.actor, "FILE", file.id),
     inboxStatesOf("file", [file.id]).then((m) => m.get(file.id)),
   ]);
@@ -375,6 +378,10 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               canEdit={file.canEdit}
               details={<RoleTag role={ctx.role} archivedManager={ctx.archivedManager} />}
             >
+              <PublicShareMenuSection badge={share.badge} kind="FILE" id={file.id} />
+              <PublicShareOffHint show={share.offHint} />
+              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
+              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
@@ -396,6 +403,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                     selectId="move-file-topic"
                     label="Ort"
                     includeCurrent
+                    publicShares={share.openShares}
                   >
                     <label htmlFor="move-file-folder" className="label">
                       Ordner
@@ -405,8 +413,6 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
                 </MoreMenuSection>
               )}
               <InboxMenuSection type="file" id={file.id} state={inboxState} canEdit={file.canEdit} />
-              {/* Persönlich, Leserecht genügt — auch im Archiv. */}
-              <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Löschen">
                   <p className="text-xs text-muted">Löscht die Datei mit allen Versionen.</p>
@@ -429,6 +435,9 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         <p className="text-xs text-muted" data-testid="file-meta">
           {formatBytes(file.size)} · Version {file.version} · {file.mimeType} · geändert {formatDateTime(file.updatedAt)}
         </p>
+        <div className="empty:hidden">
+          <PublicShareBadge badge={share.badge} kind="FILE" id={file.id} />
+        </div>
       </div>
       <div className="empty:hidden" data-testid="file-tags">
         <SourceTags type="FILE" id={file.id} canEdit={file.canEdit} />

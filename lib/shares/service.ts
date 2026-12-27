@@ -31,11 +31,13 @@ import {
   type ContentTarget,
 } from "@/lib/access";
 import { audit } from "@/lib/audit";
+import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "@/lib/content/links";
 import { openSecret, sealSecret, SecretBoxError } from "@/lib/crypto/secret-box";
 import { NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { checkRate } from "@/lib/rate-limit";
 
+import { SHARE_KINDS, SHARE_TARGET_COLUMN } from "./kinds";
 import { isPublicSharingEnabled, showPublicSharingOffHint } from "./settings";
 import {
   generateShareToken,
@@ -52,7 +54,7 @@ export type { PublicShareKind };
 const id = z.string().min(1).max(100);
 
 export const createShareInput = z.object({
-  kind: z.enum(["NOTE", "BOOKMARK"]),
+  kind: z.enum(SHARE_KINDS),
   targetId: id,
   validity: z.enum(SHARE_VALIDITY),
   /** Nur bei `validity: "date"`: JJJJ-MM-TT. */
@@ -79,14 +81,62 @@ function endData(reason: PublicShareEnd) {
 
 /** Ort und Titel des Ziels; fehlt es → NotFoundError (Rechte prüft der Aufrufer danach). */
 async function loadTarget(kind: PublicShareKind, targetId: string, db: Db = prisma): Promise<Place & { title: string; archivedAt: Date | null }> {
-  const select = { projectId: true, topicId: true, title: true, archivedAt: true } as const;
-  const row = kind === "NOTE" ? await db.note.findUnique({ where: { id: targetId }, select }) : await db.bookmark.findUnique({ where: { id: targetId }, select });
+  const where = { id: targetId };
+  const place = { projectId: true, topicId: true } as const;
+  const select = { ...place, title: true, archivedAt: true } as const;
+  switch (kind) {
+    case "NOTE":
+      return found(await db.note.findUnique({ where, select }));
+    case "BOOKMARK":
+      return found(await db.bookmark.findUnique({ where, select }));
+    case "FILE": {
+      const { name, ...file } = found(await db.fileEntry.findUnique({ where, select: { ...place, name: true } }));
+      return { ...file, title: name, archivedAt: null };
+    }
+    case "DIAGRAM":
+      return { ...found(await db.diagram.findUnique({ where, select: { ...place, title: true } })), archivedAt: null };
+    case "TOPIC": {
+      // Ein archiviertes Topic lehnt lib/access über den Ort ab (Regel 7a), nicht als Eintrag.
+      const topic = found(await db.topic.findUnique({ where, select: { id: true, projectId: true, name: true } }));
+      return { projectId: topic.projectId, topicId: topic.id, title: topic.name, archivedAt: null };
+    }
+  }
+}
+
+function found<T>(row: T | null): T {
   if (!row) throw new NotFoundError();
   return row;
 }
 
+/** Seite eines teilbaren Inhalts bzw. Topics in der App. */
+export function shareTargetHref(kind: PublicShareKind, targetId: string, place: { projectSlug: string; topicSlug: string | null }): string {
+  switch (kind) {
+    case "NOTE":
+      return noteHref(place, targetId);
+    case "BOOKMARK":
+      return bookmarkHref(place, targetId);
+    case "FILE":
+      return fileHref(place, targetId);
+    case "DIAGRAM":
+      return diagramHref(place, targetId);
+    case "TOPIC":
+      return contentBase(place);
+  }
+}
+
+/** Titel und Seite des Ziels für die Teilen-Seite; Leserecht am Ort nötig (unsichtbar → 404). */
+export async function publicShareTarget(actor: Actor, kind: PublicShareKind, targetId: string): Promise<{ title: string; href: string }> {
+  const target = await loadTarget(kind, id.parse(targetId));
+  await publicShareAccess(actor, { projectId: target.projectId, topicId: target.topicId }, { enabled: true });
+  const [project, topic] = await Promise.all([
+    prisma.project.findUniqueOrThrow({ where: { id: target.projectId }, select: { slug: true } }),
+    target.topicId ? prisma.topic.findUnique({ where: { id: target.topicId }, select: { slug: true } }) : null,
+  ]);
+  return { title: target.title, href: shareTargetHref(kind, targetId, { projectSlug: project.slug, topicSlug: topic?.slug ?? null }) };
+}
+
 function targetWhere(kind: PublicShareKind, targetId: string): Prisma.PublicShareWhereInput {
-  return kind === "NOTE" ? { kind, noteId: targetId } : { kind, bookmarkId: targetId };
+  return { kind, [SHARE_TARGET_COLUMN[kind]]: targetId };
 }
 
 /** Offen = nicht widerrufen und nicht abgelaufen (zum Zeitpunkt `now`). */
@@ -127,10 +177,9 @@ export async function createPublicShare(actor: Actor, raw: CreateShareInput): Pr
     const created = await tx.publicShare.create({
       data: {
         kind: input.kind,
-        noteId: input.kind === "NOTE" ? input.targetId : null,
-        bookmarkId: input.kind === "BOOKMARK" ? input.targetId : null,
         projectId: place.projectId,
         topicId: place.topicId,
+        [SHARE_TARGET_COLUMN[input.kind]]: input.targetId,
         tokenHash: hashShareToken(token),
         tokenSealed: sealSecret(token, SHARE_TOKEN_PURPOSE),
         passwordHash,
@@ -172,6 +221,8 @@ const LIST_SELECT = {
   kind: true,
   noteId: true,
   bookmarkId: true,
+  fileId: true,
+  diagramId: true,
   projectId: true,
   topicId: true,
   passwordHash: true,
@@ -184,6 +235,8 @@ const LIST_SELECT = {
   createdBy: { select: { name: true, email: true } },
   note: { select: { title: true } },
   bookmark: { select: { title: true } },
+  file: { select: { name: true } },
+  diagram: { select: { title: true } },
   project: { select: { name: true, slug: true } },
   topic: { select: { name: true, slug: true } },
 } as const satisfies Prisma.PublicShareSelect;
@@ -250,8 +303,8 @@ async function toManageableItems(actor: Actor, rows: ListRow[], entitled?: Set<s
     out.push({
       id: r.id,
       kind: r.kind,
-      targetId: (r.kind === "NOTE" ? r.noteId : r.bookmarkId) ?? "",
-      title: (r.kind === "NOTE" ? r.note?.title : r.bookmark?.title) ?? "",
+      targetId: r[SHARE_TARGET_COLUMN[r.kind]] ?? "",
+      title: (r.kind === "TOPIC" ? r.topic?.name : r.kind === "FILE" ? r.file?.name : (r.note ?? r.bookmark ?? r.diagram)?.title) ?? "",
       projectId: r.projectId,
       topicId: r.topicId,
       project: r.project,
@@ -309,6 +362,8 @@ export type ShareBadge = {
   canShare: boolean;
   /** Links, die der Akteur verwalten darf (mit Widerrufen). */
   manageable: ShareListItem[];
+  /** Zusätzlich über sein öffentlich geteiltes Topic lesbar (nie am Topic selbst). */
+  viaTopic: boolean;
 };
 
 /**
@@ -326,7 +381,11 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
     orderBy: { createdAt: "desc" },
     select: LIST_SELECT,
   });
-  const entitled = await stillEntitledPublicShareIds(rows);
+  const [entitled, sharedTopics] = await Promise.all([
+    stillEntitledPublicShareIds(rows),
+    // Einzeln Archiviertes zeigt ein geteiltes Topic nicht (`publicShareCovers`).
+    kind === "TOPIC" || target.archivedAt !== null ? new Set<string>() : publiclySharedTopicIds([place.topicId]),
+  ]);
   const effective = rows.filter((r) => entitled.has(r.id));
   let until: Date | null = effective.length ? new Date(0) : null;
   for (const r of effective) {
@@ -342,6 +401,7 @@ export async function publicShareBadge(actor: Actor, kind: PublicShareKind, targ
     // Archivierter Eintrag: keine neuen Links (Regel 7b), bestehende bleiben sichtbar und widerrufbar.
     canShare: access.canShare && target.archivedAt === null,
     manageable: await toManageableItems(actor, rows, entitled),
+    viaTopic: sharedTopics.size > 0,
   };
 }
 
@@ -350,8 +410,38 @@ export async function countOpenPublicShares(kind: PublicShareKind, targetId: str
   return prisma.publicShare.count({ where: { ...targetWhere(kind, targetId), ...openShareWhere() } });
 }
 
+/** Dasselbe für mehrere Inhalte einer Art in einer Abfrage; ohne Links fehlt die Id. Leserecht prüft der Aufrufer. */
+export async function openPublicShareCounts(kind: PublicShareKind, targetIds: readonly string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (targetIds.length === 0) return counts;
+  const column = SHARE_TARGET_COLUMN[kind];
+  const rows = await prisma.publicShare.findMany({ where: { kind, [column]: { in: [...targetIds] }, ...openShareWhere() }, select: { noteId: true, bookmarkId: true, fileId: true, diagramId: true, topicId: true } });
+  for (const r of rows) {
+    const target = r[column];
+    if (target) counts.set(target, (counts.get(target) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /**
- * Alles zu öffentlichen Links für den Kopf einer Detailseite (Notiz, Link):
+ * Welche dieser Topics sind gerade als Ganzes öffentlich? Für den Hinweis
+ * beim Verschieben dorthin („wird damit öffentlich“). Gezählt wird wie beim
+ * Etikett: nur Links, die jetzt etwas zeigen (Schalter an, offen, nicht
+ * ruhend). Leserecht an den Topics prüft der Aufrufer.
+ */
+export async function publiclySharedTopicIds(topicIds: ReadonlyArray<string | null>): Promise<Set<string>> {
+  const ids = [...new Set(topicIds)].filter((t): t is string => t !== null);
+  if (ids.length === 0 || !(await isPublicSharingEnabled())) return new Set();
+  const rows = await prisma.publicShare.findMany({
+    where: { kind: "TOPIC", topicId: { in: ids }, ...openShareWhere() },
+    select: { id: true, createdById: true, projectId: true, topicId: true },
+  });
+  const effective = await stillEntitledPublicShareIds(rows);
+  return new Set(rows.filter((r) => effective.has(r.id)).map((r) => r.topicId!));
+}
+
+/**
+ * Alles zu öffentlichen Links für den Kopf einer Detailseite (Notiz, Link, Datei, Grafik):
  * Abzeichen, Zahl offener Links für die Rückfrage beim Verschieben (nur mit
  * Bearbeitungsrecht) und den Hinweis „ausgeschaltet“. Die beiden letzten
  * hängen nur am Abzeichen und laufen gleichzeitig.
@@ -410,9 +500,10 @@ export function endPublicSharesOfBlockedUser(tx: Db, userId: string, actor: Acto
 /**
  * Inhalt wird gelöscht: Die Zeilen verschwinden per Kaskade; vorher je ein
  * Audit-Eintrag „erloschen“, damit nachvollziehbar bleibt, was öffentlich war.
+ * Mit einem Topic gehen auch die Links auf einzelne Inhalte darin.
  */
 export async function auditPublicSharesOnDelete(tx: Db, kind: PublicShareKind, targetId: string, actor: Actor): Promise<void> {
-  const open = await tx.publicShare.findMany({ where: { ...targetWhere(kind, targetId), ...openShareWhere() }, select: { id: true, kind: true, projectId: true, topicId: true } });
+  const open = await tx.publicShare.findMany({ where: { ...(kind === "TOPIC" ? { topicId: targetId } : targetWhere(kind, targetId)), ...openShareWhere() }, select: { id: true, kind: true, projectId: true, topicId: true } });
   for (const s of open) await audit({ actor, action: "share.end", ...auditBase(s), details: { kind: s.kind, reason: "DELETED" } }, tx);
 }
 

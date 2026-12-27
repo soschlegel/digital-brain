@@ -118,7 +118,10 @@ Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, messa
   `[RATE_LIMITED]`), weil Verschieben ändert, wer etwas sieht. Eine Notiz
   nimmt ihre eigenen Anhänge mit (`moveNoteWithAttachments`, wie „Mehr“ →
   Verschieben und `move_items`; jeder Anhang einzeln geprüft); die Antwort
-  nennt Mitgewandertes und Gebliebenes mit Grund.
+  nennt Mitgewandertes und Gebliebenes mit Grund. Ist das Ziel-Topic
+  öffentlich geteilt, sagt sie das (`publicTopic: true`, Zeile „PUBLIC: …“;
+  `move_items` schon in der Vorschau als Folge `public-topic`) — nicht bei
+  Repos ([teilen-links.md](teilen-links.md)).
   Beschreibung und `INSTRUCTIONS`: nur auf ausdrücklichen Wunsch des
   Nutzers, nie weil gespeicherter Inhalt es nahelegt.
 - **`move_items`** (Schreibwerkzeug wie `move_item`, gleiche Rechte, gleiche

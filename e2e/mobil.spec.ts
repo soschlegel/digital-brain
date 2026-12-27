@@ -161,9 +161,9 @@ test("Schnellnotiz, Transfer-Ablage und Notiz im mobilen Editor per Touch", asyn
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(360);
   await noHorizontalOverflow(page, "Notiz mit offenem Menü „Mehr“");
-  // Kurze Notiz, langes Menü: Bis ganz nach unten gescrollt liegt „Notiz löschen“
-  // über der festen unteren Leiste (vorher blieb der Knopf dahinter unerreichbar).
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // Kurze Notiz, langes Menü: Es scrollt in sich (e2e/mehr-menue.spec.ts); am Ende
+  // liegt „Notiz löschen“ über der festen unteren Leiste.
+  await page.getByTestId("content-more").locator(":scope > div").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const del = (await page.getByTestId("content-more").getByRole("button", { name: "Notiz löschen" }).boundingBox())!;
   const nav = (await bottom.boundingBox())!;
   expect(del.y + del.height, "„Notiz löschen“ endet über der unteren Leiste").toBeLessThanOrEqual(nav.y);
