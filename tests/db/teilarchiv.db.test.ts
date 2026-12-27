@@ -46,7 +46,7 @@ import { runVisionJob } from "@/lib/llm/vision";
 import { quickSwitchSearch } from "@/lib/navigation/quick-switch";
 import { loadSidebar } from "@/lib/navigation/service";
 import { requestOcr, runOcrJob } from "@/lib/ocr/run";
-import { resetOcrAvailability } from "@/lib/ocr/settings";
+import { OCR_ENABLED_KEY, resetOcrAvailability } from "@/lib/ocr/settings";
 import { createQuickNote, listRecentChanges, targetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
@@ -285,6 +285,8 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
     const saved = process.env.TESSERACT_BIN;
     process.env.TESSERACT_BIN = path.resolve("scripts", "ocr-fake", "tesseract.mjs");
     resetOcrAvailability();
+    // Ein abgebrochener Lauf kann den Schalter „aus“ in der Testdatenbank hinterlassen.
+    await prisma.instanceSetting.deleteMany({ where: { key: OCR_ENABLED_KEY } });
     try {
       // Gegenprobe: Ohne Archiv würden Texterkennung und Spiegel eingereiht.
       expect(await requestOcr(scan.id)).toBe(true);

@@ -50,7 +50,10 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     process.env.PDFTOPPM_BIN = path.join(FAKES, "pdftoppm.mjs");
     resetOcrAvailability();
   });
-  afterAll(() => {
+  afterAll(async () => {
+    // Der letzte Test schaltet die Texterkennung aus. Der Schalter gilt für die
+    // ganze Testdatenbank und ließe sonst je nach Reihenfolge andere Dateien scheitern.
+    await prisma.instanceSetting.deleteMany({ where: { key: OCR_ENABLED_KEY } });
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
