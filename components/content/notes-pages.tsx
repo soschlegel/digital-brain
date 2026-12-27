@@ -16,7 +16,7 @@ import {
 } from "@/app/(app)/projekte/content-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
-import { formatDateTime } from "@/components/labels";
+import { formatDateTime, who } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { NoteDateSuggestions } from "@/components/calendar/note-dates";
@@ -56,15 +56,11 @@ import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
-import { orNotFound } from "./not-found";
-import { loadNoteHere, placeOf } from "./note-here";
+import { orNotFound, placeOf } from "./not-found";
+import { loadNoteHere } from "./note-here";
 import { Similar } from "./similar";
 import { TopicContentsHint } from "./topic-contents";
 import { UsedIn } from "./used-in";
-
-function who(u: { email: string; name: string | null } | null | undefined): string {
-  return u ? (u.name ?? u.email) : "—";
-}
 
 export async function NotesListPage({ ctx, inboxNew = false, archive = false, page = 1 }: { ctx: ContentCtx; inboxNew?: boolean; archive?: boolean; page?: number }) {
   // Archivierte Notizen (Regel 7b) nur in der Archiv-Ansicht (`?archiv=1`), sonst fehlen sie.

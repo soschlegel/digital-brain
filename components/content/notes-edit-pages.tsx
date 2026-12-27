@@ -11,7 +11,8 @@ import { createNoteAction } from "@/app/(app)/projekte/content-actions";
 import { noteHref } from "@/lib/content/links";
 
 import { NoteEditor } from "./note-editor";
-import { loadNoteHere, placeOf } from "./note-here";
+import { placeOf } from "./not-found";
+import { loadNoteHere } from "./note-here";
 
 // data-editor-head: Am Handy schrumpft der Kopf auf den Namen des Orts — ohne Rücksprung,
 // Reiter und Überschrift (sie bleibt für Screenreader); hinaus führen „Fertig“ bzw. „Abbrechen“.

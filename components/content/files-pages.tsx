@@ -51,7 +51,7 @@ import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
 import { MoveForm } from "./move-form";
-import { orNotFound, samePlace } from "./not-found";
+import { orNotFound, placeOf, samePlace } from "./not-found";
 import { PdfViewer } from "./pdf-viewer";
 import { Similar } from "./similar";
 import { TopicContentsHint } from "./topic-contents";
@@ -63,10 +63,6 @@ const PREVIEW_BYTES = 512 * 1024;
 const MEDIA_PLAYER_ID = "datei-player";
 /** Dateiauswahl der Ablagefläche — „+ Datei“ im Kopf öffnet sie. */
 const UPLOAD_INPUT_ID = "dateien-hochladen";
-
-function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
 
 function Breadcrumbs({ ctx, folder }: { ctx: ContentCtx; folder: string }) {
   const parts = folder ? folder.split("/") : [];

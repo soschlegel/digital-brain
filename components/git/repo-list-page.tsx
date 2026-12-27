@@ -11,6 +11,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
+import { placeOf } from "@/components/content/not-found";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { RowList } from "@/components/ui/rows";
@@ -20,7 +21,7 @@ import { ZIP_IMPORT_LIMITS } from "@/lib/git/zip-import";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 
 import { CopyField, NewRepoForm, ZipImportForm } from "./client";
-import { KindBadge, placeOf, publicBase } from "./repo-parts";
+import { KindBadge, publicBase } from "./repo-parts";
 
 export async function ReposListPage({ ctx }: { ctx: ContentCtx }) {
   const repos = await listRepos(ctx.actor, placeOf(ctx));

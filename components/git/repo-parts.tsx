@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import type { UrlResolver } from "@/components/content/markdown";
-import { samePlace } from "@/components/content/not-found";
+import { placeOf, samePlace } from "@/components/content/not-found";
 import { Badge } from "@/components/ui/badge";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { isAbapRepo } from "@/lib/git/abap/service";
@@ -34,10 +34,6 @@ export async function orNotFound<T>(p: Promise<T>): Promise<T> {
     if (err instanceof NotFoundError || err instanceof ValidationError) notFound();
     throw err;
   }
-}
-
-export function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
 }
 
 /** Öffentliche Basisadresse für die Clone-URL (AUTH_URL, sonst aus der Anfrage). */
