@@ -124,7 +124,17 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   expect(fake).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
   page.on("dialog", (d) => void d.accept());
   await loginAsAdmin(page);
+  try {
+    await directCalendarFlow(page, fake);
+  } finally {
+    // Instanzweiter Schalter: auch nach einem Fehlschlag wieder aus.
+    await page.goto("/verwaltung");
+    await setSwitch(page.getByTestId("calendar-settings"), false);
+  }
+});
 
+/** Ablauf des Tests darüber; schaltet Weg 2 selbst ein und am Ende wieder aus. */
+async function directCalendarFlow(page: Page, fake: string) {
   // Einschalten in der Verwaltung (Standard aus)
   await page.goto("/verwaltung");
   const box = page.getByTestId("calendar-settings");
@@ -187,7 +197,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   await expect(page.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
   await page.goto("/einstellungen/api-keys");
   await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);
-});
+}
 
 test.describe("Mobil", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
