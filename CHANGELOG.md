@@ -17,6 +17,9 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Stichworte im Text:** `#wort` in eingerückten Code-Blöcken (vier
   Leerzeichen oder Tab) zählt nicht mehr als Stichwort. Eingerückter Text in
   Listen zählt weiter.
+- **Neue Aufgabe:** Mit **+ Aufgabe** angelegte Aufgaben landen nicht mehr in
+  einer Checkliste, wo sie gleich ausgeblendet wären. Ist die Notiz
+  „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
 
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 

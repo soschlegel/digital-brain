@@ -83,6 +83,14 @@ test("Desktop: Hinweis, als Checkliste führen, ausgeblendet und einblendbar, we
   await page.goto(`/projekte/${slug}/aufgaben`);
   await expect(page.getByTestId("task-item")).toHaveCount(1);
   await expect(page.getByTestId("tasks-checklists")).toContainText("ausgeblendet");
+
+  // Schnelleingabe dort: Die Checkliste steht nicht zur Wahl, die neue Aufgabe ist sofort zu sehen.
+  await page.getByTestId("new-task").click();
+  const form = page.getByTestId("task-quick-add");
+  await expect(form.getByLabel("In Notiz").locator("option")).toHaveText(["Sammel-Notiz „Aufgaben“", "Haus"]);
+  await form.getByLabel("Neue Aufgabe").fill("Rauchmelder testen");
+  await form.getByRole("button", { name: "Aufgabe anlegen" }).click();
+  await expect(page.getByTestId("task-text").filter({ hasText: "Rauchmelder testen" })).toBeVisible();
 });
 
 test("Zeit-Erkennung: kürzlich vergangenes Datum ohne Jahr ergibt keinen Termin, späteres schon", async ({ page }) => {

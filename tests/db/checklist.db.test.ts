@@ -28,7 +28,7 @@ import { overdueCount, todayOverview } from "@/lib/reminders/today";
 import { recheckDueDates } from "@/lib/tasks/backfill";
 import { listTaskCollection } from "@/lib/tasks/collection";
 import { DEFAULT_TASK_FILTER } from "@/lib/tasks/collection-filter";
-import { addTaskToList, countHiddenChecklistTasks, listOverviewTasks, listTasks, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
+import { addTaskToList, countHiddenChecklistTasks, createTask, listOverviewTasks, listTasks, listTaskTargetNotes, noteTasksByLine, setTaskDone } from "@/lib/tasks/service";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -101,6 +101,26 @@ describe.skipIf(!hasTestDb)("Checkliste mit Datenbank", () => {
     await setProjectArchived(owner.actor, project.id, true);
     await expect(setNoteChecklist(owner.actor, pack.id, true)).rejects.toBeInstanceOf(ArchivedProjectError);
     expect((await prisma.note.findUniqueOrThrow({ where: { id: pack.id } })).checklist).toBe(false);
+  });
+
+  it("Schnelleingabe: Checklisten stehen nicht zur Wahl, auch nicht als Sammel-Notiz — die neue Aufgabe ist sichtbar", async () => {
+    const { owner, project, pack, real } = await setup();
+    const place = { projectId: project.id, topicId: null };
+    await setNoteChecklist(owner.actor, pack.id, true);
+    expect(await listTaskTargetNotes(owner.actor, place)).toEqual({ notes: [{ id: real.id, title: "Haus" }], total: 1 });
+
+    // Eine als Checkliste geführte Notiz „Aufgaben“ ist kein Ziel: Es entsteht eine neue, die danach weiter gilt.
+    const old = await createNote(owner.actor, { ...place, title: "Aufgaben", content: "- [ ] alt\n" });
+    await setNoteChecklist(owner.actor, old.id, true);
+    const first = await createTask(owner.actor, { ...place, text: "Neu eins" });
+    expect(first.createdNote).toBe(true);
+    const second = await createTask(owner.actor, { ...place, text: "Neu zwei" });
+    expect(second).toMatchObject({ createdNote: false, noteId: first.noteId });
+    expect((await listTasks(owner.actor, { projectId: project.id })).map((t) => t.text)).toEqual(expect.arrayContaining(["Neu eins", "Neu zwei"]));
+    expect((await getNote(owner.actor, old.id)).content).toBe("- [ ] alt\n");
+
+    // Ausdrücklich genannt (MCP) bleibt eine Checkliste ein erlaubtes Ziel.
+    expect((await createTask(owner.actor, { ...place, noteId: pack.id, text: "Zahnbürste" })).task.checklist).toBe(true);
   });
 
   it("Aufgabenlisten, Sammelseite, Zähler, Heute und Erinnerungen lassen Checklisten weg", async () => {
