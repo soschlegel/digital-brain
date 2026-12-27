@@ -17,7 +17,7 @@ test("Notizliste schmal: Titel ungekürzt, Angaben in zweiter Zeile", async ({ p
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
 
   const title = "Geschenk- und Wunschliste für Geburtstag und Weihnachten";
-  await page.getByRole("link", { name: "Neue Notiz" }).click();
+  await page.getByRole("link", { name: "+ Notiz" }).click();
   await page.getByLabel("Titel").fill(title);
   await fillNote(page, "Inhalt");
   await page.getByRole("button", { name: "Anlegen" }).click();

@@ -19,19 +19,20 @@
  * Keine Versionstabelle (Links sind klein, Änderungen stehen im AuditLog);
  * `version` zählt nur hoch, damit `baseVersion` Konflikte erkennt.
  */
-import type { Bookmark } from "@/lib/generated/prisma/client";
+import type { Bookmark, Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { atLeast, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
-import { archivedFilterInput, entryArchivedWhere, type ArchivedFilter } from "@/lib/content/archive-filter";
+import { onePlace, type ListPlaces, type PlacesPage } from "@/lib/content/list-places";
+import { entryArchivedWhere, type ArchivedFilter } from "@/lib/content/archive-filter";
 import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
 import { addTagsInTx, syncTextTags, taggedIdsWhere } from "@/lib/tags/service";
-import { andIds, inboxIdsWhere, type InboxStatus } from "@/lib/inbox/service";
+import { inboxListWhere, type InboxStatus } from "@/lib/inbox/service";
+import { LIST_PAGE_SIZE, readPage, type ListPage } from "@/lib/pages";
 import { publish } from "@/lib/realtime/events";
 import { auditPublicSharesOnDelete, endPublicSharesOnMove } from "@/lib/shares/service";
 
@@ -45,8 +46,6 @@ import { chooseBookmarkTitle, isGenericTitle } from "./title";
 
 export const BOOKMARK_TITLE_MAX = 200;
 export const BOOKMARK_DESCRIPTION_MAX = 2000;
-/** Höchstens so viele Links liefert eine Liste (Filter statt Blättern). */
-export const BOOKMARK_LIST_MAX = 500;
 
 const id = z.string().min(1).max(100);
 
@@ -100,13 +99,8 @@ export const updateBookmarkInput = z.object({
 });
 export type UpdateBookmarkInput = z.input<typeof updateBookmarkInput>;
 
-export const listBookmarksInput = z.object({
-  /** Einfacher Textfilter über Titel, Beschreibung und Adresse. */
-  query: z.string().trim().max(200).default(""),
-  limit: z.number().int().min(1).max(BOOKMARK_LIST_MAX).default(BOOKMARK_LIST_MAX),
-  /** Archivierte Links (Regel 7b): Standard ausgelassen. */
-  archived: archivedFilterInput,
-});
+/** Einfacher Textfilter der Listen über Titel, Beschreibung und Adresse. */
+const listQuery = z.string().trim().max(200).default("");
 
 /** og:site_name aus den gespeicherten Eckdaten der Zielseite (fremder Text). */
 export function siteNameOf(contentMeta: unknown): string | null {
@@ -218,62 +212,56 @@ function eventData(b: Pick<Bookmark, "id" | "projectId" | "topicId">) {
 }
 
 /**
- * Links an einem Ort: `topicId` gesetzt = Links des Topics, sonst die direkt
- * am Projekt. Neueste Änderung zuerst; optional nach Text gefiltert.
+ * Eine Seite der Links an einem Ort: `topicId` gesetzt = Links des Topics,
+ * sonst die direkt am Projekt. Neueste Änderung zuerst; optional nach Text
+ * gefiltert. Archivierte (Regel 7b) standardmäßig ausgelassen; `inbox` nur
+ * an einem Eingang (sonst leer). Abfrage und Rechte wie `listBookmarksAtPlaces`.
  */
-export async function listBookmarks(
+export async function pageBookmarks(
   actor: Actor,
   place: { projectId: string; topicId?: string | null },
-  opts: z.input<typeof listBookmarksInput> = {},
-): Promise<BookmarkSummary[]> {
-  const input = listBookmarksInput.parse(opts);
-  await requireContentRole(actor, place, "VIEWER");
-  return prisma.bookmark.findMany({
-    where: { projectId: place.projectId, topicId: place.topicId ?? null, ...queryFilter(input.query), ...entryArchivedWhere(input.archived) },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take: input.limit,
-    select: summarySelect,
-  });
+  opts: { page?: number; query?: string; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
+): Promise<ListPage<BookmarkSummary>> {
+  const { page, ...filter } = opts;
+  return readPage(page ?? 1, LIST_PAGE_SIZE, (w) => listBookmarksAtPlaces(actor, onePlace(place, w), filter));
 }
 
-/** Zahl der archivierten Links an einem Ort (Zugang „Archiv (n)“). Leserecht wie `listBookmarks`. */
+/** Zahl der archivierten Links an einem Ort (Zugang „Archiv (n)“). Leserecht wie `pageBookmarks`. */
 export async function countArchivedBookmarks(actor: Actor, place: { projectId: string; topicId?: string | null }): Promise<number> {
   await requireContentRole(actor, place, "VIEWER");
   return prisma.bookmark.count({ where: { projectId: place.projectId, topicId: place.topicId ?? null, archivedAt: { not: null } } });
 }
 
 /** Einfacher Textfilter über Titel, Beschreibung und Adresse (leer = alle). */
-function queryFilter(q: string) {
+function queryFilter(q: string): Prisma.BookmarkWhereInput {
   if (!q) return {};
   return {
-    AND: [
-      {
-        OR: [
-          { title: { contains: q, mode: "insensitive" as const } },
-          { description: { contains: q, mode: "insensitive" as const } },
-          { url: { contains: q, mode: "insensitive" as const } },
-        ],
-      },
+    OR: [
+      { title: { contains: q, mode: "insensitive" } },
+      { description: { contains: q, mode: "insensitive" } },
+      { url: { contains: q, mode: "insensitive" } },
     ],
   };
 }
 
 /**
- * Links an mehreren Orten eines Projekts in einer Abfrage, sortiert wie
- * `listBookmarks` und geblättert in der Datenbank (MCP `list_links`).
- * Rechte wie `listBookmarks` je Ort (`readableWhereAtPlaces`). Anders als
- * dort ohne Obergrenze je Ort — geblättert wird über `skip`/`take`.
+ * Links an mehreren Orten eines Projekts in einer Abfrage, neueste Änderung
+ * zuerst und geblättert in der Datenbank (`skip`/`take`; MCP `list_links`).
+ * Rechte: VIEWER je Ort (`readableWhereAtPlaces`).
  */
 export async function listBookmarksAtPlaces(
   actor: Actor,
   places: ListPlaces,
   opts: { query?: string; tags?: readonly string[]; inbox?: InboxStatus; archived?: ArchivedFilter } = {},
 ): Promise<PlacesPage<BookmarkSummary>> {
-  const q = listBookmarksInput.shape.query.parse(opts.query ?? "");
+  const q = listQuery.parse(opts.query);
   if (places.topicIds.length === 0) return { items: [], total: 0 };
-  // Der Ortsfilter bringt sein eigenes OR mit; der Textfilter steht deshalb unter AND.
-  const ids = andIds(await taggedIdsWhere("BOOKMARK", opts.tags), await inboxIdsWhere("link", places.projectId, places.topicIds, opts.inbox));
-  const where = { ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)), ...queryFilter(q), ...ids, ...entryArchivedWhere(opts.archived) };
+  // Alle weiteren Filter unter AND: Der Ortsfilter bringt sein eigenes OR mit, und sie dürfen ihn nur einengen.
+  const where: Prisma.BookmarkWhereInput = {
+    ...(await readableWhereAtPlaces(actor, places.projectId, places.topicIds)),
+    ...entryArchivedWhere(opts.archived),
+    AND: [queryFilter(q), (await taggedIdsWhere("BOOKMARK", opts.tags)) ?? {}, (await inboxListWhere("link", places.projectId, places.topicIds, opts.inbox)) ?? {}],
+  };
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: places.skip, take: places.take, select: summarySelect }),
     prisma.bookmark.count({ where }),

@@ -7,6 +7,120 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
+
+- **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die
+  Aufgabe statt nur in ihre Notiz: am Computer mit einem Klick auf den Text
+  oder auf **Details**, am Handy über die Sprechblase unter der Aufgabe (ein
+  Tipp auf den Text hakt dort weiter ab). Auch in der gelesenen Notiz führt
+  eine Sprechblase rechts neben der Aufgabe dorthin.
+- **Anmerkungen:** Zu jeder Aufgabe kannst du eine Anmerkung schreiben, von
+  der kurzen Idee bis zur ausführlichen Doku mit Verweisen auf Notizen,
+  Dateien, Links, Grafiken und Projekte. Sie steht neben der Notiz, nicht in
+  ihrem Text. Die Suche findet sie (ein Treffer führt direkt zur Aufgabe),
+  der Export und die Sicherung nach GitHub enthalten sie. Aufgaben mit
+  Anmerkung tragen in den Listen ein Zeichen.
+- **Nichts geht still verloren:** Löschst du die Zeile der Aufgabe oder
+  schreibst sie ganz neu, bleibt die Anmerkung in der Notiz unter
+  **Anmerkungen ohne Aufgabe**. Dort ordnest du sie neu zu oder löschst sie.
+  Schneidest du eine Aufgabe aus und fügst sie in derselben Notiz wieder ein,
+  gehört ihre Anmerkung von selbst wieder dazu.
+- **Verwendet in** nennt auch Aufgaben, deren Anmerkung auf den Inhalt
+  verweist. Für ältere Anmerkungen ergänzt die App das im Hintergrund.
+- **Überall dieselbe Liste:** Aufgaben stehen jetzt auch im Projekt und im
+  Topic als übersichtliche Liste statt als Karten, mit denselben Umschaltern
+  wie auf der Seite **Aufgaben**: **Offen**, **Erledigt**, **Alle** und
+  **Alle**, **Meine**. Gespeicherte Adressen funktionieren weiter. In allen
+  Aufgabenlisten fällt nur noch der Text der Aufgabe auf; Datum und Ort
+  stehen grau darunter, Kalender und **Details** immer an derselben Stelle
+  rechts. Wo du nur lesen darfst, steht es jetzt überall dabei.
+- **Projekt- und Topic-Übersicht:** Offene Aufgaben hakst du jetzt gleich
+  dort ab, öffnest sie oder trägst sie in den Kalender ein. Überfälliges ist
+  rot markiert.
+- **Gelesene Notiz:** Nummerierte Aufgabenlisten zeigen wieder ihre Nummern,
+  Zeilen ohne Kästchen ihren Aufzählungspunkt. Am Handy rutscht die zweite
+  Zeile einer langen Aufgabe nicht mehr unter das Kästchen.
+- **Abhaken ohne Netz:** Bricht beim Abhaken die Verbindung ab, geht das
+  Häkchen zurück und an der Aufgabe steht „Keine Verbindung – nicht
+  gespeichert“. Bisher erschien die Fehlerseite. Dasselbe gilt für
+  **Rückgängig**, **+ Eintrag**, **+ Aufgabe**, die Schnelleingabe der
+  Übersicht, Anmerkungen und die übrigen Formulare. Was du getippt hast,
+  bleibt stehen.
+- **KI-Assistenten:** Verbundene Assistenten lesen die Anmerkungen beim
+  Auflisten der Aufgaben und können sie mit Schreibrecht setzen. `list_tasks`
+  nennt die wahre Gesamtzahl und reicht über die bisherige Grenze von 1000
+  Aufgaben hinaus.
+- **Reiter eines Projekts oder Topics:** Notizen, Aufgaben, Links, Dateien,
+  Grafiken und Repos haben jetzt denselben Kopf: links der Name, rechts das
+  **?** zur Hilfe, **Auswählen** und der Knopf zum Anlegen (**+ Notiz**,
+  **+ Aufgabe**, **+ Link**, **+ Datei**, **+ Grafik**, **+ Repo**). Filter
+  erscheinen erst, wenn es etwas zu filtern gibt.
+- **Nichts mehr übersehen:** Liegen Inhalte in Topics, sagt es der Reiter am
+  Projekt, zum Beispiel „6 Notizen in Topics“, mit Links dorthin.
+- **Übersicht:** **Heute** steht jetzt vor **Zuletzt geändert**. Die Liste ist
+  auf acht Einträge gekürzt, und die Kachel zählt wie der Abschnitt: „3 fällig
+  · 6 überfällig“. Stehen unter **Heute** mehr als sechs Aufgaben, führt ein
+  Link zu den übrigen.
+- **Überschriften:** Der Titel einer Notiz, eines Links, einer Datei, einer
+  Grafik oder einer Aufgabe ist jetzt die größte Überschrift der Seite.
+- **Am Handy:** Der Kopf eines Projekts ist niedriger, **Anheften** und
+  **Ausblenden** stecken hinter **…**. Im Notiz-Editor beginnt der Text
+  deutlich höher.
+- **Seiten statt endloser Listen:** Notizen, Aufgaben, Links und Dateien
+  zeigen je Reiter 100 Einträge, Grafiken 24. Unten steht „Seite 2 von 7“ mit
+  **Zurück** und **Weiter** und darunter, wie viele es insgesamt sind. Die
+  Seite steht in der Adresse, Neuladen und Lesezeichen behalten sie.
+- **Nichts fehlt mehr unbemerkt:** Bisher endeten Links und der Reiter
+  „Aufgaben“ still nach 500 Einträgen, ebenso die Ansicht „Notizen“; jetzt
+  erreichst du alle. Wo weiter nur ein Teil zur Wahl steht (**Verweis
+  einfügen**, Notizwahl bei **+ Aufgabe**), sagt es die App.
+- **Auswählen:** Bei mehreren Seiten heißt der Knopf **Alle auf dieser
+  Seite**. Verschoben oder archiviert wird nur, was du gerade siehst.
+- **Suche:** Die Suche nach deinen Wörtern hängt nicht mehr an der Suche nach
+  Bedeutung. Ist diese gerade nicht verfügbar, bekommst du trotzdem alle
+  Treffer mit deinen Wörtern, und unter dem Suchfeld steht der Hinweis **Nur
+  Wortsuche**. Bisher kam dann eine Fehlermeldung. Nach einem Neustart wartet
+  die erste Suche nicht mehr, bis alles geladen ist. **KI-Assistenten** und
+  **Antwort erzeugen** arbeiten in dem Fall mit den Worttreffern weiter und
+  weisen darauf hin.
+- **Schneller:** Beim Lesen lädt die App den Editor nicht mehr mit. Listen,
+  Notizen, Versionen und die Suchseite brauchen dadurch deutlich weniger
+  Daten, was vor allem am Handy hilft. Ein Häkchen, **Rückgängig**, ein neuer
+  Eintrag in einer Liste, das Anlegen einer Aufgabe und das Speichern einer
+  Anmerkung laden die Seite nur noch einmal. Andere offene Fenster und Geräte
+  aktualisieren sich weiter von selbst.
+- **Behoben:** Bei vielen überfälligen Aufgaben stand auf der Übersicht unter **Weitere
+  offene Aufgaben** „Keine weiteren.“, obwohl es welche gab.
+- **Behoben:** In Notizen mit mehr als 500 Kästchen ließen sich die hinteren nicht
+  abhaken.
+- **Behoben:** Manche Knöpfe sahen gesperrt aus, vor allem in der dunklen Darstellung,
+  etwa **Archivieren** im Profil eines Projekts. Links und Listen im Editor
+  sind in der dunklen Darstellung besser lesbar.
+- **Behoben:** Im Reiter „Aufgaben“ sprang die gewählte Notiz nach dem Anlegen in der
+  Anzeige auf „Sammel-Notiz“ zurück.
+- Aufgabenlisten der Übersicht haben keine doppelten Rahmen mehr.
+- Für den Betrieb: **Internes Protokoll.** Das automatische Speichern von Notizen und Grafiken
+  schreibt nicht mehr bei jeder Änderung einen eigenen Eintrag; was eine
+  Person innerhalb von 10 Minuten am selben Inhalt automatisch speichert,
+  steht dort als ein Eintrag. Einträge, die älter als 365 Tage sind, löscht
+  die App von selbst. Wer zuletzt in ein Repo gepusht hat und welcher Commit
+  über einen API-Key kam, bleibt sichtbar. Neue Variable
+  `AUDIT_RETENTION_DAYS` (Standard 365, `0` = nie löschen, mindestens 14).
+  Wer ältere Einträge behalten will, setzt sie **vor** dem Update, denn der
+  Worker löscht bald nach dem Start.
+- Für den Betrieb: **Sicherheit.** Hochladen und Löschen von Dateien, Transfer, ZIP-Import und
+  **Antwort erzeugen** nehmen ändernde Anfragen mit Sitzungs-Cookie nur noch
+  von der eigenen Adresse an (bisher wurde eine Anfrage ohne Herkunftsangabe
+  durchgelassen). Browser, API-Keys und Upload-Adressen für KI-Assistenten
+  sind nicht betroffen; eigene Skripte mit kopiertem Sitzungs-Cookie brauchen
+  jetzt den Kopf `Origin`.
+- Für den Betrieb: Zwei ergänzende Migrationen. Beim ersten Start danach liest der Worker die
+  Verweise aller Notizen einmal neu ein. Lädt das Modell für die
+  Bedeutungssuche nicht, steht der Grund im Protokoll der App (Zeilen mit
+  `[suche]`).
+- Für den Betrieb: Vor jedem Pull Request prüft GitHub jetzt auch die datenbankgestützten
+  Tests; ohne grüne Prüfung wird kein Image gebaut.
+
 ## 2026-12-23.2 — Menü „Mehr“ am Handy ganz erreichbar, „Ähnliches“ bei kurzen Notizen ([#126](https://github.com/soschlegel/digital-brain/pull/126))
 
 - **Behoben, Menü „Mehr“ am Handy:** Bei einer kurzen Notiz lag das Ende

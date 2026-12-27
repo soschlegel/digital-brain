@@ -214,8 +214,10 @@ body {
   .card {
     @apply rounded-xl border border-line bg-surface p-4 dark:border-transparent;
   }
+  /* Eigene Textfarbe: Sonst erbt der Knopf `text-muted` seiner Umgebung
+     (Aktion in einer `Row`) und sieht gesperrt aus. */
   .btn {
-    @apply inline-flex items-center justify-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-2 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-50;
   }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-1 rounded-lg bg-accent-600 px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50;

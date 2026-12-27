@@ -38,6 +38,7 @@ test("Links: anlegen, Doppel, filtern, bearbeiten, verschieben, Übersicht, Such
   await page.getByRole("link", { name: "Links", exact: true }).click();
   await expect(page).toHaveURL(`${projectUrl}/links`);
   await expect(page.getByTestId("bookmarks-empty")).toBeVisible();
+  await expect(page.getByTestId("bookmark-filter")).toHaveCount(0); // nichts zu filtern
   await expect(page.getByTestId("help-link")).toHaveAttribute("href", "/hilfe/notizen#links-sammeln");
   await expect(page.locator("#bookmark-url")).toHaveAttribute("inputmode", "url");
 

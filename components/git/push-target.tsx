@@ -164,7 +164,7 @@ export function PushTargetSettings({ repoId, info, defaultBranch }: { repoId: st
     <section className="card flex flex-col gap-3" data-testid="push-target">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold">Push-Ziel</h3>
-        <HelpLink to="pushZiel" />
+        <HelpLink to="pushZiel" compact />
       </div>
       <p className="muted text-sm">
         Überträgt den Standard-Branch <code className="font-mono text-xs">{defaultBranch}</code> nach jedem Schreiben ins Brain an ein anderes Git-Repo

@@ -85,8 +85,9 @@ durch; optionale als `${VAR:-}`. Ein leerer Wert muss deshalb an jeder
 Lesestelle den Standard bedeuten: Zahlen über `lib/env-number.ts`
 (leer, 0, negativ, Unsinn = Standard; Test `tests/misc/env-number.test.ts`),
 im Entrypoint über `positive_int`. Image `ghcr.io/soschlegel/digital-brain`
-(`.github/workflows/images.yml`: Prüfen, dann Bau bei Push auf `main` und
-Tags `v*`).
+(`.github/workflows/images.yml`: Prüfen samt Datenbanktests, dann Bau bei
+Push auf `main` und Tags `v*`; Pull Requests prüft nur `pruefen.yml`,
+[tests.md](tests.md#prüfung-in-github-actions)).
 
 Lokal mit eigenem Build:
 
@@ -136,6 +137,39 @@ löscht abgelaufene Einträge (`drops.cleanup`). Variablen (alle optional):
 `DROP_TTL_HOURS` (24), `MAX_DROP_BYTES` (= `MAX_UPLOAD_BYTES`),
 `MAX_DROPS_PER_USER` (200), `MAX_DROP_TOTAL_BYTES` (2 GB). Siehe
 [transfer.md](transfer.md).
+
+## Protokoll (AuditLog)
+`lib/audit.ts` schreibt je Änderung einen Eintrag. Eine Ansicht dafür gibt
+es nicht; gelesen wird es vom Punkt „Neues“
+([oberflaeche.md](oberflaeche.md)), von „Zuletzt geändert“ (wer hat
+gepusht, [uebersicht.md](uebersicht.md)), vom Hinweis „über API-Key“ an
+Commits ([git.md](git.md)) und von der Regel „Nutzer löschbar?“
+([benutzerverwaltung.md](benutzerverwaltung.md)).
+
+- **Automatische Stände** (`auditAutosave`; Notizen samt Abhaken und
+  „+ Eintrag“, Grafiken): Ersetzt ein Stand die letzte automatische Version
+  (gleiche Person, 10 Minuten), wird deren Eintrag fortgeschrieben:
+  `createdAt` = letzte Speicherung, `details.version` = neue Version,
+  `saves` = Zahl der Speicherungen, `since` = erste. Ob ersetzt wird,
+  entscheiden allein die Versionen. Nach einem Verschieben entsteht am neuen
+  Ort ein eigener Eintrag. Explizites Speichern, API-Keys und alle anderen
+  Aktionen (auch `task.done`/`task.reopen`) bleiben einzelne Einträge.
+- **Frist** (`lib/maintenance/audit-retention.ts`): `AUDIT_RETENTION_DAYS`,
+  Standard 365, `0` = nie, leer = Standard, Ungültiges = Standard mit
+  Warnung, 1–13 gelten als 14 (Fenster von „Neues“). `maintenance.cleanup`
+  löscht Älteres in Portionen zu 1000 (Index `createdAt`) und nennt die Zahl
+  im Worker-Log; das läuft auch, wenn das Aufräumen des Datenordners
+  ausgesetzt ist. Genau am Stichtag bleibt ein Eintrag.
+- **Ausnahmen**, solange das Repo besteht: alle `repo.commit` (einzige
+  Quelle für „über API-Key“) und der jüngste `repo.push` je Repo (wer
+  zuletzt gepusht hat).
+- **Folgen:** Links haben keine Versionen; ihr Verlauf reicht nur so weit
+  wie das Protokoll. Wer nur im Protokoll Spuren hinterlassen hat, wird
+  nach der Frist löschbar.
+
+Tests: `tests/misc/audit-retention.test.ts`,
+`tests/db/audit-retention.db.test.ts`, Zusammenfassen in
+`tests/db/notes-autosave.db.test.ts` und `tests/db/diagrams-autosave.db.test.ts`.
 
 ## App installieren (PWA) und Teilen-Ziel
 Service Worker, „Installieren“ und das Teilen-Menü unter Android

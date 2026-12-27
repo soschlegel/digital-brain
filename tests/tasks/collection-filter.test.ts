@@ -36,7 +36,8 @@ describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
   it("Kaputtes fällt still auf den Standard zurück", () => {
     const f = parseTaskFilter({ projekt: "../x", topic: "t", status: "done", faellig: "gestern", seite: "-2", gruppe: "zufall", wer: "alle" });
     expect(f).toEqual(DEFAULT_TASK_FILTER);
-    expect(parseTaskFilter({ seite: "99999" }).page).toBe(1);
+    // Zu hoch ist nicht kaputt: gezeigt wird die letzte Seite (readPage, tests/misc/pages.test.ts).
+    expect(parseTaskFilter({ seite: "99999" }).page).toBe(99999);
     expect(parseTaskFilter({ seite: "2.5" }).page).toBe(1);
     // Topic nur mit Projekt (Kurznamen gelten je Projekt).
     expect(parseTaskFilter({ topic: "beete" }).topic).toBeNull();

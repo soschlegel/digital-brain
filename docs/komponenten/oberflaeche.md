@@ -308,7 +308,8 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
   Flächen mindestens 3:1, ihr Buchstabe 4,5:1 — geprüft in
   `tests/misc/project-colors.test.ts` (liest `globals.css`).
 - **Klassen:** `.card` (Fläche, hell mit feiner Linie, dunkel ohne),
-  `.btn`, `.btn-primary`, `.btn-danger`, `.input`, `.link` (jetzt
+  `.btn` (eigene Textfarbe `ink`, erbt also kein `muted` der Umgebung; eine
+  Farb-Klasse am Knopf gewinnt), `.btn-primary`, `.btn-danger`, `.input`, `.link` (jetzt
   `accent-700`), `.section-label` (Abschnittsüberschrift klein, gesperrt,
   Großbuchstaben).
 - **Schrift:** System-Schriften (Inter, falls installiert). Keine
@@ -321,10 +322,44 @@ System. Welches gilt, entscheidet die Wahl der Person bzw. das System
 die ganze Zeile anklickbar, Links in der Unterzeile bleiben eigene Ziele
 mit `subLinks`; schmal rutscht die Aktion unter den Text), `RowIcon`,
 `Section` (kleine Überschrift + Inhalt). Eingesetzt in „Zuletzt
-geändert“, Projektliste, Topic-Liste, „Zuletzt geändert“ und „Offene
-Aufgaben“ der Projekt- und Topic-Übersicht und den Einstellungsseiten
+geändert“, Projektliste, Topic-Liste und den Einstellungsseiten
 („Export und Sicherung“: ZIP-Export, Sicherung nach GitHub; Profil:
-„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen).
+„Sichtbarkeit“ mit Privat, „Gefahrenbereich“ mit Löschen). Aufgabenlisten
+(Übersichten, Reiter „Aufgaben“, Sammelseite): `RowList` mit `TaskRow`
+([aufgaben.md](aufgaben.md)).
+
+## Kopf eines Reiters
+
+`SectionHeader` (`components/ui/section-header.tsx`) ist der gemeinsame Kopf
+von Notizen, Aufgaben, Links, Dateien, Grafiken und Repos, auf Projekt- und
+Topic-Ebene gleich: Titel links; rechts Hilfe als „?“ (`HelpLink compact`),
+„Auswählen“ (`select`) und als letztes **die** Hauptaktion (`btn-primary`,
+`SECTION_ACTION`): „+ Notiz“ (Link), „+ Aufgabe“, „+ Link“, „+ Grafik“,
+„+ Repo“ (aufklappbares Formular, `create`), „+ Datei“ (`FilePickButton`
+öffnet die Auswahl der Ablagefläche). Darunter (`children`) Filter und
+Schnelleingaben — Filter nur, wenn es etwas zu filtern gibt (Links: Einträge
+oder ein gesetzter Filter; Aufgaben: Einträge, ein gesetzter Filter oder
+Erledigtes).
+
+- Das Formular bleibt ein `<details>` (`CreateDisclosure`, geht ohne
+  JavaScript). Damit der Knopf in der Zeile sitzt und das Formular darunter in
+  voller Breite aufgeht, liegen Kopfzeile und `<details>` in derselben
+  Rasterzelle; ein unsichtbarer Platzhalter hält rechts den Platz frei.
+- Offen startet es bei leerer Liste, am Projekt nur, wenn auch die Topics
+  nichts haben (sonst stünde ein Formular vor dem Hinweis auf deren Inhalte).
+- Am Handy weichen „?“ und Hauptaktion im Auswahlmodus den Knöpfen
+  „Alle/Keine/Fertig“.
+
+**Hilfe:** ausgeschrieben („Wie funktioniert das?“) höchstens einmal je Seite,
+im Seitenkopf; an Abschnitten und Reitern immer `compact`.
+
+**Überschriften einer Detailseite:** Der Titel des Inhalts (Notiz, Link,
+Datei, Grafik, Aufgabe) ist die größte Überschrift (`DETAIL_TITLE`). Der Name
+des Orts darüber tritt zurück (`COMPACT_TITLE`, greift über
+`data-compact-head`), Überschriften im Markdown-Text stehen eine Stufe
+darunter (`Markdown` mit `underTitle`: gelesene Notiz, Markdown-Datei,
+Anmerkung). Ohne `underTitle` unverändert: Editor-Vorschau, Versionen,
+Teilen-Seite, Hilfe, Suche-Antwort, README der Repos.
 
 ## Abschnittsleiste von Projekt und Topic
 
@@ -402,6 +437,43 @@ keine Ortswahl).
 - **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
   E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
 
+## Listen blättern
+
+Reiter Notizen, Aufgaben, Links, Dateien (je Ordner) und Grafiken, die
+Notizen-Ansicht `/notizen`, die Sammelseite `/aufgaben` und die Seite eines
+Stichworts zeigen Listen seitenweise (Issue #132).
+
+- **Helfer** `lib/pages.ts` (rein): `parsePage` liest `?seite=N`, `withPage`
+  setzt sie in eine Adresse, `readPage(seite, größe, lesen)` liest den
+  Ausschnitt samt Gesamtzahl gleichzeitig und liefert `ListPage` (`items`,
+  `total`, `page`, `pages`, `size`). Liegt die Seite hinter dem Ende (alte
+  Adresse, inzwischen Gelöschtes), liest er einmal die letzte.
+- **Seitenleiste** `components/ui/pager.tsx`: „‹ Zurück · Seite 2 von 7 ·
+  Weiter ›“, darunter „101–200 von 650“; Links in `<nav aria-label="Seiten">`
+  (ohne JavaScript bedienbar, am Handy 44 px). Nur bei mehreren Seiten;
+  `compact` für schmale Spalten zeigt nur die Pfeile.
+- **Größen:** 100 (`LIST_PAGE_SIZE`, zugleich die Höchstzahl einer
+  Sammelaktion), Notizen-Ansicht 50, Grafiken 24.
+- **Adresse:** `seite` steht neben den Filtern; Seite 1 fehlt darin, jeder
+  Filter- oder Sortierwechsel führt auf Seite 1.
+- **Filter vor dem Blättern:** alle Filter (auch „Neu“ am Eingang) gehören in
+  die Abfrage, sonst stimmen Seiten und Zahl nicht. Die Gesamtzahl zählt nur
+  Lesbares (dieselbe Bedingung). Die Sortierung endet mit der Id, damit beim
+  Blättern nichts doppelt oder gar nicht kommt.
+- **Live-Aktualisierung** lädt die gezeigte Seite neu; wird sie leer, erscheint
+  die letzte vorhandene. Nach dem Löschen auf einer Detailseite geht es auf
+  Seite 1 der Liste (in `/notizen` auf dieselbe Seite).
+- **Leistung:** kein eigener Index für die Sortierung. Gemessen
+  (`EXPLAIN ANALYZE`, 20 000 Notizen, je 10 000 Links und Dateien, 8 000
+  Aufgaben, 5 000 Einträge je Ort): Auch die letzte Seite braucht 2 bis 16 ms;
+  die Indizes `projectId, topicId[, folder]` grenzen den Ort ein, der Rest ist
+  eine Sortierung im Speicher.
+- **Feste Grenzen** gibt es weiter dort, wo man sucht statt blättert; die
+  Oberfläche nennt sie: „Verweis einfügen“ (30 Treffer), Notizwahl der
+  Schnelleingabe im Reiter „Aufgaben“ (50 zuletzt geänderte von n).
+- Tests: `tests/misc/pages.test.ts`, `tests/db/pages.db.test.ts`,
+  `e2e/blaettern.spec.ts`.
+
 ## Auswahlmodus
 
 `components/content/bulk/selection.tsx` (Texte rein in
@@ -415,7 +487,8 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
 - `SelectionProvider` umschließt Liste und Kopf (nur mit
   Bearbeitungsrecht am Ort aktiv), `SelectableItem` ersetzt `<li>` bzw.
   `<tr>` der Zeile, `SelectHeaderCell` die Kopfzelle der Dateitabelle,
-  `SelectModeButton` steht in einer eigenen Zeile direkt über der Liste.
+  `SelectModeButton` steht im Kopf des Reiters
+  ([Kopf eines Reiters](#kopf-eines-reiters)).
 - **Ohne JavaScript** bleibt alles wie vorher: Server-HTML ohne Kästchen
   und ohne „Auswählen“ (der Knopf erscheint erst nach der Hydration).
 - **Modus:** „Auswählen“ → „Alle“ (bzw. „Keine“, wenn alles gewählt ist),
@@ -423,6 +496,10 @@ Notizen, Links und Dateien eines Eingangs (`inbox` am `SelectionProvider`)
   vorn in der Zeile, bei Karten oben links, in Tabellen eigene Zelle). Ein
   Tipp irgendwo auf die Zeile wählt aus, statt Links darin zu öffnen
   (`onClickCapture` mit `preventDefault`); gewählte Zeilen sind hinterlegt.
+- **Mehrere Seiten:** Die Auswahl gilt nur für die gezeigte Seite — nie
+  trifft eine Aktion einen Eintrag, den man nicht sieht. „Alle“ heißt dann
+  „Alle auf dieser Seite“, der Zähler ergänzt (breit) „nur auf dieser Seite“,
+  und Blättern leert die Auswahl (der Modus bleibt an).
 - **Leiste:** Zähler („3 ausgewählt“, `aria-live`), im Eingang „Als
   gesichtet markieren“ (am Handy kurz „Gesichtet“, zugänglicher Name
   bleibt lang; danach Meldung „3 Einträge als gesichtet markiert“, Modus

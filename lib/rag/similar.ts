@@ -87,14 +87,22 @@ export async function findSimilar(actor: Actor, raw: SimilarInput, deps: Similar
 
   // Schon verbunden (Verweis in die eine oder andere Richtung, auch eigene
   // Anhänge einer Notiz): steht in der Notiz bzw. unter „Verwendet in“ — kein Hinweis nötig.
-  const linked = await prisma.noteReference.findMany({
-    // Verweisziele sind genau die Arten von „Ähnliches“ (NoteReferenceTarget).
-    where: { OR: [{ targetType: input.type, targetId: input.id }, ...(input.type === "NOTE" ? [{ noteId: input.id }] : [])] },
-    select: { noteId: true, targetType: true, targetId: true },
-    take: 1000,
-  });
+  const [linked, remarkLinks] = await Promise.all([
+    prisma.noteReference.findMany({
+      // Verweisziele sind genau die Arten von „Ähnliches“ (NoteReferenceTarget).
+      where: { OR: [{ targetType: input.type, targetId: input.id }, ...(input.type === "NOTE" ? [{ noteId: input.id }] : [])] },
+      select: { noteId: true, targetType: true, targetId: true },
+      take: 1000,
+    }),
+    // Verweise aus Anmerkungen zu Aufgaben zählen für ihre Notiz.
+    prisma.taskRemarkReference.findMany({
+      where: { OR: [{ targetType: input.type, targetId: input.id }, ...(input.type === "NOTE" ? [{ remark: { noteId: input.id } }] : [])] },
+      select: { targetType: true, targetId: true, remark: { select: { noteId: true } } },
+      take: 1000,
+    }),
+  ]);
   const exclude = new Set<string>();
-  for (const r of linked) {
+  for (const r of [...linked, ...remarkLinks.map((l) => ({ ...l, noteId: l.remark.noteId }))]) {
     if (r.targetId === input.id && r.targetType === input.type) exclude.add(similarKey("NOTE", r.noteId));
     if (input.type === "NOTE" && r.noteId === input.id) exclude.add(similarKey(r.targetType, r.targetId));
   }

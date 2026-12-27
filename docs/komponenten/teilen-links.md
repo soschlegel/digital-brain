@@ -104,7 +104,7 @@ Freigabe**, Ersteller berechtigt. Jeder Fehlschlag ergibt dieselbe 404-Seite
 
 | Art | Ausgeliefert | Bewusst nicht |
 |---|---|---|
-| Notiz | Titel, Stand (Datum), Markdown über den vorhandenen Renderer (rehype-sanitize), Codeblöcke, Mermaid (im Browser, CSP unverändert), Checkboxen nur angezeigt | Autoren, E-Mail-Adressen, Projekt/Topic, Versionen, „Verwendet in“, Aufgaben-Zuweisungen, Termine, KI-Kurzfassung, interne Adressen |
+| Notiz | Titel, Stand (Datum), Markdown über den vorhandenen Renderer (rehype-sanitize), Codeblöcke, Mermaid (im Browser, CSP unverändert), Checkboxen nur angezeigt | Autoren, E-Mail-Adressen, Projekt/Topic, Versionen, „Verwendet in“, Aufgaben-Zuweisungen, Anmerkungen zu Aufgaben, Termine, KI-Kurzfassung, interne Adressen |
 | Gespeicherter Link | Titel, Adresse (externer Link `noopener noreferrer nofollow`), Beschreibung | abgerufener Seitentext und -titel (fremder Inhalt, nicht vom Ersteller geprüft) |
 
 **Adressen in der Notiz** (`lib/shares/render.ts`): Verweise auf Dateien, die

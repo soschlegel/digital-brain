@@ -14,7 +14,7 @@ test("Bild in einer Notiz: Klick öffnet Vollbild, Escape schließt, Link hat Vo
   await loginAsAdmin(page);
   await createProject(page, `E2E Bilder ${uid()}`);
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
-  await page.getByRole("link", { name: "Neue Notiz" }).click();
+  await page.getByRole("link", { name: "+ Notiz" }).click();
   await page.getByLabel("Titel").fill("Bilder");
   await fillNote(
     page,

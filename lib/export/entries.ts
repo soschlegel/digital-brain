@@ -150,7 +150,29 @@ export function exportEntries(plan: ExportPlan, stats: ArchiveStats, readme: Rea
     if (place.linksMd) add(place.linksMd, async () => text(linksMarkdown(place)), { compress: true, mtime: plan.createdAt });
     if (place.linksJson) add(place.linksJson, async () => text(linksJson(place)), { compress: true, mtime: plan.createdAt });
     const tasksMd = place.tasksMd;
-    if (tasksMd) add(tasksMd, async () => text(tasksMarkdown(place, tasksMd)), { compress: true, mtime: plan.createdAt });
+    if (tasksMd) {
+      add(
+        tasksMd,
+        async () => {
+          // Ort mitprüfen wie bei den Notizen; interne Verweise in Anmerkungen werden ebenso umgeschrieben.
+          const rows = place.remarkIds.length
+            ? await prisma.taskRemark.findMany({
+                where: { id: { in: place.remarkIds }, note: here },
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                select: { taskId: true, noteId: true, taskText: true, content: true },
+              })
+            : [];
+          const remarks = rows.map((row) => {
+            const r = rewriteReferences(row.content, tasksMd, resolve, { origins: plan.origins });
+            stats.rewritten += r.rewritten;
+            stats.unresolved += r.unresolved;
+            return { ...row, content: r.text };
+          });
+          return text(tasksMarkdown(place, tasksMd, remarks));
+        },
+        { compress: true, mtime: plan.createdAt },
+      );
+    }
     if (place.reposMd) add(place.reposMd, async () => text(reposMarkdown(place)), { compress: true, mtime: plan.createdAt });
   }
   add("README.md", async () => text(readmeMarkdown(plan, stats, readme)), { compress: true, mtime: plan.createdAt });

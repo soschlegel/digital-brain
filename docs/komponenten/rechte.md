@@ -298,6 +298,7 @@ API-Key (`WRITE`).
 |---|---|---|
 | Notiz anlegen, speichern, Version wiederherstellen, löschen | `lib/content/notes.ts` (Web, MCP `create_note`, `update_note`) | zentral (`requireContentRole … EDITOR`) |
 | Aufgabe abhaken, Aufgabe anlegen | `lib/tasks/service.ts` (Web, MCP `set_task_done`, `create_task`) | zentral |
+| Anmerkung einer Aufgabe speichern, zuordnen, löschen | `lib/tasks/remarks.ts` (Web, MCP `set_task_remark`) | zentral |
 | Datei hochladen, ersetzen, umbenennen, löschen | `lib/content/files.ts`, `PUT /api/files` (MCP `upload_file`, `replace_file`) | zentral |
 | Link anlegen, ändern, löschen, neu abrufen | `lib/bookmarks/service.ts`, `fetch.ts` (MCP `create_link`, `update_link`, `refetch_link`) | zentral |
 | Grafik anlegen, speichern, umbenennen, Vorschau, löschen | `lib/diagrams/service.ts` (MCP `create_diagram`, `update_diagram`) | zentral |
@@ -363,6 +364,7 @@ Note, Bookmark).
 | Schreibweg | Topic archiviert | Eintrag archiviert |
 |---|---|---|
 | Notiz anlegen/speichern/löschen/Version wiederherstellen, Checkliste, Abhaken, „+ Eintrag“, Aufgabe anlegen | zentral (`requireContentRole` → `placeArchived`) | `requireNote` → `requireEntryRole`; `saveNote`/`updateBookmark` prüfen zusätzlich in der gesperrten Transaktion |
+| Anmerkung einer Aufgabe | zentral | `requireEntryRole`, erneut in der gesperrten Transaktion |
 | Link ändern/löschen/verschieben/neu abrufen, Transkript holen | zentral | `requireBookmark`, `refetchBookmark`, `fetchBookmarkTranscript` → `requireEntryRole` |
 | Stichworte | zentral | `requireSource` (lib/tags) → `requireEntryRole` |
 | Termin eintragen / „Kein Termin“ (Notiz, Link) | zentral | `requireEntryRole(…, { changes: true })` |

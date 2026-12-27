@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { Markdown } from "@/components/content/markdown";
+import type { Markdown } from "@/components/content/markdown";
 import { HelpLink } from "@/components/HelpLink";
 import { groupAnswerSources } from "@/lib/llm/source-list";
 
 type Group = { endpoint: { id: string; name: string; location: "LOCAL" | "EXTERNAL"; model: string }; hits: number; score: number };
 type Source = { n: number; title: string; href: string; chunkId: string; source?: string };
 type Excluded = { title: string; href: string; reason: "no-llm" | "answers-off" | "other-endpoint" };
-type Meta = { group: Group | null; groups: Group[]; sources: Source[]; excluded: Excluded[] };
+type Meta = { group: Group | null; groups: Group[]; sources: Source[]; excluded: Excluded[]; textOnly: boolean };
 
 const REASON: Record<Excluded["reason"], string> = {
   "no-llm": "an diesem Ort ist keine KI-Auswertung eingerichtet",
@@ -35,13 +35,16 @@ const onlyInternal = (url: string, kind: "link" | "image") => (kind === "link" &
 
 /**
  * „Antwort erzeugen“ auf der Suchseite: nur auf Wunsch, gestreamt, abbrechbar.
- * Die Treffer darunter bleiben unabhängig davon stehen.
+ * Die Treffer darunter bleiben unabhängig davon stehen. Die Markdown-Darstellung
+ * (rund 50 KB) lädt erst mit der Anfrage; ist die Antwort schneller da oder
+ * scheitert das Laden, steht sie so lange als einfacher Text.
  */
 export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: { query: string; projectId?: string; topicId?: string; sourceTypes?: string[]; tags?: string[] }) {
   const [state, setState] = useState<"idle" | "running" | "done" | "error" | "aborted">("idle");
   const [text, setText] = useState("");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [Renderer, setRenderer] = useState<typeof Markdown | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   async function start(endpointId?: string) {
@@ -52,6 +55,10 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
     setText("");
     setMeta(null);
     setError(null);
+    void import("@/components/content/markdown").then(
+      (m) => setRenderer(() => m.Markdown),
+      () => undefined,
+    );
     try {
       const res = await fetch("/api/llm/antwort", {
         method: "POST",
@@ -77,7 +84,7 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
           buf = buf.slice(nl + 1);
           if (!line) continue;
           const ev = JSON.parse(line) as { type: string; text?: string; message?: string } & Partial<Meta>;
-          if (ev.type === "meta") setMeta({ group: ev.group ?? null, groups: ev.groups ?? [], sources: ev.sources ?? [], excluded: ev.excluded ?? [] });
+          if (ev.type === "meta") setMeta({ group: ev.group ?? null, groups: ev.groups ?? [], sources: ev.sources ?? [], excluded: ev.excluded ?? [], textOnly: ev.textOnly === true });
           else if (ev.type === "delta" && ev.text) setText((t) => t + ev.text);
           else if (ev.type === "error") {
             failed = true;
@@ -122,13 +129,14 @@ export function SearchAnswer({ query, projectId, topicId, sourceTypes, tags }: {
         <p className="text-xs text-muted" data-testid="llm-answer-endpoint">
           Mit „{g.endpoint.name}“ ({g.endpoint.location === "EXTERNAL" ? "fremder Dienst" : "im eigenen Netz"}, Modell {g.endpoint.model}) aus{" "}
           {meta!.sources.length} Treffer{meta!.sources.length === 1 ? "" : "n"}
-          {listed.length < meta!.sources.length ? ` in ${listed.length} Quelle${listed.length === 1 ? "" : "n"}` : ""}.
+          {listed.length < meta!.sources.length ? ` in ${listed.length} Quelle${listed.length === 1 ? "" : "n"}` : ""}
+          {meta!.textOnly ? " (nur Wortsuche, die Bedeutungssuche war nicht verfügbar)" : ""}.
         </p>
       )}
 
       {text && (
         <div className="text-sm" data-testid="llm-answer-text">
-          <Markdown resolveUrl={onlyInternal}>{withSourceLinks(text, meta?.sources ?? [])}</Markdown>
+          {Renderer ? <Renderer resolveUrl={onlyInternal}>{withSourceLinks(text, meta?.sources ?? [])}</Renderer> : <p className="max-w-[75ch] whitespace-pre-wrap leading-relaxed">{text}</p>}
         </div>
       )}
       {state === "running" && !text && <p className="text-sm text-muted">Antwort wird erzeugt …</p>}

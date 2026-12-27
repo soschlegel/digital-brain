@@ -16,7 +16,7 @@ export default async function TopicOverviewPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-7">
       {topic.description && <p className="max-w-3xl whitespace-pre-line">{topic.description}</p>}
       {/* Rolle ist schon durch das Archiv gedeckelt (lib/access): archiviert → kein Anlegen. */}
-      <PlaceActivity actor={actor} projectId={view.project.id} topicId={topic.id} tasksHref={`${base}/aufgaben`} createBase={atLeast(role, "EDITOR") ? base : null} />
+      <PlaceActivity actor={actor} projectId={view.project.id} topicId={topic.id} tasksHref={`${base}/aufgaben`} createBase={atLeast(role, "EDITOR") ? base : null} archived={view.archived || topic.archivedAt !== null} />
     </div>
   );
 }

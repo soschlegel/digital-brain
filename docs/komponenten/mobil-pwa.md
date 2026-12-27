@@ -64,6 +64,14 @@ Notizen ist nicht eigens begrenzt.
   als Zeile unter dem Namen); Versionen einer Datei als Liste.
   Mitglieder, API-Keys, Verwaltung umbrechen bereits zeilenweise.
   Code-/Diff-Ansichten scrollen innerhalb ihres Kastens.
+- **Niedriger Kopf** (gemessen bei 390 px, Oberkante ab Seitenanfang): Reiter
+  eines Projekts beginnen bei 213 statt 263 px, die erste Notiz bei 273 statt
+  375 px, das Textfeld des Notiz-Editors bei 288 statt 510 px. Dafür stehen
+  „Anheften“/„Ausblenden“ hinter „…“ (`ProjectHeadActions`), das
+  Rollen-Etikett in der Zeile des Rücksprungs; Detailseiten
+  (`data-compact-head`) lassen beides weg, der Editor (`data-editor-head`)
+  auch Rücksprung, Reiter und sichtbare Überschrift. Bei offener Tastatur
+  bleibt es dabei: Ansicht, Status und „Fertig“ haften oben.
 - **Editoren:** Werkzeugleiste des Notiz-Editors einzeilig wischbar;
   Mermaid-Editor untereinander; Notiz-, Mermaid- und Excalidraw-Editor mit
   Knopf „Vollbild“ (`components/fullscreen.tsx`: Überlagerung über

@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { PAGE_PARAM, parsePage } from "@/lib/pages";
 import { SLUG_MAX, SLUG_PATTERN } from "@/lib/slug";
 
 export const TASK_STATUS = ["open", "done", "all"] as const;
@@ -48,9 +49,6 @@ export const DEFAULT_TASK_FILTER: TaskCollectionFilter = {
 const STATUS_PARAM = { open: "offen", done: "erledigt", all: "alle" } as const;
 const DUE_PARAM = { all: "", overdue: "ueberfaellig", today: "heute", week: "woche", none: "ohne" } as const;
 
-/** Höchste Seite, die die Adresse annimmt (mehr als genug für einige tausend Aufgaben). */
-export const TASK_PAGE_MAX = 1000;
-
 const slug = z.string().min(1).max(SLUG_MAX).regex(SLUG_PATTERN);
 
 type Params = Record<string, string | string[] | undefined> | URLSearchParams;
@@ -69,7 +67,6 @@ function reverse<T extends string>(map: Record<T, string>, value: string | undef
 export function parseTaskFilter(params: Params): TaskCollectionFilter {
   const project = slug.safeParse(one(params, "projekt"));
   const topic = slug.safeParse(one(params, "topic"));
-  const page = z.coerce.number().int().min(1).max(TASK_PAGE_MAX).safeParse(one(params, "seite"));
   return {
     project: project.success ? project.data : null,
     // Ein Topic ohne Projekt ist nicht eindeutig (Kurznamen gelten je Projekt).
@@ -80,7 +77,7 @@ export function parseTaskFilter(params: Params): TaskCollectionFilter {
     group: one(params, "gruppe") === "projekt" ? "project" : "due",
     quiet: one(params, "alle-projekte") === "1",
     checklists: one(params, "checklisten") === "1",
-    page: page.success ? page.data : 1,
+    page: parsePage(one(params, PAGE_PARAM)),
   };
 }
 
@@ -95,7 +92,7 @@ export function taskFilterQuery(f: TaskCollectionFilter): string {
   if (f.group !== "due") q.set("gruppe", "projekt");
   if (f.quiet && !f.project) q.set("alle-projekte", "1");
   if (f.checklists) q.set("checklisten", "1");
-  if (f.page > 1) q.set("seite", String(f.page));
+  if (f.page > 1) q.set(PAGE_PARAM, String(f.page));
   return q.toString();
 }
 

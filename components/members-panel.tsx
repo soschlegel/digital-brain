@@ -40,7 +40,7 @@ export function MembersPanel(props: {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="muted max-w-2xl">{props.hint}</p>
-        <HelpLink to="mitglieder" />
+        <HelpLink to="mitglieder" compact />
       </div>
       <p className="text-sm">
         Eigentümer:{" "}

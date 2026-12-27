@@ -27,7 +27,7 @@ type Place = { project: NoteTreeProject; topic: NoteTreeProject["topics"][number
 /**
  * Notizen in drei Spalten (docs/komponenten/notizen.md#notizen-ansicht):
  * Baum aller lesbaren Orte → Notizen eines Orts → Notiz. Der Zustand steht
- * ausschließlich in der Adresse (`?ort=…&notiz=…&sort=…&anzahl=…`); geladen
+ * ausschließlich in der Adresse (`?ort=…&notiz=…&sort=…&seite=…`); geladen
  * wird nur der gewählte Ort und die gewählte Notiz. Unsichtbares (Ort oder
  * Notiz, auch per direkter Adresse) → 404 wie überall.
  */
@@ -65,16 +65,16 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
   }
 
   const list = place
-    ? await listNotesAt(actor, { projectId: place.project.id, topicId: place.topic?.id ?? null }, { sort: state.sort, limit: state.anzahl })
+    ? await listNotesAt(actor, { projectId: place.project.id, topicId: place.topic?.id ?? null }, { sort: state.sort, page: state.seite })
     : // „Zuletzt geändert“ über alle Orte: ohne selbst ausgeblendete Projekte (wie auf der Übersicht).
       await listReadableNotes(
         views.filter((v) => !hidden.has(v.project.id)),
-        { sort: state.sort, limit: state.anzahl },
+        { sort: state.sort, page: state.seite },
       );
 
   const level = state.notiz ? "note" : place ? "list" : "tree";
   const placeName = place ? (place.topic?.name ?? place.project.name) : null;
-  const listHref = notesBrowserHref({ ort: state.ort, sort: state.sort, anzahl: state.anzahl });
+  const listHref = notesBrowserHref({ ort: state.ort, sort: state.sort, seite: list.page });
   const canEditHere = place ? (place.topic ? place.topic.canEdit : (place.project.direct?.canEdit ?? false)) : false;
   const newHref = place && canEditHere ? noteHref({ projectSlug: place.project.slug, topicSlug: place.topic?.slug ?? null }, "neu") : null;
 
@@ -129,11 +129,10 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
         }
         list={
           <NoteList
-            state={state}
+            state={{ ...state, seite: list.page }}
             title={place ? (place.topic ? place.topic.name : `${place.project.name} · direkt`) : "Zuletzt geändert"}
             total={place ? (place.topic ? place.topic.count : (place.project.direct?.count ?? 0)) : null}
-            items={list.items}
-            more={list.more}
+            page={list}
             newHref={newHref}
             placeOf={place ? undefined : (n) => labels.get(`${n.projectId}:${n.topicId ?? ""}`) ?? null}
             // Archivierte Notizen (Regel 7b) stehen in der Notizen-Liste des Orts unter „Archiv (n)“.
@@ -148,6 +147,7 @@ export default async function NotesBrowserPage({ searchParams }: { searchParams:
             now={now}
           />
         }
+        listKey={listHref}
         note={noteCtx && state.notiz ? <NotePage ctx={noteCtx} noteId={state.notiz} backHref={null} listHref={place ? listHref : "/notizen"} /> : null}
       />
       {/* Neue, geänderte, verschobene oder gelöschte Notizen an lesbaren Orten → Baum, Liste und Notiz neu laden. */}

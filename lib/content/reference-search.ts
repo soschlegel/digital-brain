@@ -12,7 +12,7 @@ import { readableWhere, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 
 import { fileKind } from "./mime";
-import { referenceHref, type ReferenceType } from "./reference-parse";
+import { REFERENCE_HITS_MAX, referenceHref, type ReferenceType } from "./reference-parse";
 
 export type ReferenceCandidate = {
   type: ReferenceType;
@@ -35,7 +35,7 @@ const input = z.object({
   topicId: z.string().min(1).max(100).nullish(),
   types: z.array(z.enum(["NOTE", "FILE", "BOOKMARK", "DIAGRAM"])).min(1).max(4).default(["NOTE", "FILE", "BOOKMARK", "DIAGRAM"]),
   excludeNoteId: z.string().min(1).max(100).nullish(),
-  limit: z.number().int().min(1).max(50).default(30),
+  limit: z.number().int().min(1).max(50).default(REFERENCE_HITS_MAX),
 });
 
 export type ReferenceSearchInput = z.input<typeof input>;

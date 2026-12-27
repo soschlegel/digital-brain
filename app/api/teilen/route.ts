@@ -5,7 +5,7 @@
  *
  * Sicherheit (docs/komponenten/mobil-pwa.md):
  * - Der POST kommt vom Betriebssystem, nicht aus einem eigenen Formular —
- *   die übliche Herkunftsprüfung (Origin) passt nicht. Ein fremdes Formular
+ *   die übliche Herkunftsprüfung (`assertSameOrigin`) passt nicht. Ein fremdes Formular
  *   könnte denselben POST senden. Deshalb wird hier NICHTS endgültig
  *   gespeichert: Das Geteilte landet kurzlebig in einer an Nutzer UND
  *   Sitzung gebundenen Zwischenablage (lib/share/staging.ts); übernommen

@@ -24,7 +24,7 @@ import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { downloadModel } from "@/lib/transcription/models";
 import { runTranscriptionJob } from "@/lib/transcription/run";
 import { cancelTranscription, getTranscriptView, requestTranscription, transcribedFileIds, transcriptToNote } from "@/lib/transcription/service";

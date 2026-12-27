@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef } from "react";
 
 import { isActive } from "../nav-links";
+import { EDITOR_HIDE } from "../role-tag";
 
 export type SectionItem = {
   href: string;
@@ -105,7 +106,7 @@ export function PlaceSections({ content, settings }: { content: SectionItem[]; s
         )}
       </nav>
 
-      <div ref={rowRef} className="flex flex-col xl:hidden">
+      <div ref={rowRef} className={`flex flex-col xl:hidden ${EDITOR_HIDE}`}>
         <nav
           aria-label="Bereiche"
           data-scroll-row

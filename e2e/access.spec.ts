@@ -50,7 +50,7 @@ test("Topic-Mitglied sieht nur sein Topic; VIEWER kann nicht ändern", async ({ 
   await expect(user.getByRole("link", { name: "Mitglieder" })).toHaveCount(0);
   await sections(user).getByRole("link", { name: "Notizen" }).click();
   await expect(user.getByTestId("notes-empty")).toBeVisible();
-  await expect(user.getByRole("link", { name: "Neue Notiz" })).toHaveCount(0);
+  await expect(user.getByRole("link", { name: "+ Notiz" })).toHaveCount(0);
 
   // Anderes Topic ist unsichtbar
   await user.goto(geheimUrl);

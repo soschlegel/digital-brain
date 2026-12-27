@@ -96,7 +96,7 @@ test("Archivieren: Knöpfe weg mit Hinweis, Schreibversuch scheitert, zweite Per
   await page.goto(url);
   await expect(page.getByTestId("new-topic")).toHaveCount(0);
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Neue Notiz" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "+ Notiz" })).toHaveCount(0);
   await expect(page.getByTestId("archived-notice")).toBeVisible();
 
   // Direkter Schreibversuch über die Schnittstelle scheitert mit klarer Meldung.
@@ -120,7 +120,7 @@ test("Archivieren: Knöpfe weg mit Hinweis, Schreibversuch scheitert, zweite Per
   await expect(other.getByTestId("archived-badge").first()).toBeVisible();
   await expect(other.getByTestId("project-role")).toBeVisible();
   await sections(other).getByRole("link", { name: "Notizen", exact: true }).click();
-  await expect(other.getByRole("link", { name: "Neue Notiz" })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: "+ Notiz" })).toHaveCount(0);
   // Archiviertes Ziel ist in der Ortswahl nicht wählbar.
   // (Die zweite Person hat sonst keinen Ort mit Schreibrecht: dann gibt es gar keine Schnellnotiz.)
   await other.goto("/");
@@ -137,7 +137,7 @@ test("Archivieren: Knöpfe weg mit Hinweis, Schreibversuch scheitert, zweite Per
   await page.getByTestId("project-archive").getByRole("button", { name: "Wiederherstellen" }).click();
   await expect(page.getByTestId("archived-notice")).toHaveCount(0);
   await page.goto(`${url}/notizen`);
-  await expect(page.getByRole("link", { name: "Neue Notiz" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "+ Notiz" })).toBeVisible();
   await other.goto(url);
   await expect(other.getByTestId("archived-badge")).toHaveCount(0);
   await other.context().close();

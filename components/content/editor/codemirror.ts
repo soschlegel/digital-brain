@@ -141,11 +141,12 @@ const highlight = HighlightStyle.define([
   { tag: t.strong, fontWeight: "700" },
   { tag: t.emphasis, fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },
-  { tag: [t.link, t.url], color: "rgb(var(--accent-600))" },
+  // accent-700 wie Links: 600 ist eine Flächenfarbe und als Text im Dunkelmodus kaum lesbar.
+  { tag: [t.link, t.url], color: "rgb(var(--accent-700))" },
   { tag: t.monospace, color: "rgb(var(--danger))" },
   { tag: t.quote, color: "rgb(var(--muted))", fontStyle: "italic" },
   { tag: [t.processingInstruction, t.contentSeparator, t.labelName], color: "rgb(var(--muted))" },
-  { tag: t.list, color: "rgb(var(--accent-600))" },
+  { tag: t.list, color: "rgb(var(--accent-700))" },
   { tag: t.meta, color: "rgb(var(--muted))" },
 ]);
 

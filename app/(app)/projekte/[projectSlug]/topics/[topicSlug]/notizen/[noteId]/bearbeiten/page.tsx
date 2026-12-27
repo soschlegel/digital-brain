@@ -1,4 +1,4 @@
-import { EditNotePage } from "@/components/content/notes-pages";
+import { EditNotePage } from "@/components/content/notes-edit-pages";
 
 import { topicContentCtx } from "../../../../../content";
 

@@ -27,6 +27,7 @@ import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
 import { setProjectMember } from "@/lib/projects/service";
 import { resetRateLimits } from "@/lib/rate-limit";
+import { saveTaskRemark } from "@/lib/tasks/remarks";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -257,6 +258,21 @@ describe.skipIf(!hasTestDb)("Mehrere Einträge verschieben", () => {
     expect(await referenceTarget(actor, { type: "FILE", id: own.id })).toContain(`/projekte/${b.slug}/topics/ziel/dateien/${own.id}`);
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "file.move", entityId: own.id } });
     expect(log.details).toMatchObject({ bulk: true, bulkId: r.bulkId, attachmentOf: note.id });
+  });
+
+  it("Anhang, den die Anmerkung einer anderen Notiz verlinkt, gilt als gemeinsam genutzt; „used-in-left“ zählt sie mit", async () => {
+    const { user, actor } = await makeUser();
+    const a = await makeProject(user.id);
+    const b = await makeProject(user.id);
+    const file = await createFile(actor, { projectId: a.id, folder: NOTE_ATTACHMENT_FOLDER, name: "plan.png", content: PNG });
+    const note = await createNote(actor, { projectId: a.id, title: "Mit Bild", content: `![x](/api/files/${file.id}/content)` });
+    const other = await createNote(actor, { projectId: a.id, title: "Mit Aufgabe", content: "- [ ] Bauen" });
+    const { id: taskId } = await prisma.task.findFirstOrThrow({ where: { noteId: other.id } });
+    await saveTaskRemark(actor, taskId, { content: `[Plan](${referenceHref({ type: "FILE", id: file.id })}) [Notiz](${referenceHref({ type: "NOTE", id: note.id })})`, baseVersion: 0 });
+    const [entry] = (await previewMoveMany(actor, { items: [{ type: "note", id: note.id }], target: { projectId: b.id, topicId: null } })).entries;
+    expect(entry.attachments!.moving).toEqual([]);
+    expect(entry.attachments!.staying.map((x) => x.why)).toEqual(["shared"]);
+    expect(entry.effects.find((f) => f.kind === "used-in-left")).toMatchObject({ count: 1 });
   });
 
   it("zwei Notizen mit demselben Anhang wandern gemeinsam: der Anhang geht einmal mit", async () => {

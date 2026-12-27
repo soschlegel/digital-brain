@@ -21,7 +21,7 @@ export async function LocalTranscriptionSettings() {
     <section className="card flex max-w-xl flex-col gap-3" data-testid="transcription-settings">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Transkription auf diesem Server</h2>
-        <HelpLink to="transkriptAdmin" />
+        <HelpLink to="transkriptAdmin" compact />
       </div>
       <p className="text-sm" data-testid="transcription-status">
         {s.ready

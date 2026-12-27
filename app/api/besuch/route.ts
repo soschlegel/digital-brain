@@ -10,8 +10,9 @@
 import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
-import { checkWriteRequest, readJsonLimited } from "@/lib/diagrams/http";
+import { readJsonLimited } from "@/lib/http/body";
+import { assertSameOriginJson } from "@/lib/http/origin";
+import { apiError } from "@/lib/http/response";
 import { recordVisit } from "@/lib/navigation/service";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +22,8 @@ const id = z.string().min(1).max(64);
 const bodySchema = z.object({ projectId: id, topicId: id.nullable() });
 
 export async function POST(req: Request) {
-  const bad = checkWriteRequest(req);
-  if (bad) return bad;
   try {
+    assertSameOriginJson(req);
     const actor = await requireActor();
     const body = bodySchema.parse(await readJsonLimited(req, 1024, "Zu groß."));
     await recordVisit(actor, body);

@@ -31,10 +31,11 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
 
 import { readableWhereAtPlaces, requireContentRole, type Actor } from "@/lib/access";
-import { audit } from "@/lib/audit";
-import type { ListPlaces, PlacesPage } from "@/lib/content/list-places";
+import { audit, auditAutosave } from "@/lib/audit";
+import { onePlace, type ListPlaces, type PlacesPage } from "@/lib/content/list-places";
 import { bulkDetails, crossesProject, lockAtPlace, moveDetails, resolveCrossProjectTarget, type MoveOptions, type MovePlan, type MoveTarget } from "@/lib/content/move";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { readPage, type ListPage } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
@@ -65,7 +66,7 @@ export type DiagramSummary = {
   hasPreview: boolean;
   createdAt: Date;
   updatedAt: Date;
-  /** Nur mit `withMermaidSource`: Quelltext von Mermaid-Grafiken (für Vorschauen). */
+  /** Nur aus `pageDiagrams`: Quelltext von Mermaid-Grafiken (für Vorschauen). */
   mermaidSource?: string;
 };
 
@@ -241,18 +242,18 @@ async function saveNewVersion(
         });
       }
       await publish("diagram.updated", { diagramId: current.id, projectId: current.projectId, topicId: current.topicId, version: next }, tx);
-      await audit(
-        {
-          actor,
-          action: auditAction,
-          entityType: "Diagram",
-          entityId: current.id,
-          projectId: current.projectId,
-          topicId: current.topicId,
-          details: { ...details, version: next, ...(opts.autosave ? { autosave: true, replacedVersion: coalesced ? current.version : null } : {}) },
-        },
-        tx,
-      );
+      const entry = {
+        actor,
+        action: auditAction,
+        entityType: "Diagram",
+        entityId: current.id,
+        projectId: current.projectId,
+        topicId: current.topicId,
+        details: { ...details, version: next },
+      };
+      // Wie die Versionen: Ein ersetzender Stand schreibt den Eintrag des ersetzten fort.
+      if (opts.autosave) await auditAutosave(entry, { replacedVersion: coalesced ? current.version : null, now }, tx);
+      else await audit(entry, tx);
     });
   } catch (err) {
     if (isUniqueViolation(err)) throw new ConflictError(CONFLICT);
@@ -266,41 +267,39 @@ async function saveNewVersion(
 // ---------------------------------------------------------------------------
 
 /**
- * Grafiken GENAU an einem Ort (am Projekt ohne Topic bzw. an einem Topic),
- * zuletzt geänderte zuerst. Mindestens VIEWER am Ort.
+ * Karten je Seite der Übersicht. Weniger als in den Zeilenlisten: Jede Karte
+ * zeichnet ihre Vorschau im Browser (Mermaid) bzw. lädt ein Bild. 24 füllt
+ * volle Reihen bei zwei wie bei drei Spalten.
  */
-export async function listDiagrams(
-  actor: Actor,
-  target: DiagramTarget,
-  opts: { withMermaidSource?: boolean } = {},
-): Promise<DiagramSummary[]> {
-  const projectId = idSchema.parse(target.projectId);
-  const topicId = target.topicId ? idSchema.parse(target.topicId) : null;
-  await requireContentRole(actor, { projectId, topicId }, "VIEWER");
-  const where = { projectId, topicId };
-  const [rows, withPreview] = await Promise.all([
-    prisma.diagram.findMany({
-      where,
-      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-      select: { ...summarySelect, ...(opts.withMermaidSource ? { content: true } : {}) },
-    }),
-    prisma.diagram.findMany({ where: { ...where, previewPng: { not: null } }, select: { id: true } }),
+export const DIAGRAM_PAGE_SIZE = 24;
+
+/**
+ * Eine Seite der Grafiken GENAU an einem Ort (am Projekt ohne Topic bzw. an
+ * einem Topic), zuletzt geänderte zuerst, mit allem, was eine Karte zeigt.
+ * Mindestens VIEWER am Ort. Der Quelltext kommt nur für die Mermaid-Grafiken
+ * dieser Seite aus der Datenbank (Excalidraw-Szenen nie, sie sind groß und
+ * haben ein eigenes Vorschaubild).
+ */
+export async function pageDiagrams(actor: Actor, target: DiagramTarget, opts: { page?: number } = {}): Promise<ListPage<DiagramSummary>> {
+  const page = await readPage(opts.page ?? 1, DIAGRAM_PAGE_SIZE, (w) => listDiagramsAtPlaces(actor, onePlace(target, w)));
+  const idsOf = (kind: DiagramKind) => page.items.filter((d) => d.kind === kind).map((d) => d.id);
+  const mermaid = idsOf("MERMAID");
+  const [sources, previews] = await Promise.all([
+    mermaid.length ? prisma.diagram.findMany({ where: { id: { in: mermaid } }, select: { id: true, content: true } }) : [],
+    page.items.length ? prisma.diagram.findMany({ where: { id: { in: page.items.map((d) => d.id) }, previewPng: { not: null } }, select: { id: true } }) : [],
   ]);
-  const previews = new Set(withPreview.map((r) => r.id));
-  return rows.map((r) => {
-    const { content, ...rest } = r as typeof r & { content?: string };
-    return {
-      ...rest,
-      hasPreview: previews.has(r.id),
-      ...(opts.withMermaidSource && r.kind === "MERMAID" ? { mermaidSource: content ?? "" } : {}),
-    };
-  });
+  const sourceOf = new Map(sources.map((s) => [s.id, s.content]));
+  const withPreview = new Set(previews.map((r) => r.id));
+  return {
+    ...page,
+    items: page.items.map((d) => ({ ...d, hasPreview: withPreview.has(d.id), ...(d.kind === "MERMAID" ? { mermaidSource: sourceOf.get(d.id) ?? "" } : {}) })),
+  };
 }
 
 /**
  * Grafiken an mehreren Orten eines Projekts in einer Abfrage, sortiert wie
- * `listDiagrams` und geblättert in der Datenbank (MCP `list_diagrams`).
- * Rechte wie `listDiagrams` je Ort (`readableWhereAtPlaces`). Ohne
+ * `pageDiagrams` und geblättert in der Datenbank (MCP `list_diagrams`).
+ * Rechte: VIEWER je Ort (`readableWhereAtPlaces`). Ohne
  * Vorschau-Kennzeichen und Mermaid-Quelltext.
  */
 export async function listDiagramsAtPlaces(actor: Actor, places: ListPlaces): Promise<PlacesPage<Prisma.DiagramGetPayload<{ select: typeof summarySelect }>>> {

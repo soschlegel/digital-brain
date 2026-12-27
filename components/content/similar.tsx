@@ -36,7 +36,7 @@ export async function Similar({ actor, type, id }: { actor: Actor; type: Similar
     <section className="flex flex-col gap-2" data-testid="similar" aria-labelledby={`similar-${id}`}>
       <h3 id={`similar-${id}`} className="flex items-center gap-2 font-semibold">
         Ähnliches
-        <HelpLink to="aehnliches" />
+        <HelpLink to="aehnliches" compact />
       </h3>
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
         {items.map((it) => (

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ArchivedBadge } from "@/components/archived-badge";
 import { ArchivedNotice, ArchivedTopicNotice } from "@/components/places/archived-notice";
-import { COMPACT_HIDE, RoleTag } from "@/components/role-tag";
+import { COMPACT_HIDE, COMPACT_TITLE, EDITOR_HIDE, RoleTag } from "@/components/role-tag";
 import { PrivateBadge } from "@/components/private-badge";
 import { PlaceSections } from "@/components/shell/place-sections";
 import { ProjectTile } from "@/components/shell/project-color";
@@ -27,9 +27,10 @@ export default async function TopicLayout({
   return (
     // group/place: Detailseiten (Notiz, Link, Datei, Grafik) tragen data-compact-head;
     // am Handy fällt dann das Rollen-Etikett im Kopf weg (es steht dort unter „Mehr“).
-    <div className="group/place flex flex-col gap-4">
-      <div>
-        <p className="flex flex-wrap items-center gap-x-1 text-sm text-muted">
+    <div className="group/place flex flex-col gap-4 max-sm:gap-2">
+      {/* Am Handy steht das Rollen-Etikett in der Zeile des Rücksprungs, breit neben dem Namen (order). */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className={`flex w-full flex-wrap items-center gap-x-1 text-sm text-muted max-sm:w-auto max-sm:flex-1 ${EDITOR_HIDE}`}>
           <Link href="/projekte" className="hover:underline">
             Projekte
           </Link>
@@ -41,12 +42,12 @@ export default async function TopicLayout({
           {view.archived && <ArchivedBadge className="ml-2" />}
           {view.project.isPrivate && <PrivateBadge className="ml-2" />}
         </p>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl" data-testid="topic-title">
+        <RoleTag role={role} archivedManager={(view.archived || topicArchived) && canManage} testId="topic-role" className={`sm:order-2 ${COMPACT_HIDE}`} />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-sm:w-full sm:order-1">
+          <h1 className={`min-w-0 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl ${COMPACT_TITLE}`} data-testid="topic-title">
             {topic.name}
           </h1>
           {topicArchived && !view.archived && <ArchivedBadge />}
-          <RoleTag role={role} archivedManager={(view.archived || topicArchived) && canManage} testId="topic-role" className={COMPACT_HIDE} />
         </div>
       </div>
       {view.archived && <ArchivedNotice projectId={view.project.id} profileHref={view.canArchive ? `/projekte/${view.project.slug}/profil#archiv` : null} />}

@@ -85,6 +85,20 @@ export class ConflictError extends AppError {
   }
 }
 
+/** Rumpf der Anfrage über der Grenze (413). */
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "Anfrage ist zu groß.") {
+    super(message, 413);
+  }
+}
+
+/** Falscher Inhaltstyp des Rumpfs (415). */
+export class UnsupportedMediaTypeError extends AppError {
+  constructor(message: string) {
+    super(message, 415);
+  }
+}
+
 /** Zu viele Anfragen in kurzer Zeit (429). */
 export class RateLimitError extends AppError {
   constructor(readonly retryAfter: number) {

@@ -11,11 +11,11 @@
 import { Readable } from "node:stream";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { setContentLength } from "@/lib/http/content-length";
 import { inlineContentType } from "@/lib/content/mime";
 import { contentDisposition } from "@/lib/content/names";
 import { openDropContent } from "@/lib/drops/service";
+import { apiError } from "@/lib/http/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

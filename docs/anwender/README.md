@@ -29,6 +29,6 @@ Nicht erlaubt: HTML (wird nicht übernommen), Mermaid-Diagramme, Links auf fremd
 ## Stil
 
 - „du“-Ansprache wie in der App, freundlich, kurze Sätze.
-- Begriffe der Oberfläche wörtlich und **fett**: Knöpfe, Reiter und Felder genau so schreiben, wie sie in der App stehen („Neue Notiz“, „Key anlegen“).
+- Begriffe der Oberfläche wörtlich und **fett**: Knöpfe, Reiter und Felder genau so schreiben, wie sie in der App stehen („+ Notiz“, „Key anlegen“).
 - Technikbegriffe nur mit Erklärung. Beispiele mit erfundenen Namen und Orten, Adressen als `brain.example.de`. Keine echten Namen, Hostnamen oder E-Mail-Adressen (öffentliches Repository).
 - Nur beschreiben, was die App heute kann. Jede Aussage am Code prüfen. Lieber ein Thema knapper als etwas Falsches.

@@ -12,11 +12,12 @@
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 
-import { listPlaceMembers } from "@/lib/access";
+import { listPlaceMembers, type Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
 import { findFirstDate } from "@/lib/dates/parse";
 import type { Db } from "@/lib/prisma";
 
-import { lineOrigin, parseTasks, reconcileTasks, resolveMentions, versionLines } from "./parse";
+import { lineOrigin, normalizeTaskText, parseTasks, reconcileTasks, resolveMentions, versionLines } from "./parse";
 
 type NoteLike = { id: string; projectId: string; topicId: string | null; content: string; version: number; updatedAt?: Date };
 
@@ -27,7 +28,42 @@ function dateOnly(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);
 }
 
-export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date } = {}): Promise<{ created: number; updated: number; deleted: number }> {
+/**
+ * Hängt verwaiste Anmerkungen wieder an, wenn ihre Zeile zurückkommt
+ * (ausgeschnitten, automatisch gespeichert, wieder eingefügt): nur an eben
+ * angelegte Aufgaben — die haben noch keine — und nur bei genau gleichem
+ * Wortlaut (normalisiert wie im Abgleich). Bei mehreren gleichen die älteste
+ * Anmerkung an die erste Aufgabe.
+ */
+async function reattachRemarks(db: Db, note: NoteLike, fresh: ReadonlyArray<{ id: string; text: string; normText: string }>, actor: Actor | null): Promise<void> {
+  if (fresh.length === 0) return;
+  const orphans = await db.taskRemark.findMany({
+    where: { noteId: note.id, taskId: null },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, taskText: true },
+  });
+  for (const task of fresh) {
+    const i = orphans.findIndex((o) => normalizeTaskText(o.taskText) === task.normText);
+    if (i < 0) continue;
+    const [remark] = orphans.splice(i, 1);
+    await db.taskRemark.update({ where: { id: remark.id }, data: { taskId: task.id, taskText: task.text } });
+    await audit(
+      {
+        actor,
+        action: "task.remark_assign",
+        entityType: "TaskRemark",
+        entityId: remark.id,
+        projectId: note.projectId,
+        topicId: note.topicId,
+        details: { noteId: note.id, text: task.text, taskId: task.id, automatic: true },
+      },
+      db,
+    );
+  }
+}
+
+/** `actor`: wer die Notiz speichert (nur fürs AuditLog); fehlt = System (Nachziehen des Bestands). */
+export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; actor?: Actor } = {}): Promise<{ created: number; updated: number; deleted: number }> {
   const at = opts.at ?? new Date();
   const parsed = parseTasks(note.content);
   const [previous, state] = await Promise.all([
@@ -51,7 +87,7 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date } 
   }
   const contentLines = note.content.split("\n");
 
-  let created = 0;
+  const fresh: Array<{ id: string; text: string; normText: string }> = [];
   let updated = 0;
   const keep = new Set<string>();
   for (const [i, p] of parsed.entries()) {
@@ -90,19 +126,22 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date } 
         prev.assigneeIds.join("\n") === data.assigneeIds.join("\n");
       if (!same) {
         await db.task.update({ where: { id: prev.id }, data });
+        // Die Anmerkung (lib/tasks/remarks.ts) merkt sich den Wortlaut, falls die Zeile später verschwindet.
+        if (prev.text !== data.text) await db.taskRemark.updateMany({ where: { taskId: prev.id }, data: { taskText: data.text } });
         updated++;
       }
     } else {
-      await db.task.create({ data: { ...data, noteId: note.id } });
-      created++;
+      fresh.push(await db.task.create({ data: { ...data, noteId: note.id }, select: { id: true, text: true, normText: true } }));
     }
   }
   const gone = previous.filter((p) => !keep.has(p.id)).map((p) => p.id);
+  // Anmerkungen gehen nicht mit: Der Fremdschlüssel setzt `taskId` auf null, sie bleiben verwaist an der Notiz.
   if (gone.length) await db.task.deleteMany({ where: { id: { in: gone } } });
+  await reattachRemarks(db, note, fresh, opts.actor ?? null);
   await db.noteTaskState.upsert({
     where: { noteId: note.id },
     create: { noteId: note.id, version: note.version },
     update: { version: note.version },
   });
-  return { created, updated, deleted: gone.length };
+  return { created: fresh.length, updated, deleted: gone.length };
 }

@@ -9,7 +9,9 @@ import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { FilterPanel, FilterSelect } from "@/components/tasks/filter-select";
 import { TaskQuickAddAnywhere } from "@/components/tasks/quick-add";
-import { TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
+import { Segmented } from "@/components/tasks/segmented";
+import { groupCountText, TASK_EVENTS, TaskRow } from "@/components/tasks/tasks-pages";
+import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
@@ -26,28 +28,11 @@ import {
   taskFilterHref,
   type TaskCollectionFilter,
 } from "@/lib/tasks/collection-filter";
-import { listTaskCollection, TASK_PAGE_SIZE, type CollectionTask } from "@/lib/tasks/collection";
+import { listTaskCollection, type CollectionTask } from "@/lib/tasks/collection";
 import { groupTasks, TASK_GROUP_LABEL } from "@/lib/tasks/groups";
+import { pageRange } from "@/lib/pages";
 
 export const metadata: Metadata = { title: "Aufgaben" };
-
-/** Umschalter aus Links (teilbar, ohne JavaScript bedienbar). */
-function Segmented({ label, options, testId }: { label: string; options: Array<{ label: string; href: string; current: boolean }>; testId: string }) {
-  return (
-    <nav aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5" data-testid={testId}>
-      {options.map((o) => (
-        <Link
-          key={o.href + o.label}
-          href={o.href}
-          aria-current={o.current ? "page" : undefined}
-          className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-3 text-sm text-muted hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-ink sm:min-h-8"
-        >
-          {o.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 type Group = { key: string; title: string; danger?: boolean; items: CollectionTask[] };
 
@@ -104,12 +89,12 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
     : null;
   const dueOptions = TASK_DUE.map((d) => ({ value: d, label: TASK_DUE_LABEL[d], href: taskFilterHref(shown, { due: d }) }));
 
-  const from = (data.page - 1) * TASK_PAGE_SIZE + 1;
+  const { from, to } = pageRange(data);
   const summary =
     data.total === 0
       ? null
       : `${data.total === 1 ? "1 Aufgabe" : `${data.total} Aufgaben`}${data.overdue > 0 ? ` · ${data.overdue} überfällig` : ""}${
-          data.pages > 1 ? ` · ${from}–${from + data.items.length - 1} angezeigt` : ""
+          data.pages > 1 ? ` · ${from}–${to} angezeigt` : ""
         }`;
 
   return (
@@ -274,7 +259,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
           <section key={g.key} className="flex min-w-0 flex-col gap-2" data-testid={`tasks-group-${filter.group === "due" ? g.key : "project"}`}>
             {/* Projektnamen nicht in Versalien (Eigennamen bleiben lesbar). */}
             <h2 className={`section-label ${g.danger ? "!text-danger" : ""} ${filter.group === "project" ? "!text-[0.8125rem] normal-case tracking-normal" : ""}`}>
-              {g.title} <span className="font-normal normal-case tracking-normal">({g.items.length})</span>
+              {g.title} <span className="font-normal normal-case tracking-normal">({groupCountText(g.items.length, data.pages)})</span>
             </h2>
             <RowList testId="task-list">
               {g.items.map((t) => (
@@ -282,7 +267,6 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
                   key={t.id}
                   t={t}
                   now={now}
-                  flat
                   canEdit={t.canEdit}
                   lock={t.lock}
                   // Nach Projekt steht das Projekt schon in der Überschrift.
@@ -295,27 +279,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         ))
       )}
 
-      {data.pages > 1 && (
-        <nav aria-label="Seiten" className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="tasks-pages">
-          {data.page > 1 ? (
-            <Link href={taskFilterHref(shown, { page: data.page - 1 })} className="btn" rel="prev">
-              ← Zurück
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-muted">
-            Seite {data.page} von {data.pages}
-          </span>
-          {data.page < data.pages ? (
-            <Link href={taskFilterHref(shown, { page: data.page + 1 })} className="btn" rel="next" data-testid="tasks-next">
-              Weiter →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <Pager page={data} href={(page) => taskFilterHref(shown, { page })} />
 
       {/* Aufgaben ändern sich nur mit ihrer Notiz; Ereignisse kommen nur von lesbaren Orten. */}
       <LiveRefresh types={[...TASK_EVENTS]} delayMs={800} />

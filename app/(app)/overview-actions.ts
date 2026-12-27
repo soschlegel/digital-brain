@@ -19,6 +19,7 @@ import {
   QUICK_NOTE_TARGET_COOKIE,
 } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
+import { withChangeId } from "@/lib/realtime/change-id";
 
 export type QuickNoteState = ActionState & {
   href?: string;
@@ -62,7 +63,8 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
   let undo: string | undefined;
   let created: QuickNoteState["created"];
   const wofuer = wofuerField.parse(field(form, "wofuer"));
-  const res = await runAction(async () => {
+  // Kennung der eigenen Änderung: Die Antwort bringt die neue Seite schon mit (components/realtime/own-changes.ts).
+  const create = async () => {
     const actor = await requireActor();
     if (kind === "aufgabe") {
       const r = await createQuickTask(actor, { target, text: field(form, "content") });
@@ -98,7 +100,8 @@ export async function quickNoteAction(_s: QuickNoteState, form: FormData): Promi
     undo = encodeCaptureRef({ kind: "note", id: note.id });
     created = { type: "NOTE", id: note.id };
     return { message: `Notiz „${note.title}“ angelegt.` };
-  });
+  };
+  const res = await runAction(() => withChangeId(field(form, "changeId"), create));
   if (res.ok) {
     const jar = await cookies();
     jar.set(QUICK_NOTE_TARGET_COOKIE, target, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });

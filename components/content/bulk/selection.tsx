@@ -25,6 +25,10 @@ import { archiveToast, inboxMarkToast, selectionCountText, toastOfReport, type S
  * Zeile bekommt ein Kästchen (≥ 44 px), unten steht eine Leiste mit Zähler
  * und den Aktionen. Weitere Sammelaktionen kommen als weitere Knöpfe in
  * `BulkBar` dazu; Auswahl und Zeilen bleiben gleich.
+ *
+ * Geblätterte Listen: Die Auswahl gilt immer nur für die gezeigte Seite —
+ * eine Sammelaktion trifft nie einen Eintrag, den man gerade nicht sieht.
+ * „Alle“ heißt dann „Alle auf dieser Seite“, Blättern leert die Auswahl.
  */
 
 type Ctx = {
@@ -53,6 +57,8 @@ type ControlCtx = {
   active: boolean;
   count: number;
   total: number;
+  /** Die Liste hat mehrere Seiten: „Alle“ meint nur diese. */
+  paged: boolean;
   start: () => void;
   stop: () => void;
   all: () => void;
@@ -68,9 +74,11 @@ export function SelectionProvider({
   enabled,
   inbox = false,
   archive,
+  page = 1,
+  pages = 1,
   children,
 }: {
-  /** Alle Einträge der Liste in Anzeigereihenfolge (für „Alle“). */
+  /** Alle Einträge der gezeigten Seite in Anzeigereihenfolge (für „Alle“). */
   items: SelectItem[];
   /** Art der Liste — „Öffnen“ in der Rückmeldung führt zur Liste dieser Art am Ziel. */
   kind: MoveManyType;
@@ -86,6 +94,9 @@ export function SelectionProvider({
    * archivierte Einträge lassen sich nicht verschieben).
    */
   archive?: "archive" | "restore";
+  /** Gezeigte Seite und Zahl der Seiten (lib/pages.ts). */
+  page?: number;
+  pages?: number;
   children: ReactNode;
 }) {
   const hydrated = useHydrated() && enabled;
@@ -96,6 +107,13 @@ export function SelectionProvider({
   const [failures, setFailures] = useState<MoveManyReport | null>(null);
   const [archiveFailures, setArchiveFailures] = useState<Array<{ key: string; title: string | null; reason: string }> | null>(null);
   const [marking, startMarking] = useTransition();
+
+  // Andere Seite: Auswahl verwerfen. Sonst käme sie beim Zurückblättern ungefragt wieder. Der Modus bleibt an.
+  const [shownPage, setShownPage] = useState(page);
+  if (page !== shownPage) {
+    setShownPage(page);
+    setSelected(new Map());
+  }
 
   // Nach einem Neuladen fehlen verschobene Einträge in `items` — die Auswahl folgt der Liste.
   const visible = useMemo(() => new Set(items.map(keyOf)), [items]);
@@ -117,6 +135,7 @@ export function SelectionProvider({
       active,
       count: chosen.length,
       total: items.length,
+      paged: pages > 1,
       start: () => {
         setActive(true);
         setFailures(null);
@@ -128,7 +147,7 @@ export function SelectionProvider({
       all: () => setSelected(new Map(items.map((i) => [keyOf(i), i] as const))),
       none: () => setSelected(new Map()),
     }),
-    [hydrated, active, chosen.length, items],
+    [hydrated, active, chosen.length, items, pages],
   );
 
   function finished(report: MoveManyReport) {
@@ -193,6 +212,7 @@ export function SelectionProvider({
             <div aria-hidden="true" className="h-20 sm:hidden" />
             <BulkBar
               count={chosen.length}
+              paged={pages > 1}
               onMove={archive === "restore" ? undefined : () => setDialog(true)}
               onCancel={control.stop}
               onReviewed={inbox ? markReviewed : undefined}
@@ -209,25 +229,23 @@ export function SelectionProvider({
 }
 
 /**
- * Zeile direkt über der Liste: „Auswählen“; im Modus „Alle“, „Keine“ und „Fertig“.
+ * Im Kopf des Reiters (components/ui/section-header.tsx): „Auswählen“; im Modus „Alle“, „Keine“ und „Fertig“.
  * Erscheint erst nach der Hydration (ohne JavaScript gibt es keinen Modus).
  */
-export function SelectModeButton({ className }: { className?: string }) {
+export function SelectModeButton() {
   const c = useContext(ControlContext);
   if (!c || !c.hydrated || c.total === 0) return null;
   if (!c.active) {
     return (
-      <div className={`-mb-2 flex justify-end ${className ?? ""}`}>
-        <button type="button" className="btn" onClick={c.start} data-testid="select-mode">
-          Auswählen
-        </button>
-      </div>
+      <button type="button" className="btn" onClick={c.start} data-testid="select-mode">
+        Auswählen
+      </button>
     );
   }
   return (
-    <div className={`-mb-2 flex flex-wrap items-center justify-end gap-2 ${className ?? ""}`} role="group" aria-label="Auswahl" data-testid="select-controls">
+    <div className="flex shrink-0 items-center justify-end gap-2" role="group" aria-label="Auswahl" data-testid="select-controls">
       <button type="button" className="btn" onClick={c.count === c.total ? c.none : c.all} data-testid="select-all">
-        {c.count === c.total ? "Keine" : "Alle"}
+        {c.count === c.total ? "Keine" : c.paged ? "Alle auf dieser Seite" : "Alle"}
       </button>
       {c.count > 0 && c.count < c.total && (
         <button type="button" className="btn" onClick={c.none} data-testid="select-none">
@@ -244,6 +262,7 @@ export function SelectModeButton({ className }: { className?: string }) {
 /** Untere Leiste im Auswahlmodus: Zähler und Aktionen. */
 function BulkBar({
   count,
+  paged,
   onMove,
   onCancel,
   onReviewed,
@@ -252,6 +271,7 @@ function BulkBar({
   busy,
 }: {
   count: number;
+  paged: boolean;
   onMove?: () => void;
   onCancel: () => void;
   onReviewed?: () => void;
@@ -269,6 +289,8 @@ function BulkBar({
       <div className={`mx-auto flex max-w-3xl items-center gap-2 ${many ? "max-sm:flex-wrap" : ""}`}>
         <p className={`min-w-0 flex-1 truncate text-sm font-medium ${many ? "max-sm:basis-full" : ""}`} role="status" aria-live="polite" data-testid="bulk-count">
           {selectionCountText(count)}
+          {/* Am Handy fehlt dafür der Platz; dort sagt es der Knopf „Alle auf dieser Seite“. */}
+          {paged && count > 0 && <span className="font-normal text-muted max-sm:hidden"> · nur auf dieser Seite</span>}
         </p>
         <button type="button" className="btn max-sm:hidden" onClick={onCancel}>
           Abbrechen

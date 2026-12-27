@@ -4,8 +4,15 @@
 durchsuchbar.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, gemeinsame Bausteine in
-`components/content/notes-pages.tsx`)
-- `…/notizen` — Liste (neueste zuerst) mit Indexstatus, „Neue Notiz“;
+`components/content/notes-pages.tsx`; „Neu“ und „Bearbeiten“ in
+`notes-edit-pages.tsx`). Die Trennung hat einen Grund: Was eine Seite über
+Client-Komponenten statisch importiert, lädt der Browser dort mit, auch wenn es
+nie erscheint. Liste, Ansicht und Versionen kommen so ohne Editor und
+Markdown-Darstellung im Browser aus (26 statt 91 KB gzip seitenspezifisch).
+- `…/notizen[?seite=N]` — Liste (neueste zuerst, 100 je Seite,
+  [Listen blättern](oberflaeche.md#listen-blättern)) mit Indexstatus, „+ Notiz“ im
+  gemeinsamen Kopf ([oberflaeche.md](oberflaeche.md#kopf-eines-reiters)), am
+  Projekt dazu der Hinweis auf Notizen in Topics;
   mit Bearbeitungsrecht „Auswählen“ für mehrere auf einmal verschieben
   (Auswahlmodus, [oberflaeche.md](oberflaeche.md#auswahlmodus)). Ist der
   Ort ein Eingang: Etikett „neu“, Umschalter „Neu (n) | Alle“
@@ -22,7 +29,7 @@ durchsuchbar.
   mit der Zahl der Verweise/Anhänge, die im alten Projekt bleiben
   ([projekte-topics.md](projekte-topics.md#verschieben)) —, „Checkliste“
   (Schalter, nur mit Schreibrecht, [aufgaben.md](aufgaben.md#checklisten)), Löschen mit Rückfrage), darunter
-  Titel (bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
+  Titel (größte Überschrift der Seite, `DETAIL_TITLE`; bei Checklisten mit Etikett „Checkliste“) und Stand. Wartet der Index oder ist er fehlgeschlagen, steht ein
   kleines Abzeichen neben den Knöpfen (`IndexHint`; am Handy nur bei
   `FAILED`). Erkannte Termine als eine aufklappbare Zeile
   ([kalender.md](kalender.md)). **Am Handy** (< 640 px) beginnt der Text
@@ -57,8 +64,10 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
 
 - **Adresse trägt den Zustand** (`lib/content/note-browser-url.ts`, rein):
   `?ort=<projekt>` (Notizen direkt am Projekt) bzw. `?ort=<projekt>/<topic>`,
-  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&anzahl=100`
-  („Mehr laden“, Schritte zu 50, höchstens 500). Alles sind Links bzw. ein
+  `&notiz=<id>`, `&sort=titel` (sonst zuletzt geändert), `&seite=2`
+  (50 je Seite, die Spalte ist schmal; [Listen blättern](oberflaeche.md#listen-blättern)
+  — das frühere `anzahl` („Mehr laden“, bei 500 zu Ende) wird übergangen).
+  Eine geöffnete Notiz bleibt beim Blättern offen. Alles sind Links bzw. ein
   GET-Formular — Zurück/Vor, Neuladen und geteilte Links funktionieren, die
   Seite geht ohne JavaScript. Server-Komponente; geladen werden nur der Baum,
   der gewählte Ort und die gewählte Notiz. Kaputte Angaben (`ort` nicht im
@@ -77,8 +86,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   zweiten, schwächeren Titelfilters.
 - **Liste** (`note-list.tsx`): Titel, zwei Zeilen Auszug, relative Zeit,
   offene Aufgaben, Anhänge (Verweise der Notiz auf Dateien), Sortierung,
-  „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), „Mehr
-  laden“. Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
+  „+ Notiz“ (EDITOR am Ort → vorhandene Seite `…/notizen/neu`), darunter die
+  Seitenleiste (`Pager`, `compact`). Ohne Ort: zuletzt geänderte Notizen aller lesbaren Orte mit
   Ortsangabe.
 - **Notiz:** dieselbe Komponente wie die Notizseite (`NotePage`) mit
   `backHref: null` (der Rücksprung steht im Kopf) und `listHref` (nach dem
@@ -90,7 +99,8 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   Liste und Notiz, der Baum über „Projekte und Topics zeigen“ (einziger
   Client-Zustand) bzw. offen, solange keine Notiz gewählt ist; ab `xl` drei
   Spalten. Baum und Liste kleben beim Scrollen (`sticky`, eigene
-  Scrollleiste).
+  Scrollleiste; nach Blättern oder Ortswechsel steht die Liste wieder oben,
+  `listKey`).
 - **Echtzeit:** ein `LiveRefresh` für `note.*` ohne Ortsfilter — der Server
   stellt nur Ereignisse lesbarer Orte zu; Baum, Zahlen, Liste und Notiz
   laden neu.
@@ -98,7 +108,7 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   (zwei Abfragen) + **eine** `groupBy (projectId, topicId)` über `Note` mit
   dem Lesefilter `readableWhereOfViews` (Index `projectId, topicId`).
   Liste = eine Abfrage mit `LEFT(content, 600)` (nie der ganze Text) und
-  `LIMIT anzahl+1`, dazu je eine `groupBy` für offene Aufgaben und
+  `LIMIT`/`OFFSET`, daneben ein `count(*)`, dazu je eine `groupBy` für offene Aufgaben und
   Datei-Verweise der angezeigten Notizen. Auszug: `markdownToPlain` aus
   `lib/rag/excerpt.ts`, gekürzt auf 180 Zeichen.
 - **Rechte:** ausschließlich `lib/access` — Baum aus den Sichten, Liste
@@ -159,7 +169,10 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   zusätzlich **Fertig** (speichert Ausstehendes und geht zur Ansicht, wie
   „Schließen“, das unten schmal entfällt) bzw. beim Anlegen **Anlegen**
   (unten schmal ausgeblendet; der lange Hinweis „Noch nicht angelegt …“
-  auch). Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
+  auch). „Speichern“ unten tritt schmal zurück (kein zweiter Hauptknopf).
+  **Kopf der Seite schmal:** nur der Name des Orts (`data-editor-head`);
+  Rücksprung, Reiter und sichtbare Überschrift fallen weg, „Titel“ steht als
+  Platzhalter im Feld, das „?“ daneben. Vollbild schmal nur als Symbol (Name bleibt für Bildschirmleser).
   Im Vollbild haftet nichts (kein Seiten-Scroll).
 - **Vollbild** (`components/fullscreen.tsx`, gemeinsam mit Grafiken und
   PDF-Betrachter): Überlagerung über das ganze Fenster (`fixed`, über
@@ -245,7 +258,9 @@ und am Handy der unteren Leiste): alle lesbaren Notizen in drei Spalten.
   API-Keys (MCP) legen immer eine feste Version an (API-Keys auch mit
   `autosave: true`); explizites Speichern ohne Änderung macht eine eigene
   automatische letzte Version fest. Die Versionsliste zeigt den Zeitpunkt
-  der letzten Änderung und markiert automatische Stände.
+  der letzten Änderung und markiert automatische Stände. Das AuditLog folgt
+  derselben Regel: Der ersetzende Stand schreibt den Eintrag `note.update`
+  fort ([betrieb.md](betrieb.md#protokoll-auditlog)).
 - **Indexierung:** Automatische Stände stellen den Index-Job **verzögert**
   ein (`requestIndex(…, { delayMs: 20 s })`, `NOTE_AUTOSAVE_INDEX_DELAY_MS`).
   Über den dedupeKey `index:NOTE:<id>` (höchstens ein offener Job) gehen
@@ -267,7 +282,8 @@ Teilen-Seite, Hilfe). Ähnlich begrenzt: die Dateiliste (`max-w-5xl`) und der
 Bereich „Heute/Offene Aufgaben“ der Übersicht (`max-w-4xl`). Nur die
 gelesene Notiz (Prop `taskBox`) stellt erledigte Aufgaben in ein
 eingeklapptes Archiv „Erledigt (n)“ unter ihrer Liste
-([aufgaben.md](aufgaben.md)).
+([aufgaben.md](aufgaben.md)). Lange Einträge mit Kästchen haben überall einen
+hängenden Einzug.
 
 Für Notizen (Ansicht, Versionen, Editor-Vorschau), das README und
 Markdown-Dateien der Repo-Ansicht sowie die Vorschau von Markdown-Dateien
@@ -294,7 +310,7 @@ im Repo weiter über `resolveUrl`):
 
 | Funktion | Recht | Hinweis |
 |---|---|---|
-| `listNotes(actor, { projectId, topicId? })` | VIEWER | `topicId` fehlt/null = nur Notizen direkt am Projekt |
+| `pageNotes(actor, { projectId, topicId? }, { page?, archived?, inbox? })` | VIEWER | eine Seite (`ListPage`: `items`, `total`, `page`, `pages`); `topicId` fehlt/null = nur Notizen direkt am Projekt; liest über `listNotesAtPlaces` |
 | `getNote(actor, noteId)` | VIEWER | inkl. `role`, `canEdit`, Autoren (eine Abfrage mit der Notiz, zurück erst nach der Rechteprüfung) |
 | `searchNoteTitles(actor, { query?, projectId?, limit? })` | lesbar | Titelsuche für Notiz-Links |
 | `createNote(actor, { projectId, topicId?, title, content? })` | EDITOR | Version 1 |
@@ -319,7 +335,7 @@ Audit-Aktionen: `note.create`, `note.update`, `note.move`, `note.delete`,
 Detailseite und Übersicht laden sich daraufhin neu, der Editor zeigt nur einen
 Hinweis (siehe [server-worker-ereignisse.md](server-worker-ereignisse.md)). Server Actions: `app/(app)/projekte/content-actions.ts`
 (anlegen, verschieben, löschen, wiederherstellen). Route-Handler (Sitzung,
-`Origin` muss passen, Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
+`Origin` muss passen ([http.md](http.md)), Rumpf JSON, begrenzt auf `NOTE_SAVE_REQUEST_MAX_BYTES`,
 Ratenbegrenzung „save“): `PUT /api/notizen/<id>` `{ title?, content?,
 baseVersion, autosave? }` → `{ version, changed, coalesced }` bzw. 409;
 `POST /api/notizen` `{ projectId, topicId?, title, content }` → 201 `{ id }`.
@@ -336,7 +352,7 @@ Notizen lassen sich einzeln archivieren (Regel 7b,
 [rechte.md](rechte.md#archivierte-topics-notizen-und-links-regel-7a7b)):
 `setEntryArchived`/`archiveMany` (lib/content/archive.ts). Archivierte
 Notizen sind für alle nur lesbar (`requireNote` → `requireEntryRole`;
-`getNote` liefert `canEdit: false`), fehlen in `listNotes`/
+`getNote` liefert `canEdit: false`), fehlen in `pageNotes`/
 `listNotesAtPlaces` (Filter `archived`: exclude | only | include, Standard
 exclude), in der Notizen-Ansicht (Zähler, Liste, „Zuletzt geändert“) und
 stehen unter „Archiv (n)“ der Notizen-Liste (`?archiv=1`). Ihre Kästchen
@@ -389,7 +405,9 @@ Stichworten (am Handy unter dem Text); persönlich, keine Inhaltsversion.
 API-Key, Wiederherstellen, Konflikt nach dem Ersetzen, Audit, verzögerter
 Index-Job), `tests/db/notes-links.db.test.ts` (Titelsuche: nur lesbar,
 Topic-Rolle NONE, eigenes Projekt zuerst), `tests/content/attachments.test.ts`
-(Verweise, Namen, Entschärfen, verwaiste Platzhalter), `tests/content/highlight-code.test.ts`
+(Verweise, Namen, Entschärfen, verwaiste Platzhalter), `tests/content/editor-bundle.test.ts`
+(Lese-Seiten, Aufgaben und Suche importieren weder Editor noch
+Markdown-Darstellung für den Browser), `tests/content/highlight-code.test.ts`
 (Sprachen, unsinnige Angaben), `tests/content/editor-format.test.ts`
 (Werkzeugleiste, Listen-Einrückung, Zählung), `e2e/inhalte.spec.ts`,
 `e2e/live.spec.ts` (Live-Hinweis und Konflikt beim automatischen Speichern),

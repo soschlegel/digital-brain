@@ -31,7 +31,7 @@ export async function PlaceLlmSettings({ actor, projectId, topicId }: { actor: A
     <section className="card flex max-w-xl flex-col gap-3" data-testid="llm-place-settings">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">KI-Auswertung</h2>
-        <HelpLink to="kiOrt" />
+        <HelpLink to="kiOrt" compact />
       </div>
       <p className="text-sm" data-testid="llm-place-effective">
         Wirksam: {describe(s.effective)}

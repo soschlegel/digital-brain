@@ -12,19 +12,20 @@ die Ziele zu.
 
 **Seiten** (Projekt- und Topic-Ebene gleich, Bausteine in
 `components/bookmarks/`, Routen nur dünne Hüllen):
-- `…/links[?q=]` — Reiter **Links** direkt nach „Notizen“. Oben das
+- `…/links[?q=][&seite=N]` — Reiter **Links** direkt nach „Notizen“. Oben das
   **Schnellfeld** (`quick-add.tsx`, nur mit EDITOR), eingeklappt hinter
   „+ Link“ (`components/create-disclosure.tsx`; offen, solange die Liste
-  ohne Filter leer ist): Adresse genügt
+  ohne Filter leer ist und auch in Topics nichts liegt): Adresse genügt
   (`inputmode="url"`, Text-Eingabe statt `type="url"`, damit
   `example.org/x` ohne Schema durchgeht), Titel und Beschreibung aufklappbar.
   Ist die Adresse am Ort schon gespeichert, erscheint ein Hinweis mit Link
-  zum vorhandenen Eintrag und **Trotzdem anlegen**. Darunter ein Filter
+  zum vorhandenen Eintrag und **Trotzdem anlegen**. Darunter — nur mit Links oder gesetztem Filter — ein Filter
   (GET, Titel/Beschreibung/Adresse, ohne JavaScript) und die Liste: Titel als
   externer Link, Host sichtbar daneben, Beschreibung gekürzt, wer/wann,
   Indexstatus, dezenter Abrufhinweis („Seite abgerufen“, „wird abgerufen“,
   „Abruf fehlgeschlagen“ …; `FetchBadge`), **Details**. Leerer Zustand mit
-  Hinweis. Mit Bearbeitungsrecht „Auswählen“ über der Liste — mehrere
+  Hinweis. 100 je Seite, der Filter gilt über alle Seiten
+  ([Listen blättern](oberflaeche.md#listen-blättern)). Mit Bearbeitungsrecht „Auswählen“ über der Liste — mehrere
   Links auf einmal verschieben ([oberflaeche.md](oberflaeche.md#auswahlmodus)).
   Am Eingang: „neu“ hinter dem Host, „Neu (n) | Alle“ (`?eingang=neu`,
   bleibt beim Filtern), „Als gesichtet markieren“ im Auswahlmodus und unter
@@ -89,7 +90,7 @@ Reiterleiste bleibt wischbar.
 
 | Funktion | Recht | Hinweis |
 |---|---|---|
-| `listBookmarks(actor, { projectId, topicId? }, { query?, limit? })` | VIEWER | neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); höchstens 500; mit `fetchState` |
+| `pageBookmarks(actor, { projectId, topicId? }, { page?, query?, archived?, inbox? })` | VIEWER | eine Seite (`ListPage`), neueste Änderung zuerst; `query` filtert Titel/Beschreibung/Adresse (ohne Groß-/Kleinschreibung); mit `fetchState` |
 | `listBookmarksAtPlaces(actor, { projectId, topicIds, skip, take }, { query? })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_links`: eine Abfrage über mehrere Orte, `{ items, total }`, ohne Grenze je Ort |
 | `getBookmark(actor, id)` | VIEWER | inkl. `role`, `canEdit`, Autoren und Abruf-Feldern |
 | `createBookmark(actor, { projectId, topicId?, url, title?, description?, sharedTitle?, allowDuplicate? })` | EDITOR | gleiche normalisierte Adresse am selben Ort → `DuplicateBookmarkError` (`ConflictError` mit `existing: { id, title }`), außer `allowDuplicate`; ohne `title` automatische [Titelwahl](#titelwahl) (`sharedTitle` = Titel der teilenden App, nur Kandidat), `titleAuto`; reiht bei eingeschaltetem Abruf einen Abruf ein |
@@ -122,7 +123,8 @@ neuer Ort), `bookmark.deleted`, `bookmark.fetched` (Abruf abgeschlossen);
 [Titelwahl](#titelwahl)),
 Beschreibung höchstens 2000 Zeichen (Zeilenenden → `\n`, getrimmt). Keine
 Versionstabelle: `version` zählt bei jeder inhaltlichen Änderung hoch, nur
-damit `baseVersion` Konflikte erkennt; der Verlauf steht im AuditLog.
+damit `baseVersion` Konflikte erkennt; der Verlauf steht im AuditLog
+(so weit dessen Frist `AUDIT_RETENTION_DAYS` reicht).
 Doppelte Adressen sind nicht verboten, werden beim Anlegen aber erkannt.
 Löschen ist Inhaltsbearbeitung (EDITOR).
 
@@ -192,7 +194,7 @@ Titel selbst ändert die Migration nichts).
 
 Links lassen sich einzeln archivieren wie Notizen (Regel 7b,
 lib/content/archive.ts): nur lesbar (`requireBookmark` → `requireEntryRole`,
-auch „Neu abrufen“, Transkript holen, Stichworte), nicht in `listBookmarks`/
+auch „Neu abrufen“, Transkript holen, Stichworte), nicht in `pageBookmarks`/
 `listBookmarksAtPlaces` (Filter `archived`), „Archiv (n)“ unter der Liste
 (`?archiv=1`), kein automatischer Abruf (`runBookmarkFetch` → `skipped`,
 Nachzieh-Lauf ohne), keine neuen öffentlichen Links (bestehende laufen

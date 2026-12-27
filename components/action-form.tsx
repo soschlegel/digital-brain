@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { guardFormAction } from "@/components/connection";
 import type { ActionState } from "@/lib/action";
 
 type Props = {
@@ -91,6 +92,9 @@ export function SubmitButton({ label, className, pending: pendingProp, disabled 
  * der Hydration) schickt der Browser das Formular als gewöhnliches POST an
  * die Server Action (progressive enhancement von React/Next).
  *
+ * Bricht die Verbindung ab, steht die Meldung am Formular und die Eingaben
+ * bleiben; sonst ersetzte die Fehlerseite alles (components/connection.ts).
+ *
  * Rückmeldung: Bleibt das Formular nach Erfolg stehen (`resetOnSuccess={false}`)
  * und liefert die Action keine Meldung, steht „Gespeichert.“ neben dem Knopf —
  * sonst sähe ein erfolgreicher Klick aus, als sei nichts passiert (so geschehen
@@ -98,7 +102,7 @@ export function SubmitButton({ label, className, pending: pendingProp, disabled 
  * der nächsten Eingabe.
  */
 export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false, extraButtons }: Props) {
-  const [state, formAction, pending] = useActionState(action, { ok: false });
+  const [state, formAction, pending] = useActionState(guardFormAction(action, { result: "nicht ausgeführt" }), { ok: false });
   const ref = useRef<HTMLFormElement>(null);
   // null = noch nicht hydriert.
   const [changed, setChanged] = useState<boolean | null>(null);

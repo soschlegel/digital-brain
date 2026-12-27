@@ -17,7 +17,7 @@ export async function PlacePublicShares({ actor, projectId, topicId }: { actor: 
     <section className="flex flex-col gap-3" data-testid="place-public-shares">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Öffentliche Links {topicId ? "in diesem Topic" : "direkt am Projekt"}</h2>
-        <HelpLink to="freigaben" />
+        <HelpLink to="freigaben" compact />
       </div>
       <p className="text-sm muted">Aktive Links auf Notizen und Links dieses Orts — lesbar für jeden, der die Adresse hat.</p>
       <ShareList items={items} showContent empty="Keine aktiven öffentlichen Links." />

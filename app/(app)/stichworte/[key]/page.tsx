@@ -5,19 +5,18 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { ProjectTile } from "@/components/shell/project-color";
 import { TagChips } from "@/components/tags/tag-chips";
+import { Pager } from "@/components/ui/pager";
 import { listVisibleProjects } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
+import { LIST_PAGE_SIZE, parsePage, withPage } from "@/lib/pages";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { TAG_SOURCE_TYPES, tagKey, type TagSourceType } from "@/lib/tags/normalize";
-import { getVisibleTag, listTaggedSources } from "@/lib/tags/service";
+import { getVisibleTag, pageTaggedSources } from "@/lib/tags/service";
 
 export const dynamic = "force-dynamic";
 
 const TYPE_LABEL: Record<TagSourceType, string> = { NOTE: "Notiz", BOOKMARK: "Link", FILE: "Datei" };
 const TYPE_FILTER: Record<TagSourceType, string> = { NOTE: "Notizen", BOOKMARK: "Links", FILE: "Dateien" };
-
-/** Höchstens so viele Einträge je Seite (Rest über „Weitere“). */
-const PAGE = 100;
 
 /** Schlüssel aus der Adresse (je nach Weg noch kodiert oder schon dekodiert). */
 function decodeKey(raw: string): string {
@@ -41,27 +40,22 @@ export async function generateMetadata({ params }: { params: Promise<{ key: stri
  * zuerst, mit Ort. Sieht man das Stichwort nirgends, sagt die Seite nur
  * „nichts gefunden“ — ob es anderswo existiert, verrät sie nicht.
  */
-export default async function TagPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ typ?: string; seite?: string }> }) {
+export default async function TagPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ typ?: string; seite?: string | string[] }> }) {
   const actor = await requirePageActor();
   const key = decodeKey((await params).key);
   const sp = await searchParams;
   const type = (TAG_SOURCE_TYPES as readonly string[]).includes(sp.typ ?? "") ? (sp.typ as TagSourceType) : null;
-  const pageNo = Math.max(1, Math.min(1000, Number.parseInt(sp.seite ?? "1", 10) || 1));
   const tag = key ? await getVisibleTag(actor, key) : null;
 
-  const [result, all, projects] = tag
+  const [{ page: result, counts }, projects] = tag
     ? await Promise.all([
-        listTaggedSources(actor, { tags: [key], types: type ? [type] : undefined, limit: PAGE, offset: (pageNo - 1) * PAGE }),
-        type ? listTaggedSources(actor, { tags: [key], limit: 500 }) : null,
+        pageTaggedSources(actor, key, type, parsePage(sp.seite)),
         listVisibleProjects(actor),
       ])
-    : [{ items: [], total: 0 }, null, []];
-  const counts = new Map<TagSourceType, number>();
-  for (const i of (all ?? result).items) counts.set(i.type, (counts.get(i.type) ?? 0) + 1);
+    : [{ page: { items: [], total: 0, page: 1, pages: 1, size: LIST_PAGE_SIZE }, counts: new Map<TagSourceType, number>() }, []];
   const colors = new Map<string, ProjectColor>(projects.map((v) => [v.project.id, projectColorOf(v.project)]));
   const base = `/stichworte/${encodeURIComponent(key)}`;
   const filterHref = (t: TagSourceType | null) => (t ? `${base}?typ=${t}` : base);
-  const more = result.total > pageNo * PAGE;
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
@@ -135,20 +129,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
               </li>
             ))}
           </ul>
-          {(pageNo > 1 || more) && (
-            <nav aria-label="Seiten" className="flex items-center gap-3 text-sm">
-              {pageNo > 1 && (
-                <Link href={`${filterHref(type)}${type ? "&" : "?"}seite=${pageNo - 1}`} className="link">
-                  ← Neuere
-                </Link>
-              )}
-              {more && (
-                <Link href={`${filterHref(type)}${type ? "&" : "?"}seite=${pageNo + 1}`} className="link">
-                  Ältere →
-                </Link>
-              )}
-            </nav>
-          )}
+          <Pager page={result} href={(p) => withPage(filterHref(type), p)} />
         </>
       )}
     </div>

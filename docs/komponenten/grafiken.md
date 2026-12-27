@@ -6,7 +6,11 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
 ## Seiten
 
 - `/projekte/<p>/grafiken` bzw. `/projekte/<p>/topics/<t>/grafiken` —
-  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau
+  Übersicht der Grafiken **genau an diesem Ort** als Karten mit Vorschau,
+  24 je Seite (`DIAGRAM_PAGE_SIZE`, `?seite=N`,
+  [Listen blättern](oberflaeche.md#listen-blättern)): weniger als in den
+  Zeilenlisten, weil der Browser jede Mermaid-Vorschau zeichnet; geht bei zwei
+  und drei Spalten auf
   (mit Bearbeitungsrecht Auswahlmodus, Kästchen oben links auf der Karte,
   [oberflaeche.md](oberflaeche.md#auswahlmodus));
   anlegen (Titel, Art, bei Mermaid eine Vorlage), umbenennen, verschieben
@@ -98,7 +102,9 @@ KI über MCP gedacht) und Excalidraw zum freien Zeichnen, beide versioniert.
   Änderungen über API-Keys legen immer eine neue Version an (API-Keys auch
   mit `autosave: true`). Explizites Speichern ohne Änderung macht eine
   eigene automatische letzte Version zur festen. Die Versionsliste zeigt
-  den Zeitpunkt der letzten Änderung und markiert automatische Stände.
+  den Zeitpunkt der letzten Änderung und markiert automatische Stände. Der
+  Eintrag `diagram.update` im AuditLog wird ebenso fortgeschrieben
+  ([betrieb.md](betrieb.md#protokoll-auditlog)).
 
 - **Live:** Jede Änderung meldet ein Echtzeit-Ereignis (`lib/diagrams/events.ts`,
   in der Transaktion, nur Art, Ids, Version und Ort): `diagram.created`,
@@ -134,7 +140,8 @@ unabhängig von der Oberfläche ab.
 
 Speichern läuft über einen Route-Handler (`PUT /api/grafiken/<id>`), weil
 Excalidraw-Szenen das 1-MB-Limit von Server Actions sprengen. Schutz gegen
-Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein.
+Cross-Site-Anfragen: `Origin` muss zum Host passen, Rumpf muss JSON sein
+([http.md](http.md)).
 
 ## Dienste (`lib/diagrams/service.ts`) — auch für MCP
 
@@ -144,7 +151,7 @@ move|delete`) und Echtzeit-Ereignis in einer Transaktion.
 
 | Funktion | Recht | Ergebnis |
 |---|---|---|
-| `listDiagrams(actor, { projectId, topicId? }, { withMermaidSource? })` | VIEWER | `DiagramSummary[]` (ohne Inhalt) |
+| `pageDiagrams(actor, { projectId, topicId? }, { page? })` | VIEWER | eine Seite (`ListPage<DiagramSummary>`) mit dem, was die Karte zeigt: Vorschau-Kennzeichen und `mermaidSource` nur für die Grafiken dieser Seite; Excalidraw-Szenen liest sie nie |
 | `listDiagramsAtPlaces(actor, { projectId, topicIds, skip, take })` | VIEWER je Ort (`readableWhereAtPlaces`) | MCP `list_diagrams`: eine Abfrage über mehrere Orte, `{ items, total }` (ohne Vorschau-Kennzeichen) |
 | `getDiagram(actor, id)` | VIEWER | `DiagramDetail` (mit `content`, `role`, `canEdit`) |
 | `createDiagram(actor, { projectId, topicId?, title, kind, content?, template? })` | EDITOR | `DiagramSummary` (Version 1) |

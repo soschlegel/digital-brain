@@ -10,6 +10,7 @@ import { SCAN_CHARS_PER_PAGE, type ExtractedDocument, type ExtractResult } from 
 import { extractDocument } from "@/lib/rag/extract-safe";
 import type { LoadedSource, SourceDescription, SourceProvider } from "@/lib/rag/sources";
 import { prisma } from "@/lib/prisma";
+import { remarksIndexText } from "@/lib/tasks/remark-text";
 import { timeHash } from "@/lib/transcription/format";
 import { currentTranscriptSegments } from "@/lib/transcription/segments";
 
@@ -53,7 +54,8 @@ export const noteSource: SourceProvider = {
       updatedAt: n.updatedAt,
       title: n.title,
       metadata: { version: n.version },
-      document: { format: "markdown", text: n.content },
+      // Anmerkungen zu Aufgaben gehören zur Notiz: gefunden wird die Notiz, keine eigene Quellart.
+      document: { format: "markdown", text: n.content + (await remarksIndexText(n.id)) },
     };
   },
   async scope(id, db) {

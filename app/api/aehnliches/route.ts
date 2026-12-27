@@ -11,7 +11,7 @@
 import { z } from "zod";
 
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
+import { apiError } from "@/lib/http/response";
 import { getStartPrefs } from "@/lib/preferences/service";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { findSimilar, SIMILAR_SOURCE_TYPES } from "@/lib/rag/similar";

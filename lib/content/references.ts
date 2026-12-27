@@ -12,6 +12,9 @@
  *   Aufrufer vorher (Detailseite, MCP-Werkzeug laden das Ziel über ihren
  *   Dienst). Aufgelöste Verweise (resolveReferences) nennen Titel nur für
  *   lesbare Ziele — Unsichtbares und Gelöschtes bleiben ohne Titel.
+ * - Anmerkungen zu Aufgaben (lib/tasks/remarks.ts) haben ihre eigene Tabelle
+ *   (TaskRemarkReference, syncRemarkReferences) und erscheinen am Ziel als
+ *   Aufgabe (listReferencingRemarks); Leserecht wie bei der Notiz.
  * - Bestand: Job `content.note-references.backfill` (Worker beim Start,
  *   gesteuert über InstanceSetting `noteReferences.parserVersion`),
  *   idempotent, in Stapeln.
@@ -22,6 +25,8 @@ import { z } from "zod";
 import { readableWhere, type Actor } from "@/lib/access";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma, type Db } from "@/lib/prisma";
+
+import { ORPHAN_REMARKS_ANCHOR, taskDetailHref } from "@/lib/tasks/links";
 
 import { bookmarkHref, diagramHref, fileHref, noteHref, type ContentPlace } from "./links";
 import { extractReferences, REFERENCE_LABEL, type ContentReference, type ReferenceType } from "./reference-parse";
@@ -34,8 +39,11 @@ declare module "@/lib/jobs/types" {
 }
 
 export const BACKFILL_JOB = "content.note-references.backfill";
-/** Erhöhen, wenn der Parser anders erkennt — der Worker zieht den Bestand dann neu nach. */
-export const REFERENCE_PARSER_VERSION = 1;
+/**
+ * Erhöhen, wenn der Parser anders erkennt oder eine Herkunft dazukommt — der
+ * Worker zieht den Bestand dann neu nach. 2: Verweise aus Anmerkungen.
+ */
+export const REFERENCE_PARSER_VERSION = 2;
 export const PARSER_VERSION_KEY = "noteReferences.parserVersion";
 
 const id = z.string().min(1).max(100);
@@ -66,6 +74,19 @@ export async function syncNoteReferences(db: Db, noteId: string, content: string
   if (refs.length > 0) {
     await db.noteReference.createMany({
       data: refs.map((r) => ({ noteId, targetType: r.type as NoteReferenceTarget, targetId: r.id })),
+      skipDuplicates: true,
+    });
+  }
+  return refs.length;
+}
+
+/** Ersetzt die Verweise einer Anmerkung (in der Transaktion des Speicherns); auf die eigene Notiz zählt nicht. */
+export async function syncRemarkReferences(db: Db, remark: { id: string; noteId: string; content: string }): Promise<number> {
+  const refs = referencesOf(remark.noteId, remark.content);
+  await db.taskRemarkReference.deleteMany({ where: { remarkId: remark.id } });
+  if (refs.length > 0) {
+    await db.taskRemarkReference.createMany({
+      data: refs.map((r) => ({ remarkId: remark.id, targetType: r.type as NoteReferenceTarget, targetId: r.id })),
       skipDuplicates: true,
     });
   }
@@ -104,6 +125,52 @@ export async function listReferencingNotes(actor: Actor, target: ContentReferenc
     topicId: n.topicId,
     updatedAt: n.updatedAt,
   }));
+}
+
+export type ReferencingRemark = {
+  id: string;
+  /** null = verwaist (die Aufgabenzeile gibt es nicht mehr). */
+  taskId: string | null;
+  taskText: string;
+  /** Detailansicht der Aufgabe, bei verwaisten der Abschnitt in der Notiz. */
+  href: string;
+  noteId: string;
+  noteTitle: string;
+  noteHref: string;
+  place: string;
+};
+
+/**
+ * Anmerkungen zu Aufgaben, die auf das Ziel verweisen — nur aus lesbaren
+ * Notizen (lib/access). Das Recht am Ziel prüft der Aufrufer. Zuletzt
+ * geänderte zuerst.
+ */
+export async function listReferencingRemarks(actor: Actor, target: ContentReference, opts: { limit?: number } = {}): Promise<ReferencingRemark[]> {
+  const t = { type: targetType.parse(target.type), id: id.parse(target.id) };
+  const rows = await prisma.taskRemark.findMany({
+    where: { note: await readableWhere(actor), references: { some: { targetType: t.type, targetId: t.id } } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: Math.min(Math.max(opts.limit ?? 50, 1), 200),
+    select: {
+      id: true,
+      taskId: true,
+      taskText: true,
+      note: { select: { id: true, title: true, project: { select: { slug: true, name: true } }, topic: { select: { slug: true, name: true } } } },
+    },
+  });
+  return rows.map((r) => {
+    const note = noteHref(placeOf(r.note), r.note.id);
+    return {
+      id: r.id,
+      taskId: r.taskId,
+      taskText: r.taskText,
+      href: r.taskId ? taskDetailHref(r.taskId) : `${note}#${ORPHAN_REMARKS_ANCHOR}`,
+      noteId: r.note.id,
+      noteTitle: r.note.title,
+      noteHref: note,
+      place: placeLabel(r.note),
+    };
+  });
 }
 
 export type ResolvedReference = ContentReference & {
@@ -159,7 +226,7 @@ export async function referenceTarget(actor: Actor, ref: ContentReference): Prom
 // ── Bestand nachziehen ───────────────────────────────────────────────────
 
 /**
- * Ermittelt die Verweise ALLER Notizen neu (in Stapeln nach Id). Idempotent:
+ * Ermittelt die Verweise ALLER Notizen samt ihren Anmerkungen neu (in Stapeln nach Id). Idempotent:
  * mehrfach laufen ergibt denselben Stand. Gleichzeitiges Speichern ist
  * unkritisch — jede Notiz wird in einer eigenen Transaktion unter Zeilensperre
  * aus ihrem aktuellen Inhalt berechnet.
@@ -182,8 +249,12 @@ export async function backfillNoteReferences(opts: { batch?: number; log?: (m: s
     for (const { id: noteId } of ids) {
       references += await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT 1 FROM "Note" WHERE "id" = ${noteId} FOR UPDATE`;
-        const n = await tx.note.findUnique({ where: { id: noteId }, select: { content: true } });
-        return n ? syncNoteReferences(tx, noteId, n.content) : 0;
+        const n = await tx.note.findUnique({ where: { id: noteId }, select: { content: true, taskRemarks: { select: { id: true, noteId: true, content: true } } } });
+        if (!n) return 0;
+        let count = await syncNoteReferences(tx, noteId, n.content);
+        // Anmerkungen werden unter derselben Sperre gespeichert (lib/tasks/remarks.ts).
+        for (const r of n.taskRemarks) count += await syncRemarkReferences(tx, r);
+        return count;
       });
       notes++;
     }
@@ -215,13 +286,15 @@ export async function removeOrphanReferences(olderThan: Date): Promise<number> {
   // Tabellennamen aus der festen Liste, nie aus Eingaben.
   const tables: Record<NoteReferenceTarget, string> = { NOTE: "Note", FILE: "FileEntry", BOOKMARK: "Bookmark", DIAGRAM: "Diagram" };
   let removed = 0;
-  for (const [type, table] of Object.entries(tables) as Array<[NoteReferenceTarget, string]>) {
-    removed += await prisma.$executeRawUnsafe(
-      `DELETE FROM "NoteReference" r WHERE r."targetType" = $1::"NoteReferenceTarget" AND r."createdAt" < $2
-         AND NOT EXISTS (SELECT 1 FROM "${table}" x WHERE x."id" = r."targetId")`,
-      type,
-      olderThan,
-    );
+  for (const from of ["NoteReference", "TaskRemarkReference"]) {
+    for (const [type, table] of Object.entries(tables) as Array<[NoteReferenceTarget, string]>) {
+      removed += await prisma.$executeRawUnsafe(
+        `DELETE FROM "${from}" r WHERE r."targetType" = $1::"NoteReferenceTarget" AND r."createdAt" < $2
+           AND NOT EXISTS (SELECT 1 FROM "${table}" x WHERE x."id" = r."targetId")`,
+        type,
+        olderThan,
+      );
+    }
   }
   return removed;
 }

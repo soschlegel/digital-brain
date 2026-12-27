@@ -4,15 +4,15 @@ Die App erinnert dich an fällige Aufgaben: mit einer Mitteilung aufs Handy oder
 
 ## Heute auf der Übersicht
 
-Oben im Aufgabenbereich der Übersicht steht **Heute**:
+Auf der Übersicht steht **Heute** gleich unter den Kacheln, vor **Zuletzt geändert** (am Handy unter der Schnellnotiz):
 
 - wie viele Aufgaben **heute fällig** und wie viele **überfällig** sind,
-- die überfälligen und heute fälligen Aufgaben selbst, zum Abhaken,
+- die überfälligen und heute fälligen Aufgaben selbst, zum Abhaken; sind es mehr als sechs, führt ein Link darunter zur Seite [Aufgaben](15-aufgaben.md#alle-aufgaben-auf-einer-seite), auf der auch Aufgaben anderer stehen,
 - **Als Nächstes**: die nächste Aufgabe mit späterem Datum.
 
-Gezählt werden deine Aufgaben (mit `@`dir in der Zeile) und, wenn du es eingestellt hast, Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst. Kästchen aus Notizen, die als Checkliste geführt werden, zählen nicht und lösen keine Erinnerung aus (siehe [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind)). Darunter stehen unter **Weitere offene Aufgaben** die übrigen offenen Aufgaben.
+Gezählt werden deine Aufgaben (mit `@`dir in der Zeile) und, wenn du es eingestellt hast, Aufgaben ohne @Name aus Projekten und Topics, in denen du bearbeiten darfst. Kästchen aus Notizen, die als Checkliste geführt werden, zählen nicht und lösen keine Erinnerung aus (siehe [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind)). Ganz unten stehen unter **Weitere offene Aufgaben** die übrigen offenen Aufgaben.
 
-Der Punkt **Heute** in der Seitenleiste zeigt in Grau, wie viele Aufgaben heute fällig oder überfällig sind, und ein Klick darauf springt hierher. Gibt es Überfälliges, steht daneben eine rote Zahl; am Handy trägt sie der Punkt **Übersicht** in der Leiste unten. Oben auf der Übersicht fasst die Kachel **Heute fällig** dasselbe mit den ersten Aufgaben zusammen.
+Der Punkt **Heute** in der Seitenleiste zeigt in Grau, wie viele Aufgaben heute fällig oder überfällig sind, und ein Klick darauf springt hierher. Gibt es Überfälliges, steht daneben eine rote Zahl; am Handy trägt sie der Punkt **Übersicht** in der Leiste unten. Oben auf der Übersicht fasst die Kachel **Heute** dasselbe zusammen, mit denselben zwei Zahlen.
 
 ## Push einschalten
 

@@ -95,7 +95,7 @@ export async function GithubBackupSection({ actor, projectId, topicId, kind }: {
       <div className="flex flex-col gap-3 px-4 pb-4 pt-1 sm:pl-[4.25rem]">
       <LiveRefresh types={["github.backup"]} projectId={projectId} topicId={topicId ?? null} />
       <div className="flex justify-end">
-        <HelpLink to="githubSicherung" />
+        <HelpLink to="githubSicherung" compact />
       </div>
       <p className="muted text-sm">
         Eine Kopie {kind === "Projekt" ? "dieses Projekts (mit allen Topics, die die einrichtende Person lesen darf)" : "dieses Topics"} in einem privaten

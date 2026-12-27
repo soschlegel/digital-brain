@@ -28,6 +28,9 @@ const LIST_TYPE: Record<string, ReferenceType> = { notizen: "NOTE", dateien: "FI
 /** Bezeichnung der Art für die Oberfläche. */
 export const REFERENCE_LABEL: Record<ReferenceType, string> = { NOTE: "Notiz", FILE: "Datei", BOOKMARK: "Link", DIAGRAM: "Grafik" };
 
+/** So viele Treffer zeigt „Verweis einfügen“ höchstens (der Dialog sagt es, wenn es so viele sind). */
+export const REFERENCE_HITS_MAX = 30;
+
 /** Kleines Art-Symbol (Auswahl-Dialog, gelesene Notiz). */
 export const REFERENCE_ICON: Record<ReferenceType, string> = { NOTE: "📝", FILE: "📄", BOOKMARK: "🔗", DIAGRAM: "📐" };
 

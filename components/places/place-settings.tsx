@@ -39,7 +39,7 @@ export function SettingsHeading({ title, help, testId }: { title: string; help?:
       <h2 className="text-lg font-semibold" data-testid={testId}>
         {title}
       </h2>
-      {help && <HelpLink to={help} />}
+      {help && <HelpLink to={help} compact />}
     </div>
   );
 }

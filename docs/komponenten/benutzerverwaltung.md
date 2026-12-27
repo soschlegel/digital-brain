@@ -65,12 +65,12 @@ das Löschen:
 | KI-Einstellungen geändert | `LlmAssignment.updatedById` (ohne Fremdschlüssel) |
 | Aufgaben zugewiesen | `Task.assigneeIds` (ohne Fremdschlüssel) |
 | Nutzer eingeladen | `User.invitedById` |
-| Handelnder im AuditLog | `AuditLog.userId` (z. B. MFA, API-Key angelegt, Dev-Login; eine echte OAuth-Anmeldung schreibt keinen Eintrag) |
+| Handelnder im AuditLog | `AuditLog.userId` (z. B. MFA, API-Key angelegt, Dev-Login; eine echte OAuth-Anmeldung schreibt keinen Eintrag); zählt nur, solange der Eintrag besteht (`AUDIT_RETENTION_DAYS`) |
 
 Mitgelöscht (Cascade): Konten, Sitzungen, Wiederherstellungscodes,
 Projekt-/Topic-Mitgliedschaften, API-Keys samt Scopes, Push-Abos,
 Erinnerungs- und Kalender-Einstellungen. Einträge im AuditLog **über** den
-Nutzer (`entityId`) bleiben stehen.
+Nutzer (`entityId`) bleiben bis zum Ablauf der Frist stehen.
 
 - Rechte: `canDeleteUser` (`lib/access`): Admin über Web, nie sich selbst.
   Dazu im Dienst: nicht der letzte aktive Admin (kann praktisch nur bei

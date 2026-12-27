@@ -22,6 +22,7 @@ import {
 } from "@/lib/content/references";
 import { createDiagram } from "@/lib/diagrams/service";
 import { prisma } from "@/lib/prisma";
+import { saveTaskRemark } from "@/lib/tasks/remarks";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { makePdf } from "../support/fixtures";
@@ -240,6 +241,14 @@ describe.skipIf(!hasTestDb)("MCP: Verweise und „verwendet in“", () => {
       expect(r.text, tool).not.toContain("Unsichtbare Notiz");
       expect((r.data?.usedIn as Array<{ id: string }>).map((n) => n.id), tool).toEqual([visible.id]);
     }
+
+    // Verweis aus der Anmerkung einer Aufgabe: Notiz als Fundort, dazu die Aufgabe.
+    const todo = await createNote(owner.actor, { projectId: project.id, topicId: ta.id, title: "Mit Aufgabe", content: "- [ ] Lesen" });
+    const { id: taskId } = await prisma.task.findFirstOrThrow({ where: { noteId: todo.id } });
+    await saveTaskRemark(owner.actor, taskId, { content: `[L](/verweis/link/${link.id})`, baseVersion: 0 });
+    const viaRemark = await call(client, "get_link", { link_id: link.id });
+    expect(viaRemark.text).toContain(`used in 1 task remark(s): "Lesen" (task ${taskId}, note ${todo.id})`);
+    expect((viaRemark.data?.usedIn as Array<{ id: string; task?: unknown }>)[1]).toMatchObject({ id: todo.id, task: { id: taskId, text: "Lesen" } });
     await client.close();
   });
 });

@@ -37,7 +37,7 @@ test("Projekt und Topic anlegen, bearbeiten, löschen", async ({ page }) => {
   await page.getByRole("link", { name: "Repos", exact: true }).click();
   await expect(page.getByText("Noch keine Repos in diesem Topic.")).toBeVisible();
   await page.getByRole("link", { name: "Grafiken", exact: true }).click();
-  await expect(page.getByTestId("diagram-empty")).toBeVisible();
+  await expect(page.getByTestId("diagram-empty")).toHaveText("Noch keine Grafiken in diesem Topic.");
 
   // Topic löschen (Profil des Topics, Gefahrenbereich)
   await openSettings(page, "Profil");

@@ -1,9 +1,8 @@
 /**
  * MCP-Listen `list_notes`, `list_diagrams`, `list_files`, `list_links` über
  * mehrere Orte in EINER Abfrage (lib/content/list-places.ts) gegen den
- * früheren Weg als Maßstab: je Ort der Einzeldienst (`listNotes`,
- * `listDiagrams`, `listFiles`, `listBookmarks`, je mit `requireContentRole`),
- * dann im Speicher sortiert und geblättert. Mehrere Topics, gemischte
+ * unabhängig gelesenen Bestand als Maßstab: je Ort `requireContentRole` und
+ * eine schlichte Abfrage ohne Blättern, dann im Speicher sortiert und geblättert. Mehrere Topics, gemischte
  * Rechte (Projekt-Leser mit verborgenem Topic, Key nur mit Topic-Scope),
  * Blättern an den Grenzen, Archiv.
  */
@@ -12,11 +11,12 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { requireContentRole } from "@/lib/access";
 import { actorFromApiKey, createApiKey } from "@/lib/auth/api-keys";
-import { createBookmark, listBookmarks } from "@/lib/bookmarks/service";
-import { createFile, listFiles } from "@/lib/content/files";
-import { createNote, listNotes } from "@/lib/content/notes";
-import { createDiagram, listDiagrams } from "@/lib/diagrams/service";
+import { createBookmark } from "@/lib/bookmarks/service";
+import { createFile } from "@/lib/content/files";
+import { createNote } from "@/lib/content/notes";
+import { createDiagram } from "@/lib/diagrams/service";
 import { prisma } from "@/lib/prisma";
 import { createToolContext } from "@/mcp/context";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
@@ -50,7 +50,7 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
 type Kind = "notes" | "diagrams" | "files" | "links";
 const TOOL: Record<Kind, string> = { notes: "list_notes", diagrams: "list_diagrams", files: "list_files", links: "list_links" };
 
-/** Der frühere Weg: je Ort der Einzeldienst, dann sortieren und blättern im Speicher. */
+/** Maßstab: je Ort alles lesen, dann sortieren und blättern im Speicher. */
 async function reference(secret: string, kind: Kind, a: { project: string; topic?: string; offset: number; limit: number; folder?: string }) {
   const actor = await actorFromApiKey(secret);
   if (!actor) throw new Error("Key ungültig");
@@ -60,13 +60,15 @@ async function reference(secret: string, kind: Kind, a: { project: string; topic
   const folders: string[] = [];
   for (const pl of places) {
     const where = { projectId: pl.projectId, topicId: pl.topicId };
-    if (kind === "notes") for (const n of await listNotes(actor, where)) all.push({ ...n, place: pl.label });
-    if (kind === "diagrams") for (const d of await listDiagrams(actor, where)) all.push({ ...d, place: pl.label });
-    if (kind === "links") for (const b of await listBookmarks(actor, where, { query: "" })) all.push({ ...b, place: pl.label });
+    await requireContentRole(actor, where, "VIEWER");
+    if (kind === "notes") for (const n of await prisma.note.findMany({ where: { ...where, archivedAt: null } })) all.push({ ...n, place: pl.label });
+    if (kind === "diagrams") for (const d of await prisma.diagram.findMany({ where })) all.push({ ...d, place: pl.label });
+    if (kind === "links") for (const b of await prisma.bookmark.findMany({ where: { ...where, archivedAt: null } })) all.push({ ...b, place: pl.label });
     if (kind === "files") {
-      const res = await listFiles(actor, { ...where, folder: a.folder });
-      for (const f of res.files) all.push({ ...f, place: pl.label });
-      for (const f of res.folders) folders.push(`${pl.label}: ${f}`);
+      const files = await prisma.fileEntry.findMany({ where, orderBy: [{ folder: "asc" }, { name: "asc" }] });
+      for (const f of files) if (a.folder === undefined || f.folder === a.folder) all.push({ ...f, place: pl.label });
+      // Ordner samt Elternordnern (hier nur „a/b“).
+      if (files.some((f) => f.folder === "a/b")) folders.push(`${pl.label}: a`, `${pl.label}: a/b`);
     }
   }
   if (kind !== "files") all.sort((x, y) => y.updatedAt.getTime() - x.updatedAt.getTime());
@@ -196,7 +198,7 @@ describe.skipIf(!hasTestDb)("MCP-Listen über mehrere Orte", () => {
     const ctx = createToolContext({ actor, label: "t", allowWrite: false });
     const { places } = await listPlaces(ctx, project.slug);
     const want: string[] = [];
-    for (const pl of places) for (const b of await listBookmarks(actor, { projectId: pl.projectId, topicId: pl.topicId }, { query: "/2/" })) want.push(b.id);
+    for (const pl of places) for (const b of await prisma.bookmark.findMany({ where: { projectId: pl.projectId, topicId: pl.topicId, url: { contains: "/2/" } } })) want.push(b.id);
     expect(((got.data.links as Array<{ id: string }>) ?? []).map((l) => l.id).sort()).toEqual(want.sort());
     expect(got.data.total).toBe(3);
     await client.close();

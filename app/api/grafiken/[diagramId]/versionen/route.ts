@@ -4,8 +4,8 @@
  * Rechte: mindestens VIEWER (lib/diagrams/service.ts).
  */
 import { requireActor } from "@/lib/auth/session";
-import { errorResponse } from "@/lib/diagrams/http";
 import { listDiagramVersions } from "@/lib/diagrams/service";
+import { apiError } from "@/lib/http/response";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +29,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ diagram
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    return errorResponse(err);
+    return apiError(err);
   }
 }

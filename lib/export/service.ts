@@ -57,7 +57,7 @@ function baseUrlOf(opts: PlanOptions): string {
   return raw.replace(/\/+$/, "");
 }
 
-async function sumBytes(table: "Note" | "Diagram", column: "content" | "previewPng", ids: string[]): Promise<number> {
+async function sumBytes(table: "Note" | "Diagram" | "TaskRemark", column: "content" | "previewPng", ids: string[]): Promise<number> {
   if (ids.length === 0) return 0;
   // Tabellen-/Spaltennamen sind feste Werte (kein Nutzereingang); Ids als Parameter.
   const rows = await prisma.$queryRawUnsafe<Array<{ bytes: bigint | null }>>(
@@ -107,7 +107,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     : { id: "__none__" };
 
   const userName = { select: { name: true } } as const;
-  const [notes, files, diagrams, previews, bookmarks, repos, tasks] = await Promise.all([
+  const [notes, files, diagrams, previews, bookmarks, repos, tasks, remarks] = await Promise.all([
     prisma.note.findMany({
       where: contentWhere as Prisma.NoteWhereInput,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -137,7 +137,12 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     prisma.task.findMany({
       where: { note: contentWhere as Prisma.NoteWhereInput },
       orderBy: [{ note: { title: "asc" } }, { position: "asc" }],
-      select: { noteId: true, text: true, done: true, dueDate: true, dueTime: true, mentions: true, note: { select: { topicId: true } } },
+      select: { id: true, noteId: true, text: true, done: true, dueDate: true, dueTime: true, mentions: true, note: { select: { topicId: true } } },
+    }),
+    prisma.taskRemark.findMany({
+      where: { note: contentWhere as Prisma.NoteWhereInput },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, note: { select: { topicId: true } } },
     }),
   ]);
 
@@ -169,6 +174,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
     const placeBookmarks = here(bookmarks);
     const placeRepos = here(repos);
     const placeTasks = tasks.filter((t) => t.note.topicId === s.topicId);
+    const remarkIds = remarks.filter((r) => r.note.topicId === s.topicId).map((r) => r.id);
     return {
       topicId: s.topicId,
       name: s.name,
@@ -214,7 +220,8 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
         tags: names(bookmarkTags.get(b.id)),
         ...(b.archivedAt ? { archived: true } : {}),
       })),
-      tasks: placeTasks.map((t) => ({ noteId: t.noteId, text: t.text, done: t.done, dueDate: t.dueDate, dueTime: t.dueTime, mentions: t.mentions })),
+      tasks: placeTasks.map((t) => ({ id: t.id, noteId: t.noteId, text: t.text, done: t.done, dueDate: t.dueDate, dueTime: t.dueTime, mentions: t.mentions })),
+      remarkIds,
       repos: placeRepos.map((r) => ({
         name: r.name,
         slug: r.slug,
@@ -226,15 +233,17 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
       })),
       linksMd: placeBookmarks.length ? alloc.reserve(dir, "links.md") : null,
       linksJson: placeBookmarks.length ? alloc.reserve(dir, "links.json") : null,
-      tasksMd: placeTasks.length ? alloc.reserve(dir, "aufgaben.md") : null,
+      // Auch nur mit verwaisten Anmerkungen: Sie stehen sonst nirgends im Export.
+      tasksMd: placeTasks.length || remarkIds.length ? alloc.reserve(dir, "aufgaben.md") : null,
       reposMd: placeRepos.length ? alloc.reserve(dir, "repos.md") : null,
     };
   });
 
-  const [noteBytes, diagramBytes, previewBytes] = await Promise.all([
+  const [noteBytes, diagramBytes, previewBytes, remarkBytes] = await Promise.all([
     sumBytes("Note", "content", notes.map((n) => n.id)),
     sumBytes("Diagram", "content", diagrams.map((d) => d.id)),
     sumBytes("Diagram", "previewPng", [...withPreview]),
+    sumBytes("TaskRemark", "content", remarks.map((r) => r.id)),
   ]);
   const fileBytes = files.reduce((n, f) => n + f.size, 0);
   const fixed = places.reduce((n, p) => n + [p.linksMd, p.linksJson, p.tasksMd, p.reposMd].filter(Boolean).length, 1);
@@ -255,7 +264,7 @@ export async function buildExportPlan(actor: Actor, rawInput: ExportInput, opts:
       repos: repos.length,
       topics: places.filter((p) => p.topicId).length,
     },
-    estimatedBytes: noteBytes + diagramBytes + previewBytes + fileBytes,
+    estimatedBytes: noteBytes + diagramBytes + previewBytes + remarkBytes + fileBytes,
     entries: notes.length + files.length + diagrams.length + withPreview.size + fixed,
     rootOmitted,
     origins: referenceOrigins(),

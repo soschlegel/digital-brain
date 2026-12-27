@@ -13,7 +13,7 @@ import {
   deleteBookmark,
   DuplicateBookmarkError,
   getBookmark,
-  listBookmarks,
+  pageBookmarks,
   moveBookmark,
   updateBookmark,
 } from "@/lib/bookmarks/service";
@@ -22,7 +22,7 @@ import { createQuickBookmark, listRecentChanges, targetValue } from "@/lib/overv
 import { prisma } from "@/lib/prisma";
 import { setTopicMember } from "@/lib/projects/service";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
 
@@ -95,12 +95,12 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     await expect(deleteBookmark(viewer, atProject.id)).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(createBookmark(viewer, { projectId: project.id, url: "https://example.org/neu" })).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(getBookmark(viewer, inZu.id)).rejects.toBeInstanceOf(NotFoundError);
-    await expect(listBookmarks(viewer, { projectId: project.id, topicId: zu.id })).rejects.toBeInstanceOf(NotFoundError);
-    expect((await listBookmarks(viewer, { projectId: project.id, topicId: offen.id })).length).toBe(0);
+    await expect(pageBookmarks(viewer, { projectId: project.id, topicId: zu.id })).rejects.toBeInstanceOf(NotFoundError);
+    expect((await pageBookmarks(viewer, { projectId: project.id, topicId: offen.id })).items.length).toBe(0);
 
     const { actor: stranger } = await makeUser();
     await expect(getBookmark(stranger, atProject.id)).rejects.toBeInstanceOf(NotFoundError);
-    await expect(listBookmarks(stranger, { projectId: project.id })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(pageBookmarks(stranger, { projectId: project.id })).rejects.toBeInstanceOf(NotFoundError);
     // Fehlend und unsichtbar melden dasselbe
     await expect(getBookmark(stranger, "gibt-es-nicht")).rejects.toBeInstanceOf(NotFoundError);
   });
@@ -138,10 +138,10 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
 
     await createBookmark(actor, { projectId: project.id, url: "https://example.net/anderes", title: "Rezept Kuchen" });
     const place = { projectId: project.id };
-    expect((await listBookmarks(actor, place)).length).toBe(2);
-    expect((await listBookmarks(actor, place, { query: "kuchen" })).map((x) => x.title)).toEqual(["Rezept Kuchen"]);
-    expect((await listBookmarks(actor, place, { query: "zweite" })).map((x) => x.id)).toEqual([b.id]);
-    expect((await listBookmarks(actor, place, { query: "example.net" })).length).toBe(1);
+    expect((await pageBookmarks(actor, place)).items.length).toBe(2);
+    expect((await pageBookmarks(actor, place, { query: "kuchen" })).items.map((x) => x.title)).toEqual(["Rezept Kuchen"]);
+    expect((await pageBookmarks(actor, place, { query: "zweite" })).items.map((x) => x.id)).toEqual([b.id]);
+    expect((await pageBookmarks(actor, place, { query: "example.net" })).items.length).toBe(1);
   });
 
   it("verschieben zieht den Index-Ort mit, löschen räumt Index und Status ab; Ereignisse an beide Orte", async () => {

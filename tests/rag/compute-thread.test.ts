@@ -3,6 +3,12 @@
  * damit die Ereignisschleife frei bleibt. Gemessen wird die Verspätung
  * eines 10-ms-Zeitgebers, während ein großes PDF (1000 Seiten, wie in
  * e2e/pdf.spec.ts) ausgelesen bzw. eingebettet wird.
+ *
+ * Eine feste Grenze in Millisekunden taugt dafür nicht: Unter Fremdlast
+ * verspätet sich der Zeitgeber auch bei freier Schleife (gemessen bis 194 ms),
+ * auf einem schnellen Rechner blockiert dagegen selbst das direkte Einbetten
+ * teils unter 100 ms. Verglichen wird deshalb mit derselben Rechnung direkt im
+ * eigenen Thread, unmittelbar davor gemessen (`expectLoopFree`).
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -10,8 +16,9 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { computeThreadScript, configureComputeThreads, runCompute } from "@/lib/compute/host";
+import { computeOps } from "@/lib/compute/ops";
 import { chunkDocument, passageText } from "@/lib/rag/chunk";
-import { embedPassages, embedTexts } from "@/lib/rag/embedder";
+import { EMBED_BATCH_SIZE, embedPassages, embedTexts } from "@/lib/rag/embedder";
 import { extractDocument } from "@/lib/rag/extract-safe";
 
 import { makePdf } from "../support/fixtures";
@@ -33,9 +40,33 @@ async function maxLagDuring<T>(fn: () => Promise<T>): Promise<{ value: T; maxLag
   const t0 = performance.now();
   try {
     const value = await fn();
+    // Blockiert `fn` bis zum Schluss, kam der Zeitgeber nicht mehr dran.
+    maxLag = Math.max(maxLag, performance.now() - last - 10);
     return { value, maxLag, ms: performance.now() - t0 };
   } finally {
     clearInterval(timer);
+  }
+}
+
+/**
+ * Die Schleife bleibt frei: Im Thread blockiert sie höchstens `share` dessen,
+ * was dieselbe Rechnung direkt blockiert. Bis zu drei Messpaare, verglichen
+ * wird je die kleinste Blockade — eine echte tritt in jedem Durchgang auf, ein
+ * Aussetzer des Rechners nicht.
+ */
+async function expectLoopFree<T>(share: number, direct: () => Promise<unknown>, threaded: () => Promise<T>): Promise<T> {
+  const directLags: number[] = [];
+  const threadLags: number[] = [];
+  for (;;) {
+    directLags.push((await maxLagDuring(direct)).maxLag);
+    const { value, maxLag } = await maxLagDuring(threaded);
+    threadLags.push(maxLag);
+    const limit = Math.min(...directLags) * share;
+    const best = Math.min(...threadLags);
+    if (best < limit) return value;
+    if (threadLags.length < 3) continue;
+    const ms = (l: number[]) => l.map((x) => x.toFixed(0)).join(", ");
+    expect(best, `längste Blockade im Thread ${ms(threadLags)} ms, direkt ${ms(directLags)} ms`).toBeLessThan(limit);
   }
 }
 
@@ -59,14 +90,17 @@ describe("Rechen-Threads (Worker)", () => {
 
   it("großes PDF (1000 Seiten): die Ereignisschleife bleibt frei", async () => {
     const pdf = bigPdf();
-    const { value, maxLag, ms } = await maxLagDuring(() => extractDocument(pdf, pdfMeta));
+    // Direkt blockiert der Auszug fast die ganze Laufzeit (gemessen 1,5 s am
+    // Stück); im Thread bleibt nur der Versand der Daten (unter 20 ms).
+    const value = await expectLoopFree(
+      0.1,
+      () => computeOps.extract({ data: new Uint8Array(pdf), ...pdfMeta }),
+      () => extractDocument(pdf, pdfMeta),
+    );
     expect(value.ok).toBe(true);
     // Rund 4 100 Zeichen je Seite: nach 2 Mio. Zeichen ist Schluss (MAX_EXTRACT_CHARS).
     if (value.ok && value.document.format === "pages") expect(value.document.pages.length).toBeGreaterThan(400);
     expect(value.ok && value.truncated).toBe(true);
-    // Direkt im Hauptthread blockierte der Auszug gemessen 140–280 ms am Stück
-    // (schneller Rechner); im Thread bleibt nur der Versand der Daten.
-    expect(maxLag, `längste Blockade ${maxLag.toFixed(0)} ms bei ${ms.toFixed(0)} ms Laufzeit`).toBeLessThan(120);
   }, 120_000);
 
   it("Zeitlimit beendet den Thread; der Auszug meldet „nicht indexierbar“", async () => {
@@ -100,9 +134,15 @@ describe("Rechen-Threads (Worker)", () => {
         .slice(0, 48)
         .map((c) => passageText("gross.pdf", c));
       await embedPassages(passages.slice(0, 4)); // Modell im Thread laden
-      const { value, maxLag, ms } = await maxLagDuring(() => embedPassages(passages));
+      const direkt = (texts: string[]) => embedTexts(texts, { batchSize: EMBED_BATCH_SIZE }); // Stapelgröße = ohne Thread
+      await direkt(passages.slice(0, 4)); // und im eigenen
+      // Direkt blockiert jeder Stapel für sich (gemessen ab 76 ms, im Thread meist unter 20 ms).
+      const value = await expectLoopFree(
+        0.5,
+        () => direkt(passages),
+        () => embedPassages(passages),
+      );
       expect(value).toHaveLength(passages.length);
-      expect(maxLag, `längste Blockade ${maxLag.toFixed(0)} ms bei ${ms.toFixed(0)} ms Laufzeit`).toBeLessThan(120);
       // Direkt gerechnet (explizite Stapelgröße = ohne Thread) kommt dasselbe heraus.
       const direct = await embedTexts(passages.slice(0, 2), { batchSize: 2 });
       const dot = direct[0].reduce((s, x, i) => s + x * value[0][i], 0);

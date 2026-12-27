@@ -15,7 +15,12 @@ import { dialogEvent, markLabel } from "./note-dates";
 
 export type TaskCalendarRenderer = (t: TaskItem) => React.ReactNode;
 
-export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem[]): Promise<TaskCalendarRenderer> {
+/**
+ * Knopf je Aufgabe. In Listen ein Symbol mit zugänglichem Namen und Tooltip
+ * (die Zeile soll nur einen auffälligen Anker haben, den Aufgabentext);
+ * `text`: breit ausgeschrieben, für die Detailansicht.
+ */
+export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem[], { text = false }: { text?: boolean } = {}): Promise<TaskCalendarRenderer> {
   const due = items.filter((t) => t.dueDate && !t.done);
   const marks = await loadMarks([...new Set(due.map((t) => t.noteId))]);
   const urls = new Map<string, string>();
@@ -33,7 +38,7 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
     const markNode = mark ? (
       <span data-testid="task-calendar-mark">
         {mark.eventUrl ? (
-          <a href={mark.eventUrl} target="_blank" rel="noopener noreferrer" className="link">
+          <a href={mark.eventUrl} target="_blank" rel="noopener noreferrer" className={text ? "link" : "hover:text-ink hover:underline focus-visible:underline"}>
             {markLabel(mark)} ↗
           </a>
         ) : (
@@ -56,15 +61,25 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
           suggestionKey={key}
           initial={ev}
           direct={directs.get(`${t.projectId}|${t.topicId ?? ""}`)!(t.noteId, key)}
-          // Am Handy nur ein Symbol (die Zeile bleibt einzeilig), breit wie bisher als Text.
           buttonLabel={
-            <>
-              <CalendarAddIcon className="sm:hidden" />
-              <span className="max-sm:sr-only">{mark ? "Erneut" : "In den Kalender"}</span>
-            </>
+            text ? (
+              <>
+                <CalendarAddIcon className="sm:hidden" />
+                <span className="max-sm:sr-only">{mark ? "Erneut" : "In den Kalender"}</span>
+              </>
+            ) : (
+              <>
+                <CalendarAddIcon />
+                <span className="sr-only">{mark ? "Erneut in den Kalender" : "In den Kalender"}</span>
+              </>
+            )
           }
           buttonTitle={mark ? "Erneut in den Kalender" : "In den Kalender"}
-          buttonClassName="link inline-flex items-center text-xs max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:justify-center"
+          buttonClassName={
+            text
+              ? "link inline-flex items-center max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:justify-center"
+              : "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded hover:text-ink sm:h-7 sm:w-7 sm:hover:bg-surface-2"
+          }
         />
       </>
     );

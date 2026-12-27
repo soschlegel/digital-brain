@@ -7,7 +7,7 @@ Notizen sind der Kern von Digital Brain: Texte, die du in Ruhe schreibst, format
 **Notizen** in der Seitenleiste (am Handy in der Leiste unten) zeigt alle Notizen, die du lesen darfst, in drei Spalten:
 
 1. **Links** deine Projekte mit ihren Topics, daneben die Zahl der Notizen. Aufgeklappt ist nur das Projekt, in dem du gerade bist; der Pfeil vor einem Projekt klappt es zu und auf. Darin stehen die Topics und **Direkt am Projekt**, wenn dort Notizen liegen (oder das Projekt keine Topics hat). Darfst du das gewählte Projekt verwalten, steht darunter **+ Topic**. Öffnest du hier einen Ort, gilt das als Besuch: Der Punkt „Neues“ in der Seitenleiste verschwindet.
-2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es viele, holt **Mehr laden** die nächsten.
+2. **In der Mitte** die Notizen des gewählten Orts: Titel, die ersten zwei Zeilen und wann sie zuletzt geändert wurde, dazu die Zahl offener Aufgaben und Anhänge. Bei einer Checkliste steht dort **Checkliste** mit der Zahl offener Punkte. Oben wählst du die Reihenfolge, **Zuletzt geändert** oder **Titel**. Mit **+ Notiz** legst du dort eine neue an (nur mit Recht **Bearbeiten**). Sind es mehr als 50, blätterst du unten mit den Pfeilen.
 3. **Rechts** die gewählte Notiz, genau wie auf ihrer eigenen Seite: **Bearbeiten**, **Versionen**, **Mehr**, Termine, Kurzfassung und **Verwendet in**. **Bearbeiten** öffnet den Editor wie gewohnt.
 
 Ohne gewählten Ort zeigt die mittlere Spalte die zuletzt geänderten Notizen aus allen Orten (**Zuletzt geändert**). Über den Spalten sucht **Alle Notizen durchsuchen** mit der normalen [Suche](07-suchen.md), nur in Notizen.
@@ -21,7 +21,7 @@ Bei mittlerer Fensterbreite stehen nur die Liste und die Notiz nebeneinander. Mi
 ## Eine Notiz anlegen
 
 1. Öffne ein Projekt oder Topic und dann links **Notizen** (oder wähl in **Notizen** den Ort und drück **+ Notiz**).
-2. Drück auf **Neue Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
+2. Drück oben rechts auf **+ Notiz**. Den Knopf siehst du nur, wenn du dort bearbeiten darfst.
 3. Gib einen **Titel** ein und schreib los.
 4. Drück auf **Anlegen**.
 
@@ -57,7 +57,7 @@ Rechts über dem Text wählst du die Ansicht:
 
 Auf schmalen Bildschirmen, zum Beispiel am Handy, gibt es **Geteilt** nicht. Dort wechselst du zwischen **Text** und **Vorschau**. Unter dem Text zeigt die App Wort- und Zeichenzahl.
 
-Am Handy steht die Ansicht ganz oben, über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
+Am Handy ist der Kopf der Seite beim Schreiben klein: Die Reiter des Projekts fehlen, damit mehr Platz für den Text bleibt. Zurück kommst du mit **Fertig** (beim Anlegen unten mit **Abbrechen**). Die Ansicht steht dort über der Werkzeugleiste, zusammen mit dem Speicherstand und dem Knopf **Fertig** (beim Anlegen **Anlegen**). Diese Zeile bleibt oben stehen, auch wenn du weit nach unten scrollst. **Fertig** speichert, was noch aussteht, und führt zurück zur Notiz.
 
 ![Der Notiz-Editor in der Ansicht „Geteilt“: links der Text, rechts die Vorschau mit Diagramm und Verweisen](../../public/hilfe-bilder/notiz-editor.png)
 
@@ -147,7 +147,7 @@ Mit **Verweis einfügen** verlinkst du alles, was schon in der App liegt: andere
 
 1. Setz den Cursor an die Stelle im Text und drück auf **Verweis einfügen**.
 2. Tipp ein paar Buchstaben des Titels oder Dateinamens. Mit **Notizen**, **Dateien**, **Links** oder **Grafiken** grenzt du die Suche ein.
-3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten.
+3. Wähl einen Treffer aus. Oben stehen Treffer vom selben Ort (**Hier**), dann aus dem Projekt, dann aus anderen Projekten. Gezeigt werden höchstens 30; fehlt etwas, tipp mehr vom Titel ein.
 
 Am Handy springt beim Öffnen die Tastatur nicht auf, damit du Filter und Treffer siehst. Willst du suchen, tipp in das Suchfeld.
 
@@ -163,7 +163,7 @@ Der Link bleibt gültig, auch wenn das Ziel später umbenannt oder in ein andere
 
 ### Verwendet in
 
-Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Du siehst nur Notizen, die du lesen darfst.
+Auf der Seite einer Datei, eines Links, einer Grafik oder einer Notiz steht unter **Verwendet in**, welche Notizen darauf verweisen. Steht der Verweis in der [Anmerkung zu einer Aufgabe](15-aufgaben.md#anmerkungen-zu-einer-aufgabe), erscheint dort die Aufgabe, und ein Klick öffnet sie. Du siehst nur Notizen und Aufgaben, die du lesen darfst.
 
 Mit **Verweis kopieren** kopierst du von dort einen fertigen Verweis. Füg ihn dann im Notiz-Editor mit Strg+V ein (am Handy: lange tippen, **Einfügen**).
 
@@ -213,7 +213,7 @@ Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auf
 
 ## Typische Stolpersteine
 
-- **„Der Knopf Neue Notiz fehlt.“** Du darfst an diesem Ort nur lesen.
+- **„Der Knopf + Notiz fehlt.“** Du darfst an diesem Ort nur lesen.
 - **„Meine Änderung ist weg.“** Schau unter **Versionen**. Automatische Stände sind dort zusammengefasst, aber nicht verloren.
 - **„Der Editor speichert nicht mehr.“** Steht ein Hinweis, dass die Notiz woanders geändert wurde, wähl eine der beiden Möglichkeiten im Hinweis. Steht **Offline**, warte auf die Verbindung und lass das Fenster offen.
 - **„Das Diagramm zeigt eine Fehlermeldung.“** Im Mermaid-Text steckt ein Tippfehler. Probier ihn unter **Grafiken** aus, dort siehst du die Fehlermeldung direkt neben dem Text.
@@ -226,7 +226,7 @@ Eine gute Seite im Netz, ein Artikel für später, die Anleitung zu einem Gerät
 ### Einen Link speichern
 
 1. Öffne ein Projekt oder Topic und dann den Reiter **Links**.
-2. Drück oben auf **+ Link**. Das Formular klappt auf (ist die Liste noch leer, ist es schon offen).
+2. Drück oben rechts auf **+ Link**. Das Formular klappt auf (gibt es hier und in den Topics noch keinen Link, ist es schon offen).
 3. Füg bei **Adresse** die Adresse ein, zum Beispiel `https://example.org/anleitung`.
 4. Drück auf **Link speichern**.
 
@@ -238,7 +238,7 @@ Ist dieselbe Adresse dort schon gespeichert, sagt dir die App das. Du kannst den
 
 ### Die Liste
 
-Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse.
+Jeder Link zeigt seinen Titel, die Website (zum Beispiel „example.org“), den Anfang der Beschreibung und wer ihn wann gespeichert hat. Ein Tipp auf den Titel öffnet die Seite in einem neuen Tab. Über **Filtern** findest du Links nach Titel, Beschreibung oder Adresse, auch auf den hinteren Seiten einer langen Liste (siehe [Lange Listen](03-projekte-und-topics.md#lange-listen)).
 
 ![Der Reiter „Links“ eines Topics mit zwei gespeicherten Links](../../public/hilfe-bilder/links.png)
 

@@ -204,7 +204,10 @@ test("Heute auf der Übersicht, Zähler, Zeiten speichern, Ort stumm schalten", 
   await expect(today.getByTestId("overview-today-next")).toContainText("Reifen wechseln");
   await expect(p.getByTestId("nav-badge").first()).toContainText("1");
   // Die Liste darunter wiederholt „Heute“ nicht.
-  await expect(p.getByTestId("overview-tasks").getByTestId("task-text").filter({ hasText: "Müll raus" })).toHaveCount(1);
+  await expect(p.getByTestId("overview-tasks").getByTestId("task-text").filter({ hasText: "Müll raus" })).toHaveCount(0);
+  // Die Kachel zählt wie der Abschnitt; „Heute“ steht über „Zuletzt geändert“.
+  await expect(p.getByTestId("tile-today")).toContainText("2 fällig · 1 überfällig");
+  expect((await today.boundingBox())!.y).toBeLessThan((await p.getByTestId("recent-list").boundingBox())!.y);
 
   // Zeiten und Schalter speichern
   await p.goto(SETTINGS);

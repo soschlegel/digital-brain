@@ -1,7 +1,7 @@
 /**
  * Ereignisbus zwischen Worker, Server und (über WebSocket) Browsern:
  * Postgres NOTIFY/LISTEN auf EINEM Kanal, Nutzlast als JSON-Umschlag
- * `{ type, data, at }`.
+ * `{ type, data, at, changeId? }`.
  *
  * Ereignistypen sind erweiterbar per Declaration Merging — jeder Bereich in
  * SEINER Datei:
@@ -20,6 +20,8 @@ import pg from "pg";
 
 import { prisma, type Db } from "@/lib/prisma";
 
+import { currentChangeId } from "./change-id";
+
 export interface RealtimeEvents {
   /** Ein Job wurde eingestellt (weckt den Worker). */
   "job.enqueued": { jobType: string };
@@ -32,13 +34,16 @@ export type RealtimeEnvelope<T extends RealtimeEventType = RealtimeEventType> = 
   data: RealtimeEvents[T];
   /** ISO-Zeitpunkt des Versands. */
   at: string;
+  /** Kennung der auslösenden Änderung im Browser (change-id.ts), falls er eine mitgab. */
+  changeId?: string;
 };
 
 export const EVENT_CHANNEL = "digitalbrain_events";
 export const MAX_PAYLOAD_BYTES = 7900;
 
 export function encodeEvent<T extends RealtimeEventType>(type: T, data: RealtimeEvents[T], now = new Date()): string {
-  const text = JSON.stringify({ type, data, at: now.toISOString() } satisfies RealtimeEnvelope<T>);
+  const changeId = currentChangeId();
+  const text = JSON.stringify({ type, data, at: now.toISOString(), ...(changeId ? { changeId } : {}) } satisfies RealtimeEnvelope<T>);
   if (Buffer.byteLength(text, "utf8") > MAX_PAYLOAD_BYTES) {
     throw new Error(`Ereignis ${type} zu groß für NOTIFY — nur Kennungen verschicken.`);
   }

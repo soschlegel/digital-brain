@@ -57,6 +57,7 @@ entfernt.
 | `MAX_DROP_BYTES` | wie `MAX_UPLOAD_BYTES` | Größte Datei je Transfer-Eintrag. Gilt auch für das Teilen vom Handy. |
 | `MAX_DROPS_PER_USER` | `200` | Höchstzahl der Transfer-Einträge je Nutzer. |
 | `MAX_DROP_TOTAL_BYTES` | `2147483648` (2 GB) | Summe aller Transfer-Dateien je Nutzer. |
+| `AUDIT_RETENTION_DAYS` | `365` | Wie viele Tage das interne Protokoll (AuditLog: wer hat was wann geändert, auch Schlüssel und Zwei-Faktor-Anmeldung) zurückreicht. Ältere Einträge löscht der Worker beim regelmäßigen Aufräumen (alle 6 Stunden) endgültig. `0` = nie löschen. Mindestens 14 (kleinere Werte gelten als 14); Ungültiges bedeutet 365 mit Warnung im Worker-Log. Wer länger nachweisen muss, setzt den Wert **vor** dem Update. |
 | `MCP_CONNECTOR_URL` | leer | Öffentliche Adresse des OAuth-Gateways für den claude.ai-Connector (nur `https://`). Rückfall, wenn in der App unter **Verwaltung → Adresse des KI-Connectors** nichts eingetragen ist ([claude-connector.md](claude-connector.md)). |
 | `MCP_ALLOWED_ORIGINS` | leer | Weitere erlaubte `Origin`-Angaben für `/api/mcp`, kommagetrennt. Anfragen ohne `Origin` (Claude Code) sind immer erlaubt. |
 | `MCP_MAX_UPLOAD_BYTES` | `10485760` (10 MB) | Größte Datei je Upload über MCP, höchstens `MAX_UPLOAD_BYTES`. Anfragen an `/api/mcp` sind dann bis rund 4/3 davon plus 1 MB groß. Gilt nicht für die einmalige Upload-Adresse `/api/mcp/upload/…` (Grenze dort `MAX_UPLOAD_BYTES`). |

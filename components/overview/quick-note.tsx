@@ -7,7 +7,9 @@ import { useFormStatus } from "react-dom";
 
 import type { ActionState } from "@/lib/action";
 import type { QuickNoteState } from "@/app/(app)/overview-actions";
+import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
+import { ownFormAction } from "@/components/realtime/own-form-action";
 import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 
@@ -108,7 +110,7 @@ export function QuickNote({
   /** Hinweis „Ähnlich: …“ nach dem Sichern (Standard an; persönlich abschaltbar). */
   similar?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, { ok: false });
+  const [state, formAction] = useActionState(ownFormAction(action, MAYBE_ADDED), { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
   const contentRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const router = useRouter();
@@ -160,7 +162,14 @@ export function QuickNote({
             ? {
                 label: "Rückgängig",
                 run: async () => {
-                  const r = await undoAction(res.undo!);
+                  let r: ActionState;
+                  try {
+                    r = await undoAction(res.undo!);
+                  } catch (err) {
+                    // Kein Neuladen ohne Verbindung (components/connection.ts).
+                    showToast({ message: actionFailure(err, { result: "nicht rückgängig gemacht", retry: "" }).trimEnd() });
+                    return;
+                  }
                   showToast({ message: r.ok ? "Rückgängig gemacht." : (r.error ?? "Rückgängig ging nicht.") });
                   router.refresh();
                 },

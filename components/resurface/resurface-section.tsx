@@ -73,7 +73,7 @@ export function ResurfaceSection({ items, now }: { items: ResurfaceItem[]; now: 
     <section className="flex min-w-0 max-w-4xl scroll-mt-20 flex-col gap-2.5" id="wieder-da" data-testid="overview-resurface">
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
         <h2 className="section-label">Wieder da</h2>
-        <HelpLink to="wiederDa" />
+        <HelpLink to="wiederDa" compact />
       </div>
       {/* Bewusst ohne overflow-hidden: das Menü „Später“ darf über die Liste hinausragen. */}
       <ul className={listClass} data-testid="resurface-list">

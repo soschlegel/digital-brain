@@ -4,7 +4,7 @@
  *
  * Server → Browser (JSON, eine Nachricht je Frame):
  *   { type: "hello", userId, heartbeatMs }   nach dem Verbinden
- *   { type: "event", event: { type, data, at } }  ein Ereignis (nur Kennungen)
+ *   { type: "event", event: { type, data, at, changeId? } }  ein Ereignis (nur Kennungen)
  *   { type: "pong" }                         Antwort auf "ping"
  *   { type: "resync" }                       Ereignisse könnten verloren sein → neu laden
  *
@@ -19,6 +19,8 @@ export type RealtimeEventMessage<T extends RealtimeEventType = RealtimeEventType
   type: T;
   data: RealtimeEvents[T];
   at: string;
+  /** Kennung der auslösenden Änderung (change-id.ts): Der Tab, von dem sie stammt, lädt nicht noch einmal. */
+  changeId?: string;
 };
 
 export type ServerMessage =

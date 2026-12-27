@@ -85,6 +85,7 @@ export default async function ProjectOverviewPage({
         tasksHref={view.role !== "NONE" ? `/projekte/${project.slug}/aufgaben` : null}
         // Rolle ist schon durch das Archiv gedeckelt (lib/access): archiviert → kein Anlegen.
         createBase={atLeast(view.role, "EDITOR") ? `/projekte/${project.slug}` : null}
+        archived={view.archived}
       />
     </div>
   );

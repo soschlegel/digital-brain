@@ -54,9 +54,9 @@ Dich selbst kannst du nicht sperren, und der letzte aktive Admin lässt sich wed
 
 Hast du dich bei einer Einladung vertippt oder jemanden eingeladen, der nie gekommen ist, kannst du die Person **Löschen**. Die App fragt vorher nach. Mitgelöscht werden ihre Mitgliedschaften in Projekten und Topics, API-Keys, Sitzungen und persönlichen Einstellungen.
 
-Löschen geht nur, solange die Person **noch nichts hinterlassen** hat: keine Notizen, Versionen, Dateien, Links, Grafiken, Repos, Transfer-Einträge oder Termine, kein eigenes Projekt, keine zugewiesenen Aufgaben, keine geänderten KI-Einstellungen oder Sicherungen, keine eingeladenen Personen und keine Einträge im Protokoll (dazu zählen auch das Einrichten der Zwei-Faktor-Anmeldung oder ein angelegter API-Key; eine bloße Anmeldung zählt nicht). Sonst verlören Inhalte und Protokoll ihren Urheber. Für solche Personen fehlt der Knopf; auf ihrer Seite steht, warum, zum Beispiel „Hat bereits Inhalte oder Spuren – nur sperren möglich.“ Dann sperrst du das Konto stattdessen.
+Löschen geht nur, solange die Person **noch nichts hinterlassen** hat: keine Notizen, Versionen, Dateien, Links, Grafiken, Repos, Transfer-Einträge oder Termine, kein eigenes Projekt, keine zugewiesenen Aufgaben, keine geänderten KI-Einstellungen oder Sicherungen, keine eingeladenen Personen und keine Einträge im Protokoll (dazu zählen auch das Einrichten der Zwei-Faktor-Anmeldung oder ein angelegter API-Key; eine bloße Anmeldung zählt nicht). Sonst verlören Inhalte und Protokoll ihren Urheber. Für solche Personen fehlt der Knopf; auf ihrer Seite steht, warum, zum Beispiel „Hat bereits Inhalte oder Spuren – nur sperren möglich.“ Dann sperrst du das Konto stattdessen. Einträge im Protokoll verfallen nach einer Frist, normalerweise nach einem Jahr, und zählen dann nicht mehr.
 
-Dich selbst und den letzten aktiven Admin kannst du nicht löschen. Das Löschen steht im Protokoll.
+Dich selbst und den letzten aktiven Admin kannst du nicht löschen. Das Löschen steht im Protokoll, bis die Frist abläuft.
 
 ## Rechte in Projekten und Topics
 

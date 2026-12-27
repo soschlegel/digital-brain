@@ -54,12 +54,22 @@ export type ExportBookmark = {
 };
 
 export type ExportTask = {
+  id: string;
   noteId: string;
   text: string;
   done: boolean;
   dueDate: Date | null;
   dueTime: string | null;
   mentions: string[];
+};
+
+/** Anmerkung zu einer Aufgabe; Inhalt lädt erst das Öffnen von `aufgaben.md` (Plan enthält nur Metadaten). */
+export type ExportRemark = {
+  /** null = verwaist: Die Aufgabenzeile gibt es in der Notiz nicht mehr. */
+  taskId: string | null;
+  noteId: string;
+  taskText: string;
+  content: string;
 };
 
 export type ExportRepo = {
@@ -88,6 +98,8 @@ export type ExportPlace = {
   diagrams: ExportDiagram[];
   bookmarks: ExportBookmark[];
   tasks: ExportTask[];
+  /** Anmerkungen zu Aufgaben (Ids), auch verwaiste. */
+  remarkIds: string[];
   repos: ExportRepo[];
   /** Pfade der festen Dateien dieses Orts (nur wenn es Inhalte gibt). */
   linksMd: string | null;

@@ -1,6 +1,6 @@
 import type { MemberRole, Project, Topic } from "@/lib/generated/prisma/client";
 
-import { atLeast, type Actor } from "@/lib/access";
+import { atLeast, type Actor, type ProjectView } from "@/lib/access";
 import type { ContentPlace } from "@/lib/content/links";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
 import { listMoveChoices } from "@/lib/places/choices";
@@ -14,6 +14,8 @@ import { loadProjectContent, loadTopicContent } from "./load";
  */
 export type ContentCtx = {
   actor: Actor;
+  /** Sicht aufs Projekt (sichtbare Topics, Rollen) — für Zählungen über Orte ohne zweites Laden der Rechte. */
+  view: ProjectView;
   project: Project;
   topic: Topic | null;
   role: MemberRole;
@@ -39,6 +41,7 @@ export async function projectContentCtx(projectSlug: string): Promise<ContentCtx
   const { actor, project, role, view } = await loadProjectContent(projectSlug);
   return {
     actor,
+    view,
     project,
     topic: null,
     role,
@@ -53,6 +56,7 @@ export async function topicContentCtx(projectSlug: string, topicSlug: string): P
   const { actor, project, topic, role, view, canManage } = await loadTopicContent(projectSlug, topicSlug);
   return {
     actor,
+    view,
     project,
     topic,
     role,

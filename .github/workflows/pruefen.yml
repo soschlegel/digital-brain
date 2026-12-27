@@ -1,0 +1,73 @@
+# Prüft Typen, Lint und alle Vitest-Tests samt Datenbanktests (darunter die
+# Rechte-Tests). Läuft bei Pull Requests gegen aufbau und main und als erster
+# Schritt von images.yml (dort vor dem Bau des Images). Kein E2E.
+#
+# Bewusst eine eigene Datei: Ein Pull-Request-Lauf enthält so gar keinen Job,
+# der Images baut, schreibt oder ein Geheimnis kennt. Nicht auf
+# `pull_request_target` umstellen — damit liefe Code aus Forks mit den
+# Rechten dieses Repos.
+
+name: Prüfen
+
+on:
+  pull_request:
+    branches: [aufbau, main]
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  # Eigener Name statt github.workflow: Beim Aufruf aus images.yml stünde dort
+  # der Name des Aufrufers, und beide Gruppen brächen sich gegenseitig ab.
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typen, Lint, Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      # Dasselbe Datenbank-Image wie in docker-compose.dev.yml.
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          # Wegwerf-Datenbank dieses Laufs, keine echten Zugangsdaten.
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Nur für `prisma generate`; die Tests nutzen TEST_DATABASE_URL.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # Legt tests/setup/db-global.ts an und migriert sie.
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/digitalbrain_test
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Kein Test lädt hier das Sprachmodell aus dem Netz.
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx vitest run --maxWorkers=4
+      - name: Hinweis auf übersprungene Modell-Tests
+        run: >-
+          echo "::notice title=Übersprungen::Ohne Sprachmodell laufen hier nicht:
+          tests/db/worker-responsive.db.test.ts und „Einbetten im Thread“ in
+          tests/rag/compute-thread.test.ts (docs/komponenten/tests.md, „Prüfung in GitHub Actions“)."

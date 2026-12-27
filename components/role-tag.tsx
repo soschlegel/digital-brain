@@ -9,6 +9,16 @@ import { MEMBER_ROLE_LABEL } from "./labels";
  */
 export const COMPACT_HIDE = "max-sm:group-has-[[data-compact-head]]/place:hidden";
 
+/**
+ * Name des Orts auf Detailseiten kleiner und leichter: Dort ist der Titel des
+ * Inhalts die größte Überschrift (`DETAIL_TITLE`), der Ort nur die Einordnung.
+ */
+export const COMPACT_TITLE =
+  "group-has-[[data-compact-head]]/place:text-base group-has-[[data-compact-head]]/place:font-medium group-has-[[data-compact-head]]/place:text-muted";
+
+/** Am Handy im Notiz-Editor (`data-editor-head`) ganz weg: Dort zählt jede Zeile über dem Text. */
+export const EDITOR_HIDE = "max-sm:group-has-[[data-editor-head]]/place:hidden";
+
 /** Etikett für Verwalter eines archivierten Projekts (Rolle ist dort gedeckelt). */
 export const ARCHIVED_MANAGER_LABEL = "Verwalten (archiviert)";
 

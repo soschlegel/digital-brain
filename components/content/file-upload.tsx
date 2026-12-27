@@ -22,6 +22,15 @@ export function cameraFileName(original: string, at: Date): string {
   return `Foto ${stamp}.${ext}`;
 }
 
+/** Hauptaktion „+ Datei“ im Kopf des Reiters: öffnet die Dateiauswahl der Ablagefläche darunter. */
+export function FilePickButton({ inputId, label, className }: { inputId: string; label: string; className: string }) {
+  return (
+    <button type="button" className={className} onClick={() => document.getElementById(inputId)?.click()} data-testid="file-pick">
+      {label}
+    </button>
+  );
+}
+
 /**
  * Hochladen per Auswahl oder Drag & Drop, mehrere Dateien nacheinander mit
  * Fortschritt. `endpoint(file)` liefert die Upload-Adresse je Datei
@@ -34,6 +43,8 @@ export function FileDropzone({
   maxBytes,
   testId = "file-dropzone",
   camera = false,
+  slim = false,
+  inputId,
 }: {
   /** Basisadresse; der Dateiname wird als ?name=… angehängt. */
   endpoint: string;
@@ -43,6 +54,12 @@ export function FileDropzone({
   testId?: string;
   /** Zusätzlich „Foto aufnehmen“ (nur auf Touch-Geräten sichtbar, öffnet die Kamera-App). */
   camera?: boolean;
+  /**
+   * Niedrige Ablagefläche ohne eigenen Auswahlknopf: Den hat der Kopf des
+   * Reiters (`FilePickButton` mit derselben `inputId`).
+   */
+  slim?: boolean;
+  inputId?: string;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -82,7 +99,7 @@ export function FileDropzone({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
       <div
         data-testid={testId}
         onDragOver={(e) => {
@@ -95,17 +112,19 @@ export function FileDropzone({
           setOver(false);
           void upload(Array.from(e.dataTransfer.files));
         }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm ${
+        className={`flex items-center justify-center rounded-lg border-2 border-dashed text-center text-sm ${slim ? "min-h-11 flex-wrap gap-x-3 gap-y-1 px-3 py-1.5" : "flex-col gap-2 p-6"} ${
           over ? "border-accent-500 bg-accent-50" : "border-line"
         }`}
       >
         {/* Ziehen gibt es nur mit Maus; am Handy steht nur der Knopf da. */}
-        <p className="hide-on-touch text-muted">{multiple ? "Dateien hierher ziehen oder" : "Neue Fassung hierher ziehen oder"}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <label className="btn cursor-pointer">
+        <p className="hide-on-touch text-muted">{slim ? "Dateien hierher ziehen" : multiple ? "Dateien hierher ziehen oder" : "Neue Fassung hierher ziehen oder"}</p>
+        <div className={slim ? "contents" : "flex flex-wrap justify-center gap-2"}>
+          <label className={slim ? "sr-only" : "btn cursor-pointer"}>
             {label}
             <input
               ref={input}
+              id={inputId}
+              tabIndex={slim ? -1 : undefined}
               type="file"
               multiple={multiple}
               className="sr-only"

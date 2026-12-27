@@ -134,9 +134,10 @@ Löschen der Notiz löscht die Merker.
   **Erneut**. Nach „Kein Termin“ bleibt die Zeile offen (React fasst das
   vom Browser gesetzte `open` nicht an).
 - Aufgaben mit Fälligkeit (Reiter und Übersicht): **In den Kalender** bzw.
-  „Im Kalender“ (`components/calendar/task-calendar.tsx`); am Handy als
+  „Im Kalender“ (`components/calendar/task-calendar.tsx`); in Listen ein
   Kalender-Symbol mit dem Text nur für Bildschirmleser (`buttonLabel` des
-  Dialogs nimmt dafür beliebigen Inhalt, `buttonTitle` den Tooltip).
+  Dialogs nimmt dafür beliebigen Inhalt, `buttonTitle` den Tooltip), auf der
+  Detailansicht der Aufgabe breit ausgeschrieben (Option `text`).
 - Bestätigungsdialog (`calendar-dialog.tsx`, natives `<dialog>`): Titel,
   Datum, Uhrzeit, Ganztägig, Dauer, Beschreibung (Auszug + „Notiz: <öffentliche
   Adresse>“ aus `AUTH_URL`) — alles änderbar. Erst hier wird eingetragen.

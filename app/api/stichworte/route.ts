@@ -7,8 +7,8 @@
  * Ratenbegrenzung „lookup“ — der Browser fragt beim Tippen (entprellt).
  */
 import { requireActor } from "@/lib/auth/session";
-import { apiError } from "@/lib/content/http";
 import { AccessDeniedError } from "@/lib/errors";
+import { apiError } from "@/lib/http/response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { listVisibleTags } from "@/lib/tags/service";
 

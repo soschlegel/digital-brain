@@ -110,15 +110,73 @@ describe.skipIf(!hasTestDb)("Notizen: automatische Stände zusammenfassen", () =
     expect((await getNote(actor, note.id)).content).toBe("A2");
   });
 
-  it("Audit: jeder automatische Stand wird protokolliert, mit ersetzter Version", async () => {
+  const updates = (id: string) => prisma.auditLog.findMany({ where: { entityId: id, action: "note.update" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+
+  it("Audit: automatische Stände schreiben EINEN Eintrag fort (Zeit, Version, Zähler)", async () => {
     const { actor, note } = await setup();
     await saveNote(actor, note.id, { content: "a", autosave: true });
+    const [first] = await updates(note.id);
+    expect(first.details).toEqual({ version: 2, title: "Notiz", autosave: true, replacedVersion: null, saves: 1 });
+    // Beginn etwas früher, damit das Fortschreiben der Zeit messbar ist.
+    const begin = new Date(Date.now() - 5 * 60_000);
+    await prisma.auditLog.update({ where: { id: first.id }, data: { createdAt: begin } });
+    const before = Date.now();
     await saveNote(actor, note.id, { content: "b", autosave: true });
-    const logs = await prisma.auditLog.findMany({ where: { entityId: note.id, action: "note.update" }, orderBy: { createdAt: "asc" } });
-    expect(logs.map((l) => l.details)).toEqual([
-      expect.objectContaining({ version: 2, autosave: true, replacedVersion: null }),
-      expect.objectContaining({ version: 3, autosave: true, replacedVersion: 2 }),
+    await saveNote(actor, note.id, { title: "Neu", content: "c", autosave: true });
+    const logs = await updates(note.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].id).toBe(first.id);
+    expect(logs[0].createdAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(logs[0].details).toEqual({ version: 4, title: "Neu", autosave: true, replacedVersion: 3, saves: 3, since: begin.toISOString() });
+  });
+
+  it("Audit: Fenster abgelaufen, andere Person, explizites Speichern und API-Key bekommen eigene Einträge", async () => {
+    const { actor, project, note } = await setup();
+    const { actor: other } = await makeUser();
+    await prisma.projectMember.create({ data: { projectId: project.id, userId: other.userId, role: "EDITOR" } });
+    const key = await createApiKey(actor, { name: "w", expiresAt: null, scopes: [{ projectId: project.id, access: "WRITE" }] });
+    const keyActor = (await actorFromApiKey(key.secret)) as Actor;
+
+    await saveNote(actor, note.id, { content: "a", autosave: true }); // v2
+    await prisma.noteVersion.update({
+      where: { noteId_version: { noteId: note.id, version: 2 } },
+      data: { createdAt: new Date(Date.now() - NOTE_AUTOSAVE_COALESCE_MS - 60_000) },
+    });
+    await saveNote(actor, note.id, { content: "b", autosave: true }); // v3: Fenster abgelaufen
+    await saveNote(other, note.id, { content: "c", autosave: true }); // v4: andere Person
+    await saveNote(other, note.id, { content: "d" }); // v5: explizit
+    await saveNote(other, note.id, { content: "e", autosave: true }); // v6
+    await saveNote(other, note.id, { content: "e" }); // macht v6 fest, ohne Eintrag
+    await saveNote(other, note.id, { content: "f", autosave: true }); // v7
+    await saveNote(keyActor, note.id, { content: "g", autosave: true }); // v8: API-Key
+    await saveNote(keyActor, note.id, { content: "h", autosave: true }); // v9: API-Key
+    const logs = (await updates(note.id)).map((l) => ({ ...(l.details as { version: number; saves?: number }), channel: l.channel }));
+    logs.sort((a, b) => a.version - b.version);
+    expect(logs.map((l) => [l.version, l.saves, l.channel])).toEqual([
+      [2, 1, "WEB"],
+      [3, 1, "WEB"],
+      [4, 1, "WEB"],
+      [5, undefined, "WEB"],
+      [6, 1, "WEB"],
+      [7, 1, "WEB"],
+      [8, undefined, "API_KEY"],
+      [9, undefined, "API_KEY"],
     ]);
+  });
+
+  it("Audit: nach dem Verschieben entsteht am neuen Ort ein eigener Eintrag; Einträge von vor dem Update werden fortgeschrieben", async () => {
+    const { user, actor, note } = await setup();
+    await saveNote(actor, note.id, { content: "a", autosave: true }); // v2
+    // So sahen die Einträge vor dem Update aus (ohne Zähler).
+    await prisma.auditLog.updateMany({ where: { entityId: note.id, action: "note.update" }, data: { details: { version: 2, title: "Notiz", autosave: true, replacedVersion: null } } });
+    await saveNote(actor, note.id, { content: "b", autosave: true }); // v3
+    expect((await updates(note.id)).map((l) => l.details)).toEqual([expect.objectContaining({ version: 3, saves: 2 })]);
+
+    const target = await makeProject(user.id);
+    await prisma.note.update({ where: { id: note.id }, data: { projectId: target.id } });
+    expect(pick(await saveNote(actor, note.id, { content: "c", autosave: true }))).toMatchObject({ version: 4, coalesced: true });
+    const logs = await updates(note.id);
+    expect(logs.map((l) => l.projectId)).toEqual([note.projectId, target.id]);
   });
 
   it("Indexierung: automatische Stände stellen EINEN verzögerten Job ein; explizites Speichern zieht ihn vor", async () => {

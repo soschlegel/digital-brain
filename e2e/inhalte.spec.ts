@@ -19,7 +19,8 @@ test("Notiz anlegen, ändern, Version wiederherstellen, verschieben, löschen", 
 
   await sections(page).getByRole("link", { name: "Notizen", exact: true }).click();
   await expect(page.getByTestId("notes-empty")).toBeVisible();
-  await page.getByRole("link", { name: "Neue Notiz" }).click();
+  await expect(page.getByTestId("topic-contents")).toHaveCount(0); // nur auf Projekt-Ebene
+  await page.getByRole("link", { name: "+ Notiz" }).click();
   await page.getByLabel("Titel").fill("Meine erste Notiz");
   await fillNote(page, "# Überschrift\n\nErster Stand mit **fett**.\n\n| A | B |\n|---|---|\n| 1 | 2 |");
   // Live-Vorschau

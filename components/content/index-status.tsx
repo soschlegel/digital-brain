@@ -75,7 +75,7 @@ export function IndexPanel({
           {null}
         </ActionForm>
       )}
-      <AutoRefresh active={status.state === "PENDING"} />
+      <AutoRefresh active={status.state === "PENDING"} sourceId={sourceId} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NoteVersionsPage } from "@/components/content/notes-pages";
-import { intParam } from "@/lib/content/http";
+import { intParam } from "@/lib/http/params";
 
 import { projectContentCtx } from "../../../../content";
 

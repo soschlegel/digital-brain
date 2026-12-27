@@ -6,7 +6,7 @@
 import { formatBytes } from "@/lib/content/storage";
 
 import { markdownUrl, relativeHref } from "./names";
-import type { ExportBookmark, ExportNote, ExportPlace, ExportPlan } from "./types";
+import type { ExportBookmark, ExportNote, ExportPlace, ExportPlan, ExportRemark } from "./types";
 
 const dateTime = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
@@ -82,8 +82,23 @@ function dueLabel(t: { dueDate: Date | null; dueTime: string | null }): string {
   return ` — fällig ${t.dueDate.toISOString().slice(0, 10)}${t.dueTime ? ` ${t.dueTime}` : ""}`;
 }
 
-/** Aufgabenübersicht eines Orts; Notiz-Verweise relativ zu `tasksPath`. */
-export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
+/** Anmerkung als Absätze innerhalb eines Listenpunkts (zwei Leerzeichen Einzug halten sie dort). */
+function remarkLines(content: string): string[] {
+  const body = content.replace(/\s+$/, "").split("\n");
+  return ["", "  **Anmerkung:**", "", ...body.map((l) => (l.trim() ? `  ${l}` : "")), ""];
+}
+
+/**
+ * Aufgabenübersicht eines Orts; Notiz-Verweise relativ zu `tasksPath`.
+ * Anmerkungen (`remarks`, Verweise schon umgeschrieben) stehen bei ihrer
+ * Aufgabe, verwaiste am Ende. Ohne Anmerkungen bleibt die Datei Byte für
+ * Byte wie früher (GitHub-Sicherung ohne Scheinänderungen).
+ */
+export function tasksMarkdown(place: ExportPlace, tasksPath: string, remarks: readonly ExportRemark[] = []): string {
+  const listed = new Set(place.tasks.map((t) => t.id));
+  const remarkOf = new Map(remarks.flatMap((r) => (r.taskId ? [[r.taskId, r.content] as const] : [])));
+  // Auch, wessen Aufgabe zwischen Plan und Öffnen verschwand: nichts still weglassen.
+  const orphans = remarks.filter((r) => !r.taskId || !listed.has(r.taskId));
   const notes = new Map(place.notes.map((n) => [n.id, n]));
   // Kästchen aus Checklisten sind keine Aufgaben — eigener Abschnitt am Ende, wie in der App ausgeblendet.
   const isChecklist = (t: ExportPlace["tasks"][number]) => notes.get(t.noteId)?.checklist ?? false;
@@ -94,15 +109,19 @@ export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
   const checklist = place.tasks.filter((t) => isChecklist(t) && !isArchived(t));
   const open = tasks.filter((t) => !t.done);
   const done = tasks.filter((t) => t.done);
+  const from = (noteId: string) => {
+    const note = notes.get(noteId);
+    return note ? ` · aus [${mdText(note.title)}](${relativeHref(tasksPath, note.path)})` : "";
+  };
   const line = (t: ExportPlace["tasks"][number]) => {
-    const note = notes.get(t.noteId);
-    const from = note ? ` · aus [${mdText(note.title)}](${relativeHref(tasksPath, note.path)})` : "";
-    return `- [${t.done ? "x" : " "}] ${mdText(t.text)}${dueLabel(t)}${from}`;
+    const remark = remarkOf.get(t.id);
+    return [`- [${t.done ? "x" : " "}] ${mdText(t.text)}${dueLabel(t)}${from(t.noteId)}`, ...(remark ? remarkLines(remark) : [])].join("\n");
   };
   return [
     `# Aufgaben — ${mdText(place.name)}`,
     "",
     "Übersicht aus den Notizen dieses Orts. Maßgeblich sind die Zeilen `- [ ] …` in den Notizen selbst.",
+    ...(remarks.length ? ["Anmerkungen zu Aufgaben stehen nur hier, nicht in den Notizen."] : []),
     "",
     `## Offen (${open.length})`,
     "",
@@ -114,6 +133,16 @@ export function tasksMarkdown(place: ExportPlace, tasksPath: string): string {
     "",
     ...(checklist.length ? [`## Aus Checklisten (${checklist.length})`, "", ...checklist.map(line), ""] : []),
     ...(archived.length ? [`## Aus archivierten Notizen (${archived.length})`, "", ...archived.map(line), ""] : []),
+    ...(orphans.length
+      ? [
+          `## Anmerkungen ohne Aufgabe (${orphans.length})`,
+          "",
+          "Die zugehörige Zeile gibt es in der Notiz nicht mehr.",
+          "",
+          ...orphans.map((r) => [`- ${mdText(r.taskText)}${from(r.noteId)}`, ...remarkLines(r.content)].join("\n")),
+          "",
+        ]
+      : []),
   ].join("\n");
 }
 

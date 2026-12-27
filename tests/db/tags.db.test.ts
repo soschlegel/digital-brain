@@ -26,7 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { setProjectArchived } from "@/lib/projects/archive";
 import { setProjectMember, setTopicMember } from "@/lib/projects/service";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { adoptTextTags } from "@/lib/tags/adopt";
 import { addSourceTags, editSourceTags, getSourceTags, getVisibleTag, listTaggedSources, listVisibleTags, removeSourceTag } from "@/lib/tags/service";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";

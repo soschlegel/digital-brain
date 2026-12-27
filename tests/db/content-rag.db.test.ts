@@ -13,7 +13,7 @@ import { dataPath } from "@/lib/data-dir";
 import { AccessDeniedError, ConflictError, NotFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
-import { search } from "@/lib/rag/search";
+import { searchHits as search } from "./search-hits";
 import { setTopicMember } from "@/lib/projects/service";
 
 import { makeBrokenPdf } from "../support/fixtures";

@@ -69,9 +69,11 @@ test("Desktop: Schnelleingabe als Aufgabe, „+ Aufgabe“ mit Ort, Rückgängig
   await expect(task(page, `Fahrrad aufpumpen ${id}`)).toHaveCount(1);
   expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Fahrrad aufpumpen ${id}`);
 
-  // Breit hakt ein Klick auf den Text nicht ab (Text bleibt markierbar).
+  // Breit hakt ein Klick auf den Text nicht ab, er öffnet die Detailansicht der Aufgabe.
   await task(page, `Fahrrad aufpumpen ${id}`).getByTestId("task-text").click();
-  await expect(task(page, `Fahrrad aufpumpen ${id}`).getByTestId("task-checkbox")).not.toBeChecked();
+  await expect(page.getByTestId("task-detail-text")).toHaveText(`Fahrrad aufpumpen ${id}`);
+  await expect(page.getByTestId("task-detail").getByTestId("task-checkbox")).not.toBeChecked();
+  expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Fahrrad aufpumpen ${id}`);
 });
 
 test.describe("Handy", () => {
