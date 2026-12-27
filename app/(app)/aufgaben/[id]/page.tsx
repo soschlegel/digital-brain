@@ -9,6 +9,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { LockIcon } from "@/components/shell/icons";
+import { TaskPlaceLinks } from "@/components/tasks/place-links";
 import { RemarkEditor, type PlaceLink } from "@/components/tasks/remark-editor";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { dueLabel, LOCK_LABEL, TASK_EVENTS } from "@/components/tasks/tasks-pages";
@@ -35,7 +36,7 @@ async function placeLinksOf(actor: Actor): Promise<PlaceLink[]> {
 }
 
 /**
- * Detailansicht einer Aufgabe mit ihrer Anmerkung
+ * Detailansicht einer Aufgabe mit ihrer Anmerkung und den verknüpften Projekten
  * (docs/komponenten/aufgaben.md#anmerkungen). Rechte: lib/tasks/remarks.ts
  * über lib/access; Unbekanntes und Unsichtbares → 404.
  */
@@ -126,6 +127,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           )}
         </RemarkEditor>
       </section>
+
+      <TaskPlaceLinks key={`ziele-${task.id}`} actor={actor} taskId={task.id} canEdit={canEdit} />
     </div>
   );
 }

@@ -87,6 +87,20 @@ export function readableWhereOfViews(views: ProjectView[]): { OR: Array<Record<s
   return readableWhereOfScope(scopeOfViews(views));
 }
 
+/**
+ * Projekt und Topic eines Orts, wenn er in diesen Sichten lesbar ist, sonst
+ * null — für Listen, die auf Orte zeigen (Verknüpfungen von Aufgaben).
+ * Derselbe Maßstab wie `requireContentRole(…, "VIEWER")`: Wer nur einzelne
+ * Topics lesen darf, bekommt das Projekt selbst nicht.
+ */
+export function readablePlaceOfViews(views: readonly ProjectView[], place: { projectId: string; topicId: string | null }): { view: ProjectView; topic: ProjectView["topics"][number] | null } | null {
+  const view = views.find((v) => v.project.id === place.projectId);
+  if (!view) return null;
+  if (place.topicId === null) return atLeast(view.role, "VIEWER") ? { view, topic: null } : null;
+  const topic = view.topics.find((t) => t.id === place.topicId);
+  return topic && atLeast(view.topicRoles.get(topic.id) ?? "NONE", "VIEWER") ? { view, topic } : null;
+}
+
 function readableWhereOfScope(s: { projectIds: string[]; hiddenTopicIds: string[]; topicIds: string[] }): { OR: Array<Record<string, unknown>> } {
   return {
     OR: [

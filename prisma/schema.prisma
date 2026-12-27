@@ -238,6 +238,7 @@ model Project {
   pins            ProjectPin[]
   hides           ProjectHide[]
   visits          PlaceVisit[]
+  taskLinks       TaskPlaceLink[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
   sourceTags      SourceTag[]
@@ -272,6 +273,7 @@ model Topic {
   llmAssignments  LlmAssignment[]
   githubBackups   GithubBackupTarget[]
   visits          PlaceVisit[]
+  taskLinks       TaskPlaceLink[]
   publicShares    PublicShare[]
   uploadTickets   UploadTicket[]
   sourceTags      SourceTag[]
@@ -398,6 +400,8 @@ model Note {
   taskState       NoteTaskState?
   /// Anmerkungen zu Aufgaben dieser Notiz, auch verwaiste (lib/tasks/remarks.ts).
   taskRemarks     TaskRemark[]
+  /// Verknüpfungen von Aufgaben dieser Notiz mit Projekten und Topics (lib/tasks/place-links.ts).
+  taskPlaceLinks  TaskPlaceLink[]
   /// Termin-Merker der erkannten Zeitangaben (lib/calendar).
   calendarEntries CalendarEntry[]
   /// Aus dem Posteingang übernommen (lib/mail/import.ts).
@@ -465,7 +469,8 @@ model Task {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  remark TaskRemark?
+  remark     TaskRemark?
+  placeLinks TaskPlaceLink[]
 
   @@index([noteId, position])
   @@index([done, dueDate])
@@ -512,6 +517,31 @@ model TaskRemarkReference {
 
   @@id([remarkId, targetType, targetId])
   @@index([targetType, targetId])
+}
+
+/// Verknüpfung einer Aufgabe mit einem Projekt oder Topic
+/// (lib/tasks/place-links.ts). Verankert wie `TaskRemark`: Verschwindet die
+/// Aufgabenzeile, bleibt sie mit `taskId` null an der Notiz. Je Aufgabe und
+/// Ziel höchstens eine (zwei Teilindizes, nur in der Migration).
+model TaskPlaceLink {
+  id          String   @id @default(cuid())
+  noteId      String
+  note        Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  taskId      String?
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  /// Wortlaut der Aufgabe; folgt ihr beim Abgleich, danach der letzte bekannte Stand.
+  taskText    String
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// null = das Projekt selbst.
+  topicId     String?
+  topic       Topic?   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([noteId])
+  @@index([taskId])
+  @@index([projectId])
+  @@index([topicId])
 }
 
 /// Wie ein erkannter Termin behandelt wurde: über den vorausgefüllten Link

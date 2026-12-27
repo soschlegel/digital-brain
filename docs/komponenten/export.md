@@ -54,6 +54,8 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
   die Datei auch ohne Aufgaben); interne Verweise darin werden umgeschrieben
   und zählen im README mit. Geladen erst beim Öffnen des Eintrags. Ohne
   Anmerkungen bleibt die Datei Byte für Byte gleich.
+  [Verknüpfte Projekte](aufgaben.md#verknüpfte-projekte) fehlen bewusst: Ihre
+  Namen gehen Empfänger des Exports womöglich nichts an.
 - **Repos:** nur `repos.md` mit Name, Art, Standard-Branch und
   Clone-Adresse (`AUTH_URL` bzw. Adresse der Anfrage + `/git/…`), bei
   Spiegeln die Quelle. Das Repository selbst kommt nicht hinein — es kann

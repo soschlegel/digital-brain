@@ -67,6 +67,7 @@ export function TaskRow({
   lock = lockOf(canEdit, false),
   undo = true,
   calm = false,
+  boxPrefix = "aufgabe",
 }: {
   t: TaskItem;
   canEdit: boolean;
@@ -81,13 +82,15 @@ export function TaskRow({
   undo?: boolean;
   /** Ruhige Startansicht: Fälligkeit als „seit gestern“ statt rot „überfällig“. */
   calm?: boolean;
+  /** Eigener Vorsatz der Kästchen-Id, wenn dieselbe Aufgabe zweimal auf der Seite stehen kann („Verknüpfte Aufgaben“). */
+  boxPrefix?: string;
 }) {
   const group = taskGroupOf(t, now);
   const due = calm ? calmDueLabel(t, now) : dueLabel(t, now);
   const alarm = !calm && group === "overdue";
   const lockText = lock ? LOCK_LABEL[lock] : null;
   const text = taskDisplayText(t);
-  const boxId = `aufgabe-box-${t.id}`;
+  const boxId = `${boxPrefix}-box-${t.id}`;
   const noteLabel = t.checklist ? `${t.noteTitle} (Checkliste)` : t.noteTitle;
   const place =
     showPlace === "full"

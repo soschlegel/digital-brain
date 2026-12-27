@@ -4,6 +4,7 @@ import { atLeast } from "@/lib/access";
 import { CreateDisclosure } from "@/components/create-disclosure";
 import { PlaceActivity } from "@/components/places/place-overview";
 import { ProjectFields } from "@/components/project-fields";
+import { LinkedTasks } from "@/components/tasks/place-links";
 import { RoleTag } from "@/components/role-tag";
 import { TopicIcon } from "@/components/shell/icons";
 import { Row, RowIcon, RowList, Section } from "@/components/ui/rows";
@@ -92,6 +93,7 @@ export default async function ProjectOverviewPage({
         createBase={atLeast(view.role, "EDITOR") ? `/projekte/${project.slug}` : null}
         archived={view.archived}
       />
+      <LinkedTasks actor={actor} projectId={project.id} />
     </div>
   );
 }
