@@ -6,7 +6,7 @@ import { startTransition, useActionState, useState } from "react";
 
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
 import type { ActionState } from "@/lib/action";
-import type { RoleSource } from "@/lib/access/db";
+import type { RoleSource } from "@/lib/access";
 
 type Act = (state: ActionState, form: FormData) => Promise<ActionState>;
 

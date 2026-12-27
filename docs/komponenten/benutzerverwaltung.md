@@ -165,7 +165,7 @@ alle Topics. Belegt in `tests/db/user-assignments.db.test.ts` und
 ## Dienste und Rechte
 
 - Lesen: `describeUserAccess(actor, { userId, userRole })` in
-  `lib/access/db.ts` bewertet die Rechte eines anderen Nutzers mit denselben
+  `lib/access/members.ts` bewertet die Rechte eines anderen Nutzers mit denselben
   Regeln (`userProjectRole`, `userTopicRole`, `canSeeProject`) — keine
   zweite Rechte-Logik — und filtert private Projekte nach dem Handelnden
   (`canManageProject`); Ergebnis `{ projects, hiddenPrivateCount }`.

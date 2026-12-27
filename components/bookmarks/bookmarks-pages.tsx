@@ -16,7 +16,7 @@ import { Suspense } from "react";
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { applySuggestedTitleAction, createBookmarkAction, deleteBookmarkAction, moveBookmarkAction, updateBookmarkAction } from "@/app/(app)/projekte/bookmark-actions";
 import { ActionForm } from "@/components/action-form";
-import { formatDateTime } from "@/components/labels";
+import { formatDateTime, who } from "@/components/labels";
 import { RoleTag } from "@/components/role-tag";
 import { AutoRefresh } from "@/components/content/auto-refresh";
 import { IndexBadge } from "@/components/content/index-status";
@@ -28,7 +28,7 @@ import { UsedIn } from "@/components/content/used-in";
 import { SourceInsightPanel } from "@/components/insights/insight-panel";
 import { SourceSummaryPanel } from "@/components/llm/summary-panel";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { orNotFound, samePlace } from "@/components/content/not-found";
+import { orNotFound, placeOf, samePlace } from "@/components/content/not-found";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { SourceTags } from "@/components/tags/source-tags";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
@@ -61,14 +61,6 @@ import { RowList } from "@/components/ui/rows";
 import { DETAIL_TITLE, SectionHeader } from "@/components/ui/section-header";
 
 import { BookmarkQuickAdd } from "./quick-add";
-
-function placeOf(ctx: ContentCtx) {
-  return { projectId: ctx.project.id, topicId: ctx.topic?.id ?? null };
-}
-
-function who(u: { email: string; name: string | null } | null | undefined): string {
-  return u ? (u.name ?? u.email) : "—";
-}
 
 /** Gekürzte Beschreibung für die Liste (der Rest auf der Detailseite). */
 function shortText(s: string, max = 240): string {

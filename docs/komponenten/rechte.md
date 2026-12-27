@@ -163,7 +163,25 @@ Festlegungen darüber hinaus:
   des Servers (Datenbank, `DATA_DIR`, Sicherungen) oder eines zugewiesenen
   KI-Endpunkts; es ist keine Verschlüsselung ([sicherheit.md](sicherheit.md)).
 
-**DB-Helfer** (`lib/access/db.ts`):
+**Dateien** (`lib/access/`): Eingang für alle anderen Bereiche ist
+`@/lib/access` (`index.ts`); reine Regeln `rules.ts`, Typen `types.ts`. Die
+DB-Helfer liegen je Thema in einer Datei:
+
+| Datei | Inhalt |
+|---|---|
+| `context.ts` | Kontext laden (`loadProjectContext`), gemeinsamer Unterbau; das übrige daraus nur für die Nachbardateien |
+| `views.ts` | Rollen, `ProjectView`, sichtbare Projekte und Topics |
+| `content.ts` | Rechte an Inhalten und Einträgen, Ziele des Verschiebens |
+| `management.ts` | Projekte und Topics verwalten, anlegen, archivieren |
+| `read-filter.ts` | Lesefilter für Listen und Suche |
+| `members.ts` | Mitglieder eines Ortes, Rechte eines anderen Nutzers |
+| `private-projects.ts` | Privat-Schalter, Aufsicht durch Admins |
+| `repos.ts` | Commit über die App, Git über HTTPS, Repo-Zugriffstokens |
+| `github-backup.ts`, `push-target.ts` | Sicherung nach GitHub, Push-Ziel |
+| `public-shares.ts` | öffentliche Teilen-Links |
+| `transfer.ts` | Export als ZIP, Transfer-Ablage |
+
+**DB-Helfer:**
 - `loadProjectContext(actor, projectId)` — Kontext für die Regeln. Intern
   baut `buildContext` den Kontext aus einer Projektzeile (eine Stelle für
   alle Ladewege), und `loadReadable`/`readableRole` bündeln die Lese-Folge

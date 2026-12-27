@@ -20,3 +20,8 @@ const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyl
 export function formatDateTime(d: Date | null | undefined): string {
   return d ? dateFmt.format(d) : "—";
 }
+
+/** Person für „geändert … von …“: Name, sonst E-Mail; „—“, wenn es sie nicht (mehr) gibt. */
+export function who(u: { email: string; name: string | null } | null | undefined): string {
+  return u ? (u.name ?? u.email) : "—";
+}
