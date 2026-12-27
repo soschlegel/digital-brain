@@ -21,3 +21,13 @@ export function fitMenu({ buttonTop, buttonBottom, windowHeight, menuHeight }: {
   const space = up ? above : below;
   return { up, maxHeight: menuHeight <= space ? null : Math.max(space, MENU_MIN_HEIGHT) };
 }
+
+/**
+ * Wie weit ein begrenztes Menü rollen muss, damit ein darin aufgeklapptes
+ * Feld (Ortswahl) ganz zu sehen ist. Der Knopf des Felds bleibt dabei
+ * sichtbar — ist das Menü niedriger als das Feld, steht der Knopf oben und
+ * der Rest ist über die Scrollleiste erreichbar.
+ */
+export function revealScroll({ boxTop, boxBottom, buttonTop, fieldBottom }: { boxTop: number; boxBottom: number; buttonTop: number; fieldBottom: number }): number {
+  return Math.max(0, Math.ceil(Math.min(fieldBottom + MENU_GAP - boxBottom, buttonTop - MENU_GAP - boxTop)));
+}

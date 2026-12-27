@@ -1,7 +1,7 @@
 /** Platz für Aufklappmenüs (components/menu-fit.ts): Richtung und Höhe. */
 import { describe, expect, it } from "vitest";
 
-import { fitMenu, MENU_MIN_HEIGHT } from "@/components/menu-fit";
+import { fitMenu, MENU_MIN_HEIGHT, revealScroll } from "@/components/menu-fit";
 
 describe("fitMenu", () => {
   it("passt das Menü nach unten, bleibt es unbegrenzt", () => {
@@ -20,5 +20,19 @@ describe("fitMenu", () => {
 
   it("sehr niedriges Fenster: Mindesthöhe nach unten, nie über den oberen Rand hinaus", () => {
     expect(fitMenu({ buttonTop: 180, buttonBottom: 214, windowHeight: 320, menuHeight: 1076 })).toEqual({ up: false, maxHeight: MENU_MIN_HEIGHT });
+  });
+});
+
+describe("revealScroll", () => {
+  it("rollt nur so weit, dass die Ortswahl ganz ins Menü passt (1280×720)", () => {
+    expect(revealScroll({ boxTop: 146, boxBottom: 712, buttonTop: 274, fieldBottom: 772 })).toBe(68);
+  });
+
+  it("passt sie schon, bleibt alles stehen", () => {
+    expect(revealScroll({ boxTop: 146, boxBottom: 712, buttonTop: 274, fieldBottom: 700 })).toBe(0);
+  });
+
+  it("Menü niedriger als die Ortswahl: der Knopf bleibt oben sichtbar", () => {
+    expect(revealScroll({ boxTop: 146, boxBottom: 412, buttonTop: 274, fieldBottom: 620 })).toBe(120);
   });
 });

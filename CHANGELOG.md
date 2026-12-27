@@ -27,7 +27,8 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
-  jetzt ganz im Fenster. Ist es länger, scrollst du darin.
+  jetzt ganz im Fenster. Ist es länger, scrollst du darin. Die Ortswahl zum
+  Verschieben ist auch dann ganz zu sehen.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
   von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
   geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
