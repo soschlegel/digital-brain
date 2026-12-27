@@ -191,7 +191,8 @@ test("Transkription: Endpunkt und Server, Player, Zeitmarken, Suche, Notiz, Auto
       .poll(
         async () => {
           await page.goto(`/suche?q=${encodeURIComponent(word)}`);
-          return page.getByTestId("search-hit").count();
+          // Nur die eigene Notiz zählt: Bedeutungstreffer aus anderen Specs bewiesen nichts.
+          return page.getByTestId("search-hit").filter({ hasText: `Nebenher ${id}` }).count();
         },
         { timeout: 30_000 },
       )

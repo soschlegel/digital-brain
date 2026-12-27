@@ -25,20 +25,24 @@ test("Betreiberangaben aus der Verwaltung erscheinen auf den öffentlichen Seite
   const box = page.getByTestId("operator-settings");
   await box.getByLabel("Name").fill("Anna Beispiel");
   await box.getByLabel("Kontaktadresse").fill("anna@example.org");
-  await box.getByRole("button", { name: "Speichern" }).click();
-  await expect(box).toContainText("Angaben gespeichert.");
+  try {
+    await box.getByRole("button", { name: "Speichern" }).click();
+    await expect(box).toContainText("Angaben gespeichert.");
 
-  // Ohne Sitzung lesen
-  const anon = await browser.newContext();
-  const p = await anon.newPage();
-  await p.goto("/datenschutz");
-  await expect(p.getByTestId("legal-page")).toContainText("Anna Beispiel");
-  await expect(p.getByTestId("legal-page")).toContainText("anna@example.org");
-  await anon.close();
-
-  // Aufräumen: Angaben wieder entfernen (instanzweite Einstellung)
-  await box.getByLabel("Name").fill("");
-  await box.getByLabel("Kontaktadresse").fill("");
-  await box.getByRole("button", { name: "Speichern" }).click();
-  await expect(box).toContainText("Angaben gespeichert.");
+    // Ohne Sitzung lesen
+    const anon = await browser.newContext();
+    const p = await anon.newPage();
+    await p.goto("/datenschutz");
+    await expect(p.getByTestId("legal-page")).toContainText("Anna Beispiel");
+    await expect(p.getByTestId("legal-page")).toContainText("anna@example.org");
+    await anon.close();
+  } finally {
+    // Aufräumen, auch nach einem Fehlschlag: Angaben wieder entfernen (instanzweite Einstellung).
+    // Seite neu laden: Die Meldung vom ersten Speichern stünde sonst noch da, und der Test endete vor dem Zurückstellen.
+    await page.goto("/verwaltung");
+    await box.getByLabel("Name").fill("");
+    await box.getByLabel("Kontaktadresse").fill("");
+    await box.getByRole("button", { name: "Speichern" }).click();
+    await expect(box).toContainText("Angaben gespeichert.");
+  }
 });
