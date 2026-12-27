@@ -57,10 +57,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   „Stand vom 2.12.“ stand bei älteren Dateien und Links noch als Termin im
   nächsten Jahr. Die App wertet sie nach dem Update neu aus. Was du schon
   eingetragen oder mit **Kein Termin** ausgeblendet hast, bleibt so.
+  In archivierten Projekten und Topics geschieht das erst, wenn du sie
+  wiederherstellst.
 - Für den Betrieb: Nach dem Update wertet der Worker einmal alle vorhandenen
-  Dateien und Links neu aus, eine Quelle alle 15 Sekunden
-  (`INSIGHT_BACKFILL_SPACING_SECONDS`), also rund 25 Minuten je 100 und gut
-  4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
+  Dateien und Links außerhalb des Archivs neu aus, eine Quelle alle
+  15 Sekunden (`INSIGHT_BACKFILL_SPACING_SECONDS`), also rund 25 Minuten je
+  100 und gut 4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
   Zu tun ist nichts.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter

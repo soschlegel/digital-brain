@@ -341,6 +341,9 @@ Tabelle aller Schreibwege.
   Link-Abruf (`runBookmarkFetch` → `skipped`, Nachzieh-Lauf ohne), neue
   Terminvorschläge (`noteDateSuggestions` zeigt nur schon Eingetragenes).
   Suchindex bleibt; Echtzeit-Ereignisse unverändert.
+  Wiederherstellen (Projekt wie Topic) stellt `insight.backfill` für den Ort
+  ein: Änderten sich inzwischen die Regeln der Erstauswertung, holt der
+  Worker sie dort nach ([erstauswertung.md](erstauswertung.md#ablauf)).
 
 ### Topics, Notizen und Links einzeln
 

@@ -238,7 +238,7 @@ Gescannte PDFs ohne Textebene und Fotos liest der Server selbst (Programm Tesser
 
 Es läuft immer nur eine Datei zugleich, mit niedriger Priorität, auf derselben Warteschlange wie die Transkription. Je Datei liest die App höchstens 20 Seiten und arbeitet höchstens 15 Minuten. Beide Grenzen lassen sich für den Betrieb ändern: `docs/betrieb/variablen.md`.
 
-Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen.
+Nach einem Update wertet die App außerdem alle vorhandenen Dateien und Links einmal aus (Kurzauszug, Eckdaten, Termine). Auch das geschieht gedrosselt im Hintergrund, eine Quelle nach der anderen. Archivierte Projekte und Topics lässt sie dabei aus und holt sie nach, sobald jemand sie wiederherstellt.
 
 ## Private Projekte
 

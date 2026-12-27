@@ -11,7 +11,9 @@
  *
  * Start: beim Hochfahren des Workers, wenn der gespeicherte Regelstand
  * (`insights.rulesVersion`) nicht dem aktuellen entspricht; beim Einschalten
- * der Texterkennung der Teil „Scans erkennen“.
+ * der Texterkennung der Teil „Scans erkennen“; beim Wiederherstellen eines
+ * Projekts oder Topics (lib/projects/archive.ts) nur für diesen Ort — der
+ * große Lauf lässt Archiviertes aus und gilt danach als fertig.
  */
 import { Prisma } from "@/lib/generated/prisma/client";
 
@@ -31,10 +33,15 @@ declare module "@/lib/jobs/types" {
   interface JobPayloads {
     /** Erstauswertung einer Quelle ohne Neuindizierung (Bestand, lib/insights/backfill.ts). */
     "insight.analyze": { sourceType: InsightSourceType; sourceId: string; /** Regelstand beim Einreihen (fehlt bei Jobs von Stand 1). */ rulesVersion?: number };
-    /** Bestand gedrosselt einreihen. `ocrOnly`: nur Scans ohne Texterkennung (nach dem Einschalten). */
-    "insight.backfill": { ocrOnly?: boolean };
+    /**
+     * Bestand gedrosselt einreihen. `ocrOnly`: nur Scans ohne Texterkennung (nach dem Einschalten).
+     * `projectId`/`topicId`: nur dieser Ort (nach dem Wiederherstellen aus dem Archiv).
+     */
+    "insight.backfill": InsightBackfillPayload;
   }
 }
+
+export type InsightBackfillPayload = { ocrOnly?: boolean; projectId?: string; topicId?: string };
 
 export const RULES_VERSION_KEY = "insights.rulesVersion";
 export const BACKFILL_BATCH = 100;
@@ -63,28 +70,45 @@ const TABLE: Record<InsightSourceType, Prisma.Sql> = { FILE: Prisma.sql`"FileEnt
  * zuerst, archivierte Projekte nicht). Gescheiterte Einzeljobs sperren nur
  * im selben Regelstand — sie werden nie gelöscht, und die Quelle bliebe sonst
  * für immer auf dem alten Stand. Liefert die Zahl; 0 = Bestand fertig.
+ *
+ * Mit Ort (nach dem Wiederherstellen): nur dessen Quellen, hinten angestellt
+ * an schon wartende Einzeljobs, damit der Abstand auch dann gilt, wenn
+ * gerade der große Lauf arbeitet oder mehrere Orte zurückkommen. Den
+ * gemerkten Regelstand ändert ein solcher Lauf nie — er sagt nichts über
+ * den übrigen Bestand.
  */
-export async function runInsightBackfill(payload: { ocrOnly?: boolean } = {}, now = new Date()): Promise<number> {
+export async function runInsightBackfill(payload: InsightBackfillPayload = {}, now = new Date()): Promise<number> {
   const spacing = backfillSpacingMs();
   if (payload.ocrOnly) return runOcrBackfill(now, spacing);
+  const { projectId, topicId } = payload;
+  const placeId = topicId ?? projectId;
+  const inPlace = topicId ? Prisma.sql`AND s."topicId" = ${topicId}` : projectId ? Prisma.sql`AND s."projectId" = ${projectId}` : Prisma.empty;
+  let start = now.getTime();
+  if (placeId) {
+    const last = await prisma.job.aggregate({ where: { type: "insight.analyze", status: "PENDING" }, _max: { runAt: true } });
+    if (last._max.runAt) start = Math.max(start, last._max.runAt.getTime() + spacing);
+  }
   let n = 0;
   for (const type of INSIGHT_SOURCE_TYPES) {
     if (n >= BACKFILL_BATCH) break;
     const found = await prisma.$queryRaw<Array<{ id: string }>>`
       SELECT s."id" FROM ${TABLE[type]} s
       JOIN "Project" p ON p."id" = s."projectId" AND p."archivedAt" IS NULL
-      WHERE ${activeTopicSql("s")}
+      WHERE ${activeTopicSql("s")} ${inPlace}
         AND NOT EXISTS (SELECT 1 FROM "SourceInsight" i WHERE i."sourceType"::text = ${type} AND i."sourceId" = s."id" AND i."rulesVersion" >= ${RULES_VERSION})
         AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."type" = 'insight.analyze' AND j."payload"->>'sourceId' = s."id"
           AND (j."status" IN ('PENDING', 'RUNNING') OR (j."status" = 'FAILED' AND j."payload"->>'rulesVersion' = ${String(RULES_VERSION)})))
       ORDER BY s."updatedAt" DESC
       LIMIT ${BACKFILL_BATCH - n}`;
     for (const r of found) {
-      await enqueue("insight.analyze", { sourceType: type, sourceId: r.id, rulesVersion: RULES_VERSION }, { dedupeKey: analyzeDedupeKey(type, r.id), maxAttempts: 2, runAt: new Date(now.getTime() + n * spacing) });
+      await enqueue("insight.analyze", { sourceType: type, sourceId: r.id, rulesVersion: RULES_VERSION }, { dedupeKey: analyzeDedupeKey(type, r.id), maxAttempts: 2, runAt: new Date(start + n * spacing) });
       n++;
     }
   }
-  if (n >= BACKFILL_BATCH) {
+  if (placeId) {
+    // Weniger als ein Schub = alles eingereiht, fertig.
+    if (n >= BACKFILL_BATCH) await enqueue("insight.backfill", payload, { dedupeKey: `insight.backfill.next:${placeId}`, maxAttempts: 3, runAt: new Date(start + n * spacing) });
+  } else if (n >= BACKFILL_BATCH) {
     await enqueue("insight.backfill", {}, { dedupeKey: "insight.backfill.next", maxAttempts: 3, runAt: new Date(now.getTime() + n * spacing) });
   } else if (n === 0) {
     // Fertig: beim nächsten Start nichts mehr einreihen. (Quellen, deren Auswertung scheiterte, bleiben

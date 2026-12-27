@@ -61,6 +61,12 @@ sequenceDiagram
    eingereiht (`rulesVersion` im Job); ein neuer Stand versucht es wieder.
    Einschalten der Texterkennung reiht die bekannten Scans ohne Ergebnis
    ein (`insight.backfill` mit `ocrOnly`, gleicher Abstand).
+   **Archiviertes** Projekt oder Topic lässt der Lauf aus und merkt sich den
+   Regelstand trotzdem. Deshalb stellt das Wiederherstellen
+   (`lib/projects/archive.ts`) `insight.backfill` mit `projectId` bzw.
+   `topicId` ein: nur Quellen dieses Orts ohne aktuelle Auswertung, gleicher
+   Abstand, hinter schon wartenden Einzeljobs; der gemerkte Regelstand bleibt
+   unberührt.
 
 ## Regelstand erhöhen (`RULES_VERSION`)
 
