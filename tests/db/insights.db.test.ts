@@ -12,6 +12,7 @@ import { createBookmark } from "@/lib/bookmarks/service";
 import { recordSourceCalendarEntry } from "@/lib/calendar/source-entries";
 import { createFile } from "@/lib/content/files";
 import { insightHook } from "@/lib/insights/hook";
+import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
 import { RULES_VERSION_KEY, runInsightAnalyze, runInsightBackfill } from "@/lib/insights/backfill";
 import { getSourceInsight } from "@/lib/insights/view";
 import { dateKey, RULES_VERSION, type FoundDate } from "@/lib/insights/analyze";
@@ -282,6 +283,68 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     await runInsightBackfill();
     expect(await queued()).toBe(0);
     await prisma.job.deleteMany({});
+  });
+
+  it("Wiederherstellen von Topic und Projekt zieht dort nur veraltete Auswertungen nach: gestreckt, ohne Neuindizierung", async () => {
+    process.env.INSIGHT_BACKFILL_SPACING_SECONDS = "30";
+    const { user, actor } = await makeUser();
+    const project = await makeProject(user.id, ["archiv", "aktiv"]);
+    const other = await makeProject(user.id);
+    const topic = project.topics.find((t) => t.slug === "archiv")!;
+    const active = project.topics.find((t) => t.slug === "aktiv")!;
+    const file = (projectId: string, topicId: string | null, name: string) => createFile(actor, { projectId, topicId, name, content: Buffer.from(OLD_TEXT) });
+    const inTopic = await file(project.id, topic.id, "topic.md");
+    const inActive = await file(project.id, active.id, "aktiv.md");
+    const current = await file(project.id, topic.id, "aktuell.md");
+    const direct = await file(project.id, null, "projekt.md");
+    const elsewhere = await file(other.id, null, "woanders.md");
+    const link = await createBookmark(actor, { projectId: project.id, topicId: topic.id, url: "https://news.example.org/archiv" });
+    await prisma.bookmark.update({ where: { id: link.id }, data: { fetchState: "FETCHED", fetchedAt: new Date(), contentTitle: "Protokoll", contentText: OLD_TEXT } });
+    for (const f of [inTopic, inActive, direct, elsewhere]) await storeOldRules("FILE", f.id);
+    await storeOldRules("BOOKMARK", link.id);
+    await runInsightAnalyze({ sourceType: "FILE", sourceId: current.id });
+    // Der große Lauf ist durch und hat das Archiv ausgelassen.
+    await prisma.instanceSetting.create({ data: { key: RULES_VERSION_KEY, value: RULES_VERSION } });
+
+    type Payload = { projectId?: string; topicId?: string; sourceId: string; sourceType: "FILE" | "BOOKMARK" };
+    const jobs = async (type: string) => (await prisma.job.findMany({ where: { type, status: "PENDING" }, orderBy: { runAt: "asc" } })).map((j) => ({ ...j, payload: j.payload as Payload }));
+    const now = new Date();
+
+    // Topic: Archivieren stellt nichts ein, Wiederherstellen genau einen Lauf für das Topic.
+    await prisma.job.deleteMany({});
+    await setTopicArchived(actor, topic.id, true);
+    expect(await jobs("insight.backfill")).toEqual([]);
+    await setTopicArchived(actor, topic.id, false);
+    const [run, ...more] = await jobs("insight.backfill");
+    expect(more).toEqual([]);
+    expect(run.payload).toEqual({ topicId: topic.id });
+    // Ein schon wartender Einzeljob des großen Laufs: Der Ort stellt sich dahinter an.
+    const waiting = await prisma.job.create({ data: { type: "insight.analyze", payload: { sourceType: "FILE", sourceId: elsewhere.id }, runAt: new Date(now.getTime() + 60_000) } });
+    expect(await runInsightBackfill(run.payload, now)).toBe(2);
+    const queued = (await jobs("insight.analyze")).filter((j) => j.id !== waiting.id);
+    expect(queued.map((j) => j.payload.sourceId).sort()).toEqual([inTopic.id, link.id].sort());
+    expect(queued.map((j) => j.runAt.getTime() - now.getTime())).toEqual([90_000, 120_000]);
+    for (const j of queued) expect(await runInsightAnalyze(j.payload)).toBe("saved");
+    expect((await getSourceInsight(actor, "FILE", inTopic.id))!.dates.map((d) => d.date)).not.toContain("2099-01-14");
+    expect(await prisma.job.count({ where: { type: "rag.index" } })).toBe(0);
+
+    // Projekt: alles dort, was noch alt ist, aber kein weiter archiviertes Topic.
+    await storeOldRules("FILE", inTopic.id);
+    await setTopicArchived(actor, topic.id, true);
+    await setProjectArchived(actor, project.id, true);
+    await prisma.job.deleteMany({});
+    await setProjectArchived(actor, project.id, false);
+    const [projectRun] = await jobs("insight.backfill");
+    expect(projectRun.payload).toEqual({ projectId: project.id });
+    expect(await runInsightBackfill(projectRun.payload, now)).toBe(2);
+    expect((await jobs("insight.analyze")).map((j) => j.payload.sourceId).sort()).toEqual([direct.id, inActive.id].sort());
+
+    // Ein Lauf für einen Ort merkt sich nie den Regelstand des ganzen Bestands.
+    await prisma.instanceSetting.deleteMany({ where: { key: RULES_VERSION_KEY } });
+    expect(await runInsightBackfill(projectRun.payload, now)).toBe(0);
+    expect(await prisma.instanceSetting.count({ where: { key: RULES_VERSION_KEY } })).toBe(0);
+    await prisma.job.deleteMany({});
+    delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
   });
 
   it("Texterkennung: Scan → Job → erkannter Text → neu indexiert, mit Erstauswertung", async () => {

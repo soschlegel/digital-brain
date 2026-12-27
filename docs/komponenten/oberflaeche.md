@@ -534,6 +534,11 @@ keine Ortswahl).
   (`focusSearchOrList`, `typedCharacter`), ebenso im Dialog „Verweis
   einfügen“ ([verweise.md](verweise.md)). Der Schnellwechsler (Lupe) fokussiert sein
   Suchfeld bewusst weiter sofort.
+- **Im begrenzten Menü** („Mehr“, das in sich scrollt) rollt das Öffnen das
+  Menü so weit, dass das Feld in seiner größten Höhe hineinpasst
+  (`revealScroll` in `components/menu-fit.ts`); beim Aufklappen eines Projekts
+  bleibt alles stehen. Die Scrollleiste des Menüs zu greifen schließt die
+  Ortswahl nicht.
 - **`autoOpen`:** öffnet die Ortswahl gleich beim Erscheinen (einmal, nach
   der Hydration) mit demselben Fokusverhalten — genutzt im Dialog
   „Verschieben …“ des Auswahlmodus.
@@ -745,7 +750,8 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Vorschau, Rückmeldung) und am Desktop.
 - `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
   Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
-- `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs.
+- `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs, Rollen
+  für die Ortswahl darin.
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),

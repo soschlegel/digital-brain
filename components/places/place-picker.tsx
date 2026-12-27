@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 
 import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
+import { revealScroll } from "@/components/menu-fit";
 import { CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
 
@@ -41,6 +42,22 @@ function useNarrow(): boolean {
     () => window.matchMedia(NARROW).matches,
     () => false,
   );
+}
+
+/** Nächster Vorfahr, der selbst scrollt (etwa das begrenzte Menü „Mehr“) — nicht die Seite. */
+function scrollBox(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (/^(auto|scroll)$/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+
+/** Griff zur Scrollleiste eines Vorfahren von `inside`? Das Ziel des Ereignisses ist dann dieser Vorfahr. */
+function onScrollbarAround(e: PointerEvent, inside: HTMLElement | null): boolean {
+  const t = e.target;
+  if (!(t instanceof HTMLElement) || !inside || !t.contains(inside)) return false;
+  const left = t.getBoundingClientRect().left + t.clientLeft;
+  return t.scrollHeight > t.clientHeight && (e.clientX >= left + t.clientWidth || e.clientX < left);
 }
 
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -153,12 +170,25 @@ export function PlacePicker(props: Props) {
     if (open && activeRow) document.getElementById(rowId(activeRow))?.scrollIntoView({ block: "nearest" });
   });
 
-  // Klick außerhalb schließt (ohne Fokus zu stehlen).
+  // In einem begrenzten Menü schnitte dessen Rand das Feld ab: so weit rollen, dass es ganz hineinpasst.
+  // Nur beim Öffnen und gleich für die größte Höhe — sonst rutschte die Liste beim Aufklappen unter dem Zeiger weg.
+  useEffect(() => {
+    const [field, anchor] = [panel.current, button.current];
+    if (!open || narrow || !field || !anchor) return;
+    const box = scrollBox(field);
+    if (!box) return;
+    const { top: boxTop, bottom: boxBottom } = box.getBoundingClientRect();
+    const { top, height } = field.getBoundingClientRect();
+    const full = parseFloat(getComputedStyle(field).maxHeight) || height;
+    box.scrollTop += revealScroll({ boxTop, boxBottom, buttonTop: anchor.getBoundingClientRect().top, fieldBottom: top + full });
+  }, [open, narrow]);
+
+  // Klick außerhalb schließt (ohne Fokus zu stehlen); die Scrollleiste drumherum zählt nicht als außerhalb.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (panel.current?.contains(t) || button.current?.contains(t)) return;
+      if (panel.current?.contains(t) || button.current?.contains(t) || onScrollbarAround(e, panel.current)) return;
       setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);

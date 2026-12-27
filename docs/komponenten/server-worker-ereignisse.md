@@ -142,7 +142,7 @@ Versuch — Sicherung nach GitHub; frischt `lockedAt` alle 5 Minuten auf, damit
 lange Läufe nicht als hängengeblieben gelten; geht nach github.com, siehe
 [github-sicherung.md](github-sicherung.md)), `insight.analyze`
 (`{ sourceType, sourceId }`, Erstauswertung einer Datei bzw. eines Links
-ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly? }`, beim Start des
+ohne Neuindizierung) und `insight.backfill` (`{ ocrOnly?, projectId?, topicId? }`, beim Start des
 Workers bei neuem Regelstand bzw. beim Einschalten der Texterkennung:
 Bestand gedrosselt einreihen), `ocr.run` (`{ fileId, sha256, pages? }`,
 dedupeKey `ocr:<id>`, Bahn für lange Läufe — Texterkennung eines Scans,

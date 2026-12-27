@@ -34,6 +34,7 @@ import { countOpenPublicShares } from "@/lib/shares/service";
 import { moveFile, planFileMove } from "./files";
 import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "./links";
 import type { MoveTarget, Place } from "./move";
+import type { LeftAttachmentReason } from "./move-text";
 import { NOTE_ATTACHMENT_FOLDER } from "./names";
 import { moveNote, planNoteMove } from "./notes";
 
@@ -377,16 +378,25 @@ async function attachmentsOf(noteId: string, from: Place, movingNotes: readonly 
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
-  const stay = { notIn: [noteId, ...movingNotes] };
-  const out: Array<MoveManyAttachment & { shared: boolean }> = [];
-  for (const f of files) {
-    if (skip(f.id)) continue;
-    const others = await prisma.noteReference.count({ where: { targetType: "FILE", targetId: f.id, noteId: stay } });
+  const left = files.filter((f) => !skip(f.id));
+  if (left.length === 0) return [];
+  const shared = await usedByOtherNotes(left.map((f) => f.id), [noteId, ...movingNotes]);
+  return left.map((f) => ({ ...f, shared: shared.has(f.id) }));
+}
+
+/**
+ * Welche dieser Dateien Notizen außer `notes` nutzen. Je EINE Abfrage für
+ * alle Dateien: Die Notizseite ruft das bei jedem Aufbau (ownAttachmentIds).
+ */
+async function usedByOtherNotes(fileIds: string[], notes: string[]): Promise<Set<string>> {
+  const where = { targetType: "FILE" as const, targetId: { in: fileIds } };
+  const others = { notIn: notes };
+  const [references, remarks] = await Promise.all([
+    prisma.noteReference.groupBy({ by: ["targetId"], where: { ...where, noteId: others } }),
     // Auch Anmerkungen zu Aufgaben anderer Notizen können den Anhang verlinken.
-    const remarks = others > 0 ? 0 : await prisma.taskRemarkReference.count({ where: { targetType: "FILE", targetId: f.id, remark: { noteId: stay } } });
-    out.push({ ...f, shared: others + remarks > 0 });
-  }
-  return out;
+    prisma.taskRemarkReference.groupBy({ by: ["targetId"], where: { ...where, remark: { noteId: others } } }),
+  ]);
+  return new Set([...references, ...remarks].map((r) => r.targetId));
 }
 
 /**
@@ -469,17 +479,55 @@ async function moveAttachments(actor: Actor, noteId: string, list: readonly Move
  * Eine Notiz samt ihren eigenen Anhängen verschieben („Mehr“ → Verschieben):
  * dieselbe Auswahl und dieselben Prüfungen am Ziel wie beim Sammel-Verschieben.
  * Fehler der Notiz selbst wirft es wie `moveNote`; ein Anhang, der nicht
- * mitkann (gleicher Name am Ziel, gemeinsam genutzt), hält sie nicht auf.
+ * mitkann, hält sie nicht auf: `failed` = eigener Anhang, der am alten Ort
+ * blieb (gleicher Name am Ziel, Fehler beim Verschieben), `shared` = blieb,
+ * weil andere Notizen ihn nutzen.
  */
-export async function moveNoteWithAttachments(actor: Actor, noteId: string, target: MoveTarget): Promise<{ moved: MoveManyAttachment[] }> {
+export async function moveNoteWithAttachments(
+  actor: Actor,
+  noteId: string,
+  target: MoveTarget,
+): Promise<{ moved: MoveManyAttachment[]; failed: Array<MoveManyAttachment & { reason: string }>; shared: MoveManyAttachment[] }> {
   const { from, to } = await planNoteMove(actor, noteId, target);
-  if (!to) return { moved: [] };
+  if (!to) return { moved: [], failed: [], shared: [] };
   // Vor dem Verschieben bestimmen: Danach liegt die Notiz nicht mehr bei ihren Anhängen.
-  const { moving } = await assessAttachments(actor, noteId, from, to, true, new Set([`note:${noteId}`]), new Set());
+  const { moving, staying } = await assessAttachments(actor, noteId, from, to, true, new Set([`note:${noteId}`]), new Set());
   const bulkId = randomUUID();
   await moveNote(actor, noteId, target, moving.length > 0 ? { bulk: { id: bulkId } } : {});
-  const { moved } = await moveAttachments(actor, noteId, moving, to, bulkId);
-  return { moved };
+  const { moved, failed } = await moveAttachments(actor, noteId, moving, to, bulkId);
+  return { moved, failed: [...staying.filter((s) => s.why !== "shared"), ...failed], shared: staying.filter((s) => s.why === "shared") };
+}
+
+/**
+ * Hinweis nach dem Einzel-Verschieben: Welche der genannten Anhänge
+ * (`?geblieben=`, `leftAttachmentsQuery`) liegen wirklich noch woanders als
+ * die Notiz, und warum? Beides aus dem jetzigen Stand, nichts aus der
+ * Adresse — nach einem Neuladen stimmt es weiter, und was inzwischen
+ * nachgezogen ist, fehlt. Nur Lesbares, auf das die Notiz verweist.
+ */
+export async function leftAttachments(actor: Actor, note: Place & { id: string }, ids: readonly string[]): Promise<Array<MoveManyAttachment & { href: string; why: LeftAttachmentReason }>> {
+  if (ids.length === 0) return [];
+  const refs = await prisma.noteReference.findMany({ where: { noteId: note.id, targetType: "FILE", targetId: { in: [...ids] } }, select: { targetId: true } });
+  if (refs.length === 0) return [];
+  const here = { projectId: note.projectId, topicId: note.topicId };
+  const readable = await prisma.fileEntry.findMany({
+    where: { AND: [await readableWhere(actor), { id: { in: refs.map((r) => r.targetId) } }] },
+    select: { id: true, name: true, folder: true, projectId: true, topicId: true, project: { select: { slug: true } }, topic: { select: { slug: true } } },
+    orderBy: { name: "asc" },
+  });
+  // Nicht in SQL: `NOT (topicId = …)` ließe Dateien direkt am Projekt (NULL) weg.
+  const files = readable.filter((f) => !samePlace(f, here));
+  if (files.length === 0) return [];
+  const [shared, taken] = await Promise.all([
+    usedByOtherNotes(files.map((f) => f.id), [note.id]),
+    prisma.fileEntry.findMany({ where: { ...here, OR: files.map((f) => ({ folder: f.folder, name: f.name })) }, select: { folder: true, name: true } }),
+  ]);
+  return files.map((f) => ({
+    id: f.id,
+    name: f.name,
+    href: fileHref({ projectSlug: f.project.slug, topicSlug: f.topic?.slug }, f.id),
+    why: shared.has(f.id) ? "shared" : taken.some((t) => t.folder === f.folder && t.name === f.name) ? "name" : "error",
+  }));
 }
 
 /** Vorschau: was ginge, was nicht und warum, besondere Folgen — ändert nichts. */

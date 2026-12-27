@@ -110,6 +110,11 @@ Alles über `lib/access`:
   Wahl der Mitteilung bleibt). Höchstens 5 sichtbar, der Rest hinter „n
   weitere“. Kein Zähler, keine Kachel, nicht in „Heute“, nicht in der
   Aufgabenliste, nicht im Navigationszähler.
+- **Fokus nach „Gesehen“ und „Später“** (`ResurfaceItemRow`): Die Zeile
+  verschwindet samt Knopf; der Fokus geht auf den Titel der nächsten Zeile,
+  sonst der vorigen, ohne weitere Zeile auf die Überschrift des Abschnitts.
+  Verschwindet „Wieder da“ ganz, auf die nächste Überschrift der Seite. Wer
+  schon woanders arbeitet, behält seinen Fokus.
 - **Öffnen legt nicht weg** (Entscheidung): Wer nur kurz hineinschaut,
   verlöre den Eintrag sonst versehentlich, und am Handy ist ein Tipp schnell
   passiert. Weg ist er erst mit „Gesehen“ oder „Später“.

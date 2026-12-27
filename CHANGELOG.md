@@ -22,17 +22,20 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   „Aufgaben“ selbst eine Checkliste, legt die App eine neue an.
 - **Notiz verschieben über „Mehr“:** Eingefügte Bilder und Dateien ziehen
   jetzt mit um, wenn nur diese Notiz sie verwendet, wie schon beim
-  Verschieben mehrerer Einträge.
+  Verschieben mehrerer Einträge. Bleibt etwas am alten Ort, steht danach über
+  der Notiz, was und warum.
 - **Archiv:** **Neu indexieren** ist für archivierte Notizen und Links jetzt
   auch auf dem Server gesperrt, nicht nur in der Oberfläche.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
-  jetzt ganz im Fenster. Ist es länger, scrollst du darin.
+  jetzt ganz im Fenster. Ist es länger, scrollst du darin. Die Ortswahl zum
+  Verschieben ist auch dann ganz zu sehen.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
   von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
   geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der
   Notizen, Links und Dateien steht der Tag klein am Eintrag, zum Beispiel
   „ab 1.3.“. Nur du siehst ihn. KI-Assistenten können Dateien ebenso für
-  später vormerken.
+  später vormerken. Mit der Tastatur geht es nach **Gesehen** und **Später**
+  gleich beim nächsten Eintrag weiter.
 - **Ruhige Startansicht:** Bei Einträgen, die wieder da sind, steht
   jetzt ein Datum statt „seit 3 Tagen“, denn Zahlen gibt es dort nicht. Der
   Browser-Tab heißt **Heute**. Auf der ganzen Übersicht ist in der
@@ -57,10 +60,12 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   „Stand vom 2.12.“ stand bei älteren Dateien und Links noch als Termin im
   nächsten Jahr. Die App wertet sie nach dem Update neu aus. Was du schon
   eingetragen oder mit **Kein Termin** ausgeblendet hast, bleibt so.
+  In archivierten Projekten und Topics geschieht das erst, wenn du sie
+  wiederherstellst.
 - Für den Betrieb: Nach dem Update wertet der Worker einmal alle vorhandenen
-  Dateien und Links neu aus, eine Quelle alle 15 Sekunden
-  (`INSIGHT_BACKFILL_SPACING_SECONDS`), also rund 25 Minuten je 100 und gut
-  4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
+  Dateien und Links außerhalb des Archivs neu aus, eine Quelle alle
+  15 Sekunden (`INSIGHT_BACKFILL_SPACING_SECONDS`), also rund 25 Minuten je
+  100 und gut 4 Stunden je 1000 Quellen. Suchindex und KI-Modelle sind nicht beteiligt.
   Zu tun ist nichts.
 
 ## 2026-12-27.2 — Einheitliche Bausteine: Etiketten, Symbole, Listen, Breiten und Schalter

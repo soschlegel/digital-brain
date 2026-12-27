@@ -207,7 +207,7 @@ Den neuen Ort wählst du mit der Ortswahl (siehe [Ort wählen](#ort-waehlen)). S
 Wechselt der Inhalt das Projekt, fragt die App vorher nach. Sie sagt dir, wer ihn danach sieht: die Mitglieder des neuen Projekts, nicht mehr die des alten. Alles, was zum Inhalt gehört, zieht mit um: Versionen, Aufgaben, die automatische Kurzfassung und die Suche. Danach landest du gleich beim Inhalt am neuen Ort.
 
 - **Verweise bleiben gültig.** Verweise auf den Inhalt führen an den neuen Ort. Wer ihn dort nicht lesen darf, sieht ihn nicht.
-- **Eingefügte Bilder und Dateien einer Notiz ziehen mit um**, wenn nur diese Notiz sie verwendet. Gibt es am Ziel schon eine Datei mit demselben Namen, bleibt der Anhang am alten Ort. Unter der Ortswahl steht, wie viele Anhänge es betrifft.
+- **Eingefügte Bilder und Dateien einer Notiz ziehen mit um**, wenn nur diese Notiz sie verwendet. Gibt es am Ziel schon eine Datei mit demselben Namen, bleibt der Anhang am alten Ort. Unter der Ortswahl steht, wie viele Anhänge es betrifft. Blieb einer zurück, steht das nach dem Umzug über der Notiz, mit Grund und Link zur Datei.
 - **Was eine Notiz sonst verlinkt, bleibt, wo es ist.** Verweist die Notiz auf Inhalte im alten Projekt, nennt die Rückfrage, wie viele es sind. Die ziehen nicht mit um. Wer nur das neue Projekt lesen darf, sieht sie nicht.
 - **Gleiche Namen:** Gibt es am Ziel im selben Ordner schon eine Datei mit diesem Namen oder im Zielprojekt schon ein Repo mit diesem Kurznamen, lehnt die App ab. Benenne vorher um.
 - **Repos:** Die Clone-Adresse enthält den Kurznamen des Projekts. Beim Wechsel des Projekts ändert sie sich deshalb. Die Rückfrage nennt die neue Adresse. Wer schon geklont hat, muss sie in seiner Kopie anpassen.
