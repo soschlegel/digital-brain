@@ -30,7 +30,7 @@ import { analyzeLoadedSource, INSIGHT_SOURCE_TYPES, type InsightOutcome, type In
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
     /** Erstauswertung einer Quelle ohne Neuindizierung (Bestand, lib/insights/backfill.ts). */
-    "insight.analyze": { sourceType: InsightSourceType; sourceId: string };
+    "insight.analyze": { sourceType: InsightSourceType; sourceId: string; /** Regelstand beim Einreihen (fehlt bei Jobs von Stand 1). */ rulesVersion?: number };
     /** Bestand gedrosselt einreihen. `ocrOnly`: nur Scans ohne Texterkennung (nach dem Einschalten). */
     "insight.backfill": { ocrOnly?: boolean };
   }
@@ -60,7 +60,9 @@ const TABLE: Record<InsightSourceType, Prisma.Sql> = { FILE: Prisma.sql`"FileEnt
 
 /**
  * Reiht bis zu `BACKFILL_BATCH` Quellen ohne aktuelle Auswertung ein (neueste
- * zuerst, archivierte Projekte nicht). Liefert die Zahl; 0 = Bestand fertig.
+ * zuerst, archivierte Projekte nicht). Gescheiterte Einzeljobs sperren nur
+ * im selben Regelstand — sie werden nie gelöscht, und die Quelle bliebe sonst
+ * für immer auf dem alten Stand. Liefert die Zahl; 0 = Bestand fertig.
  */
 export async function runInsightBackfill(payload: { ocrOnly?: boolean } = {}, now = new Date()): Promise<number> {
   const spacing = backfillSpacingMs();
@@ -73,11 +75,12 @@ export async function runInsightBackfill(payload: { ocrOnly?: boolean } = {}, no
       JOIN "Project" p ON p."id" = s."projectId" AND p."archivedAt" IS NULL
       WHERE ${activeTopicSql("s")}
         AND NOT EXISTS (SELECT 1 FROM "SourceInsight" i WHERE i."sourceType"::text = ${type} AND i."sourceId" = s."id" AND i."rulesVersion" >= ${RULES_VERSION})
-        AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."type" = 'insight.analyze' AND j."payload"->>'sourceId' = s."id" AND j."status" IN ('PENDING', 'RUNNING', 'FAILED'))
+        AND NOT EXISTS (SELECT 1 FROM "Job" j WHERE j."type" = 'insight.analyze' AND j."payload"->>'sourceId' = s."id"
+          AND (j."status" IN ('PENDING', 'RUNNING') OR (j."status" = 'FAILED' AND j."payload"->>'rulesVersion' = ${String(RULES_VERSION)})))
       ORDER BY s."updatedAt" DESC
       LIMIT ${BACKFILL_BATCH - n}`;
     for (const r of found) {
-      await enqueue("insight.analyze", { sourceType: type, sourceId: r.id }, { dedupeKey: analyzeDedupeKey(type, r.id), maxAttempts: 2, runAt: new Date(now.getTime() + n * spacing) });
+      await enqueue("insight.analyze", { sourceType: type, sourceId: r.id, rulesVersion: RULES_VERSION }, { dedupeKey: analyzeDedupeKey(type, r.id), maxAttempts: 2, runAt: new Date(now.getTime() + n * spacing) });
       n++;
     }
   }

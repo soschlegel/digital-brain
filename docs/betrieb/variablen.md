@@ -93,7 +93,7 @@ sie an den genannten Dienst durch.
 | `WHISPER_CPP_BIN`, `FFMPEG_BIN`, `FFPROBE_BIN` | app, worker | im Image gesetzt bzw. aus `PATH` | Pfade der Programme; nur für Installationen ohne das Image (lokale Entwicklung). |
 | `OCR_MAX_PAGES` | app, worker | `20` | Texterkennung gescannter PDFs und Fotos ([../komponenten/erstauswertung.md](../komponenten/erstauswertung.md)): höchstens so viele Seiten je Datei. Ein- und ausschalten in der Administration. |
 | `OCR_TIMEOUT_SECONDS` | app, worker | `900` | Zeitlimit der Texterkennung je Datei; was bis dahin erkannt ist, bleibt. |
-| `INSIGHT_BACKFILL_SPACING_SECONDS` | worker | `15` | Erstauswertung ohne KI: Abstand der Einzelaufträge, wenn nach einem Update der Bestand ausgewertet wird. Auf schwacher CPU höher setzen. |
+| `INSIGHT_BACKFILL_SPACING_SECONDS` | worker | `15` | Erstauswertung ohne KI: Abstand der Einzelaufträge, wenn nach einem Update mit geänderten Regeln der Bestand (alle Dateien und Links) neu ausgewertet wird. Bei 15 s dauert das rund 25 Minuten je 100 und gut 4 Stunden je 1000 Quellen; ein Neustart unterbricht nichts. Auf schwacher CPU höher setzen. |
 | `TESSERACT_BIN`, `PDFTOPPM_BIN` | app, worker | aus `PATH` (im Image vorhanden) | Programme der Texterkennung; nur für Installationen ohne das Image. |
 | `RATE_LIMIT` | app | an | `off` schaltet die Begrenzungen ab (nur für Lasttests). Jeder andere Wert, auch leer, lässt sie an. |
 | `CSP_REPORT` | app | aus | `log` meldet CSP-Verstöße ins Log des Servers (nutzt der E2E-Lauf). Jeder andere Wert, auch leer, lässt es aus. |
