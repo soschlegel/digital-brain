@@ -25,11 +25,14 @@ Lokal starten: README, Abschnitt „Lokal entwickeln“ (Datenbank auf Port
   `127.0.0.1` (`allowedDevOrigins` in `next.config.mjs`, #144). Bei anderen
   Adressen (etwa der IP im Heimnetz) steht „Blocked cross-origin request“
   im Server-Log: `localhost` verwenden.
+- **`.env` bei laufendem Server ändern** geht: Next lädt sie neu („Reload
+  env“ im Log). Dabei setzt es die Umgebung auf den Stand des ersten Ladens
+  zurück; `lib/next-env.ts` trägt dort nach, was Next beim Start selbst
+  gesetzt hat (sonst Fehler 500 auf jeder Seite, #144). Werte, die ein Modul
+  schon beim Laden gelesen hat (etwa `PORT`), gelten erst nach einem Neustart,
+  ebenso alles im Worker.
 - **Jede Seite antwortet mit 500** („ENOENT … `required-server-files.json`“):
-  `.env` wurde bei laufendem Server geändert. Next setzt die Umgebung dann
-  auf den Stand vor seinem Start zurück und verliert dabei den eigenen
-  Entwicklungsschalter. Server neu starten. Dasselbe nach dem Löschen von
-  `.next` bei laufendem Server.
+  `.next` wurde bei laufendem Server gelöscht. Server neu starten.
 - Ein einzelnes Neuladen nach einer Änderung („Fast Refresh … full reload“)
   ist normal.
 - Vor einem Neustart auf Verdacht festhalten: Server-Log, Browser-Konsole
