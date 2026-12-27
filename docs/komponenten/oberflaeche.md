@@ -224,8 +224,47 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Liste.
 - **Profil:** Name, E-Mail, Rolle, Anlagedatum, MFA-Stand — nur Zeilen,
   Name und E-Mail kommen vom Anmeldeanbieter.
-- **Formulare** der bestehenden Seiten sind unverändert (keine
-  Logikänderung); neue Seiten nutzen das Zeilenmuster.
+- **Administration** (`/verwaltung`): eine Seite mit Sprungleiste
+  ([benutzerverwaltung.md](benutzerverwaltung.md#gliederung-der-administration)).
+
+## Schalter
+
+`components/ui/switch.tsx` ist das einzige Bedienmuster für Ein/Aus in
+Einstellungen und Verwaltung; frühere Formen (Knopf
+„Einschalten“/„Ausschalten“, Kästchen mit „Speichern“) sind dort abgelöst.
+
+**Wann was:**
+
+| Fall | Baustein |
+|---|---|
+| Etwas ist an oder aus und wirkt für sich | `SettingSwitch`, speichert sofort |
+| Zahl, Text, Auswahl aus Listen | `ActionForm` mit „Speichern“ |
+| Wenige feste Werte | `ChoiceForm` (speichert bei Wahl) |
+| Angabe, die erst mit dem übrigen Formular gilt (neuer KI-Endpunkt, Fähigkeiten eines Modells, Scopes eines Keys) | Kästchen im Formular |
+
+Hat eine Einstellung beides (Transkription, Erinnerungen), steht der
+Schalter außerhalb des Formulars; der Dienst speichert dann nur, was er
+bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
+
+- **`SettingSwitch`:** Zeile aus Beschriftung (`<label>`, ein Klick darauf
+  schaltet), Erklärung oder Zustand (`aria-describedby`), optional „?“ und
+  Schalter; mit `heading` ist die Beschriftung zugleich Überschrift der
+  Karte. Eigenes Formular mit Server Action, geht auch ohne JavaScript.
+- **Zielwert statt Umschalten:** Der Aufrufer bindet den neuen Wert
+  (`setXAction.bind(null, !on)`). Aus einem veralteten Fenster geschieht so
+  nie das Gegenteil des Gezeigten. Rechte, Herkunft und AuditLog prüft bzw.
+  schreibt die Action samt Dienst wie bei jedem Formular.
+- **Rückmeldung:** Während des Speicherns zeigt er schon den neuen Stand,
+  danach immer den vom Server. Lehnt der Server ab oder fehlt die
+  Verbindung, springt er zurück und der Fehler steht darunter
+  (`role="alert"`); Erfolg meldet eine Live-Region (`role="status"`). Regel
+  rein in `components/ui/switch-state.ts`.
+- **Rückfrage** (`confirm`) nur, wo das Umschalten weit reicht (MFA-Pflicht,
+  öffentliche Links, Abruf des Bestands).
+- **`SwitchButton`:** nur der Knopf (`role="switch"`, `aria-checked`, 44 px,
+  Leertaste und Enter, sichtbarer Fokus) — für Fälle ohne Server Action wie
+  Push auf diesem Gerät. Während des Speicherns `aria-busy` statt
+  `disabled`, sonst verlöre er den Tastaturfokus.
 
 ## Navigation selbst bestimmen
 
@@ -242,9 +281,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Standardpunkte auch bei Personen erscheinen, die schon umgestellt haben.
   Unbekannte Schlüssel fallen beim Lesen weg. Dienst
   `lib/preferences/service.ts` (zod, nur Web-Sitzung, kein Audit).
-- **Einstellungen → Navigation:** je Punkt eine Zeile mit Schalter (Knopf
-  `role="switch"`, `aria-checked`, Erklärung per `aria-describedby`, eigenes
-  Formular je Schalter — auch ohne JavaScript; Übersicht gesperrt). Darunter
+- **Einstellungen → Navigation:** je Punkt eine Zeile mit
+  [Schalter](#schalter) (Übersicht gesperrt). Darunter
   „Projekte in der Seitenleiste“: Angeheftete mit „Lösen“ und die
   Reihenfolge (Radio-Gruppe, speichert bei Wahl). Actions in
   `app/(app)/einstellungen/preferences-actions.ts`, danach
@@ -276,8 +314,7 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   (Standard), „Hell“, „Dunkel“ (`UserPreference.theme`,
   `lib/preferences/theme.ts`). Auf derselben Seite: **Startansicht**
   („Übersicht (alles)“ | „Ruhig“, [uebersicht.md](uebersicht.md#ruhige-startansicht))
-  und der Schalter **Ähnliches anzeigen** (`SwitchRow` aus
-  `components/settings/nav-switch.tsx`, [aehnliches.md](aehnliches.md)).
+  und der Schalter **Ähnliches anzeigen** ([aehnliches.md](aehnliches.md)).
 - **Ohne Flackern:** Die Action setzt zusätzlich das Cookie `db_design`
   (ein Jahr, `SameSite=Lax`, nicht `HttpOnly`). Das Wurzel-Layout liest es
   und setzt `data-theme="hell|dunkel"` schon im ersten HTML an `<html>`
@@ -607,6 +644,8 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   `e2e/mehrere-verschieben.spec.ts`: Auswahl am Handy (Tippen wählt,
   Leiste über der Navigation, kein Überlauf, Ortswahl ohne Tastatur,
   Vorschau, Rückmeldung) und am Desktop.
+- `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
+  Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),

@@ -26,7 +26,7 @@ import { deepAbapProject, zipFiles } from "../tests/support/abap";
 import { makePdf } from "../tests/support/fixtures";
 
 import { noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace, setSwitch } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -553,7 +553,7 @@ flowchart LR
     await p.goto("/einstellungen/erinnerungen");
     await p.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("/").then((r) => r?.active)), undefined, { timeout: 20_000 });
     await p.reload();
-    await p.getByTestId("push-enable").click();
+    await p.getByTestId("push-switch").click();
     await expect(p.getByTestId("reminder-device-item")).toHaveCount(1);
     await p.reload();
     await expect(p.getByTestId("push-on")).toBeVisible();
@@ -610,7 +610,7 @@ flowchart LR
     await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
     const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
     await card.getByRole("button", { name: "Verbindung testen" }).click();
-    await expect(card.getByRole("status")).toContainText("Verbindung");
+    await expect(card.getByRole("status").filter({ hasText: "Verbindung" })).toBeVisible();
     await page.reload();
     await maskFake();
     await shot(page, "ki-endpunkte", card);
@@ -724,7 +724,7 @@ flowchart LR
   // Öffentlich teilen: Funktion kurz einschalten, Link anlegen, Seite ohne Anmeldung.
   {
     await page.goto("/verwaltung");
-    await page.getByTestId("public-share-settings").getByRole("button", { name: "Einschalten" }).click();
+    await setSwitch(page.getByTestId("public-share-settings"), true);
     await expect(page.getByTestId("public-share-settings-status")).toContainText("Eingeschaltet");
     await page.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
     await openMoreMenu(page);
@@ -739,7 +739,7 @@ flowchart LR
     await shot(visitor, "teilen-oeffentlich");
     await outside.close();
     await page.goto("/verwaltung");
-    await page.getByTestId("public-share-settings").getByRole("button", { name: "Ausschalten" }).click();
+    await setSwitch(page.getByTestId("public-share-settings"), false);
     await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
   }
 

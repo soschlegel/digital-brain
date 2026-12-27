@@ -14,7 +14,7 @@ der genaueste Eintrag als aktiv).
 
 | Adresse | Reiter | Inhalt |
 |---|---|---|
-| `/verwaltung` | Administration | MFA-Pflicht, Betreiber (Datenschutz/Nutzungsbedingungen), Adresse des KI-Connectors, Google Kalender |
+| `/verwaltung` | Administration | Einstellungen der Instanz, [gegliedert](#gliederung-der-administration) in vier Gruppen |
 | `/verwaltung/benutzer` | Benutzerverwaltung | Nutzer einladen; Liste mit Rolle, Status, letzter Anmeldung, MFA, Suche nach Name/E-Mail und Filter nach Status; Rolle ändern, sperren, MFA zurücksetzen, löschen (nur ohne Spuren); gesperrte Nutzer eingeklappt darunter |
 | `/verwaltung/benutzer/<id>` | Benutzerverwaltung | Detailseite: Konto (dieselben Aktionen) und **Projekte und Topics** |
 | `/verwaltung/ki` | KI-Endpunkte | LLM-Endpunkte anlegen, bearbeiten, testen, löschen; Status und Verbrauch ([llm.md](llm.md)) |
@@ -24,6 +24,30 @@ Die alte Adresse `/verwaltung` bleibt gültig (jetzt Administration). Wer
 kein Admin ist, wird zur Übersicht umgeleitet; eine unbekannte Nutzer-Id
 ergibt 404. Kontexthilfe: `verwaltung`, `benutzerverwaltung`,
 `zuordnungen` (`lib/help/links.ts`).
+
+### Gliederung der Administration
+
+Eine Seite mit Sprungleiste „Auf dieser Seite“ (`nav`,
+`data-testid="admin-toc"`) und vier Gruppen; Reihenfolge und Anker stehen in
+`GROUPS` (`app/(app)/verwaltung/page.tsx`):
+
+| Gruppe | Abschnitte (Anker) |
+|---|---|
+| Anmeldung und Rechtliches | MFA-Pflicht (`#mfa`), Betreiber (`#betreiber`) |
+| Verbindungen | KI-Connector (`#ki-connector`), Google Kalender (`#google-kalender`), Posteingang (`#posteingang`) |
+| Inhalte auswerten | Zielseiten von Links (`#zielseiten`), Texterkennung (`#texterkennung`), Transkription (`#transkription`) |
+| Teilen | Öffentliche Links (`#oeffentliche-links`) |
+
+- **Keine Unterseiten:** Einstellungsleiste und Hinweise verlinken
+  `/verwaltung#betreiber` und `/verwaltung#oeffentliche-links`. Der Server
+  sieht den Teil hinter `#` nicht und könnte solche Adressen nicht umleiten.
+  Anker deshalb nicht umbenennen.
+- **Kurz gehalten:** Lange Erklärungen stehen eingeklappt (`Guide`),
+  sichtbar bleibt der Zustand. „Modell und Sprache“ der Transkription ist
+  nur eingeschaltet aufgeklappt.
+- **Ein/Aus** immer als [Schalter](oberflaeche.md#schalter). Google Kalender
+  ist ohne Zugangsdaten gesperrt; die MFA-Pflicht lehnt der Dienst ab,
+  solange die eigene MFA fehlt.
 
 **Suche und Filter der Nutzerliste** (`user-list.tsx`, rein clientseitig):
 Der Server rendert alle Zeilen (Admins, überschaubare Zahl), die Liste

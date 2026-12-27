@@ -118,6 +118,7 @@ describe("Einstellungsleiste", () => {
     expect(filterSettings(all, "dunkel").map((e) => e.label)).toEqual(["Darstellung"]);
     expect(filterSettings(all, "MENUE").map((e) => e.label)).toEqual(["Navigation"]);
     expect(filterSettings(all, "impressum").map((e) => e.label)).toEqual(["Betreiber und Rechtliches"]);
+    expect(filterSettings(all, "transkription").map((e) => e.label)).toEqual(["Administration"]);
     expect(filterSettings(all, "")).toHaveLength(all.length);
     expect(filterSettings(all, "gibt es nicht")).toEqual([]);
   });

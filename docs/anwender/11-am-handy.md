@@ -116,7 +116,7 @@ Die Seite [Teilen an Digital Brain](/teilen) erklärt dir diese Schritte auch in
 
 ## Erinnerungen aufs Handy
 
-Die App kann dich an fällige Aufgaben erinnern, mit einer Mitteilung wie von jeder anderen App. Schalte das unter **Einstellungen → Erinnerungen** mit **Push auf diesem Gerät einschalten** ein und erlaube Mitteilungen. Am Android-Handy klappt es am zuverlässigsten in der über Chrome installierten App. Ein Tipp auf die Mitteilung öffnet die App direkt an der Aufgabe. Alles Weitere steht unter [Erinnerungen](17-erinnerungen.md).
+Die App kann dich an fällige Aufgaben erinnern, mit einer Mitteilung wie von jeder anderen App. Schalte das unter **Einstellungen → Erinnerungen** mit dem Schalter **Push auf diesem Gerät** ein und erlaube Mitteilungen. Am Android-Handy klappt es am zuverlässigsten in der über Chrome installierten App. Ein Tipp auf die Mitteilung öffnet die App direkt an der Aufgabe. Alles Weitere steht unter [Erinnerungen](17-erinnerungen.md).
 
 ## Grenzen auf dem iPhone und iPad
 

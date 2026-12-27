@@ -21,7 +21,7 @@ import { createNote, deleteNote, updateNote } from "@/lib/content/notes";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, JobDeferredError } from "@/lib/jobs/queue";
 import { answerQuestion, type AnswerEvent } from "@/lib/llm/answer";
-import { createEndpoint, deleteEndpoint, getEndpoint, listEndpoints, SECRET_PURPOSE, testEndpoint, updateEndpoint, type EndpointInput } from "@/lib/llm/endpoints";
+import { createEndpoint, deleteEndpoint, getEndpoint, listEndpoints, SECRET_PURPOSE, testEndpoint, setEndpointEnabled, updateEndpoint, type EndpointInput } from "@/lib/llm/endpoints";
 import { effectiveLlm, getPlaceLlmSettings, setPlaceLlm } from "@/lib/llm/placement";
 import { deleteSourceSummary, getSourceSummary, regenerateSourceSummary, requestSummary, requestSummaryAfterIndex, runSummaryJob, summaryDedupeKey } from "@/lib/llm/summary";
 import { SUMMARY_HEADING } from "@/lib/llm/summary-index";
@@ -121,6 +121,19 @@ describe.skipIf(!hasTestDb)("KI-Auswertung mit Datenbank", () => {
     await updateEndpoint(actor, id, input("ok", { name: view.name, clearApiKey: true }));
     expect((await getEndpoint(actor, id)).hasApiKey).toBe(false);
     await expect(getEndpoint(user, id)).rejects.toBeInstanceOf(AccessDeniedError);
+
+    // Schalter: nur er ändert sich; Bearbeiten ohne `enabled` lässt ihn stehen.
+    await expect(setEndpointEnabled(user, id, false)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(setEndpointEnabled(actor, "gibt-es-nicht", false)).rejects.toBeInstanceOf(NotFoundError);
+    await setEndpointEnabled(actor, id, false);
+    expect(await getEndpoint(actor, id)).toMatchObject({ enabled: false, name: view.name, model: view.model });
+    const { enabled: _an, ...ohneSchalter } = input("ok", { name: view.name });
+    await updateEndpoint(actor, id, ohneSchalter);
+    expect((await getEndpoint(actor, id)).enabled).toBe(false);
+    await setEndpointEnabled(actor, id, true);
+    expect((await getEndpoint(actor, id)).enabled).toBe(true);
+    const last = await prisma.auditLog.findFirst({ where: { entityId: id }, orderBy: { createdAt: "desc" } });
+    expect(last).toMatchObject({ action: "llm.endpoint.update", details: { changed: ["enabled"], enabled: true } });
 
     // Verbindungstest: Status und Verbrauch
     const t = await testEndpoint(actor, id);

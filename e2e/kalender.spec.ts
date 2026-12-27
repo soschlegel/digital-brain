@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { berlinDay, shortDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { createProject, createTopic, expand, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, expand, loginAsAdmin, uid, setSwitch } from "./support/helpers";
 
 async function newNote(page: Page, base: string, title: string, content: string): Promise<string> {
   await page.goto(`${base}/notizen/neu`);
@@ -129,7 +129,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
   await page.goto("/verwaltung");
   const box = page.getByTestId("calendar-settings");
   await expect(box.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
-  await box.getByRole("button", { name: "Einschalten" }).click();
+  await setSwitch(box, true);
   await expect(box.getByTestId("calendar-settings-status")).toContainText("Eingeschaltet");
 
   // Verbinden: eigener OAuth-Ablauf (Schein-Server stimmt sofort zu)
@@ -183,7 +183,7 @@ test("Weg 2 gegen den Schein-Server: einschalten, verbinden, Zielkalender je Top
 
   // Wieder ausschalten: Reiter verschwindet
   await page.goto("/verwaltung");
-  await page.getByTestId("calendar-settings").getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(page.getByTestId("calendar-settings"), false);
   await expect(page.getByTestId("calendar-settings-status")).toContainText("Ausgeschaltet");
   await page.goto("/einstellungen/api-keys");
   await expect(page.getByRole("navigation", { name: "Einstellungen" }).getByRole("link", { name: "Kalender", exact: true })).toHaveCount(0);

@@ -192,8 +192,8 @@ Kurzfassung nutzt dieselbe Quelle ([llm.md](llm.md)).
 - KI-Auswertung des Ortes: Haken „Audio und Video transkribieren“ (nur bei
   Endpunkt mit Fähigkeit), Weg, Automatik; der Abschnitt erscheint auch
   ohne Endpunkte, wenn der Server-Weg an ist.
-- Administration: „Transkription auf diesem Server“ (Schalter, Modellgröße,
-  Sprache, Programme, Modelle laden/löschen, `Guide`), Endpunkt-Formular
+- Administration: „Transkription auf diesem Server“ (Schalter speichert
+  sofort; Modellgröße und Sprache per Formular unter „Modell und Sprache“, Programme, Modelle laden/löschen, `Guide`), Endpunkt-Formular
   mit Abschnitt „Transkription“.
 
 ## MCP ([mcp.md](mcp.md))

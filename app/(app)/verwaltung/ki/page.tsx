@@ -4,13 +4,14 @@ import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { formatDateTime } from "@/components/labels";
 import { EndpointFields } from "@/components/llm/endpoint-fields";
+import { SettingSwitch } from "@/components/ui/switch";
 import { requireAdminPage } from "@/lib/auth/session";
 import { unavailableUntil, USAGE_FEATURE_LABEL, type UsageFeature, type UsageSummary } from "@/lib/llm/availability";
 import { listEndpoints, type EndpointView } from "@/lib/llm/endpoints";
 import { LOCATION_LABEL, PROVIDER_LABEL } from "@/lib/llm/rules";
 import { displayHost } from "@/lib/llm/url";
 
-import { createEndpointAction, deleteEndpointAction, testEndpointAction, updateEndpointAction } from "./actions";
+import { createEndpointAction, deleteEndpointAction, setEndpointEnabledAction, testEndpointAction, updateEndpointAction } from "./actions";
 
 export const metadata: Metadata = { title: "KI-Endpunkte" };
 
@@ -132,6 +133,14 @@ export default async function LlmEndpointsPage() {
                 {LOCATION_LABEL[e.location]}
               </span>
             </div>
+            <SettingSwitch
+              id={`schalter-${e.id}`}
+              label="Eingeschaltet"
+              hint={e.enabled ? undefined : "Aus: Orte, die ihn nutzen, arbeiten ohne KI-Auswertung."}
+              on={e.enabled}
+              action={setEndpointEnabledAction.bind(null, e.id, !e.enabled)}
+              testId="llm-enabled"
+            />
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-muted">Schnittstelle</dt>
               <dd>{PROVIDER_LABEL[e.provider]}</dd>

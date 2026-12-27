@@ -7,7 +7,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, openMoreMenu, uid } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, openMoreMenu, uid, setSwitch } from "./support/helpers";
 
 // Instanzweiter Schalter → läuft allein am Ende (@pflicht), wie die Teilen-Spec.
 test("Teilen-Links aus: Hinweis im Menü „Mehr“ nur für Admins @pflicht", async ({ page, browser }) => {
@@ -20,7 +20,7 @@ test("Teilen-Links aus: Hinweis im Menü „Mehr“ nur für Admins @pflicht", a
   await page.goto("/verwaltung");
   const box = page.getByTestId("public-share-settings");
   const status = box.getByTestId("public-share-settings-status");
-  if ((await status.textContent())?.includes("Eingeschaltet")) await box.getByRole("button", { name: "Ausschalten" }).click();
+  await setSwitch(box, false);
   await expect(status).toContainText("Ausgeschaltet");
 
   await inviteUser(page, email);

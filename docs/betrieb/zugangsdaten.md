@@ -301,9 +301,9 @@ benutzen).
 
 ### 9.2 Einschalten in der App
 
-1. Als Admin **Verwaltung → Google Kalender (direkt eintragen)** →
-   **Einschalten**. Ohne `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` ist der Knopf
-   nicht da. Ausschalten blendet alles wieder aus (Verbindungen bleiben
+1. Als Admin **Verwaltung → Google Kalender (direkt eintragen)**: den
+   Schalter einschalten. Ohne `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` ist er
+   gesperrt. Ausschalten blendet alles wieder aus (Verbindungen bleiben
    gespeichert).
 2. Jede Person: **Einstellungen → Kalender → Google-Konto verbinden** →
    bei Google anmelden, **beide** Kalender-Berechtigungen bestätigen. Danach

@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-27.2 — Schalter statt Knöpfe, übersichtliche Administration
+
+- **Ein Schalter für jedes Ein/Aus:** In der **Verwaltung** und in den
+  persönlichen Einstellungen stellst du alles, was nur an oder aus sein kann,
+  jetzt mit demselben Schalter um. Er speichert sofort und bestätigt das.
+  Klappt es nicht, springt er zurück, und die App sagt, warum. Zeiten, Texte
+  und Auswahllisten speicherst du weiter mit **Speichern**.
+- **Erinnerungen:** **Push auf diesem Gerät**, die Einstellungen zum Inhalt der
+  Mitteilung und **Hier nicht erinnern** sind jetzt ebenfalls Schalter.
+- **Administration schneller finden:** Oben steht eine Liste aller Abschnitte,
+  ein Klick springt hin. Die Abschnitte sind in vier Gruppen geordnet, lange
+  Erklärungen sind eingeklappt. **Einstellung suchen** findet die
+  Administration jetzt auch über „Transkription“ oder „Texterkennung“.
+  Gespeicherte Adressen funktionieren weiter.
+- **KI-Endpunkte:** Einen Endpunkt schaltest du direkt auf seiner Karte aus und
+  ein, ohne ihn zu bearbeiten. Wer was einstellen darf, ist unverändert.
+
 ## 2026-12-27.1 — Aufgaben mit Anmerkungen, einheitliche Listen und Köpfe, Blättern, schnelleres Laden ([#143](https://github.com/soschlegel/digital-brain/pull/143))
 
 - **Aufgaben öffnen:** Aus jeder Aufgabenliste kommst du jetzt direkt in die

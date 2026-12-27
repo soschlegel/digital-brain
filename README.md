@@ -161,7 +161,9 @@ Tastaturbedienung, am Handy als Vollbild mit Ebenen; ohne JavaScript bleibt
 das native Auswahlfeld.
 
 **Verwaltung für Admins.** *Administration* (Zwei-Faktor-Pflicht,
-Betreiberangaben, Adresse des KI-Connectors, Google Kalender),
+Betreiberangaben, Adresse des KI-Connectors, Google Kalender und weitere
+Funktionen der Instanz; in Gruppen mit Sprungleiste, Ein/Aus überall als
+Schalter, der sofort speichert),
 *Benutzerverwaltung* (einladen, sperren, MFA zurücksetzen, Einladungen ohne
 Spuren löschen; Liste mit Suche und Statusfilter, Gesperrte eingeklappt), *KI-Endpunkte* und *Private Projekte* (nur Name und
 Eigentümer, löschen). Je Person zeigt

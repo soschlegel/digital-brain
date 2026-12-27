@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 import { HelpLink } from "@/components/HelpLink";
 import { ChoiceForm } from "@/components/settings/choice-form";
-import { NavSwitchRow } from "@/components/settings/nav-switch";
 import { ProjectTile } from "@/components/shell/project-color";
 import { Row, RowList, Section } from "@/components/ui/rows";
+import { SettingSwitch } from "@/components/ui/switch";
 import { requirePageActor } from "@/lib/auth/session";
 import { mailInboxNavState } from "@/lib/mail/account";
 import { isPublicSharingEnabled } from "@/lib/shares/settings";
@@ -49,9 +49,23 @@ export default async function NavigationSettingsPage() {
 
       <Section title="Seitenleiste" testId="nav-switches">
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface dark:border-transparent">
-          {items.map((it) => (
-            <NavSwitchRow key={it.key} navKey={it.key} label={it.label} hint={it.hint} on={isNavOn(it, prefs)} fixed={Boolean(it.fixed)} action={toggleNavAction} />
-          ))}
+          {items.map((it) => {
+            const on = isNavOn(it, prefs);
+            return (
+              <li key={it.key} className="px-4 py-2.5" data-testid="nav-switch-row" data-nav={it.key}>
+                {/* Feste Punkte (Übersicht) sind sichtbar, aber gesperrt. */}
+                <SettingSwitch
+                  id={`schalter-nav-${it.key}`}
+                  label={it.label}
+                  hint={it.fixed ? `${it.hint} — immer sichtbar` : it.hint}
+                  on={on}
+                  disabled={Boolean(it.fixed)}
+                  action={toggleNavAction.bind(null, it.key, !on)}
+                  testId="nav-switch"
+                />
+              </li>
+            );
+          })}
         </ul>
       </Section>
 
