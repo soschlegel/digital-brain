@@ -24,6 +24,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Gleichlautende Aufgaben:** Schneidest du mehrere Zeilen mit demselben
   Wortlaut aus und fügst sie wieder ein, bekommt jede Zeile wieder eigene
   Verknüpfungen. Bisher landeten alle bei der ersten.
+- **Suche:** Ohne **Archiv einschließen** antwortet die Suche in großen
+  Beständen schneller. Außerdem übersieht die Suche nach Bedeutung seltener
+  passende Einträge. Für den Betrieb ist nichts zu tun: keine neuen Indizes,
+  keine Wartezeit beim Update.
 
 ## 2026-12-27.3 — Restpunkte: Transfer, Stichworte, Aufgaben, Verschieben, Menüs und Startansicht
 

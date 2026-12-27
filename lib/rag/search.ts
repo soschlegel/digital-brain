@@ -226,8 +226,14 @@ export async function search(actor: Actor, raw: SearchInput, deps: SearchDeps = 
     return prisma.$transaction(async (tx) => {
       // Gefilterte HNSW-Suche: iterativ weitersuchen, bis genug Treffer den
       // Filter passieren (pgvector ≥ 0.8), statt nach ef_search abzubrechen.
-      await tx.$executeRaw`SET LOCAL hnsw.ef_search = 100`;
+      // 200 statt 100: Mit 100 fehlten im Messbestand selten, aber dann fast alle
+      // nahen Treffer einer Anfrage; kostet je Suche etwa 1 ms.
+      await tx.$executeRaw`SET LOCAL hnsw.ef_search = 200`;
       await tx.$executeRaw`SET LOCAL hnsw.iterative_scan = relaxed_order`;
+      // Der Archiv-Filter treibt die geschätzten Kosten über die Schwelle für die
+      // Übersetzung zur Laufzeit (JIT); sie dauerte gemessen gut 200 ms bei 4 ms
+      // eigentlicher Arbeit (docs/komponenten/rag-suche.md, scripts/measure-search.ts).
+      await tx.$executeRaw`SET LOCAL jit = off`;
       const rows = await tx.$queryRaw<Array<{ id: string; distance: number }>>`
         SELECT "id", ("embedding" <=> ${vec}::vector) AS "distance" FROM "Chunk"
         WHERE "embedding" IS NOT NULL AND ${where} AND ("embedding" <=> ${vec}::vector) <= ${maxDistance}
