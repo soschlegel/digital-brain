@@ -692,11 +692,16 @@ Klick daneben und Navigieren schließen.
   oben. Passt es, bleibt es ohne Beschnitt, damit die Ortswahl darin über den
   Rand hinausragen darf. Am Handy scrollt weiter die Seite
   (`menu-panel-clear-nav` hält das Ende über der unteren Leiste).
-- **Schließen nach einer Aktion:** Formulare im Menü holen sich mit
-  `useMenuClose()` das Schließen (Fokus zurück auf den Knopf) und melden den
-  Erfolg über [`showToast`](#meldungen), bisher die Wiedervorlage
-  ([wiedervorlage.md](wiedervorlage.md#oberfläche)). Bei einem Fehler bleibt
-  das Menü mit der Meldung offen.
+- **Schließen nach einer Aktion:** gilt für jedes `ActionForm` in einem
+  Aufklappmenü von selbst (`closingAction` in `components/menu-action.ts`,
+  `useMenuClose()`): Nach Erfolg schließt das Menü, der Fokus geht auf seinen
+  Knopf, das Ergebnis steht unten als [Meldung](#meldungen). Unter „Mehr“
+  also Neu indexieren, Umbenennen, Checkliste, Eingang, Archivieren und
+  Wiedervorlage. Bei einem Fehler bleibt das Menü mit der Meldung offen.
+  Verschieben und Löschen wechseln die Seite und schließen damit ohnehin.
+  „Wiederherstellen“ steht im Hinweis über dem archivierten Eintrag, der danach
+  verschwindet: gleiche Meldung, Fokus auf „Mehr“
+  (`components/content/restore-entry-form.tsx`).
 
 ## Meldungen
 
@@ -752,6 +757,8 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
 - `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs, Rollen
   für die Ortswahl darin.
+- `tests/misc/menu-action.test.ts`: Aktion im Menü (zu und gemeldet nach
+  Erfolg, offen bei Fehler, Abbruch und Weiterleitung).
 - `tests/misc/toast-store.test.ts`: Ablauf der Meldungen (Dauer, Ersetzen,
   Aktion genau einmal, Anhalten, stabiler Rückgabewert).
 - `tests/misc/project-colors.test.ts`: Palette, Eingabeprüfung (kein CSS),

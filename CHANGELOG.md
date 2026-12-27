@@ -30,6 +30,10 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Menü „Mehr“ am Computer:** Das Menü an Notizen, Links und Dateien bleibt
   jetzt ganz im Fenster. Ist es länger, scrollst du darin. Die Ortswahl zum
   Verschieben ist auch dann ganz zu sehen.
+- **Menü „Mehr“ schließt sich nach jeder Aktion:** Ob Checkliste, Eingang,
+  Archiv, Umbenennen oder **Neu indexieren**: Das Menü geht zu, und unten steht
+  kurz das Ergebnis. Klappt etwas nicht, bleibt es offen und sagt, warum. Auch
+  **Wiederherstellen** meldet sich jetzt unten.
 - **Später wieder zeigen:** Hast du einen Tag gewählt, schließt sich das Menü
   von selbst, und unten steht kurz, ab wann der Eintrag wieder da ist. Das
   geht jetzt auch bei **Dateien**, ebenfalls unter **Mehr**. In den Listen der

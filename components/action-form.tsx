@@ -4,6 +4,8 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { useFormStatus } from "react-dom";
 
 import { guardFormAction } from "@/components/connection";
+import { closingAction } from "@/components/menu-action";
+import { useMenuClose } from "@/components/menu-details";
 import type { ActionState } from "@/lib/action";
 
 type Props = {
@@ -100,9 +102,16 @@ export function SubmitButton({ label, className, pending: pendingProp, disabled 
  * sonst sähe ein erfolgreicher Klick aus, als sei nichts passiert (so geschehen
  * beim Rollenwechsel in der Benutzerverwaltung). Die Meldung verschwindet bei
  * der nächsten Eingabe.
+ *
+ * In einem Aufklappmenü (`MenuDetails`, etwa „Mehr“) schließt sich nach Erfolg
+ * das Menü, und die Rückmeldung steht unten (components/menu-action.ts).
+ * Leitet die Action weiter (Verschieben, Löschen), greift das nicht: Dann
+ * wechselt die Seite.
  */
 export function ActionForm({ action, children, submitLabel, submitClassName, className, resetOnSuccess = true, confirm, successMessage, requireChange = false, extraButtons }: Props) {
-  const [state, formAction, pending] = useActionState(guardFormAction(action, { result: "nicht ausgeführt" }), { ok: false });
+  const close = useMenuClose();
+  const okText = (message?: string) => successMessage ?? message ?? (resetOnSuccess ? undefined : "Gespeichert.");
+  const [state, formAction, pending] = useActionState(guardFormAction(closingAction(action, close, okText), { result: "nicht ausgeführt" }), { ok: false });
   const ref = useRef<HTMLFormElement>(null);
   // null = noch nicht hydriert.
   const [changed, setChanged] = useState<boolean | null>(null);
@@ -124,7 +133,8 @@ export function ActionForm({ action, children, submitLabel, submitClassName, cla
     if (requireChange) setChanged(formChanged(form));
   }, [state.seq, state.ok, resetOnSuccess, requireChange]);
 
-  const okMessage = successMessage ?? state.message ?? (resetOnSuccess ? undefined : "Gespeichert.");
+  // Leere Meldung: schon unten gemeldet (closingAction).
+  const okMessage = state.message === "" ? undefined : okText(state.message);
   // Nicht während des Absendens: Sonst stünde beim zweiten Speichern sofort
   // wieder die Meldung des ersten da, bevor der Server geantwortet hat.
   const showOk = state.ok && !!okMessage && !stale && !pending;

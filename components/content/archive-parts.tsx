@@ -12,6 +12,7 @@ import { HelpLink } from "@/components/HelpLink";
 import { entryArchiveInfo, type ArchiveEntryType } from "@/lib/content/archive";
 
 import { MoreMenuSection } from "./more-menu";
+import { RestoreEntryForm } from "./restore-entry-form";
 
 const WORD = { note: { the: "Diese Notiz", it: "sie" }, link: { the: "Dieser Link", it: "ihn" } } as const;
 
@@ -29,9 +30,7 @@ export async function ArchivedEntryNotice({ type, id, canRestore }: { type: Arch
         <HelpLink to="archivEintrag" label="Mehr zum Archiv" className="text-sm" />
       </p>
       {canRestore && (
-        <ActionForm action={setEntryArchivedAction.bind(null, type, id, false)} submitLabel="Wiederherstellen" submitClassName="btn self-start" resetOnSuccess={false}>
-          {null}
-        </ActionForm>
+        <RestoreEntryForm action={setEntryArchivedAction.bind(null, type, id, false)} />
       )}
     </div>
   );
