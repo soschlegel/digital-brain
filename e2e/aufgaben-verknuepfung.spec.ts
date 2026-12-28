@@ -136,7 +136,8 @@ test("offenes Zielprojekt zieht live nach; ohne Leserecht an der Aufgabe kommt k
   await expect(target.getByTestId("linked-tasks")).toHaveCount(0);
 
   await expect(reader.getByTestId("linked-tasks")).toHaveCount(0);
-  expect(frames.filter((f) => f.includes('"hello"'))).toHaveLength(1);
+  // Mindestens eine Begrüßung: Die Verbindung stand. Baut der Browser sie zwischendurch neu auf, kommen zwei (#142).
+  expect(frames.filter((f) => f.includes('"hello"')).length).toBeGreaterThanOrEqual(1);
   expect(frames.filter((f) => f.includes('"event"'))).toEqual([]);
   await reader.context().close();
 });
