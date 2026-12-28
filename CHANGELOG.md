@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-28.6 — Hilfe zu Scans und Fotos berichtigt
+## 2026-12-29.1 — Hilfe zu Scans und Fotos berichtigt
 
 - **Hilfe berichtigt:** Unter **Dateien** und **Suchen** stand noch, die App
   könne gescannte PDFs nicht lesen. Sie liest sie mit der Texterkennung.
