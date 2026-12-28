@@ -444,7 +444,8 @@ Trennlinien, sonst Fläche in Fläche), Karten mit viel Inhalt oder Vorschau
 ## Kopf eines Reiters
 
 `SectionHeader` (`components/ui/section-header.tsx`) ist der gemeinsame Kopf
-von Notizen, Aufgaben, Links, Dateien, Grafiken und Repos, auf Projekt- und
+von Notizen, Aufgaben, Links, Dateien, Grafiken, Repos und Mitgliedern (dort
+ohne Hauptaktion, die Karten darunter sind `h3`), auf Projekt- und
 Topic-Ebene gleich: Titel links; rechts Hilfe als „?“ (`HelpLink compact`),
 „Auswählen“ (`select`) und als letztes **die** Hauptaktion (`btn-primary`,
 `SECTION_ACTION`): „+ Notiz“ (Link), „+ Aufgabe“, „+ Link“, „+ Grafik“,

@@ -79,7 +79,10 @@ verschieben.
   JJJJ-MM-TT.N — Kurztitel` (optional mit verlinktem Pull Request am Ende),
   darunter Stichpunkte in Anwendersprache, neueste zuerst. Abschnitte
   „Für den Betrieb …:“ und Stichpunkte, die mit „Für den Betrieb:“
-  beginnen, sind für den Betreiber.
+  beginnen, sind für den Betreiber. Neue Hinweise immer als Stichpunkt
+  „- Für den Betrieb: …“, ohne Fettdruck direkt dahinter. In jeder anderen
+  Form sähen ihn alle Nutzer; `tests/release-notes.test.ts` meldet solche
+  Stellen mit Zeilennummer, auch „für den Betrieb“ mitten in einem Satz.
 - **Lesen:** `lib/release-notes.ts` (rein: `parseReleaseNotes`,
   `releasesSince`, `compareReleaseIds`) und `lib/release-notes-data.ts`
   (liest die Datei vom Arbeitsverzeichnis, Produktion: einmal). Das
@@ -187,7 +190,8 @@ existiert.
   Anker, jedes Bild existiert, keine echten Adressen oder HTML).
 - `tests/release-notes.test.ts`: Parser (Format, Betreiberhinweise,
   Einleitung, Fehler), `releasesSince`, und das echte `CHANGELOG.md`
-  (Überschriften im Format, eindeutig, absteigend).
+  (Überschriften im Format, eindeutig, absteigend, „Für den Betrieb“ nur in
+  erkannten Betreiberhinweisen).
 - `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
   Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.

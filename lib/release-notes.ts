@@ -47,7 +47,8 @@ export type ParseResult = { releases: Release[]; errors: string[] };
 const ID_RE = /^(\d{4})-(\d{2})-(\d{2})\.([1-9]\d{0,2})$/;
 const HEADING_RE = /^##\s+(\S+)\s+—\s+(.+?)\s*$/;
 const PR_RE = /\s*\(\[#(\d+)\]\(https:\/\/github\.com\/[^)\s]+\)\)\s*$/;
-const OPS_RE = /^Für den Betrieb\b[^:]*:\s*$/;
+/** Zeile, ab der alles bis zum nächsten Release Betreiberhinweis ist. */
+export const OPS_RE = /^Für den Betrieb\b[^:]*:\s*$/;
 const OPS_ITEM_RE = /^Für den Betrieb:\s*(.+)$/;
 
 /** Zerlegt eine Kennung; null bei falschem Format oder unmöglichem Datum. */
