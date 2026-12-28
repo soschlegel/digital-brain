@@ -26,7 +26,7 @@ Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Da
 
 ## Die Datei ansehen
 
-In der Liste siehst du Name, Größe, Version und Datum der letzten Änderung. Solange die App eine neue Datei noch einliest, steht daneben **wird für die Suche vorbereitet**; ist sie fertig, verschwindet der Hinweis. **nicht durchsuchbar** heißt: Die App kann keinen Text darin lesen (zum Beispiel bei Fotos). Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
+In der Liste siehst du Name, Größe, Version und Datum der letzten Änderung. Solange die App eine neue Datei noch einliest, steht daneben **wird für die Suche vorbereitet**; ist sie fertig, verschwindet der Hinweis. **nicht durchsuchbar** heißt: Die App kann keinen Text darin lesen (zum Beispiel bei Fotos ohne Schrift). Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
 
 - **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt, Audio und Video spielt ein Player ab. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau.
 - **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
@@ -78,6 +78,11 @@ Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhän
 
 - **„Das Hochladen bricht ab.“** Die Datei ist größer als erlaubt, oder die Verbindung war weg. Steht keine verständliche Meldung da, sag dem Betreiber Bescheid. Meist ist eine Grenze auf dem Server zu klein.
 - **„Ich finde den neuen Ordner nicht mehr.“** Ein Ordner bleibt erst bestehen, wenn eine Datei darin liegt.
-- **„Die Suche findet den Text im PDF nicht.“** Ist das PDF ein eingescanntes Bild, steht beim Suchindex **nicht durchsuchbar**. Die App erkennt keinen Text in Bildern.
+- **„Die Suche findet den Text im Scan oder Foto nicht.“** Solche Dateien liest die [Texterkennung](23-erstauswertung.md#texterkennung). Woran es hängt, steht auf der Datei unter **Erstauswertung**:
+  - „Texterkennung läuft …“: Warte noch etwas.
+  - „noch kein erkannter Text“: Die Texterkennung wartet noch, ist ausgeschaltet oder auf dem Server nicht verfügbar. Bleibt es dabei, frag einen Admin. Läuft sie wieder, kannst du sie mit **Neu indexieren** im Menü **Mehr** anstoßen (Bearbeitungsrecht nötig).
+  - „kein Text erkannt“ oder „Texterkennung fehlgeschlagen“: **Neu indexieren** liest dieselbe Datei nicht noch einmal. Lade einen besseren Scan als **Neue Version** hoch. An Orten mit **Scans und Fotos lesen** hilft auch [Mit KI lesen](18-ki-auswertung.md#scans-und-fotos-lesen).
+  - Es fehlt nur ein Teil: Die Texterkennung liest nur eine begrenzte Zahl von Seiten, in der Regel 20. Sind in einem PDF nur manche Seiten eingescannt, liest sie diese nur, wenn das fast alle sind (mindestens vier von fünf).
+  - Fotos über 20 MB liest sie nicht. Dateien über 50 MB kommen überhaupt nicht in die Suche.
 - **„Das PDF zeigt eine Fehlermeldung.“** Die Datei ist beschädigt oder gar kein PDF. Probier **Herunterladen** und öffne sie auf deinem Gerät.
 - **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Neue Version** wieder hoch.

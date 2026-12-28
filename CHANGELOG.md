@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-28.6 — Hilfe zu Scans und Fotos berichtigt
+
+- **Hilfe berichtigt:** Unter **Dateien** und **Suchen** stand noch, die App
+  könne gescannte PDFs nicht lesen. Sie liest sie mit der Texterkennung.
+- **Text fehlt trotzdem?** Die Stolpersteine unter **Dateien** erklären jetzt,
+  woran es liegen kann und was du dann tun kannst.
+
 ## 2026-12-28.4 — Hilfe mit neuen Bildern ([#165](https://github.com/soschlegel/digital-brain/pull/165))
 
 - **Neue Bilder zum Teilen:** Die Hilfe zeigt jetzt, wo du eine Datei oder eine
