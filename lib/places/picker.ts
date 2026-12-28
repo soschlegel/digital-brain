@@ -12,7 +12,13 @@ import { normalizeSearch } from "@/lib/preferences/settings-entries";
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ProjectIcon } from "@/lib/projects/icons";
 
-export type PickerTopic = { id: string; name: string; value: string };
+export type PickerTopic = {
+  id: string;
+  name: string;
+  value: string;
+  /** Schreibziele: Topic gerade öffentlich geteilt — die Ortswahl zeigt dann den Hinweis (components/shares/public-topic-notice.tsx). */
+  shared?: boolean;
+};
 
 export type PickerProject = {
   id: string;

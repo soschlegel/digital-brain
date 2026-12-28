@@ -75,6 +75,8 @@ type CreateProps = {
   place: NotePlace;
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   cancelHref: string;
+  /** Hinweis über dem Titel (öffentlich geteiltes Topic). */
+  notice?: ReactNode;
 };
 
 type EditProps = {
@@ -114,7 +116,7 @@ function Submit({ label, className }: { label: string; className?: string }) {
   );
 }
 
-function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
+function CreateNoteEditor({ place, action, cancelHref, notice }: CreateProps) {
   const [state, formAction] = useActionState(action, { ok: false });
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -143,6 +145,7 @@ function CreateNoteEditor({ place, action, cancelHref }: CreateProps) {
         content={content}
         onContent={setContent}
         onSave={() => form.current?.requestSubmit()}
+        notice={notice}
         status={<span className="text-xs text-muted max-sm:hidden">Noch nicht angelegt — „Anlegen“ speichert die Notiz.</span>}
         headActions={<Submit label="Anlegen" />}
         actions={

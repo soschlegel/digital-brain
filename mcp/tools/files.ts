@@ -44,6 +44,7 @@ import {
   when,
   who,
 } from "./common";
+import { publicTopicFileNote } from "./public-topic";
 import { usedIn } from "./references";
 import { summaryBlock } from "./summary";
 import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
@@ -390,9 +391,10 @@ export const fileTools: ToolGroup = {
           const tags = a.tags?.length && exactlyOneSource(a) === "url" ? (await editSourceTags(ctx.actor, "FILE", f.id, { add: a.tags })).tags : ((await tagsOfSources("FILE", [f.id])).get(f.id) ?? []);
           const url = await fileUrl(ctx, f);
           const t = tagsLine(tags);
+          const pub = await publicTopicFileNote(f);
           return {
-            text: `Uploaded "${f.folder ? `${f.folder}/` : ""}${f.name}" (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, version ${f.version}) to ${target.label}.${t ? `\n${t}` : ""}\nlink: ${url}`,
-            data: { id: f.id, name: f.name, folder: f.folder, size: f.size, mimeType: f.mimeType, version: f.version, tags: tagsData(tags), url },
+            text: `Uploaded "${f.folder ? `${f.folder}/` : ""}${f.name}" (id ${f.id}, ${formatSize(f.size)}, ${f.mimeType}, version ${f.version}) to ${target.label}.${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`,
+            data: { id: f.id, name: f.name, folder: f.folder, size: f.size, mimeType: f.mimeType, version: f.version, tags: tagsData(tags), ...pub.data, url },
           };
         },
         { write: true },
@@ -427,9 +429,10 @@ export const fileTools: ToolGroup = {
                   baseVersion: a.base_version,
                 });
           const url = await fileUrl(ctx, f);
+          const pub = await publicTopicFileNote(f);
           return {
-            text: `Replaced "${f.name}" (id ${f.id}) — now version ${f.version}, ${formatSize(f.size)}.\nlink: ${url}`,
-            data: { id: f.id, name: f.name, size: f.size, version: f.version, url },
+            text: `Replaced "${f.name}" (id ${f.id}) — now version ${f.version}, ${formatSize(f.size)}.${pub.line}\nlink: ${url}`,
+            data: { id: f.id, name: f.name, size: f.size, version: f.version, ...pub.data, url },
           };
         },
         { write: true },
@@ -481,9 +484,11 @@ export const fileTools: ToolGroup = {
           const command = `curl -T "<local-file>" "${uploadUrl}"`;
           const minutes = Math.round(UPLOAD_TICKET_TTL_MS / 60_000);
           const relative = !ctx.baseUrl;
+          // Schon beim Ausstellen: Danach lädt nur noch curl hoch.
+          const pub = await publicTopicFileNote(t.kind === "new" ? { topicId: t.topicId, folder: t.folder } : await getFile(ctx.actor, t.fileId));
           return {
             text: [
-              `Upload address for "${path}" → ${where}. Valid once, for ${minutes} minutes (until ${when(ticket.expiresAt)}), at most ${formatBytes(ticket.maxBytes)}.`,
+              `Upload address for "${path}" → ${where}. Valid once, for ${minutes} minutes (until ${when(ticket.expiresAt)}), at most ${formatBytes(ticket.maxBytes)}.${pub.line}`,
               `method: PUT, body = the file's bytes (any type; the stored type follows the name "${t.name}")`,
               `upload_url: ${uploadUrl}`,
               `Run (replace <local-file> with the path on this computer; in Windows PowerShell use curl.exe):`,
@@ -499,6 +504,7 @@ export const fileTools: ToolGroup = {
               expiresAt: ticket.expiresAt.toISOString(),
               maxBytes: ticket.maxBytes,
               command,
+              ...pub.data,
               target: t.kind === "new" ? { kind: "new", projectId: t.projectId, topicId: t.topicId, folder: t.folder, name: t.name } : { kind: "version", fileId: t.fileId, baseVersion: t.baseVersion, name: t.name },
             },
           };

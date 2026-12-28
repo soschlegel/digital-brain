@@ -43,6 +43,7 @@ import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, countArchivedBookmarks, g
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "@/components/content/archive-parts";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
 import { bookmarkHref } from "@/lib/content/links";
@@ -50,7 +51,7 @@ import { hasMoveTarget } from "@/lib/content/move-text";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
-import { publicShareHeader } from "@/lib/shares/service";
+import { publiclySharedTopicIds, publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 
 import { BookmarkFetchPanel, FetchBadge } from "./fetch-panel";
@@ -107,6 +108,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
   const pending = [...statuses.values()].some((s) => s.state === "PENDING") || items.some((b) => b.fetchState === "PENDING");
   const listHref = bookmarkHref(ctx.place);
   const viewHref = `${listHref}?${new URLSearchParams({ ...(q ? { q } : {}), ...(showingNew ? { eingang: "neu" } : {}), ...(archive ? { archiv: "1" } : {}) })}`;
+  const restorePublic = archive && ctx.canEdit && (await publiclySharedTopicIds([placeOf(ctx).topicId])).size > 0;
   const inTopics = ctx.topic || archive || showingNew || q ? null : await countInTopics(ctx.view, "link");
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -117,6 +119,7 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
         enabled={ctx.canEdit}
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
+        restorePublic={restorePublic}
         page={listed.page}
         pages={listed.pages}
       >
@@ -130,7 +133,12 @@ export async function BookmarksListPage({ ctx, query, inboxNew = false, archive 
                 label: "+ Link",
                 testId: "new-bookmark",
                 defaultOpen: items.length === 0 && !q && !inTopics?.total,
-                form: <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />,
+                form: (
+                  <div className="flex flex-col gap-3">
+                    <PublicTopicNoticeAt topicId={placeOf(ctx).topicId} />
+                    <BookmarkQuickAdd action={createBookmarkAction.bind(null, placeOf(ctx))} />
+                  </div>
+                ),
               }
             : undefined
         }
@@ -320,7 +328,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
           <PublicShareBadge badge={shareBadge} kind="BOOKMARK" id={b.id} />
         </div>
       </div>
-      {b.archivedAt && <ArchivedEntryNotice type="link" id={b.id} canRestore={canArchive} />}
+      {b.archivedAt && <ArchivedEntryNotice type="link" id={b.id} topicId={b.topicId} canRestore={canArchive} />}
       {notice && (
         <p role="status" className="card text-sm" data-testid="bookmark-notice">
           {notice}
@@ -355,7 +363,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       <div className="-mt-2 empty:hidden">
         <ResurfaceBadge type="BOOKMARK" id={b.id} current={resurface} />
       </div>
-      <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} />
+      <BookmarkTranscriptPanel actor={ctx.actor} bookmarkId={b.id} topicId={b.topicId} />
       <BookmarkFetchPanel bookmark={b} enabled={fetchEnabled} canEdit={b.canEdit} />
       <SourceSummaryPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />
       <SourceInsightPanel actor={ctx.actor} sourceType="BOOKMARK" sourceId={b.id} />

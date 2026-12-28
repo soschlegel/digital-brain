@@ -6,7 +6,9 @@ import { useFormStatus } from "react-dom";
 import { MAYBE_ADDED } from "@/components/connection";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { ownFormAction } from "@/components/realtime/own-form-action";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import type { ActionState } from "@/lib/action";
+import { findPlace } from "@/lib/places/picker";
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -154,6 +156,7 @@ export function TaskQuickAddAnywhere({
             value={target}
             onChange={setTarget}
             testId="task-target"
+            publicNotice="none"
             fallback={
               <div>
                 <label htmlFor="task-target" className="label">
@@ -172,6 +175,7 @@ export function TaskQuickAddAnywhere({
         </div>
         <Submit />
       </div>
+      {findPlace(places, target)?.topic?.shared && <PublicTopicNotice />}
       <p className="text-xs text-muted">Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
       {state.error && (
         <p role="alert" className="text-sm text-danger">

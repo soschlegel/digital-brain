@@ -1,7 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { PlacePicker } from "@/components/places/place-picker";
 import { movePickerProjects } from "@/lib/content/move-text";
 import { findPlace, highlight, pickerRows, placeLabel, placeValue, ROW_LIMIT, searchPlaces, type PickerProject } from "@/lib/places/picker";
+import { PUBLIC_TOPIC_TEXT, PUBLIC_TOPIC_TEXT_MANY } from "@/lib/shares/public-topic-text";
 
 const proj = (id: string, name: string, topics: string[], opts: Partial<PickerProject> = {}): PickerProject => ({
   id,
@@ -104,6 +108,21 @@ describe("Ortswahl: Zeilen", () => {
     const rows = pickerRows(many, { recent: [], empty: null }, base);
     expect(rows.length).toBeLessThanOrEqual(ROW_LIMIT + 1);
     expect(rows.at(-1)?.kind).toBe("more");
+  });
+});
+
+describe("Ortswahl: Hinweis am öffentlich geteilten Topic", () => {
+  const [beete, obst] = garten.topics;
+  const projects = [{ ...garten, topics: [{ ...beete, shared: true }, obst] }];
+  const html = (value: string, publicNotice?: "one" | "many" | "none") =>
+    renderToStaticMarkup(createElement(PlacePicker, { id: "x", name: "target", label: "Ort", projects, defaultValue: value, publicNotice }));
+
+  it("nur beim gewählten geteilten Topic, nicht am Nachbarn und nicht direkt am Projekt", () => {
+    expect(html(beete.value)).toContain(PUBLIC_TOPIC_TEXT);
+    expect(html(beete.value, "many")).toContain(PUBLIC_TOPIC_TEXT_MANY);
+    expect(html(beete.value, "none")).not.toContain("öffentlich geteilt");
+    expect(html(obst.value)).not.toContain("öffentlich geteilt");
+    expect(html(garten.direct!)).not.toContain("öffentlich geteilt");
   });
 });
 

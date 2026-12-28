@@ -28,7 +28,7 @@ import { TagChips } from "@/components/tags/tag-chips";
 import { fileHref, folderHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
 import { fileKind } from "@/lib/content/mime";
-import { childFolders, normalizeFolder } from "@/lib/content/names";
+import { childFolders, NOTE_ATTACHMENT_FOLDER, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { ValidationError } from "@/lib/errors";
@@ -41,6 +41,7 @@ import { getIndexStatuses } from "@/lib/rag/indexing";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { MediaPlayer } from "@/components/transcription/media-player";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { TranscriptPanel } from "@/components/transcription/transcript-panel";
 import { FolderIcon } from "@/components/shell/icons";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +144,8 @@ export async function FilesListPage({ ctx, searchParams }: { ctx: ContentCtx; se
       <SelectionProvider kind="file" items={files.map((f) => ({ type: "file", id: f.id, title: f.name }))} current={placeOf(ctx)} enabled={ctx.canEdit} inbox={inbox !== null} page={listed.page} pages={listed.pages}>
       <SectionHeader title="Dateien" help="dateien" select={<SelectModeButton />} action={ctx.canEdit && <FilePickButton inputId={UPLOAD_INPUT_ID} label="+ Datei" className={SECTION_ACTION} />}>
         {folder && <Breadcrumbs ctx={ctx} folder={folder} />}
+        {/* Im Ordner der Notiz-Anhänge zeigt der Link nur, was eine Notiz einbindet. */}
+        {ctx.canEdit && folder !== NOTE_ATTACHMENT_FOLDER && <PublicTopicNoticeAt topicId={placeOf(ctx).topicId} many />}
         {ctx.canEdit && (
           <div className="flex flex-col gap-3 md:flex-row md:items-start">
           <FileDropzone endpoint={`/api/files?${uploadParams.toString()}`} label="Dateien auswählen" maxBytes={maxUploadBytes()} camera slim inputId={UPLOAD_INPUT_ID} />
@@ -459,7 +462,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
 
       <Preview key={previewFile.version} ctx={ctx} file={previewFile} />
 
-      <TranscriptPanel actor={ctx.actor} fileId={file.id} version={shown ? shown.version : undefined} playerId={MEDIA_PLAYER_ID} />
+      <TranscriptPanel actor={ctx.actor} fileId={file.id} topicId={file.topicId} version={shown ? shown.version : undefined} playerId={MEDIA_PLAYER_ID} />
 
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Versionen</h3>

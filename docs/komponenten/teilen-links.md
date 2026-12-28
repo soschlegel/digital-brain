@@ -16,6 +16,9 @@ Sicherheit hat Vorrang vor Komfort.
   Hinzugefügtes; **einzeln Archiviertes ist ausgeblendet**. Verweise zwischen
   seinen Einträgen sind für Besucher klickbar, nach außen nicht. Wer etwas in
   ein geteiltes Topic verschiebt, bekommt einen Hinweis.
+- **28.12.2026 — Anlegen und Wiederherstellen** in einem geteilten Topic
+  (Issue #160): deutlicher Hinweis am Formular bzw. Knopf, **kein Stopp und
+  keine Rückfrage**. KI-Assistenten bekommen denselben Satz im Ergebnis.
 - Der Link zeigt **immer den aktuellen Stand**.
 - Anlegen darf, **wer bearbeiten darf**; in privaten Projekten nur der
   Eigentümer. **Nie per MCP/API-Key.**
@@ -218,7 +221,7 @@ Zeile ohnehin.
 | Über die Datei-Route fremde Dateien laden | nur im aktuellen Text verwiesen und am selben Ort; Entfernen wirkt sofort | db-Test „Dateien“, E2E (fremde Id 404) |
 | Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; Vorschau von HTML/SVG nur als Quelltext | db-Test „HTML- und SVG-Dateien“, E2E Kopfzeilen der Datei |
 | Über ein geteiltes Topic Fremdes, Archiviertes oder Repos lesen (Ids raten) | jede Seite und Datei je Anfrage über `publicShareCovers`; Repos sind keine Art; Anhänge archivierter Notizen gesperrt | `shares.test.ts` („was ein Link zeigt“), `public-topic-shares.db.test.ts` |
-| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“ |
+| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Anlegen und Wiederherstellen (Formular, MCP-Antwort, `publiclyShared` in `list_projects`) und beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“, `public-topic-notice.db.test.ts` |
 | Excalidraw verrät Gelöschtes | `publicScene` entfernt es vor der Auslieferung | `shares.test.ts` („Excalidraw für Besucher“) |
 | XSS in der Notiz | vorhandener Renderer ohne rohes HTML, rehype-sanitize, strenge CSP ohne Ausnahme | db-Test (`<script>` fehlt), E2E-Auswertung der CSP-Verstöße |
 | Token wandert über Referrer zu Dritten | `Referrer-Policy: no-referrer` + Meta, externe Links `noreferrer`, keine externen Bilder | E2E Kopfzeilen und `rel` |
@@ -232,8 +235,10 @@ Zeile ohnehin.
 
 **Offene Grenzen:** Wer in ein geteiltes Topic schreiben darf — auch ein
 KI-Assistent mit Schreib-Key —, stellt damit Inhalte öffentlich; beim
-**Anlegen** und beim Wiederherstellen aus dem Archiv fragt die App nicht eigens
-nach, dort steht nur das Etikett. Wer einen Datenbankauszug (oder eine Sicherung) **und**
+**Anlegen** und beim Wiederherstellen aus dem Archiv steht ein Hinweis, gefragt
+wird bewusst nicht. Beim **Bearbeiten** eines Eintrags, der schon im geteilten
+Topic liegt, steht nur das Etikett auf seiner Seite, nicht im Editor — auch wenn dabei ein Bild oder (aus dem
+Posteingang) neue Mails in eine vorhandene Notiz kommen. Wer einen Datenbankauszug (oder eine Sicherung) **und**
 `AUTH_SECRET` hat, kann die Adressen aller aktiven Links entschlüsseln — bis
 zum 15.12.2026 war das ausgeschlossen. Beides deshalb getrennt aufbewahren
 ([../betrieb/sicherung.md](../betrieb/sicherung.md)); im Ernstfall Links
@@ -260,8 +265,28 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
 - **Hinweis „wird damit öffentlich“** (`INTO_PUBLIC_TOPIC_TEXT`, Ziele aus
   `publiclySharedTopicIds` — nur Links, die jetzt etwas zeigen): Rückfrage des
   Verschiebens (`moveConfirmText`), Folge `public-topic` des
-  Sammel-Verschiebens, `move_item`/`move_items` per MCP, Seite „Gesichert“ nach
-  dem Teilen vom Handy. Nicht bei Repos und nicht beim bloßen Ordnerwechsel.
+  Sammel-Verschiebens, `move_item`/`move_items` per MCP. Nicht bei Repos und
+  nicht beim bloßen Ordnerwechsel.
+- **Hinweis beim Anlegen und Wiederherstellen:** ein Wortlaut
+  (`lib/shares/public-topic-text.ts`: einer, mehrere), ein Baustein
+  (`PublicTopicNotice`; auf Serverseiten mit bekanntem Topic
+  `PublicTopicNoticeAt`), dieselbe Erkennung `publiclySharedTopicIds`. Er sagt
+  nur, was das Etikett dort allen Lesern zeigt.
+  - *Ort steht fest:* neue Notiz (über dem Titel, auch im Vollbild), „+ Link“,
+    „+ Grafik“, „+ Aufgabe“, Ablagefläche der Dateien (nicht im Ordner
+    „Notizen-Anhänge“: Lose Anhänge zeigt der Link nicht), „Als Notiz
+    übernehmen“ an Transkripten, „Wiederherstellen“ am archivierten Eintrag und
+    in der Leiste der Archiv-Ansicht, Seite „Gesichert“ nach dem Teilen vom
+    Handy.
+  - *Ort wird gewählt:* die Ortswahl zeigt ihn selbst (`PickerTopic.shared` aus
+    `loadWritableChoices`, `publicNotice`): Teilen vom Handy, Posteingang,
+    Transfer, Einstellung „Schnelleingang“. Schnellnotiz und „+ Aufgabe“ unter
+    „Aufgaben“ setzen ihn über den Knopf, die Schnellnotiz so auch bei festem
+    Eingang. Ohne JavaScript gilt er nur für den vorbelegten Ort.
+  - *Bewusst nicht:* Repos, Bearbeiten, neue Dateiversion, Kopie aus einem
+    Bearbeitungskonflikt. Bilder einer Notiz deckt der Hinweis an der Notiz ab
+    (die Hilfe sagt es).
+  - *MCP:* `mcp/tools/public-topic.ts`, siehe [mcp.md](mcp.md).
 - Menü **„Mehr“** von Notiz, Link, Datei und Grafik: Abschnitt „Öffentlich
   teilen“ → Seite `/oeffentlich-teilen/<notiz|link|datei|grafik|topic>/<id>` mit deutlichem Hinweis,
   Gültigkeit, Passwort; danach die Adresse mit „Kopieren“, (wo der Browser
@@ -331,8 +356,8 @@ Audit-Aktionen: `share.create` (Art, Ziel, Ablauf, Passwort ja/nein),
 `moveNote`/`deleteNote`, `moveBookmark`/`deleteBookmark`,
 `moveFile`/`deleteFile`, `moveDiagram`/`deleteDiagram`, `deleteTopic`,
 `setProjectPrivacy`, `setUserBlocked`, `maintenance.cleanup`. MCP: kein
-Werkzeug zum Teilen; die Verschiebe-Werkzeuge nennen ein öffentliches
-Ziel-Topic (`publicTopic`).
+Werkzeug zum Teilen; die Schreib- und Verschiebe-Werkzeuge nennen ein
+öffentliches Topic (`publicTopic`).
 
 ## Tests
 
@@ -346,6 +371,10 @@ Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen),
 `tests/db/public-topic-shares.db.test.ts` (Datei, Grafik, Topic: aktueller
 Inhalt, Negativfälle außerhalb/archiviert/Repo/abgelaufen/Passwort, Anhänge,
 Verweise, HTML ohne Interna, Hinweise beim Verschieben samt MCP),
+`tests/db/public-topic-notice.db.test.ts` (Hinweis beim Anlegen und
+Wiederherstellen: Ortswahl, Baustein, alle Schreibwerkzeuge, `list_projects`;
+ohne Hinweis bei abgelaufen, widerrufen, ruhend, ausgeschaltet, anderem Topic,
+Projekt-Ebene), `tests/misc/place-picker.test.ts`,
 `tests/db/shares-batch.db.test.ts` (Sammelprüfungen ergeben je Zeile
 dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,

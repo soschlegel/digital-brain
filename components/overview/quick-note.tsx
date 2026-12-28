@@ -10,8 +10,10 @@ import type { QuickNoteState } from "@/app/(app)/overview-actions";
 import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { ownFormAction } from "@/components/realtime/own-form-action";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
+import { findPlace } from "@/lib/places/picker";
 
 import { DictationControl, useDictation } from "./dictation";
 import { SimilarHint } from "./similar-hint";
@@ -317,6 +319,7 @@ export function QuickNote({
             value={target}
             onChange={setTarget}
             testId="quick-note-target"
+            publicNotice="none"
             fallback={
               <div>
                 <label htmlFor="quick-note-target" className="label">
@@ -334,6 +337,8 @@ export function QuickNote({
           />
         </div>
       )}
+      {/* Auch mit festem Eingang, wo keine Ortswahl steht. */}
+      {findPlace(places, target)?.topic?.shared && <PublicTopicNotice className={hideWhenFolded} />}
       <div className={`flex flex-wrap items-center gap-3 ${hideWhenFolded}`}>
         <Submit kind={kind} inbox={inboxMode} offerLink={kind === "notiz" && singleUrlIn(content) !== null} />
         {state.error && (

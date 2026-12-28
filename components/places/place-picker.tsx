@@ -7,6 +7,7 @@ import { focusSearchOrList, typedCharacter } from "@/components/focus-without-ke
 import { revealScroll } from "@/components/menu-fit";
 import { CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from "@/components/shell/icons";
 import { ProjectTile } from "@/components/shell/project-color";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 
 import { useRecentPlaces } from "./recent-places";
 import {
@@ -103,6 +104,12 @@ type Props = {
   /** Beschriftung des Orts „direkt am Projekt“ im Baum (Filter: „Ganzes Projekt“). */
   directLabel?: string;
   testId?: string;
+  /**
+   * Hinweis unter dem Feld, wenn das gewählte Topic öffentlich geteilt ist
+   * (`PickerTopic.shared`, nur Schreibziele): Vorgabe `one`, `many` für mehrere
+   * Einträge, `none`, wenn das Formular ihn selbst an anderer Stelle zeigt.
+   */
+  publicNotice?: "one" | "many" | "none";
   /** Gleich nach dem Erscheinen öffnen (z. B. im Dialog „Verschieben …“); mit dem Finger ohne Tastatur wie sonst. */
   autoOpen?: boolean;
 };
@@ -299,7 +306,16 @@ export function PlacePicker(props: Props) {
     }
   }
 
-  if (!hydrated) return <>{props.fallback ?? <NativeSelect {...props} value={value} />}</>;
+  const notice = selected?.topic?.shared && props.publicNotice !== "none" ? <PublicTopicNotice many={props.publicNotice === "many"} className="mt-2" /> : null;
+
+  if (!hydrated) {
+    return (
+      <>
+        {props.fallback ?? <NativeSelect {...props} value={value} />}
+        {notice}
+      </>
+    );
+  }
 
   const tile = selected ? <ProjectTile color={selected.project.color} icon={selected.project.icon} name={selected.project.name} size="md" /> : null;
   const shownLabel = selected ? placeLabel(selected) : props.empty && value === props.empty.value ? props.empty.label : "Ort wählen …";
@@ -443,6 +459,8 @@ export function PlacePicker(props: Props) {
           </p>
         </div>
       )}
+      {/* Nach dem aufklappenden Feld: Das liegt sonst unter dem Hinweis statt unter dem Knopf. */}
+      {notice}
     </div>
   );
 }

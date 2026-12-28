@@ -76,6 +76,7 @@ export default async function CaptureSettingsPage() {
               projects={places}
               defaultValue={inbox.state === "ok" ? inbox.target : undefined}
               testId="capture-target"
+              publicNotice="many"
             />
           </ActionForm>
         )}

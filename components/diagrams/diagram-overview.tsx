@@ -4,6 +4,7 @@ import { SelectableItem, SelectionProvider, SelectModeButton } from "@/component
 import { TopicContentsHint } from "@/components/content/topic-contents";
 import { InboxFilter, InboxMenuSection, InboxNewBadge } from "@/components/inbox/inbox-parts";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/pager";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -81,7 +82,12 @@ export async function DiagramOverview({
                 testId: "new-diagram",
                 defaultOpen: diagrams.length === 0 && !showingNew && !inTopics?.total,
                 panelClassName: "card mt-3 max-w-3xl",
-                form: <CreateDiagramForm action={createDiagramAction.bind(null, place)} />,
+                form: (
+                  <div className="flex flex-col gap-3">
+                    <PublicTopicNoticeAt topicId={topicId} />
+                    <CreateDiagramForm action={createDiagramAction.bind(null, place)} />
+                  </div>
+                ),
               }
             : undefined
         }

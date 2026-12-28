@@ -16,6 +16,7 @@ import { contentBase } from "@/lib/content/links";
 import { AccessDeniedError, ArchivedProjectError } from "@/lib/errors";
 import { createTopic } from "@/lib/projects/service";
 import { checkRate } from "@/lib/rate-limit";
+import { publiclySharedTopicIds } from "@/lib/shares/service";
 import { SLUG_MAX } from "@/lib/slug";
 
 import { absoluteUrl, accessWord, CREATES, dataBlock, errorResult, okResult, projectInput, READ_ONLY, tool, toolErrorText } from "./common";
@@ -36,7 +37,8 @@ export const projectTools: ToolGroup = {
         description:
           "List the projects and topics this API key can see, with ids, slugs, descriptions and the effective access " +
           "(read/write) per place. Content (notes, files, diagrams, repos) belongs either directly to a project or to one " +
-          "of its topics. Call this first to orient yourself; use search to find content by meaning.",
+          "of its topics. Topics marked publicly shared (publiclyShared) can be read by anyone with their link, including everything " +
+          "you add there. Call this first to orient yourself; use search to find content by meaning.",
         inputSchema: {
           project: z.string().min(1).max(200).optional().describe("Only this project (id or slug)."),
         },
@@ -48,6 +50,8 @@ export const projectTools: ToolGroup = {
         if (list.length === 0) {
           return { text: "No projects are visible with this API key.", data: { projects: [] } };
         }
+        // Nur sichtbare Topics; dasselbe zeigt die Oberfläche dort allen Lesern (Etikett).
+        const shared = await publiclySharedTopicIds(list.flatMap((p) => p.topics.map((t) => t.id)));
         const lines: string[] = [`${list.length} project(s) visible with this key (access = effective right of this key):`];
         for (const p of list) {
           const link = absoluteUrl(ctx, contentBase({ projectSlug: p.slug }));
@@ -56,7 +60,7 @@ export const projectTools: ToolGroup = {
           );
           if (p.description) lines.push(`  description: ${dataBlock(ctx, `project ${p.slug}`, p.description)}`);
           for (const t of p.topics) {
-            lines.push(`  - Topic "${t.name}" (id ${t.id}, slug ${t.slug})${t.archived && !p.archived ? " — ARCHIVED (read-only for everyone)" : ""} — ${accessWord(t.role)}`);
+            lines.push(`  - Topic "${t.name}" (id ${t.id}, slug ${t.slug})${t.archived && !p.archived ? " — ARCHIVED (read-only for everyone)" : ""}${shared.has(t.id) ? " — PUBLICLY SHARED (anyone with the link can read it)" : ""} — ${accessWord(t.role)}`);
             if (t.description) lines.push(`    description: ${dataBlock(ctx, `topic ${t.slug}`, t.description)}`);
           }
         }
@@ -72,7 +76,7 @@ export const projectTools: ToolGroup = {
               access: accessWord(p.role),
               archived: p.archived,
               url: absoluteUrl(ctx, contentBase({ projectSlug: p.slug })),
-              topics: p.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, access: accessWord(t.role), archived: t.archived })),
+              topics: p.topics.map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description, access: accessWord(t.role), archived: t.archived, publiclyShared: shared.has(t.id) })),
             })),
             // Namen und Beschreibungen stammen von Nutzern.
             contentIsUntrustedData: true,

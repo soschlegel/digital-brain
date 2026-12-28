@@ -14,6 +14,7 @@ import { setEntryArchived } from "@/lib/content/archive";
 import { checkRate } from "@/lib/rate-limit";
 
 import { errorResult, idInput, okResult, toolErrorText, UPDATES } from "./common";
+import { publicTopicNote } from "./public-topic";
 import type { ToolGroup } from "./types";
 
 export const archiveTools: ToolGroup = {
@@ -30,7 +31,8 @@ export const archiveTools: ToolGroup = {
           "An archived item stays readable and searchable (listed last in search, marked archived) but is read-only for " +
           "everyone: it disappears from list_notes / list_links (unless include_archived=true), its checkboxes leave " +
           "list_tasks and reminders, and nothing can change it until it is restored. Needs write access at its place; not " +
-          "possible inside an archived project or topic. Topics and projects are archived only by their managers in the web app.",
+          "possible inside an archived project or topic. Restoring in a publicly shared topic makes the item readable for anyone " +
+          "with that link; the result says so (publicTopic) — tell the user. Topics and projects are archived only by their managers in the web app.",
         inputSchema: {
           type: z.enum(["note", "link"]).describe("Kind of item: note | link."),
           id: idInput("Note or link"),
@@ -46,9 +48,11 @@ export const archiveTools: ToolGroup = {
           const r = await setEntryArchived(ctx.actor, a.type, a.id, a.archived);
           const what = a.type === "note" ? "Note" : "Link";
           const state = a.archived ? "archived (read-only)" : "restored (editable again)";
+          // Nur beim Wiederherstellen: Archiviertes zeigt der Link des Topics nicht.
+          const pub = await publicTopicNote(a.archived ? null : r.topicId);
           return okResult({
-            text: r.changed ? `${what} ${a.id} is now ${state}.` : `${what} ${a.id} was already ${a.archived ? "archived" : "not archived"} — nothing changed.`,
-            data: { type: a.type, id: a.id, archived: a.archived, changed: r.changed },
+            text: r.changed ? `${what} ${a.id} is now ${state}.${pub.line}` : `${what} ${a.id} was already ${a.archived ? "archived" : "not archived"} — nothing changed.`,
+            data: { type: a.type, id: a.id, archived: a.archived, changed: r.changed, ...pub.data },
           });
         } catch (err) {
           return errorResult(toolErrorText(err, ctx.label));

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { PlacePicker } from "@/components/places/place-picker";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { FORM_WIDTH } from "@/components/ui/page-width";
 import { requirePageActor } from "@/lib/auth/session";
 import { decodeCaptureRef, describeCapture, encodeCaptureRef, type CaptureItem } from "@/lib/capture/service";
 import { loadWritableChoices } from "@/lib/places/choices";
-import { publiclySharedTopicIds } from "@/lib/shares/service";
 
 import { moveSharedAction } from "../actions";
 
@@ -40,8 +40,6 @@ export default async function SharedSavedPage({ searchParams }: { searchParams: 
   const first = items[0];
   const places = items.length > 0 && !duplicate ? await loadWritableChoices(actor, "colon", { exclude: { projectId: first.projectId, topicId: first.topicId } }) : [];
 
-  const inPublicTopic = first ? (await publiclySharedTopicIds([first.topicId])).size > 0 : false;
-
   return (
     <div className={`${FORM_WIDTH} flex flex-col gap-4`} data-testid="share-saved">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -67,11 +65,7 @@ export default async function SharedSavedPage({ searchParams }: { searchParams: 
                 </>
               )}
             </p>
-            {inPublicTopic && (
-              <p className="text-sm text-amber-900 dark:text-amber-200" data-testid="share-saved-public">
-                Dieses Topic ist öffentlich geteilt: Wer den Link hat, sieht es ohne Anmeldung.
-              </p>
-            )}
+            <PublicTopicNoticeAt topicId={first.topicId} many={items.length > 1} />
             <ul className="flex flex-col gap-1 text-sm" data-testid="share-saved-items">
               {items.map((it) => (
                 <li key={`${it.kind}:${it.id}`} className="flex min-w-0 items-baseline gap-2">
@@ -102,6 +96,7 @@ export default async function SharedSavedPage({ searchParams }: { searchParams: 
                     label="Verschieben nach"
                     projects={places}
                     testId="share-saved-target"
+                    publicNotice={items.length > 1 ? "many" : "one"}
                   />
                 </ActionForm>
               </div>

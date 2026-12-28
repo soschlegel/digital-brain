@@ -26,6 +26,8 @@ import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { SectionHeader } from "@/components/ui/section-header";
 
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
+
 import { TaskQuickAdd } from "./quick-add";
 import { Segmented } from "./segmented";
 import { TaskCheckbox, TaskTextToggle } from "./task-checkbox";
@@ -215,7 +217,12 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
                 label: "+ Aufgabe",
                 testId: "new-task",
                 defaultOpen: items.length === 0 && !mine && status !== "done",
-                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={targets.notes} notesTotal={targets.total} />,
+                form: (
+                  <div className="flex flex-col gap-3">
+                    <PublicTopicNoticeAt topicId={place.topicId} />
+                    <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={targets.notes} notesTotal={targets.total} />
+                  </div>
+                ),
               }
             : undefined
         }

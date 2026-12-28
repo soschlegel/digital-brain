@@ -51,12 +51,12 @@ export async function setEntryArchived(
   entryId: string,
   rawArchived: boolean,
   opts: { now?: Date; bulkId?: string } = {},
-): Promise<{ changed: boolean; title: string }> {
+): Promise<{ changed: boolean; title: string; topicId: string | null }> {
   const kind = z.enum(ARCHIVE_ENTRY_TYPES).parse(type);
   const archived = z.boolean().parse(rawArchived);
   const entry = await loadEntry(kind, id.parse(entryId));
   await requireEntryArchiver(actor, entry);
-  if ((entry.archivedAt !== null) === archived) return { changed: false, title: entry.title };
+  if ((entry.archivedAt !== null) === archived) return { changed: false, title: entry.title, topicId: entry.topicId };
   const now = opts.now ?? new Date();
   // updatedAt bleibt: Archivieren ist keine inhaltliche Änderung (Sortierung „zuletzt geändert“).
   const data = archived
@@ -84,7 +84,7 @@ export async function setEntryArchived(
       await publish("bookmark.updated", { bookmarkId: entry.id, projectId: entry.projectId, topicId: entry.topicId }, tx);
     }
   });
-  return { changed: true, title: entry.title };
+  return { changed: true, title: entry.title, topicId: entry.topicId };
 }
 
 export const archiveManyInput = z.object({

@@ -14,6 +14,7 @@ import { createTask, listTasksWindow, setTaskDone, type TaskItem } from "@/lib/t
 
 import type { ToolContext } from "../context";
 import { absoluteUrl, CREATES, DATA_NOTE, dataBlock, idInput, limitInput, offsetInput, pageFooter, projectInput, READ_ONLY, textWindow, tool, topicInput, UPDATES } from "./common";
+import { publicTopicNote } from "./public-topic";
 import { listPlaces, targetPlace, type ToolGroup } from "./types";
 
 /** Anmerkung in der Liste höchstens so lang (Rest mit `task_id`), sonst sprengten lange Texte die Antwort. */
@@ -175,10 +176,11 @@ export const taskTools: ToolGroup = {
         async (a: { project: string; topic?: string; note_id?: string; text: string }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
           const r = await createTask(ctx.actor, { projectId: target.projectId, topicId: target.topicId, noteId: a.note_id ?? null, text: a.text });
+          const pub = await publicTopicNote(target.topicId);
           return {
             text: `Created task (id ${r.task.id}) in note "${r.task.noteTitle}"${r.createdNote ? " (new collection note)" : ""} in ${target.label}.` +
-              `${r.task.dueDate ? ` Due ${r.task.dueDate}${r.task.dueTime ? ` ${r.task.dueTime}` : ""}.` : ""}\nlink: ${absoluteUrl(ctx, r.task.href)}`,
-            data: { ...taskData(ctx, r.task), createdNote: r.createdNote },
+              `${r.task.dueDate ? ` Due ${r.task.dueDate}${r.task.dueTime ? ` ${r.task.dueTime}` : ""}.` : ""}${pub.line}\nlink: ${absoluteUrl(ctx, r.task.href)}`,
+            data: { ...taskData(ctx, r.task), createdNote: r.createdNote, ...pub.data },
           };
         },
         { write: true },

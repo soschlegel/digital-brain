@@ -87,6 +87,7 @@ export const HELP_LINKS = {
   posteingangUebernehmen: "/hilfe/posteingang#mail-uebernehmen",
   posteingangAdmin: "/hilfe/fuer-admins#posteingang",
   oeffentlichTeilen: "/hilfe/oeffentlich-teilen",
+  oeffentlichesTopic: "/hilfe/oeffentlich-teilen#hinweis-beim-anlegen",
   freigaben: "/hilfe/oeffentlich-teilen#freigaben-verwalten",
   oeffentlichTeilenAdmin: "/hilfe/fuer-admins#oeffentliche-links",
 } as const;
