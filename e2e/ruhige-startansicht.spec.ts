@@ -94,7 +94,10 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
   await expect(user.getByTestId("switch-aehnliches")).toHaveAttribute("aria-checked", "false");
 
   // Zurück auf „Übersicht (alles)“: alles wie vorher.
+  // Wie oben: erst nach der Antwort ist die Ansicht gespeichert.
+  const restored = user.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
   await user.getByTestId("start-view-form").getByLabel("Übersicht (alles)").check();
+  await restored;
   await expect(user.getByTestId("start-view-form").getByLabel("Übersicht (alles)")).toBeChecked();
   await user.goto("/");
   await expect(user.getByTestId("overview-tiles")).toBeVisible();
