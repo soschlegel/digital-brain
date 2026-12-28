@@ -7,6 +7,15 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-28.3 — Klarere Überschriften bei Erinnerungen und Mitgliedern
+
+- **Erinnerungen:** Unter **Einstellungen → Erinnerungen** stand „Push auf
+  diesem Gerät“ zweimal untereinander. Die Karte heißt jetzt **Dieses Gerät**,
+  der Schalter darin weiterhin **Push auf diesem Gerät**.
+- **Mitglieder:** Der Reiter **Mitglieder** eines Projekts oder Topics hat jetzt
+  oben eine Überschrift mit dem „?“ zur Hilfe, wie die Reiter **Notizen** oder
+  **Aufgaben**.
+
 ## 2026-12-28.2 — Hinweis beim Anlegen in geteilten Topics ([#163](https://github.com/soschlegel/digital-brain/pull/163))
 
 - **Hinweis am Formular:** Legst du in einem öffentlich geteilten Topic eine

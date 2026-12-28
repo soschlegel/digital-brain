@@ -1,9 +1,9 @@
 import type { MemberRole } from "@/lib/generated/prisma/client";
 import Link from "next/link";
 
-import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { MEMBER_ROLE_LABEL } from "@/components/labels";
+import { SectionHeader } from "@/components/ui/section-header";
 import type { ActionState } from "@/lib/action";
 
 type Member = { role: MemberRole; user: { id: string; email: string; name: string | null } };
@@ -38,10 +38,9 @@ export function MembersPanel(props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="muted min-w-0 flex-1 basis-60">{props.hint}</p>
-        <HelpLink to="mitglieder" compact />
-      </div>
+      <SectionHeader title="Mitglieder" help="mitglieder">
+        <p className="muted">{props.hint}</p>
+      </SectionHeader>
       <p className="text-sm">
         Eigentümer:{" "}
         {props.userHref && props.ownerId ? (
@@ -55,7 +54,7 @@ export function MembersPanel(props: {
       </p>
 
       <section className="card flex flex-col gap-3">
-        <h2 className="font-semibold">{props.title}</h2>
+        <h3 className="font-semibold">{props.title}</h3>
         {props.members.length === 0 ? (
           <p className="muted">Keine Mitglieder.</p>
         ) : (
@@ -113,7 +112,7 @@ export function MembersPanel(props: {
         </p>
       ) : (
       <section className="card">
-        <h2 className="mb-3 font-semibold">Mitglied hinzufügen</h2>
+        <h3 className="mb-3 font-semibold">Mitglied hinzufügen</h3>
         {free && free.length === 0 ? (
           <p className="muted">Alle eingeladenen Nutzer sind schon Mitglied. Neue Nutzer lädt ein Admin unter „Verwaltung → Benutzerverwaltung“ ein.</p>
         ) : (

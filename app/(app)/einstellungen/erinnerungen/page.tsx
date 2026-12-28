@@ -63,7 +63,8 @@ export default async function ReminderSettingsPage() {
       </div>
 
       <section className="card flex flex-col gap-3" data-testid="reminder-device">
-        <h2 className="font-semibold">Push auf diesem Gerät</h2>
+        {/* Nicht wie der Schalter darin nennen: Der heißt schon „Push auf diesem Gerät“. */}
+        <h2 className="font-semibold">Dieses Gerät</h2>
         <PushDevice publicKey={publicKey} knownEndpoints={endpoints.map((e) => e.endpoint)} />
       </section>
 

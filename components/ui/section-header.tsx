@@ -17,8 +17,8 @@ const ACTION = "btn-primary whitespace-nowrap";
 const SELECT_HIDE = "max-sm:group-has-[[data-testid=select-controls]]/head:hidden";
 
 /**
- * Kopf eines Reiters (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos),
- * auf Projekt- und Topic-Ebene gleich: Titel links; rechts Hilfe als „?“,
+ * Kopf eines Reiters (Notizen, Aufgaben, Links, Dateien, Grafiken, Repos,
+ * Mitglieder), auf Projekt- und Topic-Ebene gleich: Titel links; rechts Hilfe als „?“,
  * „Auswählen“ (`select`) und als letztes die Hauptaktion. Darunter
  * (`children`) Filter und Schnelleingaben.
  *
