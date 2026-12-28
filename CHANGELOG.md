@@ -322,7 +322,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Behoben:** Im Reiter „Aufgaben“ sprang die gewählte Notiz nach dem Anlegen in der
   Anzeige auf „Sammel-Notiz“ zurück.
 - Aufgabenlisten der Übersicht haben keine doppelten Rahmen mehr.
-- Für den Betrieb: **Internes Protokoll.** Das automatische Speichern von Notizen und Grafiken
+- Für den Betrieb: Internes Protokoll. Das automatische Speichern von Notizen und Grafiken
   schreibt nicht mehr bei jeder Änderung einen eigenen Eintrag; was eine
   Person innerhalb von 10 Minuten am selben Inhalt automatisch speichert,
   steht dort als ein Eintrag. Einträge, die älter als 365 Tage sind, löscht
@@ -331,7 +331,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   `AUDIT_RETENTION_DAYS` (Standard 365, `0` = nie löschen, mindestens 14).
   Wer ältere Einträge behalten will, setzt sie **vor** dem Update, denn der
   Worker löscht bald nach dem Start.
-- Für den Betrieb: **Sicherheit.** Hochladen und Löschen von Dateien, Transfer, ZIP-Import und
+- Für den Betrieb: Sicherheit. Hochladen und Löschen von Dateien, Transfer, ZIP-Import und
   **Antwort erzeugen** nehmen ändernde Anfragen mit Sitzungs-Cookie nur noch
   von der eigenen Adresse an (bisher wurde eine Anfrage ohne Herkunftsangabe
   durchgelassen). Browser, API-Keys und Upload-Adressen für KI-Assistenten

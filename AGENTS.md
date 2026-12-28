@@ -29,6 +29,9 @@ Entscheidungen des Eigentümers: [docs/architektur.md](docs/architektur.md).
   Repos (was die App kann), Einstieg, Verweise. Neue oder geänderte
   Funktionen dort nachziehen.
 - `CHANGELOG.md`: je Release ein Eintrag ganz oben in Anwendersprache.
+  Betreiberhinweise nur als Stichpunkt „- Für den Betrieb: …“, ohne Fettdruck
+  direkt dahinter; sonst nirgends „für den Betrieb“ schreiben, das sähen alle
+  Nutzer (prüft `tests/release-notes.test.ts`).
 - **Anwender-Hilfe** (`docs/anwender/`, Beschreibung in
   [docs/komponenten/hilfe.md](docs/komponenten/hilfe.md)): bei **jeder für
   Anwender sichtbaren Änderung** im selben Commit die passende Hilfedatei
