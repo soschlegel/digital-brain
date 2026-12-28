@@ -17,6 +17,7 @@ import { RowIcon, RowList } from "@/components/ui/rows";
 import { BOOKMARK_EVENTS } from "@/lib/bookmarks/events";
 import type { CalmEntry, CalmMore, FindItem } from "@/lib/overview/calm";
 import { targetValue } from "@/lib/overview/service";
+import { DEFAULT_TASK_FILTER, taskFilterHref } from "@/lib/tasks/collection-filter";
 import { FULL_OVERVIEW_HREF } from "@/lib/preferences/start-view";
 
 import { QuickNoteBox } from "./quick-note-box";
@@ -62,6 +63,7 @@ function Find({ find, shift }: { find: FindItem | null; shift: number }) {
 export function CalmOverview({
   entries,
   more,
+  suggested,
   find,
   shift,
   quick,
@@ -72,6 +74,8 @@ export function CalmOverview({
 }: {
   entries: CalmEntry[];
   more: CalmMore;
+  /** Es gibt Aufgaben mit einem Datum bis heute, dem das `@` fehlt. */
+  suggested: boolean;
   find: FindItem | null;
   shift: number;
   quick: QuickNoteProps;
@@ -121,6 +125,11 @@ export function CalmOverview({
             {more && (
               <Link href={`${FULL_OVERVIEW_HREF}#${more}`} className="link inline-flex min-h-11 items-center self-start text-sm sm:min-h-0" data-testid="calm-today-more">
                 Mehr ansehen
+              </Link>
+            )}
+            {suggested && (
+              <Link href={taskFilterHref(DEFAULT_TASK_FILTER, { suggestions: true })} className="inline-flex min-h-11 items-center self-start text-sm text-muted underline-offset-4 hover:text-ink hover:underline sm:min-h-0" data-testid="calm-suggested">
+                Erkannte Daten in Aufgaben ansehen
               </Link>
             )}
           </section>

@@ -37,10 +37,15 @@ test("Desktop: Schnelleingabe als Aufgabe, „+ Aufgabe“ mit Ort, Rückgängig
   await page.getByTestId("quick-kind").getByText("Aufgabe", { exact: true }).click();
   await expect(page.locator("#quick-note-title")).toBeHidden();
   await page.locator("#quick-note-content").fill(`Schornsteinfeger anrufen morgen ${id}`);
+  // Datum ohne @: Vorschlag unter dem Feld, ein Klick setzt das @ in den Text.
+  await expect(page.getByTestId("due-hint")).toContainText("Fällig morgen");
+  await page.getByTestId("due-hint-accept").click();
+  await expect(page.locator("#quick-note-content")).toHaveValue(`Schornsteinfeger anrufen @morgen ${id}`);
+  await expect(page.getByTestId("due-hint")).toHaveCount(0);
   await pickPlace(page, "Ablegen in", name, "Haus");
   await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(page.getByTestId("quick-note-done")).toContainText("Aufgabe angelegt");
-  expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Schornsteinfeger anrufen morgen ${id}`);
+  expect(await noteContent(slug, "Aufgaben")).toContain(`- [ ] Schornsteinfeger anrufen @morgen ${id}`);
   // Die Art bleibt gemerkt.
   await page.reload();
   await expect(page.getByTestId("quick-kind-aufgabe")).toBeChecked();

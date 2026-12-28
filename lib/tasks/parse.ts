@@ -19,13 +19,14 @@ export type ParsedTask = {
   /** Text nach der Checkbox, wie geschrieben. */
   text: string;
   normText: string;
-  /** `@Name` wie geschrieben (ohne @). */
+  /** `@Wort` wie geschrieben (ohne @) — auch markierte Zeitangaben (`@morgen`); die trennt erst `readTaskDates` (due.ts). */
   mentions: string[];
 };
 
 const TASK_RE = /^((?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\](?:[ \t]+(.*))?$/;
 const FENCE_RE = /^\s{0,3}(`{3,}|~{3,})/;
-const MENTION_RE = /(?<![\p{L}\p{N}._%+-])@([\p{L}\p{N}][\p{L}\p{N}._-]*)/gu;
+/** Auch `@Zeitangabe` (lib/tasks/due.ts) beginnt so; nicht in E-Mail-Adressen. */
+export const MENTION_RE = /(?<![\p{L}\p{N}._%+-])@([\p{L}\p{N}][\p{L}\p{N}._-]*)/gu;
 
 /** Titel der Sammel-Notiz je Ort, in die die Schnelleingabe schreibt. */
 export const TASK_COLLECTION_TITLE = "Aufgaben";
@@ -75,6 +76,16 @@ export function parseTasks(markdown: string): ParsedTask[] {
     });
   }
   return out;
+}
+
+/** Ersetzt den Aufgabentext genau dieser Zeile; Einrückung, Listenzeichen und Häkchen bleiben. */
+export function setTaskLineText(markdown: string, task: Pick<ParsedTask, "line" | "checkIndex" | "text">, text: string): string {
+  const lines = markdown.split("\n");
+  const line = lines[task.line] ?? "";
+  const at = line.indexOf(task.text, task.checkIndex + 2);
+  if (at < 0 || /[\r\n]/.test(text)) throw new Error("Aufgabenzeile passt nicht.");
+  lines[task.line] = line.slice(0, at) + text + line.slice(at + task.text.length);
+  return lines.join("\n");
 }
 
 /** Setzt das Häkchen genau dieser Zeile; alles andere bleibt Zeichen für Zeichen gleich. */
@@ -199,21 +210,32 @@ function nameKey(s: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+type MemberName = { id: string; name: string | null; email: string };
+
+function membersNamed<T extends MemberName>(name: string, members: readonly T[]): T[] {
+  const key = nameKey(name);
+  if (!key) return [];
+  return members.filter((u) => {
+    const keys = [nameKey(u.email.split("@")[0] ?? "")];
+    if (u.name) keys.push(nameKey(u.name), nameKey(u.name.trim().split(/\s+/)[0] ?? ""));
+    return keys.includes(key);
+  });
+}
+
+/** Heißt jemand so? Auch mehrdeutig: Dann ist eine Person gemeint, nur nicht welche. */
+export function isMemberName(name: string, members: readonly MemberName[]): boolean {
+  return membersNamed(name, members).length > 0;
+}
+
 /**
  * `@Name` → Nutzer-Ids. Verglichen wird mit dem Anzeigenamen (ganz, ohne
  * Leerzeichen), seinem ersten Wort und dem Teil vor dem @ der E-Mail —
  * Groß-/Kleinschreibung und Akzente egal. Nur eindeutige Treffer zählen.
  */
-export function resolveMentions(mentions: readonly string[], members: ReadonlyArray<{ id: string; name: string | null; email: string }>): string[] {
+export function resolveMentions(mentions: readonly string[], members: readonly MemberName[]): string[] {
   const out: string[] = [];
   for (const m of mentions) {
-    const key = nameKey(m);
-    if (!key) continue;
-    const hits = members.filter((u) => {
-      const keys = [nameKey(u.email.split("@")[0] ?? "")];
-      if (u.name) keys.push(nameKey(u.name), nameKey(u.name.trim().split(/\s+/)[0] ?? ""));
-      return keys.includes(key);
-    });
+    const hits = membersNamed(m, members);
     if (hits.length === 1 && !out.includes(hits[0].id)) out.push(hits[0].id);
   }
   return out;

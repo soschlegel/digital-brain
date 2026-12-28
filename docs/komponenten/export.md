@@ -48,7 +48,8 @@ topics/<kurzname>/…             je lesbarem Topic dasselbe (nur Projekt-Export
   Zielseite (`contentText`, auch Titel/Beschreibung der Zielseite) fehlt
   bewusst: fremder Inhalt, oft groß, jederzeit neu abrufbar.
 - **Aufgaben:** `aufgaben.md` mit offenen und erledigten Aufgaben aus dem
-  Index (Fälligkeit, Link auf die Notiz im ZIP); die Wahrheit steht ohnehin
+  Index (Fälligkeit nur aus `@Datum`, ohne Vorschläge; Link auf die Notiz im
+  ZIP); die Wahrheit steht ohnehin
   in den Notizen. [Anmerkungen](aufgaben.md#anmerkungen) stehen eingerückt bei
   ihrer Aufgabe, verwaiste unter „Anmerkungen ohne Aufgabe (n)“ (dann gibt es
   die Datei auch ohne Aufgaben); interne Verweise darin werden umgeschrieben

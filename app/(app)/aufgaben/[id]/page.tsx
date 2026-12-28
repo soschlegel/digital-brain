@@ -12,7 +12,8 @@ import { LockIcon } from "@/components/shell/icons";
 import { TaskPlaceLinks } from "@/components/tasks/place-links";
 import { RemarkEditor, type PlaceLink } from "@/components/tasks/remark-editor";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
-import { dueLabel, LOCK_LABEL, TASK_EVENTS } from "@/components/tasks/tasks-pages";
+import { DueSuggestion } from "@/components/tasks/due-suggestion";
+import { dueLabel, LOCK_LABEL, suggestionLabel, TASK_EVENTS } from "@/components/tasks/tasks-pages";
 import { DETAIL_TITLE } from "@/components/ui/section-header";
 import { listVisibleProjects, type Actor } from "@/lib/access";
 import { requirePageActor } from "@/lib/auth/session";
@@ -66,6 +67,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             {task.text}
           </h1>
         </div>
+        {task.suggestion && <DueSuggestion taskId={task.id} date={task.suggestion.date} label={suggestionLabel(task.suggestion, now)} canEdit={canEdit} className="!text-sm" />}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           {due && (
             <span className={overdue ? "font-semibold text-danger" : ""} data-testid="task-due">

@@ -39,7 +39,10 @@ export async function loadReminderTasks(actor: Actor, now: Date, timeZone = DEFA
   // Archivierte Topics und Notizen lässt listTasks ohnehin aus (Regel 7a/7b).
   const quiet = [...(await quietProjectIds(actor.userId))];
   // createdAt, dueRef und Zuständige kommen aus derselben Abfrage wie die Aufgaben.
-  const items = (await listTasksWithIndex(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter((x) => x.item.dueDate);
+  const items = (await listTasksWithIndex(actor, { status: "open", dueBefore: until, limit: 1000, excludeProjectIds: quiet })).filter(
+    // Direkt nach dem Update auf `@Datum` kann ein Lauf vor `tasks.backfill` kommen: An noch nicht umgestellte, unmarkierte Daten wird nicht mehr erinnert.
+    (x) => x.item.dueDate && (x.item.dueText === null || x.item.dueText.startsWith("@")),
+  );
   if (items.length === 0) return [];
   const editor = await editorPlaceKeys(actor);
   return items.flatMap(({ item: t, ...e }) => {

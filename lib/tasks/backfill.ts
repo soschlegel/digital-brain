@@ -5,10 +5,12 @@
  * `tasks.backfill` beim Start und regelmäßig (lib/maintenance/periodic.ts),
  * nicht in der SQL-Migration.
  */
-import { findFirstDate } from "@/lib/dates/parse";
+import { listPlaceMembers } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 
-import { syncNoteTasks } from "./sync";
+import { readTaskDates } from "./due";
+import { isMemberName, resolveMentions } from "./parse";
+import { dueFields, sameDueFields, syncNoteTasks } from "./sync";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
@@ -56,49 +58,56 @@ export async function runTaskBackfill(
   return { notes, tasks, dueFixed };
 }
 
-function sameDue(row: { dueDate: Date | null; dueTime: string | null; dueText: string | null }, hit: ReturnType<typeof findFirstDate>): boolean {
-  if (!hit) return row.dueDate === null;
-  return row.dueDate?.toISOString().slice(0, 10) === hit.date && row.dueTime === (hit.startTime ?? null) && row.dueText === hit.text;
-}
-
 /**
- * Fälligkeiten im Index nach einer geänderten Erkennungsregel nachziehen
- * (lib/dates): je Aufgabe mit Fälligkeit dieselbe Zeile mit demselben Bezug
- * (`dueRef`) neu lesen. Weicht das Ergebnis ab — z. B. „geklärt (16.12.)“,
- * früher ein Jahr später, jetzt kürzlich vergangen —, wird nur die
- * Fälligkeit angepasst bzw. entfernt. Notiztext, Versionen und Kalender-
- * Merker (vom Nutzer bestätigte Termine) bleiben unberührt; die Fälligkeit
- * stammt ohnehin nur aus dem Text. Rein und billig (nur Zeilen mit Datum),
- * deshalb bei jedem Lauf; ohne geänderte Regel ändert es nichts.
+ * Fälligkeiten und Vorschläge im Index nach einer geänderten Regel nachziehen
+ * (lib/tasks/due.ts, lib/dates): je Aufgabe mit erkanntem Datum dieselbe Zeile
+ * mit demselben Bezug (`dueRef`) neu lesen und nur Abweichendes schreiben. So
+ * werden auch die Fälligkeiten aus der Zeit vor `@Datum` umgestellt (Issue
+ * #154): „bis Freitag“ ist danach ein Vorschlag für denselben Tag, die Aufgabe
+ * nicht mehr fällig. Notiztext, Versionen und Kalender-Merker bleiben
+ * unberührt. Rein und billig (nur Zeilen mit Datum), deshalb bei jedem Lauf;
+ * ohne geänderte Regel ändert es nichts.
  */
 export async function recheckDueDates(opts: { batch?: number; log?: (m: string) => void } = {}): Promise<number> {
   const batch = opts.batch ?? 500;
   let fixed = 0;
+  let toSuggestion = 0;
   let cursor: string | undefined;
+  // Ob `@Wort` eine Person ist, hängt vom Ort ab; je Ort einmal laden.
+  const membersOf = new Map<string, Promise<Awaited<ReturnType<typeof listPlaceMembers>>>>();
+  const members = (place: { projectId: string; topicId: string | null }) => {
+    const key = `${place.projectId}/${place.topicId ?? ""}`;
+    let found = membersOf.get(key);
+    if (!found) membersOf.set(key, (found = listPlaceMembers(place)));
+    return found;
+  };
   for (;;) {
     const rows = await prisma.task.findMany({
       where: { dueRef: { not: null } },
       orderBy: { id: "asc" },
       take: batch,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-      select: { id: true, text: true, dueDate: true, dueTime: true, dueText: true, dueRef: true },
+      include: { note: { select: { projectId: true, topicId: true } } },
     });
     if (rows.length === 0) break;
     cursor = rows[rows.length - 1].id;
     for (const r of rows) {
-      const hit = findFirstDate(r.text, { reference: r.dueRef! });
-      if (sameDue(r, hit)) continue;
+      const people = r.text.includes("@") ? await members(r.note) : [];
+      const dates = readTaskDates(r.text, { reference: r.dueRef!, isMember: (name) => isMemberName(name, people) });
+      const next = dueFields(dates, r.dueRef, r);
+      // Vor `@Datum` stand „@morgen“ auch als (unbekannter) Name im Index.
+      const mentionsSame = r.mentions.join("\n") === dates.mentions.join("\n");
+      if (sameDueFields(r, next) && mentionsSame) continue;
       // Nur, wenn sich die Zeile seit dem Lesen nicht geändert hat (sonst gleicht der nächste Abgleich ab).
       const res = await prisma.task.updateMany({
-        where: { id: r.id, text: r.text, dueRef: r.dueRef },
-        data: hit
-          ? { dueDate: new Date(`${hit.date}T00:00:00.000Z`), dueTime: hit.startTime ?? null, dueText: hit.text }
-          : { dueDate: null, dueTime: null, dueText: null, dueRef: null },
+        where: { id: r.id, text: r.text, dueRef: r.dueRef, suggestDismissed: r.suggestDismissed },
+        data: { ...next, ...(mentionsSame ? {} : { mentions: dates.mentions, assigneeIds: resolveMentions(dates.mentions, people) }) },
       });
       fixed += res.count;
+      if (r.dueDate && next.suggestDate) toSuggestion += res.count;
     }
     if (rows.length < batch) break;
   }
-  if (fixed) opts.log?.(`${fixed} Fälligkeit(en) nach der Erkennungsregel angepasst`);
+  if (fixed) opts.log?.(`${fixed} Fälligkeit(en) nach der Erkennungsregel angepasst, davon ${toSuggestion} jetzt Vorschlag (Datum ohne @)`);
   return fixed;
 }

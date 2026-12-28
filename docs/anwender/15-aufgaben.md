@@ -7,8 +7,8 @@ Aufgaben schreibst du direkt in deine Notizen: Jede Zeile wie `- [ ] Milch kaufe
 Schreib in einer Notiz eine Zeile, die mit `- [ ] ` beginnt, zum Beispiel:
 
 ```
-- [ ] Geschenk für Oma besorgen bis Freitag @Bea
-- [ ] Steuer machen am 12.3.
+- [ ] Geschenk für Oma besorgen bis @Freitag @Bea
+- [ ] Steuer machen @12.3.
 - [x] Brot kaufen
 ```
 
@@ -16,17 +16,32 @@ Im Editor hilft der Knopf **Aufgabenliste** in der Werkzeugleiste. `- [x]` heiß
 
 ### Fälligkeit
 
-Steht in der Zeile eine Zeitangabe, wird sie zur **Fälligkeit**: zum Beispiel „morgen“, „bis Freitag“, „am 12.3.“, „12. März“, „in 3 Tagen“, „nächste Woche“ oder „Ende des Monats“, gern auch mit Uhrzeit („Freitag 15 Uhr“).
+Fällig wird eine Aufgabe, wenn du ein `@` direkt vor das Datum setzt: `@27.12.` oder `@morgen`. Nach dem `@` versteht die App dieselben Angaben wie bei Terminen: `@Freitag`, `@12. März`, `@in 3 Tagen`, `@nächste Woche` oder `@Ende des Monats`, gern auch mit Uhrzeit (`@Freitag 15 Uhr`). Wörter davor dürfen stehen bleiben: „bis @Freitag“. Nennst du nur einen Monat, etwa `@Mai`, ist die Aufgabe am Ersten fällig; im laufenden Monat an dessen letztem Tag.
 
-In den Aufgabenlisten steht die Fälligkeit als Datum neben der Aufgabe, zum Beispiel **Mi, 23.12.**. Das erkannte Zeitwort lässt die Liste im Text weg: Aus „Schornsteinfeger anrufen morgen“ wird dort „Schornsteinfeger anrufen“, sonst stünde am nächsten Tag noch „morgen“ da. In der Notiz selbst bleibt deine Zeile, wie du sie geschrieben hast.
+Ein Datum ohne `@` bleibt einfach Text. „Rechnung vom 3.1. prüfen“ ist also nicht am 3.1. fällig. Stehen mehrere Daten mit `@` in der Zeile, zählt das erste.
 
-Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Ein „morgen“ von vorgestern ist also gestern gewesen, und die Aufgabe steht dann unter **Überfällig**. Die App erkennt nur eindeutige Angaben. „Morgens“, „Guten Morgen“ oder Vergangenes wie „letzten Montag“ werden nicht zur Fälligkeit. „Um 3 Uhr“ ohne „nachmittags“ ist mehrdeutig, dann gilt nur der Tag.
+In den Aufgabenlisten steht die Fälligkeit als Datum neben der Aufgabe, zum Beispiel **Mi, 23.12.**. Die Stelle mit dem `@` lässt die Liste im Text weg: Aus „Schornsteinfeger anrufen @morgen“ wird dort „Schornsteinfeger anrufen“, sonst stünde am nächsten Tag noch „morgen“ da. In der Notiz selbst bleibt deine Zeile, wie du sie geschrieben hast.
 
-Ein Datum ohne Jahr wie „am 12.3.“ meint den nächsten 12. März. Lag der Tag beim Schreiben aber höchstens ein Vierteljahr (90 Tage) zurück, ist er vorbei: „Rechnung vom 20.12.“, am 22.12. geschrieben, bekommt keine Fälligkeit, statt im nächsten Dezember fällig zu werden. Auch nach „Stand“, „geklärt“, „erledigt“ oder „abgeschlossen“ wird ein Datum nicht zur Fälligkeit („erledigt am 3.1.“), mit „bis“ davor schon („erledigt bis Freitag“). Willst du wirklich den Tag im nächsten Jahr, schreib das Jahr dazu: „am 20.12.2027“.
+Relative Angaben wie `@morgen` gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Ein `@morgen` von vorgestern ist also gestern gewesen, und die Aufgabe steht dann unter **Überfällig**. `@3 Uhr` ohne „nachmittags“ ist mehrdeutig, schreib besser `@heute 15 Uhr`.
+
+Ein Datum ohne Jahr wie `@12.3.` meint den nächsten 12. März. Liegt der Tag höchstens ein Vierteljahr (90 Tage) zurück, meint es diesen, und die Aufgabe ist überfällig. Willst du den Tag im nächsten Jahr, schreib das Jahr dazu: `@20.12.2027`.
+
+### Datum ohne @: Vorschläge
+
+Hast du das `@` vergessen, hilft die App: Unter der Aufgabe steht **Datum erkannt**, zum Beispiel mit **Fr, 1.1.**, und zwei Knöpfe:
+
+- **Übernehmen** setzt das `@` in deine Zeile. Die Aufgabe ist damit fällig.
+- **Kein Fälligkeitsdatum** blendet den Vorschlag aus, für alle, die die Aufgabe sehen. An der Notiz ändert sich nichts. Schreibst du später ein anderes Datum in die Zeile, fragt die App dafür neu.
+
+Der Vorschlag bleibt stehen, bis du dich entscheidest. Du findest ihn in jeder Aufgabenliste, auf der Seite der Aufgabe und in der gelesenen Notiz. Auf der Seite **Aufgaben** sammelt **Vorschläge** alle auf einmal, mit **Alle übernehmen** und **Alle verwerfen** für die gezeigte Seite. Entscheiden darf, wer die Notiz bearbeiten darf; in archivierten Notizen geht es nicht.
+
+Auch beim Eintippen einer neuen Aufgabe meldet sich die App. Unter dem Feld steht dann zum Beispiel **Fällig morgen, Di 29.12.?**. Ein Tipp darauf setzt das `@` in den Text. Lässt du es stehen, wird die Aufgabe ohne Fälligkeit angelegt.
+
+> **Früher war das anders:** Bis Ende 2026 wurde jedes erkannte Datum von selbst zur Fälligkeit. Aufgaben aus dieser Zeit sind nicht verloren: Ihr Datum steht als Vorschlag da. Auf der Seite **Aufgaben** übernimmst du sie unter **Vorschläge** in einem Rutsch.
 
 ### Zuständig: @Name
 
-Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Wer zuständig ist, kann sich erinnern lassen (siehe [Erinnerungen](17-erinnerungen.md)).
+Schreib `@` und einen Namen in die Zeile, zum Beispiel `@Bea`. Gehört genau eine Person dieses Projekts oder Topics zu dem Namen, ist sie zuständig. Verglichen wird mit dem Anzeigenamen, seinem ersten Wort und dem Teil der E-Mail-Adresse vor dem @. Passt der Name auf niemanden oder auf mehrere, bleibt die Aufgabe ohne Zuständige. Heißt jemand hier wie ein Tag oder ein Monat, zum Beispiel August, ist mit `@August` die Person gemeint. Für die Fälligkeit schreibst du dann ein Datum wie `@1.8.`. Wer zuständig ist, kann sich erinnern lassen (siehe [Erinnerungen](17-erinnerungen.md)).
 
 Damit du nicht raten musst, hilft der Notiz-Editor: Tippst du `@`, erscheint eine Liste mit den Personen dieses Projekts oder Topics. Tipp weiter, um sie einzugrenzen, zum Beispiel `@Be`. Wähl die Person mit den Pfeiltasten und der Eingabetaste oder tipp sie an. Der Editor setzt dann genau den Namen ein, den die App eindeutig zuordnen kann. Esc schließt die Liste. Im Feld **Neue Aufgabe** und in der Schnellnotiz gibt es die Liste nicht, dort schreibst du den Namen selbst.
 
@@ -46,6 +61,8 @@ Die Zeilen sehen in allen Aufgabenlisten gleich aus. Unter dem Text stehen grau 
 ## Alle Aufgaben auf einer Seite
 
 Der Punkt **Aufgaben** in der Seitenleiste (am Handy in der Leiste unten und in der Schublade oben links) zeigt alle Aufgaben aus allen Projekten und Topics, die du sehen darfst, auf einer Seite. Von der Übersicht kommst du mit **Alle Aufgaben** hin, über den Schnellwechsler (Strg+K) mit „Aufgaben“.
+
+Nennen Aufgaben ein Datum ohne `@`, steht darüber, wie viele es sind. **Vorschläge** zeigt nur diese (siehe [Datum ohne @: Vorschläge](#datum-ohne-vorschlaege)).
 
 Mit **+ Aufgabe** oben legst du gleich hier eine Aufgabe an (siehe [Schnell eine Aufgabe anlegen](#schnell-eine-aufgabe-anlegen)).
 
@@ -168,7 +185,7 @@ Das Feld gibt es nur, wo du die Notiz bearbeiten darfst, und nur unter Listen mi
 
 ### Mit Neu
 
-Tipp am Handy unten auf **Neu** (am Computer steht die Schnellnotiz auf der Übersicht). Oben stellst du von **Notiz** auf **Aufgabe** um. Schreib die Aufgabe in die eine Zeile, zum Beispiel „Schornsteinfeger anrufen morgen“, wähl bei **Ablegen in** den Ort und drück auf **Aufgabe anlegen** (oder die Eingabetaste). Die Aufgabe landet in der Notiz „Aufgaben“ dieses Ortes; gibt es sie noch nicht, legt die App sie an. Die App merkt sich, ob du zuletzt eine Notiz oder eine Aufgabe angelegt hast, und auch den Ort.
+Tipp am Handy unten auf **Neu** (am Computer steht die Schnellnotiz auf der Übersicht). Oben stellst du von **Notiz** auf **Aufgabe** um. Schreib die Aufgabe in die eine Zeile, zum Beispiel „Schornsteinfeger anrufen @morgen“, wähl bei **Ablegen in** den Ort und drück auf **Aufgabe anlegen** (oder die Eingabetaste). Die Aufgabe landet in der Notiz „Aufgaben“ dieses Ortes; gibt es sie noch nicht, legt die App sie an. Die App merkt sich, ob du zuletzt eine Notiz oder eine Aufgabe angelegt hast, und auch den Ort.
 
 ![Die Schnelleingabe am Handy nach „Neu“, umgestellt auf „Aufgabe“, mit einer Zeile Text, dem Ort und dem Knopf „Aufgabe anlegen“](../../public/hilfe-bilder/mobil-neu-aufgabe.png)
 
@@ -194,15 +211,16 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ih
 ## Typische Stolpersteine
 
 - **„Meine Zeile erscheint nicht als Aufgabe.“** Sie muss genau mit `- [ ] ` beginnen: Bindestrich, Leerzeichen, eckige Klammern mit Leerzeichen dazwischen, Leerzeichen. Zeilen in Codeblöcken zählen nicht.
-- **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie „morgen“ gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie „am 12.3.“.
+- **„Meine Aufgabe ist nicht fällig, obwohl ein Datum dasteht.“** Vor dem Datum fehlt das `@`. Drück beim Vorschlag unter der Aufgabe auf **Übernehmen** oder schreib das `@` selbst davor, ohne Leerzeichen.
+- **„Die Fälligkeit stimmt nicht.“** Relative Angaben wie `@morgen` gelten ab dem Zeitpunkt, an dem du die Zeile geschrieben hast. Schreib im Zweifel ein Datum wie `@12.3.`.
 - **„@Ben wird nicht zugeordnet.“** Ben muss an diesem Ort Mitglied sein, und der Name muss eindeutig sein. Passt er auf zwei Personen, nimm den Teil der E-Mail-Adresse vor dem @.
 - **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: Stell den Filter auf **Erledigt** und nimm das Häkchen dort weg.
-- **„In der Liste fehlt das ‚morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
+- **„In der Liste fehlt das ‚@morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
 - **„Die Anmerkung zu meiner Aufgabe ist weg.“** Wurde die Zeile gelöscht oder ganz neu geschrieben? Dann steht die Anmerkung in der Notiz unter **Anmerkungen ohne Aufgabe**.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
 - **„Keine Verbindung – nicht gespeichert.“** Das Netz war kurz weg. Tipp noch einmal, sobald du wieder online bist. Dein Text bleibt so lange stehen. Steht dort **wahrscheinlich nicht gespeichert**, schau vorher kurz in die Liste, damit der Eintrag nicht doppelt dasteht.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Stell den Filter auf **Erledigt** oder **Alle**. In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.
 - **„Meine Packliste verstopft die Aufgaben.“** Führ die Notiz als Checkliste (**Mehr** → **Als Checkliste führen**, siehe [Checklisten](#checklisten-kaestchen-die-keine-aufgaben-sind)).
 - **„Eine Aufgabe fehlt in der Liste.“** Steht sie in einer Notiz mit dem Etikett **Checkliste**? Dann ist sie ausgeblendet. **Einblenden** zeigt sie.
-- **„Ein Datum von neulich wurde nicht erkannt.“** Absicht: Ein Datum ohne Jahr, das beim Schreiben höchstens 90 Tage zurücklag, gilt als vergangen. Schreib das Jahr dazu, wenn du das nächste Jahr meinst.
+- **„Ein Datum von neulich wird nicht vorgeschlagen.“** Absicht: Ein Datum ohne `@` und ohne Jahr, das beim Schreiben höchstens 90 Tage zurücklag, gilt als Rückblick. Mit `@` davor zählt es trotzdem.
 - **„Auf der Seite Aufgaben fehlt ein Projekt.“** Ausgeblendete und archivierte Projekte stehen dort erst nach **Einbeziehen** oder wenn du das Projekt bei **Projekt** wählst.

@@ -4,7 +4,7 @@ Schreibst du in eine Notiz „Morgen Besuch Eltern“ oder „Freitag 18 Uhr Kin
 
 ## Wann die App einen Termin erkennt
 
-Die App sucht im Titel und im Text der Notiz nach Zeitangaben, auch in Aufgaben mit Fälligkeit (siehe [Aufgaben](15-aufgaben.md#faelligkeit)). Erkannt werden zum Beispiel:
+Die App sucht im Titel und im Text der Notiz nach Zeitangaben, auch in Aufgaben. Ein `@` brauchst du dafür nicht: Es entscheidet nur, ob eine Aufgabe fällig ist (siehe [Aufgaben](15-aufgaben.md#faelligkeit)). Erkannt werden zum Beispiel:
 
 | Du schreibst | Die App versteht |
 |---|---|

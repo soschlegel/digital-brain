@@ -98,7 +98,7 @@ test("Zeile kommt zurück: Anmerkung hängt wieder daran; „Verwendet in“ am 
   await newNote(page, slug, `Farben ${id}`, "Schwedenrot");
   const farbenUrl = page.url();
   // Mit Datum: Leser bekommen auch den Kalender-Knopf.
-  const line = `- [ ] Zaun streichen ${id} am 3.1.2099`;
+  const line = `- [ ] Zaun streichen ${id} am @3.1.2099`;
   await newNote(page, slug, "Haus", `${line}\n- [ ] Heizung entlüften ${id}\n`);
   const noteUrl = page.url();
   await page.goto(`${projectUrl}/aufgaben`);

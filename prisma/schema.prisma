@@ -457,12 +457,19 @@ model Task {
   /// Normalisiert (klein, Leerraum zusammengefasst) — Schlüssel des Abgleichs.
   normText    String
   done        Boolean   @default(false)
-  /// Fälligkeit (Kalendertag Europe/Berlin) und optional Uhrzeit „HH:MM“.
+  /// Fälligkeit (Kalendertag Europe/Berlin) und optional Uhrzeit „HH:MM“ — nur aus `@Datum` (lib/tasks/due.ts).
   dueDate     DateTime? @db.Date
   dueTime     String?
-  /// Erkannte Textstelle der Fälligkeit und ihr Bezugszeitpunkt (wann sie entstand).
+  /// Markierte Textstelle samt `@`.
   dueText     String?
+  /// Bezugszeitpunkt der Fälligkeit bzw. des Vorschlags (wann die Textstelle entstand).
   dueRef      DateTime?
+  /// Unmarkiertes Datum der Zeile (nur ohne `dueDate`): Vorschlag, keine Fälligkeit.
+  suggestDate      DateTime? @db.Date
+  suggestTime      String?
+  suggestText      String?
+  /// „Kein Fälligkeitsdatum“ gewählt; gilt, solange dieselbe Textstelle erkannt wird.
+  suggestDismissed Boolean   @default(false)
   /// `@Name` wie geschrieben und die eindeutig zugeordneten Nutzer.
   mentions    String[]  @default([])
   assigneeIds String[]  @default([])

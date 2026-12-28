@@ -25,7 +25,7 @@ Docker-Stack (Portainer), Quellcode öffentlich auf GitHub.
 | Rechte | Pro Topic vergebbar; API-Keys pro Person, eingeschränkt auf Projekte/Topics. |
 | Private Projekte | Der Eigentümer kann ein Projekt privat schalten. Dann sieht selbst ein Admin nur, DASS es das Projekt gibt (Name, Eigentümer, Anlagedatum), und kann es nach Bestätigung durch den Projektnamen löschen — alle Inhalte bleiben ihm verborgen, außer er ist ausdrücklich Mitglied. Schutz in der Anwendung, keine Verschlüsselung (Betreiber von Server und zugewiesenen KI-Endpunkten bleiben außen vor). |
 | Ablauf | Feature-Branch + Pull Request; `main` ist Produktion. |
-| Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit über die Aufgabe, die App führt nur einen Index. Anmerkungen zu einer Aufgabe liegen daneben in einer eigenen Tabelle (nicht als Text in der Notiz) und überleben das Verschwinden der Zeile, ebenso Verknüpfungen mit Projekten und Topics (Rückverweis am Ziel; unlesbare Ziele nur als „nicht freigegeben“). Fälligkeit aus der Zeile, Zuständigkeit per `@Name`, Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
+| Aufgaben | Checkbox-Zeilen `- [ ] …` in Notizen; die Notiz bleibt die Wahrheit über die Aufgabe, die App führt nur einen Index. Anmerkungen zu einer Aufgabe liegen daneben in einer eigenen Tabelle (nicht als Text in der Notiz) und überleben das Verschwinden der Zeile, ebenso Verknüpfungen mit Projekten und Topics (Rückverweis am Ziel; unlesbare Ziele nur als „nicht freigegeben“). Fälligkeit nur aus einem markierten Datum der Zeile (`@27.12.`, `@morgen`; Entscheidung vom 27.12.2026, Issue #154), unmarkierte Daten nur als Vorschlag; Zuständigkeit per `@Name` (heißt ein Mitglied wie ein Tag oder Monat, gewinnt das Mitglied), Ansicht je Projekt/Topic und auf der Übersicht, MCP. |
 | Erinnerungen | An fällige Aufgaben per Web-Push der installierten App (je Gerät selbst eingeschaltet, Inhalt abschaltbar) und als Zusammenfassung „Heute“ in der App. Keine E-Mail. VAPID-Schlüssel erzeugt die App selbst. |
 | Sicherung nach GitHub | Je Projekt/Topic optional eine Kopie in ein **privates** GitHub-Repo (Issue #69): Inhalt wie der Export, nur in eine Richtung, auf Knopfdruck oder per MCP, kein Zeitplan. Einrichten nur Verwalter über die Web-Sitzung; vor jedem Push Prüfung „privat“. Ersetzt nicht die Sicherung der Instanz. |
 | Posteingang | E-Mails per IMAP mit (App-)Passwort, je Nutzer bis zu 5 Postfächer, **nur lesend**; je Postfach bis zu 10 Ordner bzw. Gmail-Labels (auch mit Unterordnern) wählbar; nichts wird automatisch übernommen. Vom Admin einzuschalten (Standard aus); kein MCP. |
@@ -351,7 +351,8 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
   Größe/Speicherschlüssel, `deviceLabel` (grob, z. B. „Windows · Chrome“),
   `expiresAt`) — persönliche Transfer-Ablage.
 - **Task** (abgeleiteter Aufgaben-Index je Notiz: Zeile, Text, erledigt,
-  Fälligkeit `dueDate`/`dueTime` mit Bezug `dueRef`, `mentions`,
+  Fälligkeit `dueDate`/`dueTime` aus `@Datum`, sonst Vorschlag
+  `suggestDate`/`suggestTime` (`suggestDismissed`), Bezug `dueRef`, `mentions`,
   `assigneeIds`; Ort über die Notiz) + **NoteTaskState** (abgeglichene
   Version je Notiz, Bestand per Worker-Job `tasks.backfill`).
 - **TaskRemark** (Anmerkung zu einer Aufgabe: `noteId` mit Kaskade, `taskId`
@@ -464,7 +465,8 @@ ausgeliefert wird inline nur Harmloses (Rasterbilder, PDF, Text als
 Eine Aufgabe ist eine Zeile `- [ ] …` einer Notiz. Beim Speichern (in der
 Transaktion von Anlegen, Speichern, Verschieben) gleicht `lib/tasks` einen
 Index ab: stabile Kennung über normalisierten Text und Reihenfolge (ohne
-Marker im Text), Fälligkeit aus der Zeile relativ zu ihrer Entstehung,
+Marker im Text), Fälligkeit aus `@Datum` relativ zur Entstehung der Zeile
+(ein Datum ohne `@` nur als Vorschlag),
 `@Name` → Mitglieder des Ortes (`lib/access`). Abhaken in Liste und
 gelesener Notiz ändert genau die Zeile über den Notiz-Dienst
 (`baseVersion`, Konflikt statt falscher Zeile). Reiter „Aufgaben“ nach

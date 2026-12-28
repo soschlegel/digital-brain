@@ -8,7 +8,7 @@ import { headingAnchor } from "@/lib/content/heading-anchor";
 import { REFERENCE_LABEL, referenceOfUrl } from "@/lib/content/reference-parse";
 import { LIGHTBOX_ATTR, lightboxProps } from "@/lib/lightbox";
 
-import { isTaskItem, rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, TASK_BOX_CLASS, TASK_ITEM_INDENT, taskListClass, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer } from "./markdown-tasks";
+import { isTaskItem, rehypeTaskArchive, rehypeTaskLines, rehypeTaskListAdd, rehypeTaskNotes, TASK_BOX_CLASS, TASK_ITEM_INDENT, taskListClass, withTaskBoxes, type TaskBoxRenderer, type TaskListAddRenderer, type TaskNotes } from "./markdown-tasks";
 import { MermaidBlock } from "./mermaid-block";
 
 /**
@@ -202,6 +202,8 @@ export type MarkdownProps = {
   taskBox?: TaskBoxRenderer;
   /** Feld „+ Eintrag“ unter jeder Aufgabenliste (nur mit `taskBox`, nur mit Schreibrecht). */
   taskListAdd?: TaskListAddRenderer;
+  /** Zusatz unter einzelnen Aufgaben (nur mit `taskBox`). */
+  taskNotes?: TaskNotes;
   /** Überschriften mit Anker-`id` (gelesene Notiz, Sprungziel der Suche). */
   headingIds?: boolean;
   /** Steht unter dem Titel des Inhalts (Notiz, Datei, Anmerkung einer Aufgabe): Überschriften eine Stufe kleiner. */
@@ -246,7 +248,7 @@ function blockComponents(opts: Pick<MarkdownProps, "diagrams" | "renderCode" | "
   };
 }
 
-export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, headingIds, underTitle }: MarkdownProps) {
+export function Markdown({ children, className, resolveUrl, sourceLines, diagrams, renderCode, taskBox, taskListAdd, taskNotes, headingIds, underTitle }: MarkdownProps) {
   const urlTransform = resolveUrl
     ? (url: string, key: string) => {
         const resolved = resolveUrl(url, key === "src" ? "image" : "link");
@@ -258,8 +260,8 @@ export function Markdown({ children, className, resolveUrl, sourceLines, diagram
     <div className={className ?? "break-words"} data-testid="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, ...(taskListAdd ? [rehypeTaskListAdd] : []), rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
-        components={withTaskBoxes(blockComponents({ diagrams, renderCode, underTitle }), taskBox, taskListAdd)}
+        rehypePlugins={[rehypeSanitize, rehypeLightboxImages, ...(sourceLines ? [rehypeSourceLines] : []), ...(taskBox ? [rehypeTaskLines, ...(taskNotes?.lines.size ? [[rehypeTaskNotes, { lines: taskNotes.lines }] as [typeof rehypeTaskNotes, { lines: ReadonlySet<number> }]] : []), ...(taskListAdd ? [rehypeTaskListAdd] : []), rehypeTaskArchive] : []), ...(headingIds ? [rehypeHeadingIds] : [])]}
+        components={withTaskBoxes(blockComponents({ diagrams, renderCode, underTitle }), taskBox, taskListAdd, taskNotes)}
         urlTransform={urlTransform}
       >
         {children}

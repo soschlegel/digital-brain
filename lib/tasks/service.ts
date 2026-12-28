@@ -11,25 +11,28 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { cache } from "react";
 import { z } from "zod";
 
-import { readableWhere, requireContentRole, type Actor } from "@/lib/access";
+import { listPlaceMembers, readableWhere, requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { noteHref, type ContentPlace } from "@/lib/content/links";
 import { createNote, getNote, saveNote } from "@/lib/content/notes";
-import { parseIsoDate } from "@/lib/dates/zone";
+import { parseIsoDate, parseTime } from "@/lib/dates/zone";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { ACTIVE_TOPIC_WHERE } from "@/lib/content/archive-filter";
 import { quietProjectIdsOfRender } from "@/lib/navigation/hidden";
 import { LIST_PAGE_SIZE, readPage, type ListPage, type PageWindow } from "@/lib/pages";
 import { prisma } from "@/lib/prisma";
 
+import { withDue } from "./due";
 import { taskDetailHref } from "./links";
 import { appendToTaskList } from "./list-append";
-import { appendTaskLine, cleanNewTaskText, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
+import { appendTaskLine, cleanNewTaskText, isMemberName, parseTasks, setTaskLineDone, TASK_COLLECTION_TITLE, TASK_TEXT_MAX } from "./parse";
 
 const id = z.string().min(1).max(100);
 
 /** `limit` von `listTasks` ohne eigene Angabe (nie mit `noteId`). */
 const DEFAULT_LIMIT = 500;
+
+export type TaskSuggestion = { date: string; time: string | null; text: string };
 
 export type TaskItem = {
   id: string;
@@ -40,7 +43,10 @@ export type TaskItem = {
   /** „YYYY-MM-DD“ oder null. */
   dueDate: string | null;
   dueTime: string | null;
+  /** Markierte Textstelle samt `@`. */
   dueText: string | null;
+  /** Unmarkiertes Datum einer offenen Aufgabe („als Fälligkeit übernehmen?“); null auch nach „Kein Fälligkeitsdatum“. */
+  suggestion: TaskSuggestion | null;
   mentions: string[];
   assignees: Array<{ id: string; name: string }>;
   mine: boolean;
@@ -67,6 +73,11 @@ export const listTasksInput = z.object({
   mine: z.boolean().default(false),
   /** Nur fällig bis einschließlich (YYYY-MM-DD). */
   dueBefore: z
+    .string()
+    .refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT.")
+    .optional(),
+  /** Nur mit offenem Vorschlag (unmarkiertes Datum) bis einschließlich zu diesem Tag. */
+  suggestedBefore: z
     .string()
     .refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT.")
     .optional(),
@@ -103,6 +114,9 @@ export const NOT_CHECKLIST = { checklist: false } as const satisfies Prisma.Note
  * zeigt ihre Kästchen weiter.
  */
 export const NOT_ARCHIVED_NOTE = { archivedAt: null } as const satisfies Prisma.NoteWhereInput;
+
+/** Aufgaben mit offenem Vorschlag: Datum ohne `@`, nicht abgelehnt, nicht erledigt. */
+export const OPEN_SUGGESTION = { done: false, suggestDate: { not: null }, suggestDismissed: false } as const satisfies Prisma.TaskWhereInput;
 
 export function taskAnchor(line: number): string {
   return `aufgabe-z${line + 1}`;
@@ -146,6 +160,7 @@ export async function toTaskItems(actor: Actor, rows: TaskRowWithNote[]): Promis
       dueDate: iso(r.dueDate),
       dueTime: r.dueTime,
       dueText: r.dueText,
+      suggestion: r.suggestDate && !r.suggestDismissed && !r.done ? { date: iso(r.suggestDate)!, time: r.suggestTime, text: r.suggestText ?? "" } : null,
       mentions: r.mentions,
       assignees: r.assigneeIds.filter((u) => names.has(u)).map((u) => ({ id: u, name: names.get(u)! })),
       mine: r.assigneeIds.includes(actor.userId),
@@ -260,6 +275,7 @@ async function taskWhere(actor: Actor, input: z.output<typeof listTasksInput>): 
     ...(input.status === "open" ? { done: false } : input.status === "done" ? { done: true } : {}),
     ...(input.mine ? { assigneeIds: { has: actor.userId } } : {}),
     ...(input.dueBefore ? { dueDate: { lte: new Date(`${input.dueBefore}T00:00:00.000Z`) } } : {}),
+    ...(input.suggestedBefore ? { ...OPEN_SUGGESTION, suggestDate: { lte: new Date(`${input.suggestedBefore}T00:00:00.000Z`) } } : {}),
   };
   return where;
 }
@@ -343,6 +359,16 @@ export const createTaskInput = z.object({
   /** Bestimmte Notiz an diesem Ort; fehlt = Sammel-Notiz „Aufgaben“ (wird bei Bedarf angelegt). */
   noteId: id.nullish(),
   text: z.string().max(TASK_TEXT_MAX * 2),
+  /** Fälligkeit; schreibt die Markierung in den Text („… bis @27.12.2026“). Ohne Angabe zählt nur `@Datum` im Text. */
+  due: z
+    .object({
+      date: z.string().refine((s) => parseIsoDate(s) !== null, "Datum als JJJJ-MM-TT."),
+      time: z
+        .string()
+        .refine((s) => /^\d{2}:\d{2}$/.test(s) && parseTime(s) !== null, "Uhrzeit als HH:MM.")
+        .nullish(),
+    })
+    .nullish(),
 });
 export type CreateTaskInput = z.input<typeof createTaskInput>;
 
@@ -355,11 +381,17 @@ export type CreateTaskInput = z.input<typeof createTaskInput>;
  */
 export async function createTask(actor: Actor, raw: CreateTaskInput): Promise<{ task: TaskItem; noteId: string; createdNote: boolean }> {
   const input = createTaskInput.parse(raw);
-  const text = cleanNewTaskText(input.text);
+  let text = cleanNewTaskText(input.text);
   if (!text) throw new ValidationError("Text der Aufgabe fehlt.");
-  if (text.length > TASK_TEXT_MAX) throw new ValidationError(`Aufgabe ist zu lang (höchstens ${TASK_TEXT_MAX} Zeichen).`);
   const place = { projectId: input.projectId, topicId: input.topicId ?? null };
   await requireContentRole(actor, place, "EDITOR");
+  if (input.due) {
+    const members = await listPlaceMembers(place);
+    const marked = withDue(text, input.due, { reference: new Date(), isMember: (name) => isMemberName(name, members) });
+    if (!marked) throw new ValidationError("Der Text der Aufgabe markiert mit @ schon eine andere Fälligkeit.");
+    text = marked;
+  }
+  if (text.length > TASK_TEXT_MAX) throw new ValidationError(`Aufgabe ist zu lang (höchstens ${TASK_TEXT_MAX} Zeichen).`);
 
   let noteId = input.noteId ?? null;
   if (noteId) {
@@ -447,13 +479,16 @@ export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Prom
 }
 
 /** Aufgaben einer Notiz je Zeile (für anklickbare Checkboxen in der gelesenen Notiz). */
-export async function noteTasksByLine(actor: Actor, note: { id: string; content: string }): Promise<Map<number, { id: string; done: boolean; hasRemark: boolean }>> {
+export async function noteTasksByLine(
+  actor: Actor,
+  note: { id: string; content: string },
+): Promise<Map<number, { id: string; done: boolean; hasRemark: boolean; suggestion: TaskSuggestion | null }>> {
   const byLine = new Map((await listTasks(actor, { status: "all", noteId: note.id })).map((t) => [t.line, t]));
   const parsed = parseTasks(note.content);
-  const out = new Map<number, { id: string; done: boolean; hasRemark: boolean }>();
+  const out = new Map<number, { id: string; done: boolean; hasRemark: boolean; suggestion: TaskSuggestion | null }>();
   for (const p of parsed) {
     const t = byLine.get(p.line);
-    if (t?.text === p.text) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark });
+    if (t?.text === p.text) out.set(p.line, { id: t.id, done: p.done, hasRemark: t.hasRemark, suggestion: t.suggestion });
   }
   return out;
 }

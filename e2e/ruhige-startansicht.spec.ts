@@ -22,10 +22,10 @@ async function setupCalm(page: Page) {
   await fillNote(
     page,
     [
-      "- [ ] Müll rausbringen heute",
-      "- [ ] Blumen gießen heute",
-      "- [ ] Arzttermin für die Vorsorgeuntersuchung beim Hausarzt in der Nachbarstadt vereinbaren heute",
-      "- [ ] Wäsche aufhängen heute",
+      "- [ ] Müll rausbringen @heute",
+      "- [ ] Blumen gießen @heute",
+      "- [ ] Arzttermin für die Vorsorgeuntersuchung beim Hausarzt in der Nachbarstadt vereinbaren @heute",
+      "- [ ] Wäsche aufhängen @heute",
     ].join("\n"),
   );
   await page.getByRole("button", { name: "Anlegen" }).click();

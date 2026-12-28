@@ -237,7 +237,7 @@ test("Heute auf der Übersicht, Zähler, Zeiten speichern, Ort stumm schalten", 
   await createProjectWithNote(
     p,
     project,
-    [`- [ ] Alte Rechnung @${name}`, `- [ ] Müll raus @${name} ${day(0)}`, `- [ ] Fenster putzen ${day(0)}`, `- [ ] Reifen wechseln @${name} ${day(4)}`, "- [ ] Irgendwann"].join("\n"),
+    [`- [ ] Alte Rechnung @${name}`, `- [ ] Müll raus @${name} @${day(0)}`, `- [ ] Fenster putzen @${day(0)}`, `- [ ] Reifen wechseln @${name} @${day(4)}`, "- [ ] Irgendwann"].join("\n"),
   );
 
   await setDue(`Alte Rechnung @${name}`, berlinDay(-3));

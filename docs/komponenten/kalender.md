@@ -22,7 +22,12 @@ Zeitzonen über `Intl`. Tests: `tests/dates/parse.test.ts` (Tabelle mit über
   (`deadline`), ungefähr (`approximate`), die Textstelle (Position und
   Wortlaut) und einen **bereinigten Titel** (Zeile ohne Zeitangabe,
   Listen-/Aufgabenzeichen, Hervorhebung und Füllwörter am Rand).
-  `findFirstDate(line, …)` für eine einzelne Zeile (Fälligkeit).
+  `findFirstDate(line, …)` für eine einzelne Zeile. `findDateAtStart(text, …)`
+  liest nur eine Angabe ganz am Anfang — den Text hinter einem `@`
+  ([Fälligkeit](aufgaben.md#fälligkeit)). Weil sie markiert ist, gelten dort
+  die Regeln gegen Rückblicke nicht (Vergangenes, „war“, 90 Tage), „27.12“
+  ohne Schlusspunkt und der ausgeschriebene Monat allein („August“: der Erste,
+  im laufenden Monat der letzte Tag) zählen, und „03:30“ ist eindeutig.
 
 **Erkannt** (Groß-/Kleinschreibung egal, Umlaute auch als ae/oe/ue):
 
@@ -59,11 +64,10 @@ Zeitzonen über `Intl`. Tests: `tests/dates/parse.test.ts` (Tabelle mit über
 2026): „Stand vom 2.12.“ wenige Tage später geschrieben wurde zum 2.12. des
 Folgejahres. Rückblicke ohne Jahr reichen selten weiter als ein Vierteljahr
 zurück, Planungen ohne Jahr selten weiter als neun Monate voraus. Gilt
-überall gleich — Notiztext, Titel, **Aufgabenzeilen** (eine „Rechnung vom
-20.12.“ am 22.12. bekommt keine Fälligkeit statt einer im nächsten Dezember;
-ein überfälliges Datum dieses Jahres zu setzen hieße zu raten, ob eine Frist
-oder ein Rückblick gemeint ist) und Dateien/Links der Erstauswertung. Wer
-das nächste Jahr meint, schreibt es dazu.
+überall gleich — Notiztext, Titel, **Vorschläge in Aufgabenzeilen** (eine
+„Rechnung vom 20.12.“ am 22.12. wird nicht vorgeschlagen) und Dateien/Links der
+Erstauswertung. Wer das nächste Jahr meint, schreibt es dazu. Nur hinter einem
+`@` ist klar, dass eine Frist gemeint ist: dann gilt der vergangene Tag.
 - Zahlen ohne Datumsbezug: Versionsnummern (`1.2.3`, „Version 1.2.30“),
   Dezimalzahlen (`12.30 Euro`), „12.3“ ohne abschließenden Punkt,
   Ergebnisse (`3:1`), IP-Adressen, ungültige Tage (31.2.).
@@ -106,8 +110,10 @@ erledigte Aufgaben fallen weg; gleiche Termine (Tag, Zeit, Titel) einmal.
 
 - **Bezugszeitpunkt** je Zeile: die älteste Version einer ununterbrochenen
   Reihe ab der neuesten, die die Zeile (bzw. den Titel) enthält (höchstens
-  200 Versionen); Aufgabenzeilen nehmen den gemerkten Bezug ihrer
-  Fälligkeit (`Task.dueRef`, [aufgaben.md](aufgaben.md)). Grenze:
+  200 Versionen); Aufgabenzeilen nehmen den gemerkten Bezug
+  (`Task.dueRef`, [aufgaben.md](aufgaben.md)) und schlagen je Zeile einen
+  Termin vor: die Fälligkeit (`@Datum`), sonst das erste Datum. Ein `@` ist
+  für Terminvorschläge nicht nötig. Grenze:
   zusammengefasste automatische Stände tragen den Zeitpunkt ihrer Anlage
   (bis 10 Minuten zu früh — nur kurz vor Mitternacht von Belang).
 - **Schlüssel**: `task:<Task-Id>` für Aufgaben, sonst `text:<Hash>`

@@ -60,12 +60,12 @@ async function setup() {
   const name = `Olaf${randomUUID().slice(0, 6)}`;
   await prisma.user.update({ where: { id: owner.user.id }, data: { name } });
   const project = await makeProject(owner.user.id);
-  const packliste = Array.from({ length: 20 }, (_, i) => `- [ ] Teil ${i + 1}`).join("\n") + `\n- [ ] Sonnencreme bis 1.12.2030 @${name}\n`;
+  const packliste = Array.from({ length: 20 }, (_, i) => `- [ ] Teil ${i + 1}`).join("\n") + `\n- [ ] Sonnencreme bis @1.12.2030 @${name}\n`;
   const pack = await createNote(owner.actor, { projectId: project.id, title: "Packliste", content: packliste });
   const real = await createNote(owner.actor, {
     projectId: project.id,
     title: "Haus",
-    content: `- [ ] Schornsteinfeger anrufen bis 2.12.2030 @${name}\n- [ ] Dach prüfen\n`,
+    content: `- [ ] Schornsteinfeger anrufen bis @2.12.2030 @${name}\n- [ ] Dach prüfen\n`,
   });
   return { owner, project, pack, real };
 }
@@ -253,13 +253,15 @@ describe.skipIf(!hasTestDb)("Checkliste mit Datenbank", () => {
     const k = await prisma.task.findUniqueOrThrow({ where: { id: klaer.id } });
     expect(k).toMatchObject({ dueDate: null, dueText: null, dueRef: null });
     const a = await prisma.task.findUniqueOrThrow({ where: { id: angebot.id } });
-    expect(a.dueDate!.toISOString().slice(0, 10)).toBe("2027-01-15");
+    // Ohne „@“ ist auch die richtige Frist nur noch ein Vorschlag, mit demselben Tag und Bezug.
+    expect(a).toMatchObject({ dueDate: null, dueText: null, suggestText: "bis 15.1.", suggestDismissed: false });
+    expect(a.suggestDate!.toISOString().slice(0, 10)).toBe("2027-01-15");
     expect(a.dueRef!.getTime()).toBe(ref.getTime());
     // Der Merker (vom Nutzer bestätigter Termin) bleibt; Notiz und Versionen unverändert.
     expect(await prisma.calendarEntry.count({ where: { noteId: note.id } })).toBe(1);
     expect((await prisma.note.findUniqueOrThrow({ where: { id: note.id } })).version).toBe(1);
     // Zweiter Lauf: nichts mehr zu tun für diese Notiz.
     await recheckDueDates();
-    expect(await prisma.task.findUniqueOrThrow({ where: { id: angebot.id } })).toMatchObject({ dueText: "bis 15.1." });
+    expect(await prisma.task.findUniqueOrThrow({ where: { id: angebot.id } })).toMatchObject({ suggestText: "bis 15.1." });
   });
 });

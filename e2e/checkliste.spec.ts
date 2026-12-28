@@ -102,7 +102,7 @@ test("Zeit-Erkennung: kürzlich vergangenes Datum ohne Jahr ergibt keinen Termin
   await newNote(page, slug, "Projekt-Übersicht", `- Lieferant geklärt (${past})\n\nStand vom ${dayMonth(-10)}\n`);
   await expect(page.getByTestId("date-suggestions")).toHaveCount(0);
 
-  await newNote(page, slug, "Termine", `- [ ] Steuer abgeben am ${dayMonth(120)}\n`);
+  await newNote(page, slug, "Termine", `- [ ] Steuer abgeben am @${dayMonth(120)}\n`);
   await expect(page.getByTestId("date-suggestions")).toBeVisible();
   await page.goto(`/projekte/${slug}/aufgaben`);
   await expect(page.getByTestId("task-due")).toHaveCount(1);

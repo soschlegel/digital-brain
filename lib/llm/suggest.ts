@@ -27,7 +27,6 @@ import { z } from "zod";
 import { requireContentRole, requireEntryRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { loadMarks, type CalendarMark } from "@/lib/calendar/suggest";
-import { findFirstDate } from "@/lib/dates/parse";
 import { compareDates, formatIsoDate, parseIsoDate, parseTime, zonedDate } from "@/lib/dates/zone";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { bookmarkAnalysisInput, fileAnalysisInput } from "@/lib/insights/service";
@@ -35,6 +34,7 @@ import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { activeSourceSql, isScopeArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
+import { markSuggestedDue, withDue } from "@/lib/tasks/due";
 import { createTask } from "@/lib/tasks/service";
 import { transcriptText } from "@/lib/transcription/format";
 
@@ -379,12 +379,11 @@ async function requireTaskSuggestion(actor: Actor, sourceType: SuggestSourceType
   return { scope, task, reference: row?.reference ?? null };
 }
 
-/** Zeilentext der übernommenen Aufgabe: Fälligkeit als „bis TT.MM.JJJJ“, wenn der Text selbst keine nennt. */
+/** Zeilentext der übernommenen Aufgabe: Fälligkeit markiert („bis @TT.MM.JJJJ“ bzw. `@` an derselben Angabe im Text), wenn der Text selbst keine markiert. */
 export function taskLineText(task: Pick<AiTask, "text" | "due">, reference: Date): string {
-  if (!task.due || findFirstDate(task.text, { reference })) return task.text;
-  const d = parseIsoDate(task.due);
-  if (!d) return task.text;
-  return `${task.text} bis ${String(d.d).padStart(2, "0")}.${String(d.m).padStart(2, "0")}.${d.y}`;
+  if (!task.due || !parseIsoDate(task.due)) return task.text;
+  // Nennt der Text selbst einen Tag, gilt der (er stammt aus der Quelle) — auch wenn das Modell anders gerechnet hat.
+  return markSuggestedDue(task.text, { reference }) ?? withDue(task.text, { date: task.due }, { reference }) ?? task.text;
 }
 
 /**
@@ -400,7 +399,7 @@ export async function takeAiTask(actor: Actor, sourceType: SuggestSourceType, so
     projectId: scope.projectId,
     topicId: scope.topicId,
     noteId: sourceType === "NOTE" ? sourceId : null,
-    // Bezug „jetzt“: „bis TT.MM.JJJJ“ ist ausdrücklich und hängt von nichts ab.
+    // Bezug „jetzt“: „bis @TT.MM.JJJJ“ ist ausdrücklich und hängt von nichts ab.
     text: taskLineText(task, new Date()),
   });
   await prisma.llmSuggestionMark.upsert({

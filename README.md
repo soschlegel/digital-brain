@@ -196,12 +196,13 @@ nach Fälligkeit oder Projekt, seitenweise, und „+ Aufgabe“ mit freier
 Ortswahl. Abhaken in der Liste oder in der gelesenen Notiz ändert genau
 diese Zeile, in Listen mit „Rückgängig“ direkt danach; am Handy sind die
 Kästchen groß, ein Tipp auf den Text hakt ebenfalls ab. Listen zeigen das
-erkannte Datum statt des Zeitworts („morgen“ veraltet nicht). In der Notiz stehen Erledigte eingeklappt
+Datum statt des Zeitworts („@morgen“ veraltet nicht). In der Notiz stehen Erledigte eingeklappt
 unter „Erledigt (n)“ unter ihrer Liste; darüber hängt „+ Eintrag“ neue Punkte
 direkt an genau diese Liste an — mehrere hintereinander wie auf einem Einkaufszettel. In archivierten Projekten und mit
-reinem Leserecht ist es sichtbar gesperrt. Fälligkeiten wie „bis Freitag“ oder „am 12.3.“
-erkennt die App selbst; ein Datum ohne Jahr, das gerade vorbei ist („Stand vom
-2.12.“), wird kein Termin im nächsten Jahr. Packlisten und Sammlungen lassen sich
+reinem Leserecht ist es sichtbar gesperrt. Fällig wird eine Aufgabe durch ein
+markiertes Datum (`@Freitag`, `@12.3. um 15 Uhr`). Ein Datum ohne `@` bleibt Text; die App
+bietet es als Vorschlag an — am Eingabefeld, an der Aufgabe und gesammelt unter
+„Vorschläge“ —, zum Übernehmen oder Ablehnen. Packlisten und Sammlungen lassen sich
 **als Checkliste führen**: Ihre Kästchen bleiben in der Notiz abhakbar, stehen aber
 nicht unter den Aufgaben, in „Heute“ und in Erinnerungen — die Seite „Aufgaben“
 weist auf Notizen mit vielen Kästchen ohne Datum hin. Jede Aufgabe hat eine

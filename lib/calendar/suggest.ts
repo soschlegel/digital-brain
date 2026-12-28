@@ -15,10 +15,11 @@ import type { CalendarWay } from "@/lib/generated/prisma/client";
 import type { Actor } from "@/lib/access";
 import { noteHref } from "@/lib/content/links";
 import { getNote } from "@/lib/content/notes";
-import { findDates, findFirstDate, maskCode, type DateHit } from "@/lib/dates/parse";
+import { findDates, maskCode, type DateHit } from "@/lib/dates/parse";
 import { compareDates, parseIsoDate, parseTime, zonedDate } from "@/lib/dates/zone";
 import { prisma } from "@/lib/prisma";
 import { isPlaceArchived } from "@/lib/projects/archive";
+import { readTaskDates } from "@/lib/tasks/due";
 import { lineOrigin, normalizeTaskText, parseTasks, versionLines } from "@/lib/tasks/parse";
 import { publicBaseUrl } from "@/mcp/context";
 
@@ -103,7 +104,7 @@ export async function noteDateSuggestions(actor: Actor, noteId: string, opts: { 
     await prisma.noteVersion.findMany({ where: { noteId: note.id }, orderBy: { version: "desc" }, take: ORIGIN_VERSIONS, select: { createdAt: true, content: true, title: true } })
   ).map((v) => ({ createdAt: v.createdAt, lines: versionLines(v.content, v.title) }));
   const fallback = note.updatedAt;
-  const tasks = await prisma.task.findMany({ where: { noteId: note.id }, select: { id: true, line: true, normText: true, done: true, dueRef: true, dueText: true } });
+  const tasks = await prisma.task.findMany({ where: { noteId: note.id }, select: { id: true, line: true, normText: true, done: true, dueRef: true, mentions: true } });
   const taskByLine = new Map(parseTasks(note.content).map((p) => [p.line, p]));
   const marks = await loadMarks([note.id]);
 
@@ -147,9 +148,10 @@ export async function noteDateSuggestions(actor: Actor, noteId: string, opts: { 
     const task = parsed ? tasks.find((t) => t.line === i && t.normText === parsed.normText) : undefined;
     if (parsed && (parsed.done || task?.done)) continue;
     if (task) {
-      // Aufgabe: Fälligkeit mit dem gemerkten Bezug.
+      // Aufgabe: Fälligkeit (`@Datum`), sonst das erste Datum der Zeile, mit dem gemerkten Bezug.
       const ref = task.dueRef ?? fallback;
-      const hit = findFirstDate(parsed!.text, { reference: ref });
+      const { due, suggestion } = readTaskDates(parsed!.text, { reference: ref, isMember: (name) => task.mentions.includes(name) });
+      const hit = due ?? suggestion;
       if (hit) push(hit, "task", `task:${task.id}`, task.id, original[i], ref);
       continue;
     }

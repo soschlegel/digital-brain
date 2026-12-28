@@ -1,7 +1,7 @@
 /**
  * Gemeinsamer Unterbau für alles, was neben der Notiz an einer Aufgabe hängt
- * (Anmerkungen: remarks.ts, Verknüpfungen: place-links.ts): Schreibrecht und
- * Archiv über die Notiz, Zeilensperre gegen den Aufgaben-Abgleich, AuditLog
+ * (Anmerkungen: remarks.ts, Verknüpfungen: place-links.ts, abgelehnte
+ * Vorschläge: due-suggestions.ts): Schreibrecht und Archiv über die Notiz, Zeilensperre gegen den Aufgaben-Abgleich, AuditLog
  * und Ereignis. Notiztext und Notizversion ändert davon nichts.
  */
 import { requireEntryRole, type Actor } from "@/lib/access";
