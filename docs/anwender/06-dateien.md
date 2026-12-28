@@ -34,6 +34,8 @@ In der Liste siehst du Name, Größe, Version und Datum der letzten Änderung. S
 - **Neue Version** (Knopf oben): Klappt ein Feld auf. Dort ziehst du die neue Fassung hinein oder drückst auf **Neue Fassung wählen**. Der Name bleibt, die alte Fassung wird zur früheren Version.
 - **Mehr** (Knopf oben): Hier stehen der **Suchindex** mit **Neu indexieren**, **Öffentlich teilen …** (wenn ein Admin es eingeschaltet hat, siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)), **Später wieder zeigen** (die Datei an einem Tag wieder auf der Übersicht sehen, siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)), **Umbenennen**, **Verschieben** (in einen anderen Ordner, ein anderes Topic oder ein anderes Projekt; unter **Ort** ist der aktuelle Ort vorgewählt) und **Datei löschen** — wie bei [Notizen](05-notizen.md). Alle Versionen ziehen mit. Gibt es im Zielordner schon eine Datei mit demselben Namen, lehnt die App ab. Beim Wechsel des Projekts fragt sie vorher nach, siehe [Inhalte umziehen](03-projekte-und-topics.md#inhalte-umziehen).
 
+![Das geöffnete Menü „Mehr“ einer Datei, oben der Suchindex, darunter „Öffentlich teilen“](../../public/hilfe-bilder/datei-teilen.png)
+
 > **Vorsicht:** **Datei löschen** entfernt auch alle Versionen und lässt sich nicht rückgängig machen. Die App fragt vorher nach.
 
 ## PDFs ansehen

@@ -33,7 +33,11 @@ Hast du das `@` vergessen, hilft die App: Unter der Aufgabe steht **Datum erkann
 - **Übernehmen** setzt das `@` in deine Zeile. Die Aufgabe ist damit fällig.
 - **Kein Fälligkeitsdatum** blendet den Vorschlag aus, für alle, die die Aufgabe sehen. An der Notiz ändert sich nichts. Schreibst du später ein anderes Datum in die Zeile, fragt die App dafür neu.
 
+![Eine Aufgabe mit dem Vorschlag „Datum erkannt“ und den Knöpfen „Übernehmen“ und „Kein Fälligkeitsdatum“](../../public/hilfe-bilder/aufgabe-vorschlag.png)
+
 Der Vorschlag bleibt stehen, bis du dich entscheidest. Du findest ihn in jeder Aufgabenliste, auf der Seite der Aufgabe und in der gelesenen Notiz. Auf der Seite **Aufgaben** sammelt **Vorschläge** alle auf einmal, mit **Alle übernehmen** und **Alle verwerfen** für die gezeigte Seite. Entscheiden darf, wer die Notiz bearbeiten darf; in archivierten Notizen geht es nicht.
+
+![Die Seite „Aufgaben“ mit der Ansicht „Vorschläge“: drei Aufgaben mit erkanntem Datum, darüber „Alle übernehmen“ und „Alle verwerfen“](../../public/hilfe-bilder/aufgaben-vorschlaege.png)
 
 Auch beim Eintippen einer neuen Aufgabe meldet sich die App. Unter dem Feld steht dann zum Beispiel **Fällig morgen, Di 29.12.?**. Ein Tipp darauf setzt das `@` in den Text. Lässt du es stehen, wird die Aufgabe ohne Fälligkeit angelegt.
 

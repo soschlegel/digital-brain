@@ -6,13 +6,18 @@
  *   npm run test:e2e -- --config=playwright.doku.config.ts e2e-doku/transkript.spec.ts
  *
  * Transkribiert mit dem Schein-whisper aus scripts/media-fake/ (den setzt
- * scripts/e2e.mjs) — erfundene Beispieldaten, kein fremdes Material.
+ * scripts/e2e.mjs, samt Beispieltext für diesen Lauf) — erfundene
+ * Beispieldaten, kein fremdes Material. Beachtet DOKU_BILDER.
  */
 import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
 import { acceptDialogs, createProject, loginAsAdmin, openSettings, setSwitch } from "../e2e/support/helpers";
+
+/** DOKU_BILDER (durch Komma getrennt): nur genannte Bilder schreiben; leer = alle. */
+const ONLY = (process.env.DOKU_BILDER ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const WANTED = ONLY.length === 0 || ONLY.includes("transkript");
 
 function tone(seconds: number): Buffer {
   const n = Math.floor(seconds * 16000);
@@ -58,7 +63,7 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   await expect(s.getByRole("status")).toContainText("Gespeichert");
 
   await page.goto(`${project}/dateien`);
-  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "vereinssitzung.wav", mimeType: "audio/wav", buffer: tone(12) });
+  await page.getByTestId("file-dropzone").locator("input[type=file]:not([capture])").setInputFiles({ name: "vereinssitzung.wav", mimeType: "audio/wav", buffer: tone(45) });
   await page.getByTestId("file-row-vereinssitzung.wav").getByRole("link", { name: "vereinssitzung.wav" }).click();
   await page.getByTestId("transcript").getByRole("button", { name: "Transkribieren" }).click();
   await expect(page.getByTestId("transcript")).toHaveAttribute("data-state", "DONE", { timeout: 90_000 });
@@ -69,9 +74,9 @@ test("Hilfe-Bild: Datei mit Transkript", async ({ page }) => {
   }).toPass({ timeout: 60_000 });
   await expect(page.getByTestId("transcript")).toHaveAttribute("data-state", "DONE");
   // Etwas höher als sonst, damit Kopf (Projekt, Dateiname, Stichworte) und Transkript ohne Scrollen ins Bild passen.
-  await page.setViewportSize({ width: 1280, height: 1020 });
+  await page.setViewportSize({ width: 1280, height: 1050 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: path.join(process.cwd(), "public", "hilfe-bilder", "transkript.png"), fullPage: false, animations: "disabled", caret: "hide" });
+  if (WANTED) await page.screenshot({ path: path.join(process.cwd(), "public", "hilfe-bilder", "transkript.png"), fullPage: false, animations: "disabled", caret: "hide" });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/verwaltung");
   await setSwitch(page.getByTestId("transcription-settings"), false);

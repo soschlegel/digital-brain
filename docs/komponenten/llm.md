@@ -395,7 +395,7 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
   nicht, und nichts davon beim Endpunkt), Antwort gestreamt mit Quellen und
   ausgeschlossenem Treffer, nicht erreichbar → Meldung, ausgeschaltet,
   Nicht-Admin, mobil.
-- Schein-Server: `scripts/llm-fake.mjs` (Modi `ok`, `slow`, `nonsense`,
+- Schein-Server: `scripts/llm-fake.mjs` (Modi `ok`, `doku`, `slow`, `nonsense`,
   `evil`, `blind`, `401`, `429`, `500`; Vorschläge als JSON, Bildtext bei
   Bildern; Protokoll unter `/__log` mit Zahl der Bilder).
 

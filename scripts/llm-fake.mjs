@@ -14,6 +14,8 @@
 //   evil      Vorschläge mit böswilligen Einträgen (HTML, Links, erfundene
 //             Belege, Daten außerhalb des Bereichs, @Erwähnung) — die App muss
 //             sie aussortieren; ein gültiger Eintrag bleibt
+//   doku      wie ok, aber mit ganzen Sätzen statt abgeschnittenem Text — für
+//             die Bilder der Hilfe (e2e-doku/screenshots.spec.ts)
 //   401       Schlüssel abgelehnt
 //   429       überlastet (Retry-After: 1)
 //   500       Serverfehler
@@ -42,6 +44,41 @@ function readBody(req) {
 /** Text zwischen den Daten-Markierungen der App (lib/llm/prompts.ts). */
 function dataParts(text) {
   return [...String(text).matchAll(/<<<DATEN \S+ ([^\n]*)>>>\n([\s\S]*?)\n<<<ENDE DATEN/g)].map((m) => ({ label: m[1], body: m[2] }));
+}
+
+/** Vorbereitete Texte für die Hilfe-Bilder (Modus `doku`), passend zu den Beispielnotizen des Bildlaufs. */
+const DOKU_SUMMARIES = {
+  "Wartung Gastherme": {
+    kurzfassung: "Die Therme wird einmal im Jahr im Herbst gewartet. Der Termin sollte früh stehen, weil die Betriebe ab Oktober ausgebucht sind. Vorher sind der Schornsteinfeger anzurufen und die Heizkörper zu entlüften.",
+    stichworte: ["Wartung", "Gastherme", "Schornsteinfeger", "Anlagendruck"],
+  },
+};
+
+/** Ganze Sätze vom Anfang des Textes, höchstens `max` Zeichen (mindestens der erste Satz). */
+function wholeSentences(text, max) {
+  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [text];
+  let out = sentences[0];
+  for (const s of sentences.slice(1)) {
+    if (out.length + s.length > max) break;
+    out += s;
+  }
+  return out.trim();
+}
+
+function dokuSummaryJson(user) {
+  const part = dataParts(user)[0];
+  const title = /Titel: (.*)/.exec(part?.label ?? "")?.[1]?.trim() ?? "";
+  const ready = DOKU_SUMMARIES[title];
+  if (ready) return JSON.stringify(ready);
+  const body = (part?.body ?? "").replace(/[#*`>|\-]/g, " ").replace(/\s+/g, " ").trim();
+  return JSON.stringify({ kurzfassung: wholeSentences(body || "Kein Text.", 220), stichworte: [title.slice(0, 40) || "Notiz"] });
+}
+
+/** Antwort für das Hilfe-Bild: belegt mit dem Auszug, in dem die Aussage wirklich steht. */
+function dokuAnswer(user) {
+  const n = dataParts(user).findIndex((p) => p.body.includes("ab Oktober sind die Betriebe ausgebucht")) + 1;
+  if (n === 0) return "Dazu steht in den Auszügen nichts.";
+  return `Die Therme wird **einmal im Jahr** im Herbst gewartet [${n}]. Vereinbare den Termin früh, denn ab Oktober sind die Betriebe ausgebucht [${n}].`;
 }
 
 function summaryJson(user) {
@@ -270,8 +307,12 @@ export async function startLlmFake(port = 0) {
           : isSummary
             ? mode === "nonsense"
               ? "Gerne! Hier ist eine schöne Zusammenfassung ohne JSON."
-              : summaryJson(user)
-            : answerText(user);
+              : mode === "doku"
+                ? dokuSummaryJson(user)
+                : summaryJson(user)
+            : mode === "doku"
+              ? dokuAnswer(user)
+              : answerText(user);
     const usage = { in: Math.ceil((system.length + user.length) / 4), out: Math.ceil(text.length / 4) };
 
     if (!body.stream) {
