@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-28.4 — Hilfe mit neuen Bildern
+## 2026-12-28.4 — Hilfe mit neuen Bildern ([#165](https://github.com/soschlegel/digital-brain/pull/165))
 
 - **Neue Bilder zum Teilen:** Die Hilfe zeigt jetzt, wo du eine Datei oder eine
   Grafik öffentlich teilst, wie du ein ganzes Topic teilst und was Besucher
