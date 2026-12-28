@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-28.2 — Hinweis beim Anlegen in geteilten Topics
+## 2026-12-28.2 — Hinweis beim Anlegen in geteilten Topics ([#163](https://github.com/soschlegel/digital-brain/pull/163))
 
 - **Hinweis am Formular:** Legst du in einem öffentlich geteilten Topic eine
   Notiz, einen Link, eine Datei, eine Grafik oder eine Aufgabe an, steht dort
@@ -22,7 +22,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
   und bekommen nach dem Anlegen, Ändern oder Wiederherstellen denselben Satz.
 - Wer teilen darf und was ein Link zeigt, bleibt unverändert.
 
-## 2026-12-28.1 — Fälligkeit nur noch mit @Datum
+## 2026-12-28.1 — Fälligkeit nur noch mit @Datum ([#163](https://github.com/soschlegel/digital-brain/pull/163))
 
 - **Fällig mit @:** Eine Aufgabe ist jetzt nur noch fällig, wenn ein `@` direkt
   vor dem Datum steht: `@27.12.`, `@morgen` oder `@Freitag 15 Uhr`. Ein Datum
