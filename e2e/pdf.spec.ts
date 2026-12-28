@@ -136,8 +136,11 @@ test("PDF-Betrachter am Desktop: Seiten, Blättern, Zoom, Download, Links, älte
   });
   await expect(page.getByTestId("file-meta")).toContainText("Version 2");
   await expect(page.getByTestId("file-preview-pdf")).toHaveAttribute("data-pages", "1", { timeout: 30_000 });
-  await page.getByTestId("file-version-1").getByRole("link", { name: "Ansehen" }).click();
-  await expect(page).toHaveURL(/\?version=1$/);
+  // Nach dem Hochladen lädt die Seite nach; ein Klick mitten hinein ging gelegentlich verloren (#142).
+  await expect(async () => {
+    await page.getByTestId("file-version-1").getByRole("link", { name: "Ansehen" }).click();
+    await expect(page).toHaveURL(/\?version=1$/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByTestId("file-old-version")).toContainText("Version 1");
   await expect(page.getByTestId("file-preview-pdf")).toHaveAttribute("data-pages", "3", { timeout: 30_000 });
   await page.getByTestId("file-old-version").getByRole("link", { name: "Zur aktuellen Version" }).click();
