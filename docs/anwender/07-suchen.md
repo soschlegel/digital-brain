@@ -87,7 +87,7 @@ Treffer aus Projekten, die du für dich [ausgeblendet](03-projekte-und-topics.md
 
 - Du bekommst nur Treffer aus Orten, die du lesen darfst. Alles andere gibt es für dich nicht.
 - Neue und geänderte Inhalte tauchen nach einem kurzen Moment auf. Die App muss sie erst einlesen. Neue Notizen brauchen dafür oft eine halbe Minute. In den Listen steht so lange **wird für die Suche vorbereitet** daneben; ist sie fertig, verschwindet der Hinweis. Genauer steht es bei **Suchindex**: bei Notizen, Links und Dateien im Menü **Mehr** oben rechts, bei Repos in den **Einstellungen**.
-- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Bilder und gescannte PDFs ohne Text nicht.
+- Durchsuchbar sind Notizen, Textdateien, Quellcode, PDFs, Word-Dateien (DOCX), Grafiken (Mermaid-Text und Texte in Excalidraw-Zeichnungen), Links (Titel, Beschreibung und Adresse; den Text der Webseite nur, wenn ein Admin den Abruf eingeschaltet hat) und der Code in Repos. Fotos und gescannte PDFs nur, soweit die [Texterkennung](23-erstauswertung.md#texterkennung) oder ein KI-Modell Text darin gelesen hat.
 - Steht in einer Datei etwas, das eher zur Frage passt, aber das Wort kommt nicht vor, findet die Bedeutungssuche es meist trotzdem. Ganz abwegige Fragen ergeben keine Treffer, knappe stehen unter **Weniger passend**. Das ist Absicht, damit du nicht mit unpassenden Treffern überschüttet wirst.
 - Gibt es eine automatisch erzeugte **Kurzfassung**, findet die Suche die Quelle auch über deren Stichworte. Solche Treffer heißen „Aus der automatisch erzeugten Kurzfassung“.
 
@@ -120,7 +120,7 @@ Ist in einem Projekt oder Topic die KI-Auswertung eingeschaltet, steht über den
 
 - **„Über den Treffern steht Nur Wortsuche.“** Die Suche nach Bedeutung macht gerade Pause, siehe [Nur Wortsuche](#nur-wortsuche).
 - **„Eine neue Notiz wird nicht gefunden.“** Schau auf der Notiz im Menü **Mehr** bei **Suchindex** (solange sie wartet, steht der Hinweis am Computer auch neben den Knöpfen). Steht dort **wird für die Suche vorbereitet**, ist die App noch beim Einlesen. Bleibt es lange so, sag dem Betreiber Bescheid.
-- **„Ein PDF wird nicht gefunden.“** Gescannte PDFs ohne Textebene kann die App nicht lesen (**nicht durchsuchbar**).
+- **„Ein PDF wird nicht gefunden.“** Schau auf der Datei im Menü **Mehr** bei **Suchindex**. Steht dort **nicht durchsuchbar**, steht der Grund daneben. Was bei eingescannten PDFs hilft, steht unter [Dateien](06-dateien.md#typische-stolpersteine).
 - **„Jemand anderes findet etwas, ich nicht.“** Die Suche zeigt nur, was du lesen darfst.
 - **„Das Gesuchte steht erst unter Weniger passend.“** Nimm ein Wort, das wirklich im Text steht, oder einen Namen. Treffer mit deinen Wörtern stehen immer oben.
 - **„Die Webseite hinter einem Link wird nicht gefunden.“** Ohne eingeschalteten Abruf kennt die App nur Titel, Beschreibung und Adresse eines Links. Mit Abruf schau auf der Seite des Links unter **Zielseite**, ob er geklappt hat (siehe [Die Seite hinter dem Link](05-notizen.md#die-seite-hinter-dem-link)). Wichtige Stichworte in der Beschreibung helfen immer.
