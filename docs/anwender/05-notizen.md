@@ -112,6 +112,8 @@ Mit **Speichern** (oder Strg+S) legst du bewusst eine feste Version an. Mit **Sc
 
 Wolltest du die Seite verlassen und es ist noch etwas nicht gespeichert, warnt dich der Browser.
 
+Liegt die Notiz in einem öffentlich geteilten Topic, steht über dem Titel ein Hinweis: Besucher mit dem Link sehen deine Änderungen, sobald sie gespeichert sind (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
+
 ### Wenn jemand anderes dieselbe Notiz ändert
 
 Wird die Notiz währenddessen woanders geändert, zum Beispiel von einer Kollegin oder von deinem Handy, hält das automatische Speichern an. Es wird nichts überschrieben. Du siehst einen Hinweis und hast zwei Möglichkeiten:
@@ -289,7 +291,7 @@ Ist der Link ein **YouTube-Video**, steht auf seiner Seite zusätzlich der Absch
 
 ### Bearbeiten, Verschieben und Löschen
 
-Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. Ein leerer Titel heißt: Die App sucht ihn aus. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit), **Archiv** (wie bei [Notizen](03-projekte-und-topics.md#notizen-und-links-archivieren)) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
+Über **Details** kommst du zum einzelnen Link. Dort kannst du Adresse, Titel und Beschreibung ändern und auf **Speichern** drücken. In einem öffentlich geteilten Topic erinnert dich ein Hinweis daran, dass Besucher die Änderung sehen. Ein leerer Titel heißt: Die App sucht ihn aus. Oben rechts öffnet **Mehr** ein Menü wie bei Notizen: Suchindex, **Verschieben** (in ein anderes Topic oder ein anderes Projekt, der abgerufene Text der Seite zieht mit), **Archiv** (wie bei [Notizen](03-projekte-und-topics.md#notizen-und-links-archivieren)) und **Link löschen**. Die Webseite selbst bleibt davon natürlich unberührt.
 
 ### Links finden
 

@@ -6,7 +6,7 @@ import type { DiagramKind } from "@/lib/generated/prisma/browser";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 
 import { restoreDiagramVersionAction } from "./actions";
 import { MermaidEditor } from "./mermaid-editor";
@@ -38,6 +38,7 @@ export function DiagramWorkspace({
   viewing,
   detailPath,
   restoredVersion,
+  notice,
 }: {
   diagramId: string;
   title: string;
@@ -52,6 +53,8 @@ export function DiagramWorkspace({
   viewing: { version: number; createdAt: string; author: string | null } | null;
   detailPath: string;
   restoredVersion: number | null;
+  /** Hinweis am Editor (öffentlich geteiltes Topic); bei einer älteren Version an „Wiederherstellen“. */
+  notice?: ReactNode;
 }) {
   const router = useRouter();
   const [savedLatest, setLatest] = useState(currentVersion);
@@ -116,6 +119,7 @@ export function DiagramWorkspace({
           )}
         </div>
       )}
+      {viewing && notice}
       {restoredVersion !== null && !viewing && (
         <p role="status" className="text-sm text-muted" data-testid="restored-message">
           Wiederhergestellt als Version {restoredVersion}.
@@ -128,7 +132,7 @@ export function DiagramWorkspace({
       )}
 
       {kind === "MERMAID" ? (
-        <MermaidEditor diagramId={diagramId} title={title} initialContent={content} version={currentVersion} readOnly={readOnly} onSaved={onSaved} />
+        <MermaidEditor diagramId={diagramId} title={title} initialContent={content} version={currentVersion} readOnly={readOnly} onSaved={onSaved} notice={viewing ? null : notice} />
       ) : (
         <ExcalidrawEditor
           diagramId={diagramId}
@@ -138,6 +142,7 @@ export function DiagramWorkspace({
           readOnly={readOnly}
           hasPreview={hasPreview}
           onSaved={onSaved}
+          notice={viewing ? null : notice}
         />
       )}
 

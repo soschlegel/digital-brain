@@ -17,6 +17,7 @@ import { RowList } from "@/components/ui/rows";
 import { requirePageActor } from "@/lib/auth/session";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
 import { loadWritableChoices } from "@/lib/places/choices";
+import { markPublicTargets } from "@/lib/places/picker";
 import {
   activeFilterCount,
   DEFAULT_TASK_FILTER,
@@ -116,7 +117,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
               <CreateDisclosure label="+ Aufgabe" testId="new-task" className="open:basis-full" panelClassName="mt-3 max-w-xl">
                 <TaskQuickAddAnywhere
                   action={createTaskAtAction}
-                  targets={targets.map((t) => ({ value: t.value, label: t.label }))}
+                  targets={markPublicTargets(targets, places)}
                   places={places}
                   defaultTarget={defaultTarget}
                 />

@@ -431,7 +431,7 @@ export const linkTools: ToolGroup = {
           return {
             text: changed
               ? `${r.changed ? `Updated link id ${r.bookmark.id} to version ${r.bookmark.version}.` : `Updated the tags of link id ${r.bookmark.id} (version unchanged: ${r.bookmark.version}).`}${t ? `\n${t}` : ""}${pub.line}\nentry in the app: ${entry}`
-              : `No change: link id ${r.bookmark.id} already had these values (version ${r.bookmark.version}).`,
+              : `No change: link id ${r.bookmark.id} already had these values (version ${r.bookmark.version}).${pub.line}`,
             data: { id: r.bookmark.id, title: r.bookmark.title, url: r.bookmark.url, version: r.bookmark.version, tags: tagsData(tags), changed, ...pub.data, entryUrl: entry },
           };
         },

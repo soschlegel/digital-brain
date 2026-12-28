@@ -271,7 +271,7 @@ export const diagramTools: ToolGroup = {
           const title = a.title ?? current.title;
           const pub = await publicTopicNote(current.topicId);
           return {
-            text: changed ? `Updated diagram "${title}" (id ${current.id}) — version ${version}.${pub.line}\nlink: ${url}` : `No change: diagram "${title}" already had this content (version ${version}).`,
+            text: changed ? `Updated diagram "${title}" (id ${current.id}) — version ${version}.${pub.line}\nlink: ${url}` : `No change: diagram "${title}" already had this content (version ${version}).${pub.line}`,
             data: { id: current.id, title, version, changed, ...pub.data, url },
           };
         },

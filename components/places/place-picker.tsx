@@ -14,6 +14,7 @@ import {
   findPlace,
   highlight,
   isFocusable,
+  markPublic,
   pickerRows,
   placeLabel,
   type PickerProject,
@@ -598,7 +599,7 @@ function NativeSelect(props: Props & { value: string }) {
             {p.direct !== null && <option value={p.direct}>{p.name}</option>}
             {p.topics.map((t) => (
               <option key={t.id} value={t.value}>
-                {`${p.name} › ${t.name}`}
+                {markPublic(`${p.name} › ${t.name}`, t.shared)}
               </option>
             ))}
           </optgroup>

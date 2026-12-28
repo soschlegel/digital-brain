@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { addTaskToListAction } from "@/app/(app)/projekte/task-actions";
 import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { runOwnChange } from "@/components/realtime/own-changes";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
 
 import { DueHint } from "./due-hint";
@@ -20,7 +21,7 @@ import { DueHint } from "./due-hint";
  * Was nicht gespeichert wurde, kommt zurück ins Feld; steht dort schon
  * Neues, darunter in eine Liste zum erneuten Hinzufügen oder Verwerfen.
  */
-export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; listLine: number; anchor: string }) {
+export function TaskListAdd({ noteId, listLine, anchor, publicTopic = false }: { noteId: string; listLine: number; anchor: string; publicTopic?: boolean }) {
   const id = useId();
   const [text, setTextState] = useState("");
   // Auch die Warteschlange muss wissen, ob im Feld gerade etwas steht.
@@ -109,6 +110,8 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
         )}
       </div>
       <DueHint text={text} onMark={setText} className="ml-7" />
+      {/* Erst beim Tippen: Das Feld steht unter jeder Liste, der Hinweis sonst auch. */}
+      {publicTopic && text.trim() && <PublicTopicNotice className="ml-7 mt-1" />}
       {error && (
         <p role="alert" className="ml-7 mt-1 text-xs text-danger" data-testid="task-list-add-error">
           {error}

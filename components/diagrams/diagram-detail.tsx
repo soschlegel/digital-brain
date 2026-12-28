@@ -8,6 +8,7 @@ import { UsedIn } from "@/components/content/used-in";
 import { InboxMenuSection } from "@/components/inbox/inbox-parts";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { offersSharing, PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { DETAIL_TITLE } from "@/components/ui/section-header";
 import type { Actor } from "@/lib/access";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
@@ -134,6 +135,7 @@ export async function DiagramDetail({
         }
         detailPath={detailPath}
         restoredVersion={restoredVersion}
+        notice={diagram.canEdit && share.badge?.viaTopic ? <PublicTopicNotice edit /> : null}
       />
       <UsedIn actor={actor} target={{ type: "DIAGRAM", id: diagram.id }} copy={{ markdown: referenceMarkdown({ type: "DIAGRAM", id: diagram.id, title: diagram.title }) }} />
       {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}

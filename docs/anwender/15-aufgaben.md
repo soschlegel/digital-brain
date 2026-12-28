@@ -187,6 +187,8 @@ Unter jeder Aufgabenliste einer Notiz steht ein Feld **+ Eintrag** (über **Erle
 
 Das Feld gibt es nur, wo du die Notiz bearbeiten darfst, und nur unter Listen mit Kästchen, nicht unter gewöhnlichen Aufzählungen. In archivierten Projekten, in alten Versionen und auf öffentlich geteilten Seiten fehlt es. Hat jemand die Liste inzwischen geändert, sodass die App sie nicht mehr eindeutig findet, trägt sie nichts ein und sagt dir das. Dein Text bleibt dann im Feld; lade die Seite neu und füge ihn noch einmal hinzu.
 
+Liegt die Notiz in einem öffentlich geteilten Topic, erscheint beim Tippen ein Hinweis: Auch Besucher mit dem Link sehen den Eintrag (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
+
 ### Mit Neu
 
 Tipp am Handy unten auf **Neu** (am Computer steht die Schnellnotiz auf der Übersicht). Oben stellst du von **Notiz** auf **Aufgabe** um. Schreib die Aufgabe in die eine Zeile, zum Beispiel „Schornsteinfeger anrufen @morgen“, wähl bei **Ablegen in** den Ort und drück auf **Aufgabe anlegen** (oder die Eingabetaste). Die Aufgabe landet in der Notiz „Aufgaben“ dieses Ortes; gibt es sie noch nicht, legt die App sie an. Die App merkt sich, ob du zuletzt eine Notiz oder eine Aufgabe angelegt hast, und auch den Ort.

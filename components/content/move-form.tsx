@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionForm } from "@/components/action-form";
+import { markPublic } from "@/lib/places/picker";
 import { PlacePicker } from "@/components/places/place-picker";
 import type { ActionState } from "@/lib/action";
 import { moveAttachmentsText, moveConfirmText, moveGroups, moveOptionValue, movePickerProjects, type MoveChoiceProject, type MoveKind } from "@/lib/content/move-text";
@@ -59,7 +60,8 @@ export function MoveForm(props: Props) {
           <optgroup key={g.projectId} label={g.label}>
             {g.options.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {/* Ohne JavaScript entfällt die Rückfrage; Repos zeigt der Link nie. */}
+                {markPublic(o.label, props.kind !== "repo" && !o.current && o.shared)}
               </option>
             ))}
           </optgroup>

@@ -48,6 +48,7 @@ export async function EditNotePage({ ctx, noteId }: { ctx: ContentCtx; noteId: s
         version={note.version}
         viewHref={noteHref(ctx.place, note.id)}
         listHref={noteHref(ctx.place)}
+        publicNotice={<PublicTopicNoticeAt topicId={note.topicId} edit />}
       />
     </section>
   );

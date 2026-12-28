@@ -62,8 +62,12 @@ Legst du in einem öffentlich geteilten Topic etwas an, steht am Formular: **Die
 
 - Der Hinweis steht bei neuen Notizen, Links, Dateien, Grafiken und Aufgaben, bei der Schnellnotiz, beim Teilen vom Handy und beim Übernehmen aus Posteingang, Transfer und Transkripten. Wo du den Ort wählst, erscheint er, sobald du ein geteiltes Topic auswählst.
 - Stellst du eine archivierte Notiz oder einen archivierten Link **wieder her**, steht er über dem Knopf **Wiederherstellen**, auch bei mehreren auf einmal.
-- **Bilder und Dateien in einer Notiz** werden mit der Notiz öffentlich. Dafür gibt es keinen eigenen Hinweis, auch nicht, wenn du sie später in eine vorhandene Notiz einfügst.
+- **Bearbeitest** du etwas, das schon in einem geteilten Topic liegt, heißt der Hinweis: **Dieses Topic ist öffentlich geteilt. Änderungen sind für Besucher mit dem Link sichtbar.** Er steht im Editor von Notizen und Grafiken, beim Bearbeiten eines Links, bei **Neue Version** und **Umbenennen** einer Datei, beim Wiederherstellen einer älteren Version und im Posteingang bei **Neue Mails zur Notiz hinzufügen**. Auch hier musst du nichts bestätigen.
+- Notizen und die Zeichenfläche speichern von selbst. Was du dort tippst oder zeichnest, sehen Besucher also schon nach wenigen Sekunden.
+- Beim Feld **+ Eintrag** unter einer Aufgabenliste erscheint der Hinweis, sobald du tippst. Beim Abhaken steht keiner.
+- **Bilder und Dateien in einer Notiz** werden mit der Notiz öffentlich, auch wenn du sie später einfügst. Einen eigenen Hinweis dafür gibt es nicht, es gilt der an der Notiz.
 - Bei **Repos** steht kein Hinweis, denn der Link zeigt sie nie.
+- Ist in deinem Browser JavaScript ausgeschaltet, steht in der Auswahlliste der Orte **(öffentlich geteilt)** hinter dem Topic.
 - Ist der Link abgelaufen oder widerrufen, verschwindet der Hinweis.
 - **KI-Assistenten** sehen vorher, welche Topics öffentlich geteilt sind, und bekommen nach dem Anlegen, Ändern oder Wiederherstellen denselben Satz.
 

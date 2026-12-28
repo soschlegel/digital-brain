@@ -4,6 +4,7 @@
  * ohne Schreibrecht ein Hinweis. Daten aus `loadQuickNoteProps`.
  */
 import { quickNoteAction, undoCaptureAction } from "@/app/(app)/overview-actions";
+import { markPublicTargets } from "@/lib/places/picker";
 
 import { QuickNote } from "./quick-note";
 import type { QuickNoteProps } from "./quick-note-props";
@@ -20,7 +21,7 @@ export function QuickNoteBox({ q, similar }: { q: QuickNoteProps; similar: boole
       inbox={capture.state === "ok" ? { value: capture.target, label: capture.label, projectId: capture.projectId, topicId: capture.topicId } : null}
       undo={capture.state === "ok" ? undoCaptureAction : null}
       highlightDictation={q.dictateNow}
-      targets={q.targets.map((t) => ({ value: t.value, label: t.label }))}
+      targets={markPublicTargets(q.targets, q.places)}
       places={q.places}
       defaultTarget={q.defaultTarget}
       defaultKind={q.defaultKind}

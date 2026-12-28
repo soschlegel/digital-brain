@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ActionForm } from "@/components/action-form";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { MoveForm } from "@/components/content/move-form";
 import type { MoveChoiceProject } from "@/lib/content/move-text";
 
@@ -15,6 +16,7 @@ export function DiagramCardActions({
   current,
   moveChoices,
   publicShares,
+  publicTopic = false,
   children,
 }: {
   diagramId: string;
@@ -25,6 +27,8 @@ export function DiagramCardActions({
   moveChoices: MoveChoiceProject[];
   /** Offene öffentliche Links der Grafik (erlöschen beim Verschieben). */
   publicShares?: number;
+  /** Topic öffentlich geteilt: Der Titel ist für Besucher sichtbar. */
+  publicTopic?: boolean;
   /** Weitere Abschnitte vor „Löschen“ (Eingang). */
   children?: ReactNode;
 }) {
@@ -32,6 +36,7 @@ export function DiagramCardActions({
     <details className="text-sm">
       <summary className="cursor-pointer text-muted hover:text-ink">Bearbeiten</summary>
       <div className="mt-2 flex flex-col gap-3">
+        {publicTopic && <PublicTopicNotice edit />}
         <ActionForm action={renameDiagramAction.bind(null, diagramId)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false}>
           <label className="sr-only" htmlFor={`rename-${diagramId}`}>
             Neuer Titel

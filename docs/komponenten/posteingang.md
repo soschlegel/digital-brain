@@ -255,7 +255,9 @@ Mail** eine Zeile mit derselben Notiz; AuditLog mit Zahl der Mails.
   wurden (sonst Fehler), nur die noch nicht übernommenen Mails, nur Anhänge,
   die im Verlauf neu sind; angehängt über `updateNote` mit `baseVersion` (die
   beim Lesen gültige Version — wurde die Notiz dazwischen geändert, bricht
-  der Notiz-Dienst ab) → neue Version. **Als neue Notiz übernehmen**
+  der Notiz-Dienst ab) → neue Version. Liegt die Notiz in einem öffentlich
+  geteilten Topic, steht über dem Knopf der Hinweis
+  ([teilen-links.md](teilen-links.md#oberfläche)). **Als neue Notiz übernehmen**
   (`again`) nimmt den ganzen Verlauf.
 - Eine einzelne Mail (Verlauf mit einer Mail) wird genau wie bisher übernommen.
 

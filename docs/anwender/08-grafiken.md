@@ -71,6 +71,8 @@ Hat ein Admin öffentliche Links eingeschaltet, findest du auf der Seite der Gra
 
 ![Die Seite einer Grafik mit geöffnetem Menü „Mehr“, darin der Abschnitt „Öffentlich teilen“](../../public/hilfe-bilder/grafik-teilen.png)
 
+Liegt die Grafik in einem öffentlich geteilten Topic, steht über dem Editor ein Hinweis: Besucher mit dem Link sehen deine Änderungen, sobald sie gespeichert sind (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
+
 ## Vollbild
 
 Beide Editoren haben den Knopf **Vollbild**. Der Editor füllt dann das ganze Fenster, Seitenleiste und Navigation sind verdeckt. Bei Mermaid stehen Quelltext und Vorschau nebeneinander und reichen bis zum unteren Rand (am Handy untereinander). Bei Excalidraw wird die Zeichenfläche so groß wie das Fenster.

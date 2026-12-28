@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { MERMAID_TEMPLATES } from "@/lib/diagrams/templates";
@@ -26,6 +26,7 @@ export function MermaidEditor({
   version,
   readOnly,
   onSaved,
+  notice,
 }: {
   diagramId: string;
   title: string;
@@ -33,6 +34,8 @@ export function MermaidEditor({
   version: number;
   readOnly: boolean;
   onSaved?: (version: number) => void;
+  /** Hinweis über den Knöpfen, auch im Vollbild (öffentlich geteiltes Topic). */
+  notice?: ReactNode;
 }) {
   const [source, setSource] = useState(initialContent);
   const [saved, setSaved] = useState({ content: initialContent, version });
@@ -146,6 +149,7 @@ export function MermaidEditor({
       data-testid="mermaid-editor"
       data-fullscreen={fullscreen ? "1" : "0"}
     >
+      {notice}
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
         <FullscreenToggle fullscreen={fullscreen} onToggle={toggle} />

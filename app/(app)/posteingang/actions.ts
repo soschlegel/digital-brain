@@ -9,7 +9,7 @@ import { requireActor } from "@/lib/auth/session";
 import { noteHref } from "@/lib/content/links";
 import { requireMailInbox } from "@/lib/mail/account";
 import { clearMailCache } from "@/lib/mail/cache";
-import { importMail } from "@/lib/mail/import";
+import { appendIsPublic, importMail } from "@/lib/mail/import";
 import { QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { setMailThreads } from "@/lib/preferences/service";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +21,7 @@ import { prisma } from "@/lib/prisma";
  */
 export type MailImportState = ActionState & {
   duplicate?: Array<{ noteId: string; at: string }>;
-  partial?: { notes: Array<{ noteId: string; at: string }>; newMails: number };
+  partial?: { notes: Array<{ noteId: string; at: string }>; newMails: number; publicTopic: boolean };
 };
 
 /** „Aktualisieren“: Zwischenspeicher leeren; die Liste lädt danach frisch (begrenzt über `mailFetch`). */
@@ -60,7 +60,7 @@ export async function importMailAction(ref: string, _s: MailImportState, form: F
     });
     const at = (list: Array<{ noteId: string; createdAt: Date }>) => list.map((e) => ({ noteId: e.noteId, at: e.createdAt.toISOString() }));
     if (r.status === "duplicate") return { ok: false, seq: Date.now(), duplicate: at(r.existing) };
-    if (r.status === "partial") return { ok: false, seq: Date.now(), partial: { notes: at(r.existing), newMails: r.newMails } };
+    if (r.status === "partial") return { ok: false, seq: Date.now(), partial: { notes: at(r.existing), newMails: r.newMails, publicTopic: r.existing[0] ? await appendIsPublic(actor, r.existing[0].noteId) : false } };
     const [project, topic] = await Promise.all([
       prisma.project.findUnique({ where: { id: r.projectId }, select: { slug: true } }),
       r.topicId ? prisma.topic.findUnique({ where: { id: r.topicId }, select: { slug: true } }) : null,

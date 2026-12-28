@@ -485,7 +485,7 @@ export const fileTools: ToolGroup = {
           const minutes = Math.round(UPLOAD_TICKET_TTL_MS / 60_000);
           const relative = !ctx.baseUrl;
           // Schon beim Ausstellen: Danach lädt nur noch curl hoch.
-          const pub = await publicTopicFileNote(t.kind === "new" ? { topicId: t.topicId, folder: t.folder } : await getFile(ctx.actor, t.fileId));
+          const pub = await publicTopicFileNote(t.kind === "new" ? { id: null, projectId: t.projectId, topicId: t.topicId, folder: t.folder } : await getFile(ctx.actor, t.fileId));
           return {
             text: [
               `Upload address for "${path}" → ${where}. Valid once, for ${minutes} minutes (until ${when(ticket.expiresAt)}), at most ${formatBytes(ticket.maxBytes)}.${pub.line}`,

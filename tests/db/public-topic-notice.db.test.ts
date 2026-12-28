@@ -1,27 +1,31 @@
 /**
- * Hinweis beim Anlegen und Wiederherstellen in einem öffentlich geteilten
- * Topic (Issue #160): wann er erscheint — und vor allem, wann nicht
+ * Hinweis beim Anlegen, Bearbeiten und Wiederherstellen in einem öffentlich
+ * geteilten Topic (Issues #160, #162): wann er erscheint — und vor allem, wann nicht
  * (abgelaufen, widerrufen, ruhend, ausgeschaltet, anderes Topic, direkt am
  * Projekt) — in Ortswahl, Formularen und Antworten der MCP-Werkzeuge.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { MailImportForm } from "@/components/mail/mail-import-form";
 import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import type { Actor } from "@/lib/access";
 import { createApiKey } from "@/lib/auth/api-keys";
 import { setEntryArchived } from "@/lib/content/archive";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
+import { createFile } from "@/lib/content/files";
 import { createNote } from "@/lib/content/notes";
+import { appendIsPublic } from "@/lib/mail/import";
 import { loadWritableChoices } from "@/lib/places/choices";
 import { prisma } from "@/lib/prisma";
 import { setProjectMember } from "@/lib/projects/service";
 import { resetRateLimits } from "@/lib/rate-limit";
-import { PUBLIC_TOPIC_TEXT, PUBLIC_TOPIC_TEXT_MANY } from "@/lib/shares/public-topic-text";
-import { createPublicShare, revokePublicShare } from "@/lib/shares/service";
+import { PUBLIC_TOPIC_TEXT, PUBLIC_TOPIC_TEXT_EDIT, PUBLIC_TOPIC_TEXT_MANY } from "@/lib/shares/public-topic-text";
+import { createPublicShare, publicTopicOfFile, revokePublicShare } from "@/lib/shares/service";
 import { isPublicSharingEnabled, setPublicSharingEnabled } from "@/lib/shares/settings";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
@@ -39,8 +43,8 @@ type Fixture = Awaited<ReturnType<typeof fixture>>;
 
 const share = (f: Fixture, by: Actor = f.owner.actor) => createPublicShare(by, { kind: "TOPIC", targetId: f.alpha.id, validity: "7" });
 
-async function notice(topicId: string | null, many = false): Promise<string> {
-  const el = await PublicTopicNoticeAt({ topicId, many });
+async function notice(topicId: string | null, many = false, edit = false): Promise<string> {
+  const el = await PublicTopicNoticeAt({ topicId, many, edit });
   return el ? renderToStaticMarkup(el) : "";
 }
 
@@ -92,8 +96,11 @@ describe.skipIf(!hasTestDb)("Öffentlich geteiltes Topic: Hinweis beim Anlegen u
     await share(f);
     expect(await notice(f.alpha.id)).toContain(PUBLIC_TOPIC_TEXT);
     expect(await notice(f.alpha.id, true)).toContain(PUBLIC_TOPIC_TEXT_MANY);
-    expect(await notice(f.beta.id)).toBe("");
-    expect(await notice(null)).toBe("");
+    expect(await notice(f.alpha.id, false, true)).toContain(PUBLIC_TOPIC_TEXT_EDIT);
+    for (const edit of [false, true]) {
+      expect(await notice(f.beta.id, false, edit)).toBe("");
+      expect(await notice(null, false, edit)).toBe("");
+    }
     // Auch wer nicht geteilt hat, sieht es an der Ortswahl.
     expect(await marked(f, f.editor.actor)).toEqual([f.alpha.id]);
   });
@@ -156,17 +163,38 @@ describe.skipIf(!hasTestDb)("Öffentlich geteiltes Topic: Hinweis beim Anlegen u
       check(await call("update_diagram", { diagram_id: diagram.id, base_version: 1, title: "G2" }));
       check(await call("create_task", { ...at, text: "Etwas tun" }));
 
+      // Nichts geändert: Der Eintrag liegt trotzdem im geteilten Topic (Issue #162).
+      const same = (r: { text: string; data: Record<string, unknown> }) => {
+        expect(r.data.changed).toBe(false);
+        return check(r);
+      };
+      same(await call("update_note", { note_id: note.id, base_version: 2, title: "N" }));
+      same(await call("update_note", { note_id: note.id, base_version: 2, add_tags: ["x"] }));
+      same(await call("update_link", { link_id: link.id, base_version: 2, description: "neu" }));
+      same(await call("update_diagram", { diagram_id: diagram.id, base_version: 1, title: "G2" }));
+
+      // Vier Aufrufe je Eintrag und Ort: sonst greift die Anfragegrenze des Verschiebens.
+      resetRateLimits();
       // Archivieren macht nichts öffentlich, Wiederherstellen schon.
       for (const [type, id] of [["note", note.id], ["link", link.id]]) {
         const archived = await call("set_archived", { type, id, archived: true });
         expect(archived.data.publicTopic).toBe(false);
         expect(archived.text).not.toContain(PUBLIC_TOPIC_TEXT);
+        const again = await call("set_archived", { type, id, archived: true });
+        expect(again.data).toMatchObject({ changed: false, publicTopic: false });
+        expect(again.text).not.toContain(PUBLIC_TOPIC_TEXT);
         check(await call("set_archived", { type, id, archived: false }));
+        same(await call("set_archived", { type, id, archived: false }));
       }
       // Lose Datei im Ordner der Notiz-Anhänge: Der Link zeigt sie nicht.
       const attachment = await call("upload_file", { ...at, folder: NOTE_ATTACHMENT_FOLDER, name: "c.txt", text: "c" });
       expect(attachment.data.publicTopic).toBe(false);
       expect(attachment.text).not.toContain(PUBLIC_TOPIC_TEXT);
+      const loose = await call("replace_file", { file_id: attachment.data.id, base_version: 1, text: "d" });
+      expect(loose.data.publicTopic).toBe(false);
+      // Von einer Notiz eingebunden zeigt er sie — eine neue Fassung ist dann öffentlich.
+      await call("update_note", { note_id: note.id, base_version: 2, append: `[c](/verweis/datei/${attachment.data.id})` });
+      check(await call("replace_file", { file_id: attachment.data.id, base_version: 2, text: "e" }));
     }
     await client.close();
   });
@@ -190,6 +218,48 @@ describe.skipIf(!hasTestDb)("Öffentlich geteiltes Topic: Hinweis beim Anlegen u
     expect((await all.call("list_projects", {})).text).not.toContain("PUBLICLY SHARED");
     await all.client.close();
     await onlyBeta.client.close();
+  });
+
+  it("Datei: Notiz-Anhänge zählen nur, solange eine nicht archivierte Notiz desselben Topics sie einbindet", async () => {
+    const f = await fixture();
+    const place = { projectId: f.project.id, topicId: f.alpha.id };
+    const file = (folder: string, topicId: string | null = f.alpha.id) => createFile(f.owner.actor, { projectId: f.project.id, topicId, folder, name: "a.txt", mimeType: "text/plain", content: Buffer.from("a") });
+    const topicOf = async (id: string) => publicTopicOfFile(await prisma.fileEntry.findUniqueOrThrow({ where: { id } }));
+    expect(await topicOf((await file("")).id)).toBe(f.alpha.id);
+    expect(await topicOf((await file("", null)).id)).toBeNull();
+    const attachment = await file(NOTE_ATTACHMENT_FOLDER);
+    expect(await topicOf(attachment.id)).toBeNull();
+    const content = `[a](/verweis/datei/${attachment.id})`;
+    await createNote(f.owner.actor, { projectId: f.project.id, topicId: f.beta.id, title: "Nebenan", content });
+    expect(await topicOf(attachment.id)).toBeNull();
+    const n = await createNote(f.owner.actor, { ...place, title: "Mit Anhang", content });
+    expect(await topicOf(attachment.id)).toBe(f.alpha.id);
+    await setEntryArchived(f.owner.actor, "note", n.id, true);
+    expect(await topicOf(attachment.id)).toBeNull();
+  });
+
+  it("Posteingang, neue Mails anhängen: nur bei einer bearbeitbaren Notiz im geteilten Topic; ohne Recht verrät er nichts", async () => {
+    const f = await fixture();
+    const outsider = await makeUser();
+    const note = (topicId: string | null) => createNote(f.owner.actor, { projectId: f.project.id, topicId, title: "Verlauf", content: "" });
+    const [inAlpha, inBeta, direct] = [await note(f.alpha.id), await note(f.beta.id), await note(null)];
+    expect(await appendIsPublic(f.editor.actor, inAlpha.id)).toBe(false);
+    const s = await share(f);
+    expect(await appendIsPublic(f.editor.actor, inAlpha.id)).toBe(true);
+    for (const other of [inBeta.id, direct.id, "gibtesnicht"]) expect(await appendIsPublic(f.editor.actor, other)).toBe(false);
+    expect(await appendIsPublic(outsider.actor, inAlpha.id)).toBe(false);
+    await setEntryArchived(f.owner.actor, "note", inAlpha.id, true);
+    expect(await appendIsPublic(f.editor.actor, inAlpha.id)).toBe(false);
+    await setEntryArchived(f.owner.actor, "note", inAlpha.id, false);
+    await revokePublicShare(f.owner.actor, s.id);
+    expect(await appendIsPublic(f.editor.actor, inAlpha.id)).toBe(false);
+
+    const form = (publicTopic: boolean) =>
+      renderToStaticMarkup(
+        createElement(MailImportForm, { action: async () => ({ ok: false }), targets: [], places: [], defaultTarget: "", defaultTitle: "", attachments: [], mailCount: 2, appendNote: { noteId: inAlpha.id, at: new Date().toISOString(), newMails: 1, publicTopic } }),
+      );
+    expect(form(true)).toContain(PUBLIC_TOPIC_TEXT_EDIT);
+    expect(form(false)).not.toContain("public-topic-notice");
   });
 
   it("setEntryArchived nennt den Ort des Eintrags", async () => {

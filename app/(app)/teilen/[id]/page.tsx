@@ -10,6 +10,7 @@ import { formatBytes } from "@/lib/content/storage";
 import { splitLinks } from "@/lib/drops/links";
 import { listNoteTargets, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { loadWritableChoices } from "@/lib/places/choices";
+import { markPublicTargets } from "@/lib/places/picker";
 import { isLinkShare, shareLinkTitleSuggestion, shareText, shareUrl } from "@/lib/share/service";
 import { lightboxProps } from "@/lib/lightbox";
 import { loadShare } from "@/lib/share/staging";
@@ -52,7 +53,8 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
   const meta = state ? await loadShare({ userId: actor.userId, sessionId: state.sessionId }, id) : null;
   if (!meta) redirect("/teilen?status=weg");
 
-  const [targets, places] = await Promise.all([listNoteTargets(actor), loadWritableChoices(actor, "colon")]);
+  const [writable, places] = await Promise.all([listNoteTargets(actor), loadWritableChoices(actor, "colon")]);
+  const targets = markPublicTargets(writable, places);
   const remembered = (await cookies()).get(QUICK_NOTE_TARGET_COOKIE)?.value ?? "";
   const defaultTarget = targets.some((t) => t.value === remembered) ? remembered : (targets[0]?.value ?? "");
   const text = shareText(meta);

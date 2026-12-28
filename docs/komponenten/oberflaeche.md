@@ -515,7 +515,8 @@ keine Ortswahl).
 - **Öffentlich geteiltes Topic** gewählt: Hinweis unter dem Feld
   (`PickerTopic.shared`, nur bei `loadWritableChoices` und Transfer; Prop
   `publicNotice`: `one`, `many`, `none`), siehe
-  [teilen-links.md](teilen-links.md#oberfläche). Beim Verschieben sagt es
+  [teilen-links.md](teilen-links.md#oberfläche). Die native Liste ohne
+  JavaScript kennzeichnet geteilte Topics mit „(öffentlich geteilt)“. Beim Verschieben sagt es
   stattdessen die Rückfrage.
 - **Verhalten:** Knopf mit Farbkachel und „Projekt › Topic“; öffnet ein
   Feld mit Suchfeld (Projekte UND Topics, auch „Projekt Topic“, Umlaute
