@@ -57,7 +57,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
     page,
     topicUrl,
     "Einkauf",
-    `# Einkauf\n\n- [ ] Milch kaufen bis morgen\n- [ ] Geschenk besorgen @Bea${id}\n- [x] Brot\n- [ ] Rechnung zahlen am 3.1.2099\n\n\`\`\`\n- [ ] kein Task im Code\n\`\`\``,
+    `# Einkauf\n\n- [ ] Milch kaufen bis @morgen\n- [ ] Geschenk besorgen @Bea${id}\n- [x] Brot\n- [ ] Rechnung zahlen am @3.1.2099\n\n\`\`\`\n- [ ] kein Task im Code\n\`\`\``,
   );
 
   // Reiter Aufgaben: drei offene, im Code keine; Fälligkeit; Zuständige
@@ -65,7 +65,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await expect(page).toHaveURL(`${topicUrl}/aufgaben`);
   await expect(page.getByTestId("task-item")).toHaveCount(3);
   await expect(page.getByText("kein Task im Code")).toHaveCount(0);
-  // Die erkannte Zeitangabe steht als Datum daneben, nicht noch einmal im Text („morgen“ veraltet sonst).
+  // Die markierte Zeitangabe steht als Datum daneben, nicht noch einmal im Text („morgen“ veraltet sonst).
   await expect(task(page, "Milch kaufen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(1)));
   await expect(task(page, "Rechnung zahlen").getByTestId("task-due")).toHaveText(shortDay("2099-01-03"));
   await expect(page.getByTestId("task-group-later")).toContainText("Rechnung zahlen");
@@ -73,7 +73,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await expect(page.getByTestId("task-group-none")).toContainText("Geschenk besorgen");
 
   // Überfällig: Fälligkeit in der Datenbank zurückdatieren (Zeit vergeht im Test nicht)
-  await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = '2020-01-01' WHERE "text" = 'Rechnung zahlen am 3.1.2099' AND "noteId" = $1`, [noteUrl.split("/").pop()]));
+  await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = '2020-01-01' WHERE "text" = 'Rechnung zahlen am @3.1.2099' AND "noteId" = $1`, [noteUrl.split("/").pop()]));
   await page.reload();
   await expect(page.getByTestId("task-group-overdue")).toContainText("Rechnung zahlen");
   await expect(task(page, "Rechnung zahlen").getByTestId("task-due")).toContainText("überfällig");
@@ -88,7 +88,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   await page.getByTestId("filter-status").getByRole("link", { name: "Erledigt", exact: true }).click();
   await expect(page.getByTestId("task-item")).toHaveCount(2);
   await page.goto(`${noteUrl}/bearbeiten`);
-  expect(await noteText(page)).toContain("- [x] Milch kaufen bis morgen\n- [ ] Geschenk besorgen");
+  expect(await noteText(page)).toContain("- [x] Milch kaufen bis @morgen\n- [ ] Geschenk besorgen");
 
   // Abhaken in der gelesenen Notiz
   await page.goto(noteUrl);
@@ -120,7 +120,7 @@ test("Aufgaben: Reiter, abhaken in Liste und Notiz, Fälligkeit, @Name, Schnelle
   // Es gibt schon Aufgaben: Das Formular ist eingeklappt, „+ Aufgabe“ öffnet es.
   await expect(page.getByLabel("Neue Aufgabe")).toBeHidden();
   await expand(page, "new-task");
-  await page.getByLabel("Neue Aufgabe").fill("Kuchen backen bis übermorgen");
+  await page.getByLabel("Neue Aufgabe").fill("Kuchen backen bis @übermorgen");
   await page.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(page.getByTestId("task-saved")).toContainText("neuen Notiz „Aufgaben“");
   await expect(task(page, "Kuchen backen").getByTestId("task-due")).toHaveText(shortDay(berlinDay(2)));
@@ -284,7 +284,7 @@ test.describe("Mobil", () => {
     await loginAsAdmin(page);
     await createProject(page, `E2E Aufgaben mobil ${uid()}`);
     const projectUrl = page.url();
-    await newNote(page, projectUrl, "Liste mit einem sehr langen Titel, der am Handy umbrechen muss", "- [ ] Ein sehr langer Aufgabentext ohne Ende damit er umbrechen muss bis Freitag\n- [ ] Kurz");
+    await newNote(page, projectUrl, "Liste mit einem sehr langen Titel, der am Handy umbrechen muss", "- [ ] Ein sehr langer Aufgabentext ohne Ende damit er umbrechen muss bis @Freitag\n- [ ] Kurz");
     const tab = page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Aufgaben", exact: true });
     await tab.scrollIntoViewIfNeeded();
     await tab.tap();

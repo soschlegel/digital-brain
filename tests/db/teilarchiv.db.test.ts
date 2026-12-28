@@ -108,8 +108,8 @@ async function fixture() {
   await setProjectMember(owner.actor, project.id, viewer.user.id, "VIEWER");
   const inAlpha = { projectId: project.id, topicId: alpha.id };
   const inBeta = { projectId: project.id, topicId: beta.id };
-  const noteA = await createNote(owner.actor, { ...inAlpha, title: "Alpha-Notiz", content: "- [ ] Alpha-Aufgabe morgen\n" });
-  const noteB = await createNote(owner.actor, { ...inBeta, title: "Beta-Notiz", content: "- [ ] Beta-Aufgabe morgen\nzweite Zeile\n" });
+  const noteA = await createNote(owner.actor, { ...inAlpha, title: "Alpha-Notiz", content: "- [ ] Alpha-Aufgabe @morgen\n" });
+  const noteB = await createNote(owner.actor, { ...inBeta, title: "Beta-Notiz", content: "- [ ] Beta-Aufgabe @morgen\nzweite Zeile\n" });
   const linkA = await createBookmark(owner.actor, { ...inAlpha, url: "https://example.org/alpha", title: "Alpha-Link", description: "" });
   const linkB = await createBookmark(owner.actor, { ...inBeta, url: "https://example.org/beta", title: "Beta-Link", description: "" });
   const fileA = await createFile(owner.actor, { ...inAlpha, name: "a.txt", content: Buffer.from("a") });
@@ -162,7 +162,7 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
       ["Notiz löschen", (a) => deleteNote(a, f.noteA.id)],
       ["Checkliste", (a) => setNoteChecklist(a, f.noteA.id, true)],
       ["Abhaken", (a) => setTaskDone(a, f.taskA.id, true)],
-      ["+ Eintrag", (a) => addTaskToList(a, { noteId: f.noteA.id, listLine: 1, anchor: "- [ ] Alpha-Aufgabe morgen", text: "neu" })],
+      ["+ Eintrag", (a) => addTaskToList(a, { noteId: f.noteA.id, listLine: 1, anchor: "- [ ] Alpha-Aufgabe @morgen", text: "neu" })],
       ["Aufgabe anlegen", (a) => createTask(a, { ...f.inAlpha, text: "neu" })],
       ["Link anlegen", (a) => createBookmark(a, { ...f.inAlpha, url: "https://example.org/x", title: "", description: "" })],
       ["Link ändern", (a) => updateBookmark(a, f.linkA.id, { title: "neu" })],
@@ -211,7 +211,7 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Topics (Regel 7a)", () => {
     await deleteTopic(f.owner.actor, f.gamma.id);
     // Wiederherstellen stellt alles wieder her.
     await setTopicArchived(f.owner.actor, f.alpha.id, false);
-    await saveNote(f.editor.actor, f.noteA.id, { content: "- [ ] Alpha-Aufgabe morgen\nwieder da\n" });
+    await saveNote(f.editor.actor, f.noteA.id, { content: "- [ ] Alpha-Aufgabe @morgen\nwieder da\n" });
     await setTaskDone(f.keyActor, f.taskA.id, true);
   });
 
@@ -371,7 +371,7 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Notizen und Links (Regel 7b)", () => {
         ["Notiz löschen", (a) => deleteNote(a, f.noteB.id)],
         ["Checkliste", (a) => setNoteChecklist(a, f.noteB.id, true)],
         ["Abhaken", (a) => setTaskDone(a, f.taskB.id, true)],
-        ["+ Eintrag", (a) => addTaskToList(a, { noteId: f.noteB.id, listLine: 1, anchor: "- [ ] Beta-Aufgabe morgen", text: "neu" })],
+        ["+ Eintrag", (a) => addTaskToList(a, { noteId: f.noteB.id, listLine: 1, anchor: "- [ ] Beta-Aufgabe @morgen", text: "neu" })],
         ["Aufgabe in diese Notiz", (a) => createTask(a, { ...f.inBeta, noteId: f.noteB.id, text: "neu" })],
         ["Verschieben", (a) => moveNote(a, f.noteB.id, { projectId: f.project.id, topicId: null })],
         ["Stichworte", (a) => addSourceTags(a, "NOTE", f.noteB.id, ["x"])],
@@ -406,7 +406,7 @@ describe.skipIf(!hasTestDb)("Teilarchiv: Notizen und Links (Regel 7b)", () => {
       expect(t.noteId).not.toBe(coll.id);
       // Wiederherstellen: alles geht wieder.
       await setEntryArchived(f.owner.actor, "note", f.noteB.id, false);
-      await saveNote(f.editor.actor, f.noteB.id, { content: "- [ ] Beta-Aufgabe morgen\nwieder\n" });
+      await saveNote(f.editor.actor, f.noteB.id, { content: "- [ ] Beta-Aufgabe @morgen\nwieder\n" });
     } finally {
       await setPublicSharingEnabled(f.admin.actor, before);
     }

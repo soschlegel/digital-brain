@@ -10,6 +10,8 @@ import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import type { ActionState } from "@/lib/action";
 import { findPlace } from "@/lib/places/picker";
 
+import { DueHint } from "./due-hint";
+
 function Submit() {
   const { pending } = useFormStatus();
   return (
@@ -22,7 +24,8 @@ function Submit() {
 /**
  * Schnelleingabe „Neue Aufgabe“: eine Zeile Text, Ziel ist die Sammel-Notiz
  * „Aufgaben“ dieses Ortes (wird bei Bedarf angelegt) oder eine gewählte
- * Notiz. Zeitangaben („bis Freitag“) und `@Name` wirken wie in der Notiz.
+ * Notiz. `@Datum` („bis @Freitag“) und `@Name` wirken wie in der Notiz; ein
+ * Datum ohne `@` bietet `DueHint` an.
  */
 export function TaskQuickAdd({
   action,
@@ -62,10 +65,11 @@ export function TaskQuickAdd({
           maxLength={500}
           autoComplete="off"
           enterKeyHint="done"
-          placeholder="z. B. Geschenk besorgen bis Freitag @Name"
+          placeholder="z. B. Geschenk besorgen bis @Freitag @Name"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <DueHint text={text} onMark={setText} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
@@ -141,10 +145,11 @@ export function TaskQuickAddAnywhere({
           maxLength={500}
           autoComplete="off"
           enterKeyHint="done"
-          placeholder="z. B. Schornsteinfeger anrufen morgen"
+          placeholder="z. B. Schornsteinfeger anrufen @morgen"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <DueHint text={text} onMark={setText} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
@@ -176,7 +181,7 @@ export function TaskQuickAddAnywhere({
         <Submit />
       </div>
       {findPlace(places, target)?.topic?.shared && <PublicTopicNotice />}
-      <p className="text-xs text-muted">Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
+      <p className="text-xs text-muted">Landet in der Notiz „Aufgaben“ am gewählten Ort. Ein Datum mit @ („bis @Freitag“) wird zur Fälligkeit, @Name macht jemanden zuständig.</p>
       {state.error && (
         <p role="alert" className="text-sm text-danger">
           {state.error}

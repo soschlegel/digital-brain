@@ -3,10 +3,11 @@
  * der Transaktion von createNote/saveNote/moveNote (lib/content/notes.ts) und
  * vom Worker für den Bestand (lib/tasks/backfill.ts).
  *
- * Fälligkeit: erste Zeitangabe der Zeile (lib/dates), relativ zum
- * Bezugszeitpunkt der Zeile. Der Bezug bleibt, solange die erkannte
- * Textstelle gleich bleibt („Milch morgen“ → „Milch kaufen morgen“ verschiebt
- * nichts); eine neue Textstelle bekommt den Zeitpunkt dieser Speicherung.
+ * Fälligkeit: nur ein markiertes Datum (`@morgen`, lib/tasks/due.ts), relativ
+ * zum Bezugszeitpunkt der Zeile; ein unmarkiertes wird zum Vorschlag. Der Bezug
+ * bleibt, solange die erkannte Textstelle gleich bleibt („Milch @morgen“ →
+ * „Milch kaufen @morgen“ verschiebt nichts, das Markieren selbst auch nicht);
+ * eine neue Textstelle bekommt den Zeitpunkt dieser Speicherung.
  * Ohne bisherigen Index (Bestand) gilt die älteste Version, seit der die
  * Zeile unverändert vorkommt.
  */
@@ -14,11 +15,11 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 
 import { listPlaceMembers, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { findFirstDate } from "@/lib/dates/parse";
 import type { Db } from "@/lib/prisma";
 
+import { dueCore, readTaskDates, type TaskLineDates } from "./due";
 import { publishTaskLinked } from "./events";
-import { lineOrigin, normalizeTaskText, parseTasks, reconcileTasks, resolveMentions, versionLines } from "./parse";
+import { isMemberName, lineOrigin, normalizeTaskText, parseTasks, reconcileTasks, resolveMentions, versionLines } from "./parse";
 
 type NoteLike = { id: string; projectId: string; topicId: string | null; content: string; version: number; updatedAt?: Date };
 
@@ -27,6 +28,36 @@ const ORIGIN_VERSIONS = 200;
 
 function dateOnly(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);
+}
+
+type DueRow = { dueDate: Date | null; dueTime: string | null; dueText: string | null; dueRef: Date | null; suggestDate: Date | null; suggestTime: string | null; suggestText: string | null; suggestDismissed: boolean };
+
+/** Index-Felder zu dem, was in der Zeile steht. „Kein Fälligkeitsdatum“ gilt nur für die abgelehnte Textstelle weiter. */
+export function dueFields(read: TaskLineDates, ref: Date | null, prev?: Pick<DueRow, "suggestText" | "suggestDismissed">): DueRow {
+  const { due, suggestion } = read;
+  return {
+    dueDate: due ? dateOnly(due.date) : null,
+    dueTime: due?.startTime ?? null,
+    dueText: due?.text ?? null,
+    dueRef: due || suggestion ? ref : null,
+    suggestDate: suggestion ? dateOnly(suggestion.date) : null,
+    suggestTime: suggestion?.startTime ?? null,
+    suggestText: suggestion?.text ?? null,
+    suggestDismissed: suggestion !== null && prev?.suggestDismissed === true && dueCore(prev.suggestText) === dueCore(suggestion.text),
+  };
+}
+
+/** Gleiche Fälligkeit und gleicher Vorschlag (der Bezug allein zählt nicht). */
+export function sameDueFields(a: DueRow, b: DueRow): boolean {
+  return (
+    (a.dueDate?.getTime() ?? null) === (b.dueDate?.getTime() ?? null) &&
+    a.dueTime === b.dueTime &&
+    a.dueText === b.dueText &&
+    (a.suggestDate?.getTime() ?? null) === (b.suggestDate?.getTime() ?? null) &&
+    a.suggestTime === b.suggestTime &&
+    a.suggestText === b.suggestText &&
+    a.suggestDismissed === b.suggestDismissed
+  );
 }
 
 /**
@@ -140,6 +171,7 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
   const ids = reconcileTasks(previous, parsed);
   const prevById = new Map(previous.map((p) => [p.id, p]));
   const members = parsed.some((p) => p.mentions.length > 0) ? await listPlaceMembers({ projectId: note.projectId, topicId: note.topicId }, db) : [];
+  const isMember = (name: string) => isMemberName(name, members);
 
   // Bestand ohne Index: Herkunft der Zeilen aus den Versionen.
   let origins: Array<{ createdAt: Date; lines: Set<string> }> | null = null;
@@ -159,12 +191,14 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
   const keep = new Set<string>();
   for (const [i, p] of parsed.entries()) {
     const prev = ids[i] ? prevById.get(ids[i]!) : undefined;
-    // Fälligkeit: alter Bezug, wenn dieselbe Textstelle erkannt wird.
+    // Fälligkeit bzw. Vorschlag: alter Bezug, wenn dieselbe Textstelle erkannt wird.
+    const read = (reference: Date) => readTaskDates(p.text, { reference, isMember });
     let ref = prev?.dueRef ?? null;
-    let hit = ref ? findFirstDate(p.text, { reference: ref }) : null;
-    if (!hit || hit.text !== prev?.dueText) {
+    let dates = ref ? read(ref) : null;
+    const core = dueCore((dates?.due ?? dates?.suggestion)?.text);
+    if (!ref || !dates || core === null || core !== dueCore(prev?.dueText ?? prev?.suggestText)) {
       ref = origins ? lineOrigin(origins, contentLines[p.line] ?? "", at) : at;
-      hit = findFirstDate(p.text, { reference: ref });
+      dates = read(ref);
     }
     const data = {
       position: p.position,
@@ -172,12 +206,9 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
       text: p.text,
       normText: p.normText,
       done: p.done,
-      dueDate: hit ? dateOnly(hit.date) : null,
-      dueTime: hit?.startTime ?? null,
-      dueText: hit?.text ?? null,
-      dueRef: hit ? ref : null,
-      mentions: p.mentions,
-      assigneeIds: resolveMentions(p.mentions, members),
+      ...dueFields(dates, ref, prev),
+      mentions: dates.mentions,
+      assigneeIds: resolveMentions(dates.mentions, members),
     } satisfies Prisma.TaskUncheckedUpdateInput;
     if (prev) {
       keep.add(prev.id);
@@ -186,9 +217,7 @@ export async function syncNoteTasks(db: Db, note: NoteLike, opts: { at?: Date; a
         prev.line === data.line &&
         prev.text === data.text &&
         prev.done === data.done &&
-        (prev.dueDate?.getTime() ?? null) === (data.dueDate?.getTime() ?? null) &&
-        prev.dueTime === data.dueTime &&
-        prev.dueText === data.dueText &&
+        sameDueFields(prev, data) &&
         prev.mentions.join("\n") === data.mentions.join("\n") &&
         prev.assigneeIds.join("\n") === data.assigneeIds.join("\n");
       if (!same) {

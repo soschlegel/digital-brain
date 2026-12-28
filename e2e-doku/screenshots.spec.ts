@@ -123,8 +123,8 @@ const PLANT_NOTE = `Was wann ins Hochbeet kommt. Erde im März auffüllen, dann 
 
 - [x] Kompost untermischen
 - [x] Schneckenkragen besorgen
-- [ ] Tropfschlauch verlegen bis Freitag @ben
-- [ ] Erde nachfüllen nächste Woche
+- [ ] Tropfschlauch verlegen bis @Freitag @ben
+- [ ] Erde nachfüllen @nächste Woche
 `;
 
 const WATER_NOTE = `Die Bewässerung läuft über eine kleine Steuerung im Gartenhaus.
@@ -250,7 +250,7 @@ test("Screenshots für Doku und Hilfe", async ({ page, browser, baseURL }) => {
 
 Freitag 10 Uhr Wartungstermin mit dem Fachbetrieb.
 
-- [ ] Schornsteinfeger anrufen morgen
+- [ ] Schornsteinfeger anrufen @morgen
 - [ ] Heizkörper entlüften @ben
 
 ## Ablauf
@@ -287,7 +287,7 @@ flowchart LR
     project,
     topic: "kueche",
     title: "Ideen für die neue Küche",
-    content: `- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n\n## Zu erledigen\n\n- [ ] Angebot vom Küchenstudio prüfen heute\n- [ ] Fliesenmuster zurückgeben morgen\n`,
+    content: `- Hochschrank für den Backofen\n- Steckdosen in der Insel\n- Licht unter den Oberschränken\n\n## Zu erledigen\n\n- [ ] Angebot vom Küchenstudio prüfen @heute\n- [ ] Fliesenmuster zurückgeben @morgen\n`,
   });
   // „morgen“ von vorgestern geschrieben: seit gestern überfällig (über die Oberfläche nicht herstellbar).
   await withDb((c) => c.query(`UPDATE "Task" SET "dueDate" = $1::date WHERE "text" LIKE 'Fliesenmuster%'`, [berlinDay(-1)]));
@@ -723,7 +723,7 @@ flowchart LR
   await phone.getByTestId("bottom-nav").getByRole("link", { name: "Neu" }).tap();
   await expect(phone.getByTestId("quick-note")).toBeVisible();
   await phone.getByTestId("quick-kind").getByText("Aufgabe", { exact: true }).tap();
-  await phone.locator("#quick-note-content").fill("Schornsteinfeger anrufen morgen");
+  await phone.locator("#quick-note-content").fill("Schornsteinfeger anrufen @morgen");
   await pickPlace(phone, "Ablegen in", "Haus & Garten", "Heizung");
   await expect(phone.getByRole("button", { name: "Aufgabe anlegen" })).toBeVisible();
   await shot(phone, "mobil-neu-aufgabe");

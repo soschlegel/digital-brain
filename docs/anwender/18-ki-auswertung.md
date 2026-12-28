@@ -57,7 +57,7 @@ Die App erkennt Termine schon ohne KI (siehe [Termine und Kalender](16-termine-u
 Die Vorschläge stehen in derselben aufklappbaren Zeile wie die anderen erkannten Termine („2 Termine und 1 Aufgabe erkannt“), jeweils mit dem Hinweis **KI-Vorschlag** und darunter der **Beleg**: die Textstelle, auf der der Vorschlag beruht.
 
 - **Termine** trägst du wie gewohnt über **In den Kalender** ein. Erst im Dialog bestätigst du Titel, Datum und Uhrzeit. **Kein Termin** blendet den Vorschlag für alle aus.
-- **Aufgaben** übernimmst du mit **Als Aufgabe übernehmen**. Bei einer Notiz kommt die Aufgabe als Zeile mit Kästchen ans Ende dieser Notiz. Bei einer Datei oder einem Link kommt sie in die Notiz **Aufgaben** am selben Ort. Gibt es die noch nicht, legt die App sie an. Nennt der Vorschlag eine Frist, steht sie als „bis TT.MM.JJJJ“ dahinter. **Verwerfen** blendet den Vorschlag für alle aus.
+- **Aufgaben** übernimmst du mit **Als Aufgabe übernehmen**. Bei einer Notiz kommt die Aufgabe als Zeile mit Kästchen ans Ende dieser Notiz. Bei einer Datei oder einem Link kommt sie in die Notiz **Aufgaben** am selben Ort. Gibt es die noch nicht, legt die App sie an. Nennt der Vorschlag eine Frist, steht sie als „bis @TT.MM.JJJJ“ dahinter, und die Aufgabe ist an dem Tag fällig. **Verwerfen** blendet den Vorschlag für alle aus.
 - Findet das Modell denselben Tag wie die Regeln, siehst du nur einen Vorschlag, den der Regeln.
 - Relative Angaben rechnet das Modell vom Datum des Dokuments aus: bei Notizen vom letzten Speichern, bei Dateien vom Erstelldatum bzw. Hochladen, bei Links vom Veröffentlichen bzw. Abrufen.
 

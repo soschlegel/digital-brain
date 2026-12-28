@@ -48,10 +48,13 @@ function linksData(ctx: ToolContext, links: PlaceLinks | undefined) {
   };
 }
 
+const suggested = (s: NonNullable<TaskItem["suggestion"]>) => `${s.date}${s.time ? ` ${s.time}` : ""}`;
+
 /** Eine Aufgabe als Zeile, darunter eingerückt Verknüpfungen und Anmerkung. Gehört in einen `dataBlock`. */
 function taskLine(t: TaskItem, place: string, remark: RemarkPart | null, more: "task_id" | "remark_offset", links?: PlaceLinks): string {
   const line =
     `- [${t.done ? "x" : " "}] (id ${t.id})${t.checklist ? " [checklist]" : ""}${t.dueDate ? ` due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}` +
+    `${t.suggestion ? ` [date suggestion ${suggested(t.suggestion)} from "${t.suggestion.text}" — not a due date]` : ""}` +
     `${t.assignees.length ? ` for ${t.assignees.map((x) => x.name).join(", ")}` : ""} — note "${t.noteTitle}" (${place}): ${t.text}${linksLine(links)}`;
   if (!remark) return line;
   const next = more === "task_id" ? `Call list_tasks with task_id=${t.id} for all of it.` : `Call again with remark_offset=${remark.nextOffset} for more.`;
@@ -65,6 +68,8 @@ function taskData(ctx: ToolContext, t: TaskItem) {
     text: t.text,
     done: t.done,
     due: t.dueDate ? `${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : null,
+    // Datum ohne @ in der Zeile: nur ein Vorschlag, die Aufgabe ist nicht fällig.
+    dueSuggestion: t.suggestion ? { due: suggested(t.suggestion), text: t.suggestion.text } : null,
     assignees: t.assignees.map((a) => a.name),
     mine: t.mine,
     noteId: t.noteId,
@@ -89,7 +94,9 @@ export const taskTools: ToolGroup = {
         description:
           "List tasks (checkbox lines `- [ ] …` in notes) the key may read, due ones first. Filter by project/topic, " +
           "status (open/done/all), only tasks assigned to the key's user (`mine`, via @Name in the line) and due date " +
-          "(`due_until`, YYYY-MM-DD, inclusive). Checkboxes of notes kept as a checklist (packing lists, collections) are " +
+          "(`due_until`, YYYY-MM-DD, inclusive). A task is due only by a date marked with @ in its line (`@27.12.2026`, `@morgen 15 Uhr`). " +
+          "An unmarked date is just text; it is reported as a suggestion (`dueSuggestion`), never as due — if the user confirms it, put the @ " +
+          "directly before the date in the note (update_note). Checkboxes of notes kept as a checklist (packing lists, collections) are " +
           "left out unless `include_checklists` is true. A task may carry a remark (Markdown kept next to the note, with its own " +
           `version); lists show at most the first ${REMARK_LIST_CHARS} characters of it — use task_id to read one task with its ` +
           "full remark. Projects and topics a task is linked to are named (`linkedPlaces`); linked ones this key may not read are only " +
@@ -161,25 +168,34 @@ export const taskTools: ToolGroup = {
         title: "Aufgabe anlegen",
         description:
           "Add a task as a new line `- [ ] text` at the end of a note (needs write access). Without note_id the task goes " +
-          "into the collection note titled \"Aufgaben\" at that place (created if missing). Dates in the text " +
-          "(\"bis Freitag\", \"am 12.3.\") become the due date, @Name assigns a member. Write German.",
+          "into the collection note titled \"Aufgaben\" at that place (created if missing). Set the due " +
+          "date with `due` (it writes the marker, e.g. \"… bis @27.12.2026\"), or mark it in the text yourself with @ directly before the date " +
+          "(\"bis @Freitag\", \"@12.3. um 15 Uhr\"). A date without @ stays plain text and is only suggested to the user. @Name assigns a member " +
+          "(a member named like a day or month wins over the date). Write German.",
         inputSchema: {
           project: projectInput,
           topic: topicInput.optional().describe("Topic id or slug. Omit for the project itself."),
           note_id: idInput("Note").optional().describe("Note at that place to append to. Default: collection note \"Aufgaben\"."),
-          text: z.string().min(1).max(TASK_TEXT_MAX).describe("One line, e.g. \"Geschenk besorgen bis Freitag @Bea\"."),
+          text: z.string().min(1).max(TASK_TEXT_MAX).describe("One line, e.g. \"Geschenk besorgen bis @Freitag @Bea\"."),
+          due: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?$/, "due: JJJJ-MM-TT oder JJJJ-MM-TT HH:MM.")
+            .optional()
+            .describe("Due date YYYY-MM-DD, optionally with local time: YYYY-MM-DD HH:MM. Omit if there is none, or if the text marks it with @."),
         },
         annotations: { title: "Aufgabe anlegen", ...CREATES },
       },
       tool(
         ctx,
-        async (a: { project: string; topic?: string; note_id?: string; text: string }) => {
+        async (a: { project: string; topic?: string; note_id?: string; text: string; due?: string }) => {
           const target = await targetPlace(ctx, a.project, a.topic);
-          const r = await createTask(ctx.actor, { projectId: target.projectId, topicId: target.topicId, noteId: a.note_id ?? null, text: a.text });
+          const due = a.due ? { date: a.due.slice(0, 10), time: a.due.slice(11) || null } : null;
+          const r = await createTask(ctx.actor, { projectId: target.projectId, topicId: target.topicId, noteId: a.note_id ?? null, text: a.text, due });
           const pub = await publicTopicNote(target.topicId);
           return {
             text: `Created task (id ${r.task.id}) in note "${r.task.noteTitle}"${r.createdNote ? " (new collection note)" : ""} in ${target.label}.` +
-              `${r.task.dueDate ? ` Due ${r.task.dueDate}${r.task.dueTime ? ` ${r.task.dueTime}` : ""}.` : ""}${pub.line}\nlink: ${absoluteUrl(ctx, r.task.href)}`,
+              `${r.task.dueDate ? ` Due ${r.task.dueDate}${r.task.dueTime ? ` ${r.task.dueTime}` : ""}.` : ""}` +
+              `${r.task.suggestion ? ` No due date: the date ${suggested(r.task.suggestion)} in the text is not marked with @, so it is only a suggestion.` : ""}${pub.line}\nlink: ${absoluteUrl(ctx, r.task.href)}`,
             data: { ...taskData(ctx, r.task), createdNote: r.createdNote, ...pub.data },
           };
         },

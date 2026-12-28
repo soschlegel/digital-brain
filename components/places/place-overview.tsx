@@ -92,7 +92,7 @@ export async function PlaceActivity({
         {tasks.length === 0 ? (
           <p className="muted text-sm" data-testid="place-tasks-empty">
             {/* Der Tipp nur, wo man hier auch Notizen schreiben kann — nicht im Archiv, nicht für reine Leser. */}
-            {createBase ? "Keine offenen Aufgaben. Eine Zeile wie „- [ ] Angebot einholen bis Freitag“ in einer Notiz wird zur Aufgabe." : "Keine offenen Aufgaben."}
+            {createBase ? "Keine offenen Aufgaben. Eine Zeile wie „- [ ] Angebot einholen bis @Freitag“ in einer Notiz wird zur Aufgabe." : "Keine offenen Aufgaben."}
           </p>
         ) : (
           <RowList testId="place-task-list">

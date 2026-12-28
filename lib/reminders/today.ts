@@ -18,23 +18,30 @@ import { relevance } from "./plan";
 import { getReminderPrefs } from "./settings";
 import { editorPlaceKeys, placeKeyOf } from "./tasks";
 
-export type TodayOverview = { today: TaskItem[]; overdue: TaskItem[]; next: TaskItem | null; appBadge: boolean };
+export type TodayOverview = {
+  today: TaskItem[];
+  overdue: TaskItem[];
+  next: TaskItem | null;
+  appBadge: boolean;
+  /** Aufgaben mit einem Datum bis heute ohne `@` — nicht fällig, aber einen Hinweis wert. */
+  suggested: number;
+};
 
 /** Layout-Zähler und „Heute“ brauchen dieselben Einstellungen: je Seitendarstellung einmal (React `cache`). */
 const reminderPrefsOfRender = cache(getReminderPrefs);
 
 /**
- * Ohne `dueBefore` (für „Heute“) aus dem gemeinsamen Bestand der Übersicht
+ * Ohne `dueBefore`/`suggestedBefore` (für „Heute“) aus dem gemeinsamen Bestand der Übersicht
  * (`listOpenTasksOfRender`); mit `dueBefore` (Zähler, App-Symbol) eine
  * eigene, schmalere Abfrage — die läuft auf jeder Seite, der volle Bestand
  * nur auf der Übersicht.
  */
-async function relevantOpenTasks(actor: Actor, opts: { dueBefore?: string; ignoreMute: boolean }) {
+async function relevantOpenTasks(actor: Actor, opts: { dueBefore?: string; suggestedBefore?: string; ignoreMute: boolean }) {
   // Ausgeblendete und archivierte Projekte gehören nicht zu „Heute“ (lib/navigation/hidden.ts).
-  const dueBefore = opts.dueBefore;
+  const { dueBefore, suggestedBefore } = opts;
   const [items, prefs, editor] = await Promise.all([
-    dueBefore
-      ? quietProjectIdsOfRender(actor.userId).then((quiet) => listTasks(actor, { status: "open", limit: 1000, excludeProjectIds: [...quiet], dueBefore }))
+    dueBefore || suggestedBefore
+      ? quietProjectIdsOfRender(actor.userId).then((quiet) => listTasks(actor, { status: "open", limit: 1000, excludeProjectIds: [...quiet], dueBefore, suggestedBefore }))
       : listOpenTasksOfRender(actor),
     reminderPrefsOfRender(actor.userId),
     editorPlaceKeys(actor),
@@ -110,7 +117,17 @@ export async function todayOverview(actor: Actor, now = new Date(), timeZone = D
     overdue: dated.filter((t) => t.dueDate! < today),
     next: dated.find((t) => t.dueDate! > today) ?? null,
     appBadge: prefs.appBadge,
+    suggested: relevant.filter((t) => t.suggestion && t.suggestion.date <= today).length,
   };
+}
+
+/**
+ * Gibt es solche Aufgaben? Für die ruhige Startansicht (dort ohne Zahl) mit
+ * derselben Auswahl, aber schmaler Abfrage.
+ */
+export async function hasSuggestedToday(actor: Actor, now = new Date(), timeZone = DEFAULT_TIME_ZONE): Promise<boolean> {
+  const { relevant } = await relevantOpenTasks(actor, { suggestedBefore: formatIsoDate(zonedDate(now, timeZone)), ignoreMute: true });
+  return relevant.length > 0;
 }
 
 /** Zahl überfälliger Aufgaben für den Zähler (ohne stummgeschaltete Orte). */

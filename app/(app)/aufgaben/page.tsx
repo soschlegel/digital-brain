@@ -7,6 +7,7 @@ import { CreateDisclosure } from "@/components/create-disclosure";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { HelpLink } from "@/components/HelpLink";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
+import { DueSuggestionBulk } from "@/components/tasks/due-suggestion";
 import { FilterPanel, FilterSelect } from "@/components/tasks/filter-select";
 import { TaskQuickAddAnywhere } from "@/components/tasks/quick-add";
 import { Segmented } from "@/components/tasks/segmented";
@@ -37,6 +38,8 @@ export const metadata: Metadata = { title: "Aufgaben" };
 type Group = { key: string; title: string; danger?: boolean; items: CollectionTask[] };
 
 function groupsOf(items: CollectionTask[], filter: TaskCollectionFilter, now: Date, marks: Map<string, string | null>): Group[] {
+  // Vorschläge haben keine Fälligkeit, nach der sich gruppieren ließe; sie stehen nach dem erkannten Tag.
+  if (filter.suggestions && filter.group === "due") return items.length ? [{ key: "suggestions", title: "Vorschläge", items }] : [];
   if (filter.group === "due") {
     return groupTasks(items, now).map((g) => ({ key: g.key, title: TASK_GROUP_LABEL[g.key], danger: g.key === "overdue", items: g.items }));
   }
@@ -93,7 +96,7 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
   const summary =
     data.total === 0
       ? null
-      : `${data.total === 1 ? "1 Aufgabe" : `${data.total} Aufgaben`}${data.overdue > 0 ? ` · ${data.overdue} überfällig` : ""}${
+      : `${filter.suggestions ? (data.total === 1 ? "1 Vorschlag" : `${data.total} Vorschläge`) : data.total === 1 ? "1 Aufgabe" : `${data.total} Aufgaben`}${data.overdue > 0 ? ` · ${data.overdue} überfällig` : ""}${
           data.pages > 1 ? ` · ${from}–${to} angezeigt` : ""
         }`;
 
@@ -192,6 +195,30 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
         </p>
       )}
 
+      {(data.suggestionCount > 0 || filter.suggestions) && (
+        // Wie der Hinweis auf Checklisten außerhalb der Filter: Eine Aufgabe, die nur fällig aussieht, soll niemand übersehen.
+        <div className="flex max-w-2xl flex-col gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm" data-testid="tasks-suggestions">
+          <p>
+            {filter.suggestions
+              ? "Diese Aufgaben nennen ein Datum ohne @ und sind deshalb nicht fällig. Übernimmst du es, setzt die App das @ in die Notiz."
+              : data.suggestionCount === 1
+                ? "1 Aufgabe nennt ein Datum ohne @ und ist deshalb nicht fällig."
+                : `${data.suggestionCount} Aufgaben nennen ein Datum ohne @ und sind deshalb nicht fällig.`}{" "}
+            <Link
+              href={taskFilterHref(shown, { suggestions: !filter.suggestions })}
+              className="link inline-flex min-h-11 items-center sm:min-h-0"
+              data-testid="tasks-suggestions-toggle"
+            >
+              {filter.suggestions ? "Alle Aufgaben zeigen" : `Vorschläge (${data.suggestionCount})`}
+            </Link>{" "}
+            <HelpLink to="aufgabeFaelligkeit" compact />
+          </p>
+          {filter.suggestions && (
+            <DueSuggestionBulk items={data.items.flatMap((t) => (t.canEdit && t.suggestion ? [{ taskId: t.id, date: t.suggestion.date }] : []))} />
+          )}
+        </div>
+      )}
+
       {(data.checklistHidden > 0 || filter.checklists) && (
         // Außerhalb der Filter: auch am Handy (Filter eingeklappt) sichtbar, was fehlt.
         <p className="text-sm text-muted" data-testid="tasks-checklists">
@@ -234,7 +261,9 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
 
       {data.total === 0 ? (
         <div className="card flex max-w-xl flex-col gap-2" data-testid="tasks-empty">
-          {hasNarrowingFilter(filter) ? (
+          {filter.suggestions ? (
+            <p className="font-medium">Keine Vorschläge offen.</p>
+          ) : hasNarrowingFilter(filter) ? (
             <>
               <p className="font-medium">Keine Aufgaben passen zu diesen Filtern.</p>
               <p className="muted">
@@ -247,8 +276,8 @@ export default async function TasksCollectionPage({ searchParams }: { searchPara
             <>
               <p className="font-medium">{filter.status === "open" ? "Keine offenen Aufgaben." : "Noch keine Aufgaben."}</p>
               <p className="muted">
-                Leg oben mit <strong>+ Aufgabe</strong> eine an, oder schreib sie direkt in eine Notiz: Jede Zeile wie <code>- [ ] Milch kaufen bis Freitag</code>{" "}
-                wird zur Aufgabe. Hier stehen dann alle Aufgaben aus allen Projekten und Topics, die du sehen darfst. Mit <code>@Name</code> in der Zeile wird
+                Leg oben mit <strong>+ Aufgabe</strong> eine an, oder schreib sie direkt in eine Notiz: Jede Zeile wie <code>- [ ] Milch kaufen bis @Freitag</code>{" "}
+                wird zur Aufgabe, das Datum mit <code>@</code> zur Fälligkeit. Hier stehen dann alle Aufgaben aus allen Projekten und Topics, die du sehen darfst. Mit <code>@Name</code> in der Zeile wird
                 jemand zuständig.
               </p>
             </>

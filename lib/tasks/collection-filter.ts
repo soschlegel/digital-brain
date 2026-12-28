@@ -29,6 +29,8 @@ export type TaskCollectionFilter = {
   quiet: boolean;
   /** Auch Kästchen aus Notizen, die als Checkliste geführt werden. */
   checklists: boolean;
+  /** Nur offene Aufgaben mit unmarkiertem Datum („Vorschläge“); Status und Fälligkeit gelten dann nicht. */
+  suggestions: boolean;
   /** Seite ab 1. */
   page: number;
 };
@@ -42,6 +44,7 @@ export const DEFAULT_TASK_FILTER: TaskCollectionFilter = {
   group: "due",
   quiet: false,
   checklists: false,
+  suggestions: false,
   page: 1,
 };
 
@@ -67,16 +70,18 @@ function reverse<T extends string>(map: Record<T, string>, value: string | undef
 export function parseTaskFilter(params: Params): TaskCollectionFilter {
   const project = slug.safeParse(one(params, "projekt"));
   const topic = slug.safeParse(one(params, "topic"));
+  const suggestions = one(params, "vorschlaege") === "1";
   return {
     project: project.success ? project.data : null,
     // Ein Topic ohne Projekt ist nicht eindeutig (Kurznamen gelten je Projekt).
     topic: project.success && topic.success ? topic.data : null,
-    status: reverse(STATUS_PARAM, one(params, "status")) ?? "open",
+    status: suggestions ? "open" : (reverse(STATUS_PARAM, one(params, "status")) ?? "open"),
     mine: one(params, "wer") === "meine",
-    due: reverse(DUE_PARAM, one(params, "faellig")) ?? "all",
+    due: suggestions ? "all" : (reverse(DUE_PARAM, one(params, "faellig")) ?? "all"),
     group: one(params, "gruppe") === "projekt" ? "project" : "due",
     quiet: one(params, "alle-projekte") === "1",
     checklists: one(params, "checklisten") === "1",
+    suggestions,
     page: parsePage(one(params, PAGE_PARAM)),
   };
 }
@@ -92,6 +97,7 @@ export function taskFilterQuery(f: TaskCollectionFilter): string {
   if (f.group !== "due") q.set("gruppe", "projekt");
   if (f.quiet && !f.project) q.set("alle-projekte", "1");
   if (f.checklists) q.set("checklisten", "1");
+  if (f.suggestions) q.set("vorschlaege", "1");
   if (f.page > 1) q.set(PAGE_PARAM, String(f.page));
   return q.toString();
 }
@@ -108,13 +114,16 @@ export function taskFilterHref(f: TaskCollectionFilter, change: Partial<TaskColl
   if (!("page" in change)) next.page = 1;
   // Anderes Projekt → das Topic gehört nicht mehr dazu.
   if ("project" in change && change.project !== f.project && !("topic" in change)) next.topic = null;
+  // Vorschläge sind offene Aufgaben ohne Fälligkeit: Wer eins von beidem wählt, verlässt sie, und umgekehrt.
+  if (change.suggestions) Object.assign(next, { status: "open", due: "all" });
+  else if ("status" in change || "due" in change) next.suggestions = false;
   const q = taskFilterQuery(next);
   return q ? `${TASKS_PATH}?${q}` : TASKS_PATH;
 }
 
 /** Ist irgendein Filter gesetzt, der die Menge einschränkt? (Leerzustand: „Filter zurücksetzen“.) */
 export function hasNarrowingFilter(f: TaskCollectionFilter): boolean {
-  return f.project !== null || f.mine || f.due !== "all" || f.status === "done";
+  return f.project !== null || f.mine || f.due !== "all" || f.status === "done" || f.suggestions;
 }
 
 /**

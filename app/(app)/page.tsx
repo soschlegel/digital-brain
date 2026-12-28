@@ -27,7 +27,7 @@ import { showCalm } from "@/lib/preferences/start-view";
 import { taskCalendarButtons } from "@/components/calendar/task-calendar";
 import { TaskRow } from "@/components/tasks/tasks-pages";
 import { TodaySummary } from "@/components/reminders/today-summary";
-import { todayOverview } from "@/lib/reminders/today";
+import { hasSuggestedToday, todayOverview } from "@/lib/reminders/today";
 import { listResurfacing } from "@/lib/resurface/service";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { listOverviewTasks } from "@/lib/tasks/service";
@@ -96,10 +96,11 @@ type OverviewSearch = { schnellnotiz?: string; sprache?: string; ansicht?: strin
  */
 async function CalmPage({ actor, sp, similar, now }: { actor: Actor; sp: OverviewSearch; similar: boolean; now: Date }) {
   const shift = fundParam.parse(sp.fund);
-  const [projects, quick, today, find] = await Promise.all([
+  const [projects, quick, today, suggested, find] = await Promise.all([
     listVisibleProjects(actor),
     loadQuickNoteProps(actor, sp),
     calmToday(actor, now),
+    hasSuggestedToday(actor, now),
     // Ein Fehler beim Fundstück darf die Startseite nicht verhindern.
     pickFind(actor, { now, shift }).catch((err: unknown) => {
       console.error("[fundstueck]", err instanceof Error ? err.message : err);
@@ -110,6 +111,7 @@ async function CalmPage({ actor, sp, similar, now }: { actor: Actor; sp: Overvie
     <CalmOverview
       entries={today.entries}
       more={today.more}
+      suggested={suggested}
       find={find}
       shift={shift}
       quick={quick}
@@ -244,7 +246,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             {otherTasks.length === 0 && due > 0 ? (
               <p className="muted">Keine weiteren.</p>
             ) : otherTasks.length === 0 ? (
-              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis Freitag“ in einer Notiz.</p>
+              <p className="muted">Keine offenen Aufgaben. Neue legst du oben in der Schnellnotiz mit „Aufgabe“ an — oder als Zeile wie „- [ ] Milch kaufen bis @Freitag“ in einer Notiz.</p>
             ) : (
               <RowList>
                 {otherTasks.map((t) => (

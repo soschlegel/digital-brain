@@ -28,7 +28,7 @@ describe.skipIf(!hasTestDb)("Offene Aufgaben der Projekt- und Topic-Übersicht",
     const topicId = project.topics[0].id;
     const viewer = await makeUser();
     await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
-    const note = await createNote(actor, { projectId: project.id, topicId, title: "Beete", content: "- [ ] Gießen heute\n" });
+    const note = await createNote(actor, { projectId: project.id, topicId, title: "Beete", content: "- [ ] Gießen @heute\n" });
     const task = await prisma.task.findFirstOrThrow({ where: { noteId: note.id } });
     // Gestern geschrieben: „heute“ im Text ist inzwischen falsch.
     const yesterday = formatIsoDate(addDays(zonedDate(new Date()), -1));

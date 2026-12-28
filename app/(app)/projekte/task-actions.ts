@@ -8,6 +8,7 @@ import { requireActor } from "@/lib/auth/session";
 import { createQuickTask, QUICK_NOTE_TARGET_COOKIE } from "@/lib/overview/service";
 import { ConflictError, ValidationError } from "@/lib/errors";
 import { withChangeId } from "@/lib/realtime/change-id";
+import { resolveDueSuggestions, type DueSuggestionItem } from "@/lib/tasks/due-suggestions";
 import { assignOrphanPlaceLinks, deleteOrphanPlaceLinks, setTaskPlaceLink, type LinkTarget } from "@/lib/tasks/place-links";
 import { assignOrphanRemark, deleteOrphanRemark, saveTaskRemark, type SaveTaskRemarkInput } from "@/lib/tasks/remarks";
 import { addTaskToList, createTask, setTaskDone } from "@/lib/tasks/service";
@@ -27,6 +28,17 @@ export async function toggleTaskAction(taskId: string, done: boolean, changeId?:
   const res = await runAction(async () => {
     const r = await withChangeId(changeId, async () => setTaskDone(await requireActor(), taskId, done));
     return { message: r.changed ? (done ? "Erledigt." : "Wieder offen.") : "Unverändert." };
+  });
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** Erkannte, unmarkierte Daten als Fälligkeit übernehmen (`@` in die Zeile) oder ablehnen — eine Aufgabe oder alle der Seite. */
+export async function resolveDueAction(decision: "accept" | "dismiss", items: DueSuggestionItem[], changeId?: string): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const r = await withChangeId(changeId, async () => resolveDueSuggestions(await requireActor(), decision, items));
+    const done = decision === "accept" ? "übernommen" : "verworfen";
+    return { message: `${r.changed} ${done}.${r.skipped ? ` ${r.skipped} nicht, weil sie sich geändert haben oder gesperrt sind.` : ""}` };
   });
   if (res.ok) revalidatePath("/", "layout");
   return res;

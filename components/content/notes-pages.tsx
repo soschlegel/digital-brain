@@ -28,7 +28,7 @@ import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
 import { OrphanPlaceLinkGroups } from "@/components/tasks/place-links";
-import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
+import { noteTaskMarkdown } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
@@ -319,7 +319,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
       </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
+          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} {...await noteTaskMarkdown(ctx.actor, note)}>
             {note.content}
           </Markdown>
         ) : (

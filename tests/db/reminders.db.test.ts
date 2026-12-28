@@ -178,7 +178,7 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     const ben = await named("Ben");
     const project = await makeProject(anna.user.id, ["privat"]);
     await prisma.projectMember.create({ data: { projectId: project.id, userId: ben.user.id, role: "EDITOR" } });
-    const note = await createNote(anna.actor, { projectId: project.id, title: "Liste", content: `- [ ] Rasen mähen @${ben.name} 15.12.2030 15 Uhr\n` });
+    const note = await createNote(anna.actor, { projectId: project.id, title: "Liste", content: `- [ ] Rasen mähen @${ben.name} @15.12.2030 15 Uhr\n` });
     const sub = await subscribe(ben.actor);
 
     expect(await runForUser(ben.actor, berlinWinter("2030-12-15 14:00"))).toBe("nothing");
@@ -193,7 +193,7 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
 
     // In ein Topic verschoben, in dem Ben nichts sehen darf → keine Erinnerung.
     await prisma.topicMember.create({ data: { topicId: project.topics[0].id, userId: ben.user.id, role: "NONE" } });
-    const n2 = await createNote(anna.actor, { projectId: project.id, title: "Zwei", content: `- [ ] Hecke schneiden @${ben.name} 16.12.2030 15 Uhr\n` });
+    const n2 = await createNote(anna.actor, { projectId: project.id, title: "Zwei", content: `- [ ] Hecke schneiden @${ben.name} @16.12.2030 15 Uhr\n` });
     await moveNote(anna.actor, n2.id, { topicId: project.topics[0].id });
     expect(await runForUser(ben.actor, berlinWinter("2030-12-16 14:30"))).toBe("nothing");
 
@@ -209,7 +209,7 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     const admin = await named("Ada", "ADMIN");
     const project = await makeProject(anna.user.id);
     await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
-    await createNote(anna.actor, { projectId: project.id, title: "Haus", content: "- [ ] Keller aufräumen 18.12.2030\n" });
+    await createNote(anna.actor, { projectId: project.id, title: "Haus", content: "- [ ] Keller aufräumen @18.12.2030\n" });
     const subAnna = await subscribe(anna.actor);
     await subscribe(viewer.actor);
     await subscribe(admin.actor);
@@ -221,13 +221,13 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     expect(fake.messages(subAnna.id)[0].payload).toMatchObject({ title: "Aufgaben: 1 heute fällig", url: "/#heute" });
 
     // Inhalt aus: neutral.
-    await createNote(anna.actor, { projectId: project.id, title: "Mehr", content: "- [ ] Dach prüfen 19.12.2030\n" });
+    await createNote(anna.actor, { projectId: project.id, title: "Mehr", content: "- [ ] Dach prüfen @19.12.2030\n" });
     await setReminderPrefs(anna.actor, { ...(await getReminderPrefs(anna.user.id)), showContent: false });
     expect(await runForUser(anna.actor, berlinWinter("2030-12-19 08:00"))).toBe("sent");
     expect(fake.messages(subAnna.id)[1].payload).toMatchObject({ title: "Digital Brain", body: "Du hast fällige Aufgaben." });
 
     // Nicht zugewiesene abgeschaltet bzw. Ort stumm → nichts.
-    await createNote(anna.actor, { projectId: project.id, title: "Noch", content: "- [ ] Garage 20.12.2030\n" });
+    await createNote(anna.actor, { projectId: project.id, title: "Noch", content: "- [ ] Garage @20.12.2030\n" });
     await setPlaceMuted(anna.actor, `p:${project.id}`, true);
     expect((await listMutablePlaces(anna.actor)).find((p) => p.key === `p:${project.id}`)?.muted).toBe(true);
     expect(await runForUser(anna.actor, berlinWinter("2030-12-20 08:00"))).toBe("nothing");
@@ -249,7 +249,7 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
   it("vorübergehender Fehler: Vermerke zurück, nächster Lauf versucht erneut", async () => {
     const anna = await named("Anna");
     const project = await makeProject(anna.user.id);
-    await createNote(anna.actor, { projectId: project.id, title: "X", content: `- [ ] Anrufen @${anna.name} 21.12.2030 10 Uhr\n` });
+    await createNote(anna.actor, { projectId: project.id, title: "X", content: `- [ ] Anrufen @${anna.name} @21.12.2030 10 Uhr\n` });
     // Push-Dienst gerade nicht erreichbar: erlaubter Ursprung, aber der Dienst ist weg.
     const down = await startPushFake();
     const s2 = down.subscribe();
@@ -279,13 +279,13 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
     await createNote(anna.actor, {
       projectId: project.id,
       title: "Heute",
-      content: `- [ ] Alt @${anna.name} 1.12.2030\n- [ ] Jetzt @${anna.name} 10.12.2030\n- [ ] Bald 12.12.2030\n- [ ] Ohne Datum\n`,
+      content: `- [ ] Alt @${anna.name} @1.12.2030\n- [ ] Jetzt @${anna.name} @10.12.2030\n- [ ] Bald @12.12.2030\n- [ ] Ohne Datum\n`,
     });
     const now = berlinWinter("2030-12-10 12:00");
     const t = await todayOverview(anna.actor, now);
-    expect(t.overdue.map((x) => x.text)).toEqual([`Alt @${anna.name} 1.12.2030`]);
-    expect(t.today.map((x) => x.text)).toEqual([`Jetzt @${anna.name} 10.12.2030`]);
-    expect(t.next?.text).toBe("Bald 12.12.2030");
+    expect(t.overdue.map((x) => x.text)).toEqual([`Alt @${anna.name} @1.12.2030`]);
+    expect(t.today.map((x) => x.text)).toEqual([`Jetzt @${anna.name} @10.12.2030`]);
+    expect(t.next?.text).toBe("Bald @12.12.2030");
     expect((await overdueCount(anna.actor, now)).count).toBe(1);
     await setPlaceMuted(anna.actor, `p:${project.id}`, true);
     expect((await overdueCount(anna.actor, now)).count).toBe(0);
@@ -295,7 +295,7 @@ describe.skipIf(!hasTestDb)("Erinnerungen mit Datenbank", () => {
   it("Übersicht: „Weitere offene Aufgaben“ bleibt gefüllt, auch wenn die ersten alle unter „Heute“ stehen", async () => {
     const anna = await named("Anna");
     const project = await makeProject(anna.user.id);
-    const due = Array.from({ length: 10 }, (_, i) => `- [ ] Alt ${i} @${anna.name} ${i + 1}.12.2030`);
+    const due = Array.from({ length: 10 }, (_, i) => `- [ ] Alt ${i} @${anna.name} @${i + 1}.12.2030`);
     const later = Array.from({ length: 9 }, (_, i) => `- [ ] Offen ${i}`);
     await createNote(anna.actor, { projectId: project.id, title: "Viel", content: [...due, ...later].join("\n") });
     const today = await todayOverview(anna.actor, berlinWinter("2030-12-10 12:00"));

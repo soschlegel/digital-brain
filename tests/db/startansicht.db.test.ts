@@ -84,15 +84,15 @@ describe.skipIf(!hasTestDb)("Ruhige Startansicht mit Datenbank", () => {
       projectId: project.id,
       title: "Haus",
       content: [
-        `- [ ] Unzugewiesen alt bis 1.12.2030`,
-        `- [ ] Meins alt bis 2.12.2030 @${me.name}`,
-        `- [ ] Meins jetzt am 10.12.2030 15:00 @${me.name}`,
-        `- [ ] Fremd jetzt am 10.12.2030 @${other.name}`,
-        `- [ ] Meins Zukunft 20.12.2030 @${me.name}`,
+        `- [ ] Unzugewiesen alt bis @1.12.2030`,
+        `- [ ] Meins alt bis @2.12.2030 @${me.name}`,
+        `- [ ] Meins jetzt am @10.12.2030 15:00 @${me.name}`,
+        `- [ ] Fremd jetzt am @10.12.2030 @${other.name}`,
+        `- [ ] Meins Zukunft @20.12.2030 @${me.name}`,
         `- [ ] Ohne Datum @${me.name}`,
       ].join("\n"),
     });
-    const pack = await createNote(me.actor, { projectId: project.id, title: "Packliste", content: `- [ ] Sonnencreme bis 3.12.2030 @${me.name}\n` });
+    const pack = await createNote(me.actor, { projectId: project.id, title: "Packliste", content: `- [ ] Sonnencreme bis @3.12.2030 @${me.name}\n` });
     await setNoteChecklist(me.actor, pack.id, true);
 
     let r = await calmToday(me.actor, NOW);
@@ -115,7 +115,7 @@ describe.skipIf(!hasTestDb)("Ruhige Startansicht mit Datenbank", () => {
     expect(r.more).toBeNull();
 
     // Mehr als drei Aufgaben → „Mehr ansehen“ zu „Heute“, keine Wiedervorlage dazwischen.
-    await createNote(me.actor, { projectId: project.id, title: "Garten", content: `- [ ] Hecke schneiden 10.12.2030 @${me.name}\n- [ ] Laub 9.12.2030 @${me.name}\n` });
+    await createNote(me.actor, { projectId: project.id, title: "Garten", content: `- [ ] Hecke schneiden @10.12.2030 @${me.name}\n- [ ] Laub @9.12.2030 @${me.name}\n` });
     r = await calmToday(me.actor, NOW);
     expect(r.entries).toHaveLength(CALM_MAX);
     expect(r.entries.every((e) => e.kind === "task" && e.task.mine)).toBe(true);
@@ -226,7 +226,7 @@ describe.skipIf(!hasTestDb)("Ruhige Startansicht mit Datenbank", () => {
   it("Zähler der Navigation: ruhig keine Zahlen und kein App-Abzeichen, sonst wie bisher", async () => {
     const me = await namedUser();
     const project = await makeProject(me.user.id);
-    await createNote(me.actor, { projectId: project.id, title: "Haus", content: `- [ ] Alt bis 2.12.2030 @${me.name}\n- [ ] Jetzt am 10.12.2030 @${me.name}\n` });
+    await createNote(me.actor, { projectId: project.id, title: "Haus", content: `- [ ] Alt bis @2.12.2030 @${me.name}\n- [ ] Jetzt am @10.12.2030 @${me.name}\n` });
     await prisma.reminderSettings.upsert({ where: { userId: me.user.id }, create: { userId: me.user.id, appBadge: true }, update: { appBadge: true } });
     const full = await navTaskCountsFor(me.actor, "alles", NOW);
     expect(full).toMatchObject({ dueToday: 1, overdueAll: 1, overdue: 1, appBadge: true });

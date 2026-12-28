@@ -30,6 +30,7 @@ export const HELP_LINKS = {
   stichworte: "/hilfe/stichworte",
   stichworteUebernehmen: "/hilfe/stichworte#vorhandene-angaben-uebernehmen",
   aufgaben: "/hilfe/aufgaben",
+  aufgabeFaelligkeit: "/hilfe/aufgaben#faelligkeit",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
   aufgabeAnmerkung: "/hilfe/aufgaben#anmerkungen-zu-einer-aufgabe",
   aufgabeVerknuepfung: "/hilfe/aufgaben#verknuepfte-projekte",

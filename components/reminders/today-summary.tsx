@@ -62,7 +62,15 @@ export function TodaySummary({ today, now, editable, calendar }: { today: TodayO
           <span className="text-muted"> · {dueLabel(today.next, now)}</span>
         </p>
       ) : (
-        rows.length === 0 && <p className="text-sm muted">Nichts Fälliges für dich. Aufgaben mit Datum und @dir erscheinen hier.</p>
+        rows.length === 0 && <p className="text-sm muted">Nichts Fälliges für dich. Aufgaben mit @Datum und deinem @Namen erscheinen hier.</p>
+      )}
+      {today.suggested > 0 && (
+        <p className="text-sm text-muted" data-testid="overview-today-suggested">
+          {today.suggested === 1 ? "1 Aufgabe nennt" : `${today.suggested} Aufgaben nennen`} ein Datum bis heute ohne @ und {today.suggested === 1 ? "ist" : "sind"} deshalb nicht fällig.{" "}
+          <Link href={taskFilterHref(DEFAULT_TASK_FILTER, { suggestions: true })} className="link inline-flex min-h-11 items-center sm:min-h-0">
+            Vorschläge ansehen
+          </Link>
+        </p>
       )}
     </div>
   );

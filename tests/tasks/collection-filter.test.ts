@@ -16,7 +16,7 @@ describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
   it("liest alle Filter und baut dieselbe Adresse wieder", () => {
     const q = "projekt=haus-garten&topic=beete&status=alle&wer=meine&faellig=ueberfaellig&gruppe=projekt&seite=3";
     const f = parseTaskFilter(new URLSearchParams(q));
-    expect(f).toEqual({ project: "haus-garten", topic: "beete", status: "all", mine: true, due: "overdue", group: "project", quiet: false, checklists: false, page: 3 });
+    expect(f).toEqual({ project: "haus-garten", topic: "beete", status: "all", mine: true, due: "overdue", group: "project", quiet: false, checklists: false, suggestions: false, page: 3 });
     expect(taskFilterQuery(f)).toBe(q);
     expect(parseTaskFilter({ faellig: "woche", status: "erledigt" })).toMatchObject({ due: "week", status: "done" });
     expect(parseTaskFilter({ faellig: "heute" }).due).toBe("today");
@@ -31,6 +31,17 @@ describe("Sammelseite Aufgaben: Filter in der Adresse", () => {
     expect(taskFilterHref({ ...DEFAULT_TASK_FILTER, checklists: true }, { checklists: false })).toBe("/aufgaben");
     expect(activeFilterCount({ ...DEFAULT_TASK_FILTER, checklists: true })).toBe(0);
     expect(hasNarrowingFilter({ ...DEFAULT_TASK_FILTER, checklists: true })).toBe(false);
+  });
+
+  it("Vorschläge: offene Aufgaben ohne Fälligkeit, Status und Fälligkeit gelten nicht", () => {
+    const f = parseTaskFilter({ vorschlaege: "1", status: "erledigt", faellig: "heute", wer: "meine" });
+    expect(f).toMatchObject({ suggestions: true, status: "open", due: "all", mine: true });
+    expect(taskFilterHref(f)).toBe("/aufgaben?wer=meine&vorschlaege=1");
+    expect(taskFilterHref({ ...DEFAULT_TASK_FILTER, status: "done", due: "week" }, { suggestions: true })).toBe("/aufgaben?vorschlaege=1");
+    expect(taskFilterHref(f, { status: "all" })).toBe("/aufgaben?status=alle&wer=meine");
+    expect(taskFilterHref(f, { due: "today" })).toBe("/aufgaben?wer=meine&faellig=heute");
+    expect(taskFilterHref(f, { page: 2 })).toBe("/aufgaben?wer=meine&vorschlaege=1&seite=2");
+    expect(taskFilterHref(f, { suggestions: false })).toBe("/aufgaben?wer=meine");
   });
 
   it("Kaputtes fällt still auf den Standard zurück", () => {

@@ -104,7 +104,7 @@ test("Terminvorschlag: Datum relativ zum Anlegen, Dialog, Google-Link, .ics, Im 
   await expect(suggestion(page, "Sperrmüll")).toHaveCount(0);
 
   // Aufgabe mit Fälligkeit: „In den Kalender“ im Reiter Aufgaben
-  await newNote(page, projectUrl, "Liste", "- [ ] Geschenk kaufen bis übermorgen\n- [ ] ohne Datum");
+  await newNote(page, projectUrl, "Liste", "- [ ] Geschenk kaufen bis @übermorgen\n- [ ] ohne Datum");
   await page.goto(`${projectUrl}/aufgaben`);
   const t = page.getByTestId("task-item").filter({ hasText: "Geschenk kaufen" });
   await t.getByTestId("calendar-open").click();

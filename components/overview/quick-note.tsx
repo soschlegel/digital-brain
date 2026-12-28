@@ -11,6 +11,7 @@ import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 import { ownFormAction } from "@/components/realtime/own-form-action";
 import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
+import { DueHint } from "@/components/tasks/due-hint";
 import { showToast } from "@/components/ui/toast";
 import { singleUrlIn } from "@/lib/bookmarks/url";
 import { findPlace } from "@/lib/places/picker";
@@ -237,7 +238,7 @@ export function QuickNote({
               autoFocus={autoFocus && !highlightDictation}
               onFocus={() => setExpanded(true)}
               className={`input min-w-0 flex-1 max-sm:min-h-11 ${folded ? "max-sm:border-transparent max-sm:bg-transparent" : ""}`}
-              placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen morgen"
+              placeholder="Neue Aufgabe, z. B. Schornsteinfeger anrufen @morgen"
               value={content}
               onChange={(e) => {
                 setContent(e.target.value);
@@ -273,7 +274,17 @@ export function QuickNote({
           <DictationControl d={dictation} highlight={highlightDictation} />
         </div>
         {kind === "aufgabe" && (
-          <p className={`mt-1 text-xs text-muted ${hideWhenFolded}`}>Landet in der Notiz „Aufgaben“ am gewählten Ort. Datum („bis Freitag“) und @Name werden erkannt.</p>
+          <DueHint
+            text={content}
+            onMark={(v) => {
+              setContent(v);
+              dictation.userEdited(v, v.length);
+            }}
+            className={hideWhenFolded}
+          />
+        )}
+        {kind === "aufgabe" && (
+          <p className={`mt-1 text-xs text-muted ${hideWhenFolded}`}>Landet in der Notiz „Aufgaben“ am gewählten Ort. Ein Datum mit @ („bis @Freitag“) wird zur Fälligkeit, @Name macht jemanden zuständig.</p>
         )}
       </div>
       {inboxMode && kind === "notiz" && (
