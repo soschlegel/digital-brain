@@ -151,7 +151,8 @@ Schnelleingang: Topic „Braindump“ als fester Eingang
 der Schnelleingabe verändern würde. Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
-es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Adresse
+es einen Endpunkt auf dem Schein-Server `scripts/llm-fake.mjs` an (Modus
+`doku`: vollständige, zu den Beispielnotizen passende Sätze; Adresse
 im Bild als `rechner.lan:11434` gezeigt); ohne `LLM_FAKE_URL` entfallen
 sie. Es läuft mit eigener Konfiguration
 (`playwright.doku.config.ts`, Ordner `e2e-doku/`) und nie im normalen
@@ -227,10 +228,22 @@ der E2E-Datenbank.
 
 ## Bilder zum öffentlichen Teilen
 
-`teilen-dialog.png` (Seite „Öffentlich teilen“ mit angelegtem Link) und
-`teilen-oeffentlich.png` (öffentliche Seite einer Notiz, ohne Anmeldung)
-entstehen im Doku-Lauf; der schaltet die Funktion dafür kurz ein und danach
-wieder aus.
+`teilen-dialog.png` (Seite „Öffentlich teilen“ mit angelegtem Link),
+`teilen-oeffentlich.png` (öffentliche Seite einer Notiz, ohne Anmeldung),
+`datei-teilen.png` und `grafik-teilen.png` (Menü „Mehr“ mit „Öffentlich
+teilen“), `topic-teilen.png` (Teilen-Seite des Topics „Heizung“ mit
+Warnhinweis), `topic-oeffentlich.png` (seine Liste für Besucher) und
+`topic-hinweis.png` (Hinweis am Formular für einen neuen Link) entstehen im
+Doku-Lauf; der schaltet die Funktion dafür kurz ein und danach wieder aus,
+ebenso für `notiz-mehr`.
+
+## Bilder zu Vorschlägen für die Fälligkeit
+
+`aufgabe-vorschlag` (eine Aufgabe mit „Datum erkannt“) und
+`aufgaben-vorschlaege` (Ansicht „Vorschläge“ der Seite „Aufgaben“) entstehen
+fast am Ende aus der Notiz „Frühjahr im Garten“, deren Daten ohne `@`
+geschrieben sind. Früher angelegt stünden die Vorschläge auch in den übrigen
+Bildern.
 
 ## Bilder zu Archiv und Ortswahl
 
@@ -245,5 +258,8 @@ alle Projekte zeigen. Kontextlinks `ausblenden`, `archivieren`, `ortswahl`.
 kleinen Spec, ohne den ganzen Doku-Lauf:
 `npm run test:e2e -- --config=playwright.doku.config.ts e2e-doku/transkript.spec.ts`
 (Schein-whisper aus `scripts/media-fake/`, erfundenes Projekt
-„Gartenverein“). Kontextlinks `transkript`, `transkriptOrt`,
+„Gartenverein“). Mit der Doku-Konfiguration setzt `scripts/e2e.mjs`
+`TRANSCRIBE_TEST_WHISPER_TEXT=doku`, dann liefert das Schein-Programm eine
+glaubwürdige Vereinssitzung statt des Testtexts. Auch diese Spec beachtet
+`DOKU_BILDER`. Kontextlinks `transkript`, `transkriptOrt`,
 `transkriptAdmin`.

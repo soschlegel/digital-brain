@@ -84,6 +84,26 @@ async function clipShot(page: Page, name: string, clip: { x: number; y: number; 
   await page.screenshot({ path: path.join(OUT, `${name}.png`), clip, fullPage, animations: "disabled", caret: "hide" });
 }
 
+/** Das ganze geöffnete Menü „Mehr“ mit dem Knopf darüber. Im üblichen Fenster scrollt es in sich, deshalb kurz ein hohes. */
+async function moreMenuShot(page: Page, name: string) {
+  const usual = page.viewportSize()!;
+  await page.setViewportSize({ width: usual.width, height: 1600 });
+  await openMoreMenu(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const button = (await page.getByTestId("content-more").locator("summary").boundingBox())!;
+  const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
+  const x = Math.max(0, panel.x - 16);
+  await clipShot(page, name, { x, y: Math.max(0, button.y - 12), width: Math.min(usual.width - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 }, true);
+  await page.setViewportSize(usual);
+}
+
+/** Öffentliche Links in der Administration ein- bzw. ausschalten. */
+async function setPublicSharing(page: Page, on: boolean) {
+  await page.goto("/verwaltung");
+  await setSwitch(page.getByTestId("public-share-settings"), on);
+  await expect(page.getByTestId("public-share-settings-status")).toContainText(on ? "Eingeschaltet" : "Ausgeschaltet");
+}
+
 let rpcId = 0;
 async function callTool(api: APIRequestContext, key: string, name: string, args: Record<string, unknown>): Promise<string> {
   const res = await api.post("/api/mcp", {
@@ -418,9 +438,10 @@ flowchart LR
   await expect(page.getByTestId("checklist-badge")).toBeVisible();
   await openMoreMenu(page);
   await expect(page.getByTestId("checklist-explain")).toBeVisible();
-  // Breiter als sonst, damit das offene Menü das Etikett neben dem Titel nicht verdeckt.
+  // Breiter als sonst, damit das offene Menü das Etikett neben dem Titel nicht
+  // verdeckt, und höher, damit das Menü ohne Scrollen ganz zu sehen ist.
   const normalSize = page.viewportSize()!;
-  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.setViewportSize({ width: 1440, height: 1210 });
   await shot(page, "notiz-checkliste");
   await page.setViewportSize(normalSize);
   await page.keyboard.press("Escape");
@@ -431,19 +452,16 @@ flowchart LR
   await shot(page, "notiz-ansicht", undefined, true);
 
   // Menü „Mehr“ (Suchindex, Teilen, Später wieder zeigen, Verschieben,
-  // Checkliste, Archiv, Löschen) mit dem Knopf darüber. Im üblichen Fenster scrollt
-  // es in sich, deshalb für dieses Bild ein hohes Fenster: So ist es ganz zu sehen.
-  const usualSize = page.viewportSize()!;
-  await page.setViewportSize({ width: usualSize.width, height: 1600 });
+  // Checkliste, Archiv, Löschen). Öffentliche Links nur für dieses Bild an,
+  // damit der Abschnitt wie im Alltag aussieht und nicht wie der Admin-Hinweis.
+  await setPublicSharing(page, true);
+  await page.goto(`${heizung}/notizen/${thermeId}`);
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
+  await moreMenuShot(page, "notiz-mehr");
+  await setPublicSharing(page, false);
+  await page.goto(`${heizung}/notizen/${thermeId}`);
+  await expect(page.getByTestId("markdown-mermaid")).toHaveAttribute("data-state", "ok");
   await openMoreMenu(page);
-  {
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const button = (await page.getByTestId("content-more").locator("summary").boundingBox())!;
-    const panel = (await page.getByTestId("content-more").locator("summary + div").boundingBox())!;
-    const x = Math.max(0, panel.x - 16);
-    await clipShot(page, "notiz-mehr", { x, y: Math.max(0, button.y - 12), width: Math.min(1280 - x, panel.width + 32), height: panel.y + panel.height - button.y + 28 }, true);
-  }
-  await page.setViewportSize(usualSize);
   // Ortswahl beim Verschieben: Suchfeld, Treffer hervorgehoben, Baum.
   {
     await page.getByTestId("move-note-target-button").click();
@@ -622,7 +640,7 @@ flowchart LR
     await page.goto("/verwaltung/ki");
     const box = page.getByTestId("llm-new");
     await box.getByLabel("Name").fill("Arbeitsrechner (Ollama)");
-    await box.getByLabel("Adresse").fill(`${fake}/ok/v1`);
+    await box.getByLabel("Adresse").fill(`${fake}/doku/v1`);
     await box.getByLabel("Modell", { exact: true }).fill("llama3.2");
     await box.getByRole("button", { name: "Endpunkt anlegen" }).click();
     const card = page.locator('[data-testid=llm-endpoint][data-name="Arbeitsrechner (Ollama)"]');
@@ -745,9 +763,7 @@ flowchart LR
 
   // Öffentlich teilen: Funktion kurz einschalten, Link anlegen, Seite ohne Anmeldung.
   {
-    await page.goto("/verwaltung");
-    await setSwitch(page.getByTestId("public-share-settings"), true);
-    await expect(page.getByTestId("public-share-settings-status")).toContainText("Eingeschaltet");
+    await setPublicSharing(page, true);
     await page.goto(`${projectUrl}/topics/garten/notizen/${plantId}`);
     await openMoreMenu(page);
     await page.getByTestId("public-share-open").click();
@@ -759,10 +775,38 @@ flowchart LR
     await visitor.goto(new URL(shareUrl).pathname.replace(/^/, new URL(page.url()).origin));
     await expect(visitor.getByTestId("public-share-title")).toBeVisible();
     await shot(visitor, "teilen-oeffentlich");
+
+    // Datei und Grafik: derselbe Abschnitt in ihrem Menü „Mehr“.
+    await page.goto(`${heizung}/dateien/${pdfId}`);
+    await expect(page.getByTestId("pdf-page-1").locator("canvas")).toBeVisible();
+    await moreMenuShot(page, "datei-teilen");
+    await page.goto(`${heizung}/grafiken/${diagramId}`);
+    await expect(page.getByTestId("mermaid-preview")).toBeVisible();
+    // Das Menü ist kurz: ganze Seite, damit zu sehen ist, wo es steht.
+    await openMoreMenu(page);
+    await expect(page.getByTestId("public-share-open")).toBeVisible();
+    await shot(page, "grafik-teilen");
+
+    // Ganzes Topic „Heizung“ (Notiz, Link, Datei und Grafik): Einstieg unter
+    // „Einstellungen“, Seite mit Warnhinweis, dann die Liste für Besucher.
+    await page.goto(heizung);
+    await page.getByTestId("section-teilen").filter({ visible: true }).click();
+    await expect(page.getByTestId("share-warning")).toContainText("alles lesen, was in diesem Topic liegt");
+    await shot(page, "topic-teilen");
+    await page.getByRole("button", { name: "Link anlegen" }).click();
+    const topicShare = (await page.getByTestId("share-created").getByTestId("share-url").textContent())!;
+    await visitor.goto(new URL(page.url()).origin + new URL(topicShare).pathname);
+    await expect(visitor.getByTestId("public-share-title")).toHaveText("Heizung");
+    await shot(visitor, "topic-oeffentlich");
     await outside.close();
-    await page.goto("/verwaltung");
-    await setSwitch(page.getByTestId("public-share-settings"), false);
-    await expect(page.getByTestId("public-share-settings-status")).toContainText("Ausgeschaltet");
+
+    // Hinweis am Formular, hier beim Speichern eines Links (nichts angelegt).
+    await page.goto(`${heizung}/links`);
+    await expand(page, "new-bookmark");
+    await expect(page.getByTestId("public-topic-notice").filter({ visible: true })).toBeVisible();
+    await page.locator("#bookmark-url").fill("https://example.org/therme/ersatzteile");
+    await shot(page, "topic-hinweis");
+    await setPublicSharing(page, false);
   }
 
   // Archivieren und Ausblenden — am Ende, damit die übrigen Bilder alle Projekte zeigen.
@@ -887,7 +931,14 @@ flowchart LR
     await devLogin(p, process.env.E2E_ADMIN_EMAIL ?? "anna@example.org");
     await expect(p).toHaveURL(HOME_URL);
     await expect(p.getByTestId("calm-overview")).toBeVisible();
-    await shot(p, "mobil-ruhig");
+    {
+      // Fenster so hoch, dass die Seite bis „Ganze Übersicht“ über der Leiste unten Platz hat.
+      const last = (await p.getByRole("link", { name: "Ganze Übersicht" }).boundingBox())!;
+      const nav = (await p.getByTestId("bottom-nav").boundingBox())!;
+      await p.setViewportSize({ width: 390, height: Math.ceil(last.y + last.height + nav.height + 16) });
+      await shot(p, "mobil-ruhig");
+      await p.setViewportSize(phoneOptions.viewport);
+    }
 
     // „Wieder da“ steht auf der ganzen Übersicht.
     await p.goto("/?ansicht=alles");
@@ -1011,6 +1062,29 @@ flowchart LR
   await page.goto(shedProjectUrl);
   await expect(page.getByTestId("linked-tasks")).toContainText("Gartenhaus zum Büro ausbauen");
   await shot(page, "verknuepfte-aufgaben", page.getByTestId("linked-tasks"));
+
+  // Datum ohne @: Vorschlag an der Aufgabe (Reiter „Aufgaben“ des Topics) und
+  // alle auf einmal unter „Vorschläge“ der Seite „Aufgaben“.
+  {
+    const later = await request.newContext({ baseURL });
+    await callTool(later, key, "create_note", {
+      project,
+      topic: "garten",
+      title: "Frühjahr im Garten",
+      content: "- [ ] Grüngut abholen lassen bis übermorgen\n- [ ] Rosen schneiden bis 1.3.\n- [ ] Rasen vertikutieren am 15.4.\n",
+    });
+    await later.dispose();
+  }
+  await page.goto(`${projectUrl}/topics/garten/aufgaben`);
+  {
+    const item = page.getByTestId("task-item").filter({ hasText: "Rosen schneiden" });
+    await expect(item.getByTestId("due-suggestion-accept")).toBeVisible();
+    await shot(page, "aufgabe-vorschlag", item);
+  }
+  await page.goto(`/aufgaben?projekt=${project}`);
+  await page.getByTestId("tasks-suggestions-toggle").click();
+  await expect(page.getByTestId("due-suggestion")).toHaveCount(3);
+  await shot(page, "aufgaben-vorschlaege");
 
   // Blättern: viele Links direkt in der Datenbank (über die Oberfläche dauerte
   // es Minuten), im Bild das Ende der Liste mit der Seitenleiste darunter.

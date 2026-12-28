@@ -7,6 +7,21 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-28.4 — Hilfe mit neuen Bildern ([#165](https://github.com/soschlegel/digital-brain/pull/165))
+
+- **Neue Bilder zum Teilen:** Die Hilfe zeigt jetzt, wo du eine Datei oder eine
+  Grafik öffentlich teilst, wie du ein ganzes Topic teilst und was Besucher
+  davon sehen. Dazu kommt ein Bild vom Hinweis beim Anlegen in einem geteilten
+  Topic.
+- **Neue Bilder zu Aufgaben:** Unter **Aufgaben** siehst du den Vorschlag
+  **Datum erkannt** und die Ansicht **Vorschläge** mit **Alle übernehmen**.
+- **Bilder auf dem heutigen Stand:** Das Menü **Mehr**, **Erinnerungen**,
+  **Mitglieder**, die ruhige Startansicht, die KI-Kurzfassung und das Transkript
+  sind neu aufgenommen. Aufgaben in Notizen stehen in den Bildern jetzt mit
+  `@Datum`.
+- **Texte berichtigt:** Zwei Beispiele für fällige Aufgaben nannten noch das
+  Datum ohne `@`.
+
 ## 2026-12-28.3 — Klarere Überschriften bei Erinnerungen und Mitgliedern ([#164](https://github.com/soschlegel/digital-brain/pull/164))
 
 - **Erinnerungen:** Unter **Einstellungen → Erinnerungen** stand „Push auf

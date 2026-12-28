@@ -192,7 +192,7 @@ Auch Codeblöcke ohne `mermaid` werden hübsch hervorgehoben, wenn du die Sprach
 
 Oben rechts auf der Notiz, neben **Bearbeiten** und **Versionen**, steht der Knopf **Mehr**. Er öffnet ein kleines Menü mit dem Stand des **Suchindex**, **Neu indexieren**, **Öffentlich teilen** (wenn ein Admin es eingeschaltet hat, siehe [Inhalte öffentlich teilen](21-oeffentlich-teilen.md)), **Später wieder zeigen** (siehe [Später wieder zeigen](25-spaeter-wieder-zeigen.md)), **Verschieben** (in ein anderes Topic, ans Projekt oder in ein anderes Projekt), **Checkliste**, **Archiv** und **Notiz löschen**. Passt es nicht ganz auf den Bildschirm, scrollst du darin weiter; die Seite dahinter bleibt stehen. Hat eine Aktion geklappt, schließt sich das Menü von selbst, und unten steht kurz das Ergebnis; sonst bleibt es offen und sagt, warum. Esc oder ein Klick daneben schließt es wieder. So steht oben auf der Seite gleich der Text.
 
-![Das geöffnete Menü „Mehr“ einer Notiz mit den Abschnitten vom Suchindex bis zum Löschen](../../public/hilfe-bilder/notiz-mehr.png)
+![Das geöffnete Menü „Mehr“ einer Notiz mit den Abschnitten Suchindex, Öffentlich teilen, Später wieder zeigen, Verschieben, Checkliste, Archiv und Löschen](../../public/hilfe-bilder/notiz-mehr.png)
 
 Unter **Checkliste** führst du eine Notiz mit vielen Kästchen, etwa eine Packliste, als Checkliste: Die Kästchen bleiben in der Notiz abhakbar, stehen aber nicht mehr bei den Aufgaben. Neben dem Titel steht dann **Checkliste**. Mehr dazu unter [Checklisten](15-aufgaben.md#checklisten-kaestchen-die-keine-aufgaben-sind).
 
@@ -211,7 +211,7 @@ Nach dem Speichern dauert es einen kurzen Moment, bis die Notiz in der Suche auf
 - **Ein Thema je Notiz,** mit einem Titel, der sagt, worum es geht. „Wartung Gastherme“ findest du leichter als „Heizung 2“.
 - **Zwischenüberschriften helfen der Suche.** Die App zerlegt Notizen an den Überschriften und zeigt im Treffer, unter welcher Überschrift er steht.
 - **Verweisen statt kopieren:** Liegt ein Vertrag schon als PDF unter **Dateien**, setz einen Verweis darauf, statt den Text abzutippen.
-- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Erledigte sammeln sich dort eingeklappt unter **Erledigt** unter ihrer Liste (siehe [Erledigte in der gelesenen Notiz](15-aufgaben.md#erledigte-in-der-gelesenen-notiz)). Mit „bis Freitag“ oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
+- **Aufgabenlisten** (`- [ ]`) sind echte Aufgaben: Die App sammelt sie im Reiter **Aufgaben**, und du hakst sie in der gelesenen Notiz mit einem Tipp ab. Erledigte sammeln sich dort eingeklappt unter **Erledigt** unter ihrer Liste (siehe [Erledigte in der gelesenen Notiz](15-aufgaben.md#erledigte-in-der-gelesenen-notiz)). Mit `@Freitag` oder `@Name` in der Zeile bekommen sie eine Fälligkeit und eine zuständige Person (siehe [Aufgaben](15-aufgaben.md)).
 - **Zeitangaben** wie „Freitag 18 Uhr Kino“ erkennt die App und bietet sie oben in der Notiz als Termin an (siehe [Termine in den Kalender](16-termine-und-kalender.md)).
 - **Lange Texte** gliederst du mit Überschriften. In der Ansicht **Geteilt** läuft die Vorschau beim Scrollen mit.
 

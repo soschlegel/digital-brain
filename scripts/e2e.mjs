@@ -166,6 +166,8 @@ serverEnv.FFPROBE_BIN = join(root, "scripts", "media-fake", "ffprobe.mjs");
 serverEnv.WHISPER_CPP_BIN = join(root, "scripts", "media-fake", "whisper.mjs");
 // Lange genug, dass e2e/transkription.spec.ts währenddessen einen anderen Job beobachten kann.
 serverEnv.TRANSCRIBE_TEST_WHISPER_DELAY_MS = "8000";
+// Bildlauf für die Hilfe: glaubwürdiger Beispieltext statt des Testtexts.
+if (pwArgs.some((a) => a.includes("playwright.doku.config"))) serverEnv.TRANSCRIBE_TEST_WHISPER_TEXT = "doku";
 serverEnv.TRANSCRIPTION_MODEL_TEST_ORIGIN = llmFake.url;
 serverEnv.TRANSCRIPTION_MODEL_TEST_SHA256 = createHash("sha256").update(FAKE_MODEL).digest("hex");
 serverEnv.TRANSCRIPTION_MODEL_TEST_BYTES = String(FAKE_MODEL.length);

@@ -164,6 +164,7 @@ test.describe("Handy", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByTestId("remark-save").tap();
     await expect(page.getByTestId("task-remark")).toContainText("Unterwegs notiert");
-    expect(await remark(`Zaun streichen ${id}`)).toMatchObject({ content: "Unterwegs notiert", version: 1 });
+    // Der Text steht schon im Editor auf der Seite, bevor gespeichert ist: auf die Datenbank warten.
+    await expect.poll(() => remark(`Zaun streichen ${id}`)).toMatchObject({ content: "Unterwegs notiert", version: 1 });
   });
 });

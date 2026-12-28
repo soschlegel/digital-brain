@@ -41,7 +41,7 @@ Teilt ihr euch einen Browser, gehört Push dort immer nur einem Konto: Meldet si
 
 | Aufgabe | Erinnerung |
 |---|---|
-| mit Uhrzeit, zum Beispiel „Freitag 15 Uhr @Bea“ | mit **Vorlauf** vor der Uhrzeit (Standard 30 Minuten) |
+| mit Uhrzeit, zum Beispiel „@Freitag 15 Uhr @Bea“ | mit **Vorlauf** vor der Uhrzeit (Standard 30 Minuten) |
 | mit Datum ohne Uhrzeit | morgens zur **Erinnerungszeit** (Standard 8 Uhr) |
 | überfällig | einmal am Morgen nach dem Fälligkeitstag |
 

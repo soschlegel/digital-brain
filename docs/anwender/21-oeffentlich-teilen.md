@@ -41,7 +41,11 @@ Willst du mehrere Inhalte zusammen zeigen, teile das Topic. Das darf, wer dort *
 1. Öffne das Topic und wähle links unter **Einstellungen** den Punkt **Öffentlich teilen** (am Handy unter dem Reiter **Einstellungen**).
 2. Weiter geht es wie oben: Gültigkeit wählen, auf Wunsch ein Passwort setzen, **Link anlegen**.
 
+![Die Seite „Öffentlich teilen“ für das Topic „Heizung“: oben der Warnhinweis, dass jeder mit dem Link alles in diesem Topic lesen kann, darunter „Neuer Link“](../../public/hilfe-bilder/topic-teilen.png)
+
 Besucher sehen Name und Beschreibung des Topics und darunter seine Notizen, Links, Dateien und Grafiken. Jeder Eintrag öffnet sich auf einer eigenen Seite.
+
+![Das geteilte Topic „Heizung“, wie Besucher es ohne Konto sehen: eine Liste mit Notiz, Link, Datei und Grafik](../../public/hilfe-bilder/topic-oeffentlich.png)
 
 > **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich. Wer dort etwas anlegt, sieht einen Hinweis (siehe [Hinweis beim Anlegen](#hinweis-beim-anlegen)). Sag anderen, die mitarbeiten, trotzdem vorher Bescheid.
 
@@ -53,6 +57,8 @@ Besucher sehen Name und Beschreibung des Topics und darunter seine Notizen, Link
 ### Hinweis beim Anlegen
 
 Legst du in einem öffentlich geteilten Topic etwas an, steht am Formular: **Dieses Topic ist öffentlich geteilt. Der Eintrag wird für Besucher mit dem Link sichtbar.** Du musst nichts bestätigen, gespeichert wird wie immer. Soll der Eintrag nicht öffentlich sein, leg ihn an einem anderen Ort an.
+
+![Das Formular für einen neuen Link in einem geteilten Topic mit dem Hinweis „Dieses Topic ist öffentlich geteilt …“](../../public/hilfe-bilder/topic-hinweis.png)
 
 - Der Hinweis steht bei neuen Notizen, Links, Dateien, Grafiken und Aufgaben, bei der Schnellnotiz, beim Teilen vom Handy und beim Übernehmen aus Posteingang, Transfer und Transkripten. Wo du den Ort wählst, erscheint er, sobald du ein geteiltes Topic auswählst.
 - Stellst du eine archivierte Notiz oder einen archivierten Link **wieder her**, steht er über dem Knopf **Wiederherstellen**, auch bei mehreren auf einmal.
