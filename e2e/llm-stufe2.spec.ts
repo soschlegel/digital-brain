@@ -99,7 +99,8 @@ test("KI Stufe 2: Termine und Aufgaben vorschlagen, übernehmen, Verbrauch je Fu
     await task.getByTestId("ai-task-take").click();
     await expect(page.getByTestId("ai-task")).toHaveCount(0, { timeout: 15_000 });
     await page.reload();
-    await expect(page.locator("main")).toContainText("Antrag einreichen bis 29.03.2027");
+    // Die Frist steht markiert da: Nur ein Datum mit @ macht die Aufgabe fällig (#154).
+    await expect(page.locator("main")).toContainText("Antrag einreichen bis @29.03.2027");
 
     // Mobil ohne Überlauf
     await page.setViewportSize({ width: 375, height: 800 });
