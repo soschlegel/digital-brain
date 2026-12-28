@@ -44,20 +44,20 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
   it("Fälligkeit relativ zur Entstehung der Zeile; gleiche Textstelle behält den Bezug", async () => {
     const { user, actor } = await makeUser();
     const project = await makeProject(user.id);
-    const note = await createNote(actor, { projectId: project.id, title: "F", content: "- [ ] Milch morgen" });
+    const note = await createNote(actor, { projectId: project.id, title: "F", content: "- [ ] Milch @morgen" });
     const t0 = (await prisma.task.findFirstOrThrow({ where: { noteId: note.id } }))!;
-    expect(t0.dueText).toBe("morgen");
+    expect(t0.dueText).toBe("@morgen");
     // Bezug künstlich drei Tage zurück: wie eine alte Zeile.
     const old = new Date(Date.now() - 3 * 86_400_000);
     await prisma.task.update({ where: { id: t0.id }, data: { dueRef: old } });
-    await updateNote(actor, note.id, { content: "- [ ] Milch kaufen morgen" });
+    await updateNote(actor, note.id, { content: "- [ ] Milch kaufen @morgen" });
     const t1 = await prisma.task.findUniqueOrThrow({ where: { id: t0.id } });
     expect(t1.dueRef!.getTime()).toBe(old.getTime());
     expect(t1.dueDate!.getTime()).toBeLessThan(t0.dueDate!.getTime());
     // Andere Textstelle → neuer Bezug (jetzt).
-    await updateNote(actor, note.id, { content: "- [ ] Milch kaufen übermorgen" });
+    await updateNote(actor, note.id, { content: "- [ ] Milch kaufen @übermorgen" });
     const t2 = await prisma.task.findUniqueOrThrow({ where: { id: t0.id } });
-    expect(t2.dueText).toBe("übermorgen");
+    expect(t2.dueText).toBe("@übermorgen");
     expect(t2.dueRef!.getTime()).toBeGreaterThan(old.getTime());
   });
 
@@ -179,18 +179,18 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     const { user, actor } = await makeUser();
     const project = await makeProject(user.id, ["haus"]);
     const haus = project.topics[0];
-    const r = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Schornsteinfeger anrufen morgen" });
+    const r = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Schornsteinfeger anrufen @morgen" });
     expect(r.createdNote).toBe(true);
-    expect(r.task).toMatchObject({ text: "Schornsteinfeger anrufen morgen", dueText: "morgen", topicId: haus.id });
+    expect(r.task).toMatchObject({ text: "Schornsteinfeger anrufen @morgen", dueText: "@morgen", topicId: haus.id });
     expect(r.task.dueDate).not.toBeNull();
     const again = await createQuickTask(actor, { target: targetValue(project.id, haus.id), text: "Zweite" });
     expect(again.noteId).toBe(r.noteId);
     const before = (await getNote(actor, r.noteId)).content;
-    expect(before).toBe("- [ ] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+    expect(before).toBe("- [ ] Schornsteinfeger anrufen @morgen\n- [ ] Zweite\n");
 
     // Abhaken und „Rückgängig“ (= wieder offen) ergeben genau den alten Text.
     await setTaskDone(actor, r.task.id, true);
-    expect((await getNote(actor, r.noteId)).content).toBe("- [x] Schornsteinfeger anrufen morgen\n- [ ] Zweite\n");
+    expect((await getNote(actor, r.noteId)).content).toBe("- [x] Schornsteinfeger anrufen @morgen\n- [ ] Zweite\n");
     await setTaskDone(actor, r.task.id, false);
     expect((await getNote(actor, r.noteId)).content).toBe(before);
     expect((await listTasks(actor, { noteId: r.noteId })).map((t) => t.id)).toContain(r.task.id);
@@ -238,12 +238,12 @@ describe.skipIf(!hasTestDb)("Aufgaben mit Datenbank", () => {
     const project = await makeProject(user.id);
     const old = new Date("2026-11-20T09:00:00Z"); // Freitag
     const note = await prisma.note.create({
-      data: { projectId: project.id, title: "Alt", content: "- [ ] Arzt morgen\nText", version: 2, createdAt: old, updatedAt: new Date("2026-11-22T09:00:00Z") },
+      data: { projectId: project.id, title: "Alt", content: "- [ ] Arzt @morgen\nText", version: 2, createdAt: old, updatedAt: new Date("2026-11-22T09:00:00Z") },
     });
     await prisma.noteVersion.createMany({
       data: [
-        { noteId: note.id, version: 1, title: "Alt", content: "- [ ] Arzt morgen", createdAt: old },
-        { noteId: note.id, version: 2, title: "Alt", content: "- [ ] Arzt morgen\nText", createdAt: new Date("2026-11-22T09:00:00Z") },
+        { noteId: note.id, version: 1, title: "Alt", content: "- [ ] Arzt @morgen", createdAt: old },
+        { noteId: note.id, version: 2, title: "Alt", content: "- [ ] Arzt @morgen\nText", createdAt: new Date("2026-11-22T09:00:00Z") },
       ],
     });
     const r1 = await runTaskBackfill();

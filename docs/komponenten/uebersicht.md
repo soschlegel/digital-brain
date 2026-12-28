@@ -224,7 +224,10 @@ Zahlen und ohne Gesamtzähler.
   `lib/resurface/when.ts`): „seit 12.12.“ statt „seit 3 Tagen“ wie auf der
   ganzen Übersicht. Gibt es mehr als drei, **ein** Textlink **Mehr ansehen**
   ohne Anzahl (`/?ansicht=alles#heute` bzw. `#wieder-da`). Gibt es nichts:
-  „Heute steht nichts an.“
+  „Heute steht nichts an.“ Nennen Aufgaben ein Datum bis heute ohne `@`, führt
+  der Textlink „Erkannte Daten in Aufgaben ansehen“ (`calm-suggested`,
+  `hasSuggestedToday`) zu den
+  [Vorschlägen](aufgaben.md#vorschläge), auch hier ohne Zahl.
 - **Fundstück** (`pickFind`): **ein** zufälliger **eigener**
   (`createdById`) Eintrag — Notiz oder Link —, den ich jetzt lesen darf
   (`readableWhere` in Zählung und Auswahl; nichts sickert durch). Nicht:

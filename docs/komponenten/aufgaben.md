@@ -23,13 +23,16 @@ Index-Abgleich nie löscht — und mit Projekten oder Topics
   `lib/maintenance/periodic.ts`: beim Start sofort, dann alle 6 Stunden)
   zieht alle Notizen ohne oder mit veraltetem `NoteTaskState` nach —
   idempotent, Bestand also nicht in der SQL-Migration. Danach
-  `recheckDueDates`: jede Aufgabe mit Fälligkeit wird mit ihrem gemerkten
-  Bezug (`dueRef`) neu gelesen; weicht das Ergebnis ab (geänderte Regel in
-  `lib/dates`, z. B. „geklärt (16.12.)“ früher ein Jahr später), werden nur
-  `dueDate`/`dueTime`/`dueText` angepasst bzw. samt `dueRef` geleert
-  (`updateMany` nur, wenn Text und Bezug noch dieselben sind). Notiztext,
-  Versionen und Kalender-Merker bleiben; Fälligkeiten stammen ohnehin nur aus
-  dem Text. Ohne Regeländerung ändert der Lauf nichts.
+  `recheckDueDates`: jede Aufgabe mit erkanntem Datum wird mit ihrem gemerkten
+  Bezug (`dueRef`) neu gelesen; weicht das Ergebnis ab (geänderte Regel),
+  werden nur Fälligkeit, Vorschlag und `@Name` angepasst (`updateMany` nur,
+  wenn Text und Bezug noch dieselben sind). So wurde auch der
+  [Bestand umgestellt](#umstellung-des-bestands). Notiztext, Versionen und
+  Kalender-Merker bleiben. Ohne Regeländerung ändert der Lauf nichts.
+- `due.ts` (rein, auch im Browser): `readTaskDates` trennt markierte
+  Fälligkeit, Vorschlag und `@Name`; `markSuggestedDue`, `withDue`
+  ([unten](#fälligkeit)). `due-suggestions.ts`: Vorschläge übernehmen und
+  ablehnen.
 - `service.ts`: `listTasks` (die ersten `limit`, Standard 500; mit `noteId`
   **alle** Kästchen der Notiz, sonst wäre das 501. nicht abhakbar),
   `listTasksWindow` (Ausschnitt und Gesamtzahl, MCP), `pageTasks` (Reiter),
@@ -43,7 +46,7 @@ Index-Abgleich nie löscht — und mit Projekten oder Topics
   ([unten](#sammelseite)).
 - `remarks.ts`, `remark-text.ts`: Anmerkungen ([unten](#anmerkungen)).
 - `display.ts` (rein): `taskDisplayText` — Anzeigetext in Listen ohne die
-  erkannte Zeitangabe (unten, „Anzeige“).
+  markierte Zeitangabe (unten, „Anzeige“).
 - `groups.ts` (rein): Gruppen Überfällig/Heute/Nächste 7 Tage (morgen bis
   heute + 7, gleitend statt Kalenderwoche — sonst stünde sonntags der
   Montag unter „Später“)/Später/Ohne Datum/Erledigt in Europe/Berlin,
@@ -52,8 +55,9 @@ Index-Abgleich nie löscht — und mit Projekten oder Topics
 **Datenmodell** (Migration `20261204100000_aufgaben`, rein ergänzend; dazu
 `Note.checklist`, unten):
 `Task` (Notiz, Position, Zeile, Text, normalisierter Text, erledigt,
-`dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, `mentions`,
-`assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und
+`dueDate` als Datum + `dueTime`, `dueText`, `dueRef`, Vorschlag
+`suggestDate`/`suggestTime`/`suggestText`/`suggestDismissed` (Migration
+`20270114100000_aufgaben_faelligkeit_vorschlag`), `mentions`, `assigneeIds`) und `NoteTaskState` (Notiz → abgeglichene Version). Ort und
 Rechte kommen über die Notiz — Verschieben und Löschen ziehen von selbst mit
 (Fremdschlüssel mit Cascade). Beim Verschieben (auch in ein anderes
 Projekt) gleicht `syncNoteTasks` in derselben Transaktion neu ab: `@Name`
@@ -68,14 +72,7 @@ völlig neu geschriebener Text ist eine neue Aufgabe (Kalender-Merker zur
 alten Id passen dann nicht mehr); werden zwei ähnliche Aufgaben in einem
 Schritt umgestellt *und* umformuliert, können die Ids tauschen.
 
-**Fälligkeit und Bezugszeitpunkt:** erste Zeitangabe der Zeile über
-`lib/dates` ([kalender.md](kalender.md)). Bezug ist der Zeitpunkt, an dem
-die Textstelle entstand: beim Speichern „jetzt“, solange dieselbe Textstelle
-(`dueText`) erkannt wird aber der gespeicherte `dueRef` — „Milch morgen“ →
-„Milch kaufen morgen“ verschiebt nichts. Beim Nachziehen des Bestands gilt
-die älteste Version einer ununterbrochenen Reihe, die die Zeile enthält
-(höchstens 200 Versionen; zusammengefasste automatische Stände tragen den
-Zeitpunkt ihrer Anlage, bis zu 10 Minuten zu früh).
+**Fälligkeit und Vorschläge:** siehe [Fälligkeit](#fälligkeit).
 
 **Zuständigkeit:** `@Name` wird Mitgliedern des Ortes zugeordnet
 (`listPlaceMembers` in `lib/access`: Eigentümer, Projekt- und Topic-Mitglieder
@@ -91,10 +88,10 @@ zugewiesene Person, auf Wunsch auch für nicht zugewiesene Aufgaben ihrer
 Orte — siehe [erinnerungen.md](erinnerungen.md).
 
 **Anzeige in Listen** (`taskDisplayText`): Relative Zeitwörter veralten
-(„Schornsteinfeger anrufen morgen“ hieße am Fälligkeitstag noch „morgen“).
+(„Schornsteinfeger anrufen @morgen“ hieße am Fälligkeitstag noch „morgen“).
 Weil die Fälligkeit als Datum daneben steht, zeigen Listen (Reiter,
 Sammelseite, Übersicht samt „Heute“-Kachel und „Als Nächstes“) den Text
-ohne die erkannte Fundstelle `dueText` samt verwaistem Füllwort davor
+ohne die markierte Fundstelle `dueText` (samt `@`) und die Füllwörter davor
 („bis“, „am“ …) und leeren Klammern. Nur wenn es ein Datum gibt und die
 Fundstelle genau einmal im Text steht; bleibt nichts übrig, bleibt der Text.
 Der Notiztext ändert sich nicht (ganzer Text als `title`, die Checkbox nennt
@@ -268,7 +265,8 @@ WRITE schreibt (Minimum aus Scope und Nutzerrecht).
 
 **MCP** (`mcp/tools/tasks.ts`): `list_tasks` (Ort, Status, `mine`,
 `due_until`, `include_checklists`; Texte im `dataBlock`, Checklisten-Einträge
-mit `[checklist]`), `create_task`, `set_task_done` (beide nur mit
+mit `[checklist]`; Fälligkeit nur aus `@Datum`, sonst `dueSuggestion`),
+`create_task` (`due` schreibt die Markierung), `set_task_done` (beide nur mit
 Schreibrecht); Anmerkungen siehe [unten](#anmerkungen), Verknüpfungen
 [hier](#verknüpfte-projekte). Das Merkmal der Notiz lesen und setzen `list_notes`,
 `get_note`, `create_note`, `update_note` ([mcp.md](mcp.md)).
@@ -304,6 +302,92 @@ Leiste, eingeklappte Filter, Trefferfläche, Rückgängig); Checklisten:
 VIEWER/Archiv, Filter in Listen, Sammelseite, Zähler, „Heute“,
 Erinnerungen, MCP, Hinweis, Abhaken/„+ Eintrag“, Export, Nachziehen
 falscher Fälligkeiten), `e2e/checkliste.spec.ts`.
+
+## Fälligkeit
+
+Issue #154, Entscheidung des Eigentümers vom 27.12.2026: Fällig ist eine
+Aufgabe nur mit einem **markierten** Datum. Vorher zählte das erste erkannte
+Datum der Zeile; Versionsnummern, „heute“ in Statuszeilen und
+Entscheidungsdaten wurden so zu Fälligkeiten.
+
+**Regeln** (`readTaskDates` in `lib/tasks/due.ts`):
+- `@` direkt gefolgt von einer Zeitangabe, die `lib/dates` versteht
+  ([kalender.md](kalender.md)): `@27.12.`, `@morgen um 15 Uhr`, `@nächsten
+  Freitag`, `@bis Freitag`. Der Treffer muss genau hinter dem `@` beginnen;
+  das erste markierte Datum zählt. Nicht in E-Mail-Adressen (vor dem `@` steht
+  ein Wortzeichen) und nicht in Inline-Code.
+- Ein markiertes Datum darf **vorbei** sein (`@27.12.` am 28.12. ist
+  überfällig): Ohne Hinweis gar keine Fälligkeit zu setzen, obwohl jemand sie
+  ausdrücklich schreibt, wäre schlimmer als bei unmarkierten Daten zu raten.
+- **`@Wort` als Datum oder Person** (`@Sonntag`, `@August`): Heißt ein Mitglied
+  des Ortes so (`isMemberName`, auch mehrdeutig), ist es die Person, sonst das
+  Datum. Der bloße Monat ist sein Erster, im laufenden Monat der letzte Tag; Kurzformen
+  („@Jan“) sind nie ein Monat. `@` + Ziffer ist nie eine Person. Eine
+  Markierung zählt nicht als `@Name` (`mentions`), die Aufgabe bleibt also
+  „nicht zugewiesen“.
+- **Bezugszeitpunkt** (`dueRef`, für Fälligkeit und Vorschlag): der Zeitpunkt,
+  an dem die Textstelle entstand — beim Speichern „jetzt“, solange derselbe
+  Kern (`dueCore`: ohne `@` und „bis“, „am“ …) erkannt wird aber der
+  gespeicherte. „Milch @morgen“ → „Milch kaufen @morgen“ verschiebt nichts, und
+  ein `@` vor einem alten „morgen“ meint weiter den Tag von damals. Beim
+  Nachziehen des Bestands gilt die älteste Version einer ununterbrochenen
+  Reihe, die die Zeile enthält (höchstens 200 Versionen; zusammengefasste
+  automatische Stände tragen den Zeitpunkt ihrer Anlage, bis zu 10 Minuten zu
+  früh).
+
+### Vorschläge
+
+Ohne markiertes Datum ist das erste unmarkierte ein **Vorschlag**
+(`suggestDate`, `TaskItem.suggestion`; nicht bei erledigten). Er zählt nirgends
+als Fälligkeit (Gruppen, „Heute“, Zähler, Erinnerungen, Kalender-Knopf,
+`due_until`).
+
+- **Übernehmen** (`resolveDueSuggestions`, `accept`): schreibt das `@` in die
+  Zeile, hinter Wörter wie „bis“ („bis @Freitag“). Ergäbe das nicht denselben
+  Tag und dieselbe Uhrzeit — ein Mitglied heißt „Sonntag“ —, steht dort das
+  ausdrückliche Datum. Gespeichert wie Abhaken (`saveNote`, zusammengefasste
+  Version), je Notiz einmal, AuditLog `task.due_accept`.
+- **„Kein Fälligkeitsdatum“** (`dismiss`): `suggestDismissed` im Index, für
+  alle; Notiz und Version bleiben, AuditLog `task.due_dismiss`, Ereignis
+  `note.updated` mit unveränderter Version. Gilt, solange derselbe Kern erkannt
+  wird; ein anderes Datum wird neu vorgeschlagen. Verschwindet die Zeile, ist
+  die Ablehnung weg (anders als eine Anmerkung).
+- **Rechte:** EDITOR an der Notiz, nicht im Archiv (`requireWritableNote`).
+  Leser sehen den Vorschlag ohne Knöpfe. Die Oberfläche schickt den gezeigten
+  Tag mit; weicht er ab, gibt es einen `ConflictError`. Bei mehreren hält eine
+  Notiz mit Konflikt oder Sperre die übrigen nicht auf (`skipped`).
+- **Oberfläche:** `DueSuggestion` in jeder `TaskRow`, auf der Detailansicht und
+  in der gelesenen Notiz unter der Aufgabe (`rehypeTaskNotes`, Markdown-Prop
+  `taskNotes`; nicht in Checklisten). Sammelseite: Zeile „n Aufgaben nennen ein
+  Datum ohne @“ mit **Vorschläge (n)** (`?vorschlaege=1`, nur offene, nach
+  erkanntem Tag sortiert) und „Alle übernehmen“/„Alle verwerfen“ je Seite mit
+  Rückfrage. Gezählt werden die lesbaren am gewählten Ort (mit „Meine“),
+  nach denselben Regeln für Checklisten, Archiv und ausgeblendete Projekte.
+  „Heute“ nennt Vorschläge bis heute mit Link dorthin (`todayOverview.suggested`,
+  ruhige Ansicht `hasSuggestedToday` ohne Zahl).
+- **Eingabefelder** (`DueHint`: „+ Aufgabe“, Schnelleingabe, „+ Eintrag“):
+  „Fällig morgen, Di 29.12.?“ unter dem Feld; ein Tipp setzt das `@` in den
+  Text. Ob ein `@Wort` ein Mitglied meint, entscheidet erst der Server.
+
+**Fälligkeit vorgeben** (`createTask` mit `due`, KI-Vorschläge; `withDue`):
+markiert denselben Tag im Text oder hängt „bis @TT.MM.JJJJ“ an.
+
+### Umstellung des Bestands
+
+Die Migration ergänzt nur Spalten. Beim ersten Start danach liest
+`tasks.backfill` jede Aufgabe mit bisheriger Fälligkeit neu: „bis Freitag“ wird
+zum Vorschlag für **denselben** Tag (gleicher Bezug), auch wenn er schon vorbei
+ist. Zeilen, in denen zufällig schon ein `@` vor dem Datum stand, bleiben
+fällig. Notizen und Versionen ändern sich nicht. Bis der Lauf durch ist
+(Sekunden bis wenige Minuten), zeigen Listen noch die alte Fälligkeit, erinnert
+wird aber schon nicht mehr daran. Der Lauf schreibt die Zahl ins Worker-Log.
+Eine Mitteilung gibt es nicht; sichtbar sind die Vorschläge an den Aufgaben, auf
+der Sammelseite und unter „Heute“.
+
+**Tests:** `tests/tasks/due.test.ts` (Regeln, Übernehmen, Vorgeben),
+`tests/db/task-due.db.test.ts` (Index, Mitglied, Rechte, Konflikt, Filter,
+Umstellung, Erinnerungen), `tests/tasks/markdown-tasks.test.ts`,
+`tests/db/mcp-kalender.db.test.ts`, `e2e/faelligkeit.spec.ts`.
 
 ## Anmerkungen
 
@@ -520,7 +604,7 @@ Forschungsstand — die echten gingen unter. Eine Notiz lässt sich deshalb
   derselbe.
 - **Hinweis „Packliste oder Sammlung?“** (nur Sammelseite, Grundansicht
   offener Aufgaben, Checklisten ausgeblendet): Notizen mit mindestens
-  `CHECKLIST_HINT_MIN` (15) offenen Kästchen **ohne Datum**, höchstens
+  `CHECKLIST_HINT_MIN` (15) offenen Kästchen **ohne Datum** (auch ohne Vorschlag), höchstens
   drei, mit Link; nur lesbare Orte. Nie automatisch umgestellt. Bewusst
   nicht in der Notiz selbst: Dort stünde er ohne Möglichkeit zum Wegklicken
   auch bei gewollt langen Aufgabenlisten dauerhaft; auf der Sammelseite
@@ -562,7 +646,7 @@ der Schublade), Seite im Schnellwechsler über `availableNavItems`.
 - **Filter in der Adresse** (`lib/tasks/collection-filter.ts`, rein):
   `projekt`, `topic` (nur mit Projekt), `status=offen|erledigt|alle`,
   `wer=meine`, `faellig=ueberfaellig|heute|woche|ohne`, `gruppe=projekt`,
-  `alle-projekte=1`, `seite`. Tolerant gelesen (Kaputtes → Standard),
+  `alle-projekte=1`, `vorschlaege=1`, `seite`. Tolerant gelesen (Kaputtes → Standard),
   Standardwerte fehlen in der Adresse; jede Filteränderung führt auf Seite 1,
   ein Projektwechsel verwirft das Topic. Umschalter als Links, Projekt,
   Topic und Fälligkeit als Auswahl (`components/tasks/filter-select.tsx`,

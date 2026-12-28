@@ -29,6 +29,8 @@ Erst mit **Anlegen** entsteht die Notiz. Danach siehst du sie in der Ansicht und
 
 Für einen schnellen Gedanken gibt es außerdem die Schnellnotiz auf der Übersicht (siehe [Erste Schritte](01-erste-schritte.md#die-uebersicht)).
 
+Ist das Topic öffentlich geteilt, steht über dem Titel ein Hinweis: Die Notiz wird samt ihren Bildern und Dateien für Besucher mit dem Link sichtbar (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)). Beim Speichern eines Links ist es genauso.
+
 ## Der Editor
 
 Oben im Editor steht eine Werkzeugleiste. Sie fügt für dich die Markdown-Zeichen ein, zum Beispiel für **Fett**, **Kursiv**, **Überschrift 1** bis **3**, **Aufzählung**, **Nummerierte Liste**, **Aufgabenliste**, **Zitat**, **Link**, **Codeblock**, **Tabelle** und **Trennlinie**. Markierst du Text und drückst den Knopf noch einmal, nimmst du die Formatierung wieder weg.

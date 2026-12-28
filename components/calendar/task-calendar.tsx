@@ -5,6 +5,7 @@
 import type { Actor } from "@/lib/access";
 import { loadMarks, noteAbsoluteUrl } from "@/lib/calendar/suggest";
 import { cleanTitle } from "@/lib/dates/parse";
+import { taskDisplayText } from "@/lib/tasks/display";
 import type { TaskItem } from "@/lib/tasks/service";
 
 import { CalendarAddIcon } from "@/components/shell/icons";
@@ -46,8 +47,7 @@ export async function taskCalendarButtons(actor: Actor, items: readonly TaskItem
         )}
       </span>
     ) : null;
-    const at = t.dueText ? t.text.indexOf(t.dueText) : -1;
-    const title = (at >= 0 ? cleanTitle(t.text, [{ start: at, end: at + t.dueText!.length }]) : t.text) || t.text;
+    const title = cleanTitle(taskDisplayText(t), []) || t.text;
     const ev = dialogEvent(
       { title, date: t.dueDate, allDay: !t.dueTime, startTime: t.dueTime, durationMinutes: 60, excerpt: t.text },
       urls.get(t.noteId) ?? "",

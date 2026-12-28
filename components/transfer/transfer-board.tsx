@@ -34,6 +34,8 @@ export type ImportTarget = {
   color?: ProjectColor;
   icon?: ProjectIcon | null;
   hidden?: boolean;
+  /** Topic gerade öffentlich geteilt (Hinweis der Ortswahl). */
+  shared?: boolean;
 };
 
 /** Ziele als Daten der Ortswahl; Wert = Nummer des Ziels (wie im bisherigen `<select>`). */
@@ -45,7 +47,7 @@ function importPickerProjects(targets: readonly ImportTarget[]): PickerProject[]
       p = { id: t.projectId, name: t.projectName ?? t.label, color: t.color ?? "graublau", icon: t.icon ?? null, hidden: Boolean(t.hidden), archived: false, direct: null, topics: [] };
       byProject.set(t.projectId, p);
     }
-    if (t.topicId) p.topics.push({ id: t.topicId, name: t.topicName ?? t.label, value: String(i) });
+    if (t.topicId) p.topics.push({ id: t.topicId, name: t.topicName ?? t.label, value: String(i), shared: t.shared });
     else p.direct = String(i);
   });
   return [...byProject.values()];

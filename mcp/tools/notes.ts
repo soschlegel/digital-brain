@@ -47,6 +47,7 @@ import {
   who,
 } from "./common";
 import { noteReferences, usedIn } from "./references";
+import { publicTopicNote } from "./public-topic";
 import { summaryBlock } from "./summary";
 import { myResurface, resurfaceData, resurfaceLine } from "./resurface";
 import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
@@ -274,9 +275,10 @@ export const noteTools: ToolGroup = {
           const url = await noteUrl(ctx, note);
           const tags = (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
           const t = tagsLine(tags);
+          const pub = await publicTopicNote(note.topicId);
           return {
-            text: `Created note "${note.title}" (id ${note.id}, version ${note.version}) in ${target.label}.${t ? `\n${t}` : ""}\nlink: ${url}`,
-            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), projectId: note.projectId, topicId: note.topicId, url },
+            text: `Created note "${note.title}" (id ${note.id}, version ${note.version}) in ${target.label}.${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`,
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), projectId: note.projectId, topicId: note.topicId, ...pub.data, url },
           };
         },
         { write: true },
@@ -347,11 +349,12 @@ export const noteTools: ToolGroup = {
               tagged?.changed ? "has new tags" : null,
             ].filter(Boolean);
             const t = tagsLine(tags);
+            const pub = await publicTopicNote(r.note.topicId);
             return {
               text: changed
-                ? `Note "${r.note.title}" (id ${r.note.id}) ${parts.join(" and ")} (version unchanged: ${r.note.version}).${t ? `\n${t}` : ""}\nlink: ${url}`
+                ? `Note "${r.note.title}" (id ${r.note.id}) ${parts.join(" and ")} (version unchanged: ${r.note.version}).${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`
                 : `No change: note "${r.note.title}" already ${a.checklist !== undefined ? (r.note.checklist ? "is a checklist" : "is not a checklist") : "has these tags"}.`,
-              data: { id: r.note.id, title: r.note.title, version: r.note.version, checklist: r.note.checklist, tags: tagsData(tags), changed, url },
+              data: { id: r.note.id, title: r.note.title, version: r.note.version, checklist: r.note.checklist, tags: tagsData(tags), changed, ...pub.data, url },
             };
           }
           let content: string | undefined = a.content;
@@ -381,11 +384,12 @@ export const noteTools: ToolGroup = {
           changed = changed || Boolean(tagged?.changed);
           const tags = tagged?.tags ?? (await tagsOfSources("NOTE", [note.id])).get(note.id) ?? [];
           const t = tagsLine(tags);
+          const pub = await publicTopicNote(note.topicId);
           return {
             text: changed
-              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}${note.checklist ? " (kept as a checklist)" : ""}.${t ? `\n${t}` : ""}\nlink: ${url}`
+              ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}${note.checklist ? " (kept as a checklist)" : ""}.${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`
               : `No change: note "${note.title}" already had this content (version ${note.version}).`,
-            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), changed, url },
+            data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), changed, ...pub.data, url },
           };
         },
         { write: true },

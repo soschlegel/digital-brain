@@ -167,7 +167,7 @@ Eine archivierte Notiz bzw. ein archivierter Link
 - steht in der [Suche](07-suchen.md) weiter unten, gekennzeichnet mit **archiviert**,
 - behält ihre öffentlichen Links. Neue lassen sich nicht anlegen. Ist das ganze Topic öffentlich geteilt, verschwindet sie dort.
 
-Deine eigene Wiedervorlage kannst du weiter setzen. **Wiederherstellen** steht im Hinweis oben auf der Seite, für mehrere in der Liste **Archiv** über **Auswählen** → **Wiederherstellen**.
+Deine eigene Wiedervorlage kannst du weiter setzen. **Wiederherstellen** steht im Hinweis oben auf der Seite, für mehrere in der Liste **Archiv** über **Auswählen** → **Wiederherstellen**. Ist das Topic öffentlich geteilt, steht dort ein Hinweis: Der Eintrag wird damit wieder für Besucher mit dem Link sichtbar (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
 
 ![Eine archivierte Notiz: oben der Hinweis mit „Wiederherstellen“, kein Knopf „Bearbeiten“](../../public/hilfe-bilder/notiz-archiviert.png)
 
@@ -244,6 +244,7 @@ Jeder Eintrag zieht für sich um, mit denselben Regeln wie oben. Klappt einer ni
 
 Überall, wo du ein Projekt oder Topic als Ort wählst (beim Verschieben, bei der Schnellnotiz unter **Ablegen in**, beim Teilen vom Handy, beim Übernehmen aus Posteingang und Transfer und im Filter der Suche), steht ein Knopf mit dem gewählten Ort, zum Beispiel „Haus & Garten › Garten“. Ein Druck darauf öffnet die Ortswahl:
 
+- **Öffentlich geteilt:** Wählst du beim Anlegen ein öffentlich geteiltes Topic, erscheint darunter ein Hinweis (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
 - **Suchfeld:** Tipp einfach los. Gesucht wird in Projekten **und** Topics, auch beides zusammen („garten beete“). Die passenden Stellen sind markiert.
 - **Zuletzt benutzt:** oben die Orte, in denen du zuletzt warst.
 - **Baum:** darunter alle Projekte. Ein Druck auf ein Projekt klappt es auf: **Direkt am Projekt** und seine Topics.

@@ -28,7 +28,7 @@ import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { OrphanRemarks } from "@/components/tasks/orphan-remarks";
 import { OrphanPlaceLinkGroups } from "@/components/tasks/place-links";
-import { noteTaskBox, noteTaskListAdd } from "@/components/tasks/note-task-boxes";
+import { noteTaskMarkdown } from "@/components/tasks/note-task-boxes";
 import { noteHref } from "@/lib/content/links";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { countNoteReferencesInto } from "@/lib/content/move";
@@ -45,7 +45,7 @@ import { withPage } from "@/lib/pages";
 import { getIndexStatuses } from "@/lib/rag/indexing";
 import { getMyResurface, myResurfaceOfSources } from "@/lib/resurface/service";
 import { tagsOfSources } from "@/lib/tags/service";
-import { openPublicShareCounts, publicShareHeader } from "@/lib/shares/service";
+import { openPublicShareCounts, publiclySharedTopicIds, publicShareHeader } from "@/lib/shares/service";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { Badge } from "@/components/ui/badge";
 import { RowList } from "@/components/ui/rows";
@@ -94,6 +94,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
     ),
   ]);
   const pending = [...statuses.values()].some((s) => s.state === "PENDING");
+  const restorePublic = archive && ctx.canEdit && (await publiclySharedTopicIds([placeOf(ctx).topicId])).size > 0;
   const inTopics = ctx.topic || archive || showingNew ? null : await countInTopics(ctx.view, "note");
   return (
     <section className="flex flex-col gap-4">
@@ -104,6 +105,7 @@ export async function NotesListPage({ ctx, inboxNew = false, archive = false, pa
         enabled={ctx.canEdit}
         inbox={inbox !== null}
         archive={archive ? "restore" : "archive"}
+        restorePublic={restorePublic}
         page={listed.page}
         pages={listed.pages}
       >
@@ -297,7 +299,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
           <PublicShareBadge badge={shareBadge} kind="NOTE" id={note.id} />
         </div>
       </div>
-      {note.archivedAt && <ArchivedEntryNotice type="note" id={note.id} canRestore={canArchive} />}
+      {note.archivedAt && <ArchivedEntryNotice type="note" id={note.id} topicId={note.topicId} canRestore={canArchive} />}
       {/* Stichworte: am Desktop unter dem Titel, am Handy direkt unter dem Text
           (order) — der schlanke Kopf bleibt schlank. */}
       <div className="empty:hidden max-sm:order-1" data-testid="note-tags">
@@ -317,7 +319,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
       </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} taskBox={await noteTaskBox(ctx.actor, note)} taskListAdd={noteTaskListAdd(note)}>
+          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} {...await noteTaskMarkdown(ctx.actor, note)}>
             {note.content}
           </Markdown>
         ) : (

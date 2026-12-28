@@ -48,6 +48,7 @@ import {
   who,
 } from "./common";
 import { usedIn } from "./references";
+import { publicTopicNote } from "./public-topic";
 import { summaryBlock } from "./summary";
 import { applyTagEdit, tagEditInputs, tagsData, tagsFilterInput, tagsLine, tagsSetInput, wantsTagEdit, type TagEditArgs } from "./tags";
 import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
@@ -374,9 +375,10 @@ export const linkTools: ToolGroup = {
               tags: a.tags,
             });
             const entry = await entryUrl(ctx, b);
+            const pub = await publicTopicNote(b.topicId);
             return {
-              text: `Saved link (id ${b.id}, version ${b.version}) in ${target.label}.\nentry in the app: ${entry}\n${DATA_NOTE}\n${dataBlock(ctx, `link ${b.id}`, linkData(b))}`,
-              data: { id: b.id, title: b.title, url: b.url, version: b.version, projectId: b.projectId, topicId: b.topicId, entryUrl: entry, duplicate: false },
+              text: `Saved link (id ${b.id}, version ${b.version}) in ${target.label}.${pub.line}\nentry in the app: ${entry}\n${DATA_NOTE}\n${dataBlock(ctx, `link ${b.id}`, linkData(b))}`,
+              data: { id: b.id, title: b.title, url: b.url, version: b.version, projectId: b.projectId, topicId: b.topicId, ...pub.data, entryUrl: entry, duplicate: false },
             };
           } catch (err) {
             if (!(err instanceof DuplicateBookmarkError)) throw err;
@@ -425,11 +427,12 @@ export const linkTools: ToolGroup = {
           const changed = r.changed || Boolean(tagged?.changed);
           const entry = await entryUrl(ctx, r.bookmark);
           const t = tagsLine(tags);
+          const pub = await publicTopicNote(r.bookmark.topicId);
           return {
             text: changed
-              ? `${r.changed ? `Updated link id ${r.bookmark.id} to version ${r.bookmark.version}.` : `Updated the tags of link id ${r.bookmark.id} (version unchanged: ${r.bookmark.version}).`}${t ? `\n${t}` : ""}\nentry in the app: ${entry}`
+              ? `${r.changed ? `Updated link id ${r.bookmark.id} to version ${r.bookmark.version}.` : `Updated the tags of link id ${r.bookmark.id} (version unchanged: ${r.bookmark.version}).`}${t ? `\n${t}` : ""}${pub.line}\nentry in the app: ${entry}`
               : `No change: link id ${r.bookmark.id} already had these values (version ${r.bookmark.version}).`,
-            data: { id: r.bookmark.id, title: r.bookmark.title, url: r.bookmark.url, version: r.bookmark.version, tags: tagsData(tags), changed, entryUrl: entry },
+            data: { id: r.bookmark.id, title: r.bookmark.title, url: r.bookmark.url, version: r.bookmark.version, tags: tagsData(tags), changed, ...pub.data, entryUrl: entry },
           };
         },
         { write: true },

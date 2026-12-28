@@ -265,7 +265,12 @@ type VetoAtom = { kind: "veto"; start: number; end: number; deadline: boolean };
 
 type Atom = DayAtom | TimeAtom | VetoAtom;
 
-type Ctx = { ref: LocalDate; refTime: LocalTime };
+type Ctx = {
+  ref: LocalDate;
+  refTime: LocalTime;
+  /** Text direkt hinter einem `@` (`findDateAtStart`): ausdrücklich gemeint, darf auch vorbei sein. */
+  marked?: boolean;
+};
 
 function lastWordBefore(line: string, index: number): string {
   const m = /([\p{L}]+)[^\p{L}\p{N}]*$/u.exec(line.slice(Math.max(0, index - 40), index));
@@ -295,12 +300,12 @@ export const RECENT_PAST_DAYS = 90;
  * nächsten Schaltjahr) — außer es lag kurz zuvor (`RECENT_PAST_DAYS`), dann
  * null. Gilt über den Jahreswechsel: Bezug 3.1. und „28.12.“ → vor 6 Tagen.
  */
-function rollYear(ref: LocalDate, m: number, d: number): LocalDate | null {
+function rollYear({ ref, marked }: Ctx, m: number, d: number): LocalDate | null {
   for (let y = ref.y; y >= ref.y - 8; y--) {
     if (!isValidDate(y, m, d)) continue;
     const c = { y, m, d };
     if (compareDates(c, ref) >= 0) continue;
-    if (diffDays(c, ref) <= RECENT_PAST_DAYS) return null;
+    if (diffDays(c, ref) <= RECENT_PAST_DAYS) return marked ? c : null;
     break;
   }
   for (let y = ref.y; y <= ref.y + 8; y++) {
@@ -311,12 +316,12 @@ function rollYear(ref: LocalDate, m: number, d: number): LocalDate | null {
   return null;
 }
 
-function explicitDate(ref: LocalDate, d: number, m: number, yearText: string | undefined): LocalDate | null {
-  if (yearText === undefined) return rollYear(ref, m, d);
+function explicitDate(ctx: Ctx, d: number, m: number, yearText: string | undefined): LocalDate | null {
+  if (yearText === undefined) return rollYear(ctx, m, d);
   const y = yearText.length === 2 ? 2000 + Number(yearText) : Number(yearText);
   if (!isValidDate(y, m, d)) return null;
   const c = { y, m, d };
-  return compareDates(c, ref) >= 0 ? c : null; // ausdrücklich vergangen → nichts
+  return ctx.marked || compareDates(c, ctx.ref) >= 0 ? c : null; // ausdrücklich vergangen → nichts
 }
 
 function numberWord(s: string): number {
@@ -346,16 +351,48 @@ const P = {
 };
 
 /** „am“, „um“, „bis“, „spätestens“ … unmittelbar davor gehören zur Angabe. */
-const PREFIX = /(?<![\p{L}\p{N}])(bis\s+spätestens(?:\s+(?:zum|zur|am))?|bis\s+spaetestens(?:\s+(?:zum|zur|am))?|bis(?:\s+(?:zum|zur|am))?|spätestens(?:\s+(?:am|bis(?:\s+zum)?))?|spaetestens(?:\s+(?:am|bis(?:\s+zum)?))?|ab(?:\s+dem)?|am|vom|zum|den|in\s+der|um|gegen)\s+$/iu;
+const PREFIX_WORDS =
+  "bis\\s+spätestens(?:\\s+(?:zum|zur|am))?|bis\\s+spaetestens(?:\\s+(?:zum|zur|am))?|bis(?:\\s+(?:zum|zur|am))?|spätestens(?:\\s+(?:am|bis(?:\\s+zum)?))?|spaetestens(?:\\s+(?:am|bis(?:\\s+zum)?))?|ab(?:\\s+dem)?|am|vom|zum|den|in\\s+der|um|gegen";
+const PREFIX = new RegExp(`(?<![\\p{L}\\p{N}])(${PREFIX_WORDS})\\s+$`, "iu");
+const LEADING_PREFIX = new RegExp(`^(?:${PREFIX_WORDS})\\s+`, "iu");
+
+/** Länge der Vorsatzwörter am Anfang einer erkannten Textstelle („bis zum 3.1.“ → 8), sonst 0. */
+export function datePrefixLength(hitText: string): number {
+  return LEADING_PREFIX.exec(hitText)?.[0].length ?? 0;
+}
+
+/** Vorsatzwörter am Ende von `before` (direkt vor einer Zeitangabe): Länge samt Leerraum und ob sie eine Frist meinen. */
+export function datePrefixBefore(before: string): { length: number; deadline: boolean } {
+  const m = PREFIX.exec(before.slice(-40));
+  if (!m) return { length: 0, deadline: false };
+  const word = m[1].toLowerCase();
+  return { length: m[0].length, deadline: word.startsWith("bis") || word.startsWith("spät") || word.startsWith("spaet") };
+}
 
 function applyPrefix(line: string, atom: Atom): Atom {
-  const before = line.slice(Math.max(0, atom.start - 40), atom.start);
-  const m = PREFIX.exec(before);
-  if (!m) return atom;
-  const word = m[1].toLowerCase();
-  const deadline = word.startsWith("bis") || word.startsWith("spät") || word.startsWith("spaet");
-  return { ...atom, start: atom.start - m[0].length, deadline: atom.deadline || deadline };
+  const p = datePrefixBefore(line.slice(Math.max(0, atom.start - 40), atom.start));
+  return p.length ? { ...atom, start: atom.start - p.length, deadline: atom.deadline || p.deadline } : atom;
 }
+
+/**
+ * Nur hinter einem `@`, am Anfang: Schreibweisen, die ohne Markierung zu
+ * unsicher wären. „@27.12“ ohne Schlusspunkt (sonst eine Dezimalzahl) und der
+ * bloße Monat („@August“): sein Erster, im laufenden Monat dessen letzter Tag.
+ */
+function collectMarkedDays(line: string, ctx: Ctx, day: (start: number, end: number, date: LocalDate | null, extra?: Partial<DayAtom>) => void): void {
+  const short = /^(\d{1,2})\.(\d{1,2})(?![\p{L}\p{N}.]|[,:/-]\p{N})/u.exec(line);
+  if (short) day(0, short[0].length, explicitDate(ctx, Number(short[1]), Number(short[2]), undefined), { explicit: true });
+  const month = MARKED_MONTH.exec(line);
+  if (month) {
+    const m = MONTH_MAP.get(month[1].toLowerCase())!;
+    const y = month[2] ? Number(month[2]) : m < ctx.ref.m ? ctx.ref.y + 1 : ctx.ref.y;
+    const running = y === ctx.ref.y && m === ctx.ref.m;
+    day(0, month[0].length, { y, m, d: running ? daysInMonth(y, m) : 1 }, { approximate: true });
+  }
+}
+
+/** Nur ausgeschriebene Monate: „@Jan“ ist eher eine Person. */
+const MARKED_MONTH = new RegExp(`^(${MONTHS.map(([n]) => n).filter((n) => n.length > 4 || n === "märz" || n === "juni" || n === "juli" || n === "mai").join("|")})(?:\\s+(\\d{4}))?${R}`, "iu");
 
 function collectAtoms(line: string, ctx: Ctx): Atom[] {
   const atoms: Atom[] = [];
@@ -391,18 +428,18 @@ function collectAtoms(line: string, ctx: Ctx): Atom[] {
     const year = m[4] ?? m[5];
     // Zweistellige „Jahre“ nach „Version“ o. ä. sind Versionsnummern (1.2.30).
     if (year?.length === 2 && /^(version|v|release|update|stand)$/.test(lastWordBefore(line, m.index))) continue;
-    const date = explicitDate(ctx.ref, d, mo, year);
+    const date = explicitDate(ctx, d, mo, year);
     if (date && m[1] && !withWeekday(m[1], date)) atoms.push({ kind: "veto", start: m.index, end: m.index + m[0].length, deadline: false });
     day(m.index, m.index + m[0].length, withWeekday(m[1], date), { explicit: true });
   }
   for (const m of line.matchAll(P.iso)) {
-    const date = explicitDate(ctx.ref, Number(m[3]), Number(m[2]), m[1]);
+    const date = explicitDate(ctx, Number(m[3]), Number(m[2]), m[1]);
     day(m.index, m.index + m[0].length, date, { explicit: true });
   }
   for (const m of line.matchAll(P.monthName)) {
     const mo = MONTH_MAP.get(m[3].toLowerCase());
     if (!mo) continue;
-    const date = explicitDate(ctx.ref, Number(m[2]), mo, m[4]);
+    const date = explicitDate(ctx, Number(m[2]), mo, m[4]);
     if (date && m[1] && !withWeekday(m[1], date)) atoms.push({ kind: "veto", start: m.index, end: m.index + m[0].length, deadline: false });
     day(m.index, m.index + m[0].length, withWeekday(m[1], date), { explicit: true });
   }
@@ -423,8 +460,12 @@ function collectAtoms(line: string, ctx: Ctx): Atom[] {
     day(m.index, m.index + m[0].length, { y: base.y, m: base.m, d: daysInMonth(base.y, base.m) });
   }
 
+  if (ctx.marked) collectMarkedDays(line, ctx, day);
+
   const time = (start: number, end: number, t: Omit<TimeAtom, "kind" | "start" | "end" | "deadline">) => {
-    atoms.push({ kind: "time", start, end, deadline: false, ...t });
+    // „03:30“ hinter einem `@` ist die 24-Stunden-Schreibweise, nicht mehrdeutig.
+    const needsDaytime = t.needsDaytime && !(ctx.marked && /^0\d/.test(line.slice(start, end)));
+    atoms.push({ kind: "time", start, end, deadline: false, ...t, needsDaytime });
   };
   for (const pattern of [P.rangeUhr, P.rangeColon]) {
     for (const m of line.matchAll(pattern)) {
@@ -543,7 +584,7 @@ export function cleanTitle(line: string, spans: ReadonlyArray<{ start: number; e
     pos = Math.max(pos, sp.end);
   }
   s += line.slice(pos);
-  s = s.replace(LINE_PREFIX, "").replace(/\*\*|__|~~|`/g, "").replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(LINE_PREFIX, "").replace(/\*\*|__|~~|`/g, "").replace(/(^|\s)@(?=\s|$)/g, "$1").replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").trim();
   for (let guard = 0; guard < 10; guard++) {
     const before = s;
     s = s.replace(/^[\s,;:–—\-/.]+|[\s,;:–—\-/]+$/g, "");
@@ -588,7 +629,7 @@ function lineHits(line: string, offset: number, ctx: Ctx): DateHit[] {
   const combined = combine(line, atoms);
   const accepted: Array<Combined & { date: LocalDate; startT?: LocalTime; endT?: LocalTime; approximate: boolean; deadline: boolean }> = [];
   for (const c of combined) {
-    if (PAST_WORDS.test(clauseOf(line, c.start, c.end))) continue;
+    if (!ctx.marked && PAST_WORDS.test(clauseOf(line, c.start, c.end))) continue;
     let date: LocalDate;
     let startT: LocalTime | undefined;
     let endT: LocalTime | undefined;
@@ -609,10 +650,10 @@ function lineHits(line: string, offset: number, ctx: Ctx): DateHit[] {
     else {
       // Uhrzeit ohne Tag: nur als „heute“ des Bezugstags und nur, wenn sie noch bevorsteht.
       if (!startT) continue;
-      if (startT.h * 60 + startT.min <= ctx.refTime.h * 60 + ctx.refTime.min) continue;
+      if (!ctx.marked && startT.h * 60 + startT.min <= ctx.refTime.h * 60 + ctx.refTime.min) continue;
       date = ctx.ref;
     }
-    if (compareDates(date, ctx.ref) < 0) continue;
+    if (!ctx.marked && compareDates(date, ctx.ref) < 0) continue;
     accepted.push({ ...c, date, startT, endT, approximate, deadline: Boolean(c.day?.deadline || c.time?.deadline) });
   }
   const spans = accepted.map((a) => ({ start: a.start, end: a.end }));
@@ -631,14 +672,17 @@ function lineHits(line: string, offset: number, ctx: Ctx): DateHit[] {
   }));
 }
 
+function contextOf(opts: FindDatesOptions): Ctx {
+  const p = zonedParts(opts.reference, opts.timeZone ?? DEFAULT_TIME_ZONE);
+  return { ref: { y: p.y, m: p.m, d: p.d }, refTime: { h: p.h, min: p.min } };
+}
+
 /**
  * Alle erkannten Zeitangaben eines Textes (mehrzeilig, Markdown), in
  * Textreihenfolge. Vergangenes (vor dem Bezugstag) und Mehrdeutiges fehlt.
  */
 export function findDates(text: string, opts: FindDatesOptions): DateHit[] {
-  const tz = opts.timeZone ?? DEFAULT_TIME_ZONE;
-  const p = zonedParts(opts.reference, tz);
-  const ctx: Ctx = { ref: { y: p.y, m: p.m, d: p.d }, refTime: { h: p.h, min: p.min } };
+  const ctx = contextOf(opts);
   const masked = maskCode(text);
   const out: DateHit[] = [];
   let offset = 0;
@@ -658,4 +702,16 @@ export function findDates(text: string, opts: FindDatesOptions): DateHit[] {
 /** Erste Zeitangabe einer einzelnen Zeile (z. B. Fälligkeit einer Aufgabe) oder null. */
 export function findFirstDate(line: string, opts: FindDatesOptions): DateHit | null {
   return findDates(line.replace(/\n/g, " "), { ...opts, max: 1 })[0] ?? null;
+}
+
+/**
+ * Zeitangabe, die genau am Anfang von `text` steht — für den Text hinter
+ * einem `@` (Fälligkeit einer Aufgabe, lib/tasks/due.ts). Versteht alles, was
+ * `findDates` versteht. Weil sie ausdrücklich markiert ist, gelten die
+ * Vorsichtsregeln gegen Rückblicke nicht: „@27.12.“ am 28.12. ist gestern
+ * (nicht „kein Datum“) und wird überfällig. Code vorher ausblenden (`maskCode`).
+ */
+export function findDateAtStart(text: string, opts: Omit<FindDatesOptions, "max">): DateHit | null {
+  if (!/^[\p{L}\p{N}]/u.test(text)) return null;
+  return lineHits(text.replace(/\n/g, " "), 0, { ...contextOf(opts), marked: true }).find((h) => h.start === 0) ?? null;
 }

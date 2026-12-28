@@ -118,10 +118,12 @@ describe("Zusammenführen mit den Regeln", () => {
   it("Aufgaben, die schon in der Notiz stehen, fallen weg", () => {
     expect(filterKnownTasks([{ text: "Turnbeutel waschen" }, { text: "Antrag einreichen" }], ["Turnbeutel waschen bis Freitag"]).map((t) => t.text)).toEqual(["Antrag einreichen"]);
   });
-  it("Zeilentext: Fälligkeit nur anhängen, wenn der Text keine nennt", () => {
+  it("Zeilentext: Fälligkeit markiert anhängen bzw. das Datum im Text markieren", () => {
     const now = new Date("2027-01-12T10:00:00Z");
-    expect(taskLineText({ text: "Antrag einreichen", due: "2027-02-15" }, now)).toBe("Antrag einreichen bis 15.02.2027");
-    expect(taskLineText({ text: "Antrag bis 20.02. einreichen", due: "2027-02-15" }, now)).toBe("Antrag bis 20.02. einreichen");
+    expect(taskLineText({ text: "Antrag einreichen", due: "2027-02-15" }, now)).toBe("Antrag einreichen bis @15.02.2027");
+    expect(taskLineText({ text: "Antrag bis 20.02. einreichen", due: "2027-02-15" }, now)).toBe("Antrag bis @20.02. einreichen");
+    expect(taskLineText({ text: "Antrag bis @20.02. einreichen", due: "2027-02-15" }, now)).toBe("Antrag bis @20.02. einreichen");
+    expect(taskLineText({ text: "Antrag bis 20.02. einreichen", due: null }, now)).toBe("Antrag bis 20.02. einreichen");
     expect(taskLineText({ text: "Antrag einreichen", due: null }, now)).toBe("Antrag einreichen");
   });
   it("Zusammenfassung zählt Aufgaben mit", () => {

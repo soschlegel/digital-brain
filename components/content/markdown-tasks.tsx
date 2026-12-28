@@ -56,6 +56,9 @@ type Hast = { type: string; tagName?: string; value?: string; position?: { start
 /** Zeile (1-basiert) und Häkchen → eigene Checkbox (z. B. zum Abhaken). */
 export type TaskBoxRenderer = (line: number, checked: boolean) => ReactNode;
 
+/** Zusatz unter dem Text einzelner Aufgaben (Vorschlag für die Fälligkeit); nur für diese Zeilen (1-basiert). */
+export type TaskNotes = { lines: ReadonlySet<number>; render: (line: number) => ReactNode };
+
 /** Erste Zeile (1-basiert) einer Aufgabenliste → Feld „+ Eintrag“ darunter. */
 export type TaskListAddRenderer = (listLine: number) => ReactNode;
 
@@ -80,6 +83,27 @@ export function rehypeTaskLines() {
           child.properties = { ...child.properties, id: `aufgabe-z${line}` };
           box.properties = { ...box.properties, dataTaskLine: line };
         }
+      }
+      visit(child);
+    }
+  };
+  return (tree: Hast) => visit(tree);
+}
+
+const TASK_NOTE_ATTR = "data-task-note";
+/** Was im Eintrag nach dem Text der Aufgabe kommt. */
+const BLOCKS = new Set(["ul", "ol", "p", "pre", "blockquote", "table", "details", "div", "h1", "h2", "h3", "h4", "h5", "h6", "hr"]);
+
+/** Platzhalter direkt hinter dem Text der genannten Aufgaben, vor Unterpunkten. Läuft nach rehypeTaskLines. */
+export function rehypeTaskNotes({ lines }: { lines: ReadonlySet<number> }) {
+  const visit = (node: Hast) => {
+    for (const child of node.children ?? []) {
+      const box = child.tagName === "li" ? taskBoxOf(child) : undefined;
+      const line = Number(box?.properties?.dataTaskLine);
+      if (box && lines.has(line)) {
+        const text = child.children!.includes(box) ? child : child.children!.find((c) => c.type === "element")!;
+        const end = text.children!.findIndex((c) => c.type === "element" && BLOCKS.has(c.tagName ?? ""));
+        text.children!.splice(end < 0 ? text.children!.length : end, 0, { type: "element", tagName: "span", properties: { dataTaskNote: line }, children: [] });
       }
       visit(child);
     }
@@ -176,7 +200,7 @@ export function rehypeTaskArchive() {
   return (tree: Hast) => visit(tree);
 }
 
-export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undefined, taskListAdd?: TaskListAddRenderer): Components {
+export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undefined, taskListAdd?: TaskListAddRenderer, taskNotes?: TaskNotes): Components {
   if (!taskBox) return base;
   return {
     ...base,
@@ -184,6 +208,11 @@ export function withTaskBoxes(base: Components, taskBox: TaskBoxRenderer | undef
       const line = Number((p as Record<string, unknown>)[TASK_LIST_ADD_ATTR]);
       if (taskListAdd && Number.isInteger(line) && line > 0) return <>{taskListAdd(line)}</>;
       return createElement((base.div ?? "div") as ElementType, p);
+    },
+    span: ({ node: _n, ...p }) => {
+      const line = Number((p as Record<string, unknown>)[TASK_NOTE_ATTR]);
+      if (taskNotes && Number.isInteger(line) && line > 0) return <>{taskNotes.render(line)}</>;
+      return createElement((base.span ?? "span") as ElementType, p);
     },
     // Klasse nach dem Rest: GFM setzt an Aufgabenzeilen `task-list-item`, das
     // sonst die Hervorhebung des Sprungziels überschriebe.

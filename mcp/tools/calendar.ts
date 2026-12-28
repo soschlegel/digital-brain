@@ -39,9 +39,9 @@ export const calendarTools: ToolGroup = {
       {
         title: "Erkannte Termine einer Notiz",
         description:
-          "List dates recognized in a note (title, text and tasks with a due date, e.g. \"Morgen Besuch Eltern\"), relative to " +
+          "List dates recognized in a note (title, text and open tasks, e.g. \"Morgen Besuch Eltern\"), relative to " +
           "when each line was written, from today on. Rule-based, no guessing. Each has a key for calendar_link. " +
-          "Nothing is added to any calendar by this tool.",
+          "Nothing is added to any calendar by this tool. These are calendar suggestions: whether a task is due depends only on a date marked with @ (list_tasks).",
         inputSchema: { note_id: idInput("Note"), include_dismissed: z.boolean().optional().describe("Also show suggestions marked \"Kein Termin\".") },
         annotations: { title: "Erkannte Termine einer Notiz", ...READ_ONLY },
       },

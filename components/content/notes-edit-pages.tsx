@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 
 import type { ContentCtx } from "@/app/(app)/projekte/[projectSlug]/content";
 import { createNoteAction } from "@/app/(app)/projekte/content-actions";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { noteHref } from "@/lib/content/links";
 
 import { NoteEditor } from "./note-editor";
@@ -21,7 +22,13 @@ export function NewNotePage({ ctx }: { ctx: ContentCtx }) {
   return (
     <section className="flex flex-col gap-3" data-compact-head data-editor-head>
       <h2 className="text-lg font-semibold max-sm:sr-only">Neue Notiz</h2>
-      <NoteEditor mode="create" place={placeOf(ctx)} action={createNoteAction.bind(null, placeOf(ctx))} cancelHref={noteHref(ctx.place)} />
+      <NoteEditor
+        mode="create"
+        place={placeOf(ctx)}
+        action={createNoteAction.bind(null, placeOf(ctx))}
+        cancelHref={noteHref(ctx.place)}
+        notice={<PublicTopicNoticeAt topicId={placeOf(ctx).topicId} />}
+      />
     </section>
   );
 }

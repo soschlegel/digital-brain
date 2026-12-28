@@ -16,7 +16,7 @@ import { listNoteTargets, targetValue } from "@/lib/overview/service";
 import { calmDueLabel } from "@/lib/tasks/calm-due";
 import { taskDisplayText } from "@/lib/tasks/display";
 import { groupTasks, TASK_GROUP_LABEL, taskGroupOf } from "@/lib/tasks/groups";
-import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, pageTasks, type TaskItem } from "@/lib/tasks/service";
+import { countHiddenChecklistTasks, listTasks, listTaskTargetNotes, pageTasks, type TaskItem, type TaskSuggestion } from "@/lib/tasks/service";
 
 import type { TaskLock } from "@/lib/tasks/collection";
 import { TASK_STATUS, TASK_STATUS_LABEL } from "@/lib/tasks/collection-filter";
@@ -26,6 +26,9 @@ import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { SectionHeader } from "@/components/ui/section-header";
 
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
+
+import { DueSuggestion } from "./due-suggestion";
 import { TaskQuickAdd } from "./quick-add";
 import { Segmented } from "./segmented";
 import { TaskCheckbox, TaskTextToggle } from "./task-checkbox";
@@ -47,6 +50,11 @@ export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Dat
   return `${formatDateShort(d, zonedDate(now).y)}${t.dueTime ? ` ${t.dueTime}` : ""}`;
 }
 
+/** Vorgeschlagenes Datum wie eine Fälligkeit geschrieben („Fr, 1.1. 15:00“). */
+export function suggestionLabel(s: Pick<TaskSuggestion, "date" | "time">, now = new Date()): string {
+  return dueLabel({ dueDate: s.date, dueTime: s.time }, now) ?? s.date;
+}
+
 /**
  * Zeile einer Aufgabe in einer `RowList`, überall gleich: Checkbox, Text,
  * darunter in EINER Zeile Fälligkeit, Zuständige, Sperrgrund und Ort (Notiz
@@ -56,7 +64,8 @@ export function dueLabel(t: Pick<TaskItem, "dueDate" | "dueTime">, now = new Dat
  * umzubrechen, die Detailansicht ist ein Symbol; die Ortszeile ist selbst
  * 44 px hoch (ihr Innenabstand ist der untere Rand der Zeile), so bleiben alle
  * Trefferflächen groß, ohne die Zeile zu strecken. Der Text zeigt die
- * erkannte Zeitangabe nicht (lib/tasks/display.ts).
+ * markierte Fälligkeit nicht (lib/tasks/display.ts). Ein unmarkiertes Datum
+ * steht als Vorschlag in einer eigenen Zeile darunter.
  */
 export function TaskRow({
   t,
@@ -126,6 +135,7 @@ export function TaskRow({
             {text}
           </span>
         </TaskTextToggle>
+        {t.suggestion && <DueSuggestion taskId={t.id} date={t.suggestion.date} label={suggestionLabel(t.suggestion, now)} canEdit={canEdit} />}
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
           <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-1 sm:flex-wrap sm:gap-x-3">
             {due && (
@@ -215,7 +225,12 @@ export async function TasksListPage({ ctx, filter }: { ctx: ContentCtx; filter: 
                 label: "+ Aufgabe",
                 testId: "new-task",
                 defaultOpen: items.length === 0 && !mine && status !== "done",
-                form: <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={targets.notes} notesTotal={targets.total} />,
+                form: (
+                  <div className="flex flex-col gap-3">
+                    <PublicTopicNoticeAt topicId={place.topicId} />
+                    <TaskQuickAdd action={createTaskAction.bind(null, place)} notes={targets.notes} notesTotal={targets.total} />
+                  </div>
+                ),
               }
             : undefined
         }

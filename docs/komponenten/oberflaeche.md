@@ -511,6 +511,11 @@ Bewusst nicht: Repo anlegen und ZIP-Import (Ort ist der aktuelle, keine
 Auswahl), Zielkalender und Scopes von API-Keys (je Ort eine Einstellung,
 keine Ortswahl).
 
+- **Öffentlich geteiltes Topic** gewählt: Hinweis unter dem Feld
+  (`PickerTopic.shared`, nur bei `loadWritableChoices` und Transfer; Prop
+  `publicNotice`: `one`, `many`, `none`), siehe
+  [teilen-links.md](teilen-links.md#oberfläche). Beim Verschieben sagt es
+  stattdessen die Rückfrage.
 - **Verhalten:** Knopf mit Farbkachel und „Projekt › Topic“; öffnet ein
   Feld mit Suchfeld (Projekte UND Topics, auch „Projekt Topic“, Umlaute
   egal, Treffer mit `<mark>`), „Zuletzt benutzt“ (zuletzt besuchte Orte aus

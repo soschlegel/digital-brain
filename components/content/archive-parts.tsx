@@ -9,6 +9,7 @@ import Link from "next/link";
 import { setEntryArchivedAction } from "@/app/(app)/projekte/archive-actions";
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { entryArchiveInfo, type ArchiveEntryType } from "@/lib/content/archive";
 
 import { MoreMenuSection } from "./more-menu";
@@ -17,7 +18,7 @@ import { RestoreEntryForm } from "./restore-entry-form";
 const WORD = { note: { the: "Diese Notiz", it: "sie" }, link: { the: "Dieser Link", it: "ihn" } } as const;
 
 /** Hinweis über einem archivierten Eintrag: was geht, was nicht — mit „Wiederherstellen“ für Berechtigte. */
-export async function ArchivedEntryNotice({ type, id, canRestore }: { type: ArchiveEntryType; id: string; canRestore: boolean }) {
+export async function ArchivedEntryNotice({ type, id, topicId, canRestore }: { type: ArchiveEntryType; id: string; topicId: string | null; canRestore: boolean }) {
   const info = await entryArchiveInfo(type, id);
   if (!info) return null;
   const when = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "Europe/Berlin" }).format(info.at);
@@ -30,7 +31,10 @@ export async function ArchivedEntryNotice({ type, id, canRestore }: { type: Arch
         <HelpLink to="archivEintrag" label="Mehr zum Archiv" className="text-sm" />
       </p>
       {canRestore && (
-        <RestoreEntryForm action={setEntryArchivedAction.bind(null, type, id, false)} />
+        <>
+          <PublicTopicNoticeAt topicId={topicId} />
+          <RestoreEntryForm action={setEntryArchivedAction.bind(null, type, id, false)} />
+        </>
       )}
     </div>
   );

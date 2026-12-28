@@ -12,6 +12,8 @@ Ist ein Projekt oder Topic noch ganz leer, stehen auf seiner Übersicht die Knö
 
 Im Feld steht, wie groß eine einzelne Datei höchstens sein darf. Die Grenze legt der Betreiber fest. Hochladen darfst du nur, wenn du dort bearbeiten darfst.
 
+Ist das Topic öffentlich geteilt, steht über dem Feld ein Hinweis: Was du hochlädst, sehen auch Besucher mit dem Link (siehe [Hinweis beim Anlegen](21-oeffentlich-teilen.md#hinweis-beim-anlegen)).
+
 ![Der Reiter „Dateien“ mit dem Feld zum Hochladen und einer Datei in der Liste](../../public/hilfe-bilder/dateien.png)
 
 Gibt es im Ordner schon eine Datei mit demselben Namen, überschreibt die App sie nicht, sondern meldet „… gibt es in diesem Ordner schon.“ Willst du eine neue Fassung einer vorhandenen Datei, nimm auf ihrer Seite **Neue Version** (siehe unten).

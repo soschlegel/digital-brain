@@ -5,6 +5,7 @@
  * übernehmen“, Herkunft klein dabei. Rechte prüft der Dienst.
  */
 import { cancelTranscriptionAction, requestTranscriptionAction, transcriptToNoteAction } from "@/app/(app)/projekte/transcription-actions";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { HelpLink } from "@/components/HelpLink";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/content/auto-refresh";
@@ -25,7 +26,7 @@ const STATE_LABEL: Record<TranscriptInfo["state"], string> = {
   CANCELED: "abgebrochen",
 };
 
-export async function TranscriptPanel({ actor, fileId, version, playerId }: { actor: Actor; fileId: string; version?: number; playerId: string }) {
+export async function TranscriptPanel({ actor, fileId, topicId, version, playerId }: { actor: Actor; fileId: string; topicId: string | null; version?: number; playerId: string }) {
   const v = await getTranscriptView(actor, fileId, version);
   if (!v.media) return null;
   const t = v.transcript;
@@ -108,6 +109,8 @@ export async function TranscriptPanel({ actor, fileId, version, playerId }: { ac
         </p>
       )}
 
+      {/* Das Transkript selbst zeigt der öffentliche Link nicht, die Notiz daraus schon. */}
+      {v.canWrite && t?.state === "DONE" && t.segments.length > 0 && <PublicTopicNoticeAt topicId={topicId} />}
       {(canStart || (v.canEdit && open) || (v.canWrite && t?.state === "DONE" && t.segments.length > 0)) && (
         <div className="flex flex-wrap gap-2">
           {canStart && (

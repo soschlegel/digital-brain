@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useMemo, useState, useSyncExter
 
 import { archiveManyAction } from "@/app/(app)/projekte/archive-actions";
 import { markInboxManyAction } from "@/app/(app)/projekte/inbox-actions";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { showToast } from "@/components/ui/toast";
 import type { MoveManyReport, MoveManyType } from "@/lib/content/move-many";
 
@@ -77,6 +78,7 @@ export function SelectionProvider({
   enabled,
   inbox = false,
   archive,
+  restorePublic = false,
   page = 1,
   pages = 1,
   narrow = false,
@@ -98,6 +100,8 @@ export function SelectionProvider({
    * archivierte Einträge lassen sich nicht verschieben).
    */
   archive?: "archive" | "restore";
+  /** Öffentlich geteiltes Topic: Hinweis über „Wiederherstellen“ in der Leiste (nur Archiv-Ansicht). */
+  restorePublic?: boolean;
   /** Gezeigte Seite und Zahl der Seiten (lib/pages.ts). */
   page?: number;
   pages?: number;
@@ -215,9 +219,10 @@ export function SelectionProvider({
         {active && (
           <>
             {/* Platz, damit die feste Leiste am Handy nicht die letzte Zeile verdeckt. */}
-            <div aria-hidden="true" className="h-20 sm:hidden" />
+            <div aria-hidden="true" className={`${restorePublic ? "h-44" : "h-20"} sm:hidden`} />
             <BulkBar
               count={chosen.length}
+              publicNotice={restorePublic}
               paged={pages > 1}
               onMove={archive === "restore" ? undefined : () => setDialog(true)}
               onCancel={control.stop}
@@ -270,6 +275,7 @@ export function SelectModeButton() {
 /** Untere Leiste im Auswahlmodus: Zähler und Aktionen. */
 function BulkBar({
   count,
+  publicNotice,
   paged,
   onMove,
   onCancel,
@@ -280,6 +286,8 @@ function BulkBar({
   narrow,
 }: {
   count: number;
+  /** Hinweis „öffentlich geteilt“ über den Knöpfen. */
+  publicNotice: boolean;
   paged: boolean;
   onMove?: () => void;
   onCancel: () => void;
@@ -296,6 +304,7 @@ function BulkBar({
       className="fixed inset-x-0 bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-surface/95 px-4 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:sticky sm:bottom-4 sm:mt-2 sm:rounded-xl sm:border sm:shadow-lg"
       data-testid="bulk-bar"
     >
+      {publicNotice && <PublicTopicNotice many={count !== 1} className="mx-auto mb-2 max-w-3xl" />}
       <div className={`mx-auto flex max-w-3xl items-center gap-2 ${narrow ? "flex-wrap" : many ? "max-sm:flex-wrap" : ""}`}>
         <p className={`min-w-0 flex-1 truncate text-sm font-medium ${narrow ? "basis-full" : many ? "max-sm:basis-full" : ""}`} role="status" aria-live="polite" data-testid="bulk-count">
           {selectionCountText(count)}

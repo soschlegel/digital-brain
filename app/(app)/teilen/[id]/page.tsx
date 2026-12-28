@@ -185,6 +185,7 @@ export default async function ShareConfirmPage({ params }: { params: Promise<{ i
               projects={places}
               defaultValue={defaultTarget}
               testId="share-target"
+              publicNotice={parts > 1 ? "many" : "one"}
               fallback={
                 <div>
                   <label htmlFor="share-target" className="label">

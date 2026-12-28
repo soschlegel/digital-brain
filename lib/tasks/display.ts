@@ -1,13 +1,15 @@
 /**
- * Anzeige einer Aufgabe in Listen (rein, ohne Abhängigkeiten).
+ * Anzeige einer Aufgabe in Listen (rein).
  *
- * Relative Zeitwörter veralten: „Schornsteinfeger anrufen morgen“ hieße am
+ * Relative Zeitwörter veralten: „Schornsteinfeger anrufen @morgen“ hieße am
  * Folgetag noch „morgen“, obwohl das Datum längst heute ist. Listen zeigen
- * die Fälligkeit ohnehin als Datum daneben — deshalb fällt dort die erkannte
- * Zeitangabe (`dueText`) aus dem angezeigten Text. Der Notiztext bleibt
+ * die Fälligkeit ohnehin als Datum daneben — deshalb fällt dort die markierte
+ * Zeitangabe (`dueText`, samt `@`) aus dem angezeigten Text. Der Notiztext bleibt
  * unverändert. Nur wenn die Fundstelle eindeutig ist (genau einmal im Text);
  * sonst bleibt der Text, wie er ist.
  */
+
+import { datePrefixBefore } from "@/lib/dates/parse";
 
 /** Füllwörter, die ohne die Zeitangabe allein am Rand stünden („… bis“). */
 const DANGLING = /^(?:am|um|ab|bis|von|vom|zum|den|dann|noch|spätestens)$/i;
@@ -17,7 +19,9 @@ export function taskDisplayText(t: { text: string; dueDate: string | null; dueTe
   if (!dueDate || !dueText || !dueText.trim()) return text;
   const at = text.indexOf(dueText);
   if (at < 0 || text.indexOf(dueText, at + 1) >= 0) return text;
-  let left = text.slice(0, at).replace(/[\s,;:–—-]+$/u, "");
+  // „bis zum @31.12.“, „am @24.12. Baum kaufen“: Die Vorsatzwörter gehören zur Zeitangabe.
+  const before = text.slice(0, at);
+  let left = before.slice(0, before.length - datePrefixBefore(before).length).replace(/[\s,;:–—-]+$/u, "");
   let right = text.slice(at + dueText.length).replace(/^[\s,;:–—.-]+/u, "");
   // „(bis 31.12.)“ → keine leeren Klammern stehen lassen.
   if (left.endsWith("(") && right.startsWith(")")) {

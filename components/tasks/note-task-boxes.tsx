@@ -7,17 +7,42 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { RemarkIcon } from "@/components/shell/icons";
-import { READ_BOX_CLASS, READ_BOX_OUTDENT, type TaskBoxRenderer, type TaskListAddRenderer } from "@/components/content/markdown-tasks";
+import { READ_BOX_CLASS, READ_BOX_OUTDENT, type TaskBoxRenderer, type TaskListAddRenderer, type TaskNotes } from "@/components/content/markdown-tasks";
 import type { Actor } from "@/lib/access";
 import { listAnchor } from "@/lib/tasks/list-append";
 import { taskDetailHref } from "@/lib/tasks/links";
 import { noteTasksByLine } from "@/lib/tasks/service";
 
+import { DueSuggestion } from "./due-suggestion";
 import { TaskCheckbox } from "./task-checkbox";
 import { TaskListAdd } from "./task-list-add";
+import { suggestionLabel } from "./tasks-pages";
 
-export async function noteTaskBox(actor: Actor, note: { id: string; content: string; canEdit: boolean }): Promise<TaskBoxRenderer> {
+type ReadNote = { id: string; content: string; canEdit: boolean; checklist: boolean };
+
+/** Alles, was die gelesene Notiz an ihren Aufgaben zeigt: Checkboxen, Vorschläge für Fälligkeiten, „+ Eintrag“. */
+export async function noteTaskMarkdown(actor: Actor, note: ReadNote): Promise<{ taskBox: TaskBoxRenderer; taskListAdd?: TaskListAddRenderer; taskNotes: TaskNotes }> {
   const byLine = await noteTasksByLine(actor, note);
+  return { taskBox: taskBoxes(byLine, note), taskListAdd: noteTaskListAdd(note), taskNotes: dueSuggestions(byLine, note) };
+}
+
+type ByLine = Awaited<ReturnType<typeof noteTasksByLine>>;
+
+/** Unmarkierte Daten zum Übernehmen direkt unter der Aufgabe; nicht in Checklisten, deren Kästchen keine Aufgaben sind. */
+function dueSuggestions(byLine: ByLine, note: ReadNote): TaskNotes {
+  const lines = new Set(note.checklist ? [] : [...byLine].filter(([, t]) => t.suggestion).map(([line]) => line + 1));
+  const now = new Date();
+  return {
+    lines,
+    render: (line) => {
+      const t = byLine.get(line - 1);
+      if (!t?.suggestion) return null;
+      return <DueSuggestion key={`vorschlag-${t.id}`} taskId={t.id} date={t.suggestion.date} label={suggestionLabel(t.suggestion, now)} canEdit={note.canEdit} />;
+    },
+  };
+}
+
+function taskBoxes(byLine: ByLine, note: ReadNote): TaskBoxRenderer {
   const BoxFor: TaskBoxRenderer = (line, checked) => {
     const t = byLine.get(line - 1);
     if (!t) return <input type="checkbox" className={READ_BOX_CLASS} checked={checked} disabled readOnly />;
@@ -52,7 +77,7 @@ export async function noteTaskBox(actor: Actor, note: { id: string; content: str
  * Die Liste ist über ihre erste Zeile und deren Wortlaut bestimmt; beides
  * prüft der Server gegen den aktuellen Text.
  */
-export function noteTaskListAdd(note: { id: string; content: string; canEdit: boolean }): TaskListAddRenderer | undefined {
+function noteTaskListAdd(note: ReadNote): TaskListAddRenderer | undefined {
   if (!note.canEdit) return undefined;
   const lines = note.content.split("\n");
   const Add: TaskListAddRenderer = (listLine) => {

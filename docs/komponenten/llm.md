@@ -263,8 +263,9 @@ Code: `lib/llm/suggest.ts`, Prüfung der Ausgabe `suggest-parse.ts`.
   Dateien und Links in die Sammel-Notiz **„Aufgaben“ am selben Ort** (wie die
   Schnelleingabe, bei Bedarf angelegt). Begründung: kein neuer Ablauf, kein
   Auswahldialog, der Ort (und damit die Rechte) bleibt derselbe; eine Frist
-  wird als „bis TT.MM.JJJJ“ angehängt, damit die Fälligkeit der Aufgaben
-  greift. Merker `TAKEN` bzw. `DISMISSED` gilt für alle.
+  wird markiert, damit die Fälligkeit der Aufgaben greift: als „bis
+  @TT.MM.JJJJ“ angehängt bzw. mit `@` vor dem Datum, das der Text selbst nennt
+  (`taskLineText`). Merker `TAKEN` bzw. `DISMISSED` gilt für alle.
 - **Bestand** (`llm.suggest.backfill`, beim Einschalten am Ort): Quellen ohne
   Lauf, im letzten Jahr geändert, ein Job je 5 s, höchstens 200 je Lauf.
 

@@ -11,13 +11,14 @@ import { bookmarkTranscriptToNoteAction, fetchBookmarkTranscriptAction } from "@
 import { ActionForm } from "@/components/action-form";
 import { HelpLink } from "@/components/HelpLink";
 import { formatDateTime } from "@/components/labels";
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { TranscriptText } from "@/components/transcription/transcript-text";
 import { Badge } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { getBookmarkTranscript, YOUTUBE_FETCH_DISABLED, youtubeOriginLine } from "@/lib/bookmarks/transcript";
 import { chooseTrack, trackLabel } from "@/lib/bookmarks/youtube";
 
-export async function BookmarkTranscriptPanel({ actor, bookmarkId }: { actor: Actor; bookmarkId: string }) {
+export async function BookmarkTranscriptPanel({ actor, bookmarkId, topicId }: { actor: Actor; bookmarkId: string; topicId: string | null }) {
   const v = await getBookmarkTranscript(actor, bookmarkId);
   if (!v.videoId) return null;
   const t = v.transcript;
@@ -62,6 +63,8 @@ export async function BookmarkTranscriptPanel({ actor, bookmarkId }: { actor: Ac
       )}
       {v.archived && <p className="text-sm text-muted">Das Projekt ist archiviert — Transkripte können nicht geholt werden.</p>}
 
+      {/* Das Transkript selbst zeigt der öffentliche Link nicht, die Notiz daraus schon. */}
+      {v.canWrite && t && t.segments.length > 0 && <PublicTopicNoticeAt topicId={topicId} />}
       {(canFetch || (v.canWrite && t)) && (
         <div className="flex flex-wrap items-start gap-2">
           {canFetch && (

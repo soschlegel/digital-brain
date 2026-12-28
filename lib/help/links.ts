@@ -30,6 +30,7 @@ export const HELP_LINKS = {
   stichworte: "/hilfe/stichworte",
   stichworteUebernehmen: "/hilfe/stichworte#vorhandene-angaben-uebernehmen",
   aufgaben: "/hilfe/aufgaben",
+  aufgabeFaelligkeit: "/hilfe/aufgaben#faelligkeit",
   aufgabenSeite: "/hilfe/aufgaben#alle-aufgaben-auf-einer-seite",
   aufgabeAnmerkung: "/hilfe/aufgaben#anmerkungen-zu-einer-aufgabe",
   aufgabeVerknuepfung: "/hilfe/aufgaben#verknuepfte-projekte",
@@ -87,6 +88,7 @@ export const HELP_LINKS = {
   posteingangUebernehmen: "/hilfe/posteingang#mail-uebernehmen",
   posteingangAdmin: "/hilfe/fuer-admins#posteingang",
   oeffentlichTeilen: "/hilfe/oeffentlich-teilen",
+  oeffentlichesTopic: "/hilfe/oeffentlich-teilen#hinweis-beim-anlegen",
   freigaben: "/hilfe/oeffentlich-teilen#freigaben-verwalten",
   oeffentlichTeilenAdmin: "/hilfe/fuer-admins#oeffentliche-links",
 } as const;

@@ -165,7 +165,7 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     const r = await takeAiTask(editorActor, "NOTE", n.id, take.key);
     expect(r).toEqual({ noteId: n.id, createdNote: false });
     const after = await getNote(actor, n.id);
-    expect(after.content.trimEnd().split("\n").at(-1)).toBe("- [ ] Unterlagen zurücksenden bis 29.03.2027");
+    expect(after.content.trimEnd().split("\n").at(-1)).toBe("- [ ] Unterlagen zurücksenden bis @29.03.2027");
     expect(await prisma.task.count({ where: { noteId: n.id, text: { contains: "Unterlagen zurücksenden" } } })).toBe(1);
     await expect(takeAiTask(editorActor, "NOTE", n.id, take.key)).rejects.toBeInstanceOf(ValidationError);
     await dismissAiTask(editorActor, "NOTE", n.id, drop.key);

@@ -151,6 +151,9 @@ Abo (nie Gesperrte) plant `planReminders` rein; Zeiten in Europe/Berlin über
   aus Notizen, die als Checkliste geführt werden, auch nicht (Filter in
   `listTasks`, [aufgaben.md](aufgaben.md#checklisten)) — ebenso fehlen sie in
   „Heute“ und den Zählern.
+- **Nur markierte Fälligkeiten** (`@Datum`, [aufgaben.md](aufgaben.md#fälligkeit)).
+  Direkt nach dem Update darauf überspringt `loadReminderTasks` auch Zeilen,
+  die `tasks.backfill` noch nicht umgestellt hat (`dueText` ohne `@`).
 - **Fälligkeit geändert:** Der Schlüssel enthält die Fälligkeit — die alte
   Erinnerung entfällt, die neue gilt.
 - **Ruhezeit** je Person (Standard 22:00–07:00, über Mitternacht; gleiche

@@ -209,3 +209,23 @@ describe("Markdown: „+ Eintrag“ unter Aufgabenlisten", () => {
     expect(render("- [ ] eins\n")).not.toContain("<add");
   });
 });
+
+describe("Markdown: Zusatz unter einzelnen Aufgaben (Vorschlag für die Fälligkeit)", () => {
+  const withNotes = (text: string, lines: number[]) => {
+    const props = { taskBox: (line: number) => `[${line}]`, taskNotes: { lines: new Set(lines), render: (line: number) => `(note ${line})` } } as unknown as MarkdownProps;
+    props.children = text;
+    return renderToStaticMarkup(createElement(Markdown, props))
+      .replace(/ (class|data-testid)="[^"]*"/g, "")
+      .replace(/\n/g, "")
+      .replace(/^<div>|<\/div>$/g, "");
+  };
+  it("hinter dem Text, vor Unterpunkten, nur an den genannten Zeilen", () => {
+    expect(withNotes("- [ ] a **b**\n  - [ ] c\n- [ ] d\n", [1, 2])).toBe(
+      '<ul><li id="aufgabe-z1">[1] a <strong>b</strong>(note 1)<ul><li id="aufgabe-z2">[2] c(note 2)</li></ul></li><li id="aufgabe-z3">[3] d</li></ul>',
+    );
+  });
+  it("lockere Liste: im Absatz; Nutzertext kann den Platzhalter nicht setzen", () => {
+    expect(withNotes("- [ ] a\n\n- [ ] b\n", [3])).toBe('<ul><li id="aufgabe-z1"><p>[1] a</p></li><li id="aufgabe-z3"><p>[3] b(note 3)</p></li></ul>');
+    expect(withNotes('- [ ] a <span data-task-note="1">x</span>\n', [])).not.toContain("(note");
+  });
+});

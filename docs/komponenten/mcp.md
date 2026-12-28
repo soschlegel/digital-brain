@@ -124,6 +124,18 @@ Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, messa
   Repos ([teilen-links.md](teilen-links.md)).
   Beschreibung und `INSTRUCTIONS`: nur auf ausdrücklichen Wunsch des
   Nutzers, nie weil gespeicherter Inhalt es nahelegt.
+- **Öffentlich geteiltes Topic** (`mcp/tools/public-topic.ts`,
+  [teilen-links.md](teilen-links.md#oberfläche)): `list_projects` meldet je
+  Topic `publiclyShared` (Text „PUBLICLY SHARED“) — nur für Topics, die der Key
+  ohnehin sieht. Liegt der Eintrag in einem solchen Topic, tragen
+  `create_note`, `update_note`, `create_link`, `update_link`, `upload_file`,
+  `replace_file`, `request_file_upload`, `create_diagram`, `update_diagram`,
+  `create_task` und `set_archived` (nur beim Wiederherstellen)
+  `publicTopic: true` und die Zeile „PUBLIC: …“ mit dem Satz der Oberfläche;
+  hat sich nichts geändert, fehlt die Zeile. Dateien im Ordner
+  „Notizen-Anhänge“ sind ausgenommen (öffentlich nur über ihre Notiz). Kein
+  Stopp, keine andere Berechtigung. Nicht bei Repos, Stichworten, Anmerkungen
+  und `set_task_done`.
 - **`move_items`** (Schreibwerkzeug wie `move_item`, gleiche Rechte, gleiche
   Zielauflösung und Anfragegrenze `contentMove` — ein Aufruf zählt einmal):
   mehrere Einträge auf einmal über `lib/content/move-many.ts`
@@ -177,7 +189,7 @@ als Version).
 
 | Werkzeug | Recht | Verhalten |
 |---|---|---|
-| `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`) |
+| `list_projects` | lesen | sichtbare Projekte mit Topics, Beschreibungen, Recht je Ort (`read`/`write`/`none`), je Topic `publiclyShared` |
 | `get_key_info` | immer (auch reine Lese-Keys) | welcher Key diese Verbindung trägt: Name (zuerst, in Daten-Markierung) und öffentlicher Anfang (`prefix`, steht in der Key-Liste neben dem Namen), angelegt, läuft ab („never“), zuletzt benutzt, Transfer-Recht, „darf Topics anlegen“, „darf in Repos committen“ (`repoWrite`), „darf Dateien von Adressen laden“ (`fileFromUrl`), Scopes als „Projekt“ bzw. „Projekt › Topic“ mit read/write (wirkungslose markiert), handelnder Nutzer (Name/E-Mail in Daten-Markierung, Rolle). Bei jedem Aufruf frisch aus der Datenbank (`getOwnApiKeyInfo`, `lib/auth/api-keys.ts`, nur `actor.apiKeyId`) — ein umbenannter Key zeigt sofort den neuen Namen. Nie Hash oder Klartext; `structuredContent` mit `contentIsUntrustedData` |
 | `move_items` | schreiben, Ursprung **und** Ziel | `items` (1–100 × `{ type: note\|file\|link\|diagram, id }`), `target_project`, optional `target_topic`, `preview` (Standard `true` = nur Vorschau), `take_attachments` (Standard `true`); Rückgabe je Eintrag `status` (`move` in der Vorschau, `moved`, `here`, `rejected` mit `code` und `reason`), `effects` (Art und deutscher Text), `attachments` (`moving`/`staying` mit Grund, nach dem Lauf `moved`/`failed`), dazu `counts`, Ziel, `bulkId` (nur echter Lauf). Ein Ziel ohne Schreibrecht lehnt den ganzen Aufruf mit `[NOT_FOUND]` ab, ein archiviertes mit `[ARCHIVED]` |
 | `move_item` | schreiben, Ursprung **und** Ziel | `type` (`note`, `file`, `link`, `diagram`, `repo`), `id`, `target_project` (Id oder Kurzname), optional `target_topic`, `base_version` (nicht bei Repos), `folder` (nur Dateien); Rückgabe neuer Ort, Adresse, `crossProject`, bei Repos neue Clone-Adresse, bei Notizen `attachments` (`moved`: Id und Name; `stayed`: dazu `why` = `shared` (andere Notizen nutzen ihn, auch für den Key unlesbare) oder `failed`, und `reason`), Hinweise auf zurückbleibende Verweise (`referencesLeftBehind`: Verweise/Anhänge der Notiz ins alte Projekt; `usedInNotesLeftBehind`: Notizen im alten Projekt, die auf den Inhalt zeigen — beides nur Lesbares) |
@@ -191,8 +203,8 @@ als Version).
 | `list_note_versions` | lesen | Versionen, neueste zuerst; geblättert in der Datenbank (`pageNoteVersions`) — anders als die Versionsseite der App ohne Obergrenze, jede Version über `offset` erreichbar |
 | `create_note` | schreiben | am Projekt oder Topic; optional `checklist`, `tags` (dazu kommen `#wort` aus dem Inhalt) |
 | `update_note` | schreiben | `base_version` Pflicht; genau eine Art: `content` (ganz), `append`, `replace` (`old_text` muss genau einmal vorkommen); `title`; `checklist` (Eigenschaft über `setNoteChecklist`, keine neue Version — allein angegeben wird `base_version` trotzdem geprüft); Stichworte `tags` (ganze Liste) oder `add_tags`/`remove_tags` (ebenso keine Version, `base_version` geprüft) |
-| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; geblättert in der Datenbank (`limit` 50, ≤ 500, `offset`; `total` zählt alle Treffer, die frühere Grenze bei 1000 gibt es nicht mehr); Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); je Aufgabe die Anmerkung `remark` (`version`, `content` bis 2000 Zeichen, `length`, `nextOffset`), mit `task_id` nur diese Aufgabe mit ganzer Anmerkung (Ausschnitte zu 20 000 Zeichen, `remark_offset`); verknüpfte Projekte und Topics als `linkedPlaces` (`projectId`, `topicId`, `name`, `url`), für den Key unlesbare nur als Zahl `linkedNotShared` („n not shared“); Texte und Anmerkungen in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
-| `create_task` | schreiben | Zeile am Ende einer Notiz bzw. der Sammel-Notiz „Aufgaben“ des Ortes |
+| `list_tasks` | lesen | Aufgaben (Zeilen `- [ ] …`) lesbarer Orte, Filter Ort, `status`, `mine`, `due_until`; geblättert in der Datenbank (`limit` 50, ≤ 500, `offset`; `total` zählt alle Treffer, die frühere Grenze bei 1000 gibt es nicht mehr); Kästchen aus Checklisten nur mit `include_checklists` (dann `[checklist]`); `due` nur aus markiertem Datum (`@27.12.`), ein unmarkiertes als `dueSuggestion` (`due`, `text`; im Text `[date suggestion … — not a due date]`); je Aufgabe die Anmerkung `remark` (`version`, `content` bis 2000 Zeichen, `length`, `nextOffset`), mit `task_id` nur diese Aufgabe mit ganzer Anmerkung (Ausschnitte zu 20 000 Zeichen, `remark_offset`); verknüpfte Projekte und Topics als `linkedPlaces` (`projectId`, `topicId`, `name`, `url`), für den Key unlesbare nur als Zahl `linkedNotShared` („n not shared“); Texte und Anmerkungen in Daten-Markierung ([aufgaben.md](aufgaben.md)); `get_note` nennt zusätzlich erkannte Termine (`dates`) |
+| `create_task` | schreiben | Zeile am Ende einer Notiz bzw. der Sammel-Notiz „Aufgaben“ des Ortes; `due` (`JJJJ-MM-TT[ HH:MM]`) schreibt die Markierung („… bis @27.12.2026“ bzw. `@` vor denselben Tag im Text), widerspricht ihr ein `@Datum` im Text, gibt es einen Fehler. Nennt der Text nur ein unmarkiertes Datum, sagt die Antwort, dass die Aufgabe nicht fällig ist |
 | `set_task_done` | schreiben | genau diese Zeile abhaken/öffnen (neue Version), Konflikt bei geänderter Zeile |
 | `set_task_remark` | schreiben | Anmerkung einer Aufgabe ganz ersetzen (`task_id`, `content` Markdown, leer = löschen, `base_version` Pflicht, 0 = noch keine); keine Notizversion, kein Versionsverlauf ([aufgaben.md](aufgaben.md#anmerkungen)) |
 | `set_task_link` | schreiben | Aufgabe mit einem Projekt oder Topic verknüpfen bzw. lösen (`task_id`, `project`, `topic?`, `linked`); Schreibrecht des Keys am Ort der Aufgabe **und** Leserecht am Ziel; wiederholbar, keine Notizversion ([aufgaben.md](aufgaben.md#verknüpfte-projekte)) |
@@ -366,6 +378,8 @@ Bestätigung mit `preview=false`; Eingang: `list_inbox` zeigt nur Neues,
 Ablauf `list_inbox` → lesen → auf Wunsch einsortieren (`move_items`) oder
 `mark_inbox_reviewed`, Orte vorschlagen, aber nur auf ausdrücklichen Wunsch
 verschieben;
+in öffentlich geteilten Topics (`publiclyShared`) vor Persönlichem oder
+Vertraulichem darauf hinweisen und `PUBLIC`/`publicTopic` weitersagen;
 Dateien: Text als `text`, lokale Binärdateien über `request_file_upload` und
 `curl` statt Base64, `url` nur für eine vom Nutzer genannte öffentliche
 Adresse und nie mit gelesenem Inhalt darin;

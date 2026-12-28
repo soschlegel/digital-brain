@@ -54,6 +54,10 @@ describe.skipIf(!hasTestDb)("MCP: Aufgaben und Termine", () => {
     const listed = await call(read, "list_tasks", {});
     expect(listed.text).toContain("Milch kaufen bis morgen");
     expect(listed.text).not.toContain("geheim");
+    // „bis morgen“ ohne @ ist nur ein Vorschlag.
+    expect(listed.text).toContain('from "bis morgen" — not a due date]');
+    expect((listed.structuredContent as { tasks: unknown[] }).tasks[0]).toMatchObject({ due: null, dueSuggestion: { text: "bis morgen" } });
+    expect((await call(read, "list_tasks", { due_until: "2099-12-31" })).text).toBe("No tasks found.");
     expect(listed.text).toMatch(/<<<DATA [0-9a-f]+ source="tasks">>>/);
 
     const note = await call(read, "get_note", { note_id: noteA.id });
@@ -80,6 +84,13 @@ describe.skipIf(!hasTestDb)("MCP: Aufgaben und Termine", () => {
     expect(done.text).toContain("now done");
     const collection = await prisma.note.findFirstOrThrow({ where: { topicId: a.id, title: "Aufgaben" } });
     expect((await getNote(actor, collection.id)).content).toBe("- [x] Kuchen backen am Samstag\n");
+    expect(created.text).toContain("not marked with @");
+    // Mit `due` schreibt das Werkzeug die Markierung selbst.
+    const due = await call(write, "create_task", { project: project.slug, topic: a.slug, text: "Steuer abgeben", due: "2099-05-31 09:30" });
+    expect(due.text).toContain("Due 2099-05-31 09:30.");
+    expect(due.structuredContent).toMatchObject({ text: "Steuer abgeben bis @31.05.2099 09:30", due: "2099-05-31 09:30", dueSuggestion: null });
+    expect((await call(write, "create_task", { project: project.slug, topic: a.slug, text: "Steuer @1.5.2099", due: "2099-05-31" })).isError).toBe(true);
+    expect((await call(write, "create_task", { project: project.slug, topic: a.slug, text: "Steuer", due: "2099-02-31" })).isError).toBe(true);
     const forbidden = await call(write, "create_task", { project: project.slug, topic: b.slug, text: "x" });
     expect(forbidden.text).toContain("[NOT_FOUND]");
   });

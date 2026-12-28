@@ -43,12 +43,23 @@ Willst du mehrere Inhalte zusammen zeigen, teile das Topic. Das darf, wer dort *
 
 Besucher sehen Name und Beschreibung des Topics und darunter seine Notizen, Links, Dateien und Grafiken. Jeder Eintrag öffnet sich auf einer eigenen Seite.
 
-> **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich. Arbeiten andere in dem Topic mit, sag ihnen vorher Bescheid.
+> **Vorsicht:** Der Link zeigt **immer den aktuellen Inhalt**. Alles, was du oder andere später in diesem Topic anlegen oder dorthin verschieben, ist sofort öffentlich. Wer dort etwas anlegt, sieht einen Hinweis (siehe [Hinweis beim Anlegen](#hinweis-beim-anlegen)). Sag anderen, die mitarbeiten, trotzdem vorher Bescheid.
 
 - **Nicht zu sehen** sind archivierte Notizen und Links samt ihren Bildern, Repos und alles außerhalb des Topics. Stellst du einen archivierten Eintrag wieder her, erscheint er auch über den Link wieder.
 - Bilder und Anhänge einer Notiz stehen in der Notiz, nicht extra in der Liste der Dateien.
 - **Verschiebst** du etwas in ein geteiltes Topic, sagt die App vorher, dass es damit öffentlich wird, auch beim Verschieben mehrerer Einträge. Verschiebst du es wieder heraus, ist es über den Link weg.
 - Verschiebt ein KI-Assistent etwas dorthin, steht der Hinweis in seiner Antwort.
+
+### Hinweis beim Anlegen
+
+Legst du in einem öffentlich geteilten Topic etwas an, steht am Formular: **Dieses Topic ist öffentlich geteilt. Der Eintrag wird für Besucher mit dem Link sichtbar.** Du musst nichts bestätigen, gespeichert wird wie immer. Soll der Eintrag nicht öffentlich sein, leg ihn an einem anderen Ort an.
+
+- Der Hinweis steht bei neuen Notizen, Links, Dateien, Grafiken und Aufgaben, bei der Schnellnotiz, beim Teilen vom Handy und beim Übernehmen aus Posteingang, Transfer und Transkripten. Wo du den Ort wählst, erscheint er, sobald du ein geteiltes Topic auswählst.
+- Stellst du eine archivierte Notiz oder einen archivierten Link **wieder her**, steht er über dem Knopf **Wiederherstellen**, auch bei mehreren auf einmal.
+- **Bilder und Dateien in einer Notiz** werden mit der Notiz öffentlich. Dafür gibt es keinen eigenen Hinweis, auch nicht, wenn du sie später in eine vorhandene Notiz einfügst.
+- Bei **Repos** steht kein Hinweis, denn der Link zeigt sie nie.
+- Ist der Link abgelaufen oder widerrufen, verschwindet der Hinweis.
+- **KI-Assistenten** sehen vorher, welche Topics öffentlich geteilt sind, und bekommen nach dem Anlegen, Ändern oder Wiederherstellen denselben Satz.
 
 ## So sieht es für andere aus
 

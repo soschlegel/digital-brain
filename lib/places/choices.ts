@@ -17,9 +17,10 @@ import { publiclySharedTopicIds } from "@/lib/shares/service";
 import { placeKey, placeValue, type PickerProject, type PlaceFormat } from "./picker";
 
 type Look = { color: ProjectColor; icon: ProjectIcon | null; hidden: boolean };
+type SharedPlace = WritableProject["places"][number] & { shared?: boolean };
 
-/** Schreibziele samt Farbe, Symbol und „ausgeblendet“ (drei kleine Abfragen). */
-async function writableWithLooks(actor: Actor): Promise<Array<WritableProject & Look>> {
+/** Schreibziele samt Farbe, Symbol, „ausgeblendet“ und „öffentlich geteilt“ (kleine Abfragen). */
+async function writableWithLooks(actor: Actor): Promise<Array<Omit<WritableProject, "places"> & { places: SharedPlace[] } & Look>> {
   const [writable, hidden, meta] = await Promise.all([
     listWritablePlaces(actor),
     hiddenProjectIds(actor.userId),
@@ -27,9 +28,11 @@ async function writableWithLooks(actor: Actor): Promise<Array<WritableProject & 
     prisma.project.findMany({ select: { id: true, color: true, icon: true } }),
   ]);
   const looks = new Map(meta.map((m) => [m.id, m] as const));
+  const shared = await publiclySharedTopicIds(writable.flatMap((p) => p.places.map((pl) => pl.topicId)));
   return writable.map((p) => {
     const look = looks.get(p.id) ?? { id: p.id, color: null, icon: null };
-    return { ...p, color: projectColorOf(look), icon: projectIconOf(look), hidden: hidden.has(p.id) };
+    const places = p.places.map((pl) => (pl.topicId && shared.has(pl.topicId) ? { ...pl, shared: true } : pl));
+    return { ...p, places, color: projectColorOf(look), icon: projectIconOf(look), hidden: hidden.has(p.id) };
   });
 }
 
@@ -40,12 +43,11 @@ async function writableWithLooks(actor: Actor): Promise<Array<WritableProject & 
  */
 export async function listMoveChoices(actor: Actor): Promise<MoveChoiceProject[]> {
   const projects = await writableWithLooks(actor);
-  const shared = await publiclySharedTopicIds(projects.flatMap((p) => p.places.map((pl) => pl.topicId)));
   return projects.map((p) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
-    places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName, ...(pl.topicId && shared.has(pl.topicId) ? { shared: true } : {}) })),
+    places: p.places.map((pl) => ({ topicId: pl.topicId, topicName: pl.topicName, ...(pl.shared ? { shared: true } : {}) })),
     color: p.color,
     icon: p.icon,
     hidden: p.hidden,
@@ -54,7 +56,8 @@ export async function listMoveChoices(actor: Actor): Promise<MoveChoiceProject[]
 
 /**
  * Schreibziele (Schnellnotiz, Teilen-Ziel, Übernahme aus Posteingang und
- * Transfer): Orte mit EDITOR, Werte im Format des jeweiligen Formulars.
+ * Transfer): Orte mit EDITOR, Werte im Format des jeweiligen Formulars;
+ * öffentlich geteilte Topics gekennzeichnet (Hinweis der Ortswahl).
  */
 export async function loadWritableChoices(actor: Actor, format: PlaceFormat, opts: { exclude?: { projectId: string; topicId: string | null } } = {}): Promise<PickerProject[]> {
   const skip = opts.exclude ? placeKey(opts.exclude.projectId, opts.exclude.topicId) : null;
@@ -62,7 +65,7 @@ export async function loadWritableChoices(actor: Actor, format: PlaceFormat, opt
   for (const p of await writableWithLooks(actor)) {
     const places = p.places.filter((pl) => placeKey(p.id, pl.topicId) !== skip);
     const direct = places.some((pl) => pl.topicId === null);
-    const topics = places.filter((pl) => pl.topicId !== null).map((pl) => ({ id: pl.topicId!, name: pl.topicName ?? "", value: placeValue(format, p.id, pl.topicId) }));
+    const topics = places.filter((pl) => pl.topicId !== null).map((pl) => ({ id: pl.topicId!, name: pl.topicName ?? "", value: placeValue(format, p.id, pl.topicId), ...(pl.shared ? { shared: true } : {}) }));
     if (!direct && topics.length === 0) continue;
     out.push({
       id: p.id,

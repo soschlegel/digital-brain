@@ -7,6 +7,47 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-28.2 — Hinweis beim Anlegen in geteilten Topics ([#163](https://github.com/soschlegel/digital-brain/pull/163))
+
+- **Hinweis am Formular:** Legst du in einem öffentlich geteilten Topic eine
+  Notiz, einen Link, eine Datei, eine Grafik oder eine Aufgabe an, steht dort
+  jetzt: „Dieses Topic ist öffentlich geteilt. Der Eintrag wird für Besucher mit
+  dem Link sichtbar.“ Gespeichert wird wie immer, ohne Rückfrage.
+- **Auch bei Schnellnotiz und Teilen vom Handy:** Sobald du ein geteiltes Topic
+  als Ort wählst, erscheint der Hinweis. Dasselbe gilt beim Übernehmen aus
+  Posteingang, Transfer und Transkripten.
+- **Wiederherstellen aus dem Archiv:** Der Hinweis steht auch über
+  **Wiederherstellen**, bei einem Eintrag und bei mehreren.
+- **KI-Assistenten:** Sie sehen vorher, welche Topics öffentlich geteilt sind,
+  und bekommen nach dem Anlegen, Ändern oder Wiederherstellen denselben Satz.
+- Wer teilen darf und was ein Link zeigt, bleibt unverändert.
+
+## 2026-12-28.1 — Fälligkeit nur noch mit @Datum ([#163](https://github.com/soschlegel/digital-brain/pull/163))
+
+- **Fällig mit @:** Eine Aufgabe ist jetzt nur noch fällig, wenn ein `@` direkt
+  vor dem Datum steht: `@27.12.`, `@morgen` oder `@Freitag 15 Uhr`. Ein Datum
+  ohne `@` bleibt Text. So wird aus einer Versionsnummer oder „Rechnung vom
+  3.1.“ keine Fälligkeit mehr.
+- **Deine bisherigen Aufgaben:** Fälligkeiten ohne `@` gehen nicht verloren,
+  zählen aber vorerst nicht mehr: nicht unter **Heute**, nicht in den Zählern
+  und nicht in den Erinnerungen. An der Aufgabe steht stattdessen **Datum
+  erkannt** mit **Übernehmen** und **Kein Fälligkeitsdatum**. Auf der Seite
+  **Aufgaben** findest du unter **Vorschläge** alle auf einmal und übernimmst
+  sie mit **Alle übernehmen**.
+- **Beim Eintippen:** Schreibst du in eine neue Aufgabe ein Datum ohne `@`,
+  steht unter dem Feld zum Beispiel **Fällig morgen, Di 29.12.?**. Ein Tipp
+  darauf setzt das `@`.
+- **Überfälliges eintragen:** Mit `@` darf das Datum auch schon vorbei sein,
+  die Aufgabe ist dann überfällig.
+- **Namen gehen vor:** Heißt ein Mitglied wie ein Tag oder Monat, zum Beispiel
+  August, ist mit `@August` die Person gemeint.
+- **KI-Assistenten:** Sie können beim Anlegen einer Aufgabe die Fälligkeit
+  angeben und sehen, welche Daten nur Vorschläge sind. Übernommene
+  KI-Vorschläge mit Frist sind gleich fällig.
+- Für den Betrieb: Nach dem Update stellt der Worker die vorhandenen Aufgaben
+  beim ersten Start von selbst um. Notizen werden dabei nicht geändert. Wie
+  viele es waren, steht in seinem Log.
+
 ## 2026-12-27.7 — Menü „Mehr“ am Handy ([#159](https://github.com/soschlegel/digital-brain/pull/159))
 
 - **Scrollen im Menü:** Ist das Menü **Mehr** an einer Notiz, einem Link oder

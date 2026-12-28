@@ -10,6 +10,7 @@ import { getDropUsage, listDrops } from "@/lib/drops/service";
 import { hiddenProjectIds } from "@/lib/navigation/hidden";
 import { projectColorOf } from "@/lib/projects/colors";
 import { projectIconOf } from "@/lib/projects/icons";
+import { publiclySharedTopicIds } from "@/lib/shares/service";
 
 export const metadata: Metadata = { title: "Transfer" };
 export const dynamic = "force-dynamic";
@@ -24,13 +25,14 @@ export default async function TransferPage() {
 
   // Ziele für „In Projekt übernehmen“: nur Orte mit Schreibrecht (EDITOR; archivierte nie, Regel 7).
   const targets: ImportTarget[] = [];
+  const shared = await publiclySharedTopicIds(projects.flatMap((v) => v.topics.map((t) => t.id)));
   for (const v of projects) {
     // Für die Ortswahl: Farbe, Symbol, „ausgeblendet“.
     const look = { projectName: v.project.name, color: projectColorOf(v.project), icon: projectIconOf(v.project), hidden: hidden.has(v.project.id) };
     if (atLeast(v.role, "EDITOR")) targets.push({ projectId: v.project.id, topicId: null, label: v.project.name, ...look });
     for (const t of v.topics) {
       if (atLeast(v.topicRoles.get(t.id) ?? "NONE", "EDITOR")) {
-        targets.push({ projectId: v.project.id, topicId: t.id, label: `${v.project.name} / ${t.name}`, topicName: t.name, ...look });
+        targets.push({ projectId: v.project.id, topicId: t.id, label: `${v.project.name} / ${t.name}`, topicName: t.name, shared: shared.has(t.id), ...look });
       }
     }
   }

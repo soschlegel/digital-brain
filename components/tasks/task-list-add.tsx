@@ -7,6 +7,8 @@ import { actionFailure, MAYBE_ADDED } from "@/components/connection";
 import { runOwnChange } from "@/components/realtime/own-changes";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
 
+import { DueHint } from "./due-hint";
+
 /**
  * Feld „+ Eintrag“ unter einer Aufgabenliste der gelesenen Notiz (nur mit
  * Schreibrecht, components/tasks/note-task-boxes.tsx). Enter oder der Knopf
@@ -106,6 +108,7 @@ export function TaskListAdd({ noteId, listLine, anchor }: { noteId: string; list
           </button>
         )}
       </div>
+      <DueHint text={text} onMark={setText} className="ml-7" />
       {error && (
         <p role="alert" className="ml-7 mt-1 text-xs text-danger" data-testid="task-list-add-error">
           {error}

@@ -46,6 +46,7 @@ import {
 } from "./common";
 import { inboxFilterInput, inboxStates, inboxWord } from "./inbox";
 import { usedIn } from "./references";
+import { publicTopicNote } from "./public-topic";
 import { listAtPlaces, targetPlace, type ToolGroup } from "./types";
 
 const DEFAULT_JSON_CHARS = 20_000;
@@ -220,9 +221,10 @@ export const diagramTools: ToolGroup = {
           const content = kind === "MERMAID" && a.content !== undefined ? stripFence(a.content) : a.content;
           const d = await createDiagram(ctx.actor, { projectId: target.projectId, topicId: target.topicId, title: a.title, kind, content, template: a.template });
           const url = await diagramUrl(ctx, d);
+          const pub = await publicTopicNote(d.topicId);
           return {
-            text: `Created ${KIND_WORD[d.kind]} diagram "${d.title}" (id ${d.id}, version ${d.version}) in ${target.label}.\nlink: ${url}`,
-            data: { id: d.id, title: d.title, kind: d.kind, version: d.version, url },
+            text: `Created ${KIND_WORD[d.kind]} diagram "${d.title}" (id ${d.id}, version ${d.version}) in ${target.label}.${pub.line}\nlink: ${url}`,
+            data: { id: d.id, title: d.title, kind: d.kind, version: d.version, ...pub.data, url },
           };
         },
         { write: true },
@@ -267,9 +269,10 @@ export const diagramTools: ToolGroup = {
           }
           const url = await diagramUrl(ctx, current);
           const title = a.title ?? current.title;
+          const pub = await publicTopicNote(current.topicId);
           return {
-            text: changed ? `Updated diagram "${title}" (id ${current.id}) — version ${version}.\nlink: ${url}` : `No change: diagram "${title}" already had this content (version ${version}).`,
-            data: { id: current.id, title, version, changed, url },
+            text: changed ? `Updated diagram "${title}" (id ${current.id}) — version ${version}.${pub.line}\nlink: ${url}` : `No change: diagram "${title}" already had this content (version ${version}).`,
+            data: { id: current.id, title, version, changed, ...pub.data, url },
           };
         },
         { write: true },
