@@ -40,7 +40,7 @@ Geldbeträge mit Währung (etwa „84,50 €“ oder „EUR 1.200,00“) und IBA
 Ein gescanntes PDF hat oft keinen Text, nur Bilder der Seiten. Dasselbe gilt für Fotos. Die App liest solche Dateien selbst, auf Deutsch und Englisch, direkt auf dem Server und ohne KI. Der erkannte Text kommt in die Suche und in die Erstauswertung.
 
 - Während sie läuft, steht unter **Erstauswertung** „Texterkennung läuft …“. Das kann je Seite eine Weile dauern, weil immer nur eine Datei gleichzeitig gelesen wird.
-- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze.
+- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze. Fehlen deshalb Seiten, steht das dabei, etwa „Nur 20 von 35 Seiten ohne Text wurden gelesen“.
 - Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“.
 
 Ob die Texterkennung eingeschaltet ist, legt ein Admin fest (siehe [Für Admins](14-fuer-admins.md#texterkennung)). Erkannter Text kann Lesefehler enthalten, besonders bei schlechten Scans oder Handschrift.

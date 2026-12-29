@@ -163,6 +163,16 @@ sie sind nicht vorgesehen.
   (900) je Datei, 180 s je Seite und Schritt, 200 dpi Graustufen; Bilder bis
   20 MB (PNG, JPEG, TIFF, WebP, BMP, GIF; kein SVG). Was nach dem Zeitlimit
   fehlt, bleibt ohne Text (Meldung am Ergebnis).
+- **Hinweis bei der Seitengrenze** (Issue #167): Die Indexierung gibt die
+  Seiten ohne Textebene mit (auch bei ganz gescannten PDFs alle); `requestOcr`
+  kürzt die Liste auf die Grenze und merkt die ursprüngliche Zahl als
+  `pagesTotal` im Auftrag. Das Ergebnis meldet „Nur n von m Seiten ohne Text
+  wurden gelesen.“, auch wenn nichts erkannt wurde; das Zeitlimit zählt gegen
+  dieselbe Gesamtzahl. Ohne Seitenliste (Bestandslauf „Scans erkennen“) heißt
+  es „Nur die ersten n Seiten wurden gelesen.“, auch bei PDFs mit genau n
+  Seiten: Die Gesamtzahl ist dort nicht bekannt. Aufträge ohne `pagesTotal`
+  (vor dem Update eingereiht) laufen ohne Hinweis; gespeicherte Ergebnisse
+  bleiben, wie sie sind, weil derselbe Inhalt nicht noch einmal gelesen wird.
 - **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
   `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
   Handler frischt die Sperre minütlich auf.
@@ -245,7 +255,9 @@ Texterkennung läuft ohnehin in Kindprozessen.
   offenen Terminen, gescheiterte Jobs je Regelstand, Texterkennung mit
   Schein-Programmen (`scripts/ocr-fake/`), ausgeschaltet, nach dem
   Wiederherstellen von Topic und Projekt (Abstand, keine doppelten Aufträge,
-  verfallener Auftrag, mehr als ein Schub, ohne Tesseract).
+  verfallener Auftrag, mehr als ein Schub, ohne Tesseract), Hinweis bei der
+  Seitengrenze (teilweise und ganz gescannt, nichts erkannt, Zeitlimit, genau
+  an der Grenze, alter Auftrag).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung

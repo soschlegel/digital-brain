@@ -6,8 +6,9 @@
  */
 import path from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { ocrLine } from "@/components/insights/insight-panel";
 import { createBookmark } from "@/lib/bookmarks/service";
 import { recordSourceCalendarEntry } from "@/lib/calendar/source-entries";
 import { createFile } from "@/lib/content/files";
@@ -378,6 +379,84 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     await prisma.job.deleteMany({});
     await index("FILE", file.id);
     expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
+  });
+
+  describe("Seitengrenze der Texterkennung (Issue #167)", () => {
+    type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
+    const TEXT = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
+    let run = 0;
+    afterEach(async () => {
+      delete process.env.OCR_MAX_PAGES;
+      delete process.env.OCR_TEST_EMPTY;
+      await prisma.job.deleteMany({});
+    });
+    /** PDF hochladen und indexieren; liefert den dabei eingestellten Auftrag. */
+    const scan = async (pages: string[][]) => {
+      const { user, actor } = await makeUser();
+      const project = await makeProject(user.id);
+      const file = await createFile(actor, { projectId: project.id, name: "scan.pdf", content: Buffer.concat([makePdf(pages), Buffer.from(`\n% OCR-TEST grenze ${++run}\n`)]) });
+      await prisma.job.deleteMany({});
+      await index("FILE", file.id);
+      const job = await prisma.job.findFirstOrThrow({ where: { type: "ocr.run" } });
+      const line = async () => ocrLine((await getSourceInsight(actor, "FILE", file.id))!);
+      const finish = () => prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+      return { file, payload: job.payload as OcrPayload, line, finish };
+    };
+    /** Erste und letzte Seite mit Text, dazwischen acht eingescannte. */
+    const mixed = () => [TEXT, ...Array.from({ length: 8 }, () => []), TEXT];
+
+    it("teilweise eingescannt: Hinweis mit der ursprünglichen Seitenzahl, auch nach dem Neuindexieren", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      const { file, payload, line, finish } = await scan(mixed());
+      expect(payload.pages).toEqual([2, 3, 4]);
+      const outcome = await runOcrJob(payload);
+      await finish();
+      expect(await line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI) — Nur 3 von 8 Seiten ohne Text wurden gelesen.");
+      expect(outcome).toBe("partial");
+      // Neu indexieren liest denselben Inhalt nicht noch einmal; der Hinweis bleibt.
+      await prisma.job.deleteMany({});
+      expect(await index("FILE", file.id)).toMatchObject({ result: "indexed" });
+      expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
+      expect(await line()).toContain("Nur 3 von 8 Seiten ohne Text wurden gelesen.");
+    });
+
+    it("ganz eingescannt: derselbe Hinweis (die Indexierung gibt auch hier eine Seitenliste mit)", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      const { payload, line, finish } = await scan([[], [], [], [], []]);
+      expect(await runOcrJob(payload)).toBe("partial");
+      await finish();
+      expect(await line()).toContain("Nur 3 von 5 Seiten ohne Text wurden gelesen.");
+    });
+
+    it("nichts erkannt: Der Hinweis steht trotzdem da, der Rest könnte Text haben", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      process.env.OCR_TEST_EMPTY = "1";
+      const { payload, line, finish } = await scan(mixed());
+      expect(await runOcrJob(payload)).toBe("empty");
+      await finish();
+      expect(await line()).toBe("Texterkennung: kein Text erkannt. Nur 3 von 8 Seiten ohne Text wurden gelesen.");
+    });
+
+    it("Zeitlimit: zählt gegen alle Seiten ohne Text, nicht nur gegen die bis zur Grenze", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      const { payload, line, finish } = await scan(mixed());
+      // Unter der Mindestrestzeit von einer Sekunde: endet vor der ersten Seite.
+      await runOcrJob(payload, { env: { ...process.env, OCR_TIMEOUT_SECONDS: "1" } });
+      await finish();
+      expect(await line()).toContain("Zeitlimit erreicht: 0 von 8 Seiten erkannt.");
+    });
+
+    it("genau an der Grenze und alter Auftrag ohne Gesamtzahl: kein Hinweis, kein Fehler", async () => {
+      process.env.OCR_MAX_PAGES = "8";
+      const exact = await scan(mixed());
+      expect(await runOcrJob(exact.payload)).toBe("done");
+      await exact.finish();
+      expect(await exact.line()).toBe("Text per Texterkennung gelesen (8 Seiten, regelbasiert ohne KI).");
+
+      process.env.OCR_MAX_PAGES = "3";
+      const { payload } = await scan(mixed());
+      expect(await runOcrJob({ fileId: payload.fileId, sha256: payload.sha256, pages: payload.pages })).toBe("done");
+    });
   });
 
   describe("Texterkennung nach dem Wiederherstellen (Issue #148)", () => {

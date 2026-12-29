@@ -82,7 +82,7 @@ Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhän
   - „Texterkennung läuft …“: Warte noch etwas.
   - „noch kein erkannter Text“: Die Texterkennung wartet noch, ist ausgeschaltet oder auf dem Server nicht verfügbar. Bleibt es dabei, frag einen Admin. Läuft sie wieder, kannst du sie mit **Neu indexieren** im Menü **Mehr** anstoßen (Bearbeitungsrecht nötig).
   - „kein Text erkannt“ oder „Texterkennung fehlgeschlagen“: **Neu indexieren** liest dieselbe Datei nicht noch einmal. Lade einen besseren Scan als **Neue Version** hoch. An Orten mit **Scans und Fotos lesen** hilft auch [Mit KI lesen](18-ki-auswertung.md#scans-und-fotos-lesen).
-  - Es fehlt nur ein Teil: Die Texterkennung liest nur eine begrenzte Zahl von Seiten, in der Regel 20. Sind in einem PDF nur manche Seiten eingescannt, liest sie diese nur, wenn das fast alle sind (mindestens vier von fünf).
+  - Es fehlt nur ein Teil: Die Texterkennung liest nur eine begrenzte Zahl von Seiten, in der Regel 20. Bei neu gelesenen Dateien steht dann dort „Nur 20 von 35 Seiten ohne Text wurden gelesen“. Sind in einem PDF nur manche Seiten eingescannt, liest sie diese nur, wenn das fast alle sind (mindestens vier von fünf).
   - Fotos über 20 MB liest sie nicht. Dateien über 50 MB kommen überhaupt nicht in die Suche.
 - **„Das PDF zeigt eine Fehlermeldung.“** Die Datei ist beschädigt oder gar kein PDF. Probier **Herunterladen** und öffne sie auf deinem Gerät.
 - **„Ich habe aus Versehen eine falsche Fassung hochgeladen.“** Unter **Versionen** liegt die vorige Fassung noch. Lade sie herunter und mit **Neue Version** wieder hoch.
