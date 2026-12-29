@@ -20,12 +20,13 @@ import { dateKey, RULES_VERSION, type FoundDate } from "@/lib/insights/analyze";
 import { getSourceSummary } from "@/lib/llm/summary";
 import { runOcrJob } from "@/lib/ocr/run";
 import { resetOcrAvailability, OCR_ENABLED_KEY } from "@/lib/ocr/settings";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { removeIndex, runIndexJob } from "@/lib/rag/indexing";
 
 import { makePdf } from "../support/fixtures";
 
-import { hasTestDb, makeProject, makeUser } from "./helpers";
+import { hasTestDb, makeProject, makeUser, OCR_TIMEOUT } from "./helpers";
 
 const fakeEmbed = async (texts: string[]) => texts.map(() => Array.from({ length: 384 }, (_, i) => (i === 0 ? 1 : 0)));
 const FAKES = path.resolve("scripts", "ocr-fake");
@@ -44,6 +45,20 @@ const LETTER = [
   "Der Abschlag beträgt künftig EUR 84,50 im Monat,",
   "zahlbar auf DE89 3704 0044 0532 0130 00.",
 ];
+
+/**
+ * Alle vorhandenen Dateien und Links außer `except` gelten als ausgewertet. Die
+ * Testdatenbank wird nie geleert: Ohne das arbeitete der Bestandslauf jede Quelle
+ * aller früheren Läufe ab und kam unter Last an die Zeitgrenze (Issue #142).
+ */
+async function markOthersAnalyzed(except: string[]) {
+  for (const [type, table] of [["FILE", Prisma.sql`"FileEntry"`], ["BOOKMARK", Prisma.sql`"Bookmark"`]] as const) {
+    await prisma.$executeRaw`
+      INSERT INTO "SourceInsight" ("sourceType", "sourceId", "rulesVersion")
+      SELECT ${type}::"ChunkSourceType", s."id", ${RULES_VERSION} FROM ${table} s WHERE s."id" <> ALL(${except}::text[])
+      ON CONFLICT ("sourceType", "sourceId") DO UPDATE SET "rulesVersion" = GREATEST("SourceInsight"."rulesVersion", EXCLUDED."rulesVersion")`;
+  }
+}
 
 /**
  * Text, in dem die alte Datumsregel (Stand 1) sechs Termine fand; „erledigt
@@ -178,49 +193,51 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     const { user, actor } = await makeUser();
     const project = await makeProject(user.id);
     const file = await createFile(actor, { projectId: project.id, name: "alt.pdf", content: makePdf([LETTER]) });
-    // Bestand simulieren: indexiert, aber noch nie ausgewertet; alle anderen Quellen gelten als erledigt.
-    await prisma.job.deleteMany({});
-    const now = new Date();
-    const n = await runInsightBackfill({}, now);
-    expect(n).toBeGreaterThanOrEqual(1);
-    const jobs = await prisma.job.findMany({ where: { type: "insight.analyze" }, orderBy: { runAt: "asc" } });
-    expect(jobs.length).toBe(n);
-    if (jobs.length > 1) expect(jobs[1].runAt.getTime() - jobs[0].runAt.getTime()).toBe(30_000);
-    expect(jobs.some((j) => (j.payload as { sourceId: string }).sourceId === file.id)).toBe(true);
+    // Bestand simulieren: noch nie ausgewertet, zwei Quellen mehr als ein Schub fasst; alles andere gilt als erledigt.
+    const links = Array.from({ length: BACKFILL_BATCH + 1 }, (_, i) => `${project.id}-${i}`);
+    await prisma.bookmark.createMany({ data: links.map((id, i) => ({ id, projectId: project.id, url: `https://example.org/bestand/${i}`, title: `Link ${i}`, createdById: user.id })) });
+    try {
+      await markOthersAnalyzed([file.id, ...links]);
+      await prisma.job.deleteMany({});
+      const now = new Date();
+      const pending = () => prisma.job.findMany({ where: { type: "insight.analyze", status: "PENDING" }, orderBy: { runAt: "asc" } });
+      const idOf = (j: { payload: unknown }) => (j.payload as { sourceId: string }).sourceId;
 
-    // Wie der Worker: jeder Job für sich. Die Testdatenbank enthält auch
-    // Quellen anderer Testdateien, darunter Altlasten (z. B. eine Dateizeile,
-    // deren Inhalt nicht in der Ablage liegt → „Dateiinhalt fehlt in der
-    // Ablage“). Ein solcher fremder Job endet FAILED und hält den Rest nicht
-    // auf — FAILED reiht der Bestandslauf nicht erneut ein. Der Job der
-    // eigenen Datei muss gelingen.
-    const analyzeAll = async (list: typeof jobs) => {
-      for (const j of list) {
-        const payload = j.payload as { sourceType: "FILE" | "BOOKMARK"; sourceId: string };
-        try {
-          await runInsightAnalyze(payload);
-          await prisma.job.update({ where: { id: j.id }, data: { status: "DONE" } });
-        } catch (err) {
-          if (payload.sourceId === file.id) throw err;
-          await prisma.job.update({ where: { id: j.id }, data: { status: "FAILED" } });
-        }
-      }
-    };
-    await analyzeAll(jobs);
-    expect(await prisma.job.count({ where: { type: "rag.index" } })).toBe(0);
-    expect(await prisma.sourceSummary.count({ where: { sourceId: file.id, origin: "RULES" } })).toBe(1);
+      // Erster Schub: voll, gestreckt, die Datei dabei; der Folgelauf steht hinter dem letzten Einzeljob.
+      expect(await runInsightBackfill({}, now)).toBe(BACKFILL_BATCH);
+      const jobs = await pending();
+      expect(jobs.map((j) => j.runAt.getTime() - now.getTime())).toEqual(Array.from({ length: BACKFILL_BATCH }, (_, i) => i * 30_000));
+      expect(jobs.map(idOf)).toContain(file.id);
+      const next = await prisma.job.findFirstOrThrow({ where: { type: "insight.backfill", status: "PENDING" } });
+      expect(next.runAt.getTime() - now.getTime()).toBe(BACKFILL_BATCH * 30_000);
 
-    // Sind es mehr als ein Schub (BACKFILL_BATCH), bleibt nach dem ersten Lauf
-    // ein Rest (Issue #112: je nach Reihenfolge der Testdateien 1, 23, …).
-    // Deshalb wie der Worker Schub für Schub abarbeiten, bis nichts mehr kommt.
-    let rest = await runInsightBackfill({}, now);
-    for (let round = 0; rest > 0 && round < 50; round++) {
-      await analyzeAll(await prisma.job.findMany({ where: { type: "insight.analyze", status: "PENDING" } }));
-      rest = await runInsightBackfill({}, now);
+      // Die Datei und einen Link wie der Worker auswerten; für die übrigen Links genügt der Vermerk.
+      const link = jobs.map(idOf).find((id) => id !== file.id)!;
+      expect(await runInsightAnalyze({ sourceType: "FILE", sourceId: file.id })).toBe("saved");
+      expect(await runInsightAnalyze({ sourceType: "BOOKMARK", sourceId: link })).toBe("saved");
+      const queued = new Set(jobs.map(idOf));
+      const rest = links.filter((id) => !queued.has(id));
+      expect(rest).toHaveLength(2);
+      await markOthersAnalyzed(rest);
+      await prisma.job.updateMany({ where: { id: { in: jobs.map((j) => j.id) } }, data: { status: "DONE", dedupeKey: null } });
+      expect(await prisma.job.count({ where: { type: "rag.index" } })).toBe(0);
+      expect(await prisma.sourceSummary.count({ where: { sourceId: file.id, origin: "RULES" } })).toBe(1);
+
+      // Zweiter Schub: nur der Rest, noch nicht fertig. Erst wenn nichts mehr kommt, merkt er sich den Stand.
+      expect(await runInsightBackfill({}, now)).toBe(2);
+      const last = await pending();
+      expect(last.map(idOf).sort()).toEqual([...rest].sort());
+      expect(await prisma.instanceSetting.count({ where: { key: RULES_VERSION_KEY } })).toBe(0);
+      for (const j of last) expect(await runInsightAnalyze(j.payload as { sourceType: "BOOKMARK"; sourceId: string })).toBe("saved");
+      await prisma.job.updateMany({ where: { id: { in: last.map((j) => j.id) } }, data: { status: "DONE", dedupeKey: null } });
+      expect(await runInsightBackfill({}, now)).toBe(0);
+      expect((await prisma.instanceSetting.findUnique({ where: { key: RULES_VERSION_KEY } }))?.value).toBe(RULES_VERSION);
+    } finally {
+      delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
+      await prisma.job.deleteMany({});
+      await prisma.sourceInsight.deleteMany({ where: { sourceId: { in: links } } });
+      await prisma.bookmark.deleteMany({ where: { id: { in: links } } });
     }
-    expect(rest).toBe(0);
-    expect((await prisma.instanceSetting.findUnique({ where: { key: RULES_VERSION_KEY } }))?.value).toBe(RULES_VERSION);
-    delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
   });
 
   it.each(["FILE", "BOOKMARK"] as const)("neuer Regelstand (%s): eingetragene und verworfene Termine bleiben, unbearbeitete falsche fallen weg", async (type) => {
@@ -348,7 +365,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     delete process.env.INSIGHT_BACKFILL_SPACING_SECONDS;
   });
 
-  it("Texterkennung: Scan → Job → erkannter Text → neu indexiert, mit Erstauswertung", async () => {
+  it("Texterkennung: Scan → Job → erkannter Text → neu indexiert, mit Erstauswertung", OCR_TIMEOUT, async () => {
     const { user, actor } = await makeUser();
     const project = await makeProject(user.id);
     // Markierung für den Schein-tesseract (erkennt sonst nichts).
@@ -381,7 +398,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
   });
 
-  describe("Seitengrenze der Texterkennung (Issue #167)", () => {
+  describe("Seitengrenze der Texterkennung (Issue #167)", OCR_TIMEOUT, () => {
     type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
     const TEXT = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
     let run = 0;
@@ -459,7 +476,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     });
   });
 
-  describe("Weitere Lesegrenzen (Issue #173)", () => {
+  describe("Weitere Lesegrenzen (Issue #173)", OCR_TIMEOUT, () => {
     type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
     const TEXT = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
     let run = 0;
@@ -576,7 +593,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     });
   });
 
-  describe("Texterkennung nach dem Wiederherstellen (Issue #148)", () => {
+  describe("Texterkennung nach dem Wiederherstellen (Issue #148)", OCR_TIMEOUT, () => {
     const scanPdf = (mark: string) => Buffer.concat([makePdf([[], []]), Buffer.from(`\n% OCR-TEST ${mark}\n`)]);
     const setup = async () => {
       const { user, actor } = await makeUser();

@@ -171,6 +171,22 @@ dreimal. `tests/db/worker-responsive.db.test.ts` prüft den Median der
 Blockade und die Wartezeit von neun aus zehn Proben statt der einen längsten.
 `tests/db/git-push-mirror.db.test.ts` hat 120 s Zeitlimit: Die Tests warten
 nirgends fest, starten aber bis zu rund 80 git-Prozesse nacheinander.
+Ebenso `OCR_TIMEOUT` (`tests/db/helpers.ts`) für Tests, die Texterkennung laufen
+lassen: Deren Programme haben die niedrigste Priorität und kommen auf einem
+ausgelasteten Rechner kaum an die Reihe. Sonst gilt: erst den Test teilen
+(`mcp-abap.db.test.ts`) oder seinen Umfang vom Bestand der Datenbank lösen
+(`insights.db.test.ts`, „Bestandslauf“), dann erst die Grenze anheben.
+
+**Zufall in Erwartungen:** Ein Test, dessen Ergebnis an einer Zufalls-Id oder
+einem Zufallswort hängt, fällt ohne Last und ohne Fehler im Code gelegentlich aus.
+
+- Die Schein-Einbettung hat 384 Fächer. Hängt eine Rangfolge oder Schwelle an
+  Zufallswörtern, dürfen sie sich kein Fach mit den übrigen Wörtern teilen
+  (`similar.db.test.ts`, `search-quality.db.test.ts`).
+- „Kommt nirgends vor“ nur mit Wörtern, die sonst nicht entstehen können: Die
+  Projektfarbe folgt ohne Angabe aus der Id (feste Farbe setzen), und kurze Wörter
+  stecken zufällig in Ids (als ganzen Wert mit Anführungszeichen suchen;
+  `task-place-links.db.test.ts`).
 
 **Speichergrenze der Rechen-Threads:** `--max-old-space-size` in
 `NODE_OPTIONS` sticht `resourceLimits` jedes Threads. Der Test in
@@ -231,7 +247,7 @@ absoluten Pfad zum Modellordner des Hauptrepos eintragen.
 | `uebersicht`, `links` („Zuletzt geändert“), `schnellwechsler` („Zuletzt besucht“) | feste Länge je Konto | gelassen: Prüfung folgt direkt auf die eigene Änderung |
 | `stichworte.spec.ts`: Vorschläge | acht häufigste Stichworte des Admins | gelassen: keine andere Spec vergibt Stichworte. Wer das ändert, tippt hier das Wort |
 | `api-keys.spec.ts` („Nur dieses“), `mcp.spec.ts` („Wissen“) | Auswahl je Topic-Name über alle Projekte | gelassen: Namen kommen nur einmal vor; neue Specs meiden sie |
-| `insights.db.test.ts`: Bestandslauf | arbeitet alle Dateien der Testdatenbank ab | gelassen: Schub für Schub, dauert mit dem Bestand länger |
+| `insights.db.test.ts`: Bestandslauf | arbeitete alle Dateien der Testdatenbank ab, dauerte mit dem Bestand länger | behoben (Issue #142): Fremdes gilt vorab als ausgewertet, die Schübe entstehen aus eigenen Links |
 
 Einen automatischen Wächter gibt es dafür nicht: Ob eine Liste nur Eigenes
 zeigt, hängt daran, wer angemeldet ist, nicht am Aufruf — die Suche nach
@@ -275,6 +291,27 @@ mit Listener muss der sie annehmen (`acceptDialogs`), sonst steht der Test.
 Nach dem Ablehnen kehrt `page.reload()` nicht zurück: dafür
 `location.reload()` in der Seite auslösen (`e2e/speichern-verlassen.spec.ts`).
 
+## Erst bedienen, wenn React übernommen hat
+
+Der Server liefert Knöpfe und Menüs fertig sichtbar aus. Playwright klickt, sobald
+es sie sieht; unter Last ist das JavaScript dann noch nicht geladen:
+
+- Ein Knopf, der nur mit JavaScript wirkt, verliert den Klick (Seitenleiste
+  einklappen, Schublade am Handy).
+- Ein Link mit Zusatzfunktion folgt seiner Adresse (Suchknopf öffnet die
+  Suchseite statt des Schnellwechslers).
+- Ein Aufklappmenü (`MenuDetails`) geht auf, reagiert aber nicht auf Escape und
+  schließt sich, sobald React es übernimmt.
+
+`loginAsAdmin` und `loggedInPage` warten deshalb selbst. Folgt solche Bedienung
+direkt auf ein anderes volles Laden, `await untilLive(page, () => page.goto("/"))`
+(`e2e/support/helpers.ts`; nur Seiten im App-Rahmen und mit JavaScript). Es wartet
+auf die Echtzeitverbindung, die der App-Rahmen erst dann öffnet. Keine Pausen
+und keine wiederholten Klicks: Ein zweiter Klick schaltet zurück.
+
+Wer `page.on("websocket")` auswertet, meldet es erst nach `loggedInPage` an, sonst
+zählt die Verbindung der Startseite mit.
+
 ## Prüfung in GitHub Actions
 
 `.github/workflows/pruefen.yml` läuft bei Pull Requests gegen `aufbau` und
@@ -302,6 +339,11 @@ Leserechte und kennt keine Geheimnisse; er baut kein Image. Kein E2E.
 | `npm run test:e2e -- e2e/links.spec.ts` | nur eine Spec | wie oben |
 | `npm run test:e2e -- --rebuild e2e/hilfe.spec.ts` | neu bauen, dann eine Spec | wie oben |
 | `npm run test:e2e -- --config=playwright.doku.config.ts` | Screenshots für Doku und Hilfe ([hilfe.md](hilfe.md#screenshots-neu-erzeugen)), kein Test im engeren Sinn | wie oben |
+
+**Vorsicht bei einzelnen Specs mit `@pflicht`** (z. B. `e2e/mfa.spec.ts`): Ihr
+Playwright-Projekt `instanzweit` hängt von `chromium` ab, und Abhängigkeiten laufen
+immer vollständig, also wird daraus ein Gesamtlauf. Mit `--no-deps` läuft nur
+die genannte Spec.
 
 Parallele Worktrees setzen in ihrer `.env` eigene `E2E_DATABASE_NAME`
 (endet auf `_e2e`) und `E2E_PORT`, für DB-Tests eine eigene

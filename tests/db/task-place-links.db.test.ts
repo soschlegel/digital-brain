@@ -120,7 +120,10 @@ describe.skipIf(!hasTestDb)("Verknüpfte Projekte an Aufgaben", () => {
   it("nicht freigegeben: weder Name noch Id, Farbe, Symbol oder Adresse des Ziels — auch nicht für Admins", async () => {
     const { actor, project, topic, target, tasks } = await fixture();
     const id = tasks[0].id;
-    const secret = await prisma.project.update({ where: { id: (await makeProject(project.ownerId, ["versteck"])).id }, data: { isPrivate: true, name: "Überraschungsfest", color: "pink", icon: "star" }, include: { topics: true } });
+    // Ohne gespeicherte Farbe leitet die App sie aus der (zufälligen) Projekt-Id ab: Auch ein lesbarer Ort
+    // wäre dann in einem von zehn Fällen „pink“. Feste Farbe, damit „pink“ nur beim verborgenen Ziel steht.
+    await prisma.project.updateMany({ where: { id: { in: [project.id, target.id] } }, data: { color: "blau" } });
+    const secret = await prisma.project.update({ where: { id: (await makeProject(project.ownerId, ["versteck"])).id }, data: { isPrivate: true, name: "Überraschungsfest", color: "pink", icon: "stern" }, include: { topics: true } });
     await setTaskPlaceLink(actor, id, whole(secret.id), true);
     await setTaskPlaceLink(actor, id, { projectId: secret.id, topicId: secret.topics[0].id }, true);
     await setTaskPlaceLink(actor, id, { projectId: target.id, topicId: topic.id }, true);
@@ -133,7 +136,8 @@ describe.skipIf(!hasTestDb)("Verknüpfte Projekte an Aufgaben", () => {
       expect(seen.places).toHaveLength(readable);
       expect(seen.notShared).toBe(3 - readable);
       const raw = JSON.stringify([seen, await getTaskDetail(who, id), [...(await listPlaceLinksOfTasks(who, [id]))]]);
-      for (const leak of [secret.id, secret.name, secret.slug, secret.topics[0].id, "versteck", "pink", "star"]) expect(raw).not.toContain(leak);
+      // Farbe und Symbol als ganzer Wert (mit Anführungszeichen): Vier Buchstaben kämen sonst auch in einer Id vor.
+      for (const leak of [secret.id, secret.name, secret.slug, secret.topics[0].id, "versteck", '"pink"', '"stern"']) expect(raw).not.toContain(leak);
       expect((await loadLinkChoices(who, [])).map((p) => p.id)).not.toContain(secret.id);
       // Setzen und Lösen antwortet wie bei einem Ziel, das es nicht gibt.
       const unknown = await setTaskPlaceLink(who, id, whole("gibt-es-nicht"), false).catch((e: Error) => e);

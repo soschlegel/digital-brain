@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { createProject, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid, expand } from "./support/helpers";
+import { createProject, HOME_URL, inviteUser, loggedInPage, loginAsAdmin, pickPlace, uid, untilLive, expand } from "./support/helpers";
 
 test("Schnellnotiz legt Notiz an, zuletzt geändert zeigt sie — fremder Nutzer sieht sie nicht", async ({ page, browser }) => {
   const project = `E2E Übersicht ${uid()}`;
@@ -85,7 +85,7 @@ test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K öffnen den Schnell
   await expect(page).toHaveURL(/\/suche\?q=Datensicherung/);
   await expect(box).toHaveValue("Datensicherung");
 
-  await page.goto("/");
+  await untilLive(page, () => page.goto("/"));
   await page.getByRole("heading", { name: "Übersicht", exact: true }).click();
   await page.keyboard.press("/");
   await expect(switcher).toBeVisible();
@@ -103,7 +103,8 @@ test("Suchen aus der Seitenleiste: Knopf, „/“ und Strg+K öffnen den Schnell
 
   // Mobil: keine Seitenleiste, oben der Knopf zur Suche
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/");
+  // Ohne JavaScript führte die Lupe zur Suchseite.
+  await untilLive(page, () => page.goto("/"));
   await expect(page.getByTestId("sidebar")).toBeHidden();
   await page.getByTestId("mobile-search").click();
   await expect(switcher).toBeVisible();
@@ -114,11 +115,16 @@ test("Kacheln und Konto-Menü in der Seitenleiste per Tastatur", async ({ page }
   await expect(page.getByTestId("tile-today")).toHaveAttribute("href", "#heute");
   await expect(page.getByTestId("overview-drops")).toHaveAttribute("href", "/transfer");
   const summary = page.getByTestId("account-menu").locator("summary");
+  // Das Menü (<details>) klappt schon ohne JavaScript auf, Escape schließt es aber erst danach: Zu früh
+  // bedient blieb es offen, und das Enter weiter unten schloss es, statt es zu öffnen (Issue #142).
+  // Darauf wartet loginAsAdmin (untilLive).
   // Das Menü öffnet nach oben und bleibt im Fenster.
   await summary.click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
   const panel = (await page.getByTestId("account-menu").locator("summary + div").boundingBox())!;
   expect(panel.y).toBeGreaterThanOrEqual(0);
   await page.keyboard.press("Escape");
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
   // Tastatur: Fokus auf den Knopf, Enter öffnet, Escape schließt und lässt den Fokus dort
   await summary.focus();
   await page.keyboard.press("Enter");

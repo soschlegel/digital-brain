@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, pickPlace, uid } from "./support/helpers";
+import { createProject, createTopic, inviteUser, loggedInPage, loginAsAdmin, openSettings, pickPlace, uid, untilLive } from "./support/helpers";
 
 /** Mitglied per E-Mail an Projekt (Pfad ohne Topic) oder Topic eintragen. */
 async function addMember(page: Page, url: string, email: string, role: string) {
@@ -64,13 +64,14 @@ test("Seitenleiste zeigt nur erlaubte Projekte und Topics", async ({ page, brows
 test("Einklappen bleibt nach dem Neuladen; Sprungmarke „Zum Inhalt“", async ({ page }) => {
   await loginAsAdmin(page);
   const sidebar = page.getByTestId("sidebar");
+  const toggle = page.getByTestId("sidebar-toggle");
   await expect(sidebar).toHaveAttribute("data-collapsed", "0");
-  await page.getByTestId("sidebar-toggle").click();
+  await toggle.click();
   await expect(sidebar).toHaveAttribute("data-collapsed", "1");
-  await expect(page.getByTestId("sidebar-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   const narrow = (await sidebar.boundingBox())!;
   expect(narrow.width).toBeLessThan(90);
-  await page.reload();
+  await untilLive(page, () => page.reload());
   // Schon im HTML des Servers eingeklappt (kein Springen nach dem Laden).
   const html = await (await page.request.get("/")).text();
   expect(html).toContain('data-collapsed="1"');
@@ -78,7 +79,7 @@ test("Einklappen bleibt nach dem Neuladen; Sprungmarke „Zum Inhalt“", async 
   // Hauptpunkte bleiben als Symbole erreichbar
   await sidebar.getByRole("link", { name: "Transfer" }).click();
   await expect(page).toHaveURL(/\/transfer$/);
-  await page.getByTestId("sidebar-toggle").click();
+  await toggle.click();
   await expect(sidebar).toHaveAttribute("data-collapsed", "0");
   await page.reload();
   await expect(sidebar).toHaveAttribute("data-collapsed", "0");
@@ -169,7 +170,7 @@ test.describe("Handy", () => {
     await loginAsAdmin(page);
     await createProject(page, name);
     await createTopic(page, "Unterwegs");
-    await page.goto("/");
+    await untilLive(page, () => page.goto("/"));
     await expect(page.getByTestId("sidebar")).toBeHidden();
 
     const open = page.getByTestId("drawer-open");

@@ -37,7 +37,7 @@ import { ocrLaneHandlers } from "@/worker/handlers/insights";
 
 import { startLlmFake } from "../../scripts/llm-fake.mjs";
 import { makePdf } from "../support/fixtures";
-import { hasTestDb, makeProject, makeUser } from "./helpers";
+import { hasTestDb, makeProject, makeUser, OCR_TIMEOUT } from "./helpers";
 
 const fakeEmbed = async (texts: string[]) => texts.map(() => Array.from({ length: 384 }, (_, i) => (i === 0 ? 1 : 0)));
 const FAKES = path.resolve("scripts", "ocr-fake");
@@ -344,7 +344,7 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     await prisma.job.deleteMany({ where: { type: "llm.vision" } });
   });
 
-  it("Bildmodell nach dürftiger Texterkennung eines PDF-Scans; Verbrauch je Funktion", async () => {
+  it("Bildmodell nach dürftiger Texterkennung eines PDF-Scans; Verbrauch je Funktion", OCR_TIMEOUT, async () => {
     const { actor: admin } = await makeUser("ADMIN");
     const { user: owner, actor } = await makeUser();
     const project = await makeProject(owner.id);
@@ -374,7 +374,7 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     await prisma.job.deleteMany({ where: { type: { in: ["llm.vision", "ocr.run", "rag.index"] } } });
   });
 
-  describe("Seitengrenze des Bildmodells (Issue #173)", () => {
+  describe("Seitengrenze des Bildmodells (Issue #173)", OCR_TIMEOUT, () => {
     type VisionPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
     let run = 0;
     const clear = () => prisma.job.deleteMany({ where: { type: { in: ["llm.vision", "ocr.run", "rag.index"] } } });

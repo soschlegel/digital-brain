@@ -27,3 +27,11 @@ export async function makeProject(ownerId: string, topics: string[] = []) {
     include: { topics: { orderBy: { slug: "asc" } } },
   });
 }
+
+/**
+ * Zeitgrenze der Tests, die Texterkennung wirklich laufen lassen: je Seite zwei
+ * Programmstarts, und zwar mit niedrigster Priorität (nice 19). Ist der Rechner
+ * ausgelastet, kommen sie kaum an die Reihe — gemessen 15 bis über 30 s statt 1 s
+ * (Issue #142). Es wird nirgends fest gewartet, ohne Last ändert die Grenze nichts.
+ */
+export const OCR_TIMEOUT = { timeout: 120_000 };
