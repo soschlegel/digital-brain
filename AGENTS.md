@@ -87,7 +87,10 @@ Umgebung: Windows, PowerShell, Docker Desktop mit WSL2-Backend.
 | **Nur vor dem Ausrollen eines kompletten Releases** | E2E-Gesamtlauf |
 
 - **Keine E2E-Tests pro PR**, auch nicht „zur Sicherheit“. E2E läuft nur vor
-  einem Release, und das nur, wenn der Eigentümer es ausdrücklich sagt.
+  einem Release: im Arbeitszyklus (siehe „Git, PRs und Releases“) einmal je
+  Zyklus, sonst nur, wenn der Eigentümer es ausdrücklich sagt.
+- Während ein E2E-Gesamtlauf läuft, arbeitet kein Sub-Agent auf demselben
+  Rechner, auch nicht mit der Typprüfung.
 - Nie mehrere schwere Läufe parallel (z. B. Vitest + E2E + Docker-Bau
   gleichzeitig). Immer nacheinander.
 - Vitest immer mit `--maxWorkers=4`: begrenzt die Tests ohne Datenbank, die
@@ -134,13 +137,24 @@ Umgebung: Windows, PowerShell, Docker Desktop mit WSL2-Backend.
 - Fertige, von der Hauptsitzung nachgeprüfte Pakete darf die Hauptsitzung
   selbst nach `aufbau` zusammenführen (löst kein Ausrollen aus; Klarstellung
   des Eigentümers vom 08.12.2026).
-- **Nicht selbst nach `main` mergen oder ausrollen ohne ausdrückliche Freigabe** des
-  Eigentümers (Stand 08.12.2026; die frühere Erlaubnis vom 28.11.2026, nach
-  grünem Gesamtlauf selbst nach `main` zu mergen, gilt nicht mehr).
+- **Arbeitszyklus beim Abarbeiten offener Issues** (Vorgabe des Eigentümers
+  vom 29.12.2026): Die Hauptsitzung wählt **zwei Issues**, lässt sie umsetzen,
+  prüft nach und führt nach `aufbau` zusammen. Dann läuft der E2E-Gesamtlauf;
+  ist er grün und die Prüfung auf GitHub ebenfalls, mergt die Hauptsitzung
+  den Release-PR selbst nach `main`. Erst danach beginnen die nächsten zwei
+  Issues. Bei rotem Lauf wird nicht gemergt: Ursache beheben, Lauf
+  wiederholen. Neue Wünsche kommen als Issue in einen späteren Zyklus. Sagt
+  der Eigentümer „Feierabend“, „stopp“ oder „pausieren“, endet die Arbeit
+  nach dem laufenden Schritt.
+- **Außerhalb dieses Zyklus nicht selbst nach `main` mergen oder ausrollen
+  ohne ausdrückliche Freigabe** des Eigentümers. Die Freigabe des Zyklus
+  deckt nur das Release geprüfter Pakete; alles andere an der Produktion
+  (Daten, Einstellungen, Docker aufräumen) bleibt Rückfrage.
   Sub-Agenten mergen und pushen nie.
 - Ein **Release** bündelt fertige Pakete von `aufbau` und geht als Pull
-  Request nach `main`. Vorher, auf ausdrückliche Ansage: der E2E-Gesamtlauf
-  auf dem zusammengeführten Stand. Ohne grünen Gesamtlauf kein Release.
+  Request nach `main`. Vorher läuft der E2E-Gesamtlauf auf dem
+  zusammengeführten Stand: im Arbeitszyklus von selbst, sonst auf
+  ausdrückliche Ansage. Ohne grünen Gesamtlauf kein Release.
 - `main` ist Produktion: Ein Merge baut das Image, Portainer zieht es.
   Migrationen müssen deshalb auf vorhandenen Daten durchlaufen.
 - `gh` liegt unter `C:\Program Files\GitHub CLI\gh.exe`.
