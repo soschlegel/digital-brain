@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.9 — Texterkennung erneut starten
+## 2026-12-29.9 — Texterkennung erneut starten ([#181](https://github.com/soschlegel/digital-brain/pull/181))
 
 - **Erneut lesen:** Ist die Texterkennung an einer Datei fehlgeschlagen, steht
   unter **Erstauswertung** jetzt der Knopf **Erneut lesen**. Er startet sie mit
