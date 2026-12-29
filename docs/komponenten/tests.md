@@ -4,7 +4,8 @@
   DB-Tests (`*.db.test.ts`) nur mit `TEST_DATABASE_URL` (Name `*_test`).
   `tests/setup/db-global.ts` legt die Datenbank bei Bedarf an und wendet
   fehlende Migrationen an (setzt sie nie zurück — Tests legen eindeutige
-  Datensätze an). Ohne Variable überspringen sich DB-Tests. Parallele
+  Datensätze an; leeren nur auf Befehl:
+  [Testdatenbank zurücksetzen](#testdatenbank-zurücksetzen)). Ohne Variable überspringen sich DB-Tests. Parallele
   Worktrees setzen in ihrer `.env` einen eigenen Namen (z. B.
   `digitalbrain_rag_test`). Welche Dateien nebeneinander laufen:
   [Zwei Vitest-Projekte](#zwei-vitest-projekte).
@@ -199,11 +200,58 @@ Worktree fehlt das Modell, die beiden Modell-Tests (Tabelle unten)
 überspringen sich. Damit sie laufen, in der `.env` des Worktrees den
 absoluten Pfad zum Modellordner des Hauptrepos eintragen.
 
+## Testdatenbank zurücksetzen
+
+Die Datenbanktests räumen nicht auf. Datenbank und Datenordner
+(`data/test-app`) wachsen mit jedem Lauf; Tests, die den ganzen Bestand
+durchgehen, werden langsamer oder stoßen auf Reste. Das betrifft vor allem das
+Hauptrepo (`digitalbrain_test`): Worktrees beginnen mit einer leeren
+`digitalbrain_<paket>_test`, die mit dem Paket wieder verschwindet.
+
+```powershell
+npm run test:db:reset            # zeigt nur Name, Größe und offene Verbindungen
+npm run test:db:reset -- --ja    # löscht, legt neu an, migriert (unter 10 s)
+```
+
+- **Wann:** wenn Datenbanktests spürbar langsamer werden oder an fremden Resten
+  scheitern. Nie von selbst: Der Bestand zeigt auch Fehler, die eine leere
+  Datenbank verdeckt. Ein Test, der nur mit leerer Datenbank grün ist, wird
+  repariert ([Regeln](#tests-teilen-sich-eine-datenbank-so-schreibt-man-erwartungen)).
+- **Was:** die Datenbank aus `TEST_DATABASE_URL` und der Ordner
+  `data/test-app`, immer zusammen, denn der Ordner trägt die Kennung seiner
+  Datenbank. Startdaten gibt es keine, die Tests brauchen keine.
+- **Sicherungen** (`scripts/test-db.mjs`, Tests in
+  `tests/misc/test-db-reset.test.ts`): nur `digitalbrain_test` und
+  `digitalbrain_<paket>_test`; nur `localhost` auf dem Port der
+  Entwicklungsdatenbank (5433), ohne Parameter in der Adresse; nicht aus einem
+  Worktree die des Hauptrepos; Abbruch, wenn `.env` und Umgebung verschiedene
+  Datenbanken nennen, es die Datenbank der App ist, `NODE_ENV=production` gilt,
+  noch jemand verbunden ist oder `data` eine Verknüpfung nach außen ist.
+- **Messung vom 29.12.2026:** Kopie der `digitalbrain_test` des Hauptrepos (152 MB,
+  7.684 Notizen; dazu dort 550 MB Datenordner) gegen eine leere (11 MB). Sechs
+  Testdateien brauchten zusammen 32,6 s gegen 22,1 s, in umgekehrter
+  Reihenfolge wiederholt 22,5 s gegen 18,3 s (nur Testzeit). Am meisten
+  gewinnt `task-due.db.test.ts` (5,3 s gegen 3,3 s), dessen Bestandslauf alle
+  Aufgaben mit Datum prüft; `similar` und `search-quality` gewinnen nichts.
+
+## Aufruf aus Git Bash unter Windows
+
+Vitest läuft aus Git Bash und PowerShell gleich. Bis Dezember 2026 endete
+aus Git Bash jede Testdatei mit „Cannot read properties of undefined (reading
+'config')“ und „no tests“, wenn der Arbeitsordner mit kleinem Laufwerk
+geschrieben war (`c:\Dev\…`). Git Bash und Node übernehmen die Schreibweise des
+aufrufenden Prozesses, PowerShell macht den Buchstaben groß, und auch ein `cd /c/…` in der
+Bash behebt es. Ursache: Vitest startete seine Test-Prozesse unter `c:`, die
+Testdateien luden `vitest` unter `C:`, für Node zwei verschiedene Module.
+Die Vitest-Erweiterung `laufwerk-gross` in `vitest.config.ts` startet die
+Test-Prozesse deshalb immer unter dem großen Buchstaben. Kommt der Fehler nach
+einem Vitest-Update wieder: dort nachsehen, bis dahin `cd /c/…` voranstellen.
+
 ## Tests teilen sich eine Datenbank: so schreibt man Erwartungen
 
 | | E2E | Vitest `*.db.test.ts` |
 |---|---|---|
-| Datenbank | je Lauf frisch (`scripts/e2e.mjs`) | bleibt über Läufe bestehen, Altes sammelt sich |
+| Datenbank | je Lauf frisch (`scripts/e2e.mjs`) | bleibt über Läufe bestehen, Altes sammelt sich ([zurücksetzen](#testdatenbank-zurücksetzen)) |
 | Gleichzeitig | zwei Worker: zwei Spec-Dateien laufen nebeneinander, meist beide als derselbe Admin; `@pflicht` danach allein | nie, eine Datei nach der anderen |
 | Fremdes im Weg | Daten aller früheren und der parallelen Spec | Daten aller früheren Läufe, stehen gebliebene Einstellungen |
 
@@ -335,6 +383,7 @@ Leserechte und kennt keine Geheimnisse; er baut kein Image. Kein E2E.
 | `npm run typecheck` | TypeScript (`tsc --noEmit`) | — |
 | `npm run lint` | ESLint | — |
 | `npm test` | Vitest: reine Logik immer, `*.db.test.ts` nur mit `TEST_DATABASE_URL` ([Aufteilung](#zwei-vitest-projekte)) | Dev-Datenbank (Port 5433) für DB-Tests |
+| `npm run test:db:reset` | zeigt die Testdatenbank; mit `-- --ja` leeren ([Regeln](#testdatenbank-zurücksetzen)) | Dev-Datenbank |
 | `npm run test:e2e` | alle Playwright-Specs in `e2e/` mit eigenem Server und Worker | Dev-Datenbank, Build (macht das Skript) |
 | `npm run test:e2e -- e2e/links.spec.ts` | nur eine Spec | wie oben |
 | `npm run test:e2e -- --rebuild e2e/hilfe.spec.ts` | neu bauen, dann eine Spec | wie oben |
