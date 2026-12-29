@@ -34,8 +34,12 @@ import { isOcrEnabled, ocrStatus } from "./settings";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
-    /** Texterkennung einer Datei (lib/ocr/run.ts). `pages`: Seiten ohne Textebene (PDF, ab 1). */
-    "ocr.run": { fileId: string; sha256: string; pages?: number[] };
+    /**
+     * Texterkennung einer Datei (lib/ocr/run.ts). `pages`: Seiten ohne Textebene
+     * (PDF, ab 1), höchstens bis zur Seitengrenze; `pagesTotal`: wie viele es
+     * vor dem Kürzen waren (nur, wenn gekürzt wurde; fehlt in alten Aufträgen).
+     */
+    "ocr.run": { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
   }
 }
 
@@ -94,7 +98,9 @@ export async function requestOcr(fileId: string, opts: { pages?: number[]; runAt
   if (!status.ready) return false;
   if (fileKind(f.name, f.mimeType) === "pdf" && !status.pdftoppm) return false;
   const pages = opts.pages?.slice(0, ocrMaxPages());
-  const job = await enqueue("ocr.run", { fileId, sha256: f.sha256, ...(pages?.length ? { pages } : {}) }, { dedupeKey: ocrDedupeKey(fileId), maxAttempts: 2, runAt: opts.runAt });
+  // Ohne die ursprüngliche Zahl wüsste der Lauf nicht, dass Seiten fehlen (Issue #167).
+  const cut = pages && opts.pages && opts.pages.length > pages.length ? { pagesTotal: opts.pages.length } : {};
+  const job = await enqueue("ocr.run", { fileId, sha256: f.sha256, ...(pages?.length ? { pages, ...cut } : {}) }, { dedupeKey: ocrDedupeKey(fileId), maxAttempts: 2, runAt: opts.runAt });
   return !job.deduplicated;
 }
 
@@ -113,7 +119,7 @@ function pagesToRead(kindPdf: boolean, payloadPages: number[] | undefined, max: 
   return [...new Set(list.filter((p) => Number.isInteger(p) && p >= 1))].sort((a, b) => a - b).slice(0, max);
 }
 
-export async function runOcrJob(payload: { fileId: string; sha256: string; pages?: number[] }, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
+export async function runOcrJob(payload: { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number }, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
   const env = { ...(opts.env ?? process.env), OMP_THREAD_LIMIT: "1" };
   const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!f || f.project.archivedAt || f.topic?.archivedAt) return "gone";
@@ -127,6 +133,8 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
 
   const max = ocrMaxPages(env);
   const wanted = pagesToRead(isPdf, payload.pages, max);
+  // Alle Seiten ohne Text, auch die hinter der Grenze (nur mit Seitenliste bekannt).
+  const total = isPdf ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages?.length ?? 0) : wanted.length;
   const started = Date.now();
   const deadline = started + ocrTimeoutMs(env);
   const root = dataPath("texterkennung");
@@ -135,11 +143,13 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   const found: OcrPage[] = [];
   let done = 0;
   let stopped: string | null = null;
+  let timedOut = false;
   try {
     for (const page of wanted) {
       const left = deadline - Date.now();
       if (left <= 1000) {
-        stopped = `Zeitlimit erreicht: ${done} von ${wanted.length} Seiten erkannt.`;
+        stopped = `Zeitlimit erreicht: ${done} von ${total} Seiten erkannt.`;
+        timedOut = true;
         break;
       }
       const timeoutMs = Math.min(left, OCR_PAGE_TIMEOUT_MS);
@@ -182,7 +192,9 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
   const truncatedByLimit = isPdf && !payload.pages?.length && wanted.length === max && done === max;
-  const message = stopped ?? (truncatedByLimit ? `Nur die ersten ${max} Seiten wurden gelesen.` : payload.pages && payload.pages.length > wanted.length ? `Nur ${wanted.length} von ${payload.pages.length} Seiten ohne Text wurden gelesen.` : null);
+  const limit = truncatedByLimit ? `Nur die ersten ${max} Seiten wurden gelesen.` : total > wanted.length ? `Nur ${wanted.length} von ${total} Seiten ohne Text wurden gelesen.` : null;
+  // Eine unlesbare Seite verdeckt die Seitengrenze nicht; das Zeitlimit nennt die Gesamtzahl schon selbst.
+  const message = stopped && limit && !timedOut ? `${stopped.replace(/\.?$/, ".")} ${limit}` : (stopped ?? limit);
   await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: done, message, durationMs: Date.now() - started });
   // Neuer Text → neu indexieren (nur dann: der Index des NAS ist teuer).
   if (found.length > 0) await requestIndex("FILE", f.id);

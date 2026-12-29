@@ -65,10 +65,12 @@ export function ocrLine(v: Pick<InsightView, "ocr" | "facts" | "vision">): strin
   if (!o) return v.facts.scan ? "Gescannt, ohne Textebene — noch kein erkannter Text (Texterkennung wartet, ist ausgeschaltet oder nicht verfügbar)." : null;
   if (o.state === "PENDING") return "Texterkennung läuft …";
   const pages = `${o.pagesDone} ${o.pagesDone === 1 ? "Seite" : "Seiten"}`;
-  if (o.engine === "LLM" && o.found) return `Text per KI gelesen (Bildmodell ${o.endpointName ?? "unbekannt"}${o.model ? `, Modell ${o.model}` : ""}; ${pages})${o.message ? ` — ${o.message}` : ""}. Kann Lesefehler enthalten.`;
+  // Die Meldungen enden meist selbst mit einem Punkt; die Zeile setzt ihren eigenen.
+  const note = o.message ? ` — ${o.message.replace(/\.$/, "")}` : "";
+  if (o.engine === "LLM" && o.found) return `Text per KI gelesen (Bildmodell ${o.endpointName ?? "unbekannt"}${o.model ? `, Modell ${o.model}` : ""}; ${pages})${note}. Kann Lesefehler enthalten.`;
   if (o.state === "FAILED") return `Texterkennung fehlgeschlagen${o.message ? `: ${o.message}` : "."}`;
-  if (!o.found) return `Texterkennung: kein Text erkannt.${v.vision?.message ? ` Bildmodell: ${v.vision.message}` : ""}`;
-  return `Text per Texterkennung gelesen (${pages}, regelbasiert ohne KI)${o.message ? ` — ${o.message}` : ""}.`;
+  if (!o.found) return `Texterkennung: kein Text erkannt.${o.message ? ` ${o.message}` : ""}${v.vision?.message ? ` Bildmodell: ${v.vision.message}` : ""}`;
+  return `Text per Texterkennung gelesen (${pages}, regelbasiert ohne KI)${note}.`;
 }
 
 export async function SourceInsightPanel({ actor, sourceType, sourceId }: { actor: Actor; sourceType: "FILE" | "BOOKMARK"; sourceId: string }) {

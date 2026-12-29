@@ -7,6 +7,15 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.5 — Hinweis, wenn die Texterkennung nicht alle Seiten liest
+
+- **Lange Scans:** Die Texterkennung liest je Datei nur eine begrenzte Zahl von
+  Seiten, in der Regel 20. Fehlte deshalb ein Teil, stand das meist nicht da.
+  Jetzt steht unter **Erstauswertung** zum Beispiel „Nur 20 von 35 Seiten ohne
+  Text wurden gelesen“, auch wenn auf den gelesenen Seiten kein Text war.
+- **Schon gelesene Dateien** bekommen den Hinweis nicht nachträglich, auch nicht
+  mit **Neu indexieren**.
+
 ## 2026-12-29.4 — Keine verlorenen Änderungen beim Neuladen
 
 - **Rückfrage beim Verlassen:** Schalter, Auswahlfelder und
