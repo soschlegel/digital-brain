@@ -40,7 +40,8 @@ import { positiveIntFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
 import { ocrBin } from "@/lib/ocr/config";
-import type { OcrPage } from "@/lib/ocr/pages";
+import { joinNotes, limitNote, unreadableNote, type PageFailure } from "@/lib/ocr/notes";
+import { knownPageCount, type OcrPage } from "@/lib/ocr/pages";
 import { cleanOcrText, ocrCandidate } from "@/lib/ocr/run";
 import { ocrStatus } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
@@ -55,8 +56,12 @@ import { endpointFor } from "./rules";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
-    /** Datei mit dem Bildmodell lesen (lib/llm/vision.ts). `pages`: Seiten ohne Textebene (PDF, ab 1). */
-    "llm.vision": { fileId: string; sha256: string; pages?: number[]; force?: boolean };
+    /**
+     * Datei mit dem Bildmodell lesen (lib/llm/vision.ts). `pages`: Seiten ohne
+     * Textebene (PDF, ab 1), höchstens bis zur Seitengrenze; `pagesTotal`: wie
+     * viele es vor dem Kürzen waren (nur, wenn gekürzt wurde; fehlt in alten Aufträgen).
+     */
+    "llm.vision": { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
   }
 }
 
@@ -147,11 +152,13 @@ async function fileWithState(fileId: string) {
   });
 }
 
-async function enqueueVision(fileId: string, sha256: string, opts: { pages?: number[]; force?: boolean; runAt?: Date } = {}): Promise<boolean> {
+async function enqueueVision(fileId: string, sha256: string, opts: { pages?: number[]; pagesTotal?: number; force?: boolean; runAt?: Date } = {}): Promise<boolean> {
   const pages = opts.pages?.slice(0, visionMaxPages());
+  // Wie bei der Texterkennung: Ohne die ursprüngliche Zahl wüsste der Lauf nicht, dass Seiten fehlen (Issue #173).
+  const total = Math.max(opts.pagesTotal ?? 0, opts.pages?.length ?? 0);
   const job = await enqueue(
     "llm.vision",
-    { fileId, sha256, ...(pages?.length ? { pages } : {}), ...(opts.force ? { force: true } : {}) },
+    { fileId, sha256, ...(pages?.length ? { pages, ...(total > pages.length ? { pagesTotal: total } : {}) } : {}), ...(opts.force ? { force: true } : {}) },
     { dedupeKey: visionDedupeKey(fileId), maxAttempts: 3, runAt: opts.runAt },
   );
   return !job.deduplicated;
@@ -160,8 +167,10 @@ async function enqueueVision(fileId: string, sha256: string, opts: { pages?: num
 /**
  * Nach Indexierung bzw. Texterkennung eines Scans (Worker): Bildmodell
  * einreihen, wenn der Ort es erlaubt und `shouldReadWithVision` zustimmt.
+ * `pagesTotal`: Seiten ohne Text insgesamt, falls `pages` schon gekürzt ist
+ * (nach der Texterkennung).
  */
-export async function requestVisionIfNeeded(fileId: string, opts: { pages?: number[] } = {}): Promise<boolean> {
+export async function requestVisionIfNeeded(fileId: string, opts: { pages?: number[]; pagesTotal?: number } = {}): Promise<boolean> {
   const f = await fileWithState(fileId);
   // Archiviertes Projekt oder Topic (Regel 7/7a): ruht.
   if (!f || f.project.archivedAt || f.topic?.archivedAt || !ocrCandidate(f)) return false;
@@ -212,7 +221,7 @@ async function saveVision(fileId: string, sha256: string, data: { state: "DONE" 
 }
 
 export async function runVisionJob(
-  payload: { fileId: string; sha256: string; pages?: number[]; force?: boolean },
+  payload: { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean },
   opts: { signal?: AbortSignal; log?: (m: string) => void; env?: Record<string, string | undefined> } & LlmClientDeps = {},
 ): Promise<VisionOutcome> {
   const env = opts.env ?? process.env;
@@ -245,16 +254,21 @@ export async function runVisionJob(
 
   const max = visionMaxPages(env);
   const wanted = pagesToRead(isPdf, payload.pages, max);
+  // Gezählt wird wie bei der Texterkennung (lib/ocr/run.ts): mit Liste die Seiten ohne Text, sonst alle Seiten des PDFs.
+  const hasList = Boolean(payload.pages?.length);
+  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : await knownPageCount(f.id);
   const deadline = Date.now() + VISION_TIMEOUT_MS;
   const work = path.join(dataPath("texterkennung"), `${f.id}-ki-${randomUUID()}`);
   await mkdir(work, { recursive: true });
   const found: OcrPage[] = [];
   let done = 0;
-  let note: string | null = null;
+  let timedOut: string | null = null;
+  let pastEnd = false;
+  const failures: PageFailure[] = [];
   try {
     for (const page of wanted) {
       if (Date.now() > deadline) {
-        note = `Zeitlimit erreicht: ${done} von ${wanted.length} Seiten gelesen.`;
+        timedOut = `Zeitlimit erreicht: ${done} von ${total ?? wanted.length} Seiten mit KI gelesen.`;
         break;
       }
       let bytes: Buffer;
@@ -266,13 +280,16 @@ export async function runVisionJob(
         } catch (err) {
           if (err instanceof ToolError && err.kind === "aborted") throw err;
           // Seite hinter dem Ende (ohne Seitenliste geraten): hier aufhören.
-          if (!payload.pages?.length && page > 1) break;
-          note = `Seite ${page} ließ sich nicht in ein Bild umwandeln.`;
+          if (!hasList && page > 1) {
+            pastEnd = true;
+            break;
+          }
+          failures.push({ page, reason: "Umwandeln in ein Bild fehlgeschlagen" });
           continue;
         }
         const file = `${outBase}.png`;
         if ((await stat(file)).size > VISION_MAX_IMAGE_BYTES) {
-          note = `Seite ${page} ergibt ein zu großes Bild.`;
+          failures.push({ page, reason: "Das Bild der Seite ist zu groß" });
           await rm(file, { force: true });
           continue;
         }
@@ -296,7 +313,7 @@ export async function runVisionJob(
       if (sent.kind === "moved") return "moved";
       done++;
       if (sent.kind === "failed") {
-        note = `Seite ${page}: ${sent.message.slice(0, 200)}`;
+        failures.push({ page, reason: sent.message.slice(0, 200) });
         continue;
       }
       const text = cleanVisionText(sent.text);
@@ -307,18 +324,24 @@ export async function runVisionJob(
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
 
-  await saveVision(f.id, f.sha256, { state: found.length || done ? "DONE" : "FAILED", ...info, pageCount: wanted.length, pagesDone: done, message: note ?? (found.length ? null : "Das Bildmodell hat keinen Text erkannt.") });
+  const problem = joinNotes(unreadableNote(failures), timedOut);
+  const limit = timedOut ? null : limitNote({ read: wanted.length, total, more: !pastEnd, withoutText: hasList, ai: true });
+  const note = joinNotes(problem, limit);
+  await saveVision(f.id, f.sha256, { state: found.length || done ? "DONE" : "FAILED", ...info, pageCount: wanted.length, pagesDone: done, message: found.length || problem ? note : joinNotes("Das Bildmodell hat keinen Text erkannt.", limit) });
   if (found.length === 0) return done ? "empty" : "failed";
 
   // Speichern nur, wenn Inhalt und Ort noch passen; Seiten, die das Bildmodell nicht las, behalten den Text von Tesseract.
   const saved = await prisma.$transaction(async (tx) => {
-    const now = await tx.fileEntry.findUnique({ where: { id: f.id }, select: { sha256: true, projectId: true, topicId: true, ocr: { select: { sha256: true, pages: true } } } });
+    const now = await tx.fileEntry.findUnique({ where: { id: f.id }, select: { sha256: true, projectId: true, topicId: true, ocr: { select: { sha256: true, pages: true, engine: true, state: true, message: true, ocrMessage: true } } } });
     if (!now || now.sha256 !== f.sha256) return false;
     const still = endpointFor(await effectiveLlm({ projectId: now.projectId, topicId: now.topicId }, tx), "readImages");
     if (!still || still.id !== endpoint.id) return false;
-    const previous = now.ocr?.sha256 === f.sha256 ? storedPages(now.ocr.pages).filter((p) => !found.some((x) => x.page === p.page)) : [];
+    const before = now.ocr?.sha256 === f.sha256 ? now.ocr : null;
+    // Was die Texterkennung zu ihrem Lauf sagte (Seitengrenze, unlesbare Seiten), bleibt neben der Meldung des Bildmodells stehen.
+    const ocrMessage = before?.engine === "LLM" ? before.ocrMessage : before?.state === "DONE" ? before.message : null;
+    const previous = before ? storedPages(before.pages).filter((p) => !found.some((x) => x.page === p.page)) : [];
     const pages = [...previous, ...found].sort((a, b) => a.page - b.page);
-    const row = { sha256: f.sha256, state: "DONE" as const, engine: "LLM" as const, endpointName: endpoint.name, model: endpoint.model, pages, pageCount: wanted.length, pagesDone: done, message: note, durationMs: 0 };
+    const row = { sha256: f.sha256, state: "DONE" as const, engine: "LLM" as const, endpointName: endpoint.name, model: endpoint.model, pages, pageCount: wanted.length, pagesDone: done, message: note, ocrMessage, durationMs: 0 };
     await tx.fileOcr.upsert({ where: { fileId: f.id }, create: { fileId: f.id, ...row }, update: row });
     return true;
   });

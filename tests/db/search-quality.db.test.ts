@@ -82,9 +82,17 @@ describe.skipIf(!hasTestDb)("Suche ohne Embedding (#130)", () => {
     const project = await makeProject(user.id);
     const stranger = await makeUser();
     const foreign = await makeProject(stranger.user.id);
-    const word = `brennwert${randomBytes(3).toString("hex")}`;
+    const otherText = { title: "Rezept", content: "Äpfel schälen und backen." };
+    // Das Wortbeutel-„Embedding“ hat nur 384 Fächer: Fällt das Zufallswort in ein Fach der
+    // Notiz ohne Suchwort, läge diese in der Vektorsuche vorn (so am 29.12.2026 in der
+    // GitHub-Prüfung). Deshalb ein Wort ohne Überschneidung wählen.
+    const otherVector = fakeVector(`${otherText.title} ${otherText.content}`);
+    let word: string;
+    do {
+      word = `brennwert${randomBytes(3).toString("hex")}`;
+    } while (fakeVector(word).some((x, i) => x > 0 && otherVector[i] > 0));
     const hit = await createNote(actor, { projectId: project.id, title: "Heizung", content: `Der ${word} Kessel steht im Keller.` });
-    const other = await createNote(actor, { projectId: project.id, title: "Rezept", content: "Äpfel schälen und backen." });
+    const other = await createNote(actor, { projectId: project.id, ...otherText });
     const secret = await createNote(stranger.actor, { projectId: foreign.id, title: "Fremd", content: `Auch hier ein ${word}.` });
     for (const n of [hit, other, secret]) await runIndexJob("NOTE", n.id, { embed: fakeEmbed });
     return { actor, word, hit, other };

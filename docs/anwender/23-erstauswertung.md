@@ -35,12 +35,16 @@ Steht im Text ein ausdrückliches Datum, zum Beispiel „am 12.01. um 18 Uhr“ 
 
 Geldbeträge mit Währung (etwa „84,50 €“ oder „EUR 1.200,00“) und IBANs hebt die App farbig hervor. Eine IBAN erscheint nur, wenn ihre Prüfziffer stimmt.
 
+Bei sehr langen Texten (über 150.000 Zeichen, grob 60 Seiten) schaut die App für Kurzauszug, Termine, Beträge und IBANs nur den Anfang an. Das steht dann dabei. Bei älteren Dateien erscheint der Hinweis erst nach **Neu indexieren**.
+
 ## Texterkennung
 
 Ein gescanntes PDF hat oft keinen Text, nur Bilder der Seiten. Dasselbe gilt für Fotos. Die App liest solche Dateien selbst, auf Deutsch und Englisch, direkt auf dem Server und ohne KI. Der erkannte Text kommt in die Suche und in die Erstauswertung.
 
 - Während sie läuft, steht unter **Erstauswertung** „Texterkennung läuft …“. Das kann je Seite eine Weile dauern, weil immer nur eine Datei gleichzeitig gelesen wird.
-- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze. Fehlen deshalb Seiten, steht das dabei, etwa „Nur 20 von 35 Seiten ohne Text wurden gelesen“.
+- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze. Fehlen deshalb Seiten, steht das dabei, etwa „Nur 20 von 35 Seiten ohne Text wurden gelesen“. Ließen sich Seiten nicht lesen, stehen ihre Anzahl und die ersten davon dort.
+- Sind in einem PDF nur einzelne Seiten eingescannt, liest die App diese Seiten nicht. Dann steht dort zum Beispiel „3 Seiten ohne Text wurden nicht gelesen (eingescannt oder leer)“.
+- Bilder über 20 MB und Formate wie HEIC liest sie nicht. Dann steht dort „Nicht gelesen“ mit dem Grund.
 - Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“.
 
 Ob die Texterkennung eingeschaltet ist, legt ein Admin fest (siehe [Für Admins](14-fuer-admins.md#texterkennung)). Erkannter Text kann Lesefehler enthalten, besonders bei schlechten Scans oder Handschrift.

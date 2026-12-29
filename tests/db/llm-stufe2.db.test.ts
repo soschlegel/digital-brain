@@ -13,8 +13,9 @@
  */
 import path from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { ocrLine } from "@/components/insights/insight-panel";
 import { noteDateSuggestions } from "@/lib/calendar/suggest";
 import { createFile } from "@/lib/content/files";
 import { createNote, getNote, updateNote } from "@/lib/content/notes";
@@ -31,6 +32,8 @@ import { runOcrJob } from "@/lib/ocr/run";
 import { OCR_ENABLED_KEY, resetOcrAvailability } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
+
+import { ocrLaneHandlers } from "@/worker/handlers/insights";
 
 import { startLlmFake } from "../../scripts/llm-fake.mjs";
 import { makePdf } from "../support/fixtures";
@@ -369,5 +372,79 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     expect(usage.last7.requests).toBe(2);
     expect(usage.byFeature).toEqual([{ feature: "vision", usage: expect.objectContaining({ requests: 2, errors: 0 }) }]);
     await prisma.job.deleteMany({ where: { type: { in: ["llm.vision", "ocr.run", "rag.index"] } } });
+  });
+
+  describe("Seitengrenze des Bildmodells (Issue #173)", () => {
+    type VisionPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
+    let run = 0;
+    const clear = () => prisma.job.deleteMany({ where: { type: { in: ["llm.vision", "ocr.run", "rag.index"] } } });
+    afterEach(async () => {
+      for (const k of ["OCR_MAX_PAGES", "LLM_VISION_MAX_PAGES", "OCR_TEST_PAGES"]) delete process.env[k];
+      await clear();
+    });
+    /** Ganz eingescanntes PDF an einem Ort mit „Scans und Fotos lesen“, schon indexiert. */
+    const scan = async (mode: string, pages: number, mark = "") => {
+      const { actor: admin } = await makeUser("ADMIN");
+      const { user: owner, actor } = await makeUser();
+      const project = await makeProject(owner.id);
+      const ep = await createEndpoint(admin, input(mode, { supportsVision: true }));
+      await setPlaceLlm(actor, { projectId: project.id }, { mode: ep.id, answers: false, summaries: false, readImages: true });
+      const file = await createFile(actor, { projectId: project.id, name: "scan.pdf", content: Buffer.concat([makePdf(Array.from({ length: pages }, () => [])), Buffer.from(`\n% ${mark} grenze ${++run}\n`)]) });
+      await clear();
+      await indexFile(file.id);
+      const line = async () => ocrLine((await getSourceInsight(actor, "FILE", file.id))!);
+      return { actor, file, line };
+    };
+    /** Wartenden Auftrag abholen wie der Worker. */
+    const take = async (type: "ocr.run" | "llm.vision") => {
+      const job = await prisma.job.findFirstOrThrow({ where: { type, status: "PENDING" } });
+      await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+      return job.payload as VisionPayload;
+    };
+    const worker = (type: "ocr.run" | "llm.vision", payload: VisionPayload) =>
+      (ocrLaneHandlers[type] as unknown as (p: VisionPayload, job: { id: string }, ctx: { log: () => void }) => Promise<void>)(payload, { id: "ohne-zeile" }, { log: () => undefined });
+
+    it("nach der Texterkennung: Beide Grenzen stehen nebeneinander, auch nach erneutem Lesen", async () => {
+      process.env.OCR_MAX_PAGES = "5";
+      process.env.LLM_VISION_MAX_PAGES = "2";
+      const { actor, file, line } = await scan("grenze", 8);
+      // Über den Handler: Er reicht Liste und Gesamtzahl an das Bildmodell weiter.
+      await worker("ocr.run", await take("ocr.run"));
+      const p = await take("llm.vision");
+      expect(p).toMatchObject({ pages: [1, 2], pagesTotal: 8 });
+      expect(await runVisionJob(p)).toBe("partial");
+      const text = await line();
+      expect(text).toContain("Nur 2 von 8 Seiten ohne Text mit KI gelesen.");
+      expect(text).toContain("Texterkennung davor: Nur 5 von 8 Seiten ohne Text wurden gelesen.");
+
+      await readFileWithAi(actor, file.id);
+      expect(await runVisionJob(await take("llm.vision"))).toBe("partial");
+      const again = await line();
+      expect(again).toContain("Nur 2 von 8 Seiten mit KI gelesen.");
+      expect(again).toContain("Texterkennung davor: Nur 5 von 8 Seiten ohne Text wurden gelesen.");
+    });
+
+    it("das Bildmodell findet nichts: Beide Hinweise stehen da", async () => {
+      process.env.OCR_MAX_PAGES = "5";
+      process.env.LLM_VISION_MAX_PAGES = "2";
+      const { line } = await scan("blind", 8);
+      await worker("ocr.run", await take("ocr.run"));
+      expect(await runVisionJob(await take("llm.vision"))).toBe("empty");
+      expect(await line()).toBe("Texterkennung: kein Text erkannt. Nur 5 von 8 Seiten ohne Text wurden gelesen. Bildmodell: Das Bildmodell hat keinen Text erkannt. Nur 2 von 8 Seiten ohne Text mit KI gelesen.");
+    });
+
+    it("„Mit KI lesen“ genau an der Grenze: kein Hinweis; mehrere unlesbare Seiten zusammengefasst", async () => {
+      process.env.LLM_VISION_MAX_PAGES = "3";
+      process.env.OCR_TEST_PAGES = "3";
+      const { actor, file, line } = await scan("genau", 3, "OCR-TEST");
+      await runOcrJob(await take("ocr.run"));
+      await readFileWithAi(actor, file.id);
+      expect(await runVisionJob(await take("llm.vision"))).toBe("done");
+      expect(await line()).toMatch(/3 Seiten\)\. Kann Lesefehler enthalten\.$/);
+
+      process.env.OCR_TEST_PAGES = "1";
+      expect(await runVisionJob({ fileId: file.id, sha256: file.sha256, pages: [1, 2, 3], force: true })).toBe("partial");
+      expect(await line()).toContain("2 Seiten ließen sich nicht lesen (Seiten 2, 3)");
+    });
   });
 });

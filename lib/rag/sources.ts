@@ -31,6 +31,8 @@ export type ExtractInsight = {
   scan?: boolean;
   /** Seiten (ab 1), denen die Textebene fehlt — nur PDF. */
   emptyPages?: number[];
+  /** Seiten ohne Textebene in einem PDF, das kein Scan ist: werden nicht gelesen. */
+  skippedPages?: number;
   /** Der Text stammt (teilweise) aus der Texterkennung. */
   ocr?: boolean;
 };

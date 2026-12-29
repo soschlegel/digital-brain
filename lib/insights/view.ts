@@ -14,6 +14,7 @@ import { fileKind } from "@/lib/content/mime";
 import { NotFoundError } from "@/lib/errors";
 import { DEFER_REASON_UNAVAILABLE } from "@/lib/llm/availability";
 import { visionAvailableFor } from "@/lib/llm/vision";
+import { ocrImageProblem } from "@/lib/ocr/run";
 import { prisma } from "@/lib/prisma";
 import { isScopeArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
@@ -28,6 +29,8 @@ export type OcrView = {
   pagesDone: number;
   pageCount: number;
   message: string | null;
+  /** Nur engine LLM: Meldung der Texterkennung, die vorher lief. */
+  ocrMessage: string | null;
   found: boolean;
   /** Herkunft des Textes: Tesseract (regelbasiert) oder Bildmodell eines KI-Endpunkts. */
   engine: "TESSERACT" | "LLM";
@@ -46,6 +49,8 @@ export type InsightView = {
   dates: SourceDateSuggestion[];
   ocr: OcrView | null;
   vision: VisionView | null;
+  /** Bild, das die Texterkennung nie liest (zu groß, fremdes Format): der Grund. */
+  imageProblem: string | null;
   canEdit: boolean;
   place: { projectId: string; topicId: string | null };
 };
@@ -64,16 +69,18 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
   const scope = await getSource(sourceType).scope(sourceId);
   if (!scope) throw new NotFoundError();
   const role = await requireContentRole(actor, scope, "VIEWER");
-  const [stored, ocrRow, ocrJob, file, visionJob] = await Promise.all([
+  const [stored, ocrStored, ocrJob, file, visionJob] = await Promise.all([
     storedInsight(sourceType, sourceId),
     sourceType === "FILE"
-      ? prisma.fileOcr.findUnique({ where: { fileId: sourceId }, select: { state: true, pagesDone: true, pageCount: true, message: true, pages: true, sha256: true, engine: true, endpointName: true, model: true } })
+      ? prisma.fileOcr.findUnique({ where: { fileId: sourceId }, select: { state: true, pagesDone: true, pageCount: true, message: true, ocrMessage: true, pages: true, sha256: true, engine: true, endpointName: true, model: true } })
       : null,
     sourceType === "FILE" ? prisma.job.findFirst({ where: { type: "ocr.run", status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: sourceId } }, select: { id: true } }) : null,
     sourceType === "FILE" ? prisma.fileEntry.findUnique({ where: { id: sourceId }, select: { name: true, mimeType: true, size: true, sha256: true, vision: { select: { sha256: true, message: true } } } }) : null,
     sourceType === "FILE" ? prisma.job.findFirst({ where: { type: "llm.vision", status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: sourceId } }, select: { lastError: true } }) : null,
   ]);
   if (!stored && !ocrJob && !visionJob) return null;
+  // Ergebnis einer früheren Fassung: Es sagt nichts über den aktuellen Inhalt.
+  const ocrRow = ocrStored && ocrStored.sha256 === file?.sha256 ? ocrStored : null;
 
   const today = zonedDate(opts.now ?? new Date());
   const archived = await isScopeArchived(scope);
@@ -93,13 +100,14 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
   }
 
   let ocr: OcrView | null = null;
-  if (ocrJob) ocr = { state: "PENDING", pagesDone: 0, pageCount: 0, message: null, found: false, engine: "TESSERACT", endpointName: null, model: null };
+  if (ocrJob) ocr = { state: "PENDING", pagesDone: 0, pageCount: 0, message: null, ocrMessage: null, found: false, engine: "TESSERACT", endpointName: null, model: null };
   else if (ocrRow) {
     ocr = {
       state: ocrRow.state,
       pagesDone: ocrRow.pagesDone,
       pageCount: ocrRow.pageCount,
       message: ocrRow.message,
+      ocrMessage: ocrRow.ocrMessage,
       found: Array.isArray(ocrRow.pages) && ocrRow.pages.length > 0,
       engine: ocrRow.engine,
       endpointName: ocrRow.endpointName,
@@ -126,6 +134,7 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
     dates,
     ocr,
     vision,
+    imageProblem: file ? ocrImageProblem(file) : null,
     canEdit: role === "EDITOR" || role === "MANAGER",
     place: { projectId: scope.projectId, topicId: scope.topicId },
   };

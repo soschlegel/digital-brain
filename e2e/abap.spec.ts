@@ -12,6 +12,10 @@ import { makeZip } from "../tests/support/fixtures";
 
 import { createProject, formAlert, loginAsAdmin, uid } from "./support/helpers";
 
+// Der Import legt ein Repo an und committet per git; direkt nach dem Serverstart und unter Last
+// reichte die übliche Grenze von 10 s nicht (#142).
+const IMPORT_TIMEOUT = 30_000;
+
 test("abapGit-ZIP importieren, Objekte lesen, neuen Stand importieren", async ({ page }) => {
   await loginAsAdmin(page);
   await createProject(page, `E2E ABAP ${uid()}`);
@@ -25,7 +29,7 @@ test("abapGit-ZIP importieren, Objekte lesen, neuen Stand importieren", async ({
   await expect(form.getByLabel("Commit-Nachricht")).toHaveValue("ZIP-Import demo-rechner.zip");
   await form.getByRole("button", { name: "ZIP importieren" }).click();
 
-  await expect(page).toHaveURL(/\/repos\/demo-rechner\?importiert=[0-9a-f]{40}$/);
+  await expect(page).toHaveURL(/\/repos\/demo-rechner\?importiert=[0-9a-f]{40}$/, { timeout: IMPORT_TIMEOUT });
   await expect(page.getByTestId("repo-title")).toHaveText("demo-rechner");
   await expect(page.getByTestId("import-summary")).toContainText("14 Dateien in 2 Ordnern übernommen");
   await expect(page.getByTestId("import-summary")).toContainText("abapGit: 2 Pakete, 5 Objekte");
@@ -74,7 +78,7 @@ test("abapGit-ZIP importieren, Objekte lesen, neuen Stand importieren", async ({
   await form.getByLabel("Neuer Stand in vorhandenem Repo").check();
   await form.getByLabel("ZIP-Datei").setInputFiles({ name: "demo-rechner-2.zip", mimeType: "application/zip", buffer: await zipFiles(demoAbapProject({ zweiteFassung: true })) });
   await form.getByRole("button", { name: "ZIP importieren" }).click();
-  await expect(page).toHaveURL(/\/repos\/demo-rechner\?importiert=/);
+  await expect(page).toHaveURL(/\/repos\/demo-rechner\?importiert=/, { timeout: IMPORT_TIMEOUT });
   await expect(page.getByTestId("import-summary")).toContainText("12 Dateien in 2 Ordnern");
   await expect(page.getByTestId("last-commit")).toContainText("ZIP-Import demo-rechner-2.zip");
   await page.getByRole("navigation", { name: "Repo-Ansichten" }).getByRole("link", { name: "Verlauf" }).click();
@@ -95,7 +99,7 @@ test("tiefe Paketstruktur: Import-Zusammenfassung, Paketbaum, Filter bis Ebene 5
   await form.locator("summary").click();
   await form.getByLabel("ZIP-Datei").setInputFiles({ name: "tief.zip", mimeType: "application/zip", buffer: await zipFiles(deepAbapProject("PREFIX")) });
   await form.getByRole("button", { name: "ZIP importieren" }).click();
-  await expect(page).toHaveURL(/\/repos\/tief\?importiert=/);
+  await expect(page).toHaveURL(/\/repos\/tief\?importiert=/, { timeout: IMPORT_TIMEOUT });
   const summary = page.getByTestId("import-summary");
   await expect(summary).toContainText("20 Dateien in 6 Ordnern übernommen (bis 6 Ebenen tief)");
   await expect(summary).toContainText("abapGit: 6 Pakete, 6 Objekte");

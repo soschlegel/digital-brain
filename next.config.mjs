@@ -13,6 +13,11 @@ const nextConfig = {
   // für Next ist auch 127.0.0.1 fremd (es kennt nur localhost). Der Browser lädt
   // die Seite dann nach 12 Fehlversuchen neu, rund alle 40 s, endlos (#144).
   allowedDevOrigins: ["127.0.0.1"],
+  // Nur Entwicklungsserver: Aus dem Zwischenspeicher des vorigen Starts gerät
+  // Turbopack ab Next 16.4 gelegentlich in eine Schleife („HMR hash mismatch“), die
+  // Seite lädt mehrmals je Sekunde neu (#144). Ohne ihn übersetzt jeder Start neu.
+  // Wieder entfernen, sobald vercel/next.js#100267 behoben ist.
+  experimental: { turbopackFileSystemCacheForDev: false },
   // Pakete mit nativen Teilen bzw. großen Node-Abhängigkeiten nicht
   // mitbündeln; sie werden zur Laufzeit aus node_modules geladen.
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node", "pg", "unpdf", "mammoth", "shiki"],
