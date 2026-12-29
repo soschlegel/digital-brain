@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
 
 /**
  * Zwei Vitest-Projekte (docs/komponenten/tests.md):
@@ -35,7 +35,25 @@ const EXKLUSIV = ["tests/rag/compute-thread.test.ts"];
 const KEINE_DB = "postgresql://keine:keine@127.0.0.1:1/keine";
 const dataDir = (name: string) => path.resolve(import.meta.dirname, "data", name);
 
+/**
+ * Windows: Git Bash und Node übernehmen den Arbeitsordner so, wie der
+ * aufrufende Prozess ihn schreibt, auch als `c:\Dev\…` mit kleinem Laufwerk.
+ * Vitest startet seine Test-Prozesse dann unter `c:`, die Testdateien laden
+ * `vitest` aber unter `C:`. Für Node sind das zwei Module, und jede Testdatei
+ * endet mit „reading 'config'“ und „no tests“. Deshalb starten auch die
+ * Test-Prozesse unter dem großen Buchstaben (docs/komponenten/tests.md).
+ */
+const laufwerkGross: Plugin = {
+  name: "laufwerk-gross",
+  configureVitest({ vitest }) {
+    if (process.platform !== "win32") return;
+    // distPath ist nur als lesbar deklariert; einen anderen Weg bietet Vitest nicht.
+    Object.assign(vitest, { distPath: vitest.distPath.replace(/^[a-z]:/, (drive) => drive.toUpperCase()) });
+  },
+};
+
 export default defineConfig({
+  plugins: [laufwerkGross],
   // Komponenten mit JSX (z. B. die Hilfe-Darstellung) lassen sich in Tests rendern.
   oxc: { jsx: { runtime: "automatic" } },
   resolve: {
