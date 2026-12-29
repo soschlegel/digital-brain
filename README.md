@@ -436,7 +436,7 @@ oben).
 bei Änderungen von anderen Geräten selbst neu. Die Editoren für Notizen und
 Grafiken überschreiben dabei nichts, sondern zeigen einen Hinweis.
 
-**Hilfe und Neuigkeiten.** Unter *Hilfe* erklärt die App in einfachen Worten, wie alles funktioniert (die Texte liegen in [docs/anwender/](docs/anwender/README.md)), und ein kleines „?“ führt von den wichtigsten Seiten dorthin. *Neuigkeiten* zeigt das [CHANGELOG](CHANGELOG.md); nach einem Update erscheint einmal der Hinweis „Was ist neu?“.
+**Hilfe und Neuigkeiten.** Unter *Hilfe* erklärt die App in einfachen Worten, wie alles funktioniert (die Texte liegen in [docs/anwender/](docs/anwender/README.md)), und ein kleines „?“ führt von den wichtigsten Seiten dorthin. *Neuigkeiten* zeigt das [CHANGELOG](CHANGELOG.md); nach einem Update erscheint einmal der Hinweis „Was ist neu?“. Welche Version läuft, steht für Angemeldete im Konto-Menü, für Admins samt Commit und Bauzeit in der Administration.
 
 **Am Handy und als App.** Schmal eine untere Leiste mit den wichtigsten
 Zielen, große Treffflächen, Editor mit Umschalten zwischen Text und

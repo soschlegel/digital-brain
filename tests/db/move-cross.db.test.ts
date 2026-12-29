@@ -25,6 +25,7 @@ import { repoGitDir } from "@/lib/git/paths";
 import { createRepo, moveRepo } from "@/lib/git/service";
 import { prisma } from "@/lib/prisma";
 import { resetRateLimits } from "@/lib/rate-limit";
+import { latestReleaseId } from "@/lib/release-notes-data";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
 
 import { hasTestDb, makeProject, makeUser } from "./helpers";
@@ -300,7 +301,8 @@ describe.skipIf(!hasTestDb)("Verschieben über Projektgrenzen", () => {
     await updateApiKey(actor, key.id, { name: "Umbenannt" });
     const info2 = await call(client, "get_key_info", {});
     expect(info2.text).toContain("Umbenannt");
-    expect(info2.structuredContent).toMatchObject({ name: "Umbenannt", prefix: key.prefix, topicCreate: false, transferAccess: "NONE", expiresAt: null });
+    expect(info2.structuredContent).toMatchObject({ name: "Umbenannt", prefix: key.prefix, topicCreate: false, transferAccess: "NONE", expiresAt: null, appVersion: latestReleaseId() });
+    expect(info2.text).toContain(`Digital Brain version: ${latestReleaseId()}`);
     const { hash } = await prisma.apiKey.findUniqueOrThrow({ where: { id: key.id }, select: { hash: true } });
     const all = JSON.stringify(info2);
     expect(all).not.toContain(hash);

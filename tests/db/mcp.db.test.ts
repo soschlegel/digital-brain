@@ -29,6 +29,7 @@ import { createRepo } from "@/lib/git/service";
 import { repoGitDir } from "@/lib/git/paths";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
+import { latestReleaseId } from "@/lib/release-notes-data";
 import { handleMcpPost, MCP_AUTH_FAILURE_LIMIT, resetMcpLimits } from "@/mcp/http";
 import { INSTRUCTIONS } from "@/mcp/register";
 
@@ -254,7 +255,7 @@ describe.skipIf(!hasTestDb)("MCP-Endpunkt", () => {
 
   it("Lese-Key: nur sein Topic, Suche ohne fremde Topics, keine Schreibwerkzeuge", async () => {
     const client = await connect(readKey);
-    expect(client.getServerVersion()?.name).toBe("digital-brain");
+    expect(client.getServerVersion()).toMatchObject({ name: "digital-brain", version: latestReleaseId() });
     expect(client.getInstructions()).toBe(INSTRUCTIONS);
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
     expect(tools).toEqual([...READ_TOOLS].sort());

@@ -9,6 +9,7 @@ import { SettingSwitch } from "@/components/ui/switch";
 import { BookmarkFetchSettings } from "@/components/bookmarks/fetch-settings-section";
 import { OcrSettings } from "@/components/insights/ocr-settings-section";
 import { MailInboxSettings } from "@/components/mail/mail-settings-section";
+import { BuildSection } from "@/components/release-notes/build-section";
 import { PublicSharingSettings } from "@/components/shares/settings-section";
 import { LocalTranscriptionSettings } from "@/components/transcription/admin-section";
 import { isMfaRequired } from "@/lib/auth/mfa-settings";
@@ -16,6 +17,7 @@ import { CONNECTOR_URL_MAX, envConnectorUrl, storedConnectorUrl } from "@/lib/se
 import { getOperator, OPERATOR_ADDRESS_MAX, OPERATOR_NAME_MAX } from "@/lib/settings/operator";
 import { requireAdminPage } from "@/lib/auth/session";
 import { getUser } from "@/lib/users/service";
+import { appVersion, buildInfo } from "@/lib/version";
 
 import { googleCalendarAvailability } from "@/lib/calendar/google/config";
 
@@ -34,6 +36,7 @@ const GROUPS = {
   dienste: { title: "Verbindungen", links: [["ki-connector", "KI-Connector"], ["google-kalender", "Google Kalender"], ["posteingang", "Posteingang"]] },
   inhalte: { title: "Inhalte auswerten", links: [["zielseiten", "Zielseiten von Links"], ["texterkennung", "Texterkennung"], ["transkription", "Transkription"]] },
   teilen: { title: "Teilen", links: [["oeffentliche-links", "Öffentliche Links"]] },
+  installation: { title: "Installation", links: [["version", "Laufende Version"]] },
 } as const;
 
 /** Abstand beim Anspringen: Am Handy klebt oben die Kopfzeile. */
@@ -245,6 +248,10 @@ export default async function AdminPage() {
 
       <Group of="teilen">
         <PublicSharingSettings />
+      </Group>
+
+      <Group of="installation">
+        <BuildSection version={appVersion()} build={buildInfo()} className={CARD} />
       </Group>
     </div>
   );

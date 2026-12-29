@@ -167,6 +167,8 @@ test("Öffentliche Teilen-Links: teilen, öffnen ohne Anmeldung, widerrufen, Sch
     await expect(main.getByRole("link", { name: "Verweis auf das Ziel" })).toHaveCount(0);
     const html = await visitor.content();
     for (const bad of ["/verweis/", "/projekte/", "/api/files", targetId, projectId, name]) expect(html).not.toContain(bad);
+    // Welche Version läuft, geht Besucher nichts an.
+    expect(html).not.toMatch(/Version \d{4}-\d{2}-\d{2}\.\d/);
     // Bild lädt über die öffentliche Dateiroute.
     const img = main.locator("img[alt='Ein Bild']");
     await expect(img).toHaveAttribute("src", `${path}/datei/${fileId}`);

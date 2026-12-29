@@ -28,7 +28,7 @@ ergibt 404. Kontexthilfe: `verwaltung`, `benutzerverwaltung`,
 ### Gliederung der Administration
 
 Eine Seite mit Sprungleiste „Auf dieser Seite“ (`nav`,
-`data-testid="admin-toc"`) und vier Gruppen; Reihenfolge und Anker stehen in
+`data-testid="admin-toc"`) und fünf Gruppen; Reihenfolge und Anker stehen in
 `GROUPS` (`app/(app)/verwaltung/page.tsx`):
 
 | Gruppe | Abschnitte (Anker) |
@@ -37,6 +37,7 @@ Eine Seite mit Sprungleiste „Auf dieser Seite“ (`nav`,
 | Verbindungen | KI-Connector (`#ki-connector`), Google Kalender (`#google-kalender`), Posteingang (`#posteingang`) |
 | Inhalte auswerten | Zielseiten von Links (`#zielseiten`), Texterkennung (`#texterkennung`), Transkription (`#transkription`) |
 | Teilen | Öffentliche Links (`#oeffentliche-links`) |
+| Installation | Laufende Version (`#version`): Version, Commit, Bauzeit ([betrieb.md](betrieb.md#image-dockerfile)) |
 
 - **Keine Unterseiten:** Einstellungsleiste und Hinweise verlinken
   `/verwaltung#betreiber` und `/verwaltung#oeffentliche-links`. Der Server

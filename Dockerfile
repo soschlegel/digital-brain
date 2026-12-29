@@ -146,5 +146,15 @@ RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/en
 # als Benutzer "node" (uid/gid 1000) neu (setpriv) — Server und Worker laufen
 # nie als root.
 EXPOSE 3000
+
+# Stand des Images für die Administration (lib/version.ts); setzt
+# .github/workflows/images.yml, ohne Angabe zeigt die App „lokaler Stand“.
+# Ganz am Ende: Die Werte ändern sich bei jedem Bau und entwerteten sonst den
+# Build-Cache aller folgenden Schritte.
+ARG APP_COMMIT=""
+ARG APP_BUILD_TIME=""
+ENV APP_COMMIT=$APP_COMMIT \
+    APP_BUILD_TIME=$APP_BUILD_TIME
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["server"]

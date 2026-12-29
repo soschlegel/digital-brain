@@ -10,7 +10,7 @@ gilt stattdessen [`.env.example`](../../.env.example).
 Wichtig: Eine Variable wirkt im Container nur, wenn `docker-compose.yml`
 sie durchreicht. Das tut der Stack für alle hier genannten Variablen.
 Optionale Variablen, die nicht gesetzt sind, kommen als leerer Wert im
-Container an; ein leerer Wert bedeutet immer den Standard (nie „0“ oder
+Container an (Ausnahme: [Fest im Image](#fest-im-image)); ein leerer Wert bedeutet immer den Standard (nie „0“ oder
 „aus“). Bei den Zahlenwerten unter [Feinabstimmung](#feinabstimmung)
 gilt auch `0`, ein negativer Wert oder Unsinn als Standard.
 
@@ -110,6 +110,17 @@ Erklärung; ein Eintrag in Portainer ändert nichts.
 | `DATABASE_URL` | aus `POSTGRES_*`, Host `db` | Verbindung zur Datenbank im Stack. |
 | `DATA_DIR` | `/srv/data/app` | Datenordner im Container, auf dem Host `${DATA_ROOT}/app`. |
 | `ENABLE_DEV_LOGIN` | `false` | Der Anmeldeweg ohne Passwort ist nur für die Entwicklung. |
+
+## Fest im Image
+
+Diese Werte schreibt der Bau auf GitHub ins Image. Nicht in Portainer
+setzen: Der Stack reicht sie bewusst nicht durch, sonst überschriebe ein
+leerer Wert die Angabe des Images.
+
+| Variable | Wert | Warum |
+|---|---|---|
+| `APP_COMMIT` | Commit, aus dem das Image gebaut wurde | Anzeige unter **Verwaltung → Laufende Version**. |
+| `APP_BUILD_TIME` | Zeitpunkt des Baus (UTC, ISO 8601) | ebenso. Fehlen beide (eigener Bau), steht dort „lokaler Stand“. |
 
 ## Eine Variable ändern
 
