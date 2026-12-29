@@ -43,6 +43,7 @@ import { BOOKMARK_DESCRIPTION_MAX, BOOKMARK_TITLE_MAX, countArchivedBookmarks, g
 import { atLeast } from "@/lib/access";
 import { ArchivedBadge } from "@/components/archived-badge";
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "@/components/content/archive-parts";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { BOOKMARK_URL_MAX, bookmarkHost } from "@/lib/bookmarks/url";
@@ -376,6 +377,7 @@ export async function BookmarkPage({ ctx, bookmarkId, notice }: { ctx: ContentCt
       {b.canEdit && (
         <section className="card">
           <h3 className="mb-2 font-semibold">Bearbeiten</h3>
+          {shareBadge?.viaTopic && <PublicTopicNotice edit className="mb-3" />}
           <ActionForm action={updateBookmarkAction.bind(null, b.id)} submitLabel="Speichern" resetOnSuccess={false}>
             <input type="hidden" name="baseVersion" value={b.version} />
             <div>

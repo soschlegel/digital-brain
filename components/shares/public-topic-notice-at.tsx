@@ -8,7 +8,7 @@ import { publiclySharedTopicIds } from "@/lib/shares/service";
 
 import { PublicTopicNotice } from "./public-topic-notice";
 
-export async function PublicTopicNoticeAt({ topicId, many }: { topicId: string | null; many?: boolean }) {
+export async function PublicTopicNoticeAt({ topicId, many, edit }: { topicId: string | null; many?: boolean; edit?: boolean }) {
   if ((await publiclySharedTopicIds([topicId])).size === 0) return null;
-  return <PublicTopicNotice many={many} />;
+  return <PublicTopicNotice many={many} edit={edit} />;
 }

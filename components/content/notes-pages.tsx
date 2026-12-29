@@ -50,6 +50,7 @@ import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/
 import { Badge } from "@/components/ui/badge";
 import { RowList } from "@/components/ui/rows";
 
+import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { ArchivedEntryNotice, ArchiveListLink, ArchiveMenuSection } from "./archive-parts";
 import { AutoRefresh } from "./auto-refresh";
 import { SelectableItem, SelectionProvider, SelectModeButton } from "./bulk/selection";
@@ -319,7 +320,7 @@ export async function NotePage({ ctx, noteId, backHref, listHref, leftIds = [] }
       </div>
       <div className="card">
         {note.content.trim() ? (
-          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} {...await noteTaskMarkdown(ctx.actor, note)}>
+          <Markdown underTitle diagrams headingIds renderCode={serverCodeRenderer} {...await noteTaskMarkdown(ctx.actor, note, shareBadge?.viaTopic)}>
             {note.content}
           </Markdown>
         ) : (
@@ -407,6 +408,7 @@ export async function NoteVersionsPage({ ctx, noteId, version }: { ctx: ContentC
                   </ActionForm>
                 )}
               </div>
+              {note.canEdit && selected.version !== note.version && <PublicTopicNoticeAt topicId={note.topicId} edit />}
               <div className="card">{selected.content.trim() ? <Markdown diagrams renderCode={serverCodeRenderer}>{selected.content}</Markdown> : <p className="muted">Leer.</p>}</div>
             </>
           ) : (

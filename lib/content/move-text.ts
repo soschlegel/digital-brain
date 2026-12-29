@@ -43,7 +43,7 @@ export function movePickerProjects(
   return out;
 }
 
-export type MoveOption = { value: string; label: string; projectId: string; topicId: string | null; current: boolean };
+export type MoveOption = { value: string; label: string; projectId: string; topicId: string | null; current: boolean; shared?: boolean };
 export type MoveGroup = { label: string; projectId: string; options: MoveOption[] };
 
 /** Wert einer Option: `<projektId>|<topicId>` (leer = direkt am Projekt). */
@@ -79,6 +79,7 @@ export function moveGroups(
         projectId: p.id,
         topicId: pl.topicId,
         current: isCurrent,
+        ...(pl.shared ? { shared: true } : {}),
       });
     }
     if (options.length > 0) groups.push({ label: isOwn ? `${p.name} (dieses Projekt)` : p.name, projectId: p.id, options });

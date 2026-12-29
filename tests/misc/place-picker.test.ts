@@ -2,10 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { MoveForm } from "@/components/content/move-form";
 import { PlacePicker } from "@/components/places/place-picker";
 import { movePickerProjects } from "@/lib/content/move-text";
-import { findPlace, highlight, pickerRows, placeLabel, placeValue, ROW_LIMIT, searchPlaces, type PickerProject } from "@/lib/places/picker";
-import { PUBLIC_TOPIC_TEXT, PUBLIC_TOPIC_TEXT_MANY } from "@/lib/shares/public-topic-text";
+import { findPlace, highlight, markPublicTargets, pickerRows, placeLabel, placeValue, ROW_LIMIT, searchPlaces, type PickerProject } from "@/lib/places/picker";
+import { PUBLIC_TOPIC_MARK, PUBLIC_TOPIC_TEXT, PUBLIC_TOPIC_TEXT_MANY } from "@/lib/shares/public-topic-text";
 
 const proj = (id: string, name: string, topics: string[], opts: Partial<PickerProject> = {}): PickerProject => ({
   id,
@@ -120,9 +121,24 @@ describe("Ortswahl: Hinweis am öffentlich geteilten Topic", () => {
   it("nur beim gewählten geteilten Topic, nicht am Nachbarn und nicht direkt am Projekt", () => {
     expect(html(beete.value)).toContain(PUBLIC_TOPIC_TEXT);
     expect(html(beete.value, "many")).toContain(PUBLIC_TOPIC_TEXT_MANY);
-    expect(html(beete.value, "none")).not.toContain("öffentlich geteilt");
-    expect(html(obst.value)).not.toContain("öffentlich geteilt");
-    expect(html(garten.direct!)).not.toContain("öffentlich geteilt");
+    for (const other of [html(beete.value, "none"), html(obst.value), html(garten.direct!)]) expect(other).not.toContain("public-topic-notice");
+  });
+
+  it("ohne JavaScript: die native Liste kennzeichnet genau das geteilte Topic, auch in eigenen Rückfall-Listen", () => {
+    const options = [...html(obst.value).matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
+    expect(options.filter((o) => o.includes(PUBLIC_TOPIC_MARK))).toEqual([`${garten.name} › ${beete.name} ${PUBLIC_TOPIC_MARK}`]);
+    const targets = [garten.direct!, beete.value, obst.value, "fremd"].map((value) => ({ value, label: value }));
+    expect(markPublicTargets(targets, projects).map((t) => t.label)).toEqual([garten.direct!, `${beete.value} ${PUBLIC_TOPIC_MARK}`, obst.value, "fremd"]);
+  });
+
+  it("ohne JavaScript beim Verschieben: geteiltes Ziel gekennzeichnet, nicht für Repos und nicht am aktuellen Ort", () => {
+    const places = [{ topicId: "t1", topicName: "Offen", shared: true }, { topicId: "t2", topicName: "Intern" }];
+    const form = (kind: "note" | "repo", topicId: string | null) =>
+      renderToStaticMarkup(createElement(MoveForm, { action: async () => ({ ok: true }), kind, title: "X", current: { projectId: "p", projectName: "P", topicId }, projects: [{ id: "p", name: "P", slug: "p", places }], selectId: "m", includeCurrent: true }));
+    expect(form("note", null).split(PUBLIC_TOPIC_MARK)).toHaveLength(2);
+    expect(form("note", null)).toContain(`Topic: Offen ${PUBLIC_TOPIC_MARK}</option>`);
+    expect(form("repo", null)).not.toContain(PUBLIC_TOPIC_MARK);
+    expect(form("note", "t1")).not.toContain(PUBLIC_TOPIC_MARK);
   });
 });
 

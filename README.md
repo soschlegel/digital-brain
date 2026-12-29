@@ -384,7 +384,7 @@ geteilt“ zeigt allen Lesern, was draußen lesbar ist. Der eigene Menüpunkt
 der Person, die den Link angelegt hat, gespeichert verschlüsselt. Dort und
 für Verwalter auf der Mitglieder-Seite lassen sich Links jederzeit
 widerrufen. Verschieben, Löschen und Sperren beenden Links; beim Verschieben
-in ein geteiltes Topic, beim Anlegen und beim Wiederherstellen dort weist die
+in ein geteiltes Topic, beim Anlegen, Bearbeiten und Wiederherstellen dort weist die
 App darauf hin, KI-Assistenten ebenso. Per
 API-Key bzw. MCP lässt sich nichts teilen.
 

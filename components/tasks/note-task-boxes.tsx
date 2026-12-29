@@ -20,10 +20,10 @@ import { suggestionLabel } from "./tasks-pages";
 
 type ReadNote = { id: string; content: string; canEdit: boolean; checklist: boolean };
 
-/** Alles, was die gelesene Notiz an ihren Aufgaben zeigt: Checkboxen, Vorschläge für Fälligkeiten, „+ Eintrag“. */
-export async function noteTaskMarkdown(actor: Actor, note: ReadNote): Promise<{ taskBox: TaskBoxRenderer; taskListAdd?: TaskListAddRenderer; taskNotes: TaskNotes }> {
+/** Alles, was die gelesene Notiz an ihren Aufgaben zeigt: Checkboxen, Vorschläge für Fälligkeiten, „+ Eintrag“ (`publicTopic`: mit Hinweis beim Tippen). */
+export async function noteTaskMarkdown(actor: Actor, note: ReadNote, publicTopic = false): Promise<{ taskBox: TaskBoxRenderer; taskListAdd?: TaskListAddRenderer; taskNotes: TaskNotes }> {
   const byLine = await noteTasksByLine(actor, note);
-  return { taskBox: taskBoxes(byLine, note), taskListAdd: noteTaskListAdd(note), taskNotes: dueSuggestions(byLine, note) };
+  return { taskBox: taskBoxes(byLine, note), taskListAdd: noteTaskListAdd(note, publicTopic), taskNotes: dueSuggestions(byLine, note) };
 }
 
 type ByLine = Awaited<ReturnType<typeof noteTasksByLine>>;
@@ -77,13 +77,13 @@ function taskBoxes(byLine: ByLine, note: ReadNote): TaskBoxRenderer {
  * Die Liste ist über ihre erste Zeile und deren Wortlaut bestimmt; beides
  * prüft der Server gegen den aktuellen Text.
  */
-function noteTaskListAdd(note: ReadNote): TaskListAddRenderer | undefined {
+function noteTaskListAdd(note: ReadNote, publicTopic: boolean): TaskListAddRenderer | undefined {
   if (!note.canEdit) return undefined;
   const lines = note.content.split("\n");
   const Add: TaskListAddRenderer = (listLine) => {
     const line = lines[listLine - 1];
     if (line === undefined) return null;
-    return <TaskListAdd key={`liste-${listLine}`} noteId={note.id} listLine={listLine} anchor={listAnchor(line)} />;
+    return <TaskListAdd key={`liste-${listLine}`} noteId={note.id} listLine={listLine} anchor={listAnchor(line)} publicTopic={publicTopic} />;
   };
   return Add;
 }

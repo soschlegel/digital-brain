@@ -18,12 +18,13 @@ import { z } from "zod";
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { createFile, deleteFile } from "@/lib/content/files";
-import { createNote, updateNote } from "@/lib/content/notes";
+import { createNote, getNote, updateNote } from "@/lib/content/notes";
 import { maxUploadBytes } from "@/lib/content/storage";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { AccessDeniedError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { parseTargetValue } from "@/lib/overview/service";
 import { prisma } from "@/lib/prisma";
 import { numberedName } from "@/lib/share/service";
+import { publiclySharedTopicIds } from "@/lib/shares/service";
 
 import { requireMailInbox, type MailDeps } from "./account";
 import { getInboxThreadWithContent, THREAD_ATTACHMENTS_MAX, type ImportedInfo, type ThreadMail } from "./inbox";
@@ -121,6 +122,21 @@ function noteMails(all: Mail[], chosen: Mail[]): ThreadNoteMail[] {
       quoteOmitted: omit,
     };
   });
+}
+
+/**
+ * Würden an diese Notiz angehängte Mails öffentlich (Hinweis an „Neue Mails
+ * zur Notiz hinzufügen“)? Nur für Notizen, die der Akteur bearbeiten darf —
+ * wer dort kein Recht (mehr) hat, erfährt nichts über das Topic.
+ */
+export async function appendIsPublic(actor: Actor, noteId: string): Promise<boolean> {
+  try {
+    const note = await getNote(actor, noteId);
+    return note.canEdit && (await publiclySharedTopicIds([note.topicId])).size > 0;
+  } catch (err) {
+    if (err instanceof NotFoundError || err instanceof AccessDeniedError) return false;
+    throw err;
+  }
 }
 
 export async function importMail(actor: Actor, raw: MailImportInput, deps: MailDeps = {}): Promise<MailImportResult> {

@@ -90,6 +90,8 @@ type EditProps = {
   viewHref: string;
   /** Liste der Notizen dieses Orts (für die Adresse einer Kopie). */
   listHref: string;
+  /** Hinweis über dem Titel (öffentlich geteiltes Topic). */
+  publicNotice?: ReactNode;
 };
 
 /**
@@ -168,7 +170,7 @@ function CreateNoteEditor({ place, action, cancelHref, notice }: CreateProps) {
   );
 }
 
-function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedContent, version, viewHref, listHref }: EditProps) {
+function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedContent, version, viewHref, listHref, publicNotice }: EditProps) {
   // Platzhalter abgebrochener Uploads (Seite während des Hochladens verlassen)
   // entfernen; das automatische Speichern schreibt den bereinigten Stand.
   const [orphans] = useState(() => stripOrphanPlaceholders(storedContent));
@@ -229,6 +231,7 @@ function EditNoteEditor({ place, noteId, initialTitle, initialContent: storedCon
   // sichtbar und erreichbar bleiben.
   const notice = (
     <>
+      {publicNotice}
       {orphans.removed.length > 0 && (
         <p role="status" className="rounded-md border border-line bg-surface p-2 text-sm" data-testid="note-orphan-uploads">
           {orphans.removed.length === 1 ? "Ein abgebrochener Upload" : `${orphans.removed.length} abgebrochene Uploads`} (

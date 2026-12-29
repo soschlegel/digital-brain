@@ -353,7 +353,7 @@ export const noteTools: ToolGroup = {
             return {
               text: changed
                 ? `Note "${r.note.title}" (id ${r.note.id}) ${parts.join(" and ")} (version unchanged: ${r.note.version}).${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`
-                : `No change: note "${r.note.title}" already ${a.checklist !== undefined ? (r.note.checklist ? "is a checklist" : "is not a checklist") : "has these tags"}.`,
+                : `No change: note "${r.note.title}" already ${a.checklist !== undefined ? (r.note.checklist ? "is a checklist" : "is not a checklist") : "has these tags"}.${pub.line}`,
               data: { id: r.note.id, title: r.note.title, version: r.note.version, checklist: r.note.checklist, tags: tagsData(tags), changed, ...pub.data, url },
             };
           }
@@ -388,7 +388,7 @@ export const noteTools: ToolGroup = {
           return {
             text: changed
               ? `Updated note "${note.title}" (id ${note.id}) to version ${note.version}${note.checklist ? " (kept as a checklist)" : ""}.${t ? `\n${t}` : ""}${pub.line}\nlink: ${url}`
-              : `No change: note "${note.title}" already had this content (version ${note.version}).`,
+              : `No change: note "${note.title}" already had this content (version ${note.version}).${pub.line}`,
             data: { id: note.id, title: note.title, version: note.version, checklist: note.checklist, tags: tagsData(tags), changed, ...pub.data, url },
           };
         },

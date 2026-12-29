@@ -51,7 +51,7 @@ export const archiveTools: ToolGroup = {
           // Nur beim Wiederherstellen: Archiviertes zeigt der Link des Topics nicht.
           const pub = await publicTopicNote(a.archived ? null : r.topicId);
           return okResult({
-            text: r.changed ? `${what} ${a.id} is now ${state}.${pub.line}` : `${what} ${a.id} was already ${a.archived ? "archived" : "not archived"} — nothing changed.`,
+            text: r.changed ? `${what} ${a.id} is now ${state}.${pub.line}` : `${what} ${a.id} was already ${a.archived ? "archived" : "not archived"} — nothing changed.${pub.line}`,
             data: { type: a.type, id: a.id, archived: a.archived, changed: r.changed, ...pub.data },
           });
         } catch (err) {

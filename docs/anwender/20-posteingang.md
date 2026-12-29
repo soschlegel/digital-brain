@@ -102,7 +102,7 @@ Bei einem Verlauf wird der **ganze Verlauf eine Notiz**. Oben stehen Betreff, Te
 
 Kommt später eine neue Antwort zu einem übernommenen Verlauf, steht in der Liste **teilweise übernommen (neue Mails)**. Öffnest du den Verlauf, hast du zwei Möglichkeiten:
 
-- **Neue Mails zur Notiz hinzufügen** hängt nur die neuen Mails und ihre neuen Anhänge unten an die vorhandene Notiz an. Die Notiz bekommt dabei eine neue Version. Hat jemand die Notiz gerade geändert, bricht die App ab. Lade dann die Seite neu und versuch es noch einmal.
+- **Neue Mails zur Notiz hinzufügen** hängt nur die neuen Mails und ihre neuen Anhänge unten an die vorhandene Notiz an. Die Notiz bekommt dabei eine neue Version. Hat jemand die Notiz gerade geändert, bricht die App ab. Lade dann die Seite neu und versuch es noch einmal. Liegt die Notiz in einem öffentlich geteilten Topic, steht über dem Knopf ein Hinweis: Besucher mit dem Link sehen dann auch die neuen Mails.
 - **Als neue Notiz übernehmen** legt eine neue Notiz mit dem ganzen Verlauf an.
 
 Das gilt auch, wenn du früher eine einzelne Mail eines Verlaufs übernommen hast.

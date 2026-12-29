@@ -9,6 +9,7 @@
  * dasselbe Formularfeld wie das frühere `<select>`.
  */
 import { normalizeSearch } from "@/lib/preferences/settings-entries";
+import { PUBLIC_TOPIC_MARK } from "@/lib/shares/public-topic-text";
 import type { ProjectColor } from "@/lib/projects/colors";
 import type { ProjectIcon } from "@/lib/projects/icons";
 
@@ -62,6 +63,17 @@ export function allPlaces(projects: readonly PickerProject[]): ResolvedPlace[] {
 export function findPlace(projects: readonly PickerProject[], value: string): ResolvedPlace | null {
   if (!value) return null;
   return allPlaces(projects).find((x) => x.value === value) ?? null;
+}
+
+/** Beschriftung in einer nativen Auswahlliste (nur ohne JavaScript zu sehen): geteilte Topics gekennzeichnet. */
+export function markPublic(label: string, shared: boolean | undefined): string {
+  return shared ? `${label} ${PUBLIC_TOPIC_MARK}` : label;
+}
+
+/** Ziele einer eigenen Rückfall-Liste (`fallback` der Ortswahl) mit derselben Kennzeichnung. */
+export function markPublicTargets(targets: ReadonlyArray<{ value: string; label: string }>, projects: readonly PickerProject[]): Array<{ value: string; label: string }> {
+  const shared = new Set(projects.flatMap((p) => p.topics.filter((t) => t.shared).map((t) => t.value)));
+  return targets.map((t) => ({ value: t.value, label: markPublic(t.label, shared.has(t.value)) }));
 }
 
 /** „Projekt › Topic“ bzw. „Projekt“ — so steht der Ort auf dem Knopf. */

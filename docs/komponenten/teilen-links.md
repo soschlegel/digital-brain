@@ -19,6 +19,9 @@ Sicherheit hat Vorrang vor Komfort.
 - **28.12.2026 — Anlegen und Wiederherstellen** in einem geteilten Topic
   (Issue #160): deutlicher Hinweis am Formular bzw. Knopf, **kein Stopp und
   keine Rückfrage**. KI-Assistenten bekommen denselben Satz im Ergebnis.
+- **28.12.2026 — Überall beim Bearbeiten** (Issue #162): derselbe Hinweis auch
+  beim Ändern vorhandener Einträge in einem geteilten Topic, ebenfalls ohne
+  Stopp und ohne Rückfrage.
 - Der Link zeigt **immer den aktuellen Stand**.
 - Anlegen darf, **wer bearbeiten darf**; in privaten Projekten nur der
   Eigentümer. **Nie per MCP/API-Key.**
@@ -221,7 +224,7 @@ Zeile ohnehin.
 | Über die Datei-Route fremde Dateien laden | nur im aktuellen Text verwiesen und am selben Ort; Entfernen wirkt sofort | db-Test „Dateien“, E2E (fremde Id 404) |
 | Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; Vorschau von HTML/SVG nur als Quelltext | db-Test „HTML- und SVG-Dateien“, E2E Kopfzeilen der Datei |
 | Über ein geteiltes Topic Fremdes, Archiviertes oder Repos lesen (Ids raten) | jede Seite und Datei je Anfrage über `publicShareCovers`; Repos sind keine Art; Anhänge archivierter Notizen gesperrt | `shares.test.ts` („was ein Link zeigt“), `public-topic-shares.db.test.ts` |
-| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Anlegen und Wiederherstellen (Formular, MCP-Antwort, `publiclyShared` in `list_projects`) und beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“, `public-topic-notice.db.test.ts` |
+| Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Anlegen, Bearbeiten und Wiederherstellen (Formular, MCP-Antwort, `publiclyShared` in `list_projects`) und beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“, `public-topic-notice.db.test.ts` |
 | Excalidraw verrät Gelöschtes | `publicScene` entfernt es vor der Auslieferung | `shares.test.ts` („Excalidraw für Besucher“) |
 | XSS in der Notiz | vorhandener Renderer ohne rohes HTML, rehype-sanitize, strenge CSP ohne Ausnahme | db-Test (`<script>` fehlt), E2E-Auswertung der CSP-Verstöße |
 | Token wandert über Referrer zu Dritten | `Referrer-Policy: no-referrer` + Meta, externe Links `noreferrer`, keine externen Bilder | E2E Kopfzeilen und `rel` |
@@ -235,10 +238,11 @@ Zeile ohnehin.
 
 **Offene Grenzen:** Wer in ein geteiltes Topic schreiben darf — auch ein
 KI-Assistent mit Schreib-Key —, stellt damit Inhalte öffentlich; beim
-**Anlegen** und beim Wiederherstellen aus dem Archiv steht ein Hinweis, gefragt
-wird bewusst nicht. Beim **Bearbeiten** eines Eintrags, der schon im geteilten
-Topic liegt, steht nur das Etikett auf seiner Seite, nicht im Editor — auch wenn dabei ein Bild oder (aus dem
-Posteingang) neue Mails in eine vorhandene Notiz kommen. Wer einen Datenbankauszug (oder eine Sicherung) **und**
+Anlegen, Bearbeiten und Wiederherstellen steht ein Hinweis, gefragt wird
+bewusst nicht. Der Hinweis gilt für den Stand beim Laden der Seite: Wird das
+Topic geteilt, während ein Editor offen ist, erscheint er erst nach dem
+Neuladen. Name und Beschreibung des Topics selbst (auch sie zeigt der Link)
+ändert man ohne diesen Hinweis; dort steht das Etikett am Topic. Wer einen Datenbankauszug (oder eine Sicherung) **und**
 `AUTH_SECRET` hat, kann die Adressen aller aktiven Links entschlüsseln — bis
 zum 15.12.2026 war das ausgeschlossen. Beides deshalb getrennt aufbewahren
 ([../betrieb/sicherung.md](../betrieb/sicherung.md)); im Ernstfall Links
@@ -267,8 +271,8 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
   Verschiebens (`moveConfirmText`), Folge `public-topic` des
   Sammel-Verschiebens, `move_item`/`move_items` per MCP. Nicht bei Repos und
   nicht beim bloßen Ordnerwechsel.
-- **Hinweis beim Anlegen und Wiederherstellen:** ein Wortlaut
-  (`lib/shares/public-topic-text.ts`: einer, mehrere), ein Baustein
+- **Hinweis beim Anlegen, Bearbeiten und Wiederherstellen:** ein Wortlaut
+  (`lib/shares/public-topic-text.ts`: einer, mehrere, Bearbeiten), ein Baustein
   (`PublicTopicNotice`; auf Serverseiten mit bekanntem Topic
   `PublicTopicNoticeAt`), dieselbe Erkennung `publiclySharedTopicIds`. Er sagt
   nur, was das Etikett dort allen Lesern zeigt.
@@ -282,10 +286,29 @@ Speicher des Server-Prozesses (nach einem Neustart leer).
     `loadWritableChoices`, `publicNotice`): Teilen vom Handy, Posteingang,
     Transfer, Einstellung „Schnelleingang“. Schnellnotiz und „+ Aufgabe“ unter
     „Aufgaben“ setzen ihn über den Knopf, die Schnellnotiz so auch bei festem
-    Eingang. Ohne JavaScript gilt er nur für den vorbelegten Ort.
-  - *Bewusst nicht:* Repos, Bearbeiten, neue Dateiversion, Kopie aus einem
-    Bearbeitungskonflikt. Bilder einer Notiz deckt der Hinweis an der Notiz ab
-    (die Hilfe sagt es).
+    Eingang.
+  - *Ohne JavaScript* folgt der Hinweis der Auswahl nicht (er gilt nur dem
+    vorbelegten Ort). Deshalb trägt das geteilte Topic in der nativen
+    Auswahlliste selbst den Zusatz „(öffentlich geteilt)“ (`markPublic`,
+    `markPublicTargets` in `lib/places/picker.ts`) — auch beim Verschieben, wo
+    ohne JavaScript die Rückfrage entfällt (nicht bei Repos). Mit JavaScript
+    ersetzt die Ortswahl diese Liste.
+  - *Bearbeiten* (eigener Satz `PUBLIC_TOPIC_TEXT_EDIT`, Prop `edit`): Editor
+    einer Notiz und beide Grafik-Editoren (auch im Vollbild), „Bearbeiten“ an
+    einem Link, „Neue Version“ und „Umbenennen“ einer Datei, „Bearbeiten“ auf
+    der Karte einer Grafik, ältere Version einer Notiz oder Grafik mit
+    „Wiederherstellen“, „Neue Mails zur Notiz hinzufügen“ im Posteingang
+    (`appendIsPublic`: nur wer die Notiz bearbeiten darf, sonst verriete er
+    etwas über einen fremden Ort). „+ Eintrag“ unter einer Aufgabenliste zeigt
+    den Satz vom Anlegen, aber erst beim Tippen. Detailseiten nehmen
+    `ShareBadge.viaTopic`, dieselbe Aussage wie das Etikett.
+  - *Dateien im Ordner „Notizen-Anhänge“:* nur, wenn eine nicht archivierte
+    Notiz des Topics sie einbindet (`publicTopicOfFile`) — sonst zeigt der Link
+    sie nicht.
+  - *Bewusst nicht:* Repos, Kästchen zum Abhaken, Vorschläge mit einem Klick
+    (Titel eines Links, erkanntes Datum), Stichworte und Anmerkungen (nicht
+    öffentlich), Kopie aus einem Bearbeitungskonflikt (der Hinweis steht schon
+    am Editor).
   - *MCP:* `mcp/tools/public-topic.ts`, siehe [mcp.md](mcp.md).
 - Menü **„Mehr“** von Notiz, Link, Datei und Grafik: Abschnitt „Öffentlich
   teilen“ → Seite `/oeffentlich-teilen/<notiz|link|datei|grafik|topic>/<id>` mit deutlichem Hinweis,
@@ -371,10 +394,12 @@ Lebenszyklus, Listen/Etikett/Widerruf, Aufräumen),
 `tests/db/public-topic-shares.db.test.ts` (Datei, Grafik, Topic: aktueller
 Inhalt, Negativfälle außerhalb/archiviert/Repo/abgelaufen/Passwort, Anhänge,
 Verweise, HTML ohne Interna, Hinweise beim Verschieben samt MCP),
-`tests/db/public-topic-notice.db.test.ts` (Hinweis beim Anlegen und
-Wiederherstellen: Ortswahl, Baustein, alle Schreibwerkzeuge, `list_projects`;
+`tests/db/public-topic-notice.db.test.ts` (Hinweis beim Anlegen, Bearbeiten und
+Wiederherstellen: Ortswahl, Baustein, alle Schreibwerkzeuge auch ohne Änderung,
+Notiz-Anhänge, Posteingang, `list_projects`;
 ohne Hinweis bei abgelaufen, widerrufen, ruhend, ausgeschaltet, anderem Topic,
-Projekt-Ebene), `tests/misc/place-picker.test.ts`,
+Projekt-Ebene), `tests/misc/place-picker.test.ts` (auch die Kennzeichnung ohne
+JavaScript),
 `tests/db/shares-batch.db.test.ts` (Sammelprüfungen ergeben je Zeile
 dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,

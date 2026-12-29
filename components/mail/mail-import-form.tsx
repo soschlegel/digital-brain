@@ -5,6 +5,7 @@ import { startTransition, useActionState, useState } from "react";
 
 import type { MailImportState } from "@/app/(app)/posteingang/actions";
 import { SubmitButton } from "@/components/action-form";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { PlacePicker, type PickerProject } from "@/components/places/place-picker";
 
 type Props = {
@@ -19,7 +20,7 @@ type Props = {
   /** Mails im Verlauf (1 = einzelne Mail). */
   mailCount: number;
   /** Schon teilweise übernommen: Notiz, an die neue Mails angehängt werden können. */
-  appendNote: { noteId: string; at: string; newMails: number } | null;
+  appendNote: { noteId: string; at: string; newMails: number; /** Die Notiz liegt in einem öffentlich geteilten Topic. */ publicTopic: boolean } | null;
 };
 
 function formatAt(iso: string): string {
@@ -40,7 +41,7 @@ export function MailImportForm({ action, targets, places, defaultTarget, default
   const duplicate = !stale ? state.duplicate : undefined;
   const partial = !stale ? state.partial : undefined;
   // Vorhandene Notiz zum Anhängen: aus der Seite oder aus der Antwort „teilweise“.
-  const append = appendNote ?? (partial?.notes[0] ? { noteId: partial.notes[0].noteId, at: partial.notes[0].at, newMails: partial.newMails } : null);
+  const append = appendNote ?? (partial?.notes[0] ? { noteId: partial.notes[0].noteId, at: partial.notes[0].at, newMails: partial.newMails, publicTopic: partial.publicTopic } : null);
   const what = mailCount > 1 ? "Diesen Verlauf" : "Diese Mail";
 
   return (
@@ -68,6 +69,7 @@ export function MailImportForm({ action, targets, places, defaultTarget, default
             . {append.newMails === 1 ? "1 Mail ist neu." : `${append.newMails} Mails sind neu.`}
           </p>
           <input type="hidden" name="noteId" value={append.noteId} />
+          {append.publicTopic && <PublicTopicNotice edit className="mt-2" />}
           <p className="mt-2">
             <button type="submit" name="mode" value="append" className="btn-primary" disabled={pending} data-testid="mail-import-append">
               Neue Mails zur Notiz hinzufügen

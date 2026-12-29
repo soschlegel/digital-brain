@@ -4,7 +4,7 @@ import "@excalidraw/excalidraw/index.css";
 
 import type { AppState, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FULLSCREEN_OVERLAY, FullscreenToggle, useFullscreen } from "@/components/fullscreen";
 import { PREVIEW_MAX_BYTES } from "@/lib/diagrams/limits";
@@ -70,6 +70,7 @@ export function ExcalidrawEditor({
   readOnly,
   hasPreview = true,
   onSaved,
+  notice,
 }: {
   diagramId: string;
   title: string;
@@ -79,6 +80,8 @@ export function ExcalidrawEditor({
   /** Der aktuelle Stand hat ein gespeichertes Vorschaubild (sonst wird es beim Öffnen nachgeholt). */
   hasPreview?: boolean;
   onSaved?: (version: number) => void;
+  /** Hinweis über den Knöpfen, auch im Vollbild (öffentlich geteiltes Topic). */
+  notice?: ReactNode;
 }) {
   const theme = useColorScheme();
   const initialData = useMemo(() => {
@@ -273,6 +276,7 @@ export function ExcalidrawEditor({
       data-testid="excalidraw-editor"
       data-fullscreen={fullscreen ? "1" : "0"}
     >
+      {notice}
       <DiagramRemoteNotice remote={remote} onReload={() => window.location.reload()} />
       <div className="flex flex-wrap items-center gap-2">
         <FullscreenToggle fullscreen={fullscreen} onToggle={toggle} />

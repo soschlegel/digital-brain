@@ -1,7 +1,7 @@
 /**
  * Öffentliche Links auf Topic, Datei und Grafik (Issue #158,
  * docs/komponenten/teilen-links.md). Instanzweiter Schalter → @pflicht (läuft
- * allein am Ende; Hinweis beim Anlegen und Wiederherstellen, Issue #160, erst
+ * allein am Ende; Hinweis beim Anlegen, Bearbeiten und Wiederherstellen, Issues #160 und #162, erst
  * nach dem Teilen und nach dem Widerruf weg): Topic mit Notiz, Datei, Grafik und einer archivierten Notiz
  * teilen → NICHT angemeldet: Liste ohne Archiviertes, Verweis nach innen
  * klickbar, nach außen Text, Fremdes und Archiviertes 404 → später
@@ -45,6 +45,35 @@ async function expectNotices(page: Page, topicUrl: string, archivedId: string, s
   await page.goto(`${topicUrl}/notizen?archiv=1`);
   await page.getByTestId("select-mode").click();
   await expect(page.getByTestId("bulk-archive")).toBeVisible();
+  await check();
+}
+
+/** Hinweis beim Bearbeiten vorhandener Einträge (Issue #162): Notiz, „+ Eintrag“, Link, Grafik, neue Dateiversion. */
+async function expectEditNotices(page: Page, at: { note: string; list: string; link: string; diagram: string; file: string }, shown: boolean) {
+  const notice = page.getByTestId("public-topic-notice").filter({ visible: true });
+  const check = (text = "Änderungen sind für Besucher mit dem Link sichtbar.") => (shown ? expect(notice.first()).toContainText(text) : expect(notice).toHaveCount(0));
+  await page.goto(`${at.note}/bearbeiten`);
+  await expect(page.getByTestId("note-editor")).toBeVisible();
+  await check();
+  await page.goto(at.list);
+  const entry = page.getByTestId("task-list-add-input");
+  await expect(entry).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  // Erst nach der Hydration kommt mit dem Text auch der Knopf.
+  await expect(async () => {
+    await entry.fill("Dichtung");
+    await expect(page.getByTestId("task-list-add-submit")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await check("Der Eintrag wird für Besucher mit dem Link sichtbar.");
+  await page.goto(at.link);
+  await expect(page.locator("#edit-bookmark-url")).toBeVisible();
+  await check();
+  await page.goto(at.diagram);
+  await expect(page.getByTestId("mermaid-editor")).toBeVisible();
+  await check();
+  await page.goto(at.file);
+  await expand(page, "file-replace-menu");
+  await expect(page.getByTestId("file-replace")).toBeVisible();
   await check();
 }
 
@@ -105,8 +134,17 @@ test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, brows
     await page.getByRole("button", { name: "Grafik anlegen" }).click();
     await expect(page.getByTestId("diagram-heading")).toHaveText("Ablauf");
     const diagramUrl = page.url();
+    const listId = await createNote("Einkauf", "- [ ] Filter");
+    await page.goto(`${topicUrl}/links`);
+    await expand(page, "new-bookmark");
+    await page.locator("#bookmark-url").fill("https://example.org/therme");
+    await page.getByRole("button", { name: "Link speichern" }).click();
+    await page.getByTestId("bookmark-item").getByRole("link", { name: /^Details zu/ }).click();
+    await expect(page.getByTestId("bookmark-title")).toBeVisible();
+    const editable = { note: `${topicUrl}/notizen/${noteId}`, list: `${topicUrl}/notizen/${listId}`, link: page.url(), diagram: diagramUrl, file: `${topicUrl}/dateien/${fileId}` };
 
     await expectNotices(page, topicUrl, archivedId, false);
+    await expectEditNotices(page, editable, false);
     await page.goto(shareHref);
     await expect(page.getByTestId("share-warning")).toContainText("alles lesen, was in diesem Topic liegt");
     await expect(page.getByTestId("share-warning")).toContainText("was du oder andere später hier ablegen");
@@ -114,6 +152,7 @@ test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, brows
     await page.goto(topicUrl);
     await expect(page.getByTestId("public-share-badge")).toContainText("Öffentlich geteilt · bis");
     await expectNotices(page, topicUrl, archivedId, true);
+    await expectEditNotices(page, editable, true);
     // Schnellnotiz: erst mit dem geteilten Topic als Ziel; gespeichert wird ohne Rückfrage.
     await page.goto("/");
     const quick = page.getByTestId("quick-note");
@@ -181,6 +220,7 @@ test("Topic, Datei und Grafik öffentlich teilen @pflicht", async ({ page, brows
     await item.getByRole("button", { name: "Widerrufen" }).click();
     await expect(item).toHaveCount(0);
     await expectNotices(page, topicUrl, archivedId, false);
+    await expectEditNotices(page, editable, false);
     for (const p of [topicPath, `${topicPath}/eintrag/notiz/${noteId}`, `${topicPath}/datei/${fileId}`]) expect((await anon.request.get(p)).status()).toBe(404);
 
     // Bearbeiter teilen auch das ganze Topic, Leser nicht (und ihr alter Link ruht).

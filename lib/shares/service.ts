@@ -22,6 +22,7 @@ import { z } from "zod";
 import {
   manageablePublicShares,
   publicShareAccess,
+  publicTopicWhere,
   requireProjectManager,
   requirePublicShareCreator,
   requirePublicShareManager,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { bookmarkHref, contentBase, diagramHref, fileHref, noteHref } from "@/lib/content/links";
+import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { openSecret, sealSecret, SecretBoxError } from "@/lib/crypto/secret-box";
 import { NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
@@ -438,6 +440,19 @@ export async function publiclySharedTopicIds(topicIds: ReadonlyArray<string | nu
   });
   const effective = await stillEntitledPublicShareIds(rows);
   return new Set(rows.filter((r) => effective.has(r.id)).map((r) => r.topicId!));
+}
+
+/**
+ * Topic, dessen öffentlicher Link diese Datei zeigen würde (für die Hinweise);
+ * null direkt am Projekt und bei losen Dateien im Ordner der Notiz-Anhänge,
+ * die keine sichtbare Notiz des Topics einbindet — dieselbe Regel wie
+ * `usedAttachments` in public.ts. Leserecht prüft der Aufrufer.
+ */
+export async function publicTopicOfFile(file: { id: string; projectId: string; topicId: string | null; folder: string }): Promise<string | null> {
+  const { id: fileId, projectId, topicId, folder } = file;
+  if (topicId === null || folder !== NOTE_ATTACHMENT_FOLDER) return topicId;
+  const note = publicTopicWhere({ kind: "TOPIC", projectId, topicId, targetId: topicId }).archivable;
+  return (await prisma.noteReference.findFirst({ where: { targetType: "FILE", targetId: fileId, note }, select: { targetId: true } })) ? topicId : null;
 }
 
 /**

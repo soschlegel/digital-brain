@@ -132,8 +132,9 @@ Fehlerantworten haben die JSON-RPC-Form `{ jsonrpc, error: { code: -32000, messa
   `replace_file`, `request_file_upload`, `create_diagram`, `update_diagram`,
   `create_task` und `set_archived` (nur beim Wiederherstellen)
   `publicTopic: true` und die Zeile „PUBLIC: …“ mit dem Satz der Oberfläche;
-  hat sich nichts geändert, fehlt die Zeile. Dateien im Ordner
-  „Notizen-Anhänge“ sind ausgenommen (öffentlich nur über ihre Notiz). Kein
+  auch wenn der Aufruf nichts geändert hat. Dateien im Ordner
+  „Notizen-Anhänge“ nur, wenn eine nicht archivierte Notiz des Topics sie
+  einbindet (sonst zeigt der Link sie nicht). Kein
   Stopp, keine andere Berechtigung. Nicht bei Repos, Stichworten, Anmerkungen
   und `set_task_done`.
 - **`move_items`** (Schreibwerkzeug wie `move_item`, gleiche Rechte, gleiche

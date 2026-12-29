@@ -33,7 +33,7 @@ import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { countInTopics } from "@/lib/content/topic-counts";
 import { ValidationError } from "@/lib/errors";
 import { lightboxProps } from "@/lib/lightbox";
-import { publicShareHeader } from "@/lib/shares/service";
+import { publicShareHeader, publicTopicOfFile } from "@/lib/shares/service";
 import { parsePage, withPage } from "@/lib/pages";
 import { decodeText } from "@/lib/rag/extract";
 import { getIndexStatuses } from "@/lib/rag/indexing";
@@ -41,6 +41,7 @@ import { getIndexStatuses } from "@/lib/rag/indexing";
 import { LiveRefresh } from "@/components/realtime/live-refresh";
 import { PublicShareBadge, PublicShareMenuSection, PublicShareOffHint } from "@/components/shares/share-badge";
 import { MediaPlayer } from "@/components/transcription/media-player";
+import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { PublicTopicNoticeAt } from "@/components/shares/public-topic-notice-at";
 import { TranscriptPanel } from "@/components/transcription/transcript-panel";
 import { FolderIcon } from "@/components/shell/icons";
@@ -321,6 +322,8 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
     inboxStatesOf("file", [file.id]).then((m) => m.get(file.id)),
   ]);
   const status = statuses.get(file.id)!;
+  // Hinweis an „Neue Version“ und „Umbenennen“; lose Notiz-Anhänge zeigt der Link des Topics nicht.
+  const publicEdit = file.canEdit && Boolean(share.badge?.viaTopic) && (await publicTopicOfFile(file)) !== null;
   const contentUrl = `/api/files/${file.id}/content`;
   const listPath = folderHref(ctx.place, file.folder);
   const fileUrl = fileHref(ctx.place, file.id);
@@ -370,6 +373,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               >
                 <section aria-label="Ersetzen (neue Version)" className="flex flex-col gap-2">
                   <p className="text-xs text-muted">Die neue Fassung ersetzt die aktuelle; ältere Versionen bleiben abrufbar.</p>
+                  {publicEdit && <PublicTopicNotice edit />}
                   <FileDropzone endpoint={`/api/files/${file.id}`} multiple={false} label="Neue Fassung wählen" maxBytes={maxUploadBytes()} testId="file-replace" />
                 </section>
               </MenuDetails>
@@ -387,6 +391,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
               <ResurfaceMenuSection type="FILE" id={file.id} current={resurface} />
               {file.canEdit && (
                 <MoreMenuSection title="Umbenennen">
+                  {publicEdit && <PublicTopicNotice edit />}
                   <ActionForm action={renameFileAction.bind(null, file.id)} submitLabel="Umbenennen" submitClassName="btn" resetOnSuccess={false} className="flex flex-col gap-2">
                     <label htmlFor="rename-file" className="sr-only">
                       Name

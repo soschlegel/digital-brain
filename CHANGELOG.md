@@ -7,6 +7,31 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.2 — Hinweis auch beim Bearbeiten in geteilten Topics ([#169](https://github.com/soschlegel/digital-brain/pull/169))
+
+- **Hinweis beim Bearbeiten:** Änderst du etwas in einem öffentlich geteilten
+  Topic, steht dort jetzt: „Dieses Topic ist öffentlich geteilt. Änderungen sind
+  für Besucher mit dem Link sichtbar.“ Das gilt für Notizen, gespeicherte Links,
+  Grafiken, **Neue Version** und **Umbenennen** einer Datei und das
+  Wiederherstellen älterer Versionen. Gespeichert wird wie immer, ohne
+  Rückfrage.
+- **Aufgabenlisten:** Beim Feld **+ Eintrag** erscheint der Hinweis, sobald du
+  tippst. Beim Abhaken steht keiner.
+- **Posteingang:** Auch **Neue Mails zur Notiz hinzufügen** weist darauf hin,
+  wenn die Notiz in einem geteilten Topic liegt.
+- **Ohne JavaScript:** In der Auswahlliste der Orte steht hinter geteilten
+  Topics „(öffentlich geteilt)“.
+- **KI-Assistenten** bekommen den Hinweis jetzt auch, wenn ihr Aufruf nichts
+  geändert hat, und beim Ersetzen eines Bilds, das eine Notiz im geteilten Topic
+  zeigt.
+
+## 2026-12-29.1 — Hilfe zu Scans und Fotos berichtigt ([#169](https://github.com/soschlegel/digital-brain/pull/169))
+
+- **Hilfe berichtigt:** Unter **Dateien** und **Suchen** stand noch, die App
+  könne gescannte PDFs nicht lesen. Sie liest sie mit der Texterkennung.
+- **Text fehlt trotzdem?** Die Stolpersteine unter **Dateien** erklären jetzt,
+  woran es liegen kann und was du dann tun kannst.
+
 ## 2026-12-28.4 — Hilfe mit neuen Bildern ([#165](https://github.com/soschlegel/digital-brain/pull/165))
 
 - **Neue Bilder zum Teilen:** Die Hilfe zeigt jetzt, wo du eine Datei oder eine

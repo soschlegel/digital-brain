@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { listWritablePlaces } from "@/lib/access";
 import { errorMessage } from "@/lib/action";
 import { requirePageActor } from "@/lib/auth/session";
+import { appendIsPublic } from "@/lib/mail/import";
 import { getMailAccount } from "@/lib/mail/account";
 import { getInboxThread, type InboxThread, type ThreadMail } from "@/lib/mail/inbox";
 import { MAIL_MAX_BYTES } from "@/lib/mail/imap";
@@ -19,6 +20,7 @@ import { defaultNoteTitle, formatAddress, formatBytes, formatMailDate, type Mail
 import { parseThreadRef } from "@/lib/mail/thread";
 import { QUICK_NOTE_TARGET_COOKIE, targetValue } from "@/lib/overview/service";
 import { loadWritableChoices } from "@/lib/places/choices";
+import { markPublicTargets } from "@/lib/places/picker";
 
 import { importMailAction } from "../actions";
 
@@ -115,6 +117,8 @@ export default async function MailPage({ params, searchParams }: { params: Promi
   const newMails = present.filter((m) => m.imported.length === 0).length;
   const dates = mails.map((m) => m.date).filter((d): d is Date => d !== null);
   const latestImport = thread.imports[0] ?? null;
+  const appendTo = thread.importState === "partial" ? latestImport : null;
+  const appendPublic = appendTo ? await appendIsPublic(actor, appendTo.noteId) : false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -251,13 +255,13 @@ export default async function MailPage({ params, searchParams }: { params: Promi
           ) : (
             <MailImportForm
               action={importMailAction.bind(null, ref)}
-              targets={targets}
+              targets={markPublicTargets(targets, pickerPlaces)}
               places={pickerPlaces}
               defaultTarget={defaultTarget}
               defaultTitle={defaultNoteTitle(thread.subject, newest.date)}
               attachments={thread.attachments.map((a) => ({ key: a.hash, name: a.name, sizeLabel: formatBytes(a.size), inline: a.inline, signature: a.signature, occurrences: a.occurrences }))}
               mailCount={mails.length}
-              appendNote={thread.importState === "partial" && latestImport ? { noteId: latestImport.noteId, at: latestImport.createdAt.toISOString(), newMails } : null}
+              appendNote={appendTo ? { noteId: appendTo.noteId, at: appendTo.createdAt.toISOString(), newMails, publicTopic: appendPublic } : null}
             />
           )}
         </section>

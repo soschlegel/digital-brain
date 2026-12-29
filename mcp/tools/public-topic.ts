@@ -6,7 +6,7 @@
  */
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { PUBLIC_TOPIC_TEXT } from "@/lib/shares/public-topic-text";
-import { publiclySharedTopicIds } from "@/lib/shares/service";
+import { publiclySharedTopicIds, publicTopicOfFile } from "@/lib/shares/service";
 
 export type PublicTopicNote = {
   /** Zeile für den Textteil, mit Zeilenumbruch davor; leer ohne Freigabe. */
@@ -19,7 +19,9 @@ export async function publicTopicNote(topicId: string | null): Promise<PublicTop
   return { line: shared ? `\nPUBLIC: ${PUBLIC_TOPIC_TEXT} Tell the user.` : "", data: { publicTopic: shared } };
 }
 
-/** Dateien: Im Ordner der Notiz-Anhänge zeigt der Link nur, was eine Notiz einbindet — der Hinweis kommt dann an der Notiz. */
-export function publicTopicFileNote(file: { topicId: string | null; folder: string }): Promise<PublicTopicNote> {
-  return publicTopicNote(file.folder === NOTE_ATTACHMENT_FOLDER ? null : file.topicId);
+/** Dateien: Im Ordner der Notiz-Anhänge zeigt der Link nur, was eine Notiz einbindet; eine erst angekündigte Datei (`id: null`) ist dort noch lose. */
+export async function publicTopicFileNote(file: { id: string | null; projectId: string; topicId: string | null; folder: string }): Promise<PublicTopicNote> {
+  const { id } = file;
+  if (id === null) return publicTopicNote(file.folder === NOTE_ATTACHMENT_FOLDER ? null : file.topicId);
+  return publicTopicNote(await publicTopicOfFile({ ...file, id }));
 }
