@@ -51,7 +51,7 @@ export type InsightView = {
   vision: VisionView | null;
   /** Bild, das die Texterkennung nie liest (zu groß, fremdes Format): der Grund. */
   imageProblem: string | null;
-  /** „Erneut lesen“ möglich: Texterkennung dieser Fassung fehlgeschlagen, kein Lauf offen, Bearbeitungsrecht, nicht im Archiv. */
+  /** „Erneut lesen“ möglich: Texterkennung konnte von dieser Fassung keine Seite lesen (`ocrReadNothing`), kein Lauf offen, Bearbeitungsrecht, nicht im Archiv. */
   ocrRetry: boolean;
   canEdit: boolean;
   place: { projectId: string; topicId: string | null };

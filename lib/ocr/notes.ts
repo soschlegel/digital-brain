@@ -23,6 +23,24 @@ export function unreadableNote(failures: readonly PageFailure[]): string | null 
   return sentence(`${failures.length} Seiten ließen sich nicht lesen (Seiten ${named}${failures.length > PAGES_NAMED ? " und weitere" : ""})${why}`);
 }
 
+/** Grund, wenn tesseract an einer Seite das Zeitlimit reißt (`runTool`, lib/transcription/tools.ts). */
+const PAGE_TIMEOUT = "Zeitlimit überschritten";
+
+/**
+ * Liest aus einem gespeicherten Hinweis der Texterkennung, ob keine Seite
+ * lesbar war — nur für Ergebnisse von vor Issue #182: Dort zählte `pagesDone`
+ * auch Seiten, an denen tesseract scheiterte. Im Zweifel false. Die Wortlaute
+ * sind die von `unreadableNote` und die der Fassung vor Issue #173
+ * („Seite 1: Grund“, nannte nur eine Seite).
+ */
+export function noteSaysNothingRead(message: string, r: { pagesDone: number; pageCount: number }): boolean {
+  const failed = /^Seite \d+(?::| ließ sich nicht )/.test(message) ? 1 : Number(/^(\d+) Seiten ließen sich nicht lesen/.exec(message)?.[1] ?? 0);
+  if (failed === 0) return false;
+  if (failed === r.pageCount) return true;
+  // Vor dem Ende abgebrochen (Zeitlimit je Datei) oder PDF kürzer als angenommen: Seiten mit diesem Grund stecken alle in `pagesDone`.
+  return failed === r.pagesDone && new RegExp(`^[^:]* nicht lesen[^:]*: ${PAGE_TIMEOUT}\\.`).test(message);
+}
+
 /** Text einer Seite war länger als erlaubt und ist gekürzt (nur Bildmodell). `pages` = betroffene Seiten; Bilder haben keine Seitenzahl. */
 export function shortenedNote(pages: readonly number[], maxChars: number, isPdf: boolean): string | null {
   if (pages.length === 0) return null;

@@ -5,6 +5,7 @@
 // auch im Bild (der Schein-tesseract „erkennt“ nur dann Text).
 // Steht „OCR-ERST-KAPUTT“ im PDF, scheitert der erste Aufruf für diesen Inhalt,
 // jeder weitere gelingt (E2E für „Erneut lesen“; nur für einseitige PDFs).
+// „OCR-ERST-UNLESBAR <kennung>“ reicht es ins Bild weiter (siehe tesseract.mjs).
 //   OCR_TEST_RASTER_FAIL_PAGES  bei diesen Seiten Fehler (z. B. „2,4“; „alle“ = immer)
 //   OCR_TEST_RASTER_NO_FILE_PAGES  bei diesen Seiten Exit 0, aber kein Bild
 //   OCR_TEST_RASTER_DAMAGED_PAGES  bei diesen Seiten Exit 0, Fehlermeldung und leeres Bild (wie das echte Programm bei zerstörten Bilddaten)
@@ -52,4 +53,5 @@ if (listed("OCR_TEST_RASTER_DAMAGED_PAGES")) {
   writeFileSync(`${outBase}.png`, `Seite ${page} leer`);
   process.exit(0);
 }
-writeFileSync(`${outBase}.png`, `Seite ${page}${readFileSync(input).includes("OCR-TEST") ? " OCR-TEST" : ""}`);
+const pdf = readFileSync(input, "latin1");
+writeFileSync(`${outBase}.png`, `Seite ${page}${pdf.includes("OCR-TEST") ? " OCR-TEST" : ""} ${/OCR-ERST-UNLESBAR [\w-]+/.exec(pdf)?.[0] ?? ""}`);

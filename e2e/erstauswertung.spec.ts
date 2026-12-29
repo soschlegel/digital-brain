@@ -145,6 +145,33 @@ test("Texterkennung fehlgeschlagen: „Erneut lesen“ startet sie neu", async (
   await expect(retry).toHaveCount(0);
 });
 
+test("Keine Seite lesbar: „Erneut lesen“ auch bei „kein Text erkannt“, nicht beim leeren Bild", async ({ page }) => {
+  test.setTimeout(240_000);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Unlesbar ${uid()}`);
+  const status = page.getByTestId("insight-ocr");
+  const retry = page.getByRole("button", { name: "Erneut lesen", exact: true });
+  const read = async (text: string) =>
+    expect(async () => {
+      await page.reload();
+      await expect(status).toContainText(text, { timeout: 1000 });
+    }).toPass({ timeout: 120_000 });
+
+  // Sauberer Lauf ohne Fund (ohne Markierung „erkennt“ der Schein-tesseract nichts).
+  await upload(page, "leer.pdf", Buffer.concat([makePdf([[]]), Buffer.from(`\n% ${uid()}\n`)]));
+  await read("Texterkennung: kein Text erkannt.");
+  await expect(retry).toHaveCount(0);
+
+  await createProject(page, `E2E Unlesbar ${uid()}`);
+  // Der Schein-tesseract scheitert für diese Kennung nur beim ersten Mal — derselbe Weg wie beim Zeitlimit.
+  await upload(page, "unlesbar.pdf", Buffer.concat([makePdf([[]]), Buffer.from(`\n% OCR-TEST OCR-ERST-UNLESBAR ${uid()}\n`)]));
+  await read("kein Text erkannt. Seite 1 ließ sich nicht lesen");
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  await expect(status).toContainText("Text per Texterkennung gelesen (1 Seite", { timeout: 120_000 });
+  await expect(retry).toHaveCount(0);
+});
+
 test("Administration: Texterkennung aus- und wieder einschalten @pflicht", async ({ page }) => {
   acceptDialogs(page);
   await loginAsAdmin(page);

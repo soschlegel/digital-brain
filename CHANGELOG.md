@@ -7,6 +7,15 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.10 — Erneut lesen auch nach Zeitlimit ([#183](https://github.com/soschlegel/digital-brain/pull/183))
+
+- **Erneut lesen:** Den Knopf unter **Erstauswertung** gibt es jetzt auch, wenn
+  dort „kein Text erkannt“ steht, sich aber keine einzige Seite lesen ließ, zum
+  Beispiel weil es zu lange dauerte. Bisher blieb nur, die Datei neu
+  hochzuladen. Du brauchst dafür Bearbeitungsrecht.
+- Bei den meisten älteren Dateien erscheint der Knopf sofort. Fotos ohne Schrift
+  und leere Seiten bekommen ihn nicht, dort fände die Texterkennung wieder nichts.
+
 ## 2026-12-29.9 — Texterkennung erneut starten ([#181](https://github.com/soschlegel/digital-brain/pull/181))
 
 - **Erneut lesen:** Ist die Texterkennung an einer Datei fehlgeschlagen, steht
