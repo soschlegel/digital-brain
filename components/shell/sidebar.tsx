@@ -197,7 +197,16 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={`-mx-1 min-h-0 flex-1 overflow-y-auto px-1 ${collapsed ? "w-full" : ""}`}>
+      {/* `relative` ist nötig: Die `sr-only`-Texte der Einträge sind absolut gesetzt. Ohne Bezug hier
+          schneidet der Rollbereich sie nicht ab, sie verlängern die Seite, und die Leiste scrollt mit weg.
+          Ohne Rollbalken, weil er Breite nähme und die Kacheln verschöbe; dass es weitergeht, zeigen die
+          Ausläufe. Sie liegen in den Abständen darüber und darunter (-my-4), `scroll-pt/pb` hält
+          Einträge mit Fokus davon frei. */}
+      <div
+        className={`relative -mx-1 -my-4 min-h-0 flex-1 scroll-pb-8 scroll-pt-4 overflow-y-auto overflow-x-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "w-full" : ""}`}
+        data-testid="sidebar-scroll"
+      >
+        <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 h-4 bg-gradient-to-b from-sidebar to-transparent" />
         {collapsed ? (
           <nav aria-label="Projekte" className="flex flex-col items-center gap-1.5">
             {projects
@@ -234,6 +243,7 @@ export function Sidebar({
             <ProjectTree projects={projects} current={current} projectNew={projectNew} topicNew={topicNew} idPrefix="leiste" />
           </nav>
         )}
+        <div aria-hidden="true" className="pointer-events-none sticky bottom-0 z-10 h-8 bg-gradient-to-t from-sidebar to-transparent" />
       </div>
 
       <div className={`border-t border-line pt-3 ${collapsed ? "w-full flex justify-center" : ""}`}>

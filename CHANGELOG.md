@@ -7,6 +7,17 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.3 — Seitenleiste bleibt stehen
+
+- **Seitenleiste am Computer:** Mit vielen Projekten wanderte die Leiste beim
+  Scrollen nach oben aus dem Bild, und unter kurzen Seiten blieb viel leerer
+  Raum. Jetzt bleibt sie stehen, nur der Inhalt scrollt.
+- **Projektliste ohne störende Rollbalken:** Die Liste scrollst du weiter mit
+  Mausrad, Touchpad oder Tastatur. Ein weicher Auslauf zeigt, dass noch
+  Projekte folgen.
+- **Eingeklappte Leiste:** Die Projektkacheln stehen wieder mittig unter den
+  Symbolen, und der Punkt für Neues ist ganz zu sehen.
+
 ## 2026-12-29.2 — Hinweis auch beim Bearbeiten in geteilten Topics ([#169](https://github.com/soschlegel/digital-brain/pull/169))
 
 - **Hinweis beim Bearbeiten:** Änderst du etwas in einem öffentlich geteilten
