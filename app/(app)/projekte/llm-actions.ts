@@ -79,7 +79,7 @@ export async function readWithAiAction(fileId: string, _s: ActionState): Promise
   return res;
 }
 
-/** „Erneut lesen“: fehlgeschlagene Texterkennung neu starten (EDITOR; Prüfung im Dienst). */
+/** „Erneut lesen“: Texterkennung ohne gelesene Seite neu starten (EDITOR; Prüfung im Dienst). */
 export async function retryOcrAction(fileId: string, _s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {
     const started = await retryOcr(await requireActor(), fileId);

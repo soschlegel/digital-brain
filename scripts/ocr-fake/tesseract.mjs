@@ -5,6 +5,8 @@
 // nur, wenn das Bild die Markierung „OCR-TEST“ enthält (sonst „nichts
 // erkannt“). So erkennt der E2E-Gesamtlauf nicht plötzlich Text in den
 // Bildern anderer Specs.
+// Steht „OCR-ERST-UNLESBAR <kennung>“ im Seitenbild eines PDFs, scheitert der
+// erste Aufruf für diese Kennung, jeder weitere gelingt (E2E für „Erneut lesen“).
 // Steuerung (nur mit Test-Datenbank an Kindprozesse weitergereicht):
 //   OCR_TEST_DELAY_MS   Laufzeit je Seite (Standard 50 ms)
 //   OCR_TEST_EMPTY=1    nichts erkannt
@@ -14,7 +16,7 @@
 // Mit `-c tessedit_page_number=N` (ab 0) liest es nur diese Seite und meldet wie
 // das echte Programm „Page N+1“ auf stderr (nicht für die erste); Seiten hinter
 // OCR_TEST_IMAGE_PAGES enden dann ohne Meldung und ohne Text mit Exit 0.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const args = process.argv.slice(2);
@@ -32,6 +34,16 @@ if (!existsSync(input)) {
   process.exit(2);
 }
 await new Promise((r) => setTimeout(r, Number(process.env.OCR_TEST_DELAY_MS ?? 50)));
+const once = /OCR-ERST-UNLESBAR ([\w-]+)/.exec(readFileSync(input, "latin1"))?.[1];
+if (once) {
+  // Merker im Ordner der Texterkennung (DATA_DIR der Tests), über dem Arbeitsordner des Laufs.
+  const marker = path.join(path.dirname(path.dirname(input)), `schein-${once}`);
+  if (!existsSync(marker)) {
+    writeFileSync(marker, "");
+    console.error("Schein-tesseract: erster Versuch scheitert");
+    process.exit(1);
+  }
+}
 const pageArg = args.find((a) => a.startsWith("tessedit_page_number="));
 const page = pageArg ? Number(pageArg.split("=")[1]) + 1 : null;
 const failPages = (process.env.OCR_TEST_FAIL_PAGES ?? "").split(",").filter(Boolean);

@@ -46,8 +46,8 @@ Ein gescanntes PDF hat oft keinen Text, nur Bilder der Seiten. Dasselbe gilt fü
 - Sind in einem PDF nur einzelne Seiten eingescannt, liest die App diese Seiten nicht. Dann steht dort zum Beispiel „3 Seiten ohne Text wurden nicht gelesen (eingescannt oder leer)“.
 - TIFF-Dateien, etwa vom Scanner oder Fax, liest sie wie Fotos, auch mit mehreren Seiten und bis zur selben Seitengrenze wie bei PDFs. Eine Vorschau gibt es dafür nicht. Hast du eine TIFF-Datei schon vor dem 30.12.2026 hochgeladen, stößt **Neu indexieren** im Menü **Mehr** das Lesen an.
 - Bilder über 20 MB und Formate wie HEIC liest sie nicht. Dann steht dort „Nicht gelesen“ mit dem Grund.
-- Steht dort „Texterkennung fehlgeschlagen“, startet **Erneut lesen** sie mit derselben Datei noch einmal (Bearbeitungsrecht nötig, nicht im Archiv). Der Knopf fehlt, solange die Datei schon gelesen wird oder die Texterkennung ausgeschaltet ist. Klappt es wieder nicht, ist die Datei wahrscheinlich beschädigt. Lade sie dann als **Neue Version** neu hoch.
-- Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“.
+- Steht dort „Texterkennung fehlgeschlagen“ oder ließ sich keine einzige Seite lesen, zum Beispiel weil es zu lange dauerte, startet **Erneut lesen** sie mit derselben Datei noch einmal (Bearbeitungsrecht nötig, nicht im Archiv). Der Knopf fehlt, solange die Datei schon gelesen wird oder die Texterkennung ausgeschaltet ist. Klappt es wieder nicht, ist die Datei wahrscheinlich beschädigt. Lade sie dann als **Neue Version** neu hoch.
+- Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“, ohne den Knopf **Erneut lesen**.
 
 Ob die Texterkennung eingeschaltet ist, legt ein Admin fest (siehe [Für Admins](14-fuer-admins.md#texterkennung)). Erkannter Text kann Lesefehler enthalten, besonders bei schlechten Scans oder Handschrift.
 
