@@ -259,6 +259,13 @@ nicht mehr.
    **Pull and redeploy** drücken
    ([fehlersuche.md](fehlersuche.md#start-und-aktualisieren)).
 
+### Prüfen, ob das Update angekommen ist
+
+In der App unter **Verwaltung → Laufende Version** (nur Admins) stehen
+Version, Commit und Bauzeit des laufenden Images. Der Commit muss zum
+letzten Stand auf `main` passen. Steht dort noch der alte, wurde das Image
+nicht neu geladen ([fehlersuche.md](fehlersuche.md#start-und-aktualisieren)).
+
 ### Automatisch aktualisieren (Branch `deploy`)
 
 Der Image-Bau auf GitHub setzt nach jedem erfolgreichen Lauf den Branch

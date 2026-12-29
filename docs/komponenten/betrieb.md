@@ -17,6 +17,20 @@ Dazu kommen `docs/anwender/` (Anwender-Hilfe) und `CHANGELOG.md`
 (Neuigkeiten), die die App zur Laufzeit von der Platte liest
 ([hilfe.md](hilfe.md)); `.dockerignore` lässt `CHANGELOG.md` durch.
 
+**Version und Bau** (`lib/version.ts`): Die Version ist die Kennung des
+obersten Eintrags in `CHANGELOG.md` (`appVersion`, Parser aus
+[hilfe.md](hilfe.md#neuigkeiten)). Commit und Bauzeit kommen als
+Build-Argumente `APP_COMMIT` und `APP_BUILD_TIME` aus `images.yml` und
+stehen im Image als Umgebungsvariablen (`buildInfo`; der Commit wird auf 7
+Zeichen gekürzt). Sie stehen im Dockerfile ganz am Ende, damit sie den
+Build-Cache nicht entwerten, und **nicht** in `docker-compose.yml`: Ein leer
+durchgereichter Wert überschriebe den des Images. Fehlend oder unbrauchbar
+heißt „lokaler Stand“, nie Fehler. Angezeigt wird die Version im Konto-Menü,
+unter „Mehr“ am Handy und auf `/neuigkeiten` (alle Angemeldeten), mit Commit und
+Bauzeit in der Administration (`#version`, nur Admins) und über MCP
+([mcp.md](mcp.md)). Ohne Anmeldung nirgends: nicht auf `/login`, `/s/…` oder
+in `/api/health`. Tests: `tests/version.test.ts`, `e2e/hilfe.spec.ts`.
+
 **Build:** Next.js 16 baut mit **Turbopack** (Standard seit 16; die App hat
 keine eigene webpack-Konfiguration, geprüft mit Build unter Windows und im
 Image, E2E-Gesamtlauf). Der eigene Server (`next({ dev, hostname, port })`)
@@ -274,5 +288,5 @@ mit Install-Skripten (prisma, esbuild, onnxruntime-node, protobufjs) muss
 Skripte.
 
 ## Gesundheit
-`GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503.
+`GET /api/health` → 200 `{ status: "ok", db, dataDir }`, sonst 503. Bewusst ohne Version, der Weg ist öffentlich.
 

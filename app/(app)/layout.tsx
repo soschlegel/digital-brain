@@ -30,6 +30,7 @@ import { releasesSince, seenCookieName } from "@/lib/release-notes";
 import { releaseNotes } from "@/lib/release-notes-data";
 import { navTaskCountsFor } from "@/lib/reminders/today";
 import { isPublicSharingEnabled } from "@/lib/shares/settings";
+import { appVersion } from "@/lib/version";
 
 import { signOutAction } from "./sign-out-action";
 
@@ -138,6 +139,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // „Was ist neu?“: zuletzt gesehenes Release steht im Cookie des Browsers (je Nutzer).
   const releases = releaseNotes();
+  const version = appVersion();
   const cookieName = seenCookieName(actor.userId);
   const whatsNew = releasesSince(releases, jar.get(cookieName)?.value);
   // Am Handy: Hauptpunkte, die unten keinen Platz haben, stehen unter „Mehr“ vor dem Konto-Menü.
@@ -169,7 +171,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={sideItems}
         projects={projects}
         initiallyCollapsed={collapsed}
-        account={{ name: session?.name ?? null, email: session?.email ?? "", items: accountItems, signOut: signOutAction }}
+        account={{ name: session?.name ?? null, email: session?.email ?? "", version, items: accountItems, signOut: signOutAction }}
       />
       <main id="inhalt" tabIndex={-1} className={`pb-bottom-nav w-full min-w-0 flex-1 pt-4 outline-none sm:pt-7 ${PAGE_GUTTER}`}>
         {whatsNew.show.length > 0 && (
@@ -186,7 +188,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <RecentPlacesProvider keys={recentPlaceKeysOf(projects)}>{children}</RecentPlacesProvider>
         </RealtimeProvider>
       </main>
-      <BottomNav items={bottomItems} more={moreItems} signOut={signOutAction} newHref="/?schnellnotiz=1" calm={calm} />
+      <BottomNav items={bottomItems} more={moreItems} version={version} signOut={signOutAction} newHref="/?schnellnotiz=1" calm={calm} />
       {/* Liest den Parameter „ort“ der Notizen-Ansicht (useSearchParams). */}
       <Suspense fallback={null}>
         <VisitTracker projects={projects} />

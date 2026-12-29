@@ -7,6 +7,20 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.7 — Sehen, welche Version läuft
+
+- **Konto-Menü:** Unter deiner E-Mail-Adresse steht jetzt klein, welche Version
+  der App läuft. Am Handy steht sie unter **Mehr** ganz unten.
+- **Neuigkeiten:** Oben auf der Seite steht ebenfalls „Du nutzt Version …“.
+- **Administration:** Admins sehen unter **Laufende Version** zusätzlich, aus
+  welchem Stand (Commit) und wann die laufende App gebaut wurde.
+- **KI-Assistenten** können die Version nennen, zum Beispiel auf die Frage
+  „Welche Version von Digital Brain läuft?“.
+- Wer nicht angemeldet ist, sieht die Version nicht, auch nicht auf öffentlich
+  geteilten Seiten.
+- Für den Betrieb: Nach einem Update zeigt **Verwaltung → Laufende Version**, ob
+  das neue Image läuft. Einzustellen ist nichts, die Angaben stecken im Image.
+
 ## 2026-12-29.6 — Klare Hinweise, wenn nicht alles gelesen wurde ([#177](https://github.com/soschlegel/digital-brain/pull/177))
 
 - **Mit KI lesen:** Das Bildmodell liest in der Regel nur 10 Seiten je Datei.

@@ -40,6 +40,7 @@ Notizen ist nicht eigens begrenzt.
   schließen, danach geht der Fokus an den Knopf zurück; Navigieren schließt
   ebenfalls. Ab 640 px die **Seitenleiste** mit dem **Konto-Menü** unten
   (`AccountMenu`) mit denselben Zielen wie „Mehr“
+  (dort steht die laufende Version ganz unten)
   ([oberflaeche.md](oberflaeche.md)). Beide Menüs nutzen
   `components/menu-details.tsx` bzw. `details/summary` (Escape schließt und
   gibt den Fokus an den Knopf zurück, Klick daneben und Navigieren

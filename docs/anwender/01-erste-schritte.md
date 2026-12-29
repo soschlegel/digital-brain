@@ -108,7 +108,7 @@ Darunter folgen **deine Projekte**, jedes mit einem farbigen Kästchen, auf Wuns
 - **Anheften:** Fährst du mit der Maus über ein Projekt, erscheint eine Nadel. Ein Klick heftet das Projekt an; es steht dann zusätzlich oben unter **Angeheftet**. Dasselbe geht mit **Anheften** im Kopf des Projekts. Ein zweiter Klick löst es wieder. Was du anheftest, gilt nur für dich.
 - **Schmale Leiste:** Der Knopf oben neben dem Logo klappt die Seitenleiste zu einer schmalen Symbolleiste ein. Die Projekte stehen dann als farbige Kästchen mit ihrem Symbol oder Anfangsbuchstaben da. Die App merkt sich deine Wahl in diesem Browser.
 
-Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem Anfangsbuchstaben und deinem Namen. Ein Klick öffnet es nach oben, Esc oder ein Klick daneben schließt es wieder. Darin stehen:
+Unten in der Seitenleiste sitzt das **Konto-Menü**: ein runder Knopf mit deinem Anfangsbuchstaben und deinem Namen. Ein Klick öffnet es nach oben, Esc oder ein Klick daneben schließt es wieder. Oben stehen dein Name, deine E-Mail-Adresse und klein darunter die **Version** der App, die gerade läuft (am Handy ganz unten unter **Mehr**). Darunter findest du:
 
 | Punkt | Wofür |
 |---|---|
@@ -139,6 +139,6 @@ Auf vielen Seiten steht oben rechts **Wie funktioniert das?**. Der Link führt d
 
 ## Was ist neu?
 
-Nach einem Update zeigt dir die App einmal einen Hinweis „Was ist neu?“. Mit **Gelesen** klickst du ihn weg. Alle bisherigen Neuigkeiten findest du jederzeit unter [Neuigkeiten](/neuigkeiten).
+Nach einem Update zeigt dir die App einmal einen Hinweis „Was ist neu?“. Mit **Gelesen** klickst du ihn weg. Alle bisherigen Neuigkeiten findest du jederzeit unter [Neuigkeiten](/neuigkeiten). Oben auf der Seite steht, welche Version du gerade nutzt, zum Beispiel „Du nutzt Version 2026-12-29.7.“: das Datum der Version und die laufende Nummer an diesem Tag.
 
 Der Hinweis merkt sich in deinem Browser, was du schon gesehen hast. Auf einem neuen Gerät oder nach dem Löschen der Cookies erscheint er deshalb noch einmal.

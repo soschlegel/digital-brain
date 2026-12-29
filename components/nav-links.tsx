@@ -41,7 +41,7 @@ export const isActive = isNavActive;
 
 /**
  * Konto-Menü unten in der Seitenleiste (ab Tablet-Breite): Initiale und
- * Name bzw. E-Mail als Knopf, darüber Einstellungen, Hilfe, für Admins
+ * Name bzw. E-Mail als Knopf, darüber Konto und laufende Version, Einstellungen, Hilfe, für Admins
  * Verwaltung und Benutzerverwaltung, Abmelden. Schmal übernimmt „Mehr“ in
  * der unteren Leiste dieselben Ziele. `compact`: nur die Initiale
  * (eingeklappte Leiste).
@@ -49,6 +49,7 @@ export const isActive = isNavActive;
 export function AccountMenu({
   name,
   email,
+  version,
   items: allItems,
   signOut,
   placement = "down",
@@ -56,6 +57,8 @@ export function AccountMenu({
 }: {
   name: string | null;
   email: string;
+  /** Laufende Version (lib/version.ts), null = unbekannt, dann ohne Zeile. */
+  version: string | null;
   items: NavItem[];
   signOut: () => Promise<void>;
   placement?: "up" | "down";
@@ -89,6 +92,11 @@ export function AccountMenu({
         Angemeldet als
         {name?.trim() && <span className="block truncate text-sm font-medium text-ink">{name}</span>}
         <span className="block truncate">{email}</span>
+        {version && (
+          <span className="block truncate" data-testid="app-version">
+            Version {version}
+          </span>
+        )}
       </p>
       <nav aria-label="Konto" className="flex flex-col pt-1">
         {items.map((m) => (
@@ -159,12 +167,15 @@ const BAR_ITEM =
 export function BottomNav({
   items,
   more: allMore,
+  version,
   signOut,
   newHref,
   calm = false,
 }: {
   items: NavItem[];
   more: NavItem[];
+  /** Laufende Version unter „Abmelden“ — schmal gibt es kein Konto-Menü. */
+  version: string | null;
   signOut: () => Promise<void>;
   /** Knopf „Neu“ in der Mitte (Schnellnotiz) — nur wenn es ein Ziel gibt. */
   newHref?: string;
@@ -253,6 +264,11 @@ export function BottomNav({
                 Abmelden
               </button>
             </form>
+            {version && (
+              <p className="truncate px-3 pb-1.5 pt-1 text-xs text-muted" data-testid="app-version-mobile">
+                Version {version}
+              </p>
+            )}
           </div>
         </details>
       </div>

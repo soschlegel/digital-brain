@@ -69,7 +69,7 @@ Ist der Assistent verbunden, sprichst du ihn ganz normal an. Er entscheidet selb
 - „Zeig mir alles mit dem Stichwort Beikost.“ und „Gib der Notiz Brei das Stichwort Rezept.“ (das zweite braucht **Schreiben**, siehe [Stichworte](24-stichworte.md))
 - „Schick mir die Einkaufsliste aufs Handy.“ (braucht beim Transfer **Ablegen**)
 
-- „Mit welchem Key arbeitest du gerade?“ (geht mit jedem Key)
+- „Mit welchem Key arbeitest du gerade?“ und „Welche Version von Digital Brain läuft?“ (geht mit jedem Key)
 - „Verschieb die Notiz Pflanzplan ins Projekt Ferienhaus, Topic Garten.“ (braucht **Schreiben** an beiden Orten)
 - „Verschieb alle Rezepte aus dem Topic Braindump ins Topic Küche.“ (braucht **Schreiben** an beiden Orten; der Assistent zeigt dir erst eine Vorschau)
 - „Was ist neu in meinem Eingang?“ (geht mit jedem Key, der deinen Eingang sehen darf; siehe [Eingang durchsehen lassen](#eingang-durchsehen-lassen))

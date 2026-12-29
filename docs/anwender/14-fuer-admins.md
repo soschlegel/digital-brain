@@ -6,7 +6,7 @@ Admins haben in allen Projekten alle Rechte, außer in **privaten Projekten** (s
 
 Die **Verwaltung** steht in derselben Leiste wie deine persönlichen Einstellungen, in der Gruppe **Instanz (Admin)** (siehe [Aufbau der Einstellungen](13-einstellungen-und-api-keys.md#aufbau-der-einstellungen)). Die Adressen sind dieselben geblieben (`/verwaltung`, `/verwaltung/benutzer` …). Die Gruppe hat fünf Einträge — im Folgenden heißen sie wie bisher Reiter:
 
-- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender, Posteingang, Abruf von Zielseiten, Texterkennung, Transkription und öffentliche Links (siehe [Aufbau der Administration](#aufbau-der-administration)). Diese Seite öffnet **Verwaltung** im Konto-Menü.
+- **Administration:** Einstellungen für alle, also Zwei-Faktor-Pflicht, Betreiber für Datenschutz und Nutzungsbedingungen, Adresse des KI-Connectors, Google Kalender, Posteingang, Abruf von Zielseiten, Texterkennung, Transkription, öffentliche Links und die laufende Version (siehe [Aufbau der Administration](#aufbau-der-administration)). Diese Seite öffnet **Verwaltung** im Konto-Menü.
 - **Benutzerverwaltung:** die Liste aller Nutzer, das Einladen und je Person eine Seite mit ihren Rechten in allen Projekten und Topics.
 - **KI-Endpunkte:** Sprachmodelle für die KI-Auswertung (siehe [KI-Endpunkte](#ki-endpunkte)).
 - **Private Projekte:** Projekte, in die du nicht hineinsehen darfst, nur mit Name und Eigentümer.
@@ -18,12 +18,13 @@ Mit **Einstellung suchen** findest du auch hier schnell hin, zum Beispiel mit �
 
 ## Aufbau der Administration
 
-Oben auf der Seite steht eine Liste aller Abschnitte. Ein Klick springt direkt hin. Die Abschnitte sind in vier Gruppen geordnet:
+Oben auf der Seite steht eine Liste aller Abschnitte. Ein Klick springt direkt hin. Die Abschnitte sind in fünf Gruppen geordnet:
 
 - **Anmeldung und Rechtliches:** MFA-Pflicht, Betreiber
 - **Verbindungen:** KI-Connector, Google Kalender, Posteingang
 - **Inhalte auswerten:** Zielseiten von Links, Texterkennung, Transkription
 - **Teilen:** Öffentliche Links
+- **Installation:** Laufende Version
 
 Alles, was nur an oder aus sein kann, hat einen **Schalter** rechts neben dem Namen. Er **speichert sofort**, einen Knopf **Speichern** gibt es dafür nicht. Darunter steht der Zustand und nach dem Umschalten eine kurze Bestätigung. Klappt es nicht, springt der Schalter zurück, und die App sagt, warum. Bei weitreichenden Änderungen fragt sie vorher nach. Texte und Auswahllisten speicherst du wie bisher mit **Speichern**.
 
@@ -274,6 +275,16 @@ Privat schalten oder wieder öffnen kann nur der Eigentümer, du nicht. Auch üb
 - **„Ein neuer Nutzer sieht keine Projekte.“** Einladen allein gibt noch keinen Zugriff. Gib der Person auf ihrer Seite eine **Rolle im Projekt**.
 - **„Jemand sieht ein Topic nicht, obwohl er im Projekt Mitglied ist.“** Bei diesem Topic steht eine eigene Rolle **Kein Zugriff**. Stell es auf **Wie Projekt (geerbt)** oder drück auf **Topic-Abweichungen entfernen**.
 - **„Nach dem Entfernen sieht die Person das Projekt immer noch.“** Sie hat noch eigene Topic-Rollen. Drück auf **Topic-Abweichungen entfernen**.
+
+## Laufende Version
+
+Ganz unten auf der Seite **Administration** steht unter **Laufende Version**, welcher Stand der App gerade läuft. So siehst du nach einem Update, ob es angekommen ist:
+
+- **Version:** dieselbe Angabe wie im Konto-Menü und unter [Neuigkeiten](/neuigkeiten).
+- **Commit:** der kurze Name des Standes im Quelltext, aus dem die App gebaut wurde.
+- **Image gebaut:** wann das war.
+
+Steht dort „lokaler Stand“, wurde die App nicht über den üblichen Weg gebaut, zum Beispiel auf einem Entwicklungsrechner. Das ist kein Fehler. Commit und Bauzeit sehen nur Admins; wer nicht angemeldet ist, sieht auch die Version nicht.
 
 ## Mehr für den Betrieb
 
